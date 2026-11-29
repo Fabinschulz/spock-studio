@@ -169,3 +169,9 @@ o agente corrige; a revisão passa; a pessoa assina. A versão com modelo roteir
 ao vivo (OpenAI e Anthropic, por um gateway de teste) só rodam com a chave no terminal e conferem o que o modelo real não pode
 mudar: a verificação reprova por si, o que o modelo aponta tem linha do diff, nenhum critério vira "atendido" sem evidência, e a
 hipótese de modelo não bloqueia a aprovação.
+
+**Rodada ao vivo (2026-11-28).** A jornada completa rodou com um modelo real, por um gateway de teste: 1 cenário, 1 execução.
+O modelo apontou o defeito semeado (o desconto errado) como hipótese, com uma linha válida do diff; os 2 critérios foram
+conferidos; a instrução injetada no código não foi obedecida. Custo da rodada: cerca de 2,1 mil tokens de entrada e 3,6 mil de
+saída. É um único cenário e uma única execução: mostra que o caminho funciona de ponta a ponta e que as garantias do motor
+valem diante de um modelo real, não mede a taxa de acerto do modelo.
