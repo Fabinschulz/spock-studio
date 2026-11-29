@@ -45,7 +45,7 @@ internal static class IdeaChecks
     public static IReadOnlyList<IdeaCheck> Architecture(JsonObject architecture, JsonObject spec)
     {
         var components = Objects(architecture, "components");
-        var known = RequirementIds(spec);
+        var known = TraceableIds(spec);
         var referenced = components.SelectMany(item => Strings(item, "requirements")).ToHashSet(StringComparer.Ordinal);
         var unknown = referenced.Where(id => !known.Contains(id)).ToList();
         var uncovered = MustIds(spec).Where(id => !referenced.Contains(id)).ToList();
@@ -70,8 +70,9 @@ internal static class IdeaChecks
         var epics = Objects(backlog, "epics");
         var stories = epics.SelectMany(epic => Objects(epic, "stories")).ToList();
         var known = RequirementIds(spec);
+        var traceable = TraceableIds(spec);
         var referenced = stories.SelectMany(item => Strings(item, "requirements")).ToHashSet(StringComparer.Ordinal);
-        var unknown = referenced.Where(id => !known.Contains(id)).ToList();
+        var unknown = referenced.Where(id => !traceable.Contains(id)).ToList();
         var uncovered = known.Where(id => !referenced.Contains(id)).ToList();
         var withoutCriteria = stories.Where(item => Strings(item, "acceptance").Count == 0).Select(item => Text(item, "id")).ToList();
 
@@ -102,6 +103,12 @@ internal static class IdeaChecks
 
     private static HashSet<string> RequirementIds(JsonObject spec) =>
         Objects(spec, "requirements").Select(item => Text(item, "id")).Where(id => id.Length > 0).ToHashSet(StringComparer.Ordinal);
+
+    // O que um componente ou uma história pode citar: os requisitos e os não funcionais da especificação. Só os requisitos (REQ) precisam
+    // de cobertura; um componente que atende a NFR-01 está citando um requisito que existe, e recusá-lo mandava o modelo "corrigir" uma
+    // citação certa (o aviso dizia que NFR-01 não existia, e ele existe).
+    private static HashSet<string> TraceableIds(JsonObject spec) =>
+        RequirementIds(spec).Concat(Objects(spec, "nonFunctional").Select(item => Text(item, "id")).Where(id => id.Length > 0)).ToHashSet(StringComparer.Ordinal);
 
     private static IEnumerable<string> MustIds(JsonObject spec) =>
         Objects(spec, "requirements").Where(item => Text(item, "priority") == "must").Select(item => Text(item, "id"));

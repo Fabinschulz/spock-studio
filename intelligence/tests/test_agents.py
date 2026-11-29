@@ -112,8 +112,10 @@ class PlanningWithModelTests(unittest.TestCase):
                 {"schema": "engineering.plan.v1", "steps": [{"id": "a", "title": "A", "evidence": [chunk], "command": "rm -rf /"}]},
                 {"schema": "engineering.plan.v1", "steps": [{"id": "a", "title": "A", "path": "C:/x", "evidence": [chunk]}]},
                 plan(("a", "A", ["docs/inventado.md#sym:Y"])),
-                plan(("A", "Id em maiúscula", [chunk])),
                 plan(("a", "A", [chunk]), ("a", "Repetido", [chunk])),
+                plan(("a", "A", [chunk]), ("A!", "Repetido depois de normalizar", [chunk])),
+                plan(("123", "Começa por número", [chunk])),
+                plan(("---", "Sem nada aproveitável", [chunk])),
                 plan(("a", "x" * 121, [chunk])),
                 {"schema": "engineering.plan.v1", "steps": []},
                 {"schema": "outro", "steps": [{"id": "a", "title": "A"}]},
@@ -123,6 +125,30 @@ class PlanningWithModelTests(unittest.TestCase):
                 _, ack = _go(with_model(tmp), FakeModel(bad, bad))
                 self.assertEqual(_steps(ack), ["describe", "context", "evidence"], bad)
                 self.assertIn("PLAN_MODEL_FALLBACK", _codes(ack), bad)
+
+    def test_o_id_da_etapa_e_so_um_rotulo_e_o_motor_arruma_em_vez_de_recusar_o_plano(self) -> None:
+        with TemporaryDirectory() as tmp:
+            chunk = _chunk(tmp)
+            model = FakeModel(plan(("Ler_cobrança Recorrente", "Ler", [chunk]), ("analisar-" + "x" * 40, "Analisar", [chunk])))
+
+            _, ack = _go(with_model(tmp), model)
+
+        self.assertEqual(_steps(ack), ["ler-cobranca-recorrente", "analisar-" + "x" * 23])
+        self.assertTrue(all(len(step) <= 32 for step in _steps(ack)))
+        self.assertNotIn("PLAN_MODEL_FALLBACK", _codes(ack))
+
+    def test_estourar_o_teto_numa_chamada_so_deixa_o_resto_sem_modelo_e_a_execucao_termina(self) -> None:
+        # O provedor devolveu mais tokens que o teto (o gateway acrescenta contexto): o plano do modelo vale, o resto segue determinístico.
+        with TemporaryDirectory() as tmp:
+            chunk = _chunk(tmp)
+            model = FakeModel(plan(("ler", "Ler", [chunk])), input_tokens=11000, output_tokens=400)
+
+            _, ack = _go(with_model(tmp, max_tokens=8000, impact=True), model)
+
+        self.assertEqual(ack["status"], "completed")
+        self.assertEqual(_steps(ack), ["ler"])
+        self.assertIn("MODEL_BUDGET_EXCEEDED", _codes(ack))
+        self.assertEqual(len(model.calls), 1)
 
     def test_sem_trechos_o_plano_nao_precisa_citar(self) -> None:
         _, ack = _go(with_model(), FakeModel(plan(("descrever", "Descrever o pedido"))))

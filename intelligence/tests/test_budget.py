@@ -54,10 +54,12 @@ class BudgetedTests(unittest.TestCase):
         self.assertEqual(state["iterations"], 4)
         self.assertEqual(state["failure"], "LIMIT_TIME")
 
-    def test_no_depois_do_plano_respeita_os_tokens(self) -> None:
+    def test_passar_do_teto_de_tokens_nao_derruba_a_execucao_so_registra_a_limitacao(self) -> None:
+        # O gasto já aconteceu e nenhuma chamada nova começa: o plano determinístico fica, em vez de a execução falhar sem resultado.
         segment = _segment([0.0, 0.0], max_tokens=100)
         state = budgeted(segment, lambda s: s, counts_iteration=False)({"tokens": 101, "limitations": []})
-        self.assertEqual(state["failure"], "LIMIT_TOKENS")
+        self.assertFalse(state.get("failure"))
+        self.assertEqual([item["code"] for item in state["limitations"]], ["MODEL_BUDGET_EXCEEDED"])
 
     def test_no_de_analise_continua_contando_etapa(self) -> None:
         segment = _segment([0.0, 0.0], max_iterations=1)
