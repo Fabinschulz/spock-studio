@@ -1,4 +1,4 @@
-import { useAction } from '@/shared/hooks';
+import { useAction, useReturnFocus } from '@/shared/hooks';
 import type { Connection, ConnectionReach, IntegrationCatalog } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
@@ -21,6 +21,7 @@ interface ConnectionsSectionProps {
 export function ConnectionsSection({ api, catalog, connections, reach, onChanged }: ConnectionsSectionProps) {
   const { busy, error, notice, run } = useAction(onChanged);
   const [adding, setAdding] = useState<string | null>(null);
+  const triggerRef = useReturnFocus(adding);
   const addingConnector = catalog.connectors.find((connector) => connector.provider === adding);
   // A mensagem vai para a linha da conexão que agiu; se a linha já não existe (removida) ou a ação não é de uma linha
   // (conectar), fica na seção.
@@ -92,6 +93,7 @@ export function ConnectionsSection({ api, catalog, connections, reach, onChanged
           {catalog.connectors.map((connector) => (
             <Button
               key={connector.provider}
+              ref={triggerRef(connector.provider)}
               type="button"
               variant="outlined"
               disabled={busy || !catalog.vaultAvailable}
