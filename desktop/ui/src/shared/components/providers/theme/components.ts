@@ -11,7 +11,14 @@ const overlaySurface = {
 
 export const components: ThemeOptions['components'] = {
   MuiLink: { defaultProps: { component: RouterLinkBehavior } },
-  MuiButtonBase: { defaultProps: { LinkComponent: RouterLinkBehavior } },
+  MuiButtonBase: {
+    defaultProps: { LinkComponent: RouterLinkBehavior },
+    styleOverrides: {
+      // O MUI zera o `outline` do botão e deixa só uma ondulação cinza (1,5:1) como sinal de foco: abaixo dos 3:1 da WCAG
+      // 2.4.11. O anel é o mesmo de `:focus-visible` em _base.scss e vale também para Radio, Checkbox e Switch.
+      root: { '&.Mui-focusVisible': { outline: '2px solid var(--color-focus)', outlineOffset: 2 } }
+    }
+  },
   MuiButton: {
     defaultProps: { disableElevation: true },
     styleOverrides: {
