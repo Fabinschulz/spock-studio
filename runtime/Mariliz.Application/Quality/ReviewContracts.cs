@@ -173,7 +173,25 @@ public sealed record ReviewRecord(
     // Opcionais e nulos nas revisões antigas, que não tinham modelo, requisitos nem execução.
     IReadOnlyList<ModelRun>? ModelRuns = null,
     IReadOnlyList<RequirementCheck>? Requirements = null,
-    IReadOnlyList<GateResult>? Gates = null);
+    IReadOnlyList<GateResult>? Gates = null,
+    DependencyScan? DependencyScan = null);
+
+public static class DependencyScanStates
+{
+    public const string Used = "used";
+    public const string Nothing = "nothing";
+    public const string Failed = "failed";
+    public const string Unavailable = "unavailable";
+}
+
+/// <summary>
+/// A consulta de vulnerabilidades das dependências que a alteração acrescentou ou mudou, só quando a pessoa a pediu. Guarda o que foi
+/// enviado em número (pacotes e versões, nunca o conteúdo) e se a consulta respondeu; consulta que não respondeu nunca é aprovação.
+/// </summary>
+/// <param name="Source">O serviço consultado, como "osv.dev".</param>
+/// <param name="Packages">Quantos pacotes com versão foram enviados.</param>
+/// <param name="Affected">Quantos deles têm vulnerabilidade conhecida naquela versão.</param>
+public sealed record DependencyScan(string State, string Source, int Packages, int Affected, int Advisories, IReadOnlyList<string> Ecosystems, bool Truncated, string? FailureCode);
 
 /// <summary>
 /// Uma chamada de modelo da revisão, como o motor a viu: qual modelo, o hash do que foi enviado (já sem segredos), o gasto e quantas

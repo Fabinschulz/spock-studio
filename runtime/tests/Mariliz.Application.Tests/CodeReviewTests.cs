@@ -576,7 +576,7 @@ public class ReviewJudgesTests
     [Fact]
     public void Toda_regra_tem_juiz_categoria_e_texto_e_os_ids_nao_se_repetem()
     {
-        var judges = new[] { JudgeIds.Security, JudgeIds.Architecture, JudgeIds.CodeQuality, JudgeIds.Regression, JudgeIds.Model, JudgeIds.Requirements, JudgeIds.Execution };
+        var judges = new[] { JudgeIds.Security, JudgeIds.Architecture, JudgeIds.CodeQuality, JudgeIds.Regression, JudgeIds.Model, JudgeIds.Requirements, JudgeIds.Execution, JudgeIds.Supply };
 
         Assert.Equal(ReviewRules.All.Count, ReviewRules.All.Select(rule => rule.Id).Distinct().Count());
         Assert.All(ReviewRules.All, rule =>

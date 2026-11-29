@@ -30,6 +30,12 @@ só avalia planos e impacto de uma execução de engenharia, os juízes de gest�
 7. **O histórico é um arquivo por revisão** (`projects/<id>/reviews/`), com id estável por achado, para comparar uma revisão
    com a anterior sem copiar dados.
 
+Atualização de 2026-11-29 (Q3, primeira fatia): a consulta de vulnerabilidades das dependências alteradas ao OSV é a **única**
+revisão que envia algo para fora, e só com o pedido da pessoa em cada revisão (`scanDependencies`), nunca por Boot, MCP nem
+modelo. Sai só ecossistema, nome e versão de cada pacote; o texto livre da base não é usado. O achado é `confirmado` (e bloqueia)
+só para versão exata classificada como alta ou crítica; com piso (`^`, `~`) é heurística. Falha de rede é "não rodou", nunca
+aprovação. SAST fica só avaliado, sem instalar nem empacotar. Detalhes e licenças em [avaliacao-sca-sast.md](../../quality/avaliacao-sca-sast.md).
+
 ## Decisões abertas
 
 - **QD-1**: o contrato de regras da Q4 (organização, projeto, diretório, exceção) é uma nova camada sobre o Harness ou um
