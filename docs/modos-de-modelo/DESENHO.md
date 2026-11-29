@@ -36,7 +36,7 @@ Quem chama:
 | Fluxos de engenharia em Python (classificar, planejar, arquitetura, reformular busca, juiz) | `WorkflowService` abre um `ModelGrant` | `workflow` |
 | Investigação em etapas (Python) | `InvestigationService` abre um `ModelGrant` | `assistant` |
 
-Os agentes Python não veem a chave: recebem um endereço em 127.0.0.1 e um token por execução (`LocalModelAccess`). O `ModelBroker` cobra o teto de tokens da execução antes e depois de cada chamada (`ModelBudgets`: 8.000 por fluxo de engenharia, 30.000 por investigação) e guarda um `ModelCallRecord` por chamada.
+Os agentes Python não veem a chave: recebem um endereço em 127.0.0.1 e um token por execução (`LocalModelAccess`). O `ModelBroker` cobra o teto de tokens da execução antes e depois de cada chamada (`ModelBudgets`: 20.000 por fluxo de engenharia, 30.000 por investigação) e guarda um `ModelCallRecord` por chamada.
 
 **Consequência para o desenho:** um modo novo entra atrás de `ModelGateway` e vale para todas as funcionalidades de uma vez, inclusive as de Python, sem mexer nelas.
 
@@ -99,7 +99,7 @@ Sem mudança. A validação com modelo real é o W2-4 (`scripts/live-validation.
 
 ### 5.4 Orçamento
 
-O teto de hoje não cabe: uma chamada pelo CLI gasta cerca de 25 mil tokens, e o teto padrão do fluxo de engenharia é 8.000 por execução. Proposta:
+O teto de hoje não cabe: uma chamada pelo CLI gasta cerca de 25 mil tokens, e o teto padrão do fluxo de engenharia é 20.000 por execução (era 8.000 até 2026-11-29): uma chamada pelo CLI ainda ocupa mais da metade dele. Proposta:
 
 - contar **tudo** o que o CLI informa (entrada, cache lido, cache gravado e saída), para o número na tela ser o consumo real da franquia;
 - tetos próprios do modo CLI por finalidade, com padrão calculado pelo custo de partida medido no "Testar";

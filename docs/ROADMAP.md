@@ -28,9 +28,10 @@ limite de gasto, ou uma pessoa na frente da tela:
   provedores (critério e opção que os fatores favorecem); só duas tentativas por etapa.
 - **Confirmar com modelo real:** a resolução de citações de trecho (#248) e a chave repetida no JSON (#247) foram
   mergeadas sem rodada que as exercitasse; nenhuma das duas voltou a aparecer nas rodadas seguintes.
-- **Decisão do dono:** o teto padrão de 8.000 tokens do fluxo de engenharia faz o juiz por modelo não rodar
-  (`MODEL_BUDGET_EXCEEDED` e `JUDGE_NOT_RUN`) em quase toda execução com modelo de topo; subir o padrão (por exemplo
-  16.000) muda o gasto por execução.
+- **Teto do fluxo de engenharia (decidido em 2026-11-29):** o padrão subiu de 8.000 para 20.000 tokens por execução
+  (`ModelBudgets`, ajustável de 2.000 a 64.000 em Configurações). Com 8.000 o juiz por modelo não rodava
+  (`MODEL_BUDGET_EXCEEDED` e `JUDGE_NOT_RUN`) em quase toda execução com modelo de topo. Falta uma rodada com modelo real
+  para confirmar que o juiz passa a rodar e medir o gasto médio por execução.
 - **Nunca rodados com modelo real:** Gemini (sem chave), as telas com a chave da Anthropic (a rodada pela interface usou só a
   OpenAI), o assistente com vários projetos, o Relatório da Gestão com dados, o Boot de segunda etapa com projeto real e a
   escolha do segundo estágio (o modelo não mudou nenhum resultado das 14 frases). As telas de Início, Da ideia ao projeto,

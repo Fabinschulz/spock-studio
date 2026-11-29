@@ -9,7 +9,7 @@
     "exact": false,
     "method": "palavras"
   },
-  "budget": 8000,
+  "budget": 20000,
   "plannedTokens": 2850,
   "calls": [
     {
