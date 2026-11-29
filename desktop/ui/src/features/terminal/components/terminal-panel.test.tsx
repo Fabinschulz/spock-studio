@@ -14,11 +14,15 @@ import { TerminalPanel } from './TerminalPanel';
 const screenText: string[] = [];
 let typed: (data: string) => void = () => undefined;
 let focused = 0;
+let terminalOptions: { screenReaderMode?: boolean } = {};
 
 vi.mock('@xterm/xterm', () => ({
   Terminal: class {
     cols = 80;
     rows = 24;
+    constructor(options: { screenReaderMode?: boolean }) {
+      terminalOptions = options;
+    }
     loadAddon() {}
     open() {}
     focus() {
@@ -115,6 +119,14 @@ describe('TerminalPanel', () => {
     );
 
     expect(screen.getByText(/Abra um projeto para usar o terminal/)).toBeInTheDocument();
+  });
+
+  it('abre o terminal com o modo de leitor de tela, para a saída chegar a quem não vê a tela', async () => {
+    const { api } = fakeApi();
+    await renderOpenProject(api);
+    await screen.findByText('PowerShell em Loja');
+
+    expect(terminalOptions.screenReaderMode).toBe(true);
   });
 
   it('abre no projeto aberto, mostra a saída e manda o que a pessoa digita', async () => {
