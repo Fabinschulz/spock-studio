@@ -122,6 +122,9 @@ public sealed class QualityGateTests : IDisposable
         Assert.Contains("expected 2 to be 3", finding.Evidence.Excerpt);
         Assert.Equal(ReviewVerdicts.Rejected, review.Verdict);
         Assert.Equal(ReviewVerdicts.Rejected, review.Judges.Single(judge => judge.Id == JudgeIds.Execution).Verdict);
+        // As verificações rodaram: o relatório não manda rodar o que já rodou, e a frase não termina em "em .".
+        Assert.DoesNotContain(review.NextActions, action => action.Contains("não os executou", StringComparison.Ordinal));
+        Assert.Contains(review.NextActions, action => action.StartsWith("Corrija antes de seguir:", StringComparison.Ordinal) && !action.Contains(" em .", StringComparison.Ordinal));
         // O processo filho recebeu argumentos separados e a pasta do projeto, sem shell.
         var spec = Assert.Single(_fake.Gates);
         Assert.Equal((new[] { "run", "test" }, _project.Root), (spec.Arguments.ToArray(), spec.WorkingDirectory));
