@@ -130,7 +130,8 @@ public sealed class ContextReviewTests : IDisposable
     [Fact]
     public async Task A_chamada_que_estoura_o_orcamento_aparece_marcada()
     {
-        var preview = new FakePreview(_ => Reply([Call("planning", 100, 3000), Call("architecture", 100, 3000)]));
+        // Cada chamada cabe sozinha no teto padrão do fluxo (20.000), mas as duas juntas passam dele.
+        var preview = new FakePreview(_ => Reply([Call("planning", 100, 12000), Call("architecture", 100, 12000)]));
 
         var review = await Service(preview).ReviewAsync(_projectId, "frete", CancellationToken.None);
 

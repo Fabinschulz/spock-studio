@@ -141,6 +141,39 @@ describe('Revisão de código', () => {
     });
   });
 
+  it('o commit só é revisado com o hash escrito, sem verificações do projeto', async () => {
+    const engine = fakeEngine();
+    renderPage(engine.client);
+    const submit = await screen.findByRole('button', { name: 'Revisar o commit' });
+    expect(submit).toBeDisabled();
+
+    await userEvent.type(screen.getByLabelText('Revisar o commit'), 'abc1234');
+    await userEvent.click(submit);
+
+    expect(await screen.findByRole('region', { name: 'Problemas confirmados' })).toBeInTheDocument();
+    expect(engine.calls.find((call) => call.method === 'quality.review.start')?.params).toEqual({
+      projectId: loja.projectId,
+      mode: 'commit',
+      commit: 'abc1234'
+    });
+  });
+
+  it('o primeiro commit do repositório aparece como erro claro, sem relatório', async () => {
+    renderPage(
+      fakeEngine({
+        fail: { code: 'REVIEW_ROOT_COMMIT', message: 'Este é o primeiro commit do repositório, sem commit anterior.' }
+      }).client
+    );
+
+    await userEvent.type(await screen.findByLabelText('Revisar o commit'), 'abc1234');
+    await userEvent.click(screen.getByRole('button', { name: 'Revisar o commit' }));
+
+    expect(
+      await screen.findByText('Este é o primeiro commit do repositório, sem commit anterior.')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Problemas confirmados' })).not.toBeInTheDocument();
+  });
+
   it('mostra o motivo quando a pasta não é um repositório', async () => {
     const engine = fakeEngine({
       fail: { code: 'REVIEW_NOT_A_REPOSITORY', message: 'A pasta do projeto não é um repositório git.' }
