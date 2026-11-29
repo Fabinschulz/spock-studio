@@ -228,7 +228,7 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
 | --- | --- | --- |
 | Q0 Estabilização da fundação | Parcial: o PR #231 e os seguintes do Boot estão mergeados e a suíte do Boot passa; as pendências BP-02 a BP-07 da seção 7.1 seguem abertas | Alta |
 | Q1 Revisão nativa | **Primeira fatia entregue**: leitor de alterações, revisão das alterações locais e de uma branch, contrato de achados, 15 regras, juízes determinísticos, histórico, tela e Boot; faltam o Requirements Judge e o contexto de código por diff | Alta |
-| Q2 Multi-juiz e execução de qualidade | **Parcial (2026-11-28):** revisão por modelo e conferência de critérios (hipóteses com evidência no diff), verificações do projeto com autorização, decisões por achado, assinatura da entrega e pedido de correção. Faltam o Regression e o Dependency Judge mais finos, outras linguagens no catálogo de verificações e a rodada ao vivo no gateway | Alta |
+| Q2 Multi-juiz e execução de qualidade | **Parcial (2026-11-28):** revisão por modelo e conferência de critérios (hipóteses com evidência no diff), verificações do projeto com autorização (Node, .NET, Python, Go, Rust e Java, 2026-11-29), decisões por achado, assinatura da entrega e pedido de correção; a rodada ao vivo no gateway foi feita em 2026-11-28 (1 cenário). Faltam o Regression e o Dependency Judge mais finos | Alta |
 | Q3 Segurança | Não iniciada | Média |
 | Q4 Governança de regras | Não iniciada; espera a QD-1 | Média |
 | Q5 Inteligência de software | Não iniciada | Média |

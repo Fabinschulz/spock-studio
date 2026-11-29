@@ -20,12 +20,23 @@ public sealed record GateCandidate(string Id, string Kind, string Tool, string C
 
 /// <summary>
 /// Descobre, só lendo arquivos, quais verificações o projeto oferece: os scripts <c>build</c>, <c>test</c>, <c>lint</c> e
-/// <c>typecheck</c> do package.json (com o gerenciador que o projeto usa) e o build e os testes de uma solução .NET. Nada é executado
-/// aqui, e um modelo nunca escolhe o comando.
+/// <c>typecheck</c> do package.json (com o gerenciador que o projeto usa), o build e os testes de uma solução .NET, pytest, ruff e
+/// mypy quando o pyproject (ou o arquivo de configuração da ferramenta) os declara, <c>go build</c> e <c>go test</c>, <c>cargo</c>
+/// (build, test e clippy quando o projeto o configura) e Maven ou Gradle, pelo wrapper do projeto quando ele existe. Nada é executado
+/// aqui, e um modelo nunca escolhe o comando: cada um é montado pelo motor a partir do que o arquivo do projeto diz.
 /// </summary>
 public sealed partial class QualityGateCatalog(IProjectFilesFactory filesFactory)
 {
-    public const int MaxCandidates = 12;
+    public const int MaxCandidates = 20;
+
+    // (ferramenta, tipo, argumentos, arquivos de configuração que também a declaram)
+    private static readonly (string Tool, string Kind, string[] Arguments, string[] Configs)[] PythonTools =
+    [
+        ("pytest", GateKinds.Test, ["-q"], ["pytest.ini"]),
+        // O formato conciso é uma linha por violação: o fim da saída, que é o que o relatório guarda, mostra todas elas.
+        ("ruff", GateKinds.Lint, ["check", "--output-format", "concise", "."], ["ruff.toml", ".ruff.toml"]),
+        ("mypy", GateKinds.Typecheck, ["."], ["mypy.ini", ".mypy.ini"])
+    ];
 
     private static readonly (string Script, string Kind)[] NodeScripts =
     [
@@ -62,8 +73,128 @@ public sealed partial class QualityGateCatalog(IProjectFilesFactory filesFactory
                     && (directory == "." || path.StartsWith(directory + "/", StringComparison.Ordinal))))
                 found.Add(new GateCandidate($"test:{directory}:dotnet", GateKinds.Test, "dotnet", $"dotnet test {name}", directory, $"solução {name}", "dotnet", ["test", name, "--nologo", "-v", "q"]));
         }
+
+        AddPython(root, files, all, found);
+        AddGo(all, found);
+        AddRust(files, all, found);
+        AddJava(root, files, all, found);
         return [.. found.Take(MaxCandidates)];
     }
+
+    private static void AddPython(string root, IProjectFiles files, IReadOnlyList<string> all, List<GateCandidate> found)
+    {
+        foreach (var manifest in ShallowFirst(all, "pyproject.toml", 3))
+        {
+            var directory = Directory(manifest);
+            var text = files.ReadText(manifest) ?? "";
+            foreach (var (tool, kind, arguments, configs) in PythonTools)
+            {
+                if (!DeclaresPythonTool(text, tool) && !configs.Any(config => files.FileExists(Prefix(directory) + config))) continue;
+                // O ambiente virtual do próprio projeto vale mais que o que estiver no PATH.
+                var executable = ProjectEnvironmentTool(root, files, directory, tool);
+                found.Add(new GateCandidate($"{kind}:{directory}:{tool}", kind, tool, $"{tool} {string.Join(' ', arguments)}", directory,
+                    $"{tool} declarado no projeto Python{InFolder(directory)}, {(executable is null ? "do PATH" : "do ambiente virtual do projeto")}",
+                    executable ?? tool, arguments));
+            }
+        }
+    }
+
+    private static void AddGo(IReadOnlyList<string> all, List<GateCandidate> found)
+    {
+        foreach (var module in ShallowFirst(all, "go.mod", 2))
+        {
+            var directory = Directory(module);
+            var origin = $"módulo Go (go.mod){InFolder(directory)}";
+            found.Add(new GateCandidate($"build:{directory}:go", GateKinds.Build, "go", "go build ./...", directory, origin, "go", ["build", "./..."]));
+            found.Add(new GateCandidate($"test:{directory}:go", GateKinds.Test, "go", "go test ./...", directory, origin, "go", ["test", "./..."]));
+        }
+    }
+
+    private static void AddRust(IProjectFiles files, IReadOnlyList<string> all, List<GateCandidate> found)
+    {
+        var workspaces = new List<string>();
+        foreach (var manifest in ShallowFirst(all, "Cargo.toml", 3))
+        {
+            var directory = Directory(manifest);
+            // Um membro de workspace já é coberto pelo cargo da raiz.
+            if (workspaces.Any(root => root == "." || directory.StartsWith(root + "/", StringComparison.Ordinal))) continue;
+            var text = files.ReadText(manifest) ?? "";
+            var isWorkspace = text.Contains("[workspace]", StringComparison.Ordinal);
+            if (!isWorkspace && !text.Contains("[package]", StringComparison.Ordinal)) continue;
+            if (isWorkspace) workspaces.Add(directory);
+
+            var origin = $"{(isWorkspace ? "workspace" : "crate")} Rust (Cargo.toml){InFolder(directory)}";
+            found.Add(new GateCandidate($"build:{directory}:cargo", GateKinds.Build, "cargo", "cargo build", directory, origin, "cargo", ["build"]));
+            found.Add(new GateCandidate($"test:{directory}:cargo", GateKinds.Test, "cargo", "cargo test", directory, origin, "cargo", ["test"]));
+            // O clippy é um componente à parte do rustup: só entra quando o projeto o configura.
+            var prefix = Prefix(directory);
+            if (text.Contains("clippy", StringComparison.Ordinal) || files.FileExists(prefix + "clippy.toml") || files.FileExists(prefix + ".clippy.toml")
+                || ToolchainMentionsClippy(files, prefix))
+                found.Add(new GateCandidate($"lint:{directory}:cargo", GateKinds.Lint, "cargo", "cargo clippy", directory, $"clippy configurado no projeto Rust{InFolder(directory)}", "cargo", ["clippy"]));
+        }
+    }
+
+    private static bool ToolchainMentionsClippy(IProjectFiles files, string prefix) =>
+        new[] { "rust-toolchain.toml", "rust-toolchain" }.Any(name => files.ReadText(prefix + name)?.Contains("clippy", StringComparison.Ordinal) == true);
+
+    private static void AddJava(string root, IProjectFiles files, IReadOnlyList<string> all, List<GateCandidate> found)
+    {
+        foreach (var pom in ShallowFirst(all, "pom.xml", 2))
+        {
+            var directory = Directory(pom);
+            var (executable, label, wrapped) = Wrapper(root, files, directory, "mvnw", "mvnw.cmd", "mvn");
+            var origin = $"projeto Maven (pom.xml){InFolder(directory)}{WrapperNote(wrapped, "Maven")}";
+            found.Add(new GateCandidate($"build:{directory}:{label}", GateKinds.Build, label, $"{label} -B -q compile", directory, origin, executable, ["-B", "-q", "compile"]));
+            found.Add(new GateCandidate($"test:{directory}:{label}", GateKinds.Test, label, $"{label} -B -q test", directory, origin, executable, ["-B", "-q", "test"]));
+        }
+
+        var gradleDirectories = all.Where(path => FileName(path) is "build.gradle" or "build.gradle.kts" or "settings.gradle" or "settings.gradle.kts")
+            .Select(Directory).Distinct(StringComparer.Ordinal).OrderBy(path => path == "." ? 0 : path.Count(c => c == '/') + 1).ThenBy(path => path, StringComparer.Ordinal).Take(2);
+        foreach (var directory in gradleDirectories)
+        {
+            var (executable, label, wrapped) = Wrapper(root, files, directory, "gradlew", "gradlew.bat", "gradle");
+            var origin = $"projeto Gradle{InFolder(directory)}{WrapperNote(wrapped, "Gradle")}";
+            found.Add(new GateCandidate($"build:{directory}:{label}", GateKinds.Build, label, $"{label} build -x test --console=plain", directory, origin, executable, ["build", "-x", "test", "--console=plain"]));
+            found.Add(new GateCandidate($"test:{directory}:{label}", GateKinds.Test, label, $"{label} test --console=plain", directory, origin, executable, ["test", "--console=plain"]));
+        }
+    }
+
+    // O wrapper do projeto, com o caminho absoluto (o processo filho não o acharia pelo nome); sem ele, a ferramenta do PATH.
+    private static (string Executable, string Label, bool Wrapped) Wrapper(string root, IProjectFiles files, string directory, string unixName, string windowsName, string fallback)
+    {
+        var name = OperatingSystem.IsWindows() ? windowsName : unixName;
+        if (!files.FileExists(Prefix(directory) + name)) return (fallback, fallback, false);
+        var full = Path.Combine(root, directory == "." ? "" : directory.Replace('/', Path.DirectorySeparatorChar), name);
+        return (full, name, true);
+    }
+
+    private static string WrapperNote(bool wrapped, string distribution) =>
+        wrapped ? $", pelo wrapper do projeto (na primeira execução ele pode baixar o {distribution})" : ", pela ferramenta do PATH";
+
+    private static string? ProjectEnvironmentTool(string root, IProjectFiles files, string directory, string tool)
+    {
+        foreach (var environment in new[] { ".venv", "venv" })
+        {
+            var relative = OperatingSystem.IsWindows() ? $"{environment}/Scripts/{tool}.exe" : $"{environment}/bin/{tool}";
+            if (files.FileExists(Prefix(directory) + relative))
+                return Path.Combine(root, directory == "." ? "" : directory.Replace('/', Path.DirectorySeparatorChar), relative.Replace('/', Path.DirectorySeparatorChar));
+        }
+        return null;
+    }
+
+    // A ferramenta como tabela de configuração ("[tool.ruff]") ou como dependência ("ruff>=0.5", ruff = "^0.5"); "pytest-cov" não é "pytest".
+    internal static bool DeclaresPythonTool(string pyproject, string tool)
+    {
+        var name = Regex.Escape(tool);
+        return Regex.IsMatch(pyproject, $@"(^\s*\[tool\.{name}[\].])|([""']{name}(?![\w.-])[^""']*[""'])|(^\s*{name}\s*=)", RegexOptions.Multiline | RegexOptions.CultureInvariant);
+    }
+
+    private static IEnumerable<string> ShallowFirst(IReadOnlyList<string> all, string fileName, int take) =>
+        all.Where(path => FileName(path) == fileName).OrderBy(path => path.Count(c => c == '/')).ThenBy(path => path, StringComparer.Ordinal).Take(take);
+
+    private static string Prefix(string directory) => directory == "." ? "" : directory + "/";
+
+    private static string InFolder(string directory) => directory == "." ? "" : $" de {directory}";
 
     private static HashSet<string>? ParseScripts(string json)
     {
@@ -155,9 +286,24 @@ public sealed partial class QualityGateRunner(IProcessRunner runner, QualityGate
         var seconds = $"{timer.Elapsed.TotalSeconds:0.#} s";
         if (result.NotFound) return Result(gate, GateStates.Blocked, null, timer.ElapsedMilliseconds, $"A ferramenta \"{gate.Executable}\" não foi encontrada neste computador: a verificação não rodou, e isso não é aprovação.", null);
         if (result.TimedOut) return Result(gate, GateStates.TimedOut, null, timer.ElapsedMilliseconds, $"O comando passou do prazo de {_timeout.TotalMinutes:0.#} min e foi encerrado.", tail);
+        // O cargo sem o clippy e o wrapper sem Java terminam com erro, mas o que faltou foi a ferramenta, não o código do projeto.
+        if (result.ExitCode != 0 && MissingEnvironment(gate, result) is { } missing)
+            return Result(gate, GateStates.Blocked, null, timer.ElapsedMilliseconds, $"{missing}: a verificação não rodou, e isso não é aprovação.", tail);
         return result.ExitCode == 0
             ? Result(gate, GateStates.Passed, 0, timer.ElapsedMilliseconds, $"Terminou sem erro em {seconds}.", tail)
             : Result(gate, GateStates.Failed, result.ExitCode, timer.ElapsedMilliseconds, $"Terminou com código {result.ExitCode} em {seconds}.", tail);
+    }
+
+    private static string? MissingEnvironment(GateCandidate gate, ProcessResult result)
+    {
+        var output = result.StandardError + "\n" + result.StandardOutput;
+        if (gate.Tool == "cargo" && output.Contains("no such command", StringComparison.OrdinalIgnoreCase))
+            return $"O comando \"{gate.Command}\" não existe nesta instalação do Rust (falta o componente)";
+        if ((gate.Tool.StartsWith("mvn", StringComparison.Ordinal) || gate.Tool.StartsWith("gradle", StringComparison.Ordinal))
+            && (output.Contains("JAVA_HOME is not set", StringComparison.OrdinalIgnoreCase) || output.Contains("JAVA_HOME not found", StringComparison.OrdinalIgnoreCase)
+                || output.Contains("no 'java' command", StringComparison.OrdinalIgnoreCase)))
+            return "O Java não foi encontrado neste computador";
+        return null;
     }
 
     private static GateResult Result(GateCandidate gate, string state, int? exit, long ms, string summary, string? tail) =>
