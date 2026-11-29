@@ -15,13 +15,13 @@
       {
         "label": "main",
         "title": "Spock Studio",
-        "width": 900,
-        "height": 650,
-        "minWidth": 760,
-        "minHeight": 560,
+        "width": 1200,
+        "height": 800,
+        "minWidth": 900,
+        "minHeight": 600,
         "resizable": true,
         "maximized": false,
-        "decorations": true,
+        "decorations": false,
         "theme": "Dark",
         "center": true
       }

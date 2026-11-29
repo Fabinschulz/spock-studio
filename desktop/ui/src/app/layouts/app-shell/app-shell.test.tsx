@@ -230,15 +230,32 @@ describe('AppShell · áreas', () => {
     expect(screen.getByRole('main')).toHaveFocus();
   });
 
-  it('a navegação por teclado segue a ordem do documento: atalho, marca, áreas', async () => {
+  it('a navegação por teclado segue a ordem do documento: atalho, marca, barra de título, áreas', async () => {
     renderShell();
+    const titleBar = within(screen.getByRole('banner'));
 
     await userEvent.tab();
     expect(screen.getByRole('button', { name: 'Ir para o conteúdo' })).toHaveFocus();
     await userEvent.tab();
     expect(screen.getByRole('link', { name: /Spock Studio/ })).toHaveFocus();
     await userEvent.tab();
+    expect(titleBar.getAllByRole('button')[0]).toHaveFocus();
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.tab();
     expect(screen.getByRole('link', { name: 'Início' })).toHaveFocus();
+  });
+
+  it('a barra de título mostra os controles da janela só dentro do aplicativo desktop', async () => {
+    const browser = renderShell();
+    expect(screen.queryByRole('group', { name: 'Controles da janela' })).not.toBeInTheDocument();
+    browser.unmount();
+
+    (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
+    invoke.mockResolvedValue('ready');
+    renderShell();
+
+    expect(await screen.findByRole('group', { name: 'Controles da janela' })).toBeInTheDocument();
   });
 
   it('não tem violações estruturais de acessibilidade, no início e dentro de uma área', async () => {
