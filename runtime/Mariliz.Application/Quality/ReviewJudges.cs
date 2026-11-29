@@ -56,6 +56,8 @@ internal static class ReviewJudges
             ["Um modelo procura defeitos que os padrões não alcançam; o que ele aponta só vale com linha do diff e nunca bloqueia."]));
         results.Add(overrides?.GetValueOrDefault(JudgeIds.Execution) ?? NotRun(JudgeIds.Execution, "Verificações do projeto", "Build, testes e lint do projeto não foram pedidos: eles rodam código do projeto e só com a sua autorização.",
             ["As verificações que o próprio projeto define (build, testes, lint) passam com a alteração."]));
+        // Só aparece quando a pessoa pediu a consulta: o pedido envia pacotes e versões a um serviço público.
+        if (overrides?.GetValueOrDefault(JudgeIds.Supply) is { } supply) results.Add(supply);
         results.Add(Final(results, input));
         return results;
     }

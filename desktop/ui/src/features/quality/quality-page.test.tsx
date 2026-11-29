@@ -212,6 +212,57 @@ describe('Revisão de código', () => {
     });
   });
 
+  it('a consulta de vulnerabilidades diz o que sai do computador e só vai com a escolha da pessoa', async () => {
+    const engine = fakeEngine();
+    renderPage(engine.client);
+    const start = await screen.findByRole('button', { name: 'Revisar alterações locais' });
+    const option = await screen.findByRole('checkbox', { name: /Consultar vulnerabilidades das dependências/ });
+
+    expect(option).not.toBeChecked();
+    expect(screen.getByText(/lista de pacotes e versões/)).toBeInTheDocument();
+    expect(screen.getByText(/Não envia caminhos, nome do projeto nem código/)).toBeInTheDocument();
+
+    await userEvent.click(start);
+    await screen.findByRole('region', { name: 'Problemas confirmados' });
+    await userEvent.click(option);
+    await userEvent.click(start);
+
+    const calls = engine.calls.filter((call) => call.method === 'quality.review.start');
+    expect(calls[0]?.params).toEqual({ projectId: loja.projectId, mode: 'working_tree' });
+    expect(calls[1]?.params).toEqual({ projectId: loja.projectId, mode: 'working_tree', scanDependencies: true });
+  });
+
+  it('mostra o resultado da consulta de vulnerabilidades, inclusive quando ela não respondeu', async () => {
+    const scan = (state: string, failureCode: string | null) => ({
+      ...reviewFixture,
+      review: {
+        ...reviewFixture.review,
+        dependencyScan: {
+          state,
+          source: 'osv.dev',
+          packages: 3,
+          affected: 1,
+          advisories: 2,
+          ecosystems: ['npm'],
+          truncated: false,
+          failureCode
+        }
+      }
+    });
+    const used = renderPage(fakeEngine({ replies: { 'quality.review.start': scan('used', null) } }).client);
+    await userEvent.click(await screen.findByRole('button', { name: 'Revisar alterações locais' }));
+    expect(await screen.findByRole('region', { name: 'Vulnerabilidades das dependências' })).toHaveTextContent(
+      '3 pacote(s) com versão consultados em osv.dev: 1 com vulnerabilidade conhecida'
+    );
+    used.unmount();
+
+    renderPage(fakeEngine({ replies: { 'quality.review.start': scan('failed', 'NETWORK') } }).client);
+    await userEvent.click(await screen.findByRole('button', { name: 'Revisar alterações locais' }));
+    expect(await screen.findByRole('region', { name: 'Vulnerabilidades das dependências' })).toHaveTextContent(
+      'não respondeu (NETWORK). Ela não rodou, e isso não é aprovação.'
+    );
+  });
+
   it('sem provedor de IA a opção do modelo fica desligada e diz o que fazer', async () => {
     renderPage(fakeEngine({ modelAvailable: false }).client);
 
