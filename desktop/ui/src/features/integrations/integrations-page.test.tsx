@@ -66,6 +66,16 @@ describe('Integrações · conexões', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('abrir o formulário leva o foco ao primeiro campo, e cancelar o devolve ao botão que o abriu', async () => {
+    render(page(fakeIntegrationEngine().client, null));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Conectar GitHub' }));
+    expect(screen.getByLabelText('Nome da conexão')).toHaveFocus();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('button', { name: 'Conectar GitHub' })).toHaveFocus();
+  });
+
   it('diz o motivo quando o provedor recusa e mantém o formulário', async () => {
     const engine = fakeIntegrationEngine();
     render(page(engine.client, null));

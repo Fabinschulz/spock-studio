@@ -71,6 +71,16 @@ describe('Conexões cloud', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('abrir o formulário leva o foco ao primeiro campo, e cancelar o devolve ao botão que o abriu', async () => {
+    renderPage(fakeEngine().client);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Adicionar conexão Amazon Web Services' }));
+    expect(screen.getByLabelText('Nome da conexão')).toHaveFocus();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('button', { name: 'Adicionar conexão Amazon Web Services' })).toHaveFocus();
+  });
+
   it('pede só nomes ao conectar: o mecanismo troca os campos e não há campo de segredo', async () => {
     const engine = fakeEngine();
     renderPage(engine.client);
