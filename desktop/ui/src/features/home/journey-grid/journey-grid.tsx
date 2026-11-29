@@ -1,4 +1,5 @@
 import { ActionCard, FolderIcon } from '@/shared/components/ui';
+import { cn } from '@/shared/utils';
 import {
   BoardIcon,
   BriefcaseIcon,
@@ -36,7 +37,7 @@ export function JourneyGrid({ journeys, onStartJourney }: JourneyGridProps) {
       </h2>
       <ul className={styles.grid} role="list">
         {journeys.map((journey) => (
-          <li key={journey.id} className={styles.item}>
+          <li key={journey.id} className={cn(styles.item, journey.primary && styles.primary)}>
             <ActionCard
               title={journey.title}
               description={journey.description}
