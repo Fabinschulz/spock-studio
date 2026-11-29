@@ -118,7 +118,7 @@ public sealed partial class CodeReviewService(
         var record = new ReviewRecord(
             ReviewContract.Version, reviewId, projectId, changes.Mode, changes.Branch, changes.Base, changes.Head, changes.HeadCommit, startedAt, finished,
             final.Verdict, Summary(final, findings, analyzed), Counts(changes, findings, analyzed), FileList(changes), findings, judges,
-            [.. ReviewRules.All.Where(rule => RuleRan(rule, extras)).Select(rule => rule.Id)], consulted, [.. limitations.Distinct(StringComparer.Ordinal)], NextActions(findings),
+            [.. ReviewRules.All.Where(rule => RuleRan(rule, extras)).Select(rule => rule.Id)], consulted, [.. limitations.Distinct(StringComparer.Ordinal)], NextActions(findings, gatesRan: extras.Gates is not null),
             extras.ModelRuns, extras.Requirements, extras.Gates, extras.DependencyScan);
 
         store.Save(record);
@@ -317,18 +317,21 @@ public sealed partial class CodeReviewService(
         return $"{head}: {final.Reason} {(analyzed == 1 ? "1 arquivo analisado" : $"{analyzed} arquivos analisados")}, {(findings.Count == 1 ? "1 achado" : $"{findings.Count} achados")}.";
     }
 
-    private static List<string> NextActions(IReadOnlyList<ReviewFinding> findings)
+    private static List<string> NextActions(IReadOnlyList<ReviewFinding> findings, bool gatesRan)
     {
         var actions = new List<string>();
         foreach (var finding in findings.Where(ReviewJudges.IsBlocking).Take(5))
-            actions.Add($"Corrija antes de seguir: {finding.Title} em {Where(finding)}.");
+            actions.Add(Where(finding) is { Length: > 0 } where ? $"Corrija antes de seguir: {finding.Title} em {where}." : $"Corrija antes de seguir: {finding.Title}.");
         var warnings = findings.Count(finding => finding.Severity != QualitySeverities.Informational && !ReviewJudges.IsBlocking(finding));
         if (warnings > 0) actions.Add($"Confira {(warnings == 1 ? "1 ponto" : $"{warnings} pontos")} que o motor não consegue provar sozinho.");
-        actions.Add("Rode o build e os testes do projeto: o Spock não os executou nesta revisão.");
+        // Se as verificações rodaram, o resultado delas já está no relatório: o aviso de que nada foi executado seria falso.
+        if (!gatesRan) actions.Add("Rode o build e os testes do projeto: o Spock não os executou nesta revisão.");
         return actions;
     }
 
-    private static string Where(ReviewFinding finding) => finding.StartLine is { } line ? $"{finding.Path}:{line}" : finding.Path;
+    // Um achado do projeto inteiro (a verificação que falhou) tem a pasta "." como caminho: dizer "em ." não aponta lugar nenhum.
+    private static string Where(ReviewFinding finding) =>
+        finding.Path is "." or "" ? "" : finding.StartLine is { } line ? $"{finding.Path}:{line}" : finding.Path;
 
     private void Prune(string projectId)
     {
