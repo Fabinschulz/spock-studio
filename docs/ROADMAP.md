@@ -157,7 +157,7 @@ limite de gasto, ou uma pessoa na frente da tela:
   **Falta o dono** passar o [roteiro](acessibilidade/ROTEIRO-LEITOR-DE-TELA.md) (o que o leitor anuncia, a saída real do
   Terminal, alto contraste e zoom do Windows de verdade). Abertos na [auditoria](acessibilidade/AUDITORIA.md): rótulos de
   campo cortados a 400% de zoom (A11Y-07), rolagem horizontal a 320 px em Diagnóstico, Gestão e Infraestrutura (A11Y-08),
-  `<form>` sem nome vindo da ui-kit (A11Y-09), alvos de 24 px na trilha de navegação (A11Y-10).
+  `<form>` sem nome vindo da ui-kit (A11Y-09), alvos de 24 px na trilha de navegação e no separador do painel inferior (A11Y-10, A11Y-13).
 - **Workspace unificado**: leitor de tela real (ver o item acima); computador sem projeto recente; tarefa real esperando aprovação; entrada
   de pedidos com modelo e ferramenta de IA instalados; envio de pergunta a uma ferramenta de IA; macOS e Linux; uma tarefa
   pendente de verdade no grupo Atividade da busca; uma ferramenta de IA instalada no grupo Agentes da busca (neste

@@ -25,6 +25,7 @@ das rotas está em [routes.mjs](../../scripts/a11y-cdp/routes.mjs).
 | Landmarks | `banner`, `main`, `contentinfo`, navegação principal e navegação da área com nomes distintos (2.4.1, 1.3.1) |
 | Nome acessível | Nenhum botão, link, campo ou ícone sem nome na árvore de acessibilidade (4.1.2); nenhum `tabindex` positivo; nenhuma imagem sem `alt` |
 | Rótulo de campo | Todo campo tem rótulo associado (1.3.1, 3.3.2) |
+| Foco visível (2.4.7, 2.4.11) | Medido por diferença de pixels entre a captura focada e a desfocada (≥ 3:1) em cada parada de Tab das 26 telas: depois das correções, nenhum controle ficou sem sinal |
 | Ordem de foco | Segue a ordem visual: pular para o conteúdo, marca, áreas, projeto, busca, Atividade, conteúdo (2.4.3) |
 | Diálogos e menus | Paleta de comandos e atalhos: `role=dialog`, `aria-modal`, nome, foco entra, Tab não escapa, Esc fecha e devolve o foco ao gatilho. Seletor de projeto, listas do MUI e `Registrar uma decisão` também devolvem o foco |
 | Regiões vivas | Barra de status (`role=status`) e, em Configurar, `Analisando o projeto…` seguido do resultado, ambos em região viva (4.1.3) |
@@ -41,7 +42,7 @@ Gravidade: **alta** impede ou degrada o uso para quem depende do recurso; **méd
 | ID | Tela e elemento | Critério | Gravidade | Correção | PR |
 | --- | --- | --- | --- | --- | --- |
 | A11Y-01 | Todas: todo botão, ícone-botão e rádio do MUI (busca do topo, Atividade, Analisar projeto, Copiar, Atualizar…) não mostrava foco. O MUI zera o `outline` e deixa uma ondulação cinza de 1,5:1 | 2.4.7, 2.4.11, 1.4.11 | Alta | `MuiButtonBase` ganha o anel de `:focus-visible` | [#254](https://github.com/Fabinschulz/spock-studio/pull/254) |
-| A11Y-02 | Ideia, Infraestrutura, Arquitetura, Modernização, Configurar: o campo do prompt para o agente (somente leitura) recebia o foco sem sinal nenhum | 2.4.7, 2.4.11 | Alta | `MuiOutlinedInput` somente leitura ganha o anel | [#255](https://github.com/Fabinschulz/spock-studio/pull/255) |
+| A11Y-02 | Da ideia ao projeto, Infraestrutura, Arquitetura, Modernização: o campo do prompt para o agente (somente leitura) recebia o foco **fora da tela** (topo a 685 px numa área útil de 624 px, rolagem em 0): o Chromium não rola até campo somente leitura. A primeira medição apontou falta de anel de foco, e estava errada: com o campo à vista o MUI já destaca a borda | 2.4.7, 2.4.11 | Alta | `useRevealReadOnlyFocus`: `focusin` + `scrollIntoView` no `AppShell` | [#255](https://github.com/Fabinschulz/spock-studio/pull/255) |
 | A11Y-03 | Painel Terminal: o xterm só expunha o campo de entrada; nenhuma linha da saída existia para o leitor | 1.1.1, 4.1.2 | Alta | `screenReaderMode: true` | [#256](https://github.com/Fabinschulz/spock-studio/pull/256) |
 | A11Y-04 | Serviços (`Conectar GitHub`, `Conectar Jira Cloud`) e Nuvem (`Adicionar conexão …`): o botão some ao abrir o formulário e o foco cai no `<body>` | 2.4.3 | Média | O formulário foca o primeiro campo; fechar devolve o foco ao botão (`useReturnFocus`) | [#257](https://github.com/Fabinschulz/spock-studio/pull/257) |
 | A11Y-05 | Alto contraste: o botão preenchido (Analisar projeto, Próximo, Conectar) virava texto solto | 1.4.11 | Média | Borda `ButtonText` em `forced-colors` | [#259](https://github.com/Fabinschulz/spock-studio/pull/259) |
@@ -57,6 +58,7 @@ Gravidade: **alta** impede ou degrada o uso para quem depende do recurso; **méd
 | A11Y-10 | Links com menos de 24 px de altura: trilha de navegação (`Engenharia`, `Gestão`, `Atividade`, `Conexões`…, 21 px), `Padrões do projeto`, `Conexões › Modelos de IA`, `Abrir pedido de engenharia` (16 a 21 px) e os termos (`Term`) de glossário | 2.5.8 | Baixa | Os que estão dentro de uma frase têm a exceção da norma. A trilha de navegação precisa de `min-height` de 24 px ou de espaçamento que cumpra a exceção |
 | A11Y-11 | Link de pular para o conteúdo: aparece no foco mas só com borda, sem o anel da interface | 2.4.7 | Baixa | Aceitável porque o próprio botão surge no foco; avaliar com o dono |
 | A11Y-12 | Axe `region`: a marca no topo da barra lateral fica fora de qualquer landmark | 1.3.1 (boa prática) | Baixa | Pôr a marca dentro do `nav` principal ou do `banner` |
+| A11Y-13 | O separador que redimensiona o painel inferior (`Altura do painel inferior`) tem 6 px de altura quando o painel está aberto | 2.5.8 | Baixa | O separador tem teclado equivalente, mas a norma não o isenta: alargar a área de toque sem mudar o traço visível |
 
 ## O que esta auditoria não cobre
 
