@@ -8,7 +8,7 @@
 
 | Item | Situação | Onde |
 | --- | --- | --- |
-| Fluxos internos de Gestão (Portfólio, Acompanhamento, Assistente, Relatório) | Entregues em G-1 a G-7. Sobra a validação com dados reais, que depende de o dono vincular e sincronizar uma ferramenta (DG5): portfólio com pontos de atenção, faixa e abas do Acompanhamento com números, e o Relatório com dados | [workspace-unificado.md §10](redesign/workspace-unificado.md) |
+| Fluxos internos de Gestão (Portfólio, Acompanhamento, Assistente, Relatório) | Entregues em G-1 a G-7. Portfólio, Acompanhamento (todas as abas), Relatório e Assistente foram vistos com números em 2026-11-29, sobre dados sintéticos semeados na pasta de dados (não há conector falso: GitHub e Jira têm endereço fixo). Sobra a validação com dados reais, que depende de o dono vincular e sincronizar uma ferramenta (DG5): campos reais, limite de chamadas e repositório grande | [workspace-unificado.md §10](redesign/workspace-unificado.md) |
 | Fluxos internos de Configurações (Modelos de IA, Diagnóstico, Sobre) | Entregues em CF1 a CF5 (#215 a #221). Sobram: ver os estados que exigem uma chave real aceita ou recusada por um provedor (provedor conectado, com erro, finalidades, remover, trocar a chave), a inteligência local indisponível e o botão "Reiniciar o motor" na tela dos modelos sem o app ter sido visto com ele; e a cor da ajuda do `TextField`, que na biblioteca é a cor de destaque e parece link ou sucesso | [configuracoes.md](redesign/configuracoes.md) |
 | Configurar: T6, P4, P5, P6, PL2 e RS3 | Sessão própria, um PR | [configurar.md](redesign/configurar.md) |
 | Aba IDEs em Conexões e resíduos da etapa 2 do ciclo 2 | Um commit na branch `feat/ciclo2-etapas-1-2` do GitHub que nunca entrou no master (o PR #137 foi mergeado antes dele). Precisa de rebase; parte já foi feita por outros PRs (a reversão com `ConfirmAction` entrou no C2 do Configurar) | [SPOCK_IMPLEMENTATION_ROADMAP.md](plataforma/SPOCK_IMPLEMENTATION_ROADMAP.md) |
@@ -31,12 +31,19 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **Teto do fluxo de engenharia (decidido em 2026-11-29):** o padrão subiu de 8.000 para 20.000 tokens por execução
   (`ModelBudgets`, ajustável de 2.000 a 64.000 em Configurações). Com 8.000 o juiz por modelo não rodava
   (`MODEL_BUDGET_EXCEEDED` e `JUDGE_NOT_RUN`) em quase toda execução com modelo de topo. Falta uma rodada com modelo real
-  para confirmar que o juiz passa a rodar e medir o gasto médio por execução.
-- **Nunca rodados com modelo real:** Gemini (sem chave), as telas com a chave da Anthropic (a rodada pela interface usou só a
-  OpenAI), o assistente com vários projetos, o Relatório da Gestão com dados, o Boot de segunda etapa com projeto real e a
-  escolha do segundo estágio (o modelo não mudou nenhum resultado das 14 frases). As telas de Início, Da ideia ao projeto,
-  Revisão de código, Pedido de engenharia e Assistente rodaram com a OpenAI em 2026-11-29 (ver
-  [validacao-real.md](validacao-real.md)); a conferência com leitor de tela está no §5.
+  para confirmar que o juiz passa a rodar e medir o gasto médio por execução. Em 2026-11-29, pelo aplicativo e com o teto de
+  20.000, o juiz **continuou sem rodar** (o planejamento e a arquitetura, 2 chamadas, contaram 23.633 tokens de entrada),
+  porque o gateway soma uns 10 mil tokens de cache a cada chamada; isso não confirma nem refuta o novo teto. Só com chave
+  oficial dá para medir.
+- **Rodados com a Anthropic em 2026-11-29** (`claude-opus-4-8`, pelo aplicativo): Modelos de IA com os dois provedores,
+  Da ideia ao projeto, Revisão de código, Pedido de engenharia, Assistente (resposta direta e em etapas) e o Assistente de
+  vários projetos; ver [validacao-real.md](validacao-real.md). Sobram aqui: a conferência da chave marcou "Com erro" por um
+  timeout passageiro do gateway (a segunda conferência passou), e a justificativa da stack da Arquitetura reprovou duas vezes
+  com o mesmo texto de ideia (a segunda geração veio idêntica, mesmos tokens, e só passou com a ideia mais detalhada): "Gerar
+  de novo" reenvia o mesmo pedido, então não ajuda quando a resposta é repetida.
+- **Nunca rodados com modelo real:** Gemini (sem chave), o Boot de segunda etapa com projeto real e a escolha do segundo
+  estágio (o modelo não mudou nenhum resultado das 14 frases), a cópia do Relatório para a área de transferência (o clique
+  automatizado dispara o aviso de permissão do WebView, e só um clique de pessoa vale) e a conferência com leitor de tela, no §5.
 
 - **H0-7 / W2-4**: `scripts/live-validation.py` com orçamento pequeno; relatório com fluxos, tokens, latência e falhas.
   Fontes: [hub](engineering-intelligence-hub/ROADMAP.md), [evolução](ai-engineering-platform/SPOCK_EVOLUTION_ROADMAP.md),
