@@ -5,6 +5,7 @@ estas funções, e as chaves de comando, caminho e escrita nunca passam.
 from __future__ import annotations
 
 import re
+import unicodedata
 
 FORBIDDEN = {"command", "commands", "executable", "arguments", "shell", "write", "path"}
 AREAS = {"servico", "interface", "projeto"}
@@ -16,6 +17,19 @@ MAX_STEPS = 16
 MAX_STEP_EVIDENCE = 8
 MAX_TITLE = 120
 STEP_ID = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
+
+
+def step_slug(raw: object) -> str | None:
+    """
+    O id da etapa é só um rótulo: o modelo escreve "Ler_cobrança" ou um slug de 45 caracteres, e recusar o plano por isso o jogava fora.
+    Vira minúsculas, sem acento, com hífen no lugar do resto e até 32 caracteres. ``None`` se não sobra um id válido (vazio, começa
+    por número).
+    """
+    if not isinstance(raw, str):
+        return None
+    ascii_text = unicodedata.normalize("NFKD", raw).encode("ascii", "ignore").decode("ascii").lower()
+    slug = re.sub(r"[^a-z0-9]+", "-", ascii_text).strip("-")[:32].rstrip("-")
+    return slug if STEP_ID.match(slug) else None
 
 
 def forbidden(value: object) -> bool:
@@ -96,8 +110,8 @@ def plan_from_model(document: object, known: set[str]) -> dict:
     for step in steps:
         if not isinstance(step, dict) or not set(step) <= {"id", "title", "evidence"}:
             raise Rejected("Cada etapa só pode ter 'id', 'title' e 'evidence'.")
-        step_id, title = step.get("id"), step.get("title")
-        if not isinstance(step_id, str) or not STEP_ID.match(step_id) or step_id in seen:
+        step_id, title = step_slug(step.get("id")), step.get("title")
+        if step_id is None or step_id in seen:
             raise Rejected("O 'id' de cada etapa é único, em minúsculas, com números e hífen (até 32 caracteres).")
         if not isinstance(title, str) or not title.strip() or len(title) > MAX_TITLE or any(ord(c) < 32 for c in title):
             raise Rejected(f"O 'title' de cada etapa é um texto de uma linha com até {MAX_TITLE} caracteres.")

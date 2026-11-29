@@ -193,6 +193,30 @@ public sealed class IdeaArchitectTests : IDisposable
     }
 
     [Fact]
+    public async Task Componente_e_historia_podem_citar_um_requisito_nao_funcional_que_existe_mas_ele_nao_substitui_a_cobertura()
+    {
+        // NFR-01 existe na especificação: citá-lo não é citação inventada (a rodada real fez o modelo "corrigir" uma citação certa).
+        var architecture = Architecture();
+        architecture["components"]![1]!["requirements"] = new JsonArray("NFR-01");
+        var backlog = Backlog();
+        backlog["epics"]![0]!["stories"]![1]!["requirements"] = new JsonArray("NFR-01");
+        _chat.Replies.Enqueue(architecture.ToJsonString());
+        _chat.Replies.Enqueue(architecture.ToJsonString());
+        _chat.Replies.Enqueue(backlog.ToJsonString());
+        _chat.Replies.Enqueue(backlog.ToJsonString());
+        var service = Service();
+
+        var arch = await service.DraftAsync(_projectId, IdeaStages.Architecture, Approved(Spec()), CancellationToken.None);
+        var back = await service.DraftAsync(_projectId, IdeaStages.Backlog, Approved(Spec(), Architecture()), CancellationToken.None);
+
+        Assert.True(arch.Checks.Single(check => check.Id == "traces").Passed);
+        Assert.True(back.Checks.Single(check => check.Id == "traces").Passed);
+        // Mas o requisito funcional que ficou sem componente e sem história continua sem cobertura.
+        Assert.False(arch.Checks.Single(check => check.Id == "coverage").Passed);
+        Assert.False(back.Checks.Single(check => check.Id == "coverage").Passed);
+    }
+
+    [Fact]
     public async Task Cada_etapa_exige_a_anterior_aprovada_e_valida()
     {
         var service = Service();
