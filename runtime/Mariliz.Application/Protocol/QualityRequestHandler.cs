@@ -29,7 +29,7 @@ internal sealed class QualityRequestHandler(CodeReviewService service, ReviewDec
         var projectId = p.Str("projectId");
         var mode = p.OptionalStr("mode") ?? ReviewModes.WorkingTree;
         if (!ReviewModes.IsKnown(mode)) throw new ParamException("'mode' precisa ser working_tree, branch ou commit.");
-        var options = new ReviewOptions(p.Flag("useModel"), p.OptionalStr("requirements"), p.StringList("gates"), p.Flag("gatesApproved"));
+        var options = new ReviewOptions(p.Flag("useModel"), p.OptionalStr("requirements"), p.StringList("gates"), p.Flag("gatesApproved"), p.Flag("scanDependencies"));
         var review = mode switch
         {
             ReviewModes.Branch => await service.ReviewBranchAsync(projectId, p.Str("base"), p.OptionalStr("head"), options, ct),

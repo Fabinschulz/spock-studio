@@ -9,7 +9,8 @@ namespace Mariliz.Application.Quality;
 /// <param name="UseModel">Envia o diff, sem as linhas com cara de segredo, ao provedor de IA configurado.</param>
 /// <param name="Requirements">Critérios de aceite, um por linha; só são conferidos com a revisão por modelo.</param>
 /// <param name="GateIds">Ids de <see cref="QualityGateCatalog"/>; só rodam com <paramref name="GatesApproved"/>.</param>
-public sealed record ReviewOptions(bool UseModel = false, string? Requirements = null, IReadOnlyList<string>? GateIds = null, bool GatesApproved = false)
+/// <param name="ScanDependencies">Envia a lista de pacotes e versões que a alteração acrescentou ou mudou a uma base pública de vulnerabilidades.</param>
+public sealed record ReviewOptions(bool UseModel = false, string? Requirements = null, IReadOnlyList<string>? GateIds = null, bool GatesApproved = false, bool ScanDependencies = false)
 {
     public static ReviewOptions Default { get; } = new();
 
@@ -26,7 +27,9 @@ internal sealed record Extras(
     bool GatesRequestedNotRun,
     bool OptionalRequestedNotRun,
     bool ModelRan,
-    bool RequirementsRan);
+    bool RequirementsRan,
+    DependencyScan? DependencyScan,
+    bool DependencyScanRan);
 
 public sealed partial class CodeReviewService
 {
@@ -88,11 +91,70 @@ public sealed partial class CodeReviewService
             limitations.Add("As verificações rodaram como processos filhos do Spock, sem sandbox, na pasta do projeto, sem as variáveis de ambiente com cara de segredo. Rodam código do próprio projeto: só rodaram porque você autorizou.");
         }
 
-        return new Extras(modelRuns.Count == 0 ? null : modelRuns, checks, gates, judges.Count == 0 ? null : judges, gatesNotRun, optionalNotRun, modelRan, requirementsRan);
+        DependencyScan? scan = null;
+        var scanRan = false;
+        if (options.ScanDependencies)
+        {
+            var result = dependencyScanner is null ? await new DependencyScanner(null).ScanAsync(changes, ct) : await dependencyScanner.ScanAsync(changes, ct);
+            scan = result.Run;
+            foreach (var finding in result.Findings) drafts.Add(DependencyDraft(finding, result.Run.Source));
+            scanRan = scan.State is DependencyScanStates.Used or DependencyScanStates.Nothing;
+            // Consulta pedida e sem resposta: a revisão não passa limpa. Nada para consultar não é falha.
+            optionalNotRun |= scan.State is DependencyScanStates.Failed or DependencyScanStates.Unavailable;
+            judges[JudgeIds.Supply] = DependencyJudge(scan);
+            if (scan.State == DependencyScanStates.Used || scan.State == DependencyScanStates.Failed)
+                limitations.Add($"A lista de {scan.Packages} pacote(s) com versão (sem caminho, nome do projeto nem código) foi enviada a {scan.Source}, a seu pedido.");
+            limitations.Add("A consulta de vulnerabilidades olha a versão declarada nos manifestos (package.json, *.csproj, requirements, pyproject, go.mod, Cargo.toml); o arquivo de bloqueio, Maven e Gradle não são lidos, e a base não diz se o código chama o trecho afetado.");
+            if (scan.Truncated) limitations.Add($"Só os primeiros {DependencyScanner.MaxPackages} pacotes foram consultados.");
+        }
+
+        return new Extras(modelRuns.Count == 0 ? null : modelRuns, checks, gates, judges.Count == 0 ? null : judges, gatesNotRun, optionalNotRun, modelRan, requirementsRan, scan, scanRan);
+    }
+
+    // O que a base diz vale como fato sobre a versão; a gravidade é a dela, limitada a "alta" para o risco ainda poder ser aceito por uma pessoa.
+    // Só é confirmado e bloqueia quando a versão é a que o projeto instala (pin exato) e a base a classifica como alta ou crítica.
+    private static FindingDraft DependencyDraft(DependencyFinding finding, string source)
+    {
+        var package = finding.Dependency.Package;
+        var severity = finding.Advisories.Select(advisory => advisory.Severity?.ToUpperInvariant() switch
+        {
+            "CRITICAL" or "HIGH" => QualitySeverities.High,
+            "LOW" => QualitySeverities.Low,
+            _ => QualitySeverities.Medium
+        }).MaxBy(QualitySeverities.Rank)!;
+        var confirmed = finding.Dependency.Exact && severity == QualitySeverities.High;
+        var shown = finding.Advisories.Take(3).Select(advisory => advisory.Severity is null ? advisory.Id : $"{advisory.Id} ({advisory.Severity.ToLowerInvariant()})");
+        var fixedIn = finding.Advisories.Select(advisory => advisory.FixedIn).FirstOrDefault(version => version is not null);
+        var first = finding.Advisories[0];
+        var actual = $"{package.Name}@{package.Version} ({package.Ecosystem}) tem {finding.Advisories.Count} vulnerabilidade(s) conhecida(s) em {source}: {string.Join(", ", shown)}"
+            + $"{(finding.Advisories.Count > 3 ? " e mais" : "")}.{(fixedIn is null ? "" : $" Corrigida a partir da versão {fixedIn}.")}"
+            // O resumo que a base escreve não entra: é texto de terceiros, e o achado pode chegar a um agente no pedido de correção.
+            + $"{(finding.Dependency.Exact ? "" : " A versão declarada é um piso (^ ou ~): o gerenciador pode instalar outra, então confira a resolvida.")}";
+        return new FindingDraft(ReviewRules.VulnerableDependency, finding.Dependency.Path, finding.Dependency.Line, finding.Dependency.Excerpt, EvidenceRelations.AddedLine, null, actual,
+            "dependency-vulnerabilities", severity, confirmed ? FindingConfidences.Confirmed : FindingConfidences.Heuristic, null, null,
+            $"Dependência com vulnerabilidade conhecida: {package.Name}@{package.Version}",
+            $"Atualize {package.Name} para uma versão sem a vulnerabilidade{(fixedIn is null ? "" : $" ({fixedIn} ou mais nova)")}; detalhes em https://osv.dev/vulnerability/{Uri.EscapeDataString(first.Id)}. O Spock não sabe se o código chama o trecho afetado: se não chama, aceite o risco com a justificativa.",
+            "dependency-source");
+    }
+
+    private static JudgeResult DependencyJudge(DependencyScan scan)
+    {
+        string[] criteria = ["As dependências acrescentadas ou alteradas não têm vulnerabilidade conhecida na versão declarada (consulta a uma base pública, feita só a seu pedido)."];
+        const string name = "Vulnerabilidades das dependências";
+        return scan.State switch
+        {
+            DependencyScanStates.Unavailable => new JudgeResult(JudgeIds.Supply, name, ReviewVerdicts.NotRun, "Nenhuma fonte de vulnerabilidades está disponível nesta instalação: a consulta não rodou.", criteria, [], true),
+            DependencyScanStates.Failed => new JudgeResult(JudgeIds.Supply, name, ReviewVerdicts.NotRun, $"A consulta a {scan.Source} não respondeu ({scan.FailureCode}): ela não rodou, e isso não é aprovação.", criteria, [], true),
+            DependencyScanStates.Nothing => new JudgeResult(JudgeIds.Supply, name, ReviewVerdicts.NotRun, "A alteração não acrescentou nem mudou nenhuma dependência com versão que o Spock leia: não havia o que consultar.", criteria, [], true),
+            _ when scan.Affected > 0 => new JudgeResult(JudgeIds.Supply, name, ReviewVerdicts.ApprovedWithWarnings,
+                $"{scan.Affected} pacote(s) de {scan.Packages} consultado(s) têm vulnerabilidade conhecida; só bloqueia o pin exato com gravidade alta (confirmado).", criteria, [], true),
+            _ => new JudgeResult(JudgeIds.Supply, name, ReviewVerdicts.Approved, $"{scan.Packages} pacote(s) consultado(s) em {scan.Source}, nenhum com vulnerabilidade conhecida na versão declarada.", criteria, [], true)
+        };
     }
 
     private static bool RuleRan(ReviewRule rule, Extras extras) => rule.Judge switch
     {
+        JudgeIds.Supply => extras.DependencyScanRan,
         JudgeIds.Model => extras.ModelRan,
         JudgeIds.Requirements => extras.RequirementsRan,
         JudgeIds.Execution => extras.Gates is not null,

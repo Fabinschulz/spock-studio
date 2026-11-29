@@ -5,7 +5,8 @@ import type { GatesInfo, ReviewRequest } from '../service/quality-api';
 
 /**
  * O que vai além da revisão simples, sempre por escolha da pessoa: o modelo recebe o diff (sem as linhas com cara de segredo), e as
- * verificações rodam comandos do próprio projeto neste computador, sem sandbox.
+ * verificações rodam comandos do próprio projeto neste computador, sem sandbox, e a consulta de vulnerabilidades envia a lista de
+ * pacotes e versões alterados a um serviço público.
  */
 export function ReviewOptionsForm({
   info,
@@ -49,6 +50,13 @@ export function ReviewOptionsForm({
         disabled={disabled || !modelAvailable}
         onChange={(event) => onChange({ ...request, requirements: event.target.value })}
         helperText="Opcional. Cada critério só conta como atendido se o modelo apontar a linha do diff que o atende."
+      />
+      <Checkbox
+        label="Consultar vulnerabilidades das dependências alteradas"
+        description="Envia ao osv.dev, uma base pública de vulnerabilidades, a lista de pacotes e versões que a alteração acrescentou ou mudou (por exemplo, lodash 4.17.15). Pacotes internos da sua empresa também são enviados pelo nome. Não envia caminhos, nome do projeto nem código. Sem internet a consulta não roda, e a revisão não passa limpa."
+        checked={request.scanDependencies}
+        disabled={disabled}
+        onChange={(_, checked) => onChange({ ...request, scanDependencies: checked })}
       />
       {gates.length > 0 ? (
         <div className={styles.gates} role="group" aria-label="Verificações do projeto">

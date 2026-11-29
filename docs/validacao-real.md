@@ -18,8 +18,12 @@ GitHub e um Jira falsos. Este documento diz o que falta provar com dados reais, 
 O que falta provar do Universal Boot (modelo real, uma IDE chamando `spock_boot`, o aplicativo com modelo e MCP, um projeto real, a
 queda real de processo, Linux e macOS) está em [ROADMAP §7.1](ROADMAP.md), com o que cada item exige e o critério de aceite (BP-02 a BP-07).
 
-Ficam fora daqui, porque pedem uma pessoa na frente da tela: a conferência das telas no Tauri com leitor de tela, zoom e
-alto contraste do Windows.
+Ficam fora daqui, porque pedem uma pessoa na frente da tela: a conferência das telas no Tauri com leitor de tela e com o
+zoom e o alto contraste do Windows de verdade. A parte que se mede sem pessoa já foi feita em 2026-11-29, dirigindo o
+aplicativo por CDP (árvore de acessibilidade, foco, contraste, zoom e `forced-colors` emulados, 26 telas, sem modelo e sem
+chave): está em [acessibilidade/AUDITORIA.md](acessibilidade/AUDITORIA.md), com seis correções. O que o Narrador e o NVDA
+anunciam **não foi validado**; o passo a passo e a tabela de resultado em branco estão em
+[acessibilidade/ROTEIRO-LEITOR-DE-TELA.md](acessibilidade/ROTEIRO-LEITOR-DE-TELA.md).
 
 ## Como rodar
 
