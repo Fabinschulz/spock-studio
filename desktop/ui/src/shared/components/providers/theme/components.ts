@@ -25,6 +25,11 @@ export const components: ThemeOptions['components'] = {
       root: ({ ownerState }) => ({
         textTransform: 'none',
         minHeight: 34,
+        // No alto contraste do Windows o preenchimento some e o botão principal vira texto solto, sem forma de botão
+        // (WCAG 1.4.11): a borda de sistema o mantém reconhecível.
+        ...(ownerState.variant === 'contained' && {
+          '@media (forced-colors: active)': { border: '1px solid ButtonText' }
+        }),
         ...(ownerState.color === 'inherit' &&
           ownerState.variant === 'outlined' && {
             borderColor: c.borderStrong,
