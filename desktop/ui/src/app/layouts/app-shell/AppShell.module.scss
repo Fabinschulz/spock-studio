@@ -460,6 +460,10 @@ button.statusButton,
 a.statusButton {
   @include plain-button;
 
+  // Alvo de 24px no mínimo (WCAG 2.5.8): com 2px de respiro o botão tinha 22px de altura.
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
   padding: 2px var(--space-2);
   text-decoration: none;
   border: 0;
