@@ -6,9 +6,9 @@ const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys
 const out = process.env.OUT ?? 'focus-diff.json';
 const c = await connect();
 await c.send('Page.enable');
-const sig = `(() => { const e = document.activeElement; if (!e || e === document.body) return null; window.__f = e; const r = e.getBoundingClientRect(); const pad = 8;
+const sig = `(() => { const e = document.activeElement; if (!e || e === document.body) return null; window.__f = e; const box = e.closest('.MuiInputBase-root') ?? e; const r = box.getBoundingClientRect(); const pad = 8; const area = (e.closest('main') ?? document.documentElement).getBoundingClientRect(); const vis = e.getBoundingClientRect();
   return { s: e.tagName.toLowerCase() + (e.id && !/^_r_/.test(e.id) ? '#' + e.id : '') + ' "' + (e.getAttribute('aria-label') || e.textContent || e.value || '').trim().slice(0, 30).replace(/\\s+/g, ' ') + '"', role: e.getAttribute('role'),
-    clip: { x: Math.max(0, r.x - pad), y: Math.max(0, r.y - pad), width: Math.min(r.width + 2 * pad, innerWidth), height: Math.min(r.height + 2 * pad, innerHeight), scale: 1 }, inView: r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1 && r.width > 0 }; })()`;
+    clip: { x: Math.max(0, r.x - pad), y: Math.max(0, r.y - pad), width: Math.min(r.width + 2 * pad, innerWidth), height: Math.min(r.height + 2 * pad, innerHeight), scale: 1 }, inView: vis.bottom > Math.max(0, area.top) && vis.top < Math.min(innerHeight, area.bottom) && vis.right > 0 && vis.left < innerWidth && vis.width > 0 }; })()`;
 const cmp = (a, b) => `(async () => { const load = (d) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.src = 'data:image/png;base64,' + d; });
   const [ia, ib] = await Promise.all([load(${JSON.stringify(a)}), load(${JSON.stringify(b)})]); const w = Math.min(ia.width, ib.width), h = Math.min(ia.height, ib.height);
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(ia, 0, 0); const A = g.getImageData(0, 0, w, h).data; g.clearRect(0, 0, w, h); g.drawImage(ib, 0, 0); const B = g.getImageData(0, 0, w, h).data;
@@ -19,7 +19,7 @@ const done = new Set(); const results = []; const offscreen = [];
 for (const n of names) {
   await c.evalJs(`location.hash = '#${ROUTES[n]}'`); await c.sleep(1700); await c.evalJs('document.activeElement?.blur()');
   for (let i = 0; i < 50; i++) {
-    await c.key('Tab'); await c.sleep(50);
+    await c.key('Tab'); await c.sleep(150);
     const s = await c.evalJs(sig); if (!s) continue;
     if (done.has(s.s) ) { if (i > 3 && results.at(-1)?.s === s.s) break; continue; }
     // Controle focado e fora da janela: a captura sairia idêntica e pareceria "sem sinal". É um achado à parte (foco fora da tela).

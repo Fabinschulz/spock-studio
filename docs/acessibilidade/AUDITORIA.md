@@ -25,7 +25,7 @@ das rotas está em [routes.mjs](../../scripts/a11y-cdp/routes.mjs).
 | Landmarks | `banner`, `main`, `contentinfo`, navegação principal e navegação da área com nomes distintos (2.4.1, 1.3.1) |
 | Nome acessível | Nenhum botão, link, campo ou ícone sem nome na árvore de acessibilidade (4.1.2); nenhum `tabindex` positivo; nenhuma imagem sem `alt` |
 | Rótulo de campo | Todo campo tem rótulo associado (1.3.1, 3.3.2) |
-| Foco visível (2.4.7, 2.4.11) | Medido por diferença de pixels entre a captura focada e a desfocada (≥ 3:1) em cada parada de Tab das 26 telas: depois das correções, nenhum controle ficou sem sinal |
+| Foco visível (2.4.7, 2.4.11) | Medido por diferença de pixels entre a captura focada e a desfocada (≥ 3:1) em 141 paradas de Tab distintas de 25 telas: antes das correções, mais de 50 controles sem sinal; depois, nenhum, e nenhum ficou fora da janela |
 | Ordem de foco | Segue a ordem visual: pular para o conteúdo, marca, áreas, projeto, busca, Atividade, conteúdo (2.4.3) |
 | Diálogos e menus | Paleta de comandos e atalhos: `role=dialog`, `aria-modal`, nome, foco entra, Tab não escapa, Esc fecha e devolve o foco ao gatilho. Seletor de projeto, listas do MUI e `Registrar uma decisão` também devolvem o foco |
 | Regiões vivas | Barra de status (`role=status`) e, em Configurar, `Analisando o projeto…` seguido do resultado, ambos em região viva (4.1.3) |
