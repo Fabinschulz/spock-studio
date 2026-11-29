@@ -59,7 +59,9 @@ dono discordar). A QD-1 segue aberta e é o que trava a Q4.
   usou o modelo. O que o modelo devolve é hipótese com linha do diff, nunca bloqueia, e um critério só é "atendido" com evidência.
   O uso é opt-in (o diff vai ao provedor) e nunca por Boot nem MCP.
 - **QD-3 (executar comandos do projeto):** só os que o catálogo descobre lendo arquivos (scripts `build`, `test`, `lint` e
-  `typecheck` do package.json; build e testes de uma solução .NET), só nas alterações locais, só marcados e autorizados pela pessoa
+  `typecheck` do package.json; build e testes de uma solução .NET; pytest, ruff e mypy quando o pyproject os declara; `go build` e
+  `go test`; `cargo build`, `test` e `clippy` quando o projeto o configura; Maven e Gradle, pelo wrapper do projeto quando existe),
+  só nas alterações locais, só marcados e autorizados pela pessoa
   a cada revisão, nunca pelo Boot, pelo MCP ou por texto de modelo. Rodam como processo filho, sem sandbox (o relatório diz), sem as
   variáveis de ambiente com cara de segredo, com prazo de 5 min cada. Verificação que não rodou nunca é aprovação. Isso **não**
   resolve a decisão 3 do ciclo 2 em geral (o verificador rodar comandos por conta própria): aqui a pessoa dispara cada execução.
