@@ -16,7 +16,7 @@ que ficou de fora estão em [docs/acessibilidade](../../docs/acessibilidade/AUDI
    | Script | Mede |
    | --- | --- |
    | `audit.mjs [rota…]` | landmarks, headings, regiões vivas, axe-core com contraste real, alvos de toque, ordem de foco por Tab |
-   | `focus-diff.mjs [rota…]` | se cada parada de Tab tem sinal de foco com contraste ≥ 3:1 (captura focada contra desfocada) |
+   | `focus-diff.mjs [rota…]` | se cada parada de Tab tem sinal de foco com contraste ≥ 3:1 (captura focada contra desfocada) e se o controle focado está dentro da janela (um controle fora dela dá diferença zero e parece "sem sinal") |
    | `reflow.mjs` | estouro horizontal e texto cortado a 200% e 400% de zoom |
    | `media.mjs` | `prefers-reduced-motion` e `forced-colors` (alto contraste), com capturas |
    | `dialogs.mjs` | foco, armadilha de Tab e Esc em diálogos, menus e painéis |
