@@ -32,7 +32,7 @@ internal static class IdeaFormats
         """;
 
     public const string ArchitectureRules = """
-        Cite em cada componente só ids de requisitos da especificação. Todo requisito must precisa de um componente responsável.
+        Cite em cada componente só ids da especificação: requisitos (REQ-01) ou não funcionais (NFR-01). Todo requisito must precisa de um componente responsável.
         Prefira a solução mais simples que atende aos requisitos.
         Escolha a stack pelos critérios do §10 do catálogo da Organização, listados abaixo: cada fator (F1, F2...) é um fato
         do projeto, tirado da ideia ou da especificação, que cita um critério e diz a opção que ele favorece. O backend responde
