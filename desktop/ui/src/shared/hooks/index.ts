@@ -7,3 +7,4 @@ export { useMediaQuery } from './use-media-query';
 export { usePagedRead, type PagedPage, type PagedState } from './use-paged-read';
 export { useReloadable, type Reloadable } from './use-reloadable';
 export { useScrollToTop } from './use-scroll-to-top';
+export { useRevealReadOnlyFocus } from './use-reveal-read-only-focus';
