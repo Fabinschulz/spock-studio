@@ -1,5 +1,7 @@
+using Mariliz.Application.Ideas;
 using Mariliz.Application.Iac;
 using Mariliz.Application.Management.Investigation;
+using Mariliz.Application.Models;
 
 namespace Mariliz.Application.Protocol;
 
@@ -24,6 +26,10 @@ public static class ProtocolDeadlines
     // verificações do projeto de 5 min cada. O motor tem prazos próprios para cada uma; este é o teto do pedido.
     public static readonly TimeSpan QualityReview = TimeSpan.FromMinutes(30);
 
+    // Cada etapa da ideia pode pedir duas respostas ao modelo (a segunda corrige o que as checagens recusaram), e cada uma tem o
+    // prazo de chat do motor. Com os 120 s padrão do host, uma Arquitetura lenta dava ENGINE_TIMEOUT com o motor ainda trabalhando.
+    public static TimeSpan IdeaDraft => ModelTimeouts.Chat * IdeaArchitectService.MaxAttempts + InvestigationMargin;
+
     public static readonly IReadOnlyDictionary<string, TimeSpan> ByMethod = Build();
 
     private static Dictionary<string, TimeSpan> Build()
@@ -32,6 +38,7 @@ public static class ProtocolDeadlines
         {
             [ProtocolMethods.ManagementInvestigate] = InvestigationService.StandardDeadline + InvestigationMargin,
             [ProtocolMethods.IacArchitectDraft] = ArchitectDraft,
+            [ProtocolMethods.IdeaDraft] = IdeaDraft,
             [ProtocolMethods.IacRuntimeInstall] = IacTimeouts.Download + DownloadMargin,
             [ProtocolMethods.BootStart] = Boot,
             [ProtocolMethods.BootProject] = Boot,
