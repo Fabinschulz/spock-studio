@@ -56,6 +56,16 @@ public sealed partial class CodeReviewService(
         return await CompleteAsync(projectId, root, changes, options, clock.UtcNow, ct);
     }
 
+    public async Task<ReviewRecord> ReviewCommitAsync(string projectId, string commitRef, ReviewOptions options, CancellationToken ct)
+    {
+        var root = RequireRoot(projectId);
+        // As verificações rodam na pasta de trabalho, que não é o commit: o resultado não valeria para o que foi revisado.
+        if (options.Gates.Count > 0)
+            throw new EngineException("REVIEW_GATES_NOT_FOR_COMMIT", "As verificações do projeto só rodam sobre as alterações locais: o commit não está na pasta de trabalho.");
+        var changes = await git.ReadCommitAsync(root, commitRef, ct);
+        return await CompleteAsync(projectId, root, changes, options, clock.UtcNow, ct);
+    }
+
     /// <summary>As verificações que o projeto oferece, para a pessoa escolher quais autorizar. Só lê arquivos.</summary>
     public IReadOnlyList<GateCandidate> Gates(string projectId) => gateRunner?.Candidates(RequireRoot(projectId)) ?? [];
 
@@ -83,7 +93,10 @@ public sealed partial class CodeReviewService(
         var files = filesFactory.Open(root);
 
         var drafts = new List<FindingDraft>(ChangeDetectors.Run(changes));
-        var architectureNotRun = ArchitectureDrafts(projectId, files, changes, drafts, limitations);
+        // A análise de arquitetura lê a pasta de trabalho de hoje; um commit pode ser de qualquer época, então ela não vale para ele.
+        var architectureNotRun = changes.Mode == ReviewModes.Commit
+            ? "A análise de arquitetura lê a pasta de trabalho de hoje, não o commit revisado: ela não roda na revisão de commit."
+            : ArchitectureDrafts(projectId, files, changes, drafts, limitations);
 
         // Só o que a pessoa pediu: modelo, critérios de aceite e verificações do projeto, cada um com o seu resultado no relatório.
         var extras = await RunExtrasAsync(root, changes, options, drafts, limitations, ct);

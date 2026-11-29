@@ -36,8 +36,9 @@ function ModelOption({ configured }: { configured: boolean | null }) {
         description={
           <>
             Se marcado, o pedido e os trechos do projeto recuperados para ele são enviados ao provedor do modelo
-            configurado em Conexões › Modelos de IA, com segredos removidos antes. O gasto é limitado a{' '}
-            <Term id="token">8.000 tokens</Term> e o Spock Studio o contabiliza. Sem marcar, nada sai do seu computador.
+            configurado em Conexões › Modelos de IA, com segredos removidos antes. O gasto é limitado ao{' '}
+            <Term id="token">teto de tokens</Term> por execução, que você ajusta em Configurações › Modelos de IA, e o Spock Studio o
+            contabiliza. Sem marcar, nada sai do seu computador.
           </>
         }
       />

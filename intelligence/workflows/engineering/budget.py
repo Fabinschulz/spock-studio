@@ -35,7 +35,7 @@ def budgeted(segment: Segment, node: Callable[[dict], dict], counts_iteration: b
         elif int(state.get("tokens") or 0) > segment.max_tokens:
             # Os tokens só vêm das chamadas ao modelo, e passado o teto nenhuma outra começa (model_call). Falhar aqui jogava fora o plano
             # determinístico por um gasto que já aconteceu: o provedor pode contar mais que a estimativa (contexto que o gateway
-            # acrescenta, cache), e uma chamada só passa dos 8.000.
+            # acrescenta, cache), e uma chamada só pode passar do teto.
             limit(state, "MODEL_BUDGET_EXCEEDED", MODEL_LIMITATIONS["MODEL_BUDGET_EXCEEDED"])
         return state
 

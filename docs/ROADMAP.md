@@ -28,9 +28,10 @@ limite de gasto, ou uma pessoa na frente da tela:
   provedores (critério e opção que os fatores favorecem); só duas tentativas por etapa.
 - **Confirmar com modelo real:** a resolução de citações de trecho (#248) e a chave repetida no JSON (#247) foram
   mergeadas sem rodada que as exercitasse; nenhuma das duas voltou a aparecer nas rodadas seguintes.
-- **Decisão do dono:** o teto padrão de 8.000 tokens do fluxo de engenharia faz o juiz por modelo não rodar
-  (`MODEL_BUDGET_EXCEEDED` e `JUDGE_NOT_RUN`) em quase toda execução com modelo de topo; subir o padrão (por exemplo
-  16.000) muda o gasto por execução.
+- **Teto do fluxo de engenharia (decidido em 2026-11-29):** o padrão subiu de 8.000 para 20.000 tokens por execução
+  (`ModelBudgets`, ajustável de 2.000 a 64.000 em Configurações). Com 8.000 o juiz por modelo não rodava
+  (`MODEL_BUDGET_EXCEEDED` e `JUDGE_NOT_RUN`) em quase toda execução com modelo de topo. Falta uma rodada com modelo real
+  para confirmar que o juiz passa a rodar e medir o gasto médio por execução.
 - **Nunca rodados com modelo real:** Gemini (sem chave), as telas com a chave da Anthropic (a rodada pela interface usou só a
   OpenAI), o assistente com vários projetos, o Relatório da Gestão com dados, o Boot de segunda etapa com projeto real e a
   escolha do segundo estágio (o modelo não mudou nenhum resultado das 14 frases). As telas de Início, Da ideia ao projeto,
@@ -227,7 +228,7 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
 | Onda | Situação | Prioridade |
 | --- | --- | --- |
 | Q0 Estabilização da fundação | Parcial: o PR #231 e os seguintes do Boot estão mergeados e a suíte do Boot passa; as pendências BP-02 a BP-07 da seção 7.1 seguem abertas | Alta |
-| Q1 Revisão nativa | **Primeira fatia entregue**: leitor de alterações, revisão das alterações locais e de uma branch, contrato de achados, 15 regras, juízes determinísticos, histórico, tela e Boot; faltam o Requirements Judge e o contexto de código por diff | Alta |
+| Q1 Revisão nativa | **Primeira fatia entregue**: leitor de alterações, revisão das alterações locais, de uma branch e de um commit, contrato de achados, 15 regras, juízes determinísticos, histórico, tela e Boot; faltam o Requirements Judge e o contexto de código por diff | Alta |
 | Q2 Multi-juiz e execução de qualidade | **Parcial (2026-11-28):** revisão por modelo e conferência de critérios (hipóteses com evidência no diff), verificações do projeto com autorização, decisões por achado, assinatura da entrega e pedido de correção. Faltam o Regression e o Dependency Judge mais finos, outras linguagens no catálogo de verificações e a rodada ao vivo no gateway | Alta |
 | Q3 Segurança | **Primeira fatia (2026-11-29):** SCA das dependências alteradas no diff, consultando o OSV só com pedido explícito por revisão; SAST só avaliado, sem instalar nada ([avaliação](quality/avaliacao-sca-sast.md)). Faltam arquivo de bloqueio, dependência transitiva, Maven e Gradle, alcance do código, licenças e abandono | Média |
 | Q4 Governança de regras | Não iniciada; espera a QD-1 | Média |
@@ -248,11 +249,13 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
 
 ### Q1 — Revisão nativa (entregue em parte)
 
-- **Entregue:** `quality.review.start/list/detail`; Working Tree Review e Branch Review (base sempre explícita); achados com
+- **Entregue:** `quality.review.start/list/detail`; Working Tree Review, Branch Review (base sempre explícita) e Commit Review
+  (`mode: "commit"`, contra o primeiro pai; commit raiz recusado com mensagem clara; a análise de arquitetura não roda, porque
+  lê a pasta de trabalho de hoje); achados com
   arquivo, linha, evidência e confiança por critério; deduplicação, descarte de linha que mudou, gerado/binário/terceiros
   fora da leitura; juízes de Segurança, Arquitetura, Qualidade, Regressão e Entrega; relatório, histórico e tela `/qualidade`;
-  capacidades `quality.review_changes` e `quality.review_branch`; eval com gabarito (`code-review.json`).
-- **Falta:** Commit Review; Requirements Judge (precisa de uma atividade ligada à alteração); contexto de código ao redor do
+  capacidades `quality.review_changes`, `quality.review_branch` e `quality.review_commit`; eval com gabarito (`code-review.json`).
+- **Falta:** Requirements Judge (precisa de uma atividade ligada à alteração); contexto de código ao redor do
   diff além do hunk; leitor de `.gitattributes` (`linguist-generated`); revisão de arquivos fora da pasta do projeto.
 - **Aceite do que falta:** cada item com teste sobre um repositório git de verdade e uma linha no [quality](quality/README.md).
 - **Risco:** os detectores são padrões e não medem qualidade; sem linha de base sobre alterações reais, a eval só impede regressão.
