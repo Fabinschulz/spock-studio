@@ -11,6 +11,7 @@ public static class JudgeIds
     public const string Dependency = "dependency";
     public const string Model = "model-review";
     public const string Execution = "execution";
+    public const string Supply = "dependency-vulnerabilities";
     public const string Final = "final-delivery";
 }
 
@@ -48,6 +49,7 @@ public static class ReviewRules
     public const string ModelFinding = "QR-MOD-001";
     public const string RequirementNotMet = "QR-REQ-001";
     public const string GateFailed = "QR-GATE-001";
+    public const string VulnerableDependency = "QR-DEP-001";
 
     public static readonly IReadOnlyList<ReviewRule> All =
     [
@@ -88,7 +90,10 @@ public static class ReviewRules
             "A alteração atende cada critério de aceite da atividade, e dá para apontar onde.", "Confira o critério na alteração; se faltar, implemente, e se já estiver atendido, aponte onde."),
         // Um comando que o próprio projeto define e a pessoa autorizou: se falha, é um fato, não uma opinião.
         new(GateFailed, "Verificação do projeto falhou", FindingCategories.Reliability, QualitySeverities.High, FindingConfidences.Confirmed, JudgeIds.Execution,
-            "Build, testes e lint do projeto passam com a alteração.", "Veja o fim da saída da verificação e corrija a causa; rode de novo para conferir.")
+            "Build, testes e lint do projeto passam com a alteração.", "Veja o fim da saída da verificação e corrija a causa; rode de novo para conferir."),
+        // Um fato da base pública (a versão está listada como afetada), não do uso: o Spock não sabe se o código chama o trecho vulnerável.
+        new(VulnerableDependency, "Dependência com vulnerabilidade conhecida", FindingCategories.Security, QualitySeverities.High, FindingConfidences.Heuristic, JudgeIds.Supply,
+            "As dependências acrescentadas ou alteradas não têm vulnerabilidade conhecida na versão declarada.", "Atualize o pacote para uma versão sem a vulnerabilidade, ou aceite o risco com justificativa se o código não alcança o trecho afetado.")
     ];
 
     public static ReviewRule Find(string id) => All.First(rule => rule.Id == id);

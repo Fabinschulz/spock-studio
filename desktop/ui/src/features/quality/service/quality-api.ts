@@ -18,9 +18,17 @@ export interface ReviewRequest {
   requirements: string;
   gates: string[];
   gatesApproved: boolean;
+  /** Envia a lista de pacotes e versões que a alteração acrescentou ou mudou a uma base pública de vulnerabilidades. */
+  scanDependencies: boolean;
 }
 
-export const SIMPLE_REVIEW: ReviewRequest = { useModel: false, requirements: '', gates: [], gatesApproved: false };
+export const SIMPLE_REVIEW: ReviewRequest = {
+  useModel: false,
+  requirements: '',
+  gates: [],
+  gatesApproved: false,
+  scanDependencies: false
+};
 
 export interface QualityApi {
   reviewWorkingTree(projectId: string, request: ReviewRequest): Promise<ReviewView>;
@@ -43,7 +51,8 @@ function options(request: ReviewRequest) {
   return {
     ...(request.useModel ? { useModel: true } : {}),
     ...(request.requirements.trim() ? { requirements: request.requirements.trim() } : {}),
-    ...(request.gates.length > 0 ? { gates: request.gates, gatesApproved: request.gatesApproved } : {})
+    ...(request.gates.length > 0 ? { gates: request.gates, gatesApproved: request.gatesApproved } : {}),
+    ...(request.scanDependencies ? { scanDependencies: true } : {})
   };
 }
 

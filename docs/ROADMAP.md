@@ -229,7 +229,7 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
 | Q0 Estabilização da fundação | Parcial: o PR #231 e os seguintes do Boot estão mergeados e a suíte do Boot passa; as pendências BP-02 a BP-07 da seção 7.1 seguem abertas | Alta |
 | Q1 Revisão nativa | **Primeira fatia entregue**: leitor de alterações, revisão das alterações locais e de uma branch, contrato de achados, 15 regras, juízes determinísticos, histórico, tela e Boot; faltam o Requirements Judge e o contexto de código por diff | Alta |
 | Q2 Multi-juiz e execução de qualidade | **Parcial (2026-11-28):** revisão por modelo e conferência de critérios (hipóteses com evidência no diff), verificações do projeto com autorização, decisões por achado, assinatura da entrega e pedido de correção. Faltam o Regression e o Dependency Judge mais finos, outras linguagens no catálogo de verificações e a rodada ao vivo no gateway | Alta |
-| Q3 Segurança | Não iniciada | Média |
+| Q3 Segurança | **Primeira fatia (2026-11-29):** SCA das dependências alteradas no diff, consultando o OSV só com pedido explícito por revisão; SAST só avaliado, sem instalar nada ([avaliação](quality/avaliacao-sca-sast.md)). Faltam arquivo de bloqueio, dependência transitiva, Maven e Gradle, alcance do código, licenças e abandono | Média |
 | Q4 Governança de regras | Não iniciada; espera a QD-1 | Média |
 | Q5 Inteligência de software | Não iniciada | Média |
 | Q6 Revisão de Pull Request | Não iniciada | Baixa |
@@ -272,6 +272,10 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
 
 ### Q3 — Segurança
 
+- **Entregue (2026-11-29):** a [avaliação de SCA e SAST](quality/avaliacao-sca-sast.md) e a primeira fatia do SCA: dependências
+  acrescentadas ou alteradas nos manifestos do diff, consultadas ao OSV só com o pedido explícito da pessoa (a lista de pacotes e
+  versões sai do computador, e a tela diz isso), como achados `security` no mesmo contrato; falha de rede é "não rodou". SAST
+  (Semgrep ou Opengrep): só avaliação, sem instalar nem empacotar; a licença das regras do Semgrep não permite redistribuí-las.
 - **Escopo:** SAST (avaliar licença e cobertura por stack antes de escolher), SCA (dependências diretas e transitivas, CVEs,
   abandono, licenças, a partir de fontes públicas), normalizados no mesmo contrato de achados, sem duplicar o scanner atual.
 - **Aceite:** o catálogo de compatibilidade de versões não é tratado como SCA; ferramenta só entra com plano, origem, licença e aprovação.
