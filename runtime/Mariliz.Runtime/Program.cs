@@ -57,6 +57,8 @@ using var modelAccess = new LocalModelAccess(new ModelBroker(models));
 var aiRuntime = new LoopbackAiRuntime();
 // Antes dos workflows: o que um projeto autorizou como contexto entra no índice do workflow.
 using var connectorTransport = new HttpsConnectorTransport();
+// Só é usada quando a pessoa pede a consulta de vulnerabilidades numa revisão; nada vai à rede antes disso.
+using var osv = new OsvVulnerabilitySource();
 var integrations = LocalIntegrationHub.Create(engine.DataRoot, engine.Workspace, engine.Clock, connectorTransport, relay.Emit);
 // Antes dos workflows, que montam o contexto com as decisões como memória do índice.
 var decisionStore = new FileDecisionStore(engine.DataRoot);
@@ -134,7 +136,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     boot: boot,
     quality: new CodeReviewService(engine.Workspace, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()), reviewStore, engine.Clock,
         new LocalProjectFilesFactory(), integrations.Audit, harnessStatus, contextEngine, new ModelReviewer(models),
-        new QualityGateRunner(engine.Runner, new QualityGateCatalog(new LocalProjectFilesFactory()))),
+        new QualityGateRunner(engine.Runner, new QualityGateCatalog(new LocalProjectFilesFactory())), new DependencyScanner(osv)),
     qualityDecisions: new ReviewDecisionService(engine.Workspace, reviewStore, engine.Clock, integrations.Audit));
 // Verificação de drift agendada: uma volta por minuto enquanto o motor vive; falha de uma volta não derruba o laço.
 _ = Task.Run(async () =>

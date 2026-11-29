@@ -31,7 +31,8 @@ com a autorização dela). Nada é publicado em GitHub ou Jira (Q6).
 | Verificações | `Quality/QualityGates.cs` | Catálogo só de leitura (scripts `build`, `test`, `lint` e `typecheck` do package.json com o gerenciador do projeto; build e testes de uma solução .NET) e executor. Roda só o que o catálogo achou e a pessoa marcou e autorizou, só nas alterações locais. Passou, falhou, bloqueada (ferramenta ausente, nunca aprovação), estourou o prazo ou cancelada. Falha é achado confirmado e reprova. |
 | Decisões | `Quality/ReviewDecisions.cs` | A pessoa confirma, descarta (falso positivo) ou aceita o risco de cada achado, e assina a entrega. Ver a seção 8. |
 | Serviço e histórico | `Quality/CodeReviewService.cs`, `FileReviewStore.cs` | Monta o relatório, descarta o achado cuja linha mudou durante a revisão, deduplica, grava em `projects/<id>/reviews/` (100 por projeto) e audita. |
-| Protocolo | `quality.review.start`, `.list`, `.detail`, `quality.gates.list`, `quality.finding.decide`, `quality.delivery.decide`, `quality.review.brief` | `start` sem `mode` é a revisão das alterações locais; `mode: "branch"` exige `base`; `mode: "commit"` exige `commit` (um hash ou uma referência como `HEAD~1`) e não aceita `gates`: as verificações do projeto rodam na pasta de trabalho, que não é o commit, e a análise de arquitetura também lê a pasta de hoje, então o juiz de arquitetura aparece como `not_run` com o motivo. `useModel`, `requirements`, `gates` e `gatesApproved` são opcionais. |
+| Protocolo | `quality.review.start`, `.list`, `.detail`, `quality.gates.list`, `quality.finding.decide`, `quality.delivery.decide`, `quality.review.brief` | `start` sem `mode` é a revisão das alterações locais; `mode: "branch"` exige `base`; `mode: "commit"` exige `commit` (um hash ou uma referência como `HEAD~1`) e não aceita `gates`: as verificações do projeto rodam na pasta de trabalho, que não é o commit, e a análise de arquitetura também lê a pasta de hoje, então o juiz de arquitetura aparece como `not_run` com o motivo. `useModel`, `requirements`, `gates`, `gatesApproved` e `scanDependencies` são opcionais. `scanDependencies` envia ao osv.dev a lista de pacotes e versões que a alteração acrescentou ou mudou; só existe aqui, nunca pelo Boot nem pelo MCP. |
+| Dependências | `Quality/DependencyChanges.cs`, `DependencyScanner.cs`, `Infrastructure/OsvVulnerabilitySource.cs` | Lê só as linhas adicionadas dos manifestos, consulta o OSV (HTTPS, host fixo, sem redirecionamento, sem chave) e devolve achados `QR-DEP-001` na categoria `security`. Falha é "não rodou". Ver a [avaliação de SCA e SAST](avaliacao-sca-sast.md). |
 | Boot | `quality.review_changes` (direta); `quality.review_branch`, `quality.review_commit`, `quality.run_quality_gates`, `quality.resolve_findings` e `quality.evaluate_delivery` (abrem a tela) | A primeira executa no nível de observação porque só lê. As outras abrem a tela porque pedem a base, rodam comandos do projeto ou registram a decisão da pessoa. |
 | Interface | `/qualidade`, em Engenharia | Opções da revisão, veredito, achados com as decisões, a assinatura da entrega, o pedido de correção, verificações, critérios, uso do modelo, juízes, o que não foi verificado, arquivos e histórico. |
 
@@ -130,6 +131,13 @@ permissões de captura): nenhuma é o tipo de padrão que as regras QR-* procura
 segredo, conflito, teste desligado ou removido e importação entre módulos, e não pegam os defeitos de lógica que costumam ser
 corrigidos depois. Limites da medição: o SZZ é ruidoso (uma linha removida por uma correção nem sempre era defeituosa; boa parte é
 refatoração), então 0 em 1.095 não é "0 defeitos pegos" por inteiro, mas também não há sinal de que as regras pegariam algo.
+
+**Consulta de vulnerabilidades (2026-11-29).** Provado por teste: extração de dependência por ecossistema (e linha reescrita que não
+conta), só o pacote e a versão saem, nada sai sem o pedido, pin exato grave bloqueia e piso fica para conferir, falha de rede
+não passa limpa, o texto livre da base não entra no achado, o cliente do OSV com um servidor de mentira (formato do corpo, host
+fixo, lotes, resposta fora do contrato). Conferido ao vivo uma vez, com pacotes públicos conhecidos (`lodash 4.17.15`,
+`requests 2.19.0`, `golang.org/x/text 0.3.5`, `Newtonsoft.Json 12.0.1`, `time 0.1.40`): os cinco ecossistemas voltaram com avisos. A
+tela ainda não foi vista no aplicativo aberto, e nenhuma revisão foi feita sobre um repositório real do dono.
 
 **Não provado:** o que a revisão pega de defeito de lógica (a Q2, com modelo e execução de testes, é onde isso se mede com este
 mesmo método) e a precisão sobre o ruído que sobra. A eval da seção 7 mede o conjunto escrito à mão e só serve contra regressão.

@@ -25,6 +25,7 @@ export function ReviewExtras({ review }: { review: Review }) {
   const gates = review.gates ?? [];
   const requirements = review.requirements ?? [];
   const runs = review.modelRuns ?? [];
+  const scan = review.dependencyScan ?? null;
   return (
     <>
       {gates.length > 0 ? (
@@ -49,6 +50,23 @@ export function ReviewExtras({ review }: { review: Review }) {
               </li>
             ))}
           </ul>
+        </PageSection>
+      ) : null}
+
+      {scan ? (
+        <PageSection
+          title="Vulnerabilidades das dependências"
+          description="Consulta pedida por você: a lista de pacotes e versões foi enviada ao serviço, sem caminhos, nome do projeto nem código."
+        >
+          <p className={styles.note} role="status">
+            {scan.state === 'used'
+              ? `${scan.packages} pacote(s) com versão consultados em ${scan.source}: ${scan.affected} com vulnerabilidade conhecida (${scan.advisories} aviso(s)).${scan.truncated ? ' Só os primeiros foram consultados.' : ''}`
+              : scan.state === 'nothing'
+                ? 'A alteração não acrescentou nem mudou dependência com versão que o Spock leia: nada foi enviado.'
+                : scan.state === 'failed'
+                  ? `A consulta a ${scan.source} não respondeu (${scan.failureCode ?? 'erro'}). Ela não rodou, e isso não é aprovação.`
+                  : 'Nenhuma fonte de vulnerabilidades está disponível nesta instalação: a consulta não rodou.'}
+          </p>
         </PageSection>
       ) : null}
 

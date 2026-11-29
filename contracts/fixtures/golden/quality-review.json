@@ -306,7 +306,8 @@
     ],
     "modelRuns": null,
     "requirements": null,
-    "gates": null
+    "gates": null,
+    "dependencyScan": null
   },
   "decisions": [],
   "status": {

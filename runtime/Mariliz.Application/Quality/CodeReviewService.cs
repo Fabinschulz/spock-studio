@@ -28,7 +28,8 @@ public sealed partial class CodeReviewService(
     HarnessStatusService? harness = null,
     ContextEngine? context = null,
     ModelReviewer? modelReviewer = null,
-    QualityGateRunner? gateRunner = null)
+    QualityGateRunner? gateRunner = null,
+    DependencyScanner? dependencyScanner = null)
 {
     public const int MaxFindings = 200;
     public const int MaxStored = 100;
@@ -118,7 +119,7 @@ public sealed partial class CodeReviewService(
             ReviewContract.Version, reviewId, projectId, changes.Mode, changes.Branch, changes.Base, changes.Head, changes.HeadCommit, startedAt, finished,
             final.Verdict, Summary(final, findings, analyzed), Counts(changes, findings, analyzed), FileList(changes), findings, judges,
             [.. ReviewRules.All.Where(rule => RuleRan(rule, extras)).Select(rule => rule.Id)], consulted, [.. limitations.Distinct(StringComparer.Ordinal)], NextActions(findings),
-            extras.ModelRuns, extras.Requirements, extras.Gates);
+            extras.ModelRuns, extras.Requirements, extras.Gates, extras.DependencyScan);
 
         store.Save(record);
         Prune(projectId);
@@ -129,7 +130,9 @@ public sealed partial class CodeReviewService(
             ["mode"] = record.Mode,
             ["verdict"] = record.Verdict,
             ["files"] = record.Counts.Files,
-            ["findings"] = record.Counts.Findings
+            ["findings"] = record.Counts.Findings,
+            // O que saiu do computador, em número: a lista de pacotes que a pessoa mandou consultar.
+            ["packagesSent"] = record.DependencyScan is { State: DependencyScanStates.Used or DependencyScanStates.Failed } scan ? scan.Packages : 0
         });
         return record;
     }

@@ -34,6 +34,12 @@ Atualização de 2026-11-28: o Boot ganhou `quality.review_commit` (abre a tela,
 leitor). A revisão de commit compara com o primeiro pai, não roda as verificações do projeto nem a análise de arquitetura (as
 duas leem a pasta de trabalho de hoje, não o commit) e recusa o commit raiz.
 
+Atualização de 2026-11-29 (Q3, primeira fatia): a consulta de vulnerabilidades das dependências alteradas ao OSV é a **única**
+revisão que envia algo para fora, e só com o pedido da pessoa em cada revisão (`scanDependencies`), nunca por Boot, MCP nem
+modelo. Sai só ecossistema, nome e versão de cada pacote; o texto livre da base não é usado. O achado é `confirmado` (e bloqueia)
+só para versão exata classificada como alta ou crítica; com piso (`^`, `~`) é heurística. Falha de rede é "não rodou", nunca
+aprovação. SAST fica só avaliado, sem instalar nem empacotar. Detalhes e licenças em [avaliacao-sca-sast.md](../../quality/avaliacao-sca-sast.md).
+
 ## Decisões abertas
 
 - **QD-1**: o contrato de regras da Q4 (organização, projeto, diretório, exceção) é uma nova camada sobre o Harness ou um
