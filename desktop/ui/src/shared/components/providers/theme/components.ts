@@ -39,6 +39,18 @@ export const components: ThemeOptions['components'] = {
       })
     }
   },
+  MuiOutlinedInput: {
+    styleOverrides: {
+      // O MUI não marca como focado o campo somente leitura (o prompt que se copia para o agente): sem isto, quem navega
+      // por Tab não vê onde o foco está (WCAG 2.4.7).
+      root: {
+        '&:has(:is(input, textarea)[readonly]:focus-visible)': {
+          outline: '2px solid var(--color-focus)',
+          outlineOffset: 2
+        }
+      }
+    }
+  },
   MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
   MuiDialog: { styleOverrides: { paper: overlaySurface } },
   MuiPopover: { styleOverrides: { paper: overlaySurface } },
