@@ -4,13 +4,11 @@ import { OutputLog } from '@/features/settings';
 import { TerminalPanel } from '@/features/terminal';
 import { ProjectFeed } from '@/features/timeline';
 import { tauriEngineClient } from '@/shared/api';
-import { Container, Logo, PageTabsProvider, PageTrailProvider } from '@/shared/components';
-import { app } from '@/shared/config/app';
+import { Container, PageTabsProvider, PageTrailProvider } from '@/shared/components';
 import { ContentAreaProvider, useEngineStatus, useRevealReadOnlyFocus, useScrollToTop } from '@/shared/hooks';
-import { pathTo } from '@/shared/routing';
 import { Button, LayoutLeftLineIcon } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 import { ActivityBar } from './ActivityBar';
 import { ACTIVITY_TOGGLE_ID, AppHeader } from './AppHeader';
 import { AREA_PANEL_ID, AreaPanel } from './AreaPanel';
@@ -104,10 +102,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         Ir para o conteúdo
       </Button>
 
+      <AppHeader
+        hosted={engine.hosted}
+        onSearch={palette.show}
+        activity={{ open: activity.open, onToggle: toggleActivity, notice: runNotice }}
+      />
+
       <div className={styles.bar}>
-        <Link to={pathTo('home')} className={styles.brand} aria-label={`${app.name}, página inicial`}>
-          <Logo className={styles.logo} />
-        </Link>
         <ActivityBar current={area?.id ?? null} activity={runNotice} compact={rail.compact} />
         {hasPanel ? (
           <Button
@@ -133,10 +134,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       ) : null}
 
       <div className={styles.column}>
-        <AppHeader
-          onSearch={palette.show}
-          activity={{ open: activity.open, onToggle: toggleActivity, notice: runNotice }}
-        />
         <main id={MAIN_CONTENT_ID} ref={main} tabIndex={-1} className={styles.main}>
           <ContentAreaProvider value={main}>
             <PageTrailProvider value={trail}>

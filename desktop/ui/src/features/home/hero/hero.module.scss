@@ -1,23 +1,79 @@
+// O brilho atrás do título é só ambiente: fica fora do fluxo e não captura clique.
 .hero {
+  position: relative;
   display: flex;
   align-items: center;
+  padding-top: var(--space-4);
+  isolation: isolate;
+
+  &::before {
+    position: absolute;
+    inset: -3rem 0 auto;
+    z-index: -1;
+    height: 16rem;
+    background: radial-gradient(
+      ellipse 45% 70% at 40% 0%,
+      color-mix(in srgb, var(--color-primary) 16%, transparent),
+      transparent
+    );
+    pointer-events: none;
+    content: '';
+  }
 }
 
 .main {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
   max-width: 56ch;
 }
 
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 2px var(--space-3) 2px var(--space-2);
+  border: var(--border-width-divider) solid var(--color-divider);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-primary-subtle);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+}
+
+.dot {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 22%, transparent);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pulse 2.4s var(--ease) infinite;
+  }
+}
+
+.separator {
+  color: var(--color-text-subtle);
+}
+
+.context {
+  color: var(--color-text);
+}
+
 .title {
-  font-size: var(--font-size-display);
+  font-size: clamp(var(--font-size-display), 2.4vw + 1rem, 2.5rem);
   line-height: var(--line-height-display);
   text-wrap: balance;
 }
 
 .accent {
+  background: linear-gradient(90deg, var(--color-primary-text), var(--color-primary));
+  background-clip: text;
   color: var(--color-primary-text);
+  -webkit-text-fill-color: transparent;
 }
 
 .text {
@@ -25,4 +81,10 @@
   font-size: var(--font-size-base);
   line-height: var(--line-height-normal);
   color: var(--color-text-muted);
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-primary) 6%, transparent);
+  }
 }

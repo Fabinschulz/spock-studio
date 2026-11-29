@@ -102,7 +102,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
 
   return (
     <div className={styles.page}>
-      <Hero />
+      <Hero projectName={selected?.displayName ?? null} />
       {error ? <Alert severity="error" title="Não foi possível abrir o projeto" description={error} /> : null}
       <RequestComposer
         findShortcuts={findShortcuts}
