@@ -41,11 +41,13 @@ internal static partial class StackChecks
         var unanswered = new List<string>();
         var inconsistent = new List<string>();
         var withoutTradeoff = new List<string>();
-        foreach (var choice in stack)
+        foreach (var listed in stack)
         {
-            if (!Cites(choice, questions, known, requirements)) uncited.Add(choice.Name);
+            var choice = WithoutUnknownQuestion(listed, questions);
+            if (CiteProblem(choice, questions, known, requirements) is { } problem) uncited.Add($"{choice.Name}: {problem}");
             if (QuestionOfArea.TryGetValue(choice.Area, out var expected) && choice.Question != expected) unanswered.Add($"{choice.Name}: {expected}");
-            if (choice.Question.Length > 0 && !Consistent(choice, known)) inconsistent.Add(choice.Name);
+            if (choice.Question.Length > 0 && !Consistent(choice, known))
+                inconsistent.Add($"{choice.Name}: os fatores citados favorecem {Favored(choice.Factors, choice.Question, known) ?? "nenhuma opção (empate ou sem fator)"}, não {choice.Option}; ajuste a opção ou escreva a exceção");
             if (!choice.TradeoffsStated) withoutTradeoff.Add(choice.Name);
         }
 
@@ -79,13 +81,28 @@ internal static partial class StackChecks
         return tally[0].Option;
     }
 
-    private static bool Cites(Choice choice, Dictionary<string, HashSet<string>> questions, Dictionary<string, Factor> factors, HashSet<string> requirements)
+    // Fora de backend e frontend a pergunta do §10 é opcional ("ou os requisitos que a escolha atende"). Uma pergunta que o catálogo não tem
+    // (o modelo inventa "10.9" para banco de dados) não é citação: vale como se não houvesse, e a escolha se sustenta pelos requisitos.
+    private static Choice WithoutUnknownQuestion(Choice choice, Dictionary<string, HashSet<string>> questions) =>
+        choice.Question.Length > 0 && !QuestionOfArea.ContainsKey(choice.Area) && !questions.ContainsKey(choice.Question)
+            ? choice with { Question = "", Option = "", Factors = [] }
+            : choice;
+
+    // Por que a escolha não cita um critério: o motivo volta ao modelo na segunda tentativa, e sem ele só se sabia qual escolha falhou.
+    private static string? CiteProblem(Choice choice, Dictionary<string, HashSet<string>> questions, Dictionary<string, Factor> factors, HashSet<string> requirements)
     {
-        if (choice.Requirements.Any(id => !requirements.Contains(id))) return false;
-        if (choice.Question.Length == 0) return choice.Requirements.Count > 0;
-        return questions.TryGetValue(choice.Question, out var options) && options.Contains(choice.Option)
-            && choice.Factors.Count > 0
-            && choice.Factors.All(id => factors.TryGetValue(id, out var factor) && factor.Question == choice.Question);
+        var unknown = choice.Requirements.Where(id => !requirements.Contains(id)).ToList();
+        if (unknown.Count > 0) return $"cita requisito que não existe na especificação ({string.Join(", ", unknown)})";
+        if (choice.Question.Length == 0)
+            return choice.Requirements.Count > 0 ? null : "sem a pergunta do §10 e sem requisitos da especificação (cite um dos dois)";
+        if (!questions.TryGetValue(choice.Question, out var options))
+            return $"a pergunta {choice.Question} não existe no catálogo";
+        if (!options.Contains(choice.Option))
+            return $"a opção \"{choice.Option}\" não é uma das da pergunta {choice.Question} ({string.Join(", ", options)})";
+        if (choice.Factors.Count == 0)
+            return $"faltam fatores (F1...) da pergunta {choice.Question}; crie fatores com critérios dela em \"factors\" e cite-os";
+        var foreign = choice.Factors.Where(id => !factors.TryGetValue(id, out var factor) || factor.Question != choice.Question).ToList();
+        return foreign.Count == 0 ? null : $"os fatores {string.Join(", ", foreign)} não existem ou não são da pergunta {choice.Question}";
     }
 
     private static bool Consistent(Choice choice, Dictionary<string, Factor> factors) =>

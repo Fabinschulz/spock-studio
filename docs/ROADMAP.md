@@ -31,9 +31,11 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **Decisão do dono:** o teto padrão de 8.000 tokens do fluxo de engenharia faz o juiz por modelo não rodar
   (`MODEL_BUDGET_EXCEEDED` e `JUDGE_NOT_RUN`) em quase toda execução com modelo de topo; subir o padrão (por exemplo
   16.000) muda o gasto por execução.
-- **Nunca rodados com modelo real:** Gemini (sem chave), jornada pela interface com modelo,
-  assistente do portfólio com modelo, Boot de segunda etapa com projeto real e a escolha do segundo estágio (o modelo não
-  mudou nenhum resultado das 14 frases).
+- **Nunca rodados com modelo real:** Gemini (sem chave), as telas com a chave da Anthropic (a rodada pela interface usou só a
+  OpenAI), o assistente com vários projetos, o Relatório da Gestão com dados, o Boot de segunda etapa com projeto real e a
+  escolha do segundo estágio (o modelo não mudou nenhum resultado das 14 frases). As telas de Início, Da ideia ao projeto,
+  Revisão de código, Pedido de engenharia e Assistente rodaram com a OpenAI em 2026-11-29 (ver
+  [validacao-real.md](validacao-real.md)); falta a conferência com leitor de tela.
 
 - **H0-7 / W2-4**: `scripts/live-validation.py` com orçamento pequeno; relatório com fluxos, tokens, latência e falhas.
   Fontes: [hub](engineering-intelligence-hub/ROADMAP.md), [evolução](ai-engineering-platform/SPOCK_EVOLUTION_ROADMAP.md),

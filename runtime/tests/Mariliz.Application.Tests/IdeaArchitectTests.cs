@@ -154,6 +154,20 @@ public sealed class IdeaArchitectTests : IDisposable
     }
 
     [Fact]
+    public async Task Json_quebrado_diz_onde_quebrou_na_recusa_e_na_segunda_tentativa_sem_repetir_o_que_o_modelo_escreveu()
+    {
+        _chat.Replies.Enqueue("{\"title\": \"SEGREDO-DO-MODELO\",\n \"x\": [1, 2,]}");
+        _chat.Replies.Enqueue("{\"title\": \"x\"}");
+
+        var draft = await Service().DraftAsync(_projectId, IdeaStages.Specification, Approved(), CancellationToken.None);
+
+        var retry = _chat.Seen[1].Messages[1].Content;
+        Assert.Contains("A resposta é um objeto JSON (JSON inválido perto da linha 2", retry);
+        Assert.DoesNotContain("SEGREDO-DO-MODELO", retry);
+        Assert.DoesNotContain(draft.Checks, check => check.Id == "json");
+    }
+
+    [Fact]
     public async Task Depois_de_duas_tentativas_devolve_o_que_falhou_sem_inventar_aprovacao()
     {
         _chat.Replies.Enqueue("não é json");
