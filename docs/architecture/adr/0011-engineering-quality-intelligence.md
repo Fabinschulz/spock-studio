@@ -30,6 +30,10 @@ só avalia planos e impacto de uma execução de engenharia, os juízes de gest�
 7. **O histórico é um arquivo por revisão** (`projects/<id>/reviews/`), com id estável por achado, para comparar uma revisão
    com a anterior sem copiar dados.
 
+Atualização de 2026-11-28: o Boot ganhou `quality.review_commit` (abre a tela, porque pede o hash; mesma regra de segurança do
+leitor). A revisão de commit compara com o primeiro pai, não roda as verificações do projeto nem a análise de arquitetura (as
+duas leem a pasta de trabalho de hoje, não o commit) e recusa o commit raiz.
+
 ## Decisões abertas
 
 - **QD-1**: o contrato de regras da Q4 (organização, projeto, diretório, exceção) é uma nova camada sobre o Harness ou um
