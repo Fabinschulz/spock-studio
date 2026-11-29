@@ -36,7 +36,7 @@ limite de gasto, ou uma pessoa na frente da tela:
   OpenAI), o assistente com vários projetos, o Relatório da Gestão com dados, o Boot de segunda etapa com projeto real e a
   escolha do segundo estágio (o modelo não mudou nenhum resultado das 14 frases). As telas de Início, Da ideia ao projeto,
   Revisão de código, Pedido de engenharia e Assistente rodaram com a OpenAI em 2026-11-29 (ver
-  [validacao-real.md](validacao-real.md)); falta a conferência com leitor de tela.
+  [validacao-real.md](validacao-real.md)); a conferência com leitor de tela está no §5.
 
 - **H0-7 / W2-4**: `scripts/live-validation.py` com orçamento pequeno; relatório com fluxos, tokens, latência e falhas.
   Fontes: [hub](engineering-intelligence-hub/ROADMAP.md), [evolução](ai-engineering-platform/SPOCK_EVOLUTION_ROADMAP.md),
@@ -150,7 +150,16 @@ limite de gasto, ou uma pessoa na frente da tela:
   `.deb` do lançador; prompts MCP na versão do cliente em uso.
 - **Pacotes**: instalação real do NSIS e do `.deb`; pacotes Linux e macOS nunca rodaram, porque o CI está sem orçamento.
 - **App empacotado**: indicador do menu, resumo de entrega, seção em Gestão, eventos de sincronização e tema do `Drawer`.
-- **Workspace unificado**: leitor de tela real; computador sem projeto recente; tarefa real esperando aprovação; entrada
+- **Acessibilidade com leitor de tela real** (Narrador e NVDA): a parte automatizável foi auditada em 2026-11-29 (26 telas por
+  CDP: árvore de acessibilidade, foco, contraste, zoom e alto contraste emulados) e rendeu seis correções (PRs
+  [#254](https://github.com/Fabinschulz/spock-studio/pull/254), [#255](https://github.com/Fabinschulz/spock-studio/pull/255),
+  [#256](https://github.com/Fabinschulz/spock-studio/pull/256), [#257](https://github.com/Fabinschulz/spock-studio/pull/257),
+  [#259](https://github.com/Fabinschulz/spock-studio/pull/259) e [#260](https://github.com/Fabinschulz/spock-studio/pull/260)).
+  **Falta o dono** passar o [roteiro](acessibilidade/ROTEIRO-LEITOR-DE-TELA.md) (o que o leitor anuncia, a saída real do
+  Terminal, alto contraste e zoom do Windows de verdade). Abertos na [auditoria](acessibilidade/AUDITORIA.md): rótulos de
+  campo cortados a 400% de zoom (A11Y-07), rolagem horizontal a 320 px em Diagnóstico, Gestão e Infraestrutura (A11Y-08),
+  `<form>` sem nome vindo da ui-kit (A11Y-09), alvos de 24 px na trilha de navegação e no separador do painel inferior (A11Y-10, A11Y-13).
+- **Workspace unificado**: leitor de tela real (ver o item acima); computador sem projeto recente; tarefa real esperando aprovação; entrada
   de pedidos com modelo e ferramenta de IA instalados; envio de pergunta a uma ferramenta de IA; macOS e Linux; uma tarefa
   pendente de verdade no grupo Atividade da busca; uma ferramenta de IA instalada no grupo Agentes da busca (neste
   computador não há nenhuma).

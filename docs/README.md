@@ -18,3 +18,4 @@ continuam no histórico do git.
 | [redesign/](redesign/workspace-unificado.md) | Workspace unificado: navegação, Início, entrada de pedidos e atividade | — |
 | [distribuicao.md](distribuicao.md) | O que cada sistema exige para distribuir | — |
 | [validacao-real.md](validacao-real.md) | O que falta provar com dados reais e como provar | Testes ao vivo |
+| [acessibilidade/](acessibilidade/AUDITORIA.md) | Auditoria de acessibilidade do aplicativo, com os achados abertos, e o roteiro de conferência com leitor de tela | [scripts/a11y-cdp](../scripts/a11y-cdp/README.md) |
