@@ -115,6 +115,17 @@ export const gateResultSchema = z.object({
   logTail: z.string().nullable()
 });
 
+export const dependencyScanSchema = z.object({
+  state: z.enum(['used', 'nothing', 'failed', 'unavailable']),
+  source: z.string(),
+  packages: z.number(),
+  affected: z.number(),
+  advisories: z.number(),
+  ecosystems: z.array(z.string()),
+  truncated: z.boolean(),
+  failureCode: z.string().nullable()
+});
+
 export const reviewSchema = z.object({
   contract: z.string(),
   id: z.string(),
@@ -139,7 +150,9 @@ export const reviewSchema = z.object({
   /** Só existem quando a pessoa pediu o modelo, os critérios ou as verificações; nulos nas revisões antigas. */
   modelRuns: z.array(modelRunSchema).nullish(),
   requirements: z.array(requirementCheckSchema).nullish(),
-  gates: z.array(gateResultSchema).nullish()
+  gates: z.array(gateResultSchema).nullish(),
+  /** Só existe quando a pessoa pediu a consulta de vulnerabilidades das dependências. */
+  dependencyScan: dependencyScanSchema.nullish()
 });
 
 export const findingDecisionSchema = z.object({
