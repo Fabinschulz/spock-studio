@@ -41,8 +41,8 @@ public sealed class IdeaArchitectService(
                 usage.Calls++;
                 usage.InputTokens += completion.InputTokens;
                 usage.OutputTokens += completion.OutputTokens;
-                var artifact = Parse(completion.Text);
-                var checks = artifact is null ? [new IdeaCheck("json", "A resposta é um objeto JSON", false, null)] : Check(stage, artifact, artifacts);
+                var artifact = Parse(completion.Text, out var problem);
+                var checks = artifact is null ? [new IdeaCheck("json", "A resposta é um objeto JSON", false, problem)] : Check(stage, artifact, artifacts);
                 draft = new IdeaDraft(stage, artifact, checks, checks.All(check => check.Passed), attempt, usage.InputTokens, usage.OutputTokens);
             }
         }
@@ -109,14 +109,20 @@ public sealed class IdeaArchitectService(
         return approved with { Idea = idea };
     }
 
-    private static JsonObject? Parse(string text)
+    // Sem o motivo, a recusa por JSON só dizia "não é um objeto", e a segunda tentativa repetia o mesmo erro sem saber onde ele estava. O motivo
+    // é texto do motor (onde o JSON quebra e o tamanho da resposta), nunca o que o modelo escreveu.
+    private static JsonObject? Parse(string text, out string? problem)
     {
+        problem = null;
         try
         {
-            return JsonNode.Parse(text) as JsonObject;
+            if (JsonNode.Parse(text) is JsonObject artifact) return artifact;
+            problem = "a resposta não é um objeto JSON";
+            return null;
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
+            problem = $"JSON inválido perto da linha {(ex.LineNumber ?? 0) + 1}, posição {ex.BytePositionInLine ?? 0}, numa resposta de {text.Length} caracteres; responda só com o objeto, sem texto antes ou depois e sem vírgula sobrando";
             return null;
         }
     }
