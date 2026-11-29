@@ -176,6 +176,36 @@ public sealed class ProjectDesignTests : IDisposable
     }
 
     [Fact]
+    public void Pergunta_que_o_catalogo_nao_tem_fora_de_backend_e_frontend_vale_como_se_nao_houvesse_e_a_escolha_fica_nos_requisitos()
+    {
+        // A rodada real: o modelo inventou uma pergunta para o banco de dados e a arquitetura inteira foi recusada.
+        var architecture = Architecture();
+        Stack(architecture, 2)["question"] = "10.9";
+        Stack(architecture, 2)["option"] = "PostgreSQL";
+        Stack(architecture, 2)["factors"] = new JsonArray("F9");
+
+        Assert.Empty(Failed(architecture));
+    }
+
+    [Fact]
+    public void A_recusa_da_stack_diz_o_que_falta_na_escolha_para_a_segunda_tentativa()
+    {
+        var withoutFactors = Architecture();
+        Stack(withoutFactors, 1)["factors"] = new JsonArray();
+        var against = Architecture();
+        Stack(against, 0)["option"] = "outra";
+
+        var criteria = StackChecks.For(withoutFactors, Spec()).Single(check => check.Id == "criteria");
+        var consistent = StackChecks.For(against, Spec()).Single(check => check.Id == "consistent");
+
+        Assert.False(criteria.Passed);
+        Assert.Contains("frontend: faltam fatores", criteria.Detail);
+        Assert.Contains("10.1", criteria.Detail);
+        Assert.False(consistent.Passed);
+        Assert.Contains("favorecem .NET, não outra", consistent.Detail);
+    }
+
+    [Fact]
     public void Especificacao_sem_requisito_nao_funcional_nao_passa()
     {
         var spec = Spec();
@@ -314,7 +344,7 @@ public sealed class ProjectDesignTests : IDisposable
         Assert.Contains("Nenhum arquivo gravado em", nothing);
         Assert.Contains("1 de ", failing);
         Assert.Contains("Arquitetura: A opção de cada escolha é a que os fatores citados favorecem", failing);
-        Assert.Contains("(backend)", failing);
+        Assert.Contains("(backend: os fatores citados favorecem .NET, não outra", failing);
         Assert.Contains("passa nas ", waiting);
         Assert.Contains("Peça à pessoa para abrir Da ideia ao projeto", waiting);
         Assert.Contains("já foram gravados pela pessoa", saved);
