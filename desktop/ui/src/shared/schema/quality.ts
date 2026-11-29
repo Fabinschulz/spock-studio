@@ -130,7 +130,7 @@ export const reviewSchema = z.object({
   contract: z.string(),
   id: z.string(),
   projectId: z.string(),
-  mode: z.enum(['working_tree', 'branch']),
+  mode: z.enum(['working_tree', 'branch', 'commit']),
   branch: z.string().nullable(),
   base: z.string().nullable(),
   head: z.string().nullable(),
@@ -210,7 +210,7 @@ export const correctionBriefSchema = z.object({
 
 export const reviewSummarySchema = z.object({
   id: z.string(),
-  mode: z.enum(['working_tree', 'branch']),
+  mode: z.enum(['working_tree', 'branch', 'commit']),
   branch: z.string().nullable(),
   base: z.string().nullable(),
   head: z.string().nullable(),

@@ -23,16 +23,19 @@ internal sealed class QualityRequestHandler(CodeReviewService service, ReviewDec
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
 
-    // Sem "mode" é a revisão das alterações locais (o que o Boot pede); a branch exige a base explícita.
+    // Sem "mode" é a revisão das alterações locais (o que o Boot pede); a branch exige a base explícita e o commit, o hash.
     private async Task<JsonObject> Start(RequestParams p, CancellationToken ct)
     {
         var projectId = p.Str("projectId");
         var mode = p.OptionalStr("mode") ?? ReviewModes.WorkingTree;
-        if (!ReviewModes.IsKnown(mode)) throw new ParamException("'mode' precisa ser working_tree ou branch.");
+        if (!ReviewModes.IsKnown(mode)) throw new ParamException("'mode' precisa ser working_tree, branch ou commit.");
         var options = new ReviewOptions(p.Flag("useModel"), p.OptionalStr("requirements"), p.StringList("gates"), p.Flag("gatesApproved"), p.Flag("scanDependencies"));
-        var review = mode == ReviewModes.Branch
-            ? await service.ReviewBranchAsync(projectId, p.Str("base"), p.OptionalStr("head"), options, ct)
-            : await service.ReviewWorkingTreeAsync(projectId, options, ct);
+        var review = mode switch
+        {
+            ReviewModes.Branch => await service.ReviewBranchAsync(projectId, p.Str("base"), p.OptionalStr("head"), options, ct),
+            ReviewModes.Commit => await service.ReviewCommitAsync(projectId, p.Str("commit"), options, ct),
+            _ => await service.ReviewWorkingTreeAsync(projectId, options, ct)
+        };
         return Wrap(decisions.View(projectId, review));
     }
 

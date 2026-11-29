@@ -33,6 +33,7 @@ export const SIMPLE_REVIEW: ReviewRequest = {
 export interface QualityApi {
   reviewWorkingTree(projectId: string, request: ReviewRequest): Promise<ReviewView>;
   reviewBranch(projectId: string, base: string, request: ReviewRequest): Promise<ReviewView>;
+  reviewCommit(projectId: string, commit: string, request: ReviewRequest): Promise<ReviewView>;
   gates(projectId: string): Promise<GatesInfo>;
   list(projectId: string): Promise<ReviewSummary[]>;
   detail(projectId: string, reviewId: string): Promise<ReviewView>;
@@ -68,6 +69,12 @@ export function createQualityApi(client: EngineClient): QualityApi {
       client.request(
         'quality.review.start',
         { projectId, mode: 'branch', base, ...options(request) },
+        reviewResponseSchema
+      ),
+    reviewCommit: (projectId, commit, request) =>
+      client.request(
+        'quality.review.start',
+        { projectId, mode: 'commit', commit, ...options(request) },
         reviewResponseSchema
       ),
     gates: (projectId) => client.request('quality.gates.list', { projectId }, gatesListSchema),

@@ -44,7 +44,7 @@ public sealed class ModelBudgetTests : IDisposable
             Assert.NotEmpty(budget.Label);
             Assert.DoesNotContain(char.ConvertFromUtf32(0x2014), budget.Label + budget.Description);
         });
-        Assert.Equal(8_000, ModelBudgets.Default(ModelPurposes.Workflow));
+        Assert.Equal(20_000, ModelBudgets.Default(ModelPurposes.Workflow));
         Assert.Equal(30_000, ModelBudgets.Default(ModelPurposes.Assistant));
         Assert.Contains("juiz", ModelBudgets.Find(ModelPurposes.Workflow)!.Description);
 
@@ -116,9 +116,9 @@ public sealed class ModelBudgetTests : IDisposable
     }
 
     [Theory]
-    [InlineData("""{"workflow": 1000000, "assistant": 40000}""", 8_000, 40_000)]
-    [InlineData("""{"workflow": "12000", "judge": 9000}""", 8_000, 30_000)]
-    [InlineData("isto nao e json", 8_000, 30_000)]
+    [InlineData("""{"workflow": 1000000, "assistant": 40000}""", 20_000, 40_000)]
+    [InlineData("""{"workflow": "12000", "judge": 9000}""", 20_000, 30_000)]
+    [InlineData("isto nao e json", 20_000, 30_000)]
     public void Arquivo_editado_a_mao_fora_da_faixa_ou_ilegivel_vale_o_padrao(string content, int workflow, int assistant)
     {
         Directory.CreateDirectory(DataDir);

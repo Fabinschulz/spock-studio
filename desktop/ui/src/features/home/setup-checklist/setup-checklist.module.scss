@@ -74,6 +74,13 @@
   font-size: var(--font-size-sm);
 }
 
+// O link é a ação do passo, não uma palavra no meio de um texto: precisa de um alvo de 24px no mínimo (WCAG 2.5.8).
+.stepLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+}
+
 .blocked {
   color: var(--color-text-muted);
 }

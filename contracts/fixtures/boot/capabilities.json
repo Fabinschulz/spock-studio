@@ -395,6 +395,33 @@
       "requiredLevel": 0
     },
     {
+      "id": "quality.review_commit",
+      "name": "Revisão de um commit",
+      "description": "Revisa o que um commit específico mudou, comparado com o commit anterior dele; só leitura.",
+      "domain": "engineering",
+      "goals": [
+        "Revisar o que um commit mudou"
+      ],
+      "operation": "analysis",
+      "mode": "handoff",
+      "route": "/qualidade",
+      "agents": [],
+      "skills": [],
+      "workflows": [],
+      "composes": [],
+      "expectedResult": "O relatório da revisão do commit escolhido.",
+      "preconditions": [],
+      "parameters": [],
+      "needs": [
+        "Project"
+      ],
+      "availability": "unavailable",
+      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "verdict": "denied",
+      "needsApproval": false,
+      "requiredLevel": 0
+    },
+    {
       "id": "quality.run_quality_gates",
       "name": "Verificações do projeto",
       "description": "Roda o build, os testes e o lint que o próprio projeto define, só os que você escolher e autorizar; é código do projeto rodando neste computador.",

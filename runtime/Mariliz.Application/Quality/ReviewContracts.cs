@@ -14,8 +14,9 @@ public static class ReviewModes
 {
     public const string WorkingTree = "working_tree";
     public const string Branch = "branch";
+    public const string Commit = "commit";
 
-    public static bool IsKnown(string? mode) => mode is WorkingTree or Branch;
+    public static bool IsKnown(string? mode) => mode is WorkingTree or Branch or Commit;
 }
 
 public static class FindingCategories

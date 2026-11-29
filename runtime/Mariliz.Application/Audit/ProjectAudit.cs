@@ -330,7 +330,7 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
                 break;
             case AuditActions.QualityReviewed:
                 yield return Entry("", AuditCategories.Read, "Alterações revisadas pelo Spock",
-                    $"Revisão de {(Text(d, "mode") == "branch" ? "branch" : "alterações locais")}: {Clean(Text(d, "verdict"))}; {Count(Count(d, "files"), "arquivo", "arquivos")} e {Count(Count(d, "findings"), "achado", "achados")}. Só leitura: nada no projeto foi alterado.{SentPackages(d)}");
+                    $"Revisão de {ReviewModeLabel(Text(d, "mode"))}: {Clean(Text(d, "verdict"))}; {Count(Count(d, "files"), "arquivo", "arquivos")} e {Count(Count(d, "findings"), "achado", "achados")}. Só leitura: nada no projeto foi alterado.{SentPackages(d)}");
                 break;
             case AuditActions.QualityFindingDecided:
                 yield return Entry("", AuditCategories.Decision, "Decisão sobre um achado da revisão",
@@ -491,6 +491,13 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
     // A consulta de vulnerabilidades é a única revisão que envia algo para fora, e só a pedido: a trilha diz quantos pacotes foram.
     private static string SentPackages(JsonObject d) =>
         Count(d, "packagesSent") is > 0 and var sent ? $" A pedido, {sent} pacote(s) com versão foram enviados a uma base pública de vulnerabilidades (sem caminho nem código)." : "";
+
+    private static string ReviewModeLabel(string mode) => mode switch
+    {
+        "branch" => "branch",
+        "commit" => "commit",
+        _ => "alterações locais"
+    };
 
     private static string DecisionLabel(string decision) => decision switch
     {

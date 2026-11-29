@@ -266,6 +266,101 @@ public sealed class CodeReviewTests : IDisposable
         await Assert.ThrowsAsync<EngineException>(() => _service.ReviewBranchAsync(_projectId, "", null, CancellationToken.None));
     }
 
+    [Fact]
+    public async Task Revisao_de_commit_le_so_o_que_o_commit_mudou_contra_o_pai()
+    {
+        _project.Write("src/Um.cs", "class U\n{\n    async void Go() { }\n}\n");
+        Commit("um");
+        var first = _project.GitOutput("rev-parse", "HEAD");
+        _project.Write("src/Dois.cs", "class D\n{\n    void Ok() { }\n}\n");
+        Commit("dois");
+        // O que está só na pasta de trabalho, sem commit, não entra na revisão de um commit.
+        _project.Write("src/Solto.cs", "class S\n{\n    async void Go() { }\n}\n");
+        var before = Fingerprint(_project);
+
+        var review = await _service.ReviewCommitAsync(_projectId, first, ReviewOptions.Default, CancellationToken.None);
+
+        Assert.Equal(ReviewModes.Commit, review.Mode);
+        Assert.Equal((first, _project.GitOutput("rev-parse", first + "^")), (review.Head, review.Base));
+        Assert.Equal(first, review.HeadCommit);
+        Assert.Equal("src/Um.cs", Assert.Single(review.Files).Path);
+        var finding = Assert.Single(review.Findings, item => item.RuleId == ReviewRules.AsyncVoid);
+        Assert.Equal(("src/Um.cs", 3), (finding.Path, finding.StartLine));
+        Assert.Contains(review.Limitations, text => text.Contains("Revisão de commit", StringComparison.Ordinal));
+        Assert.Contains(review.Judges, judge => judge.Id == JudgeIds.Architecture && judge.Verdict == ReviewVerdicts.NotRun);
+        Assert.Equal(before, Fingerprint(_project));
+    }
+
+    [Fact]
+    public async Task Revisao_de_commit_aceita_referencia_relativa_e_guarda_no_historico()
+    {
+        _project.Write("src/Um.cs", "class U\n{\n    async void Go() { }\n}\n");
+        Commit("um");
+        _project.Write("src/Dois.cs", "class D\n{\n    void Ok() { }\n}\n");
+        Commit("dois");
+
+        var review = await _service.ReviewCommitAsync(_projectId, "HEAD~1", ReviewOptions.Default, CancellationToken.None);
+
+        Assert.Equal("src/Um.cs", Assert.Single(review.Files).Path);
+        var listed = Assert.Single(_service.List(_projectId));
+        Assert.Equal((ReviewModes.Commit, review.Id), (listed.Mode, listed.Id));
+    }
+
+    [Fact]
+    public async Task Commit_raiz_sem_pai_e_recusado_com_mensagem_clara()
+    {
+        var root = _project.GitOutput("rev-list", "--max-parents=0", "HEAD");
+
+        var error = await Assert.ThrowsAsync<EngineException>(() => _service.ReviewCommitAsync(_projectId, root, ReviewOptions.Default, CancellationToken.None));
+
+        Assert.Equal("REVIEW_ROOT_COMMIT", error.Code);
+        Assert.Contains("primeiro commit", error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("--output=x", "REVIEW_INVALID_REF")]
+    [InlineData("", "REVIEW_INVALID_REF")]
+    [InlineData("nao-existe", "REVIEW_REF_NOT_FOUND")]
+    public async Task Commit_invalido_ou_inexistente_e_recusado_sem_chegar_no_git(string reference, string code)
+    {
+        var error = await Assert.ThrowsAsync<EngineException>(() => _service.ReviewCommitAsync(_projectId, reference, ReviewOptions.Default, CancellationToken.None));
+
+        Assert.Equal(code, error.Code);
+    }
+
+    [Fact]
+    public async Task Commit_de_merge_compara_com_o_primeiro_pai_e_avisa()
+    {
+        _project.Git("checkout", "-b", "lado");
+        _project.Write("src/Lado.cs", "class L\n{\n}\n");
+        Commit("lado");
+        _project.Git("checkout", "main");
+        _project.Write("src/Main.cs", "class M\n{\n}\n");
+        Commit("main");
+        _project.Git("-c", "commit.gpgsign=false", "merge", "--no-ff", "-m", "merge", "lado");
+
+        var review = await _service.ReviewCommitAsync(_projectId, "HEAD", ReviewOptions.Default, CancellationToken.None);
+
+        Assert.Equal("src/Lado.cs", Assert.Single(review.Files).Path);
+        Assert.Contains(review.Limitations, text => text.Contains("Commit de merge", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Verificacoes_do_projeto_nao_rodam_na_revisao_de_commit()
+    {
+        _project.Write("src/Um.cs", "class U\n{\n}\n");
+        Commit("um");
+
+        var error = await Assert.ThrowsAsync<EngineException>(() => _service.ReviewCommitAsync(_projectId, "HEAD", new ReviewOptions(GateIds: ["test:.:npm"], GatesApproved: true), CancellationToken.None));
+
+        Assert.Equal("REVIEW_GATES_NOT_FOR_COMMIT", error.Code);
+    }
+
+    [Theory]
+    [InlineData("--output=x")]
+    [InlineData("HEAD;calc")]
+    public void So_referencia_de_aparencia_segura_chega_no_git(string reference) => Assert.False(GitChangeReader.IsSafeRef(reference));
+
     [Theory]
     [InlineData("--output=x", "REVIEW_INVALID_REF")]
     [InlineData("nao-existe", "REVIEW_REF_NOT_FOUND")]
@@ -494,6 +589,29 @@ public sealed class QualityProtocolTests : IDisposable
         Assert.NotNull(response["error"]);
     }
 
+    [Fact]
+    public void Revisao_de_commit_pelo_protocolo_exige_o_hash_e_devolve_o_modo_commit()
+    {
+        var withoutCommit = _session.Handle(new JsonObject
+        {
+            ["v"] = 1, ["kind"] = "request", ["id"] = "t", ["method"] = ProtocolMethods.QualityReviewStart,
+            ["params"] = new JsonObject { ["projectId"] = _projectId, ["mode"] = "commit" }
+        }.ToJsonString()).Response;
+        Assert.NotNull(withoutCommit["error"]);
+
+        _project.Write("src/E.cs", "class E\n{\n    void M() { try { } catch { } }\n}\n");
+        _project.Git("add", "-A");
+        _project.Git("-c", "commit.gpgsign=false", "commit", "-m", "erro");
+        var sha = _project.GitOutput("rev-parse", "HEAD");
+
+        var started = Result(ProtocolMethods.QualityReviewStart, new JsonObject { ["projectId"] = _projectId, ["mode"] = "commit", ["commit"] = sha });
+
+        var review = started["review"]!;
+        Assert.Equal("commit", review["mode"]!.GetValue<string>());
+        Assert.Equal(sha, review["head"]!.GetValue<string>());
+        Assert.Contains(review["findings"]!.AsArray(), finding => finding!["path"]!.GetValue<string>() == "src/E.cs");
+    }
+
     private JsonNode Scrub(JsonObject node)
     {
         var text = GoldenFixtures.Normalize(node, _projectId, Path.GetFileName(_project.Root)).ToJsonString();
@@ -618,6 +736,20 @@ public class ReviewBootTests
         var status = new CapabilityStatus(capability, CapabilityAvailability.Available, null);
 
         Assert.Equal("quality.review_branch", capability.Id);
+        Assert.Equal(PermissionVerdict.HandoffOnly, PermissionEvaluator.Evaluate(capability, status, AutonomyLevel.Observation).Verdict);
+    }
+
+    [Theory]
+    [InlineData("revisar o commit abc1234")]
+    [InlineData("fazer code review do último commit")]
+    public void Pedido_de_revisar_um_commit_abre_a_tela_porque_pede_o_hash(string text)
+    {
+        var intent = Recognize(text);
+        var registry = new CapabilityRegistry();
+        var capability = registry.Find(intent.CapabilityId!)!;
+        var status = new CapabilityStatus(capability, CapabilityAvailability.Available, null);
+
+        Assert.Equal("quality.review_commit", capability.Id);
         Assert.Equal(PermissionVerdict.HandoffOnly, PermissionEvaluator.Evaluate(capability, status, AutonomyLevel.Observation).Verdict);
     }
 
