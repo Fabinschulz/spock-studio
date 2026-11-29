@@ -135,7 +135,7 @@ describe('Pedido de engenharia', () => {
     await waitFor(() => expect(option).toBeEnabled());
     expect(option).not.toBeChecked();
     expect(option).toHaveAccessibleDescription(
-      /enviados ao provedor do modelo configurado em Conexões › Modelos de IA.*8\.000 tokens.*Sem marcar, nada sai do seu computador/
+      /enviados ao provedor do modelo configurado em Conexões › Modelos de IA.*teto de tokens por execução.*Sem marcar, nada sai do seu computador/
     );
     expect(screen.queryByText(/Nenhum modelo está configurado/)).not.toBeInTheDocument();
 
@@ -164,7 +164,7 @@ describe('Pedido de engenharia', () => {
       goal: 'Corrigir o frete'
     });
     expect(within(panel).getByText('Cabe no orçamento')).toBeInTheDocument();
-    expect(panel).toHaveTextContent('No pior caso, a execução usa 2.850 de 8.000 tokens');
+    expect(panel).toHaveTextContent('No pior caso, a execução usa 2.850 de 20.000 tokens');
     expect(within(panel).getByText(/Nenhum modelo configurado/)).toBeInTheDocument();
     expect(panel).toHaveTextContent('Planejamento: 411 de entrada e até 1.024 de resposta');
     expect(panel).toHaveTextContent('Trechos do projeto: 200');
@@ -180,7 +180,7 @@ describe('Pedido de engenharia', () => {
       ...reviewFixture,
       model: { configured: true, provider: 'openai', model: 'gpt-4o-mini' },
       counting: { exact: true, method: 'Contagem exata com o tokenizador do gpt-4o-mini.' },
-      plannedTokens: 9100,
+      plannedTokens: 21100,
       calls: reviewFixture.calls.map((call, index) => ({ ...call, withinBudget: index === 0 }))
     };
     renderPage(clientFor('run-eng-6', { configured: true }, over));

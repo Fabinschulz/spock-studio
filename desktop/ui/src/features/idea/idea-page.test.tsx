@@ -276,7 +276,7 @@ describe('Da ideia ao projeto pelo agente da sessão (sem chave)', () => {
     const architecture = await screen.findByRole('region', { name: '2. Arquitetura' });
     expect(within(architecture).getByText('Não passou')).toBeInTheDocument();
     expect(architecture).toHaveTextContent(
-      'Falhou: A opção de cada escolha é a que os fatores citados favorecem (mesmos fatores, mesma escolha), ou a escolha explica a exceção (backend)'
+      'Falhou: A opção de cada escolha é a que os fatores citados favorecem (mesmos fatores, mesma escolha), ou a escolha explica a exceção (backend: os fatores citados favorecem .NET, não outra; ajuste a opção ou escreva a exceção)'
     );
     expect(within(architecture).queryByRole('button', { name: 'Aprovar e seguir' })).not.toBeInTheDocument();
 
