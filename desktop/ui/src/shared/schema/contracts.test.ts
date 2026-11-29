@@ -833,7 +833,7 @@ describe('contrato da ideia ao projeto (fixtures do motor)', () => {
     ]);
     const architecture = design.stages[1]!;
     expect(architecture.checks.filter((check) => !check.passed).map((check) => [check.id, check.detail])).toEqual([
-      ['consistent', 'backend']
+      ['consistent', 'backend: os fatores citados favorecem .NET, não outra; ajuste a opção ou escreva a exceção']
     ]);
     const view = ideaArchitectureView.parse(architecture.artifact);
     expect(view.stack[0]).toMatchObject({ question: '10.4', option: 'outra', factors: ['F1', 'F2'] });
