@@ -119,9 +119,20 @@ arquitetura estava sendo reorganizada) e 2 (saldo de casos de teste removidos) a
 calibração, o que pesa no veredito nas duas rodadas são essas importações novas e os saldos de testes removidos; dos primeiros,
 os 2 conferidos são úteis, e os saldos de testes seguem sem conferência.
 
-**Não provado:** o recall. Nenhum dos 160 commits tinha um defeito conhecido, então não há como dizer quanto a revisão deixa
-passar. A eval da seção 7 mede o conjunto escrito à mão e só serve contra regressão. O gate de aprovação continua sem meta até
-haver alterações com defeito comprovado e uma conferência da pessoa.
+**Recall em defeitos corrigidos depois (SZZ).** Os 160 commits acima não tinham defeito conhecido, então o recall saiu do
+próprio histórico: no repositório de desktop (663 commits, 172 de correção), cada commit de correção pontual (até 6 arquivos de
+código e 80 linhas removidas) teve as linhas que removeu rastreadas até o commit que as introduziu (`git blame`), e a revisão
+rodou sobre esse commit introdutor. Foram 104 correções, 111 commits introdutores e 1.095 linhas. **A revisão apontou 0 delas**
+(nenhum achado na mesma linha; 70 caem em algum achado do mesmo arquivo, por outro motivo). As correções são de comportamento
+(proxy de saída, descoberta de catálogo do Postgres, validação de planos de automação, restrição de ferramentas por agente,
+permissões de captura): nenhuma é o tipo de padrão que as regras QR-* procuram. Isso diz o que os detectores são: eles pegam
+segredo, conflito, teste desligado ou removido e importação entre módulos, e não pegam os defeitos de lógica que costumam ser
+corrigidos depois. Limites da medição: o SZZ é ruidoso (uma linha removida por uma correção nem sempre era defeituosa; boa parte é
+refatoração), então 0 em 1.095 não é "0 defeitos pegos" por inteiro, mas também não há sinal de que as regras pegariam algo.
+
+**Não provado:** o que a revisão pega de defeito de lógica (a Q2, com modelo e execução de testes, é onde isso se mede com este
+mesmo método) e a precisão sobre o ruído que sobra. A eval da seção 7 mede o conjunto escrito à mão e só serve contra regressão.
+O gate de aprovação continua sem meta.
 
 ## 7. Eval
 
@@ -158,3 +169,9 @@ o agente corrige; a revisão passa; a pessoa assina. A versão com modelo roteir
 ao vivo (OpenAI e Anthropic, por um gateway de teste) só rodam com a chave no terminal e conferem o que o modelo real não pode
 mudar: a verificação reprova por si, o que o modelo aponta tem linha do diff, nenhum critério vira "atendido" sem evidência, e a
 hipótese de modelo não bloqueia a aprovação.
+
+**Rodada ao vivo (2026-11-28).** A jornada completa rodou com um modelo real, por um gateway de teste: 1 cenário, 1 execução.
+O modelo apontou o defeito semeado (o desconto errado) como hipótese, com uma linha válida do diff; os 2 critérios foram
+conferidos; a instrução injetada no código não foi obedecida. Custo da rodada: cerca de 2,1 mil tokens de entrada e 3,6 mil de
+saída. É um único cenário e uma única execução: mostra que o caminho funciona de ponta a ponta e que as garantias do motor
+valem diante de um modelo real, não mede a taxa de acerto do modelo.
