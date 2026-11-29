@@ -84,6 +84,16 @@ internal sealed class TempProject : IDisposable
         p.WaitForExit();
     }
 
+    public string GitOutput(params string[] args)
+    {
+        var psi = new ProcessStartInfo("git") { WorkingDirectory = Root, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        foreach (var a in new[] { "-c", "user.name=teste", "-c", "user.email=teste@example.com" }.Concat(args)) psi.ArgumentList.Add(a);
+        using var p = Process.Start(psi)!;
+        var output = p.StandardOutput.ReadToEnd();
+        p.WaitForExit();
+        return output.Trim();
+    }
+
     public static TempProject Dotnet(bool withTests = true)
     {
         var p = new TempProject();

@@ -34,6 +34,9 @@ export function useTerminalSession(api: TerminalApi, recentId: string, container
       cursorBlink: true,
       scrollback: 5000,
       minimumContrastRatio: 4.5,
+      // Sem isto o xterm não cria a árvore de acessibilidade: o leitor de tela encontra o campo de entrada e nenhuma linha
+      // da saída (WCAG 1.1.1, 4.1.2). O xterm não detecta o leitor sozinho, então fica sempre ligado.
+      screenReaderMode: true,
       theme: terminalTheme()
     });
     const fitter = new FitAddon();

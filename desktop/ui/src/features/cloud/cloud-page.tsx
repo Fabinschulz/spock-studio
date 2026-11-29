@@ -1,4 +1,4 @@
-import { useAction, useReloadable } from '@/shared/hooks';
+import { useAction, useReloadable, useReturnFocus } from '@/shared/hooks';
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage, type EngineClient } from '@/shared/api';
 import { ErrorState, LoadingState, Page, PageSection, SuccessState } from '@/shared/components';
@@ -22,6 +22,7 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
   const hub = useReloadable(load);
   const action = useAction(hub.reload);
   const [adding, setAdding] = useState<CloudProvider | null>(null);
+  const triggerRef = useReturnFocus(adding?.provider ?? null);
 
   const read = useCallback(
     async (connectionId: string, capability: string): Promise<CloudRead | null> => {
@@ -76,6 +77,7 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
                   ) : (
                     <div className={styles.actions}>
                       <Button
+                        ref={triggerRef(provider.provider)}
                         type="button"
                         variant="outlined"
                         disabled={action.busy}
