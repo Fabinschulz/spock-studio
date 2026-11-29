@@ -21,7 +21,7 @@ com a autorização dela). Nada é publicado em GitHub ou Jira (Q6).
 
 | Camada | Onde | O que faz |
 | --- | --- | --- |
-| Leitor de alterações | `Quality/Git/GitChangeReader.cs` | Só comandos de leitura do git, sem shell, sem checkout, reset, stash, commit nem troca de branch, sem driver de diff nem conversão de texto do repositório, sem o monitor de arquivos e sem travar o índice. Lê o diff contra `HEAD` (índice e pasta de trabalho juntos), os arquivos novos, os conflitos, e a diferença `base...head` de uma branch. A base é sempre explícita. |
+| Leitor de alterações | `Quality/Git/GitChangeReader.cs` | Só comandos de leitura do git, sem shell, sem checkout, reset, stash, commit nem troca de branch, sem driver de diff nem conversão de texto do repositório, sem o monitor de arquivos e sem travar o índice. Lê o diff contra `HEAD` (índice e pasta de trabalho juntos), os arquivos novos, os conflitos, e a diferença `base...head` de uma branch. A base é sempre explícita. Um commit é lido contra o primeiro pai (`pai..commit`): o commit raiz, sem pai, é recusado com `REVIEW_ROOT_COMMIT`, e o commit de merge avisa que a comparação é com o primeiro pai. |
 | Parser e classificação | `Quality/Git/UnifiedDiffParser.cs`, `FileClassifier.cs` | Linhas por hunk com a numeração nova, o símbolo que o git mostra (o achado só o guarda quando parece a assinatura de uma função, porque o palpite do git erra com frequência), renomeados, apagados, binários. Gerado, de terceiros, arquivo de bloqueio e alteração enorme ficam na lista mas não são lidos linha a linha. |
 | Regras | `Quality/ReviewRules.cs` | 15 regras `QR-*`, cada uma com categoria, gravidade, confiança, juiz, o esperado e a correção. É o embrião do modelo de regras da Q4. |
 | Detectores | `Quality/ChangeDetectors.cs` | Só as linhas adicionadas e a lista de arquivos. Segredos (o mesmo detector do resto do motor), arquivo sensível, conflito de merge, erro engolido, `async void`, certificado desligado, SQL concatenado e execução dinâmica (hipóteses), teste apagado, removido em saldo ou desligado, dependência sem arquivo de bloqueio, arquivo do Harness alterado. |
@@ -31,8 +31,8 @@ com a autorização dela). Nada é publicado em GitHub ou Jira (Q6).
 | Verificações | `Quality/QualityGates.cs` | Catálogo só de leitura (scripts `build`, `test`, `lint` e `typecheck` do package.json com o gerenciador do projeto; build e testes de uma solução .NET) e executor. Roda só o que o catálogo achou e a pessoa marcou e autorizou, só nas alterações locais. Passou, falhou, bloqueada (ferramenta ausente, nunca aprovação), estourou o prazo ou cancelada. Falha é achado confirmado e reprova. |
 | Decisões | `Quality/ReviewDecisions.cs` | A pessoa confirma, descarta (falso positivo) ou aceita o risco de cada achado, e assina a entrega. Ver a seção 8. |
 | Serviço e histórico | `Quality/CodeReviewService.cs`, `FileReviewStore.cs` | Monta o relatório, descarta o achado cuja linha mudou durante a revisão, deduplica, grava em `projects/<id>/reviews/` (100 por projeto) e audita. |
-| Protocolo | `quality.review.start`, `.list`, `.detail`, `quality.gates.list`, `quality.finding.decide`, `quality.delivery.decide`, `quality.review.brief` | `start` sem `mode` é a revisão das alterações locais; `mode: "branch"` exige `base`. `useModel`, `requirements`, `gates` e `gatesApproved` são opcionais. |
-| Boot | `quality.review_changes` (direta); `quality.review_branch`, `quality.run_quality_gates`, `quality.resolve_findings` e `quality.evaluate_delivery` (abrem a tela) | A primeira executa no nível de observação porque só lê. As outras abrem a tela porque pedem a base, rodam comandos do projeto ou registram a decisão da pessoa. |
+| Protocolo | `quality.review.start`, `.list`, `.detail`, `quality.gates.list`, `quality.finding.decide`, `quality.delivery.decide`, `quality.review.brief` | `start` sem `mode` é a revisão das alterações locais; `mode: "branch"` exige `base`; `mode: "commit"` exige `commit` (um hash ou uma referência como `HEAD~1`) e não aceita `gates`: as verificações do projeto rodam na pasta de trabalho, que não é o commit, e a análise de arquitetura também lê a pasta de hoje, então o juiz de arquitetura aparece como `not_run` com o motivo. `useModel`, `requirements`, `gates` e `gatesApproved` são opcionais. |
+| Boot | `quality.review_changes` (direta); `quality.review_branch`, `quality.review_commit`, `quality.run_quality_gates`, `quality.resolve_findings` e `quality.evaluate_delivery` (abrem a tela) | A primeira executa no nível de observação porque só lê. As outras abrem a tela porque pedem a base, rodam comandos do projeto ou registram a decisão da pessoa. |
 | Interface | `/qualidade`, em Engenharia | Opções da revisão, veredito, achados com as decisões, a assinatura da entrega, o pedido de correção, verificações, critérios, uso do modelo, juízes, o que não foi verificado, arquivos e histórico. |
 
 ## 3. Contratos
@@ -78,7 +78,8 @@ determinísticas", e o relatório diz quais verificações faltaram.
 ## 6. O que está provado e o que não está
 
 Provado por teste automatizado, com repositórios git de verdade em pastas temporárias: leitura de alterações locais, de
-arquivos novos, de repositório sem commit, de conflito de merge e de branch; recusa de referência inválida e de pasta que
+arquivos novos, de repositório sem commit, de conflito de merge, de branch e de um commit (contra o pai, por hash e por
+`HEAD~1`, commit de merge, commit raiz recusado, o que está só na pasta de trabalho fora da leitura); recusa de referência inválida e de pasta que
 não é repositório; achados com arquivo, linha e evidência; segredo omitido; arquivo gerado, binário e de terceiros fora da
 leitura; decisão do veredito e imunidade dos juízes; persistência, histórico e id estável; formato do protocolo; Boot
 reconhecendo o pedido e executando a capacidade só de leitura; tela com os grupos, as limitações e o histórico.

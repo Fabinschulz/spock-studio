@@ -330,7 +330,7 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
                 break;
             case AuditActions.QualityReviewed:
                 yield return Entry("", AuditCategories.Read, "Alterações revisadas pelo Spock",
-                    $"Revisão de {(Text(d, "mode") == "branch" ? "branch" : "alterações locais")}: {Clean(Text(d, "verdict"))}; {Count(Count(d, "files"), "arquivo", "arquivos")} e {Count(Count(d, "findings"), "achado", "achados")}. Só leitura: nada no projeto foi alterado.");
+                    $"Revisão de {ReviewModeLabel(Text(d, "mode"))}: {Clean(Text(d, "verdict"))}; {Count(Count(d, "files"), "arquivo", "arquivos")} e {Count(Count(d, "findings"), "achado", "achados")}. Só leitura: nada no projeto foi alterado.");
                 break;
             case AuditActions.QualityFindingDecided:
                 yield return Entry("", AuditCategories.Decision, "Decisão sobre um achado da revisão",
@@ -487,6 +487,13 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
         var outcome = Text(d, "outcome") is "ok" or "" ? Count(Count(d, "rows"), "item lido", "itens lidos") + (Flag(d, "truncated") ? " (havia mais)" : "") : $"recusada: {Clean(Text(d, "outcome"))}";
         return $"{Clean(Text(d, "provider"))}{where}, pedida por {who}; {outcome}.";
     }
+
+    private static string ReviewModeLabel(string mode) => mode switch
+    {
+        "branch" => "branch",
+        "commit" => "commit",
+        _ => "alterações locais"
+    };
 
     private static string DecisionLabel(string decision) => decision switch
     {

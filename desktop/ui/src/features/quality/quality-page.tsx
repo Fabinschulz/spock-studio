@@ -30,6 +30,14 @@ const SKIPPED: Record<string, string> = {
   unreadable: 'ilegível'
 };
 
+const shortHash = (hash: string | null) => (hash ?? '?').slice(0, 7);
+
+function modeLabel(item: ReviewSummary) {
+  if (item.mode === 'branch') return `Branch contra ${item.base ?? '?'}`;
+  if (item.mode === 'commit') return `Commit ${shortHash(item.head)}`;
+  return 'Alterações locais';
+}
+
 type Run = { status: 'idle' } | { status: 'running'; what: string } | { status: 'failed'; message: string };
 
 export function QualityPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
@@ -55,6 +63,7 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
   const [brief, setBrief] = useState<CorrectionBrief | null>(null);
   const [request, setRequest] = useState<ReviewRequest>(SIMPLE_REVIEW);
   const [base, setBase] = useState('');
+  const [commit, setCommit] = useState('');
   const busy = run.status === 'running';
   const gatesNeedApproval = request.gates.length > 0 && !request.gatesApproved;
   const info = options.status === 'ready' ? options.value : null;
@@ -110,6 +119,14 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
       );
   };
 
+  const submitCommit = (event: FormEvent) => {
+    event.preventDefault();
+    if (commit.trim())
+      void execute('Revisando o commit…', () =>
+        api.reviewCommit(project.projectId, commit.trim(), { ...request, gates: [], gatesApproved: false })
+      );
+  };
+
   return (
     <Page
       title="Revisão de código"
@@ -143,6 +160,20 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
         />
         <Button type="submit" variant="outlined" color="inherit" disabled={busy || !base.trim()}>
           Revisar a branch
+        </Button>
+      </form>
+
+      <form className={styles.branchForm} aria-label="Revisar um commit" onSubmit={submitCommit}>
+        <TextField
+          label="Revisar o commit"
+          size="small"
+          value={commit}
+          disabled={busy}
+          onChange={(event) => setCommit(event.target.value)}
+          helperText="Um hash ou uma referência (como HEAD~1). Compara com o commit anterior dele; o primeiro commit do repositório não tem anterior. As verificações do projeto não rodam num commit."
+        />
+        <Button type="submit" variant="outlined" color="inherit" disabled={busy || !commit.trim()}>
+          Revisar o commit
         </Button>
       </form>
 
@@ -213,8 +244,7 @@ function History({
         <li key={item.id} className={styles.historyRow}>
           <StatusChip tone={VERDICT[item.verdict].tone}>{VERDICT[item.verdict].label}</StatusChip>
           <span>
-            {item.mode === 'branch' ? `Branch contra ${item.base ?? '?'}` : 'Alterações locais'} ·{' '}
-            {new Date(item.createdAt).toLocaleString('pt-BR')} · {item.counts.findings} achados
+            {modeLabel(item)} · {new Date(item.createdAt).toLocaleString('pt-BR')} · {item.counts.findings} achados
           </span>
           <Button
             type="button"
@@ -268,7 +298,9 @@ function ReviewReport({
       <p className={styles.note}>
         {review.mode === 'branch'
           ? `Branch ${review.head ?? review.branch ?? ''} contra ${review.base ?? ''}.`
-          : `Alterações locais${review.branch ? ` na branch ${review.branch}` : ''}.`}{' '}
+          : review.mode === 'commit'
+            ? `Commit ${shortHash(review.head)} contra o anterior ${shortHash(review.base)}.`
+            : `Alterações locais${review.branch ? ` na branch ${review.branch}` : ''}.`}{' '}
         {review.counts.filesAnalyzed} de {review.counts.files} arquivos analisados linha a linha.
       </p>
 
