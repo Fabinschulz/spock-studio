@@ -2,7 +2,9 @@ using System.Reflection;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Iac;
+using Mariliz.Application.Ideas;
 using Mariliz.Application.Management.Investigation;
+using Mariliz.Application.Models;
 using Mariliz.Application.Protocol;
 
 namespace Mariliz.Application.Tests;
@@ -38,6 +40,8 @@ public sealed partial class HostProtocolTests
     {
         Assert.True(ProtocolDeadlines.ByMethod[ProtocolMethods.ManagementInvestigate] > InvestigationService.StandardDeadline);
         Assert.True(ProtocolDeadlines.ByMethod[ProtocolMethods.IacRuntimeInstall] > IacTimeouts.Download);
+        // Duas respostas do modelo, cada uma com o prazo de chat: o host não pode cortar a segunda tentativa da etapa da ideia.
+        Assert.True(ProtocolDeadlines.ByMethod[ProtocolMethods.IdeaDraft] > ModelTimeouts.Chat * IdeaArchitectService.MaxAttempts);
         foreach (var (method, total) in IacTimeouts.ByMethod)
             Assert.True(ProtocolDeadlines.ByMethod[method] >= total + IacTimeouts.HostMargin, method);
     }
