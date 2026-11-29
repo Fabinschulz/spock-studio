@@ -6,7 +6,7 @@ import { ProjectFeed } from '@/features/timeline';
 import { tauriEngineClient } from '@/shared/api';
 import { Container, Logo, PageTabsProvider, PageTrailProvider } from '@/shared/components';
 import { app } from '@/shared/config/app';
-import { ContentAreaProvider, useEngineStatus, useScrollToTop } from '@/shared/hooks';
+import { ContentAreaProvider, useEngineStatus, useRevealReadOnlyFocus, useScrollToTop } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import { Button, LayoutLeftLineIcon } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -33,6 +33,7 @@ const MAIN_CONTENT_ID = 'conteudo';
 export function AppShell({ children }: { children: ReactNode }) {
   const main = useRef<HTMLElement>(null);
   const engine = useEngineStatus();
+  useRevealReadOnlyFocus();
   const { pathname } = useLocation();
   const { selected } = useProjectSelectionContext();
   const area = useMemo(() => areaOf(pathname), [pathname]);
