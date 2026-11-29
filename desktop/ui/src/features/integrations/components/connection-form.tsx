@@ -1,6 +1,6 @@
 import type { Connector } from '@/shared/schema';
 import { Button, TextField } from '@mariliz/ui-kit';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import styles from '../integrations-page.module.scss';
 import type { NewConnection } from '../service/integration-api';
@@ -17,6 +17,9 @@ export function ConnectionForm({ connector, busy, onSubmit, onCancel }: Connecti
   const [name, setName] = useState(connector.name);
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [secret, setSecret] = useState('');
+  // O botão que abriu o formulário saiu da tela: o foco vai ao primeiro campo em vez de cair no <body>.
+  const firstField = useRef<HTMLInputElement>(null);
+  useEffect(() => firstField.current?.focus(), []);
 
   const complete =
     name.trim().length > 0 &&
@@ -32,6 +35,7 @@ export function ConnectionForm({ connector, busy, onSubmit, onCancel }: Connecti
     <form className={styles.form} aria-label={`Nova conexão com ${connector.name}`} onSubmit={submit}>
       <TextField
         label="Nome da conexão"
+        inputRef={firstField}
         fullWidth
         value={name}
         disabled={busy}
