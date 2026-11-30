@@ -32,17 +32,16 @@ export function PortfolioPage({ client }: { client: EngineClient }) {
       <ResourceView resource={portfolio} loading="Lendo o portfólio…" fallbackError="Não foi possível ler o portfólio.">
         {(value) =>
           value.projects.length === 0 ? (
-            <>
-              <EmptyState>
-                Nenhum projeto aberto neste computador ainda. Escolha um dos recentes ou abra uma pasta, e ele aparece
-                aqui.
-              </EmptyState>
-              <div>
+            <EmptyState
+              action={
                 <Button type="button" variant="contained" onClick={() => setSwitcherOpen(true)}>
                   Escolher um projeto
                 </Button>
-              </div>
-            </>
+              }
+            >
+              Nenhum projeto aberto neste computador ainda. Escolha um dos recentes ou abra uma pasta, e ele aparece
+              aqui.
+            </EmptyState>
           ) : (
             <>
               <PortfolioTable
