@@ -106,7 +106,7 @@ describe('CommandPalette', () => {
 
     const field = screen.getByRole('combobox', { name: 'Tela, projeto, comando ou pedido' });
     expect(field).toHaveFocus();
-    expect(screen.getByRole('option', { name: /^Padrões do projeto/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /^Regras e assistentes/ })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /^Portfólio/ })).toBeInTheDocument();
     // A aba vira opção com o nome dela, então o nome que a tela tinha no menu continua achável.
     expect(screen.getByRole('option', { name: /^Auditoria/ })).toBeInTheDocument();
@@ -138,7 +138,7 @@ describe('CommandPalette', () => {
     await userEvent.type(screen.getByRole('combobox'), 'catalogo');
 
     expect(screen.getAllByRole('option')).toHaveLength(1);
-    expect(screen.getByRole('option', { name: /Catálogo/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Biblioteca de capacidades/ })).toBeInTheDocument();
   });
 
   it('diz quando nada combina, em vez de mostrar uma lista vazia', async () => {
@@ -271,7 +271,7 @@ describe('CommandPalette', () => {
 
     await userEvent.type(screen.getByRole('combobox'), 'assistentes');
 
-    expect(screen.getByRole('option', { name: /^Catálogo/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /^Biblioteca de capacidades/ })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /^Agentes de IA/ })).toBeInTheDocument();
   });
 
@@ -280,7 +280,7 @@ describe('CommandPalette', () => {
 
     await userEvent.type(screen.getByRole('combobox'), 'harness');
 
-    const option = screen.getByRole('option', { name: /^Padrões do projeto/ });
+    const option = screen.getByRole('option', { name: /^Regras e assistentes/ });
     expect(option).toHaveTextContent('Regras, verificações e assistentes de IA aplicados ao projeto.');
   });
 

@@ -18,18 +18,18 @@ describe('trailOf', () => {
   it('uma aba mostra o item do menu que a contém e o nome da aba', () => {
     expect(trailOf('/projeto/catalogo')).toEqual([
       { label: 'Engenharia', to: '/projeto' },
-      { label: 'Padrões do projeto', to: '/projeto/harness' },
-      { label: 'Catálogo' }
+      { label: 'Regras e assistentes', to: '/projeto/harness' },
+      { label: 'Biblioteca de capacidades' }
     ]);
     expect(trailOf('/auditoria')).toEqual([
-      { label: 'Atividade', to: '/execucoes' },
-      { label: 'Histórico', to: '/linha-do-tempo' },
+      { label: 'Histórico', to: '/execucoes' },
+      { label: 'Histórico do projeto', to: '/linha-do-tempo' },
       { label: 'Auditoria' }
     ]);
   });
 
-  it('Atividade e Conexões são áreas com tela própria', () => {
-    expect(trailOf('/execucoes')).toEqual([{ label: 'Atividade', to: '/execucoes' }, { label: 'Execuções' }]);
+  it('Histórico e Conexões são áreas com tela própria', () => {
+    expect(trailOf('/execucoes')).toEqual([{ label: 'Histórico', to: '/execucoes' }, { label: 'Execuções' }]);
     expect(trailOf('/cloud')).toEqual([{ label: 'Conexões', to: '/integracoes' }, { label: 'Nuvem' }]);
   });
 
@@ -42,7 +42,7 @@ describe('trailOf', () => {
 
   it('a execução passa pela lista de execuções', () => {
     expect(trailOf('/execucao/run-1')).toEqual([
-      { label: 'Atividade', to: '/execucoes' },
+      { label: 'Histórico', to: '/execucoes' },
       { label: 'Execuções', to: '/execucoes' },
       { label: 'Execução' }
     ]);

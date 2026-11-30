@@ -38,7 +38,7 @@ export function ConfiguredSummary({ configured, run, onValidate, onRevert }: Con
       </h3>
       <p className={styles.muted}>{details.join(' · ')}.</p>
       <p className={styles.muted}>
-        O detalhe por componente está em <Link to={pathTo('projectHarness')}>Padrões do projeto</Link>. Para mudar a
+        O detalhe por componente está em <Link to={pathTo('projectHarness')}>Regras e assistentes</Link>. Para mudar a
         configuração, analise o projeto e gere um plano novo.
       </p>
 
