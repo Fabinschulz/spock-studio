@@ -28,8 +28,10 @@ limite de gasto, ou uma pessoa na frente da tela:
   parte das rodadas nos dois provedores (faltavam os fatores da pergunta 10.1 do frontend). Em 2026-11-29 a recusa passou a
   dizer o motivo por escolha (#252), o prompt pede fatores próprios para o frontend e cada etapa tem três tentativas em vez
   de duas (#270). Na rodada seguinte a Fase A passou inteira nos dois provedores (Anthropic na segunda tentativa da
-  Arquitetura, OpenAI na primeira); é uma rodada só, então ainda não mede a taxa. "Gerar de novo" na tela ainda reenvia o
-  mesmo pedido, sem as recusas da geração anterior.
+  Arquitetura, OpenAI na primeira); é uma rodada só, então ainda não mede a taxa. "Gerar de novo" na tela refazia o
+  mesmo pedido e repetia o erro; agora o motor guarda, só na memória do processo, as verificações que a última geração
+  daquelas mesmas entradas não passou e as leva já na primeira tentativa da seguinte (sem mudar o contrato nem a tela).
+  Falta confirmar com modelo real que a segunda geração converge mais.
 - **Confirmar com modelo real:** a resolução de citações de trecho (#248) e a chave repetida no JSON (#247) foram
   mergeadas sem rodada que as exercitasse; nenhuma das duas voltou a aparecer nas rodadas seguintes.
 - **Teto do fluxo de engenharia (decidido em 2026-11-29):** o padrão subiu de 8.000 para 20.000 tokens por execução
