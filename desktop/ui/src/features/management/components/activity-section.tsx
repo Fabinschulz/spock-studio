@@ -17,7 +17,7 @@ export function ActivitySection({ integrations }: { integrations: ProjectIntegra
       {summary.total === 0 ? (
         <EmptyState>
           Não há dados de atividades: as fontes vinculadas ainda não trouxeram nenhum item. Sincronize em{' '}
-          <Link to={pathTo('integrations')}>Conexões › GitHub e Jira</Link>.
+          <Link to={pathTo('integrations')}>Conexões › Serviços</Link>.
         </EmptyState>
       ) : (
         <>

@@ -174,7 +174,7 @@ describe('AppShell · áreas', () => {
     const cases: [string, string, string[]][] = [
       ['/gestao', 'Gestão', ['Portfólio', 'Andamento', 'Assistente', 'Relatório']],
       ['/linha-do-tempo', 'Histórico', ['Execuções', 'Histórico do projeto']],
-      ['/cloud', 'Conexões', ['GitHub e Jira', 'Nuvem', 'Modelos de IA', 'Agentes de IA']],
+      ['/cloud', 'Conexões', ['Serviços', 'Nuvem', 'Modelos de IA', 'Agentes de IA']],
       ['/configuracoes/diagnostico', 'Configurações', ['Modelos de IA', 'Diagnóstico', 'Sobre']]
     ];
     for (const [route, name, items] of cases) {

@@ -45,7 +45,7 @@ export const SETUP_STEPS: readonly SetupStep[] = [
     id: 'tools',
     title: 'Conectar ferramentas',
     description:
-      'GitHub e Jira trazem prazos, riscos e entregas para a Gestão. Você decide o que cada projeto pode ler.',
+      'Ferramentas como GitHub e Jira trazem prazos, riscos e entregas para a Gestão. Você decide o que cada projeto pode ler.',
     action: 'Conectar',
     to: paths.integrations,
     optional: true

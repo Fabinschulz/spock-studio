@@ -76,7 +76,7 @@ describe('DiagnosticsPage · este computador', () => {
     expect(within(model).getByText('Certo')).toBeInTheDocument();
     const storage = within(checks).getByText('Onde a chave fica').closest('li')!;
     expect(within(storage).getByText('Atenção')).toBeInTheDocument();
-    expect(within(storage).getByRole('link', { name: 'Abrir Conexões › GitHub e Jira' })).toHaveAttribute(
+    expect(within(storage).getByRole('link', { name: 'Abrir Conexões › Serviços' })).toHaveAttribute(
       'href',
       '/integracoes'
     );

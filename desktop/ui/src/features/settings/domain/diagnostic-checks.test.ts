@@ -117,12 +117,12 @@ describe('buildChecks', () => {
     expect(check(checks, 'model')).toMatchObject({ state: 'attention' });
   });
 
-  it('chave em arquivo, sem cofre, pede atenção e aponta Conexões › GitHub e Jira', () => {
+  it('chave em arquivo, sem cofre, pede atenção e aponta Conexões › Serviços', () => {
     const checks = buildChecks(input({ connection: ready(withOpenai({ protection: 'file' })) }));
 
     expect(check(checks, 'keyStorage')).toMatchObject({
       state: 'attention',
-      action: { label: 'Abrir Conexões › GitHub e Jira', to: paths.integrations }
+      action: { label: 'Abrir Conexões › Serviços', to: paths.integrations }
     });
   });
 
