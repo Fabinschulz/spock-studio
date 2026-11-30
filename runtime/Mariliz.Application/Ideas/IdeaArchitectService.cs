@@ -25,6 +25,14 @@ public sealed class IdeaArchitectService(
     // fatores do frontend, e a terceira, já com o motivo exato, costuma fechar.
     public const int MaxAttempts = 3;
 
+    // "Gerar de novo" refaz a mesma chamada. Sem memória, a nova geração repetia o mesmo erro (a rodada real reprovou duas vezes seguidas a mesma
+    // arquitetura): o motor guarda, só na memória do processo, as verificações que a última geração dessa etapa e dessas entradas não passou, e a
+    // primeira tentativa da seguinte já as recebe. Só texto do próprio motor; nada vem da interface. Uma geração que passa, ou entradas que mudam,
+    // esquecem o que ficou para trás.
+    private const int MaxRemembered = 32;
+    private readonly Dictionary<string, IReadOnlyList<IdeaCheck>> _lastFailed = new(StringComparer.Ordinal);
+    private readonly object _lastFailedLock = new();
+
     public async Task<IdeaDraft> DraftAsync(string projectId, string stage, IdeaArtifacts approved, CancellationToken ct)
     {
         Open(projectId);
@@ -33,13 +41,17 @@ public sealed class IdeaArchitectService(
         RequireApproved(stage, artifacts);
 
         var startedAt = clock.UtcNow;
+        var memoryKey = $"{projectId}|{stage}|{Fingerprint(artifacts)}";
+        IReadOnlyList<IdeaCheck>? previous;
+        lock (_lastFailedLock) previous = _lastFailed.GetValueOrDefault(memoryKey);
         IdeaDraft? draft = null;
         var usage = new JournalModelUsage();
         try
         {
             for (var attempt = 1; attempt <= MaxAttempts && draft is not { Valid: true }; attempt++)
             {
-                var completion = await models.ChatAsync(IdeaPrompts.Request(stage, artifacts, draft?.Checks.Where(check => !check.Passed).ToList()), ct);
+                var failed = draft is null ? previous : draft.Checks.Where(check => !check.Passed).ToList();
+                var completion = await models.ChatAsync(IdeaPrompts.Request(stage, artifacts, failed), ct);
                 usage.Calls++;
                 usage.InputTokens += completion.InputTokens;
                 usage.OutputTokens += completion.OutputTokens;
@@ -54,8 +66,29 @@ public sealed class IdeaArchitectService(
             throw;
         }
 
+        Remember(memoryKey, draft!);
         RecordDraft(projectId, stage, startedAt, usage, draft, null);
         return draft!;
+    }
+
+    private void Remember(string key, IdeaDraft draft)
+    {
+        lock (_lastFailedLock)
+        {
+            if (draft.Valid)
+            {
+                _lastFailed.Remove(key);
+                return;
+            }
+            if (_lastFailed.Count >= MaxRemembered && !_lastFailed.ContainsKey(key)) _lastFailed.Clear();
+            _lastFailed[key] = draft.Checks.Where(check => !check.Passed).ToList();
+        }
+    }
+
+    private static string Fingerprint(IdeaArtifacts artifacts)
+    {
+        var text = string.Join('\u0001', artifacts.Idea, artifacts.Specification?.ToJsonString(), artifacts.Architecture?.ToJsonString(), artifacts.Backlog?.ToJsonString());
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)));
     }
 
     public IdeaPlan Plan(string projectId, IdeaArtifacts approved) => Prepare(projectId, Open(projectId), approved).Plan;
