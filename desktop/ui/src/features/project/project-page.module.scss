@@ -27,6 +27,11 @@
   color: var(--color-text-muted);
 }
 
+// Dois parágrafos de apoio seguidos são dois assuntos: sem isto o segundo parece continuação do primeiro.
+.meta + .meta {
+  margin-top: var(--space-2);
+}
+
 .mono {
   font-family: var(--font-mono, ui-monospace, monospace);
 }
