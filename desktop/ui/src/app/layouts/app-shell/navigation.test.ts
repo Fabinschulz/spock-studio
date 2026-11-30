@@ -22,7 +22,7 @@ describe('áreas · a que área uma tela pertence', () => {
     [paths.projectHarness, 'engineering'],
     [paths.projectArchitecture, 'engineering'],
     [paths.configure, 'engineering'],
-    [paths.agents, 'engineering'],
+    [paths.agents, 'connections'],
     [paths.idea, 'engineering'],
     [paths.portfolio, 'management'],
     [paths.management, 'management'],

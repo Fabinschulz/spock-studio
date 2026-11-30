@@ -174,7 +174,7 @@ describe('AppShell · áreas', () => {
     const cases: [string, string, string[]][] = [
       ['/gestao', 'Gestão', ['Portfólio', 'Andamento', 'Assistente', 'Relatório']],
       ['/linha-do-tempo', 'Histórico', ['Execuções', 'Histórico do projeto']],
-      ['/cloud', 'Conexões', ['GitHub e Jira', 'Nuvem', 'Modelos de IA']],
+      ['/cloud', 'Conexões', ['GitHub e Jira', 'Nuvem', 'Modelos de IA', 'Agentes de IA']],
       ['/configuracoes/diagnostico', 'Configurações', ['Modelos de IA', 'Diagnóstico', 'Sobre']]
     ];
     for (const [route, name, items] of cases) {
@@ -210,6 +210,17 @@ describe('AppShell · áreas', () => {
       'page'
     );
     expect(within(areas()).getByRole('link', { name: 'Engenharia' })).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('Agentes de IA é um item de Conexões, e Pedidos já não divide a tela com ele', () => {
+    renderShell('/agentes', <Page title="Agentes de IA" />);
+
+    expect(within(areas()).getByRole('link', { name: 'Conexões' })).toHaveAttribute('aria-current', 'true');
+    expect(within(areaPanel('Conexões')).getByRole('link', { name: 'Agentes de IA' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    expect(screen.queryByRole('navigation', { name: /^Seções de/ })).not.toBeInTheDocument();
   });
 
   it('a tela que não divide item com outra não mostra abas', () => {
