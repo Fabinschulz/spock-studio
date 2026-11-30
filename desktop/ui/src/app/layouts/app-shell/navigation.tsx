@@ -49,6 +49,8 @@ export interface NavItem {
   technical?: string;
   /** Outras palavras com que a pessoa procura a tela, que o nome e a descrição não trazem (como "documentos"). */
   keywords?: string;
+  /** A tela só tem o que mostrar com um projeto aberto: sem ele, o painel a guarda em "Depois de abrir um projeto". */
+  needsProject?: boolean;
   /** Sem destino = indisponível; `unavailableReason` diz por quê. */
   to?: string;
   end?: boolean;
@@ -92,11 +94,12 @@ const ENGINEERING: NavArea = {
   to: pathTo('project'),
   description: 'O projeto aberto: regras e assistentes, pedidos, conhecimento, segurança e infraestrutura.',
   alsoOwns: [paths.idea],
-  needsProjectNotice: 'Estas telas trabalham no projeto aberto.',
+  needsProjectNotice: 'Abra um projeto para liberar as outras telas.',
   items: [
     {
       id: 'project',
       label: 'Resumo do projeto',
+      needsProject: true,
       summary: 'Resumo do que há no projeto aberto',
       keywords: 'visão geral',
       icon: <BriefcaseIcon fontSize="small" />,
@@ -107,6 +110,7 @@ const ENGINEERING: NavArea = {
     {
       id: 'harness',
       label: 'Regras e assistentes',
+      needsProject: true,
       summary: 'Prepare e confira as regras da IA',
       technical: 'Harness',
       keywords: 'padrões do projeto',
@@ -141,6 +145,7 @@ const ENGINEERING: NavArea = {
     {
       id: 'knowledge',
       label: 'Conhecimento',
+      needsProject: true,
       summary: 'O que a IA pode ler do projeto',
       technical: 'RAG',
       keywords: 'documentos arquivos indexados busca',
@@ -151,6 +156,7 @@ const ENGINEERING: NavArea = {
     {
       id: 'security',
       label: 'Segurança',
+      needsProject: true,
       summary: 'Procura segredos e riscos',
       icon: <ShieldAlertIcon fontSize="small" />,
       description: 'Procura segredos e riscos no projeto e propõe a correção.',
@@ -159,6 +165,7 @@ const ENGINEERING: NavArea = {
     {
       id: 'quality',
       label: 'Revisão de código',
+      needsProject: true,
       summary: 'Revisa o que mudou no código',
       keywords: 'code review alterações diff commit branch qualidade juízes',
       icon: <CheckCircleIcon fontSize="small" />,
@@ -184,7 +191,7 @@ const MANAGEMENT: NavArea = {
   icon: <ChartPieIcon fontSize="small" />,
   to: pathTo('management'),
   description: 'Prazos, riscos e entregas, sem precisar abrir código.',
-  needsProjectNotice: 'Andamento e Relatório usam o projeto aberto. O Portfólio mostra todos.',
+  needsProjectNotice: 'Abra um projeto para liberar Andamento e Relatório.',
   items: [
     {
       id: 'portfolio',
@@ -197,6 +204,7 @@ const MANAGEMENT: NavArea = {
     {
       id: 'management',
       label: 'Andamento',
+      needsProject: true,
       keywords: 'acompanhamento',
       summary: 'Andamento do projeto aberto',
       icon: <ChartBarIcon fontSize="small" />,
@@ -215,6 +223,7 @@ const MANAGEMENT: NavArea = {
     {
       id: 'report',
       label: 'Relatório',
+      needsProject: true,
       summary: 'Resumo pronto para compartilhar',
       icon: <ReportIcon fontSize="small" />,
       description: 'O resumo do projeto pronto para compartilhar.',
@@ -343,10 +352,16 @@ export const WORK_AREAS: readonly NavArea[] = [HOME, ENGINEERING, MANAGEMENT, AC
 export const SETTINGS_AREA = SETTINGS;
 export const AREAS: readonly NavArea[] = [...WORK_AREAS, SETTINGS];
 
+const prefixesOfItem = (item: NavItem): string[] =>
+  [item.to, ...(item.tabs ?? []).map((tab) => tab.to)].filter((prefix): prefix is string => Boolean(prefix));
+
 function prefixesOf(area: NavArea): string[] {
-  const own = area.items.flatMap((item) => [item.to, ...(item.tabs ?? []).map((tab) => tab.to)]);
-  return [...own, ...(area.alsoOwns ?? [])].filter((prefix): prefix is string => Boolean(prefix));
+  return [...area.items.flatMap(prefixesOfItem), ...(area.alsoOwns ?? [])];
 }
+
+/** O item é a tela aberta, ou uma das abas que ele divide. */
+export const itemHolds = (item: NavItem, pathname: string): boolean =>
+  prefixesOfItem(item).some((prefix) => isWithin(pathname, prefix));
 
 /** A área que contém a tela aberta, pelo prefixo mais específico; `null` numa rota que nenhuma área conhece. */
 export function areaOf(pathname: string): NavArea | null {

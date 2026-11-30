@@ -25,6 +25,13 @@ const labelOf = (link: HTMLElement) =>
     (node) => !node.hasAttribute('aria-hidden') && node.childElementCount === 0
   )?.textContent;
 
+/** Os itens à vista: o jsdom não esconde o conteúdo de um <details> fechado, então ele é descontado aqui. */
+const shownLabels = (panel: HTMLElement) =>
+  within(panel)
+    .getAllByRole('link')
+    .filter((link) => !link.closest('details:not([open])'))
+    .map(labelOf);
+
 function Pick() {
   const { pick } = useProjectSelectionContext();
   return (
@@ -108,9 +115,11 @@ describe('AppShell · áreas', () => {
     expect(screen.queryByRole('button', { name: 'Esconder menu' })).not.toBeInTheDocument();
   });
 
-  it('dentro de uma área, o painel ao lado lista as telas dela e marca a atual', () => {
+  it('dentro de uma área, o painel ao lado lista as telas dela e marca a atual', async () => {
     renderShell('/projeto');
+    await userEvent.click(screen.getByRole('button', { name: 'escolher' }));
     const panel = areaPanel('Engenharia');
+    await within(panel).findByRole('link', { name: 'Resumo do projeto' });
 
     expect(within(panel).getAllByRole('link').map(labelOf)).toEqual([
       'Resumo do projeto',
@@ -139,7 +148,7 @@ describe('AppShell · áreas', () => {
     renderShell('/projeto');
     const panel = areaPanel('Engenharia');
 
-    expect(within(panel).getByText('Estas telas trabalham no projeto aberto.')).toBeInTheDocument();
+    expect(within(panel).getByText('Abra um projeto para liberar as outras telas.')).toBeInTheDocument();
     await user.click(within(panel).getByRole('button', { name: 'Abrir um projeto' }));
     expect(screen.getByRole('group', { name: 'Trocar de projeto' })).toBeInTheDocument();
 
@@ -156,6 +165,42 @@ describe('AppShell · áreas', () => {
     expect(toggle).toHaveAttribute('title', 'O que espera você e o que está rodando');
   });
 
+  it('sem projeto, o painel mostra só o que funciona e guarda o resto em "Depois de abrir um projeto"', async () => {
+    renderShell('/pedido');
+    const panel = areaPanel('Engenharia');
+
+    expect(shownLabels(panel)).toEqual(['Pedidos', 'Infraestrutura']);
+    const later = within(panel).getByText('Depois de abrir um projeto');
+    await userEvent.click(later);
+    expect(shownLabels(panel)).toEqual([
+      'Pedidos',
+      'Infraestrutura',
+      'Resumo do projeto',
+      'Regras e assistentes',
+      'Conhecimento',
+      'Segurança',
+      'Revisão de código'
+    ]);
+  });
+
+  it('sem projeto, a seção guardada abre sozinha quando a tela atual é uma delas', () => {
+    renderShell('/seguranca');
+
+    expect(within(areaPanel('Engenharia')).getByRole('link', { name: 'Segurança' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+  });
+
+  it('com projeto, todas as telas ficam à vista e a seção guardada some', async () => {
+    renderShell('/projeto');
+    await userEvent.click(screen.getByRole('button', { name: 'escolher' }));
+
+    const panel = areaPanel('Engenharia');
+    await waitFor(() => expect(within(panel).getAllByRole('link')).toHaveLength(7));
+    expect(within(panel).queryByText('Depois de abrir um projeto')).not.toBeInTheDocument();
+  });
+
   it('as áreas que não dependem de um projeto não trazem o aviso', () => {
     renderShell('/execucoes');
     expect(within(areaPanel('Histórico')).queryByRole('button', { name: 'Abrir um projeto' })).not.toBeInTheDocument();
@@ -170,16 +215,16 @@ describe('AppShell · áreas', () => {
     expect(within(panel).getByRole('link', { name: 'Resumo do projeto' })).not.toHaveAttribute('aria-current');
   });
 
-  it('Gestão, Atividade, Conexões e Configurações têm cada uma o seu painel', () => {
+  it('Gestão, Histórico, Conexões e Configurações têm cada uma o seu painel', () => {
     const cases: [string, string, string[]][] = [
-      ['/gestao', 'Gestão', ['Portfólio', 'Andamento', 'Assistente', 'Relatório']],
+      ['/portfolio', 'Gestão', ['Portfólio', 'Assistente']],
       ['/linha-do-tempo', 'Histórico', ['Execuções', 'Histórico do projeto']],
       ['/cloud', 'Conexões', ['Serviços', 'Nuvem', 'Modelos de IA', 'Agentes de IA']],
       ['/configuracoes/diagnostico', 'Configurações', ['Modelos de IA', 'Diagnóstico', 'Sobre']]
     ];
     for (const [route, name, items] of cases) {
       const { unmount } = renderShell(route);
-      expect(within(areaPanel(name)).getAllByRole('link').map(labelOf)).toEqual(items);
+      expect(shownLabels(areaPanel(name))).toEqual(items);
       expect(within(areas()).getByRole('link', { name })).toHaveAttribute('aria-current');
       unmount();
     }
