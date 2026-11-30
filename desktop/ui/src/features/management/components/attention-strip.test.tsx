@@ -33,7 +33,7 @@ describe('Faixa do que pede atenção', () => {
 
     expect(screen.queryByText('Nada pede atenção agora')).not.toBeInTheDocument();
     expect(screen.getByText(/Ainda não há dados sincronizados/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Conexões › GitHub e Jira' })).toHaveAttribute('href', '/integracoes');
+    expect(screen.getByRole('link', { name: 'Conexões › Serviços' })).toHaveAttribute('href', '/integracoes');
   });
 
   it('lista cada ponto de atenção', () => {

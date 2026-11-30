@@ -32,7 +32,7 @@ describe('buildCommands', () => {
   it('todas as áreas aparecem juntas: a paleta leva a qualquer tela, não só às da área aberta', () => {
     const labels = buildCommands([]).map((command) => command.label);
 
-    expect(labels).toEqual(expect.arrayContaining(['Regras e assistentes', 'Portfólio', 'Execuções', 'GitHub e Jira']));
+    expect(labels).toEqual(expect.arrayContaining(['Regras e assistentes', 'Portfólio', 'Execuções', 'Serviços']));
   });
 
   it('as abas e as telas fora do menu também são achadas', () => {

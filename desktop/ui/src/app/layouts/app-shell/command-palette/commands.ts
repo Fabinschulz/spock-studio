@@ -104,7 +104,7 @@ const COMMON_TASKS: readonly { label: string; itemId: string }[] = [
   { label: 'Procurar segredos e riscos de segurança', itemId: 'security' },
   { label: 'Ver prazos e riscos dos projetos', itemId: 'portfolio' },
   { label: 'Perguntar sobre andamento e previsão', itemId: 'assistant' },
-  { label: 'Conectar GitHub ou Jira', itemId: 'integrations' }
+  { label: 'Conectar uma ferramenta, como GitHub ou Jira', itemId: 'integrations' }
 ];
 
 /** O que a busca oferece antes de a pessoa escrever qualquer coisa. */
