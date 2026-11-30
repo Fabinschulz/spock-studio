@@ -113,6 +113,25 @@ describe('CommandPalette', () => {
     expect(screen.getByRole('option', { name: /^Da ideia ao projeto/ })).toBeInTheDocument();
   });
 
+  it('antes de escrever, abre com as tarefas do dia a dia, que somem ao digitar', async () => {
+    renderPalette();
+
+    const tasks = screen.getByRole('group', { name: 'O que você pode fazer' });
+    expect(within(tasks).getAllByRole('option')).toHaveLength(6);
+    expect(screen.getAllByRole('group')[0]).toBe(tasks);
+
+    await userEvent.click(within(tasks).getByRole('option', { name: /^Conectar GitHub ou Jira/ }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/integracoes');
+  });
+
+  it('ao digitar, as tarefas saem e só o que combina fica', async () => {
+    renderPalette();
+
+    await userEvent.type(screen.getByRole('combobox'), 'catalogo');
+
+    expect(screen.queryByRole('group', { name: 'O que você pode fazer' })).not.toBeInTheDocument();
+  });
+
   it('filtra ao digitar, sem exigir acento', async () => {
     renderPalette();
 

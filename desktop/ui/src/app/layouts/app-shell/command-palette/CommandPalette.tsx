@@ -9,7 +9,7 @@ import { Modal, TextField } from '@mariliz/ui-kit';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
 
-import { buildCommands, type Command, type ShellAction } from './commands';
+import { buildCommands, taskCommands, type Command, type ShellAction } from './commands';
 import styles from './CommandPalette.module.scss';
 import { searchCommands, suggestCommands } from './search-commands';
 
@@ -94,9 +94,10 @@ function PaletteBody({ onClose, onShellAction, client }: Omit<CommandPaletteProp
 
     // Quem escreveu o nome de algo quer esse algo; quem escreveu uma frase quer pedir, e as telas só complementam.
     const exact = searchCommands(commands, text);
+    const tasks = text === '' ? taskCommands() : [];
     const list =
       exact.length > 0 || !sentence
-        ? [...exact.map(toEntry), ...asks]
+        ? [...tasks.map(toEntry), ...exact.map(toEntry), ...asks]
         : [...asks, ...suggestCommands(commands, text).map(toEntry)];
     // A lista segue a ordem em que aparece na tela, grupo a grupo: as setas andam por ela sem saltar.
     const order = [...new Set(list.map((entry) => entry.group))];
