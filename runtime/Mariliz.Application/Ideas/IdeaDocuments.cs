@@ -18,20 +18,34 @@ internal static class IdeaDocuments
     public static string BacklogFile(HarnessNaming naming) => naming.ArchitectureFolder + "/" + BacklogName;
     public static IReadOnlyList<string> Files(HarnessNaming naming) => [SpecificationFile(naming), ArchitectureFile(naming), BacklogFile(naming)];
 
-    // Fim de linha fixo: o mesmo documento dá o mesmo hash, e o mesmo plano, em qualquer sistema.
-    public static IReadOnlyList<(string Path, string Content)> Render(IdeaArtifacts artifacts, HarnessNaming naming) =>
-    [
-        (SpecificationFile(naming), Specification(artifacts.Idea, artifacts.Specification!).ReplaceLineEndings("\n")),
-        (ArchitectureFile(naming), Architecture(artifacts.Architecture!).ReplaceLineEndings("\n")),
-        (BacklogFile(naming), Backlog(artifacts.Backlog!).ReplaceLineEndings("\n"))
-    ];
+    // O escopo validado, em JSON: o esqueleto do projeto lê daqui o que criar, sem reinterpretar prosa.
+    public const string ScopeName = "escopo.json";
+    public static string ScopeFile(HarnessNaming naming) => naming.ArchitectureFolder + "/" + ScopeName;
 
-    private static string Specification(string idea, JsonObject spec)
+    // Fim de linha fixo: o mesmo documento dá o mesmo hash, e o mesmo plano, em qualquer sistema.
+    public static IReadOnlyList<(string Path, string Content)> Render(IdeaArtifacts artifacts, HarnessNaming naming)
+    {
+        var documents = new List<(string Path, string Content)>
+        {
+            (SpecificationFile(naming), Specification(artifacts.Idea, artifacts.Specification!, artifacts.Scope).ReplaceLineEndings("\n")),
+            (ArchitectureFile(naming), Architecture(artifacts.Architecture!).ReplaceLineEndings("\n")),
+            (BacklogFile(naming), Backlog(artifacts.Backlog!).ReplaceLineEndings("\n"))
+        };
+        if (artifacts.Scope is { } scope)
+            documents.Add((ScopeFile(naming), scope.ToJson().ToJsonString(new System.Text.Json.JsonSerializerOptions
+            {
+                WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+            }).ReplaceLineEndings("\n") + "\n"));
+        return documents;
+    }
+
+    private static string Specification(string idea, JsonObject spec, ProjectScope? scope)
     {
         var text = new StringBuilder();
         text.Append("# ").AppendLine(Text(spec, "title")).AppendLine();
         text.AppendLine("Especificação gerada a partir de uma ideia no Spock Studio e aprovada etapa por etapa.").AppendLine();
         text.AppendLine("## Ideia").AppendLine().AppendLine(idea.Trim()).AppendLine();
+        if (scope is not null) text.Append(ScopeText.Markdown(scope));
         text.AppendLine("## Problema").AppendLine().AppendLine(Text(spec, "problem")).AppendLine();
         Bullets(text, "Usuários", Strings(spec, "users"));
         Bullets(text, "Objetivos", Strings(spec, "goals"));
