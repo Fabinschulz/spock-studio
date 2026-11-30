@@ -52,3 +52,9 @@
   font-size: var(--font-size-xs);
   line-height: var(--line-height-caption);
 }
+
+// O rótulo de um campo com borda sobe sobre ela e invade o que estiver logo acima: texto seguido de campo precisa de
+// respiro, senão a última linha do texto encosta no rótulo. A classe repetida vence a margem que o kit zera.
+:where(p, h2, h3, ul, ol, dl) + .MuiTextField-root.MuiTextField-root {
+  margin-top: var(--space-4);
+}
