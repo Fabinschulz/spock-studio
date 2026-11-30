@@ -4,6 +4,17 @@ import { executionPath, paths } from '@/shared/routing';
 
 import { areaDestination, areaOf, AREAS, describeRunActivity } from './navigation';
 
+describe('resumo dos itens do menu', () => {
+  const items = AREAS.flatMap((area) => area.items);
+
+  it('todo item diz em poucas palavras para que serve, e o resumo cabe sob o nome', () => {
+    for (const item of items) {
+      expect(item.summary, item.label).toBeTruthy();
+      expect(item.summary!.length, item.label).toBeLessThanOrEqual(40);
+    }
+  });
+});
+
 describe('áreas · a que área uma tela pertence', () => {
   it.each([
     [paths.home, 'home'],
