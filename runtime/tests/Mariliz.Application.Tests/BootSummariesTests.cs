@@ -11,7 +11,7 @@ public class BootSummariesTests
 
     private static readonly Golden[] Goldens =
     [
-        new("engineering.catalog", "engineering", "catalog.json", "32 componentes no catálogo do Harness, 11 aplicados neste projeto.",
+        new("engineering.catalog", "engineering", "catalog.json", "32 componentes na biblioteca de capacidades, 11 aplicados neste projeto.",
             ["3 agentes (2 aplicados).", "5 skills (2 aplicados).", "13 regras (6 aplicados).", "6 hooks (1 aplicado).", "3 ferramentas (0 aplicados).",
              "1 especificação (0 aplicados).", "1 configuração (0 aplicados).", "1 componente excluído pela declaração do projeto."]),
         new("engineering.knowledge", "engineering", "knowledge.json", "3 arquivos que a IA pode ler no projeto.",
@@ -119,7 +119,7 @@ public class BootSummariesTests
     {
         (string Capability, JsonObject Result, string Headline)[] cases =
         [
-            ("engineering.catalog", new JsonObject { ["entries"] = new JsonArray() }, "Nenhum componente no catálogo do Harness."),
+            ("engineering.catalog", new JsonObject { ["entries"] = new JsonArray() }, "Nenhum componente na biblioteca de capacidades."),
             ("engineering.mcp_inventory", new JsonObject { ["present"] = false, ["readable"] = true, ["servers"] = new JsonArray() }, "O projeto não tem configuração de MCP."),
             ("engineering.mcp_inventory", new JsonObject { ["present"] = true, ["readable"] = true, ["servers"] = new JsonArray() }, "Nenhum servidor MCP configurado."),
             ("engineering.harness_revisions", new JsonObject { ["revisions"] = new JsonArray() }, "Nenhuma revisão do Harness registrada."),

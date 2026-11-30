@@ -3,12 +3,12 @@ import { RequestComposer, type AskKind, type ComposerRequest, type ComposerShort
 import { BootResultCard, createBootApi, RecentBoots, useBoot } from '@/features/boot';
 import { RecentShortcuts, useProjectSelectionContext } from '@/features/project-selection';
 import { isTauriRuntime, type EngineClient } from '@/shared/api';
-import { handoffState } from '@/shared/routing';
+import { handoffState, pathTo } from '@/shared/routing';
 import { InlineNotice } from '@/shared/components';
 import { useEngineStatus } from '@/shared/hooks';
 import { Alert, Button } from '@mariliz/ui-kit';
 import { useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
 import { Hero } from './hero';
 import styles from './home-page.module.scss';
@@ -115,7 +115,14 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
           {boot.state.label}
         </p>
       ) : null}
-      {boot.state.status === 'failed' ? <InlineNotice tone="danger">{boot.state.message}</InlineNotice> : null}
+      {boot.state.status === 'failed' ? (
+        <InlineNotice tone="danger">
+          <p>{boot.state.message}</p>
+          <p>
+            Tente de novo; se continuar, veja o <Link to={pathTo('settingsDiagnostics')}>Diagnóstico</Link>.
+          </p>
+        </InlineNotice>
+      ) : null}
       {boot.state.status === 'ready' ? (
         <BootResultCard
           record={boot.state.record}

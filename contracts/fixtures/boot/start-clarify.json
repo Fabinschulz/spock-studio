@@ -35,7 +35,7 @@
           ]
         }
       ],
-      "question": "O pedido cabe em mais de uma coisa: Riscos do projeto ou Acompanhamento do projeto. Qual delas?",
+      "question": "O pedido cabe em mais de uma coisa: Riscos do projeto ou Andamento do projeto. Qual delas?",
       "objective": "Quero ver os riscos e as entregas",
       "modelStage": "unavailable"
     },
@@ -59,19 +59,19 @@
         "at": "2026-11-26T12:04:00+00:00",
         "state": "awaitingClarification",
         "stepId": null,
-        "note": "O pedido cabe em mais de uma coisa: Riscos do projeto ou Acompanhamento do projeto. Qual delas?"
+        "note": "O pedido cabe em mais de uma coisa: Riscos do projeto ou Andamento do projeto. Qual delas?"
       }
     ],
     "result": {
       "outcome": "needsClarification",
-      "headline": "O pedido cabe em mais de uma coisa: Riscos do projeto ou Acompanhamento do projeto. Qual delas?",
+      "headline": "O pedido cabe em mais de uma coisa: Riscos do projeto ou Andamento do projeto. Qual delas?",
       "done": [
         "Li o pedido e comparei com as capacidades do Spock."
       ],
       "consulted": [],
       "changes": [],
       "validations": [
-        "Nada foi executado: o Boot prefere perguntar a escolher errado."
+        "Nada foi executado: o Spock prefere perguntar a escolher errado."
       ],
       "problems": [],
       "pending": [],
@@ -86,7 +86,7 @@
         },
         {
           "capabilityId": "management.tracking",
-          "name": "Acompanhamento do projeto",
+          "name": "Andamento do projeto",
           "reason": "O motor desta sessão não oferece esta capacidade."
         }
       ]
