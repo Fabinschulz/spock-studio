@@ -23,6 +23,20 @@ export const ideaDraftSchema = z.object({
   outputTokens: z.number()
 });
 
+export const SCOPE_CREATE = ['frontend', 'backend', 'both'] as const;
+export const SCOPE_API_KINDS = ['local', 'repository', 'openapi'] as const;
+export const SCOPE_WHERE = ['local', 'existing-remote', 'new-remote'] as const;
+
+/** O escopo que a pessoa decide antes da especificação: o que o Spock cria, o sistema existente e onde o código vive. */
+export const projectScopeSchema = z.object({
+  create: z.enum(SCOPE_CREATE),
+  existingApi: z
+    .object({ kind: z.enum(SCOPE_API_KINDS), location: z.string(), summary: z.string().nullish() })
+    .nullish(),
+  repository: z.object({ where: z.enum(SCOPE_WHERE), url: z.string().nullish() }).nullish(),
+  visualReference: z.string().nullish()
+});
+
 /** Modo Sessão (W4-3): o arquivo que o agente da pessoa gravou, conferido etapa por etapa pelo motor. */
 export const projectDesignSchema = z.object({
   design: z.object({
@@ -38,7 +52,8 @@ export const projectDesignSchema = z.object({
         valid: z.boolean()
       })
     ),
-    valid: z.boolean()
+    valid: z.boolean(),
+    scope: projectScopeSchema.nullish()
   })
 });
 
@@ -79,7 +94,8 @@ export const projectScaffoldSchema = z.object({
       steps: z.array(scaffoldStepSchema),
       verification: z.array(scaffoldStepSchema),
       recordPath: z.string(),
-      record: z.string().nullable()
+      record: z.string().nullable(),
+      scope: projectScopeSchema.nullish()
     }),
     checks: z.array(
       z.object({
@@ -173,6 +189,7 @@ export const ideaBacklogView = z.object({
     .catch([])
 });
 
+export type ProjectScope = z.infer<typeof projectScopeSchema>;
 export type IdeaDraft = z.infer<typeof ideaDraftSchema>;
 export type IdeaPlan = z.infer<typeof ideaPlanSchema>;
 export type ProjectDesign = z.infer<typeof projectDesignSchema>['design'];

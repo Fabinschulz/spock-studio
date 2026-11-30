@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { EmptyState, ErrorState, PageSection, SuccessState } from '@/shared/components';
 import styles from '../integrations-page.module.scss';
 import type { IntegrationApi } from '../service/integration-api';
+import { guideFor } from '../domain/connector-guide';
 import { ConnectionForm } from './connection-form';
 import { ConnectionRow } from './connection-row';
 
@@ -32,7 +33,12 @@ export function ConnectionsSection({ api, catalog, connections, reach, onChanged
       title="Conexões"
       description="Uma conexão é a credencial de uma conta numa ferramenta. Ela sozinha não dá acesso a dado nenhum: cada projeto escolhe o que pode ler."
     >
-      {connections.length === 0 ? <EmptyState>Nenhuma conexão ainda.</EmptyState> : null}
+      {connections.length === 0 ? (
+        <EmptyState>
+          Você ainda não conectou nenhuma ferramenta. Escolha uma abaixo: o Spock Studio explica como pegar a
+          credencial.
+        </EmptyState>
+      ) : null}
       <ul className={styles.rows}>
         {connections.map((connection) => (
           <ConnectionRow
@@ -89,20 +95,23 @@ export function ConnectionsSection({ api, catalog, connections, reach, onChanged
           }
         />
       ) : (
-        <div className={styles.actions}>
+        <ul className={styles.cards} aria-label="Ferramentas que você pode conectar">
           {catalog.connectors.map((connector) => (
-            <Button
-              key={connector.provider}
-              ref={triggerRef(connector.provider)}
-              type="button"
-              variant="outlined"
-              disabled={busy || !catalog.vaultAvailable}
-              onClick={() => setAdding(connector.provider)}
-            >
-              Conectar {connector.name}
-            </Button>
+            <li key={connector.provider} className={styles.card}>
+              <strong>{connector.name}</strong>
+              <span className={styles.hint}>{guideFor(connector.provider)?.summary ?? 'Conecte esta ferramenta.'}</span>
+              <Button
+                ref={triggerRef(connector.provider)}
+                type="button"
+                variant="outlined"
+                disabled={busy || !catalog.vaultAvailable}
+                onClick={() => setAdding(connector.provider)}
+              >
+                Conectar {connector.name}
+              </Button>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </PageSection>
   );

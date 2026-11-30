@@ -77,7 +77,8 @@ internal static class McpEntry
                 new FileModernizationApprovalStore(dataRoot), audit, clock);
             var design = new ProjectDesignTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
             var scaffold = new ProjectScaffoldTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, clock, audit);
-            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. assessment.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. cloud.Tools(), .. iac.Tools()])
+            var theme = new DesignThemeTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
+            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. assessment.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. cloud.Tools(), .. iac.Tools()])
                 .RunStdioAsync(ct);
         }
         catch (OperationCanceledException)

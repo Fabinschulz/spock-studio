@@ -15,6 +15,8 @@ export interface StepIssue {
 interface WizardStepsProps {
   steps: readonly WizardStep[];
   currentId: string;
+  /** O nome da lista de etapas para o leitor de tela. */
+  label?: string;
   issue?: StepIssue;
   /** Etapas anteriores pelas quais a pessoa não passou (um atalho levou direto adiante): não aparecem como concluídas. */
   skippedIds?: readonly string[];
@@ -37,13 +39,20 @@ const spoken: Record<State | StepIssue['kind'], string> = {
  * O estado de cada etapa é dito em texto e por forma (✓, número, !), nunca só por cor. Em janelas estreitas os rótulos
  * somem do desenho e entra "Etapa N de M"; para o leitor de tela a lista é a mesma.
  */
-export function WizardSteps({ steps, currentId, issue, skippedIds = [], onSelect }: WizardStepsProps) {
+export function WizardSteps({
+  steps,
+  currentId,
+  label = 'Etapas da configuração',
+  issue,
+  skippedIds = [],
+  onSelect
+}: WizardStepsProps) {
   const currentIndex = steps.findIndex((s) => s.id === currentId);
   const current = steps[currentIndex];
 
   return (
     <div className={styles.root}>
-      <ol className={styles.steps} aria-label="Etapas da configuração" role="list">
+      <ol className={styles.steps} aria-label={label} role="list">
         {steps.map((step, index) => {
           const state: State =
             index === currentIndex

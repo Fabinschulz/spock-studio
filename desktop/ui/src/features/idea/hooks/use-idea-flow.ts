@@ -97,7 +97,13 @@ export function useIdeaFlow(api: IdeaApi, projectId: string) {
             if (!stage.artifact) continue;
             drafts[stage.stage] = { ...stage, attempts: 0, inputTokens: 0, outputTokens: 0 };
           }
-          return { ...EMPTY, design, source: 'session' as const, approved: { idea: design.idea }, drafts };
+          return {
+            ...EMPTY,
+            design,
+            source: 'session' as const,
+            approved: { idea: design.idea, ...(design.scope ? { scope: design.scope } : {}) },
+            drafts
+          };
         },
         'Não foi possível ler o que o agente gravou.'
       ),

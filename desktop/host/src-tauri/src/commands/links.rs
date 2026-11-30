@@ -1,0 +1,65 @@
+//! Abrir uma página no navegador padrão. Só abre endereços de uma lista curta: a UI nunca manda o host abrir um endereço qualquer.
+
+use tauri::AppHandle;
+use tauri_plugin_shell::ShellExt;
+
+/// As páginas onde a pessoa cria as credenciais que o Spock Studio pede.
+const ALLOWED_HOSTS: &[&str] = &[
+    "github.com",
+    "docs.github.com",
+    "id.atlassian.com",
+    "support.atlassian.com",
+];
+
+/// Só `https`, sem usuário, sem porta e com um host da lista.
+fn is_allowed(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else {
+        return false;
+    };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if authority.contains('@') || authority.contains(':') {
+        return false;
+    }
+    ALLOWED_HOSTS.contains(&authority.to_ascii_lowercase().as_str())
+        && !url.chars().any(char::is_control)
+}
+
+#[tauri::command]
+pub fn open_external_link(app: AppHandle, url: String) -> Result<(), String> {
+    if !is_allowed(&url) {
+        return Err(
+            "Este endereço não está na lista de páginas que o Spock Studio abre.".to_string(),
+        );
+    }
+    #[allow(deprecated)]
+    app.shell()
+        .open(url, None)
+        .map_err(|error| error.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_allowed;
+
+    #[test]
+    fn aceita_as_paginas_de_credencial() {
+        assert!(is_allowed(
+            "https://github.com/settings/personal-access-tokens/new"
+        ));
+        assert!(is_allowed(
+            "https://id.atlassian.com/manage-profile/security/api-tokens"
+        ));
+    }
+
+    #[test]
+    fn recusa_o_que_nao_e_da_lista() {
+        assert!(!is_allowed("http://github.com/settings"));
+        assert!(!is_allowed("https://evil.example/github.com"));
+        assert!(!is_allowed("https://github.com.evil.example/"));
+        assert!(!is_allowed("https://github.com@evil.example/"));
+        assert!(!is_allowed("https://github.com:8443/"));
+        assert!(!is_allowed("file:///C:/Windows/System32/calc.exe"));
+        assert!(!is_allowed("javascript:alert(1)"));
+        assert!(!is_allowed("https://github.com/\nx"));
+    }
+}

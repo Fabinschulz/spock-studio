@@ -236,6 +236,180 @@ public sealed class ProjectDesignTests : IDisposable
         Assert.Contains("Não recomende .NET por padrão", request.Messages[0].Content);
     }
 
+    private static JsonObject FrontendScope() => JsonNode.Parse("""
+        {"create": "frontend", "existingApi": {"kind": "openapi", "location": "https://api-pedidos.exemplo.com/swagger/v1/swagger.json", "summary": "API de pedidos da loja"},
+         "repository": {"where": "existing-remote", "url": "https://github.com/loja-nova/painel.git"}, "visualReference": "loja-nova"}
+        """)!.AsObject();
+
+    private static ProjectScope Scope(JsonObject json)
+    {
+        var (scope, problems) = ProjectScope.Parse(json);
+        Assert.Empty(problems);
+        return scope!;
+    }
+
+    // Só o frontend: a arquitetura sem backend a criar e com o sistema existente em integrações.
+    private static JsonObject FrontendOnlyArchitecture()
+    {
+        var architecture = Architecture();
+        ((JsonArray)architecture["stack"]!).RemoveAt(0);
+        architecture["integrations"] = new JsonArray("api-pedidos: sistema existente (https://api-pedidos.exemplo.com), fonte dos pedidos");
+        return architecture;
+    }
+
+    [Fact]
+    public void Escopo_valido_vira_o_mesmo_json_sem_o_que_nao_foi_informado()
+    {
+        var scope = Scope(JsonNode.Parse("""{"create": "both", "repository": {"where": "local", "url": "https://ignorado.exemplo.com"}}""")!.AsObject());
+
+        Assert.Equal("""{"create":"both","repository":{"where":"local"}}""", scope.ToJson().ToJsonString());
+        Assert.Equal((null, []), (ProjectScope.Parse(null).Scope, ProjectScope.Parse(null).Problems));
+    }
+
+    [Theory]
+    [InlineData("""{"create": "tudo"}""", "Diga o que o Spock deve criar")]
+    [InlineData("""{"create": "frontend"}""", "informe o sistema ou a API que já existe")]
+    [InlineData("""{"create": "frontend", "existingApi": {"kind": "local", "location": "../api"}}""", "não pode ter \"..\"")]
+    [InlineData("""{"create": "frontend", "existingApi": {"kind": "openapi", "location": "https://usuario:segredo@api.exemplo.com/swagger.json"}}""", "não coloque usuário e senha")]
+    [InlineData("""{"create": "frontend", "existingApi": {"kind": "openapi", "location": "https://api.exemplo.com/swagger.json?access_token=abc"}}""", "token ou chave")]
+    [InlineData("""{"create": "frontend", "existingApi": {"kind": "openapi", "location": "ftp://api.exemplo.com/swagger.json"}}""", "só endereços http ou https")]
+    [InlineData("""{"create": "frontend", "existingApi": {"kind": "repository", "location": "https://github.com/x/y.git?token=z"}}""", "token ou chave")]
+    [InlineData("""{"create": "frontend", "existingApi": {"kind": "local", "location": "https://api.exemplo.com"}}""", "informe o caminho, não um endereço")]
+    [InlineData("""{"create": "backend", "repository": {"where": "existing-remote"}}""", "informe o endereço do repositório")]
+    [InlineData("""{"create": "backend", "repository": {"where": "existing-remote", "url": "https://u:senha@github.com/x/y.git"}}""", "não coloque usuário e senha")]
+    [InlineData("""{"create": "backend", "visualReference": "C:\\projetos\\loja"}""", "não um caminho")]
+    public void Escopo_invalido_diz_o_que_mudar(string json, string expected)
+    {
+        var (scope, problems) = ProjectScope.Parse(JsonNode.Parse(json));
+
+        Assert.Null(scope);
+        Assert.Contains(problems, problem => problem.Contains(expected, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Endereco_git_no_formato_scp_e_aceito_e_caminho_local_nao_precisa_de_rede()
+    {
+        Assert.Empty(ProjectScope.Parse(JsonNode.Parse("""{"create": "both", "existingApi": {"kind": "repository", "location": "git@github.com:loja-nova/api-pedidos.git"}}""")).Problems);
+        Assert.Empty(ProjectScope.Parse(JsonNode.Parse("""{"create": "frontend", "existingApi": {"kind": "local", "location": "C:\\codigo\\api-pedidos"}}""")).Problems);
+    }
+
+    [Fact]
+    public void Com_so_o_frontend_a_arquitetura_nao_pode_criar_backend_e_precisa_citar_o_sistema_existente()
+    {
+        var scope = Scope(FrontendScope());
+
+        var ok = IdeaChecks.Architecture(FrontendOnlyArchitecture(), Spec(), scope).Single(check => check.Id == "scope");
+        var withBackend = IdeaChecks.Architecture(Architecture(), Spec(), scope).Single(check => check.Id == "scope");
+        var withoutCitation = FrontendOnlyArchitecture();
+        withoutCitation["integrations"] = new JsonArray("Serviço de e-mail");
+        var uncited = IdeaChecks.Architecture(withoutCitation, Spec(), scope).Single(check => check.Id == "scope");
+
+        Assert.True(ok.Passed, ok.Detail);
+        Assert.False(withBackend.Passed);
+        Assert.Contains("backend a criar (backend: ASP.NET Core)", withBackend.Detail);
+        Assert.False(uncited.Passed);
+        Assert.Contains("\"integrations\" precisa citar o sistema existente", uncited.Detail);
+        Assert.DoesNotContain(IdeaChecks.Architecture(Architecture(), Spec()), check => check.Id == "scope");
+    }
+
+    [Fact]
+    public void Com_so_o_backend_a_arquitetura_nao_pode_criar_frontend()
+    {
+        var scope = Scope(JsonNode.Parse("""{"create": "backend"}""")!.AsObject());
+
+        var withFrontend = IdeaChecks.Architecture(Architecture(), Spec(), scope).Single(check => check.Id == "scope");
+        var onlyBackend = Architecture();
+        ((JsonArray)onlyBackend["stack"]!).RemoveAt(1);
+        var ok = IdeaChecks.Architecture(onlyBackend, Spec(), scope).Single(check => check.Id == "scope");
+
+        Assert.False(withFrontend.Passed);
+        Assert.Contains("frontend a criar (frontend: React com Vite)", withFrontend.Detail);
+        Assert.True(ok.Passed, ok.Detail);
+        Assert.True(IdeaChecks.Architecture(Architecture(), Spec(), Scope(JsonNode.Parse("""{"create": "both"}""")!.AsObject())).Single(check => check.Id == "scope").Passed);
+    }
+
+    [Fact]
+    public void O_escopo_entra_como_conteudo_delimitado_em_todas_as_etapas_e_as_regras_dizem_o_que_criar()
+    {
+        var scope = Scope(FrontendScope());
+        var artifacts = new IdeaArtifacts(Idea, Spec(), Architecture(), Backlog(), scope);
+
+        foreach (var stage in IdeaStages.All)
+        {
+            var request = IdeaPrompts.Request(stage, artifacts, null);
+            Assert.Contains("<escopo>\n{\"create\":\"frontend\"", request.Messages[1].Content);
+            Assert.Contains("create=frontend: o backend NÃO é componente a criar", request.Messages[0].Content);
+            Assert.Contains("<escopo> e </escopo>", request.Messages[0].Content);
+        }
+        var without = IdeaPrompts.Request(IdeaStages.Specification, new IdeaArtifacts(Idea, null, null, null), null);
+        Assert.DoesNotContain("<escopo>", without.Messages[1].Content);
+        Assert.DoesNotContain("create=frontend", without.Messages[0].Content);
+    }
+
+    [Fact]
+    public void Os_documentos_gravam_o_escopo_validado_ao_lado_dos_tres_e_a_especificacao_o_resume()
+    {
+        var scope = Scope(FrontendScope());
+        var documents = IdeaDocuments.Render(new IdeaArtifacts(Idea, Spec(), FrontendOnlyArchitecture(), Backlog(), scope), Mariliz.Core.Policy.HarnessNaming.Spock);
+
+        Assert.Equal([".spock/arquitetura/especificacao.md", ".spock/arquitetura/arquitetura.md", ".spock/arquitetura/backlog.md", ".spock/arquitetura/escopo.json"],
+            documents.Select(document => document.Path));
+        Assert.Contains("## Escopo", documents[0].Content);
+        Assert.Contains("O Spock cria: só o frontend.", documents[0].Content);
+        Assert.Contains("Sistema existente a integrar (Swagger/OpenAPI): https://api-pedidos.exemplo.com/swagger/v1/swagger.json. API de pedidos da loja.", documents[0].Content);
+        Assert.Equal(scope.ToJson().ToJsonString(), JsonNode.Parse(documents[3].Content)!.ToJsonString());
+        Assert.Equal(3, IdeaDocuments.Render(new IdeaArtifacts(Idea, Spec(), Architecture(), Backlog()), Mariliz.Core.Policy.HarnessNaming.Spock).Count);
+    }
+
+    [Fact]
+    public async Task O_escopo_do_arquivo_do_agente_e_conferido_e_vai_para_a_gravacao()
+    {
+        var design = Design();
+        design["scope"] = FrontendScope();
+        design["architecture"] = FrontendOnlyArchitecture();
+        Write(design);
+        var valid = Read();
+        var broken = Design();
+        broken["scope"] = JsonNode.Parse("""{"create": "frontend"}""");
+        Write(broken);
+        var invalid = Read();
+        Write(design);
+
+        Assert.True(valid.Valid, string.Join("; ", valid.Stages.SelectMany(stage => stage.Checks).Concat(valid.Checks).Where(check => !check.Passed).Select(check => check.Label + check.Detail)));
+        Assert.Equal("frontend", valid.Scope!["create"]!.GetValue<string>());
+        Assert.False(invalid.Valid);
+        Assert.Contains("informe o sistema ou a API que já existe", invalid.Checks.Single(check => check.Id == "scope").Detail);
+
+        var service = Service();
+        var artifacts = ProjectDesigns.Artifacts(service.Design(_projectId))!;
+        var plan = service.Plan(_projectId, artifacts);
+        var run = service.StartSave(_projectId, artifacts, plan.PlanId);
+        await run.Completion!;
+
+        Assert.Equal(RunStates.Completed, run.State);
+        Assert.Contains(plan.Changes, change => change.Path == ".spock/arquitetura/escopo.json");
+        Assert.Contains("\"create\": \"frontend\"", File.ReadAllText(Path.Combine(_project.Root, ".spock", "arquitetura", "escopo.json")));
+    }
+
+    [Fact]
+    public async Task O_pedido_da_interface_com_escopo_invalido_ou_incoerente_e_recusado_com_o_motivo()
+    {
+        var handler = new IdeaRequestHandler(Service());
+        var bad = new JsonObject
+        {
+            ["projectId"] = _projectId, ["idea"] = Idea, ["specification"] = Spec(), ["architecture"] = Architecture(), ["backlog"] = Backlog(),
+            ["scope"] = JsonNode.Parse("""{"create": "frontend", "existingApi": {"kind": "openapi", "location": "https://u:senha@api.exemplo.com/x"}}""")
+        };
+        var incoherent = (JsonObject)bad.DeepClone();
+        incoherent["scope"] = FrontendScope();
+
+        var refused = await Assert.ThrowsAsync<ParamException>(() => handler.HandleAsync(ProtocolMethods.IdeaPlan, new RequestParams(bad), CancellationToken.None));
+        var notApproved = await Assert.ThrowsAsync<ParamException>(() => handler.HandleAsync(ProtocolMethods.IdeaPlan, new RequestParams(incoherent), CancellationToken.None));
+
+        Assert.Contains("não coloque usuário e senha", refused.Message);
+        Assert.Contains("A arquitetura precisa estar aprovada", notApproved.Message);
+    }
+
     private void Write(JsonNode design) =>
         _project.Write(".spock/project-design.json", design.ToJsonString());
 

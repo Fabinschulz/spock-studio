@@ -1993,6 +1993,111 @@
           }
         }
       ]
+    },
+    {
+      "id": "axios",
+      "name": "Axios",
+      "policy": "latest-major",
+      "cycle": "major",
+      "source": "https://registry.npmjs.org/axios",
+      "checkedAt": "2026-11-30T17:19:03Z",
+      "stale": false,
+      "error": null,
+      "prerelease": null,
+      "lines": [
+        {
+          "cycle": "1",
+          "channel": "stable",
+          "status": "active",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "1.21.1",
+          "latestDate": null,
+          "language": null,
+          "requires": null
+        }
+      ]
+    },
+    {
+      "id": "zod",
+      "name": "Zod",
+      "policy": "latest-major",
+      "cycle": "major",
+      "source": "https://registry.npmjs.org/zod",
+      "checkedAt": "2026-11-30T17:19:03Z",
+      "stale": false,
+      "error": null,
+      "prerelease": null,
+      "lines": [
+        {
+          "cycle": "4",
+          "channel": "stable",
+          "status": "active",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "4.6.7",
+          "latestDate": null,
+          "language": null,
+          "requires": null
+        },
+        {
+          "cycle": "3",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "3.25.76",
+          "latestDate": null,
+          "language": null,
+          "requires": null
+        },
+        {
+          "cycle": "1",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "1.11.17",
+          "latestDate": null,
+          "language": null,
+          "requires": null
+        }
+      ]
+    },
+    {
+      "id": "tanstack-query",
+      "name": "TanStack Query",
+      "policy": "latest-major",
+      "cycle": "major",
+      "source": "https://registry.npmjs.org/@tanstack/react-query",
+      "checkedAt": "2026-11-30T17:19:03Z",
+      "stale": false,
+      "error": null,
+      "prerelease": null,
+      "lines": [
+        {
+          "cycle": "5",
+          "channel": "stable",
+          "status": "active",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "5.108.4",
+          "latestDate": null,
+          "language": null,
+          "requires": null
+        },
+        {
+          "cycle": "4",
+          "channel": "stable",
+          "status": "unknown",
+          "releaseDate": null,
+          "eol": null,
+          "latest": "4.44.0",
+          "latestDate": null,
+          "language": null,
+          "requires": null
+        }
+      ]
     }
   ]
 }

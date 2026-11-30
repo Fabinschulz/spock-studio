@@ -27,4 +27,5 @@ public sealed record IdeaDraft(
 public sealed record IdeaPlan(string PlanId, string ProjectId, IReadOnlyList<ReviewedChange> Changes);
 
 /// <param name="Specification">Só o que passou nas verificações da etapa entra na seguinte.</param>
-public sealed record IdeaArtifacts(string Idea, JsonObject? Specification, JsonObject? Architecture, JsonObject? Backlog);
+/// <param name="Scope">O que o Spock deve criar, perguntado antes da especificação. Opcional: sem ele, o fluxo é o de antes.</param>
+public sealed record IdeaArtifacts(string Idea, JsonObject? Specification, JsonObject? Architecture, JsonObject? Backlog, ProjectScope? Scope = null);

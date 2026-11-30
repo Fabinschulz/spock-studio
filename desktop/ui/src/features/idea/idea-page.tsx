@@ -1,7 +1,7 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { NoProjectState } from '@/features/project-selection';
-import { ErrorState, LoadingState, Page } from '@/shared/components';
+import { Disclosure, ErrorState, LoadingState, Page, WizardSteps } from '@/shared/components';
 import { pathTo, readHandoff } from '@/shared/routing';
 import { IDEA_STAGES, type IdeaStage } from '@/shared/schema';
 import { Button, TextField } from '@mariliz/ui-kit';
@@ -9,11 +9,14 @@ import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 
 import { SavePanel } from './components/save-panel';
+import { ScopeSection, ScopeSummary } from './components/scope-section';
 import { ScaffoldSection } from './components/scaffold-section';
 import { SessionPanel } from './components/session-panel';
 import { STAGE_LABELS, StageCard } from './components/stage-card';
 import { nextStage, useIdeaFlow } from './hooks/use-idea-flow';
 import styles from './idea-page.module.scss';
+import { IDEA_STEPS, type IdeaStepId, type IntroStepId } from './idea-steps';
+import { EMPTY_SCOPE_FORM, validateScope, type ScopeForm } from './scope-form';
 import { createIdeaApi, type IdeaApi } from './service/idea-api';
 
 export const MIN_IDEA = 20;
@@ -27,7 +30,14 @@ const BUSY_LABEL = {
   reverting: 'Desfazendo a gravação…'
 } as const;
 
-export function IdeaPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
+interface IdeaPageProps {
+  client: EngineClient;
+  project: SelectedProject | null;
+  /** Nomes de outros projetos já autorizados, para a referência visual. */
+  references?: string[];
+}
+
+export function IdeaPage({ client, project, references = [] }: IdeaPageProps) {
   const api = useMemo(() => createIdeaApi(client), [client]);
   if (!project) {
     return (
@@ -36,10 +46,10 @@ export function IdeaPage({ client, project }: { client: EngineClient; project: S
       </Page>
     );
   }
-  return <ProjectIdea key={project.projectId} api={api} project={project} />;
+  return <ProjectIdea key={project.projectId} api={api} project={project} references={references} />;
 }
 
-function ProjectIdea({ api, project }: { api: IdeaApi; project: SelectedProject }) {
+function ProjectIdea({ api, project, references }: { api: IdeaApi; project: SelectedProject; references: string[] }) {
   const flow = useIdeaFlow(api, project.projectId);
   const { approved, drafts, busy, error, source, design } = flow.state;
   const bySession = source === 'session';
@@ -47,9 +57,36 @@ function ProjectIdea({ api, project }: { api: IdeaApi; project: SelectedProject 
   const [idea, setIdea] = useState(() => readHandoff(state)?.slice(0, MAX_IDEA) ?? '');
   const next = nextStage(approved);
   const started = Boolean(drafts.specification);
+  const [scopeForm, setScopeForm] = useState<ScopeForm>(EMPTY_SCOPE_FORM);
+  const scopeValidation = useMemo(() => validateScope(scopeForm), [scopeForm]);
   const ideaReady = idea.trim().length >= MIN_IDEA;
+  const ready = ideaReady && scopeValidation.scope !== null;
+  // Quem chegou pela entrada de pedidos já escreveu a ideia: a tela abre direto no escopo.
+  const [intro, setIntro] = useState<IntroStepId>(() => (ideaReady ? 'scope' : 'idea'));
+  const currentStep: IdeaStepId = started ? (next ?? 'save') : intro;
   const generate = (stage: IdeaStage) =>
-    void flow.draft(stage, stage === 'specification' ? { idea: idea.trim() } : approved);
+    void flow.draft(
+      stage,
+      stage === 'specification'
+        ? { idea: idea.trim(), ...(scopeValidation.scope ? { scope: scopeValidation.scope } : {}) }
+        : approved
+    );
+
+  const busyNotice = busy ? <LoadingState>{BUSY_LABEL[busy]}</LoadingState> : null;
+
+  const ideaField = (
+    <TextField
+      label="Sua ideia"
+      multiline
+      minRows={4}
+      fullWidth
+      value={idea}
+      disabled={approved.specification !== undefined || bySession || busy !== null}
+      onChange={(event) => setIdea(event.target.value)}
+      helperText={`De ${MIN_IDEA} a ${MAX_IDEA.toLocaleString('pt-BR')} caracteres: o problema, quem usa e o que precisa acontecer.`}
+      slotProps={{ htmlInput: { maxLength: MAX_IDEA } }}
+    />
+  );
 
   return (
     <Page
@@ -57,64 +94,94 @@ function ProjectIdea({ api, project }: { api: IdeaApi; project: SelectedProject 
       description={`Descreva uma ideia e o Spock monta a especificação, a arquitetura e o backlog de ${project.displayName}.`}
       details="É uma etapa por vez, com cada escolha de stack pelos critérios do catálogo da Organização. O modelo do Spock ou o agente da sua sessão escreve, o motor confere cada etapa e você aprova antes de seguir."
     >
-      <div className={styles.form}>
-        <TextField
-          label="Sua ideia"
-          multiline
-          minRows={4}
-          fullWidth
-          value={idea}
-          disabled={approved.specification !== undefined || bySession || busy !== null}
-          onChange={(event) => setIdea(event.target.value)}
-          helperText={`De ${MIN_IDEA} a ${MAX_IDEA.toLocaleString('pt-BR')} caracteres: o problema, quem usa e o que precisa acontecer.`}
-          slotProps={{ htmlInput: { maxLength: MAX_IDEA } }}
-        />
-        <p className={styles.note}>
-          Com chave, cada etapa usa o modelo configurado em{' '}
-          <Link to={pathTo('connectionsModels')}>Conexões › Modelos de IA</Link> e aparece em Execuções com os tokens
-          gastos.
-        </p>
-        <div className={styles.actions}>
-          {started ? null : (
+      <WizardSteps
+        steps={IDEA_STEPS}
+        currentId={currentStep}
+        label="Etapas de Da ideia ao projeto"
+        onSelect={started ? undefined : (id) => setIntro(id as IntroStepId)}
+      />
+
+      {started ? (
+        <Disclosure summary="Ideia e escopo">
+          <div className={styles.form}>
+            {ideaField}
+            {approved.scope ? <ScopeSummary scope={approved.scope} /> : null}
+            <div className={styles.actions}>
+              <Button
+                type="button"
+                variant="outlined"
+                color="inherit"
+                disabled={busy !== null}
+                onClick={() => {
+                  flow.restart();
+                  setIdea('');
+                  setIntro('idea');
+                }}
+              >
+                Começar de novo
+              </Button>
+            </div>
+          </div>
+        </Disclosure>
+      ) : intro === 'idea' ? (
+        <div className={styles.form}>
+          {ideaField}
+          <div className={styles.actions}>
+            <Button type="button" variant="contained" disabled={!ideaReady} onClick={() => setIntro('scope')}>
+              Continuar
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className={styles.form}>
+          <ScopeSection
+            form={scopeForm}
+            validation={scopeValidation}
+            references={references}
+            disabled={bySession || busy !== null}
+            onChange={(changes) => setScopeForm((current) => ({ ...current, ...changes }))}
+          />
+          <div className={styles.actions}>
+            <Button type="button" variant="outlined" color="inherit" onClick={() => setIntro('idea')}>
+              Voltar
+            </Button>
             <Button
               type="button"
               variant="contained"
-              disabled={!ideaReady || busy !== null}
+              disabled={!ready || busy !== null}
               onClick={() => generate('specification')}
             >
-              Gerar especificação
+              {busy === 'drafting' ? 'Gerando a especificação…' : 'Gerar especificação'}
             </Button>
-          )}
-          {started ? (
-            <Button
-              type="button"
-              variant="outlined"
-              color="inherit"
-              disabled={busy !== null}
-              onClick={() => {
-                flow.restart();
-                setIdea('');
-              }}
-            >
-              Começar de novo
-            </Button>
-          ) : null}
+          </div>
+          {busyNotice}
+          <p className={styles.note}>
+            Com chave, cada etapa usa o modelo configurado em{' '}
+            <Link to={pathTo('connectionsModels')}>Conexões › Modelos de IA</Link> e aparece em Execuções com os tokens
+            gastos.
+          </p>
+          <Disclosure summary="Prefiro usar o meu agente, sem chave">
+            <SessionPanel
+              idea={idea}
+              scope={scopeValidation.scope}
+              design={design}
+              busy={busy !== null}
+              onRead={() => void flow.readDesign()}
+            />
+          </Disclosure>
         </div>
-      </div>
-
-      {started ? null : (
-        <SessionPanel idea={idea} design={design} busy={busy !== null} onRead={() => void flow.readDesign()} />
       )}
 
       {IDEA_STAGES.map((stage, index) => {
         const draft = drafts[stage];
         if (!draft) return null;
-        return (
+        const isApproved = approved[stage] !== undefined;
+        const card = (
           <StageCard
             key={stage}
             index={index + 1}
             draft={draft}
-            approved={approved[stage] !== undefined}
+            approved={isApproved}
             canApprove={index === 0 || approved[IDEA_STAGES[index - 1]!] !== undefined}
             bySession={bySession}
             busy={busy !== null}
@@ -122,17 +189,27 @@ function ProjectIdea({ api, project }: { api: IdeaApi; project: SelectedProject 
             onRetry={() => (bySession ? void flow.readDesign() : generate(stage))}
           />
         );
+        // As aprovadas ficam guardadas: a tela segue na etapa da vez.
+        return isApproved ? (
+          <Disclosure key={stage} summary={`${index + 1}. ${STAGE_LABELS[stage]}, aprovada`}>
+            {card}
+          </Disclosure>
+        ) : (
+          card
+        );
       })}
 
-      {next && next !== 'specification' && !drafts[next] && busy === null && !bySession ? (
+      {next && next !== 'specification' && !drafts[next] && !bySession ? (
         <div className={styles.actions}>
-          <Button type="button" variant="contained" onClick={() => generate(next)}>
-            Gerar {STAGE_LABELS[next].toLowerCase()}
+          <Button type="button" variant="contained" disabled={busy !== null} onClick={() => generate(next)}>
+            {busy === 'drafting'
+              ? `Gerando ${STAGE_LABELS[next].toLowerCase()}…`
+              : `Gerar ${STAGE_LABELS[next].toLowerCase()}`}
           </Button>
         </div>
       ) : null}
 
-      {busy ? <LoadingState>{BUSY_LABEL[busy]}</LoadingState> : null}
+      {started ? busyNotice : null}
       {error ? <ErrorState>{error}</ErrorState> : null}
 
       {next === null ? (
@@ -148,7 +225,14 @@ function ProjectIdea({ api, project }: { api: IdeaApi; project: SelectedProject 
         />
       ) : null}
 
-      <ScaffoldSection api={api} projectId={project.projectId} />
+      {/* O esqueleto parte dos documentos gravados, que podem ser de outra visita: fica à mão, mas só abre sozinho depois de gravar. */}
+      <Disclosure
+        key={flow.state.saved ? 'gravado' : 'pendente'}
+        summary="Criar o projeto a partir dos documentos gravados"
+        defaultOpen={Boolean(flow.state.saved)}
+      >
+        <ScaffoldSection api={api} projectId={project.projectId} />
+      </Disclosure>
     </Page>
   );
 }

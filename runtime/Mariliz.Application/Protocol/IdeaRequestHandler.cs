@@ -22,7 +22,14 @@ internal sealed class IdeaRequestHandler(IdeaArchitectService service) : IReques
         p.Str("idea"),
         p.Object("specification")?.DeepClone().AsObject(),
         p.Object("architecture")?.DeepClone().AsObject(),
-        p.Object("backlog")?.DeepClone().AsObject());
+        p.Object("backlog")?.DeepClone().AsObject(),
+        Scope(p));
+
+    private static ProjectScope? Scope(RequestParams p)
+    {
+        var (scope, problems) = ProjectScope.Parse(p.Values?["scope"]);
+        return problems.Count == 0 ? scope : throw new ParamException(string.Join(" ", problems));
+    }
 
     private static JsonObject Json(object value) => IntegrationJson.Node(value)!.AsObject();
 }
