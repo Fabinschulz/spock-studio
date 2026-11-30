@@ -35,7 +35,8 @@ export function ConnectionsSection({ api, catalog, connections, reach, onChanged
     >
       {connections.length === 0 ? (
         <EmptyState>
-          Você ainda não conectou nenhuma ferramenta. Escolha uma abaixo: o Spock Studio explica como pegar a credencial.
+          Você ainda não conectou nenhuma ferramenta. Escolha uma abaixo: o Spock Studio explica como pegar a
+          credencial.
         </EmptyState>
       ) : null}
       <ul className={styles.rows}>

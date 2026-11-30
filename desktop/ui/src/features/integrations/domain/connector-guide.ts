@@ -70,7 +70,9 @@ export function fieldProblem(provider: string, field: string, value: string): st
     return /^https:\/\/[a-z0-9-]+\.atlassian\.net$/.test(normalizeJiraSite(text)) ? null : SITE_EXAMPLE;
   }
   if (provider === 'jira' && field === 'email') {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text) ? null : 'Informe o e-mail completo da conta, como nome@empresa.com.br.';
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)
+      ? null
+      : 'Informe o e-mail completo da conta, como nome@empresa.com.br.';
   }
   if (field === 'token') {
     if (/^https?:\/\//i.test(text)) return 'Isto é um endereço, não um token. Cole o token que você copiou ao criá-lo.';

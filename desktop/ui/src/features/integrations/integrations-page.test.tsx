@@ -96,7 +96,10 @@ describe('Integrações · conexões', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Conectar Jira Cloud' }));
     const form = screen.getByRole('form', { name: 'Nova conexão com Jira Cloud' });
-    await userEvent.type(within(form).getByLabelText('Endereço do site'), 'Portal-Easymart.atlassian.net/jira/projects');
+    await userEvent.type(
+      within(form).getByLabelText('Endereço do site'),
+      'Portal-Easymart.atlassian.net/jira/projects'
+    );
     await userEvent.type(within(form).getByLabelText('E-mail da conta'), 'ana@empresa.com.br');
     await userEvent.type(within(form).getByLabelText('Token de API'), 'token-de-teste-1234');
     await userEvent.click(within(form).getByRole('button', { name: 'Conectar' }));
