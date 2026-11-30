@@ -1,7 +1,8 @@
 import { createIntegrationApi, type IntegrationApi } from '@/features/integrations';
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { NoProjectState, Page, ResourceView } from '@/shared/components';
+import { NoProjectState } from '@/features/project-selection';
+import { Page, ResourceView } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { Connector, ProjectForecast, ProjectIntegration, ProjectMetrics, ProjectRisks } from '@/shared/schema';
 import { TabBar } from '@mariliz/ui-kit';

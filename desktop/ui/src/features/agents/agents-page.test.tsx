@@ -11,6 +11,7 @@ import { expectNoA11yViolations } from '@/test/a11y';
 
 import { AgentsPage } from './agents-page';
 import { scopedServerName } from './domain/ide-setup';
+import { ProjectSelectionProvider } from '@/features/project-selection';
 
 const loja = { projectId: 'p-1', displayName: 'Loja', displayPath: '~\\Loja' };
 
@@ -94,9 +95,11 @@ function renderPage(client: EngineClient, project: typeof loja | null = loja, ha
   const entry = handoff ? { pathname: '/agentes', state: handoffState(handoff) } : '/agentes';
   return render(
     <AppProviders>
-      <MemoryRouter initialEntries={[entry]}>
-        <AgentsPage client={client} project={project} />
-      </MemoryRouter>
+      <ProjectSelectionProvider picker={{ pick: vi.fn() }}>
+        <MemoryRouter initialEntries={[entry]}>
+          <AgentsPage client={client} project={project} />
+        </MemoryRouter>
+      </ProjectSelectionProvider>
     </AppProviders>
   );
 }

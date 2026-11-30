@@ -1,6 +1,7 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { ErrorState, LoadingState, NoProjectState, Page } from '@/shared/components';
+import { NoProjectState } from '@/features/project-selection';
+import { ErrorState, LoadingState, Page } from '@/shared/components';
 import { pathTo, readHandoff } from '@/shared/routing';
 import { IDEA_STAGES, type IdeaStage } from '@/shared/schema';
 import { Button, TextField } from '@mariliz/ui-kit';
