@@ -56,6 +56,7 @@ pub fn run() {
             commands::projects::pick_project_folder,
             commands::projects::list_recent_projects,
             commands::projects::open_recent_project,
+            commands::links::open_external_link,
             commands::about::diagnostic_log,
             commands::about::third_party_notices,
             commands::terminal::terminal_open,

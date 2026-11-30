@@ -8,6 +8,7 @@ fn main() {
         "restart_engine",
         "list_recent_projects",
         "open_recent_project",
+        "open_external_link",
         "diagnostic_log",
         "third_party_notices",
         "terminal_open",

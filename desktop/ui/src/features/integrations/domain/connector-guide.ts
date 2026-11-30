@@ -1,0 +1,80 @@
+/** O que a pessoa precisa para conectar uma ferramenta: onde criar a credencial, em que ordem, e como o Spock Studio a usa. */
+export interface ConnectorGuide {
+  /** Uma frase na lista de ferramentas: para que serve conectar. */
+  summary: string;
+  title: string;
+  steps: readonly string[];
+  link: { label: string; url: string };
+  /** O que o Spock Studio faz com a credencial e como revogá-la. */
+  afterNote: string;
+}
+
+const GUIDES: Readonly<Record<string, ConnectorGuide>> = {
+  github: {
+    summary: 'Deixa o Spock Studio ler os pull requests e as issues dos seus repositórios.',
+    title: 'Como criar o token do GitHub (leva cerca de 1 minuto)',
+    steps: [
+      'Clique em “Abrir o GitHub” abaixo. Se o GitHub pedir, entre na sua conta.',
+      'Em “Token name”, escreva Spock Studio. Em “Expiration”, escolha a validade (30 dias é um bom começo).',
+      'Em “Repository access”, escolha “Only select repositories” e marque os repositórios que o Spock vai ler. Um repositório que ainda não existe você adiciona depois.',
+      'Em “Permissions”, abra “Repository permissions” e deixe “Issues” e “Pull requests” como “Read-only”.',
+      'Clique em “Generate token” e copie o token (começa com github_pat_). O GitHub só mostra o token uma vez.',
+      'Cole o token no campo “Token de acesso pessoal” abaixo e clique em Conectar.'
+    ],
+    link: { label: 'Abrir o GitHub para criar o token', url: 'https://github.com/settings/personal-access-tokens/new' },
+    afterNote:
+      'O Spock Studio só lê. O token fica guardado no cofre deste computador e você pode revogá-lo quando quiser em github.com/settings/personal-access-tokens.'
+  },
+  jira: {
+    summary: 'Deixa o Spock Studio ler as tarefas e o andamento dos seus projetos no Jira.',
+    title: 'Como criar o token do Jira (leva cerca de 1 minuto)',
+    steps: [
+      'Clique em “Abrir a página de tokens da Atlassian” abaixo e entre com a conta que você usa no Jira.',
+      'Clique em “Create API token”, dê o nome Spock Studio e escolha a validade.',
+      'Clique em “Create” e depois em “Copy”. A Atlassian só mostra o token uma vez.',
+      'Preencha o endereço do site: é o endereço que você usa para abrir o Jira, como https://sua-empresa.atlassian.net.',
+      'Preencha o e-mail da mesma conta Atlassian, cole o token no campo “Token de API” e clique em Conectar.'
+    ],
+    link: {
+      label: 'Abrir a página de tokens da Atlassian',
+      url: 'https://id.atlassian.com/manage-profile/security/api-tokens'
+    },
+    afterNote:
+      'O token tem o mesmo acesso da sua conta no Jira e o Spock Studio só lê. Ele fica guardado no cofre deste computador e você pode revogá-lo na mesma página de tokens.'
+  }
+};
+
+export function guideFor(provider: string): ConnectorGuide | undefined {
+  return GUIDES[provider];
+}
+
+const SITE_EXAMPLE = 'Use o endereço do seu Jira, como https://sua-empresa.atlassian.net.';
+
+/** “empresa.atlassian.net/jira/projects” vira “https://empresa.atlassian.net”: só o endereço do site conta. */
+export function normalizeJiraSite(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed === '') return '';
+  try {
+    const url = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+    return `https://${url.hostname.toLowerCase()}`;
+  } catch {
+    return trimmed;
+  }
+}
+
+/** Nulo quando o valor serve; senão, o que corrigir, em uma frase. */
+export function fieldProblem(provider: string, field: string, value: string): string | null {
+  const text = value.trim();
+  if (text === '') return null;
+  if (provider === 'jira' && field === 'site') {
+    return /^https:\/\/[a-z0-9-]+\.atlassian\.net$/.test(normalizeJiraSite(text)) ? null : SITE_EXAMPLE;
+  }
+  if (provider === 'jira' && field === 'email') {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text) ? null : 'Informe o e-mail completo da conta, como nome@empresa.com.br.';
+  }
+  if (field === 'token') {
+    if (/^https?:\/\//i.test(text)) return 'Isto é um endereço, não um token. Cole o token que você copiou ao criá-lo.';
+    if (text.length < 8) return 'O token parece incompleto. Cole o token inteiro, exatamente como foi copiado.';
+  }
+  return null;
+}
