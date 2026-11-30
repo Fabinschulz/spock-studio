@@ -133,9 +133,10 @@ describe('Da ideia ao projeto', () => {
     await describeIdea();
     const spec = await screen.findByRole('region', { name: '1. Especificação' });
     expect(within(spec).getByText('Passou nas verificações')).toBeInTheDocument();
-    expect(spec).toHaveTextContent(
-      'REQ-02 (must): Quando o pedido sair para entrega, o sistema deve avisar o cliente.'
-    );
+    const requirement = within(within(spec).getByRole('list', { name: 'Requisitos' })).getAllByRole('listitem')[1]!;
+    expect(requirement).toHaveTextContent('REQ-02');
+    expect(requirement).toHaveTextContent('Obrigatório');
+    expect(requirement).toHaveTextContent('Quando o pedido sair para entrega, o sistema deve avisar o cliente.');
     expect(within(spec).getByRole('list', { name: 'Verificações do motor' })).toHaveTextContent('Passou:');
     await expectNoA11yViolations(container);
 
