@@ -3,7 +3,7 @@ import { ACTIVITY_PANEL_ID } from '@/features/runs';
 import { Logo } from '@/shared/components';
 import { app } from '@/shared/config/app';
 import { pathTo } from '@/shared/routing';
-import { Button, CountBadge, LayoutRightLineIcon, SearchIcon } from '@mariliz/ui-kit';
+import { Button, CountBadge, HelpCircleIcon, LayoutRightLineIcon, SearchIcon } from '@mariliz/ui-kit';
 import { Link } from 'react-router';
 
 import styles from './AppShell.module.scss';
@@ -17,6 +17,7 @@ interface AppHeaderProps {
   /** Só dentro do aplicativo desktop a janela é nossa: no navegador quem desenha a moldura é ele. */
   hosted: boolean;
   onSearch: () => void;
+  onHelp: () => void;
   activity: { open: boolean; onToggle: () => void; notice?: NavItem['activity'] };
 }
 
@@ -24,7 +25,7 @@ interface AppHeaderProps {
  * A barra de título da janela: marca, projeto, busca e atividade, com os botões de janela na ponta. O estado do motor
  * fica só na barra de status, para não aparecer duas vezes. Os vãos da barra arrastam a janela.
  */
-export function AppHeader({ hosted, onSearch, activity }: AppHeaderProps) {
+export function AppHeader({ hosted, onSearch, onHelp, activity }: AppHeaderProps) {
   return (
     <header className={styles.topbar} data-tauri-drag-region>
       <Link to={pathTo('home')} className={styles.brand} aria-label={`${app.name}, página inicial`}>
@@ -42,6 +43,17 @@ export function AppHeader({ hosted, onSearch, activity }: AppHeaderProps) {
       >
         <span className={styles.searchText}>Buscar ou pedir algo</span>
         <kbd className={styles.shortcut}>{shortcutLabel('palette')}</kbd>
+      </Button>
+      <Button
+        variant="text"
+        color="inherit"
+        size="small"
+        className={styles.helpButton}
+        startIcon={<HelpCircleIcon fontSize="small" />}
+        aria-haspopup="dialog"
+        onClick={onHelp}
+      >
+        Ajuda
       </Button>
       <Button
         id={ACTIVITY_TOGGLE_ID}
