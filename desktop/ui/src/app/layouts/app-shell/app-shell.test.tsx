@@ -19,6 +19,12 @@ vi.mock('@tauri-apps/api/event', () => ({ listen: (...args: unknown[]) => listen
 
 const project = { projectId: 'p-1', displayName: 'EmpregaNetAPI', displayPath: '~\\EmpregaNetAPI' };
 
+/** O nome do item sem o resumo que o acompanha: o resumo é descrição, não parte do nome. */
+const labelOf = (link: HTMLElement) =>
+  Array.from(link.querySelectorAll('span')).find(
+    (node) => !node.hasAttribute('aria-hidden') && node.childElementCount === 0
+  )?.textContent;
+
 function Pick() {
   const { pick } = useProjectSelectionContext();
   return (
@@ -106,11 +112,7 @@ describe('AppShell · áreas', () => {
     renderShell('/projeto');
     const panel = areaPanel('Engenharia');
 
-    expect(
-      within(panel)
-        .getAllByRole('link')
-        .map((link) => link.textContent)
-    ).toEqual([
+    expect(within(panel).getAllByRole('link').map(labelOf)).toEqual([
       'Visão geral',
       'Padrões do projeto',
       'Configurar',
@@ -121,6 +123,10 @@ describe('AppShell · áreas', () => {
       'Infraestrutura'
     ]);
     expect(within(panel).getByRole('link', { name: 'Visão geral' })).toHaveAttribute('aria-current', 'page');
+    // O resumo diz para que a tela serve sem entrar no nome do link.
+    expect(within(panel).getByRole('link', { name: 'Padrões do projeto' })).toHaveAccessibleDescription(
+      'Regras e assistentes de IA do projeto'
+    );
     expect(within(panel).getByRole('link', { name: 'Padrões do projeto' })).toHaveAttribute('href', '/projeto/harness');
     expect(within(panel).getByRole('link', { name: 'Configurar' })).toHaveAttribute('href', '/configurar');
     // Na barra, a área fica marcada como a atual também nas telas que não são a inicial dela.
@@ -145,11 +151,7 @@ describe('AppShell · áreas', () => {
     ];
     for (const [route, name, items] of cases) {
       const { unmount } = renderShell(route);
-      expect(
-        within(areaPanel(name))
-          .getAllByRole('link')
-          .map((link) => link.textContent)
-      ).toEqual(items);
+      expect(within(areaPanel(name)).getAllByRole('link').map(labelOf)).toEqual(items);
       expect(within(areas()).getByRole('link', { name })).toHaveAttribute('aria-current');
       unmount();
     }
