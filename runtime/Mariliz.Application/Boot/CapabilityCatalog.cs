@@ -12,10 +12,10 @@ public static class CapabilityCatalog
     private static List<Capability> Build() =>
     [
         // Engenharia
-        Direct("engineering.project_overview", "Visão geral do projeto", "Tecnologias, comandos e ferramentas que o Spock encontrou no projeto.",
+        Direct("engineering.project_overview", "Resumo do projeto","Tecnologias, comandos e ferramentas que o Spock encontrou no projeto.",
             BootDomains.Engineering, ProtocolMethods.EngineeringProfile, "/projeto", OperationClass.Read, CapabilityNeeds.Project,
             "O perfil tecnológico guardado do projeto.", ["Conhecer as tecnologias do projeto"],
-            [T("analisar projeto", 4), T("visao geral", 4), T("tecnologias", 3), T("stack", 3), T("perfil tecnologico", 4), T("conhecer projeto", 3), T("o que tem projeto", 3)],
+            [T("analisar projeto", 4), T("visao geral", 4), T("resumo do projeto", 4), T("tecnologias", 3), T("stack", 3), T("perfil tecnologico", 4), T("conhecer projeto", 3), T("o que tem projeto", 3)],
             preconditions: ["O projeto precisa ter sido analisado ao menos uma vez."]),
         Direct("engineering.analyze_project", "Analisar o projeto de novo", "Refaz o perfil tecnológico a partir dos arquivos do projeto; grava só na pasta de dados do Spock.",
             BootDomains.Engineering, ProtocolMethods.EngineeringAnalyze, "/projeto", OperationClass.Preparation, CapabilityNeeds.Project,
@@ -29,10 +29,10 @@ public static class CapabilityCatalog
             BootDomains.Engineering, ProtocolMethods.EngineeringRevisions, "/projeto/harness", OperationClass.Read, CapabilityNeeds.Project,
             "A lista de revisões do Harness, da mais nova para a mais antiga.", ["Saber o que mudou no Harness e quando"],
             [T("revisoes do harness", 7), T("historico do harness", 7), T("o que mudou no harness", 7), T("aplicacoes do harness", 7), T("versoes do harness", 6), T("revisoes", 3)]),
-        Direct("engineering.catalog", "Catálogo do Harness", "Agentes, skills, regras e hooks que o Harness oferece, e quais estão aplicados.",
+        Direct("engineering.catalog", "Biblioteca de capacidades", "Agentes, skills, regras e hooks que o Harness oferece, e quais estão aplicados.",
             BootDomains.Engineering, ProtocolMethods.EngineeringCatalog, "/projeto/catalogo", OperationClass.Read, CapabilityNeeds.None,
             "A lista de componentes do Harness.", ["Conhecer os componentes do Harness"],
-            [T("catalogo", 5), T("skills", 4), T("skill", 4), T("hooks", 3), T("agentes do harness", 5), T("componentes", 2)],
+            [T("catalogo", 5), T("biblioteca de capacidades", 5), T("skills", 4), T("skill", 4), T("hooks", 3), T("agentes do harness", 5), T("componentes", 2)],
             agents: ["harness-engineer", "code-reviewer", "verifier"], skills: ["harness-contract"]),
         Direct("engineering.knowledge", "Conhecimento do projeto", "O que a IA pode ler do projeto e o que foi indexado.",
             BootDomains.Engineering, ProtocolMethods.EngineeringKnowledge, "/projeto/conhecimento", OperationClass.Read, CapabilityNeeds.Project,
@@ -121,7 +121,7 @@ public static class CapabilityCatalog
             BootDomains.Management, ProtocolMethods.ManagementPortfolio, "/portfolio", OperationClass.Read, CapabilityNeeds.AnyIntegration,
             "A tabela do portfólio, com os sinais de cada projeto.", ["Ver todos os projetos de uma vez"],
             [T("portfolio", 5), T("meus projetos", 3), T("consultar projetos", 5), T("todos os projetos", 4), T("projetos em risco", 3), T("projetos atrasados", 3), T("riscos", 1)]),
-        Direct("management.tracking", "Acompanhamento do projeto", "Indicadores de fluxo: itens em andamento, entregues por semana, lead time e cycle time.",
+        Direct("management.tracking", "Andamento do projeto","Indicadores de fluxo: itens em andamento, entregues por semana, lead time e cycle time.",
             BootDomains.Management, ProtocolMethods.ManagementMetrics, "/gestao", OperationClass.Read, CapabilityNeeds.Project | CapabilityNeeds.ProjectIntegration,
             "As métricas de fluxo do projeto, calculadas pelo motor.", ["Acompanhar as entregas"],
             [T("acompanhar", 4), T("acompanhamento", 5), T("entregas", 4), T("indicadores", 4), T("metricas", 4), T("lead time", 5), T("cycle time", 5), T("throughput", 4), T("wip", 3), T("velocidade", 3)]),
@@ -156,7 +156,7 @@ public static class CapabilityCatalog
             [T("pergunta sobre andamento", 6), T("como esta o andamento", 6), T("andamento", 4), T("por que atrasou", 5), T("o que esta travando", 5), T("explicar indicador", 5), T("o que significa", 3)],
             hints: ["assistant"], method: ProtocolMethods.ManagementAsk),
 
-        // Atividade e rastreabilidade
+        // Histórico
         Direct("platform.timeline", "Linha do tempo", "O que aconteceu no projeto: Harness, execuções, decisões, riscos e sincronizações.",
             BootDomains.Platform, ProtocolMethods.TimelineRead, "/linha-do-tempo", OperationClass.Read, CapabilityNeeds.Project,
             "Os eventos recentes do projeto.", ["Ver o que mudou"],
@@ -237,7 +237,7 @@ public static class CapabilityCatalog
             [T("claude code", 5), T("cursor", 4), T("codex", 4), T("agentes instalados", 6), T("agentes de ia", 5), T("cli", 3)]),
 
         // Conexões
-        Direct("connections.list", "Conexões com ferramentas", "Conexões com GitHub e Jira e o estado de cada uma.",
+        Direct("connections.list", "Serviços", "As ferramentas da equipe conectadas ao Spock Studio, como GitHub e Jira, e o estado de cada uma.",
             BootDomains.Connections, ProtocolMethods.ConnectionList, "/integracoes", OperationClass.Read, CapabilityNeeds.None,
             "A lista de conexões e o estado de cada uma.", ["Conectar ferramentas", "Ver o que está conectado"],
             [T("conectar ferramentas", 6), T("conexoes", 5), T("conexao", 4), T("jira", 5), T("github", 5), T("azure devops", 5), T("integracao", 5), T("integracoes", 5), T("conectar", 3)]),

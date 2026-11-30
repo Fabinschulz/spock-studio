@@ -59,7 +59,7 @@ public static class BootResults
         {
             CapabilityAvailability.BlockedByPermission => ("Escolha ou abra um projeto e peça de novo.", null, null),
             CapabilityAvailability.NotConfigured => ("Configure um provedor de IA e peça de novo.", "/configuracoes/ia", "Abrir Modelos de IA"),
-            CapabilityAvailability.DependsOnIntegration => ("Conecte e vincule o GitHub ou o Jira ao projeto e peça de novo.", "/integracoes", "Abrir Conexões"),
+            CapabilityAvailability.DependsOnIntegration => ("Conecte e vincule o GitHub ou o Jira ao projeto e peça de novo.", "/integracoes", "Abrir Serviços"),
             _ => ("Esta capacidade não está disponível nesta versão do motor.", null, null)
         };
         var statuses = registry.Resolve(facts);
@@ -146,7 +146,7 @@ public static class BootResults
             Changes = [],
             Route = facts.HarnessApplied ? "/projeto" : "/configurar"
         };
-        result.RouteLabel = facts.HarnessApplied ? "Abrir a visão geral do projeto" : "Configurar o ambiente";
+        result.RouteLabel = facts.HarnessApplied ? "Abrir o resumo do projeto" : "Configurar o ambiente";
         var capabilitySteps = record.Steps.Where(step => step.Kind == StepKinds.Capability).ToList();
 
         foreach (var step in record.Steps.Where(step => step.Status == StepStatuses.Completed && step.Kind != StepKinds.Check))
