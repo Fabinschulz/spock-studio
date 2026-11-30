@@ -44,7 +44,7 @@ function ProjectSecurity({ api, project }: { api: SecurityApi; project: Selected
           disabled={busy || report.status === 'loading'}
           onClick={rescan}
         >
-          Varrer de novo
+          {busy || report.status === 'loading' ? 'Varrendo…' : 'Varrer de novo'}
         </Button>
       }
     >

@@ -54,7 +54,7 @@ export function GenerateReview({ flow, plan, connection, linked }: GenerateRevie
           ) : connection ? (
             <div className={styles.actions}>
               <Button type="button" variant="outlined" disabled={busy} onClick={() => void flow.estimate(connection)}>
-                Estimar o custo com os preços da {options.label}
+                {busy ? 'Estimando o custo…' : `Estimar o custo com os preços da ${options.label}`}
               </Button>
             </div>
           ) : linked === null ? (

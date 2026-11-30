@@ -73,7 +73,7 @@ export function ConnectionForm({ connector, busy, onSubmit, onCancel }: Connecti
       )}
       <div className={styles.actions}>
         <Button type="submit" variant="contained" disabled={busy || !complete}>
-          Conectar
+          {busy ? 'Conectando…' : 'Conectar'}
         </Button>
         <Button type="button" variant="outlined" disabled={busy} onClick={onCancel}>
           Cancelar
