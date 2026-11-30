@@ -120,9 +120,8 @@ async function answerScope() {
 
 // Colar, e não digitar letra a letra: a ideia é longa e o teste só precisa do texto no campo.
 async function describeIdea() {
+  await pasteIdea();
   await answerScope();
-  await userEvent.click(screen.getByLabelText(/Sua ideia/));
-  await userEvent.paste(IDEA);
   await userEvent.click(screen.getByRole('button', { name: 'Gerar especificação' }));
 }
 
@@ -213,19 +212,66 @@ describe('Da ideia ao projeto', () => {
     expect(screen.getByRole('link', { name: 'Conexões › Modelos de IA' })).toHaveAttribute('href', '/conexoes/modelos');
   });
 
-  it('só gera com uma ideia descrita', async () => {
+  it('só segue para o escopo com uma ideia descrita', async () => {
     renderPage(fakeEngine().client);
 
     await userEvent.type(screen.getByLabelText(/Sua ideia/), 'curta');
 
-    expect(screen.getByRole('button', { name: 'Gerar especificação' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Gerar especificação' })).not.toBeInTheDocument();
   });
 });
 
+// A ideia é o primeiro passo: com ela descrita, "Continuar" leva às perguntas do escopo.
 async function pasteIdea() {
   await userEvent.click(screen.getByLabelText(/Sua ideia/));
   await userEvent.paste(IDEA);
+  await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
 }
+
+describe('Passos da tela', () => {
+  it('começa só pela ideia, segue para o escopo e deixa voltar ao que já foi feito', async () => {
+    renderPage(fakeEngine().client);
+    const steps = screen.getByRole('list', { name: 'Etapas de Da ideia ao projeto' });
+
+    expect(within(steps).getByText('Ideia').closest('li')).toHaveAttribute('aria-current', 'step');
+    expect(screen.queryByRole('group', { name: '1. O que o Spock deve criar?' })).not.toBeInTheDocument();
+
+    await pasteIdea();
+
+    expect(within(steps).getByText('Escopo').closest('li')).toHaveAttribute('aria-current', 'step');
+    expect(screen.queryByLabelText(/Sua ideia/)).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '1. O que o Spock deve criar?' })).toBeInTheDocument();
+
+    await userEvent.click(within(steps).getByRole('button', { name: 'Voltar para a etapa Ideia' }));
+    expect(screen.getByLabelText(/Sua ideia/)).toHaveValue(IDEA);
+  });
+
+  it('o caminho sem chave fica recolhido no passo do escopo', async () => {
+    renderPage(fakeEngine().client);
+    await pasteIdea();
+
+    const agent = screen.getByText('Prefiro usar o meu agente, sem chave').closest('details');
+    expect(agent).not.toHaveAttribute('open');
+    expect(within(agent!).getByRole('button', { name: 'Ler o que o agente gravou' })).toBeInTheDocument();
+  });
+
+  it('depois de gerar, a ideia e o escopo se recolhem e a etapa aprovada fica guardada', async () => {
+    renderPage(fakeEngine().client);
+    await describeIdea();
+    const spec = await screen.findByRole('region', { name: '1. Especificação' });
+    const steps = screen.getByRole('list', { name: 'Etapas de Da ideia ao projeto' });
+
+    expect(screen.getByText('Ideia e escopo').closest('details')).not.toHaveAttribute('open');
+    expect(within(steps).getByText('Especificação').closest('li')).toHaveAttribute('aria-current', 'step');
+    expect(within(steps).queryByRole('button', { name: /Voltar para a etapa/ })).not.toBeInTheDocument();
+
+    await userEvent.click(within(spec).getByRole('button', { name: 'Aprovar e seguir' }));
+
+    expect(screen.getByText('1. Especificação, aprovada').closest('details')).not.toHaveAttribute('open');
+    expect(within(steps).getByText('Arquitetura').closest('li')).toHaveAttribute('aria-current', 'step');
+  });
+});
 
 describe('Escopo do projeto', () => {
   it('pergunta o que criar, o sistema existente e onde o código vive, e só libera a geração com tudo respondido', async () => {
@@ -328,6 +374,7 @@ describe('Escopo do projeto', () => {
 
   it('o pedido para o agente da sessão leva o escopo respondido, ou manda o agente perguntar', async () => {
     renderPage(fakeEngine().client);
+    await pasteIdea();
     const prompt = () => (screen.getByLabelText('Pedido para o agente') as HTMLTextAreaElement).value;
 
     expect(prompt()).toContain('me pergunte o escopo');
@@ -346,6 +393,7 @@ describe('Escopo do projeto', () => {
     };
     const engine = fakeEngine({ design: () => ({ design: { ...validDesign().design, scope } }) });
     renderPage(engine.client);
+    await pasteIdea();
 
     await userEvent.click(screen.getByRole('button', { name: 'Ler o que o agente gravou' }));
 
@@ -371,8 +419,7 @@ describe('Da ideia ao projeto pelo agente da sessão (sem chave)', () => {
     const engine = fakeEngine({ design: validDesign });
     const { container } = renderPage(engine.client);
 
-    await userEvent.click(screen.getByLabelText(/Sua ideia/));
-    await userEvent.paste(IDEA);
+    await pasteIdea();
     const prompt = (screen.getByLabelText('Pedido para o agente') as HTMLTextAreaElement).value;
     expect(prompt).toContain('spock_project_design_prepare');
     expect(prompt).toContain(`A ideia:\n${IDEA}`);
@@ -411,6 +458,7 @@ describe('Da ideia ao projeto pelo agente da sessão (sem chave)', () => {
   it('etapa do agente que não passou não pode ser aprovada, e ler de novo busca o arquivo outra vez', async () => {
     const engine = fakeEngine();
     renderPage(engine.client);
+    await pasteIdea();
 
     await userEvent.click(screen.getByRole('button', { name: 'Ler o que o agente gravou' }));
     const architecture = await screen.findByRole('region', { name: '2. Arquitetura' });
@@ -429,6 +477,7 @@ describe('Da ideia ao projeto pelo agente da sessão (sem chave)', () => {
       design: { ...designFixture.design, found: false, idea: null, checks: [], stages: [], valid: false }
     };
     renderPage(fakeEngine({ design: () => reply }).client);
+    await pasteIdea();
 
     await userEvent.click(screen.getByRole('button', { name: 'Ler o que o agente gravou' }));
     expect(await screen.findByText('Nada gravado ainda')).toBeInTheDocument();
