@@ -77,7 +77,7 @@ internal sealed class IntegrationRequestHandler(IntegrationHub hub) : IRequestHa
             ["total"] = items.Count,
             ["byKind"] = Counts(items.GroupBy(i => i.Item.Kind)),
             ["byStatusCategory"] = Counts(items.GroupBy(i => i.Item.StatusCategory)),
-            ["lastSyncedAt"] = IntegrationJson.Node(items.Count == 0 ? (DateTimeOffset?)null : items.Max(i => i.SyncedAt))
+            ["lastSyncedAt"] = IntegrationJson.Node(synced.AsOf)
         };
         return json;
     }

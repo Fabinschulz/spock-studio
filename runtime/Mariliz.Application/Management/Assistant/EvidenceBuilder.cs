@@ -25,7 +25,9 @@ public static class EvidenceBuilder
         foreach (var (source, index) in metrics.Sources.Select((source, index) => (source, index + 1)))
             facts.Add(new($"src.{index}", FactGroups.Sources,
                 $"Fonte {source.Provider} {source.ResourceName}: última sincronização {Status(source.LastSyncStatus)}"
-                + (source.LastSyncedAt is { } at ? $", dados lidos em {Day(at)}." : ", ainda sem dados lidos.")));
+                + (source.LastSyncedAt is not { } at ? ", sem nenhuma sincronização completa."
+                    : source.Complete ? $", dados lidos em {Day(at)}."
+                    : $"; a última completa foi em {Day(at)}, e os dados podem ter mudado desde então.")));
         if (metrics.Sources.Count == 0) facts.Add(new("src.none", FactGroups.Sources, "Nenhuma ferramenta vinculada ao projeto."));
 
         foreach (var flow in metrics.Kinds) facts.AddRange(Flow(flow));
