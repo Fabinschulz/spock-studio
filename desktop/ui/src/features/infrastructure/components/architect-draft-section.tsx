@@ -34,7 +34,7 @@ export function ArchitectDraftSection({ flow, hidden }: { flow: GenerateFlow; hi
           disabled={busy || state.need.trim().length < MIN_NEED}
           onClick={() => void flow.propose()}
         >
-          Propor com IA
+          {busy ? 'Propondo o desenho…' : 'Propor com IA'}
         </Button>
       </div>
       {draft?.notes ? (
