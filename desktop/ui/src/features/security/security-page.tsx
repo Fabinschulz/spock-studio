@@ -34,7 +34,8 @@ function ProjectSecurity({ api, project }: { api: SecurityApi; project: Selected
   return (
     <Page
       title="Segurança"
-      description={`Credenciais no código, arquivos sensíveis sem proteção e permissões arriscadas das ferramentas de IA em ${project.displayName}. A varredura só lê; corrigir passa por diferença e aprovação, e pode ser desfeito.`}
+      description={`Procura credenciais no código, arquivos sem proteção e permissões arriscadas das ferramentas de IA em ${project.displayName}.`}
+      details="A varredura só lê. Corrigir passa por diferença e aprovação, e pode ser desfeito."
       actions={
         <Button
           type="button"

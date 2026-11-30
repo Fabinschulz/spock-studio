@@ -65,7 +65,8 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
   return (
     <Page
       title="Infraestrutura"
-      description="Gerencie infraestrutura como código com OpenTofu (gratuito, padrão) ou Terraform, junto das conexões cloud. O Spock separa o que só analisa do que prepara e do que executa: conectar uma conta não autoriza criar recursos, gerar arquivos não autoriza executá-los e um plano não autoriza sua aplicação."
+      description="Valide, planeje e aplique os arquivos de infraestrutura do projeto, com OpenTofu ou Terraform."
+      details="O OpenTofu é gratuito e o padrão. O Spock separa o que só analisa do que prepara e do que executa: conectar uma conta não autoriza criar recursos, gerar arquivos não autoriza executá-los e um plano não autoriza sua aplicação."
     >
       {!hub.settled ? <LoadingState>Procurando OpenTofu e Terraform nesta máquina…</LoadingState> : null}
       {hub.settled && hub.value === null ? (
