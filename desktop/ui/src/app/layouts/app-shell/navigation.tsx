@@ -70,6 +70,8 @@ export interface NavArea {
   items: NavItem[];
   /** Telas da área que não aparecem na lista (abrem a partir de outra). */
   alsoOwns?: readonly string[];
+  /** Quando há telas que só funcionam com um projeto aberto: o aviso que o painel mostra enquanto não há. */
+  needsProjectNotice?: string;
 }
 
 const EXECUTION_PREFIX = executionPattern.split('/:')[0] ?? '';
@@ -90,6 +92,7 @@ const ENGINEERING: NavArea = {
   to: pathTo('project'),
   description: 'O projeto aberto: padrões, pedidos, conhecimento, segurança e infraestrutura.',
   alsoOwns: [paths.idea],
+  needsProjectNotice: 'Estas telas trabalham no projeto aberto.',
   items: [
     {
       id: 'project',
@@ -184,6 +187,7 @@ const MANAGEMENT: NavArea = {
   icon: <ChartPieIcon fontSize="small" />,
   to: pathTo('management'),
   description: 'Prazos, riscos e entregas, sem precisar abrir código.',
+  needsProjectNotice: 'Acompanhamento e Relatório usam o projeto aberto. O Portfólio mostra todos.',
   items: [
     {
       id: 'portfolio',
