@@ -26,6 +26,11 @@
   font-size: var(--font-size-sm);
 }
 
+// O resultado das verificações e o documento que vem depois são dois blocos.
+.stageChecks {
+  margin-bottom: var(--space-4);
+}
+
 .artifact {
   display: flex;
   flex-direction: column;

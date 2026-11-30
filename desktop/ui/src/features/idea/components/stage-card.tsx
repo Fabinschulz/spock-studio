@@ -45,7 +45,7 @@ export function StageCard({
       title={`${index}. ${STAGE_LABELS[draft.stage]}`}
       action={<StatusChip tone={chip.tone}>{chip.label}</StatusChip>}
     >
-      <ul className={styles.checks} aria-label="Verificações do motor">
+      <ul className={`${styles.checks} ${styles.stageChecks}`} aria-label="Verificações do motor">
         {draft.checks.map((check) => (
           <li key={check.id}>
             {check.passed ? 'Passou' : 'Falhou'}: {check.label}
