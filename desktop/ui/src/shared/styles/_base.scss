@@ -44,3 +44,11 @@
     background-color: var(--color-scrollbar-hover);
   }
 }
+
+// O texto de apoio dos campos chegava do kit em 16 px, maior que o próprio rótulo. Aqui ele é uma legenda; a cor de
+// destaque continua a do kit. A classe repetida pesa mais que os seletores do kit, sem depender da ordem em que os
+// estilos são injetados.
+.MuiFormHelperText-root.MuiFormHelperText-root.MuiFormHelperText-root.MuiFormHelperText-root {
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-caption);
+}

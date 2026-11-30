@@ -1,6 +1,5 @@
 import { cn } from '@/shared/utils';
 import type { ReactNode } from 'react';
-import { Disclosure } from '../disclosure';
 import { PageHeader, usePageTrail, type Crumb } from '../page-header';
 import { PageTabs, usePageTabs } from '../page-tabs';
 import styles from './Page.module.scss';
@@ -28,9 +27,14 @@ export function Page({ title, description, details, breadcrumb, actions, width =
 
   return (
     <div className={cn(styles.page, width === 'wide' && styles.wide)}>
-      <PageHeader title={title} description={description} breadcrumb={breadcrumb ?? trail} actions={actions} />
+      <PageHeader
+        title={title}
+        description={description}
+        details={details}
+        breadcrumb={breadcrumb ?? trail}
+        actions={actions}
+      />
       <PageTabs set={tabs} />
-      {details ? <Disclosure summary="Como funciona">{details}</Disclosure> : null}
       {children}
     </div>
   );
