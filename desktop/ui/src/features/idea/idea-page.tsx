@@ -9,11 +9,13 @@ import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 
 import { SavePanel } from './components/save-panel';
+import { ScopeSection, ScopeSummary } from './components/scope-section';
 import { ScaffoldSection } from './components/scaffold-section';
 import { SessionPanel } from './components/session-panel';
 import { STAGE_LABELS, StageCard } from './components/stage-card';
 import { nextStage, useIdeaFlow } from './hooks/use-idea-flow';
 import styles from './idea-page.module.scss';
+import { EMPTY_SCOPE_FORM, validateScope, type ScopeForm } from './scope-form';
 import { createIdeaApi, type IdeaApi } from './service/idea-api';
 
 export const MIN_IDEA = 20;
@@ -27,7 +29,14 @@ const BUSY_LABEL = {
   reverting: 'Desfazendo a gravação…'
 } as const;
 
-export function IdeaPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
+interface IdeaPageProps {
+  client: EngineClient;
+  project: SelectedProject | null;
+  /** Nomes de outros projetos já autorizados, para a referência visual. */
+  references?: string[];
+}
+
+export function IdeaPage({ client, project, references = [] }: IdeaPageProps) {
   const api = useMemo(() => createIdeaApi(client), [client]);
   if (!project) {
     return (
@@ -36,10 +45,10 @@ export function IdeaPage({ client, project }: { client: EngineClient; project: S
       </Page>
     );
   }
-  return <ProjectIdea key={project.projectId} api={api} project={project} />;
+  return <ProjectIdea key={project.projectId} api={api} project={project} references={references} />;
 }
 
-function ProjectIdea({ api, project }: { api: IdeaApi; project: SelectedProject }) {
+function ProjectIdea({ api, project, references }: { api: IdeaApi; project: SelectedProject; references: string[] }) {
   const flow = useIdeaFlow(api, project.projectId);
   const { approved, drafts, busy, error, source, design } = flow.state;
   const bySession = source === 'session';
@@ -47,9 +56,17 @@ function ProjectIdea({ api, project }: { api: IdeaApi; project: SelectedProject 
   const [idea, setIdea] = useState(() => readHandoff(state)?.slice(0, MAX_IDEA) ?? '');
   const next = nextStage(approved);
   const started = Boolean(drafts.specification);
+  const [scopeForm, setScopeForm] = useState<ScopeForm>(EMPTY_SCOPE_FORM);
+  const scopeValidation = useMemo(() => validateScope(scopeForm), [scopeForm]);
   const ideaReady = idea.trim().length >= MIN_IDEA;
+  const ready = ideaReady && scopeValidation.scope !== null;
   const generate = (stage: IdeaStage) =>
-    void flow.draft(stage, stage === 'specification' ? { idea: idea.trim() } : approved);
+    void flow.draft(
+      stage,
+      stage === 'specification'
+        ? { idea: idea.trim(), ...(scopeValidation.scope ? { scope: scopeValidation.scope } : {}) }
+        : approved
+    );
 
   return (
     <Page
@@ -69,6 +86,19 @@ function ProjectIdea({ api, project }: { api: IdeaApi; project: SelectedProject 
           helperText={`De ${MIN_IDEA} a ${MAX_IDEA.toLocaleString('pt-BR')} caracteres: o problema, quem usa e o que precisa acontecer.`}
           slotProps={{ htmlInput: { maxLength: MAX_IDEA } }}
         />
+        {started ? (
+          approved.scope ? (
+            <ScopeSummary scope={approved.scope} />
+          ) : null
+        ) : (
+          <ScopeSection
+            form={scopeForm}
+            validation={scopeValidation}
+            references={references}
+            disabled={bySession || busy !== null}
+            onChange={(changes) => setScopeForm((current) => ({ ...current, ...changes }))}
+          />
+        )}
         <p className={styles.note}>
           Com chave, cada etapa usa o modelo configurado em{' '}
           <Link to={pathTo('connectionsModels')}>Conexões › Modelos de IA</Link> e aparece em Execuções com os tokens
@@ -79,7 +109,7 @@ function ProjectIdea({ api, project }: { api: IdeaApi; project: SelectedProject 
             <Button
               type="button"
               variant="contained"
-              disabled={!ideaReady || busy !== null}
+              disabled={!ready || busy !== null}
               onClick={() => generate('specification')}
             >
               Gerar especificação
@@ -103,7 +133,13 @@ function ProjectIdea({ api, project }: { api: IdeaApi; project: SelectedProject 
       </div>
 
       {started ? null : (
-        <SessionPanel idea={idea} design={design} busy={busy !== null} onRead={() => void flow.readDesign()} />
+        <SessionPanel
+          idea={idea}
+          scope={scopeValidation.scope}
+          design={design}
+          busy={busy !== null}
+          onRead={() => void flow.readDesign()}
+        />
       )}
 
       {IDEA_STAGES.map((stage, index) => {

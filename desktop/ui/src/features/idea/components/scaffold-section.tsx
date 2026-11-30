@@ -5,6 +5,7 @@ import { Button, TextField } from '@mariliz/ui-kit';
 import { useCallback } from 'react';
 
 import styles from '../idea-page.module.scss';
+import { describeScope } from '../scope-form';
 import type { IdeaApi } from '../service/idea-api';
 
 /** Pedido pronto para colar no agente que tem o MCP do Spock; o plano completo vem da ferramenta. */
@@ -65,8 +66,16 @@ function ScaffoldView({ scaffold }: { scaffold: ProjectScaffold }) {
     <div className={styles.artifact}>
       <p className={styles.note}>
         Com a arquitetura aprovada, o Spock escolhe as versões pela política de suporte e monta os comandos oficiais de
-        criação. O agente da sua sessão executa, roda o build e os testes, e o Spock confere os arquivos.
+        criação. Todo frontend nasce com a camada HTTP (axios, TanStack Query e erro de domínio em src/shared/api). O
+        agente da sua sessão executa, roda o build e os testes, e o Spock confere os arquivos.
       </p>
+      {plan.scope ? (
+        <ul className={styles.criteria} aria-label="Escopo do esqueleto">
+          {describeScope(plan.scope).map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      ) : null}
       <h3 className={styles.heading}>Versões de {plan.projectName}</h3>
       <ul className={styles.list} aria-label="Versões escolhidas">
         {plan.technologies.map((technology) => (
