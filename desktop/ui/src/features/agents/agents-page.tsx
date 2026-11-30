@@ -63,11 +63,11 @@ function ProjectAgents({ api, project }: { api: AgentApi; project: SelectedProje
   return (
     <Page
       title="Agentes de IA"
-      description={
+      description={`Peça a uma ferramenta de IA deste computador que leia ${project.displayName} e responda.`}
+      details={
         <>
-          Peça a uma ferramenta de IA instalada neste computador que leia {project.displayName} e responda. Ela trabalha
-          só para leitura: não muda arquivos nem roda comandos. Mudanças no projeto passam pelo <Term id="harness" />,
-          com plano e aprovação.
+          Ela trabalha só para leitura: não muda arquivos nem roda comandos. Mudanças no projeto passam pelo{' '}
+          <Term id="harness" />, com plano e aprovação.
         </>
       }
     >
