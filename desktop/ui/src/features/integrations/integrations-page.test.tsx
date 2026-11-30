@@ -324,7 +324,7 @@ describe('Integrações · vínculo com o projeto', () => {
 
     await userEvent.click(within(row).getByRole('button', { name: 'Sincronizar' }));
     expect(await within(row).findByText('Sincronizando')).toBeInTheDocument();
-    expect(within(row).getByRole('button', { name: 'Sincronizar' })).toBeDisabled();
+    expect(within(row).getByRole('button', { name: 'Sincronizando…' })).toBeDisabled();
 
     // O motor avisa quando a sincronização termina e a lista é relida na hora, sem esperar a leitura de segurança.
     await waitFor(() => expect(within(row).getByText('Concluída')).toBeInTheDocument(), { timeout: 5000 });

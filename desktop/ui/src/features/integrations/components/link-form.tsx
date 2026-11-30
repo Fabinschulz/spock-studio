@@ -52,7 +52,7 @@ export function LinkForm({ connection, connector, busy, onSubmit, onCancel }: Li
       )}
       <div className={styles.actions}>
         <Button type="submit" variant="contained" disabled={busy || !complete}>
-          Vincular
+          {busy ? 'Vinculando…' : 'Vincular'}
         </Button>
         <Button type="button" variant="outlined" disabled={busy} onClick={onCancel}>
           Cancelar

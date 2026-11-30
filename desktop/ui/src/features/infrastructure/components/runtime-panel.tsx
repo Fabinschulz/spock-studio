@@ -205,7 +205,7 @@ function OfferReview({
       <div className={styles.actions}>
         {alreadyInstalled ? null : (
           <Button type="button" disabled={busy} onClick={onInstall}>
-            Instalar {offer.engineName} {offer.version}
+            {busy ? 'Instalando…' : `Instalar ${offer.engineName} ${offer.version}`}
           </Button>
         )}
         <Button type="button" variant="outlined" disabled={busy} onClick={onCancel}>

@@ -166,7 +166,7 @@ function DecisionForm({
           disabled={busy || missing}
           aria-describedby={missing ? hintId : undefined}
         >
-          Registrar decisão
+          {busy ? 'Registrando…' : 'Registrar decisão'}
         </Button>
         {missing ? (
           <p id={hintId} className={styles.hint}>
