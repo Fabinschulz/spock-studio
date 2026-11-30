@@ -131,7 +131,8 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
   return (
     <Page
       title="Revisão de código"
-      description={`Lê o que mudou em ${project.displayName} e procura defeitos com verificações do próprio Spock. A revisão simples não altera nenhum arquivo nem roda comandos do projeto; o modelo de IA e as verificações do projeto só entram se você marcar. Cada achado mostra a evidência e o quanto o Spock consegue provar; o que não foi verificado aparece como limitação.`}
+      description={`Revise o que mudou em ${project.displayName} e veja os defeitos encontrados, cada um com a sua evidência.`}
+      details="A revisão simples não altera nenhum arquivo nem roda comandos do projeto; o modelo de IA e as verificações do projeto só entram se você marcar. Cada achado mostra a evidência e o quanto o Spock consegue provar; o que não foi verificado aparece como limitação."
       actions={
         <Button
           type="button"

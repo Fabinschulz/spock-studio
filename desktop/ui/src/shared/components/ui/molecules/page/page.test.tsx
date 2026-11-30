@@ -42,6 +42,20 @@ describe('Page', () => {
     expect(screen.getByText('~\\loja').tagName).toBe('CODE');
   });
 
+  it('guarda a explicação longa num "Como funciona" recolhido, que abre com o clique', async () => {
+    renderInApp(<Page title="Nuvem" description="Conecte sua conta." details="A leitura é só de consulta." />);
+
+    expect(screen.getByText('A leitura é só de consulta.')).not.toBeVisible();
+    await userEvent.click(screen.getByText('Como funciona'));
+    expect(screen.getByText('A leitura é só de consulta.')).toBeVisible();
+  });
+
+  it('sem detalhes, não desenha o "Como funciona"', () => {
+    renderInApp(<Page title="Nuvem" description="Conecte sua conta." />);
+
+    expect(screen.queryByText('Como funciona')).not.toBeInTheDocument();
+  });
+
   it('mostra a trilha que o shell fornece', () => {
     renderInApp(
       <PageTrailProvider value={[{ label: 'Engenharia', to: '/projeto' }, { label: 'Harness' }]}>

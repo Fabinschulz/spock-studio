@@ -54,7 +54,8 @@ function ProjectIdea({ api, project }: { api: IdeaApi; project: SelectedProject 
   return (
     <Page
       title="Da ideia ao projeto"
-      description={`Descreva uma ideia e o Spock monta a especificação, a arquitetura e o backlog de ${project.displayName}, uma etapa por vez, com cada escolha de stack pelos critérios do catálogo da Organização. O modelo do Spock ou o agente da sua sessão escreve, o motor confere cada etapa e você aprova antes de seguir.`}
+      description={`Descreva uma ideia e o Spock monta a especificação, a arquitetura e o backlog de ${project.displayName}.`}
+      details="É uma etapa por vez, com cada escolha de stack pelos critérios do catálogo da Organização. O modelo do Spock ou o agente da sua sessão escreve, o motor confere cada etapa e você aprova antes de seguir."
     >
       <div className={styles.form}>
         <TextField
