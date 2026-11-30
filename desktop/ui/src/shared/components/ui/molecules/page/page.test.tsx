@@ -125,6 +125,11 @@ describe('Estados de página', () => {
     renderInApp(<LoadingState>Lendo o portfólio…</LoadingState>);
 
     expect(screen.getByRole('status')).toHaveTextContent('Lendo o portfólio…');
+    // A barra é só para quem vê: o leitor de tela fica com o texto.
+    expect(within(screen.getByRole('status')).getByRole('progressbar', { hidden: true })).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
   });
 
   it('erro é um alerta e só oferece tentar de novo quando a leitura pode ser refeita', async () => {
