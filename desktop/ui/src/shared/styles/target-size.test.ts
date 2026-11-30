@@ -30,7 +30,7 @@ function minHeightPx(css: string): number {
 }
 
 describe('alvos de ponteiro de 24px (WCAG 2.5.8)', () => {
-  it('os botões da barra de status (Terminal, Saída, Atalhos, Configurações)', () => {
+  it('os botões da barra de status (Terminal, Registro, Atalhos, Configurações)', () => {
     const css = block(read('app/layouts/app-shell/AppShell.module.scss'), 'button.statusButton,');
 
     expect(minHeightPx(css)).toBeGreaterThanOrEqual(24);

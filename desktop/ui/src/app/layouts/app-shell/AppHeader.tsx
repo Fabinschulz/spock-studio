@@ -50,6 +50,7 @@ export function AppHeader({ hosted, onSearch, activity }: AppHeaderProps) {
         size="small"
         className={styles.activityToggle}
         startIcon={<LayoutRightLineIcon fontSize="small" />}
+        title="O que espera você e o que está rodando"
         aria-expanded={activity.open}
         aria-controls={activity.open ? ACTIVITY_PANEL_ID : undefined}
         onClick={activity.onToggle}

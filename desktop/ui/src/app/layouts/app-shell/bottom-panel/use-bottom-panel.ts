@@ -4,6 +4,11 @@ import { readPreference, writePreference } from '@/shared/utils';
 
 export type PanelTab = 'terminal' | 'output';
 
+export const PANEL_TABS: readonly { id: PanelTab; label: string }[] = [
+  { id: 'terminal', label: 'Terminal' },
+  { id: 'output', label: 'Registro' }
+];
+
 const OPEN_KEY = 'spock.panel';
 const TAB_KEY = 'spock.panelTab';
 const HEIGHT_KEY = 'spock.panelHeight';
