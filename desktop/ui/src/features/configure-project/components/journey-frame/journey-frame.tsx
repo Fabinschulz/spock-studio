@@ -1,4 +1,4 @@
-import { Glyph, TrailNav, usePageTrail, WizardSteps } from '@/shared/components/ui';
+import { Glyph, PageTabs, TrailNav, usePageTabs, usePageTrail, WizardSteps } from '@/shared/components/ui';
 import { Button } from '@mariliz/ui-kit';
 import { useEffect, useRef } from 'react';
 import { journeySteps } from '../../constants/journey-steps';
@@ -10,6 +10,7 @@ import type { JourneyFrameProps } from './types';
 export function JourneyFrame({ step, issue, skipped, panel, live = false, onSelectStep, children }: JourneyFrameProps) {
   const { open, toggle, close } = usePanelOpen();
   const trail = usePageTrail();
+  const tabs = usePageTabs();
   const toggleButton = useRef<HTMLButtonElement>(null);
   const panelElement = useRef<HTMLElement>(null);
   const hasPanel = panel !== undefined;
@@ -68,6 +69,7 @@ export function JourneyFrame({ step, issue, skipped, panel, live = false, onSele
             </Button>
           ) : null}
         </header>
+        <PageTabs set={tabs} />
         <WizardSteps
           steps={journeySteps}
           currentId={step}

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
-import { AppProviders } from '@/shared/components';
+import { AppProviders, PageTabsProvider } from '@/shared/components';
 import { ContentAreaProvider } from '@/shared/hooks';
 import { expectNoA11yViolations } from '@/test/a11y';
 
@@ -40,6 +40,34 @@ function renderFrame(props: Partial<React.ComponentProps<typeof JourneyFrame>> =
 }
 
 const toggle = () => screen.getByRole('button', { name: /painel de contexto/ });
+
+describe('JourneyFrame · abas do item do menu', () => {
+  it('mostra as abas que o shell informa, para ir às outras telas do mesmo item', () => {
+    render(
+      <AppProviders>
+        <MemoryRouter initialEntries={['/configurar']}>
+          <PageTabsProvider
+            value={{
+              label: 'Regras e assistentes',
+              tabs: [
+                { label: 'Estado e revisões', to: '/projeto/harness' },
+                { label: 'Configurar', to: '/configurar' }
+              ]
+            }}
+          >
+            <JourneyFrame step="review">
+              <p>conteúdo da etapa</p>
+            </JourneyFrame>
+          </PageTabsProvider>
+        </MemoryRouter>
+      </AppProviders>
+    );
+
+    const tabs = screen.getByRole('navigation', { name: 'Seções de Regras e assistentes' });
+    expect(within(tabs).getByRole('link', { name: 'Configurar' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs).getByRole('link', { name: 'Estado e revisões' })).toHaveAttribute('href', '/projeto/harness');
+  });
+});
 
 describe('JourneyFrame · stepper', () => {
   it('com onSelectStep, volta a uma etapa concluída; a atual e as futuras não são controles', async () => {

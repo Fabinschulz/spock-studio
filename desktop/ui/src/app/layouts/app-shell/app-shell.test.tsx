@@ -115,7 +115,6 @@ describe('AppShell · áreas', () => {
     expect(within(panel).getAllByRole('link').map(labelOf)).toEqual([
       'Resumo do projeto',
       'Regras e assistentes',
-      'Configurar',
       'Pedidos',
       'Conhecimento',
       'Segurança',
@@ -125,13 +124,12 @@ describe('AppShell · áreas', () => {
     expect(within(panel).getByRole('link', { name: 'Resumo do projeto' })).toHaveAttribute('aria-current', 'page');
     // O resumo diz para que a tela serve sem entrar no nome do link.
     expect(within(panel).getByRole('link', { name: 'Regras e assistentes' })).toHaveAccessibleDescription(
-      'O que a IA segue neste projeto'
+      'Prepare e confira as regras da IA'
     );
     expect(within(panel).getByRole('link', { name: 'Regras e assistentes' })).toHaveAttribute(
       'href',
       '/projeto/harness'
     );
-    expect(within(panel).getByRole('link', { name: 'Configurar' })).toHaveAttribute('href', '/configurar');
     // Na barra, a área fica marcada como a atual também nas telas que não são a inicial dela.
     expect(within(areas()).getByRole('link', { name: 'Engenharia' })).toHaveAttribute('aria-current', 'page');
   });
@@ -200,6 +198,18 @@ describe('AppShell · áreas', () => {
       'page'
     );
     expect(within(tabs).getByRole('link', { name: 'Estado e revisões' })).toHaveAttribute('href', '/projeto/harness');
+  });
+
+  it('Configurar é uma aba de Regras e assistentes, e o item fica marcado nela', () => {
+    renderShell('/configurar', <Page title="Configurar" />);
+
+    const tabs = screen.getByRole('navigation', { name: 'Seções de Regras e assistentes' });
+    expect(within(tabs).getByRole('link', { name: 'Configurar' })).toHaveAttribute('aria-current', 'page');
+    expect(within(areaPanel('Engenharia')).getByRole('link', { name: 'Regras e assistentes' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    expect(within(areas()).getByRole('link', { name: 'Engenharia' })).toHaveAttribute('aria-current', 'true');
   });
 
   it('a tela que não divide item com outra não mostra abas', () => {
@@ -714,14 +724,14 @@ describe('AppShell · menu recolhível', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Mostrar menu' }));
     const panel = areaPanel('Engenharia');
-    within(panel).getByRole('link', { name: 'Configurar' }).focus();
+    within(panel).getByRole('link', { name: 'Pedidos' }).focus();
     await userEvent.keyboard('{Escape}');
     expect(queryAreaPanel('Engenharia')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Mostrar menu' }));
-    await userEvent.click(within(areaPanel('Engenharia')).getByRole('link', { name: 'Configurar' }));
+    await userEvent.click(within(areaPanel('Engenharia')).getByRole('link', { name: 'Pedidos' }));
 
-    expect(screen.getByTestId('where')).toHaveTextContent('/configurar');
+    expect(screen.getByTestId('where')).toHaveTextContent('/pedido');
     expect(queryAreaPanel('Engenharia')).not.toBeInTheDocument();
   });
 

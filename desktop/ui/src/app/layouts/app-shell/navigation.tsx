@@ -17,7 +17,6 @@ import {
   InfoIcon,
   IntersectingArrowsIcon,
   LibraryIcon,
-  ListViewRectangleIcon,
   MonitorIcon,
   PlayIcon,
   ReportIcon,
@@ -107,14 +106,20 @@ const ENGINEERING: NavArea = {
     {
       id: 'harness',
       label: 'Regras e assistentes',
-      summary: 'O que a IA segue neste projeto',
+      summary: 'Prepare e confira as regras da IA',
       technical: 'Harness',
       keywords: 'padrões do projeto',
       icon: <ShieldCheckIcon fontSize="small" />,
-      description: 'Regras, verificações e assistentes de IA aplicados ao projeto.',
+      description: 'Prepare, confira e amplie as regras, verificações e assistentes de IA do projeto.',
       to: pathTo('projectHarness'),
       tabs: [
         { id: 'harness-state', label: 'Estado e revisões', to: pathTo('projectHarness') },
+        {
+          id: 'configure',
+          label: 'Configurar',
+          to: pathTo('configure'),
+          keywords: 'preparar ler a pasta do projeto regras assistentes de IA'
+        },
         {
           id: 'catalog',
           label: 'Biblioteca de capacidades',
@@ -122,14 +127,6 @@ const ENGINEERING: NavArea = {
           keywords: 'catálogo skills hooks agentes MCP assistentes capacidades'
         }
       ]
-    },
-    {
-      id: 'configure',
-      label: 'Configurar',
-      summary: 'Prepare as regras e os assistentes',
-      icon: <ListViewRectangleIcon fontSize="small" />,
-      description: 'Lê a pasta do projeto e prepara as regras e os assistentes de IA dele.',
-      to: pathTo('configure')
     },
     {
       id: 'requests',
