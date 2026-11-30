@@ -79,3 +79,24 @@
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
 }
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: var(--space-1);
+    padding: 0;
+    font-weight: var(--font-weight-medium);
+  }
+}
+
+.error {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--tone-danger-fg);
+}

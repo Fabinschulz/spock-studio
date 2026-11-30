@@ -102,18 +102,25 @@ function fakeEngine(
   return { client, calls };
 }
 
-function renderPage(client: EngineClient) {
+function renderPage(client: EngineClient, references: string[] = []) {
   return render(
     <AppProviders>
       <MemoryRouter>
-        <IdeaPage client={client} project={loja} />
+        <IdeaPage client={client} project={loja} references={references} />
       </MemoryRouter>
     </AppProviders>
   );
 }
 
+// O escopo mais curto que libera a geração: o Spock cria os dois e não há sistema para integrar.
+async function answerScope() {
+  await userEvent.click(screen.getByRole('radio', { name: 'Frontend e backend' }));
+  await userEvent.click(screen.getByRole('radio', { name: 'Não' }));
+}
+
 // Colar, e não digitar letra a letra: a ideia é longa e o teste só precisa do texto no campo.
 async function describeIdea() {
+  await answerScope();
   await userEvent.click(screen.getByLabelText(/Sua ideia/));
   await userEvent.paste(IDEA);
   await userEvent.click(screen.getByRole('button', { name: 'Gerar especificação' }));
@@ -212,6 +219,139 @@ describe('Da ideia ao projeto', () => {
     await userEvent.type(screen.getByLabelText(/Sua ideia/), 'curta');
 
     expect(screen.getByRole('button', { name: 'Gerar especificação' })).toBeDisabled();
+  });
+});
+
+async function pasteIdea() {
+  await userEvent.click(screen.getByLabelText(/Sua ideia/));
+  await userEvent.paste(IDEA);
+}
+
+describe('Escopo do projeto', () => {
+  it('pergunta o que criar, o sistema existente e onde o código vive, e só libera a geração com tudo respondido', async () => {
+    const { container } = renderPage(fakeEngine().client);
+    await pasteIdea();
+    const generate = screen.getByRole('button', { name: 'Gerar especificação' });
+
+    const scope = screen.getByRole('region', { name: 'Escopo do projeto' });
+    expect(within(scope).getByRole('group', { name: '1. O que o Spock deve criar?' })).toBeInTheDocument();
+    expect(
+      within(scope).getByRole('group', { name: '2. Já existe um sistema ou API para integrar?' })
+    ).toBeInTheDocument();
+    expect(within(scope).getByRole('group', { name: '3. Onde o código do projeto vive?' })).toBeInTheDocument();
+    expect(scope).toHaveTextContent('Se o backend já existe, escolha "Só o frontend"');
+    expect(within(scope).getByRole('radio', { name: 'Nesta pasta local' })).toBeChecked();
+    expect(generate).toBeDisabled();
+    expect(within(scope).getByRole('status')).toHaveTextContent(
+      'Para gerar, falta responder: o que o Spock deve criar; se já existe um sistema para integrar.'
+    );
+    await expectNoA11yViolations(container);
+
+    await userEvent.click(within(scope).getByRole('radio', { name: 'Frontend e backend' }));
+    await userEvent.click(within(scope).getByRole('radio', { name: 'Não' }));
+    expect(generate).toBeEnabled();
+    expect(within(scope).queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('com só o frontend, o sistema existente é obrigatório e a localização é conferida antes de enviar', async () => {
+    renderPage(fakeEngine().client);
+    await pasteIdea();
+    const generate = screen.getByRole('button', { name: 'Gerar especificação' });
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Só o frontend' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Não' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Com só o frontend, é preciso informar o sistema ou a API que já existe'
+    );
+    expect(generate).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Sim: swagger/openapi' }));
+    expect(screen.getByRole('status')).toHaveTextContent('falta responder: o endereço do Swagger');
+    await userEvent.click(screen.getByLabelText('Endereço do Swagger/OpenAPI'));
+    await userEvent.paste('https://usuario:segredo@api-pedidos.exemplo.com/swagger.json');
+    expect(
+      screen.getByText('Não coloque usuário e senha no endereço; use a credencial do git ou do provedor.')
+    ).toBeInTheDocument();
+    expect(generate).toBeDisabled();
+
+    await userEvent.clear(screen.getByLabelText('Endereço do Swagger/OpenAPI'));
+    await userEvent.paste('https://api-pedidos.exemplo.com/swagger/v1/swagger.json');
+    expect(generate).toBeEnabled();
+  });
+
+  it('manda o escopo em toda etapa e o resume no topo depois de gerar', async () => {
+    const engine = fakeEngine();
+    renderPage(engine.client, ['loja-antiga']);
+    await pasteIdea();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Só o frontend' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Sim: pasta local' }));
+    await userEvent.click(screen.getByLabelText('Pasta do backend existente'));
+    await userEvent.paste('C:\\codigo\\api-pedidos');
+    await userEvent.click(screen.getByRole('radio', { name: 'Num repositório remoto que já existe' }));
+    await userEvent.click(screen.getByLabelText('Endereço do repositório'));
+    await userEvent.paste('git@github.com:loja-nova/painel.git');
+    await userEvent.click(screen.getByRole('combobox', { name: /Projeto de referência visual/ }));
+    await userEvent.click(await screen.findByRole('option', { name: 'loja-antiga' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Gerar especificação' }));
+
+    const spec = await screen.findByRole('region', { name: '1. Especificação' });
+    expect(spec).toBeInTheDocument();
+    const scope = {
+      create: 'frontend',
+      existingApi: { kind: 'local', location: 'C:\\codigo\\api-pedidos' },
+      repository: { where: 'existing-remote', url: 'git@github.com:loja-nova/painel.git' },
+      visualReference: 'loja-antiga'
+    };
+    expect(engine.calls.find((call) => call.method === 'idea.draft')?.params).toMatchObject({
+      stage: 'specification',
+      scope
+    });
+
+    const summary = screen.getByRole('list', { name: 'Escopo decidido' });
+    expect(summary).toHaveTextContent('O Spock cria: só o frontend.');
+    expect(summary).toHaveTextContent('Sistema existente (pasta local): C:\\codigo\\api-pedidos');
+    expect(summary).toHaveTextContent(
+      'Código do projeto: num repositório remoto que já existe: git@github.com:loja-nova/painel.git.'
+    );
+    expect(summary).toHaveTextContent('Referência visual: loja-antiga.');
+    expect(screen.queryByRole('group', { name: '1. O que o Spock deve criar?' })).not.toBeInTheDocument();
+
+    await userEvent.click(within(spec).getByRole('button', { name: 'Aprovar e seguir' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Gerar arquitetura' }));
+    await screen.findByRole('region', { name: '2. Arquitetura' });
+    expect(engine.calls.filter((call) => call.method === 'idea.draft')[1]?.params).toMatchObject({
+      stage: 'architecture',
+      scope
+    });
+  }, 20_000);
+
+  it('o pedido para o agente da sessão leva o escopo respondido, ou manda o agente perguntar', async () => {
+    renderPage(fakeEngine().client);
+    const prompt = () => (screen.getByLabelText('Pedido para o agente') as HTMLTextAreaElement).value;
+
+    expect(prompt()).toContain('me pergunte o escopo');
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Só o backend' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Não' }));
+
+    expect(prompt()).toContain('O escopo que decidi (grave em "scope" do arquivo, sem mudar):');
+    expect(prompt()).toContain('"create":"backend"');
+  });
+
+  it('no modo sessão, o escopo gravado pelo agente vem no arquivo e aparece como resumo', async () => {
+    const scope = {
+      create: 'frontend',
+      existingApi: { kind: 'openapi', location: 'https://api-pedidos.exemplo.com/swagger.json' }
+    };
+    const engine = fakeEngine({ design: () => ({ design: { ...validDesign().design, scope } }) });
+    renderPage(engine.client);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ler o que o agente gravou' }));
+
+    expect(await screen.findByRole('list', { name: 'Escopo decidido' })).toHaveTextContent(
+      'Sistema existente (swagger/openapi)'
+    );
   });
 });
 
@@ -323,14 +463,41 @@ describe('Criar o projeto (MV-6)', () => {
     expect(within(section).getByRole('list', { name: 'Passos de criação' })).toHaveTextContent(
       'Criar a API (backend): dotnet new webapi -n LojaNova.Api -o src/LojaNova.Api -f net10.0'
     );
+    expect(within(section).getByRole('list', { name: 'Passos de criação' })).toHaveTextContent(
+      'Gravar a fachada http (frontend): grava src/shared/api/http.ts'
+    );
+    expect(within(section).getByRole('list', { name: 'Passos de criação' })).toHaveTextContent(
+      'Instalar axios, zod e TanStack Query nas versões do plano (frontend): npm install --save-exact axios@1.21.1'
+    );
     expect((within(section).getByLabelText('Pedido de criação para o agente') as HTMLTextAreaElement).value).toContain(
       'spock_project_scaffold_prepare'
     );
     const checks = within(section).getByRole('list', { name: 'Conferência da criação' });
     expect(checks).toHaveTextContent('Passou: frontend/.nvmrc fixa o Node 26.13.1');
     expect(checks).toHaveTextContent('Falta: frontend/package.json fixa react e react-dom em 19.3.1, sem faixa');
-    expect(within(section).getByText('1 de 13')).toBeInTheDocument();
+    expect(within(section).getByText('1 de 17')).toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('mostra o escopo que o esqueleto seguiu', async () => {
+    const scoped = {
+      scaffold: {
+        ...scaffoldFixture.scaffold,
+        plan: {
+          ...scaffoldFixture.scaffold.plan,
+          scope: {
+            create: 'frontend',
+            existingApi: { kind: 'openapi', location: 'https://api-pedidos.exemplo.com/swagger.json' }
+          }
+        }
+      }
+    };
+    renderPage(fakeEngine({ scaffold: () => scoped }).client);
+
+    const section = await screen.findByRole('region', { name: 'Criar o projeto' });
+    expect(await within(section).findByRole('list', { name: 'Escopo do esqueleto' })).toHaveTextContent(
+      'O Spock cria: só o frontend.'
+    );
   });
 
   it('diz o que impede a criação quando a stack não é suportada', async () => {
