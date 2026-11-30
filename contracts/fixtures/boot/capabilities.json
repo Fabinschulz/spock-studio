@@ -3,7 +3,7 @@
   "capabilities": [
     {
       "id": "engineering.project_overview",
-      "name": "Visão geral do projeto",
+      "name": "Resumo do projeto",
       "description": "Tecnologias, comandos e ferramentas que o Spock encontrou no projeto.",
       "domain": "engineering",
       "goals": [
@@ -113,7 +113,7 @@
     },
     {
       "id": "engineering.catalog",
-      "name": "Catálogo do Harness",
+      "name": "Biblioteca de capacidades",
       "description": "Agentes, skills, regras e hooks que o Harness oferece, e quais estão aplicados.",
       "domain": "engineering",
       "goals": [
@@ -584,7 +584,7 @@
     },
     {
       "id": "management.tracking",
-      "name": "Acompanhamento do projeto",
+      "name": "Andamento do projeto",
       "description": "Indicadores de fluxo: itens em andamento, entregues por semana, lead time e cycle time.",
       "domain": "management",
       "goals": [
@@ -1220,8 +1220,8 @@
     },
     {
       "id": "connections.list",
-      "name": "Conexões com ferramentas",
-      "description": "Conexões com GitHub e Jira e o estado de cada uma.",
+      "name": "Serviços",
+      "description": "As ferramentas da equipe conectadas ao Spock Studio, como GitHub e Jira, e o estado de cada uma.",
       "domain": "connections",
       "goals": [
         "Conectar ferramentas",

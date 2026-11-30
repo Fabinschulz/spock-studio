@@ -159,7 +159,7 @@ public sealed class McpBootTests : IDisposable
         Assert.Contains("Analisar o projeto", text);
         Assert.Contains("só lê", text);
         // O que o MCP não monta aparece como limitação, e o projeto e a pasta de dados só ganham o registro do Boot.
-        Assert.Contains("Conexões com ferramentas", string.Join("\n", boot["result"]!["problems"]!.AsArray().Select(item => item!.GetValue<string>())));
+        Assert.Contains("Serviços", string.Join("\n", boot["result"]!["problems"]!.AsArray().Select(item => item!.GetValue<string>())));
         Assert.Equal(before, _project.Fingerprint());
         var added = DataFiles().Except(dataBefore).ToList();
         Assert.NotEmpty(added);

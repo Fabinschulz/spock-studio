@@ -123,7 +123,7 @@ public sealed class BootPlanner(CapabilityRegistry registry)
             SuccessCriteria = [.. capabilities.SelectMany(capability => capability.Validations).Distinct()]
         };
         if (decision.NeedsApproval) plan.Approvals.Add(decision.Reason);
-        if (worst >= OperationClass.InternalChange) plan.Risks.Add($"Operação de tipo \"{OperationLabel(worst)}\": o Boot só prepara; a execução é da tela.");
+        if (worst >= OperationClass.InternalChange) plan.Risks.Add($"Operação de tipo \"{OperationLabel(worst)}\": o Spock só prepara; a execução é da tela.");
         return plan;
     }
 

@@ -22,9 +22,9 @@ internal static class EngineeringSummaries
 
     public static CapabilitySummary Catalog(JsonObject result)
     {
-        if (!HasList(result, "entries")) return NoData("do catálogo do Harness");
+        if (!HasList(result, "entries")) return NoData("da biblioteca de capacidades");
         var entries = Array(result, "entries");
-        if (entries.Count == 0) return new CapabilitySummary("Nenhum componente no catálogo do Harness.", []);
+        if (entries.Count == 0) return new CapabilitySummary("Nenhum componente na biblioteca de capacidades.", []);
 
         static string Presence(JsonObject entry) => Text(entry, "presence") ?? "";
         static string Kind(JsonObject entry) => Text(Object(entry, "sheet"), "kind") ?? "";
@@ -41,7 +41,7 @@ internal static class EngineeringSummaries
         var excluded = entries.Count(entry => Presence(entry) == "excluded");
         if (excluded > 0) evidence.Add($"{Plural(excluded, "componente excluído", "componentes excluídos")} pela declaração do projeto.");
         if (Flag(result, "applied") == false) evidence.Add("O Harness ainda não foi aplicado neste projeto.");
-        return new CapabilitySummary($"{Plural(entries.Count, "componente", "componentes")} no catálogo do Harness, {Plural(applied, "aplicado", "aplicados")} neste projeto.", evidence);
+        return new CapabilitySummary($"{Plural(entries.Count, "componente", "componentes")} na biblioteca de capacidades, {Plural(applied, "aplicado", "aplicados")} neste projeto.", evidence);
     }
 
     public static CapabilitySummary Knowledge(JsonObject result)

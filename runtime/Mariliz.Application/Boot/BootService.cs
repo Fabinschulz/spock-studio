@@ -102,7 +102,7 @@ public sealed class BootService(
         if (!workspace.IsAuthorized(projectId)) throw EngineErrors.ProjectNotAuthorized();
         RequireAutonomy(autonomy);
         var record = New(BootMode.Project, projectId, autonomy, origin, source);
-        Begin(record, "Project Boot iniciado.");
+        Begin(record, "Preparo do projeto iniciado.");
 
         var facts = Facts(record);
         var planned = planner.ForProject(facts, autonomy);
@@ -140,7 +140,7 @@ public sealed class BootService(
             step.Evidence = [];
             step.ErrorCode = null;
         }
-        Begin(record, $"Recuperando o Boot {original.Id}.");
+        Begin(record, $"Retomando o pedido {original.Id}.");
         original.RecoveredByBootId = record.Id;
         store.Save(original);
 
@@ -185,7 +185,7 @@ public sealed class BootService(
             record.State = BootStates.Interrupted;
             record.UpdatedAt = clock.UtcNow;
             record.FinishedAt = clock.UtcNow;
-            record.Checkpoints.Add(new BootCheckpoint { At = clock.UtcNow, State = BootStates.Interrupted, Note = "O motor foi encerrado antes de o Boot terminar." });
+            record.Checkpoints.Add(new BootCheckpoint { At = clock.UtcNow, State = BootStates.Interrupted, Note = "O motor foi encerrado antes de o preparo terminar." });
             record.Version++;
             store.Save(record);
             count++;

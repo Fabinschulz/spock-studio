@@ -779,6 +779,7 @@ describe('Início · pedidos recentes e Retomar', () => {
     await userEvent.click(await screen.findByRole('button', { name: /^Retomar/ }));
 
     expect(await screen.findByText('O Spock não conseguiu retomar este pedido.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Diagnóstico' })).toHaveAttribute('href', '/configuracoes/diagnostico');
     expect(await region()).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Retomar/ })).toBeEnabled();
   });
