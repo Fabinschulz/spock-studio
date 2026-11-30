@@ -36,7 +36,7 @@ const FOLLOW_PROJECTS: Journey = {
 const CONNECT_TOOLS: Journey = {
   id: 'connect-tools',
   title: 'Conectar ferramentas',
-  description: 'Conecte GitHub e Jira e decida o que cada projeto pode ler.',
+  description: 'Conecte as ferramentas da equipe, como GitHub e Jira, e decida o que cada projeto pode ler.',
   to: paths.integrations,
   needsProject: false
 };

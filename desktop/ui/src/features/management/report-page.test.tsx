@@ -110,7 +110,7 @@ describe('Relatório', () => {
     expect(screen.getByRole('heading', { name: 'Riscos' }).closest('section')).toHaveTextContent(
       'Sem dados para detectar riscos ainda.'
     );
-    expect(screen.getAllByRole('link', { name: 'Conexões › GitHub e Jira' })).toHaveLength(3);
+    expect(screen.getAllByRole('link', { name: 'Conexões › Serviços' })).toHaveLength(3);
   });
 
   it('as seções do período dizem que estão vazias em vez de sumir', async () => {

@@ -13,7 +13,7 @@ export function AttentionStrip({ attention, oldestReadAt }: { attention: Attenti
       {!attention.hasData ? (
         <EmptyState>
           Ainda não há dados sincronizados para dizer o que pede atenção. Sincronize em{' '}
-          <Link to={pathTo('integrations')}>Conexões › GitHub e Jira</Link>.
+          <Link to={pathTo('integrations')}>Conexões › Serviços</Link>.
         </EmptyState>
       ) : attention.items.length === 0 ? (
         <StatusChip tone="success">Nada pede atenção agora</StatusChip>

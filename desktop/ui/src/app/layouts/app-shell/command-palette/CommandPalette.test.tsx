@@ -120,7 +120,7 @@ describe('CommandPalette', () => {
     expect(within(tasks).getAllByRole('option')).toHaveLength(6);
     expect(screen.getAllByRole('group')[0]).toBe(tasks);
 
-    await userEvent.click(within(tasks).getByRole('option', { name: /^Conectar GitHub ou Jira/ }));
+    await userEvent.click(within(tasks).getByRole('option', { name: /^Conectar uma ferramenta/ }));
     expect(screen.getByTestId('where')).toHaveTextContent('/integracoes');
   });
 
