@@ -16,7 +16,7 @@ export type CommandAction =
   | { kind: 'pick-project' }
   | { kind: 'shell'; action: ShellAction };
 
-export type CommandGroup = 'Ações' | 'Atividade' | 'Telas' | 'Agentes' | 'Projetos';
+export type CommandGroup = 'O que você pode fazer' | 'Ações' | 'Atividade' | 'Telas' | 'Agentes' | 'Projetos';
 
 export interface Command {
   id: string;
@@ -96,6 +96,38 @@ const OFF_MENU: readonly Command[] = [
     action: { kind: 'go', to: paths.projectArchitecture }
   }
 ];
+
+// As tarefas do dia a dia, em linguagem de quem as quer fazer. Cada uma leva a uma tela do menu e herda a descrição dela.
+const COMMON_TASKS: readonly { label: string; itemId: string }[] = [
+  { label: 'Pedir uma mudança no projeto', itemId: 'requests' },
+  { label: 'Revisar o que mudou no código', itemId: 'quality' },
+  { label: 'Procurar segredos e riscos de segurança', itemId: 'security' },
+  { label: 'Ver prazos e riscos dos projetos', itemId: 'portfolio' },
+  { label: 'Perguntar sobre andamento e previsão', itemId: 'assistant' },
+  { label: 'Conectar GitHub ou Jira', itemId: 'integrations' }
+];
+
+/** O que a busca oferece antes de a pessoa escrever qualquer coisa. */
+export function taskCommands(): Command[] {
+  return COMMON_TASKS.flatMap(({ label, itemId }): Command[] => {
+    for (const area of AREAS) {
+      const item = area.items.find((entry) => entry.id === itemId);
+      if (item?.to)
+        return [
+          {
+            id: `task:${itemId}`,
+            group: 'O que você pode fazer',
+            label,
+            hint: area.label,
+            description: item.description,
+            keywords: '',
+            action: { kind: 'go', to: item.to }
+          }
+        ];
+    }
+    return [];
+  });
+}
 
 function areaCommands(area: NavArea): Command[] {
   if (area.items.length === 0)
