@@ -441,7 +441,24 @@ button.item {
   color: var(--color-text-subtle);
 }
 
+// A linha fina no alto da área de trabalho: o motor está ocupado com algo que demora, e a tela não precisa dizer qual.
+.workBar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+  height: 2px;
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.MuiLinearProgress-bar) {
+      width: 100%;
+      animation: none;
+      opacity: 0.6;
+    }
+  }
+}
+
 .column {
+  position: relative;
   display: flex;
   grid-row: 2;
   grid-column: 3;
