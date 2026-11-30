@@ -259,11 +259,18 @@ describe('Revisão de código', () => {
     );
     used.unmount();
 
-    renderPage(fakeEngine({ replies: { 'quality.review.start': scan('failed', 'NETWORK') } }).client);
+    const failed = renderPage(fakeEngine({ replies: { 'quality.review.start': scan('failed', 'NETWORK') } }).client);
     await userEvent.click(await screen.findByRole('button', { name: 'Revisar alterações locais' }));
     expect(await screen.findByRole('region', { name: 'Vulnerabilidades das dependências' })).toHaveTextContent(
       'não respondeu (NETWORK). Ela não rodou, e isso não é aprovação.'
     );
+    failed.unmount();
+
+    renderPage(fakeEngine({ replies: { 'quality.review.start': scan('nothing', null) } }).client);
+    await userEvent.click(await screen.findByRole('button', { name: 'Revisar alterações locais' }));
+    const section = await screen.findByRole('region', { name: 'Vulnerabilidades das dependências' });
+    expect(section).toHaveTextContent('nada foi enviado');
+    expect(section).not.toHaveTextContent('foi enviada ao serviço');
   });
 
   it('sem provedor de IA a opção do modelo fica desligada e diz o que fazer', async () => {
