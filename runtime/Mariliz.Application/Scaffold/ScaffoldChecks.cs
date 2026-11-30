@@ -18,6 +18,7 @@ public static class ScaffoldChecks
         var checks = new List<ScaffoldCheck>();
         if (plan.Backend) checks.AddRange(Backend(files, plan.ProjectName, byId["dotnet"]));
         if (plan.Frontend) checks.AddRange(Frontend(files, byId["node"], byId["react"], byId["vite"]));
+        checks.Add(ComposeCheck(files, plan));
         checks.Add(RecordCheck(files, plan));
         return checks;
     }
@@ -52,6 +53,11 @@ public static class ScaffoldChecks
                      && solution.Contains(ScaffoldPlans.TestProject(name) + ".csproj", StringComparison.OrdinalIgnoreCase);
         yield return Check("solution", ScaffoldPlans.Backend, $"A solução {name} em backend/ lista a API e os testes", listed,
             solution is null ? "solução ausente" : null);
+
+        var image = ScaffoldDocker.BackendImage(dotnet.Cycle, "aspnet");
+        var dockerfile = files.ReadText($"{ScaffoldPlans.BackendFolder}/Dockerfile");
+        yield return Check("docker-backend", ScaffoldDocker.Part, $"backend/Dockerfile publica a API sobre a imagem {image}",
+            dockerfile is not null && dockerfile.Contains(image, StringComparison.Ordinal), dockerfile is null ? "arquivo ausente" : "a imagem do plano não aparece");
     }
 
     private static IEnumerable<ScaffoldCheck> Frontend(IProjectFiles files, ScaffoldTechnology node, ScaffoldTechnology react, ScaffoldTechnology vite)
@@ -78,6 +84,25 @@ public static class ScaffoldChecks
 
         var locked = files.FileExists($"{ScaffoldPlans.FrontendFolder}/package-lock.json");
         yield return Check("lockfile", ScaffoldPlans.Frontend, "frontend/package-lock.json existe: as dependências foram instaladas", locked, null);
+
+        var image = $"node:{ScaffoldDocker.NodeMajor(node.Version)}-";
+        var dockerfile = files.ReadText($"{ScaffoldPlans.FrontendFolder}/Dockerfile");
+        var nginx = files.FileExists($"{ScaffoldPlans.FrontendFolder}/nginx.conf.template");
+        yield return Check("docker-frontend", ScaffoldDocker.Part, $"frontend/Dockerfile compila sobre a imagem {image}… e serve com o nginx.conf.template",
+            dockerfile is not null && dockerfile.Contains(image, StringComparison.Ordinal) && nginx,
+            dockerfile is null ? "arquivo ausente" : !nginx ? "nginx.conf.template ausente" : "a imagem do plano não aparece");
+    }
+
+    // O compose da raiz tem um serviço por parte criada: é o que sobe o projeto inteiro com um comando.
+    private static ScaffoldCheck ComposeCheck(IProjectFiles files, ScaffoldPlan plan)
+    {
+        var compose = files.ReadText(ScaffoldDocker.ComposeFile) ?? files.ReadText("compose.yaml");
+        var services = new List<string>();
+        if (plan.Backend) services.Add("backend");
+        if (plan.Frontend) services.Add("frontend");
+        var missing = compose is null ? services : services.Where(service => !compose.Contains($"  {service}:", StringComparison.Ordinal)).ToList();
+        return Check("compose", ScaffoldDocker.Part, $"{ScaffoldDocker.ComposeFile} na raiz sobe {string.Join(" e ", services)}",
+            missing.Count == 0, compose is null ? "arquivo ausente" : $"sem o serviço {string.Join(", ", missing)}");
     }
 
     // Compara o conteúdo, não o texto: quebra de linha ou indentação do editor do agente não contam.

@@ -856,11 +856,17 @@ describe('contrato da ideia ao projeto (fixtures do motor)', () => {
       'B4',
       'B5',
       'B6',
+      'B7',
+      'B8',
       'F1',
       'F2',
       'F3',
       'F4',
       'F5',
+      'F6',
+      'F7',
+      'F8',
+      'D1',
       'R1'
     ]);
     expect(scaffold.checks.filter((check) => check.passed).map((check) => check.id)).toEqual(['node']);
