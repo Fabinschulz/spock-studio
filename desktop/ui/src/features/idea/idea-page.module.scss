@@ -80,6 +80,17 @@
   font-weight: var(--font-weight-medium);
 }
 
+.scope {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+
+  // O espaço entre os blocos já vem do gap: a margem que o texto seguido de campo ganha na master o dobraria.
+  > :global(.MuiTextField-root.MuiTextField-root) {
+    margin-top: 0;
+  }
+}
+
 .choices {
   display: flex;
   flex-direction: column;
