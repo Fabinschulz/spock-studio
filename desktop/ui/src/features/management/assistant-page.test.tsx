@@ -12,15 +12,18 @@ import { expectNoA11yViolations } from '@/test/a11y';
 import { fakeIntegrationEngine } from '@/test/fake-integration-engine';
 
 import { AssistantPage } from './assistant-page';
+import { ProjectSelectionProvider } from '@/features/project-selection';
 
 const loja: SelectedProject = { projectId: 'p-aaaaaaaaaaaa', displayName: 'Loja', displayPath: '~\\Loja' };
 
 const renderPage = (client: EngineClient, project: SelectedProject | null = loja) =>
   render(
     <AppProviders>
-      <MemoryRouter>
-        <AssistantPage client={client} project={project} />
-      </MemoryRouter>
+      <ProjectSelectionProvider picker={{ pick: vi.fn() }}>
+        <MemoryRouter>
+          <AssistantPage client={client} project={project} />
+        </MemoryRouter>
+      </ProjectSelectionProvider>
     </AppProviders>
   );
 
@@ -201,7 +204,7 @@ describe('Gestão · assistente sobre vários projetos', () => {
     }));
     renderPage(engine.client, null);
 
-    expect(await screen.findByText(/Nenhum projeto selecionado/)).toBeInTheDocument();
+    expect(await screen.findByText(/Nenhum projeto aberto/)).toBeInTheDocument();
   });
 
   it('oferece os projetos, todos marcados, e mostra o que vai ao provedor, com os fatos comuns contados', async () => {

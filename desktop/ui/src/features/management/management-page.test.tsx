@@ -13,6 +13,7 @@ import { fakeIntegrationEngine, syncedIntegration } from '@/test/fake-integratio
 
 import { summarizeActivity } from './domain/activity-summary';
 import { ManagementPage } from './management-page';
+import { ProjectSelectionProvider } from '@/features/project-selection';
 
 const loja: SelectedProject = { projectId: 'p-aaaaaaaaaaaa', displayName: 'Loja', displayPath: '~\\Loja' };
 
@@ -23,10 +24,12 @@ function Where() {
 const renderPage = (client: EngineClient, project: SelectedProject | null) =>
   render(
     <AppProviders>
-      <MemoryRouter>
-        <ManagementPage client={client} project={project} />
-        <Where />
-      </MemoryRouter>
+      <ProjectSelectionProvider picker={{ pick: vi.fn() }}>
+        <MemoryRouter>
+          <ManagementPage client={client} project={project} />
+          <Where />
+        </MemoryRouter>
+      </ProjectSelectionProvider>
     </AppProviders>
   );
 
@@ -62,7 +65,7 @@ describe('Gestão · acompanhamento sem ferramenta', () => {
     const engine = fakeIntegrationEngine();
     renderPage(engine.client, null);
 
-    expect(screen.getByText(/Nenhum projeto selecionado/)).toBeInTheDocument();
+    expect(screen.getByText(/Nenhum projeto aberto/)).toBeInTheDocument();
     expect(engine.calls).toEqual([]);
   });
 

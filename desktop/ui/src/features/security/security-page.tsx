@@ -1,6 +1,7 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, NoProjectState, Page, PageSection, ResourceView } from '@/shared/components';
+import { NoProjectState } from '@/features/project-selection';
+import { InlineNotice, Page, PageSection, ResourceView } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { SecurityReport } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';

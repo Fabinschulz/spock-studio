@@ -1,5 +1,6 @@
 import type { SelectedProject } from '@/features/project-selection';
-import { NoProjectState, Page } from '@/shared/components';
+import { NoProjectState } from '@/features/project-selection';
+import { Page } from '@/shared/components';
 import { Fragment, type ReactNode } from 'react';
 
 interface ProjectPageFrameProps {

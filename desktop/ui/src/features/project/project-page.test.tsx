@@ -13,6 +13,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { HarnessPage } from './harness-page';
 import { KnowledgePage } from './knowledge-page';
 import { ProjectPage } from './project-page';
+import { ProjectSelectionProvider } from '@/features/project-selection';
 
 const project = { projectId: 'p-aaaaaaaaaaaa', displayName: 'Loja', displayPath: '~\\Loja' };
 
@@ -93,10 +94,12 @@ const renderPage = (
   Screen: typeof ProjectPage = ProjectPage
 ) =>
   render(
-    <MemoryRouter>
-      <Screen client={client} project={selected} />
-      <LocationProbe />
-    </MemoryRouter>
+    <ProjectSelectionProvider picker={{ pick: vi.fn() }}>
+      <MemoryRouter>
+        <Screen client={client} project={selected} />
+        <LocationProbe />
+      </MemoryRouter>
+    </ProjectSelectionProvider>
   );
 
 describe('Projeto · visão geral', () => {
@@ -193,9 +196,9 @@ describe('Projeto · visão geral', () => {
     expect(within(more).getByRole('link', { name: 'Conhecimento' })).toHaveAttribute('href', '/projeto/conhecimento');
   });
 
-  it('sem projeto selecionado, manda escolher na tela inicial', () => {
+  it('sem projeto aberto, oferece abrir um', () => {
     renderPage(clientWith([]), null);
-    expect(screen.getByText(/Nenhum projeto selecionado/)).toBeTruthy();
+    expect(screen.getByText(/Nenhum projeto aberto/)).toBeTruthy();
   });
 });
 
@@ -322,9 +325,9 @@ describe('Projeto · conhecimento', () => {
     });
   });
 
-  it('sem projeto selecionado, manda escolher na tela inicial', () => {
+  it('sem projeto aberto, oferece abrir um', () => {
     renderPage(clientWith([]), null, KnowledgePage);
-    expect(screen.getByText(/Nenhum projeto selecionado/)).toBeTruthy();
+    expect(screen.getByText(/Nenhum projeto aberto/)).toBeTruthy();
   });
 });
 
@@ -409,8 +412,8 @@ describe('Projeto · Harness', () => {
     expect(screen.queryByRole('heading', { name: 'O que já existe' })).toBeNull();
   });
 
-  it('sem projeto selecionado, manda escolher na tela inicial', () => {
+  it('sem projeto aberto, oferece abrir um', () => {
     renderPage(clientWith([]), null, HarnessPage);
-    expect(screen.getByText(/Nenhum projeto selecionado/)).toBeTruthy();
+    expect(screen.getByText(/Nenhum projeto aberto/)).toBeTruthy();
   });
 });
