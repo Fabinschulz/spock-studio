@@ -116,7 +116,9 @@ class PlanningWithModelTests(unittest.TestCase):
                 plan(("a", "A", [chunk]), ("A!", "Repetido depois de normalizar", [chunk])),
                 plan(("123", "Começa por número", [chunk])),
                 plan(("---", "Sem nada aproveitável", [chunk])),
-                plan(("a", "x" * 121, [chunk])),
+                plan(("a", "   ", [chunk])),
+                plan(("a", "\n\t", [chunk])),
+                {"schema": "engineering.plan.v1", "steps": [{"id": "a", "title": 7, "evidence": [chunk]}]},
                 {"schema": "engineering.plan.v1", "steps": []},
                 {"schema": "outro", "steps": [{"id": "a", "title": "A"}]},
                 plan(("a", "Sem citar nenhum trecho")),
@@ -135,6 +137,21 @@ class PlanningWithModelTests(unittest.TestCase):
 
         self.assertEqual(_steps(ack), ["ler-cobranca-recorrente", "analisar-" + "x" * 23])
         self.assertTrue(all(len(step) <= 32 for step in _steps(ack)))
+        self.assertNotIn("PLAN_MODEL_FALLBACK", _codes(ack))
+
+    def test_o_titulo_da_etapa_e_so_texto_de_exibicao_e_o_motor_arruma_quebra_e_excesso(self) -> None:
+        with TemporaryDirectory() as tmp:
+            chunk = _chunk(tmp)
+            long_title = "Ler o módulo de cobrança recorrente e entender como as assinaturas são faturadas todos os meses e como o recibo sai por e-mail para o cliente"
+            model = FakeModel(plan(("ler", "Ler o módulo\nde  cobrança\t recorrente", [chunk]), ("analisar", long_title, [chunk])))
+
+            _, ack = _go(with_model(tmp), model)
+
+        titles = [step["title"] for step in ack["output"]["plan"]["steps"]]
+        self.assertEqual(titles[0], "Ler o módulo de cobrança recorrente")
+        self.assertLessEqual(len(titles[1]), 120)
+        self.assertTrue(titles[1].endswith("…"))
+        self.assertTrue(titles[1].startswith("Ler o módulo de cobrança recorrente e entender"))
         self.assertNotIn("PLAN_MODEL_FALLBACK", _codes(ack))
 
     def test_estourar_o_teto_numa_chamada_so_deixa_o_resto_sem_modelo_e_a_execucao_termina(self) -> None:
