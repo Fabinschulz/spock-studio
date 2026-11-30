@@ -253,6 +253,17 @@ describe('Início · com projeto aberto', () => {
     expect(screen.getByRole('region', { name: 'Primeiros passos' })).toBeInTheDocument();
   });
 
+  it('quem pediu o guia o vê mesmo com tudo feito, e pode ocultá-lo de novo', async () => {
+    window.localStorage.setItem('spock.setup', 'shown');
+    hosted();
+    renderHome({ picker: withProject, client: engine({ model: true, applied: true, connections: 2 }) });
+    await openProject();
+
+    expect(await screen.findByRole('region', { name: 'Primeiros passos' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Ocultar' }));
+    expect(screen.queryByRole('region', { name: 'Primeiros passos' })).not.toBeInTheDocument();
+  });
+
   it('a atividade recente aparece só quando há o que mostrar, e cada linha abre o detalhe', async () => {
     hosted();
     renderHome({ client: engine({ runs: [run('r-1', 'failed'), run('r-2', 'completed')] }) });
