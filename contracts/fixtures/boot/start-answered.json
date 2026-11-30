@@ -43,7 +43,7 @@
       "approvals": [],
       "risks": [],
       "successCriteria": [
-        "Resultado vindo do motor, sem texto escrito pelo Boot."
+        "Resultado vindo do motor, sem texto escrito pelo Spock."
       ],
       "expectedResult": "O perfil tecnológico guardado do projeto."
     },
@@ -192,7 +192,7 @@
       ],
       "changes": [],
       "validations": [
-        "O resultado veio do motor; o Boot não escreveu texto sobre ele.",
+        "O resultado veio do motor; o Spock não escreveu texto sobre ele.",
         "Nada no projeto foi alterado."
       ],
       "problems": [

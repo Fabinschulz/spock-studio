@@ -44,7 +44,7 @@
         "Altera o projeto: a tela mostra o que muda e só grava o que você aprovar."
       ],
       "risks": [
-        "Operação de tipo \"alteração interna\": o Boot só prepara; a execução é da tela."
+        "Operação de tipo \"alteração interna\": o Spock só prepara; a execução é da tela."
       ],
       "successCriteria": [
         "A tela confere e pede a aprovação antes de qualquer alteração."
@@ -187,7 +187,7 @@
       "consulted": [],
       "changes": [],
       "validations": [
-        "Nada foi alterado: o Boot só preparou o caminho."
+        "Nada foi alterado: o Spock só preparou o caminho."
       ],
       "problems": [
         "As conexões cloud não estão disponíveis nesta sessão do motor."

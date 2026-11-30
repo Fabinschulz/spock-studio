@@ -258,7 +258,7 @@ public static class CapabilityCatalog
         CapabilityNeeds needs, string expected, string[] goals, IntentTerm[] terms, string[]? preconditions = null, string[]? agents = null,
         string[]? skills = null) =>
         new(id, name, description, domain, goals, terms, [], needs, operation, ExecutionMode.Direct, method, [method], route, agents ?? [], skills ?? [], [],
-            expected, ["Resultado vindo do motor, sem texto escrito pelo Boot."], preconditions ?? [], []);
+            expected, ["Resultado vindo do motor, sem texto escrito pelo Spock."], preconditions ?? [], []);
 
     private static Capability Handoff(string id, string name, string description, string domain, string[] methods, string route, OperationClass operation,
         CapabilityNeeds needs, string expected, string[] goals, IntentTerm[] terms, string[]? hints = null, string[]? workflows = null, string? method = null) =>
