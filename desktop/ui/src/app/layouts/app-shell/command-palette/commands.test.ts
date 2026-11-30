@@ -21,7 +21,7 @@ describe('buildCommands', () => {
       group: 'Telas',
       label: 'Regras e assistentes',
       hint: 'Engenharia',
-      description: 'Regras, verificações e assistentes de IA aplicados ao projeto.',
+      description: 'Prepare, confira e amplie as regras, verificações e assistentes de IA do projeto.',
       keywords: 'Harness padrões do projeto',
       action: { kind: 'go', to: '/projeto/harness' }
     });
