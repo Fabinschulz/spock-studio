@@ -42,8 +42,8 @@ aprovação. SAST fica só avaliado, sem instalar nem empacotar. Detalhes e lice
 
 Atualização de 2026-11-30 (QD-1 resolvida): o dono aprovou a **opção B**, o contrato de regras como campo estruturado nos
 arquivos que o Harness já projeta, com a seção `rules:` no `spock.yaml`. Não nasce uma camada nova nem um segundo sistema de
-configuração. Ao aprovar, o dono não alterou as três respostas que o comparativo recomendava; elas valem como decisão tomada ao
-implementar, a rever se ele discordar:
+configuração. Ao aprovar, o dono não alterou as três respostas que o comparativo recomendava, e as **confirmou** depois, na mesma
+data, quando elas foram apresentadas como o que se havia assumido ao implementar:
 
 - **Camada de organização e portfólio:** espera a DD-2. Entra depois como fonte externa só de leitura, mesclada com precedência.
 - **Exceção:** só vale com responsável, prazo e plano aprovado por uma pessoa, e sempre aparece no relatório. Nada que um agente
