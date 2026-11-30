@@ -104,7 +104,8 @@ export function ScopeSection({ form, validation, references, disabled, onChange 
             className={errors.api ? styles.error : styles.note}
             role={errors.api ? 'alert' : undefined}
           >
-            {errors.api ?? 'Com só o frontend, a resposta é obrigatória: o frontend chama a API que já existe.'}
+            {errors.api ??
+              'Com só o frontend, a resposta é obrigatória: o frontend chama a API que já existe. Ao escolher "Sim", os campos do endereço e de "O que esse sistema faz" aparecem logo abaixo.'}
           </p>
         </fieldset>
 
