@@ -43,6 +43,8 @@ export interface NavItem {
   icon: ReactNode;
   /** Uma frase sobre o que se faz ali; a busca a mostra e a usa para achar a tela. */
   description?: string;
+  /** A versão curta da descrição, que cabe sob o nome no painel da área: diz para que a tela serve a quem não conhece o nome. */
+  summary?: string;
   /** O nome técnico, quando difere do apresentado: quem o conhece ainda acha a tela por ele. */
   technical?: string;
   /** Outras palavras com que a pessoa procura a tela, que o nome e a descrição não trazem (como "documentos"). */
@@ -92,6 +94,7 @@ const ENGINEERING: NavArea = {
     {
       id: 'project',
       label: 'Visão geral',
+      summary: 'Resumo do que há no projeto aberto',
       icon: <BriefcaseIcon fontSize="small" />,
       description: 'O que o Spock Studio encontrou no projeto aberto.',
       to: pathTo('project'),
@@ -100,6 +103,7 @@ const ENGINEERING: NavArea = {
     {
       id: 'harness',
       label: 'Padrões do projeto',
+      summary: 'Regras e assistentes de IA do projeto',
       technical: 'Harness',
       icon: <ShieldCheckIcon fontSize="small" />,
       description: 'Regras, verificações e assistentes de IA aplicados ao projeto.',
@@ -117,6 +121,7 @@ const ENGINEERING: NavArea = {
     {
       id: 'configure',
       label: 'Configurar',
+      summary: 'Prepare as regras e os assistentes',
       icon: <ListViewRectangleIcon fontSize="small" />,
       description: 'Lê a pasta do projeto e prepara as regras e os assistentes de IA dele.',
       to: pathTo('configure')
@@ -124,6 +129,7 @@ const ENGINEERING: NavArea = {
     {
       id: 'requests',
       label: 'Pedidos',
+      summary: 'Peça uma mudança e veja o impacto',
       icon: <AssignmentIcon fontSize="small" />,
       description: 'Descreva o que quer mudar e veja o impacto antes de mexer em qualquer arquivo.',
       to: pathTo('engineeringRequest'),
@@ -135,6 +141,7 @@ const ENGINEERING: NavArea = {
     {
       id: 'knowledge',
       label: 'Conhecimento',
+      summary: 'O que a IA pode ler do projeto',
       technical: 'RAG',
       keywords: 'documentos arquivos indexados busca',
       icon: <BookOpenIcon fontSize="small" />,
@@ -144,6 +151,7 @@ const ENGINEERING: NavArea = {
     {
       id: 'security',
       label: 'Segurança',
+      summary: 'Procura segredos e riscos',
       icon: <ShieldAlertIcon fontSize="small" />,
       description: 'Procura segredos e riscos no projeto e propõe a correção.',
       to: pathTo('security')
@@ -151,6 +159,7 @@ const ENGINEERING: NavArea = {
     {
       id: 'quality',
       label: 'Revisão de código',
+      summary: 'Revisa o que mudou no código',
       keywords: 'code review alterações diff commit branch qualidade juízes',
       icon: <CheckCircleIcon fontSize="small" />,
       description: 'Revisa o que mudou no git, só leitura, com evidências e o que não pôde ser verificado.',
@@ -160,6 +169,7 @@ const ENGINEERING: NavArea = {
     {
       id: 'infrastructure',
       label: 'Infraestrutura',
+      summary: 'Arquivos de infraestrutura do projeto',
       technical: 'IaC OpenTofu Terraform',
       icon: <GlobeIcon fontSize="small" />,
       description: 'Os arquivos de infraestrutura do projeto: validar, planejar e aplicar.',
@@ -178,6 +188,7 @@ const MANAGEMENT: NavArea = {
     {
       id: 'portfolio',
       label: 'Portfólio',
+      summary: 'Todos os projetos, lado a lado',
       icon: <GridIcon fontSize="small" />,
       description: 'Prazos, riscos e entregas de todos os projetos, lado a lado.',
       to: pathTo('portfolio')
@@ -185,6 +196,7 @@ const MANAGEMENT: NavArea = {
     {
       id: 'management',
       label: 'Acompanhamento',
+      summary: 'Andamento do projeto aberto',
       icon: <ChartBarIcon fontSize="small" />,
       description: 'O andamento do projeto aberto: atividades, riscos, marcos e decisões.',
       to: pathTo('management'),
@@ -193,6 +205,7 @@ const MANAGEMENT: NavArea = {
     {
       id: 'assistant',
       label: 'Assistente',
+      summary: 'Pergunte sobre prazos e riscos',
       icon: <ChatIcon fontSize="small" />,
       description: 'Pergunte sobre andamento, riscos e previsão, de um projeto ou de vários.',
       to: pathTo('assistant')
@@ -200,6 +213,7 @@ const MANAGEMENT: NavArea = {
     {
       id: 'report',
       label: 'Relatório',
+      summary: 'Resumo pronto para compartilhar',
       icon: <ReportIcon fontSize="small" />,
       description: 'O resumo do projeto pronto para compartilhar.',
       to: pathTo('report')
@@ -218,6 +232,7 @@ const ACTIVITY: NavArea = {
     {
       id: 'runs',
       label: 'Execuções',
+      summary: 'O que rodou e o que espera você',
       icon: <PlayIcon fontSize="small" />,
       description: 'Tudo o que foi executado, o que está andando e o que espera a sua aprovação.',
       to: pathTo('runs')
@@ -225,6 +240,7 @@ const ACTIVITY: NavArea = {
     {
       id: 'history',
       label: 'Histórico',
+      summary: 'A linha do tempo e a auditoria',
       icon: <CalendarIcon fontSize="small" />,
       description: 'A linha do tempo do projeto e a trilha de auditoria.',
       to: pathTo('timeline'),
@@ -246,6 +262,7 @@ const CONNECTIONS: NavArea = {
     {
       id: 'integrations',
       label: 'Serviços',
+      summary: 'Conecte GitHub e Jira',
       icon: <AppsIcon fontSize="small" />,
       description: 'Conecte GitHub e Jira e decida o que cada projeto pode ler.',
       technical: 'Integrações GitHub Jira',
@@ -254,6 +271,7 @@ const CONNECTIONS: NavArea = {
     {
       id: 'cloud',
       label: 'Nuvem',
+      summary: 'Contas de nuvem para consulta',
       icon: <BroadCastIcon fontSize="small" />,
       description: 'Contas de nuvem que o projeto pode consultar.',
       technical: 'Conexões cloud AWS Azure Google',
@@ -262,6 +280,7 @@ const CONNECTIONS: NavArea = {
     {
       id: 'models',
       label: 'Modelos de IA',
+      summary: 'A IA que responde aos pedidos',
       icon: <LibraryIcon fontSize="small" />,
       description: 'O provedor e o modelo de IA que respondem aos pedidos.',
       technical: 'Minha IA provedores chave de API',
@@ -281,6 +300,7 @@ const SETTINGS: NavArea = {
     {
       id: 'settings-ai',
       label: 'Modelos de IA',
+      summary: 'A IA que responde aos pedidos',
       icon: <IdeaIcon fontSize="small" />,
       description: 'O provedor e o modelo de IA que respondem aos pedidos.',
       technical: 'Minha IA provedores chave de API',
@@ -289,6 +309,7 @@ const SETTINGS: NavArea = {
     {
       id: 'settings-diagnostics',
       label: 'Diagnóstico',
+      summary: 'O estado do app e o registro',
       icon: <InfoIcon fontSize="small" />,
       description: 'O estado do motor e o registro para suporte.',
       to: pathTo('settingsDiagnostics')
@@ -296,6 +317,7 @@ const SETTINGS: NavArea = {
     {
       id: 'settings-about',
       label: 'Sobre',
+      summary: 'Versão e licenças',
       icon: <BookOpenIcon fontSize="small" />,
       description: 'Versão, licenças e o que o nome quer dizer.',
       to: pathTo('settingsAbout')
