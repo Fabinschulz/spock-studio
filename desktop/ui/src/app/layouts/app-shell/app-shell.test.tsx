@@ -299,6 +299,7 @@ describe('AppShell · áreas', () => {
     await userEvent.tab();
     await userEvent.tab();
     await userEvent.tab();
+    await userEvent.tab();
     expect(screen.getByRole('link', { name: 'Início' })).toHaveFocus();
   });
 
@@ -321,6 +322,46 @@ describe('AppShell · áreas', () => {
 
     const { container } = renderShell('/projeto');
     await expectNoA11yViolations(container);
+  });
+});
+
+describe('AppShell · ajuda', () => {
+  it('o botão do topo abre o mapa das áreas em linguagem simples, que se fecha com Esc', async () => {
+    renderShell();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ajuda' }));
+
+    const help = screen.getByRole('dialog', { name: 'Ajuda' });
+    expect(within(help).getByText('Prazos, riscos e entregas, sem precisar abrir código.')).toBeInTheDocument();
+    expect(
+      within(help)
+        .getAllByRole('term')
+        .map((term) => term.textContent)
+    ).toEqual(['Início', 'Engenharia', 'Gestão', 'Histórico', 'Conexões', 'Configurações']);
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ajuda' })).not.toBeInTheDocument());
+  });
+
+  it('"Ver os primeiros passos" leva ao Início e traz o guia de volta, mesmo o ocultado', async () => {
+    window.localStorage.setItem('spock.setup', 'hidden');
+    renderShell('/execucoes');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ajuda' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Ver os primeiros passos' }));
+
+    expect(screen.getByTestId('where')).toHaveTextContent('/');
+    expect(window.localStorage.getItem('spock.setup')).toBe('shown');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ajuda' })).not.toBeInTheDocument());
+  });
+
+  it('"Ver os atalhos de teclado" troca a ajuda pela lista de atalhos', async () => {
+    renderShell();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ajuda' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Ver os atalhos de teclado' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Atalhos de teclado' })).toBeInTheDocument();
   });
 });
 

@@ -90,7 +90,7 @@ const ENGINEERING: NavArea = {
   label: 'Engenharia',
   icon: <MonitorIcon fontSize="small" />,
   to: pathTo('project'),
-  description: 'O projeto aberto: padrões, pedidos, conhecimento, segurança e infraestrutura.',
+  description: 'O projeto aberto: regras e assistentes, pedidos, conhecimento, segurança e infraestrutura.',
   alsoOwns: [paths.idea],
   needsProjectNotice: 'Estas telas trabalham no projeto aberto.',
   items: [
