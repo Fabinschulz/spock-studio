@@ -1,7 +1,5 @@
-import { pathTo } from '@/shared/routing';
 import { Button } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
 import styles from './PageState.module.scss';
 
 /** Região de estado: o leitor de tela anuncia sem tirar o foco de onde a pessoa está. */
@@ -43,12 +41,4 @@ export function ErrorState({ children, onRetry }: ErrorStateProps) {
 /** Não é erro e não é "carregando": dizer qual dos três é o que evita a pessoa esperar por algo que não vem. */
 export function EmptyState({ children }: { children: ReactNode }) {
   return <p className={styles.empty}>{children}</p>;
-}
-
-export function NoProjectState() {
-  return (
-    <EmptyState>
-      Nenhum projeto selecionado. Escolha um no seletor do topo ou na <Link to={pathTo('home')}>tela inicial</Link>.
-    </EmptyState>
-  );
 }

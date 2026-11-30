@@ -1,1 +1,1 @@
-export { EmptyState, ErrorState, LoadingState, NoProjectState, SuccessState } from './PageState';
+export { EmptyState, ErrorState, LoadingState, SuccessState } from './PageState';

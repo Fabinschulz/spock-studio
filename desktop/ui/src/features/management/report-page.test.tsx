@@ -13,15 +13,18 @@ import { chooseOption } from '@/test/choose-option';
 import reportFixture from '@contracts/fixtures/management/report.json';
 
 import { ReportPage } from './report-page';
+import { ProjectSelectionProvider } from '@/features/project-selection';
 
 const loja: SelectedProject = { projectId: 'p-aaaaaaaaaaaa', displayName: 'Loja', displayPath: '~\\Loja' };
 
 const renderPage = (client: EngineClient, project: SelectedProject | null = loja) =>
   render(
     <AppProviders>
-      <MemoryRouter>
-        <ReportPage client={client} project={project} />
-      </MemoryRouter>
+      <ProjectSelectionProvider picker={{ pick: vi.fn() }}>
+        <MemoryRouter>
+          <ReportPage client={client} project={project} />
+        </MemoryRouter>
+      </ProjectSelectionProvider>
     </AppProviders>
   );
 
@@ -60,7 +63,7 @@ describe('Relatório', () => {
     const engine = fakeIntegrationEngine();
     renderPage(engine.client, null);
 
-    expect(screen.getByText(/Nenhum projeto selecionado/)).toBeInTheDocument();
+    expect(screen.getByText(/Nenhum projeto aberto/)).toBeInTheDocument();
     expect(engine.calls).toEqual([]);
   });
 

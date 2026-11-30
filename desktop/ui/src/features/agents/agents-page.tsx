@@ -1,11 +1,11 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
+import { NoProjectState } from '@/features/project-selection';
 import {
   Disclosure,
   ErrorState,
   InlineNotice,
   LoadingState,
-  NoProjectState,
   Page,
   PageSection,
   Radio,

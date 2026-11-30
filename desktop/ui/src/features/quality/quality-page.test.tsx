@@ -10,6 +10,7 @@ import { AppProviders } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
 
 import { QualityPage } from './quality-page';
+import { ProjectSelectionProvider } from '@/features/project-selection';
 
 const loja = { projectId: 'p-000000000001', displayName: 'Loja', displayPath: '~\\Loja' };
 
@@ -54,9 +55,11 @@ function fakeEngine(options: Options = {}) {
 function renderPage(client: EngineClient, project: typeof loja | null = loja) {
   return render(
     <AppProviders>
-      <MemoryRouter>
-        <QualityPage client={client} project={project} />
-      </MemoryRouter>
+      <ProjectSelectionProvider picker={{ pick: vi.fn() }}>
+        <MemoryRouter>
+          <QualityPage client={client} project={project} />
+        </MemoryRouter>
+      </ProjectSelectionProvider>
     </AppProviders>
   );
 }

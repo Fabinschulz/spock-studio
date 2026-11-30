@@ -10,7 +10,7 @@ import { expectNoA11yViolations } from '@/test/a11y';
 import { AppProviders } from '../../../providers';
 import { Disclosure } from '../disclosure';
 import { PageTrailProvider } from '../page-header';
-import { EmptyState, ErrorState, LoadingState, NoProjectState, SuccessState } from '../page-state';
+import { EmptyState, ErrorState, LoadingState, SuccessState } from '../page-state';
 import { PageSection } from '../page-section';
 import { ResourceView } from '../resource-view';
 import { Page } from './Page';
@@ -146,20 +146,12 @@ describe('Estados de página', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
-  it('sem projeto, diz onde escolher um', () => {
-    renderInApp(<NoProjectState />);
-
-    expect(screen.getByText(/Nenhum projeto selecionado/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'tela inicial' })).toHaveAttribute('href', '/');
-  });
-
   it('não tem violações estruturais de acessibilidade', async () => {
     const { container } = renderInApp(
       <Page title="Tela" description="Contexto.">
         <PageSection title="Seção">
           <LoadingState>Lendo…</LoadingState>
           <ErrorState onRetry={() => undefined}>Falhou.</ErrorState>
-          <NoProjectState />
         </PageSection>
       </Page>
     );

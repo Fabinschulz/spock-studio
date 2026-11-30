@@ -1,6 +1,7 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { EmptyState, ErrorState, LoadingState, NoProjectState, Page, PageSection } from '@/shared/components';
+import { NoProjectState } from '@/features/project-selection';
+import { EmptyState, ErrorState, LoadingState, Page, PageSection } from '@/shared/components';
 import { Button } from '@mariliz/ui-kit';
 import { Fragment, useState } from 'react';
 
