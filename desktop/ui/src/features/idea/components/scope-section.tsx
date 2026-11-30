@@ -54,130 +54,133 @@ export function ScopeSection({ form, validation, references, disabled, onChange 
 
   return (
     <PageSection title="Escopo do projeto">
-      <p className={styles.note}>
-        Responda antes de gerar: o Spock cria só o que o escopo manda, e o que já existe entra como sistema a integrar.
-      </p>
-
-      <fieldset className={styles.choices} aria-describedby={`${id}-create-hint`}>
-        <legend>1. O que o Spock deve criar?</legend>
-        {(['frontend', 'backend', 'both'] as const).map((value) => (
-          <Radio
-            key={value}
-            name={`${id}-create`}
-            value={value}
-            checked={form.create === value}
-            disabled={disabled}
-            onChange={() => onChange({ create: value as CreateChoice })}
-            label={CREATE_LABELS[value]}
-          />
-        ))}
-        <p id={`${id}-create-hint`} className={styles.note}>
-          Se o backend já existe, escolha &quot;Só o frontend&quot;: o Spock não cria outro.
+      <div className={styles.scope}>
+        <p className={styles.note}>
+          Responda antes de gerar: o Spock cria só o que o escopo manda, e o que já existe entra como sistema a
+          integrar.
         </p>
-      </fieldset>
 
-      <fieldset className={styles.choices} aria-describedby={`${id}-api-hint`}>
-        <legend>2. Já existe um sistema ou API para integrar?</legend>
-        <Radio
-          name={`${id}-api`}
-          value="none"
-          checked={form.api === 'none'}
-          disabled={disabled}
-          onChange={() => onChange({ api: 'none' as ApiChoice })}
-          label="Não"
-        />
-        {(['local', 'repository', 'openapi'] as const).map((value) => (
+        <fieldset className={styles.choices} aria-describedby={`${id}-create-hint`}>
+          <legend>1. O que o Spock deve criar?</legend>
+          {(['frontend', 'backend', 'both'] as const).map((value) => (
+            <Radio
+              key={value}
+              name={`${id}-create`}
+              value={value}
+              checked={form.create === value}
+              disabled={disabled}
+              onChange={() => onChange({ create: value as CreateChoice })}
+              label={CREATE_LABELS[value]}
+            />
+          ))}
+          <p id={`${id}-create-hint`} className={styles.note}>
+            Se o backend já existe, escolha &quot;Só o frontend&quot;: o Spock não cria outro.
+          </p>
+        </fieldset>
+
+        <fieldset className={styles.choices} aria-describedby={`${id}-api-hint`}>
+          <legend>2. Já existe um sistema ou API para integrar?</legend>
           <Radio
-            key={value}
             name={`${id}-api`}
-            value={value}
-            checked={form.api === value}
+            value="none"
+            checked={form.api === 'none'}
             disabled={disabled}
-            onChange={() => onChange({ api: value })}
-            label={`Sim: ${API_KIND_LABELS[value].toLowerCase()}`}
+            onChange={() => onChange({ api: 'none' as ApiChoice })}
+            label="Não"
           />
-        ))}
-        <p
-          id={`${id}-api-hint`}
-          className={errors.api ? styles.error : styles.note}
-          role={errors.api ? 'alert' : undefined}
-        >
-          {errors.api ?? 'Com só o frontend, a resposta é obrigatória: o frontend chama a API que já existe.'}
-        </p>
-      </fieldset>
+          {(['local', 'repository', 'openapi'] as const).map((value) => (
+            <Radio
+              key={value}
+              name={`${id}-api`}
+              value={value}
+              checked={form.api === value}
+              disabled={disabled}
+              onChange={() => onChange({ api: value })}
+              label={`Sim: ${API_KIND_LABELS[value].toLowerCase()}`}
+            />
+          ))}
+          <p
+            id={`${id}-api-hint`}
+            className={errors.api ? styles.error : styles.note}
+            role={errors.api ? 'alert' : undefined}
+          >
+            {errors.api ?? 'Com só o frontend, a resposta é obrigatória: o frontend chama a API que já existe.'}
+          </p>
+        </fieldset>
 
-      {location ? (
-        <>
+        {location ? (
+          <>
+            <TextField
+              label={location.label}
+              fullWidth
+              value={form.location}
+              disabled={disabled}
+              error={Boolean(errors.location)}
+              onChange={(event) => onChange({ location: event.target.value })}
+              helperText={errors.location ?? location.hint}
+              slotProps={{ htmlInput: { maxLength: MAX_LOCATION, spellCheck: false } }}
+            />
+            <TextField
+              label="O que esse sistema faz (opcional)"
+              fullWidth
+              value={form.summary}
+              disabled={disabled}
+              onChange={(event) => onChange({ summary: event.target.value })}
+              helperText="Uma frase ajuda o modelo a não inventar o contrato da API."
+              slotProps={{ htmlInput: { maxLength: MAX_SUMMARY } }}
+            />
+          </>
+        ) : null}
+
+        <fieldset className={styles.choices}>
+          <legend>3. Onde o código do projeto vive?</legend>
+          {(['local', 'existing-remote', 'new-remote'] as const).map((value) => (
+            <Radio
+              key={value}
+              name={`${id}-where`}
+              value={value}
+              checked={form.where === value}
+              disabled={disabled}
+              onChange={() => onChange({ where: value as WhereChoice })}
+              label={WHERE_LABELS[value]}
+            />
+          ))}
+        </fieldset>
+        {form.where === 'existing-remote' ? (
           <TextField
-            label={location.label}
+            label="Endereço do repositório"
             fullWidth
-            value={form.location}
+            value={form.repositoryUrl}
             disabled={disabled}
-            error={Boolean(errors.location)}
-            onChange={(event) => onChange({ location: event.target.value })}
-            helperText={errors.location ?? location.hint}
+            error={Boolean(errors.repositoryUrl)}
+            onChange={(event) => onChange({ repositoryUrl: event.target.value })}
+            helperText={errors.repositoryUrl ?? 'O Spock só registra o endereço: ele não clona nem acessa a rede.'}
             slotProps={{ htmlInput: { maxLength: MAX_LOCATION, spellCheck: false } }}
           />
-          <TextField
-            label="O que esse sistema faz (opcional)"
-            fullWidth
-            value={form.summary}
-            disabled={disabled}
-            onChange={(event) => onChange({ summary: event.target.value })}
-            helperText="Uma frase ajuda o modelo a não inventar o contrato da API."
-            slotProps={{ htmlInput: { maxLength: MAX_SUMMARY } }}
-          />
-        </>
-      ) : null}
+        ) : null}
 
-      <fieldset className={styles.choices}>
-        <legend>3. Onde o código do projeto vive?</legend>
-        {(['local', 'existing-remote', 'new-remote'] as const).map((value) => (
-          <Radio
-            key={value}
-            name={`${id}-where`}
-            value={value}
-            checked={form.where === value}
-            disabled={disabled}
-            onChange={() => onChange({ where: value as WhereChoice })}
-            label={WHERE_LABELS[value]}
-          />
-        ))}
-      </fieldset>
-      {form.where === 'existing-remote' ? (
-        <TextField
-          label="Endereço do repositório"
-          fullWidth
-          value={form.repositoryUrl}
-          disabled={disabled}
-          error={Boolean(errors.repositoryUrl)}
-          onChange={(event) => onChange({ repositoryUrl: event.target.value })}
-          helperText={errors.repositoryUrl ?? 'O Spock só registra o endereço: ele não clona nem acessa a rede.'}
-          slotProps={{ htmlInput: { maxLength: MAX_LOCATION, spellCheck: false } }}
-        />
-      ) : null}
+        {references.length > 0 ? (
+          <>
+            <SelectField
+              label="4. Projeto de referência visual (opcional)"
+              fullWidth
+              value={form.reference}
+              disabled={disabled}
+              onChange={(event) => onChange({ reference: String(event.target.value) })}
+              options={[{ label: 'Nenhum', value: '' }, ...references.map((name) => ({ label: name, value: name }))]}
+            />
+            <p className={styles.note}>
+              Um projeto já autorizado no Spock: o agente lê as cores e os raios dele em vez de escolher outros.
+            </p>
+          </>
+        ) : null}
 
-      {references.length > 0 ? (
-        <>
-          <SelectField
-            label="4. Projeto de referência visual (opcional)"
-            fullWidth
-            value={form.reference}
-            disabled={disabled}
-            onChange={(event) => onChange({ reference: String(event.target.value) })}
-            options={[{ label: 'Nenhum', value: '' }, ...references.map((name) => ({ label: name, value: name }))]}
-          />
-          <p className={styles.note}>
-            Um projeto já autorizado no Spock: o agente lê as cores e os raios dele em vez de escolher outros.
+        {missing.length > 0 ? (
+          <p className={styles.note} role="status">
+            Para gerar, falta responder: {missing.join('; ')}.
           </p>
-        </>
-      ) : null}
-
-      {missing.length > 0 ? (
-        <p className={styles.note} role="status">
-          Para gerar, falta responder: {missing.join('; ')}.
-        </p>
-      ) : null}
+        ) : null}
+      </div>
     </PageSection>
   );
 }
