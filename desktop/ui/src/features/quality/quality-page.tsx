@@ -39,6 +39,13 @@ function modeLabel(item: ReviewSummary) {
   return 'Alterações locais';
 }
 
+// O que a tela diz enquanto cada revisão roda; o botão que a disparou mostra o mesmo texto.
+const REVIEWING = {
+  changes: 'Revisando as alterações…',
+  branch: 'Revisando a branch…',
+  commit: 'Revisando o commit…'
+} as const;
+
 type Run = { status: 'idle' } | { status: 'running'; what: string } | { status: 'failed'; message: string };
 
 export function QualityPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
@@ -66,6 +73,7 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
   const [base, setBase] = useState('');
   const [commit, setCommit] = useState('');
   const busy = run.status === 'running';
+  const doing = run.status === 'running' ? run.what : null;
   const gatesNeedApproval = request.gates.length > 0 && !request.gatesApproved;
   const info = options.status === 'ready' ? options.value : null;
 
@@ -115,7 +123,7 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
   const submitBranch = (event: FormEvent) => {
     event.preventDefault();
     if (base.trim())
-      void execute('Revisando a branch…', () =>
+      void execute(REVIEWING.branch, () =>
         api.reviewBranch(project.projectId, base.trim(), { ...request, gates: [], gatesApproved: false })
       );
   };
@@ -123,7 +131,7 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
   const submitCommit = (event: FormEvent) => {
     event.preventDefault();
     if (commit.trim())
-      void execute('Revisando o commit…', () =>
+      void execute(REVIEWING.commit, () =>
         api.reviewCommit(project.projectId, commit.trim(), { ...request, gates: [], gatesApproved: false })
       );
   };
@@ -138,11 +146,9 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
           type="button"
           variant="contained"
           disabled={busy || gatesNeedApproval}
-          onClick={() =>
-            void execute('Revisando as alterações…', () => api.reviewWorkingTree(project.projectId, request))
-          }
+          onClick={() => void execute(REVIEWING.changes, () => api.reviewWorkingTree(project.projectId, request))}
         >
-          Revisar alterações locais
+          {doing === REVIEWING.changes ? doing : 'Revisar alterações locais'}
         </Button>
       }
     >
@@ -161,7 +167,7 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
           helperText="Uma branch, tag ou commit. O Spock não adivinha a base. As verificações do projeto não rodam numa branch."
         />
         <Button type="submit" variant="outlined" color="inherit" disabled={busy || !base.trim()}>
-          Revisar a branch
+          {doing === REVIEWING.branch ? doing : 'Revisar a branch'}
         </Button>
       </form>
 
@@ -175,7 +181,7 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
           helperText="Um hash ou uma referência (como HEAD~1). Compara com o commit anterior dele; o primeiro commit do repositório não tem anterior. As verificações do projeto não rodam num commit."
         />
         <Button type="submit" variant="outlined" color="inherit" disabled={busy || !commit.trim()}>
-          Revisar o commit
+          {doing === REVIEWING.commit ? doing : 'Revisar o commit'}
         </Button>
       </form>
 

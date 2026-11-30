@@ -26,9 +26,23 @@ export function DeliveryPanel({
   const [copied, setCopied] = useState(false);
   const { status } = view;
   const signed = status.delivery;
+  const [doing, setDoing] = useState<'approved' | 'rejected' | 'brief' | null>(null);
   const decide = async (decision: 'approved' | 'rejected') => {
-    await onDecide(decision, text.trim());
-    setText('');
+    setDoing(decision);
+    try {
+      await onDecide(decision, text.trim());
+      setText('');
+    } finally {
+      setDoing(null);
+    }
+  };
+  const requestBrief = async () => {
+    setDoing('brief');
+    try {
+      await onBrief();
+    } finally {
+      setDoing(null);
+    }
   };
   const copy = async () => {
     if (!brief) return;
@@ -77,7 +91,7 @@ export function DeliveryPanel({
           disabled={busy || !status.readyForDelivery || text.trim().length < 10}
           onClick={() => void decide('approved')}
         >
-          Aprovar a entrega
+          {doing === 'approved' ? 'Aprovando…' : 'Aprovar a entrega'}
         </Button>
         <Button
           type="button"
@@ -86,10 +100,10 @@ export function DeliveryPanel({
           disabled={busy || text.trim().length < 10}
           onClick={() => void decide('rejected')}
         >
-          Recusar a entrega
+          {doing === 'rejected' ? 'Recusando…' : 'Recusar a entrega'}
         </Button>
-        <Button type="button" variant="outlined" color="inherit" disabled={busy} onClick={() => void onBrief()}>
-          Montar o pedido de correção
+        <Button type="button" variant="outlined" color="inherit" disabled={busy} onClick={() => void requestBrief()}>
+          {doing === 'brief' ? 'Montando o pedido…' : 'Montar o pedido de correção'}
         </Button>
       </div>
       {!status.readyForDelivery ? (
