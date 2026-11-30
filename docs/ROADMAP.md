@@ -24,10 +24,12 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **Remedir com chave oficial:** as linhas de base dos evals de gestão (`datasets/management-baseline-*.json`, medidas pelo
   gateway) e o teto de ~210 s do gateway, que derrubou a Arquitetura da Fase A com os modelos de topo (com modelos mais
   rápidos ela passou).
-- **Fragilidade da Fase A (atenuada, sem rodada que confirme):** a justificativa da stack da Arquitetura era recusada em
+- **Fragilidade da Fase A (atenuada, confirmada por uma rodada):** a justificativa da stack da Arquitetura era recusada em
   parte das rodadas nos dois provedores (faltavam os fatores da pergunta 10.1 do frontend). Em 2026-11-29 a recusa passou a
   dizer o motivo por escolha (#252), o prompt pede fatores próprios para o frontend e cada etapa tem três tentativas em vez
-  de duas. "Gerar de novo" na tela ainda reenvia o mesmo pedido, sem as recusas da geração anterior.
+  de duas (#270). Na rodada seguinte a Fase A passou inteira nos dois provedores (Anthropic na segunda tentativa da
+  Arquitetura, OpenAI na primeira); é uma rodada só, então ainda não mede a taxa. "Gerar de novo" na tela ainda reenvia o
+  mesmo pedido, sem as recusas da geração anterior.
 - **Confirmar com modelo real:** a resolução de citações de trecho (#248) e a chave repetida no JSON (#247) foram
   mergeadas sem rodada que as exercitasse; nenhuma das duas voltou a aparecer nas rodadas seguintes.
 - **Teto do fluxo de engenharia (decidido em 2026-11-29):** o padrão subiu de 8.000 para 20.000 tokens por execução
@@ -35,8 +37,10 @@ limite de gasto, ou uma pessoa na frente da tela:
   (`MODEL_BUDGET_EXCEEDED` e `JUDGE_NOT_RUN`) em quase toda execução com modelo de topo. Falta uma rodada com modelo real
   para confirmar que o juiz passa a rodar e medir o gasto médio por execução. Em 2026-11-29, pelo aplicativo e com o teto de
   20.000, o juiz **continuou sem rodar** (o planejamento e a arquitetura, 2 chamadas, contaram 23.633 tokens de entrada),
-  porque o gateway soma uns 10 mil tokens de cache a cada chamada; isso não confirma nem refuta o novo teto. Só com chave
-  oficial dá para medir.
+  porque o gateway soma uns 10 mil tokens de cache a cada chamada. Numa rodada de testes vivos no mesmo dia, com o prefixo
+  do gateway menor na Anthropic (cerca de 4 mil tokens), o juiz **rodou nas 3 execuções** da `claude-opus-4-8` (notas de 4 a
+  5), sem `MODEL_BUDGET_EXCEEDED`; com a OpenAI (prefixo de uns 10 mil) rodou em 1 de 3. O teto novo ajuda, mas o resultado
+  depende do que o provedor ou o gateway acrescenta por chamada. Só com chave oficial dá para medir o gasto real.
 - **Rodados com a Anthropic em 2026-11-29** (`claude-opus-4-8`, pelo aplicativo): Modelos de IA com os dois provedores,
   Da ideia ao projeto, Revisão de código, Pedido de engenharia, Assistente (resposta direta e em etapas) e o Assistente de
   vários projetos; ver [validacao-real.md](validacao-real.md). Sobram aqui: a conferência da chave marcou "Com erro" por um

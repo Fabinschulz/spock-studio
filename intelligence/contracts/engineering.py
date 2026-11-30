@@ -95,6 +95,19 @@ def resolve_refs(refs: list[str], known: set[str]) -> list[str] | None:
     return resolved
 
 
+def step_title(raw: object) -> str | None:
+    """
+    O título da etapa é um texto de exibição: o modelo escreve duas linhas ou passa dos 120 caracteres (a rodada real recusou, duas vezes seguidas, o
+    plano inteiro por isso). Quebras e espaços repetidos viram um espaço, e o que passa do limite é cortado com reticências. ``None`` se não sobra texto.
+    """
+    if not isinstance(raw, str):
+        return None
+    text = re.sub(r"[\x00-\x1f\s]+", " ", raw).strip()
+    if not text:
+        return None
+    return text if len(text) <= MAX_TITLE else text[: MAX_TITLE - 1].rstrip() + "…"
+
+
 def plan_from_model(document: object, known: set[str]) -> dict:
     if not isinstance(document, dict) or document.get("schema") != PLAN_SCHEMA or set(document) != {"schema", "steps"}:
         raise Rejected(f"O objeto precisa ter só 'schema' ({PLAN_SCHEMA}) e 'steps'.")
@@ -110,13 +123,13 @@ def plan_from_model(document: object, known: set[str]) -> dict:
     for step in steps:
         if not isinstance(step, dict) or not set(step) <= {"id", "title", "evidence"}:
             raise Rejected("Cada etapa só pode ter 'id', 'title' e 'evidence'.")
-        step_id, title = step_slug(step.get("id")), step.get("title")
+        step_id, title = step_slug(step.get("id")), step_title(step.get("title"))
         if step_id is None or step_id in seen:
             raise Rejected("O 'id' de cada etapa é único, em minúsculas, com números e hífen (até 32 caracteres).")
-        if not isinstance(title, str) or not title.strip() or len(title) > MAX_TITLE or any(ord(c) < 32 for c in title):
+        if title is None:
             raise Rejected(f"O 'title' de cada etapa é um texto de uma linha com até {MAX_TITLE} caracteres.")
         seen.add(step_id)
-        item = {"id": step_id, "title": title.strip()}
+        item = {"id": step_id, "title": title}
         refs = step.get("evidence")
         if refs is not None:
             if not isinstance(refs, list) or len(refs) > MAX_STEP_EVIDENCE or any(not isinstance(r, str) for r in refs):
