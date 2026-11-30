@@ -43,7 +43,8 @@ aprovação. SAST fica só avaliado, sem instalar nem empacotar. Detalhes e lice
 ## Decisões abertas
 
 - **QD-1**: o contrato de regras da Q4 (organização, projeto, diretório, exceção) é uma nova camada sobre o Harness ou um
-  campo estruturado nos arquivos que ele já projeta? A Q4 não começa sem esta resposta.
+  campo estruturado nos arquivos que ele já projeta? A Q4 não começa sem esta resposta. O comparativo das duas opções, com a
+  recomendação, está em [qd-1-comparativo.md](../../quality/qd-1-comparativo.md).
 - **QD-2**: a revisão por modelo (Q2) roda sempre num provedor diferente do que implementou, quando houver mais de um, ou
   registra apenas a limitação? Hoje há um provedor por vez.
 - **QD-3**: executar build e testes do projeto (Q2) só com o comando descoberto, e com aprovação por execução ou por
