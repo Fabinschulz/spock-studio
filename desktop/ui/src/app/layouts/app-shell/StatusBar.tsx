@@ -4,7 +4,7 @@ import { cn } from '@/shared/utils';
 
 import styles from './AppShell.module.scss';
 import { BOTTOM_PANEL_ID } from './bottom-panel/BottomPanel';
-import type { PanelTab } from './bottom-panel/use-bottom-panel';
+import { PANEL_TABS, type PanelTab } from './bottom-panel/use-bottom-panel';
 import { EngineStatus } from './EngineStatus';
 import { shortcutLabel } from './shortcuts/shortcuts';
 
@@ -15,18 +15,13 @@ interface StatusBarProps {
   onShortcuts: () => void;
 }
 
-const PANEL_BUTTONS: readonly { tab: PanelTab; label: string }[] = [
-  { tab: 'terminal', label: 'Terminal' },
-  { tab: 'output', label: 'Saída' }
-];
-
 /** O estado do motor, os atalhos para o painel inferior e a versão: o que a pessoa consulta sem sair da tela. */
 export function StatusBar({ engine, panel, onPanelTab, onShortcuts }: StatusBarProps) {
   return (
     <footer className={styles.statusbar}>
       <EngineStatus {...engine} />
       <div className={styles.statusActions}>
-        {PANEL_BUTTONS.map(({ tab, label }) => {
+        {PANEL_TABS.map(({ id: tab, label }) => {
           const showing = panel.open && panel.tab === tab;
           return (
             <button

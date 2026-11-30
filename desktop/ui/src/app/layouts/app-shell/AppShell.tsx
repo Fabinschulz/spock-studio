@@ -115,7 +115,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             variant="text"
             color="inherit"
             className={styles.area}
-            aria-label={rail.collapsed ? 'Expandir menu' : 'Recolher menu'}
+            aria-label={rail.collapsed ? 'Mostrar menu' : 'Esconder menu'}
             aria-expanded={!rail.collapsed}
             aria-controls={rail.collapsed ? undefined : AREA_PANEL_ID}
             onClick={rail.toggle}
@@ -124,7 +124,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <LayoutLeftLineIcon fontSize="small" />
             </span>
             {/* O nome acessível completo contém o texto visível, como pede a regra de rótulo no nome. */}
-            <span className={styles.areaLabel}>{rail.collapsed ? 'Expandir' : 'Recolher'}</span>
+            <span className={styles.areaLabel}>{rail.collapsed ? 'Mostrar' : 'Esconder'}</span>
           </Button>
         ) : null}
       </div>

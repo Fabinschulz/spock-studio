@@ -105,7 +105,7 @@ describe('AppShell · áreas', () => {
     renderShell();
 
     expect(screen.getAllByRole('navigation')).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: 'Recolher menu' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Esconder menu' })).not.toBeInTheDocument();
   });
 
   it('dentro de uma área, o painel ao lado lista as telas dela e marca a atual', () => {
@@ -146,6 +146,13 @@ describe('AppShell · áreas', () => {
     await waitFor(() =>
       expect(within(panel).queryByRole('button', { name: 'Abrir um projeto' })).not.toBeInTheDocument()
     );
+  });
+
+  it('o botão Atividade do topo diz o que abre, sem mudar o nome', () => {
+    renderShell();
+
+    const toggle = screen.getByRole('button', { name: 'Atividade' });
+    expect(toggle).toHaveAttribute('title', 'O que espera você e o que está rodando');
   });
 
   it('as áreas que não dependem de um projeto não trazem o aviso', () => {
@@ -662,16 +669,16 @@ describe('AppShell · atividade', () => {
 describe('AppShell · menu recolhível', () => {
   it('recolhe e expande o painel da área; a barra de áreas continua no lugar', async () => {
     renderShell('/projeto');
-    const button = screen.getByRole('button', { name: 'Recolher menu' });
+    const button = screen.getByRole('button', { name: 'Esconder menu' });
     expect(button).toHaveAttribute('aria-expanded', 'true');
 
     await userEvent.click(button);
 
     expect(queryAreaPanel('Engenharia')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Expandir menu' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Mostrar menu' })).toHaveAttribute('aria-expanded', 'false');
     expect(within(areas()).getByRole('link', { name: 'Engenharia' })).toHaveAttribute('href', '/projeto');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Expandir menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar menu' }));
     expect(areaPanel('Engenharia')).toBeInTheDocument();
   });
 
@@ -685,12 +692,12 @@ describe('AppShell · menu recolhível', () => {
 
   it('lembra a escolha na próxima vez que o aplicativo abre', async () => {
     const { unmount } = renderShell('/projeto');
-    await userEvent.click(screen.getByRole('button', { name: 'Recolher menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Esconder menu' }));
     unmount();
 
     renderShell('/projeto');
 
-    expect(screen.getByRole('button', { name: 'Expandir menu' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mostrar menu' })).toBeInTheDocument();
     expect(queryAreaPanel('Engenharia')).not.toBeInTheDocument();
   });
 
@@ -699,13 +706,13 @@ describe('AppShell · menu recolhível', () => {
     renderShell('/projeto');
     expect(queryAreaPanel('Engenharia')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Expandir menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar menu' }));
     const panel = areaPanel('Engenharia');
     within(panel).getByRole('link', { name: 'Configurar' }).focus();
     await userEvent.keyboard('{Escape}');
     expect(queryAreaPanel('Engenharia')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Expandir menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar menu' }));
     await userEvent.click(within(areaPanel('Engenharia')).getByRole('link', { name: 'Configurar' }));
 
     expect(screen.getByTestId('where')).toHaveTextContent('/configurar');
@@ -736,15 +743,15 @@ describe('AppShell · painel inferior', () => {
   const panel = () => screen.getByRole('region', { name: 'Painel inferior' });
   const statusbar = () => screen.getByRole('contentinfo');
 
-  it('Ctrl+J abre o painel; a Saída fora do aplicativo diz que não há motor', async () => {
+  it('Ctrl+J abre o painel; o Registro fora do aplicativo diz que não há motor', async () => {
     renderShell();
     expect(screen.queryByRole('region', { name: 'Painel inferior' })).not.toBeInTheDocument();
 
     await userEvent.keyboard('{Control>}j{/Control}');
-    await userEvent.click(within(panel()).getByRole('tab', { name: 'Saída' }));
+    await userEvent.click(within(panel()).getByRole('tab', { name: 'Registro' }));
 
-    expect(within(panel()).getByRole('tab', { name: 'Saída' })).toHaveAttribute('aria-selected', 'true');
-    expect(within(panel()).getByText('Sem motor local, não há saída nesta prévia.')).toBeInTheDocument();
+    expect(within(panel()).getByRole('tab', { name: 'Registro' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(panel()).getByText('Sem motor local, não há registro nesta prévia.')).toBeInTheDocument();
   });
 
   it('o atalho do terminal abre na aba Terminal, que explica onde ele roda', async () => {
@@ -759,7 +766,7 @@ describe('AppShell · painel inferior', () => {
 
   it('o botão da barra de status alterna a aba e fecha quando ela já está à vista', async () => {
     renderShell();
-    const output = within(statusbar()).getByRole('button', { name: 'Saída' });
+    const output = within(statusbar()).getByRole('button', { name: 'Registro' });
 
     await userEvent.click(output);
     expect(panel()).toBeVisible();
@@ -775,7 +782,7 @@ describe('AppShell · painel inferior', () => {
     within(panel()).getByRole('tab', { name: 'Terminal' }).focus();
 
     await userEvent.keyboard('{ArrowRight}');
-    expect(within(panel()).getByRole('tab', { name: 'Saída' })).toHaveFocus();
+    expect(within(panel()).getByRole('tab', { name: 'Registro' })).toHaveFocus();
 
     const divider = within(panel()).getByRole('separator', { name: 'Altura do painel inferior' });
     const before = Number(divider.getAttribute('aria-valuenow'));
