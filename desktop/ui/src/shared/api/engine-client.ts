@@ -1,6 +1,8 @@
 import { runEventSchema, type RunEvent } from '@/shared/schema';
 import type { ZodError, ZodType } from 'zod';
 
+import { beginEngineRequest } from './engine-activity';
+
 export class EngineError extends Error {
   constructor(
     readonly code: string,
@@ -183,10 +185,13 @@ export const tauriEngineClient: EngineClient = {
     const envelope = { v: 1, kind: 'request', id: `ui-${++counter}`, method, params };
 
     let raw: unknown;
+    const end = beginEngineRequest();
     try {
       raw = await invoke('engine_request', { envelope });
     } catch (error) {
       throw toEngineError(error);
+    } finally {
+      end();
     }
 
     const parsed = schema.safeParse(raw);
