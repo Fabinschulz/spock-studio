@@ -84,7 +84,7 @@
         "status": "completed",
         "startedAt": "2026-11-26T12:03:00+00:00",
         "finishedAt": "2026-11-26T12:03:00+00:00",
-        "summary": "Contexto do projeto reunido: 9 itens, 120 tokens.",
+        "summary": "Contexto do projeto reunido: 9 itens.",
         "arguments": {},
         "argumentNotes": [],
         "evidence": [
@@ -197,7 +197,7 @@
       ],
       "nextStep": "Abra \"Configurar o ambiente de engenharia\", revise o que muda e aprove.",
       "route": "/configurar",
-      "routeLabel": "Abrir Configurar o ambiente de engenharia",
+      "routeLabel": "Configurar o ambiente de engenharia",
       "alternatives": []
     },
     "contextVersion": "ctx-0000000000000000",

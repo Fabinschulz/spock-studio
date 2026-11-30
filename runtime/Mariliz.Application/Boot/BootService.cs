@@ -79,7 +79,10 @@ public sealed class BootService(
         Checkpoint(record, BootStates.Interpreting, null, $"Intenção: {record.Intent.Resolution}{staged}.");
 
         if (record.Intent.Resolution != IntentResolution.Resolved)
-            return Finish(record, BootResults.Unresolved(record.Intent, registry, facts, registry.Resolve(facts)), record.Intent.Resolution == IntentResolution.NeedsClarification ? BootStates.AwaitingClarification : BootStates.Completed);
+        {
+            var unresolved = BootResults.Unresolved(record.Intent, registry, facts, registry.Resolve(facts));
+            return Finish(record, unresolved, unresolved.Outcome == BootOutcomes.NeedsClarification ? BootStates.AwaitingClarification : BootStates.Completed);
+        }
 
         var capability = registry.Find(record.Intent.CapabilityId!)!;
         var status = registry.Resolve(capability, facts);
@@ -287,14 +290,14 @@ public sealed class BootService(
         if (context is null || record.ProjectId is null)
         {
             step.Status = StepStatuses.Skipped;
-            step.Summary = "O contexto do projeto não está disponível nesta sessão do motor.";
+            step.Summary = "O contexto do projeto não está disponível agora.";
             return;
         }
         var package = context.Compose(record.ProjectId, ContextIntents.Bootstrap);
         // Na recuperação este é o contexto de agora; o do Boot interrompido continua no registro dele.
         record.ContextVersion = package.ContextVersion;
         step.Status = StepStatuses.Completed;
-        step.Summary = $"Contexto do projeto reunido: {package.Items.Count} itens, {package.UsedTokens} tokens.";
+        step.Summary = $"Contexto do projeto reunido: {package.Items.Count} itens.";
         step.Evidence = [.. package.Limitations, .. package.Omitted.Select(omission => $"Ficou de fora ({omission.Section}): {omission.Ref}.")];
     }
 
