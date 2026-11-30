@@ -8,7 +8,9 @@ namespace Mariliz.Application.Ideas;
 public sealed record ProjectDesignStage(string Stage, JsonObject? Artifact, IReadOnlyList<IdeaCheck> Checks, bool Valid);
 
 /// <param name="Checks">O que vale para o arquivo inteiro (JSON, tamanho, ideia); cada etapa traz as próprias verificações.</param>
-public sealed record ProjectDesign(string Path, bool Found, string? Idea, IReadOnlyList<IdeaCheck> Checks, IReadOnlyList<ProjectDesignStage> Stages, bool Valid);
+/// <param name="Scope">O escopo que o agente gravou no arquivo (já normalizado); nulo quando não há ou não passou.</param>
+public sealed record ProjectDesign(string Path, bool Found, string? Idea, IReadOnlyList<IdeaCheck> Checks, IReadOnlyList<ProjectDesignStage> Stages, bool Valid,
+    JsonObject? Scope = null);
 
 // W4-3 no modo Sessão: o agente da pessoa escreve a ideia, a especificação, a arquitetura e o backlog num arquivo só. O motor
 // não chama modelo: confere cada etapa com as mesmas verificações do modo Chave (IdeaChecks), e a pessoa aprova e grava os
@@ -31,26 +33,31 @@ public static class ProjectDesigns
         if (json is null) return Rejected(path, new IdeaCheck("json", "O arquivo é um objeto JSON", false, null));
 
         var idea = IdeaChecks.Text(json, "idea");
-        IReadOnlyList<IdeaCheck> checks =
-        [
+        var checks = new List<IdeaCheck>
+        {
             new("idea", $"Traz a ideia, com {IdeaArchitectService.MinIdea} a {IdeaArchitectService.MaxIdea} caracteres",
                 idea.Length is >= IdeaArchitectService.MinIdea and <= IdeaArchitectService.MaxIdea, null)
-        ];
+        };
+        var (scope, scopeProblems) = ProjectScope.Parse(json["scope"]);
+        if (json["scope"] is not null)
+            checks.Add(new("scope", "O escopo (o que criar, o sistema existente e o repositório) é válido", scopeProblems.Count == 0,
+                scopeProblems.Count == 0 ? null : string.Join(" ", scopeProblems)));
         var specification = json[IdeaStages.Specification] as JsonObject;
-        var stages = IdeaStages.All.Select(stage => Stage(stage, json[stage] as JsonObject, specification)).ToList();
-        return new(path, true, idea.Length > 0 ? idea : null, checks, stages, checks.All(check => check.Passed) && stages.All(stage => stage.Valid));
+        var stages = IdeaStages.All.Select(stage => Stage(stage, json[stage] as JsonObject, specification, scope)).ToList();
+        return new(path, true, idea.Length > 0 ? idea : null, checks, stages, checks.All(check => check.Passed) && stages.All(stage => stage.Valid), scope?.ToJson());
     }
 
     public static IdeaArtifacts? Artifacts(ProjectDesign design) =>
         design.Idea is null
             ? null
-            : new IdeaArtifacts(design.Idea, Artifact(design, IdeaStages.Specification), Artifact(design, IdeaStages.Architecture), Artifact(design, IdeaStages.Backlog));
+            : new IdeaArtifacts(design.Idea, Artifact(design, IdeaStages.Specification), Artifact(design, IdeaStages.Architecture), Artifact(design, IdeaStages.Backlog),
+                ProjectScope.Parse(design.Scope).Scope);
 
     private static JsonObject? Artifact(ProjectDesign design, string stage) =>
         design.Stages.FirstOrDefault(item => item.Stage == stage)?.Artifact?.DeepClone().AsObject();
 
     // A arquitetura e o backlog são conferidos contra a especificação do mesmo arquivo: sem ela, os ids citados não existem.
-    private static ProjectDesignStage Stage(string stage, JsonObject? artifact, JsonObject? specification)
+    private static ProjectDesignStage Stage(string stage, JsonObject? artifact, JsonObject? specification, ProjectScope? scope)
     {
         if (artifact is null)
             return new(stage, null, [new IdeaCheck("present", $"O arquivo traz a etapa \"{stage}\" como objeto", false, null)], false);
@@ -58,7 +65,7 @@ public static class ProjectDesigns
         IReadOnlyList<IdeaCheck> checks = stage switch
         {
             IdeaStages.Specification => IdeaChecks.Specification(artifact),
-            IdeaStages.Architecture => IdeaChecks.Architecture(artifact, spec),
+            IdeaStages.Architecture => IdeaChecks.Architecture(artifact, spec, scope),
             _ => IdeaChecks.Backlog(artifact, spec)
         };
         return new(stage, artifact, checks, checks.All(check => check.Passed));

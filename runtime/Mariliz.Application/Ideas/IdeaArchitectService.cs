@@ -87,7 +87,7 @@ public sealed class IdeaArchitectService(
 
     private static string Fingerprint(IdeaArtifacts artifacts)
     {
-        var text = string.Join('\u0001', artifacts.Idea, artifacts.Specification?.ToJsonString(), artifacts.Architecture?.ToJsonString(), artifacts.Backlog?.ToJsonString());
+        var text = string.Join('\u0001', artifacts.Idea, artifacts.Specification?.ToJsonString(), artifacts.Architecture?.ToJsonString(), artifacts.Backlog?.ToJsonString(), artifacts.Scope?.ToJson().ToJsonString());
         return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)));
     }
 
@@ -125,14 +125,14 @@ public sealed class IdeaArchitectService(
         if (artifacts.Specification is null || !IdeaChecks.Specification(artifacts.Specification).All(check => check.Passed))
             throw new ParamException("A especificação precisa estar aprovada e passar nas verificações antes desta etapa.");
         if (stage == IdeaStages.Architecture) return;
-        if (artifacts.Architecture is null || !IdeaChecks.Architecture(artifacts.Architecture, artifacts.Specification).All(check => check.Passed))
+        if (artifacts.Architecture is null || !IdeaChecks.Architecture(artifacts.Architecture, artifacts.Specification, artifacts.Scope).All(check => check.Passed))
             throw new ParamException("A arquitetura precisa estar aprovada e passar nas verificações antes desta etapa.");
     }
 
     private static IReadOnlyList<IdeaCheck> Check(string stage, JsonObject artifact, IdeaArtifacts approved) => stage switch
     {
         IdeaStages.Specification => IdeaChecks.Specification(artifact),
-        IdeaStages.Architecture => IdeaChecks.Architecture(artifact, approved.Specification!),
+        IdeaStages.Architecture => IdeaChecks.Architecture(artifact, approved.Specification!, approved.Scope),
         _ => IdeaChecks.Backlog(artifact, approved.Specification!)
     };
 
