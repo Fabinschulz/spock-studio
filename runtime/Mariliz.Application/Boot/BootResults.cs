@@ -180,9 +180,13 @@ public static class BootResults
         result.Headline = firstTime
             ? $"{facts.ProjectName ?? "O projeto"} é novo no Spock: reuni o contexto e o que ele já sabe."
             : $"{facts.ProjectName ?? "O projeto"} já é conhecido: nada foi reinicializado nem apagado.";
+        // O próximo passo é uma ação; as pendências dizem o que falta, e a primeira nem sempre é o que fazer agora.
         result.NextStep = !facts.HarnessApplied
             ? "Configure o ambiente para o Spock gerenciar as regras dos agentes."
-            : result.Pending.Count > 0 ? result.Pending[0] : "O projeto está preparado. Faça um pedido de engenharia ou consulte a gestão.";
+            : firstTime && record.Autonomy < AutonomyLevel.Preparation ? result.Pending[0]
+            : facts.IntegrationLinks == 0 ? "Para ver prazos e riscos, conecte o GitHub ou o Jira em Serviços e vincule ao projeto."
+            : !facts.ModelConfigured ? "Para usar assistentes e pedidos com IA, escolha um provedor em Modelos de IA."
+            : "O projeto está preparado. Faça um pedido de engenharia ou consulte a gestão.";
         return result;
     }
 
