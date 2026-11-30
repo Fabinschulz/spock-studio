@@ -4,7 +4,12 @@ use tauri::AppHandle;
 use tauri_plugin_shell::ShellExt;
 
 /// As páginas onde a pessoa cria as credenciais que o Spock Studio pede.
-const ALLOWED_HOSTS: &[&str] = &["github.com", "docs.github.com", "id.atlassian.com", "support.atlassian.com"];
+const ALLOWED_HOSTS: &[&str] = &[
+    "github.com",
+    "docs.github.com",
+    "id.atlassian.com",
+    "support.atlassian.com",
+];
 
 /// Só `https`, sem usuário, sem porta e com um host da lista.
 fn is_allowed(url: &str) -> bool {
@@ -15,16 +20,21 @@ fn is_allowed(url: &str) -> bool {
     if authority.contains('@') || authority.contains(':') {
         return false;
     }
-    ALLOWED_HOSTS.contains(&authority.to_ascii_lowercase().as_str()) && !url.chars().any(char::is_control)
+    ALLOWED_HOSTS.contains(&authority.to_ascii_lowercase().as_str())
+        && !url.chars().any(char::is_control)
 }
 
 #[tauri::command]
 pub fn open_external_link(app: AppHandle, url: String) -> Result<(), String> {
     if !is_allowed(&url) {
-        return Err("Este endereço não está na lista de páginas que o Spock Studio abre.".to_string());
+        return Err(
+            "Este endereço não está na lista de páginas que o Spock Studio abre.".to_string(),
+        );
     }
     #[allow(deprecated)]
-    app.shell().open(url, None).map_err(|error| error.to_string())
+    app.shell()
+        .open(url, None)
+        .map_err(|error| error.to_string())
 }
 
 #[cfg(test)]
@@ -33,8 +43,12 @@ mod tests {
 
     #[test]
     fn aceita_as_paginas_de_credencial() {
-        assert!(is_allowed("https://github.com/settings/personal-access-tokens/new"));
-        assert!(is_allowed("https://id.atlassian.com/manage-profile/security/api-tokens"));
+        assert!(is_allowed(
+            "https://github.com/settings/personal-access-tokens/new"
+        ));
+        assert!(is_allowed(
+            "https://id.atlassian.com/manage-profile/security/api-tokens"
+        ));
     }
 
     #[test]
