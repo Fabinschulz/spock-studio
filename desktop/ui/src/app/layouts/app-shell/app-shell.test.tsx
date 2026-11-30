@@ -6,6 +6,7 @@ import timelineFixture from '@contracts/fixtures/timeline/timeline.json';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ProjectSelectionProvider, useProjectSelectionContext } from '@/features/project-selection';
+import { beginEngineRequest } from '@/shared/api';
 import { AppProviders, Page } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
 
@@ -367,6 +368,29 @@ describe('AppShell · áreas', () => {
 
     const { container } = renderShell('/projeto');
     await expectNoA11yViolations(container);
+  });
+});
+
+describe('AppShell · trabalho do motor', () => {
+  it('uma espera longa acende a linha no alto da área de trabalho, e ela apaga quando acaba', async () => {
+    vi.useFakeTimers();
+    try {
+      renderShell();
+      expect(screen.queryByTestId('engine-working')).not.toBeInTheDocument();
+
+      let end!: () => void;
+      act(() => {
+        end = beginEngineRequest();
+      });
+      act(() => vi.advanceTimersByTime(600));
+      expect(screen.getByTestId('engine-working')).toBeInTheDocument();
+
+      act(() => end());
+      act(() => vi.advanceTimersByTime(500));
+      expect(screen.queryByTestId('engine-working')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
