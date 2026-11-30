@@ -133,6 +133,26 @@ describe('AppShell · áreas', () => {
     expect(within(areas()).getByRole('link', { name: 'Engenharia' })).toHaveAttribute('aria-current', 'page');
   });
 
+  it('sem projeto aberto, o painel das áreas que dependem dele avisa e leva à escolha; com projeto, o aviso sai', async () => {
+    const user = userEvent.setup();
+    renderShell('/projeto');
+    const panel = areaPanel('Engenharia');
+
+    expect(within(panel).getByText('Estas telas trabalham no projeto aberto.')).toBeInTheDocument();
+    await user.click(within(panel).getByRole('button', { name: 'Abrir um projeto' }));
+    expect(screen.getByRole('group', { name: 'Trocar de projeto' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'escolher' }));
+    await waitFor(() =>
+      expect(within(panel).queryByRole('button', { name: 'Abrir um projeto' })).not.toBeInTheDocument()
+    );
+  });
+
+  it('as áreas que não dependem de um projeto não trazem o aviso', () => {
+    renderShell('/execucoes');
+    expect(within(areaPanel('Atividade')).queryByRole('button', { name: 'Abrir um projeto' })).not.toBeInTheDocument();
+  });
+
   it('numa tela interna a área segue marcada, como conjunto, e a Visão geral não', () => {
     renderShell('/projeto/harness');
 

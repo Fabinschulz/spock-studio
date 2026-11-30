@@ -1,4 +1,6 @@
+import { useProjectSelectionContext } from '@/features/project-selection';
 import { cn } from '@/shared/utils';
+import { Button } from '@mariliz/ui-kit';
 import { useId, type KeyboardEvent } from 'react';
 import styles from './AppShell.module.scss';
 import { NavEntry } from './NavEntry';
@@ -18,6 +20,7 @@ interface AreaPanelProps {
 /** As telas da área aberta. O nome do painel é o da área, para o leitor de tela dizer onde a pessoa está. */
 export function AreaPanel({ area, activity, overlay, onDismiss }: AreaPanelProps) {
   const labelId = useId();
+  const { selected, setSwitcherOpen } = useProjectSelectionContext();
   const items = area.items.map((item) => (item.id === 'runs' && activity ? { ...item, activity } : item));
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -36,6 +39,14 @@ export function AreaPanel({ area, activity, overlay, onDismiss }: AreaPanelProps
       <p id={labelId} className={styles.panelTitle}>
         {area.label}
       </p>
+      {area.needsProjectNotice && !selected ? (
+        <div className={styles.panelNotice}>
+          <p>{area.needsProjectNotice}</p>
+          <Button variant="outlined" color="inherit" size="small" onClick={() => setSwitcherOpen(true)}>
+            Abrir um projeto
+          </Button>
+        </div>
+      ) : null}
       <ul className={styles.nav} role="list">
         {items.map((item) => (
           <li key={item.id}>
