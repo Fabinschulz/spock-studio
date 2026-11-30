@@ -21,7 +21,9 @@ public sealed class IdeaArchitectService(
 {
     public const int MinIdea = 20;
     public const int MaxIdea = 4000;
-    public const int MaxAttempts = 2;
+    // Cada recusa volta ao modelo com o motivo por escolha; com duas tentativas a arquitetura reprovava em rodadas reais quando faltavam os
+    // fatores do frontend, e a terceira, já com o motivo exato, costuma fechar.
+    public const int MaxAttempts = 3;
 
     public async Task<IdeaDraft> DraftAsync(string projectId, string stage, IdeaArtifacts approved, CancellationToken ct)
     {
