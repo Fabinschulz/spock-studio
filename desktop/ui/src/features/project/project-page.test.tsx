@@ -266,7 +266,7 @@ describe('Projeto · conhecimento', () => {
       const section = await openSection(knowledgeFixture);
 
       expect(await within(section).findByText(/Nenhuma ferramenta vinculada a este projeto/)).toBeTruthy();
-      expect(within(section).getByRole('link', { name: 'Conexões › GitHub e Jira' })).toHaveAttribute(
+      expect(within(section).getByRole('link', { name: 'Conexões › Serviços' })).toHaveAttribute(
         'href',
         '/integracoes'
       );

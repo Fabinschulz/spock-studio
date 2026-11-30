@@ -264,11 +264,11 @@ const CONNECTIONS: NavArea = {
   items: [
     {
       id: 'integrations',
-      label: 'GitHub e Jira',
-      keywords: 'serviços',
-      summary: 'Conecte GitHub e Jira',
+      label: 'Serviços',
+      keywords: 'github jira ferramentas',
+      summary: 'Ferramentas, como GitHub e Jira',
       icon: <AppsIcon fontSize="small" />,
-      description: 'Conecte GitHub e Jira e decida o que cada projeto pode ler.',
+      description: 'Conecte as ferramentas da equipe, como GitHub e Jira, e decida o que cada projeto pode ler.',
       technical: 'Integrações GitHub Jira',
       to: pathTo('integrations')
     },

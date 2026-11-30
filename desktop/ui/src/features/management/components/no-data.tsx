@@ -7,7 +7,7 @@ export function NoData({ title, children }: { title: string; children: string })
   return (
     <PageSection title={title}>
       <EmptyState>
-        {children} Sincronize em <Link to={pathTo('integrations')}>Conexões › GitHub e Jira</Link>.
+        {children} Sincronize em <Link to={pathTo('integrations')}>Conexões › Serviços</Link>.
       </EmptyState>
     </PageSection>
   );

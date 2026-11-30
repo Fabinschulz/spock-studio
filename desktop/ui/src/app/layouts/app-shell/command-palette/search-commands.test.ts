@@ -56,7 +56,7 @@ describe('suggestCommands · de uma frase para as telas que têm relação com e
   const labels = (sentence: string) => suggestCommands(screens, sentence).map((entry) => entry.label);
 
   it('acha a tela pelo nome técnico, mesmo conjugado e com palavras de ligação', () => {
-    expect(labels('Configure as integrações')).toContain('GitHub e Jira');
+    expect(labels('Configure as integrações')).toContain('Serviços');
     expect(labels('quero configurar o harness')).toContain('Regras e assistentes');
   });
 

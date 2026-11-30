@@ -135,8 +135,8 @@ function keyStorageCheck({ connection }: ChecksInput): DiagnosticCheck | null {
         ...base,
         state: 'attention',
         summary:
-          'Em arquivo neste computador, sem a proteção do sistema: não há cofre disponível aqui. Conexões › GitHub e Jira diz o que falta.',
-        action: { label: 'Abrir Conexões › GitHub e Jira', to: paths.integrations }
+          'Em arquivo neste computador, sem a proteção do sistema: não há cofre disponível aqui. Conexões › Serviços diz o que falta.',
+        action: { label: 'Abrir Conexões › Serviços', to: paths.integrations }
       }
     : { ...base, state: 'ok', summary: 'Guardada com a proteção do sistema operacional.' };
 }
