@@ -38,7 +38,17 @@ export function ErrorState({ children, onRetry }: ErrorStateProps) {
   );
 }
 
-/** Não é erro e não é "carregando": dizer qual dos três é o que evita a pessoa esperar por algo que não vem. */
-export function EmptyState({ children }: { children: ReactNode }) {
-  return <p className={styles.empty}>{children}</p>;
+/**
+ * Não é erro e não é "carregando": dizer qual dos três é o que evita a pessoa esperar por algo que não vem. A `action`
+ * é o próximo passo, e o componente é quem a separa do texto.
+ */
+export function EmptyState({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  if (!action) return <p className={styles.empty}>{children}</p>;
+
+  return (
+    <div className={styles.emptyWithAction}>
+      <p className={styles.empty}>{children}</p>
+      {action}
+    </div>
+  );
 }

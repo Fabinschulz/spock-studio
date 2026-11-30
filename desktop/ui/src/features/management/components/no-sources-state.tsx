@@ -9,16 +9,17 @@ export function NoSourcesState() {
 
   return (
     <PageSection title="Nenhuma ferramenta vinculada">
-      <EmptyState>
+      <EmptyState
+        action={
+          <Button type="button" variant="contained" onClick={() => navigate(pathTo('integrations'))}>
+            Vincular uma ferramenta
+          </Button>
+        }
+      >
         Sem uma ferramenta de tarefas ou de código vinculada, não há andamento para acompanhar. Depois de vincular e
         sincronizar, esta tela mostra as atividades, a previsão de entrega, o fluxo, os marcos e os riscos detectados
         por regra.
       </EmptyState>
-      <div>
-        <Button type="button" variant="contained" onClick={() => navigate(pathTo('integrations'))}>
-          Vincular uma ferramenta
-        </Button>
-      </div>
     </PageSection>
   );
 }

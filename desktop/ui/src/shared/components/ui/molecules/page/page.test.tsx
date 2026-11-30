@@ -152,6 +152,13 @@ describe('Estados de página', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('vazio com ação mostra o próximo passo depois do texto', () => {
+    renderInApp(<EmptyState action={<button type="button">Vincular</button>}>Nada vinculado.</EmptyState>);
+
+    expect(screen.getByText('Nada vinculado.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Vincular' })).toBeInTheDocument();
+  });
+
   it('vazio não é alerta nem carregando', () => {
     renderInApp(<EmptyState>Nenhum item ainda.</EmptyState>);
 
