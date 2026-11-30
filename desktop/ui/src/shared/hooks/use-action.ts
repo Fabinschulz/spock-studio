@@ -10,19 +10,38 @@ export interface ActionNotice {
   target?: string;
 }
 
+/** Qual ação está rodando, e em que linha: o botão dela diz o que faz, e os outros só ficam desabilitados. */
+export interface RunningAction {
+  name: string;
+  target?: string;
+}
+
 interface RunOptions<T> {
   success?: (result: T) => string | null;
   target?: string;
+  /** O nome da ação, para o botão que a disparou trocar o rótulo enquanto ela roda. */
+  name?: string;
+}
+
+/** O nome da ação em andamento naquela linha; `null` quando a que roda é de outra linha, ou não há nenhuma. */
+export function runningOn(running: RunningAction | null, target: string): string | null {
+  return running?.target === target ? running.name : null;
 }
 
 export function useAction(onDone: () => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<ActionNotice | null>(null);
+  const [running, setRunning] = useState<RunningAction | null>(null);
 
   const run = useCallback(
-    async <T>(action: () => Promise<T>, failure: string, { success, target }: RunOptions<T> = {}): Promise<boolean> => {
+    async <T>(
+      action: () => Promise<T>,
+      failure: string,
+      { success, target, name }: RunOptions<T> = {}
+    ): Promise<boolean> => {
       setBusy(true);
+      setRunning(name === undefined ? null : { name, target });
       setError(null);
       setNotice(null);
       try {
@@ -36,10 +55,11 @@ export function useAction(onDone: () => void) {
         return false;
       } finally {
         setBusy(false);
+        setRunning(null);
       }
     },
     [onDone]
   );
 
-  return { busy, error, notice, run };
+  return { busy, error, notice, running, run };
 }

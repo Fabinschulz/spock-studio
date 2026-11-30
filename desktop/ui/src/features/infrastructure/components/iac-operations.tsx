@@ -74,6 +74,7 @@ export function IacOperations({ api, project, linked: read, ready }: IacOperatio
   const validate = () =>
     void action
       .run(() => api.validate(projectId), 'A validação não rodou.', {
+        name: 'validate',
         success: (operation) =>
           operation.status === 'succeeded' ? 'Configuração válida e formatada.' : 'A validação encontrou problemas.'
       })
@@ -89,6 +90,7 @@ export function IacOperations({ api, project, linked: read, ready }: IacOperatio
   const plan = () =>
     void action
       .run(() => api.plan(target), 'O plano não rodou.', {
+        name: 'plan',
         success: (operation) => (operation.status === 'succeeded' ? 'Plano gerado e guardado.' : 'O plano falhou.')
       })
       .then(() => setShown(null));
@@ -96,6 +98,7 @@ export function IacOperations({ api, project, linked: read, ready }: IacOperatio
   const drift = () =>
     void action
       .run(() => api.drift(target), 'A verificação de drift não rodou.', {
+        name: 'drift',
         success: (operation) =>
           operation.status !== 'succeeded'
             ? 'A verificação de drift falhou.'
@@ -209,13 +212,13 @@ export function IacOperations({ api, project, linked: read, ready }: IacOperatio
 
       <div className={styles.actions}>
         <Button type="button" variant="outlined" disabled={!ready || action.busy} onClick={validate}>
-          Validar
+          {action.running?.name === 'validate' ? 'Validando…' : 'Validar'}
         </Button>
         <Button type="button" disabled={!ready || action.busy} onClick={plan}>
-          Gerar plano
+          {action.running?.name === 'plan' ? 'Gerando o plano…' : 'Gerar plano'}
         </Button>
         <Button type="button" variant="outlined" disabled={!ready || action.busy} onClick={drift}>
-          Verificar drift
+          {action.running?.name === 'drift' ? 'Verificando drift…' : 'Verificar drift'}
         </Button>
       </div>
       {schedule ? (

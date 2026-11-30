@@ -37,6 +37,12 @@ export function ProviderRow({
   const { target: field, after } = useRefocus<HTMLInputElement>(busy);
   const [key, setKey] = useState('');
   const [removing, setRemoving] = useState(false);
+  const [doing, setDoing] = useState<'save' | 'test' | 'default' | null>(null);
+  // O botão que disparou a ação diz o que ela faz; os outros só ficam desabilitados.
+  const track = (name: NonNullable<typeof doing>, action: Promise<boolean>) => {
+    setDoing(name);
+    return after(action).finally(() => setDoing(null));
+  };
   const state = describeProviderState(provider.status);
   const protection = protectionText(provider.protection);
   const input = readKey(key);
@@ -50,7 +56,7 @@ export function ProviderRow({
   }, [announce]);
 
   const save = async () => {
-    if (input.ready && (await after(onSave(provider, input.key)))) setKey('');
+    if (input.ready && (await track('save', onSave(provider, input.key)))) setKey('');
   };
 
   return (
@@ -97,10 +103,14 @@ export function ProviderRow({
         <Button
           type="button"
           disabled={busy || !input.ready}
-          aria-label={`${provider.configured ? 'Trocar' : 'Salvar'} a chave de ${provider.name}`}
+          aria-label={
+            doing === 'save'
+              ? `Salvando a chave de ${provider.name}…`
+              : `${provider.configured ? 'Trocar' : 'Salvar'} a chave de ${provider.name}`
+          }
           onClick={() => void save()}
         >
-          {provider.configured ? 'Trocar chave' : 'Salvar chave'}
+          {doing === 'save' ? 'Salvando…' : provider.configured ? 'Trocar chave' : 'Salvar chave'}
         </Button>
         {provider.configured ? (
           <>
@@ -108,20 +118,26 @@ export function ProviderRow({
               type="button"
               variant="outlined"
               disabled={busy}
-              aria-label={`Conferir ${provider.name} com o provedor`}
-              onClick={() => void after(onTest(provider))}
+              aria-label={
+                doing === 'test' ? `Conferindo… ${provider.name}` : `Conferir ${provider.name} com o provedor`
+              }
+              onClick={() => void track('test', onTest(provider))}
             >
-              Conferir
+              {doing === 'test' ? 'Conferindo…' : 'Conferir'}
             </Button>
             {provider.isDefault ? null : (
               <Button
                 type="button"
                 variant="outlined"
                 disabled={busy}
-                aria-label={`Tornar ${provider.name} o provedor padrão`}
-                onClick={() => void after(onSetDefault(provider))}
+                aria-label={
+                  doing === 'default'
+                    ? `Definindo… ${provider.name} como padrão`
+                    : `Tornar ${provider.name} o provedor padrão`
+                }
+                onClick={() => void track('default', onSetDefault(provider))}
               >
-                Tornar padrão
+                {doing === 'default' ? 'Definindo…' : 'Tornar padrão'}
               </Button>
             )}
             <Button

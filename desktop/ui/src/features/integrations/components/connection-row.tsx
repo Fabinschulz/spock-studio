@@ -14,6 +14,8 @@ interface ConnectionRowProps {
   /** Nulo quando o motor não conseguiu dizer. */
   reach: ConnectionReach | null;
   busy: boolean;
+  /** A ação desta conexão que está rodando, para o botão dela dizer o que faz. */
+  running?: string | null;
   notice?: string | null;
   onTest: () => void;
   /** Devolve verdadeiro quando o provedor aceitou a nova credencial. */
@@ -29,6 +31,7 @@ export function ConnectionRow({
   connector,
   reach,
   busy,
+  running = null,
   notice,
   onTest,
   onRotate,
@@ -93,7 +96,7 @@ export function ConnectionRow({
           />
           <div className={styles.actions}>
             <Button type="submit" variant="contained" disabled={busy || secret.trim().length < 8}>
-              Salvar credencial
+              {running === 'rotate' ? 'Salvando…' : 'Salvar credencial'}
             </Button>
             <Button type="button" variant="outlined" disabled={busy} onClick={() => setMode('idle')}>
               Cancelar
@@ -137,7 +140,7 @@ export function ConnectionRow({
         <div className={styles.actions}>
           {connected ? (
             <Button type="button" variant="outlined" disabled={busy} onClick={onTest}>
-              Testar
+              {running === 'test' ? 'Testando…' : 'Testar'}
             </Button>
           ) : null}
           <Button type="button" variant="outlined" disabled={busy} onClick={() => setMode('rotating')}>
@@ -145,7 +148,7 @@ export function ConnectionRow({
           </Button>
           {connected ? (
             <Button type="button" variant="text" disabled={busy} onClick={() => setMode('confirming-disconnect')}>
-              Desconectar
+              {running === 'disconnect' ? 'Desconectando…' : 'Desconectar'}
             </Button>
           ) : null}
           {connection.projects === 0 ? (
