@@ -177,7 +177,7 @@ public sealed class BootServiceTests : IDisposable
     [Fact]
     public async Task Pedido_ambiguo_vira_pergunta_com_opcoes_e_nada_roda()
     {
-        var boot = await Start("Quero ver os riscos e as entregas");
+        var boot = await Start("Quero ver o conhecimento e o catálogo");
 
         Assert.Equal(BootStates.AwaitingClarification, boot.State);
         Assert.Equal(BootOutcomes.NeedsClarification, boot.Result!.Outcome);
