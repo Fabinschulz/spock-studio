@@ -19,7 +19,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
     keyLabel: 'K',
     description: 'Buscar uma tela, um projeto ou um comando, ou fazer um pedido'
   },
-  { id: 'rail', key: 'b', keyLabel: 'B', description: 'Recolher ou expandir o menu da área' },
+  { id: 'rail', key: 'b', keyLabel: 'B', description: 'Esconder ou mostrar o menu da área' },
   { id: 'activity', key: '.', keyLabel: '.', description: 'Abrir ou fechar o painel de atividade (tarefas e feed)' },
   {
     id: 'panel',
