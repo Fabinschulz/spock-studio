@@ -17,7 +17,11 @@ public static class ScaffoldChecks
         var byId = plan.Technologies.ToDictionary(technology => technology.Id);
         var checks = new List<ScaffoldCheck>();
         if (plan.Backend) checks.AddRange(Backend(files, plan.ProjectName, byId["dotnet"]));
-        if (plan.Frontend) checks.AddRange(Frontend(files, byId["node"], byId["react"], byId["vite"]));
+        if (plan.Frontend)
+        {
+            checks.AddRange(Frontend(files, byId["node"], byId["react"], byId["vite"]));
+            checks.AddRange(HttpLayer(files, byId["axios"], byId["zod"], byId["tanstack-query"]));
+        }
         checks.Add(ComposeCheck(files, plan));
         checks.Add(RecordCheck(files, plan));
         return checks;
@@ -91,6 +95,33 @@ public static class ScaffoldChecks
         yield return Check("docker-frontend", ScaffoldDocker.Part, $"frontend/Dockerfile compila sobre a imagem {image}… e serve com o nginx.conf.template",
             dockerfile is not null && dockerfile.Contains(image, StringComparison.Ordinal) && nginx,
             dockerfile is null ? "arquivo ausente" : !nginx ? "nginx.conf.template ausente" : "a imagem do plano não aparece");
+    }
+
+    // A camada HTTP do frontend: as três dependências em versão exata, os arquivos-chave, o alias @/ e o provider do TanStack Query.
+    private static IEnumerable<ScaffoldCheck> HttpLayer(IProjectFiles files, ScaffoldTechnology axios, ScaffoldTechnology zod, ScaffoldTechnology query)
+    {
+        var frontend = ScaffoldPlans.FrontendFolder;
+        var dependencies = Json(files.ReadText($"{frontend}/package.json"))?["dependencies"] as JsonObject;
+        var found = new[] { ("axios", axios), ("zod", zod), ("@tanstack/react-query", query) }
+            .Select(item => (item.Item1, Expected: item.Item2.Version, Actual: Version(dependencies, item.Item1))).ToList();
+        yield return Check("http-deps", ScaffoldFrontend.Part,
+            $"frontend/package.json fixa axios {axios.Version}, zod {zod.Version} e @tanstack/react-query {query.Version}, sem faixa",
+            found.All(item => item.Actual == item.Expected),
+            dependencies is null ? "package.json ausente" : string.Join(", ", found.Select(item => $"{item.Item1} {item.Actual ?? "ausente"}")));
+
+        var missing = ScaffoldFrontend.KeyFiles.Where(path => !files.FileExists($"{frontend}/{path}")).ToList();
+        yield return Check("http-layer", ScaffoldFrontend.Part, $"A camada HTTP existe em frontend/{ScaffoldFrontend.ApiFolder} (http, interceptor de sessão, erro de domínio e TanStack Query)",
+            missing.Count == 0, $"faltam {string.Join(", ", missing.Take(4))}{(missing.Count > 4 ? "…" : "")}");
+
+        var tsconfig = files.ReadText($"{frontend}/{ScaffoldFrontend.TsConfigFile}");
+        var vite = files.ReadText($"{frontend}/{ScaffoldFrontend.ViteConfigFile}");
+        var alias = tsconfig?.Contains("\"@/*\"", StringComparison.Ordinal) == true && vite?.Contains("'@'", StringComparison.Ordinal) == true;
+        yield return Check("alias", ScaffoldFrontend.Part, "O alias @/ aponta para src no tsconfig.app.json e no vite.config.ts", alias,
+            tsconfig is null || vite is null ? "arquivo ausente" : "falta o alias em um dos dois");
+
+        var main = files.ReadText($"{frontend}/{ScaffoldFrontend.MainFile}");
+        yield return Check("query-provider", ScaffoldFrontend.Part, "frontend/src/main.tsx envolve o app no QueryClientProvider",
+            main?.Contains("QueryClientProvider", StringComparison.Ordinal) == true, main is null ? "arquivo ausente" : "o provider não aparece");
     }
 
     // O compose da raiz tem um serviço por parte criada: é o que sobe o projeto inteiro com um comando.

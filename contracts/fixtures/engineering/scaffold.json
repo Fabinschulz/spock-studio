@@ -7,6 +7,9 @@
         "dados: PostgreSQL não é criado aqui; fica para o projeto seguir a arquitetura.",
         "React: A fonte de React não publica data de fim de suporte por linha.",
         "Vite: A fonte de Vite não publica data de fim de suporte por linha.",
+        "Axios: A fonte de Axios não publica data de fim de suporte por linha.",
+        "Zod: A fonte de Zod não publica data de fim de suporte por linha.",
+        "TanStack Query: A fonte de TanStack Query não publica data de fim de suporte por linha.",
         "TypeScript fica na versão que o template do Vite traz: o catálogo ainda não tem a faixa que o typescript-eslint do template aceita, e a versão mais nova pode não ser aceita por ele."
       ],
       "projectName": "LojaNova",
@@ -59,6 +62,42 @@
           "language": null,
           "reason": "Linha mais nova: só a maior mais recente de Vite recebe correções garantidas.",
           "source": "https://registry.npmjs.org/vite",
+          "checkedAt": "2026-11-19T16:00:00+00:00"
+        },
+        {
+          "id": "axios",
+          "name": "Axios",
+          "cycle": "1",
+          "version": "1.21.1",
+          "channel": "stable",
+          "eol": null,
+          "language": null,
+          "reason": "Linha mais nova: só a maior mais recente de Axios recebe correções garantidas.",
+          "source": "https://registry.npmjs.org/axios",
+          "checkedAt": "2026-11-19T16:00:00+00:00"
+        },
+        {
+          "id": "zod",
+          "name": "Zod",
+          "cycle": "4",
+          "version": "4.6.7",
+          "channel": "stable",
+          "eol": null,
+          "language": null,
+          "reason": "Linha mais nova: só a maior mais recente de Zod recebe correções garantidas.",
+          "source": "https://registry.npmjs.org/zod",
+          "checkedAt": "2026-11-19T16:00:00+00:00"
+        },
+        {
+          "id": "tanstack-query",
+          "name": "TanStack Query",
+          "cycle": "5",
+          "version": "5.108.4",
+          "channel": "stable",
+          "eol": null,
+          "language": null,
+          "reason": "Linha mais nova: só a maior mais recente de TanStack Query recebe correções garantidas.",
+          "source": "https://registry.npmjs.org/@tanstack/react-query",
           "checkedAt": "2026-11-19T16:00:00+00:00"
         }
       ],
@@ -182,15 +221,177 @@
         },
         {
           "id": "F6",
+          "part": "camada HTTP",
+          "title": "Instalar axios, zod e TanStack Query nas versões do plano",
+          "directory": "frontend",
+          "command": "npm install --save-exact axios@1.21.1 zod@4.6.7 @tanstack/react-query@5.108.4",
+          "file": null,
+          "content": null
+        },
+        {
+          "id": "F7",
+          "part": "camada HTTP",
+          "title": "Gravar a configuração do Vite com o alias @/",
+          "directory": "frontend",
+          "command": null,
+          "file": "vite.config.ts",
+          "content": "import react from '@vitejs/plugin-react'\nimport { fileURLToPath } from 'node:url'\nimport { defineConfig } from 'vite'\n\n// O alias @/ aponta para src: as importações da camada HTTP e do restante do projeto não sobem pastas com ../.\nexport default defineConfig({\n  plugins: [react()],\n  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },\n})\n"
+        },
+        {
+          "id": "F8",
+          "part": "camada HTTP",
+          "title": "Gravar o tsconfig.app.json com o alias @/",
+          "directory": "frontend",
+          "command": null,
+          "file": "tsconfig.app.json",
+          "content": "{\n  \"compilerOptions\": {\n    \"tsBuildInfoFile\": \"./node_modules/.tmp/tsconfig.app.tsbuildinfo\",\n    \"target\": \"ES2022\",\n    \"useDefineForClassFields\": true,\n    \"lib\": [\"ES2022\", \"DOM\", \"DOM.Iterable\"],\n    \"module\": \"ESNext\",\n    \"types\": [\"vite/client\"],\n    \"skipLibCheck\": true,\n\n    /* Bundler mode */\n    \"moduleResolution\": \"bundler\",\n    \"allowImportingTsExtensions\": true,\n    \"verbatimModuleSyntax\": true,\n    \"moduleDetection\": \"force\",\n    \"noEmit\": true,\n    \"jsx\": \"react-jsx\",\n\n    /* Alias */\n    \"paths\": { \"@/*\": [\"./src/*\"] },\n\n    /* Linting */\n    \"strict\": true,\n    \"noUnusedLocals\": true,\n    \"noUnusedParameters\": true,\n    \"erasableSyntaxOnly\": true,\n    \"noFallthroughCasesInSwitch\": true,\n    \"noUncheckedSideEffectImports\": true\n  },\n  \"include\": [\"src\"]\n}\n"
+        },
+        {
+          "id": "H1",
+          "part": "camada HTTP",
+          "title": "Gravar o cliente base do axios",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/api/axios-base.ts",
+          "content": "import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios'\n\nexport const buildAxiosParams = (): AxiosRequestConfig => ({\n  // Vazio = mesma origem: o nginx (ou o proxy do Vite, em desenvolvimento) leva /api ao backend.\n  baseURL: import.meta.env.VITE_API_BASE_URL || undefined,\n  responseType: 'json',\n  withCredentials: true,\n  // Arrays viram parâmetros repetidos (?id=1&id=2), o formato que a maioria dos backends lê.\n  paramsSerializer: { indexes: null },\n})\n\nlet bareInstance: AxiosInstance | null = null\n\nconst getBareInstance = () => {\n  if (!bareInstance) {\n    bareInstance = axios.create(buildAxiosParams())\n  }\n\n  return bareInstance\n}\n\n/**\n * Cliente sem o interceptor de sessão. É dos endpoints do próprio ciclo de sessão (/auth/refresh-token e /auth/logout),\n * que nunca podem disparar a renovação automática: ver `isAuthEndpoint` em axios-auth.ts. As demais chamadas usam `http`.\n */\nexport const axiosBase = {\n  get: <T>(url: string, config?: AxiosRequestConfig) => getBareInstance().get<T>(url, config),\n  post: <T>(url: string, body?: unknown, config?: AxiosRequestConfig) => getBareInstance().post<T>(url, body, config),\n}\n"
+        },
+        {
+          "id": "H2",
+          "part": "camada HTTP",
+          "title": "Gravar a fachada http",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/api/http.ts",
+          "content": "import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios'\nimport { attachAxiosAuthInterceptor } from './axios-auth'\nimport { buildAxiosParams } from './axios-base'\n\nlet instance: AxiosInstance | null = null\n\n// Criada na primeira chamada: importar este módulo não monta cliente nem lê o ambiente.\nconst getInstance = () => {\n  if (!instance) {\n    instance = axios.create(buildAxiosParams())\n    attachAxiosAuthInterceptor(instance)\n  }\n\n  return instance\n}\n\n/** A única porta de saída HTTP do frontend: componentes e hooks chamam `http`, nunca fetch ou axios direto. */\nexport const http = {\n  get: <T>(url: string, config?: AxiosRequestConfig) => getInstance().get<T>(url, config),\n  post: <T>(url: string, body?: unknown, config?: AxiosRequestConfig) => getInstance().post<T>(url, body, config),\n  put: <T>(url: string, body?: unknown, config?: AxiosRequestConfig) => getInstance().put<T>(url, body, config),\n  patch: <T>(url: string, body?: unknown, config?: AxiosRequestConfig) => getInstance().patch<T>(url, body, config),\n  delete: <T>(url: string, config?: AxiosRequestConfig) => getInstance().delete<T>(url, config),\n}\n"
+        },
+        {
+          "id": "H3",
+          "part": "camada HTTP",
+          "title": "Gravar o interceptor de sessão (401 com renovação única)",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/api/axios-auth.ts",
+          "content": "import { refreshToken, type UserLoggedResponse } from '@/shared/auth'\nimport type { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios'\n\ntype AuthHandlers = {\n  onSessionRefreshed: (logged: UserLoggedResponse) => void\n  onLogout: () => void\n}\n\nlet handlers: AuthHandlers | null = null\nlet refreshPromise: Promise<UserLoggedResponse | null> | null = null\n\nexport const registerAxiosAuthHandlers = (next: AuthHandlers) => (handlers = next)\n\n/** Renova a sessão com o refresh token do cookie httpOnly (enviado por `withCredentials`). Uma renovação só, compartilhada. */\nasync function tryRefreshSession(): Promise<UserLoggedResponse | null> {\n  if (!refreshPromise) {\n    refreshPromise = refreshToken()\n      .then((logged) => {\n        handlers?.onSessionRefreshed(logged)\n        return logged\n      })\n      .catch(() => null)\n      .finally(() => {\n        refreshPromise = null\n      })\n  }\n\n  return refreshPromise\n}\n\n/** Os endpoints de sessão não disparam a renovação: um 401 neles criaria recursão. Ajuste os caminhos ao contrato do backend. */\nfunction isAuthEndpoint(url: string | undefined): boolean {\n  if (!url) return false\n  return url.includes('/auth/refresh-token') || url.includes('/auth/logout')\n}\n\n/** Trata o 401: tenta renovar a sessão uma vez e repete a chamada; se não der, avisa o `onLogout` e devolve o erro. */\nexport function attachAxiosAuthInterceptor(instance: AxiosInstance) {\n  instance.defaults.withCredentials = true\n\n  instance.interceptors.response.use(\n    (response) => response,\n    async (error: AxiosError) => {\n      const config = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined\n      if (!config || error.response?.status !== 401 || config._retry || isAuthEndpoint(config.url)) {\n        return Promise.reject(error)\n      }\n\n      config._retry = true\n      const refreshed = await tryRefreshSession()\n      if (!refreshed) {\n        handlers?.onLogout()\n        return Promise.reject(error)\n      }\n\n      // A chamada repetida reautentica pelo cookie já renovado.\n      return instance.request(config)\n    },\n  )\n}\n"
+        },
+        {
+          "id": "H4",
+          "part": "camada HTTP",
+          "title": "Gravar o índice da camada de API",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/api/index.ts",
+          "content": "export * from './axios-auth'\nexport * from './axios-base'\nexport * from './http'\n"
+        },
+        {
+          "id": "H5",
+          "part": "camada HTTP",
+          "title": "Gravar o schema do pedido de renovação",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/auth/auth-request-schema.ts",
+          "content": "import { z } from 'zod'\n\nexport const refreshTokenRequestSchema = z.object({\n  refreshToken: z.string().min(1),\n})\n\nexport type RefreshTokenRequest = z.infer<typeof refreshTokenRequestSchema>\n"
+        },
+        {
+          "id": "H6",
+          "part": "camada HTTP",
+          "title": "Gravar o schema da sessão",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/auth/auth-response-schema.ts",
+          "content": "import { z } from 'zod'\n\n// O que o backend devolve ao renovar a sessão: só o que o frontend usa; o resto passa sem ser validado.\nexport const userLoggedResponseSchema = z\n  .object({\n    userName: z.string().optional(),\n    email: z.string().optional(),\n    roles: z.array(z.string()).optional(),\n  })\n  .catchall(z.unknown())\n\nexport type UserLoggedResponse = z.infer<typeof userLoggedResponseSchema>\n"
+        },
+        {
+          "id": "H7",
+          "part": "camada HTTP",
+          "title": "Gravar a renovação e o encerramento da sessão",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/auth/auth-session-api.ts",
+          "content": "import { axiosBase } from '@/shared/api/axios-base'\nimport { refreshTokenRequestSchema, type RefreshTokenRequest } from './auth-request-schema'\nimport { userLoggedResponseSchema, type UserLoggedResponse } from './auth-response-schema'\n\n/** Renova a sessão. Sem argumento, o refresh token é lido do cookie httpOnly (enviado por `withCredentials`). */\nexport async function refreshToken(request?: RefreshTokenRequest): Promise<UserLoggedResponse> {\n  const body = request ? refreshTokenRequestSchema.parse(request) : undefined\n  const res = await axiosBase.post<unknown>('/api/auth/refresh-token', body)\n  return userLoggedResponseSchema.parse(res.data)\n}\n\n/** Encerra a sessão no servidor (revoga o refresh token do cookie e limpa os cookies de auth). */\nexport async function logout(): Promise<void> {\n  await axiosBase.post<unknown>('/api/auth/logout')\n}\n"
+        },
+        {
+          "id": "H8",
+          "part": "camada HTTP",
+          "title": "Gravar o índice da sessão",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/auth/index.ts",
+          "content": "export * from './auth-request-schema'\nexport * from './auth-response-schema'\nexport * from './auth-session-api'\n"
+        },
+        {
+          "id": "H9",
+          "part": "camada HTTP",
+          "title": "Gravar o schema do erro de domínio",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/schema/domain-error-schema.ts",
+          "content": "import { z } from 'zod'\n\n// O erro de domínio das respostas 4xx e 5xx. Só `message` é obrigatória: uma resposta fora do padrão não pode esconder o erro.\nexport const domainErrorSchema = z.object({\n  statusCode: z.number().optional(),\n  code: z.string().optional(),\n  message: z.string(),\n  errors: z.union([z.array(z.string()), z.record(z.string(), z.array(z.string()))]).optional(),\n  correlationId: z.string().optional(),\n})\n\nexport type DomainErrorResponse = z.infer<typeof domainErrorSchema>\n"
+        },
+        {
+          "id": "H10",
+          "part": "camada HTTP",
+          "title": "Gravar a leitura do erro da API",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/utils/parse-api-error.ts",
+          "content": "import { isAxiosError } from 'axios'\nimport { domainErrorSchema, type DomainErrorResponse } from '@/shared/schema/domain-error-schema'\n\nexport type ParsedApiError = {\n  message: string\n  statusCode: number | undefined\n  domainError: DomainErrorResponse | null\n  correlationId: string | undefined\n}\n\nconst GENERIC = 'Algo deu errado. Tente de novo em instantes.'\n\nconst BY_STATUS: Record<number, string> = {\n  400: 'A requisição não foi aceita. Confira os dados e tente de novo.',\n  401: 'Sua sessão expirou. Entre de novo.',\n  403: 'Você não tem permissão para isso.',\n  409: 'Isso entra em conflito com o que já existe.',\n  422: 'Alguns dados não são válidos. Confira e tente de novo.',\n  429: 'Muitas tentativas. Espere um pouco e tente de novo.',\n}\n\n/** Transforma o erro de uma chamada HTTP no erro de domínio do backend, com uma mensagem que a pessoa entende. */\nexport function parseApiError(error: unknown, resource?: string): ParsedApiError {\n  if (!isAxiosError(error)) {\n    return { message: error instanceof Error ? error.message : GENERIC, statusCode: undefined, domainError: null, correlationId: undefined }\n  }\n\n  const statusCode = error.response?.status\n  const parsed = domainErrorSchema.safeParse(error.response?.data)\n  const domainError = parsed.success ? parsed.data : null\n  const header = error.response?.headers?.['x-correlation-id']\n  const correlationId = domainError?.correlationId ?? (typeof header === 'string' ? header : undefined)\n\n  const fallback =\n    statusCode === 404\n      ? `${resource ?? 'O item'} não foi encontrado.`\n      : statusCode === undefined\n        ? 'Sem conexão com o servidor. Confira a rede e tente de novo.'\n        : (BY_STATUS[statusCode] ?? GENERIC)\n\n  return { message: domainError?.message || fallback, statusCode, domainError, correlationId }\n}\n"
+        },
+        {
+          "id": "H11",
+          "part": "camada HTTP",
+          "title": "Gravar o hook do erro do TanStack Query",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/hooks/use-query-api-error.ts",
+          "content": "import type { DomainErrorResponse } from '@/shared/schema/domain-error-schema'\nimport { parseApiError } from '@/shared/utils/parse-api-error'\n\nexport type QueryApiErrorState = {\n  message: string | null\n  statusCode: number | undefined\n  domainError: DomainErrorResponse | null\n  correlationId?: string\n}\n\nconst EMPTY: QueryApiErrorState = { message: null, statusCode: undefined, domainError: null }\n\n/** Deriva a mensagem e os dados do erro de domínio a partir do `error` do TanStack Query. */\nexport function useQueryApiError(error: unknown, resource?: string): QueryApiErrorState {\n  if (!error) return EMPTY\n\n  const parsed = parseApiError(error, resource)\n  return {\n    message: parsed.message,\n    statusCode: parsed.statusCode,\n    domainError: parsed.domainError,\n    correlationId: parsed.correlationId,\n  }\n}\n"
+        },
+        {
+          "id": "H12",
+          "part": "camada HTTP",
+          "title": "Gravar o cliente do TanStack Query",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/shared/query/query-client.ts",
+          "content": "import { QueryClient } from '@tanstack/react-query'\nimport { isAxiosError } from 'axios'\n\n// Erro 4xx não melhora ao repetir: só falha de rede ou 5xx merece nova tentativa.\nexport const queryClient = new QueryClient({\n  defaultOptions: {\n    queries: {\n      retry: (failureCount, error) =>\n        isAxiosError(error) && error.response && error.response.status < 500 ? false : failureCount < 2,\n      staleTime: 30_000,\n      refetchOnWindowFocus: false,\n    },\n  },\n})\n"
+        },
+        {
+          "id": "H13",
+          "part": "camada HTTP",
+          "title": "Gravar o main.tsx com o QueryClientProvider",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/main.tsx",
+          "content": "import { QueryClientProvider } from '@tanstack/react-query'\nimport { StrictMode } from 'react'\nimport { createRoot } from 'react-dom/client'\nimport './index.css'\nimport App from './App.tsx'\nimport { queryClient } from '@/shared/query/query-client'\n\ncreateRoot(document.getElementById('root')!).render(\n  <StrictMode>\n    <QueryClientProvider client={queryClient}>\n      <App />\n    </QueryClientProvider>\n  </StrictMode>,\n)\n"
+        },
+        {
+          "id": "H14",
+          "part": "camada HTTP",
+          "title": "Gravar o .env.example",
+          "directory": "frontend",
+          "command": null,
+          "file": ".env.example",
+          "content": "# Vazio = mesma origem: em produção o nginx leva /api ao backend; em desenvolvimento use DEV_API_PROXY.\nVITE_API_BASE_URL=\n\n# Só em desenvolvimento: o backend para onde o Vite leva /api (por exemplo, http://localhost:5000).\n# DEV_API_PROXY=\n"
+        },
+        {
+          "id": "H15",
+          "part": "camada HTTP",
+          "title": "Gravar a tipagem de import.meta.env",
+          "directory": "frontend",
+          "command": null,
+          "file": "src/env.d.ts",
+          "content": "/// <reference types=\"vite/client\" />\n\ninterface ImportMetaEnv {\n  readonly VITE_API_BASE_URL?: string\n}\n\ninterface ImportMeta {\n  readonly env: ImportMetaEnv\n}\n"
+        },
+        {
+          "id": "F9",
           "part": "contêineres",
           "title": "Gravar o Dockerfile do frontend",
           "directory": "frontend",
           "command": null,
           "file": "Dockerfile",
-          "content": "# syntax=docker/dockerfile:1\nFROM node:26-alpine AS build\nWORKDIR /app\nCOPY package.json package-lock.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build\n\nFROM nginx:stable-alpine AS runtime\nENV API_UPSTREAM=backend:8080\nCOPY nginx.conf.template /etc/nginx/templates/default.conf.template\nCOPY --from=build /app/dist /usr/share/nginx/html\nEXPOSE 80\nHEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD wget -q --spider http://127.0.0.1/ || exit 1\n"
+          "content": "# syntax=docker/dockerfile:1\nFROM node:26-alpine AS build\nWORKDIR /app\nCOPY package.json package-lock.json ./\n# Um lock gerado em outro sistema pode faltar dependências opcionais de plataforma (@emnapi do Vite 8): o npm ci recusa, e o npm install fecha o que falta.\nRUN npm ci || npm install --no-audit --no-fund\nCOPY . .\nRUN npm run build\n\nFROM nginx:stable-alpine AS runtime\nENV API_UPSTREAM=backend:8080\nCOPY nginx.conf.template /etc/nginx/templates/default.conf.template\nCOPY --from=build /app/dist /usr/share/nginx/html\nEXPOSE 80\nHEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD wget -q --spider http://127.0.0.1/ || exit 1\n"
         },
         {
-          "id": "F7",
+          "id": "F10",
           "part": "contêineres",
           "title": "Gravar a configuração do nginx do frontend",
           "directory": "frontend",
@@ -199,7 +400,7 @@
           "content": "server {\n    listen 80;\n    server_name _;\n    root /usr/share/nginx/html;\n    index index.html;\n\n    location /api/ {\n        proxy_pass http://${API_UPSTREAM};\n        proxy_set_header Host $host;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n    }\n\n    location /assets/ {\n        expires 1y;\n        add_header Cache-Control \"public, immutable\";\n        try_files $uri =404;\n    }\n\n    location / {\n        add_header Cache-Control \"no-cache\";\n        try_files $uri $uri/ /index.html;\n    }\n}\n"
         },
         {
-          "id": "F8",
+          "id": "F11",
           "part": "contêineres",
           "title": "Gravar o .dockerignore do frontend",
           "directory": "frontend",
@@ -223,7 +424,7 @@
           "directory": ".",
           "command": null,
           "file": "spock-versions.json",
-          "content": "{\n  \"schemaVersion\": 1,\n  \"generatedBy\": \"Spock Studio\",\n  \"catalogGeneratedAt\": \"2026-11-19\",\n  \"technologies\": [\n    {\n      \"id\": \"dotnet\",\n      \"name\": \".NET\",\n      \"cycle\": \"10.0\",\n      \"version\": \"10.0.15\",\n      \"channel\": \"lts\",\n      \"eol\": \"2028-11-14\",\n      \"language\": \"C# 14\",\n      \"reason\": \"LTS ativa mais nova, com suporte até 2028-11-14. Empata em fim de suporte com a 11.0 (STS); a LTS ganha porque é o caminho oficial para a próxima LTS.\",\n      \"source\": \"https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"node\",\n      \"name\": \"Node.js\",\n      \"cycle\": \"26\",\n      \"version\": \"26.13.1\",\n      \"channel\": \"lts\",\n      \"eol\": \"2029-04-30\",\n      \"language\": null,\n      \"reason\": \"LTS ativa mais nova, com suporte até 2029-04-30.\",\n      \"source\": \"https://github.com/nodejs/Release/blob/main/schedule.json\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"react\",\n      \"name\": \"React\",\n      \"cycle\": \"19\",\n      \"version\": \"19.3.1\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de React recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/react\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"vite\",\n      \"name\": \"Vite\",\n      \"cycle\": \"8\",\n      \"version\": \"8.3.8\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Vite recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/vite\",\n      \"checkedAt\": \"2026-11-19\"\n    }\n  ],\n  \"notes\": [\n    \"dados: PostgreSQL não é criado aqui; fica para o projeto seguir a arquitetura.\",\n    \"React: A fonte de React não publica data de fim de suporte por linha.\",\n    \"Vite: A fonte de Vite não publica data de fim de suporte por linha.\",\n    \"TypeScript fica na versão que o template do Vite traz: o catálogo ainda não tem a faixa que o typescript-eslint do template aceita, e a versão mais nova pode não ser aceita por ele.\"\n  ]\n}\n"
+          "content": "{\n  \"schemaVersion\": 1,\n  \"generatedBy\": \"Spock Studio\",\n  \"catalogGeneratedAt\": \"2026-11-19\",\n  \"technologies\": [\n    {\n      \"id\": \"dotnet\",\n      \"name\": \".NET\",\n      \"cycle\": \"10.0\",\n      \"version\": \"10.0.15\",\n      \"channel\": \"lts\",\n      \"eol\": \"2028-11-14\",\n      \"language\": \"C# 14\",\n      \"reason\": \"LTS ativa mais nova, com suporte até 2028-11-14. Empata em fim de suporte com a 11.0 (STS); a LTS ganha porque é o caminho oficial para a próxima LTS.\",\n      \"source\": \"https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"node\",\n      \"name\": \"Node.js\",\n      \"cycle\": \"26\",\n      \"version\": \"26.13.1\",\n      \"channel\": \"lts\",\n      \"eol\": \"2029-04-30\",\n      \"language\": null,\n      \"reason\": \"LTS ativa mais nova, com suporte até 2029-04-30.\",\n      \"source\": \"https://github.com/nodejs/Release/blob/main/schedule.json\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"react\",\n      \"name\": \"React\",\n      \"cycle\": \"19\",\n      \"version\": \"19.3.1\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de React recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/react\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"vite\",\n      \"name\": \"Vite\",\n      \"cycle\": \"8\",\n      \"version\": \"8.3.8\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Vite recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/vite\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"axios\",\n      \"name\": \"Axios\",\n      \"cycle\": \"1\",\n      \"version\": \"1.21.1\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Axios recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/axios\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"zod\",\n      \"name\": \"Zod\",\n      \"cycle\": \"4\",\n      \"version\": \"4.6.7\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Zod recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/zod\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"tanstack-query\",\n      \"name\": \"TanStack Query\",\n      \"cycle\": \"5\",\n      \"version\": \"5.108.4\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de TanStack Query recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/@tanstack/react-query\",\n      \"checkedAt\": \"2026-11-19\"\n    }\n  ],\n  \"notes\": [\n    \"dados: PostgreSQL não é criado aqui; fica para o projeto seguir a arquitetura.\",\n    \"React: A fonte de React não publica data de fim de suporte por linha.\",\n    \"Vite: A fonte de Vite não publica data de fim de suporte por linha.\",\n    \"Axios: A fonte de Axios não publica data de fim de suporte por linha.\",\n    \"Zod: A fonte de Zod não publica data de fim de suporte por linha.\",\n    \"TanStack Query: A fonte de TanStack Query não publica data de fim de suporte por linha.\",\n    \"TypeScript fica na versão que o template do Vite traz: o catálogo ainda não tem a faixa que o typescript-eslint do template aceita, e a versão mais nova pode não ser aceita por ele.\"\n  ]\n}\n"
         }
       ],
       "verification": [
@@ -274,7 +475,8 @@
         }
       ],
       "recordPath": "spock-versions.json",
-      "record": "{\n  \"schemaVersion\": 1,\n  \"generatedBy\": \"Spock Studio\",\n  \"catalogGeneratedAt\": \"2026-11-19\",\n  \"technologies\": [\n    {\n      \"id\": \"dotnet\",\n      \"name\": \".NET\",\n      \"cycle\": \"10.0\",\n      \"version\": \"10.0.15\",\n      \"channel\": \"lts\",\n      \"eol\": \"2028-11-14\",\n      \"language\": \"C# 14\",\n      \"reason\": \"LTS ativa mais nova, com suporte até 2028-11-14. Empata em fim de suporte com a 11.0 (STS); a LTS ganha porque é o caminho oficial para a próxima LTS.\",\n      \"source\": \"https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"node\",\n      \"name\": \"Node.js\",\n      \"cycle\": \"26\",\n      \"version\": \"26.13.1\",\n      \"channel\": \"lts\",\n      \"eol\": \"2029-04-30\",\n      \"language\": null,\n      \"reason\": \"LTS ativa mais nova, com suporte até 2029-04-30.\",\n      \"source\": \"https://github.com/nodejs/Release/blob/main/schedule.json\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"react\",\n      \"name\": \"React\",\n      \"cycle\": \"19\",\n      \"version\": \"19.3.1\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de React recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/react\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"vite\",\n      \"name\": \"Vite\",\n      \"cycle\": \"8\",\n      \"version\": \"8.3.8\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Vite recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/vite\",\n      \"checkedAt\": \"2026-11-19\"\n    }\n  ],\n  \"notes\": [\n    \"dados: PostgreSQL não é criado aqui; fica para o projeto seguir a arquitetura.\",\n    \"React: A fonte de React não publica data de fim de suporte por linha.\",\n    \"Vite: A fonte de Vite não publica data de fim de suporte por linha.\",\n    \"TypeScript fica na versão que o template do Vite traz: o catálogo ainda não tem a faixa que o typescript-eslint do template aceita, e a versão mais nova pode não ser aceita por ele.\"\n  ]\n}\n"
+      "record": "{\n  \"schemaVersion\": 1,\n  \"generatedBy\": \"Spock Studio\",\n  \"catalogGeneratedAt\": \"2026-11-19\",\n  \"technologies\": [\n    {\n      \"id\": \"dotnet\",\n      \"name\": \".NET\",\n      \"cycle\": \"10.0\",\n      \"version\": \"10.0.15\",\n      \"channel\": \"lts\",\n      \"eol\": \"2028-11-14\",\n      \"language\": \"C# 14\",\n      \"reason\": \"LTS ativa mais nova, com suporte até 2028-11-14. Empata em fim de suporte com a 11.0 (STS); a LTS ganha porque é o caminho oficial para a próxima LTS.\",\n      \"source\": \"https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"node\",\n      \"name\": \"Node.js\",\n      \"cycle\": \"26\",\n      \"version\": \"26.13.1\",\n      \"channel\": \"lts\",\n      \"eol\": \"2029-04-30\",\n      \"language\": null,\n      \"reason\": \"LTS ativa mais nova, com suporte até 2029-04-30.\",\n      \"source\": \"https://github.com/nodejs/Release/blob/main/schedule.json\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"react\",\n      \"name\": \"React\",\n      \"cycle\": \"19\",\n      \"version\": \"19.3.1\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de React recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/react\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"vite\",\n      \"name\": \"Vite\",\n      \"cycle\": \"8\",\n      \"version\": \"8.3.8\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Vite recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/vite\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"axios\",\n      \"name\": \"Axios\",\n      \"cycle\": \"1\",\n      \"version\": \"1.21.1\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Axios recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/axios\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"zod\",\n      \"name\": \"Zod\",\n      \"cycle\": \"4\",\n      \"version\": \"4.6.7\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de Zod recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/zod\",\n      \"checkedAt\": \"2026-11-19\"\n    },\n    {\n      \"id\": \"tanstack-query\",\n      \"name\": \"TanStack Query\",\n      \"cycle\": \"5\",\n      \"version\": \"5.108.4\",\n      \"channel\": \"stable\",\n      \"eol\": null,\n      \"language\": null,\n      \"reason\": \"Linha mais nova: só a maior mais recente de TanStack Query recebe correções garantidas.\",\n      \"source\": \"https://registry.npmjs.org/@tanstack/react-query\",\n      \"checkedAt\": \"2026-11-19\"\n    }\n  ],\n  \"notes\": [\n    \"dados: PostgreSQL não é criado aqui; fica para o projeto seguir a arquitetura.\",\n    \"React: A fonte de React não publica data de fim de suporte por linha.\",\n    \"Vite: A fonte de Vite não publica data de fim de suporte por linha.\",\n    \"Axios: A fonte de Axios não publica data de fim de suporte por linha.\",\n    \"Zod: A fonte de Zod não publica data de fim de suporte por linha.\",\n    \"TanStack Query: A fonte de TanStack Query não publica data de fim de suporte por linha.\",\n    \"TypeScript fica na versão que o template do Vite traz: o catálogo ainda não tem a faixa que o typescript-eslint do template aceita, e a versão mais nova pode não ser aceita por ele.\"\n  ]\n}\n",
+      "scope": null
     },
     "checks": [
       {
@@ -351,6 +553,34 @@
         "id": "docker-frontend",
         "part": "contêineres",
         "label": "frontend/Dockerfile compila sobre a imagem node:26-… e serve com o nginx.conf.template",
+        "passed": false,
+        "detail": "arquivo ausente"
+      },
+      {
+        "id": "http-deps",
+        "part": "camada HTTP",
+        "label": "frontend/package.json fixa axios 1.21.1, zod 4.6.7 e @tanstack/react-query 5.108.4, sem faixa",
+        "passed": false,
+        "detail": "package.json ausente"
+      },
+      {
+        "id": "http-layer",
+        "part": "camada HTTP",
+        "label": "A camada HTTP existe em frontend/src/shared/api (http, interceptor de sessão, erro de domínio e TanStack Query)",
+        "passed": false,
+        "detail": "faltam src/shared/api/axios-base.ts, src/shared/api/http.ts, src/shared/api/axios-auth.ts, src/shared/api/index.ts…"
+      },
+      {
+        "id": "alias",
+        "part": "camada HTTP",
+        "label": "O alias @/ aponta para src no tsconfig.app.json e no vite.config.ts",
+        "passed": false,
+        "detail": "arquivo ausente"
+      },
+      {
+        "id": "query-provider",
+        "part": "camada HTTP",
+        "label": "frontend/src/main.tsx envolve o app no QueryClientProvider",
         "passed": false,
         "detail": "arquivo ausente"
       },
