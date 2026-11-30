@@ -89,7 +89,7 @@ describe('Linha do tempo', () => {
     const run = within(list).getAllByRole('link', { name: 'Ver execução' })[0]!;
 
     expect(run.getAttribute('href')).toMatch(/^\/execucao\/ex-/);
-    expect(within(list).getByRole('link', { name: 'Ver em Acompanhamento' })).toHaveAttribute('href', '/gestao');
+    expect(within(list).getByRole('link', { name: 'Ver em Andamento' })).toHaveAttribute('href', '/gestao');
   });
 
   it('os filtros trazem a contagem de cada tipo e pedem só os tipos escolhidos', async () => {

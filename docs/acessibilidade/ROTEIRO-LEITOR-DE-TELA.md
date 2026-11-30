@@ -36,7 +36,7 @@ Repita em cada tela da lista a seguir. Marque falha se algum item não for verda
 
 1. Abra o aplicativo. Deve anunciar o nome "Spock Studio" e onde está o foco.
 2. `Tab` uma vez: **"Ir para o conteúdo"**. `Enter`: o foco vai ao conteúdo e o leitor lê o título da página.
-3. Percorra a navegação principal com `Tab` (Início, Engenharia, Gestão, Atividade, Conexões, Configurações): cada item deve
+3. Percorra a navegação principal com `Tab` (Início, Engenharia, Gestão, Histórico, Conexões, Configurações): cada item deve
    dizer o nome e qual é o atual ("página atual" ou "selecionado").
 4. Troque de área: o leitor deve anunciar o novo título, sem silêncio.
 
@@ -52,7 +52,7 @@ Repita em cada tela da lista a seguir. Marque falha se algum item não for verda
 2. Digite uma palavra: o leitor deve dizer quantos resultados há e ler o resultado selecionado ao usar as setas.
 3. `Esc`: fecha o diálogo e o foco volta ao botão da busca. Repita com `Ctrl + /` (atalhos).
 
-### 4. Engenharia: Visão geral, Configurar, Pedidos, Revisão de código
+### 4. Engenharia: Resumo do projeto, Configurar, Pedidos, Revisão de código
 
 1. Em Configurar, ative **Analisar projeto**. O leitor deve falar "Analisando o projeto…" e depois o resultado ("Começa do
    zero: nenhuma configuração de IA encontrada") sem a pessoa pedir.
@@ -66,13 +66,13 @@ Repita em cada tela da lista a seguir. Marque falha se algum item não for verda
 2. O botão **Copiar** deve confirmar a cópia em voz ("Copiado" ou equivalente). Se ficar em silêncio, é falha.
 3. Os estágios (1, 2, 3…) de Infraestrutura devem dizer o estado de cada um.
 
-### 6. Gestão: Acompanhamento, Assistente
+### 6. Gestão: Andamento, Assistente
 
-1. Em Acompanhamento, o seletor "Período" deve dizer o valor atual; abra com `Alt + Seta para baixo`, escolha e confira o anúncio.
+1. Em Andamento, o seletor "Período" deve dizer o valor atual; abra com `Alt + Seta para baixo`, escolha e confira o anúncio.
 2. **Registrar uma decisão**: ao ativar, o foco vai para o painel que abre. `Esc` fecha e o foco volta ao botão.
 3. Assistente: o campo de pergunta e os botões de pergunta sugerida devem ter nome completo.
 
-### 7. Atividade: Execuções, Linha do tempo, Auditoria
+### 7. Histórico: Execuções, Linha do tempo, Auditoria
 
 1. Os filtros (projeto, tipo, estado) devem dizer o rótulo e o valor.
 2. A lista vazia deve dizer que está vazia, em vez de silêncio.
@@ -127,8 +127,8 @@ leitor. Com isso, abra um achado novo na [auditoria](AUDITORIA.md).
 | 5. Da ideia, Arquitetura, Infraestrutura | NVDA | | |
 | 6. Gestão | Narrador | | |
 | 6. Gestão | NVDA | | |
-| 7. Atividade | Narrador | | |
-| 7. Atividade | NVDA | | |
+| 7. Histórico | Narrador | | |
+| 7. Histórico | NVDA | | |
 | 8. Conexões (Serviços, Nuvem) | Narrador | | |
 | 8. Conexões (Serviços, Nuvem) | NVDA | | |
 | 9. Configurações | Narrador | | |

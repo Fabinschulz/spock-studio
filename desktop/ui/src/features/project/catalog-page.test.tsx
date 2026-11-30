@@ -54,7 +54,7 @@ describe('Catálogo do Harness', () => {
   it('o título é o nome da aba, e a descrição diz que o catálogo é do Harness', async () => {
     renderPage(clientWith(parsed).client);
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Catálogo' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Biblioteca de capacidades' })).toBeInTheDocument();
     expect(screen.getByText(/o que cada componente do Harness faz no projeto/)).toBeInTheDocument();
   });
 
