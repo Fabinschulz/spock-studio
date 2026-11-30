@@ -40,11 +40,27 @@ modelo. Sai só ecossistema, nome e versão de cada pacote; o texto livre da bas
 só para versão exata classificada como alta ou crítica; com piso (`^`, `~`) é heurística. Falha de rede é "não rodou", nunca
 aprovação. SAST fica só avaliado, sem instalar nem empacotar. Detalhes e licenças em [avaliacao-sca-sast.md](../../quality/avaliacao-sca-sast.md).
 
+Atualização de 2026-11-30 (QD-1 resolvida): o dono aprovou a **opção B**, o contrato de regras como campo estruturado nos
+arquivos que o Harness já projeta, com a seção `rules:` no `spock.yaml`. Não nasce uma camada nova nem um segundo sistema de
+configuração. Ao aprovar, o dono não alterou as três respostas que o comparativo recomendava; elas valem como decisão tomada ao
+implementar, a rever se ele discordar:
+
+- **Camada de organização e portfólio:** espera a DD-2. Entra depois como fonte externa só de leitura, mesclada com precedência.
+- **Exceção:** só vale com responsável, prazo e plano aprovado por uma pessoa, e sempre aparece no relatório. Nada que um agente
+  escreva sozinho num arquivo vira exceção.
+- **Piso (regras obrigatórias):** as regras que o motor prova sozinho e que bloqueiam por padrão (`QR-SEC-001`, `QR-SEC-003` e
+  `QR-BUG-001`). O projeto pode endurecê-las, nunca afrouxá-las. A verificação do projeto também bloqueia, mas depende do comando
+  da pessoa e não é piso.
+
+A primeira entrega da Q4 é só o alicerce, sem mudar nenhum veredito: o modelo canônico (`Quality/Rules`), as `QR-*` mapeadas
+para ele, o leitor e o resolvedor da seção `rules:`, e um aviso no relatório sobre o que foi lido e conferido. A aplicação dos
+ajustes ao veredito, as exceções e a tela vêm em entregas seguintes, cada uma em seu PR.
+
 ## Decisões abertas
 
-- **QD-1**: o contrato de regras da Q4 (organização, projeto, diretório, exceção) é uma nova camada sobre o Harness ou um
-  campo estruturado nos arquivos que ele já projeta? A Q4 não começa sem esta resposta. O comparativo das duas opções, com a
-  recomendação, está em [qd-1-comparativo.md](../../quality/qd-1-comparativo.md).
+- **QD-1** (resolvida em 2026-11-30, ver a atualização abaixo): o contrato de regras da Q4 (organização, projeto, diretório,
+  exceção) é uma nova camada sobre o Harness ou um campo estruturado nos arquivos que ele já projeta? O comparativo das duas
+  opções está em [qd-1-comparativo.md](../../quality/qd-1-comparativo.md).
 - **QD-2**: a revisão por modelo (Q2) roda sempre num provedor diferente do que implementou, quando houver mais de um, ou
   registra apenas a limitação? Hoje há um provedor por vez.
 - **QD-3**: executar build e testes do projeto (Q2) só com o comando descoberto, e com aprovação por execução ou por
@@ -53,7 +69,7 @@ aprovação. SAST fica só avaliado, sem instalar nem empacotar. Detalhes e lice
 ## Atualização de 2026-11-28: a jornada de decisão
 
 O pedido de implementar a jornada inteira deixou QD-2 e QD-3 resolvidas como abaixo (decisão tomada ao implementar, a rever se o
-dono discordar). A QD-1 segue aberta e é o que trava a Q4.
+dono discordar). A QD-1 ficou aberta nessa data e foi resolvida em 2026-11-30 (abaixo).
 
 - **QD-2 (modelo na revisão):** o revisor é o provedor configurado no Spock, pela finalidade `judge`, sem escolher outro modelo.
   O Spock não sabe qual modelo escreveu a alteração, então a independência não é verificada, e isso fica dito em cada relatório que
