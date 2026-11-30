@@ -1,14 +1,16 @@
+import { setSetupGuideVisible } from '@/features/home';
 import { useProjectSelectionContext } from '@/features/project-selection';
 import { ACTIVITY_PANEL_ID, ActivityPanel, useRunActivity } from '@/features/runs';
 import { OutputLog } from '@/features/settings';
 import { TerminalPanel } from '@/features/terminal';
 import { ProjectFeed } from '@/features/timeline';
 import { tauriEngineClient } from '@/shared/api';
+import { pathTo } from '@/shared/routing';
 import { Container, PageTabsProvider, PageTrailProvider } from '@/shared/components';
 import { ContentAreaProvider, useEngineStatus, useRevealReadOnlyFocus, useScrollToTop } from '@/shared/hooks';
 import { Button, LayoutLeftLineIcon } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useLocation } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { ActivityBar } from './ActivityBar';
 import { ACTIVITY_TOGGLE_ID, AppHeader } from './AppHeader';
 import { AREA_PANEL_ID, AreaPanel } from './AreaPanel';
@@ -18,6 +20,7 @@ import { useBottomPanel, type PanelTab } from './bottom-panel/use-bottom-panel';
 import { CommandPalette } from './command-palette/CommandPalette';
 import { useCommandPalette } from './command-palette/use-command-palette';
 import { areaOf, describeRunActivity } from './navigation';
+import { HelpSheet } from './help/HelpSheet';
 import { ShortcutSheet } from './shortcuts/ShortcutSheet';
 import { useShortcuts } from './shortcuts/use-shortcuts';
 import { StatusBar } from './StatusBar';
@@ -33,6 +36,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const engine = useEngineStatus();
   useRevealReadOnlyFocus();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const { selected } = useProjectSelectionContext();
   const area = useMemo(() => areaOf(pathname), [pathname]);
   const trail = useMemo(() => trailOf(pathname), [pathname]);
@@ -44,6 +48,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const showSheet = useCallback(() => setSheetOpen(true), []);
   const hideSheet = useCallback(() => setSheetOpen(false), []);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const hideHelp = useCallback(() => setHelpOpen(false), []);
+  const showSetupGuide = () => {
+    setHelpOpen(false);
+    setSetupGuideVisible(true);
+    navigate(pathTo('home'));
+  };
+  const showShortcutsFromHelp = () => {
+    setHelpOpen(false);
+    setSheetOpen(true);
+  };
   const hasPanel = area !== null && area.items.length > 0;
 
   // Fechar com o foco dentro do painel devolve o foco a quem o abre, em vez de deixá-lo sumir com o painel.
@@ -105,6 +120,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <AppHeader
         hosted={engine.hosted}
         onSearch={palette.show}
+        onHelp={() => setHelpOpen(true)}
         activity={{ open: activity.open, onToggle: toggleActivity, notice: runNotice }}
       />
 
@@ -185,6 +201,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         onClose={palette.hide}
         onShellAction={(action) => shellActions[action]?.()}
         client={tauriEngineClient}
+      />
+      <HelpSheet
+        open={helpOpen}
+        onClose={hideHelp}
+        onShowSetup={showSetupGuide}
+        onShowShortcuts={showShortcutsFromHelp}
       />
       <ShortcutSheet open={sheetOpen} onClose={hideSheet} />
     </div>

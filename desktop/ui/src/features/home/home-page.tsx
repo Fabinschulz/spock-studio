@@ -6,18 +6,23 @@ import { isTauriRuntime, type EngineClient } from '@/shared/api';
 import { handoffState } from '@/shared/routing';
 import { InlineNotice } from '@/shared/components';
 import { useEngineStatus } from '@/shared/hooks';
-import { readPreference, writePreference } from '@/shared/utils';
 import { Alert, Button } from '@mariliz/ui-kit';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router';
 
 import { Hero } from './hero';
 import styles from './home-page.module.scss';
 import { JourneyGrid, journeysFor, type Journey } from './journey-grid';
 import { RecentActivity } from './recent-activity';
-import { countDone, SETUP_STEPS, SetupChecklist, useSetupStatus } from './setup-checklist';
+import {
+  countDone,
+  SETUP_STEPS,
+  setSetupGuideVisible,
+  SetupChecklist,
+  useSetupGuidePreference,
+  useSetupStatus
+} from './setup-checklist';
 
-const SETUP_KEY = 'spock.setup';
 // O tipo de atividade que a pessoa marcou de propósito vira a capacidade do Spock direto, sem interpretar o texto.
 const CAPABILITY_BY_KIND: Record<AskKind, string> = {
   request: 'engineering.request',
@@ -26,8 +31,6 @@ const CAPABILITY_BY_KIND: Record<AskKind, string> = {
   idea: 'ideas.idea_to_project'
 };
 const PROJECT_JOURNEY = 'project-overview';
-const HIDDEN = 'hidden';
-const SHOWN = 'shown';
 
 interface HomePageProps {
   client: EngineClient;
@@ -42,15 +45,10 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   const engineReady = isTauriRuntime() && engine.status === 'ready';
   const setup = useSetupStatus(client, selected?.projectId ?? null, engineReady);
   const agentInstalled = useAgentInstalled(client, engineReady);
-  const [setupHidden, setSetupHidden] = useState(() => readPreference(SETUP_KEY) === HIDDEN);
+  const setupGuide = useSetupGuidePreference();
   const bootApi = useMemo(() => (engineReady ? createBootApi(client) : null), [client, engineReady]);
   const boot = useBoot(bootApi);
   const lastProject = useRef<string | null>(null);
-
-  const showSetup = (visible: boolean) => {
-    setSetupHidden(!visible);
-    writePreference(SETUP_KEY, visible ? SHOWN : HIDDEN);
-  };
 
   const startJourney = async (journey: Journey) => {
     const project = journey.needsProject ? (selected ?? (await pick())) : selected;
@@ -99,6 +97,8 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   };
 
   const setupPending = countDone(setup) < SETUP_STEPS.length;
+  // Quem pediu o guia (pelo botão Ajuda, por exemplo) o vê mesmo com tudo feito; sem escolha, ele só aparece enquanto falta passo.
+  const setupVisible = setupGuide === 'shown' || (setupGuide !== 'hidden' && setupPending);
 
   return (
     <div className={styles.page}>
@@ -140,18 +140,18 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
         journeys={journeysFor({ hasProject: selected !== null, hasRecents: recents.length > 0 })}
         onStartJourney={(journey) => void startJourney(journey)}
       />
-      {setupPending && !setupHidden ? (
+      {setupVisible ? (
         <SetupChecklist
           status={setup}
           onPickProject={() => void pickAndConfigure()}
-          onDismiss={() => showSetup(false)}
+          onDismiss={() => setSetupGuideVisible(false)}
         />
       ) : null}
       {engineReady ? <RecentActivity client={client} /> : null}
       <RecentShortcuts />
-      {setupPending && setupHidden ? (
+      {setupPending && setupGuide === 'hidden' ? (
         <p className={styles.restore}>
-          <Button variant="text" color="inherit" size="small" onClick={() => showSetup(true)}>
+          <Button variant="text" color="inherit" size="small" onClick={() => setSetupGuideVisible(true)}>
             Mostrar os primeiros passos
           </Button>
         </p>
