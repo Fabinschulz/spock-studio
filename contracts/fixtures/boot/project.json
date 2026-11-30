@@ -105,7 +105,7 @@
       {
         "id": "capability:engineering.project_overview",
         "kind": "capability",
-        "title": "Consultar: Visão geral do projeto",
+        "title": "Consultar: Resumo do projeto",
         "capabilityId": "engineering.project_overview",
         "method": "engineering.profile",
         "dependsOn": [
@@ -149,7 +149,7 @@
       {
         "id": "capability:connections.list",
         "kind": "capability",
-        "title": "Consultar: Conexões com ferramentas",
+        "title": "Consultar: Serviços",
         "capabilityId": "connections.list",
         "method": "connection.list",
         "dependsOn": [
@@ -239,7 +239,7 @@
         "at": "2026-11-26T12:01:00+00:00",
         "state": "executing",
         "stepId": "capability:engineering.project_overview",
-        "note": "Consultar: Visão geral do projeto: completed."
+        "note": "Consultar: Resumo do projeto: completed."
       },
       {
         "at": "2026-11-26T12:01:00+00:00",
@@ -251,7 +251,7 @@
         "at": "2026-11-26T12:01:00+00:00",
         "state": "executing",
         "stepId": "capability:connections.list",
-        "note": "Consultar: Conexões com ferramentas: completed."
+        "note": "Consultar: Serviços: completed."
       },
       {
         "at": "2026-11-26T12:01:00+00:00",
@@ -278,9 +278,9 @@
       "done": [
         "Reunir o contexto do projeto.",
         "Analisar o projeto pela primeira vez.",
-        "Consultar: Visão geral do projeto.",
+        "Consultar: Resumo do projeto.",
         "Consultar: Estado do Harness.",
-        "Consultar: Conexões com ferramentas.",
+        "Consultar: Serviços.",
         "Consultar: Execuções."
       ],
       "consulted": [
