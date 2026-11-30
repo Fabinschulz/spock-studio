@@ -19,8 +19,25 @@ public static class BootResults
     // Só o fato de o modelo ter ajudado; o que ele escreveu como motivo não é usado em lugar nenhum.
     public const string ModelNote = "Entendido com ajuda do modelo; o motor conferiu que a capacidade existe no catálogo e decidiu o resto.";
 
+    // Perguntar "qual delas?" é inútil quando todas as opções esbarram na mesma falta: o que a pessoa precisa saber é a falta.
+    private static CapabilityStatus? SharedBlock(IntentResult intent, IReadOnlyList<CapabilityStatus> statuses)
+    {
+        var candidates = intent.Candidates.Select(candidate => statuses.First(status => status.Capability.Id == candidate.CapabilityId)).ToList();
+        if (candidates.Count < 2) return null;
+        var blocked = candidates.All(status => status.Availability is not (CapabilityAvailability.Available or CapabilityAvailability.Partial));
+        return blocked && candidates.Select(status => (status.Availability, status.Reason)).Distinct().Count() == 1 ? candidates[0] : null;
+    }
+
     public static BootResult Unresolved(IntentResult intent, CapabilityRegistry registry, BootFacts facts, IReadOnlyList<CapabilityStatus> statuses)
     {
+        if (intent.Resolution == IntentResolution.NeedsClarification && SharedBlock(intent, statuses) is { } shared)
+        {
+            var blocked = Blocked(shared.Capability, shared, intent, registry, facts);
+            var names = string.Join(" e ", intent.Candidates.Select(candidate => registry.Find(candidate.CapabilityId)!.Name));
+            blocked.Headline = $"O pedido cabe em {names}, mas nenhuma delas pode continuar ainda.";
+            return blocked;
+        }
+
         var result = new BootResult
         {
             Headline = intent.Question ?? "Não entendi o pedido.",
@@ -86,10 +103,14 @@ public static class BootResults
         return result;
     }
 
+    // "Abrir" só serve a nome de tela; nome que já é um verbo ("Configurar o ambiente...") vale sozinho no botão.
+    private static string RouteLabel(string name) =>
+        name.Split(' ')[0] is { Length: > 2 } first && first[^2..] is "ar" or "er" or "ir" ? name : $"Abrir {name}";
+
     private static BootResult Request(BootRecord record, CapabilityRegistry registry, Capability? capability, PermissionDecision? decision)
     {
         capability ??= registry.Find(record.Intent!.CapabilityId!)!;
-        var result = new BootResult { Changes = [], Route = capability.Route, RouteLabel = capability.Route is null ? null : $"Abrir {capability.Name}" };
+        var result = new BootResult { Changes = [], Route = capability.Route, RouteLabel = capability.Route is null ? null : RouteLabel(capability.Name) };
         result.Done.Add($"Reconheci o pedido como \"{capability.Name}\".");
         if (record.Intent!.Source == "model") result.Done.Add(ModelNote);
         result.Done.Add("Conferi o projeto, a disponibilidade e a permissão.");
@@ -118,7 +139,9 @@ public static class BootResults
                 result.Consulted = [.. step.Evidence];
                 result.Validations.Add("O resultado veio do motor; o Spock não escreveu texto sobre ele.");
                 result.Validations.Add("Nada no projeto foi alterado.");
-                result.NextStep = $"Abra \"{capability.Name}\" para ver o detalhe.";
+                result.NextStep = step.Summary == CapabilitySummaries.ProfileMissing
+                    ? "Use \"Analisar o projeto\" na tela inicial para o Spock conhecer as tecnologias."
+                    : $"Abra \"{capability.Name}\" para ver o detalhe.";
             }
             else
             {
@@ -151,7 +174,9 @@ public static class BootResults
 
         foreach (var step in record.Steps.Where(step => step.Status == StepStatuses.Completed && step.Kind != StepKinds.Check))
             result.Done.Add(step.Title + ".");
-        foreach (var step in capabilitySteps.Where(step => step.Status == StepStatuses.Completed))
+        var overviewDone = capabilitySteps.Any(step => step.CapabilityId == "engineering.project_overview" && step.Status == StepStatuses.Completed);
+        // A análise acabou de gravar o perfil que a leitura do resumo já mostra: citar os dois repete a contagem.
+        foreach (var step in capabilitySteps.Where(step => step.Status == StepStatuses.Completed && !(overviewDone && step.CapabilityId == "engineering.analyze_project")))
         {
             result.Consulted.Add(step.Summary);
             result.Consulted.AddRange(step.Evidence);
@@ -164,7 +189,7 @@ public static class BootResults
             result.Changes.Add("O perfil tecnológico foi gravado na pasta de dados do Spock (fora do projeto).");
 
         result.Problems.Add("O Spock ainda não tem usuário nem organização: ele trabalha por projeto autorizado neste computador.");
-        foreach (var unknown in facts.Unknown) result.Problems.Add($"Não consegui conferir {Unknowns.GetValueOrDefault(unknown, unknown)} nesta sessão do motor.");
+        foreach (var unknown in facts.Unknown) result.Problems.Add($"Não consegui conferir {Unknowns.GetValueOrDefault(unknown, unknown)} agora.");
 
         if (!facts.HarnessApplied) result.Pending.Add("O Harness ainda não foi aplicado: o projeto não tem as regras gerenciadas pelo Spock.");
         if (firstTime && record.Autonomy < AutonomyLevel.Preparation) result.Pending.Add("O projeto ainda não foi analisado; no nível de observação o Spock não grava o perfil.");

@@ -351,7 +351,7 @@ public sealed class McpBootTests : IDisposable
         Assert.True(Valid(result), result["structuredContent"]!.ToJsonString());
         var boot = Boot(result);
         Assert.Equal("unsupported", boot["result"]!["outcome"]!.GetValue<string>());
-        Assert.Contains("não oferece esta capacidade", string.Join(" ", boot["result"]!["problems"]!.AsArray().Select(item => item!.GetValue<string>())));
+        Assert.Contains("não está disponível nesta versão", string.Join(" ", boot["result"]!["problems"]!.AsArray().Select(item => item!.GetValue<string>())));
         Assert.Empty(StepsOf(boot, "capability"));
         Assert.Equal(before, _project.Fingerprint());
         Assert.Null(new FileTechnologyProfileStore(_project.DataDir).Read(projectId));
@@ -376,12 +376,12 @@ public sealed class McpBootTests : IDisposable
     {
         Authorize();
 
-        var result = Call(Server(), Args("Quero ver os riscos e as entregas"));
+        var result = Call(Server(), Args("Quero ver o conhecimento e o catálogo"));
 
         var boot = Boot(result);
         Assert.Equal(("needsClarification", "awaitingClarification"), (boot["result"]!["outcome"]!.GetValue<string>(), boot["state"]!.GetValue<string>()));
         Assert.Contains("capabilityId", Text(result));
-        Assert.Contains("management.risks", Text(result));
+        Assert.Contains("engineering.catalog", Text(result));
         Assert.Empty(StepsOf(boot, "capability"));
     }
 
