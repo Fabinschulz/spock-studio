@@ -352,6 +352,7 @@
         "valid": true
       }
     ],
-    "valid": false
+    "valid": false,
+    "scope": null
   }
 }

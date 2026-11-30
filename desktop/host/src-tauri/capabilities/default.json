@@ -10,6 +10,7 @@
     "allow-restart-engine",
     "allow-list-recent-projects",
     "allow-open-recent-project",
+    "allow-open-external-link",
     "allow-diagnostic-log",
     "allow-third-party-notices",
     "allow-terminal-open",

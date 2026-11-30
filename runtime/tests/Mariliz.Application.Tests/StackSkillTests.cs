@@ -60,6 +60,18 @@ public class StackSkillTests
             StackSkillProfiles.Render(Naming, StackSkillProfiles.Dotnet));
     }
 
+    // A camada HTTP que o esqueleto cria vira regra: o agente que segue o checklist não abre outro caminho para a rede.
+    [Fact]
+    public void A_skill_do_react_manda_toda_chamada_http_por_http_de_src_shared_api()
+    {
+        var react = StackSkillProfiles.Render(Naming, StackSkillProfiles.React);
+
+        Assert.Contains("Every HTTP call goes through `http` from `src/shared/api`; never `fetch` or `axios` directly in a component.", react);
+        Assert.Contains("TanStack Query", react);
+        Assert.Contains("`parseApiError`", react);
+        Assert.DoesNotContain("src/shared/api", StackSkillProfiles.Render(Naming, StackSkillProfiles.Angular));
+    }
+
     [Fact]
     public async Task Skill_longa_do_proprio_projeto_e_reprovada_sem_bloquear_a_aplicacao()
     {

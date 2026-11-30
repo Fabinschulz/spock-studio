@@ -5,10 +5,30 @@ namespace Mariliz.Application.Ideas;
 internal static class ProjectDesignGuide
 {
     public static string For(string path) => $$"""
-        Grave um único arquivo JSON em {{path}} (caminho completo), com quatro campos:
+        ## Escopo: pergunte antes de escrever
+
+        Antes de escrever qualquer etapa, pergunte à pessoa, de forma objetiva (se ela já deu o escopo no pedido, use-o):
+        1. O que o Spock deve criar: só o frontend, só o backend ou frontend e backend? (Se o backend já existe, é só o frontend.)
+        2. Já existe um sistema ou API para integrar? Se sim, onde: pasta local, repositório git ou endereço do Swagger/OpenAPI. Com só o frontend, isso é obrigatório.
+        3. Onde o código do projeto vive: nesta pasta local, num repositório remoto que já existe (endereço) ou num repositório a criar depois?
+        4. Opcional: algum projeto já autorizado no Spock serve de referência visual?
+
+        Grave a resposta no campo "scope" do arquivo:
+
+        {"create": "frontend|backend|both",
+         "existingApi": {"kind": "local|repository|openapi", "location": "pasta, endereço git ou endereço do Swagger", "summary": "opcional: o que o sistema faz"},
+         "repository": {"where": "local|existing-remote|new-remote", "url": "só com existing-remote"},
+         "visualReference": "opcional: nome do projeto de referência"}
+
+        {{ScopeText.PromptRules}}
+        Nunca escreva usuário, senha ou token em endereços: o Spock recusa o escopo.
+
+        ## O arquivo
+
+        Grave um único arquivo JSON em {{path}} (caminho completo), com cinco campos ("scope" é opcional só quando a pessoa disse que não há o que informar):
 
         {"idea": "a ideia da pessoa, como ela descreveu ({{IdeaArchitectService.MinIdea}} a {{IdeaArchitectService.MaxIdea}} caracteres)",
-         "specification": <especificação>, "architecture": <arquitetura>, "backlog": <backlog>}
+         "scope": <escopo>, "specification": <especificação>, "architecture": <arquitetura>, "backlog": <backlog>}
 
         ## Especificação
 

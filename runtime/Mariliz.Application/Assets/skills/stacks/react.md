@@ -1,3 +1,4 @@
+- Every HTTP call goes through `http` from `src/shared/api`; never `fetch` or `axios` directly in a component. Server data comes from TanStack Query, and API errors go through `parseApiError` (the domain error: status code, code, message, correlation id).
 - Data that crosses a boundary (request, response, storage, URL) is parsed with its schema before use.
 - Loading, empty and error states are handled; a failed mutation tells the person what happened.
 - No feature imports another feature's inner files, and `shared` imports no feature.

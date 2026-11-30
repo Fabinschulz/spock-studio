@@ -1,9 +1,9 @@
-import { InlineNotice, PageSection, StatusChip } from '@/shared/components';
+import { Disclosure, InlineNotice, PageSection, StatusChip } from '@/shared/components';
 import type { IdeaDraft, IdeaStage } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 
-import styles from '../idea-page.module.scss';
 import { ArtifactView } from './artifact-view';
+import styles from './stage.module.scss';
 
 export const STAGE_LABELS: Record<IdeaStage, string> = {
   specification: 'Especificação',
@@ -42,17 +42,18 @@ export function StageCard({
 
   return (
     <PageSection
+      className={styles.card}
       title={`${index}. ${STAGE_LABELS[draft.stage]}`}
       action={<StatusChip tone={chip.tone}>{chip.label}</StatusChip>}
     >
-      <ul className={styles.checks} aria-label="Verificações do motor">
-        {draft.checks.map((check) => (
-          <li key={check.id}>
-            {check.passed ? 'Passou' : 'Falhou'}: {check.label}
-            {check.detail ? ` (${check.detail})` : ''}
-          </li>
-        ))}
-      </ul>
+      <p className={styles.meta}>
+        {bySession
+          ? 'Escrita pelo agente da sua sessão, sem chamada de modelo do Spock.'
+          : `${draft.attempts === 1 ? 'Gerada em 1 tentativa' : `Gerada em ${draft.attempts} tentativas`}, ${(
+              draft.inputTokens + draft.outputTokens
+            ).toLocaleString('pt-BR')} tokens.`}
+      </p>
+      <ChecksSummary checks={draft.checks} />
       {draft.valid ? null : bySession ? (
         <InlineNotice tone="warning" title="O agente não acertou esta etapa">
           Peça ao agente para corrigir o arquivo com spock_project_design_check e leia de novo.
@@ -64,14 +65,6 @@ export function StageCard({
         </InlineNotice>
       )}
       {draft.artifact ? <ArtifactView stage={draft.stage} artifact={draft.artifact} /> : null}
-      {bySession ? (
-        <p className={styles.note}>Escrita pelo agente da sua sessão, sem chamada de modelo do Spock.</p>
-      ) : (
-        <p className={styles.note}>
-          {draft.attempts === 1 ? 'Gerada em 1 tentativa' : `Gerada em ${draft.attempts} tentativas`},{' '}
-          {(draft.inputTokens + draft.outputTokens).toLocaleString('pt-BR')} tokens.
-        </p>
-      )}
       {approved ? null : (
         <div className={styles.actions}>
           {draft.valid ? (
@@ -85,5 +78,32 @@ export function StageCard({
         </div>
       )}
     </PageSection>
+  );
+}
+
+/** Uma linha com o resultado e, por baixo, cada verificação: aberta só quando alguma falhou. */
+function ChecksSummary({ checks }: { checks: IdeaDraft['checks'] }) {
+  const failed = checks.filter((check) => !check.passed).length;
+  const summary =
+    failed === 0
+      ? `${checks.length} ${checks.length === 1 ? 'verificação' : 'verificações'} do motor, todas passaram`
+      : `${failed} de ${checks.length} verificações do motor falharam`;
+
+  return (
+    <Disclosure key={failed === 0 ? 'ok' : 'falhou'} summary={summary} defaultOpen={failed > 0}>
+      <ul className={styles.checkList} aria-label="Verificações do motor">
+        {checks.map((check) => (
+          <li key={check.id} className={styles.check}>
+            <span className={check.passed ? styles.passed : styles.failed} aria-hidden="true">
+              {check.passed ? '✓' : '✕'}
+            </span>
+            <span className={styles.checkText}>
+              {check.passed ? 'Passou' : 'Falhou'}: {check.label}
+              {check.detail ? ` (${check.detail})` : ''}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Disclosure>
   );
 }

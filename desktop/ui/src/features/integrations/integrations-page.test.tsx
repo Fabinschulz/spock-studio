@@ -2,7 +2,10 @@ import reachFixture from '@contracts/fixtures/integrations/reach.json';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+const { openExternalLink } = vi.hoisted(() => ({ openExternalLink: vi.fn() }));
+vi.mock('@/shared/api/external-link', () => ({ openExternalLink }));
 
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
@@ -41,7 +44,7 @@ describe('Integrações · conexões', () => {
     const engine = fakeIntegrationEngine();
     const { container } = render(page(engine.client, null));
 
-    expect(await screen.findByText('Nenhuma conexão ainda.')).toBeInTheDocument();
+    expect(await screen.findByText(/Você ainda não conectou nenhuma ferramenta/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Conectar GitHub' }));
 
     const form = screen.getByRole('form', { name: 'Nova conexão com GitHub' });
@@ -64,6 +67,49 @@ describe('Integrações · conexões', () => {
     });
 
     await expectNoA11yViolations(container);
+  });
+
+  it('explica como criar a credencial, abre a página certa e avisa do que está errado no campo', async () => {
+    const engine = fakeIntegrationEngine();
+    render(page(engine.client, null));
+
+    expect(await screen.findByText(/Deixa o Spock Studio ler os pull requests/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Conectar Jira Cloud' }));
+
+    const form = screen.getByRole('form', { name: 'Nova conexão com Jira Cloud' });
+    const guide = within(form).getByRole('region', { name: /Como criar o token do Jira/ });
+    expect(within(guide).getAllByRole('listitem').length).toBeGreaterThanOrEqual(4);
+    await userEvent.click(within(guide).getByRole('button', { name: 'Abrir a página de tokens da Atlassian' }));
+    expect(openExternalLink).toHaveBeenCalledWith('https://id.atlassian.com/manage-profile/security/api-tokens');
+
+    await userEvent.type(within(form).getByLabelText('Endereço do site'), 'https://sistema.exemplo.com');
+    await userEvent.type(within(form).getByLabelText('E-mail da conta'), 'sem-arroba');
+    await userEvent.tab();
+    expect(within(form).getByText(/Use o endereço do seu Jira/)).toBeInTheDocument();
+    expect(within(form).getByText(/Informe o e-mail completo da conta/)).toBeInTheDocument();
+    expect(within(form).getByRole('button', { name: 'Conectar' })).toBeDisabled();
+  });
+
+  it('aceita o endereço do Jira sem https e com caminho, e envia só o endereço do site', async () => {
+    const engine = fakeIntegrationEngine();
+    render(page(engine.client, null));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Conectar Jira Cloud' }));
+    const form = screen.getByRole('form', { name: 'Nova conexão com Jira Cloud' });
+    await userEvent.type(
+      within(form).getByLabelText('Endereço do site'),
+      'Portal-Easymart.atlassian.net/jira/projects'
+    );
+    await userEvent.type(within(form).getByLabelText('E-mail da conta'), 'ana@empresa.com.br');
+    await userEvent.type(within(form).getByLabelText('Token de API'), 'token-de-teste-1234');
+    await userEvent.click(within(form).getByRole('button', { name: 'Conectar' }));
+
+    await waitFor(() =>
+      expect(engine.calls.find((call) => call.method === 'connection.create')?.params).toMatchObject({
+        provider: 'jira',
+        settings: { site: 'https://portal-easymart.atlassian.net', email: 'ana@empresa.com.br' }
+      })
+    );
   });
 
   it('abrir o formulário leva o foco ao primeiro campo, e cancelar o devolve ao botão que o abriu', async () => {

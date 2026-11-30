@@ -1,4 +1,5 @@
 using System.Text;
+using Mariliz.Application.Ideas;
 
 namespace Mariliz.Application.Scaffold;
 
@@ -6,10 +7,24 @@ namespace Mariliz.Application.Scaffold;
 // que mantêm o que ele cria igual ao que a pessoa vê na tela.
 internal static class ScaffoldGuide
 {
+    private const string HttpRule =
+        "- No frontend, toda chamada HTTP passa por src/shared/api (a fachada `http`): nunca fetch nem axios direto em componente. Os dados\n" +
+        "  vêm do TanStack Query (o QueryClientProvider já está no main.tsx) e o erro da API passa por parseApiError. Ajuste em\n" +
+        "  src/shared/auth os caminhos de renovação e encerramento da sessão ao contrato do backend.\n";
+
     public static string For(ScaffoldPlan plan, string root)
     {
         var text = new StringBuilder();
-        text.Append($"Raiz do projeto: {root}\n\n## Versões (política do Spock, catálogo embutido)\n\n");
+        text.Append($"Raiz do projeto: {root}\n\n");
+        if (plan.Scope is { } scope)
+        {
+            text.Append("## Escopo (decidido pela pessoa em Da ideia ao projeto)\n\n");
+            foreach (var line in ScopeText.Lines(scope)) text.Append($"- {line}\n");
+            if (!scope.CreatesBackend) text.Append("- Não crie backend: ele já existe. O frontend só chama a API dele por src/shared/api.\n");
+            if (!scope.CreatesFrontend) text.Append("- Não crie frontend: ele não faz parte do escopo.\n");
+            text.Append('\n');
+        }
+        text.Append("## Versões (política do Spock, catálogo embutido)\n\n");
         foreach (var technology in plan.Technologies)
             text.Append($"- {technology.Name} {technology.Version} (linha {technology.Cycle}, {technology.Channel}{(technology.Eol is null ? "" : $", suporte até {technology.Eol}")}): {technology.Reason}\n");
         if (plan.Notes.Count > 0)
@@ -31,6 +46,10 @@ internal static class ScaffoldGuide
             - Grave os arquivos com o conteúdo exato, sem acrescentar nada. O {plan.RecordPath} é do Spock: não edite.
             - Se um comando falhar ou pedir confirmação que não está aqui (por exemplo, instalar e iniciar o projeto agora), não
               improvise: recuse a pergunta ou pare e conte à pessoa o que aconteceu.
+            - Se a pessoa indicou um projeto como referência visual, leia a identidade dele com {Mcp.DesignThemeTools.ReadTool} antes de criar a
+              interface e use os tokens em vez de escolher cores e raios.
+            {(plan.Frontend ? HttpRule : "")}- O comando docker compose build só roda se o Docker estiver instalado: sem ele, diga à pessoa que as imagens não foram
+              construídas, em vez de contar que foram verificadas.
             - Este passo cria só o esqueleto. Não implemente funcionalidade: a especificação, a arquitetura e o backlog em
               .spock/arquitetura guiam o que vem depois, com a pessoa.
             - No fim, rode a verificação, confira com {Mcp.ProjectScaffoldTools.CheckTool} e conte à pessoa o resultado do build e dos testes.

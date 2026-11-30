@@ -148,6 +148,7 @@ import {
   ideaArchitectureView,
   projectDesignSchema,
   projectScaffoldSchema,
+  projectScopeSchema,
   projectArchitectureSchema,
   projectModernizationSchema,
   projectKnowledgeSchema,
@@ -847,7 +848,10 @@ describe('contrato da ideia ao projeto (fixtures do motor)', () => {
       ['dotnet', '10.0.15'],
       ['node', '26.13.1'],
       ['react', '19.3.1'],
-      ['vite', '8.3.8']
+      ['vite', '8.3.8'],
+      ['axios', '1.21.1'],
+      ['zod', '4.6.7'],
+      ['tanstack-query', '5.108.4']
     ]);
     expect(scaffold.plan.steps.map((step) => step.id)).toEqual([
       'B1',
@@ -856,13 +860,42 @@ describe('contrato da ideia ao projeto (fixtures do motor)', () => {
       'B4',
       'B5',
       'B6',
+      'B7',
+      'B8',
       'F1',
       'F2',
       'F3',
       'F4',
       'F5',
+      'F6',
+      'F7',
+      'F8',
+      'H1',
+      'H2',
+      'H3',
+      'H4',
+      'H5',
+      'H6',
+      'H7',
+      'H8',
+      'H9',
+      'H10',
+      'H11',
+      'H12',
+      'H13',
+      'H14',
+      'H15',
+      'F9',
+      'F10',
+      'F11',
+      'D1',
       'R1'
     ]);
+    expect(scaffold.plan.steps.find((step) => step.id === 'H2')).toMatchObject({
+      file: 'src/shared/api/http.ts',
+      part: 'camada HTTP'
+    });
+    expect(scaffold.plan.scope).toBeNull();
     expect(scaffold.checks.filter((check) => check.passed).map((check) => check.id)).toEqual(['node']);
     expect(scaffold.done).toBe(false);
   });
@@ -873,6 +906,24 @@ describe('contrato da ideia ao projeto (fixtures do motor)', () => {
       '.spock/arquitetura/arquitetura.md',
       '.spock/arquitetura/backlog.md'
     ]);
+  });
+
+  it('o escopo lê tanto o JSON sem campos vazios (arquivo do agente) quanto o do plano, com null', () => {
+    const fromFile = projectScopeSchema.parse({
+      create: 'frontend',
+      existingApi: { kind: 'openapi', location: 'https://api-pedidos.exemplo.com/swagger/v1/swagger.json' },
+      repository: { where: 'local' }
+    });
+    const fromPlan = projectScopeSchema.parse({
+      create: 'both',
+      existingApi: null,
+      repository: { where: 'existing-remote', url: 'https://github.com/loja-nova/painel.git' },
+      visualReference: null
+    });
+
+    expect(fromFile.existingApi?.location).toContain('swagger');
+    expect(fromPlan.repository?.url).toBe('https://github.com/loja-nova/painel.git');
+    expect(() => projectScopeSchema.parse({ create: 'tudo' })).toThrow();
   });
 });
 
