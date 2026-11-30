@@ -123,8 +123,10 @@ internal static class ReviewJudges
     }
 
     // Só o que o motor provou (confirmado) e é grave bloqueia; hipótese e heurística pedem conferência, não barram.
-    public static bool IsBlocking(ReviewFinding finding) =>
-        finding.Confidence == FindingConfidences.Confirmed && QualitySeverities.Rank(finding.Severity) >= QualitySeverities.Rank(QualitySeverities.High);
+    public static bool IsBlocking(ReviewFinding finding) => IsBlocking(finding.Severity, finding.Confidence);
+
+    public static bool IsBlocking(string severity, string confidence) =>
+        confidence == FindingConfidences.Confirmed && QualitySeverities.Rank(severity) >= QualitySeverities.Rank(QualitySeverities.High);
 
     private static string Plural(int count, string singular) =>
         count == 1 ? $"1 {singular}" : $"{count} {Pluralize(singular)}";
