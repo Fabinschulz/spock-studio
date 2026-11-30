@@ -91,7 +91,7 @@ function ProjectReportView({
 const kindLabeler = (connectors: Connector[]) => (kind: string) =>
   connectors.flatMap((connector) => connector.dataKinds).find((entry) => entry.id === kind)?.label ?? kind;
 
-/** As seções seguem a ordem das abas do Acompanhamento; uma sem dado diz o que falta, e não some. */
+/** As seções seguem a ordem das abas do Andamento; uma sem dado diz o que falta, e não some. */
 function ReportBody({
   connectors,
   report,

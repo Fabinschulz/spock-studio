@@ -192,7 +192,10 @@ describe('Projeto · visão geral', () => {
     expect(screen.queryByRole('heading', { name: 'Revisões do Harness' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Conhecimento do projeto' })).toBeNull();
     const more = screen.getByRole('region', { name: 'Mais sobre o projeto' });
-    expect(within(more).getByRole('link', { name: 'Padrões do projeto' })).toHaveAttribute('href', '/projeto/harness');
+    expect(within(more).getByRole('link', { name: 'Regras e assistentes' })).toHaveAttribute(
+      'href',
+      '/projeto/harness'
+    );
     expect(within(more).getByRole('link', { name: 'Conhecimento' })).toHaveAttribute('href', '/projeto/conhecimento');
   });
 
@@ -228,11 +231,11 @@ describe('Projeto · conhecimento', () => {
       return (await screen.findByRole('heading', { name: 'Conhecimento do projeto' })).closest('section')!;
     };
 
-    it('sem decisão registrada, diz isso e manda para o Acompanhamento', async () => {
+    it('sem decisão registrada, diz isso e manda para o Andamento', async () => {
       const section = await openSection(knowledgeFixture);
 
       expect(await within(section).findByText(/Nenhuma decisão registrada neste projeto/)).toBeTruthy();
-      expect(within(section).getByRole('link', { name: 'Acompanhamento' })).toHaveAttribute('href', '/gestao');
+      expect(within(section).getByRole('link', { name: 'Andamento' })).toHaveAttribute('href', '/gestao');
     });
 
     it('com decisões, conta por estado e explica o que vai e o que nunca vai', async () => {
@@ -263,7 +266,7 @@ describe('Projeto · conhecimento', () => {
       const section = await openSection(knowledgeFixture);
 
       expect(await within(section).findByText(/Nenhuma ferramenta vinculada a este projeto/)).toBeTruthy();
-      expect(within(section).getByRole('link', { name: 'Conexões › Serviços' })).toHaveAttribute(
+      expect(within(section).getByRole('link', { name: 'Conexões › GitHub e Jira' })).toHaveAttribute(
         'href',
         '/integracoes'
       );

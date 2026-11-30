@@ -24,7 +24,7 @@ const INVENTORY_ROWS: readonly [string, keyof Discovery['inventory']][] = [
 /** O Harness aplicado e o conhecimento têm tela própria, para esta não virar um relatório sem fim. */
 export function ProjectPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
   return (
-    <ProjectPageFrame project={project} title="Visão geral">
+    <ProjectPageFrame project={project} title="Resumo do projeto">
       {(selected) => <ProjectOverview client={client} project={selected} />}
     </ProjectPageFrame>
   );
@@ -55,7 +55,7 @@ function MoreSection() {
       <ul className={styles.rows}>
         <li className={styles.row}>
           <span>
-            <Link to={pathTo('projectHarness')}>Padrões do projeto</Link>
+            <Link to={pathTo('projectHarness')}>Regras e assistentes</Link>
             <span className={styles.meta}>
               {' '}
               · o Harness aplicado no projeto, conferido contra o disco, e as revisões

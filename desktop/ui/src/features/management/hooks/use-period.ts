@@ -12,7 +12,7 @@ function stored(): number {
   return (PERIOD_WEEKS as readonly number[]).includes(value) ? value : DEFAULT_PERIOD_WEEKS;
 }
 
-/** Um período só para o Acompanhamento e o Relatório: o que se escolhe numa tela vale na outra. */
+/** Um período só para o Andamento e o Relatório: o que se escolhe numa tela vale na outra. */
 export function usePeriod(): [number, (weeks: number) => void] {
   const [weeks, setWeeks] = useState(stored);
   const choose = useCallback((value: number) => {

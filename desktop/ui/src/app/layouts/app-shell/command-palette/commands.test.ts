@@ -19,10 +19,10 @@ describe('buildCommands', () => {
     expect(commands).toContainEqual({
       id: 'screen:harness',
       group: 'Telas',
-      label: 'Padrões do projeto',
+      label: 'Regras e assistentes',
       hint: 'Engenharia',
       description: 'Regras, verificações e assistentes de IA aplicados ao projeto.',
-      keywords: 'Harness',
+      keywords: 'Harness padrões do projeto',
       action: { kind: 'go', to: '/projeto/harness' }
     });
     expect(commands.find((command) => command.id === 'screen:settings-ai')?.hint).toBe('Configurações');
@@ -32,13 +32,13 @@ describe('buildCommands', () => {
   it('todas as áreas aparecem juntas: a paleta leva a qualquer tela, não só às da área aberta', () => {
     const labels = buildCommands([]).map((command) => command.label);
 
-    expect(labels).toEqual(expect.arrayContaining(['Padrões do projeto', 'Portfólio', 'Execuções', 'Serviços']));
+    expect(labels).toEqual(expect.arrayContaining(['Regras e assistentes', 'Portfólio', 'Execuções', 'GitHub e Jira']));
   });
 
   it('as abas e as telas fora do menu também são achadas', () => {
     const byId = new Map(buildCommands([]).map((command) => [command.id, command]));
 
-    expect(byId.get('screen:catalog')?.hint).toBe('Engenharia, Padrões do projeto');
+    expect(byId.get('screen:catalog')?.hint).toBe('Engenharia, Regras e assistentes');
     expect(byId.get('screen:architecture')?.action).toEqual({ kind: 'go', to: '/projeto/arquitetura' });
     expect(byId.get('screen:idea')?.action).toEqual({ kind: 'go', to: '/ideia' });
   });

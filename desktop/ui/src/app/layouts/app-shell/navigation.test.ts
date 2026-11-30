@@ -48,7 +48,7 @@ describe('áreas · a que área uma tela pertence', () => {
     for (const area of AREAS) expect(areaOf(area.to)?.id).toBe(area.id);
   });
 
-  it('sem projeto aberto a Gestão abre no Portfólio; com projeto, no Acompanhamento', () => {
+  it('sem projeto aberto a Gestão abre no Portfólio; com projeto, no Andamento', () => {
     const management = AREAS.find((area) => area.id === 'management')!;
 
     expect(areaDestination(management, false)).toBe(paths.portfolio);

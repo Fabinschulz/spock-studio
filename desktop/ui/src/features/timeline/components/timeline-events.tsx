@@ -46,7 +46,7 @@ function EventItem({ event }: { event: ProjectTimelineEvent }) {
       <p className={styles.title}>{event.title}</p>
       {event.detail ? <p className={styles.meta}>{event.detail}</p> : null}
       {event.refType === 'run' && event.refId ? <Link to={executionPath(event.refId)}>Ver execução</Link> : null}
-      {event.refType === 'decision' ? <Link to={pathTo('management')}>Ver em Acompanhamento</Link> : null}
+      {event.refType === 'decision' ? <Link to={pathTo('management')}>Ver em Andamento</Link> : null}
     </li>
   );
 }

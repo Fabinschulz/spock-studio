@@ -36,7 +36,7 @@ function CatalogView({ client, project }: { client: EngineClient; project: Selec
 
   return (
     <Page
-      title="Catálogo"
+      title="Biblioteca de capacidades"
       description={
         project
           ? `${project.displayName} · o que cada componente do Harness faz no projeto e o que está aplicado nele.`

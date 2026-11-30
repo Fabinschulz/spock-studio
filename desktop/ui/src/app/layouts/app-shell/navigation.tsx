@@ -96,8 +96,9 @@ const ENGINEERING: NavArea = {
   items: [
     {
       id: 'project',
-      label: 'Visão geral',
+      label: 'Resumo do projeto',
       summary: 'Resumo do que há no projeto aberto',
+      keywords: 'visão geral',
       icon: <BriefcaseIcon fontSize="small" />,
       description: 'O que o Spock Studio encontrou no projeto aberto.',
       to: pathTo('project'),
@@ -105,9 +106,10 @@ const ENGINEERING: NavArea = {
     },
     {
       id: 'harness',
-      label: 'Padrões do projeto',
-      summary: 'Regras e assistentes de IA do projeto',
+      label: 'Regras e assistentes',
+      summary: 'O que a IA segue neste projeto',
       technical: 'Harness',
+      keywords: 'padrões do projeto',
       icon: <ShieldCheckIcon fontSize="small" />,
       description: 'Regras, verificações e assistentes de IA aplicados ao projeto.',
       to: pathTo('projectHarness'),
@@ -115,9 +117,9 @@ const ENGINEERING: NavArea = {
         { id: 'harness-state', label: 'Estado e revisões', to: pathTo('projectHarness') },
         {
           id: 'catalog',
-          label: 'Catálogo',
+          label: 'Biblioteca de capacidades',
           to: pathTo('projectCatalog'),
-          keywords: 'skills hooks agentes MCP assistentes capacidades'
+          keywords: 'catálogo skills hooks agentes MCP assistentes capacidades'
         }
       ]
     },
@@ -187,7 +189,7 @@ const MANAGEMENT: NavArea = {
   icon: <ChartPieIcon fontSize="small" />,
   to: pathTo('management'),
   description: 'Prazos, riscos e entregas, sem precisar abrir código.',
-  needsProjectNotice: 'Acompanhamento e Relatório usam o projeto aberto. O Portfólio mostra todos.',
+  needsProjectNotice: 'Andamento e Relatório usam o projeto aberto. O Portfólio mostra todos.',
   items: [
     {
       id: 'portfolio',
@@ -199,7 +201,8 @@ const MANAGEMENT: NavArea = {
     },
     {
       id: 'management',
-      label: 'Acompanhamento',
+      label: 'Andamento',
+      keywords: 'acompanhamento',
       summary: 'Andamento do projeto aberto',
       icon: <ChartBarIcon fontSize="small" />,
       description: 'O andamento do projeto aberto: atividades, riscos, marcos e decisões.',
@@ -227,7 +230,7 @@ const MANAGEMENT: NavArea = {
 
 const ACTIVITY: NavArea = {
   id: 'activity',
-  label: 'Atividade',
+  label: 'Histórico',
   icon: <SignalIcon fontSize="small" />,
   to: pathTo('runs'),
   description: 'O que o Spock Studio executou e o que aconteceu em cada projeto.',
@@ -243,7 +246,8 @@ const ACTIVITY: NavArea = {
     },
     {
       id: 'history',
-      label: 'Histórico',
+      label: 'Histórico do projeto',
+      keywords: 'atividade',
       summary: 'A linha do tempo e a auditoria',
       icon: <CalendarIcon fontSize="small" />,
       description: 'A linha do tempo do projeto e a trilha de auditoria.',
@@ -265,7 +269,8 @@ const CONNECTIONS: NavArea = {
   items: [
     {
       id: 'integrations',
-      label: 'Serviços',
+      label: 'GitHub e Jira',
+      keywords: 'serviços',
       summary: 'Conecte GitHub e Jira',
       icon: <AppsIcon fontSize="small" />,
       description: 'Conecte GitHub e Jira e decida o que cada projeto pode ler.',
@@ -352,7 +357,7 @@ export function areaOf(pathname: string): NavArea | null {
   return best?.area ?? null;
 }
 
-/** Sem projeto aberto, o Acompanhamento não tem o que mostrar; o Portfólio cobre todos os projetos e sempre tem. */
+/** Sem projeto aberto, o Andamento não tem o que mostrar; o Portfólio cobre todos os projetos e sempre tem. */
 export function areaDestination(area: NavArea, hasProject: boolean): string {
   return area.id === 'management' && !hasProject ? paths.portfolio : area.to;
 }

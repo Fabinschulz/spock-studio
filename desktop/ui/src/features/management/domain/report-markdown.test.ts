@@ -17,7 +17,7 @@ describe('relatório em Markdown', () => {
     expect(text[2]).toMatch(/^Período: \d{2}\/\d{2}\/2026 a \d{2}\/\d{2}\/2026 \(4 semanas\)\.$/);
   });
 
-  it('segue a ordem e os nomes das seções da tela, que seguem as abas do Acompanhamento', () => {
+  it('segue a ordem e os nomes das seções da tela, que seguem as abas do Andamento', () => {
     const headings = lines(report).filter((line) => line.startsWith('## '));
 
     expect(headings).toEqual([
@@ -98,7 +98,7 @@ describe('relatório em Markdown', () => {
     expect(text).toContain('Nenhum item pertence a um marco.');
   });
 
-  it('sem dado, previsão, fluxo e riscos mantêm a seção e usam a frase do Acompanhamento', () => {
+  it('sem dado, previsão, fluxo e riscos mantêm a seção e usam a frase do Andamento', () => {
     const noData: ProjectReport = {
       ...report,
       forecast: { ...report.forecast, kinds: [] },
