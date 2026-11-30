@@ -2,15 +2,10 @@ import { CloseIcon } from '@mariliz/ui-kit';
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import { Splitter } from '../splitter/Splitter';
-import { maxPanelHeight, PANEL_HEIGHT, type PanelTab } from './use-bottom-panel';
+import { maxPanelHeight, PANEL_HEIGHT, PANEL_TABS, type PanelTab } from './use-bottom-panel';
 import styles from './BottomPanel.module.scss';
 
 export const BOTTOM_PANEL_ID = 'painel-inferior';
-
-const TABS: readonly { id: PanelTab; label: string }[] = [
-  { id: 'terminal', label: 'Terminal' },
-  { id: 'output', label: 'Saída' }
-];
 
 interface BottomPanelProps {
   open: boolean;
@@ -38,8 +33,8 @@ export function BottomPanel({ open, tab, height, onSelectTab, onResize, onClose,
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    const index = TABS.findIndex((entry) => entry.id === tab);
-    const next = TABS[(index + (event.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length]!;
+    const index = PANEL_TABS.findIndex((entry) => entry.id === tab);
+    const next = PANEL_TABS[(index + (event.key === 'ArrowRight' ? 1 : -1) + PANEL_TABS.length) % PANEL_TABS.length]!;
     onSelectTab(next.id);
     tabs.current[next.id]?.focus();
   };
@@ -63,7 +58,7 @@ export function BottomPanel({ open, tab, height, onSelectTab, onResize, onClose,
       />
       <div className={styles.bar}>
         <div role="tablist" aria-label="Painel inferior" className={styles.tabs}>
-          {TABS.map((entry) => (
+          {PANEL_TABS.map((entry) => (
             <button
               key={entry.id}
               ref={(element) => {
@@ -87,7 +82,7 @@ export function BottomPanel({ open, tab, height, onSelectTab, onResize, onClose,
           <CloseIcon fontSize="small" aria-hidden="true" />
         </button>
       </div>
-      {TABS.filter((entry) => visited.includes(entry.id)).map((entry) => (
+      {PANEL_TABS.filter((entry) => visited.includes(entry.id)).map((entry) => (
         <div
           key={entry.id}
           role="tabpanel"

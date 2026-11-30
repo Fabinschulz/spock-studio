@@ -60,9 +60,9 @@ const ACTIONS: readonly Command[] = [
   {
     id: 'action:rail',
     group: 'Ações',
-    label: 'Recolher ou expandir o menu da área',
+    label: 'Esconder ou mostrar o menu da área',
     hint: shortcutLabel('rail'),
-    keywords: 'painel lateral barra',
+    keywords: 'recolher expandir painel lateral barra',
     action: { kind: 'shell', action: 'rail' }
   },
   {
