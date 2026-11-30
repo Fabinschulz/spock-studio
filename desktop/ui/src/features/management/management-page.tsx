@@ -34,7 +34,7 @@ export function ManagementPage({ client, project }: { client: EngineClient; proj
 
   if (!project) {
     return (
-      <Page title="Acompanhamento">
+      <Page title="Andamento">
         <NoProjectState />
       </Page>
     );
@@ -74,7 +74,7 @@ function ProjectManagement({
 
   return (
     <Page
-      title="Acompanhamento"
+      title="Andamento"
       description={`${project.displayName} · o andamento do projeto, a partir do que foi lido das ferramentas vinculadas a ele.`}
       actions={<PeriodField weeks={weeks} onChange={setWeeks} />}
     >
@@ -116,7 +116,7 @@ function WithSources({ value, management, projectId }: WithSourcesProps) {
     <>
       <AttentionStrip attention={attention} oldestReadAt={activity.oldestReadAt} />
       <TabBar
-        aria-label="Acompanhamento do projeto"
+        aria-label="Andamento do projeto"
         tabs={[
           { label: 'Visão geral' },
           { label: 'Entregas' },

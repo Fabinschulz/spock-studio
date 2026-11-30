@@ -81,7 +81,7 @@ describe('Relatório', () => {
     );
   });
 
-  it('segue a ordem das abas do Acompanhamento, com os mesmos nomes', async () => {
+  it('segue a ordem das abas do Andamento, com os mesmos nomes', async () => {
     const engine = fakeIntegrationEngine();
     renderPage(engine.client);
     await screen.findByRole('heading', { name: 'Decisões do período' });
@@ -89,7 +89,7 @@ describe('Relatório', () => {
     expect(sectionTitles()).toEqual(SECTION_ORDER);
   });
 
-  it('sem dado, a seção continua no lugar e diz o que falta, como o Acompanhamento', async () => {
+  it('sem dado, a seção continua no lugar e diz o que falta, como o Andamento', async () => {
     renderPage(
       withReport({
         ...parsedReport,
@@ -110,7 +110,7 @@ describe('Relatório', () => {
     expect(screen.getByRole('heading', { name: 'Riscos' }).closest('section')).toHaveTextContent(
       'Sem dados para detectar riscos ainda.'
     );
-    expect(screen.getAllByRole('link', { name: 'Conexões › Serviços' })).toHaveLength(3);
+    expect(screen.getAllByRole('link', { name: 'Conexões › GitHub e Jira' })).toHaveLength(3);
   });
 
   it('as seções do período dizem que estão vazias em vez de sumir', async () => {

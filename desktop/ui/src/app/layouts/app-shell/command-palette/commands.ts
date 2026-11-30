@@ -90,7 +90,7 @@ const OFF_MENU: readonly Command[] = [
     id: 'screen:architecture',
     group: 'Telas',
     label: 'Arquitetura',
-    hint: 'Engenharia, Visão geral',
+    hint: 'Engenharia, Resumo do projeto',
     description: 'O que o código é hoje e a avaliação contra as referências.',
     keywords: 'camadas dependências modernização problemas',
     action: { kind: 'go', to: paths.projectArchitecture }

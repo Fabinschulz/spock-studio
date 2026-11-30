@@ -1,7 +1,7 @@
 import type { ProjectReport } from '@/shared/schema';
 import { plural, runKindLabel, runStateLabel } from '@/shared/utils';
 
-/** Os mesmos títulos e frases no Acompanhamento, no Relatório e no texto copiado: a ordem e os nomes não divergem. */
+/** Os mesmos títulos e frases no Andamento, no Relatório e no texto copiado: a ordem e os nomes não divergem. */
 export const flowTitle = (weeks: number) => `Fluxo nas últimas ${plural(weeks, 'semana', 'semanas')}`;
 
 export const FORECAST_TITLE = 'Previsão de entrega';

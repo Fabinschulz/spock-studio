@@ -138,7 +138,7 @@ function ExternalSources({ sources }: { sources: KnowledgeExternalSource[] }) {
       {sources.length === 0 ? (
         <p className={styles.meta}>
           Nenhuma ferramenta vinculada a este projeto. Itens do GitHub ou do Jira só entram aqui se você vincular a
-          ferramenta em <Link to={pathTo('integrations')}>Conexões › Serviços</Link> e autorizar.
+          ferramenta em <Link to={pathTo('integrations')}>Conexões › GitHub e Jira</Link> e autorizar.
         </p>
       ) : (
         <>
@@ -194,7 +194,7 @@ function DecisionMemorySection({ memory }: { memory: KnowledgeMemory }) {
       {memory.documents === 0 ? (
         <p className={styles.meta}>
           Nenhuma decisão registrada neste projeto. As decisões que você registrar em{' '}
-          <Link to={pathTo('management')}>Acompanhamento</Link> passam a servir de memória para os agentes.
+          <Link to={pathTo('management')}>Andamento</Link> passam a servir de memória para os agentes.
         </p>
       ) : (
         <p className={styles.meta}>

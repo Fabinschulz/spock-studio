@@ -41,7 +41,7 @@ export function SourcesSection({
         })}
       </ul>
       <p className={styles.muted}>
-        Conexões, recortes e sincronização ficam em <Link to={pathTo('integrations')}>Conexões › Serviços</Link>.
+        Conexões, recortes e sincronização ficam em <Link to={pathTo('integrations')}>Conexões › GitHub e Jira</Link>.
       </p>
     </PageSection>
   );
