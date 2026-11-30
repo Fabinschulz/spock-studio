@@ -46,6 +46,40 @@ começa por eles.
 | INT-22 Harness para Cursor/Codex | Fechado (C3, #139-#142) |
 | C-09 Ligar a IDE | Fechado: `.mcp.json` gerado pelo Harness (C2, #130) |
 
+**Atualização de 2026-11-30** (`master` `dfc70de2`, conferida no código; nenhum teste foi executado). O pedido do estudo
+foi reapresentado e os achados foram conferidos de novo, um a um:
+
+| Achado | Situação | Evidência |
+| --- | --- | --- |
+| MCP sem projeto (R-11) | **Fechado** | Sem `--project` ou `--project-dir` o servidor não sobe (`Mcp/McpOptions.cs`, saída 2 em `McpEntry.cs`); fora do escopo responde como inexistente (`McpProjectResolver.cs`) |
+| Composição duplicada (MCP-2) | **Fechado** | `EngineComposition` com `BuildEdition.IacPolicy()` nos dois pontos de entrada |
+| Fronteira de governança dos modelos | **Fechado no modo Chave**, com três vias por fora, todas intencionais | Toda chamada do motor passa por `ModelGateway.ChatAsync`; o Python não tem chave e chama o motor em loopback com token por execução. Por fora: os CLIs de IA (cada um fala com o próprio provedor e herda a credencial dele), o script de campanha `scripts/live-campaign.py` e a troca de host só em build Debug |
+| Teto de tokens (P0-2) | **Fechado** | `Models/ModelBudgets.cs`: execução 20.000 (2.000 a 64.000), investigação 30.000 (5.000 a 120.000); por chamada, 8.192 no gateway e no Python |
+| Validação com modelo real (P0-4) | **Parcial** | Rodou de 26 a 29/11 com dois provedores, por um gateway e sem chave oficial ([validacao-real.md](../validacao-real.md)). Um terceiro provedor nunca rodou. O juiz não foi medido com chave oficial |
+| AssumeRole na IaC (P0-1) | **Fechado** | Credenciais temporárias do STS só para o processo da IaC (`Infrastructure.Cloud/Aws/AwsCloudProvider.cs`) |
+| Ambiente dos filhos (R-10) | **Fechado**, por lista de bloqueio | `Infrastructure/ChildEnvironment.cs` tira nomes com cara de segredo; exceção por ferramenta. O estudo propunha lista de permissão; o que entrou é o inverso, e um segredo com nome fora do padrão passa |
+| D-02 no build (H0-6) | **Aberto** | Não existe workflow de release; o `ci.yml` do Windows usa `build-runtime.ps1`, cujo padrão é `development`; Linux e macOS publicam sem edição. Nenhum build falha sem edição |
+| Política por destino (RT-50, F4) | **Aberto** | `ContextualizationPolicy(bool FeedsKnowledge)`, igual a 16/11 |
+| Jira sem descrição nem critérios (P1-4) | **Aberto** | `JiraConnector.cs:16`: a lista de campos não mudou; também faltam prioridade, sprint e comentários |
+| Git e GitHub tipados (P1-3) | **Parcial** | Diff local da árvore, da branch e de um commit em `Quality/Git/GitChangeReader.cs`. Sem log, sem worktrees, sem arquivos, reviews e checks de PR |
+| Azure DevOps, GitLab, Linear, bancos, cliente MCP | **Não existem** | Só GitHub e Jira Cloud em `Integrations/IntegrationProviders.cs`, os dois em leitura |
+| Arquitetura existente (P1-5) | **Quase fechado** | `Analysis/ArchitectureAnalyzer.cs`, `project.architecture`, avaliação e plano de modernização pela sessão. Faltam as ferramentas MCP de leitura direta (`project_architecture`, `project_rules`) |
+| Contexto de engenharia e gestão juntos (F2, E1) | **Parcial** | O Context Engine tem as intenções `bootstrap` e `architecture`; as demais devolvem `CONTEXT_INTENT_UNKNOWN`. Gestão chega à IDE pelo texto do `project_briefing` e pelas leituras de gestão do `spock_boot` |
+| Estado entre IDEs (F1) | **Parcial** | `project.id` estável; hooks de sessão e de prompt. Faltam o aviso de fork e a tela de diagnóstico (C4) |
+| Harness para mais de uma IDE (INT-22) | **Fechado para três** | Claude Code, Codex e Cursor. Codex e Cursor nunca rodaram instalados. Copilot e o lado Google não existem |
+| Leitura de diff, testes e evidências; pendências | **Parcial, pela Qualidade** | [ADR-0011](../architecture/adr/0011-engineering-quality-intelligence.md): revisão com juízes determinísticos, gates do projeto com autorização, decisão de entrega. O juiz de requisitos só confere critérios digitados à mão e só com modelo configurado. Sem pacote de tarefa a partir de item sincronizado e sem ferramenta MCP |
+| Recall do RAG (RT-43) | **Não remedido em projeto real** | O conjunto sintético (`evaluations/datasets/recall.json`, 14 casos, k=3) marca 1,0; o 0,25 medido em projeto real em 15/11 não foi repetido. Sem dicionário pt/en; a finalidade `rewrite-query` existe e ninguém a chama |
+| Frescor dos dados de gestão | **Achado novo** | `MetricSource.LastSyncedAt` é a data do item mais novo lido, não a da última sincronização concluída (`Management/ManagementService.cs:48`). Com a fonte fora do ar, a data mostrada pode parecer recente |
+| Cofre de credenciais | **Parcial** | DPAPI, Keychain e Secret Service implementados; macOS e Linux sem validação em máquina real |
+| Identidade de pessoa, papéis, organização, login, telemetria | **Não existem** | Conferido por busca; coerente com o Modelo A |
+
+**Leitura de 30/11:** dos cinco bloqueios que o estudo punha antes da expansão, quatro fecharam e o quinto (edição no
+build) depende do dono. A fundação de contexto e os três adaptadores existem. O que não andou é a metade de gestão e de
+entrega na IDE: nenhuma ferramenta de gestão estruturada, Jira sem critérios, política ainda booleana, verificação de
+entrega sem ligação com o item de trabalho. E duas coisas apareceram fora do estudo e mudam o caminho recomendado: o
+[Universal Boot](../universal-boot/README.md) (`spock_boot` já entrega leituras de gestão estruturadas) e a Qualidade
+(já lê o diff e decide a entrega). O [ROADMAP.md](ROADMAP.md) §10 reordena a sequência com isso.
+
 Diagnóstico atual completo em [../ai-engineering-platform/SPOCK_CURRENT_STATE.md](../ai-engineering-platform/SPOCK_CURRENT_STATE.md).
 
 ## 2. Inventário: o que existe e como entra na nova arquitetura
@@ -115,3 +149,23 @@ Legenda: **R** reutilizar como está; **A** ampliar; **N** novo; **C** corrigir 
   verificação de entrega.
 - **O que corrigir antes de expandir?** Escopo obrigatório do MCP, composição única do MCP, teto de tokens, ambiente dos
   filhos e AssumeRole. Os três primeiros afetam diretamente o hub.
+
+## 4. O que ficou velho nos documentos deste estudo (2026-11-30)
+
+Os documentos de desenho abaixo não foram reescritos: continuam valendo como proposta. Onde descrevem "o que existe
+hoje", leia com estas correções.
+
+| Documento | Afirmação | Hoje |
+| --- | --- | --- |
+| [PRODUCT_VISION.md](PRODUCT_VISION.md) | Nada foi implementado; só o Claude Code recebe o Harness | F1, bootstrap, MCP sobre o SDK oficial e os adaptadores de Claude Code, Codex e Cursor estão no `master` |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | MCP com composição própria, escopo opcional e só texto; `mariliz.yaml` | Composição comum, vínculo obrigatório, quatro ferramentas com saída estruturada; a declaração é `spock.yaml` (o nome antigo segue aceito) |
+| [CONTEXT_ENGINE.md](CONTEXT_ENGINE.md) | Cinco intenções; filtro por destino; comparação de hash de manifesto | Duas intenções (`bootstrap`, `architecture`); sem política por destino; a versão do contexto inclui também o texto das restrições de versão, as capacidades de nuvem e o acesso do agente |
+| [CONTEXT_PERSISTENCE_AND_ADAPTERS.md](CONTEXT_PERSISTENCE_AND_ADAPTERS.md) | Erro `PROJECT_NOT_BOUND`; adaptadores Copilot e Gemini; `list_changed`; evals `EV-CTX` | Sem vínculo o servidor não sobe (saída 2 com mensagem); os dois adaptadores, o aviso de lista e os evals não existem |
+| [MCP_CAPABILITY_CATALOG.md](MCP_CAPABILITY_CATALOG.md) | Ver a atualização de 30/11 no topo do documento | — |
+| [CONNECTOR_HUB.md](CONNECTOR_HUB.md) | Não há leitura de branch, commit nem diff | Há diff local na Qualidade; o resto do inventário continua certo (um booleano por vínculo, nenhum cliente MCP) |
+| [ENTERPRISE_INTELLIGENCE.md](ENTERPRISE_INTELLIGENCE.md) | `syncedAt` e "data da última sincronização completa" como se existissem | Não existem como campo; ver o achado de frescor acima |
+| [DELIVERY_VERIFICATION.md](DELIVERY_VERIFICATION.md) | Não existe leitura de diff nem detecção de pendências; critérios só de item sincronizado | A Qualidade lê o diff, aponta achados e registra a decisão de entrega, com critérios digitados |
+| [CANONICAL_HARNESS_MODEL.md](CANONICAL_HARNESS_MODEL.md) | `aiEnvironment` com um valor; escopo só do Claude Code; 14 evals | `aiEnvironments` é lista; o escopo inclui `.cursor/`, `.codex/` e a skill em `.agents/skills`; são 15 evals (14 determinísticos e um juiz por modelo) |
+| [ACCESS_POLICIES_AND_SECURITY.md](ACCESS_POLICIES_AND_SECURITY.md) | Vínculo fraco do MCP; filhos herdam o ambiente | Os dois fecharam; a redação cobre também a saída estruturada; a política por destino segue proposta |
+| [QUALITY_AND_OBSERVABILITY.md](QUALITY_AND_OBSERVABILITY.md) | Eventos `ide.bootstrap` e `ide.denied` propostos | `ide.bootstrap`, `ide.prompt` e `ide.boot` existem; `ide.denied` e a tela de diagnóstico não |
+| [IDE_COMPATIBILITY_MATRIX.md](IDE_COMPATIBILITY_MATRIX.md) | Reescrita em 30/11 | — |
