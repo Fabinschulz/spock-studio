@@ -20,3 +20,27 @@
 [hidden] {
   display: none !important;
 }
+
+// Rolagem fina e discreta, no tema do aplicativo: sem trilho, só o polegar arredondado, que acende ao passar o mouse.
+// A borda transparente dá folga ao polegar sem alargar a área de clique da barra.
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-scrollbar);
+  background-clip: content-box;
+
+  &:hover,
+  &:active {
+    background-color: var(--color-scrollbar-hover);
+  }
+}
