@@ -1,15 +1,8 @@
 import { formatEngineDate } from '@/shared/utils';
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  NoProjectState,
-  Page,
-  PageSection,
-  StatusChip
-} from '@/shared/components';
+import { NoProjectState } from '@/features/project-selection';
+import { EmptyState, ErrorState, LoadingState, Page, PageSection, StatusChip } from '@/shared/components';
 import { executionPath } from '@/shared/routing';
 import type { ProjectAuditEntry } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';

@@ -1,6 +1,7 @@
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage, type EngineClient } from '@/shared/api';
-import { InlineNotice, NoProjectState, Page, PageSection, ResourceView, StatusChip } from '@/shared/components';
+import { NoProjectState } from '@/features/project-selection';
+import { InlineNotice, Page, PageSection, ResourceView, StatusChip } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { CorrectionBrief, ReviewFinding, ReviewSummary, ReviewVerdict, ReviewView } from '@/shared/schema';
 import { Button, TextField, type Tone } from '@mariliz/ui-kit';

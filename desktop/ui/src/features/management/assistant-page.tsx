@@ -1,6 +1,7 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { NoProjectState, Page, ResourceView } from '@/shared/components';
+import { NoProjectState } from '@/features/project-selection';
+import { Page, ResourceView } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import { readHandoff } from '@/shared/routing';
 import type { PortfolioProject } from '@/shared/schema';
