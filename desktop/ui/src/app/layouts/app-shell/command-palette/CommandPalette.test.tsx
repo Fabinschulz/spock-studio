@@ -281,7 +281,9 @@ describe('CommandPalette', () => {
     await userEvent.type(screen.getByRole('combobox'), 'harness');
 
     const option = screen.getByRole('option', { name: /^Regras e assistentes/ });
-    expect(option).toHaveTextContent('Regras, verificações e assistentes de IA aplicados ao projeto.');
+    expect(option).toHaveTextContent(
+      'Prepare, confira e amplie as regras, verificações e assistentes de IA do projeto.'
+    );
   });
 
   it('uma ação do aplicativo é entregue ao shell', async () => {
