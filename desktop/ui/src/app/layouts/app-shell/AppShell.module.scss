@@ -300,6 +300,14 @@ button.item {
   font-size: 1.125rem;
 }
 
+.itemBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--space-2) 0;
+}
+
 .itemText {
   display: flex;
   flex: 1;
@@ -307,6 +315,22 @@ button.item {
   justify-content: space-between;
   gap: var(--space-2);
   min-width: 0;
+}
+
+.itemSummary {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-navigation);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-subtle);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.item[aria-current='page'] .itemSummary {
+  color: var(--color-text-menu);
 }
 
 .itemLabel {
