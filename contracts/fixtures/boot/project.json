@@ -209,7 +209,7 @@
         "at": "2026-11-26T12:01:00+00:00",
         "state": "created",
         "stepId": null,
-        "note": "Project Boot iniciado."
+        "note": "Preparo do projeto iniciado."
       },
       {
         "at": "2026-11-26T12:01:00+00:00",
@@ -303,7 +303,7 @@
       ],
       "problems": [
         "Marcos: O motor desta sessão não oferece esta capacidade.",
-        "O Spock ainda não tem usuário nem organização: o Boot trabalha por projeto autorizado neste computador.",
+        "O Spock ainda não tem usuário nem organização: ele trabalha por projeto autorizado neste computador.",
         "Não consegui conferir os provedores de IA nesta sessão do motor.",
         "Não consegui conferir as conexões cloud nesta sessão do motor.",
         "As conexões cloud não estão disponíveis nesta sessão do motor."

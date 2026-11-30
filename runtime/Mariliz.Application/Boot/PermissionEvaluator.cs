@@ -43,7 +43,7 @@ public static class PermissionEvaluator
             return new PermissionDecision(PermissionVerdict.Allowed, "Leitura ou análise que não altera o projeto.", required, false);
 
         if (capability.Mode == ExecutionMode.Direct)
-            return new PermissionDecision(PermissionVerdict.HandoffOnly, "No nível de observação o Boot só lê: a preparação fica para você pedir na tela.", required, false);
+            return new PermissionDecision(PermissionVerdict.HandoffOnly, "No nível de observação o Spock só lê: a preparação fica para você pedir na tela.", required, false);
 
         var reason = capability.Operation switch
         {

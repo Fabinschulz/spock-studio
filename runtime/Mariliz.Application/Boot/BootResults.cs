@@ -26,7 +26,7 @@ public static class BootResults
             Headline = intent.Question ?? "Não entendi o pedido.",
             Done = ["Li o pedido e comparei com as capacidades do Spock."],
             Changes = [],
-            Validations = ["Nada foi executado: o Boot prefere perguntar a escolher errado."]
+            Validations = ["Nada foi executado: o Spock prefere perguntar a escolher errado."]
         };
         if (intent.Source == "model") result.Done.Add(ModelNote);
         result.Alternatives = [.. intent.Candidates.Select(candidate => Alternative(registry, candidate, statuses))];
@@ -116,7 +116,7 @@ public static class BootResults
                 result.Headline = step.Summary;
                 result.Done.Add($"Consultei \"{capability.Name}\" pelo mesmo caminho da tela.");
                 result.Consulted = [.. step.Evidence];
-                result.Validations.Add("O resultado veio do motor; o Boot não escreveu texto sobre ele.");
+                result.Validations.Add("O resultado veio do motor; o Spock não escreveu texto sobre ele.");
                 result.Validations.Add("Nada no projeto foi alterado.");
                 result.NextStep = $"Abra \"{capability.Name}\" para ver o detalhe.";
             }
@@ -131,7 +131,7 @@ public static class BootResults
 
         result.Outcome = BootOutcomes.Handoff;
         result.Headline = $"Pronto para continuar em \"{capability.Name}\".";
-        result.Validations.Add("Nada foi alterado: o Boot só preparou o caminho.");
+        result.Validations.Add("Nada foi alterado: o Spock só preparou o caminho.");
         if (decision?.NeedsApproval == true) result.Pending.Add(decision.Reason);
         result.NextStep = decision?.NeedsApproval == true ? $"Abra \"{capability.Name}\", revise o que muda e aprove." : $"Abra \"{capability.Name}\".";
         return result;
@@ -163,11 +163,11 @@ public static class BootResults
         if (capabilitySteps.Any(step => step.CapabilityId == "engineering.analyze_project" && step.Status == StepStatuses.Completed))
             result.Changes.Add("O perfil tecnológico foi gravado na pasta de dados do Spock (fora do projeto).");
 
-        result.Problems.Add("O Spock ainda não tem usuário nem organização: o Boot trabalha por projeto autorizado neste computador.");
+        result.Problems.Add("O Spock ainda não tem usuário nem organização: ele trabalha por projeto autorizado neste computador.");
         foreach (var unknown in facts.Unknown) result.Problems.Add($"Não consegui conferir {Unknowns.GetValueOrDefault(unknown, unknown)} nesta sessão do motor.");
 
         if (!facts.HarnessApplied) result.Pending.Add("O Harness ainda não foi aplicado: o projeto não tem as regras gerenciadas pelo Spock.");
-        if (firstTime && record.Autonomy < AutonomyLevel.Preparation) result.Pending.Add("O projeto ainda não foi analisado; no nível de observação o Boot não grava o perfil.");
+        if (firstTime && record.Autonomy < AutonomyLevel.Preparation) result.Pending.Add("O projeto ainda não foi analisado; no nível de observação o Spock não grava o perfil.");
         if (facts.IntegrationLinks == 0) result.Pending.Add("Nenhum GitHub ou Jira vinculado: a gestão não terá dados.");
         if (!facts.ModelConfigured) result.Pending.Add("Nenhum provedor de IA configurado: assistentes e pedidos com IA ficam indisponíveis.");
 
