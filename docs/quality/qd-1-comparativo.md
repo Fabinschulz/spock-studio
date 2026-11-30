@@ -2,7 +2,8 @@
 
 > Comparativo para a decisão do dono, escrito em 2026-11-30. Feito por leitura do código e do
 > [ADR-0011](../architecture/adr/0011-engineering-quality-intelligence.md); nenhuma das duas opções foi prototipada, e as
-> estimativas de esforço são julgamento, não medição. A decisão está aberta: este texto não a toma.
+> estimativas de esforço são julgamento, não medição. **Decidida em 2026-11-30: o dono aprovou a opção B** (registro no ADR-0011).
+> O texto abaixo é o comparativo como foi apresentado.
 
 ## A pergunta
 
