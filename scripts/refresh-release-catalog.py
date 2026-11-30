@@ -10,7 +10,7 @@ Só fontes oficiais, cada uma com o seu formato:
   Java    api.adoptium.net (Eclipse Adoptium)
   PHP     www.php.net/releases/states.php
   Ruby    github.com/ruby/www.ruby-lang.org (_data/branches.yml, a fonte da página de branches do site oficial)
-  React, Angular, Next.js, Vite, TypeScript: registry.npmjs.org
+  React, Angular, Next.js, Vite, TypeScript, Axios, Zod, TanStack Query: registry.npmjs.org
 
 Uma fonte que falha, devolve dado inválido ou regride a linha mais nova mantém a entrada anterior do catálogo, marcada
 como desatualizada: o catálogo nunca piora por causa de uma consulta ruim. Atualizar o catálogo não muda projeto nenhum.
@@ -322,6 +322,11 @@ SOURCES: list[dict] = [
     {"id": "vite", "name": "Vite", "policy": "latest-major", "cycle": "major", "url": "https://registry.npmjs.org/vite", "load": npm_source("vite")},
     {"id": "typescript", "name": "TypeScript", "policy": "latest-major", "cycle": "major", "url": "https://registry.npmjs.org/typescript",
      "load": npm_source("typescript")},
+    # A camada HTTP do frontend que o esqueleto cria: as três entram no package.json com versão exata.
+    {"id": "axios", "name": "Axios", "policy": "latest-major", "cycle": "major", "url": "https://registry.npmjs.org/axios", "load": npm_source("axios")},
+    {"id": "zod", "name": "Zod", "policy": "latest-major", "cycle": "major", "url": "https://registry.npmjs.org/zod", "load": npm_source("zod")},
+    {"id": "tanstack-query", "name": "TanStack Query", "policy": "latest-major", "cycle": "major",
+     "url": "https://registry.npmjs.org/@tanstack/react-query", "load": npm_source("@tanstack/react-query")},
 ]
 
 
