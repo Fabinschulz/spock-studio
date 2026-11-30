@@ -7,6 +7,7 @@ using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Quality.Git;
+using Mariliz.Application.Quality.Rules;
 using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Quality;
@@ -91,6 +92,7 @@ public sealed partial class CodeReviewService(
         var reviewId = ReviewIds.New();
         var limitations = new List<string>(changes.Limitations);
         var files = filesFactory.Open(root);
+        NoteRuleDeclarations(files, limitations);
 
         var drafts = new List<FindingDraft>(ChangeDetectors.Run(changes));
         // A análise de arquitetura lê a pasta de trabalho de hoje; um commit pode ser de qualquer época, então ela não vale para ele.
@@ -136,6 +138,22 @@ public sealed partial class CodeReviewService(
         });
         return record;
     }
+
+    // Primeira entrega da Q4 (QD-1, opção B): a seção rules: do arquivo de declaração é lida e conferida, e o relatório diz o que achou.
+    // Ela ainda não muda o veredito: com ou sem a seção, as regras valem como o motor as define.
+    private static void NoteRuleDeclarations(IProjectFiles files, List<string> limitations)
+    {
+        var declared = ProjectRuleReader.Read(files);
+        if (declared.IsEmpty) return;
+        var resolution = RuleResolver.Resolve(RuleCatalog.Canonical, declared);
+        limitations.Add($"O projeto declara {declared.Declared.Count} ajuste(s) de regra em rules: no arquivo de declaração; {resolution.Adjusted} foram aceitos na conferência, mas esta versão do motor ainda não os aplica ao veredito.");
+        foreach (var issue in resolution.Issues.Take(MaxRuleIssuesShown))
+            limitations.Add(issue.Message);
+        if (resolution.Issues.Count > MaxRuleIssuesShown)
+            limitations.Add($"Mais {resolution.Issues.Count - MaxRuleIssuesShown} aviso(s) sobre rules: não foram listados.");
+    }
+
+    private const int MaxRuleIssuesShown = 5;
 
     // Devolve por que a análise não rodou (ou nulo). O que ela acha vale para o arquivo alterado, não para a linha: a análise
     // lê o projeto inteiro e não separa o que já existia antes da alteração.
