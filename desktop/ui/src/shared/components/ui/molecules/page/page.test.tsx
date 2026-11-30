@@ -125,6 +125,11 @@ describe('Estados de página', () => {
     renderInApp(<LoadingState>Lendo o portfólio…</LoadingState>);
 
     expect(screen.getByRole('status')).toHaveTextContent('Lendo o portfólio…');
+    // A barra é só para quem vê: o leitor de tela fica com o texto.
+    expect(within(screen.getByRole('status')).getByRole('progressbar', { hidden: true })).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
   });
 
   it('erro é um alerta e só oferece tentar de novo quando a leitura pode ser refeita', async () => {
@@ -150,6 +155,13 @@ describe('Estados de página', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('Conexão salva.');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('vazio com ação mostra o próximo passo depois do texto', () => {
+    renderInApp(<EmptyState action={<button type="button">Vincular</button>}>Nada vinculado.</EmptyState>);
+
+    expect(screen.getByText('Nada vinculado.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Vincular' })).toBeInTheDocument();
   });
 
   it('vazio não é alerta nem carregando', () => {
