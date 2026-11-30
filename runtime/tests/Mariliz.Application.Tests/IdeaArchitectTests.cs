@@ -169,6 +169,44 @@ public sealed class IdeaArchitectTests : IDisposable
     }
 
     [Fact]
+    public async Task Gerar_de_novo_leva_as_recusas_da_geracao_anterior_e_a_geracao_que_passa_as_esquece()
+    {
+        var service = Service();
+        for (var attempt = 0; attempt < IdeaArchitectService.MaxAttempts; attempt++) _chat.Replies.Enqueue("""{"title": "x"}""");
+        var failed = await service.DraftAsync(_projectId, IdeaStages.Specification, Approved(), CancellationToken.None);
+        Assert.False(failed.Valid);
+        var firstOfFailed = _chat.Seen.Count;
+        Assert.DoesNotContain("não passou nestas verificações", _chat.Seen[0].Messages[1].Content);
+
+        _chat.Replies.Enqueue(Spec().ToJsonString());
+        var again = await service.DraftAsync(_projectId, IdeaStages.Specification, Approved(), CancellationToken.None);
+
+        var prompt = _chat.Seen[firstOfFailed].Messages[1].Content;
+        Assert.True(again.Valid);
+        Assert.Equal(1, again.Attempts);
+        Assert.Contains("não passou nestas verificações", prompt);
+        Assert.Contains("Tem título, problema, usuários, objetivos", prompt);
+
+        _chat.Replies.Enqueue(Spec().ToJsonString());
+        await service.DraftAsync(_projectId, IdeaStages.Specification, Approved(), CancellationToken.None);
+        Assert.DoesNotContain("não passou nestas verificações", _chat.Seen[^1].Messages[1].Content);
+    }
+
+    [Fact]
+    public async Task Entradas_diferentes_ou_outro_projeto_nao_herdam_as_recusas()
+    {
+        var service = Service();
+        for (var attempt = 0; attempt < IdeaArchitectService.MaxAttempts; attempt++) _chat.Replies.Enqueue("""{"title": "x"}""");
+        await service.DraftAsync(_projectId, IdeaStages.Specification, Approved(), CancellationToken.None);
+        var next = _chat.Seen.Count;
+
+        _chat.Replies.Enqueue(Spec().ToJsonString());
+        await service.DraftAsync(_projectId, IdeaStages.Specification, new IdeaArtifacts(Idea + " E o lojista também controla o estoque.", null, null, null), CancellationToken.None);
+
+        Assert.DoesNotContain("não passou nestas verificações", _chat.Seen[next].Messages[1].Content);
+    }
+
+    [Fact]
     public async Task Depois_das_tentativas_devolve_o_que_falhou_sem_inventar_aprovacao()
     {
         _chat.Replies.Enqueue("não é json");
