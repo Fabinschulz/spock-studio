@@ -24,8 +24,10 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **Remedir com chave oficial:** as linhas de base dos evals de gestão (`datasets/management-baseline-*.json`, medidas pelo
   gateway) e o teto de ~210 s do gateway, que derrubou a Arquitetura da Fase A com os modelos de topo (com modelos mais
   rápidos ela passou).
-- **Fragilidade aberta da Fase A:** a justificativa da stack da Arquitetura é recusada em parte das rodadas nos dois
-  provedores (critério e opção que os fatores favorecem); só duas tentativas por etapa.
+- **Fragilidade da Fase A (atenuada, sem rodada que confirme):** a justificativa da stack da Arquitetura era recusada em
+  parte das rodadas nos dois provedores (faltavam os fatores da pergunta 10.1 do frontend). Em 2026-11-29 a recusa passou a
+  dizer o motivo por escolha (#252), o prompt pede fatores próprios para o frontend e cada etapa tem três tentativas em vez
+  de duas. "Gerar de novo" na tela ainda reenvia o mesmo pedido, sem as recusas da geração anterior.
 - **Confirmar com modelo real:** a resolução de citações de trecho (#248) e a chave repetida no JSON (#247) foram
   mergeadas sem rodada que as exercitasse; nenhuma das duas voltou a aparecer nas rodadas seguintes.
 - **Teto do fluxo de engenharia (decidido em 2026-11-29):** o padrão subiu de 8.000 para 20.000 tokens por execução
