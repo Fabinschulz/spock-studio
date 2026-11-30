@@ -23,7 +23,8 @@ import {
   SettingIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
-  SignalIcon
+  SignalIcon,
+  UserNetworkIcon
 } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 
@@ -134,11 +135,8 @@ const ENGINEERING: NavArea = {
       summary: 'Peça uma mudança e veja o impacto',
       icon: <AssignmentIcon fontSize="small" />,
       description: 'Descreva o que quer mudar e veja o impacto antes de mexer em qualquer arquivo.',
-      to: pathTo('engineeringRequest'),
-      tabs: [
-        { id: 'request', label: 'Pedido de engenharia', to: pathTo('engineeringRequest'), keywords: 'workflow' },
-        { id: 'agents', label: 'Agentes de IA', to: pathTo('agents'), keywords: 'assistentes especializados' }
-      ]
+      keywords: 'pedido de engenharia workflow',
+      to: pathTo('engineeringRequest')
     },
     {
       id: 'knowledge',
@@ -291,6 +289,15 @@ const CONNECTIONS: NavArea = {
       description: 'O provedor e o modelo de IA que respondem aos pedidos.',
       technical: 'Minha IA provedores chave de API',
       to: pathTo('connectionsModels')
+    },
+    {
+      id: 'agents',
+      label: 'Agentes de IA',
+      summary: 'Ferramentas de IA deste computador',
+      icon: <UserNetworkIcon fontSize="small" />,
+      description: 'Peça a uma ferramenta de IA instalada neste computador que leia o projeto e responda.',
+      keywords: 'assistentes especializados',
+      to: pathTo('agents')
     }
   ]
 };
