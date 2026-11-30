@@ -158,6 +158,7 @@ public sealed class IdeaArchitectTests : IDisposable
     {
         _chat.Replies.Enqueue("{\"title\": \"SEGREDO-DO-MODELO\",\n \"x\": [1, 2,]}");
         _chat.Replies.Enqueue("{\"title\": \"x\"}");
+        _chat.Replies.Enqueue("{\"title\": \"x\"}");
 
         var draft = await Service().DraftAsync(_projectId, IdeaStages.Specification, Approved(), CancellationToken.None);
 
@@ -168,15 +169,16 @@ public sealed class IdeaArchitectTests : IDisposable
     }
 
     [Fact]
-    public async Task Depois_de_duas_tentativas_devolve_o_que_falhou_sem_inventar_aprovacao()
+    public async Task Depois_das_tentativas_devolve_o_que_falhou_sem_inventar_aprovacao()
     {
         _chat.Replies.Enqueue("não é json");
+        _chat.Replies.Enqueue("""{"title": "x"}""");
         _chat.Replies.Enqueue("""{"title": "x"}""");
 
         var draft = await Service().DraftAsync(_projectId, IdeaStages.Specification, Approved(), CancellationToken.None);
 
         Assert.False(draft.Valid);
-        Assert.Equal(2, draft.Attempts);
+        Assert.Equal(IdeaArchitectService.MaxAttempts, draft.Attempts);
         Assert.Contains(draft.Checks, check => check.Id == "shape" && !check.Passed);
         Assert.Equal(RunStates.CompletedWithLimitations, Assert.Single(_store.ListJournals(_projectId)).State);
     }
@@ -189,10 +191,8 @@ public sealed class IdeaArchitectTests : IDisposable
         var backlog = Backlog();
         backlog["epics"]![0]!["stories"]![1]!["acceptance"] = new JsonArray();
         backlog["epics"]![0]!["stories"]![1]!["requirements"] = new JsonArray("REQ-03");
-        _chat.Replies.Enqueue(architecture.ToJsonString());
-        _chat.Replies.Enqueue(architecture.ToJsonString());
-        _chat.Replies.Enqueue(backlog.ToJsonString());
-        _chat.Replies.Enqueue(backlog.ToJsonString());
+        for (var attempt = 0; attempt < IdeaArchitectService.MaxAttempts; attempt++) _chat.Replies.Enqueue(architecture.ToJsonString());
+        for (var attempt = 0; attempt < IdeaArchitectService.MaxAttempts; attempt++) _chat.Replies.Enqueue(backlog.ToJsonString());
         var service = Service();
 
         var arch = await service.DraftAsync(_projectId, IdeaStages.Architecture, Approved(Spec()), CancellationToken.None);
@@ -202,8 +202,9 @@ public sealed class IdeaArchitectTests : IDisposable
         Assert.Equal("REQ-02", arch.Checks.Single(check => check.Id == "coverage").Detail);
         Assert.Equal("REQ-02", back.Checks.Single(check => check.Id == "coverage").Detail);
         Assert.Equal("US-02", back.Checks.Single(check => check.Id == "acceptance").Detail);
-        Assert.Contains("<etapa-aprovada nome=\"especificação\">", _chat.Seen[2].Messages[1].Content);
-        Assert.Contains("<etapa-aprovada nome=\"arquitetura\">", _chat.Seen[2].Messages[1].Content);
+        var firstBacklogCall = _chat.Seen[IdeaArchitectService.MaxAttempts];
+        Assert.Contains("<etapa-aprovada nome=\"especificação\">", firstBacklogCall.Messages[1].Content);
+        Assert.Contains("<etapa-aprovada nome=\"arquitetura\">", firstBacklogCall.Messages[1].Content);
     }
 
     [Fact]
@@ -214,10 +215,8 @@ public sealed class IdeaArchitectTests : IDisposable
         architecture["components"]![1]!["requirements"] = new JsonArray("NFR-01");
         var backlog = Backlog();
         backlog["epics"]![0]!["stories"]![1]!["requirements"] = new JsonArray("NFR-01");
-        _chat.Replies.Enqueue(architecture.ToJsonString());
-        _chat.Replies.Enqueue(architecture.ToJsonString());
-        _chat.Replies.Enqueue(backlog.ToJsonString());
-        _chat.Replies.Enqueue(backlog.ToJsonString());
+        for (var attempt = 0; attempt < IdeaArchitectService.MaxAttempts; attempt++) _chat.Replies.Enqueue(architecture.ToJsonString());
+        for (var attempt = 0; attempt < IdeaArchitectService.MaxAttempts; attempt++) _chat.Replies.Enqueue(backlog.ToJsonString());
         var service = Service();
 
         var arch = await service.DraftAsync(_projectId, IdeaStages.Architecture, Approved(Spec()), CancellationToken.None);
