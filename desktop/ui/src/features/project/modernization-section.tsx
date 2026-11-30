@@ -218,8 +218,14 @@ function StepRow({
 }) {
   const [rationale, setRationale] = useState('');
   const status = STATUS[state?.status ?? 'pending'];
+  const [deciding, setDeciding] = useState<'approved' | 'rejected' | null>(null);
   const submit = async (decision: 'approved' | 'rejected') => {
-    if (await onDecide(decision, rationale)) setRationale('');
+    setDeciding(decision);
+    try {
+      if (await onDecide(decision, rationale)) setRationale('');
+    } finally {
+      setDeciding(null);
+    }
   };
 
   return (
@@ -275,7 +281,7 @@ function StepRow({
               disabled={busy}
               onClick={() => void submit('approved')}
             >
-              Aprovar {step.id}
+              {deciding === 'approved' ? `Aprovando ${step.id}…` : `Aprovar ${step.id}`}
             </Button>{' '}
             <Button
               type="button"
@@ -285,7 +291,7 @@ function StepRow({
               disabled={busy}
               onClick={() => void submit('rejected')}
             >
-              Recusar {step.id}
+              {deciding === 'rejected' ? `Recusando ${step.id}…` : `Recusar ${step.id}`}
             </Button>
           </div>
         ) : null}

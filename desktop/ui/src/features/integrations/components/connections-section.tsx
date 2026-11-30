@@ -1,4 +1,4 @@
-import { useAction, useReturnFocus } from '@/shared/hooks';
+import { runningOn, useAction, useReturnFocus } from '@/shared/hooks';
 import type { Connection, ConnectionReach, IntegrationCatalog } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
@@ -20,7 +20,7 @@ interface ConnectionsSectionProps {
 }
 
 export function ConnectionsSection({ api, catalog, connections, reach, onChanged }: ConnectionsSectionProps) {
-  const { busy, error, notice, run } = useAction(onChanged);
+  const { busy, error, notice, running, run } = useAction(onChanged);
   const [adding, setAdding] = useState<string | null>(null);
   const triggerRef = useReturnFocus(adding);
   const addingConnector = catalog.connectors.find((connector) => connector.provider === adding);
@@ -47,9 +47,11 @@ export function ConnectionsSection({ api, catalog, connections, reach, onChanged
             connector={catalog.connectors.find((connector) => connector.provider === connection.provider)}
             reach={reach === null ? null : (reach.find((entry) => entry.connectionId === connection.id) ?? null)}
             busy={busy}
+            running={runningOn(running, connection.id)}
             notice={notice?.target === connection.id ? notice.text : null}
             onTest={() =>
               void run(() => api.test(connection.id), 'Não foi possível testar a conexão.', {
+                name: 'test',
                 target: connection.id,
                 // O motor não falha quando o provedor recusa: marca a conexão com erro. Só um "conectada" é sucesso.
                 success: (tested) =>
@@ -58,12 +60,14 @@ export function ConnectionsSection({ api, catalog, connections, reach, onChanged
             }
             onRotate={(secret) =>
               run(() => api.rotate(connection.id, secret), 'Não foi possível atualizar a credencial.', {
+                name: 'rotate',
                 target: connection.id,
                 success: () => `Credencial de ${connection.name} atualizada.`
               })
             }
             onDisconnect={() =>
               void run(() => api.disconnect(connection.id), 'Não foi possível desconectar.', {
+                name: 'disconnect',
                 target: connection.id,
                 success: () => `${connection.name} desconectada: a credencial foi apagada deste computador.`
               })

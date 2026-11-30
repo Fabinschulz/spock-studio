@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { EngineError } from '@/shared/api';
 
-import { useAction } from './use-action';
+import { runningOn, useAction } from './use-action';
 
 describe('useAction', () => {
   it('fica ocupada durante a ação, avisa quem recarrega e tira a mensagem do resultado', async () => {
@@ -28,6 +28,28 @@ describe('useAction', () => {
     await expect(outcome).resolves.toBe(true);
     expect(result.current).toMatchObject({ busy: false, error: null, notice: { text: 'Conectado.', target: 'c-1' } });
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('diz qual ação está rodando, e em que linha, só enquanto ela roda', async () => {
+    let finish: () => void = () => undefined;
+    const { result } = renderHook(() => useAction(() => undefined));
+
+    let outcome: Promise<boolean> = Promise.resolve(false);
+    act(() => {
+      outcome = result.current.run(() => new Promise<void>((resolve) => (finish = resolve)), 'Falhou.', {
+        name: 'test',
+        target: 'c-1'
+      });
+    });
+    expect(result.current.running).toEqual({ name: 'test', target: 'c-1' });
+    expect(runningOn(result.current.running, 'c-1')).toBe('test');
+    expect(runningOn(result.current.running, 'c-2')).toBeNull();
+
+    await act(async () => {
+      finish();
+      await outcome;
+    });
+    expect(result.current.running).toBeNull();
   });
 
   it('sucesso que não pede mensagem não deixa a do anterior na tela', async () => {

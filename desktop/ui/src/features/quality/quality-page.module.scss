@@ -101,9 +101,11 @@
   gap: var(--space-2);
 }
 
+// A margem separa os botões do texto de apoio do campo de cima e da nota de baixo.
 .decideActions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
+  margin-block: var(--space-3);
 }
