@@ -131,7 +131,7 @@ function GenerateFlowView({
       ) : null}
       <div className={styles.actions}>
         <Button type="button" variant="outlined" disabled={busy} onClick={() => void flow.review()}>
-          Revisar os arquivos
+          {busy ? 'Revisando os arquivos…' : 'Revisar os arquivos'}
         </Button>
       </div>
     </div>

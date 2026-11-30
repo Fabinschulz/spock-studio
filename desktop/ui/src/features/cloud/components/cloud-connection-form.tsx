@@ -83,7 +83,7 @@ export function CloudConnectionForm({ provider, busy, onSubmit, onCancel }: Clou
       </p>
       <div className={styles.actions}>
         <Button type="submit" variant="contained" disabled={busy || !complete}>
-          Conectar e validar
+          {busy ? 'Conectando e validando…' : 'Conectar e validar'}
         </Button>
         <Button type="button" variant="outlined" disabled={busy} onClick={onCancel}>
           Cancelar

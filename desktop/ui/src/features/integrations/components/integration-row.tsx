@@ -81,7 +81,7 @@ export function IntegrationRow({
 
       <div className={styles.actions}>
         <Button type="button" variant="contained" disabled={busy || syncing || !usable} onClick={onSync}>
-          Sincronizar
+          {syncing ? 'Sincronizando…' : 'Sincronizar'}
         </Button>
         <Button
           type="button"
