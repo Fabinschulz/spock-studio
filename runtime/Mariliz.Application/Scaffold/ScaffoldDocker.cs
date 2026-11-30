@@ -1,5 +1,13 @@
 namespace Mariliz.Application.Scaffold;
 
+/// <summary>De onde o frontend recebe o /api: do backend que o Spock cria, de um sistema que já existe ou de lugar nenhum.</summary>
+internal enum FrontendApi
+{
+    None,
+    Created,
+    Existing
+}
+
 // O que o esqueleto traz para rodar em contêiner: toda parte criada nasce com o seu Dockerfile e o compose da raiz sobe as
 // duas juntas. O conteúdo sai pronto do motor (como o .nvmrc): o agente só grava, e a conferência olha o que importa
 // (a imagem-base na linha do plano e os serviços do compose), sem prender o arquivo depois que o projeto evoluir.
@@ -44,17 +52,20 @@ internal static class ScaffoldDocker
 
         """;
 
-    public static string FrontendDockerfile(string nodeMajor, bool withApi) => $"""
+    // Com o backend criado, o upstream tem valor padrão (o serviço do compose). Com um sistema que já existe o Spock não inventa
+    // endereço: API_UPSTREAM vem do ambiente de quem sobe o contêiner.
+    public static string FrontendDockerfile(string nodeMajor, FrontendApi api) => $"""
         # syntax=docker/dockerfile:1
         FROM node:{nodeMajor}-alpine AS build
         WORKDIR /app
         COPY package.json package-lock.json ./
-        RUN npm ci
+        # Um lock gerado em outro sistema pode faltar dependências opcionais de plataforma (@emnapi do Vite 8): o npm ci recusa, e o npm install fecha o que falta.
+        RUN npm ci || npm install --no-audit --no-fund
         COPY . .
         RUN npm run build
 
         FROM nginx:stable-alpine AS runtime
-        {(withApi ? $"ENV API_UPSTREAM={FrontendUpstream}\n" : "")}COPY nginx.conf.template /etc/nginx/templates/default.conf.template
+        {(api == FrontendApi.Created ? $"ENV API_UPSTREAM={FrontendUpstream}\n" : "")}COPY nginx.conf.template /etc/nginx/templates/default.conf.template
         COPY --from=build /app/dist /usr/share/nginx/html
         EXPOSE 80
         HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD wget -q --spider http://127.0.0.1/ || exit 1
@@ -111,7 +122,7 @@ internal static class ScaffoldDocker
 
         """;
 
-    public static string Compose(bool backend, bool frontend)
+    public static string Compose(bool backend, bool frontend, FrontendApi api)
     {
         var text = new System.Text.StringBuilder("services:\n");
         if (backend)
@@ -139,6 +150,13 @@ internal static class ScaffoldDocker
                           API_UPSTREAM: {FrontendUpstream}
                         depends_on:
                           - backend
+
+                    """);
+            else if (api == FrontendApi.Existing)
+                text.Append("""
+                        environment:
+                          # host:porta do sistema que já existe. Sem ele o nginx não sobe: API_UPSTREAM=api.exemplo:8080 docker compose up
+                          API_UPSTREAM: ${API_UPSTREAM:-}
 
                     """);
         }
