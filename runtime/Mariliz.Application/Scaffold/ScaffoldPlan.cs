@@ -110,7 +110,9 @@ public static partial class ScaffoldPlans
         var steps = new List<ScaffoldStep>();
         var verification = new List<ScaffoldStep>();
         if (backend) AddBackend(steps, verification, name, byId["dotnet"]);
-        if (frontend) AddFrontend(steps, verification, byId["node"], byId["react"], byId["vite"]);
+        if (frontend) AddFrontend(steps, verification, backend, byId["node"], byId["react"], byId["vite"]);
+        steps.Add(new("D1", ScaffoldDocker.Part, "Gravar o docker-compose.yml que sobe o projeto", ".", null, ScaffoldDocker.ComposeFile, ScaffoldDocker.Compose(backend, frontend)));
+        verification.Add(new("V5", ScaffoldDocker.Part, "Construir as imagens (só se o Docker estiver instalado)", ".", "docker compose build", null, null));
         var record = Record(technologies, notes, catalog.GeneratedAt);
         steps.Add(new("R1", "registro", "Gravar o registro das versões", ".", null, RecordFile, record));
         return new(true, [], notes, name, backend, frontend, technologies, steps, verification, RecordFile, record);
@@ -135,17 +137,22 @@ public static partial class ScaffoldPlans
         steps.Add(new("B4", Backend, "Criar o projeto de testes", BackendFolder, $"dotnet new xunit -n {tests} -o tests/{tests} -f {framework}", null, null));
         steps.Add(new("B5", Backend, "Ligar os testes à API", BackendFolder, $"dotnet add tests/{tests} reference src/{api}", null, null));
         steps.Add(new("B6", Backend, "Pôr os projetos na solução", BackendFolder, $"dotnet sln add src/{api} tests/{tests}", null, null));
+        steps.Add(new("B7", ScaffoldDocker.Part, "Gravar o Dockerfile do backend", BackendFolder, null, "Dockerfile", ScaffoldDocker.BackendDockerfile(api, dotnet.Cycle)));
+        steps.Add(new("B8", ScaffoldDocker.Part, "Gravar o .dockerignore do backend", BackendFolder, null, ".dockerignore", ScaffoldDocker.BackendIgnore));
         verification.Add(new("V1", Backend, "Compilar o backend", BackendFolder, "dotnet build", null, null));
         verification.Add(new("V2", Backend, "Rodar os testes do backend", BackendFolder, "dotnet test", null, null));
     }
 
-    private static void AddFrontend(List<ScaffoldStep> steps, List<ScaffoldStep> verification, ScaffoldTechnology node, ScaffoldTechnology react, ScaffoldTechnology vite)
+    private static void AddFrontend(List<ScaffoldStep> steps, List<ScaffoldStep> verification, bool withApi, ScaffoldTechnology node, ScaffoldTechnology react, ScaffoldTechnology vite)
     {
         steps.Add(new("F1", Frontend, "Criar o frontend", ".", $"npm create vite@{vite.Cycle} {FrontendFolder} -- --template react-ts", null, null));
         steps.Add(new("F2", Frontend, "Fixar o Node", FrontendFolder, null, ".nvmrc", node.Version + "\n"));
         steps.Add(new("F3", Frontend, "Instalar as dependências", FrontendFolder, "npm install", null, null));
         steps.Add(new("F4", Frontend, "Fixar o React", FrontendFolder, $"npm install --save-exact react@{react.Version} react-dom@{react.Version}", null, null));
         steps.Add(new("F5", Frontend, "Fixar o Vite", FrontendFolder, $"npm install --save-exact --save-dev vite@{vite.Version}", null, null));
+        steps.Add(new("F6", ScaffoldDocker.Part, "Gravar o Dockerfile do frontend", FrontendFolder, null, "Dockerfile", ScaffoldDocker.FrontendDockerfile(ScaffoldDocker.NodeMajor(node.Version), withApi)));
+        steps.Add(new("F7", ScaffoldDocker.Part, "Gravar a configuração do nginx do frontend", FrontendFolder, null, "nginx.conf.template", ScaffoldDocker.FrontendNginx(withApi)));
+        steps.Add(new("F8", ScaffoldDocker.Part, "Gravar o .dockerignore do frontend", FrontendFolder, null, ".dockerignore", ScaffoldDocker.FrontendIgnore));
         verification.Add(new("V3", Frontend, "Compilar o frontend", FrontendFolder, "npm run build", null, null));
         verification.Add(new("V4", Frontend, "Rodar o lint do frontend", FrontendFolder, "npm run lint", null, null));
     }

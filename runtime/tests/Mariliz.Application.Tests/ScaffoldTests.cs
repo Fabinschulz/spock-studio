@@ -89,7 +89,7 @@ public sealed class ScaffoldTests : IDisposable
         Assert.Equal([("dotnet", "10.0.15"), ("node", "26.13.1"), ("react", "19.3.1"), ("vite", "8.3.8")],
             plan.Technologies.Select(technology => (technology.Id, technology.Version)));
         Assert.Contains("a LTS ganha", plan.Technologies[0].Reason);
-        Assert.Equal(["B1", "B2", "B3", "B4", "B5", "B6", "F1", "F2", "F3", "F4", "F5", "R1"], plan.Steps.Select(step => step.Id));
+        Assert.Equal(["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "D1", "R1"], plan.Steps.Select(step => step.Id));
         var commands = plan.Steps.Where(step => step.Command is not null).ToDictionary(step => step.Id, step => (step.Directory, step.Command));
         Assert.Equal((".", "dotnet new sln -n LojaNova -o backend"), commands["B1"]);
         Assert.Equal(("backend", "dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature"), commands["B2"]);
@@ -100,9 +100,56 @@ public sealed class ScaffoldTests : IDisposable
         Assert.Equal(("frontend", "npm install --save-exact --save-dev vite@8.3.8"), commands["F5"]);
         var nvmrc = plan.Steps.Single(step => step.Id == "F2");
         Assert.Equal((".nvmrc", "26.13.1\n"), (nvmrc.File, nvmrc.Content));
-        Assert.Equal(["dotnet build", "dotnet test", "npm run build", "npm run lint"], plan.Verification.Select(step => step.Command));
+        Assert.Equal(["dotnet build", "dotnet test", "npm run build", "npm run lint", "docker compose build"], plan.Verification.Select(step => step.Command));
         Assert.Contains(plan.Notes, note => note.StartsWith("dados: PostgreSQL não é criado aqui", StringComparison.Ordinal));
         Assert.Contains(plan.Notes, note => note.StartsWith("TypeScript fica na versão que o template do Vite traz", StringComparison.Ordinal));
+    }
+
+    // Todo esqueleto sai pronto para rodar em contêiner: a imagem de cada parte vem da linha do plano e o compose sobe as duas.
+    [Fact]
+    public void Cada_parte_criada_traz_o_seu_dockerfile_e_o_compose_sobe_as_duas()
+    {
+        FullStack();
+        var steps = Read().Plan.Steps.ToDictionary(step => step.Id);
+
+        Assert.Contains("FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build", steps["B7"].Content);
+        Assert.Contains("FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime", steps["B7"].Content);
+        Assert.Contains("ENTRYPOINT [\"dotnet\", \"LojaNova.Api.dll\"]", steps["B7"].Content);
+        Assert.Equal(("backend", "Dockerfile"), (steps["B7"].Directory, steps["B7"].File));
+        Assert.Contains("FROM node:26-alpine AS build", steps["F6"].Content);
+        Assert.Contains("ENV API_UPSTREAM=backend:8080", steps["F6"].Content);
+        Assert.Contains("proxy_pass http://${API_UPSTREAM};", steps["F7"].Content);
+        Assert.Contains("try_files $uri $uri/ /index.html;", steps["F7"].Content);
+        Assert.Equal("""
+            services:
+              backend:
+                build: ./backend
+                environment:
+                  ASPNETCORE_ENVIRONMENT: Production
+                expose:
+                  - "8080"
+              frontend:
+                build: ./frontend
+                ports:
+                  - "8080:80"
+                environment:
+                  API_UPSTREAM: backend:8080
+                depends_on:
+                  - backend
+
+            """.ReplaceLineEndings("\n"), steps["D1"].Content);
+    }
+
+    [Fact]
+    public void So_frontend_serve_estatico_sem_upstream_inexistente()
+    {
+        Architecture("**frontend**: React com Vite e TypeScript. Site de uma página.");
+        var steps = Read().Plan.Steps.ToDictionary(step => step.Id);
+
+        Assert.DoesNotContain("API_UPSTREAM", steps["F6"].Content);
+        Assert.DoesNotContain("/api/", steps["F7"].Content);
+        Assert.DoesNotContain("backend", steps["D1"].Content);
+        Assert.Contains("frontend:", steps["D1"].Content);
     }
 
     [Fact]
@@ -189,6 +236,10 @@ public sealed class ScaffoldTests : IDisposable
              "devDependencies": {"vite": "8.3.8", "typescript": "~5.9.3"}}
             """);
         Write("frontend/package-lock.json", "{}");
+        Write("backend/Dockerfile", plan.Steps.Single(step => step.Id == "B7").Content!);
+        Write("frontend/Dockerfile", plan.Steps.Single(step => step.Id == "F6").Content!);
+        Write("frontend/nginx.conf.template", plan.Steps.Single(step => step.Id == "F7").Content!);
+        Write("docker-compose.yml", plan.Steps.Single(step => step.Id == "D1").Content!);
         // Outra indentação e outra quebra de linha: o registro é comparado pelo conteúdo.
         Write("spock-versions.json", JsonNode.Parse(plan.Record!)!.ToJsonString().Replace("\n", "\r\n"));
     }
@@ -205,7 +256,7 @@ public sealed class ScaffoldTests : IDisposable
         Write("spock-versions.json", empty.Plan.Record!.Replace("10.0.15", "11.0.0"));
         var drifted = Read();
 
-        Assert.Equal(["sdk", "api", "tests", "solution", "node", "react", "vite", "scripts", "lockfile", "record"], empty.Checks.Select(check => check.Id));
+        Assert.Equal(["sdk", "api", "tests", "solution", "docker-backend", "node", "react", "vite", "scripts", "lockfile", "docker-frontend", "compose", "record"], empty.Checks.Select(check => check.Id));
         Assert.All(empty.Checks, check => Assert.False(check.Passed, check.Id));
         Assert.All(done.Checks, check => Assert.True(check.Passed, $"{check.Id}: {check.Detail}"));
         Assert.True(done.Done);
@@ -248,10 +299,10 @@ public sealed class ScaffoldTests : IDisposable
         Scaffolded(Read().Plan);
         var done = await Call(check);
 
-        Assert.Contains("0 de 10 verificações passando", nothing);
+        Assert.Contains("0 de 13 verificações passando", nothing);
         Assert.Contains("- frontend/.nvmrc fixa o Node 26.13.1 (arquivo ausente)", nothing);
-        Assert.Contains("passa nas 10 verificações", done);
-        Assert.Contains("Rode a verificação (backend: dotnet build; backend: dotnet test; frontend: npm run build; frontend: npm run lint)", done);
+        Assert.Contains("passa nas 13 verificações", done);
+        Assert.Contains("Rode a verificação (backend: dotnet build; backend: dotnet test; frontend: npm run build; frontend: npm run lint; .: docker compose build)", done);
     }
 
     // A interface lê a mesma fixture no Zod.

@@ -118,6 +118,24 @@
           "content": null
         },
         {
+          "id": "B7",
+          "part": "contêineres",
+          "title": "Gravar o Dockerfile do backend",
+          "directory": "backend",
+          "command": null,
+          "file": "Dockerfile",
+          "content": "# syntax=docker/dockerfile:1\nFROM mcr.microsoft.com/dotnet/sdk:10.0 AS build\nWORKDIR /src\nCOPY global.json ./\nCOPY src/LojaNova.Api/LojaNova.Api.csproj src/LojaNova.Api/\nRUN dotnet restore src/LojaNova.Api/LojaNova.Api.csproj\nCOPY src/LojaNova.Api/ src/LojaNova.Api/\nRUN dotnet publish src/LojaNova.Api/LojaNova.Api.csproj -c Release -o /out --no-restore\n\nFROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime\nWORKDIR /app\nENV ASPNETCORE_HTTP_PORTS=8080\nCOPY --from=build /out .\nUSER $APP_UID\nEXPOSE 8080\nENTRYPOINT [\"dotnet\", \"LojaNova.Api.dll\"]\n"
+        },
+        {
+          "id": "B8",
+          "part": "contêineres",
+          "title": "Gravar o .dockerignore do backend",
+          "directory": "backend",
+          "command": null,
+          "file": ".dockerignore",
+          "content": "**/bin\n**/obj\n**/.vs\ntests\nDockerfile\n.dockerignore\n"
+        },
+        {
           "id": "F1",
           "part": "frontend",
           "title": "Criar o frontend",
@@ -161,6 +179,42 @@
           "command": "npm install --save-exact --save-dev vite@8.3.8",
           "file": null,
           "content": null
+        },
+        {
+          "id": "F6",
+          "part": "contêineres",
+          "title": "Gravar o Dockerfile do frontend",
+          "directory": "frontend",
+          "command": null,
+          "file": "Dockerfile",
+          "content": "# syntax=docker/dockerfile:1\nFROM node:26-alpine AS build\nWORKDIR /app\nCOPY package.json package-lock.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build\n\nFROM nginx:stable-alpine AS runtime\nENV API_UPSTREAM=backend:8080\nCOPY nginx.conf.template /etc/nginx/templates/default.conf.template\nCOPY --from=build /app/dist /usr/share/nginx/html\nEXPOSE 80\nHEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD wget -q --spider http://127.0.0.1/ || exit 1\n"
+        },
+        {
+          "id": "F7",
+          "part": "contêineres",
+          "title": "Gravar a configuração do nginx do frontend",
+          "directory": "frontend",
+          "command": null,
+          "file": "nginx.conf.template",
+          "content": "server {\n    listen 80;\n    server_name _;\n    root /usr/share/nginx/html;\n    index index.html;\n\n    location /api/ {\n        proxy_pass http://${API_UPSTREAM};\n        proxy_set_header Host $host;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n    }\n\n    location /assets/ {\n        expires 1y;\n        add_header Cache-Control \"public, immutable\";\n        try_files $uri =404;\n    }\n\n    location / {\n        add_header Cache-Control \"no-cache\";\n        try_files $uri $uri/ /index.html;\n    }\n}\n"
+        },
+        {
+          "id": "F8",
+          "part": "contêineres",
+          "title": "Gravar o .dockerignore do frontend",
+          "directory": "frontend",
+          "command": null,
+          "file": ".dockerignore",
+          "content": "node_modules\ndist\n.git\n*.log\nDockerfile\n.dockerignore\n"
+        },
+        {
+          "id": "D1",
+          "part": "contêineres",
+          "title": "Gravar o docker-compose.yml que sobe o projeto",
+          "directory": ".",
+          "command": null,
+          "file": "docker-compose.yml",
+          "content": "services:\n  backend:\n    build: ./backend\n    environment:\n      ASPNETCORE_ENVIRONMENT: Production\n    expose:\n      - \"8080\"\n  frontend:\n    build: ./frontend\n    ports:\n      - \"8080:80\"\n    environment:\n      API_UPSTREAM: backend:8080\n    depends_on:\n      - backend\n"
         },
         {
           "id": "R1",
@@ -208,6 +262,15 @@
           "command": "npm run lint",
           "file": null,
           "content": null
+        },
+        {
+          "id": "V5",
+          "part": "contêineres",
+          "title": "Construir as imagens (só se o Docker estiver instalado)",
+          "directory": ".",
+          "command": "docker compose build",
+          "file": null,
+          "content": null
         }
       ],
       "recordPath": "spock-versions.json",
@@ -243,6 +306,13 @@
         "detail": "solução ausente"
       },
       {
+        "id": "docker-backend",
+        "part": "contêineres",
+        "label": "backend/Dockerfile publica a API sobre a imagem mcr.microsoft.com/dotnet/aspnet:10.0",
+        "passed": false,
+        "detail": "arquivo ausente"
+      },
+      {
         "id": "node",
         "part": "frontend",
         "label": "frontend/.nvmrc fixa o Node 26.13.1",
@@ -276,6 +346,20 @@
         "label": "frontend/package-lock.json existe: as dependências foram instaladas",
         "passed": false,
         "detail": null
+      },
+      {
+        "id": "docker-frontend",
+        "part": "contêineres",
+        "label": "frontend/Dockerfile compila sobre a imagem node:26-… e serve com o nginx.conf.template",
+        "passed": false,
+        "detail": "arquivo ausente"
+      },
+      {
+        "id": "compose",
+        "part": "contêineres",
+        "label": "docker-compose.yml na raiz sobe backend e frontend",
+        "passed": false,
+        "detail": "arquivo ausente"
       },
       {
         "id": "record",

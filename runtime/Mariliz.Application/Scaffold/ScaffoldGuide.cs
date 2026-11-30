@@ -31,6 +31,8 @@ internal static class ScaffoldGuide
             - Grave os arquivos com o conteúdo exato, sem acrescentar nada. O {plan.RecordPath} é do Spock: não edite.
             - Se um comando falhar ou pedir confirmação que não está aqui (por exemplo, instalar e iniciar o projeto agora), não
               improvise: recuse a pergunta ou pare e conte à pessoa o que aconteceu.
+            - O comando docker compose build só roda se o Docker estiver instalado: sem ele, diga à pessoa que as imagens não foram
+              construídas, em vez de contar que foram verificadas.
             - Este passo cria só o esqueleto. Não implemente funcionalidade: a especificação, a arquitetura e o backlog em
               .spock/arquitetura guiam o que vem depois, com a pessoa.
             - No fim, rode a verificação, confira com {Mcp.ProjectScaffoldTools.CheckTool} e conte à pessoa o resultado do build e dos testes.
