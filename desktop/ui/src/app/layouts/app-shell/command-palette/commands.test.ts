@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { ActivityFeed } from '@/features/runs';
 
-import { buildCommands } from './commands';
+import { buildCommands, taskCommands } from './commands';
 
 const recent = (id: string, available = true) => ({
   id,
@@ -169,5 +169,18 @@ describe('buildCommands', () => {
     const ids = buildCommands([recent('a')]).map((command) => command.id);
 
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('taskCommands', () => {
+  it('cada tarefa do dia a dia leva a uma tela do menu e herda o que ela explica', () => {
+    const tasks = taskCommands();
+    const screens = new Map(buildCommands([]).map((command) => [JSON.stringify(command.action), command]));
+
+    expect(tasks.map((task) => task.label)).toContain('Pedir uma mudança no projeto');
+    for (const task of tasks) {
+      expect(task.group).toBe('O que você pode fazer');
+      expect(screens.get(JSON.stringify(task.action))?.description).toBe(task.description);
+    }
   });
 });
