@@ -14,7 +14,9 @@ describe('guia de conexão', () => {
   });
 
   it('o endereço do Jira vira só o endereço do site', () => {
-    expect(normalizeJiraSite('  Portal-Easymart.atlassian.net/jira/projects ')).toBe('https://portal-easymart.atlassian.net');
+    expect(normalizeJiraSite('  Portal-Easymart.atlassian.net/jira/projects ')).toBe(
+      'https://portal-easymart.atlassian.net'
+    );
     expect(normalizeJiraSite('https://acme.atlassian.net/')).toBe('https://acme.atlassian.net');
     expect(normalizeJiraSite('')).toBe('');
   });
