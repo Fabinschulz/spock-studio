@@ -12,6 +12,8 @@ interface CloudConnectionRowProps {
   connection: CloudConnection;
   provider: CloudProvider | undefined;
   busy: boolean;
+  /** A ação desta conexão que está rodando, para o botão dela dizer o que faz. */
+  running?: string | null;
   onValidate: () => void;
   onPermissions: () => void;
   onRemove: () => void;
@@ -22,6 +24,7 @@ export function CloudConnectionRow({
   connection,
   provider,
   busy,
+  running = null,
   onValidate,
   onPermissions,
   onRemove,
@@ -95,10 +98,10 @@ export function CloudConnectionRow({
         {(ask) => (
           <div className={styles.actions}>
             <Button type="button" variant="outlined" disabled={busy} onClick={onValidate}>
-              Validar
+              {running === 'validate' ? 'Validando…' : 'Validar'}
             </Button>
             <Button type="button" variant="outlined" disabled={busy} onClick={onPermissions}>
-              Verificar permissões
+              {running === 'permissions' ? 'Verificando…' : 'Verificar permissões'}
             </Button>
             <Button
               type="button"
@@ -110,7 +113,7 @@ export function CloudConnectionRow({
             </Button>
             {connection.projects === 0 ? (
               <Button type="button" variant="text" disabled={busy} onClick={ask}>
-                Remover
+                {running === 'remove' ? 'Removendo…' : 'Remover'}
               </Button>
             ) : null}
           </div>

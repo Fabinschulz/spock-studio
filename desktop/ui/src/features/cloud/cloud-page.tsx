@@ -1,4 +1,4 @@
-import { useAction, useReloadable, useReturnFocus } from '@/shared/hooks';
+import { runningOn, useAction, useReloadable, useReturnFocus } from '@/shared/hooks';
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage, type EngineClient } from '@/shared/api';
 import { ErrorState, LoadingState, Page, PageSection, SuccessState } from '@/shared/components';
@@ -110,8 +110,11 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
                     connection={connection}
                     provider={hub.value?.providers.find((provider) => provider.provider === connection.provider)}
                     busy={action.busy}
+                    running={runningOn(action.running, connection.id)}
                     onValidate={() =>
                       void action.run(() => api.validate(connection.id), 'Não foi possível validar.', {
+                        name: 'validate',
+                        target: connection.id,
                         success: (updated) => `${updated.name}: ${CLOUD_STATUS[updated.status].label}.`
                       })
                     }
@@ -120,12 +123,17 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
                         () => api.permissions(connection.id),
                         'Não foi possível verificar as permissões.',
                         {
+                          name: 'permissions',
+                          target: connection.id,
                           success: (updated) => `Permissões de ${updated.name} verificadas.`
                         }
                       )
                     }
                     onRemove={() =>
-                      void action.run(() => api.remove(connection.id), 'Não foi possível remover a conexão.')
+                      void action.run(() => api.remove(connection.id), 'Não foi possível remover a conexão.', {
+                        name: 'remove',
+                        target: connection.id
+                      })
                     }
                     onRead={(capability) => read(connection.id, capability)}
                   />

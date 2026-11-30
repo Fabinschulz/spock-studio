@@ -1,4 +1,4 @@
-export { useAction, type ActionNotice } from './use-action';
+export { runningOn, useAction, type ActionNotice, type RunningAction } from './use-action';
 export { ContentAreaProvider, useContentArea } from './content-area';
 export { useAsyncResource, type Resource } from './use-async-resource';
 export { useCopyToClipboard, type CopyState } from './use-copy-to-clipboard';
