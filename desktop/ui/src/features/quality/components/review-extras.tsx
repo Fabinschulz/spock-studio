@@ -56,7 +56,7 @@ export function ReviewExtras({ review }: { review: Review }) {
       {scan ? (
         <PageSection
           title="Vulnerabilidades das dependências"
-          description="Consulta pedida por você: a lista de pacotes e versões foi enviada ao serviço, sem caminhos, nome do projeto nem código."
+          description="Consulta pedida por você. O que sai é só a lista de pacotes e versões alterados, sem caminhos, nome do projeto nem código."
         >
           <p className={styles.note} role="status">
             {scan.state === 'used'
