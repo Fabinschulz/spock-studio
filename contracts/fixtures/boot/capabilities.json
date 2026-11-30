@@ -248,7 +248,7 @@
         "Model"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 2
@@ -275,7 +275,7 @@
         "Project"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -302,7 +302,7 @@
         "Project"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -329,7 +329,7 @@
         "Project"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -362,7 +362,7 @@
         "Project"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -389,7 +389,7 @@
         "Project"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -416,7 +416,7 @@
         "Project"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -443,7 +443,7 @@
         "Project"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 2
@@ -470,7 +470,7 @@
         "Project"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 2
@@ -497,7 +497,7 @@
         "Project"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 2
@@ -577,7 +577,7 @@
         "AnyIntegration"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -612,7 +612,7 @@
         "ProjectIntegration"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -641,7 +641,7 @@
         "ProjectIntegration"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -669,7 +669,7 @@
         "ProjectIntegration"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -697,7 +697,7 @@
         "ProjectIntegration"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -725,7 +725,7 @@
         "ProjectIntegration"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -760,7 +760,7 @@
         "ProjectIntegration"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -787,7 +787,7 @@
         "Project"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -817,7 +817,7 @@
         "ProjectIntegration"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -851,7 +851,7 @@
         "Project"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -885,7 +885,7 @@
         "Project"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -942,7 +942,7 @@
       "parameters": [],
       "needs": [],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -969,7 +969,7 @@
         "Project"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -997,7 +997,7 @@
         "Project"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 2
@@ -1025,7 +1025,7 @@
         "Model"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 2
@@ -1053,7 +1053,7 @@
         "Project"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -1080,7 +1080,7 @@
         "Project"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 2
@@ -1107,7 +1107,7 @@
         "Project"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 3
@@ -1134,7 +1134,7 @@
         "Project"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -1162,7 +1162,7 @@
         "Model"
       ],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 2
@@ -1188,7 +1188,7 @@
       "parameters": [],
       "needs": [],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -1213,7 +1213,7 @@
       "parameters": [],
       "needs": [],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -1264,7 +1264,7 @@
       "parameters": [],
       "needs": [],
       "availability": "unavailable",
-      "reason": "O motor desta sessão não oferece esta capacidade.",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 0
@@ -1296,7 +1296,7 @@
         "Model"
       ],
       "availability": "unavailable",
-      "reason": "A etapa \"Da ideia ao projeto\" não está disponível: O motor desta sessão não oferece esta capacidade.",
+      "reason": "A etapa \"Da ideia ao projeto\" não está disponível: Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 2

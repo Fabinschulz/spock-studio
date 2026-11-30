@@ -80,7 +80,7 @@
         "status": "completed",
         "startedAt": "2026-11-26T12:02:00+00:00",
         "finishedAt": "2026-11-26T12:02:00+00:00",
-        "summary": "Contexto do projeto reunido: 9 itens, 120 tokens.",
+        "summary": "Contexto do projeto reunido: 9 itens.",
         "arguments": {},
         "argumentNotes": [],
         "evidence": [
@@ -126,7 +126,6 @@
         "arguments": {},
         "argumentNotes": [],
         "evidence": [
-          "3 tecnologias encontradas.",
           "Entre elas: ASP.NET Core, .NET, xUnit.",
           "2 ferramentas de build e teste."
         ],
@@ -186,7 +185,6 @@
         "Consultei \"Resumo do projeto\" pelo mesmo caminho da tela."
       ],
       "consulted": [
-        "3 tecnologias encontradas.",
         "Entre elas: ASP.NET Core, .NET, xUnit.",
         "2 ferramentas de build e teste."
       ],

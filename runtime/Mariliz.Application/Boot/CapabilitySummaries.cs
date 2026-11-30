@@ -41,12 +41,14 @@ public static class CapabilitySummaries
         _ => Generic(result)
     };
 
+    public const string ProfileMissing = "O projeto ainda não foi analisado.";
+
     private static CapabilitySummary Profile(JsonObject result)
     {
-        if (result["profile"] is not JsonObject profile) return new CapabilitySummary("O projeto ainda não foi analisado.", ["Sem perfil tecnológico guardado."]);
+        if (result["profile"] is not JsonObject profile) return new CapabilitySummary(ProfileMissing, ["Sem perfil tecnológico guardado."]);
         var technologies = Array(profile, "technologies");
         var names = technologies.Select(item => Text(item, "name")).Where(name => name is not null).Cast<string>().Distinct().Take(8).ToList();
-        var evidence = new List<string> { $"{Plural(technologies.Count, "tecnologia encontrada", "tecnologias encontradas")}." };
+        var evidence = new List<string>();
         if (names.Count > 0) evidence.Add("Entre elas: " + string.Join(", ", names) + ".");
         var tooling = Array(profile, "tooling").Count;
         if (tooling > 0) evidence.Add($"{Plural(tooling, "ferramenta de build e teste", "ferramentas de build e teste")}.");
