@@ -38,8 +38,8 @@ critério de aceite.
 | H0-4 | IaC com AssumeRole usa o perfil de origem | P0-1, R-01 | Feito: o motor assume o papel e passa as credenciais temporárias só ao processo da IaC; validado em conta real em 16/11 | Credenciais temporárias do STS no motor, ou perfil efêmero com `role_arn` | `AwsCredentials` (leitura já assume) | — | Credencial em log; redação existe | Baixa-média | Alto | `sts get-caller-identity` pelo processo da IaC devolve o ARN do papel |
 | H0-5 | Processos filhos herdam segredos do motor | R-10, P1-6 | Feito: a regra do terminal (nomes com cara de segredo ficam de fora) vale para todo filho do motor, com exceção nomeada por ferramenta | Filtro no `SystemProcessRunner` e no Python | Filtro do terminal | — | Ferramenta que precisava de variável herdada; lista por ferramenta | Baixa | Alto (pré-requisito de hooks e cliente MCP) | Teste: variável `SPOCK_TEST_SECRET` não chega ao filho |
 | H0-6 | Decisões de identidade e licença tratadas como aprovadas; edição não passada no CI | P0-3, R-02 | Aberto | Decisões do dono; depois, CI de release com `SpockEdition` obrigatório | — | Dono | Mudar identidade sem aprovação | Baixa | Alto | Build de release falha sem edição |
-| H0-7 | Nada com modelo rodou com chave real | P0-4, C-17 | Aberto | `scripts/live-validation.py` com orçamento pequeno | Testes `*LiveTests` | Chaves do dono | Custo pequeno | Baixa | Alto | Relatório com fluxos, tokens, latência e falhas |
-| H0-8 | Fronteiras sem ADR | P1-1 da auditoria; este estudo | Propostas escritas | Aprovar ADR-0002 a 0008 e escrever as duas da auditoria (execução e IA) | — | Dono | — | Baixa | Médio | ADRs com status "aceita" ou "rejeitada" |
+| H0-7 | Nada com modelo rodou com chave real | P0-4, C-17 | Parcial: `scripts/live-validation.py` existe e a campanha de 26 a 29/11 rodou com dois provedores por um gateway ([validacao-real.md](../validacao-real.md)); falta chave oficial, o terceiro provedor e medir o juiz | `scripts/live-validation.py` com orçamento pequeno | Testes `*LiveTests` | Chaves do dono | Custo pequeno | Baixa | Alto | Relatório com fluxos, tokens, latência e falhas |
+| H0-8 | Fronteiras sem ADR | P1-1 da auditoria; este estudo | Parcial: 0009 aceita; 0010 e 0011 implementadas; 0002 a 0008 seguem "proposta", embora 0002, 0003 e 0004 já estejam no código | Aprovar ADR-0002 a 0008 e escrever as duas da auditoria (execução e IA) | — | Dono | — | Baixa | Médio | ADRs com status "aceita" ou "rejeitada" |
 
 ## 3. P1: Context Foundation
 
@@ -306,3 +306,77 @@ Nada foi descartado. Nenhuma iniciativa P0 ou P1 anterior saiu do caminho.
 | 10 | Entrega concluída | D3 | Pendências com a evidência que falta; entrega completa fecha sem pendência |
 | 11 | Portfólio pelo gestor | M1 | Projetos atrasados e em risco com dados reais e fonte |
 | 12 | Públicos diferentes | F4, M3 | Modelo A: cada um só vê o que a credencial e os vínculos dele permitem; papéis dentro da mesma credencial exigem M3 |
+
+## 10. Estado em 2026-11-30 e sequência revista
+
+Conferido no código em `master` `dfc70de2` ([CURRENT_STATE_REASSESSMENT.md](CURRENT_STATE_REASSESSMENT.md), atualização
+de 30/11). As seções 2 a 9 ficam como registro do que foi proposto e do que cada entrega fez; esta seção diz onde o
+roadmap está e o que muda.
+
+### 10.1 Onde cada bloco está
+
+| Bloco | Feito | Falta |
+| --- | --- | --- |
+| P0 integridade | H0-1 a H0-5 | H0-6 (edição no build, decisão do dono); H0-7 com chave oficial; H0-8 (aceitar ou rejeitar as ADRs 0002 a 0008) |
+| Context Foundation | F1; F2 com `bootstrap` e `architecture`; F3 sobre o SDK oficial, com quatro ferramentas estruturadas | F2: intenções `management`, `development`, `infrastructure`, `delivery`. F3: erros tipados, auditoria nas nove ferramentas sem registro, `iac_validate` com a anotação certa, `tools/list_changed`. F4 inteiro |
+| SPOCK Connect | C1, C2, C3, escolha de ambientes na tela | C4 (diagnóstico na tela, `ide.denied`, evals de contexto); C5 (Claude Code logado, Codex e Cursor instalados); o terminal `grok` do Cursor |
+| Enterprise Intelligence | Leituras de gestão pelo `spock_boot`; texto de gestão no `project_briefing` | E1 (catálogo de métricas), E2 (Jira com descrição e critérios), E3 (frescor) |
+| Delivery Verification | Diff local, juízes determinísticos, gates e decisão de entrega na Qualidade (ADR-0011); análise de arquitetura (D4, sem as ferramentas MCP) | Ligação com o item de trabalho (D2); PR, reviews e checks (D1); exposição pelo MCP (D3) |
+| P2 | — | Tudo: RAG em projeto real, Copilot, lado Google, Azure DevOps, cliente MCP, metadados de banco, pacotes |
+
+### 10.2 O que muda na sequência, e por quê
+
+| Mudança | Justificativa |
+| --- | --- |
+| **E0 (novo, primeiro):** a data de uma fonte passa a ser a da última sincronização concluída, com a limitação dita quando a última tentativa falhou | Hoje `LastSyncedAt` é a data do item mais novo lido. É erro de correção, vale para a tela e para a IDE, e é o cenário 9. Pequeno |
+| **E1 pelo `spock_boot`, não por seis ferramentas novas** | O Boot chegou depois do estudo e já roteia as cinco leituras de gestão com saída estruturada. Criar `project_status`, `project_risks` e as outras ao lado seria a redundância que o pedido proíbe (§11.3). O trabalho do E1 vira: catálogo de métricas versionado e os campos de proveniência nessas leituras. `work_item_context` continua nova |
+| **D3 sobre a Qualidade, não um verificador novo** | A revisão com juízes, gates e decisão de entrega já existe. Falta alimentá-la com os critérios do item sincronizado (D2, depois do E2) e abrir uma leitura pelo MCP |
+| **F4 antes do E2** | Ler descrição e comentários do Jira e entregá-los à IDE com a política ainda booleana abre o caminho de injeção que o HR-3 descreve. A política por destino entra antes do dado novo |
+| **Fechamento do F3 antes de mais ferramentas** | Erro tipado e auditoria completa são o que permite testar os cenários negativos (8, 9, 12). Cada ferramenta nova sem isso aumenta a dívida |
+| **Copilot depois de fevereiro de 2027; lado Google pelo Antigravity** | O VS Code vai remover o harness Local e o Copilot não lê `.agents/skills`; o Gemini CLI manda usar o Antigravity ([matriz](IDE_COMPATIBILITY_MATRIX.md) §2) |
+| **Lista de bloqueio dos filhos fica como está, com ressalva registrada** | O estudo propunha lista de permissão. A lista de bloqueio quebra menos ferramentas, e o risco restante (segredo com nome fora do padrão) é pequeno enquanto não houver cliente MCP. Rever antes do I2 |
+
+Sequência recomendada, uma entrega por PR, cada uma com aprovação do dono:
+
+```text
+1  E0   frescor correto das fontes de gestão
+2  F3'  erros tipados · auditoria em todas · iac_validate · tela de Agentes lista todas as ferramentas
+3  E1'  catálogo de métricas + proveniência nas leituras de gestão do spock_boot
+4  F4   política por destino (padrão ide: summary)
+5  E2   Jira: descrição, critérios, prioridade, sprint · work_item_context   (credencial de teste do dono)
+6  D2+D3'  critérios do item na revisão da Qualidade · leitura da entrega pelo MCP
+7  C4   diagnóstico da IDE na tela
+8  C5   homologação nas três IDEs instaladas   (dono, com chave oficial)
+9  D1   PR, reviews e checks do GitHub
+P2  recall em projeto real · I1 Azure DevOps · I2 cliente MCP · I3 banco · A1 · A2 · M1 a M3
+```
+
+As entregas 1 a 4 não dependem de nada externo. A 5 e a 8 dependem do dono.
+
+**Estado do E0 (2026-11-30):** feito na branch `fix/gestao-frescor-das-fontes`. A data de uma fonte passou a ser a do fim
+da última sincronização completa (`SyncedData.LastCompleteAt`); sem nenhuma completa, vale a leitura mais recente para a
+linha do portfólio e para o contexto da IDE, e o indicador fica sem data. Mudou nos quatro lugares que usavam a data do
+item mais novo: indicadores (`lastSyncedAt` de cada fonte), linha do portfólio e sinal de dados velhos, lista de
+integrações e o item de conexões do contexto de abertura. O `project_briefing` e os fatos do assistente dizem "a última
+completa foi em…" quando a tentativa mais recente falhou. O histórico guarda 50 sincronizações: depois de 50 falhas
+seguidas a data da última completa se perde, e a fonte aparece como nunca completada. Não visto na tela.
+
+### 10.3 Cenários de aceite, hoje
+
+| # | Cenário | Situação | O que falta para fechar |
+| --- | --- | --- | --- |
+| 1 | Nova sessão no Claude Code | Parcial: homologado pelo protocolo em 18/11 | Uma sessão logada de verdade e o instalador real |
+| 2 | Novo prompt sobre arquitetura | Parcial: `search_project`, `spock_architecture_reference` e a leitura de arquitetura do `spock_boot` existem | Nunca homologado; recall em projeto real não remedido |
+| 3 | Consulta gerencial no Claude Code | Parcial: números pelo `spock_boot` e texto pelo `project_briefing` | Catálogo de métricas, proveniência por métrica, comparação com a tela (E1') |
+| 4 | Nova sessão no Cursor | Implementado, não executado | Cursor instalado (C5) |
+| 5 | Nova sessão no Codex | Implementado, não executado | Codex instalado (C5) |
+| 6 | Regra alterada no SPOCK | Parcial: a versão do contexto muda e o plano mostra o diff por IDE | Roteiro de homologação (C5) |
+| 7 | Nova conexão (Azure DevOps ou MCP de banco) | Não atendido | I1, I2, F4 |
+| 8 | Projeto não autorizado | **Atendido**: o servidor não sobe sem vínculo e trata fora do escopo como inexistente | Código de erro tipado (F3') |
+| 9 | Jira indisponível | **Não atendido**: a data mostrada não é a da sincronização | E0 |
+| 10 | Entrega concluída | Parcial: a Qualidade aponta achados e pede decisão, com critérios digitados e modelo configurado | Critérios vindos do item; leitura pelo MCP (D2, D3') |
+| 11 | Portfólio pelo gestor | Parcial: a tela funciona com dados semeados | GitHub e Jira reais de ponta a ponta; portfólio na IDE (M1) |
+| 12 | Públicos diferentes | Só no Modelo A: cada pessoa vê o que a credencial e os vínculos dela permitem | Papéis dependem de DD-1 e DD-2 (M3) |
+
+Um cenário atendido, um não atendido por erro conhecido, dez parciais. Nenhum dos parciais foi visto numa IDE real com
+uma pessoa logada: é a maior lacuna de evidência do hub, e só o dono pode fechá-la.
