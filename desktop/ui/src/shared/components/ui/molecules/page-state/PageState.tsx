@@ -1,13 +1,17 @@
-import { Button } from '@mariliz/ui-kit';
+import { Button, LoadingBar } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 import styles from './PageState.module.scss';
 
-/** Região de estado: o leitor de tela anuncia sem tirar o foco de onde a pessoa está. */
+/**
+ * Região de estado: o leitor de tela anuncia sem tirar o foco de onde a pessoa está. A barra é só para quem vê: o texto
+ * diz o que está acontecendo, e a barra mostra que ainda está.
+ */
 export function LoadingState({ children }: { children: ReactNode }) {
   return (
-    <p role="status" className={styles.loading}>
-      {children}
-    </p>
+    <div role="status" className={styles.loading}>
+      <p className={styles.loadingText}>{children}</p>
+      <LoadingBar className={styles.loadingBar} aria-hidden="true" />
+    </div>
   );
 }
 
@@ -38,7 +42,17 @@ export function ErrorState({ children, onRetry }: ErrorStateProps) {
   );
 }
 
-/** Não é erro e não é "carregando": dizer qual dos três é o que evita a pessoa esperar por algo que não vem. */
-export function EmptyState({ children }: { children: ReactNode }) {
-  return <p className={styles.empty}>{children}</p>;
+/**
+ * Não é erro e não é "carregando": dizer qual dos três é o que evita a pessoa esperar por algo que não vem. A `action`
+ * é o próximo passo, e o componente é quem a separa do texto.
+ */
+export function EmptyState({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  if (!action) return <p className={styles.empty}>{children}</p>;
+
+  return (
+    <div className={styles.emptyWithAction}>
+      <p className={styles.empty}>{children}</p>
+      {action}
+    </div>
+  );
 }

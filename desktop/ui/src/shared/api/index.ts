@@ -1,3 +1,4 @@
+export { beginEngineRequest, engineRequestsPending, subscribeEngineActivity } from './engine-activity';
 export {
   ENGINE_METHODS,
   EngineError,

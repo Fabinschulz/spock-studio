@@ -7,8 +7,14 @@ import { ProjectFeed } from '@/features/timeline';
 import { tauriEngineClient } from '@/shared/api';
 import { pathTo } from '@/shared/routing';
 import { Container, PageTabsProvider, PageTrailProvider } from '@/shared/components';
-import { ContentAreaProvider, useEngineStatus, useRevealReadOnlyFocus, useScrollToTop } from '@/shared/hooks';
-import { Button, LayoutLeftLineIcon } from '@mariliz/ui-kit';
+import {
+  ContentAreaProvider,
+  useEngineBusy,
+  useEngineStatus,
+  useRevealReadOnlyFocus,
+  useScrollToTop
+} from '@/shared/hooks';
+import { Button, LayoutLeftLineIcon, LoadingBar } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ActivityBar } from './ActivityBar';
@@ -34,6 +40,7 @@ const MAIN_CONTENT_ID = 'conteudo';
 export function AppShell({ children }: { children: ReactNode }) {
   const main = useRef<HTMLElement>(null);
   const engine = useEngineStatus();
+  const working = useEngineBusy();
   useRevealReadOnlyFocus();
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -150,6 +157,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       ) : null}
 
       <div className={styles.column}>
+        {working ? <LoadingBar className={styles.workBar} aria-hidden="true" data-testid="engine-working" /> : null}
         <main id={MAIN_CONTENT_ID} ref={main} tabIndex={-1} className={styles.main}>
           <ContentAreaProvider value={main}>
             <PageTrailProvider value={trail}>
