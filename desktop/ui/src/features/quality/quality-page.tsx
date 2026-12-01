@@ -153,7 +153,14 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
         </Button>
       }
     >
-      <ReviewOptionsForm info={info} request={request} onChange={setRequest} disabled={busy} />
+      <ReviewOptionsForm
+        api={api}
+        projectId={project.projectId}
+        info={info}
+        request={request}
+        onChange={setRequest}
+        disabled={busy}
+      />
       {gatesNeedApproval ? (
         <p className={styles.note}>Marque a autorização para rodar as verificações escolhidas, ou desmarque-as.</p>
       ) : null}

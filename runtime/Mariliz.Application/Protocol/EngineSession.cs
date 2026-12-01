@@ -117,7 +117,7 @@ public sealed class EngineSession
                 : new IacRequestHandler(terraform, iacOperations, iacState, iacGeneration, iacCosts, iacSchedules),
             profiles is null ? null : new EngineeringRequestHandler(profiles, knowledge, harness, revisions, mcp),
             boot is null ? null : new BootRequestHandler(boot),
-            quality is null || qualityDecisions is null ? null : new QualityRequestHandler(quality, qualityDecisions),
+            quality is null || qualityDecisions is null ? null : new QualityRequestHandler(quality, qualityDecisions, integrations is null || workspace is null ? null : new ReviewItemService(workspace, integrations)),
             databases is null ? null : new DatabaseRequestHandler(databases)
         ];
         var present = handlers.OfType<IRequestHandler>().ToArray();

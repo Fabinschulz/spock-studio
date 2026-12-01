@@ -151,6 +151,8 @@ export const ENGINE_METHODS = [
   'quality.review.brief',
   'quality.finding.decide',
   'quality.delivery.decide',
+  'quality.item.list',
+  'quality.item.criteria',
   'database.list',
   'database.save',
   'database.remove',
