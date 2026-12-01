@@ -21,14 +21,14 @@ public sealed partial class GitChangeReader(IProcessRunner runner, IProjectFiles
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
 
     // O que o motor define para o filho: nada de pergunta no terminal, de paginador nem de bloqueio do índice.
-    private static readonly IReadOnlyDictionary<string, string> Env = new Dictionary<string, string>
+    internal static readonly IReadOnlyDictionary<string, string> Env = new Dictionary<string, string>
     {
         ["GIT_OPTIONAL_LOCKS"] = "0",
         ["GIT_TERMINAL_PROMPT"] = "0",
         ["GIT_PAGER"] = "cat"
     };
 
-    private static readonly string[] Prefix = ["--no-pager", "-c", "core.fsmonitor=false", "-c", "core.quotepath=false"];
+    internal static readonly string[] Prefix = ["--no-pager", "-c", "core.fsmonitor=false", "-c", "core.quotepath=false"];
 
     // Só alterações de conteúdo; o conflito é lido à parte, e o modo/tipo de arquivo não é revisão de código.
     private const string DiffFilter = "--diff-filter=ACDMRT";
