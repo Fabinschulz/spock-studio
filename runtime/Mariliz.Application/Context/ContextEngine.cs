@@ -167,8 +167,7 @@ public sealed class ContextEngine(
         }
         foreach (var link in links)
         {
-            var items = integrations!.Projects.Data(link).Items.Values;
-            DateTimeOffset? synced = items.Count == 0 ? null : items.Max(item => item.SyncedAt);
+            var synced = integrations!.Projects.Data(link).AsOf;
             var freshness = synced is null ? ContextFreshness.Unknown
                 : now - synced.Value <= IntegrationFreshFor ? ContextFreshness.Fresh : ContextFreshness.Stale;
             var when = synced is { } at ? $"dados lidos em {Stamp(at)}" : "ainda sem dados lidos";

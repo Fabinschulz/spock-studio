@@ -124,6 +124,78 @@ public class ManagementTests
         Assert.Empty(flow.Throughput.Weeks);
     }
 
+    private static async Task<JsonNode> SeedHistory(IntegrationHarness h, Action<SyncedData> fill)
+    {
+        var integration = await h.LinkGitHubAsync();
+        var data = new SyncedData();
+        fill(data);
+        new FileSyncedDataStore(h.DataDir).Write(h.ProjectId, integration.Id, data);
+        return h.Request("management.metrics", new JsonObject { ["projectId"] = h.ProjectId })["result"]!["sources"]![0]!;
+    }
+
+    private static SyncExecution Sync(string id, DateTimeOffset at, SyncStatus status) =>
+        new(id, at, at, status, true, 1, 1, 0, 0, 1, status == SyncStatus.Succeeded ? null : new IntegrationError("INTEGRATION_UNAVAILABLE", "x", at));
+
+    [Fact]
+    public async Task Fonte_que_falhou_hoje_mostra_a_data_da_ultima_sincronizacao_completa()
+    {
+        using var h = new IntegrationHarness();
+        h.Clock.UtcNow = Now;
+        var complete = Now.AddDays(-9);
+
+        var source = await SeedHistory(h, data =>
+        {
+            data.Upsert(Item("1", StatusCategories.Todo, Now.AddDays(-30)), complete);
+            data.Upsert(Item("2", StatusCategories.Todo, Now.AddDays(-30)), complete);
+            data.Record(Sync("sync-0000000000aa", complete, SyncStatus.Succeeded));
+            // A tentativa de hoje releu um item antes de cair: a data dele não é a data da fonte.
+            data.Upsert(Item("1", StatusCategories.Todo, Now.AddDays(-30)), Now);
+            data.Record(Sync("sync-0000000000ab", Now, SyncStatus.Failed));
+        });
+
+        Assert.Equal("failed", source["lastSyncStatus"]!.GetValue<string>());
+        Assert.Equal(complete, source["lastSyncedAt"]!.GetValue<DateTimeOffset>());
+        var row = h.Request("management.portfolio", new JsonObject())["result"]!["projects"]!.AsArray()
+            .Single(p => p!["projectId"]!.GetValue<string>() == h.ProjectId)!;
+        Assert.Equal(complete, row["oldestReadAt"]!.GetValue<DateTimeOffset>());
+        Assert.Contains(row["signals"]!.AsArray(), signal => signal!["id"]!.GetValue<string>() == "stale");
+    }
+
+    [Fact]
+    public async Task Sincronizacao_completa_sem_mudancas_renova_a_data_da_fonte()
+    {
+        using var h = new IntegrationHarness();
+        h.Clock.UtcNow = Now;
+
+        var source = await SeedHistory(h, data =>
+        {
+            data.Upsert(Item("1", StatusCategories.Todo, Now.AddDays(-30)), Now.AddDays(-9));
+            data.Record(Sync("sync-0000000000aa", Now.AddDays(-9), SyncStatus.Succeeded));
+            data.Record(Sync("sync-0000000000ab", Now, SyncStatus.Succeeded));
+        });
+
+        Assert.Equal(Now, source["lastSyncedAt"]!.GetValue<DateTimeOffset>());
+        var row = h.Request("management.portfolio", new JsonObject())["result"]!["projects"]!.AsArray()
+            .Single(p => p!["projectId"]!.GetValue<string>() == h.ProjectId)!;
+        Assert.DoesNotContain(row["signals"]!.AsArray(), signal => signal!["id"]!.GetValue<string>() == "stale");
+    }
+
+    [Fact]
+    public async Task Fonte_que_nunca_completou_nao_tem_data_de_sincronizacao()
+    {
+        using var h = new IntegrationHarness();
+        h.Clock.UtcNow = Now;
+
+        var source = await SeedHistory(h, data =>
+        {
+            data.Upsert(Item("1", StatusCategories.Todo, Now.AddDays(-30)), Now);
+            data.Record(Sync("sync-0000000000aa", Now, SyncStatus.Partial));
+        });
+
+        Assert.Null(source["lastSyncedAt"]);
+        Assert.False(source["complete"]!.GetValue<bool>());
+    }
+
     [Fact]
     public async Task Indicadores_separam_os_tipos_marcam_fonte_incompleta_e_se_repetem_com_os_mesmos_dados()
     {

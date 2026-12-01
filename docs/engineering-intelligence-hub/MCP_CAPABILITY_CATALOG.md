@@ -18,6 +18,29 @@
 > | MCP-6 só texto | Parcial: só o bootstrap é estruturado |
 > | MCP-7 configuração da IDE | **Corrigido**: o Harness grava a chave `spock` no `.mcp.json` (C2, #130) e projeta Cursor e Codex (C3, #139-#142) |
 >
+> **Atualização de 2026-11-30** (`master` `dfc70de2`, conferida no código):
+>
+> | Aspecto | Hoje |
+> | --- | --- |
+> | Ferramentas | 25 fixas (`McpEntry.cs:81`) mais uma por capacidade de nuvem liberada. A tabela do §1.1 ganhou as três que faltavam |
+> | Saída estruturada | Quatro ferramentas com `structuredContent`, `outputSchema` e contrato em `contracts/schemas/mcp/`: `spock_context_bootstrap`, `spock_architecture_reference`, `spock_version_check`, `spock_boot`. As outras 21 seguem só em texto |
+> | Redação | `SecretScanner` passa também pelo JSON estruturado |
+> | Resources e prompts | Não existem; a capacidade anunciada é só `tools`, com `listChanged=false` |
+> | Erros | Sem código tipado: a exceção do motor perde o código e vira texto (`McpServer.cs:73-76`). `PROJECT_NOT_BOUND`, `POLICY_DENIED` e `SOURCE_NOT_LINKED` existem só neste documento |
+> | MCP-3 `iac_validate` | Aberto: anuncia `readOnlyHint` e grava uma operação no histórico |
+> | MCP-5 auditoria | Aberto: nove ferramentas sem registro (`list_projects`, `cloud_connections` e sete de IaC); `decisions` só registra quando acha algo |
+> | MCP-6 só texto | Parcial: quatro estruturadas |
+> | Gestão | Nenhuma das ferramentas do §3.3 foi criada. O `spock_boot` roteia cinco leituras de gestão (acompanhamento, riscos, histórico de riscos, previsão, marcos) com saída estruturada (`Mcp/McpBootDispatcher.cs`); o conteúdo de cada uma não foi comparado com o contrato proposto no §5 |
+> | Entrega | Nenhuma das ferramentas do §3.4 foi criada; a revisão de código e a decisão de entrega existem só no protocolo da tela (`quality.*`) |
+> | Tela de Agentes | `ide.connection` anuncia 8 das 25 ferramentas (`Mcp/IdeConnection.cs:21`) |
+> | Revisão do protocolo | Deixada ao SDK; qual revisão cada IDE negocia não foi verificado |
+>
+> **Recomendação revista para o §3.3 e o §3.4:** antes de criar seis ferramentas de gestão, medir o que o `spock_boot` já
+> entrega nessas leituras e completar ali o que faltar (id da métrica, fórmula, fonte, data da última sincronização
+> concluída, limitações). Nova de verdade fica só `work_item_context`, que depende de ler a descrição no Jira. Do mesmo
+> modo, `delivery_check` deve expor a revisão da Qualidade que já existe, não um verificador novo. Ver
+> [ROADMAP.md](ROADMAP.md) §10.
+>
 > Avaliação completa e atual em [../ai-engineering-platform/MCP_QUALITY_ASSESSMENT.md](../ai-engineering-platform/MCP_QUALITY_ASSESSMENT.md).
 
 ## 1. O servidor que existe
@@ -43,7 +66,10 @@
 
 | Ferramenta | Domínio | Parâmetros | Fonte dos dados | Efeito | Auditada |
 | --- | --- | --- | --- | --- | --- |
-| `list_projects` | Contexto | — | Registro de projetos autorizados | Nenhum | **Não** |
+| `spock_context_bootstrap` | Contexto | `project?`, `budget_tokens` (200–20.000, padrão 1.500) | Pacote `bootstrap` do Context Engine, com `structuredContent` e `outputSchema` | Nenhum | Sim (`ide.context_read`, com a versão do contexto) |
+| `spock_architecture_reference` | Arquitetura | `project?`, `id?`, `technology?`, `topic?`, `limit` (1–20) | Padrões `REF-*` da pasta Organização, com saída estruturada | Nenhum | Sim (`ide.context_read`, com os ids) |
+| `spock_version_check` | Arquitetura | `project?` | Manifestos de hoje contra o perfil analisado e combinações incompatíveis, com saída estruturada | Nenhum | Sim (`ide.context_read`) |
+| `list_projects` | Contexto | — | Projetos do escopo desta conexão | Nenhum | **Não** |
 | `project_briefing` | Contexto + gestão | `project?`, `max_chars` (1.000–20.000) | Perfil, estado do Harness, comandos, integrações e última sincronização, fluxo, riscos (5), marcos, decisões (5) | Nenhum | Sim |
 | `decisions` | Conhecimento | `project?`, `query?`, `limit` | `DecisionMemory` | Nenhum | Só com resultado |
 | `search_project` | Conhecimento | `query`, `project?`, `limit` (1–10) | Índice FTS5 pelo Python; marca arquivo mudado depois da indexação | Nenhum | Sim, com caminhos |

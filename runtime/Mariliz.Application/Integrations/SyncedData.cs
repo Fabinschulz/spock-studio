@@ -47,5 +47,13 @@ public sealed class SyncedData
         if (History.Count > MaxHistory) History.RemoveRange(MaxHistory, History.Count - MaxHistory);
     }
 
+    // A data do item mais novo não serve de data da fonte: uma sincronização que falha no meio deixa itens recém-lidos
+    // ao lado de itens velhos, e uma que termina sem mudanças não toca em nenhum.
+    public DateTimeOffset? LastCompleteAt =>
+        History.FirstOrDefault(sync => sync.Status == SyncStatus.Succeeded && sync.FinishedAt is not null)?.FinishedAt;
+
+    /// <summary>Até quando os dados valem: a última sincronização completa ou, sem nenhuma, a leitura mais recente.</summary>
+    public DateTimeOffset? AsOf => LastCompleteAt ?? (Items.Count == 0 ? null : Items.Values.Max(item => item.SyncedAt));
+
     private static string KeyOf(WorkItem item) => $"{item.Kind}:{item.ExternalId}";
 }

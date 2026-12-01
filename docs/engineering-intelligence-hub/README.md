@@ -1,8 +1,10 @@
 # SPOCK como Engineering Intelligence Hub
 
-**Estudo de arquitetura e estratégia de produto.** Data: 2026-11-16. Branch observada: `master`, HEAD `bea3302`, árvore
-limpa no início. Base: a auditoria estratégica de 15/11 (removida do repositório em 2026-11-24; está no histórico do git), reavaliada
-contra o código atual.
+**Estudo de arquitetura e estratégia de produto.** Escrito em 2026-11-16 sobre `master` `bea3302`; **reavaliado em
+2026-11-30 sobre `master` `dfc70de2`**, quando o mesmo pedido foi reapresentado. A reavaliação não refez o estudo:
+conferiu cada achado no código de hoje, refez a consulta à documentação oficial das IDEs e atualizou a conclusão, a
+matriz, o catálogo MCP e o roadmap. Base original: a auditoria estratégica de 15/11 (removida do repositório em
+2026-11-24; está no histórico do git).
 
 ## Navegação
 
@@ -38,157 +40,161 @@ onde já está a 0001.
 
 ## Método e limites
 
-- **Sem implementação.** Nenhum código, dependência, configuração de IDE, recurso remoto, Jira, GitHub ou nuvem foi
-  alterado. Só os arquivos desta pasta e as ADRs 0002 a 0008 foram criados, sem commit.
-- **Código:** dois inventários de leitura (MCP, Harness e contexto; gestão, conectores, RAG e os P0), com os achados mais
-  graves conferidos diretamente: escopo do MCP (`McpProjectResolver.cs:9`), composição do MCP sem política de edição
-  (`McpEntry.cs:52-53` com `IacRuntimeService.cs:49`), teto de tokens (`engineering/graph.py:80`,
-  `investigation/graph.py:82`), AssumeRole (`IacOperationService.cs:492`) e ambiente dos filhos (`SystemProcessRunner.cs:28`).
-- **IDEs:** documentação oficial consultada em 2026-11-16, com versões e fontes na matriz. A versão atual da especificação
-  MCP (2026-07-28) foi conferida diretamente.
-- **Não executado:** testes, lint, build, qualquer IDE. Nada com modelo real. Telas não abertas.
-- **Não verificado:** suporte a `structuredContent` em Claude Code, Codex, Gemini e Copilot; prompts MCP no Codex;
-  algumas páginas do Copilot e do Codex só pelo resumo da busca; latência real de um hook que inicia o motor .NET.
+- **Sem implementação.** Em 16/11 e em 30/11 só documentos desta pasta foram escritos. Nenhum código, dependência,
+  configuração de IDE, recurso remoto, Jira, GitHub ou nuvem foi alterado. As mudanças de 30/11 estão sem commit.
+- **Código (30/11):** três inventários de leitura (MCP e contexto; gestão, conectores, RAG e entrega; achados da
+  auditoria e segurança). Conferidos diretamente: intenções do Context Engine (`Context/ContextPackage.cs`), política de
+  contextualização (`Integrations/ContextualizationPolicy.cs`), data das fontes de gestão
+  (`Management/ManagementService.cs:48`), campos do Jira (`JiraConnector.cs:16`), edição no build (`ci.yml`,
+  `scripts/build-runtime.ps1`), capacidades do servidor MCP (`Mcp/McpServer.cs`) e contratos em `contracts/schemas/mcp/`.
+- **IDEs (30/11):** documentação oficial, com versões e fontes na matriz. O redirecionamento da documentação do Cursor
+  foi conferido abrindo a página.
+- **Não executado:** testes, lint, build, qualquer IDE, qualquer modelo. Telas não abertas.
+- **Não verificado:** tratamento de `structuredContent` em qualquer cliente; a revisão do protocolo que cada IDE negocia
+  com o servidor; o conteúdo das leituras de gestão do `spock_boot` contra o contrato proposto; a arte do ícone.
 
-## Conclusão executiva
+## Conclusão executiva (2026-11-30)
 
 ### As 14 perguntas
 
 **1. O SPOCK já tem os elementos fundamentais para ser um Engineering Intelligence Hub?**
-Tem a metade difícil: conhecimento do projeto com proveniência, governança de escrita (plano, diff, aprovação, lock,
-reversão), gestão calculada com fonte e data, conectores com conexão, vínculo, recorte e política separados, cofre, e um
-servidor MCP funcionando. Falta a metade de integração: identidade estável do projeto, contexto composto com orçamento,
-saída estruturada, adaptadores para mais de uma IDE e verificação de entrega.
+Sim para a engenharia: identidade estável do projeto, contexto composto com orçamento e proveniência, servidor MCP com
+vínculo obrigatório, três adaptadores de IDE sobre o mesmo plano com diff, hooks de sessão e de prompt. Ainda não para a
+metade de gestão e de entrega na IDE: sem catálogo de métricas, sem critérios de aceite do Jira, política de contexto
+ainda booleana, verificação de entrega sem ligação com o item de trabalho.
 
 **2. O que está implementado e pode ser reaproveitado?**
-O mecanismo de plano do Harness (é a base da sincronização de arquivos de IDE), o servidor MCP, o índice FTS5, o
-`ManagementService` com `MetricSource`, o `HarnessInventoryReader` (já lê `AGENTS.md`, `.agents/skills` e o MCP do
-Codex), a política de contextualização, o cofre, a auditoria e o broker de modelo. Detalhe em
-[CURRENT_STATE_REASSESSMENT.md](CURRENT_STATE_REASSESSMENT.md) §2.
+Tudo o que o estudo de 16/11 listava, mais o que foi construído desde então: `ContextEngine`, o MCP sobre o SDK oficial,
+`ManagedRegion` (trechos gerenciados em Markdown, JSON e TOML), os adaptadores de Claude Code, Codex e Cursor, o lançador
+`spock`, o Universal Boot (`spock_boot`), a Qualidade (revisão, gates, decisão de entrega) e a análise de arquitetura.
+Detalhe em [CURRENT_STATE_REASSESSMENT.md](CURRENT_STATE_REASSESSMENT.md).
 
 **3. O que precisa ser corrigido antes da expansão?**
-MCP sem vínculo expõe todos os projetos (R-11); a composição do MCP diverge do motor, inclusive sem a política de edição
-(MCP-2, achado novo); teto de tokens cortado em silêncio no Python (metade corrigida); ambiente herdado pelos processos
-filhos (R-10); AssumeRole ignorado na IaC (R-01). Nenhum P0 da auditoria foi fechado desde 15/11.
+Os cinco bloqueios de 16/11 fecharam (vínculo do MCP, composição, teto de tokens, ambiente dos filhos, AssumeRole).
+Restam: a edição no build (nenhum build falha sem ela; decisão do dono), a data das fontes de gestão (é a do item mais
+novo, não a da sincronização; achado novo), erros sem código e nove ferramentas sem auditoria no MCP, e a política por
+destino, que precisa existir antes de a IDE receber texto de issue.
 
 **4. Como garantir que cada IDE reconheça o projeto e use informação atual?**
-Três peças: um bloco gerenciado de bootstrap no arquivo de instrução que cada IDE carrega (`CLAUDE.md`, `AGENTS.md`,
-`.cursor/rules`), o MCP do SPOCK configurado no projeto com vínculo obrigatório pelo id estável, e um hook de início de
-sessão que pede ao motor um resumo atual. O dado atual vem sempre da ferramenta MCP, nunca do arquivo.
+Como proposto, e já implementado para três IDEs: bloco gerenciado no arquivo de instrução, MCP do SPOCK no projeto com
+vínculo pelo id estável, hook de sessão que pede o resumo ao motor. O dado atual vem da ferramenta MCP, nunca do arquivo.
+Falta ver isso funcionando numa IDE instalada, com uma pessoa logada.
 
 **5. Como fazer o contexto persistir entre sessões e prompts?**
-Entre sessões: o arquivo de instrução e o hook de sessão (as cinco IDEs têm). Entre prompts: hook por prompt leve onde
-existe (Claude Code, Codex, Gemini CLI); no Cursor e no Copilot, a instrução e as descrições das ferramentas, com a
-limitação dita. O estado do projeto fica no SPOCK, não na conversa. Não existe garantia de chamada MCP em todo prompt em
-nenhuma IDE, e o produto não deve prometer isso.
+Entre sessões: arquivo de instrução e hook de sessão. Entre prompts: hook leve no Claude Code e no Codex (feito, cerca de
+310 ms medidos); no Cursor só a instrução, com a limitação dita no plano. Nenhuma IDE garante chamada MCP em todo
+prompt, e a consulta de 30/11 confirmou isso.
 
 **6. Como integrar MCPs e conectores sem duplicar cadastros?**
-O catálogo central que já existe (conexão, vínculo, recorte, política) é a única fonte; a IDE se liga só ao SPOCK.
-MCPs de terceiros entram depois pelo cliente MCP do SPOCK, com cada ferramenta classificada e permitida por projeto, e
-expostas como ferramentas do SPOCK. Nada de proxy de `tools/list`.
+O catálogo central (conexão, vínculo, recorte, política) continua a única fonte, e a IDE se liga só ao SPOCK. O cliente
+MCP para servidores de terceiros não existe: hoje o Spock só inventaria o `.mcp.json` do projeto. Continua em P2, depois
+da política por destino.
 
 **7. Como fornecer dados de gestão diretamente nas IDEs?**
-Ferramentas MCP de gestão (`project_status`, `project_work_items`, `project_risks`, `project_milestones`,
-`project_changes`, `work_item_context`) sobre o `ManagementService` atual, com números prontos, id da métrica, fórmula
-pelo catálogo, fonte, período e data da sincronização. O modelo da IDE redige; o motor calcula.
+Mudou em relação a 16/11: o `spock_boot` já roteia as leituras de gestão com saída estruturada. A recomendação passa a
+ser completar essas leituras (catálogo de métricas, fórmula, fonte, data da sincronização, limitações) em vez de criar
+seis ferramentas ao lado. Só `work_item_context` é nova.
 
 **8. Como compartilhar o conhecimento entre Gestão e Engenharia?**
-Não há duas bases. Itens, execuções, decisões e entregas verificadas são um só registro; as duas experiências são
-projeções. A verificação de entrega é a ponte: o que a IDE entregou vira evidência e pendência que a Gestão lê.
+Um só registro, duas projeções. A ponte continua sendo a entrega verificada, e a peça que faltava já existe pela metade:
+a Qualidade lê o diff e registra a decisão. Falta ligá-la ao item sincronizado e deixar a Gestão ler o resultado.
 
 **9. Como evitar contexto desatualizado?**
-Nada dinâmico em arquivo; `freshness` e `observedAt` em todo item; prazo de frescor por tipo de fonte; `contextVersion`
-para os arquivos projetados com plano de sincronização; dado de sincronização falha sempre com a data da última completa.
+O Context Engine já marca frescor por item (integração velha depois de 24 h, perfil depois de 7 dias) e versiona o
+contexto. A gestão não: corrigir a data das fontes é a primeira entrega recomendada.
 
 **10. Como garantir isolamento entre projetos e organizações?**
-Vínculo obrigatório e falha segura no MCP; id estável mais pasta autorizada; política por destino; resposta igual para
-"fora do escopo" e "inexistente"; credenciais pessoais que herdam o recorte da fonte. Entre organizações, o Modelo A já
-isola por máquina; o Modelo C mantém isso.
+Entre projetos está feito: o servidor não sobe sem vínculo e responde igual para "fora do escopo" e "inexistente". Entre
+organizações, o Modelo A isola por máquina. Não há identidade de pessoa, papel nem organização no código, de propósito.
 
 **11. Como evoluir sem depender de uma IDE específica?**
-Harness e contexto canônicos no SPOCK; adaptadores finos por IDE como tabelas de projeção; a matriz de capacidades como
-dado versionado; MCP como contrato comum; teste de conformidade por adaptador.
+Já é assim na prática: três IDEs recebem peças diferentes a partir da mesma declaração (`aiEnvironments`). O que falta é
+tratar a matriz como dado versionado com teste de conformidade; em duas semanas ela mudou em oito pontos.
 
 **12. Qual é a arquitetura mínima e robusta?**
-Motor atual + Context Engine (só compõe) + MCP v2 com vínculo obrigatório e saída estruturada + adaptadores Claude Code,
-Cursor e Codex sobre o plano existente com modo bloco + comando `spock context` para hooks. Sem servidor, sem login, sem
-runtime novo. Ver [ARCHITECTURE.md](ARCHITECTURE.md) §2.
+A que está no `master`, mais quatro peças: frescor correto, política por destino, catálogo de métricas e a ligação entre
+item de trabalho e revisão de entrega. Sem servidor, sem login, sem runtime novo.
 
 **13. Qual sequência entrega mais valor?**
-H0-1 e H0-2 (vínculo e composição do MCP), H0-3/H0-5; depois F1 (id estável), F2 e F3 (engine e MCP v2) e C2 (Claude
-Code); E1 (gestão na IDE com dados que já existem); C3 (Cursor e Codex); D1 a D3 (entrega verificada). Detalhe em
-[ROADMAP.md](ROADMAP.md).
+E0 (frescor), fechamento do F3 (erros e auditoria), E1 pelo `spock_boot`, F4, E2 (Jira), entrega sobre a Qualidade, C4,
+C5. As quatro primeiras não dependem de ninguém de fora. [ROADMAP.md](ROADMAP.md) §10.
 
 **14. Quais decisões ainda dependem do dono?** Tabela abaixo.
 
 ### Decisões recomendadas
 
-1. O SPOCK é a fonte de contexto e governança; a IDE é interface e executora. Não reconstruir recursos nativos das IDEs.
-2. Contexto persistente por arquivo e hook; contexto vivo só por MCP (ADR-0003).
-3. Harness canônico com adaptadores; Claude Code primeiro, Cursor e Codex em seguida (ADR-0004).
-4. MCP como gateway de capacidades, nunca proxy; vínculo obrigatório (ADR-0005, ADR-0007).
-5. Gestão na IDE com números do motor e catálogo único de métricas (ADR-0006).
-6. Manter FTS5 e melhorar recall com medidas baratas antes de embeddings.
-7. Modelo A como base; Modelo C desenhado depois; B fora sem decisão explícita (ADR-0008).
-8. Verificação de entrega determinística no .NET como ponte entre Engenharia e Gestão.
+1. O SPOCK é a fonte de contexto e governança; a IDE é interface e executora (mantida).
+2. Contexto persistente por arquivo e hook; contexto vivo só por MCP (ADR-0003, já implementada).
+3. Harness canônico com adaptadores (ADR-0004, já implementada para três IDEs).
+4. MCP como gateway de capacidades, nunca proxy; vínculo obrigatório (ADR-0005, ADR-0007; vínculo implementado).
+5. Gestão na IDE pelas leituras do `spock_boot`, com catálogo único de métricas (revisa a ADR-0006).
+6. Verificação de entrega sobre a Qualidade existente (revisa [DELIVERY_VERIFICATION.md](DELIVERY_VERIFICATION.md)).
+7. Política por destino antes de qualquer texto de issue chegar à IDE.
+8. Manter FTS5; medir o recall em projeto real antes de qualquer outra mudança no índice.
+9. Modelo A como base; Modelo C desenhado depois; B fora sem decisão explícita (ADR-0008).
 
 ### Decisões pendentes do dono
 
-| Id | Decisão | Recomendação do estudo |
+| Id | Decisão | Recomendação |
 | --- | --- | --- |
 | DD-1 | Modelo de distribuição alvo | A agora, C depois |
 | DD-2 | Identidade de pessoa | Nenhuma no P1; decidir com DD-1 |
 | DD-3 | Portfólio entre pessoas | Cada um com o seu até o Modelo C |
-| DD-4 | Comercialização (individual ou organização) | Junto com D-07 (EULA) |
-| DD-5 | Servidor MCP próprio ou SDK oficial C# (spec mudou para 2026-07-28) | Avaliar o SDK com a auditoria de licenças; manter o próprio até lá |
-| DD-6 | Lançador `spock` no PATH e versionar os arquivos de IDE no repositório | **Decidida pelo dono em 2026-11-17:** sim para os dois; sem lançador, gravar no escopo local |
-| DD-7 | A IDE pode disparar sincronização incremental com teto | Sim, com teto e auditoria |
+| DD-4 | Comercialização (individual ou organização) | Junto com a EULA |
+| DD-5 | Servidor MCP próprio ou SDK oficial | **Decidida em 2026-11-17:** SDK oficial (ADR-0009) |
+| DD-6 | Lançador `spock` no PATH e arquivos de IDE versionados | **Decidida em 2026-11-17:** sim para os dois |
+| DD-7 | A IDE pode disparar sincronização incremental com teto | Sim, com teto e auditoria; só depois do E0 |
 | DD-8 | Nível padrão do destino `ide` | `summary` |
 | DD-9 | Ler comentários do Jira | Opcional, sob política, como dado não confiável |
 | DD-10 | Escopo de banco | Níveis 1 e 2; 3 só com decisão; 4 fora |
-| — | Pendências anteriores que continuam: D5 (agente próprio de implementação), D3 (embeddings), D-02, D-05, D-07, D-09 a D-12, nome exibido e ícone, automação de processos fora do escopo | Análise de lacunas da auditoria de 15/11, §6 (no histórico do git) |
+| DD-11 (nova) | Gestão na IDE pelo `spock_boot` ou por ferramentas dedicadas | Pelo `spock_boot`; dedicada só `work_item_context` |
+| DD-12 (nova) | Entrega verificada sobre a Qualidade ou verificador separado | Sobre a Qualidade |
+| DD-13 (nova) | Status das ADRs 0002 a 0008 | Aceitar 0002, 0003 e 0004, que já estão no código; 0005 a 0008 esperam DD-1, DD-8 e DD-11 |
+| DD-14 (nova) | Como a tela nomeia o Cursor, agora que a documentação dele usa outro nome | Manter "Cursor" até haver comunicado oficial |
+| — | H0-6: build de release exige a edição | Depende das decisões de licença em aberto |
+| — | Chave oficial de modelo e as três IDEs instaladas para a homologação | Sem isso os cenários 1 a 6 ficam parciais |
 
 ### Alternativas rejeitadas
 
+As dez de 16/11 continuam rejeitadas (`CLAUDE.md` como fonte da verdade; hook por prompt com busca ou modelo; proxy de
+MCPs externos; reserva "todos os projetos"; roots; backend hospedado agora; banco vetorial antes de medir; agente próprio
+de implementação; todos os formatos para todas as IDEs; marketplace). A reavaliação acrescenta três:
+
 | Alternativa | Por quê |
 | --- | --- |
-| `CLAUDE.md` como fonte da verdade | Prende a uma IDE e congela dado dinâmico |
-| Hook por prompt com busca no índice ou modelo | Custo e latência em todo prompt, inclusive nos sem relação |
-| Proxy de ferramentas de MCPs externos | Expõe operações não classificadas |
-| Reserva "todos os projetos" no MCP | É o vazamento que o pedido proíbe |
-| Roots para escolher o projeto | Descontinuado na spec atual |
-| Backend hospedado agora | Inverte local-first, sem servidor e sem login |
-| Banco vetorial antes de medir | Sem evidência de ganho |
-| Agente próprio de implementação agora | A IDE já executa; o diferencial é verificar |
-| Gerar todos os formatos para todas as IDEs | Arquivos inúteis e incompatíveis |
-| Marketplace de plugins | Sem necessidade comprovada |
+| Seis ferramentas de gestão ao lado do `spock_boot` | Duas portas para o mesmo dado |
+| Verificador de entrega separado da Qualidade | Dois juízos sobre o mesmo diff |
+| Adaptador Copilot agora | O harness que ele substituiria sai em fevereiro de 2027, e o Copilot não lê a pasta comum de skills |
 
-### Riscos novos
+### Riscos
 
-| Id | Risco | Mitigação |
+| Id | Risco | Situação em 30/11 |
 | --- | --- | --- |
-| HR-1 | Formatos e mecanismos das IDEs mudam a cada poucas semanas | Matriz como dado, teste de conformidade por adaptador, revisão a cada entrega |
-| HR-2 | Expectativa de "contexto em todo prompt" que nenhuma IDE garante | Limitações por IDE na tela e na documentação |
-| HR-3 | Injeção de prompt via issue chega a um agente com ferramentas na IDE | Campo `untrusted`, política `ide: summary` por padrão, nenhuma ferramenta muda política |
-| HR-4 | Hook que inicia o motor .NET a cada prompt fica lento | Medir; caminho rápido que lê um resumo pré-calculado; teto de 300 ms com saída silenciosa |
-| HR-5 | Aprovação de servidor e projeto confiável impedem a ativação | Explicar no diagnóstico; nunca contornar |
-| HR-6 | Expansão de conectores antes de validar os atuais | Regra "comprovar antes de ampliar": Jira de ponta a ponta antes do Azure DevOps |
-| HR-7 | Spec MCP mudou para stateless | Compatibilidade com revisões de handshake; plano de versão (DD-5) |
+| HR-1 | Formatos das IDEs mudam a cada poucas semanas | **Confirmado**: oito mudanças em duas semanas, uma delas corrigindo a matriz |
+| HR-2 | Expectativa de "contexto em todo prompt" | Mantido; o plano já diz a limitação do Cursor |
+| HR-3 | Injeção de prompt via issue | Mantido; cresce com o E2 se o F4 não vier antes |
+| HR-4 | Hook lento | Mitigado: cerca de 310 ms medidos, sem modelo e sem busca |
+| HR-5 | Aprovação de servidor e projeto confiável | Mantido; visto na homologação ("Pending approval") |
+| HR-6 | Ampliar conectores antes de validar os atuais | Mantido: GitHub e Jira nunca rodaram de ponta a ponta com credencial real |
+| HR-7 | Spec MCP stateless | Mitigado pelo SDK oficial; falta ver a negociação com cada IDE |
+| HR-8 (novo) | Tudo o que é do hub foi homologado pelo protocolo, nunca numa IDE com pessoa logada | Só o dono fecha (C5) |
+| HR-9 (novo) | Data de fonte de gestão que parece atual com a fonte fora do ar | E0 |
+| HR-10 (novo) | Filtro de ambiente dos filhos por lista de bloqueio | Aceitável hoje; rever antes do cliente MCP |
 
 ### Benefícios
 
-A IDE passa a trabalhar com o contexto certo do projeto certo em qualquer sessão; o gestor e o desenvolvedor leem os
-mesmos números; o SPOCK deixa de depender de uma IDE; e a entrega volta como evidência, que é o que falta para ele
-coordenar engenharia em vez de só planejar.
+Os mesmos de 16/11, com uma diferença: a metade de engenharia deixou de ser promessa. O que a sequência revista compra é a
+outra metade: o gestor e o desenvolvedor lendo os mesmos números com fonte e data, e a entrega voltando como evidência.
 
 ### Dependências externas
 
-Chaves de modelo do dono (validação real); credencial e projeto de teste do Jira; as IDEs instaladas para a homologação
-multi-IDE; parecer jurídico para as pendências de licença e marca.
+Chave oficial de modelo; credencial e projeto de teste do Jira e do GitHub; Claude Code logado, Codex e Cursor
+instalados; parecer jurídico para licença e marca.
 
 ### Próximas entregas recomendadas
 
-1. Aprovar ou ajustar as ADRs 0002 a 0008 e responder DD-1 a DD-10.
-2. H0-1 e H0-2 num PR pequeno (vínculo obrigatório e composição única do MCP).
-3. H0-3 e H0-5 (teto de tokens e filtro de ambiente).
-4. F1 + F2 (bootstrap) + F3 + C2: o primeiro ciclo completo no Claude Code, com homologação dos cenários 1, 2 e 3.
+1. Responder DD-11, DD-12 e DD-13.
+2. E0: frescor correto das fontes de gestão.
+3. Fechamento do F3: erros tipados, auditoria em todas as ferramentas, `iac_validate`, tela de Agentes.
+4. E1 pelo `spock_boot`, com o catálogo de métricas.
+5. F4, e só então E2.

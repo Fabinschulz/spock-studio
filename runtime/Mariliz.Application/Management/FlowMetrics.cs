@@ -31,6 +31,7 @@ public sealed record KindFlow(
     BlockedMetric Blocked,
     OverdueMetric Overdue);
 
+/// <param name="LastSyncedAt">Quando terminou a última sincronização completa; nulo se nunca houve uma.</param>
 /// <param name="Complete">Falso quando a última sincronização terminou parcial ou com falha, ou nunca houve uma.</param>
 public sealed record MetricSource(
     string IntegrationId,
