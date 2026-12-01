@@ -78,7 +78,9 @@ internal static class McpEntry
             var design = new ProjectDesignTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
             var scaffold = new ProjectScaffoldTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, clock, audit);
             var theme = new DesignThemeTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
-            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. assessment.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. cloud.Tools(), .. iac.Tools()], audit)
+            var workItem = new WorkItemContextTool(workspaces, workspace => LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport),
+                workingDirectory, options.Scope, audit);
+            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. assessment.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. cloud.Tools(), .. iac.Tools()], audit)
                 .RunStdioAsync(ct);
         }
         catch (OperationCanceledException)

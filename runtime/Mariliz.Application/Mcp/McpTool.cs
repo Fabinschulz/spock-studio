@@ -49,5 +49,6 @@ public static class McpErrorCodes
     public const string ProjectNotAuthorized = "PROJECT_NOT_AUTHORIZED";
     public const string PolicyDenied = "POLICY_DENIED";
     public const string Unavailable = "UNAVAILABLE";
+    public const string ItemNotFound = "ITEM_NOT_FOUND";
     public const string Internal = "INTERNAL_ERROR";
 }
