@@ -391,6 +391,27 @@ nada externo:
   não trazem a lista de fontes: ela está no passo de indicadores. Um catálogo legível pela tela ou por um método do protocolo
   não foi criado.
 
+**Estado do E2, lendo só a descrição (2026-12-01):** feito na branch `feat/e2-descricao-do-item`:
+
+- **O que se lê.** O Jira passa a trazer `description` (convertida do documento da Atlassian para texto simples, com listas e
+  quebras) e `priority`; o GitHub, o `body` da issue ou do pull request como descrição. O item ganha `Description` e `Priority`,
+  com teto de 8.000 caracteres. A descrição **não** entra no índice de conhecimento nem nos números de gestão.
+- **Critérios de aceite.** Não são lidos como campo: o Jira não tem um campo padrão para eles. Quem os escreve na descrição os
+  entrega com ela. Um campo configurável por vínculo continua possível, mas não foi feito; fica como decisão se a descrição
+  inteira não bastar.
+- **Níveis `items` e `full`.** Entram no `IdeLevel` do F4 junto com o código que os entrega. `items`: metadados do item
+  pedido (título, tipo, situação, prioridade, prazo, marcos, bloqueios, rótulos, sem responsáveis). `full`: mais a descrição.
+  A tela passou a ter uma lista com os quatro níveis por vínculo; o padrão segue sendo `summary`.
+- **`spock_work_item_context`.** Recebe o id do item (`APP-123`, `45` ou `#45`) e devolve texto e JSON (contrato
+  `spock_work_item_context.output.schema.json`). Lê só o que já foi sincronizado e diz até quando vale (a data da última
+  sincronização completa do E0, e se ela terminou). Uma fonte abaixo de `items` responde exatamente como um id que não existe
+  (`ITEM_NOT_FOUND`): nem a existência do item vaza. A descrição sai com `untrusted: true`, cercada e com o aviso de que é dado e não
+  instrução, cortada em 6.000 caracteres na entrega, e passa pela redação de segredos como todo texto do MCP. A auditoria
+  registra a chamada sem a chave nem o texto.
+- **Não feito.** Resolver o item pelo nome da branch (hoje o id é obrigatório); sprint (campo personalizado, diferente em cada
+  site do Jira); comentários (DD-9); a rodada com o Jira de verdade, que depende de credencial e projeto de teste do dono.
+  As telas não foram vistas ao vivo.
+
 **Estado do banco local (2026-12-01):** feito na branch `feat/banco-local-dbhub`, por decisão do dono (gerar a configuração
 do DBHub, como no projeto de referência da equipe). O Harness aprendeu **vários trechos por arquivo** (`DesiredFile.Parts`,
 `DesiredFile.Releases`): o plano decide cada trecho pela regra de três vias com o registro dele, vale o pior resultado, o lock
@@ -398,6 +419,7 @@ guarda uma entrada por trecho, e um trecho que sai é mudança mesmo quando os o
 do `spock.yaml`, o `.spock/dbhub.toml` e a chave `spock-db` nas três IDEs. Detalhe, proteções e limites em
 [CONNECTOR_HUB.md](CONNECTOR_HUB.md) §5.1. **Afasta a DD-10 do estudo** (consulta livre fora): é decisão do dono, com o Spock
 fora do caminho dos dados. Pendências: formulário na tela de Configurar, ler `.env`, e conferir o DBHub 2.x.
+
 
 **Estado do F4 (2026-11-30):** feito na branch `feat/f4-politica-por-destino`, em escopo menor que o proposto, de propósito:
 
