@@ -105,6 +105,39 @@ public class ModelReviewPayloadTests
     }
 }
 
+public class ModelReviewParsingTests
+{
+    [Fact]
+    public async Task Texto_com_chaves_antes_do_json_nao_derruba_a_resposta()
+    {
+        var chat = new ScriptedIntentChat
+        {
+            Reply = _ => "Veja o exemplo `if (x) { y(); }` e a resposta:\n{\"findings\":[]}\nFim {sem fechar"
+        };
+        var gateway = new ModelGateway(new FakeModelSettings(true), new UnusedModelTransport(), chat: chat);
+        var changes = new ChangeSet(ReviewModes.WorkingTree, null, null, null, null,
+            UnifiedDiffParser.Parse("diff --git a/a.cs b/a.cs\n--- a/a.cs\n+++ b/a.cs\n@@ -1,1 +1,1 @@\n-x\n+linha nova\n"), [], 0, false, [], "git");
+
+        var outcome = await new ModelReviewer(gateway).ReviewAsync(changes, CancellationToken.None);
+
+        Assert.Equal(ModelRunStates.Used, outcome.Run.State);
+        Assert.Empty(outcome.Findings);
+    }
+
+    [Fact]
+    public async Task Resposta_sem_nenhum_json_com_o_contrato_continua_fora_do_contrato()
+    {
+        var chat = new ScriptedIntentChat { Reply = _ => "Não encontrei nada. {\"outra\":1}" };
+        var gateway = new ModelGateway(new FakeModelSettings(true), new UnusedModelTransport(), chat: chat);
+        var changes = new ChangeSet(ReviewModes.WorkingTree, null, null, null, null,
+            UnifiedDiffParser.Parse("diff --git a/a.cs b/a.cs\n--- a/a.cs\n+++ b/a.cs\n@@ -1,1 +1,1 @@\n-x\n+linha nova\n"), [], 0, false, [], "git");
+
+        var outcome = await new ModelReviewer(gateway).ReviewAsync(changes, CancellationToken.None);
+
+        Assert.Equal((ModelRunStates.Failed, "MODEL_OUTPUT_INVALID"), (outcome.Run.State, outcome.Run.FailureCode));
+    }
+}
+
 public sealed class ModelReviewContextTests : IDisposable
 {
     private readonly TempProject _project = new();
