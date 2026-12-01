@@ -51,6 +51,19 @@ processo ou rede, rode `python scripts/verify.py --only motor inteligencia ui --
 cada gate falhou, e cada rodada guarda os logs numa pasta própria. Os testes da interface têm 15 s de limite por teste
 (`desktop/ui/vite.config.ts`), porque os de página passavam de 5 s com a máquina ocupada sem estarem travados.
 
+## O destino do envio de erros
+
+O aplicativo envia relatórios de erro ligado por padrão ([ADR-0012](architecture/adr/0012-envio-de-relatorios-de-erro.md)), mas só
+se o build tiver um destino. O destino nunca fica no repositório: o passo "instalador" do `ci.yml` o lê do segredo `SENTRY_DSN` e o
+entrega à interface (`VITE_SENTRY_DSN`) e ao host (`SPOCK_SENTRY_DSN`), e o host o repassa ao motor ao iniciá-lo.
+
+- **Só o build do `master` leva o destino.** Instalador de PR é para teste: com destino, os erros de quem testa chegariam ao projeto
+  de produção, e PRs de fork nem recebem o segredo.
+- **Sem o segredo cadastrado o build sai igual**, só que sem destino: a tela de Diagnóstico diz que esta versão não tem para onde
+  enviar e nada é enviado. É também como uma organização que proíbe qualquer saída de dados monta o aplicativo.
+- **Para ligar:** cadastre o segredo `SENTRY_DSN` em Configurações do repositório › Secrets and variables › Actions. O valor é o
+  endereço de envio do projeto no serviço de monitoramento. Para trocar de projeto, troque o valor e gere um novo build.
+
 ## Para voltar ao macOS
 
 1. Reincluir `aarch64-apple-darwin` (`bundles: dmg`) na matriz do `ci.yml`.
