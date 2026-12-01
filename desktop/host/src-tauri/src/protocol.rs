@@ -80,6 +80,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "aitool.list",
     "agent.run",
     "ide.connection",
+    "ide.diagnostics",
     "context.review",
     "security.scan",
     "security.plan",
@@ -141,6 +142,12 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "quality.review.brief",
     "quality.finding.decide",
     "quality.delivery.decide",
+    "quality.item.list",
+    "quality.item.criteria",
+    "database.list",
+    "database.save",
+    "database.remove",
+    "database.check",
 ];
 
 pub mod error_code {

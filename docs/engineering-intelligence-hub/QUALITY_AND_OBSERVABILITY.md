@@ -13,8 +13,8 @@ Instalar o MCP não é prova de que a IDE recebe o contexto. A tela "Conexão co
 | `contextVersion` gerado contra o canônico | Trilha (`ide.bootstrap`, `ide.context_read`); o lock não guarda a versão (decisão de 2026-11-18) | Sim, pela trilha |
 | Projeto associado ao MCP | Resolução no motor | Não (sem registro de sessão) |
 | Última consulta da IDE, ferramenta, cliente declarado | `ide.context_read` em `audit.ndjson` | Sim, sem `list_projects` |
-| Bootstrap executado (hook ou ferramenta) e tokens gastos | Evento novo `ide.bootstrap` | Não |
-| Falhas de acesso (`PROJECT_NOT_BOUND`, `POLICY_DENIED`) | Evento novo `ide.denied` | Não |
+| Bootstrap executado (hook ou ferramenta) e tokens gastos | `ide.bootstrap` (hook de sessão; com `ide: "cursor"` quando o hook é do Cursor) | Sim (C4) |
+| Falhas de acesso (`PROJECT_NOT_FOUND`, `PROJECT_AMBIGUOUS`, `PROJECT_NOT_AUTHORIZED`, `POLICY_DENIED`) | `ide.denied`, sem conteúdo (C4); o diagnóstico por IDE está em Agentes (`ide.diagnostics`) | Sim (C4) |
 | Tempo de resposta por ferramenta | Medição no servidor | Não |
 | Fontes desatualizadas servidas | `freshness` nas respostas | Não |
 

@@ -73,6 +73,71 @@ public static class DeclarationEditor
         return ReadsWithEnvironments(text, result, environments) ? result : null;
     }
 
+    // A seção databases inteira: sem credencial nem endereço, só o que a equipe versiona. Vazia, a seção sai. Nulo num formato que a
+    // aplicação não edita com segurança (valor em linha que não seja uma lista vazia).
+    public static string? WithDatabases(string text, IReadOnlyList<DatabaseDeclaration> databases)
+    {
+        var lines = text.Replace("\r\n", "\n").Split('\n').ToList();
+        var at = lines.FindIndex(line => IsKey(line, "databases", indent: 0));
+        if (at >= 0)
+        {
+            var inline = Value(lines[at]);
+            if (inline.Length > 0 && inline != "[]") return null;
+            var end = at + 1;
+            while (end < lines.Count && (lines[end].Trim().Length == 0 || lines[end].StartsWith(' ') || lines[end].StartsWith('-'))) end++;
+            while (end > at + 1 && lines[end - 1].Trim().Length == 0) end--;
+            lines.RemoveRange(at, end - at);
+        }
+        else
+        {
+            at = lines.Count > 0 && lines[^1].Length == 0 ? lines.Count - 1 : lines.Count;
+        }
+
+        if (databases.Count > 0)
+        {
+            var block = new List<string> { "databases:" };
+            foreach (var database in databases.OrderBy(item => item.Id, StringComparer.Ordinal))
+            {
+                block.Add($"- id: {database.Id}");
+                block.Add($"  engine: {database.Engine}");
+                if (database.Port is { } port) block.Add($"  port: {port}");
+                if (database.Ssl) block.Add("  ssl: true");
+                if (database.Path is not null) block.Add($"  path: {database.Path}");
+                if (database.MaxRows is { } rows) block.Add($"  maxRows: {rows}");
+            }
+            lines.InsertRange(at, block);
+        }
+
+        var result = string.Join("\n", lines);
+        return ReadsWithDatabases(text, result, databases) ? result : null;
+    }
+
+    private static bool ReadsWithDatabases(string original, string edited, IReadOnlyList<DatabaseDeclaration> databases)
+    {
+        try
+        {
+            var before = YamlFiles.Reader.Deserialize<DeclaredConfig>(original) ?? new DeclaredConfig();
+            var after = YamlFiles.Reader.Deserialize<DeclaredConfig>(edited) ?? new DeclaredConfig();
+            var read = after.Databases ?? [];
+            if (read.Count != databases.Count) return false;
+            foreach (var wanted in databases)
+            {
+                var found = read.FirstOrDefault(item => item.Id == wanted.Id);
+                if (found is null || found.Engine != wanted.Engine || found.Ssl != wanted.Ssl || found.Path != wanted.Path
+                    || found.MaxRows != wanted.MaxRows || found.Port != wanted.Port) return false;
+            }
+
+            // Fora os bancos, nada mais pode mudar de sentido.
+            before.Databases = null;
+            after.Databases = null;
+            return YamlFiles.Writer.Serialize(before) == YamlFiles.Writer.Serialize(after);
+        }
+        catch (YamlException)
+        {
+            return false;
+        }
+    }
+
     // Tira uma chave de topo com valor simples, lista em linha ou lista em bloco. Falso num formato que não reconhece;
     // `at` é onde a chave estava, ou -1.
     private static bool RemoveKey(List<string> lines, string key, out int at)

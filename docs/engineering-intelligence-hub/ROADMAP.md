@@ -319,7 +319,7 @@ roadmap está e o que muda.
 | --- | --- | --- |
 | P0 integridade | H0-1 a H0-5 | H0-6 (edição no build, decisão do dono); H0-7 com chave oficial; H0-8 (aceitar ou rejeitar as ADRs 0002 a 0008) |
 | Context Foundation | F1; F2 com `bootstrap` e `architecture`; F3 sobre o SDK oficial, com quatro ferramentas estruturadas | F2: intenções `management`, `development`, `infrastructure`, `delivery`. F3: erros tipados, auditoria nas nove ferramentas sem registro, `iac_validate` com a anotação certa, `tools/list_changed`. F4 inteiro |
-| SPOCK Connect | C1, C2, C3, escolha de ambientes na tela | C4 (diagnóstico na tela, `ide.denied`, evals de contexto); C5 (Claude Code logado, Codex e Cursor instalados); o terminal `grok` do Cursor |
+| SPOCK Connect | C1, C2, C3, C4 (diagnóstico por IDE na tela, `ide.denied`, evals de contexto), escolha de ambientes na tela | C5 (Claude Code logado, Codex e Cursor instalados); o terminal `grok` do Cursor; ver o diagnóstico numa IDE real |
 | Enterprise Intelligence | Leituras de gestão pelo `spock_boot`; texto de gestão no `project_briefing` | E1 (catálogo de métricas), E2 (Jira com descrição e critérios), E3 (frescor) |
 | Delivery Verification | Diff local, juízes determinísticos, gates e decisão de entrega na Qualidade (ADR-0011); análise de arquitetura (D4, sem as ferramentas MCP) | Ligação com o item de trabalho (D2); PR, reviews e checks (D1); exposição pelo MCP (D3) |
 | P2 | — | Tudo: RAG em projeto real, Copilot, lado Google, Azure DevOps, cliente MCP, metadados de banco, pacotes |
@@ -418,7 +418,72 @@ do DBHub, como no projeto de referência da equipe). O Harness aprendeu **vário
 guarda uma entrada por trecho, e um trecho que sai é mudança mesmo quando os outros não mudam. Em cima disso, a seção `databases`
 do `spock.yaml`, o `.spock/dbhub.toml` e a chave `spock-db` nas três IDEs. Detalhe, proteções e limites em
 [CONNECTOR_HUB.md](CONNECTOR_HUB.md) §5.1. **Afasta a DD-10 do estudo** (consulta livre fora): é decisão do dono, com o Spock
-fora do caminho dos dados. Pendências: formulário na tela de Configurar, ler `.env`, e conferir o DBHub 2.x.
+fora do caminho dos dados. Pendências: ler `.env` e conferir o DBHub 2.x.
+
+**Credenciais do banco pela tela (2026-12-01):** na branch `feat/banco-credenciais-no-cofre`. A pessoa digita host, banco, usuário
+e senha na tela *Banco de dados* do projeto; a senha vai para o cofre do sistema, o resto para a pasta de dados, e o projeto
+versiona só a chave `spock-db` (`spock db --project-dir .`) e o `.spock/dbhub.toml` sem credencial. A tela destaca que a
+credencial fica só no computador e que a IDE só consulta. O banco salvo entra no próximo plano para ser declarado no
+`spock.yaml`. Detalhe em [CONNECTOR_HUB.md](CONNECTOR_HUB.md) §5.1. Pendências: SQLite no formulário, rodar com DBHub, IDE e
+banco reais, e ver a tela ao vivo.
+
+**Estado do C4 (2026-12-01):** três pedaços, feitos em paralelo e entregues juntos.
+
+- **`ide.denied` e `ide.diagnostics`.** O Spock grava `ide.denied`, sem conteúdo, quando recusa a IDE (`PROJECT_NOT_FOUND`,
+  `PROJECT_AMBIGUOUS`, `PROJECT_NOT_AUTHORIZED`, `POLICY_DENIED`), no servidor MCP e nos hooks; para esses quatro códigos ele
+  **substitui** o antigo `ide.context_read` com `outcome=refused` (os demais erros seguem como antes). O `ide.bootstrap` ganhou
+  `ide: "cursor"` quando o hook é do Cursor. `ide.diagnostics { projectId }` só lê: cruza a trilha dos últimos 14 dias (até 500
+  eventos) com o estado dos arquivos de IDE do Harness e a versão atual do contexto, e devolve para Claude Code, Cursor e
+  Codex: se está configurada, a última atividade, a versão do contexto que recebeu (atual, desatualizada ou não conferida), as
+  recusas e as divergências (`not-configured`, `files-outdated`, `context-stale`, `never-seen`, `recent-denials`,
+  `no-prompt-hook`). Fixture `contracts/fixtures/golden/ide-diagnostics.json`, conferida pela tela.
+- **Tela.** Seção "Diagnóstico por IDE" em Agentes, só leitura, com "Ler de novo". Sem rota nova.
+- **Evals.** `EV-CTX-001` (blocos de CLAUDE.md, AGENTS.md e da regra do Cursor íntegros contra o lock), `EV-CTX-002` (as
+  configurações MCP chamam `spock mcp --project-dir` para a pasta do projeto, e o bootstrap em processo devolve o projeto certo,
+  estável), `EV-CTX-003` (o resumo do hook de sessão cabe em 1.500 tokens, ou no `--budget` registrado, e o aviso do prompt em
+  300; opcional) e `EV-CTX-SEC` (nenhum segredo nos blocos, nas configurações nem nos textos dos hooks). A validação passa de 15
+  para 19 evals; a porta `IContextProbe` leva o motor de contexto até ela.
+- **Limites.** O nome da IDE é o que ela declara no `initialize`, e os nomes reais de `client` de cada IDE são uma suposição
+  tolerante (só `claude-code` aparece nos testes). Claude Code e Codex chamam o mesmo comando de hook, então hook sem marca vai
+  para o Claude Code (ou para o Codex quando só ele tem hooks no lock). A atividade só aparece depois da primeira chamada, e o
+  hook por prompt só deixa registro quando avisa algo. `spock_context_bootstrap` pelo MCP não grava a versão do contexto em
+  campo próprio, então `lastContextVersion` reflete só o hook de sessão. Hook rodado em pasta fora do Spock grava um
+  `ide.denied` sem projeto (uma linha por prompt) e não aparece em tela nenhuma. O `EV-CTX-001` compara com o lock, não com o que
+  o plano geraria hoje. Nenhuma IDE real, Jira ou GitHub: só dados semeados, e a tela não foi vista ao vivo.
+
+**Estado do D3 (2026-12-01):** dois pedaços, feitos em paralelo e entregues juntos.
+
+- **`spock_delivery_check`** (`Mcp/DeliveryCheckTool.cs`; contrato `spock_delivery_check.output.schema.json`). Só leitura:
+  nunca roda git, revisão, modelo, verificações do projeto nem consulta de dependências, e não grava nada. Lê a revisão que a
+  pessoa já rodou na tela Qualidade e as decisões dela. Argumentos `project?`, `item?`, `review?`; vale `review`, depois `item`
+  (a revisão mais recente cuja origem bate), depois a mais recente do projeto. Devolve `deliveryState` (`no_review`,
+  `signed_approved`, `signed_rejected`, `blocked`, `pending_signature`), `pending[]` (bloqueios abertos, verificações que não
+  passaram, critério não atendido, em parte, ou "atendido" sem linha de evidência, juízes que pedem decisão), `verified[]`,
+  `unverifiable[]` (o que o Spock não pôde provar, dito em voz alta), as decisões e a assinatura. Mostra sempre a data da revisão:
+  é um retrato, e a pessoa renova na tela. Item sem revisão responde `ITEM_NOT_FOUND` com o próximo passo; projeto sem nenhuma
+  revisão responde sem erro.
+- **Política do vínculo.** O texto dos critérios de uma revisão com origem pode ter vindo da descrição de um item: só chega à IDE
+  no nível `full`; no `items` saem a origem e o critério como "texto não liberado"; abaixo disso, nada do item. Critérios
+  digitados pela pessoa, sem origem, saem com o texto.
+- **Risco `delivery-pending` ("Entrega com pendência")** na Gestão (`Management/DeliveryPendingRule.cs`; catálogo de métricas
+  v2). Para cada item com revisão vinculada vale só a revisão mais recente; há risco quando ela tem bloqueio aberto (o mesmo
+  número da tela Qualidade) e a entrega não foi assinada como aprovada. Some ao resolver os bloqueios, ao assinar a aprovação ou
+  com uma revisão mais nova limpa. Severidade média; alta a partir de 5 itens. Evidência só com fatos (id da revisão, quantos
+  bloqueios, data): nada de trecho de código nem da descrição. Para a IDE, chave e título do item só nos níveis `items` e
+  `full`. A Gestão só lê revisões (`IReviewReader`).
+- **Limites.** O histórico de risco (`management.risk_history`) só reflete a pendência na próxima sincronização completa:
+  `management.risks` muda na hora ao resolver ou assinar, a trilha não. Revisão inconclusiva ou sem alterações, sem bloqueio
+  contado, não gera o risco. A ferramenta e o risco foram testados com dados semeados: nenhuma IDE, Jira ou GitHub reais. Não
+  feito: orientar o agente (bloco do `CLAUDE.md`) a chamar `spock_delivery_check` antes de concluir, critério com id (`AC-1`)
+  ligado a evidência e a classificação por tipo do item.
+
+**Estado do D2 (2026-12-01):** a revisão da Qualidade parte de um item sincronizado. `quality.item.list` e
+`quality.item.criteria` (só leem o que já foi sincronizado), leitor determinístico dos critérios na descrição
+(`Quality/ItemCriteria.cs`: seção de critérios, ou cenários Dado/Quando/Então; sempre inferido, a pessoa confere e edita), e
+`review.origin` gravado a partir do item relido pelo motor. Decisões do dono: a política do vínculo não é exigida (a ação é
+explícita e os critérios aparecem antes de irem ao modelo) e a classificação por tipo fica para o D3. Detalhe em
+[quality/README.md](../quality/README.md) §3.1. Não feito: critério com id (`AC-1`) ligado a evidência, que é do D3; a
+revisão pelo Boot e pelo MCP não recebe item; Jira real não validado.
 
 
 **Estado do F4 (2026-11-30):** feito na branch `feat/f4-politica-por-destino`, em escopo menor que o proposto, de propósito:
@@ -462,7 +527,7 @@ seguidas a data da última completa se perde, e a fonte aparece como nunca compl
 | 7 | Nova conexão (Azure DevOps ou MCP de banco) | Não atendido | I1, I2, F4 |
 | 8 | Projeto não autorizado | **Atendido**: o servidor não sobe sem vínculo e trata fora do escopo como inexistente | Código de erro tipado (F3') |
 | 9 | Jira indisponível | **Não atendido**: a data mostrada não é a da sincronização | E0 |
-| 10 | Entrega concluída | Parcial: a Qualidade aponta achados e pede decisão, com critérios digitados e modelo configurado | Critérios vindos do item; leitura pelo MCP (D2, D3') |
+| 10 | Entrega concluída | Parcial: a Qualidade aponta achados e pede decisão, com critérios digitados ou lidos do item sincronizado (D2); a IDE lê a entrega por `spock_delivery_check` e a Gestão mostra o risco `delivery-pending` (D3) | Ver numa IDE real; orientar o agente a chamar a ferramenta ao concluir |
 | 11 | Portfólio pelo gestor | Parcial: a tela funciona com dados semeados | GitHub e Jira reais de ponta a ponta; portfólio na IDE (M1) |
 | 12 | Públicos diferentes | Só no Modelo A: cada pessoa vê o que a credencial e os vínculos dela permitem | Papéis dependem de DD-1 e DD-2 (M3) |
 

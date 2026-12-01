@@ -31,7 +31,9 @@ O envio de erros (`features/error-reporting`, [ADR-0012](adr/0012-envio-de-relat
 a pessoa o desliga quando quiser, com um aviso na primeira abertura; sem como guardar a escolha dela, ele não liga. O domínio
 (`scrub`, `reporter`) não importa o SDK: quem o importa é só `service/sentry-port.ts`, por carregamento sob demanda, e só
 enquanto o envio está ligado. O destino vem de `VITE_SENTRY_DSN`, definido no build de distribuição e nunca no repositório.
-Toda saída passa por `scrubEvent` antes de sair do computador.
+Toda saída passa por `scrubEvent` antes de sair do computador. A interface é a fonte da escolha: na abertura e a cada mudança
+ela a entrega ao host (`service/host-consent.ts`, comando `set_error_reporting`), que a guarda para a abertura seguinte e a
+repassa ao motor; falhar em falar com o host nunca muda a escolha nem quebra a tela.
 
 ## Camadas
 

@@ -40,7 +40,7 @@ destinations:
 
 > **Atualização de 2026-11-30 (F4):** implementado só o destino `ide`, com os níveis `none` e `summary`, ao lado do
 > `feedsKnowledge` que já existia. `management`, `workflow` e `assistant` separado de `knowledge` não têm consumidor próprio e
-> ficam fora até terem. `items` e `full` entraram com o E2 (2026-12-01), junto com `spock_work_item_context`, o único consumidor deles. Detalhe em [ROADMAP.md](ROADMAP.md) §10.
+> ficam fora até terem. `items` e `full` entraram com o E2 (2026-12-01), junto com `spock_work_item_context`. O D3 (`spock_delivery_check`) é o segundo consumidor: o texto dos critérios de uma revisão que partiu de um item só chega à IDE no nível `full`, a origem (chave, título, tipo) a partir de `items`, e abaixo disso nada do item aparece. Detalhe em [ROADMAP.md](ROADMAP.md) §10.
 
 `ide` tem níveis porque é o destino de maior risco (o texto sai do SPOCK para outro produto). O padrão para conexões novas
 é `summary`, igual ao que o briefing faz hoje (títulos ficam de fora). Testes por destino, como recomendou a auditoria
@@ -55,7 +55,7 @@ senhas, tokens, chaves de API, credenciais de banco, strings de conexão, chaves
 | --- | --- | --- |
 | Cofre do SO | DPAPI validado; Keychain e Secret Service não validados (R-26) | Validar em máquina real |
 | Redação na saída MCP | `SecretScanner.RedactLines` em todo texto | Manter; aplicar também ao `structuredContent` |
-| Redação no gerador de arquivos | Diff com segredos omitidos | Eval nova `EV-CTX-SEC`: nenhum bloco gerado contém padrão de segredo |
+| Redação no gerador de arquivos | Diff com segredos omitidos | `EV-CTX-SEC` (C4): o `SecretScanner` varre o trecho do Spock de cada arquivo de IDE gerado e os textos dos hooks; a evidência cita arquivo, linha e regra, nunca o valor |
 | Ambiente de processos filhos | **Herdado inteiro** (R-10) | Filtro padrão por lista permitida (PATH, HOME, TEMP, LANG, variáveis da ferramenta), como o terminal; **pré-requisito** para o cliente MCP e para hooks que chamam o motor |
 | Nomes de conexão no bootstrap | — | Só o nome e o recurso (`Jira (PROJ)`), nunca site, e-mail nem conta |
 

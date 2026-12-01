@@ -130,6 +130,65 @@
         ]
       },
       {
+        "id": "EV-CTX-001",
+        "name": "Blocos de IDE",
+        "property": "Integridade do bloco que leva a IDE ao Spock",
+        "kind": "deterministic",
+        "required": true,
+        "status": "passed",
+        "criteria": "Cada bloco de abertura que o lock registra (CLAUDE.md, AGENTS.md, regra do Cursor) existe, tem os delimitadores e o cabeçalho certos e o conteúdo registrado no lock: bloco editado à mão ou apagado reprova.",
+        "evidence": [
+          "CLAUDE.md (spock.bootstrap): íntegro (delimitadores, cabeçalho e hash conferem com o lock)"
+        ],
+        "reason": null,
+        "limitations": []
+      },
+      {
+        "id": "EV-CTX-002",
+        "name": "Servidor MCP da IDE",
+        "property": "O MCP configurado fala deste projeto",
+        "kind": "deterministic",
+        "required": true,
+        "status": "passed",
+        "criteria": "Cada configuração MCP gerada (.mcp.json, .cursor/mcp.json, .codex/config.toml) chama spock mcp --project-dir para a pasta deste projeto, e o bootstrap composto em processo devolve o id e a versão de contexto dele.",
+        "evidence": [
+          "Nenhum servidor MCP de IDE gerenciado"
+        ],
+        "reason": null,
+        "limitations": [
+          "Sem o comando spock nesta máquina o Harness não grava o servidor MCP; conecte a IDE pela tela Agentes.",
+          "O motor de contexto não está disponível nesta execução: a resposta ao bootstrap não foi conferida."
+        ]
+      },
+      {
+        "id": "EV-CTX-003",
+        "name": "Resumos dos hooks",
+        "property": "Os hooks respondem dentro do orçamento",
+        "kind": "deterministic",
+        "required": false,
+        "status": "not_run",
+        "criteria": "O resumo do hook de sessão cabe no orçamento de tokens configurado (1.500 por padrão) e o aviso do hook por prompt, no pior caso, cabe em 300 tokens. Medido em processo, sem modelo nem rede.",
+        "evidence": [],
+        "reason": "O motor de contexto não está disponível nesta execução: o tamanho dos resumos dos hooks não foi medido.",
+        "limitations": []
+      },
+      {
+        "id": "EV-CTX-SEC",
+        "name": "Segredos nos arquivos de IDE",
+        "property": "Nada que o Spock entrega à IDE carrega credencial",
+        "kind": "deterministic",
+        "required": true,
+        "status": "passed",
+        "criteria": "Nenhum bloco ou configuração de IDE gerado, nem o resumo do hook de sessão ou o aviso do hook por prompt, contém formato conhecido de credencial.",
+        "evidence": [
+          "1 item verificado; nenhum formato conhecido de credencial"
+        ],
+        "reason": null,
+        "limitations": [
+          "O motor de contexto não está disponível nesta execução: os resumos dos hooks não foram varridos."
+        ]
+      },
+      {
         "id": "EV-RULE-001",
         "name": "Regras",
         "property": "Presença das regras exigidas",

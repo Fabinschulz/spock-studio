@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "metrics": [
     {
       "id": "wip",
@@ -121,7 +121,7 @@
       "label": "Riscos por regra",
       "unit": "riscos",
       "definition": "Riscos que as regras do motor encontram nos itens, com a evidência de cada um.",
-      "formula": "Regras: overdue, blocked, stalled-wip, review-queue, scope-growth, throughput-drop. Cada uma tem um limiar fixo; a tendência compara as últimas 4 semanas com as anteriores.",
+      "formula": "Regras: overdue, blocked, stalled-wip, review-queue, scope-growth, throughput-drop, delivery-pending. Cada uma tem um limiar fixo; a tendência compara as últimas 4 semanas com as anteriores. delivery-pending olha a última revisão da Qualidade de cada item: há risco enquanto ela tem bloqueio aberto e a entrega não foi aprovada.",
       "source": "Itens sincronizados das ferramentas vinculadas ao projeto (GitHub e Jira), na última sincronização completa de cada uma.",
       "period": "Agora, com a tendência das últimas semanas",
       "limitations": [

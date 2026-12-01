@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:77356ab0-a56f-42c2-9cab-9100f4115fb1",
+  "serialNumber": "urn:uuid:18f3ca3d-1ce5-49b5-9445-df8b0dde47d4",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-01T03:26:48Z",
+    "timestamp": "2026-12-01T15:45:35Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -761,6 +761,132 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-atomic-waker-1.1.2",
+      "name": "atomic-waker",
+      "version": "1.1.2",
+      "purl": "pkg:cargo/atomic-waker@1.1.2",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smol-rs/atomic-waker"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/atomic-waker-1.1.2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-backtrace-0.3.77",
+      "name": "backtrace",
+      "version": "0.3.77",
+      "purl": "pkg:cargo/backtrace@0.3.77",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "42f4220217f3288537b83684130f42fad43320b1c3b805f1910d683d52ded24f"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/backtrace-rs"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/backtrace-0.3.77"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-base64-0.23.1",
       "name": "base64",
       "version": "0.23.1",
@@ -819,6 +945,69 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/base64-0.23.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-base64ct-1.8.3",
+      "name": "base64ct",
+      "version": "1.8.3",
+      "purl": "pkg:cargo/base64ct@1.8.3",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/formats"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/base64ct-1.8.3"
         }
       ]
     },
@@ -1643,6 +1832,69 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-chacha20-0.10.2",
+      "name": "chacha20",
+      "version": "0.10.2",
+      "purl": "pkg:cargo/chacha20@0.10.2",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "65c35e4b699c7e15ccbe7ee35c005e4fc0a278d22238a2857e6ce2dadeda1b06"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/stream-ciphers"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chacha20-0.10.2"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-chrono-0.4.45",
       "name": "chrono",
       "version": "0.4.45",
@@ -1827,6 +2079,69 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/core_detect-1.0.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-cpufeatures-0.3.1",
+      "name": "cpufeatures",
+      "version": "0.3.1",
+      "purl": "pkg:cargo/cpufeatures@0.3.1",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5ca28b0ae3115b884660db4118d803791fd6756b6e88f39c0f3f7859060d7566"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/utils"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.3.1"
         }
       ]
     },
@@ -2084,6 +2399,69 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-debugid-0.8.0",
+      "name": "debugid",
+      "version": "0.8.0",
+      "purl": "pkg:cargo/debugid@0.8.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "bef552e6f588e446098f6ba40d89ac146c8c7b64aade83c051ee00bb5d2bc18d"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/getsentry/rust-debugid"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "texto da Apache-2.0 e conteúdo do NOTICE (se houver) nos avisos; marcar arquivos modificados"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/debugid-0.8.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-defmt-1.2.0",
       "name": "defmt",
       "version": "1.2.0",
@@ -2142,6 +2520,69 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/defmt-1.2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-der-0.8.3",
+      "name": "der",
+      "version": "0.8.3",
+      "purl": "pkg:cargo/der@0.8.3",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6a996a108feb8b427a6e12fcf6af4aa83409b79d72c15337d7741368131ee004"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/formats"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/der-0.8.3"
         }
       ]
     },
@@ -3281,6 +3722,384 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-futures-channel-0.3.34",
+      "name": "futures-channel",
+      "version": "0.3.34",
+      "purl": "pkg:cargo/futures-channel@0.3.34",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b1f9e3d69d39e4862ffed03ed071a76f9a13ba1d9109d355b0f0aa6b15e393c4"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/futures-rs"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/futures-channel-0.3.34"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-futures-core-0.3.34",
+      "name": "futures-core",
+      "version": "0.3.34",
+      "purl": "pkg:cargo/futures-core@0.3.34",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "92d699e522242e69e3003b94ecc1f960f3a5e015aa7c5d7486e65ad01dd94f5e"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/futures-rs"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/futures-core-0.3.34"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-futures-io-0.3.34",
+      "name": "futures-io",
+      "version": "0.3.34",
+      "purl": "pkg:cargo/futures-io@0.3.34",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "53c0fa8157de1303bfffdaa1cc2a673bfffb60102f76b0ef4441659124373fed"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/futures-rs"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/futures-io-0.3.34"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-futures-sink-0.3.34",
+      "name": "futures-sink",
+      "version": "0.3.34",
+      "purl": "pkg:cargo/futures-sink@0.3.34",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1944426bf7d03f1d14f708785e4b33efd750b36d48a157b836b3efc15ede8e1d"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/futures-rs"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/futures-sink-0.3.34"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-futures-task-0.3.34",
+      "name": "futures-task",
+      "version": "0.3.34",
+      "purl": "pkg:cargo/futures-task@0.3.34",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cd417de3d1d015fc3bfd2b1ea46dfc7bab72ef86f1cc7cc9c78e728b34a6d1fd"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/futures-rs"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/futures-task-0.3.34"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-futures-util-0.3.34",
+      "name": "futures-util",
+      "version": "0.3.34",
+      "purl": "pkg:cargo/futures-util@0.3.34",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0d50a92467f8ba5dd6e3ee5d4bd04d73ab2e4e1c44474a0674821dfce14b79bc"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/futures-rs"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/futures-util-0.3.34"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-getrandom-0.3.4",
       "name": "getrandom",
       "version": "0.3.4",
@@ -3722,6 +4541,69 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-hostname-0.4.2",
+      "name": "hostname",
+      "version": "0.4.2",
+      "purl": "pkg:cargo/hostname@0.4.2",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "617aaa3557aef3810a6369d0a99fac8a080891b68bd9f9812a1eeda0c0730cbd"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/djc/hostname"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hostname-0.4.2"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-html5ever-0.39.0",
       "name": "html5ever",
       "version": "0.39.0",
@@ -3843,6 +4725,447 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.5.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-http-body-1.1.0",
+      "name": "http-body",
+      "version": "1.1.0",
+      "purl": "pkg:cargo/http-body@1.1.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ca2a8f2913ee65f60facd6a5905613afaa448497a0230cc41ce022d93290bc2c"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/hyperium/http-body"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-body-1.1.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-http-body-util-0.1.5",
+      "name": "http-body-util",
+      "version": "0.1.5",
+      "purl": "pkg:cargo/http-body-util@0.1.5",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "23169fe34a5fbcdd3f3862e78fb9b6fccd5f02a6dc6f732547005d45631ce71c"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/hyperium/http-body"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-body-util-0.1.5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-httparse-1.10.1",
+      "name": "httparse",
+      "version": "1.10.1",
+      "purl": "pkg:cargo/httparse@1.10.1",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/seanmonstar/httparse"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/httparse-1.10.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-httpdate-1.0.3",
+      "name": "httpdate",
+      "version": "1.0.3",
+      "purl": "pkg:cargo/httpdate@1.0.3",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "df3b46402a9d5adb4c86a0cf463f42e19994e3ee891101b1841f30a545cb49a9"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/pyfisch/httpdate"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/httpdate-1.0.3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-hyper-1.12.0",
+      "name": "hyper",
+      "version": "1.12.0",
+      "purl": "pkg:cargo/hyper@1.12.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2c3e324da4c95177d6291d4c8730197c0d1822f8a9766814a4a44fa5ab797c9c"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/hyperium/hyper"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hyper-1.12.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-hyper-tls-0.6.0",
+      "name": "hyper-tls",
+      "version": "0.6.0",
+      "purl": "pkg:cargo/hyper-tls@0.6.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "70206fc6890eaca9fde8a0bf71caa2ddfc9fe045ac9e5c70df101a7dbde866e0"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/hyperium/hyper-tls"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hyper-tls-0.6.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-hyper-util-0.1.21",
+      "name": "hyper-util",
+      "version": "0.1.21",
+      "purl": "pkg:cargo/hyper-util@0.1.21",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ddc03d96684f9226b8a787cdb71488417b53ab5ea8fdb1dac946cb9431cc8bff"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/hyperium/hyper-util"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hyper-util-0.1.21"
         }
       ]
     },
@@ -4599,6 +5922,69 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/infer-0.22.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-ipnet-2.12.2",
+      "name": "ipnet",
+      "version": "2.12.2",
+      "purl": "pkg:cargo/ipnet@2.12.2",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "791930b43c0d5973160d90a8f3894509f2b273430f5c5c73b668636d0287c5c0"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/krisprice/ipnet"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ipnet-2.12.2"
         }
       ]
     },
@@ -5738,6 +7124,69 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-native-tls-0.2.18",
+      "name": "native-tls",
+      "version": "0.2.18",
+      "purl": "pkg:cargo/native-tls@0.2.18",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "465500e14ea162429d264d44189adc38b199b62b1c21eea9f69e4b73cb03bbf2"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-native-tls/rust-native-tls"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/native-tls-0.2.18"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-new-debug-unreachable-1.0.6",
       "name": "new_debug_unreachable",
       "version": "1.0.6",
@@ -6179,6 +7628,69 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-os-info-3.15.0",
+      "name": "os_info",
+      "version": "3.15.0",
+      "purl": "pkg:cargo/os_info@3.15.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9cf20a545b305cf1da722b236b5155c9bb35f1d5ceb28c048bd96ca842f41b5b"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/stanislav-tkach/os_info"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/os_info-3.15.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-os-pipe-1.2.3",
       "name": "os_pipe",
       "version": "1.2.3",
@@ -6363,6 +7875,69 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/parking_lot_core-0.9.12"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-pem-rfc7468-1.0.0",
+      "name": "pem-rfc7468",
+      "version": "1.0.0",
+      "purl": "pkg:cargo/pem-rfc7468@1.0.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a6305423e0e7738146434843d1694d621cce767262b2a86910beab705e4493d9"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/formats"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pem-rfc7468-1.0.0"
         }
       ]
     },
@@ -7128,6 +8703,132 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-rand-0.10.4",
+      "name": "rand",
+      "version": "0.10.4",
+      "purl": "pkg:cargo/rand@0.10.4",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8f6fa277c67e6ea590466f04c3fe82cb509f0864fe470643e5570de9514a9b11"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-random/rand"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand-0.10.4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-rand-core-0.10.1",
+      "name": "rand_core",
+      "version": "0.10.1",
+      "purl": "pkg:cargo/rand_core@0.10.1",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-random/rand_core"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.10.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-raw-window-handle-0.6.2",
       "name": "raw-window-handle",
       "version": "0.6.2",
@@ -7443,6 +9144,69 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-reqwest-0.13.5",
+      "name": "reqwest",
+      "version": "0.13.5",
+      "purl": "pkg:cargo/reqwest@0.13.5",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "16a1cfa75cc186dd73d5818e510e042e40927bccc9c236b061cea97e1eb08029"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/seanmonstar/reqwest"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/reqwest-0.13.5"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-rfd-0.17.2",
       "name": "rfd",
       "version": "0.17.2",
@@ -7501,6 +9265,69 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rfd-0.17.2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-rustc-demangle-0.1.28",
+      "name": "rustc-demangle",
+      "version": "0.1.28",
+      "purl": "pkg:cargo/rustc-demangle@0.1.28",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b74b56ffa8bb2830709a538c2cbcae9aa062db0d2a42563bfb09bdaae44020eb"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/rustc-demangle"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rustc-demangle-0.1.28"
         }
       ]
     },
@@ -7569,6 +9396,69 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-rustls-pki-types-1.16.0",
+      "name": "rustls-pki-types",
+      "version": "1.16.0",
+      "purl": "pkg:cargo/rustls-pki-types@1.16.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "102f35f7de7b06d8c61f1cff6592f5253e0dea431c74867aad5dfd70f44663fb"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rustls/pki-types"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-pki-types-1.16.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-same-file-1.0.6",
       "name": "same-file",
       "version": "1.0.6",
@@ -7627,6 +9517,69 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/same-file-1.0.6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-schannel-0.1.30",
+      "name": "schannel",
+      "version": "0.1.30",
+      "purl": "pkg:cargo/schannel@0.1.30",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9cb23c424d8ee841bb4d813677ca237e2a610067d594fec130f87d6093495ab5"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/steffengy/schannel-rs"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/schannel-0.1.30"
         }
       ]
     },
@@ -8001,6 +9954,447 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/semver-1.0.28"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-sentry-0.49.5",
+      "name": "sentry",
+      "version": "0.49.5",
+      "purl": "pkg:cargo/sentry@0.49.5",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e7c2c887f17023c9462a4202176efc33ca7228f9c30c0141c765ab534ab2d36b"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/getsentry/sentry-rust"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sentry-0.49.5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-sentry-backtrace-0.49.5",
+      "name": "sentry-backtrace",
+      "version": "0.49.5",
+      "purl": "pkg:cargo/sentry-backtrace@0.49.5",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c391d4330f3b37fdddf2b928151244e8c2dc0cfea1740e455cc8942af436f919"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/getsentry/sentry-rust"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sentry-backtrace-0.49.5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-sentry-contexts-0.49.5",
+      "name": "sentry-contexts",
+      "version": "0.49.5",
+      "purl": "pkg:cargo/sentry-contexts@0.49.5",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "654dacb94135c713e1dcbff01314a83d333f0e62f76b91fed5ab87415075530c"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/getsentry/sentry-rust"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sentry-contexts-0.49.5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-sentry-core-0.49.5",
+      "name": "sentry-core",
+      "version": "0.49.5",
+      "purl": "pkg:cargo/sentry-core@0.49.5",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "edcb294ca821e5c5624edaf33535eb18b06ef4f8675201d3e4d81ce325741692"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/getsentry/sentry-rust"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sentry-core-0.49.5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-sentry-panic-0.49.5",
+      "name": "sentry-panic",
+      "version": "0.49.5",
+      "purl": "pkg:cargo/sentry-panic@0.49.5",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f5d28522f81ed90510ec43ed01cb1873a393b329dc719f93335b4c75fbef05d1"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/getsentry/sentry-rust"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sentry-panic-0.49.5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-sentry-tracing-0.49.5",
+      "name": "sentry-tracing",
+      "version": "0.49.5",
+      "purl": "pkg:cargo/sentry-tracing@0.49.5",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ec67c296aadc41d4d41b64738908c51cacddf99edebe7a2b476f9bf40de93ff5"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/getsentry/sentry-rust"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sentry-tracing-0.49.5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-sentry-types-0.49.5",
+      "name": "sentry-types",
+      "version": "0.49.5",
+      "purl": "pkg:cargo/sentry-types@0.49.5",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "83d84a36b6bdeeb7813976fb899fca45d94540d2e2b80eac91ba66b4c654d8f0"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/getsentry/sentry-rust"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sentry-types-0.49.5"
         }
       ]
     },
@@ -8896,6 +11290,69 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-slab-0.4.12",
+      "name": "slab",
+      "version": "0.4.12",
+      "purl": "pkg:cargo/slab@0.4.12",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tokio-rs/slab"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/slab-0.4.12"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-smallvec-1.16.4",
       "name": "smallvec",
       "version": "1.16.4",
@@ -9206,6 +11663,69 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/string_cache-0.9.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-sync-wrapper-1.0.2",
+      "name": "sync_wrapper",
+      "version": "1.0.2",
+      "purl": "pkg:cargo/sync_wrapper@1.0.2",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0bf256ce5efdfa370213c1dabab5935a12e49f2c58d15e9eac2870d3b4f27263"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/Actyx/sync_wrapper"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "texto da Apache-2.0 e conteúdo do NOTICE (se houver) nos avisos; marcar arquivos modificados"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sync_wrapper-1.0.2"
         }
       ]
     },
@@ -10302,6 +12822,132 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-tokio-native-tls-0.3.1",
+      "name": "tokio-native-tls",
+      "version": "0.3.1",
+      "purl": "pkg:cargo/tokio-native-tls@0.3.1",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "bbae76ab933c85776efabc971569dd6119c580d8f5d448769dec1764bf796ef2"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tokio-rs/tls"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-native-tls-0.3.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-tokio-util-0.7.20",
+      "name": "tokio-util",
+      "version": "0.7.20",
+      "purl": "pkg:cargo/tokio-util@0.7.20",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e464cf451ba96ebfc6f9b6542f17ee8b8956e33f1e40d9690624e59d7a7f8a4b"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tokio-rs/tokio"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-util-0.7.20"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-toml-1.1.8-spec-1.1.0",
       "name": "toml",
       "version": "1.1.8+spec-1.1.0",
@@ -10554,6 +13200,258 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-tower-0.5.3",
+      "name": "tower",
+      "version": "0.5.3",
+      "purl": "pkg:cargo/tower@0.5.3",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ebe5ef63511595f1344e2d5cfa636d973292adc0eec1f0ad45fae9f0851ab1d4"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tower-rs/tower"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tower-0.5.3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-tower-http-0.6.11",
+      "name": "tower-http",
+      "version": "0.6.11",
+      "purl": "pkg:cargo/tower-http@0.6.11",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4cfcf7e2740e6fc6d4d688b4ef00650406bb94adf4731e43c096c3a19fe40840"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tower-rs/tower-http"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tower-http-0.6.11"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-tower-layer-0.3.3",
+      "name": "tower-layer",
+      "version": "0.3.3",
+      "purl": "pkg:cargo/tower-layer@0.3.3",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "121c2a6cda46980bb0fcd1647ffaf6cd3fc79a013de288782836f6df9c48780e"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tower-rs/tower"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tower-layer-0.3.3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-tower-service-0.3.3",
+      "name": "tower-service",
+      "version": "0.3.3",
+      "purl": "pkg:cargo/tower-service@0.3.3",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tower-rs/tower"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tower-service-0.3.3"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-tracing-0.1.44",
       "name": "tracing",
       "version": "0.1.44",
@@ -10680,6 +13578,69 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-tracing-subscriber-0.3.23",
+      "name": "tracing-subscriber",
+      "version": "0.3.23",
+      "purl": "pkg:cargo/tracing-subscriber@0.3.23",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cb7f578e5945fb242538965c2d0b04418d38ec25c79d160cd279bf0731c8d319"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tokio-rs/tracing"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-subscriber-0.3.23"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-tray-icon-0.25.1",
       "name": "tray-icon",
       "version": "0.25.1",
@@ -10738,6 +13699,69 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tray-icon-0.25.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-try-lock-0.2.5",
+      "name": "try-lock",
+      "version": "0.2.5",
+      "purl": "pkg:cargo/try-lock@0.2.5",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/seanmonstar/try-lock"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/try-lock-0.2.5"
         }
       ]
     },
@@ -10932,6 +13956,132 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-ureq-3.5.2",
+      "name": "ureq",
+      "version": "3.5.2",
+      "purl": "pkg:cargo/ureq@3.5.2",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3ac5cecf619ca81f66a96482db09687c9f7465af65f4300a8c30cca05bd5a59d"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/algesten/ureq"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ureq-3.5.2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-ureq-proto-0.7.1",
+      "name": "ureq-proto",
+      "version": "0.7.1",
+      "purl": "pkg:cargo/ureq-proto@0.7.1",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "622dce33c252115466d83f63e9744a18f12b4406aae51a01c15ad8fcf1185eb3"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/algesten/ureq-proto"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ureq-proto-0.7.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-url-2.5.8",
       "name": "url",
       "version": "2.5.8",
@@ -11053,6 +14203,69 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/urlpattern-0.6.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-utf8-zero-0.8.1",
+      "name": "utf8-zero",
+      "version": "0.8.1",
+      "purl": "pkg:cargo/utf8-zero@0.8.1",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b8c0a043c9540bae7c578c88f91dda8bd82e59ae27c21baca69c8b191aaf5a6e"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/algesten/utf8-zero"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/utf8-zero-0.8.1"
         }
       ]
     },
@@ -11247,6 +14460,69 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-want-0.3.2",
+      "name": "want",
+      "version": "0.3.2",
+      "purl": "pkg:cargo/want@0.3.2",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ec4cdd0dd910afe868b7ef477227d8d538b46b3075031afee8a9f2acb0a2ed0b"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/seanmonstar/want"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/want-0.3.2"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-web-time-1.1.0",
       "name": "web-time",
       "version": "1.1.0",
@@ -11368,6 +14644,65 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/web_atoms-0.2.6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-webpki-root-certs-1.0.12",
+      "name": "webpki-root-certs",
+      "version": "1.0.12",
+      "purl": "pkg:cargo/webpki-root-certs@1.0.12",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "293198dcebfb821155b5092ab94b5a82ff180eddd7241df3bd6e66a4ffd1a585"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "CDLA-Permissive-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rustls/webpki-roots"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "TEXTO NÃO RECONHECIDO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "verificar termos de CDLA-Permissive-2.0"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/webpki-root-certs-1.0.12"
         }
       ]
     },
@@ -12184,6 +15519,69 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-windows-sys-0.45.0",
+      "name": "windows-sys",
+      "version": "0.45.0",
+      "purl": "pkg:cargo/windows-sys@0.45.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "75283be5efb2831d37ea142365f009c02ec203cd29a3ebecbc093d52315b66d0"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/microsoft/windows-rs"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-sys-0.45.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-windows-sys-0.60.2",
       "name": "windows-sys",
       "version": "0.60.2",
@@ -12305,6 +15703,69 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-sys-0.61.2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-windows-targets-0.42.2",
+      "name": "windows-targets",
+      "version": "0.42.2",
+      "purl": "pkg:cargo/windows-targets@0.42.2",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8e5180c00cd44c9b1c88adb3693291f1cd93605ded80c250a75d472756b4d071"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/microsoft/windows-rs"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-targets-0.42.2"
         }
       ]
     },
@@ -12494,6 +15955,69 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-version-0.1.7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-windows-x86-64-msvc-0.42.2",
+      "name": "windows_x86_64_msvc",
+      "version": "0.42.2",
+      "purl": "pkg:cargo/windows_x86_64_msvc@0.42.2",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9aec5da331524158c6d1a4ac0ab1541149c0b9505fde06423b02f5ef0106b9f0"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/microsoft/windows-rs"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_x86_64_msvc-0.42.2"
         }
       ]
     },
@@ -12935,6 +16459,69 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerofrom-0.1.8"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-zeroize-1.9.2",
+      "name": "zeroize",
+      "version": "1.9.2",
+      "purl": "pkg:cargo/zeroize@1.9.2",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/utils"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2"
         }
       ]
     },
@@ -26301,7 +29888,24 @@
       "dependsOn": []
     },
     {
+      "ref": "cargo-atomic-waker-1.1.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "cargo-backtrace-0.3.77",
+      "dependsOn": [
+        "cargo-cfg-if-1.0.5",
+        "cargo-libc-0.2.191",
+        "cargo-rustc-demangle-0.1.28",
+        "cargo-windows-link-0.2.1"
+      ]
+    },
+    {
       "ref": "cargo-base64-0.23.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "cargo-base64ct-1.8.3",
       "dependsOn": []
     },
     {
@@ -26387,6 +29991,14 @@
       "dependsOn": []
     },
     {
+      "ref": "cargo-chacha20-0.10.2",
+      "dependsOn": [
+        "cargo-cfg-if-1.0.5",
+        "cargo-cpufeatures-0.3.1",
+        "cargo-rand-core-0.10.1"
+      ]
+    },
+    {
       "ref": "cargo-chrono-0.4.45",
       "dependsOn": [
         "cargo-num-traits-0.2.19",
@@ -26402,6 +30014,10 @@
     },
     {
       "ref": "cargo-core-detect-1.0.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "cargo-cpufeatures-0.3.1",
       "dependsOn": []
     },
     {
@@ -26428,9 +30044,23 @@
       "dependsOn": []
     },
     {
+      "ref": "cargo-debugid-0.8.0",
+      "dependsOn": [
+        "cargo-serde-1.0.229",
+        "cargo-uuid-1.29.0"
+      ]
+    },
+    {
       "ref": "cargo-defmt-1.2.0",
       "dependsOn": [
         "cargo-bitflags-1.3.2"
+      ]
+    },
+    {
+      "ref": "cargo-der-0.8.3",
+      "dependsOn": [
+        "cargo-pem-rfc7468-1.0.0",
+        "cargo-zeroize-1.9.2"
       ]
     },
     {
@@ -26454,7 +30084,7 @@
       "dependsOn": [
         "cargo-libc-0.2.191",
         "cargo-option-ext-0.2.0",
-        "cargo-windows-sys-0.61.2"
+        "cargo-windows-sys-0.60.2"
       ]
     },
     {
@@ -26540,6 +30170,41 @@
       ]
     },
     {
+      "ref": "cargo-futures-channel-0.3.34",
+      "dependsOn": [
+        "cargo-futures-core-0.3.34",
+        "cargo-futures-sink-0.3.34"
+      ]
+    },
+    {
+      "ref": "cargo-futures-core-0.3.34",
+      "dependsOn": []
+    },
+    {
+      "ref": "cargo-futures-io-0.3.34",
+      "dependsOn": []
+    },
+    {
+      "ref": "cargo-futures-sink-0.3.34",
+      "dependsOn": []
+    },
+    {
+      "ref": "cargo-futures-task-0.3.34",
+      "dependsOn": []
+    },
+    {
+      "ref": "cargo-futures-util-0.3.34",
+      "dependsOn": [
+        "cargo-futures-core-0.3.34",
+        "cargo-futures-io-0.3.34",
+        "cargo-futures-sink-0.3.34",
+        "cargo-futures-task-0.3.34",
+        "cargo-memchr-2.8.3",
+        "cargo-pin-project-lite-0.2.17",
+        "cargo-slab-0.4.12"
+      ]
+    },
+    {
       "ref": "cargo-getrandom-0.3.4",
       "dependsOn": [
         "cargo-cfg-if-1.0.5",
@@ -26550,7 +30215,8 @@
       "ref": "cargo-getrandom-0.4.3",
       "dependsOn": [
         "cargo-cfg-if-1.0.5",
-        "cargo-libc-0.2.191"
+        "cargo-libc-0.2.191",
+        "cargo-rand-core-0.10.1"
       ]
     },
     {
@@ -26574,6 +30240,14 @@
       "dependsOn": []
     },
     {
+      "ref": "cargo-hostname-0.4.2",
+      "dependsOn": [
+        "cargo-cfg-if-1.0.5",
+        "cargo-libc-0.2.191",
+        "cargo-windows-link-0.2.1"
+      ]
+    },
+    {
       "ref": "cargo-html5ever-0.39.0",
       "dependsOn": [
         "cargo-log-0.4.34",
@@ -26585,6 +30259,81 @@
       "dependsOn": [
         "cargo-bytes-1.12.1",
         "cargo-itoa-1.0.18"
+      ]
+    },
+    {
+      "ref": "cargo-http-body-1.1.0",
+      "dependsOn": [
+        "cargo-bytes-1.12.1",
+        "cargo-http-1.5.0"
+      ]
+    },
+    {
+      "ref": "cargo-http-body-util-0.1.5",
+      "dependsOn": [
+        "cargo-bytes-1.12.1",
+        "cargo-futures-core-0.3.34",
+        "cargo-http-1.5.0",
+        "cargo-http-body-1.1.0",
+        "cargo-pin-project-lite-0.2.17"
+      ]
+    },
+    {
+      "ref": "cargo-httparse-1.10.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "cargo-httpdate-1.0.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "cargo-hyper-1.12.0",
+      "dependsOn": [
+        "cargo-atomic-waker-1.1.2",
+        "cargo-bytes-1.12.1",
+        "cargo-futures-core-0.3.34",
+        "cargo-http-1.5.0",
+        "cargo-http-body-1.1.0",
+        "cargo-httparse-1.10.1",
+        "cargo-itoa-1.0.18",
+        "cargo-pin-project-lite-0.2.17",
+        "cargo-smallvec-1.16.4",
+        "cargo-tokio-1.54.1",
+        "cargo-want-0.3.2"
+      ]
+    },
+    {
+      "ref": "cargo-hyper-tls-0.6.0",
+      "dependsOn": [
+        "cargo-bytes-1.12.1",
+        "cargo-http-body-util-0.1.5",
+        "cargo-hyper-1.12.0",
+        "cargo-hyper-util-0.1.21",
+        "cargo-native-tls-0.2.18",
+        "cargo-tokio-1.54.1",
+        "cargo-tokio-native-tls-0.3.1",
+        "cargo-tower-service-0.3.3"
+      ]
+    },
+    {
+      "ref": "cargo-hyper-util-0.1.21",
+      "dependsOn": [
+        "cargo-base64-0.23.1",
+        "cargo-bytes-1.12.1",
+        "cargo-futures-channel-0.3.34",
+        "cargo-futures-util-0.3.34",
+        "cargo-http-1.5.0",
+        "cargo-http-body-1.1.0",
+        "cargo-httparse-1.10.1",
+        "cargo-hyper-1.12.0",
+        "cargo-ipnet-2.12.2",
+        "cargo-libc-0.2.191",
+        "cargo-percent-encoding-2.3.2",
+        "cargo-pin-project-lite-0.2.17",
+        "cargo-socket2-0.6.5",
+        "cargo-tokio-1.54.1",
+        "cargo-tower-service-0.3.3",
+        "cargo-tracing-0.1.44"
       ]
     },
     {
@@ -26682,6 +30431,10 @@
       "dependsOn": [
         "cargo-cfb-0.14.0"
       ]
+    },
+    {
+      "ref": "cargo-ipnet-2.12.2",
+      "dependsOn": []
     },
     {
       "ref": "cargo-itoa-1.0.18",
@@ -26792,7 +30545,14 @@
         "cargo-once-cell-1.21.4",
         "cargo-serde-1.0.229",
         "cargo-thiserror-2.0.21",
-        "cargo-windows-sys-0.61.2"
+        "cargo-windows-sys-0.60.2"
+      ]
+    },
+    {
+      "ref": "cargo-native-tls-0.2.18",
+      "dependsOn": [
+        "cargo-log-0.4.34",
+        "cargo-schannel-0.1.30"
       ]
     },
     {
@@ -26831,10 +30591,18 @@
       "dependsOn": []
     },
     {
+      "ref": "cargo-os-info-3.15.0",
+      "dependsOn": [
+        "cargo-log-0.4.34",
+        "cargo-serde-1.0.229",
+        "cargo-windows-sys-0.61.2"
+      ]
+    },
+    {
       "ref": "cargo-os-pipe-1.2.3",
       "dependsOn": [
         "cargo-libc-0.2.191",
-        "cargo-windows-sys-0.61.2"
+        "cargo-windows-sys-0.45.0"
       ]
     },
     {
@@ -26851,6 +30619,12 @@
         "cargo-libc-0.2.191",
         "cargo-smallvec-1.16.4",
         "cargo-windows-link-0.2.1"
+      ]
+    },
+    {
+      "ref": "cargo-pem-rfc7468-1.0.0",
+      "dependsOn": [
+        "cargo-base64ct-1.8.3"
       ]
     },
     {
@@ -26935,6 +30709,18 @@
       ]
     },
     {
+      "ref": "cargo-rand-0.10.4",
+      "dependsOn": [
+        "cargo-chacha20-0.10.2",
+        "cargo-getrandom-0.4.3",
+        "cargo-rand-core-0.10.1"
+      ]
+    },
+    {
+      "ref": "cargo-rand-core-0.10.1",
+      "dependsOn": []
+    },
+    {
       "ref": "cargo-raw-window-handle-0.6.2",
       "dependsOn": []
     },
@@ -26964,6 +30750,37 @@
       "dependsOn": []
     },
     {
+      "ref": "cargo-reqwest-0.13.5",
+      "dependsOn": [
+        "cargo-base64-0.23.1",
+        "cargo-bytes-1.12.1",
+        "cargo-futures-channel-0.3.34",
+        "cargo-futures-core-0.3.34",
+        "cargo-futures-util-0.3.34",
+        "cargo-http-1.5.0",
+        "cargo-http-body-1.1.0",
+        "cargo-http-body-util-0.1.5",
+        "cargo-hyper-1.12.0",
+        "cargo-hyper-tls-0.6.0",
+        "cargo-hyper-util-0.1.21",
+        "cargo-log-0.4.34",
+        "cargo-native-tls-0.2.18",
+        "cargo-percent-encoding-2.3.2",
+        "cargo-pin-project-lite-0.2.17",
+        "cargo-rustls-pki-types-1.16.0",
+        "cargo-serde-1.0.229",
+        "cargo-serde-json-1.0.154",
+        "cargo-sync-wrapper-1.0.2",
+        "cargo-tokio-1.54.1",
+        "cargo-tokio-native-tls-0.3.1",
+        "cargo-tokio-util-0.7.20",
+        "cargo-tower-0.5.3",
+        "cargo-tower-http-0.6.11",
+        "cargo-tower-service-0.3.3",
+        "cargo-url-2.5.8"
+      ]
+    },
+    {
       "ref": "cargo-rfd-0.17.2",
       "dependsOn": [
         "cargo-libc-0.2.191",
@@ -26974,13 +30791,29 @@
       ]
     },
     {
+      "ref": "cargo-rustc-demangle-0.1.28",
+      "dependsOn": []
+    },
+    {
       "ref": "cargo-rustc-hash-2.1.3",
       "dependsOn": []
+    },
+    {
+      "ref": "cargo-rustls-pki-types-1.16.0",
+      "dependsOn": [
+        "cargo-zeroize-1.9.2"
+      ]
     },
     {
       "ref": "cargo-same-file-1.0.6",
       "dependsOn": [
         "cargo-winapi-util-0.1.11"
+      ]
+    },
+    {
+      "ref": "cargo-schannel-0.1.30",
+      "dependsOn": [
+        "cargo-windows-sys-0.61.2"
       ]
     },
     {
@@ -27035,6 +30868,79 @@
       "ref": "cargo-semver-1.0.28",
       "dependsOn": [
         "cargo-serde-core-1.0.229"
+      ]
+    },
+    {
+      "ref": "cargo-sentry-0.49.5",
+      "dependsOn": [
+        "cargo-httpdate-1.0.3",
+        "cargo-native-tls-0.2.18",
+        "cargo-reqwest-0.13.5",
+        "cargo-sentry-backtrace-0.49.5",
+        "cargo-sentry-contexts-0.49.5",
+        "cargo-sentry-core-0.49.5",
+        "cargo-sentry-panic-0.49.5",
+        "cargo-sentry-tracing-0.49.5",
+        "cargo-tokio-1.54.1",
+        "cargo-ureq-3.5.2"
+      ]
+    },
+    {
+      "ref": "cargo-sentry-backtrace-0.49.5",
+      "dependsOn": [
+        "cargo-backtrace-0.3.77",
+        "cargo-regex-1.13.1",
+        "cargo-sentry-core-0.49.5"
+      ]
+    },
+    {
+      "ref": "cargo-sentry-contexts-0.49.5",
+      "dependsOn": [
+        "cargo-hostname-0.4.2",
+        "cargo-libc-0.2.191",
+        "cargo-os-info-3.15.0",
+        "cargo-sentry-core-0.49.5"
+      ]
+    },
+    {
+      "ref": "cargo-sentry-core-0.49.5",
+      "dependsOn": [
+        "cargo-rand-0.10.4",
+        "cargo-sentry-types-0.49.5",
+        "cargo-serde-1.0.229",
+        "cargo-serde-json-1.0.154",
+        "cargo-url-2.5.8"
+      ]
+    },
+    {
+      "ref": "cargo-sentry-panic-0.49.5",
+      "dependsOn": [
+        "cargo-sentry-backtrace-0.49.5",
+        "cargo-sentry-core-0.49.5"
+      ]
+    },
+    {
+      "ref": "cargo-sentry-tracing-0.49.5",
+      "dependsOn": [
+        "cargo-bitflags-2.13.2",
+        "cargo-sentry-backtrace-0.49.5",
+        "cargo-sentry-core-0.49.5",
+        "cargo-tracing-core-0.1.36",
+        "cargo-tracing-subscriber-0.3.23"
+      ]
+    },
+    {
+      "ref": "cargo-sentry-types-0.49.5",
+      "dependsOn": [
+        "cargo-debugid-0.8.0",
+        "cargo-hex-0.4.3",
+        "cargo-rand-0.10.4",
+        "cargo-serde-1.0.229",
+        "cargo-serde-json-1.0.154",
+        "cargo-thiserror-2.0.21",
+        "cargo-time-0.3.55",
+        "cargo-url-2.5.8",
+        "cargo-uuid-1.29.0"
       ]
     },
     {
@@ -27135,6 +31041,10 @@
       "dependsOn": []
     },
     {
+      "ref": "cargo-slab-0.4.12",
+      "dependsOn": []
+    },
+    {
       "ref": "cargo-smallvec-1.16.4",
       "dependsOn": []
     },
@@ -27142,7 +31052,7 @@
       "ref": "cargo-socket2-0.6.5",
       "dependsOn": [
         "cargo-libc-0.2.191",
-        "cargo-windows-sys-0.61.2"
+        "cargo-windows-sys-0.60.2"
       ]
     },
     {
@@ -27164,6 +31074,12 @@
         "cargo-parking-lot-0.12.5",
         "cargo-phf-shared-0.13.1",
         "cargo-precomputed-hash-0.1.1"
+      ]
+    },
+    {
+      "ref": "cargo-sync-wrapper-1.0.2",
+      "dependsOn": [
+        "cargo-futures-core-0.3.34"
       ]
     },
     {
@@ -27394,6 +31310,23 @@
       ]
     },
     {
+      "ref": "cargo-tokio-native-tls-0.3.1",
+      "dependsOn": [
+        "cargo-native-tls-0.2.18",
+        "cargo-tokio-1.54.1"
+      ]
+    },
+    {
+      "ref": "cargo-tokio-util-0.7.20",
+      "dependsOn": [
+        "cargo-bytes-1.12.1",
+        "cargo-futures-core-0.3.34",
+        "cargo-futures-sink-0.3.34",
+        "cargo-pin-project-lite-0.2.17",
+        "cargo-tokio-1.54.1"
+      ]
+    },
+    {
       "ref": "cargo-toml-1.1.8-spec-1.1.0",
       "dependsOn": [
         "cargo-indexmap-2.14.2",
@@ -27422,6 +31355,41 @@
       "dependsOn": []
     },
     {
+      "ref": "cargo-tower-0.5.3",
+      "dependsOn": [
+        "cargo-futures-core-0.3.34",
+        "cargo-futures-util-0.3.34",
+        "cargo-pin-project-lite-0.2.17",
+        "cargo-sync-wrapper-1.0.2",
+        "cargo-tokio-1.54.1",
+        "cargo-tower-layer-0.3.3",
+        "cargo-tower-service-0.3.3"
+      ]
+    },
+    {
+      "ref": "cargo-tower-http-0.6.11",
+      "dependsOn": [
+        "cargo-bitflags-2.13.2",
+        "cargo-bytes-1.12.1",
+        "cargo-futures-util-0.3.34",
+        "cargo-http-1.5.0",
+        "cargo-http-body-1.1.0",
+        "cargo-pin-project-lite-0.2.17",
+        "cargo-tower-0.5.3",
+        "cargo-tower-layer-0.3.3",
+        "cargo-tower-service-0.3.3",
+        "cargo-url-2.5.8"
+      ]
+    },
+    {
+      "ref": "cargo-tower-layer-0.3.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "cargo-tower-service-0.3.3",
+      "dependsOn": []
+    },
+    {
       "ref": "cargo-tracing-0.1.44",
       "dependsOn": [
         "cargo-pin-project-lite-0.2.17",
@@ -27435,6 +31403,12 @@
       ]
     },
     {
+      "ref": "cargo-tracing-subscriber-0.3.23",
+      "dependsOn": [
+        "cargo-tracing-core-0.1.36"
+      ]
+    },
+    {
       "ref": "cargo-tray-icon-0.25.1",
       "dependsOn": [
         "cargo-crossbeam-channel-0.5.17",
@@ -27443,8 +31417,12 @@
         "cargo-once-cell-1.21.4",
         "cargo-serde-1.0.229",
         "cargo-thiserror-2.0.21",
-        "cargo-windows-sys-0.61.2"
+        "cargo-windows-sys-0.60.2"
       ]
+    },
+    {
+      "ref": "cargo-try-lock-0.2.5",
+      "dependsOn": []
     },
     {
       "ref": "cargo-typeid-1.0.3",
@@ -27457,6 +31435,29 @@
     {
       "ref": "cargo-unicode-segmentation-1.13.3",
       "dependsOn": []
+    },
+    {
+      "ref": "cargo-ureq-3.5.2",
+      "dependsOn": [
+        "cargo-base64-0.23.1",
+        "cargo-der-0.8.3",
+        "cargo-log-0.4.34",
+        "cargo-native-tls-0.2.18",
+        "cargo-percent-encoding-2.3.2",
+        "cargo-rustls-pki-types-1.16.0",
+        "cargo-ureq-proto-0.7.1",
+        "cargo-utf8-zero-0.8.1",
+        "cargo-webpki-root-certs-1.0.12"
+      ]
+    },
+    {
+      "ref": "cargo-ureq-proto-0.7.1",
+      "dependsOn": [
+        "cargo-base64-0.23.1",
+        "cargo-http-1.5.0",
+        "cargo-httparse-1.10.1",
+        "cargo-log-0.4.34"
+      ]
     },
     {
       "ref": "cargo-url-2.5.8",
@@ -27477,6 +31478,10 @@
       ]
     },
     {
+      "ref": "cargo-utf8-zero-0.8.1",
+      "dependsOn": []
+    },
+    {
       "ref": "cargo-utf8-iter-1.0.4",
       "dependsOn": []
     },
@@ -27495,6 +31500,12 @@
       ]
     },
     {
+      "ref": "cargo-want-0.3.2",
+      "dependsOn": [
+        "cargo-try-lock-0.2.5"
+      ]
+    },
+    {
       "ref": "cargo-web-time-1.1.0",
       "dependsOn": []
     },
@@ -27503,6 +31514,12 @@
       "dependsOn": [
         "cargo-phf-0.13.1",
         "cargo-string-cache-0.9.0"
+      ]
+    },
+    {
+      "ref": "cargo-webpki-root-certs-1.0.12",
+      "dependsOn": [
+        "cargo-rustls-pki-types-1.16.0"
       ]
     },
     {
@@ -27528,14 +31545,14 @@
     {
       "ref": "cargo-winapi-util-0.1.11",
       "dependsOn": [
-        "cargo-windows-sys-0.61.2"
+        "cargo-windows-sys-0.60.2"
       ]
     },
     {
       "ref": "cargo-window-vibrancy-0.8.1",
       "dependsOn": [
         "cargo-raw-window-handle-0.6.2",
-        "cargo-windows-sys-0.61.2",
+        "cargo-windows-sys-0.60.2",
         "cargo-windows-version-0.1.7"
       ]
     },
@@ -27594,6 +31611,12 @@
       ]
     },
     {
+      "ref": "cargo-windows-sys-0.45.0",
+      "dependsOn": [
+        "cargo-windows-targets-0.42.2"
+      ]
+    },
+    {
       "ref": "cargo-windows-sys-0.60.2",
       "dependsOn": [
         "cargo-windows-targets-0.53.5"
@@ -27603,6 +31626,12 @@
       "ref": "cargo-windows-sys-0.61.2",
       "dependsOn": [
         "cargo-windows-link-0.2.1"
+      ]
+    },
+    {
+      "ref": "cargo-windows-targets-0.42.2",
+      "dependsOn": [
+        "cargo-windows-x86-64-msvc-0.42.2"
       ]
     },
     {
@@ -27622,6 +31651,10 @@
       "dependsOn": [
         "cargo-windows-link-0.2.1"
       ]
+    },
+    {
+      "ref": "cargo-windows-x86-64-msvc-0.42.2",
+      "dependsOn": []
     },
     {
       "ref": "cargo-windows-x86-64-msvc-0.53.1",
@@ -27669,6 +31702,10 @@
     },
     {
       "ref": "cargo-zerofrom-0.1.8",
+      "dependsOn": []
+    },
+    {
+      "ref": "cargo-zeroize-1.9.2",
       "dependsOn": []
     },
     {

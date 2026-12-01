@@ -4,9 +4,11 @@ using System.Text.Json.Nodes;
 namespace Mariliz.Application.Harness;
 
 /// <summary>
-/// O que o Spock grava para ligar um banco às IDEs pelo DBHub: o arquivo de configuração, com variáveis de ambiente no lugar de
-/// toda credencial, e a chave do servidor em cada IDE. Só leitura e com teto de linhas, como no projeto de referência da equipe.
-/// O DBHub é um servidor externo que a IDE inicia: o Spock não o hospeda, não vê o que passa por ele e não o audita.
+/// O banco da equipe nas IDEs. O projeto versiona o arquivo de configuração do DBHub (<see cref="Toml"/>: variáveis de ambiente no lugar
+/// de toda credencial, somente leitura e com teto de linhas, como no projeto de referência da equipe) e uma chave que chama
+/// <c>spock db</c>. O endereço, o usuário e a senha ficam na máquina de cada pessoa (pasta de dados e cofre do sistema) e o Spock os
+/// entrega ao DBHub, em memória, quando a IDE inicia o servidor.
+/// O DBHub é um servidor externo: o Spock o inicia, mas não vê o que passa por ele e não o audita.
 /// </summary>
 public static class DatabaseMcp
 {
@@ -26,7 +28,7 @@ public static class DatabaseMcp
     {
         var text = new StringBuilder();
         text.Append("# Gerado pelo Spock Studio a partir de 'databases' no spock.yaml. Não edite à mão: mude a declaração e planeje de novo.\n");
-        text.Append("# As credenciais vêm das variáveis de ambiente de quem abre a IDE. Nenhum valor é gravado aqui.\n");
+        text.Append("# Sem credencial: o comando spock db entrega os valores das variáveis ao processo do DBHub, a partir do cofre do sistema desta máquina.\n");
         foreach (var database in databases.OrderBy(item => item.Id, StringComparer.Ordinal))
         {
             text.Append("\n[[sources]]\n");
@@ -59,37 +61,31 @@ public static class DatabaseMcp
         return text.ToString();
     }
 
-    // No Windows o Claude Code e o Cursor só iniciam o npx por um interpretador de comandos; nos outros sistemas, direto.
-    // A escolha é da máquina que planeja: outra máquina vai ver a diferença no plano, que a pessoa aprova ou não.
-    private static string[] Arguments(string configPath) => ["-y", $"{Package}@{Version}", $"--config={configPath}"];
+    /// <summary>O que o comando <c>spock db</c> executa: no Windows o npx só inicia por um interpretador de comandos.</summary>
+    public static (string Command, string[] Args) DbHubCommand(string configPath, bool windows)
+    {
+        string[] args = ["-y", $"{Package}@{Version}", $"--config={configPath}"];
+        return windows ? ("cmd", ["/c", "npx", .. args]) : ("npx", args);
+    }
 
-    private static (string Command, string[] Args) Launch(string configPath, bool windows) =>
-        windows ? ("cmd", ["/c", "npx", .. Arguments(configPath)]) : ("npx", Arguments(configPath));
-
-    public static string ClaudeServer(string configPath, bool windows) => Json(configPath, windows);
+    // Nada específico do sistema nem da máquina: o projeto versiona o mesmo texto para todo mundo.
+    public static string ClaudeServer() => Json("db", "--project-dir", ".");
 
     // O Cursor não garante a pasta em que inicia o servidor: o caminho parte da pasta aberta.
-    public static string CursorServer(string configPath, bool windows) => Json("${workspaceFolder}/" + configPath, windows);
+    public static string CursorServer() => Json("db", "--project-dir", "${workspaceFolder}");
 
-    public static string CodexServer(string configPath, bool windows)
+    public static string CodexServer() => $"[mcp_servers.{ServerName}]\ncommand = \"spock\"\nargs = [\"db\", \"--project-dir\", \".\"]";
+
+    private static string Json(params string[] args) => new JsonObject
     {
-        var (command, args) = Launch(configPath, windows);
-        return $"[mcp_servers.{ServerName}]\ncommand = \"{command}\"\nargs = [{string.Join(", ", args.Select(arg => $"\"{arg}\""))}]";
-    }
+        ["type"] = "stdio",
+        ["command"] = "spock",
+        ["args"] = new JsonArray(args.Select(arg => (JsonNode)arg).ToArray())
+    }.ToJsonString();
 
-    private static string Json(string configPath, bool windows)
-    {
-        var (command, args) = Launch(configPath, windows);
-        return new JsonObject
-        {
-            ["type"] = "stdio",
-            ["command"] = command,
-            ["args"] = new JsonArray(args.Select(arg => (JsonNode)arg).ToArray())
-        }.ToJsonString();
-    }
-
-    /// <summary>As variáveis que a pessoa precisa definir no ambiente da IDE, por banco.</summary>
-    public static IEnumerable<string> VariableNotes(IReadOnlyList<DatabaseDeclaration> databases) =>
-        databases.Where(database => database.Variables.Count > 0)
-            .Select(database => $"Banco '{database.Id}' ({database.Engine}): defina no ambiente da IDE {string.Join(", ", database.Variables)}. O Spock não grava os valores.");
+    /// <summary>O que a pessoa precisa fazer em cada máquina para o banco responder.</summary>
+    public static IEnumerable<string> SetupNotes(IReadOnlyList<DatabaseDeclaration> databases) =>
+        databases.Where(database => DatabaseEngines.IsNetwork(database.Engine))
+            .Select(database => $"Banco '{database.Id}' ({database.Engine}): cada pessoa informa o endereço, o banco, o usuário e a senha na tela do Spock "
+                + "(Projeto, Banco de dados). A senha vai só para o cofre do sistema, nunca para arquivo do projeto.");
 }
