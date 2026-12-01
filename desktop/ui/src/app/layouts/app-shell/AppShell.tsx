@@ -1,3 +1,4 @@
+import { useConnectionsAttention } from '@/features/connections-hub';
 import { setSetupGuideVisible } from '@/features/home';
 import { useProjectSelectionContext } from '@/features/project-selection';
 import { ACTIVITY_PANEL_ID, ActivityPanel, useRunActivity } from '@/features/runs';
@@ -111,6 +112,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   });
   // Ao trocar de tela o indicador relê: uma aprovação pode ter chegado enquanto a pessoa olhava outra coisa.
   const runActivity = useRunActivity(tauriEngineClient, engine.status === 'ready', pathname);
+  const connectionsAttention = useConnectionsAttention(tauriEngineClient, engine.hosted && engine.status === 'ready');
 
   // Trocar de tela começa no topo e leva o foco para o conteúdo: o <main> é quem rola, e o foco não pode ficar num
   // item de menu que já não representa o que está na tela.
@@ -202,7 +204,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       ) : null}
 
-      <StatusBar engine={engine} panel={panel} onPanelTab={togglePanelTab} onShortcuts={showSheet} />
+      <StatusBar
+        engine={engine}
+        panel={panel}
+        connectionsAttention={connectionsAttention}
+        onPanelTab={togglePanelTab}
+        onShortcuts={showSheet}
+      />
 
       <CommandPalette
         open={palette.open}

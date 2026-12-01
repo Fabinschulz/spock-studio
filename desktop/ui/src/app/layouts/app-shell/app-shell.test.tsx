@@ -9,6 +9,7 @@ import { ProjectSelectionProvider, useProjectSelectionContext } from '@/features
 import { beginEngineRequest } from '@/shared/api';
 import { AppProviders, Page } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
+import { hubHandlers } from '@/test/fake-hub-engine';
 
 import { AppShell } from './AppShell';
 import { NavEntry } from './NavEntry';
@@ -816,6 +817,69 @@ describe('AppShell · atividade', () => {
   it('não tem violações estruturais de acessibilidade com o painel aberto', async () => {
     const { container } = renderShell('/projeto');
     await userEvent.click(toggle());
+
+    await expectNoA11yViolations(container);
+  });
+});
+
+describe('AppShell · conexões na barra de status', () => {
+  const statusbar = () => screen.getByRole('contentinfo');
+  const attention = { name: '2 conexões precisam de atenção' };
+
+  /** O motor responde às leituras da Visão geral; `refuse` o faz recusar tudo, como um motor que parou. */
+  const host = (refuse = false) => {
+    (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
+    type Envelope = { method?: string; params?: Record<string, unknown> };
+    invoke.mockImplementation(async (command: string, args?: { envelope?: Envelope }) => {
+      if (command === 'engine_status') return 'ready';
+      const method = args?.envelope?.method ?? '';
+      const handler = hubHandlers[method];
+      if (refuse || !handler) throw { code: 'ENGINE_STOPPED', message: 'motor parado' };
+      return handler(args?.envelope?.params ?? {});
+    });
+  };
+
+  it('com o motor pronto e conexões a olhar, a barra avisa e leva à Visão geral', async () => {
+    host();
+    renderShell('/projeto');
+
+    const link = await within(statusbar()).findByRole('link', attention);
+
+    expect(link).toHaveAttribute('href', '/conexoes');
+    await userEvent.click(link);
+    expect(screen.getByTestId('where')).toHaveTextContent('/conexoes');
+  });
+
+  it('se a leitura falha, a barra segue sem o aviso e sem erro na tela', async () => {
+    host(true);
+    renderShell('/projeto');
+
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('engine_request', expect.anything()));
+    expect(within(statusbar()).queryByRole('link', { name: /conexões? precisa/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(within(statusbar()).getByRole('status')).toHaveTextContent('Pronto para usar');
+  });
+
+  it('fora do aplicativo não aparece e não pergunta nada ao motor', () => {
+    renderShell('/projeto');
+
+    expect(within(statusbar()).queryByRole('link', { name: /conexões? precisa/ })).not.toBeInTheDocument();
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('enquanto o motor não está pronto não pergunta', async () => {
+    (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
+    invoke.mockResolvedValue('starting');
+    renderShell('/projeto');
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Iniciando o motor'));
+    expect(invoke).not.toHaveBeenCalledWith('engine_request', expect.anything());
+  });
+
+  it('não tem violações estruturais de acessibilidade com o aviso à vista', async () => {
+    host();
+    const { container } = renderShell('/projeto');
+    await within(statusbar()).findByRole('link', attention);
 
     await expectNoA11yViolations(container);
   });
