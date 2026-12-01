@@ -90,6 +90,7 @@ export const ENGINE_METHODS = [
   'aitool.list',
   'agent.run',
   'ide.connection',
+  'ide.diagnostics',
   'context.review',
   'security.scan',
   'security.plan',

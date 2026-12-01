@@ -4,9 +4,11 @@ import {
   aiToolListSchema,
   cancelSchema,
   ideConnectionSchema,
+  ideDiagnosticsResponseSchema,
   runStartedSchema,
   type AiTool,
   type IdeConnection,
+  type IdeDiagnostics,
   type RunEvent
 } from '@/shared/schema';
 import type { z } from 'zod';
@@ -20,6 +22,7 @@ export interface AgentApi {
   cancel(runId: string): Promise<void>;
   onEvent(handler: (event: RunEvent) => void): Promise<() => void>;
   ideConnection(): Promise<IdeConnection>;
+  ideDiagnostics(projectId: string): Promise<IdeDiagnostics>;
 }
 
 export function createAgentApi(client: EngineClient): AgentApi {
@@ -33,6 +36,8 @@ export function createAgentApi(client: EngineClient): AgentApi {
       await client.request('run.cancel', { runId }, cancelSchema);
     },
     onEvent: (handler) => client.onEvent(handler),
-    ideConnection: () => client.request('ide.connection', {}, ideConnectionSchema)
+    ideConnection: () => client.request('ide.connection', {}, ideConnectionSchema),
+    ideDiagnostics: async (projectId) =>
+      (await client.request('ide.diagnostics', { projectId }, ideDiagnosticsResponseSchema)).diagnostics
   };
 }
