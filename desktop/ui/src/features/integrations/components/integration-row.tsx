@@ -1,7 +1,7 @@
 import { formatEngineDate } from '@/shared/utils';
 import { ConfirmAction, StatusChip } from '@/shared/components';
-import type { Connector, ProjectIntegration, SyncExecution } from '@/shared/schema';
-import { Button, Checkbox } from '@mariliz/ui-kit';
+import type { Connector, IdeLevel, ProjectIntegration, SyncExecution } from '@/shared/schema';
+import { Button, Checkbox, SelectField } from '@mariliz/ui-kit';
 import { useId, useState } from 'react';
 
 import { CONNECTION_STATUS, SYNC_STATUS, itemsSummary, syncCounts } from '../domain/labels';
@@ -20,6 +20,21 @@ interface IntegrationRowProps {
 }
 
 type Panel = 'none' | 'scope' | 'history' | 'confirming-unlink';
+
+const IDE_LEVELS: { label: string; value: IdeLevel }[] = [
+  { label: 'Nada', value: 'none' },
+  { label: 'Números e datas', value: 'summary' },
+  { label: 'Números e dados de cada item', value: 'items' },
+  { label: 'Números, dados e descrição de cada item', value: 'full' }
+];
+
+const IDE_LEVEL_HINT: Record<IdeLevel, string> = {
+  none: 'Nada desta fonte chega às IDEs que usam o Spock, nem que ela existe.',
+  summary: 'As IDEs recebem contagens, situações e datas calculadas pelo motor, nunca títulos nem descrições de itens.',
+  items:
+    'Mais título, situação, prioridade, prazo, marcos e bloqueios do item que a IDE pedir pelo id, sem a descrição.',
+  full: 'Mais a descrição do item que a IDE pedir pelo id. Nela costumam estar os critérios de aceite.'
+};
 type DataKind = Connector['dataKinds'][number];
 
 function removalText(count: number, label: string): string {
@@ -149,15 +164,16 @@ export function IntegrationRow({
               assistente os usa, marcados como fonte externa e sem segredos. Desligado, ficam só nas visões de
               acompanhamento. O detalhe do que vai está em Conhecimento.
             </p>
-            <Checkbox
-              label="Mostrar às IDEs conectadas os números e as datas desta fonte"
-              checked={policy.ide === 'summary'}
-              onChange={(_, checked) => onConfigure({ ide: checked ? 'summary' : 'none' })}
+            <SelectField
+              label="O que as IDEs conectadas recebem desta fonte"
+              fullWidth
+              value={policy.ide}
+              onChange={(event) => onConfigure({ ide: String(event.target.value) as IdeLevel })}
+              options={IDE_LEVELS}
             />
             <p className={styles.hint}>
-              Ligado, as IDEs que usam o Spock (Claude Code, Cursor, Codex) recebem contagens, situações e datas
-              calculadas pelo motor, nunca títulos nem descrições de itens. Desligado, nada desta fonte chega a elas,
-              nem que ela existe. A tela do Spock continua vendo tudo.
+              {IDE_LEVEL_HINT[policy.ide]} A tela do Spock continua vendo tudo, e a descrição de um item, quando
+              liberada, vai marcada como texto de terceiros.
             </p>
           </fieldset>
         ) : null}

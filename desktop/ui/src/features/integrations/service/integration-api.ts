@@ -13,6 +13,7 @@ import {
   SYNC_EVENT_TYPES,
   type Connection,
   type ConnectionReach,
+  type IdeLevel,
   type IntegrationCatalog,
   type ProjectIntegration,
   type SyncEvent,
@@ -26,7 +27,7 @@ export type ScopeChange = {
   integrationId: string;
   dataKinds?: string[];
   feedsKnowledge?: boolean;
-  ide?: 'none' | 'summary';
+  ide?: IdeLevel;
 };
 
 /** A credencial vai para o motor e nunca volta. */
