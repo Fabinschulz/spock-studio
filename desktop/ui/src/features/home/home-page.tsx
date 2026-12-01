@@ -1,5 +1,12 @@
 import { useAgentInstalled } from '@/features/agents';
-import { RequestComposer, type AskKind, type ComposerRequest, type ComposerShortcut } from '@/features/ask';
+import {
+  RequestComposer,
+  type AskKind,
+  type AskStarter,
+  type ComposerPrefill,
+  type ComposerRequest,
+  type ComposerShortcut
+} from '@/features/ask';
 import { BootResultCard, createBootApi, RecentBoots, useBoot } from '@/features/boot';
 import { RecentShortcuts, useProjectSelectionContext } from '@/features/project-selection';
 import { isTauriRuntime, type EngineClient } from '@/shared/api';
@@ -7,15 +14,18 @@ import { handoffState, pathTo } from '@/shared/routing';
 import { InlineNotice } from '@/shared/components';
 import { useEngineStatus } from '@/shared/hooks';
 import { Alert, Button } from '@mariliz/ui-kit';
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
+import { CapabilityCards } from './capability-cards';
 import { Hero } from './hero';
 import styles from './home-page.module.scss';
 import { JourneyGrid, journeysFor, type Journey } from './journey-grid';
 import { RecentActivity } from './recent-activity';
 import {
   countDone,
+  NextStepCard,
+  nextSetupStep,
   SETUP_STEPS,
   setSetupGuideVisible,
   SetupChecklist,
@@ -49,6 +59,11 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   const bootApi = useMemo(() => (engineReady ? createBootApi(client) : null), [client, engineReady]);
   const boot = useBoot(bootApi);
   const lastProject = useRef<string | null>(null);
+  const [prefill, setPrefill] = useState<ComposerPrefill | null>(null);
+
+  // O cartão só preenche a entrada: enviar continua sendo uma ação da pessoa, na própria entrada.
+  const pickStarter = (starter: AskStarter) =>
+    setPrefill((previous) => ({ nonce: (previous?.nonce ?? 0) + 1, text: starter.example, kind: starter.kind }));
 
   const startJourney = async (journey: Journey) => {
     const project = journey.needsProject ? (selected ?? (await pick())) : selected;
@@ -99,12 +114,15 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   const setupPending = countDone(setup) < SETUP_STEPS.length;
   // Quem pediu o guia (pelo botão Ajuda, por exemplo) o vê mesmo com tudo feito; sem escolha, ele só aparece enquanto falta passo.
   const setupVisible = setupGuide === 'shown' || (setupGuide !== 'hidden' && setupPending);
+  const nextStep = setupVisible ? nextSetupStep(setup) : null;
 
   return (
     <div className={styles.page}>
       <Hero projectName={selected?.displayName ?? null} />
       {error ? <Alert severity="error" title="Não foi possível abrir o projeto" description={error} /> : null}
+      {nextStep ? <NextStepCard step={nextStep} onPickProject={() => void pickAndConfigure()} /> : null}
       <RequestComposer
+        prefill={prefill}
         findShortcuts={findShortcuts}
         onRequest={boot.available ? prepareRequest : undefined}
         busy={boot.state.status === 'running'}
@@ -143,6 +161,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
           onOpen={openBoot}
         />
       ) : null}
+      <CapabilityCards onPick={pickStarter} />
       <JourneyGrid
         journeys={journeysFor({ hasProject: selected !== null, hasRecents: recents.length > 0 })}
         onStartJourney={(journey) => void startJourney(journey)}
