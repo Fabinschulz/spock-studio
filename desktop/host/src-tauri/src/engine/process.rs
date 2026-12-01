@@ -8,6 +8,7 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_shell::process::{CommandChild, CommandEvent};
 use tauri_plugin_shell::ShellExt;
 
+use crate::error_reporting::ErrorReporting;
 use crate::protocol::{error_code, HostError};
 use crate::resources::packaged_runtime;
 use crate::writer::{Output, Writer};
@@ -48,6 +49,12 @@ pub fn spawn(app: &AppHandle) -> Result<(Process, Receiver<CommandEvent>), HostE
         }
         if let Some(python) = python {
             command = command.env("MARILIZ_PYTHON", python);
+        }
+    }
+    // O motor envia os erros dele ao mesmo destino enquanto o envio estiver ligado; a mudança vale na próxima abertura.
+    if let Some(reporting) = app.try_state::<ErrorReporting>() {
+        for (name, value) in reporting.engine_environment() {
+            command = command.env(name, value);
         }
     }
     let (events, child) = command.spawn().map_err(|_| {
