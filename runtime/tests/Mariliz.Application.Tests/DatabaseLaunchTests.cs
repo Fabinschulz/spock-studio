@@ -27,7 +27,7 @@ public sealed class DatabaseLaunchTests : IDisposable
         new() { Id = id, Engine = engine, Port = port, Ssl = ssl, Path = path };
 
     private static DatabaseConnection Connection(string id, string host = "localhost", int? port = null) =>
-        new(id, host, port, "vendas", "svc_reader", new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
+        new(id, "postgres", host, port, "vendas", "svc_reader", false, null, new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
 
     [Fact]
     public void Banco_configurado_vira_variaveis_de_ambiente_e_o_arquivo_so_tem_referencias()

@@ -150,7 +150,11 @@ export const ENGINE_METHODS = [
   'quality.gates.list',
   'quality.review.brief',
   'quality.finding.decide',
-  'quality.delivery.decide'
+  'quality.delivery.decide',
+  'database.list',
+  'database.save',
+  'database.remove',
+  'database.check'
 ] as const;
 
 export type EngineMethod = (typeof ENGINE_METHODS)[number];

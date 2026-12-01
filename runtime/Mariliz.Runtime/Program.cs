@@ -1,3 +1,4 @@
+using Mariliz.Application.Databases;
 using Mariliz.Application;
 using Mariliz.Application.AiTools;
 using Mariliz.Application.Analysis;
@@ -138,7 +139,9 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     quality: new CodeReviewService(engine.Workspace, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()), reviewStore, engine.Clock,
         new LocalProjectFilesFactory(), integrations.Audit, harnessStatus, contextEngine, new ModelReviewer(models),
         new QualityGateRunner(engine.Runner, new QualityGateCatalog(new LocalProjectFilesFactory())), new DependencyScanner(osv)),
-    qualityDecisions: new ReviewDecisionService(engine.Workspace, reviewStore, engine.Clock, integrations.Audit));
+    qualityDecisions: new ReviewDecisionService(engine.Workspace, reviewStore, engine.Clock, integrations.Audit),
+    databases: new DatabaseConnectionService(engine.Workspace, engine.Files, new Mariliz.Infrastructure.Databases.FileDatabaseConnectionStore(engine.DataRoot),
+        LocalIntegrationHub.SecretVault(engine.DataRoot), engine.Clock));
 // Verificação de drift agendada: uma volta por minuto enquanto o motor vive; falha de uma volta não derruba o laço.
 _ = Task.Run(async () =>
 {
