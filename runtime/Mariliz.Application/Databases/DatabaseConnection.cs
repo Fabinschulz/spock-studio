@@ -48,7 +48,15 @@ public static partial class DatabaseConnectionRules
         if (typed.Length == 0) return (null, "Informe o arquivo do SQLite, a partir da pasta do projeto. Exemplo: db/dev.sqlite.");
         if (!System.IO.Path.IsPathRooted(typed) && !(typed.Length > 1 && typed[1] == ':')) return (typed.Replace('\\', '/'), null);
 
-        var relative = System.IO.Path.GetRelativePath(System.IO.Path.GetFullPath(projectRoot), System.IO.Path.GetFullPath(typed)).Replace('\\', '/');
+        string relative;
+        try
+        {
+            relative = System.IO.Path.GetRelativePath(System.IO.Path.GetFullPath(projectRoot), System.IO.Path.GetFullPath(typed)).Replace('\\', '/');
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return (null, "O caminho do arquivo não é válido neste sistema. Informe o caminho a partir da pasta do projeto, como db/dev.sqlite.");
+        }
         return relative == ".." || relative.StartsWith("../", StringComparison.Ordinal) || System.IO.Path.IsPathRooted(relative) || relative.Contains(':')
             ? (null, "O arquivo está fora da pasta do projeto. O spock.yaml vai para o Git e só aceita um caminho dentro do projeto: coloque o arquivo numa pasta do projeto e informe o caminho a partir dela.")
             : (relative, null);

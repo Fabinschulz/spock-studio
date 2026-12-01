@@ -211,6 +211,7 @@ public sealed class DatabaseServiceTests : IDisposable
     [InlineData("", "arquivo do SQLite")]
     [InlineData("db/dev.txt", ".sqlite")]
     [InlineData("db/de\"v.sqlite", "só aceita")]
+    [InlineData("C:\u0000\u001b[31m.sqlite", "não é válido")]
     public void Sqlite_com_caminho_invalido_diz_o_que_corrigir(string path, string expected)
     {
         var error = Assert.Throws<Mariliz.Application.Execution.EngineException>(() => Service().Save(_projectId, Sqlite(path)));
