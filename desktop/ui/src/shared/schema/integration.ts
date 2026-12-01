@@ -3,8 +3,8 @@ import { z } from 'zod';
 const connectorFieldSchema = z.object({ name: z.string(), label: z.string(), hint: z.string() });
 
 /** O que o motor diz sobre um conector: é dele que a interface tira campos e rótulos, sem conhecer o provedor. */
-/** Quanto de uma fonte chega às IDEs conectadas: nada, ou só números, estados e datas. */
-export const ideLevelSchema = z.enum(['none', 'summary']);
+/** Quanto de uma fonte chega às IDEs conectadas: nada, números e datas, mais os metadados de cada item, mais a descrição. */
+export const ideLevelSchema = z.enum(['none', 'summary', 'items', 'full']);
 export type IdeLevel = z.infer<typeof ideLevelSchema>;
 
 export const connectorSchema = z.object({

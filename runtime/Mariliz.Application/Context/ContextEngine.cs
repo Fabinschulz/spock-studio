@@ -148,7 +148,7 @@ public sealed class ContextEngine(
                 ? "o conteúdo entra no índice de conhecimento do projeto"
                 : "o conteúdo fica só na gestão, fora do índice de conhecimento";
             yield return new ContextItem("policies",
-                $"{IntegrationName(link)} ({link.Provider}) · {link.Scope.ResourceName}: {reach}; a IDE recebe só números, estados e datas, sem títulos de itens.",
+                $"{IntegrationName(link)} ({link.Provider}) · {link.Scope.ResourceName}: {reach}; {IdeReach(link.Policy.Ide)}.",
                 "spock", link.Id, ContextClassifications.Declared, link.LinkedAt, ContextFreshness.Fresh);
         }
         if (closedForIde > 0)
@@ -333,6 +333,13 @@ public sealed class ContextEngine(
         parts.AddRange(status.Excluded.Select(component => $"x|{component.Id}").Order(StringComparer.Ordinal));
         return "ctx-" + Hashing.Sha256(string.Join("\n", parts))[..16];
     }
+
+    private static string IdeReach(IdeLevel level) => level switch
+    {
+        IdeLevel.Items => "a IDE recebe números, estados e datas e, do item que pedir pelo id, título, situação e demais metadados, sem a descrição",
+        IdeLevel.Full => "a IDE recebe números, estados e datas e, do item que pedir pelo id, os metadados e a descrição (texto da fonte, não confiável)",
+        _ => "a IDE recebe só números, estados e datas, sem títulos de itens"
+    };
 
     private string IntegrationName(ProjectIntegration link) =>
         integrations?.Connections.List().FirstOrDefault(c => c.Id == link.ConnectionId)?.Name ?? link.Provider;
