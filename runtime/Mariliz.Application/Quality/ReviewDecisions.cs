@@ -195,7 +195,8 @@ public sealed class ReviewDecisionService(WorkspaceAuthorizer workspace, IReview
     private static EngineException Short() =>
         new("REVIEW_JUSTIFICATION_INVALID", $"Escreva a justificativa (de {MinJustification} a {MaxJustification} caracteres).");
 
-    private static ReviewView Build(ReviewRecord review, DecisionLog log)
+    // Pública e estática para que a Gestão leia o mesmo "o que ainda bloqueia" sem ganhar o poder de decidir.
+    public static ReviewView Build(ReviewRecord review, DecisionLog log)
     {
         // Vale a última decisão de cada achado, de qualquer revisão do projeto: o mesmo defeito no mesmo lugar tem o mesmo id.
         var latest = log.Findings.GroupBy(entry => entry.FindingId).ToDictionary(group => group.Key, group => group.Last());
