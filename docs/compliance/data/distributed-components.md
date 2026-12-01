@@ -335,6 +335,14 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | @mui/x-virtualizer | 0.7.4 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @popperjs/core | 2.11.8 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @remix-run/route-pattern | 0.22.1 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @sentry/browser | 10.78.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @sentry/browser-utils | 10.78.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @sentry/conventions | 0.16.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @sentry/core | 10.78.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @sentry/feedback | 10.78.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @sentry/react | 10.78.0 | npm | direta | x | x | MIT | CONFERE | BAIXO |
+| @sentry/replay | 10.78.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @sentry/replay-canvas | 10.78.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @standard-schema/utils | 0.3.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @tauri-apps/api | 2.12.5 | npm | direta | x | x | Apache-2.0 OR MIT | CONFERE | BAIXO |
 | @types/parse-json | 4.0.2 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
