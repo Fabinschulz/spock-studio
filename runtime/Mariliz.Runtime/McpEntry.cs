@@ -85,7 +85,9 @@ internal static class McpEntry
             var reviewStore = new FileReviewStore(dataRoot);
             var delivery = new DeliveryCheckTool(workspaces, workspace => LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport), reviewStore,
                 workspace => new ReviewDecisionService(workspace, reviewStore, clock, audit), workingDirectory, options.Scope, audit);
-            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. assessment.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. delivery.Tools(), .. cloud.Tools(), .. iac.Tools()], audit,
+            // O git só é lido (status, diff, log, worktree list), pelo mesmo executor de processos do motor, sempre na pasta autorizada.
+            var gitChanges = new GitChangesTool(workspaces, new SystemProcessRunner(), workingDirectory, options.Scope, audit);
+            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. assessment.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. delivery.Tools(), .. cloud.Tools(), .. iac.Tools(), .. gitChanges.Tools()], audit,
                 () => new McpProjectResolver(workspaces(), workingDirectory, options.Scope).Current()?.ProjectId)
                 .RunStdioAsync(ct);
         }
