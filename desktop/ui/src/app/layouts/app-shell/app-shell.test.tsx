@@ -5,7 +5,11 @@ import { MemoryRouter, useLocation } from 'react-router';
 import timelineFixture from '@contracts/fixtures/timeline/timeline.json';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ProjectSelectionProvider, useProjectSelectionContext } from '@/features/project-selection';
+import {
+  ProjectSelectionProvider,
+  useProjectSelectionContext,
+  type ProjectPickerPort
+} from '@/features/project-selection';
 import { beginEngineRequest } from '@/shared/api';
 import { AppProviders, Page } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
@@ -158,6 +162,61 @@ describe('AppShell · áreas', () => {
     await waitFor(() =>
       expect(within(panel).queryByRole('button', { name: 'Abrir um projeto' })).not.toBeInTheDocument()
     );
+  });
+
+  describe('enquanto o último projeto é reaberto', () => {
+    const recent = { id: 'r-1', displayName: 'EmpregaNetAPI', displayPath: '~\\EmpregaNetAPI', lastOpenedMs: 1 };
+    const notice = () => within(areaPanel('Engenharia')).queryByRole('button', { name: 'Abrir um projeto' });
+
+    function renderRestoring(picker: ProjectPickerPort) {
+      return render(
+        <AppProviders>
+          <ProjectSelectionProvider picker={picker} restoreLast>
+            <MemoryRouter initialEntries={['/projeto']}>
+              <AppShell>
+                <h1>Conteúdo</h1>
+              </AppShell>
+            </MemoryRouter>
+          </ProjectSelectionProvider>
+        </AppProviders>
+      );
+    }
+
+    it('o painel não pede para abrir um projeto: o aviso não aparece para sumir em seguida', async () => {
+      let finish: (opened: typeof project) => void = () => undefined;
+      const openRecent = vi.fn(() => new Promise<typeof project>((resolve) => (finish = resolve)));
+      renderRestoring({
+        pick: vi.fn(),
+        recents: vi.fn().mockResolvedValue([{ ...recent, available: true }]),
+        openRecent
+      });
+
+      expect(notice()).not.toBeInTheDocument();
+      await waitFor(() => expect(openRecent).toHaveBeenCalled());
+      expect(notice()).not.toBeInTheDocument();
+
+      await act(async () => finish(project));
+      expect(notice()).not.toBeInTheDocument();
+      await waitFor(() => expect(within(areaPanel('Engenharia')).getAllByRole('link')).toHaveLength(7));
+    });
+
+    it.each([
+      ['não há recente', () => Promise.resolve([]), undefined],
+      ['a pasta do último sumiu', () => Promise.resolve([{ ...recent, available: false }]), undefined],
+      ['o host não lista os recentes', () => Promise.reject(new Error('host')), undefined],
+      [
+        'a reabertura falha',
+        () => Promise.resolve([{ ...recent, available: true }]),
+        () => Promise.reject(new Error('sumiu'))
+      ]
+    ])('quando %s, o aviso aparece assim que a restauração termina', async (_case, recents, openRecent) => {
+      renderRestoring({ pick: vi.fn(), recents, openRecent: openRecent ?? vi.fn() });
+
+      expect(await within(areaPanel('Engenharia')).findByRole('button', { name: 'Abrir um projeto' })).toBeVisible();
+      expect(
+        within(areaPanel('Engenharia')).getByText('Abra um projeto para liberar as outras telas.')
+      ).toBeInTheDocument();
+    });
   });
 
   it('o botão Atividade do topo diz o que abre, sem mudar o nome', () => {

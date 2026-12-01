@@ -15,6 +15,8 @@ export function useProjectSelection(port: ProjectPickerPort, { restoreLast = fal
   const [error, setError] = useState<string | null>(null);
   const [cancelled, setCancelled] = useState(false);
   const [recents, setRecents] = useState<RecentProject[]>([]);
+  // Até o host responder, "sem projeto" ainda não é a resposta: quem avisa que falta um projeto espera isto virar falso.
+  const [restoring, setRestoring] = useState(restoreLast && Boolean(port.recents));
   // Uma escolha da pessoa sempre vence a restauração, mesmo que esta termine depois.
   const userActed = useRef(false);
   const restored = useRef(false);
@@ -49,7 +51,10 @@ export function useProjectSelection(port: ProjectPickerPort, { restoreLast = fal
           // Sem projeto aberto é o estado normal de quem acaba de abrir o aplicativo.
         }
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setRestoring(false);
+      });
     return () => {
       active = false;
     };
@@ -98,5 +103,5 @@ export function useProjectSelection(port: ProjectPickerPort, { restoreLast = fal
     [port, refreshRecents]
   );
 
-  return { selected, busy, error, cancelled, recents, pick, openRecent };
+  return { selected, restoring, busy, error, cancelled, recents, pick, openRecent };
 }

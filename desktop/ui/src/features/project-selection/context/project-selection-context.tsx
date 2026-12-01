@@ -7,6 +7,8 @@ const HOST_UNAVAILABLE = 'Disponível apenas no aplicativo desktop.';
 
 export interface ProjectSelectionValue {
   selected: SelectedProject | null;
+  /** O último projeto ainda está sendo reaberto: `selected` nulo agora não quer dizer que a pessoa está sem projeto. */
+  restoring: boolean;
   busy: boolean;
   error: string | null;
   /** A pessoa fechou o diálogo sem escolher. Volta a falso na próxima tentativa. */
@@ -38,7 +40,7 @@ export function ProjectSelectionProvider({
   children
 }: ProjectSelectionProviderProps) {
   const reason = unavailableReason ?? (picker || isTauriRuntime() ? undefined : HOST_UNAVAILABLE);
-  const { selected, busy, error, cancelled, recents, pick, openRecent } = useProjectSelection(
+  const { selected, restoring, busy, error, cancelled, recents, pick, openRecent } = useProjectSelection(
     picker ?? tauriProjectPicker,
     { restoreLast }
   );
@@ -47,6 +49,7 @@ export function ProjectSelectionProvider({
   const value = useMemo<ProjectSelectionValue>(
     () => ({
       selected,
+      restoring,
       busy,
       error,
       cancelled,
@@ -57,7 +60,7 @@ export function ProjectSelectionProvider({
       switcherOpen,
       setSwitcherOpen
     }),
-    [selected, busy, error, cancelled, recents, pick, openRecent, reason, switcherOpen]
+    [selected, restoring, busy, error, cancelled, recents, pick, openRecent, reason, switcherOpen]
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
