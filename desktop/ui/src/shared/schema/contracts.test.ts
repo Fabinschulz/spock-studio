@@ -968,7 +968,7 @@ describe('contrato da revisão de contexto (fixture do motor)', () => {
 });
 
 describe('contrato da ligação com a IDE (fixture do motor)', () => {
-  it('traz o executável do motor, o argumento do servidor MCP e as ferramentas de leitura', () => {
+  it('traz o executável do motor, o argumento do servidor MCP e as ferramentas fixas do servidor', () => {
     const parsed = ideConnectionSchema.parse(ideConnectionFixture);
 
     expect(parsed.args).toEqual(['mcp']);
@@ -982,7 +982,25 @@ describe('contrato da ligação com a IDE (fixture do motor)', () => {
       'search_project',
       'spock_architecture_reference',
       'spock_version_check',
-      'spock_boot'
+      'spock_boot',
+      'spock_architecture_assessment_prepare',
+      'spock_architecture_assessment_check',
+      'spock_modernization_plan_prepare',
+      'spock_modernization_plan_check',
+      'spock_project_design_prepare',
+      'spock_project_design_check',
+      'spock_project_scaffold_prepare',
+      'spock_project_scaffold_check',
+      'spock_design_theme_read',
+      'cloud_connections',
+      'iac_status',
+      'iac_validate',
+      'iac_plan_summary',
+      'iac_history',
+      'iac_drift_summary',
+      'iac_state',
+      'iac_blueprint_check',
+      'iac_architecture_prepare'
     ]);
   });
 });

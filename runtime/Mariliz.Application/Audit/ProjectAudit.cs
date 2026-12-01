@@ -449,6 +449,13 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
     private static string IdeReadDetail(JsonObject d)
     {
         var tool = Text(d, "tool");
+        // Chamada registrada pelo servidor: sem itens nem arquivos, só se foi atendida.
+        if (Text(d, "outcome") is { Length: > 0 } outcome)
+        {
+            var served = outcome == "ok" ? "Consulta atendida." : $"Consulta recusada ({Clean(Text(d, "errorCode"))}).";
+            var asker = Clean(Text(d, "client"));
+            return asker.Length > 0 ? $"{served} Cliente MCP informado: {asker}." : served;
+        }
         var paths = d["paths"] is JsonArray list ? list.OfType<JsonValue>().Select(item => item.TryGetValue<string>(out var path) ? Clean(path) : "").Where(path => path.Length > 0).ToList() : [];
         var files = Count(d, "files");
         var what = tool switch

@@ -126,7 +126,7 @@ public sealed partial class ProjectContextTools(
     public IReadOnlyList<McpTool> Tools() =>
     [
         .. context is null ? [] : new[] { McpTool.Structured(ContextBootstrapTool.Info, call => Task.FromResult(RenderBootstrap(call))) },
-        new(ListProjects, _ => RenderProjects()),
+        new(ListProjects with { ServerAudits = true }, _ => RenderProjects()),
         new(Briefing, call => Task.FromResult(RenderBriefing(call))),
         new(Decisions, call => Task.FromResult(RenderDecisions(call))),
         new(Search, RenderSearchAsync),
@@ -139,7 +139,7 @@ public sealed partial class ProjectContextTools(
     {
         var workspace = workspaces();
         var project = Resolve(workspace, call.Arguments);
-        if (!workspace.TryGetRoot(project.ProjectId, out var root)) throw new McpToolException("O projeto não está autorizado no Spock.");
+        if (!workspace.TryGetRoot(project.ProjectId, out var root)) throw new McpToolException("O projeto não está autorizado no Spock.", McpErrorCodes.ProjectNotAuthorized);
         var scan = ProjectDiscoverer.Scan(files.Open(root));
         var report = VersionCheck.Compare(project.ProjectId, profiles.Read(project.ProjectId),
             ProjectModules.From(scan.Stacks, scan.Frameworks, scan.Runtimes), ReleaseCatalog.Embedded, clock.UtcNow);
@@ -220,9 +220,9 @@ public sealed partial class ProjectContextTools(
             .Take(limit)
             .Select(item => item.Text)
             .ToList();
+        Audit(project.ProjectId, Decisions.Name, call.Client, found.Count, []);
         if (found.Count == 0)
             return query is null ? $"Nenhuma decisão registrada em {project.DisplayName}." : $"Nenhuma decisão de {project.DisplayName} fala de '{query}'.";
-        Audit(project.ProjectId, Decisions.Name, call.Client, found.Count, []);
         return McpText.Fit(found, MaxChars, "Use 'query' ou um 'limit' menor para trazer o que falta.");
     }
 
@@ -234,7 +234,7 @@ public sealed partial class ProjectContextTools(
         var limit = McpArguments.Number(call.Arguments, "limit", DefaultResults, 1, MaxResults);
         var workspace = workspaces();
         var project = Resolve(workspace, call.Arguments);
-        if (search is null || indexRoot is null) throw new McpToolException("A busca no índice não está disponível nesta instalação do Spock.");
+        if (search is null || indexRoot is null) throw new McpToolException("A busca no índice não está disponível nesta instalação do Spock.", McpErrorCodes.Unavailable);
         var root = workspace.RequireRoot(project.ProjectId);
 
         var request = new JsonObject
