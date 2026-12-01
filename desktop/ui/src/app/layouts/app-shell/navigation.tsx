@@ -266,6 +266,15 @@ const ACTIVITY: NavArea = {
       to: pathTo('review')
     },
     {
+      id: 'usage',
+      label: 'Uso de modelos',
+      keywords: 'tokens custo gasto consumo modelo projeto',
+      summary: 'Tokens por projeto e por modelo',
+      icon: <ChartBarIcon fontSize="small" />,
+      description: 'Quanto de modelo de IA cada projeto e cada modelo consumiu, em tokens, num período.',
+      to: pathTo('usage')
+    },
+    {
       id: 'history',
       label: 'Histórico do projeto',
       keywords: 'atividade',

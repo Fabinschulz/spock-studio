@@ -30,6 +30,7 @@ describe('áreas · a que área uma tela pertence', () => {
     [paths.assistant, 'management'],
     [paths.runs, 'activity'],
     [paths.review, 'activity'],
+    [paths.usage, 'activity'],
     [paths.audit, 'activity'],
     [executionPath('run-000000000000'), 'activity'],
     [paths.connections, 'connections'],
@@ -76,6 +77,15 @@ describe('aviso do que espera revisão', () => {
     const ids = AREAS.find((area) => area.id === 'activity')!.items.map((item) => item.id);
 
     expect(ids.slice(0, 2)).toEqual(['runs', 'review']);
+  });
+
+  it('o uso de modelos fica na área Histórico, depois de "Para revisar" e sem contador', () => {
+    const items = AREAS.find((area) => area.id === 'activity')!.items;
+
+    expect(items.map((item) => item.id).slice(1, 3)).toEqual(['review', 'usage']);
+    const usage = items.find((item) => item.id === 'usage')!;
+    expect(usage).toMatchObject({ label: 'Uso de modelos', to: paths.usage });
+    expect(usage).not.toHaveProperty('activity');
   });
 });
 
