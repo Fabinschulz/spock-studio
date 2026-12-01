@@ -22,7 +22,7 @@ public static class ContextBootstrapTool
         {
             ["projectId"] = Text("Id da cópia de trabalho (p-)."),
             ["stableId"] = new JsonObject { ["type"] = new JsonArray("string", "null"), ["description"] = "Id estável do projeto (spk-), do spock.yaml (ou do mariliz.yaml de um projeto anterior à troca de nome)." },
-            ["intent"] = Enum(ContextIntents.Bootstrap),
+            ["intent"] = Enum([.. ContextIntents.ForMcp]),
             ["contextVersion"] = Text("Muda quando algo declarado ou aprovado muda; não a cada sincronização."),
             ["budgetTokens"] = new JsonObject { ["type"] = "integer" },
             ["usedTokens"] = new JsonObject { ["type"] = "integer" },
@@ -36,7 +36,7 @@ public static class ContextBootstrapTool
                     ["required"] = new JsonArray("section", "text", "source", "ref", "classification", "freshness"),
                     ["properties"] = new JsonObject
                     {
-                        ["section"] = Enum("identity", "versions", "policies", "connections", "harness", "warnings"),
+                        ["section"] = Enum([.. ContextEngine.SectionIds(ContextIntents.ForMcp)]),
                         ["text"] = Text("O item como a IDE o lê."),
                         ["source"] = Text("De onde veio: spock, a declaração (spock.yaml ou mariliz.yaml), o lock (spock.lock ou mariliz.lock), o provedor da integração ou cloud:<provedor>."),
                         ["ref"] = Text("O que identifica o item na origem."),
@@ -68,7 +68,10 @@ public static class ContextBootstrapTool
         Name, "Contexto de abertura do projeto",
         "Comece por aqui numa sessão nova: identidade do projeto (id estável e cópia), o que cada integração e conexão cloud libera, " +
         "há quanto tempo cada uma foi lida, divergências do Harness e avisos. Cada item diz de onde veio, como foi obtido e se está atual. " +
-        "Compacto (até 1.500 tokens por padrão) e sem conteúdo das fontes externas.",
+        "Compacto (até 1.500 tokens por padrão) e, no padrão, sem conteúdo das fontes externas. " +
+        "'intent' dá o mesmo formato para outro trabalho: development (antes de mexer no código), management (indicadores, riscos e marcos já calculados), " +
+        "infrastructure (leituras cloud e o que a IaC registrou) e delivery (o que a revisão da Qualidade apurou). " +
+        "Só entra o que a política do vínculo libera à IDE; o que falta vem em 'limitations'.",
         new JsonObject
         {
             ["type"] = "object",
@@ -79,10 +82,16 @@ public static class ContextBootstrapTool
                     ["type"] = "string",
                     ["description"] = "Nome ou id do projeto, como em list_projects. Sem ele, vale o projeto da pasta atual."
                 },
+                ["intent"] = new JsonObject
+                {
+                    ["type"] = "string", ["enum"] = new JsonArray([.. ContextIntents.ForMcp.Select(intent => (JsonNode)intent)]),
+                    ["description"] = $"Para que o contexto serve (padrão {ContextIntents.Bootstrap})."
+                },
                 ["budget_tokens"] = new JsonObject
                 {
                     ["type"] = "integer", ["minimum"] = ContextEngine.MinBudget, ["maximum"] = ContextEngine.MaxBudget,
-                    ["description"] = $"Orçamento do pacote em tokens (padrão {ContextEngine.DefaultBootstrapBudget})."
+                    ["description"] = "Orçamento do pacote em tokens. Padrão por intenção: " +
+                                      string.Join(", ", ContextIntents.ForMcp.Select(intent => $"{intent} {ContextIntents.DefaultBudget(intent)}")) + "."
                 }
             },
             ["additionalProperties"] = false
