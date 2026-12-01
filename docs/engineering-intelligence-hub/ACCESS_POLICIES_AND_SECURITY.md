@@ -54,6 +54,7 @@ senhas, tokens, chaves de API, credenciais de banco, strings de conexão, chaves
 | Proteção | Hoje | Proposta |
 | --- | --- | --- |
 | Cofre do SO | DPAPI validado; Keychain e Secret Service não validados (R-26) | Validar em máquina real |
+| `spock_pull_request_status` (D1) | Pull request de terceiros, então passa pela política do vínculo: metadados e contagens a partir de `items`; logins, nomes de arquivo e de check só em `full`. O que o servidor MCP lê é o que a sincronização do app guardou: ele não chama o provedor nem toca em credencial. O detalhe (arquivos, revisões, checks) fica no armazenamento da integração, fora do índice e da Gestão. Título, branches, logins e nomes saem marcados como texto de terceiros (`untrustedText`) | Manter |
 | `spock_git_changes` (D1) | Código do próprio projeto, sem vínculo nem nível de IDE. `base` passa por `IsSafeRef` e `--end-of-options`; só comandos de leitura do git; assuntos de commit passam pelo `RedactLines`; nunca e-mail do autor, conteúdo nem diff. O `git diff` renova o `.git/index` mesmo com `--no-optional-locks`, então a leitura roda sobre uma cópia do índice (`GIT_INDEX_FILE`) | Manter; o `GitChangeReader` da Qualidade ainda usa `git diff` direto |
 | Redação na saída MCP | `SecretScanner.RedactLines` em todo texto | Manter; aplicar também ao `structuredContent` |
 | Redação no gerador de arquivos | Diff com segredos omitidos | `EV-CTX-SEC` (C4): o `SecretScanner` varre o trecho do Spock de cada arquivo de IDE gerado e os textos dos hooks; a evidência cita arquivo, linha e regra, nunca o valor |
