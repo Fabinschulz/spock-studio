@@ -352,6 +352,25 @@ public class PortfolioAssistantTests
     }
 
     [Fact]
+    public async Task Os_diarios_dos_projetos_cobertos_trazem_a_mesma_marca_e_a_mesma_linha_de_modelo()
+    {
+        using var s = new Setup();
+        await s.SeedAsync();
+        s.Chat.Reply = Reply("Sem resumo numérico.", ("Issues: 18 itens sincronizados, 2 abertos.", ["p1.flow.issues.items"]));
+
+        await s.Portfolio.AskAsync(Question, null, CancellationToken.None);
+
+        var usages = new[] { s.A, s.B }.Select(projectId => Assert.Single(s.Store.ListJournals(projectId)).ModelUsage!).ToList();
+        Assert.NotNull(usages[0].SharedGroup);
+        Assert.Equal(usages[0].SharedGroup, usages[1].SharedGroup);
+        Assert.All(usages, usage =>
+        {
+            var line = Assert.Single(usage.Lines);
+            Assert.Equal((ModelPurposes.Assistant, ModelProviders.OpenAi.DefaultModel), (line.Purpose, line.Model));
+        });
+    }
+
+    [Fact]
     public async Task Uma_pergunta_so_sobre_um_projeto_nao_ganha_o_passo_do_portfolio()
     {
         using var s = new Setup();
@@ -362,6 +381,7 @@ public class PortfolioAssistantTests
 
         var journal = Assert.Single(s.Store.ListJournals(s.B));
         Assert.DoesNotContain(journal.Steps, item => item.Id == "portfolio");
+        Assert.Null(journal.ModelUsage!.SharedGroup);
     }
 
     [Fact]

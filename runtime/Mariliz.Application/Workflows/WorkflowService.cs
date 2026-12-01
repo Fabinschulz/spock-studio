@@ -118,7 +118,11 @@ public sealed class WorkflowService(
                 }
                 finally
                 {
-                    if (grant is not null) _journal.RecordModelUsage(journal, models!.Close(executionId));
+                    if (grant is not null)
+                    {
+                        models!.Close(executionId);
+                        _journal.RecordModelUsage(journal, models.Calls(executionId));
+                    }
                 }
             });
             EnsureAck(run, executionId, ack);

@@ -31,7 +31,12 @@ public class WorkflowModelTests
             return new ModelUsage(2, 900, 300, 0);
         }
 
-        public IReadOnlyList<ModelCallRecord> Calls(string executionId) => [];
+        // O proxy real conta o total a partir destes mesmos registros: o fake mantém essa soma (2 chamadas, 900 e 300 tokens).
+        public IReadOnlyList<ModelCallRecord> Calls(string executionId) =>
+        [
+            new ModelCallRecord("planner", "plan", "gpt-4o-mini", "gpt-4o-mini-2024-07-18", "h1", 500, 100),
+            new ModelCallRecord("planner", "architecture", "gpt-4o-mini", "gpt-4o-mini-2024-07-18", "h2", 400, 200)
+        ];
     }
 
     private sealed class CapturingRuntime : IAiRuntime
@@ -126,6 +131,37 @@ public class WorkflowModelTests
         Assert.Equal(300, usage["outputTokens"]!.GetValue<int>());
         var journal = store.LoadJournal(projectId, run.RunId)!;
         Assert.Equal(new[] { 2, 900, 300 }, new[] { journal.ModelUsage!.Calls, journal.ModelUsage.InputTokens, journal.ModelUsage.OutputTokens });
+    }
+
+    [Fact]
+    public async Task O_diario_guarda_o_uso_por_finalidade_provedor_e_modelo_e_o_juiz_entra_na_conta_do_fluxo()
+    {
+        var access = new JudgeAccess();
+        var (service, _, projectId, store, project) = Build(access);
+        using var _ = project;
+
+        var run = await service.StartAsync(projectId, new JsonObject { ["goal"] = "descrever", ["useModel"] = true }, CancellationToken.None);
+        await run.Completion!;
+
+        var usage = store.LoadJournal(projectId, run.RunId)!.ModelUsage!;
+        Assert.Equal(new[] { 3, 1300, 360 }, new[] { usage.Calls, usage.InputTokens, usage.OutputTokens });
+        Assert.Equal(
+            [("workflow", "openai", "gpt-4o-mini", 2, 900, 300), ("judge", "anthropic", "claude-sonnet-5-5", 1, 400, 60)],
+            usage.Lines.Select(line => (line.Purpose, line.Provider, line.Model, line.Calls, line.InputTokens, line.OutputTokens)));
+    }
+
+    private sealed class JudgeAccess : IModelAccess
+    {
+        public bool Configured => true;
+        public ModelGrant Open(string executionId, string purpose) => new("http://127.0.0.1:49152/v1/model", new string('t', 43), 12_000);
+        public ModelUsage Close(string executionId) => new(3, 1300, 360, 0);
+
+        public IReadOnlyList<ModelCallRecord> Calls(string executionId) =>
+        [
+            new ModelCallRecord("planner", "plan", "gpt-4o-mini", "v1", "h1", 500, 100),
+            new ModelCallRecord("planner", "architecture", "gpt-4o-mini", "v1", "h2", 400, 200),
+            new ModelCallRecord("judge", "judge", "claude-sonnet-5-5", "v2", "h3", 400, 60)
+        ];
     }
 
     [Fact]
