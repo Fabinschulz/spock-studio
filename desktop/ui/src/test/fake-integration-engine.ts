@@ -15,7 +15,14 @@ import riskHistoryFixture from '@contracts/fixtures/management/risk-history.json
 import risksFixture from '@contracts/fixtures/management/risks.json';
 
 import { EngineError, type EngineClient } from '@/shared/api';
-import type { Connection, ConnectionReach, IdeLevel, ProjectIntegration, RunEvent, SyncExecution } from '@/shared/schema';
+import type {
+  Connection,
+  ConnectionReach,
+  IdeLevel,
+  ProjectIntegration,
+  RunEvent,
+  SyncExecution
+} from '@/shared/schema';
 
 type Call = { method: string; params: Record<string, unknown> };
 

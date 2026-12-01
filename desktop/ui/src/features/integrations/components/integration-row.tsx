@@ -31,7 +31,8 @@ const IDE_LEVELS: { label: string; value: IdeLevel }[] = [
 const IDE_LEVEL_HINT: Record<IdeLevel, string> = {
   none: 'Nada desta fonte chega às IDEs que usam o Spock, nem que ela existe.',
   summary: 'As IDEs recebem contagens, situações e datas calculadas pelo motor, nunca títulos nem descrições de itens.',
-  items: 'Mais título, situação, prioridade, prazo, marcos e bloqueios do item que a IDE pedir pelo id, sem a descrição.',
+  items:
+    'Mais título, situação, prioridade, prazo, marcos e bloqueios do item que a IDE pedir pelo id, sem a descrição.',
   full: 'Mais a descrição do item que a IDE pedir pelo id. Nela costumam estar os critérios de aceite.'
 };
 type DataKind = Connector['dataKinds'][number];
@@ -171,8 +172,8 @@ export function IntegrationRow({
               options={IDE_LEVELS}
             />
             <p className={styles.hint}>
-              {IDE_LEVEL_HINT[policy.ide]} A tela do Spock continua vendo tudo, e a descrição de um item, quando liberada, vai
-              marcada como texto de terceiros.
+              {IDE_LEVEL_HINT[policy.ide]} A tela do Spock continua vendo tudo, e a descrição de um item, quando
+              liberada, vai marcada como texto de terceiros.
             </p>
           </fieldset>
         ) : null}
