@@ -139,6 +139,8 @@ public static class ProtocolMethods
     public const string QualityReviewBrief = "quality.review.brief";
     public const string QualityFindingDecide = "quality.finding.decide";
     public const string QualityDeliveryDecide = "quality.delivery.decide";
+    public const string QualityItemList = "quality.item.list";
+    public const string QualityItemCriteria = "quality.item.criteria";
 
     public const string DatabaseList = "database.list";
     public const string DatabaseSave = "database.save";
@@ -224,7 +226,7 @@ public static class ProtocolMethods
 
     public static readonly IReadOnlyList<string> Database = [DatabaseList, DatabaseSave, DatabaseRemove, DatabaseCheck];
 
-    public static readonly IReadOnlyList<string> Quality = [QualityReviewStart, QualityReviewList, QualityReviewDetail, QualityGatesList, QualityReviewBrief, QualityFindingDecide, QualityDeliveryDecide];
+    public static readonly IReadOnlyList<string> Quality = [QualityReviewStart, QualityReviewList, QualityReviewDetail, QualityGatesList, QualityReviewBrief, QualityFindingDecide, QualityDeliveryDecide, QualityItemList, QualityItemCriteria];
 
     public static readonly IReadOnlyList<string> Engineering = [EngineeringProfile, EngineeringAnalyze, EngineeringKnowledge, EngineeringHarness, EngineeringRevisions, EngineeringCatalog, EngineeringMcp, EngineeringPolicy];
 }
