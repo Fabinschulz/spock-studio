@@ -27,6 +27,7 @@ describe('rotas', () => {
     ['configurações', paths.settings],
     ['infraestrutura', paths.infrastructure],
     ['para revisar', paths.review],
+    ['uso de modelos', paths.usage],
     ['execução', executionPath('run-000000000000')]
   ])('no navegador, %s diz que precisa do aplicativo em vez de falhar', async (_, path) => {
     renderAt(path);
