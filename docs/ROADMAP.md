@@ -16,7 +16,8 @@
 
 ## 2. Bloqueado pela chave de modelo do dono
 
-Em 2026-11-26 a 28 rodou uma campanha com modelos reais (OpenAI e Anthropic) por um gateway de revenda, com chave temporária:
+Em 2026-11-26 a 28 rodou uma campanha com modelos reais (OpenAI e Anthropic) por um gateway de revenda, com chave temporária
+(cancelada pelo dono em 2026-12-01):
 evals de gestão, Fase A (passou inteira com `gpt-5.6-sol` e `claude-opus-4-8`), fluxo de engenharia, desenho de IaC,
 assistente, revisão de qualidade e o estágio de modelo do Boot. O resultado está em [validacao-real.md](validacao-real.md). Como o gateway não verifica os modelos e oscilou (timeouts e
 502), os números servem para achar defeito, não como linha de base definitiva. O que segue espera uma chave oficial com
@@ -254,7 +255,7 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
 | Onda | Situação | Prioridade |
 | --- | --- | --- |
 | Q0 Estabilização da fundação | Parcial: o PR #231 e os seguintes do Boot estão mergeados e a suíte do Boot passa; as pendências BP-02 a BP-07 da seção 7.1 seguem abertas | Alta |
-| Q1 Revisão nativa | **Primeira fatia entregue**: leitor de alterações, revisão das alterações locais, de uma branch e de um commit, contrato de achados, 15 regras, juízes determinísticos, histórico, tela e Boot; faltam o Requirements Judge e o contexto de código por diff | Alta |
+| Q1 Revisão nativa | **Primeira fatia entregue**: leitor de alterações, revisão das alterações locais, de uma branch e de um commit, contrato de achados, 15 regras, juízes determinísticos, histórico, tela e Boot; a conferência de critérios digitados pela pessoa existe (Q2); faltam ligar os critérios a uma atividade e o contexto de código por diff | Alta |
 | Q2 Multi-juiz e execução de qualidade | **Parcial (2026-11-28; medição por SZZ com linha de base sem modelo em 2026-11-30, [medicao.md](quality/medicao.md); falta medir com modelo):** revisão por modelo e conferência de critérios (hipóteses com evidência no diff), verificações do projeto com autorização (Node, .NET, Python, Go, Rust e Java, 2026-11-29), decisões por achado, assinatura da entrega e pedido de correção; a rodada ao vivo no gateway foi feita em 2026-11-28 (1 cenário). Faltam o Regression e o Dependency Judge mais finos | Alta |
 | Q3 Segurança | **Primeira fatia (2026-11-29):** SCA das dependências alteradas no diff, consultando o OSV só com pedido explícito por revisão; SAST só avaliado, sem instalar nada ([avaliação](quality/avaliacao-sca-sast.md)). Faltam arquivo de bloqueio, dependência transitiva, Maven e Gradle, alcance do código, licenças e abandono | Média |
 | Q4 Governança de regras | **Duas entregas (2026-11-30):** QD-1 resolvida (opção B, seção `rules:` no `spock.yaml`); modelo canônico, `QR-*` mapeadas, leitor, resolvedor com piso e ajustes de gravidade e modo valendo no veredito (o projeto pode pedir que uma regra bloqueie). Faltam exceções com responsável e prazo, tela das regras, medição de conformidade e a camada de organização (DD-2) | Média |
@@ -281,8 +282,8 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
   arquivo, linha, evidência e confiança por critério; deduplicação, descarte de linha que mudou, gerado/binário/terceiros
   fora da leitura; juízes de Segurança, Arquitetura, Qualidade, Regressão e Entrega; relatório, histórico e tela `/qualidade`;
   capacidades `quality.review_changes`, `quality.review_branch` e `quality.review_commit`; eval com gabarito (`code-review.json`).
-- **Falta:** Requirements Judge (precisa de uma atividade ligada à alteração); contexto de código ao redor do
-  diff além do hunk; leitor de `.gitattributes` (`linguist-generated`); revisão de arquivos fora da pasta do projeto.
+- **Falta:** ligar os critérios do Requirements Judge a uma atividade (hoje a pessoa os digita na revisão e o motor os
+  confere contra o diff); contexto de código ao redor do diff além do hunk; leitor de `.gitattributes` (`linguist-generated`); revisão de arquivos fora da pasta do projeto.
 - **Aceite do que falta:** cada item com teste sobre um repositório git de verdade e uma linha no [quality](quality/README.md).
 - **Risco:** os detectores são padrões e não medem qualidade; sem linha de base sobre alterações reais, a eval só impede regressão.
 - **Evidência esperada:** uma revisão de alterações reais do dono, comparada com o que a pessoa teria apontado.
@@ -316,7 +317,10 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
   `Quality/Rules` tem o modelo canônico (id, escopo, gravidade, confiança, tipo de validação, modo, obrigatória), as `QR-*`
   mapeadas sem mudar nenhum comportamento, o leitor da seção `rules:` do `spock.yaml` e o resolvedor com o piso (o projeto
   endurece, nunca afrouxa uma regra obrigatória). O relatório diz o que leu e conferiu; o veredito não muda.
-- **Entregue (2026-11-30, segunda entrega):** os ajustes aceitos de `rules:` valem no veredito. O achado ganha `mode`; o veredito, os\n  juízes, as decisões da pessoa e o pedido de correção usam o modo. O projeto pode pedir `blocking` para uma regra heurística (o\n  relatório diz que bloqueia por regra do projeto e a tela mostra à parte); nunca afrouxa o piso.\n- **Falta:** exceção com responsável, prazo e plano aprovado, tela das regras, medição de
+- **Entregue (2026-11-30, segunda entrega):** os ajustes aceitos de `rules:` valem no veredito. O achado ganha `mode`; o veredito, os
+  juízes, as decisões da pessoa e o pedido de correção usam o modo. O projeto pode pedir `blocking` para uma regra heurística (o
+  relatório diz que bloqueia por regra do projeto e a tela mostra à parte); nunca afrouxa o piso.
+- **Falta:** exceção com responsável, prazo e plano aprovado, tela das regras, medição de
   conformidade e as camadas de cima (DD-2).
 
 - **Escopo:** modelo canônico de regra (id, escopo, severidade, tipo de validação, modo informativo/aviso/bloqueante,
@@ -351,3 +355,32 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
 - **Aceite:** achados corrigíveis sozinhos e os que exigem pessoa definidos por regra; o ciclo termina em aprovado, no limite
   ou como inconclusivo.
 - **Depende de:** Q2, a etapa 4 do Boot (BP-15) e o nível 3 de autonomia com política explícita (ADR-0007). **Risco:** autonomia sem freio.
+
+### Pendências da frente de qualidade (conferido em 2026-12-01)
+
+Tudo que a frente de qualidade deixou em aberto, num lugar só, para retomar sem reler as ondas. O que já está entregue está nas
+seções acima e em [quality](quality/README.md).
+
+**Código, sem decisão do dono**
+
+- **Q1:** ligar os critérios do Requirements Judge a uma atividade; contexto de código ao redor do diff; leitor de
+  `.gitattributes` (`linguist-generated`); revisão de arquivos fora da pasta do projeto.
+- **Q2:** Regression e Dependency Judge com mais critérios; medir a revisão por modelo na mesma base da medição por SZZ
+  ([medicao.md](quality/medicao.md)); rodar de verdade `go`, `mvn`, `gradle`, `pytest`, `mypy` e `cargo clippy`, que hoje só
+  valem pela descoberta e pelo comando montado (provados com um executor de mentira); sandbox real para as verificações.
+- **Q3:** SCA em arquivo de bloqueio e dependência transitiva; Maven e Gradle; alcance do código; licenças e abandono; SAST
+  só depois de escolher a ferramenta (licença das regras do Semgrep).
+- **Q4:** exceção com responsável, prazo e plano aprovado; tela das regras; medição de conformidade.
+- **Q5:** evals de contexto de código antes de qualquer embedding; análise estrutural por AST; contexto multirrepositório.
+- **Q7:** ciclo de correção e revalidação; depende de Q2 e do Boot autônomo (BP-15).
+- **Q0:** BP-02 a BP-07 da seção 7.1 (medir o estágio de modelo, IDE real chamando `spock_boot`, aplicativo com modelo e MCP,
+  projeto real, queda real do processo, Linux e macOS).
+
+**Depende do dono**
+
+- **Revisão num repositório real do dono:** nenhuma foi feita; é a evidência que a Q1 espera e a única que mede se o relatório
+  bate com o que a pessoa teria apontado.
+- **Conferir a classificação dos achados reais** usada na medição ([medicao.md](quality/medicao.md)).
+- **Escrita em GitHub e Jira (BP-14):** sem essa decisão a Q6 não começa.
+- **DD-2 (identidade e organização):** destrava as camadas de cima das regras (Q4).
+- **Chave oficial com limite de gasto:** para remedir os evals e a revisão por modelo (seção 2).
