@@ -87,6 +87,8 @@ public static class CapabilitySummaries
         evidence.AddRange(risks.Take(5).Select(item => $"{Text(item, "title") ?? "Risco"} ({Text(item, "severity") ?? "?"})."));
         var partial = result["complete"] is JsonValue c && c.TryGetValue<bool>(out var done) && !done;
         if (partial) evidence.Add("A última sincronização foi parcial: o resultado pode estar incompleto.");
+        var riskRules = Management.MetricCatalog.Get("riskRules");
+        evidence.Add($"Definições (catálogo de métricas v{Management.MetricCatalog.Version}): [riskRules] {riskRules.Definition} {riskRules.Formula}");
         return new CapabilitySummary(risks.Count == 0 ? "Nenhum risco encontrado pelas regras do motor." : $"{Plural(risks.Count, "risco encontrado", "riscos encontrados")}.", evidence);
     }
 

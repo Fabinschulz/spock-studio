@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Mariliz.Application.Management;
 using static Mariliz.Application.Boot.SummaryJson;
 
 namespace Mariliz.Application.Boot;
@@ -31,6 +32,9 @@ internal static class ManagementSummaries
         var notCalculated = Size(result, "notCalculated");
         if (notCalculated > 0) evidence.Add($"{Plural(notCalculated, "indicador ainda não calculado", "indicadores ainda não calculados")}; a tela diz o motivo de cada um.");
         if (Flag(result, "complete") == false) evidence.Add(PartialSync);
+        evidence.AddRange(Sources(result));
+        evidence.AddRange(Limits(kinds));
+        evidence.Add(Defined("wip", "throughput", "leadTime", "cycleTime", "blocked"));
         var weeks = Number(result, "periodWeeks") is { } w ? $" nas últimas {Plural(w, "semana", "semanas")}" : "";
         return new CapabilitySummary($"Indicadores de fluxo de {Plural(kinds.Count, "tipo de dado", "tipos de dado")}{weeks}.", evidence);
     }
@@ -42,6 +46,9 @@ internal static class ManagementSummaries
         var forecasts = kinds.Where(kind => Size(kind, "scenarios") > 0).ToList();
         var evidence = kinds.Select(Projected).ToList();
         if (Flag(result, "complete") == false) evidence.Add(PartialSync);
+        evidence.Add(Generated(result));
+        evidence.Add(Defined("forecast"));
+        evidence.Add($"[forecast] {MetricCatalog.Get("forecast").Formula}");
         return new CapabilitySummary(forecasts.Count == 0 ? "Nenhuma previsão calculada." : $"{Plural(forecasts.Count, "previsão calculada", "previsões calculadas")}.", evidence);
     }
 
@@ -59,6 +66,8 @@ internal static class ManagementSummaries
         if (unassigned > 0) evidence.Add($"{Plural(unassigned, "item sem marco", "itens sem marco")}.");
         if (Number(result, "omitted") is > 0 and var omitted) evidence.Add($"{Plural(omitted, "marco ficou", "marcos ficaram")} de fora da resposta.");
         if (Flag(result, "complete") == false) evidence.Add(PartialSync);
+        evidence.Add(Generated(result));
+        evidence.Add(Defined("milestoneOutlook"));
         return new CapabilitySummary(milestones.Count == 0 ? "Nenhum marco encontrado nas fontes do projeto." : $"{Plural(milestones.Count, "marco", "marcos")} no projeto.", evidence);
     }
 
@@ -147,6 +156,43 @@ internal static class ManagementSummaries
             : $"cenários otimista e conservador: {NoValue}";
         return $"{label}: restam {Count(Number(kind, "remaining"))}; {likely}; {range}; confiança {Label(Text(kind, "confidence"), Confidence)}.";
     }
+
+    private static readonly Dictionary<string, string> Providers = new(StringComparer.Ordinal) { ["github"] = "GitHub", ["jira"] = "Jira" };
+
+    // De onde vêm os números e até quando valem: a data é a da última sincronização completa de cada fonte, não a do item mais novo.
+    // Só o provedor e a posição entram: o nome do repositório ou do projeto é texto da integração e fica para a tela.
+    private static IEnumerable<string> Sources(JsonObject result)
+    {
+        var sources = Array(result, "sources");
+        foreach (var (source, index) in sources.Select((source, index) => (source, index + 1)))
+        {
+            var name = $"{Label(Text(source, "provider"), Providers)}{(sources.Count > 1 ? $" ({index} de {sources.Count})" : "")}";
+            yield return (Flag(source, "complete"), Day(source, "lastSyncedAt")) switch
+            {
+                (true, { } day) => $"Fonte {name}: última sincronização completa em {day}.",
+                (_, { } day) => $"Fonte {name}: a última sincronização não terminou; os dados valem até a última completa, em {day}.",
+                _ => $"Fonte {name}: nenhuma sincronização completa até agora."
+            };
+        }
+    }
+
+    // Só os textos que o motor escreve (o porquê de um indicador faltar e a base do bloqueio), nunca texto das integrações.
+    private static readonly (string Field, string Property, string Metric)[] LimitedMetrics =
+    [
+        ("wip", "unavailable", "wip"), ("throughput", "unavailable", "throughput"), ("leadTime", "unavailable", "leadTime"),
+        ("cycleTime", "unavailable", "cycleTime"), ("overdue", "unavailable", "overdue"), ("blocked", "basis", "blocked")
+    ];
+
+    private static IEnumerable<string> Limits(List<JsonObject> kinds) =>
+        kinds.SelectMany(kind => LimitedMetrics.Select(item => (Label: MetricCatalog.Get(item.Metric).Label, Text: Text(Object(kind, item.Field), item.Property))))
+            .Where(item => item.Text is not null).Distinct().Take(4).Select(item => $"Limitação ({item.Label}): {item.Text}");
+
+    private static string Defined(params string[] ids) =>
+        $"Definições (catálogo de métricas v{MetricCatalog.Version}): " + string.Join(" ", ids.Select(id => $"[{id}] {MetricCatalog.Get(id).Definition}"));
+
+    private static string Generated(JsonObject result) =>
+        (Day(result, "generatedAt") is { } day ? $"Calculado em {day}" : "Calculado agora")
+        + " com os itens da última sincronização de cada fonte; as fontes e as datas estão em management.tracking.";
 
     private static string Listed(JsonObject? node, string name) => HasList(node, name) ? Size(node, name).ToString() : NoValue;
 }

@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Mariliz.Application.Management;
 using Mariliz.Application.Boot;
 
 namespace Mariliz.Application.Tests;
@@ -29,12 +30,22 @@ public class BootSummariesTests
         new("management.tracking", "management", "metrics.json", "Indicadores de fluxo de 2 tipos de dado nas últimas 4 semanas.",
             ["Issues: 1 aberto de 7; em andamento: 1; entregues: 6 (1,5 por semana); lead time mediano: 2 dias; cycle time mediano: 3 dias; bloqueados: 1.",
              "Pull requests: 0 abertos de 1; em andamento: 0; entregues: 1 (0,3 por semana); lead time mediano: sem dado; cycle time mediano: sem dado; bloqueados: 0.",
-             "2 indicadores ainda não calculados; a tela diz o motivo de cada um."]),
+             "2 indicadores ainda não calculados; a tela diz o motivo de cada um.",
+             "Fonte GitHub: última sincronização completa em 2026-11-10.",
+             "Limitação (Atrasados): A fonte não informa prazo para estes itens.",
+             "Limitação (Bloqueados): Rótulo \"blocked\" ou \"bloqueado\" e vínculo \"is blocked by\" do Jira com item ainda aberto. Os vínculos de bloqueio não foram lidos nesta fonte (só o Jira os informa; sincronize de novo se ele já está vinculado).",
+             "Limitação (Lead time): São precisos ao menos 5 itens entregues no período; há 1.",
+             "Limitação (Cycle time): A fonte não informa quando o trabalho começou: sem histórico de status, não há como saber a data de início.",
+             Defined("wip", "throughput", "leadTime", "cycleTime", "blocked")]),
         new("management.forecast", "management", "forecast.json", "1 previsão calculada.",
             ["Issues: restam 11; provável em 6 semanas (até 2026-12-22); entre 5 e 7 semanas nos cenários otimista e conservador; confiança alta.",
-             "Pull requests: sem previsão (1 semana de histórico)."]),
+             "Pull requests: sem previsão (1 semana de histórico).",
+             "Calculado em 2026-11-10 com os itens da última sincronização de cada fonte; as fontes e as datas estão em management.tracking.",
+             Defined("forecast"), $"[forecast] {MetricCatalog.Get("forecast").Formula}"]),
         new("management.milestones", "management", "milestones.json", "2 marcos no projeto.",
-            ["Situação: 1 no prazo, 1 sem prazo.", "4 itens entregues e 7 em aberto nos marcos.", "21 itens sem marco."]),
+            ["Situação: 1 no prazo, 1 sem prazo.", "4 itens entregues e 7 em aberto nos marcos.", "21 itens sem marco.",
+             "Calculado em 2026-11-12 com os itens da última sincronização de cada fonte; as fontes e as datas estão em management.tracking.",
+             Defined("milestoneOutlook")]),
         new("management.report", "management", "report.json", "Relatório das últimas 4 semanas.",
             ["Tipos de dado com indicadores: 1.", "Tipos de dado com previsão: 1 de 1.", "Riscos encontrados: 1.", "Mudanças de risco no período: 1.", "Marcos: 1.",
              "Decisões: 1.", "Execuções: 2."]),
@@ -54,6 +65,10 @@ public class BootSummariesTests
         new("connections.cloud", "cloud", "connections.json", "3 contas de nuvem: AWS 2, Google Cloud 1.",
             ["Estado: 1 conectada, 1 sem autenticação, 1 com credencial vencida.", "1 conta usada por algum projeto."])
     ];
+
+    // As definições vêm do catálogo: mudar uma frase dele não exige mexer nas três linhas acima; a versão do catálogo, sim.
+    private static string Defined(params string[] ids) =>
+        $"Definições (catálogo de métricas v{MetricCatalog.Version}): " + string.Join(" ", ids.Select(id => $"[{id}] {MetricCatalog.Get(id).Definition}"));
 
     private static JsonObject Fixture(Golden golden) => (JsonObject)ContractFiles.ReadFixture(golden.Folder, golden.File)!;
 
