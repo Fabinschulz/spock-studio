@@ -279,9 +279,43 @@ public sealed class ModelReviewer(ModelGateway? models, TimeSpan? timeout = null
             }
             catch (JsonException) { }
         }
+
+        // Um "}" a mais depois de um trecho de código com chaves ("}}" onde devia ser "}"), erro que modelos fazem: some o que sobra.
+        if (start >= 0 && end > start)
+        {
+            try
+            {
+                if (JsonNode.Parse(DropStrayBraces(text[start..(end + 1)])) is JsonObject repaired && (repaired.ContainsKey("findings") || repaired.ContainsKey("criteria"))) return repaired;
+            }
+            catch (JsonException) { }
+        }
         return null;
     }
 
+    // Um "}" que chega quando o que está aberto é uma lista (e não um objeto) não fecha nada: é a chave a mais, e sai. Chaves dentro de texto entre aspas não contam.
+    private static string DropStrayBraces(string json)
+    {
+        var result = new StringBuilder(json.Length);
+        var open = new Stack<char>();
+        var inString = false;
+        for (var i = 0; i < json.Length; i++)
+        {
+            var c = json[i];
+            if (inString)
+            {
+                result.Append(c);
+                if (c == '\\' && i + 1 < json.Length) result.Append(json[++i]);
+                else if (c == '"') inString = false;
+                continue;
+            }
+            if (c == '"') inString = true;
+            else if (c is '{' or '[') open.Push(c);
+            else if (c == '}' && open.Count > 0 && open.Peek() == '[') continue;
+            else if (c is '}' or ']' && open.Count > 0) open.Pop();
+            result.Append(c);
+        }
+        return result.ToString();
+    }
     // O "}" que fecha o "{" de <from>, sem contar as chaves que estão dentro de texto entre aspas; -1 se não fecha.
     private static int ClosingBrace(string text, int from)
     {
