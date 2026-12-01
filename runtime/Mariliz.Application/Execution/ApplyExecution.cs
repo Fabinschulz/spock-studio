@@ -27,7 +27,8 @@ internal sealed class ApplyExecution(
     Func<CancellationToken, Task<Replanned>> replan,
     Func<CancellationToken, Task<Replanned>> replanAfterApply,
     CancellationToken ct,
-    IModelSettings? models = null)
+    IModelSettings? models = null,
+    IContextProbe? contextProbe = null)
 {
     private static readonly TimeSpan InstallTimeout = TimeSpan.FromMinutes(5);
 
@@ -244,7 +245,7 @@ internal sealed class ApplyExecution(
         run.SetState(RunStates.Validating);
         var step = _recorder.BeginStep(ApplySteps.Validate);
 
-        var report = await ValidationService.RunAsync(runner, store, files, root, run.ProjectId, replanAfterApply, ct, models, new RunEvalProgress(run));
+        var report = await ValidationService.RunAsync(runner, store, files, root, run.ProjectId, replanAfterApply, ct, models, new RunEvalProgress(run), contextProbe);
         journal.Evals = EvalSummary.From(report);
 
         _recorder.CompleteStep(step, StepStatus.Completed, report.Outcome.ToString());

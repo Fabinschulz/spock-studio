@@ -14,7 +14,9 @@ namespace Mariliz.Application.Mcp;
 
 // O protocolo é do SDK oficial (ADR-0009); o que é do Spock fica aqui: as ferramentas, todas de leitura, a redação de
 // segredos e o nome do cliente para a auditoria. O servidor próprio que veio antes está registrado na ADR para restauração.
-public sealed partial class McpServer(string version, IReadOnlyList<McpTool> tools, IAuditLog? audit = null)
+/// <param name="currentProject">O projeto da pasta da IDE, para atribuir uma recusa que não chegou a resolver projeto (ide.denied).
+/// Nulo quando a pasta não é de projeto do Spock ou o servidor não sabe.</param>
+public sealed partial class McpServer(string version, IReadOnlyList<McpTool> tools, IAuditLog? audit = null, Func<string?>? currentProject = null)
 {
     public const string ServerName = "spock-studio";
 
@@ -88,7 +90,9 @@ public sealed partial class McpServer(string version, IReadOnlyList<McpTool> too
             (text, errorCode) = ($"Falha inesperada ao ler o contexto ({ex.GetType().Name}).", McpErrorCodes.Internal);
         }
 
-        if (tool.Info.ServerAudits) RecordCall(tool.Info.Name, call, errorCode);
+        // Uma recusa do Spock vira ide.denied e só ele: o mesmo pedido em dois eventos seria contado duas vezes no diagnóstico.
+        if (errorCode is not null && McpErrorCodes.IsDenial(errorCode)) RecordDenial(tool.Info.Name, call, errorCode);
+        else if (tool.Info.ServerAudits) RecordCall(tool.Info.Name, call, errorCode);
         var result = new CallToolResult
         {
             Content = [new TextContentBlock { Text = SecretScanner.RedactLines(errorCode is null ? text : $"[{errorCode}] {text}") }],
@@ -110,6 +114,28 @@ public sealed partial class McpServer(string version, IReadOnlyList<McpTool> too
         if (call.Client is not null) detail["client"] = call.Client;
         if (errorCode is not null) detail["errorCode"] = errorCode;
         audit.Record(AuditActions.IdeContextRead, detail);
+    }
+
+    // Sem conteúdo: o código, a ferramenta, quem perguntou e o projeto quando se sabe. O que a IDE pediu (nome, caminho, texto) não entra.
+    private void RecordDenial(string tool, McpCall call, string errorCode)
+    {
+        if (audit is null) return;
+        var detail = new JsonObject { ["code"] = errorCode, ["tool"] = tool };
+        if ((call.ProjectId ?? CurrentProject()) is { } projectId) detail["projectId"] = projectId;
+        if (call.Client is not null) detail["client"] = call.Client;
+        audit.Record(AuditActions.IdeDenied, detail);
+    }
+
+    private string? CurrentProject()
+    {
+        try
+        {
+            return currentProject?.Invoke();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or EngineException)
+        {
+            return null;
+        }
     }
 
     // A mesma regra do texto: nenhuma linha com cara de credencial sai para a IDE, nem dentro do JSON.

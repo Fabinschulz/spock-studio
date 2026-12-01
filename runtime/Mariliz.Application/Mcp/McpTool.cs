@@ -51,4 +51,7 @@ public static class McpErrorCodes
     public const string Unavailable = "UNAVAILABLE";
     public const string ItemNotFound = "ITEM_NOT_FOUND";
     public const string Internal = "INTERNAL_ERROR";
+
+    // As recusas do Spock à IDE (projeto fora do escopo, ambíguo, não autorizado ou política que nega); as demais são erro de uso ou de falha.
+    public static bool IsDenial(string code) => code is ProjectNotFound or ProjectAmbiguous or ProjectNotAuthorized or PolicyDenied;
 }

@@ -60,7 +60,7 @@ internal static class ContextHookEntry
         string text;
         try
         {
-            text = mode == "session" ? Session(directory, budget, input) : Prompt(directory, input);
+            text = mode == "session" ? Session(directory, budget, input, cursor ? IdeIds.Cursor : null) : Prompt(directory, input);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -76,20 +76,26 @@ internal static class ContextHookEntry
         return 0;
     }
 
-    private static string Session(string directory, int? budget, HookInput input)
+    // "ide" no evento marca quem chamou o hook: só o Cursor tem comando próprio; o Claude Code e o Codex chamam o mesmo, sem marca.
+    private static string Session(string directory, int? budget, HookInput input, string? ide)
     {
         var scope = Scope.Of(directory);
         if (scope.Project is not { } project)
+        {
+            RecordDenied(scope, "session", ide);
             return "Spock: esta pasta não está aberta no Spock Studio. Abra-a no aplicativo para a IDE receber o contexto do projeto.\n";
+        }
 
         var package = scope.Compose(project, new TiktokenTokenizers(), budget);
-        scope.Audit.Record(AuditAction, new JsonObject
+        var detail = new JsonObject
         {
             ["projectId"] = project.ProjectId,
             ["contextVersion"] = package.ContextVersion,
             ["items"] = package.Items.Count,
             ["usedTokens"] = package.UsedTokens
-        });
+        };
+        if (ide is not null) detail["ide"] = ide;
+        scope.Audit.Record(AuditAction, detail);
         // É a referência do hook por prompt: o que mudar depois disso vira aviso.
         if (input.SessionId is { } session) new FileIdeSessionStore(scope.DataRoot).Write(project.ProjectId, session, PromptSignalRules.Opened(package));
         return package.Text;
@@ -101,7 +107,11 @@ internal static class ContextHookEntry
     {
         if (input.SessionId is not { } session) return "";
         var scope = Scope.Of(directory);
-        if (scope.Project is not { } project) return "";
+        if (scope.Project is not { } project)
+        {
+            RecordDenied(scope, "prompt", null);
+            return "";
+        }
 
         // Todos os itens entram (orçamento máximo): o aviso olha a versão e o frescor, não o texto do pacote.
         var package = scope.Compose(project, new CharacterTokenizers(), ContextEngine.MaxBudget);
@@ -116,6 +126,22 @@ internal static class ContextHookEntry
                 ["signals"] = new JsonArray([.. result.Signals.Select(signal => (JsonNode)signal)])
             });
         return result.Text;
+    }
+
+    // A pasta não é de projeto aberto no Spock. Sem projeto não há projectId: o evento diz só o código e qual hook foi recusado,
+    // nunca a pasta. Falha ao gravar não pode derrubar a sessão nem o prompt.
+    private static void RecordDenied(Scope scope, string hook, string? ide)
+    {
+        var detail = new JsonObject { ["code"] = McpErrorCodes.ProjectNotFound, ["hook"] = hook };
+        if (ide is not null) detail["ide"] = ide;
+        try
+        {
+            scope.Audit.Record(AuditActions.IdeDenied, detail);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"Spock: a recusa não pôde ser registrada ({ex.GetType().Name}).");
+        }
     }
 
     private sealed record Scope(string DataRoot, SystemClock Clock, WorkspaceAuthorizer Workspace, AuthorizedProject? Project, FileAuditLog Audit)

@@ -18,10 +18,10 @@ public sealed class McpErrorsAndAuditTests : IDisposable
 
     private WorkspaceAuthorizer Workspace() => new(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(_project.DataDir));
 
-    private McpServer Server() => new("1.2.3", new ProjectContextTools(
+    private McpServer Server(Func<string?>? currentProject = null) => new("1.2.3", new ProjectContextTools(
         Workspace, new TestFilesFactory(), new FakeClock { UtcNow = new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero) },
         new FileTechnologyProfileStore(_project.DataDir), new FileDecisionStore(_project.DataDir), _project.Root, McpScope.For(_project.Root),
-        audit: _audit).Tools(), _audit);
+        audit: _audit).Tools(), _audit, currentProject);
 
     private static JsonObject Call(McpServer server, string tool, JsonObject? arguments = null) =>
         McpWire.Exchange(server, McpWire.Initialize(client: "claude-code"), McpWire.Initialized,
@@ -80,15 +80,76 @@ public sealed class McpErrorsAndAuditTests : IDisposable
     }
 
     [Fact]
-    public void Chamada_recusada_tambem_deixa_rastro_com_o_codigo()
+    public void Chamada_recusada_por_erro_de_uso_tambem_deixa_rastro_com_o_codigo()
     {
         var tool = new McpTool(new McpToolInfo("t_recusa", "T", "d", new JsonObject { ["type"] = "object" }, ServerAudits: true),
-            (McpCall _) => throw new McpToolException("não", McpErrorCodes.PolicyDenied));
+            (McpCall _) => throw new McpToolException("não", McpErrorCodes.Unavailable));
 
         Call(new McpServer("1", [tool], _audit), "t_recusa");
 
+        var (action, detail) = Assert.Single(_audit.Entries);
+        Assert.Equal("ide.context_read", action);
+        var json = JsonNode.Parse(detail)!;
+        Assert.Equal(("refused", "UNAVAILABLE"), (json["outcome"]!.GetValue<string>(), json["errorCode"]!.GetValue<string>()));
+    }
+
+    // C4: a recusa do Spock é um evento só (ide.denied), para o diagnóstico da IDE não contá-la duas vezes.
+    [Theory]
+    [InlineData(McpErrorCodes.PolicyDenied)]
+    [InlineData(McpErrorCodes.ProjectNotFound)]
+    [InlineData(McpErrorCodes.ProjectAmbiguous)]
+    [InlineData(McpErrorCodes.ProjectNotAuthorized)]
+    public void Recusa_do_Spock_vira_ide_denied_e_nao_tambem_context_read(string code)
+    {
+        var tool = new McpTool(new McpToolInfo("t_recusa", "T", "d", new JsonObject { ["type"] = "object" }, ServerAudits: true),
+            (McpCall call) => { call.ProjectId = "p-resolvido"; throw new McpToolException("não", code); });
+
+        Call(new McpServer("1", [tool], _audit, () => "p-da-pasta"), "t_recusa");
+
+        var (action, detail) = Assert.Single(_audit.Entries);
+        Assert.Equal("ide.denied", action);
+        var json = JsonNode.Parse(detail)!.AsObject();
+        Assert.Equal(["code", "tool", "projectId", "client"], json.Select(pair => pair.Key));
+        Assert.Equal((code, "t_recusa", "p-resolvido", "claude-code"),
+            (json["code"]!.GetValue<string>(), json["tool"]!.GetValue<string>(), json["projectId"]!.GetValue<string>(), json["client"]!.GetValue<string>()));
+    }
+
+    [Fact]
+    public void Ferramenta_que_nao_se_audita_tambem_deixa_ide_denied_quando_o_Spock_recusa()
+    {
+        Workspace().Authorize(_project.Root);
+
+        Call(Server(), "project_briefing", new JsonObject { ["project"] = "projeto-secreto-do-cliente" });
+
+        var (action, detail) = Assert.Single(_audit.Entries);
+        Assert.Equal("ide.denied", action);
+        var json = JsonNode.Parse(detail)!.AsObject();
+        // Sem projeto resolvido e sem a pasta da IDE: o evento não tem projectId e não repete o que foi pedido.
+        Assert.Equal(["code", "tool", "client"], json.Select(pair => pair.Key));
+        Assert.Equal("PROJECT_NOT_FOUND", json["code"]!.GetValue<string>());
+        Assert.DoesNotContain("secreto", detail, StringComparison.Ordinal);
+        Assert.DoesNotContain(_project.Root, detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Recusa_sem_projeto_resolvido_leva_o_projeto_da_pasta_da_IDE_quando_o_servidor_o_conhece()
+    {
+        var projectId = Workspace().Authorize(_project.Root).Project!.ProjectId;
+
+        Call(Server(() => projectId), "project_briefing", new JsonObject { ["project"] = "outro-projeto" });
+
         var json = JsonNode.Parse(Assert.Single(_audit.Entries).Detail)!;
-        Assert.Equal(("refused", "POLICY_DENIED"), (json["outcome"]!.GetValue<string>(), json["errorCode"]!.GetValue<string>()));
+        Assert.Equal(projectId, json["projectId"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Erro_de_argumento_nao_e_recusa_do_Spock_e_nao_vira_ide_denied()
+    {
+        Workspace().Authorize(_project.Root);
+
+        Call(Server(), "decisions", new JsonObject { ["limit"] = 999 });
+
+        Assert.DoesNotContain(_audit.Entries, entry => entry.Action == "ide.denied");
     }
 
     [Fact]

@@ -78,6 +78,7 @@ public static class ProtocolMethods
     public const string AiToolList = "aitool.list";
     public const string AgentRun = "agent.run";
     public const string IdeConnection = "ide.connection";
+    public const string IdeDiagnostics = "ide.diagnostics";
     public const string ContextReview = "context.review";
     public const string SecurityScan = "security.scan";
     public const string SecurityPlan = "security.plan";
@@ -207,6 +208,8 @@ public static class ProtocolMethods
     public static readonly IReadOnlyList<string> Agent = [AgentRun];
 
     public static readonly IReadOnlyList<string> Ide = [IdeConnection];
+
+    public static readonly IReadOnlyList<string> IdeDiagnostic = [IdeDiagnostics];
 
     public static readonly IReadOnlyList<string> Context = [ContextReview];
 

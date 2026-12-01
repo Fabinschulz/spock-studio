@@ -197,6 +197,9 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
             case AuditActions.IdeBoot:
                 yield return Entry("", AuditCategories.Context, "Boot pedido pela IDE", IdeBootDetail(d));
                 break;
+            case AuditActions.IdeDenied:
+                yield return Entry("", AuditCategories.Access, "Pedido da IDE recusado pelo Spock", IdeDeniedDetail(d));
+                break;
             case AuditActions.ConnectionCreated:
                 yield return Entry("", AuditCategories.Credential, $"Conexão criada: {Clean(Text(d, "name"))}", $"Provedor: {Clean(Text(d, "provider"))}. Conexão usada por este projeto.");
                 break;
@@ -444,6 +447,14 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
         var client = Clean(Text(d, "client"));
         return $"{BootLabel(Text(d, "mode"))}: {Clean(Text(d, "state"))}{(outcome.Length > 0 ? $", resultado {Clean(outcome)}" : "")}; {used}. Só leitura, e o texto do pedido não é registrado." +
                (client.Length > 0 ? $" Cliente MCP informado: {client}." : "");
+    }
+
+    // Só o código da recusa e quem a causou: nunca o caminho, o texto nem os argumentos do pedido.
+    private static string IdeDeniedDetail(JsonObject d)
+    {
+        var what = Text(d, "tool") is { Length: > 0 } tool ? $"ferramenta {Clean(tool)}" : Text(d, "hook") is { Length: > 0 } hook ? $"hook de {(hook == "prompt" ? "prompt" : "sessão")}" : "pedido";
+        var asker = Clean(Text(d, "client"));
+        return $"Recusa {Clean(Text(d, "code"))} em {what}." + (asker.Length > 0 ? $" Cliente MCP informado: {asker}." : "");
     }
 
     private static string IdeReadDetail(JsonObject d)
