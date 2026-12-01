@@ -105,7 +105,7 @@ describe('AppShell · áreas', () => {
     expect(within(nav).getByRole('link', { name: 'Início' })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: 'Engenharia' })).toHaveAttribute('href', '/projeto');
     expect(within(nav).getByRole('link', { name: 'Histórico' })).toHaveAttribute('href', '/execucoes');
-    expect(within(nav).getByRole('link', { name: 'Conexões' })).toHaveAttribute('href', '/integracoes');
+    expect(within(nav).getByRole('link', { name: 'Conexões' })).toHaveAttribute('href', '/conexoes');
     expect(within(nav).getByRole('link', { name: 'Configurações' })).toHaveAttribute('href', '/configuracoes/ia');
   });
 
@@ -220,7 +220,7 @@ describe('AppShell · áreas', () => {
     const cases: [string, string, string[]][] = [
       ['/portfolio', 'Gestão', ['Portfólio', 'Assistente']],
       ['/linha-do-tempo', 'Histórico', ['Execuções', 'Histórico do projeto']],
-      ['/cloud', 'Conexões', ['Serviços', 'Nuvem', 'Modelos de IA', 'Agentes de IA']],
+      ['/cloud', 'Conexões', ['Visão geral', 'Serviços', 'Nuvem', 'Modelos de IA', 'Agentes de IA']],
       ['/configuracoes/diagnostico', 'Configurações', ['Modelos de IA', 'Diagnóstico', 'Sobre']]
     ];
     for (const [route, name, items] of cases) {
@@ -267,6 +267,24 @@ describe('AppShell · áreas', () => {
       'page'
     );
     expect(screen.queryByRole('navigation', { name: /^Seções de/ })).not.toBeInTheDocument();
+  });
+
+  it('a Visão geral das conexões só fica marcada na própria tela, não nas telas abaixo do mesmo prefixo', () => {
+    const { unmount } = renderShell('/conexoes', <Page title="Visão geral" />);
+    expect(within(areaPanel('Conexões')).getByRole('link', { name: /Visão geral/ })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    unmount();
+
+    renderShell('/conexoes/modelos', <Page title="Modelos de IA" />);
+    expect(within(areaPanel('Conexões')).getByRole('link', { name: /Visão geral/ })).not.toHaveAttribute(
+      'aria-current'
+    );
+    expect(within(areaPanel('Conexões')).getByRole('link', { name: /Modelos de IA/ })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
   });
 
   it('a tela que não divide item com outra não mostra abas', () => {

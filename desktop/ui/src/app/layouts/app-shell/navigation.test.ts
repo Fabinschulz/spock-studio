@@ -30,6 +30,7 @@ describe('áreas · a que área uma tela pertence', () => {
     [paths.runs, 'activity'],
     [paths.audit, 'activity'],
     [executionPath('run-000000000000'), 'activity'],
+    [paths.connections, 'connections'],
     [paths.integrations, 'connections'],
     [paths.cloud, 'connections'],
     [paths.connectionsModels, 'connections'],
