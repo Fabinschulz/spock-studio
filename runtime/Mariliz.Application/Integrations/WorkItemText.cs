@@ -27,5 +27,15 @@ public static class WorkItemText
         return clean.Length <= MaxDescriptionChars ? clean : clean[..MaxDescriptionChars].TrimEnd() + TruncationMark;
     }
 
+    public const int MaxLineChars = 200;
+
+    /// <summary>Para nomes curtos de terceiros (branch, login, nome de check): uma linha só, sem espaços de sobra, com teto.</summary>
+    public static string? ClipLine(string? text, int max = MaxLineChars)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var line = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return line.Length <= max ? line : line[..max].TrimEnd() + "…";
+    }
+
     public static bool WasClipped(string description) => description.EndsWith(TruncationMark, StringComparison.Ordinal);
 }
