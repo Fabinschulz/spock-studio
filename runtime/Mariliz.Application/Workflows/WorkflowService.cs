@@ -1,8 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Mariliz.Application.Execution;
+using Mariliz.Application.Integrations;
 using Mariliz.Core.Policy;
 using Mariliz.Application.Models;
+using Mariliz.Application.Permissions;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Workspace;
 
@@ -18,7 +20,9 @@ public sealed class WorkflowService(
     IWorkflowContext context,
     IModelAccess? models = null,
     IEvalRecords? evalRecords = null,
-    IActionExecutor? actions = null)
+    IActionExecutor? actions = null,
+    IPermissionRuleStore? rules = null,
+    IAuditLog? audit = null)
 {
     public const string Kind = RunKinds.Workflow;
     public const string WorkflowId = WorkflowRequests.GraphId + ".v" + WorkflowRequests.GraphVersion;
@@ -28,6 +32,7 @@ public sealed class WorkflowService(
     private readonly ApprovalGate _approvals = new();
     private readonly WorkflowJournal _journal = new(store, clock);
     private readonly WorkflowEvents _events = new(clock);
+    private readonly RuleApproval _ruleApproval = new(rules, audit);
 
     public async Task<RunHandle> StartAsync(string projectId, JsonObject input, CancellationToken ct)
     {
@@ -168,21 +173,69 @@ public sealed class WorkflowService(
 
     private async Task WaitForApprovalAsync(RunHandle run, RunJournal journal, WorkflowAck ack)
     {
-        var approvedActions = await _approvals.WaitAsync(run.RunId, journal, run.Cancellation.Token, () => OpenApproval(run, journal, ack));
-        ActionGovernance.ApplyDecision(journal, approvedActions);
+        RuleMatch? byRule = null;
+        var approvedActions = await _approvals.WaitAsync(run.RunId, journal, run.Cancellation.Token, () => byRule = OpenApproval(run, journal, ack));
+        ActionGovernance.ApplyDecision(journal, approvedActions, byRule);
         _journal.Approve(journal);
     }
 
-    // A pausa só vale se o runtime disse qual interrupção espera; o motor grava antes de publicar.
-    private void OpenApproval(RunHandle run, RunJournal journal, WorkflowAck ack)
+    // A pausa só vale se o runtime disse qual interrupção espera; o motor grava antes de publicar. Devolve a regra que
+    // dispensou a pessoa, ou nulo quando a pausa ficou aberta para ela.
+    private RuleMatch? OpenApproval(RunHandle run, RunJournal journal, WorkflowAck ack)
     {
         if (ack.InterruptId is null)
             throw EngineErrors.AiRuntimeInvalidResponse();
         journal.InterruptId = ack.InterruptId;
         journal.ApprovalId = ApprovalBinding.ApprovalIdFor(run.RunId, ack.ExecutionId, ack.InterruptId, journal.ActionsHash ?? ApprovalBinding.HashOf(journal.Actions));
+        // Gravado mesmo quando uma regra aprova na hora: se o motor cair antes da retomada, o diário ainda diz que havia uma pausa.
         _journal.Mark(journal, RunStates.AwaitingApproval);
+        if (TryGrantByRule(run, journal, ack) is { } match) return match;
+
         run.SetState(RunStates.AwaitingApproval, "Aguardando aprovação");
         _events.ApprovalRequired(run, journal.ApprovalId, ack.ExecutionId, WorkflowResult.StepIds(ack.Output), ActionGovernance.ForEvent(journal.Actions));
+        return null;
+    }
+
+    // Pelo mesmo caminho do clique da pessoa: a decisão é conferida contra o hash e o identificador da pausa aberta.
+    // Se qualquer conferência falhar, a pausa fica manual.
+    private RuleMatch? TryGrantByRule(RunHandle run, RunJournal journal, WorkflowAck ack)
+    {
+        if (_ruleApproval.Find(journal) is not { } match) return null;
+        try
+        {
+            var released = _approvals.TryRelease(run.RunId, pending => ApprovalBinding.EnsureDecision(pending, journal.ApprovalId, match.ActionIds), match.ActionIds);
+            if (!released) return null;
+        }
+        catch (EngineException)
+        {
+            return null;
+        }
+        _ruleApproval.RecordUse(journal, match);
+        _events.ApprovalAutoGranted(run, journal.ApprovalId!, ack.ExecutionId, match);
+        return match;
+    }
+
+    // Só uma pausa que existe: a que espera a pessoa neste motor ou a que o diário guardou sem ninguém ter decidido.
+    // A regra "sempre permitir" só nasce de uma aprovação que a pessoa está vendo.
+    internal IReadOnlyList<JournalAction>? PendingActions(string projectId, string runId, string approvalId)
+    {
+        var journal = _approvals.PendingJournal(runId) ?? StoredPause(projectId, runId);
+        if (journal is null || journal.ProjectId != projectId || journal.RunId != runId || journal.ApprovedAt is not null) return null;
+        try
+        {
+            ApprovalBinding.EnsureDecision(journal, approvalId, []);
+        }
+        catch (EngineException)
+        {
+            return null;
+        }
+        return journal.Actions;
+    }
+
+    private RunJournal? StoredPause(string projectId, string runId)
+    {
+        var journal = store.LoadJournal(projectId, runId);
+        return journal is { Kind: Kind, State: RunStates.AwaitingApproval } ? journal : null;
     }
 
     // O prazo não conta o tempo em que a execução esperou alguém.
@@ -237,7 +290,7 @@ public sealed class WorkflowService(
         if (ack.Status == AckStatus.Interrupted)
             throw EngineErrors.AiRuntimeInvalidResponse();
 
-        var outcome = _journal.Conclude(journal, ack, actions);
+        var outcome = _journal.Conclude(journal, ack, actions, action => _ruleApproval.StillAllowed(journal, action));
         run.Complete(outcome, WorkflowResult.From(ack, journal.ModelUsage, journal.Judgment, journal.Actions));
         run.Publish(ack.Status == AckStatus.Failed ? "workflow.failed" : "workflow.completed", _events.Status(ack.ExecutionId, ack.Status.ToWire()));
     }

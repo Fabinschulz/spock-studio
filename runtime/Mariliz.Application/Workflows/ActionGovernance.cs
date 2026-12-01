@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Models;
+using Mariliz.Application.Permissions;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
 using Mariliz.Core.Policy;
@@ -73,17 +74,30 @@ internal static partial class ActionGovernance
         return accepted;
     }
 
-    public static void ApplyDecision(RunJournal journal, IReadOnlyList<string> actionIds)
+    // A origem fica na ação e no diário, fora do hash. Sem regra, quem aprovou foi a pessoa.
+    public static void ApplyDecision(RunJournal journal, IReadOnlyList<string> actionIds, RuleMatch? byRule = null)
     {
         foreach (var action in journal.Actions)
-            action.Status = actionIds.Contains(action.Id) ? JournalAction.Approved : JournalAction.Skipped;
+        {
+            var approved = actionIds.Contains(action.Id);
+            action.Status = approved ? JournalAction.Approved : JournalAction.Skipped;
+            action.ApprovedBy = approved ? (byRule is null ? ApprovalOrigins.Person : ApprovalOrigins.Rule) : null;
+            action.RuleId = approved && byRule is not null ? byRule.RuleByAction.GetValueOrDefault(action.Id) : null;
+        }
     }
 
-    // Uma retomada repetida nunca grava duas vezes.
-    public static void ExecuteApproved(RunJournal journal, string projectId, IActionExecutor? executor, Action saved)
+    // Uma retomada repetida nunca grava duas vezes. Uma ação aprovada por regra só executa se a regra ainda vale: revogar
+    // entre a aprovação e a execução a deixa sem executar.
+    public static void ExecuteApproved(RunJournal journal, string projectId, IActionExecutor? executor, Action saved, Func<JournalAction, bool>? stillAllowed = null)
     {
         foreach (var action in journal.Actions.Where(a => a.Status == JournalAction.Approved))
         {
+            if (stillAllowed is not null && !stillAllowed(action))
+            {
+                action.Status = JournalAction.Skipped;
+                saved();
+                continue;
+            }
             var outcome = Run(executor, projectId, action);
             action.Status = outcome.Status;
             // O arquivo criado é uma alteração da execução como qualquer outra: aparece na lista e volta por harness.revert.

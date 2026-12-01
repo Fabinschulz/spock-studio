@@ -1,0 +1,7 @@
+{
+  "approvalId": "apr-0123456789ab",
+  "executionId": "ex-0123456789ab",
+  "ruleIds": ["rul-0123456789ab"],
+  "actionIds": ["act-decisao-impacto"],
+  "at": "2026-12-01T09:00:00.0000000+00:00"
+}
