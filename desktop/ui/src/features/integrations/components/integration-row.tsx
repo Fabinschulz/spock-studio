@@ -155,9 +155,9 @@ export function IntegrationRow({
               onChange={(_, checked) => onConfigure({ ide: checked ? 'summary' : 'none' })}
             />
             <p className={styles.hint}>
-              Ligado, as IDEs que usam o Spock (Claude Code, Cursor, Codex) recebem contagens, situações e datas calculadas
-              pelo motor, nunca títulos nem descrições de itens. Desligado, nada desta fonte chega a elas, nem que ela
-              existe. A tela do Spock continua vendo tudo.
+              Ligado, as IDEs que usam o Spock (Claude Code, Cursor, Codex) recebem contagens, situações e datas
+              calculadas pelo motor, nunca títulos nem descrições de itens. Desligado, nada desta fonte chega a elas,
+              nem que ela existe. A tela do Spock continua vendo tudo.
             </p>
           </fieldset>
         ) : null}
