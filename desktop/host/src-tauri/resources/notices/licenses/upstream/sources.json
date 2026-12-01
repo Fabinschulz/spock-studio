@@ -234,6 +234,18 @@
       "covers": [
         "nuget:ModelContextProtocol"
       ]
+    },
+    {
+      "id": "sentry-dotnet",
+      "file": "sentry-dotnet-LICENSE",
+      "repository": "https://github.com/getsentry/sentry-dotnet",
+      "ref": "6.13.0",
+      "commit": "e80b26ecc24b59ea4222c9de6cb14366379a2ee9",
+      "url": "https://raw.githubusercontent.com/getsentry/sentry-dotnet/e80b26ecc24b59ea4222c9de6cb14366379a2ee9/LICENSE",
+      "sha256": "b1152cc6eae51c7e295212386c390b68de684acc77f2008f2f0680278c267dc3",
+      "covers": [
+        "nuget:Sentry"
+      ]
     }
   ]
 }
