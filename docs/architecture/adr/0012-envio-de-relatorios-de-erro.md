@@ -30,6 +30,22 @@ mínima" (C-2) ainda não feita.
    não é versionado: entra pelo CI no build de distribuição, e o repositório público não cita a conta nem o projeto.
 6. **Uma fatia por camada.** Esta ADR cobre a interface (React). O host (Rust) e o motor (.NET) entram em mudanças próprias, com
    a mesma regra de padrão ligado, de aviso e de limpeza, e marcam cada evento com a camada (`ui`, `host`, `motor`).
+
+   **O motor (.NET)** usa o SDK `Sentry` (MIT) em `Mariliz.Infrastructure/Reporting`, atrás da porta `IErrorReporter`
+   (`Mariliz.Application/Reporting`), com a etiqueta `component=motor` e o `release` e o `environment` em todo evento. A
+   configuração é a mínima: só erros, sem desempenho, migalhas, sessões, relatórios de cliente nem anexos. O que entra no relatório:
+   falhas não tratadas do processo (`AppDomain.UnhandledException` e `TaskScheduler.UnobservedTaskException`) e as falhas
+   inesperadas que viram `INTERNAL_ERROR` ao responder um pedido. Erros de negócio (`EngineException` com código, como
+   `MODEL_AUTH_FAILED`, `CLOUD_*` e `INTEGRATION_*`), parâmetro inválido, cancelamento, prazo e falha de rede não são relatados
+   (`UnexpectedFailures`). A limpeza (`ReportScrubber`, em `Mariliz.Core`) é a mesma da interface, com os mesmos marcadores
+   (`[segredo]`, `[caminho]`, `[email]`) e reaproveitando o `SecretScanner`; o evento enviado é montado do zero só com tipo,
+   mensagem e pilha limpos, sistema e runtime, de modo que usuário, nome da máquina, requisição, migalhas, dados extras, módulos e
+   variáveis locais nunca saem. Se a limpeza falhar, o evento é descartado.
+
+   O contrato com o host são três variáveis de ambiente, lidas uma vez na subida do processo: o motor só inicia o SDK quando
+   `SPOCK_ERROR_REPORTING` é exatamente `on` **e** `SPOCK_SENTRY_DSN` não está vazio; `SPOCK_RELEASE` traz a versão (sem ela, vale a do
+   motor). Em qualquer outra situação o SDK não é iniciado, nenhuma conexão é aberta e o motor funciona igual. O destino não é
+   compilado nem versionado. Falha ao iniciar ou ao enviar é engolida, e ao encerrar a fila é esvaziada em até 2 s.
 7. **O SDK entra por carregamento sob demanda**, atrás de uma porta (`ReportingPort`): o domínio e a interface não importam o SDK,
    e trocar de serviço não muda a regra de privacidade.
 
