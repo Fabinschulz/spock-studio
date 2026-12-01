@@ -27,10 +27,11 @@ que depende do projeto é remontada com `key={projectId}`: dado de um projeto n�
 A entrada de pedidos (`features/ask`) só encaminha: o texto segue no estado da navegação (`shared/routing/handoff.ts`)
 até a tela que trata aquele tipo de pedido.
 
-O envio de erros (`features/error-reporting`, [ADR-0012](adr/0012-envio-opcional-de-erros.md)) é opcional e desligado por
-padrão. O domínio (`scrub`, `reporter`) não importa o SDK: quem o importa é só `service/sentry-port.ts`, por carregamento
-sob demanda e depois do consentimento. O destino vem de `VITE_SENTRY_DSN`, definido no build de distribuição e nunca no
-repositório. Toda saída passa por `scrubEvent` antes de sair do computador.
+O envio de erros (`features/error-reporting`, [ADR-0012](adr/0012-envio-de-relatorios-de-erro.md)) vem ligado por padrão e
+a pessoa o desliga quando quiser, com um aviso na primeira abertura; sem como guardar a escolha dela, ele não liga. O domínio
+(`scrub`, `reporter`) não importa o SDK: quem o importa é só `service/sentry-port.ts`, por carregamento sob demanda, e só
+enquanto o envio está ligado. O destino vem de `VITE_SENTRY_DSN`, definido no build de distribuição e nunca no repositório.
+Toda saída passa por `scrubEvent` antes de sair do computador.
 
 ## Camadas
 

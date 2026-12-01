@@ -28,35 +28,26 @@ const renderSection = (reporter: Reporter) =>
 
 const checkbox = () => screen.getByRole('checkbox', { name: /Enviar relatórios de erro/ });
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => {
+  window.localStorage.clear();
+  vi.restoreAllMocks();
+});
 
 describe('Diagnóstico · envio de erros', () => {
-  it('começa desligado, e diz o que é enviado e o que nunca é', async () => {
+  it('vem ligado, e diz o que é enviado, o que nunca é e que dá para desligar', async () => {
     renderSection(fakeReporter());
 
-    expect(checkbox()).not.toBeChecked();
-    expect(screen.getByText(/Opcional e desligado por padrão/)).toBeInTheDocument();
+    expect(checkbox()).toBeChecked();
+    expect(screen.getByText(/Ligado por padrão/)).toBeInTheDocument();
+    expect(screen.getByText(/Você pode desligar quando quiser/)).toBeInTheDocument();
     await userEvent.click(screen.getByText('O que é enviado e o que nunca é'));
     expect(screen.getByText(/Chaves, senhas e tokens/)).toBeInTheDocument();
     expect(screen.getByText(/Nome de projeto, texto dos seus pedidos e conteúdo de arquivos/)).toBeInTheDocument();
   });
 
-  it('ligar inicia o envio e guarda a escolha para a próxima abertura', async () => {
+  it('desligar fecha o envio e guarda a escolha para as próximas aberturas', async () => {
     const reporter = fakeReporter();
     renderSection(reporter);
-
-    await userEvent.click(checkbox());
-
-    await waitFor(() => expect(checkbox()).toBeChecked());
-    expect(reporter.enable).toHaveBeenCalledTimes(1);
-    expect(window.localStorage.getItem('spock.errorReporting')).toBe('on');
-  });
-
-  it('desligar fecha o envio e guarda que está desligado', async () => {
-    window.localStorage.setItem('spock.errorReporting', 'on');
-    const reporter = fakeReporter();
-    renderSection(reporter);
-    expect(checkbox()).toBeChecked();
 
     await userEvent.click(checkbox());
 
@@ -65,32 +56,55 @@ describe('Diagnóstico · envio de erros', () => {
     expect(window.localStorage.getItem('spock.errorReporting')).toBe('off');
   });
 
-  it('se ligar falha, nada fica ligado nem guardado, e a tela diz que nada foi enviado', async () => {
-    const reporter = fakeReporter({ enable: vi.fn().mockRejectedValue(new Error('sem rede')) });
+  it('quem desligou e volta a ligar inicia o envio de novo e guarda isso', async () => {
+    window.localStorage.setItem('spock.errorReporting', 'off');
+    const reporter = fakeReporter();
     renderSection(reporter);
+    expect(checkbox()).not.toBeChecked();
+
+    await userEvent.click(checkbox());
+
+    await waitFor(() => expect(checkbox()).toBeChecked());
+    expect(reporter.enable).toHaveBeenCalledTimes(1);
+    expect(window.localStorage.getItem('spock.errorReporting')).toBe('on');
+  });
+
+  it('se ligar falha, nada fica ligado nem guardado, e a tela diz que nada foi enviado', async () => {
+    window.localStorage.setItem('spock.errorReporting', 'off');
+    renderSection(fakeReporter({ enable: vi.fn().mockRejectedValue(new Error('sem rede')) }));
 
     await userEvent.click(checkbox());
 
     expect(await screen.findByText(/Nada foi enviado; tente de novo/)).toBeInTheDocument();
     expect(checkbox()).not.toBeChecked();
-    expect(window.localStorage.getItem('spock.errorReporting')).toBeNull();
+    expect(window.localStorage.getItem('spock.errorReporting')).toBe('off');
   });
 
-  it('se desligar falha, a tela avisa e a pessoa pode tentar de novo', async () => {
-    window.localStorage.setItem('spock.errorReporting', 'on');
+  it('se desligar falha, a tela avisa, continua ligada e a pessoa pode tentar de novo', async () => {
     renderSection(fakeReporter({ disable: vi.fn().mockRejectedValue(new Error('x')) }));
 
     await userEvent.click(checkbox());
 
     expect(await screen.findByText(/Feche e abra o aplicativo/)).toBeInTheDocument();
     expect(checkbox()).toBeChecked();
+    expect(window.localStorage.getItem('spock.errorReporting')).toBeNull();
   });
 
-  it('sem destino no build, diz isso e não deixa ligar, mesmo com uma preferência antiga guardada', () => {
-    window.localStorage.setItem('spock.errorReporting', 'on');
+  it('sem destino no build, diz isso e não deixa ligar', () => {
     renderSection(fakeReporter({ available: false }));
 
     expect(screen.getByText(/montada sem um destino para os relatórios, então nada é enviado/)).toBeInTheDocument();
+    expect(checkbox()).toBeDisabled();
+    expect(checkbox()).not.toBeChecked();
+  });
+
+  it('se o computador não guarda a escolha, o envio fica desligado e a tela explica por quê', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('cheio');
+    });
+    renderSection(fakeReporter());
+
+    expect(screen.getByText(/não há como lembrar a sua escolha/)).toBeInTheDocument();
     expect(checkbox()).toBeDisabled();
     expect(checkbox()).not.toBeChecked();
   });

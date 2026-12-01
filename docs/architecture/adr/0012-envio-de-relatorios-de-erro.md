@@ -1,0 +1,54 @@
+# ADR-0012 — Envio de relatórios de erro, ligado por padrão e desligável
+
+**Status:** aceita em 2026-12-01 pelo dono. Revisada no mesmo dia: a primeira versão pedia o envio desligado por padrão, e o
+dono decidiu que ele vem **ligado**.
+**Substitui em parte:** a frase "sem telemetria" da [ADR-0008](0008-modelo-de-distribuicao.md). O resto da ADR-0008
+(local-first, sem servidor, sem login) continua valendo.
+
+## Contexto
+
+O Spock Studio roda no computador de cada pessoa. Quando algo quebra, o dono do produto só fica sabendo se a pessoa copiar o
+relatório do Diagnóstico e o enviar. Sem isso não há como saber quais erros acontecem em campo, em que versão, nem quantas
+pessoas atingem. O produto prometia que nada sai do computador sem a pessoa decidir, e o `ROADMAP` já previa uma "telemetria
+mínima" (C-2) ainda não feita.
+
+## Decisão
+
+1. **Ligado por padrão, e a pessoa desliga quando quiser.** Em Configurações › Diagnóstico ela vê o que é enviado e desliga. Na
+   primeira abertura a Home mostra um aviso, uma vez, dizendo o que é enviado e como desligar. Desligado, nenhum pacote do serviço
+   de monitoramento é carregado e nenhuma conexão é aberta.
+2. **A escolha tem de durar.** Se o computador não consegue guardar a preferência (armazenamento bloqueado ou cheio), o envio **não
+   liga**: um "desligar" que não dura seria uma promessa falsa, porque o envio voltaria na abertura seguinte.
+3. **Só erros.** Sem rastreamento de desempenho, sem gravação de sessão, sem migalhas de pão (cliques, navegação, rede, console),
+   sem identificação de pessoa.
+4. **A limpeza acontece antes de sair do computador**, numa regra pura e testada (`features/error-reporting/domain/scrub.ts`),
+   com o mesmo critério do registro do host: segredos, caminhos de pasta e e-mails viram marcadores; `request` (exceto o
+   identificador do navegador), `user`, nome da máquina, contextos além de sistema e navegador, e dados extras são removidos.
+   Nome de projeto, texto de pedido e conteúdo de arquivo nunca entram no relatório.
+5. **O destino é uma configuração de build**, não de código: `VITE_SENTRY_DSN`, vazio por padrão. Sem ele a interface diz que
+   esta versão não tem para onde enviar, o interruptor fica desligado e nada é enviado, mesmo com o padrão ligado. O endereço
+   não é versionado: entra pelo CI no build de distribuição, e o repositório público não cita a conta nem o projeto.
+6. **Uma fatia por camada.** Esta ADR cobre a interface (React). O host (Rust) e o motor (.NET) entram em mudanças próprias, com
+   a mesma regra de padrão ligado, de aviso e de limpeza, e marcam cada evento com a camada (`ui`, `host`, `motor`).
+7. **O SDK entra por carregamento sob demanda**, atrás de uma porta (`ReportingPort`): o domínio e a interface não importam o SDK,
+   e trocar de serviço não muda a regra de privacidade.
+
+## Consequências
+
+- A CSP do host passa a permitir `connect-src` ao domínio de envio do serviço.
+- Nova dependência (`@sentry/react`, MIT) no inventário de licenças e no SBOM.
+- A escolha vale só neste computador (preferência local) e vale também para as próximas aberturas.
+- **O produto passa a enviar dados sem a pessoa ter pedido.** O que reduz o risco: o envio é só de erros, tudo passa pela limpeza,
+  a pessoa é avisada uma vez e desliga com um clique. O que fica a cargo do dono: a política de privacidade do produto precisa
+  dizer isso, e organizações que proíbem qualquer saída de dados vão precisar de um build sem destino (basta não definir
+  `VITE_SENTRY_DSN`) ou da opção desligada. A base legal do tratamento (por exemplo, a LGPD) é decisão do dono.
+- Quem recebe os relatórios passa a ter dados de usuários: o acesso ao projeto do serviço é do dono do produto, e a retenção
+  segue a configuração do serviço.
+
+## Alternativas rejeitadas
+
+- **Desligado por padrão (a primeira versão desta ADR):** respeita melhor a promessa original, mas quase ninguém liga, e o produto
+  continuaria sem saber o que quebra em campo, que é o motivo desta decisão.
+- **Só relatório manual:** mantém tudo como está, e o produto continua sem saber o que quebra.
+- **Gravação de sessão e rastreamento de desempenho:** capturariam o que está na tela (nomes de projeto, trechos de código) e o
+  tempo de cada chamada. Não são necessários para corrigir um erro.

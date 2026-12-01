@@ -19,18 +19,24 @@ const NEVER_SENT = [
   'O que você clicou ou visitou na tela antes do erro, e nenhuma gravação da tela.'
 ];
 
-/** Opcional e desligado por padrão (ADR-0012): a pessoa vê o que sai, liga se quiser e desliga quando quiser. */
+/** Ligado por padrão (ADR-0012): a pessoa vê o que sai e desliga quando quiser. */
 export function ErrorReportingSection({ reporter = defaultReporter }: { reporter?: Reporter }) {
-  const { available, enabled, busy, error, change } = useErrorReporting(reporter);
+  const { available, remembers, enabled, busy, error, change } = useErrorReporting(reporter);
 
   return (
     <PageSection
       title="Envio de erros"
-      description="Opcional e desligado por padrão. Ligado, o Spock Studio envia ao time que o mantém um relatório de cada erro inesperado, para ele ser corrigido."
+      description="Ligado por padrão: o Spock Studio envia ao time que o mantém um relatório de cada erro inesperado, para ele ser corrigido. Você pode desligar quando quiser."
     >
       {!available ? (
         <InlineNotice tone="info">
           Esta versão do Spock Studio foi montada sem um destino para os relatórios, então nada é enviado.
+        </InlineNotice>
+      ) : null}
+      {available && !remembers ? (
+        <InlineNotice tone="warning">
+          Este computador não guarda as preferências do aplicativo, então não há como lembrar a sua escolha. Por isso o
+          envio fica desligado.
         </InlineNotice>
       ) : null}
 
@@ -38,7 +44,7 @@ export function ErrorReportingSection({ reporter = defaultReporter }: { reporter
         label="Enviar relatórios de erro"
         description="Vale só neste computador. Ao desligar, nada mais sai."
         checked={enabled}
-        disabled={!available || busy}
+        disabled={!available || !remembers || busy}
         onChange={(event) => void change(event.target.checked)}
       />
 
