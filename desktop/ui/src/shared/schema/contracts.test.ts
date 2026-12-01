@@ -28,6 +28,7 @@ import iacStateFixture from '@contracts/fixtures/iac/state.json';
 import iacStatusFixture from '@contracts/fixtures/iac/status.json';
 import contextReviewFixture from '@contracts/fixtures/context/review.json';
 import ideConnectionFixture from '@contracts/fixtures/ide/connection.json';
+import ideDiagnosticsGolden from '@contracts/fixtures/golden/ide-diagnostics.json';
 import ideaDraftFixture from '@contracts/fixtures/idea/draft.json';
 import scaffoldFixture from '@contracts/fixtures/engineering/scaffold.json';
 import ideaDesignFixture from '@contracts/fixtures/idea/design.json';
@@ -136,6 +137,7 @@ import {
   aiToolListSchema,
   agentRunResultSchema,
   ideConnectionSchema,
+  ideDiagnosticsResponseSchema,
   bootCapabilitiesSchema,
   bootListSchema,
   bootResponseSchema,
@@ -965,6 +967,19 @@ describe('contrato da revisão de contexto (fixture do motor)', () => {
     );
     expect(parsed.leftOut).toMatchObject({ cutBySize: 1, truncated: 1, pending: 1 });
     expect(JSON.stringify(contextReviewFixture)).not.toMatch(/TEXTO-DO-PROJETO/);
+  });
+});
+
+describe('contrato do diagnóstico de IDE (golden do motor)', () => {
+  it('a resposta que o motor gera passa pelo schema da tela, com as três IDEs na ordem', () => {
+    const { diagnostics } = ideDiagnosticsResponseSchema.parse(ideDiagnosticsGolden);
+
+    expect(diagnostics.ides.map((ide) => ide.id)).toEqual(['claude-code', 'cursor', 'codex']);
+    expect(diagnostics.ides[0]?.contextState).toBe('stale');
+    expect(diagnostics.ides[0]?.denials.byCode.map((entry) => entry.code)).toEqual([
+      'POLICY_DENIED',
+      'PROJECT_NOT_FOUND'
+    ]);
   });
 });
 
