@@ -90,6 +90,7 @@ public sealed class InvestigationService
         var investigationId = "inv-" + Guid.NewGuid().ToString("N")[..12];
         var executionId = "ex-" + Guid.NewGuid().ToString("N")[..12];
         ModelUsage? usage = null;
+        IReadOnlyList<ModelCallRecord>? calls = null;
         try
         {
             var pack = Pack(projectId);
@@ -114,10 +115,14 @@ public sealed class InvestigationService
             }
             finally
             {
-                if (grant is not null) usage = _models!.Close(executionId);
+                if (grant is not null)
+                {
+                    usage = _models!.Close(executionId);
+                    calls = _models.Calls(executionId);
+                }
             }
 
-            var result = Verify(ack, pack, investigationId, grant is not null, usage, _models?.Calls(executionId), documents);
+            var result = Verify(ack, pack, investigationId, grant is not null, usage, calls, documents);
             _hub.Audit.Record(AuditActions.InvestigationAnswered, new JsonObject
             {
                 ["projectId"] = projectId,
@@ -128,12 +133,12 @@ public sealed class InvestigationService
                 ["inputTokens"] = usage?.InputTokens ?? 0,
                 ["outputTokens"] = usage?.OutputTokens ?? 0
             });
-            _journal.Save(projectId, investigationId, executionId, startedAt, result, null, usage);
+            _journal.Save(projectId, investigationId, executionId, startedAt, result, null, calls);
             return result;
         }
         catch (EngineException ex)
         {
-            _journal.Save(projectId, investigationId, executionId, startedAt, null, ex.Code, usage);
+            _journal.Save(projectId, investigationId, executionId, startedAt, null, ex.Code, calls);
             throw;
         }
     }

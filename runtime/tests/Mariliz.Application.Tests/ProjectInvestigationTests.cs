@@ -58,8 +58,13 @@ public class ProjectInvestigationTests
             return new ModelUsage(3, 2400, 600, 0);
         }
 
+        // O total acima é a soma destas três chamadas, como no proxy real.
         public IReadOnlyList<ModelCallRecord> Calls(string executionId) =>
-            [new ModelCallRecord("investigator", "investigate", "gpt-4o-mini", "gpt-4o-mini-2024-07-18", "hash", 800, 200)];
+        [
+            new ModelCallRecord("investigator", "investigate", "gpt-4o-mini", "gpt-4o-mini-2024-07-18", "hash", 800, 200),
+            new ModelCallRecord("investigator", "investigate", "gpt-4o-mini", "gpt-4o-mini-2024-07-18", "hash", 800, 200),
+            new ModelCallRecord("investigator", "investigate", "gpt-4o-mini", "gpt-4o-mini-2024-07-18", "hash", 800, 200)
+        ];
     }
 
     private sealed class Setup : IDisposable
@@ -484,6 +489,8 @@ public class ProjectInvestigationTests
         Assert.Contains("A investigação parou antes de olhar: riscos.", journal.Pending);
         Assert.Equal(3, journal.ModelUsage!.Calls);
         Assert.Equal(2400, journal.ModelUsage.InputTokens);
+        var line = Assert.Single(journal.ModelUsage.Lines);
+        Assert.Equal(("assistant", "openai", "gpt-4o-mini", 3, 2400, 600), (line.Purpose, line.Provider, line.Model, line.Calls, line.InputTokens, line.OutputTokens));
         var written = System.Text.Json.JsonSerializer.Serialize(journal);
         Assert.DoesNotContain("SEGREDO-DA-PERGUNTA", written, StringComparison.Ordinal);
         Assert.DoesNotContain("Há 2 itens abertos", written, StringComparison.Ordinal);

@@ -35,9 +35,12 @@ internal sealed class WorkflowJournal(IRunStore store, IClock clock)
         store.SaveJournal(journal);
     }
 
-    public void RecordModelUsage(RunJournal journal, ModelUsage usage)
+    // O juiz também passa pelo proxy desta execução, então o uso dele já está aqui; Judgment é só o recorte dele, nunca somado à parte.
+    public void RecordModelUsage(RunJournal journal, IReadOnlyList<ModelCallRecord> calls)
     {
-        journal.ModelUsage = new JournalModelUsage { Calls = usage.Calls, InputTokens = usage.InputTokens, OutputTokens = usage.OutputTokens };
+        var usage = new JournalModelUsage();
+        usage.Add(calls);
+        journal.ModelUsage = usage;
         store.SaveJournal(journal);
     }
 
