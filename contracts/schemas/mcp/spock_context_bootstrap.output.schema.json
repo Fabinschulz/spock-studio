@@ -28,7 +28,11 @@
     "intent": {
       "type": "string",
       "enum": [
-        "bootstrap"
+        "bootstrap",
+        "development",
+        "management",
+        "infrastructure",
+        "delivery"
       ]
     },
     "contextVersion": {
@@ -66,7 +70,21 @@
               "policies",
               "connections",
               "harness",
-              "warnings"
+              "warnings",
+              "stacks",
+              "commands",
+              "decisions",
+              "sources",
+              "flow",
+              "risks",
+              "items",
+              "milestones",
+              "iac",
+              "state",
+              "origin",
+              "pending",
+              "unverifiable",
+              "verified"
             ]
           },
           "text": {

@@ -5,6 +5,7 @@ using Mariliz.Application.Context;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Harness;
+using Mariliz.Application.Iac;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Workspace;
 using Mariliz.Infrastructure.Cloud;
@@ -38,10 +39,17 @@ public sealed class LocalEngine
     // das integrações e a cloud sem provedores nunca são usados.
     public ContextEngine Context => _context.Value;
 
-    private ContextEngine BuildContext(ITokenizers tokenizers) =>
-        new(Workspace, new HarnessStatusService(Workspace, Files, Clock), new FileTechnologyProfileStore(DataRoot), tokenizers, Clock,
-            LocalIntegrationHub.Create(DataRoot, Workspace, Clock, new HttpsConnectorTransport()),
-            new CloudHub(new FileCloudStore(DataRoot), new CloudProviderRegistry([]), Workspace, Clock, new FileAuditLog(DataRoot, Clock)));
+    // A composição serve só para ler (gestão da IDE, layout e histórico de IaC): nada aqui instala ferramenta, então a política da edição,
+    // que decide instalação, não muda o que o pacote diz. Vive até o fim do processo, como o próprio motor.
+    private ContextEngine BuildContext(ITokenizers tokenizers)
+    {
+        var audit = new FileAuditLog(DataRoot, Clock);
+        var integrations = LocalIntegrationHub.Create(DataRoot, Workspace, Clock, new HttpsConnectorTransport());
+        var composition = new EngineComposition(DataRoot, Clock, audit, Runner, IacDistributionPolicy.Unrestricted);
+        return new ContextEngine(Workspace, new HarnessStatusService(Workspace, Files, Clock), new FileTechnologyProfileStore(DataRoot), tokenizers, Clock,
+            integrations, new CloudHub(new FileCloudStore(DataRoot), new CloudProviderRegistry([]), Workspace, Clock, audit),
+            sources: composition.ContextSources(Workspace, integrations));
+    }
 
     public string DataRoot { get; }
     public FileRunStore Store { get; }
