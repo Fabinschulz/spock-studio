@@ -158,7 +158,10 @@ export const ENGINE_METHODS = [
   'database.list',
   'database.save',
   'database.remove',
-  'database.check'
+  'database.check',
+  'permission.rule.list',
+  'permission.rule.add',
+  'permission.rule.revoke'
 ] as const;
 
 export type EngineMethod = (typeof ENGINE_METHODS)[number];
