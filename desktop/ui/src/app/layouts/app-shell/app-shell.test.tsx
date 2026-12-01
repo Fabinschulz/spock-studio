@@ -279,7 +279,7 @@ describe('AppShell · áreas', () => {
   it('Gestão, Histórico, Conexões e Configurações têm cada uma o seu painel', () => {
     const cases: [string, string, string[]][] = [
       ['/portfolio', 'Gestão', ['Portfólio', 'Assistente']],
-      ['/linha-do-tempo', 'Histórico', ['Execuções', 'Para revisar', 'Histórico do projeto']],
+      ['/linha-do-tempo', 'Histórico', ['Execuções', 'Para revisar', 'Uso de modelos', 'Histórico do projeto']],
       ['/cloud', 'Conexões', ['Visão geral', 'Serviços', 'Nuvem', 'Modelos de IA', 'Agentes de IA']],
       ['/configuracoes/diagnostico', 'Configurações', ['Modelos de IA', 'Diagnóstico', 'Sobre']]
     ];
