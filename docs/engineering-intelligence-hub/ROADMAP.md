@@ -391,6 +391,14 @@ nada externo:
   não trazem a lista de fontes: ela está no passo de indicadores. Um catálogo legível pela tela ou por um método do protocolo
   não foi criado.
 
+**Estado do banco local (2026-12-01):** feito na branch `feat/banco-local-dbhub`, por decisão do dono (gerar a configuração
+do DBHub, como no projeto de referência da equipe). O Harness aprendeu **vários trechos por arquivo** (`DesiredFile.Parts`,
+`DesiredFile.Releases`): o plano decide cada trecho pela regra de três vias com o registro dele, vale o pior resultado, o lock
+guarda uma entrada por trecho, e um trecho que sai é mudança mesmo quando os outros não mudam. Em cima disso, a seção `databases`
+do `spock.yaml`, o `.spock/dbhub.toml` e a chave `spock-db` nas três IDEs. Detalhe, proteções e limites em
+[CONNECTOR_HUB.md](CONNECTOR_HUB.md) §5.1. **Afasta a DD-10 do estudo** (consulta livre fora): é decisão do dono, com o Spock
+fora do caminho dos dados. Pendências: formulário na tela de Configurar, ler `.env`, e conferir o DBHub 2.x.
+
 **Estado do F4 (2026-11-30):** feito na branch `feat/f4-politica-por-destino`, em escopo menor que o proposto, de propósito:
 
 - **Só o destino que tinha consumidor.** A política continua `FeedsKnowledge` (índice e assistente, que já eram um só

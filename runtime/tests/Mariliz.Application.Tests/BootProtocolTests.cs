@@ -191,7 +191,7 @@ public sealed class BootProtocolTests : IDisposable
         [
             ("O projeto respeita Clean Architecture?", "standards.architecture", "2 projetos .NET"),
             ("O que os agentes podem fazer no meu projeto?", "standards.agent_policy", "18 regras de política"),
-            ("Quero ver o catálogo de skills", "engineering.catalog", "32 componentes na biblioteca de capacidades")
+            ("Quero ver o catálogo de skills", "engineering.catalog", "36 componentes na biblioteca de capacidades")
         ];
 
         foreach (var (text, capability, starts) in flows)
