@@ -55,7 +55,51 @@ public sealed class DatabaseLaunchTests : IDisposable
         Assert.Equal(["estoque"], plan.Missing);
         Assert.DoesNotContain("estoque", plan.Toml);
         Assert.DoesNotContain("ESTOQUE_DB_PASSWORD", plan.Environment.Keys);
-        Assert.Contains("database = \"db/dev.sqlite\"", plan.Toml);
+        // O DBHub resolve o caminho relativo a partir da pasta do .toml (.spock/), uma abaixo da raiz do projeto.
+        Assert.Contains("database = \"../db/dev.sqlite\"", plan.Toml);
+    }
+
+    [Fact]
+    public void Com_a_pasta_do_projeto_o_sqlite_vai_por_caminho_absoluto_e_o_que_nao_existe_fica_de_fora()
+    {
+        var root = Path.Combine(_data, "proj");
+        Directory.CreateDirectory(Path.Combine(root, "db"));
+        File.WriteAllText(Path.Combine(root, "db", "dev.sqlite"), "");
+        var declared = new[] { Declared("local", "sqlite", path: "db/dev.sqlite"), Declared("antigo", "sqlite", path: "db/sumiu.sqlite") };
+
+        var plan = DatabaseLaunchPlan.Build(declared, [], _ => null, root, File.Exists);
+
+        Assert.Equal(["local"], plan.Configured);
+        Assert.Equal(["antigo"], plan.MissingFiles);
+        Assert.DoesNotContain("sumiu", plan.Toml);
+        var absolute = Path.GetFullPath(Path.Combine(root, "db", "dev.sqlite")).Replace('\\', '/');
+        Assert.Contains($"database = \"{absolute}\"", plan.Toml);
+        Assert.DoesNotContain('\\', plan.Toml);
+    }
+
+    // Com o arquivo no lugar, o .toml do projeto (relativo) continua valendo: o caminho absoluto só aparece na cópia filtrada.
+    [Fact]
+    public void O_arquivo_do_projeto_vale_com_sqlite_existente_e_deixa_de_valer_sem_o_arquivo()
+    {
+        var root = Path.Combine(_data, "proj");
+        Directory.CreateDirectory(Path.Combine(root, "db"));
+        File.WriteAllText(Path.Combine(root, "db", "dev.sqlite"), "");
+        var declared = new[] { Declared("local", "sqlite", path: "db/dev.sqlite") };
+        var projectFile = DatabaseMcp.Toml(declared);
+
+        Assert.True(DatabaseLaunchPlan.Build(declared, [], _ => null, root, File.Exists).CanUseProjectFile(declared, projectFile));
+        File.Delete(Path.Combine(root, "db", "dev.sqlite"));
+        Assert.False(DatabaseLaunchPlan.Build(declared, [], _ => null, root, File.Exists).CanUseProjectFile(declared, projectFile));
+        Assert.False(DatabaseLaunchPlan.ProjectFileDiffers(declared, projectFile));
+        Assert.True(DatabaseLaunchPlan.ProjectFileDiffers(declared, projectFile + "# a mais\n"));
+    }
+
+    [Fact]
+    public void O_caminho_do_sqlite_so_aceita_caracteres_que_nao_mudam_o_sentido_do_yaml_nem_do_toml()
+    {
+        foreach (var path in new[] { "db/dev\".sqlite", "db/a#b.sqlite", "db/a:b.sqlite", "-db/x.sqlite", "db/x'y.sqlite" })
+            Assert.NotNull(DatabaseDeclaration.Validate([Declared("local", "sqlite", path: path)], "spock.yaml"));
+        Assert.Null(DatabaseDeclaration.Validate([Declared("local", "sqlite", path: "dados locais/dev-1_a.sqlite3")], "spock.yaml"));
     }
 
     [Fact]

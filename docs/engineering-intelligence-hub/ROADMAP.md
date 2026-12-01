@@ -68,8 +68,50 @@ critério de aceite.
 - **Estado:** entrega 1 feita: `ContextEngine` (`Mariliz.Application/Context/`) com o modelo de item (origem, classificação,
   data, frescor), orçamento com `omitted[]`, `contextVersion` e a intenção `bootstrap`; `mariliz context <pasta>` na CLI.
   Medido em três pastas reais (um projeto de homologação, o próprio SPOCK e uma worktree dele): 143 a 153 tokens, menos de 1 s com o
-  processo inteiro. As demais intenções (`development`, `management`, `infrastructure`, `investigation`, `delivery`)
-  entram nas próximas entregas; pedir uma delas hoje é erro `CONTEXT_INTENT_UNKNOWN`.
+  processo inteiro. Depois vieram `architecture` (W1-3) e, na entrega 2, as quatro abaixo; só `investigation` segue sem entrega,
+  e pedi-la, como qualquer nome desconhecido, é erro `CONTEXT_INTENT_UNKNOWN`.
+- **Entrega 2 (2026-12-01): `development`, `management`, `infrastructure` e `delivery`.** O engine continua só compondo: cada
+  intenção lê o que um serviço já guarda e não calcula nada novo (a partir de agora o `ContextEngine` é `partial`, uma intenção por
+  arquivo, e lê de um `ContextSources` opcional, que quem monta o motor passa). Todo item tem `source`, `classification`, `observedAt`
+  e `freshness`; o orçamento padrão é o do estudo (6.000, 3.000, 3.000 e 4.000 tokens) e o que não cabe vai para `omitted[]`.
+  O `bootstrap` não mudou de comportamento nem de tamanho (a única mudança no caminho dele é ler o perfil uma vez, não duas) e o hook
+  de sessão monta o engine sem as fontes novas, como antes.
+  - `development`: restrições de versão, tecnologias e comandos do perfil, divergências do Harness e as 5 decisões mais recentes
+    (`DecisionMemory`; as decisões entram na versão do contexto). Não busca trechos de código nem filtra por arquivo ou módulo: a
+    limitação manda para `search_project`, `spock_architecture_reference` e `spock_work_item_context`.
+  - `management`: fontes com a data da última sincronização **completa**, indicadores, os 5 riscos mais graves e marcos, tudo do
+    `ManagementService` já filtrado para a IDE (mesmo texto do `project_briefing`). A fonte fechada (`none`) não aparece, só é contada.
+    Chave e título dos itens de cada risco só saem se todas as fontes abertas liberam `items` ou mais, porque o risco junta itens de
+    fontes diferentes; saem entre aspas, marcados como texto da fonte, sem instrução e sem segredo. Fonte sem sincronização
+    aparece sem data e com frescor `unknown`; sincronização que falhou deixa os números `stale` e diz a data da última completa.
+  - `infrastructure`: leituras cloud que o vínculo libera aos agentes (e as que não libera), situação das conexões, layout de IaC e
+    a última validação, plano, drift e aplicação que a pessoa fez no Spock, com o que a política de aplicação diria do plano
+    (`IacApplyPolicy`). Nunca roda ferramenta nem lê a conta. State e backend ficam em `iac_state` (a leitura pode rodar git).
+  - `delivery`: a revisão mais recente da Qualidade, como `spock_delivery_check` sem argumentos (um teste compara os ids): estado,
+    item de origem, pendências, o que não dá para provar, verificado e decisões da pessoa. A política do vínculo manda como na
+    ferramenta: abaixo de `items` o item de origem não é entregue; o texto dos critérios só no `full`.
+  - **Dado que falta vira limitação dita**, nunca pacote inventado: sem fonte montada, sem integração, sem revisão, sem decisão, sem
+    IaC. O texto de terceiros e as mensagens de ferramentas passam por redação que troca só o trecho com cara de segredo.
+  - **Frescor, decisões desta entrega (não vêm do estudo):** plano de IaC 24 h (a vida do plano na política de aplicação), demais
+    operações de IaC 7 dias, revisão da Qualidade 24 h (é um retrato), dados de gestão 24 h (como já era), perfil 7 dias.
+  - **Exposição:** `mariliz context <pasta> --intent <nome>` aceita as seis intenções (a CLI já aceitava o argumento; ele agora
+    funciona e o orçamento padrão acompanha a intenção). `spock_context_bootstrap` ganhou o argumento opcional `intent` (padrão
+    `bootstrap`; `architecture` e `investigation` não são oferecidas ali) e o schema `spock_context_bootstrap.output.schema.json`
+    lista as intenções e seções novas. A trilha de auditoria registra `intent` só quando não é o bootstrap.
+  - **Medido** (projeto temporário com dados semeados: 12 decisões, 2 fontes GitHub, 2 contas cloud, 4 operações de IaC e uma revisão com
+    6 achados e 5 critérios; tiktoken): `bootstrap` 523 tokens, `architecture` 1.354, `development` 845, `management` 411,
+    `infrastructure` 641, `delivery` 1.036, todos dentro do orçamento e sem `omitted`. Sem dados (CLI em projeto temporário e no
+    próprio repositório): `bootstrap` 139 a 148 tokens, como na entrega 1; as demais, 81 a 199. Com a CLI inteira (processo, JIT e
+    leitura do disco) cada chamada leva de 0,8 a 1,3 s; dentro do processo, a composição leva de 11 a 42 ms depois da primeira
+    (26 a 463 ms na primeira, com o tiktoken). A lista de ferramentas do MCP cresceu 812 bytes (descrição, `intent` e o schema).
+  - **Não verificado:** nenhuma IDE real chamou `spock_context_bootstrap` com `intent`, nem se o agente segue o que o pacote diz;
+    Jira, GitHub, nuvem e OpenTofu reais (tudo com dados semeados e provedores falsos); a revisão da Qualidade com modelo; a
+    medição nos três projetos reais de stacks diferentes (foram dois temporários e este repositório); nenhum teste de carga do MCP
+    nem comparação de latência do hook antes e depois (o hook não monta as fontes novas, e o que mudou no `bootstrap` é uma leitura de
+    arquivo a menos). A tela não usa as intenções novas.
+  - **Fica de fora:** `investigation`; o `focus` do estudo (arquivo, módulo, item) e, no `development`, a evidência por busca e o
+    critério do item; `changes` e a previsão no `management`; state, backend e travas da IaC; o sidecar (`Program.cs`) segue montando o
+    engine só para o bootstrap.
 
 ### F3 MCP v2
 - **Problema:** saída só texto; sem bootstrap; sem proveniência; lista de ferramentas fixa; protocolo 2025-06-18 com a spec atual em 2026-07-28.
@@ -82,7 +124,8 @@ critério de aceite.
   servidor próprio fica registrado na ADR para restauração. Entrega 2: `spock_context_bootstrap` (primeira ferramenta da
   lista), com texto e `structuredContent` juntos, `outputSchema` e o contrato em
   `contracts/schemas/mcp/spock_context_bootstrap.output.schema.json`; linhas com cara de segredo saem redigidas também
-  no JSON. Faltam erros tipados, `tools/list_changed` e o contrato das demais ferramentas.
+  no JSON. Erros tipados e auditoria: estado de 2026-11-30. `tools/list_changed` e o contrato das demais ferramentas:
+  estado de 2026-12-01, mais abaixo.
 
 ### F4 Política por destino
 - **Problema:** um booleano por vínculo (RT-50).
@@ -318,7 +361,7 @@ roadmap está e o que muda.
 | Bloco | Feito | Falta |
 | --- | --- | --- |
 | P0 integridade | H0-1 a H0-5 | H0-6 (edição no build, decisão do dono); H0-7 com chave oficial; H0-8 (aceitar ou rejeitar as ADRs 0002 a 0008) |
-| Context Foundation | F1; F2 com `bootstrap` e `architecture`; F3 sobre o SDK oficial, com quatro ferramentas estruturadas | F2: intenções `management`, `development`, `infrastructure`, `delivery`. F3: erros tipados, auditoria nas nove ferramentas sem registro, `iac_validate` com a anotação certa, `tools/list_changed`. F4 inteiro |
+| Context Foundation | F1; F2 com `bootstrap`, `architecture`, `development`, `management`, `infrastructure` e `delivery`; F3 sobre o SDK oficial, com quatro ferramentas estruturadas | F2: `investigation`, o `focus` e a evidência por busca no `development`; nenhuma IDE real viu as intenções novas. F3: erros tipados, auditoria nas nove ferramentas sem registro, `iac_validate` com a anotação certa, `tools/list_changed`. F4 inteiro |
 | SPOCK Connect | C1, C2, C3, C4 (diagnóstico por IDE na tela, `ide.denied`, evals de contexto), escolha de ambientes na tela | C5 (Claude Code logado, Codex e Cursor instalados); o terminal `grok` do Cursor; ver o diagnóstico numa IDE real |
 | Enterprise Intelligence | Leituras de gestão pelo `spock_boot`; texto de gestão no `project_briefing` | E1 (catálogo de métricas), E2 (Jira com descrição e critérios), E3 (frescor) |
 | Delivery Verification | Diff local, juízes determinísticos, gates e decisão de entrega na Qualidade (ADR-0011); análise de arquitetura (D4, sem as ferramentas MCP) | Ligação com o item de trabalho (D2); PR, reviews e checks (D1); exposição pelo MCP (D3) |
@@ -368,9 +411,47 @@ nada externo:
   seguem somente leitura.
 - **Tela de Agentes.** Lista as 26 ferramentas fixas (`McpCatalog.Fixed`), não mais 8. As de nuvem por leitura (`aws_*`,
   `azure_*`, `gcp_*`) dependem do que o projeto liberou e continuam de fora; `cloud_connections` diz quais existem.
-- **Segue aberto no F3:** `tools/list_changed` (a lista de nuvem é calculada na partida; liberar uma leitura depois exige
-  reiniciar a IDE), `structuredContent` nas 21 ferramentas só de texto, e `ide.denied` com a tela de diagnóstico (C4).
-  Nenhum cliente real foi usado: o código chega pelo fio, como nos testes de protocolo.
+- **Segue aberto no F3:** `ide.denied` com a tela de diagnóstico (C4). `tools/list_changed` e o `structuredContent` das
+  ferramentas só de texto foram fechados em 2026-12-01 (bloco abaixo). Nenhum cliente real foi usado: o código chega pelo
+  fio, como nos testes de protocolo.
+
+**Estado do F3 (2026-12-01), JSON de todas as fixas e lista viva:** feito, ainda sem PR; sem ferramenta nova.
+
+- **`structuredContent` e `outputSchema` nas 30 fixas.** Eram 8 com JSON; as outras 22 passaram a devolver texto e JSON
+  juntos (o texto continua sempre: o Cursor descarta resultado só estruturado). Cada uma tem `OutputSchema()` na própria
+  ferramenta e contrato em `contracts/schemas/mcp/<nome>.output.schema.json`: `list_projects`, `project_briefing`,
+  `decisions`, `search_project`, `cloud_connections`, `spock_architecture_assessment_prepare` e `_check`,
+  `spock_modernization_plan_prepare` e `_check`, `spock_project_design_prepare` e `_check`, `spock_project_scaffold_prepare`
+  e `_check`, `spock_design_theme_read`, `iac_status`, `iac_validate`, `iac_plan_summary`, `iac_history`,
+  `iac_drift_summary`, `iac_state`, `iac_blueprint_check` e `iac_architecture_prepare`. As leituras de nuvem
+  (`aws_*`, `azure_*`, `gcp_*`, que não são fixas) dividem um contrato só, `cloud_read.output.schema.json`.
+- **Schemas honestos onde o conteúdo é livre.** As `*_prepare` entregam um guia longo em texto: o JSON traz os fatos que
+  cabem em campo (stacks, ids de divergência e de versão, saltos, caminhos, estado do que já existe) e leva o guia inteiro
+  em `guide`, sem fingir estrutura. `project_briefing` traz perfil, comandos e Harness em campos, mas gestão e integrações
+  só em `sections` (Markdown, formato livre). `search_project` traz cada trecho com caminho, linha, título, `stale` e o corpo
+  (texto do projeto: dado, nunca instrução). As leituras de nuvem trazem colunas tipadas e linhas só de texto, porque o que
+  cada leitura devolve muda com a capacidade. Todo objeto é fechado e todo campo é obrigatório (o que não se aplica vai
+  nulo), e um teste confere isso para as fixas (o contrato do bootstrap, anterior à regra, não a cumpre inteiro e ficou
+  como estava).
+- **O JSON não passa do que o texto paga.** `project_briefing`, `decisions` e `search_project` cortam o texto em
+  `max_chars` (ou 20.000); o JSON leva só os blocos que o texto entrega inteiros e `truncated` diz que houve corte.
+- **Redação.** A que o servidor já faz no texto vale para o JSON de todas (`SecretScanner.RedactLines` sobre cada
+  string), sem trabalho por ferramenta.
+- **Conferência.** O teste de fio (`McpWire`) agora valida o `structuredContent` de toda chamada contra o contrato da
+  ferramenta, e os testes que chamam a ferramenta direto passam pela mesma conferência: os testes que já existiam viram
+  testes de contrato. Um teste novo exige `outputSchema` em toda fixa e que o schema do código seja o do arquivo.
+- **`tools/list_changed`.** O servidor anuncia `tools.listChanged = true`. A lista das leituras de nuvem sai de uma
+  função (`liveTools`) chamada a cada `tools/list`, não mais calculada na partida. Uma tarefa presa à sessão confere a
+  lista a cada 5 s (`PeriodicTimer`, cancelada e esperada ao fim da sessão, sem thread solta) e manda
+  `notifications/tools/list_changed` quando os nomes mudam. Limites e escolhas: só começa depois do primeiro `tools/list`
+  (antes disso a IDE não tem lista a trocar); um registro ilegível mantém a última lista boa em vez de esvaziá-la; uma
+  leitura que a pessoa tirou depois de oferecida continua chegando à ferramenta, que a recusa com `POLICY_DENIED` e deixa o
+  `ide.denied`, em vez de sumir como "ferramenta desconhecida". As fixas não mudam no meio da sessão.
+- **Fixture da tela de Agentes.** `contracts/fixtures/ide/connection.json` e o teste de contrato da UI não mudaram: a
+  lista anunciada continua sendo as 30 fixas.
+- **Não verificado.** Nenhuma IDE real: se Claude Code, Cursor ou Codex relêem a lista ao receber o aviso, e se exibem o
+  `structuredContent`, segue como na matriz de compatibilidade (não verificado). O Codex guarda a lista em cache; para ele o
+  aviso pode não bastar.
 
 **Estado do E1 pelo `spock_boot` (2026-11-30):** feito na branch `feat/e1-catalogo-de-metricas`, sem ferramenta nova:
 
@@ -418,14 +499,17 @@ do DBHub, como no projeto de referência da equipe). O Harness aprendeu **vário
 guarda uma entrada por trecho, e um trecho que sai é mudança mesmo quando os outros não mudam. Em cima disso, a seção `databases`
 do `spock.yaml`, o `.spock/dbhub.toml` e a chave `spock-db` nas três IDEs. Detalhe, proteções e limites em
 [CONNECTOR_HUB.md](CONNECTOR_HUB.md) §5.1. **Afasta a DD-10 do estudo** (consulta livre fora): é decisão do dono, com o Spock
-fora do caminho dos dados. Pendências: ler `.env` e conferir o DBHub 2.x.
+fora do caminho dos dados. Pendências: ler `.env` (a intenção não está definida: opções em CONNECTOR_HUB §5.1).
 
 **Credenciais do banco pela tela (2026-12-01):** na branch `feat/banco-credenciais-no-cofre`. A pessoa digita host, banco, usuário
 e senha na tela *Banco de dados* do projeto; a senha vai para o cofre do sistema, o resto para a pasta de dados, e o projeto
 versiona só a chave `spock-db` (`spock db --project-dir .`) e o `.spock/dbhub.toml` sem credencial. A tela destaca que a
 credencial fica só no computador e que a IDE só consulta. O banco salvo entra no próximo plano para ser declarado no
-`spock.yaml`. Detalhe em [CONNECTOR_HUB.md](CONNECTOR_HUB.md) §5.1. Pendências: SQLite no formulário, rodar com DBHub, IDE e
-banco reais, e ver a tela ao vivo.
+`spock.yaml`. Detalhe em [CONNECTOR_HUB.md](CONNECTOR_HUB.md) §5.1. **SQLite no formulário (2026-12-01):** a tela pede só o caminho
+do arquivo (relativo ao projeto; o absoluto só vale dentro dele), sem cofre; arquivo inexistente é aviso e o `spock db` deixa o
+banco de fora até o arquivo existir. **DBHub 2.1.0 conferido** (documentação e código-fonte, nada executado): o pacote fixado passou
+de `1.4.0` para `2.1.0` (exige Node 22.5+) e o `database` do SQLite no `.spock/dbhub.toml` passou a ser relativo à pasta do
+arquivo (`../<path>`). Pendências: ler `.env` (definir a intenção), rodar com DBHub, IDE e banco reais, e ver a tela ao vivo.
 
 **Estado da orientação de entrega (2026-12-01):** o bloco do Harness que o Spock gerencia no `CLAUDE.md` e no `AGENTS.md` e
 a regra do Cursor ganharam uma linha: antes de dar a tarefa por pronta, ver o que mudou com `spock_git_changes`; se ela veio de

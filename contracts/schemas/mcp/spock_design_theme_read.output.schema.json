@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/spock_design_theme_read.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "found",
+    "source",
+    "colorScheme",
+    "brand",
+    "radius",
+    "fonts",
+    "variants",
+    "tokens",
+    "css"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id do projeto de referência (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto de referência."
+    },
+    "found": {
+      "type": "boolean",
+      "description": "O projeto tem variáveis CSS de tema que o Spock reconhece."
+    },
+    "source": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Arquivo de onde o tema saiu."
+    },
+    "colorScheme": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Tema padrão (light, dark…), quando declarado."
+    },
+    "brand": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Cor de marca."
+    },
+    "radius": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Raio."
+    },
+    "fonts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Fontes declaradas."
+    },
+    "variants": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Nomes das variantes de tema (por exemplo light)."
+    },
+    "tokens": {
+      "type": "object",
+      "description": "Quantas variáveis foram lidas.",
+      "required": [
+        "base",
+        "variants"
+      ],
+      "properties": {
+        "base": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "No tema padrão."
+        },
+        "variants": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Nas variantes."
+        }
+      },
+      "additionalProperties": false
+    },
+    "css": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "O theme.css pronto para o projeto novo."
+    }
+  },
+  "additionalProperties": false
+}

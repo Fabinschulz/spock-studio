@@ -367,7 +367,13 @@ public sealed class IacRuntimeTests : IDisposable
             IacMcpTools.BlueprintTool], all.Select(t => t.Info.Name));
         Assert.DoesNotContain(all, t => t.Info.Name.Contains("apply") || t.Info.Name.Contains("install"));
         var tool = all[0];
-        var text = await tool.Call(new McpCall(new System.Text.Json.Nodes.JsonObject { ["project"] = project }, "teste", CancellationToken.None));
+        var statusReply = await Support.McpContracts.ReplyAsync(tool, new McpCall(new System.Text.Json.Nodes.JsonObject { ["project"] = project }, "teste", CancellationToken.None));
+        var text = statusReply.Text;
+        // A ferramenta de fora está disponível, mas o projeto só a usa depois que a pessoa a adota.
+        Assert.Equal("ExternalAvailable", statusReply.Structured!["state"]!.GetValue<string>());
+        Assert.Null(statusReply.Structured["tool"]);
+        Assert.All(statusReply.Structured["minimums"]!.AsArray(), item => Assert.False(string.IsNullOrEmpty(item!["minimumVersion"]!.GetValue<string>())));
+        Assert.NotEmpty(statusReply.Structured["minimums"]!.AsArray());
 
         Assert.Equal(IacMcpTools.StatusTool, tool.Info.Name);
         Assert.Contains("O Spock pode usá-lo sem instalar outro", text);
@@ -375,17 +381,26 @@ public sealed class IacRuntimeTests : IDisposable
         Assert.Empty(_server.Requested);
         Assert.Empty(new FileIacSettingsStore(_project.DataDir).Read().Adopted);
 
-        var drift = await all[4].Call(new McpCall(new System.Text.Json.Nodes.JsonObject { ["project"] = project }, "teste", CancellationToken.None));
+        var driftReply = await Support.McpContracts.ReplyAsync(all[4], new McpCall(new System.Text.Json.Nodes.JsonObject { ["project"] = project }, "teste", CancellationToken.None));
+        var drift = driftReply.Text;
         Assert.Contains("ainda não tem verificação de drift", drift);
+        Assert.False(driftReply.Structured!["found"]!.GetValue<bool>());
 
-        var blueprint = await all[5].Call(new McpCall(new System.Text.Json.Nodes.JsonObject
+        var blueprintReply = await Support.McpContracts.ReplyAsync(all[5], new McpCall(new System.Text.Json.Nodes.JsonObject
         {
             ["blueprint"] = System.Text.Json.Nodes.JsonNode.Parse("""{"project": "loja", "region": "sa-east-1", "queues": ["pedidos"]}""")
         }, "teste", CancellationToken.None));
-        var invalid = await all[5].Call(new McpCall(new System.Text.Json.Nodes.JsonObject
+        var invalidReply = await Support.McpContracts.ReplyAsync(all[5], new McpCall(new System.Text.Json.Nodes.JsonObject
         {
             ["blueprint"] = System.Text.Json.Nodes.JsonNode.Parse("""{"project": "Loja", "region": "sa-east-1"}""")
         }, "teste", CancellationToken.None));
+        var blueprint = blueprintReply.Text;
+        var invalid = invalidReply.Text;
+        Assert.True(blueprintReply.Structured!["valid"]!.GetValue<bool>());
+        Assert.Contains(blueprintReply.Structured["files"]!.AsArray(), item => item!.GetValue<string>() == "modules/sqs/resource.tf");
+        Assert.False(invalidReply.Structured!["valid"]!.GetValue<bool>());
+        Assert.Null(invalidReply.Structured["files"]);
+        Assert.NotEmpty(invalidReply.Structured["failures"]!.AsArray());
         Assert.Contains("passa nas", blueprint);
         Assert.Contains("modules/sqs/resource.tf", blueprint);
         Assert.Contains("verificações falhando", invalid);

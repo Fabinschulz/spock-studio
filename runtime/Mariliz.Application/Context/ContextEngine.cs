@@ -14,8 +14,9 @@ using Mariliz.Core.Text;
 namespace Mariliz.Application.Context;
 
 // F2 (CONTEXT_ENGINE.md): para um projeto, uma intenção e um orçamento, devolve um pacote ordenado, compacto e rastreável.
-// Só compõe o que os serviços já sabem; não calcula métrica, não lê conteúdo de fonte externa e não usa modelo para escolher.
-public sealed class ContextEngine(
+// Só compõe o que os serviços já sabem; não calcula métrica, não chama fonte externa e não usa modelo para escolher. O bootstrap e a
+// arquitetura ficam neste arquivo; development, management, infrastructure e delivery, em ContextEngine.<Intenção>.cs.
+public sealed partial class ContextEngine(
     WorkspaceAuthorizer workspace,
     HarnessStatusService harness,
     ITechnologyProfileStore profiles,
@@ -23,7 +24,8 @@ public sealed class ContextEngine(
     IClock clock,
     IntegrationHub? integrations = null,
     CloudHub? cloud = null,
-    ReleaseCatalog? releases = null)
+    ReleaseCatalog? releases = null,
+    ContextSources? sources = null)
 {
     public const int DefaultBootstrapBudget = 1500;
     public const int MinBudget = 200;
@@ -59,7 +61,7 @@ public sealed class ContextEngine(
         if (!ContextIntents.Available.Contains(intent, StringComparer.Ordinal))
             throw new EngineException("CONTEXT_INTENT_UNKNOWN",
                 $"Intenção '{intent}' não disponível. Disponíveis nesta versão: {string.Join(", ", ContextIntents.Available)}.");
-        var budget = budgetTokens ?? DefaultBootstrapBudget;
+        var budget = budgetTokens ?? ContextIntents.DefaultBudget(intent);
         if (budget is < MinBudget or > MaxBudget)
             throw new EngineException("CONTEXT_BUDGET_INVALID", $"O orçamento precisa ficar entre {MinBudget} e {MaxBudget} tokens.");
 
@@ -96,6 +98,22 @@ public sealed class ContextEngine(
             sections = ArchitectureSections;
             version = "ctx-" + Hashing.Sha256(string.Join("\n", [version, .. stacks.Select(item => item.Ref), .. patterns.Select(p => p.Id)]))[..16];
         }
+        else if (intent is not ContextIntents.Bootstrap)
+        {
+            var scope = new IntentScope(projectId, now, naming, status, stored, versions, allLinks, links, closedForIde, cloudLinks, stableId);
+            var composed = intent switch
+            {
+                ContextIntents.Development => Development(scope),
+                ContextIntents.Management => Management(scope),
+                ContextIntents.Infrastructure => Infrastructure(scope),
+                _ => Delivery(scope)
+            };
+            candidates.AddRange(composed.Items);
+            limitations.AddRange(composed.Limitations);
+            sections = composed.Sections;
+            // O nome da intenção entra no hash: dois pacotes diferentes do mesmo projeto não podem ter a mesma versão.
+            version = "ctx-" + Hashing.Sha256(string.Join("\n", [version, intent, .. composed.VersionParts]))[..16];
+        }
         else
         {
             if (integrations is null) limitations.Add("As integrações não estão disponíveis nesta sessão do motor: o pacote não fala de Jira, GitHub e afins.");
@@ -104,7 +122,7 @@ public sealed class ContextEngine(
             candidates.AddRange(Policies(links, cloudLinks, closedForIde));
             candidates.AddRange(Connections(links, cloudLinks, closedForIde, now));
             candidates.AddRange(Harness(status, naming));
-            candidates.AddRange(Warnings(projectId, stableId, now, naming));
+            candidates.AddRange(Warnings(stableId, stored, now, naming));
             sections = BootstrapSections;
         }
 
@@ -286,13 +304,12 @@ public sealed class ContextEngine(
                 "spock", "profile", ContextClassifications.Calculated, profile.AnalyzedAt, ContextFreshness.Stale);
     }
 
-    private IEnumerable<ContextItem> Warnings(string projectId, string? stableId, DateTimeOffset now, HarnessNaming naming)
+    private static IEnumerable<ContextItem> Warnings(string? stableId, TechnologyProfile? profile, DateTimeOffset now, HarnessNaming naming)
     {
         if (stableId is null)
             yield return new ContextItem("warnings",
                 $"Sem id estável (project.id no {naming.Declaration}): planeje e aplique o Harness no Spock para que clones e worktrees sejam o mesmo projeto.",
                 "spock", "project.id", ContextClassifications.Calculated, now, ContextFreshness.Fresh);
-        var profile = profiles.Read(projectId);
         if (profile is null)
             yield return new ContextItem("warnings", "Tecnologias ainda não analisadas no Spock.",
                 "spock", "profile", ContextClassifications.Calculated, now, ContextFreshness.Unknown);

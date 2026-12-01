@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/spock_project_design_prepare.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "path",
+    "existing",
+    "guide"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "path": {
+      "type": "string",
+      "description": "Caminho completo do arquivo onde gravar a especificação, a arquitetura e o backlog."
+    },
+    "existing": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "O arquivo que já está gravado; nulo quando não há.",
+      "required": [
+        "valid",
+        "checksPassed",
+        "checksTotal"
+      ],
+      "properties": {
+        "valid": {
+          "type": "boolean",
+          "description": "Passa em todas as verificações."
+        },
+        "checksPassed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Verificações que passam."
+        },
+        "checksTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Verificações feitas."
+        }
+      },
+      "additionalProperties": false
+    },
+    "guide": {
+      "type": "string",
+      "description": "O formato de cada etapa e os critérios de escolha de stack, em texto."
+    }
+  },
+  "additionalProperties": false
+}

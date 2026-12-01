@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/spock_architecture_assessment_check.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "found",
+    "path",
+    "valid",
+    "summary",
+    "checks",
+    "failedChecks",
+    "divergences",
+    "conventions"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "found": {
+      "type": "boolean",
+      "description": "Há uma avaliação gravada."
+    },
+    "path": {
+      "type": "string",
+      "description": "Caminho completo do arquivo da avaliação."
+    },
+    "valid": {
+      "type": "boolean",
+      "description": "A avaliação passa em todas as verificações; falso quando não existe."
+    },
+    "summary": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "O resumo que o agente escreveu."
+    },
+    "checks": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Quantas verificações passaram; nulo quando não há avaliação.",
+      "required": [
+        "passed",
+        "total"
+      ],
+      "properties": {
+        "passed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Verificações que passaram."
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Verificações feitas."
+        }
+      },
+      "additionalProperties": false
+    },
+    "failedChecks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma verificação que falhou.",
+        "required": [
+          "scope",
+          "description",
+          "detail"
+        ],
+        "properties": {
+          "scope": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A parte a que pertence (etapa ou parte do projeto), quando há."
+          },
+          "description": {
+            "type": "string",
+            "description": "O que foi conferido."
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O motivo."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "O que falha; vazio quando tudo passa."
+    },
+    "divergences": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "As divergências por classificação; nulo quando a avaliação não tem resumo.",
+      "required": [
+        "risk",
+        "cost",
+        "style",
+        "total"
+      ],
+      "properties": {
+        "risk": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Risco."
+        },
+        "cost": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Custo."
+        },
+        "style": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Estilo."
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Todas."
+        }
+      },
+      "additionalProperties": false
+    },
+    "conventions": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Convenções do projeto que a avaliação registra."
+    }
+  },
+  "additionalProperties": false
+}

@@ -38,17 +38,19 @@ public sealed class ArchitectureAssessmentTools(Func<WorkspaceAuthorizer> worksp
         "Para o agente avaliar a arquitetura do projeto sem que o Spock chame modelo: devolve a análise determinística do código " +
         "(camadas, dependências, violações, tamanho e testes), as referências REF-* das stacks do projeto, o formato da avaliação e " +
         "onde gravá-la. Só leitura.",
-        ProjectOnly.DeepClone().AsObject());
+        ProjectOnly.DeepClone().AsObject(),
+        OutputSchema: SessionToolSchemas.ArchitectureAssessmentPrepare());
 
     public static readonly McpToolInfo Check = new(
         CheckTool, "Conferir a avaliação de arquitetura",
         "Confere a avaliação que o agente gravou no projeto: cada divergência classificada (risk, cost, style), com arquivo que " +
         "existe e apoiada numa REF-* ou num achado da análise. Devolve o que falha. Só leitura.",
-        ProjectOnly.DeepClone().AsObject());
+        ProjectOnly.DeepClone().AsObject(),
+        OutputSchema: SessionToolSchemas.ArchitectureAssessmentCheck());
 
-    public IReadOnlyList<McpTool> Tools() => [new(Prepare, PrepareAsync), new(Check, CheckAsync)];
+    public IReadOnlyList<McpTool> Tools() => [McpTool.Structured(Prepare, PrepareAsync), McpTool.Structured(Check, CheckAsync)];
 
-    private Task<string> PrepareAsync(McpCall call)
+    private Task<McpReply> PrepareAsync(McpCall call)
     {
         var (project, projectFiles, root) = Open(call);
         var report = ArchitectureAnalyzer.Analyze(project.ProjectId, projectFiles, DateTimeOffset.UnixEpoch);
@@ -64,22 +66,44 @@ public sealed class ArchitectureAssessmentTools(Func<WorkspaceAuthorizer> worksp
             text.Append($"- {pattern.Id} · {pattern.Title} ({pattern.Section})\n");
         if (references.Count > MaxReferences) text.Append($"- e mais {references.Count - MaxReferences}; filtre com spock_architecture_reference.\n");
         if (references.Count == 0) text.Append("Nenhuma referência da pasta Organização vale para estas stacks; apoie cada divergência num achado da análise.\n");
-        text.Append("\n## Como avaliar\n\n").Append(ArchitectureAssessmentGuide.For(FullPath(root, projectFiles)));
-        if (ArchitectureAssessments.Read(projectFiles, report) is { } current)
-            text.Append($"\nJá existe uma avaliação ({Status(current)}). Gravar de novo a substitui.");
+        var guide = ArchitectureAssessmentGuide.For(FullPath(root, projectFiles));
+        text.Append("\n## Como avaliar\n\n").Append(guide);
+        var existing = ArchitectureAssessments.Read(projectFiles, report);
+        if (existing is not null)
+            text.Append($"\nJá existe uma avaliação ({Status(existing)}). Gravar de novo a substitui.");
 
         Audit(project.ProjectId, PrepareTool, call.Client, report.Findings.Count);
-        return Task.FromResult(text.ToString());
+        return Task.FromResult(new McpReply(text.ToString(), new JsonObject
+        {
+            ["projectId"] = project.ProjectId, ["name"] = project.DisplayName,
+            ["stacks"] = McpSchema.StringArray(stacks), ["findings"] = report.Findings.Count, ["analysis"] = analysis,
+            ["references"] = new JsonArray(references.Take(MaxReferences).Select(pattern => (JsonNode)new JsonObject
+            {
+                ["id"] = pattern.Id, ["title"] = pattern.Title, ["section"] = pattern.Section
+            }).ToArray()),
+            ["referencesOmitted"] = Math.Max(0, references.Count - MaxReferences),
+            ["assessmentPath"] = FullPath(root, projectFiles),
+            ["existing"] = existing is null ? null : new JsonObject
+            {
+                ["valid"] = existing.Valid, ["checksPassed"] = existing.Checks.Count(check => check.Passed), ["checksTotal"] = existing.Checks.Count
+            },
+            ["guide"] = guide
+        }));
     }
 
-    private Task<string> CheckAsync(McpCall call)
+    private Task<McpReply> CheckAsync(McpCall call)
     {
         var (project, projectFiles, root) = Open(call);
         var report = ArchitectureAnalyzer.Analyze(project.ProjectId, projectFiles, DateTimeOffset.UnixEpoch);
         var assessment = ArchitectureAssessments.Read(projectFiles, report);
         Audit(project.ProjectId, CheckTool, call.Client, assessment?.Divergences.Count ?? 0);
         if (assessment is null)
-            return Task.FromResult($"Nenhuma avaliação gravada em {FullPath(root, projectFiles)}. Grave o arquivo no formato de {PrepareTool} e chame de novo.");
+            return Task.FromResult(new McpReply($"Nenhuma avaliação gravada em {FullPath(root, projectFiles)}. Grave o arquivo no formato de {PrepareTool} e chame de novo.",
+                new JsonObject
+                {
+                    ["projectId"] = project.ProjectId, ["name"] = project.DisplayName, ["found"] = false, ["path"] = FullPath(root, projectFiles),
+                    ["valid"] = false, ["summary"] = null, ["checks"] = null, ["failedChecks"] = new JsonArray(), ["divergences"] = null, ["conventions"] = null
+                }));
 
         var text = new StringBuilder($"Avaliação de {project.DisplayName}: {Status(assessment)}.");
         if (assessment.Summary is not null)
@@ -92,7 +116,24 @@ public sealed class ArchitectureAssessmentTools(Func<WorkspaceAuthorizer> worksp
         text.Append(assessment.Valid
             ? "\nA pessoa lê a avaliação na página do projeto no Spock, seção Arquitetura."
             : "\nCorrija o arquivo e confira de novo.");
-        return Task.FromResult(text.ToString());
+        return Task.FromResult(new McpReply(text.ToString(), new JsonObject
+        {
+            ["projectId"] = project.ProjectId, ["name"] = project.DisplayName, ["found"] = true, ["path"] = FullPath(root, projectFiles),
+            ["valid"] = assessment.Valid, ["summary"] = assessment.Summary,
+            ["checks"] = new JsonObject { ["passed"] = assessment.Checks.Count(check => check.Passed), ["total"] = assessment.Checks.Count },
+            ["failedChecks"] = new JsonArray(assessment.Checks.Where(check => !check.Passed).Select(check => (JsonNode)new JsonObject
+            {
+                ["scope"] = null, ["description"] = check.Description, ["detail"] = check.Detail
+            }).ToArray()),
+            ["divergences"] = assessment.Summary is null ? null : new JsonObject
+            {
+                ["risk"] = assessment.Divergences.Count(d => d.Classification == DivergenceClassifications.Risk),
+                ["cost"] = assessment.Divergences.Count(d => d.Classification == DivergenceClassifications.Cost),
+                ["style"] = assessment.Divergences.Count(d => d.Classification == DivergenceClassifications.Style),
+                ["total"] = assessment.Divergences.Count
+            },
+            ["conventions"] = assessment.Summary is null ? null : assessment.Conventions.Count
+        }));
     }
 
     private static string Status(ArchitectureAssessment assessment)
