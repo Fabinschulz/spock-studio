@@ -35,6 +35,17 @@
 > | Tela de Agentes | **Fechado no F3:** `ide.connection` anuncia as 29 ferramentas fixas (`Mcp/McpCatalog.cs`); as de nuvem por leitura dependem do projeto |
 > | Revisão do protocolo | Deixada ao SDK; qual revisão cada IDE negocia não foi verificado |
 >
+> **Atualização de 2026-12-01** (fechamento do F3, conferida no código; substitui as linhas de saída estruturada e de
+> `listChanged` da tabela acima):
+>
+> | Aspecto | Hoje |
+> | --- | --- |
+> | Ferramentas | 30 fixas (`McpCatalog.Fixed`; a tabela de 30/11 dizia 29) mais uma por capacidade de nuvem liberada |
+> | Saída estruturada | **Todas as 30 fixas** têm `structuredContent` (sempre com o texto junto), `outputSchema` na própria ferramenta e contrato em `contracts/schemas/mcp/<nome>.output.schema.json`; as leituras de nuvem (`aws_*`, `azure_*`, `gcp_*`) dividem `cloud_read.output.schema.json`. Onde o conteúdo é livre (guias das `*_prepare`, seções de gestão do briefing, linhas das leituras de nuvem) o schema é largo de propósito: campos para os fatos, texto para o resto |
+> | MCP-6 só texto | **Fechado** no código; falta ver como cada IDE usa o JSON (não verificado) |
+> | `listChanged` | `true`: `tools/list` recalcula as leituras de nuvem e o servidor manda `notifications/tools/list_changed` quando elas mudam na sessão (conferência a cada 5 s; ver [ROADMAP.md](ROADMAP.md) §10). Sem IDE real para confirmar a releitura |
+> | Conferência | O teste de fio valida o JSON de toda chamada contra o contrato; um teste exige schema em toda fixa e igual ao arquivo |
+>
 > **Recomendação revista para o §3.3 e o §3.4:** antes de criar seis ferramentas de gestão, medir o que o `spock_boot` já
 > entrega nessas leituras e completar ali o que faltar (id da métrica, fórmula, fonte, data da última sincronização
 > concluída, limitações). Nova de verdade fica só `work_item_context`, que depende de ler a descrição no Jira. Do mesmo
