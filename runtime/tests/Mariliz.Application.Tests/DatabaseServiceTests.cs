@@ -109,6 +109,7 @@ public sealed class DatabaseServiceTests : IDisposable
         _project.Write(HarnessNaming.Spock.Declaration,
             $"schema: 1\nproject:\n  id: {Stable}\n  name: loja\nimplementationModel: mariliz\naiEnvironment: claude-code\ndatabases:\n- id: loja\n  engine: postgres\n- id: local\n  engine: sqlite\n  path: db/dev.sqlite\n");
 
+        _project.Write("db/dev.sqlite", "");
         var before = Service().Overview(_projectId).Databases;
         Service().Save(_projectId, Input());
         var after = Service().Overview(_projectId).Databases;
@@ -151,6 +152,153 @@ public sealed class DatabaseServiceTests : IDisposable
         Assert.Contains("senha só é conferida quando a IDE conecta", up.Message);
         Assert.False(down.Reachable);
         Assert.DoesNotContain(Password, up.Message + down.Message);
+    }
+
+    private static DatabaseInput Sqlite(string path, string id = "local") => new(id, "sqlite", false, path, null, "", null, "", "", "");
+
+    // O SQLite é um arquivo: não passa pelo cofre, e o que fica na pasta de dados é só o caminho relativo ao projeto.
+    [Fact]
+    public void Salvar_sqlite_guarda_so_o_caminho_sem_cofre_e_avisa_que_o_arquivo_nao_existe()
+    {
+        var saved = Service().Save(_projectId, Sqlite("db/dev.sqlite"));
+
+        Assert.Empty(_vault.Secrets);
+        var view = Assert.Single(saved.Overview.Databases);
+        Assert.Equal(("local", "sqlite", "db/dev.sqlite", true, false, false), (view.Id, view.Engine, view.Path, view.SavedHere, view.FileExists, view.Configured));
+        Assert.Null(view.Local);
+        Assert.False(view.PasswordStored);
+        Assert.False(saved.DeclarationInSync);
+        Assert.Contains("ainda não existe", Assert.Single(saved.Warnings!));
+        var stored = Assert.Single(new FileDatabaseConnectionStore(_project.DataDir).Read(Stable));
+        Assert.Equal(("sqlite", "", "db/dev.sqlite"), (stored.Engine, stored.Host, stored.Path));
+    }
+
+    [Fact]
+    public void Com_o_arquivo_no_lugar_nao_ha_aviso_e_o_banco_so_fica_pronto_depois_de_declarado()
+    {
+        _project.Write("db/dev.sqlite", "");
+
+        var saved = Service().Save(_projectId, Sqlite("db/dev.sqlite"));
+
+        Assert.Empty(saved.Warnings!);
+        Assert.Equal((true, false), (saved.Overview.Databases.Single().FileExists, saved.Overview.Databases.Single().Configured));
+
+        _project.Write(HarnessNaming.Spock.Declaration,
+            $"schema: 1\nproject:\n  id: {Stable}\n  name: loja\nimplementationModel: mariliz\naiEnvironment: claude-code\ndatabases:\n- id: local\n  engine: sqlite\n  path: db/dev.sqlite\n");
+        var declared = Service().Save(_projectId, Sqlite("db/dev.sqlite"));
+        Assert.True(declared.DeclarationInSync);
+        Assert.True(declared.Overview.Databases.Single().Configured);
+    }
+
+    [Fact]
+    public void O_caminho_absoluto_dentro_do_projeto_vira_relativo_e_o_de_fora_e_recusado()
+    {
+        var inside = Service().Save(_projectId, Sqlite(Path.Combine(_project.Root, "dados", "dev.sqlite")));
+        Assert.Equal("dados/dev.sqlite", inside.Overview.Databases.Single().Path);
+
+        var windows = Service().Save(_projectId, Sqlite("db\\outro.db", id: "outro"));
+        Assert.Equal("db/outro.db", windows.Overview.Databases.Single(view => view.Id == "outro").Path);
+
+        foreach (var outside in new[] { Path.Combine(Path.GetTempPath(), "fora.sqlite"), "../fora.sqlite", "db/../../fora.sqlite" })
+        {
+            var error = Assert.Throws<Mariliz.Application.Execution.EngineException>(() => Service().Save(_projectId, Sqlite(outside, id: "fora")));
+            Assert.Equal("DATABASE_INVALID", error.Code);
+        }
+        Assert.DoesNotContain(new FileDatabaseConnectionStore(_project.DataDir).Read(Stable), item => item.Id == "fora");
+    }
+
+    [Theory]
+    [InlineData("", "arquivo do SQLite")]
+    [InlineData("db/dev.txt", ".sqlite")]
+    [InlineData("db/de\"v.sqlite", "só aceita")]
+    public void Sqlite_com_caminho_invalido_diz_o_que_corrigir(string path, string expected)
+    {
+        var error = Assert.Throws<Mariliz.Application.Execution.EngineException>(() => Service().Save(_projectId, Sqlite(path)));
+
+        Assert.Equal("DATABASE_INVALID", error.Code);
+        Assert.Contains(expected, error.Message);
+        Assert.Empty(new FileDatabaseConnectionStore(_project.DataDir).Read(Stable));
+    }
+
+    [Fact]
+    public void Sqlite_nao_aceita_endereco_porta_usuario_nem_senha_descartados_em_silencio()
+    {
+        foreach (var input in new[] { Sqlite("db/dev.sqlite") with { Password = Password }, Sqlite("db/dev.sqlite") with { Host = "localhost" },
+                     Sqlite("db/dev.sqlite") with { User = "x" }, Sqlite("db/dev.sqlite") with { Port = 5432 } })
+        {
+            var error = Assert.Throws<Mariliz.Application.Execution.EngineException>(() => Service().Save(_projectId, input));
+            Assert.Contains("SQLite é um arquivo", error.Message);
+        }
+        Assert.Empty(_vault.Secrets);
+        Assert.Empty(new FileDatabaseConnectionStore(_project.DataDir).Read(Stable));
+    }
+
+    [Fact]
+    public async Task Conferir_e_tirar_um_sqlite_olham_o_arquivo_e_nunca_o_cofre()
+    {
+        Service().Save(_projectId, Input());
+        Service().Save(_projectId, Sqlite("db/dev.sqlite"));
+
+        var absent = await Service().CheckAsync(_projectId, "local", CancellationToken.None);
+        _project.Write("db/dev.sqlite", "");
+        var present = await Service().CheckAsync(_projectId, "local", CancellationToken.None);
+        var overview = Service().Remove(_projectId, "local");
+
+        Assert.False(absent.Reachable);
+        Assert.True(present.Reachable);
+        Assert.Contains("só conferiu o arquivo", present.Message);
+        Assert.Equal(["loja"], overview.Databases.Select(view => view.Id));
+        Assert.Equal(Password, _vault.Secrets[DatabaseSecrets.KeyOf(Stable, "loja")]);
+    }
+
+    // Um banco que era de rede e passou a ser um arquivo não deixa a senha antiga no cofre.
+    [Fact]
+    public void Trocar_um_banco_de_rede_por_sqlite_apaga_a_senha_antiga_do_cofre()
+    {
+        Service().Save(_projectId, Input(id: "local"));
+        Assert.Single(_vault.Secrets);
+
+        Service().Save(_projectId, Sqlite("db/dev.sqlite"));
+
+        Assert.Empty(_vault.Secrets);
+    }
+
+    [Fact]
+    public void O_protocolo_aceita_o_sqlite_e_devolve_o_aviso()
+    {
+        var session = new EngineSession("test", workspace: Workspace(), databases: Service());
+
+        var saved = session.Handle(new JsonObject
+        {
+            ["v"] = 1, ["kind"] = "request", ["id"] = "t", ["method"] = "database.save",
+            ["params"] = new JsonObject { ["projectId"] = _projectId, ["id"] = "local", ["engine"] = "sqlite", ["path"] = "db/dev.sqlite" }
+        }.ToJsonString()).Response.ToJsonString();
+
+        Assert.Contains("\"path\":\"db/dev.sqlite\"", saved);
+        Assert.Contains("\"fileExists\":false", saved);
+        Assert.Contains("\"warnings\":[\"", saved);
+    }
+
+    // O sqlite configurado na tela entra no plano como o resto: só id, engine e caminho.
+    [Fact]
+    public async Task O_sqlite_salvo_na_tela_entra_no_proximo_plano_com_o_caminho_e_sem_mais_nada()
+    {
+        var installer = Journey.FakeInstaller(_project);
+        var store = new FileDatabaseConnectionStore(_project.DataDir);
+        var journey = new Journey(_project, async (spec, ct) => spec.Executable == "spock"
+            ? new Mariliz.Application.Ports.ProcessResult(0, "0.1.0\n", "", false, false)
+            : await installer(spec, ct),
+            pendingDatabases: _ => DatabaseConnectionService.PendingDeclarations(store.Read(Stable)));
+        await journey.ApplyAsync(await journey.PlanAsync());
+        _project.Write("db/dev.sqlite", "");
+        new DatabaseConnectionService(Workspace(), new TestFilesFactory(), store, _vault, _clock).Save(journey.ProjectId, Sqlite("db/dev.sqlite"));
+
+        await journey.ApplyAsync(await journey.PlanAsync());
+
+        var declaration = _project.Read(HarnessNaming.Spock.Declaration)!.Replace("\r\n", "\n");
+        Assert.Contains("databases:\n- id: local\n  engine: sqlite\n  path: db/dev.sqlite\n", declaration);
+        Assert.Contains("database = \"../db/dev.sqlite\"", _project.Read(HarnessNaming.Spock.DatabaseConfig));
+        Assert.All((await journey.PlanAsync()).Changes, change => Assert.Equal(Mariliz.Core.Plan.ChangeAction.Preserve, change.Action));
     }
 
     [Fact]

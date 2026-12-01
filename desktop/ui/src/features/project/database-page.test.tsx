@@ -33,7 +33,23 @@ const configured = {
   declared: true,
   local: { host: 'localhost', port: null, database: 'loja', user: 'leitor', savedAt: '2026-12-01T10:00:00Z' },
   passwordStored: true,
-  configured: true
+  configured: true,
+  savedHere: true,
+  fileExists: null
+};
+
+const sqliteView = {
+  id: 'local',
+  engine: 'sqlite',
+  ssl: false,
+  path: 'db/dev.sqlite',
+  maxRows: null,
+  declared: false,
+  local: null,
+  passwordStored: false,
+  configured: false,
+  savedHere: true,
+  fileExists: false
 };
 
 /** Cada método tem a própria fila de respostas; a última se repete. */
@@ -63,6 +79,12 @@ async function fillForm(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText('Senha'), PASSWORD);
 }
 
+/** O seletor do kit não é um select nativo: abre a lista e escolhe a opção pelo nome. */
+async function chooseSqlite(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('combobox', { name: 'Tipo de banco' }));
+  await user.click(await screen.findByRole('option', { name: 'SQLite' }));
+}
+
 describe('Banco de dados do projeto', () => {
   it('destaca que a credencial fica só no computador e que a IDE só consulta', async () => {
     const { client } = clientWith({ 'database.list': [overview()] });
@@ -83,7 +105,8 @@ describe('Banco de dados do projeto', () => {
     const user = userEvent.setup();
     const saved = {
       ...overview([{ ...configured, declared: false }]),
-      declarationInSync: false
+      declarationInSync: false,
+      warnings: []
     };
     const { client, request } = clientWith({
       'database.list': [overview(), overview([{ ...configured, declared: false }])],
@@ -182,6 +205,79 @@ describe('Banco de dados do projeto', () => {
       expect.anything()
     );
     expect(await screen.findByText(/removido deste computador, junto com a senha do cofre/)).toBeVisible();
+  });
+
+  it('liga um SQLite só pelo caminho do arquivo, sem pedir senha, e mostra o aviso do arquivo ausente', async () => {
+    const user = userEvent.setup();
+    const warning = 'O arquivo db/dev.sqlite ainda não existe na pasta do projeto.';
+    const saved = { ...overview([sqliteView]), declarationInSync: false, warnings: [warning] };
+    const { client, request } = clientWith({
+      'database.list': [overview(), overview([sqliteView])],
+      'database.save': [saved]
+    });
+    renderPage(client);
+    await screen.findByLabelText('Credenciais do banco');
+
+    await chooseSqlite(user);
+    expect(screen.queryByLabelText('Senha')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Endereço (host)')).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('Nome do banco neste projeto'), 'local');
+    expect(screen.getByRole('button', { name: 'Salvar neste computador' })).toBeDisabled();
+    await user.type(screen.getByLabelText('Arquivo do banco (SQLite)'), 'db/dev.sqlite');
+    await user.click(screen.getByRole('button', { name: 'Salvar neste computador' }));
+
+    expect(request).toHaveBeenCalledWith(
+      'database.save',
+      { projectId: project.projectId, id: 'local', engine: 'sqlite', ssl: false, path: 'db/dev.sqlite' },
+      expect.anything()
+    );
+    expect(await screen.findByLabelText('Avisos do banco')).toHaveTextContent(warning);
+    expect(screen.getByText(/guardou só o caminho do arquivo/)).toBeVisible();
+    const row = await within(screen.getByLabelText('Bancos configurados')).findByText('Arquivo não encontrado');
+    expect(row).toBeVisible();
+  });
+
+  it('um SQLite salvo aqui confere o arquivo, edita e remove, sem falar em senha ou cofre', async () => {
+    const user = userEvent.setup();
+    const { client, request } = clientWith({
+      'database.list': [overview([{ ...sqliteView, declared: true, configured: true, fileExists: true }])],
+      'database.check': [{ check: { id: 'local', reachable: true, message: 'O arquivo db/dev.sqlite existe.' } }],
+      'database.remove': [overview()]
+    });
+    renderPage(client);
+
+    const row = await screen.findByLabelText('Bancos configurados');
+    expect(row).toHaveTextContent('db/dev.sqlite');
+    expect(row).not.toHaveTextContent('Senha');
+    expect(row).toHaveTextContent('Pronto para a IDE');
+    await user.click(screen.getByRole('button', { name: 'Conferir arquivo' }));
+    expect(await screen.findByText('O arquivo db/dev.sqlite existe.')).toBeVisible();
+    expect(request).toHaveBeenCalledWith(
+      'database.check',
+      { projectId: project.projectId, id: 'local' },
+      expect.anything()
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Editar' }));
+    expect(screen.getByLabelText('Arquivo do banco (SQLite)')).toHaveValue('db/dev.sqlite');
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    await user.click(screen.getByRole('button', { name: 'Remover' }));
+    await user.click(screen.getByRole('button', { name: 'Remover deste computador' }));
+    expect(await screen.findByText(/O arquivo do SQLite não foi tocado/)).toBeVisible();
+  });
+
+  it('sem cofre o SQLite continua liberado, e só os bancos de rede ficam travados', async () => {
+    const user = userEvent.setup();
+    const { client } = clientWith({
+      'database.list': [overview([], { vaultAvailable: false, vaultHint: 'Sem cofre.' })]
+    });
+    renderPage(client);
+    await screen.findByLabelText('Credenciais do banco');
+
+    expect(screen.getByLabelText('Nome do banco neste projeto')).toBeEnabled();
+    await chooseSqlite(user);
+    expect(screen.getByLabelText('Arquivo do banco (SQLite)')).toBeEnabled();
   });
 
   it('sem cofre no sistema, explica o motivo e não deixa digitar a senha', async () => {

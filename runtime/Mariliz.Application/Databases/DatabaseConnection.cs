@@ -8,8 +8,10 @@ namespace Mariliz.Application.Databases;
 /// Spock, fora do projeto e do Git. A senha não está aqui: vai para o cofre do sistema (<see cref="DatabaseSecrets"/>).
 /// </summary>
 /// <param name="Port">Só quando difere da porta padrão do banco.</param>
-/// <param name="Engine">Engine, SSL e teto de linhas repetem o que vai para o spock.yaml: mostram o banco enquanto o plano que o declara não foi aplicado.</param>
-public sealed record DatabaseConnection(string Id, string Engine, string Host, int? Port, string Database, string User, bool Ssl, int? MaxRows, DateTimeOffset SavedAt);
+/// <param name="Engine">Engine, SSL, teto de linhas e caminho repetem o que vai para o spock.yaml: mostram o banco enquanto o plano que o declara não foi aplicado.</param>
+/// <param name="Path">Só no SQLite: o arquivo, relativo à pasta do projeto. O SQLite não tem endereço, usuário nem senha.</param>
+public sealed record DatabaseConnection(string Id, string Engine, string Host, int? Port, string Database, string User, bool Ssl, int? MaxRows, DateTimeOffset SavedAt,
+    string? Path = null);
 
 public interface IDatabaseConnectionStore
 {
@@ -34,6 +36,29 @@ public static partial class DatabaseConnectionRules
 
     [GeneratedRegex(@"^(?:[A-Za-z0-9](?:[A-Za-z0-9._\-]{0,198}[A-Za-z0-9])?|\[[0-9A-Fa-f:.]{2,60}\])$")]
     private static partial Regex HostPattern();
+
+    /// <summary>
+    /// O arquivo do SQLite como o spock.yaml o declara: relativo à pasta do projeto, com "/". Um caminho absoluto só vale se estiver dentro do
+    /// projeto (vira relativo): o spock.yaml vai para o Git e não leva caminho da máquina de ninguém.
+    /// </summary>
+    /// <returns>O caminho relativo, ou a falha dita para quem preenche o formulário.</returns>
+    public static (string? Path, string? Problem) SqlitePath(string input, string projectRoot)
+    {
+        var typed = input.Trim();
+        if (typed.Length == 0) return (null, "Informe o arquivo do SQLite, a partir da pasta do projeto. Exemplo: db/dev.sqlite.");
+        if (!System.IO.Path.IsPathRooted(typed) && !(typed.Length > 1 && typed[1] == ':')) return (typed.Replace('\\', '/'), null);
+
+        var relative = System.IO.Path.GetRelativePath(System.IO.Path.GetFullPath(projectRoot), System.IO.Path.GetFullPath(typed)).Replace('\\', '/');
+        return relative == ".." || relative.StartsWith("../", StringComparison.Ordinal) || System.IO.Path.IsPathRooted(relative) || relative.Contains(':')
+            ? (null, "O arquivo está fora da pasta do projeto. O spock.yaml vai para o Git e só aceita um caminho dentro do projeto: coloque o arquivo numa pasta do projeto e informe o caminho a partir dela.")
+            : (relative, null);
+    }
+
+    /// <summary>O SQLite é um arquivo: endereço, porta, banco, usuário e senha não existem, e um valor aí seria descartado em silêncio.</summary>
+    public static string? ValidateSqlite(DatabaseInput input) =>
+        input.Port is not null || input.Host.Length > 0 || input.Database.Length > 0 || input.User.Length > 0 || input.Password.Length > 0
+            ? "O SQLite é um arquivo: não tem endereço, porta, banco, usuário nem senha. Informe só o caminho do arquivo."
+            : null;
 
     /// <returns>A primeira falha, dita para quem preenche o formulário, ou nulo.</returns>
     public static string? Validate(DatabaseDeclaration declaration, string host, int? port, string database, string user, string password)

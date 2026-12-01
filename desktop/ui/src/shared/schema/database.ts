@@ -20,8 +20,12 @@ export const databaseViewSchema = z.object({
   local: databaseLocalSchema.nullable(),
   /** A senha está no cofre do sistema; o valor não sai do motor. */
   passwordStored: z.boolean(),
-  /** Tem tudo o que precisa para a IDE conectar neste computador. */
-  configured: z.boolean()
+  /** Tem tudo o que precisa para a IDE conectar neste computador. No SQLite: declarado e com o arquivo no lugar. */
+  configured: z.boolean(),
+  /** Há um registro deste banco na pasta de dados deste computador (o que a tela edita e remove). */
+  savedHere: z.boolean(),
+  /** Só no SQLite: o arquivo do banco existe na pasta do projeto. Nulo nos bancos de rede. */
+  fileExists: z.boolean().nullable()
 });
 
 export const databaseOverviewSchema = z.object({
@@ -38,7 +42,9 @@ export const databaseListSchema = z.object({ overview: databaseOverviewSchema })
 export const databaseSavedSchema = z.object({
   overview: databaseOverviewSchema,
   /** O spock.yaml já tem este banco como foi informado; se não, falta o plano que o grava. */
-  declarationInSync: z.boolean()
+  declarationInSync: z.boolean(),
+  /** O que foi salvo mas merece atenção, como o arquivo do SQLite que ainda não existe. */
+  warnings: z.array(z.string())
 });
 
 export const databaseCheckSchema = z.object({
