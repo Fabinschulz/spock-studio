@@ -96,6 +96,10 @@ public sealed partial class DatabaseDeclaration
     [GeneratedRegex(@"\.(db|sqlite|sqlite3)$")]
     private static partial Regex SqliteFilePattern();
 
+    // O caminho vai para o YAML sem aspas e para o .toml entre aspas: nada que mude o sentido de um nem do outro.
+    [GeneratedRegex(@"^[A-Za-z0-9_.][A-Za-z0-9_./ \-]*$")]
+    private static partial Regex SqliteCharsPattern();
+
     /// <returns>A primeira falha, dita para quem edita o spock.yaml, ou nulo se a seção está certa.</returns>
     public static string? Validate(IReadOnlyList<DatabaseDeclaration>? databases, string declarationName)
     {
@@ -147,6 +151,7 @@ public sealed partial class DatabaseDeclaration
         if (string.IsNullOrWhiteSpace(path)) return "o SQLite precisa de 'path', o arquivo do banco dentro do projeto";
         if (path.Length > 200 || path.Contains('\\') || path.Contains(':') || path.StartsWith('/') || path.Split('/').Contains(".."))
             return "'path' precisa ser relativo à pasta do projeto, com '/' e sem '..'";
+        if (!SqliteCharsPattern().IsMatch(path)) return "'path' só aceita letras, números, espaço e os caracteres . _ - /";
         return SqliteFilePattern().IsMatch(path) ? null : "'path' precisa terminar em .db, .sqlite ou .sqlite3";
     }
 }

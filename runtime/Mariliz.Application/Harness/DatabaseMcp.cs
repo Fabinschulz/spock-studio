@@ -14,8 +14,12 @@ public static class DatabaseMcp
 {
     public const string Package = "@bytebase/dbhub";
 
-    // A versão que a equipe já usa na referência. Não foi conferida a configuração das versões 2.x; subir é decisão com teste.
-    public const string Version = "1.4.0";
+    // Conferida em 2026-12-01 contra a documentação e o código-fonte do DBHub 2.1.0, a última publicada no npm. Exige Node.js 22.5 ou mais novo.
+    // Nenhum DBHub foi executado: subir de versão é decisão com teste.
+    public const string Version = "2.1.0";
+
+    // O .spock/dbhub.toml fica uma pasta abaixo da raiz do projeto, e o DBHub resolve o caminho relativo do SQLite a partir da pasta do arquivo.
+    public const string ProjectRootFromConfig = "../";
 
     public const string ServerName = "spock-db";
     public const string ClaudeRegion = "mcpServers." + ServerName;
@@ -24,8 +28,10 @@ public static class DatabaseMcp
 
     public const int ConnectionTimeoutSeconds = 15;
 
-    public static string Toml(IReadOnlyList<DatabaseDeclaration> databases)
+    /// <param name="sqlitePath">O caminho do arquivo SQLite como o DBHub o lê. Sem ele, relativo à pasta do .spock/dbhub.toml do projeto.</param>
+    public static string Toml(IReadOnlyList<DatabaseDeclaration> databases, Func<DatabaseDeclaration, string>? sqlitePath = null)
     {
+        sqlitePath ??= database => ProjectRootFromConfig + database.Path;
         var text = new StringBuilder();
         text.Append("# Gerado pelo Spock Studio a partir de 'databases' no spock.yaml. Não edite à mão: mude a declaração e planeje de novo.\n");
         text.Append("# Sem credencial: o comando spock db entrega os valores das variáveis ao processo do DBHub, a partir do cofre do sistema desta máquina.\n");
@@ -46,7 +52,7 @@ public static class DatabaseMcp
             }
             else
             {
-                text.Append($"database = \"{database.Path}\"\n");
+                text.Append($"database = \"{TomlEscaped(sqlitePath(database))}\"\n");
             }
         }
         foreach (var database in databases.OrderBy(item => item.Id, StringComparer.Ordinal))
@@ -60,6 +66,8 @@ public static class DatabaseMcp
         }
         return text.ToString();
     }
+
+    private static string TomlEscaped(string value) => value.Replace("\\", "\\\\").Replace("\"", "\\\"");
 
     /// <summary>O que o comando <c>spock db</c> executa: no Windows o npx só inicia por um interpretador de comandos.</summary>
     public static (string Command, string[] Args) DbHubCommand(string configPath, bool windows)
@@ -84,8 +92,14 @@ public static class DatabaseMcp
     }.ToJsonString();
 
     /// <summary>O que a pessoa precisa fazer em cada máquina para o banco responder.</summary>
-    public static IEnumerable<string> SetupNotes(IReadOnlyList<DatabaseDeclaration> databases) =>
-        databases.Where(database => DatabaseEngines.IsNetwork(database.Engine))
-            .Select(database => $"Banco '{database.Id}' ({database.Engine}): cada pessoa informa o endereço, o banco, o usuário e a senha na tela do Spock "
-                + "(Projeto, Banco de dados). A senha vai só para o cofre do sistema, nunca para arquivo do projeto.");
+    public static IEnumerable<string> SetupNotes(IReadOnlyList<DatabaseDeclaration> databases)
+    {
+        foreach (var database in databases.Where(database => DatabaseEngines.IsNetwork(database.Engine)))
+            yield return $"Banco '{database.Id}' ({database.Engine}): cada pessoa informa o endereço, o banco, o usuário e a senha na tela do Spock "
+                + "(Projeto, Banco de dados). A senha vai só para o cofre do sistema, nunca para arquivo do projeto.";
+        foreach (var database in databases.Where(database => !DatabaseEngines.IsNetwork(database.Engine)))
+            yield return $"Banco '{database.Id}' (sqlite): o arquivo {database.Path} precisa existir na máquina de cada pessoa; sem ele o Spock deixa o banco de fora, "
+                + "porque o DBHub não inicia com um SQLite somente leitura que não existe.";
+        if (databases.Count > 0) yield return "O DBHub 2.x exige Node.js 22.5 ou mais novo; o npx baixa o pacote na primeira vez.";
+    }
 }

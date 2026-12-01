@@ -63,9 +63,11 @@ internal static class DatabaseEntry
         }
 
         var plan = DatabaseLaunchPlan.Build(databases, new FileDatabaseConnectionStore(dataRoot).Read(stableId),
-            id => vault.TryRead(DatabaseSecrets.KeyOf(stableId, id), out var secret) ? secret : null);
+            id => vault.TryRead(DatabaseSecrets.KeyOf(stableId, id), out var secret) ? secret : null, root, File.Exists);
         foreach (var id in plan.Missing)
             Console.Error.WriteLine($"Aviso: o banco '{id}' não está configurado nesta máquina e fica de fora. Informe as credenciais na tela do Spock (Projeto, Banco de dados).");
+        foreach (var id in plan.MissingFiles)
+            Console.Error.WriteLine($"Aviso: o arquivo do SQLite '{id}' não existe nesta máquina e o banco fica de fora. Crie o arquivo ou corrija o caminho na tela do Spock (Projeto, Banco de dados).");
         if (plan.Configured.Count == 0)
         {
             Console.Error.WriteLine("Nenhum banco configurado nesta máquina. Informe as credenciais na tela do Spock (Projeto, Banco de dados) e reinicie a conexão.");
@@ -78,7 +80,7 @@ internal static class DatabaseEntry
 
         // Sem o arquivo do projeto, ou com ele diferente do que o Spock geraria, ou com banco de fora nesta máquina: uma cópia só para
         // esta máquina, só com os bancos configurados, que some quando o servidor termina.
-        if (projectFile.Text is not null && plan.Missing.Count == 0)
+        if (DatabaseLaunchPlan.ProjectFileDiffers(databases, projectFile.Text))
             Console.Error.WriteLine($"Aviso: {projectFile.Path} difere do que o Spock geraria e não foi usado. Planeje de novo no Spock para regravá-lo.");
         var configPath = Path.Combine(dataRoot, "db-runtime", stableId + ".toml");
         Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);

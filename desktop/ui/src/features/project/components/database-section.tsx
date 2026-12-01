@@ -17,12 +17,15 @@ import {
   type DatabaseInput
 } from '../service/database-api';
 
-const ENGINES = [
+const ENGINES: readonly { label: string; value: string; port?: number }[] = [
   { label: 'PostgreSQL', value: 'postgres', port: 5432 },
   { label: 'MySQL', value: 'mysql', port: 3306 },
   { label: 'MariaDB', value: 'mariadb', port: 3306 },
-  { label: 'SQL Server', value: 'sqlserver', port: 1433 }
-] as const;
+  { label: 'SQL Server', value: 'sqlserver', port: 1433 },
+  { label: 'SQLite', value: 'sqlite' }
+];
+
+const SQLITE = 'sqlite';
 
 const MAX_ROWS_CEILING = 1000;
 
@@ -34,6 +37,7 @@ interface FormState {
   database: string;
   user: string;
   password: string;
+  path: string;
   ssl: boolean;
   maxRows: string;
 }
@@ -46,6 +50,7 @@ const EMPTY: FormState = {
   database: '',
   user: '',
   password: '',
+  path: '',
   ssl: false,
   maxRows: ''
 };
@@ -71,6 +76,7 @@ function formFrom(database: DatabaseView): FormState {
     database: database.local?.database ?? '',
     user: database.local?.user ?? '',
     password: '',
+    path: database.path ?? '',
     ssl: database.ssl,
     maxRows: database.maxRows?.toString() ?? ''
   };
@@ -95,6 +101,10 @@ export function DatabaseSection({ client, projectId }: { client: EngineClient; p
           <li>
             O endereço, o banco e o usuário ficam na pasta de dados do Spock. O projeto recebe só a declaração do banco,
             sem nenhuma credencial.
+          </li>
+          <li>
+            O SQLite é um arquivo dentro do projeto: não tem senha nem passa pelo cofre. O Spock só guarda o caminho
+            dele.
           </li>
           <li>
             A IDE só faz consultas (leitura), com limite de linhas por resposta. Nunca grava no banco. Para garantir,
@@ -128,15 +138,19 @@ function DatabaseBody({ client, projectId, overview, onChanged }: BodyProps) {
   const [removing, setRemoving] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [needsPlan, setNeedsPlan] = useState<string | null>(null);
+  const [warnings, setWarnings] = useState<string[]>([]);
   const { busy, error, notice, running, run } = useAction(onChanged);
 
-  const disabled = busy || !overview.vaultAvailable || overview.stableId === null;
+  const sqlite = form.engine === SQLITE;
+  const disabled = busy || overview.stableId === null;
+  // O SQLite não tem senha: o cofre só faz falta para os campos dos bancos de rede.
+  const networkDisabled = disabled || !overview.vaultAvailable;
   const update = (patch: Partial<FormState>) => setForm((current) => ({ ...current, ...patch }));
   const defaultPort = ENGINES.find((item) => item.value === form.engine)?.port;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const port = parseNumber(form.port, 1, 65535);
+    const port = sqlite ? null : parseNumber(form.port, 1, 65535);
     const maxRows = parseNumber(form.maxRows, 1, MAX_ROWS_CEILING);
     if (port === 'invalid') return setProblem('A porta é um número de 1 a 65535. Deixe vazio para usar a padrão.');
     if (maxRows === 'invalid')
@@ -148,6 +162,7 @@ function DatabaseBody({ client, projectId, overview, onChanged }: BodyProps) {
       engine: form.engine,
       ssl: form.ssl,
       maxRows,
+      path: form.path.trim(),
       host: form.host.trim(),
       port,
       database: form.database.trim(),
@@ -161,29 +176,36 @@ function DatabaseBody({ client, projectId, overview, onChanged }: BodyProps) {
         setForm(EMPTY);
         setEditing(false);
         setNeedsPlan(saved.declarationInSync ? null : input.id);
-        return `Banco "${input.id}" salvo neste computador. A senha está no cofre do sistema.`;
+        setWarnings(saved.warnings);
+        return input.engine === SQLITE
+          ? `Banco "${input.id}" salvo neste computador. O Spock guardou só o caminho do arquivo.`
+          : `Banco "${input.id}" salvo neste computador. A senha está no cofre do sistema.`;
       }
     });
   };
 
   const complete =
     form.id.trim() !== '' &&
-    form.host.trim() !== '' &&
-    form.database.trim() !== '' &&
-    form.user.trim() !== '' &&
-    form.password !== '';
+    (sqlite
+      ? form.path.trim() !== ''
+      : form.host.trim() !== '' && form.database.trim() !== '' && form.user.trim() !== '' && form.password !== '');
 
   const remove = async (id: string) => {
     setRemoving(null);
+    setWarnings([]);
+    const sqliteRow = overview.databases.find((item) => item.id === id)?.engine === SQLITE;
     await run(() => removeDatabase(client, projectId, id), 'Não foi possível remover o banco.', {
       name: 'remove',
       target: id,
-      success: () => `Banco "${id}" removido deste computador, junto com a senha do cofre.`
+      success: () =>
+        sqliteRow
+          ? `Banco "${id}" removido deste computador. O arquivo do SQLite não foi tocado.`
+          : `Banco "${id}" removido deste computador, junto com a senha do cofre.`
     });
   };
 
   const check = (id: string) =>
-    run(() => checkDatabase(client, projectId, id), 'Não foi possível conferir o endereço.', {
+    run(() => checkDatabase(client, projectId, id), 'Não foi possível conferir o banco.', {
       name: 'check',
       target: id,
       success: (result) => result.message
@@ -194,7 +216,7 @@ function DatabaseBody({ client, projectId, overview, onChanged }: BodyProps) {
       {!overview.vaultAvailable ? (
         <InlineNotice tone="warning" title={`${overview.vaultName} indisponível`}>
           {overview.vaultHint ?? 'Este sistema não oferece armazenamento protegido de credenciais.'} Sem ele o Spock não
-          guarda a senha, então o banco não pode ser configurado aqui.
+          guarda a senha, então os bancos de rede não podem ser configurados aqui. O SQLite não precisa dele.
         </InlineNotice>
       ) : null}
       {overview.stableId === null ? (
@@ -207,6 +229,15 @@ function DatabaseBody({ client, projectId, overview, onChanged }: BodyProps) {
         <InlineNotice tone="danger">{error}</InlineNotice>
       ) : notice ? (
         <InlineNotice tone="success">{notice.text}</InlineNotice>
+      ) : null}
+      {warnings.length > 0 ? (
+        <InlineNotice tone="warning" title="O banco foi salvo, mas pede atenção">
+          <ul className={styles.plainList} aria-label="Avisos do banco">
+            {warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        </InlineNotice>
       ) : null}
       {needsPlan ? (
         <InlineNotice tone="info" title="Falta declarar o banco no projeto">
@@ -247,15 +278,15 @@ function DatabaseBody({ client, projectId, overview, onChanged }: BodyProps) {
             onConfirm={() => void remove(removing)}
             onCancel={() => setRemoving(null)}
           >
-            Isto apaga o endereço, o usuário e a senha guardados neste computador. A declaração no spock.yaml continua
-            até um plano retirá-la.
+            Isto apaga o que o Spock guarda neste computador (endereço, usuário e senha, ou o caminho do SQLite). A
+            declaração no spock.yaml continua até um plano retirá-la.
           </ConfirmAction>
         ) : null}
       </PageSection>
 
       <PageSection
         title={editing ? `Editar o banco ${form.id}` : 'Ligar um banco'}
-        description="Para PostgreSQL, MySQL, MariaDB e SQL Server. SQLite se declara no spock.yaml, pois é só um arquivo."
+        description="Para PostgreSQL, MySQL, MariaDB e SQL Server (por rede) e SQLite (um arquivo dentro do projeto)."
       >
         <form className={styles.form} aria-label="Credenciais do banco" onSubmit={submit}>
           <TextField
@@ -275,62 +306,76 @@ function DatabaseBody({ client, projectId, overview, onChanged }: BodyProps) {
             onChange={(event) => update({ engine: String(event.target.value) })}
             options={ENGINES.map((item) => ({ label: item.label, value: item.value }))}
           />
-          <TextField
-            label="Endereço (host)"
-            fullWidth
-            value={form.host}
-            disabled={disabled}
-            onChange={(event) => update({ host: event.target.value })}
-            helperText="Só o nome ou o IP, sem porta. Exemplo: localhost."
-            slotProps={{ htmlInput: { spellCheck: false } }}
-          />
-          <TextField
-            label="Porta"
-            fullWidth
-            value={form.port}
-            disabled={disabled}
-            onChange={(event) => update({ port: event.target.value })}
-            helperText={`Vazio usa a padrão do ${engineLabel(form.engine)}${defaultPort ? ` (${defaultPort})` : ''}.`}
-            slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-          />
-          <TextField
-            label="Nome do banco de dados"
-            fullWidth
-            value={form.database}
-            disabled={disabled}
-            onChange={(event) => update({ database: event.target.value })}
-            slotProps={{ htmlInput: { spellCheck: false } }}
-          />
-          <TextField
-            label="Usuário"
-            fullWidth
-            value={form.user}
-            disabled={disabled}
-            onChange={(event) => update({ user: event.target.value })}
-            helperText="Prefira um usuário só de leitura: é a garantia mais forte de que nada será gravado."
-            slotProps={{ htmlInput: { spellCheck: false, autoComplete: 'off' } }}
-          />
-          <TextField
-            label="Senha"
-            type="password"
-            autoComplete="off"
-            fullWidth
-            value={form.password}
-            disabled={disabled}
-            onChange={(event) => update({ password: event.target.value })}
-            helperText={
-              editing
-                ? 'Digite a senha de novo: ela nunca volta para esta tela.'
-                : 'Vai direto para o cofre do sistema. Não é gravada no projeto nem no Git.'
-            }
-            slotProps={{ htmlInput: { spellCheck: false } }}
-          />
-          <Checkbox
-            label="Exigir conexão segura (SSL)"
-            checked={form.ssl}
-            disabled={disabled}
-            onChange={(_, checked) => update({ ssl: checked })}
-          />
+          {sqlite ? (
+            <TextField
+              label="Arquivo do banco (SQLite)"
+              fullWidth
+              value={form.path}
+              disabled={disabled}
+              onChange={(event) => update({ path: event.target.value })}
+              helperText="Caminho dentro do projeto, como db/dev.sqlite. Não tem senha. Se o arquivo ainda não existir, o Spock salva e avisa, e deixa o banco de fora da IDE até ele existir."
+              slotProps={{ htmlInput: { spellCheck: false } }}
+            />
+          ) : (
+            <>
+              <TextField
+                label="Endereço (host)"
+                fullWidth
+                value={form.host}
+                disabled={networkDisabled}
+                onChange={(event) => update({ host: event.target.value })}
+                helperText="Só o nome ou o IP, sem porta. Exemplo: localhost."
+                slotProps={{ htmlInput: { spellCheck: false } }}
+              />
+              <TextField
+                label="Porta"
+                fullWidth
+                value={form.port}
+                disabled={networkDisabled}
+                onChange={(event) => update({ port: event.target.value })}
+                helperText={`Vazio usa a padrão do ${engineLabel(form.engine)}${defaultPort ? ` (${defaultPort})` : ''}.`}
+                slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+              />
+              <TextField
+                label="Nome do banco de dados"
+                fullWidth
+                value={form.database}
+                disabled={networkDisabled}
+                onChange={(event) => update({ database: event.target.value })}
+                slotProps={{ htmlInput: { spellCheck: false } }}
+              />
+              <TextField
+                label="Usuário"
+                fullWidth
+                value={form.user}
+                disabled={networkDisabled}
+                onChange={(event) => update({ user: event.target.value })}
+                helperText="Prefira um usuário só de leitura: é a garantia mais forte de que nada será gravado."
+                slotProps={{ htmlInput: { spellCheck: false, autoComplete: 'off' } }}
+              />
+              <TextField
+                label="Senha"
+                type="password"
+                autoComplete="off"
+                fullWidth
+                value={form.password}
+                disabled={networkDisabled}
+                onChange={(event) => update({ password: event.target.value })}
+                helperText={
+                  editing
+                    ? 'Digite a senha de novo: ela nunca volta para esta tela.'
+                    : 'Vai direto para o cofre do sistema. Não é gravada no projeto nem no Git.'
+                }
+                slotProps={{ htmlInput: { spellCheck: false } }}
+              />
+              <Checkbox
+                label="Exigir conexão segura (SSL)"
+                checked={form.ssl}
+                disabled={networkDisabled}
+                onChange={(_, checked) => update({ ssl: checked })}
+              />
+            </>
+          )}
           <TextField
             label="Limite de linhas por consulta"
             fullWidth
@@ -346,7 +391,7 @@ function DatabaseBody({ client, projectId, overview, onChanged }: BodyProps) {
             </p>
           ) : null}
           <div className={styles.rowActions}>
-            <Button type="submit" variant="contained" disabled={disabled || !complete}>
+            <Button type="submit" variant="contained" disabled={(sqlite ? disabled : networkDisabled) || !complete}>
               {running?.name === 'save' ? 'Salvando…' : 'Salvar neste computador'}
             </Button>
             {editing ? (
@@ -409,28 +454,35 @@ function DatabaseRow({ database, busy, running, onCheck, onEdit, onRemove }: Row
               {database.passwordStored ? 'Senha no cofre' : 'Sem senha neste computador'}
             </StatusChip>
           ) : null}
+          {database.fileExists === false ? <StatusChip tone="warning">Arquivo não encontrado</StatusChip> : null}
           <StatusChip tone={database.configured ? 'success' : 'neutral'}>
             {database.configured ? 'Pronto para a IDE' : 'Não configurado aqui'}
           </StatusChip>
         </div>
       </div>
-      {network ? (
-        <div className={styles.rowActions}>
-          {database.local ? (
+      <div className={styles.rowActions}>
+        {network ? (
+          database.local ? (
             <Button variant="outlined" size="small" disabled={busy} onClick={onCheck}>
               {running === 'check' ? 'Conferindo…' : 'Conferir endereço'}
             </Button>
-          ) : null}
-          <Button variant="outlined" size="small" disabled={busy} onClick={onEdit}>
-            {database.local ? 'Editar' : 'Configurar aqui'}
+          ) : null
+        ) : database.path ? (
+          <Button variant="outlined" size="small" disabled={busy} onClick={onCheck}>
+            {running === 'check' ? 'Conferindo…' : 'Conferir arquivo'}
           </Button>
-          {database.local ? (
-            <Button variant="outlined" color="inherit" size="small" disabled={busy} onClick={onRemove}>
-              Remover
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+        ) : null}
+        {network || database.savedHere ? (
+          <Button variant="outlined" size="small" disabled={busy} onClick={onEdit}>
+            {database.savedHere ? 'Editar' : 'Configurar aqui'}
+          </Button>
+        ) : null}
+        {database.savedHere ? (
+          <Button variant="outlined" color="inherit" size="small" disabled={busy} onClick={onRemove}>
+            Remover
+          </Button>
+        ) : null}
+      </div>
     </li>
   );
 }

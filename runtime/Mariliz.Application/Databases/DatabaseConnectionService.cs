@@ -23,9 +23,11 @@ public static class DatabaseErrors
 /// <param name="Declared">O banco está no spock.yaml (o que a equipe versiona). Falso: foi configurado aqui e falta o plano que o declara.</param>
 /// <param name="Local">O que a pessoa informou nesta máquina; a senha nunca está aqui.</param>
 /// <param name="PasswordStored">A senha está no cofre do sistema. O valor não sai do motor.</param>
-/// <param name="Configured">Tem tudo o que precisa para a IDE conectar nesta máquina.</param>
+/// <param name="Configured">Tem tudo o que precisa para a IDE conectar nesta máquina. No SQLite: declarado e com o arquivo no lugar.</param>
+/// <param name="SavedHere">Há um registro deste banco na pasta de dados desta máquina (o que a tela remove).</param>
+/// <param name="FileExists">Só no SQLite: o arquivo do banco existe na pasta do projeto. Nulo nos bancos de rede.</param>
 public sealed record DatabaseView(string Id, string Engine, bool Ssl, string? Path, int? MaxRows, bool Declared, DatabaseLocal? Local, bool PasswordStored,
-    bool Configured);
+    bool Configured, bool SavedHere = false, bool? FileExists = null);
 
 public sealed record DatabaseLocal(string Host, int? Port, string Database, string User, DateTimeOffset SavedAt);
 
@@ -37,7 +39,8 @@ public sealed record DatabaseInput(string Id, string Engine, bool Ssl, string? P
     string Password);
 
 /// <param name="DeclarationInSync">O spock.yaml já tem este banco como foi informado; se não, falta o plano que o grava.</param>
-public sealed record DatabaseSaved(DatabaseOverview Overview, bool DeclarationInSync);
+/// <param name="Warnings">O que foi salvo mas merece atenção, como o arquivo do SQLite que ainda não existe.</param>
+public sealed record DatabaseSaved(DatabaseOverview Overview, bool DeclarationInSync, IReadOnlyList<string>? Warnings = null);
 
 public sealed record DatabaseCheck(string Id, bool Reachable, string Message);
 
@@ -58,8 +61,7 @@ public sealed class DatabaseConnectionService(
 
     /// <summary>O que o spock.yaml deve declarar dos bancos configurados na tela: só o que é do projeto, sem endereço, usuário nem senha.</summary>
     public static IReadOnlyList<DatabaseDeclaration> PendingDeclarations(IReadOnlyList<DatabaseConnection> connections) =>
-        [.. connections.Where(item => DatabaseEngines.IsNetwork(item.Engine))
-            .Select(item => new DatabaseDeclaration { Id = item.Id, Engine = item.Engine, Ssl = item.Ssl, MaxRows = item.MaxRows })];
+        [.. connections.Select(item => new DatabaseDeclaration { Id = item.Id, Engine = item.Engine, Ssl = item.Ssl, MaxRows = item.MaxRows, Path = item.Path })];
 
     public DatabaseOverview Overview(string projectId)
     {
@@ -67,15 +69,16 @@ public sealed class DatabaseConnectionService(
         var stable = workspace.StableIdOf(projectId);
         var declared = Declared(root);
         var locals = stable is null ? [] : store.Read(stable);
+        var projectFiles = files.Open(root);
         var views = new List<DatabaseView>();
 
         foreach (var database in declared)
         {
             var local = locals.FirstOrDefault(item => item.Id == database.Id);
-            views.Add(View(stable, database.Id, database.Engine, database.Ssl, database.Path, database.MaxRows, declared: true, local));
+            views.Add(View(projectFiles, stable, database.Id, database.Engine, database.Ssl, database.Path, database.MaxRows, declared: true, local));
         }
         foreach (var local in locals.Where(item => declared.All(database => database.Id != item.Id)))
-            views.Add(View(stable, local.Id, local.Engine, local.Ssl, null, local.MaxRows, declared: false, local));
+            views.Add(View(projectFiles, stable, local.Id, local.Engine, local.Ssl, local.Path, local.MaxRows, declared: false, local));
 
         return new DatabaseOverview(projectId, stable, vault.Available, vault.Name, vault.UnavailableHint,
             [.. views.OrderBy(view => view.Id, StringComparer.Ordinal)]);
@@ -84,11 +87,32 @@ public sealed class DatabaseConnectionService(
     public DatabaseSaved Save(string projectId, DatabaseInput input)
     {
         var root = RequireRoot(projectId);
-        var declaration = new DatabaseDeclaration { Id = input.Id, Engine = input.Engine, Ssl = input.Ssl, Path = input.Path, MaxRows = input.MaxRows };
+        var network = DatabaseEngines.IsNetwork(input.Engine);
+        var path = input.Path;
+        if (!network && DatabaseEngines.IsKnown(input.Engine))
+        {
+            var (relative, pathProblem) = DatabaseConnectionRules.SqlitePath(input.Path ?? "", root);
+            path = relative ?? throw DatabaseErrors.Invalid(pathProblem!);
+        }
+
+        var declaration = new DatabaseDeclaration { Id = input.Id, Engine = input.Engine, Ssl = input.Ssl, Path = path, MaxRows = input.MaxRows };
         // A mesma regra do spock.yaml: id, engine, caminho do SQLite e teto de linhas.
         if (DatabaseDeclaration.Validate([declaration], "O banco") is { } shape) throw DatabaseErrors.Invalid(shape);
 
-        if (DatabaseEngines.IsNetwork(input.Engine))
+        var warnings = new List<string>();
+        if (!network)
+        {
+            var stable = workspace.StableIdOf(projectId) ?? throw DatabaseErrors.WithoutStableId();
+            if (DatabaseConnectionRules.ValidateSqlite(input) is { } sqliteProblem) throw DatabaseErrors.Invalid(sqliteProblem);
+
+            // Um banco que era de rede e virou arquivo: a senha antiga não tem mais para que ficar no cofre.
+            if (store.Read(stable).Any(item => item.Id == input.Id && DatabaseEngines.IsNetwork(item.Engine)) && vault.Available)
+                vault.Remove(DatabaseSecrets.KeyOf(stable, input.Id));
+            store.Save(stable, new DatabaseConnection(input.Id, input.Engine, "", null, "", "", false, input.MaxRows, clock.UtcNow, path));
+            if (!files.Open(root).FileExists(path!))
+                warnings.Add($"O arquivo {path} ainda não existe na pasta do projeto. O banco foi salvo, mas o Spock o deixa de fora da IDE até o arquivo existir: o DBHub não inicia com um SQLite somente leitura que falta.");
+        }
+        else
         {
             var stable = workspace.StableIdOf(projectId) ?? throw DatabaseErrors.WithoutStableId();
             if (!vault.Available) throw DatabaseErrors.VaultUnavailable();
@@ -103,8 +127,8 @@ public sealed class DatabaseConnectionService(
 
         var overview = Overview(projectId);
         var inSync = Declared(root).Any(database => database.Id == input.Id && database.Engine == input.Engine && database.Ssl == input.Ssl
-            && database.Path == input.Path && database.MaxRows == input.MaxRows);
-        return new DatabaseSaved(overview, inSync);
+            && database.Path == path && database.MaxRows == input.MaxRows);
+        return new DatabaseSaved(overview, inSync, warnings);
     }
 
     /// <summary>Tira só o que há nesta máquina (endereço, usuário e senha). A declaração no spock.yaml sai pelo plano.</summary>
@@ -112,18 +136,28 @@ public sealed class DatabaseConnectionService(
     {
         RequireRoot(projectId);
         var stable = workspace.StableIdOf(projectId) ?? throw DatabaseErrors.WithoutStableId();
-        if (store.Read(stable).All(item => item.Id != id)) throw DatabaseErrors.NotFound();
+        var local = store.Read(stable).FirstOrDefault(item => item.Id == id) ?? throw DatabaseErrors.NotFound();
         store.Remove(stable, id);
-        vault.Remove(DatabaseSecrets.KeyOf(stable, id));
+        if (DatabaseEngines.IsNetwork(local.Engine)) vault.Remove(DatabaseSecrets.KeyOf(stable, id));
         return Overview(projectId);
     }
 
-    /// <summary>Só confere se o endereço responde. Não abre sessão no banco, então não diz se a senha está certa.</summary>
+    /// <summary>Só confere se o endereço responde (ou, no SQLite, se o arquivo existe). Não abre sessão no banco, então não diz se a senha está certa.</summary>
     public async Task<DatabaseCheck> CheckAsync(string projectId, string id, CancellationToken ct)
     {
-        RequireRoot(projectId);
+        var root = RequireRoot(projectId);
         var stable = workspace.StableIdOf(projectId) ?? throw DatabaseErrors.WithoutStableId();
-        var local = store.Read(stable).FirstOrDefault(item => item.Id == id) ?? throw DatabaseErrors.NotFound();
+        var local = store.Read(stable).FirstOrDefault(item => item.Id == id);
+        var declared = Declared(root).FirstOrDefault(item => item.Id == id);
+        if ((declared?.Engine ?? local?.Engine) == DatabaseEngines.Sqlite)
+        {
+            var path = declared?.Path ?? local?.Path ?? throw DatabaseErrors.NotFound();
+            var exists = files.Open(root).FileExists(path);
+            return new DatabaseCheck(id, exists, exists
+                ? $"O arquivo {path} existe. O Spock não abriu o banco: só conferiu o arquivo."
+                : $"O arquivo {path} não existe na pasta do projeto. Crie o banco ou corrija o caminho.");
+        }
+        if (local is null) throw DatabaseErrors.NotFound();
         var port = local.Port ?? DatabaseEngines.DefaultPort(local.Engine);
         var ok = await (reachable ?? TcpReachable)(local.Host, port, ct);
         return new DatabaseCheck(id, ok, ok
@@ -131,12 +165,16 @@ public sealed class DatabaseConnectionService(
             : $"Nada respondeu em {local.Host}:{port}. Confira o endereço e a porta e se o banco está de pé.");
     }
 
-    private DatabaseView View(string? stable, string id, string engine, bool ssl, string? path, int? maxRows, bool declared, DatabaseConnection? local)
+    private DatabaseView View(IProjectFiles projectFiles, string? stable, string id, string engine, bool ssl, string? path, int? maxRows, bool declared,
+        DatabaseConnection? local)
     {
-        var stored = DatabaseEngines.IsNetwork(engine) && stable is not null && vault.Available && vault.TryRead(DatabaseSecrets.KeyOf(stable, id), out _);
-        var configured = DatabaseEngines.IsNetwork(engine) ? local is not null && stored : declared;
-        return new DatabaseView(id, engine, ssl, path, maxRows, declared,
-            local is null ? null : new DatabaseLocal(local.Host, local.Port, local.Database, local.User, local.SavedAt), stored, configured);
+        var network = DatabaseEngines.IsNetwork(engine);
+        var stored = network && stable is not null && vault.Available && vault.TryRead(DatabaseSecrets.KeyOf(stable, id), out _);
+        bool? fileExists = network || path is null ? null : projectFiles.FileExists(path);
+        var configured = network ? local is not null && stored : declared && fileExists == true;
+        // O SQLite não tem endereço nem usuário: o que ele guarda aqui é só o caminho, que já vai em Path.
+        var shown = network && local is not null ? new DatabaseLocal(local.Host, local.Port, local.Database, local.User, local.SavedAt) : null;
+        return new DatabaseView(id, engine, ssl, path, maxRows, declared, shown, stored, configured, local is not null, fileExists);
     }
 
     private IReadOnlyList<DatabaseDeclaration> Declared(string root) =>

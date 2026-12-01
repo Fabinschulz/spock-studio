@@ -93,13 +93,13 @@ public sealed class DatabaseMcpTests : IDisposable
         Assert.Contains("host = \"${ESTOQUE_API_DB_HOST}\"", toml);
         Assert.Contains("port = 1433", toml);
         Assert.Contains("sslmode = \"require\"", toml);
-        Assert.Contains("type = \"sqlite\"\ndatabase = \"db/dev.sqlite\"", toml);
+        Assert.Contains("type = \"sqlite\"\ndatabase = \"../db/dev.sqlite\"", toml);
         Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(toml, "readonly = true").Count);
         Assert.Contains("max_rows = 200", toml);
         Assert.Contains("max_rows = 500", toml);
         // Só referências: nenhum valor de host, banco, usuário ou senha.
         var values = System.Text.RegularExpressions.Regex.Matches(toml, @"(host|user|password|database) = ""([^""]*)""").Select(match => match.Groups[2].Value);
-        Assert.All(values, value => Assert.True(value.StartsWith("${", StringComparison.Ordinal) || value == "db/dev.sqlite", value));
+        Assert.All(values, value => Assert.True(value.StartsWith("${", StringComparison.Ordinal) || value == "../db/dev.sqlite", value));
         var written = string.Join("\n", new[] { Catalog.PathMcpJson, Catalog.PathCursorMcp, Catalog.PathCodexConfig, Declaration }.Select(path => _project.Read(path)));
         Assert.DoesNotContain("password", written, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("cmd", Servers()["spock-db"]!.ToJsonString());
