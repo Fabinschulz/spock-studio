@@ -54,7 +54,7 @@ internal static class ReviewJudges
             ["A alteração atende os critérios de aceite da atividade, e dá para apontar a linha do diff que atende cada um."]));
         results.Add(NotRun(JudgeIds.Dependency, "Dependências entre componentes", "O mapa de dependências entre módulos e repositórios ainda não existe (Q5).",
             ["Contratos, eventos e serviços que dependem do que mudou foram identificados."]));
-        results.Add(overrides?.GetValueOrDefault(JudgeIds.Model) ?? NotRun(JudgeIds.Model, "Revisão por modelo de IA", "Nenhuma análise de IA foi feita nesta revisão: você não a pediu (ela envia o diff, sem segredos, ao provedor configurado), e o que está acima são só verificações determinísticas.",
+        results.Add(overrides?.GetValueOrDefault(JudgeIds.Model) ?? NotRun(JudgeIds.Model, "Revisão por modelo de IA", "Nenhuma análise de IA foi feita nesta revisão: você não a pediu (ela envia o diff e o código ao redor, sem segredos, ao provedor configurado), e o que está acima são só verificações determinísticas.",
             ["Um modelo procura defeitos que os padrões não alcançam; o que ele aponta só vale com linha do diff e nunca bloqueia."]));
         results.Add(overrides?.GetValueOrDefault(JudgeIds.Execution) ?? NotRun(JudgeIds.Execution, "Verificações do projeto", "Build, testes e lint do projeto não foram pedidos: eles rodam código do projeto e só com a sua autorização.",
             ["As verificações que o próprio projeto define (build, testes, lint) passam com a alteração."]));

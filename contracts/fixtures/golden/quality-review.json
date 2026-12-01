@@ -243,7 +243,7 @@
         "id": "model-review",
         "name": "Revisão por modelo de IA",
         "verdict": "not_run",
-        "reason": "Nenhuma análise de IA foi feita nesta revisão: você não a pediu (ela envia o diff, sem segredos, ao provedor configurado), e o que está acima são só verificações determinísticas.",
+        "reason": "Nenhuma análise de IA foi feita nesta revisão: você não a pediu (ela envia o diff e o código ao redor, sem segredos, ao provedor configurado), e o que está acima são só verificações determinísticas.",
         "criteria": [
           "Um modelo procura defeitos que os padrões não alcançam; o que ele aponta só vale com linha do diff e nunca bloqueia."
         ],

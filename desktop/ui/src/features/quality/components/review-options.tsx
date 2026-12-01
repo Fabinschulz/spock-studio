@@ -5,7 +5,7 @@ import type { GatesInfo, QualityApi, ReviewRequest } from '../service/quality-ap
 import { ItemSource } from './item-source';
 
 /**
- * O que vai além da revisão simples, sempre por escolha da pessoa: o modelo recebe o diff (sem as linhas com cara de segredo), e as
+ * O que vai além da revisão simples, sempre por escolha da pessoa: o modelo recebe o diff e o código ao redor (sem as linhas com cara de segredo), e as
  * verificações rodam comandos do próprio projeto neste computador, sem sandbox, e a consulta de vulnerabilidades envia a lista de
  * pacotes e versões alterados a um serviço público.
  */
@@ -38,7 +38,7 @@ export function ReviewOptionsForm({
         label="Incluir a revisão por modelo de IA"
         description={
           modelAvailable
-            ? 'Envia o trecho alterado, sem as linhas com cara de segredo, ao provedor de IA configurado. O que o modelo aponta é hipótese e nunca bloqueia a entrega.'
+            ? 'Envia o trecho alterado e o código ao redor dele no mesmo arquivo, sem as linhas com cara de segredo, ao provedor de IA configurado. O que o modelo aponta é hipótese e nunca bloqueia a entrega.'
             : 'Configure um provedor de IA em Configurações para usar esta opção.'
         }
         checked={request.useModel}

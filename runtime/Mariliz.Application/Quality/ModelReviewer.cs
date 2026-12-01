@@ -16,7 +16,8 @@ public sealed record RequirementsOutcome(ModelRun Run, IReadOnlyList<Requirement
 public sealed record FindingDraftData(string Path, int Line, string Excerpt, string Category, string Severity, string Title, string Explanation);
 
 /// <summary>
-/// A revisão por modelo, com o motor no controle. O modelo recebe só o diff (sem as linhas com cara de segredo), dentro de um bloco
+/// A revisão por modelo, com o motor no controle. O modelo recebe o diff e, na busca de defeitos, as linhas do
+/// mesmo arquivo ao redor de cada alteração (tudo sem as linhas com cara de segredo; arquivo sensível vai só com o diff), dentro de um bloco
 /// que o prompt manda tratar como dado, e devolve JSON no contrato. O que ele diz só vale com arquivo, linha e trecho que existem nas
 /// linhas alteradas; o resto é descartado e contado. Nada do que ele escreve muda política, permissão ou veredito: os achados dele são
 /// hipóteses. Uma chamada por pergunta, sem nova tentativa, e qualquer falha vira "não rodou" no relatório, nunca aprovação.
