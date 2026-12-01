@@ -5,7 +5,7 @@ using Mariliz.Application.Ports;
 namespace Mariliz.Application.Execution;
 
 // Se algo falha ou a pessoa cancela no meio, tudo o que já foi aplicado é desfeito.
-public sealed class ApplyService(IProcessRunner runner, IRunStore store, IClock clock, IModelSettings? models = null)
+public sealed class ApplyService(IProcessRunner runner, IRunStore store, IClock clock, IModelSettings? models = null, IContextProbe? contextProbe = null)
 {
     public async Task<JsonObject> ExecuteAsync(
         RunHandle run, string root, IProjectFiles files, PlanSession session, ApplyApprovals approvals,
@@ -21,7 +21,7 @@ public sealed class ApplyService(IProcessRunner runner, IRunStore store, IClock 
             StartedAt = clock.UtcNow
         };
         var execution = new ApplyExecution(
-            runner, store, clock, run, journal, root, files, session, approvals, replan, replanAfterApply ?? replan, ct, models);
+            runner, store, clock, run, journal, root, files, session, approvals, replan, replanAfterApply ?? replan, ct, models, contextProbe);
 
         try
         {

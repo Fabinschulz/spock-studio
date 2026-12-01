@@ -9,6 +9,7 @@ public static class EvalRunner
     private static readonly IReadOnlyDictionary<string, IEvalCheck> Checks = new IEvalCheck[]
     {
         new ConfigCheck(), new LockIntegrityCheck(), new AgentsCheck(), new SkillsCheck(), new SkillSizeCheck(), new HookCheck(),
+        new ContextBlockCheck(), new ContextMcpCheck(), new ContextHookCheck(), new ContextSecretsCheck(),
         new RulesCheck(), new ReferencesCheck(), new SpecificationCheck(), new SecretsCheck(), new EnvironmentCheck(),
         new RequirementsCheck(), new IdempotenceCheck(), new RegressionCheck(), new ModelJudgeCheck()
     }.ToDictionary(check => check.Id, StringComparer.Ordinal);
