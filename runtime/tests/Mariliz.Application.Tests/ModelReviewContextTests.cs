@@ -125,6 +125,23 @@ public class ModelReviewParsingTests
     }
 
     [Fact]
+    public async Task Chave_a_mais_depois_de_trecho_de_codigo_e_reparada_e_o_achado_vale_se_tiver_evidencia()
+    {
+        // Resposta real de um modelo: o trecho citado tem chaves e o objeto do achado fecha com "}}" em vez de "}".
+        var reply = "{\"findings\":[{\"file\":\"src/a.ts\",\"line\":2,\"category\":\"bug\",\"severity\":\"medium\",\"title\":\"Retorno ignora o estado\",\"explanation\":\"O retorno devolve so o desenho.\",\"trigger\":\"quando a leitura falha o estado antigo continua\",\"excerpt\":\"return { design };\"}},{\"file\":\"src/a.ts\",\"line\":99,\"category\":\"bug\",\"severity\":\"low\",\"title\":\"Linha que nao existe\",\"explanation\":\"x\",\"trigger\":\"nenhum cenario real aqui\",\"excerpt\":\"return { ...EMPTY };\"}}]}";
+        var chat = new ScriptedIntentChat { Reply = _ => reply };
+        var gateway = new ModelGateway(new FakeModelSettings(true), new UnusedModelTransport(), chat: chat);
+        var changes = new ChangeSet(ReviewModes.WorkingTree, null, null, null, null,
+            UnifiedDiffParser.Parse("diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1,2 +1,2 @@\n context\n-old\n+  return { design };\n"), [], 0, false, [], "git");
+
+        var outcome = await new ModelReviewer(gateway).ReviewAsync(changes, CancellationToken.None);
+
+        Assert.Equal(ModelRunStates.Used, outcome.Run.State);
+        Assert.Equal((1, 1), (outcome.Findings.Count, outcome.Run.Discarded));
+        Assert.Equal(2, outcome.Findings[0].Line);
+    }
+
+    [Fact]
     public async Task Resposta_sem_nenhum_json_com_o_contrato_continua_fora_do_contrato()
     {
         var chat = new ScriptedIntentChat { Reply = _ => "Não encontrei nada. {\"outra\":1}" };

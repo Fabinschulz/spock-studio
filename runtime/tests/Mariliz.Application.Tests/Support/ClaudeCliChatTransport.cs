@@ -128,11 +128,22 @@ internal sealed class ClaudeCliChatTransport(string executable, string cliModel,
                 "O Claude Code CLI não devolveu uma resposta válida.");
 
         var text = result["result"]?.GetValue<string>() ?? throw new EngineException("MODEL_INVALID_RESPONSE", "A resposta do CLI veio sem texto.");
+        Dump(text);
         var usage = result["usage"] as JsonObject;
         // Conta tudo o que o CLI informa: é o consumo real da franquia, não só o diff.
         var input = Count(usage, "input_tokens") + Count(usage, "cache_read_input_tokens") + Count(usage, "cache_creation_input_tokens");
         var version = (result["modelUsage"] as JsonObject)?.Select(pair => pair.Key).FirstOrDefault() ?? "claude-code-cli";
         return new ChatTransportResult(StripFence(text), version, input, Count(usage, "output_tokens"));
+    }
+
+    // Para investigar resposta fora do contrato: com MARILIZ_EVAL_DUMP, cada resposta do modelo vai para um arquivo da pasta indicada.
+    private static int _dumped;
+
+    private static void Dump(string text)
+    {
+        if (Environment.GetEnvironmentVariable("MARILIZ_EVAL_DUMP") is not { Length: > 0 } folder) return;
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, $"resposta-{Interlocked.Increment(ref _dumped):D3}.txt"), text);
     }
 
     private static int Count(JsonObject? usage, string name) => usage?[name] is JsonValue value && value.TryGetValue<int>(out var number) ? number : 0;
