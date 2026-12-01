@@ -1,19 +1,24 @@
+mod atomic_file;
 mod commands;
 mod diagnostic_log;
 mod engine;
+mod error_reporting;
 mod protocol;
 mod recents;
+mod redaction;
 mod resources;
 mod status;
 mod terminal;
 mod writer;
 
+use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use tauri::{Manager, RunEvent};
+use tauri::{AppHandle, Manager, RunEvent};
 
 use diagnostic_log::Diagnostics;
 use engine::Engine;
+use error_reporting::ErrorReporting;
 use recents::Recents;
 use terminal::Terminals;
 
@@ -21,6 +26,14 @@ use terminal::Terminals;
 /// simples e continua utilizável.
 pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Um arquivo de estado na pasta de dados do aplicativo; sem ela, na pasta temporária, onde só vale enquanto durar.
+fn data_file(app: &AppHandle, name: &str) -> PathBuf {
+    app.path()
+        .app_data_dir()
+        .map(|dir| dir.join(name))
+        .unwrap_or_else(|_| std::env::temp_dir().join(name))
 }
 
 pub fn run() {
@@ -38,12 +51,17 @@ pub fn run() {
         .manage(diagnostics.clone())
         .manage(Terminals::default())
         .setup(move |app| {
-            let file = app
-                .path()
-                .app_data_dir()
-                .map(|dir| dir.join(recents::FILE_NAME))
-                .unwrap_or_else(|_| std::env::temp_dir().join(recents::FILE_NAME));
-            app.manage(Recents::load(file, diagnostics));
+            app.manage(Recents::load(
+                data_file(app.handle(), recents::FILE_NAME),
+                diagnostics.clone(),
+            ));
+
+            let reporting = ErrorReporting::load(
+                data_file(app.handle(), error_reporting::FILE_NAME),
+                diagnostics,
+            );
+            reporting.install_panic_hook();
+            app.manage(reporting);
 
             let engine = app.state::<Engine>().inner().clone();
             engine.boot(app.handle().clone());
@@ -58,6 +76,7 @@ pub fn run() {
             commands::projects::open_recent_project,
             commands::links::open_external_link,
             commands::about::diagnostic_log,
+            commands::error_reporting::set_error_reporting,
             commands::about::third_party_notices,
             commands::terminal::terminal_open,
             commands::terminal::terminal_write,
@@ -70,6 +89,9 @@ pub fn run() {
             if let RunEvent::Exit = event {
                 app.state::<Terminals>().close_all();
                 app.state::<Engine>().shutdown();
+                if let Some(reporting) = app.try_state::<ErrorReporting>() {
+                    reporting.shutdown();
+                }
             }
         });
 }

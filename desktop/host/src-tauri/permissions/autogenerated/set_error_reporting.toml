@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-error-reporting"
+description = "Enables the set_error_reporting command without any pre-configured scope."
+commands.allow = ["set_error_reporting"]
+
+[[permission]]
+identifier = "deny-set-error-reporting"
+description = "Denies the set_error_reporting command without any pre-configured scope."
+commands.deny = ["set_error_reporting"]
