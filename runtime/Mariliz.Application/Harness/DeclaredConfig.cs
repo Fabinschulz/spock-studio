@@ -33,6 +33,10 @@ public sealed class DeclaredConfig
     [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
     public KnowledgeSection? Knowledge { get; set; }
 
+    // C2 do banco: nunca escrito pela aplicação; só existe se a equipe declarar. Sem credencial: ver DatabaseDeclaration.
+    [YamlMember(DefaultValuesHandling = DefaultValuesHandling.OmitNull)]
+    public List<DatabaseDeclaration>? Databases { get; set; }
+
     public sealed class ProjectSection
     {
         // F1: gravado uma vez, por plano aprovado; vai para o Git com o resto da declaração.
@@ -88,6 +92,7 @@ public sealed class DeclaredConfig
                 return (null, $"{name}: '{unknown}' em aiEnvironments é desconhecido.");
             if (config is { AiEnvironment.Length: > 0, AiEnvironments.Count: > 0 } && !config.AiEnvironments.Contains(config.AiEnvironment))
                 return (null, $"{name}: aiEnvironment '{config.AiEnvironment}' precisa estar também em aiEnvironments.");
+            if (DatabaseDeclaration.Validate(config.Databases, name) is { } databaseError) return (null, databaseError);
             if (config.Project?.Id is { } id && !StableProjectId.IsValid(id))
                 return (null, $"{name}: project.id '{id}' não é um id do Spock ({StableProjectId.Prefix} e 26 caracteres). Apague a linha e planeje de novo para gerar um.");
             return (config, null);

@@ -103,6 +103,34 @@ Regras para os níveis 2 e 3: credencial só no cofre; conexão marcada por ambi
 leitura com timeout e teto de linhas; mascaramento de colunas marcadas como sensíveis; auditoria por consulta; nenhum
 resultado entra no índice.
 
+### 5.1 Banco local pelo DBHub (2026-12-01)
+
+O dono pediu o mesmo caminho que o projeto de referência da equipe usa: o banco entra na IDE por um servidor externo, o
+[DBHub](https://github.com/bytebase/dbhub) (MIT), configurado por um `.toml` e por uma chave no arquivo de MCP da IDE. Isso **é
+uma decisão do dono que afasta a recomendação do estudo**: o DBHub oferece consulta livre somente leitura, que aqui era o nível 4
+("fora"), e fica fora do gateway do Spock (sem cofre, sem auditoria, sem redação de segredos). O que o Spock faz é só gerar a
+configuração com as proteções que consegue impor:
+
+- **Declaração sem credencial.** A seção `databases` do `spock.yaml` aceita `id`, `engine` (`postgres`, `mysql`, `mariadb`,
+  `sqlserver`, `sqlite`), `port`, `ssl`, `path` (só SQLite) e `maxRows`. Host, banco, usuário, senha, string de conexão e URL são
+  **recusados** com mensagem que diz quais variáveis de ambiente definir: o `spock.yaml` vai para o Git. As variáveis têm nome
+  derivado do id (`LOJA_DB_HOST`, `_DB_NAME`, `_DB_USER`, `_DB_PASSWORD`) e o Spock nunca grava os valores.
+- **Somente leitura e teto de linhas** (500 por padrão, no máximo 1.000) em cada fonte. Não há opção para escrever.
+- **Gerenciado como o resto do Harness:** plano com diff, conflito se a chave for editada à mão, replano limpo, e tirar a
+  declaração tira só o trecho do banco e o `.spock/dbhub.toml`. A chave `spock-db` fica ao lado da `spock` no `.mcp.json`, no
+  `.cursor/mcp.json` e no `.codex/config.toml`, sem tocar no resto dos arquivos (isso exigiu o plano aceitar **vários trechos
+  por arquivo**).
+- **Não depende do lançador `spock`**: o servidor do banco é iniciado por `npx`.
+
+O que **não** muda e a pessoa precisa saber: a regra de somente leitura do DBHub é uma segunda barreira (use no banco um usuário
+com permissão só de leitura); o Spock não sabe para onde as variáveis apontam, então produção continua sendo escolha de quem
+define o ambiente (R-16: o uso pretendido é banco local ou de desenvolvimento); o `npx` baixa o pacote na primeira vez; a
+versão fixada é a `1.4.0`, a que a referência já usa, e a configuração das versões 2.x não foi conferida. O comando é gravado
+para o sistema da máquina que planeja (`cmd /c npx` no Windows); outra máquina verá a diferença no plano.
+
+Não foi executado: nenhum DBHub, nenhuma IDE e nenhum banco. Os testes conferem o que o Spock grava, não o que o DBHub faz com
+isso. A tela de Configurar ainda não tem formulário para declarar bancos: por ora a declaração é no `spock.yaml`.
+
 ## 6. Cliente MCP (P2)
 
 O inventário existente (`McpInventory`) é o ponto de partida. Ciclo proposto:

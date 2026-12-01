@@ -23,6 +23,7 @@
         "maximized": false,
         "decorations": false,
         "theme": "Dark",
+        "backgroundColor": "#151515",
         "center": true
       }
     ],
