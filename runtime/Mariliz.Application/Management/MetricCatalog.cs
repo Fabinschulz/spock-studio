@@ -13,7 +13,7 @@ public sealed record MetricDefinition(string Id, string Label, string Unit, stri
 public static class MetricCatalog
 {
     /// <summary>Sobe quando uma definição, fórmula ou limiar muda.</summary>
-    public const int Version = 1;
+    public const int Version = 2;
 
     public const string SyncedItems = "Itens sincronizados das ferramentas vinculadas ao projeto (GitHub e Jira), na última sincronização completa de cada uma.";
 
@@ -72,7 +72,7 @@ public static class MetricCatalog
 
         new("riskRules", "Riscos por regra", "riscos",
             "Riscos que as regras do motor encontram nos itens, com a evidência de cada um.",
-            $"Regras: {string.Join(", ", RiskRules.All)}. Cada uma tem um limiar fixo; a tendência compara as últimas {RiskRules.CompareWeeks} semanas com as anteriores.",
+            $"Regras: {string.Join(", ", RiskRules.All)}. Cada uma tem um limiar fixo; a tendência compara as últimas {RiskRules.CompareWeeks} semanas com as anteriores. {DeliveryPendingRule.Id} olha a última revisão da Qualidade de cada item: há risco enquanto ela tem bloqueio aberto e a entrega não foi aprovada.",
             SyncedItems, "Agora, com a tendência das últimas semanas",
             ["Só regras: nenhum risco vem de modelo de IA.", "Com fonte incompleta, um risco pode parecer resolvido só porque o item ainda não chegou."])
     ];
