@@ -1,0 +1,99 @@
+{
+  "diagnostics": {
+    "projectId": "p-000000000000",
+    "contextVersion": "ctx-aaaaaaaaaaaaaaaa",
+    "generatedAt": "2026-12-01T12:00:00+00:00",
+    "ides": [
+      {
+        "id": "claude-code",
+        "name": "Claude Code",
+        "configured": true,
+        "lastActivityAt": "2026-12-01T10:00:00+00:00",
+        "lastActivity": "mcp-tool",
+        "lastTool": "project_briefing",
+        "lastContextVersion": "ctx-bbbbbbbbbbbbbbbb",
+        "contextState": "stale",
+        "denials": {
+          "total": 2,
+          "lastAt": "2026-12-01T09:00:00+00:00",
+          "lastCode": "POLICY_DENIED",
+          "byCode": [
+            {
+              "code": "POLICY_DENIED",
+              "count": 1
+            },
+            {
+              "code": "PROJECT_NOT_FOUND",
+              "count": 1
+            }
+          ]
+        },
+        "divergences": [
+          {
+            "code": "context-stale",
+            "message": "A última sessão do Claude Code recebeu a versão ctx-bbbbbbbbbbbbbbbb do contexto, e a atual é ctx-aaaaaaaaaaaaaaaa. Reinicie a sessão para a IDE receber o contexto novo."
+          },
+          {
+            "code": "recent-denials",
+            "message": "O Spock recusou 2 pedidos do Claude Code nos últimos 14 dias; o motivo mais frequente foi POLICY_DENIED: a política do projeto não libera esta leitura para agentes. Ajuste o que a conexão libera na tela do projeto."
+          }
+        ]
+      },
+      {
+        "id": "cursor",
+        "name": "Cursor",
+        "configured": true,
+        "lastActivityAt": "2026-12-01T07:00:00+00:00",
+        "lastActivity": "session-hook",
+        "lastTool": null,
+        "lastContextVersion": "ctx-aaaaaaaaaaaaaaaa",
+        "contextState": "current",
+        "denials": {
+          "total": 0,
+          "lastAt": null,
+          "lastCode": null,
+          "byCode": []
+        },
+        "divergences": [
+          {
+            "code": "no-prompt-hook",
+            "message": "O Cursor não tem hook por prompt: se o contexto mudar no meio da sessão, o aviso só chega ao abrir uma nova sessão."
+          }
+        ]
+      },
+      {
+        "id": "codex",
+        "name": "Codex",
+        "configured": false,
+        "lastActivityAt": null,
+        "lastActivity": null,
+        "lastTool": null,
+        "lastContextVersion": null,
+        "contextState": "unknown",
+        "denials": {
+          "total": 0,
+          "lastAt": null,
+          "lastCode": null,
+          "byCode": []
+        },
+        "divergences": [
+          {
+            "code": "not-configured",
+            "message": "O Spock ainda não preparou os arquivos do Codex neste projeto. Aplique o Harness com esta IDE na tela Configurar."
+          }
+        ]
+      }
+    ],
+    "other": {
+      "activity": 1,
+      "denials": 0
+    },
+    "limitations": [
+      "O nome do cliente MCP é declarado pela própria IDE no início da conversa; o Spock o registra sem conferir identidade.",
+      "A atividade só aparece depois da primeira chamada: uma IDE recém-preparada fica sem registro até alguém usá-la.",
+      "Os hooks do Claude Code e do Codex chamam o mesmo comando e não se distinguem no registro; só o hook de sessão do Cursor leva marca. Um hook sem marca é do Claude Code, ou do Codex quando só ele tem hooks neste projeto.",
+      "O hook por prompt só deixa registro quando avisa algo; um prompt sem aviso não aparece aqui.",
+      "Entram os eventos dos últimos 14 dias, no máximo 500."
+    ]
+  }
+}

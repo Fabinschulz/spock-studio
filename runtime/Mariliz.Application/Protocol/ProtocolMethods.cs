@@ -78,6 +78,7 @@ public static class ProtocolMethods
     public const string AiToolList = "aitool.list";
     public const string AgentRun = "agent.run";
     public const string IdeConnection = "ide.connection";
+    public const string IdeDiagnostics = "ide.diagnostics";
     public const string ContextReview = "context.review";
     public const string SecurityScan = "security.scan";
     public const string SecurityPlan = "security.plan";
@@ -139,6 +140,13 @@ public static class ProtocolMethods
     public const string QualityReviewBrief = "quality.review.brief";
     public const string QualityFindingDecide = "quality.finding.decide";
     public const string QualityDeliveryDecide = "quality.delivery.decide";
+    public const string QualityItemList = "quality.item.list";
+    public const string QualityItemCriteria = "quality.item.criteria";
+
+    public const string DatabaseList = "database.list";
+    public const string DatabaseSave = "database.save";
+    public const string DatabaseRemove = "database.remove";
+    public const string DatabaseCheck = "database.check";
 
     public static readonly IReadOnlyList<string> Configure =
         [Discover, ProjectArchitecture, Plan, Apply, Validate, Revert, Runs];
@@ -180,7 +188,9 @@ public static class ProtocolMethods
         // Executam, em sequência, leituras de outros domínios (algumas rodam processos ou leem o projeto inteiro).
         BootStart, BootProject, BootResume,
         // Lê o diff do git e roda a análise de arquitetura do projeto inteiro.
-        QualityReviewStart
+        QualityReviewStart,
+        // Abre uma conexão de rede ao endereço do banco (no máximo 3 s).
+        DatabaseCheck
     };
 
     public static readonly IReadOnlyList<string> Decision = [DecisionRecord, DecisionList, DecisionGet];
@@ -199,6 +209,8 @@ public static class ProtocolMethods
 
     public static readonly IReadOnlyList<string> Ide = [IdeConnection];
 
+    public static readonly IReadOnlyList<string> IdeDiagnostic = [IdeDiagnostics];
+
     public static readonly IReadOnlyList<string> Context = [ContextReview];
 
     public static readonly IReadOnlyList<string> Security = [SecurityScan, SecurityPlan, SecurityFix];
@@ -215,7 +227,9 @@ public static class ProtocolMethods
 
     public static readonly IReadOnlyList<string> Boot = [BootStart, BootProject, BootResume, BootList, BootDetail, BootCapabilities];
 
-    public static readonly IReadOnlyList<string> Quality = [QualityReviewStart, QualityReviewList, QualityReviewDetail, QualityGatesList, QualityReviewBrief, QualityFindingDecide, QualityDeliveryDecide];
+    public static readonly IReadOnlyList<string> Database = [DatabaseList, DatabaseSave, DatabaseRemove, DatabaseCheck];
+
+    public static readonly IReadOnlyList<string> Quality = [QualityReviewStart, QualityReviewList, QualityReviewDetail, QualityGatesList, QualityReviewBrief, QualityFindingDecide, QualityDeliveryDecide, QualityItemList, QualityItemCriteria];
 
     public static readonly IReadOnlyList<string> Engineering = [EngineeringProfile, EngineeringAnalyze, EngineeringKnowledge, EngineeringHarness, EngineeringRevisions, EngineeringCatalog, EngineeringMcp, EngineeringPolicy];
 }

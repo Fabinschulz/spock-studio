@@ -7,7 +7,8 @@ namespace Mariliz.Application.Quality.Evaluation;
 public sealed record DefectLocation(string Path, int Line);
 
 /// <summary>Um achado da revisão, reduzido ao que a medição compara. <paramref name="Source"/> é "model" para o do modelo; o resto é determinístico.</summary>
-public sealed record MeasuredFinding(string RuleId, string Path, int? Line, string Mode, string Source)
+/// <param name="Title">Título, explicação e trecho do achado: ficam no relatório em JSON para uma pessoa classificar uma amostra à mão.</param>
+public sealed record MeasuredFinding(string RuleId, string Path, int? Line, string Mode, string Source, string? Title = null, string? Explanation = null, string? Excerpt = null)
 {
     /// <summary>Só pesa na entrega o que não é apenas informativo: é o que a pessoa lê como apontamento.</summary>
     public bool IsPointed => Mode != "informative";

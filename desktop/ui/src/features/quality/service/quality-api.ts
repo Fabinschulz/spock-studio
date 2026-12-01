@@ -2,6 +2,8 @@ import type { EngineClient } from '@/shared/api';
 import {
   correctionBriefSchema,
   gatesListSchema,
+  reviewItemCriteriaSchema,
+  reviewItemListSchema,
   reviewListSchema,
   reviewResponseSchema,
   type CorrectionBrief,
@@ -11,6 +13,14 @@ import {
 import type { z } from 'zod';
 
 export type GatesInfo = z.infer<typeof gatesListSchema>;
+export type ReviewItems = z.infer<typeof reviewItemListSchema>['result'];
+export type ItemCriteria = z.infer<typeof reviewItemCriteriaSchema>['result'];
+
+/** O item sincronizado de onde a revisão parte; o motor relê título e tipo, então só a referência vai. */
+export interface ReviewItemRef {
+  integrationId: string;
+  key: string;
+}
 
 /** O que a pessoa pede além da revisão simples. Nada disso vai sem ela marcar. */
 export interface ReviewRequest {
@@ -20,6 +30,7 @@ export interface ReviewRequest {
   gatesApproved: boolean;
   /** Envia a lista de pacotes e versões que a alteração acrescentou ou mudou a uma base pública de vulnerabilidades. */
   scanDependencies: boolean;
+  item: ReviewItemRef | null;
 }
 
 export const SIMPLE_REVIEW: ReviewRequest = {
@@ -27,7 +38,8 @@ export const SIMPLE_REVIEW: ReviewRequest = {
   requirements: '',
   gates: [],
   gatesApproved: false,
-  scanDependencies: false
+  scanDependencies: false,
+  item: null
 };
 
 export interface QualityApi {
@@ -35,6 +47,8 @@ export interface QualityApi {
   reviewBranch(projectId: string, base: string, request: ReviewRequest): Promise<ReviewView>;
   reviewCommit(projectId: string, commit: string, request: ReviewRequest): Promise<ReviewView>;
   gates(projectId: string): Promise<GatesInfo>;
+  items(projectId: string, query: string): Promise<ReviewItems>;
+  itemCriteria(projectId: string, item: ReviewItemRef): Promise<ItemCriteria>;
   list(projectId: string): Promise<ReviewSummary[]>;
   detail(projectId: string, reviewId: string): Promise<ReviewView>;
   decideFinding(
@@ -53,7 +67,8 @@ function options(request: ReviewRequest) {
     ...(request.useModel ? { useModel: true } : {}),
     ...(request.requirements.trim() ? { requirements: request.requirements.trim() } : {}),
     ...(request.gates.length > 0 ? { gates: request.gates, gatesApproved: request.gatesApproved } : {}),
-    ...(request.scanDependencies ? { scanDependencies: true } : {})
+    ...(request.scanDependencies ? { scanDependencies: true } : {}),
+    ...(request.item ? { item: request.item } : {})
   };
 }
 
@@ -78,6 +93,16 @@ export function createQualityApi(client: EngineClient): QualityApi {
         reviewResponseSchema
       ),
     gates: (projectId) => client.request('quality.gates.list', { projectId }, gatesListSchema),
+    items: async (projectId, query) =>
+      (
+        await client.request(
+          'quality.item.list',
+          { projectId, ...(query.trim() ? { query: query.trim() } : {}) },
+          reviewItemListSchema
+        )
+      ).result,
+    itemCriteria: async (projectId, item) =>
+      (await client.request('quality.item.criteria', { projectId, ...item }, reviewItemCriteriaSchema)).result,
     list: async (projectId) => (await client.request('quality.review.list', { projectId }, reviewListSchema)).reviews,
     detail: (projectId, reviewId) =>
       client.request('quality.review.detail', { projectId, reviewId }, reviewResponseSchema),

@@ -1,7 +1,8 @@
 import { Checkbox, TextField } from '@mariliz/ui-kit';
 
 import styles from '../quality-page.module.scss';
-import type { GatesInfo, ReviewRequest } from '../service/quality-api';
+import type { GatesInfo, QualityApi, ReviewRequest } from '../service/quality-api';
+import { ItemSource } from './item-source';
 
 /**
  * O que vai além da revisão simples, sempre por escolha da pessoa: o modelo recebe o diff (sem as linhas com cara de segredo), e as
@@ -9,11 +10,15 @@ import type { GatesInfo, ReviewRequest } from '../service/quality-api';
  * pacotes e versões alterados a um serviço público.
  */
 export function ReviewOptionsForm({
+  api,
+  projectId,
   info,
   request,
   onChange,
   disabled
 }: {
+  api: QualityApi;
+  projectId: string;
   info: GatesInfo | null;
   request: ReviewRequest;
   onChange: (next: ReviewRequest) => void;
@@ -39,6 +44,21 @@ export function ReviewOptionsForm({
         checked={request.useModel}
         disabled={disabled || !modelAvailable}
         onChange={(_, checked) => onChange({ ...request, useModel: checked })}
+      />
+      <ItemSource
+        api={api}
+        projectId={projectId}
+        item={request.item}
+        disabled={disabled || !modelAvailable}
+        onPick={(item, criteria) =>
+          onChange({
+            ...request,
+            item,
+            // Critérios achados no item substituem o campo; sem eles, o que a pessoa já escreveu fica como está.
+            requirements: criteria.criteria.length > 0 ? criteria.criteria.join('\n') : request.requirements
+          })
+        }
+        onClear={() => onChange({ ...request, item: null })}
       />
       <TextField
         label="Critérios de aceite (um por linha)"

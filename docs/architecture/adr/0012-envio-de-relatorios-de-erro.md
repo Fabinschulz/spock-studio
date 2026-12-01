@@ -66,6 +66,47 @@ mínima" (C-2) ainda não feita.
 - Quem recebe os relatórios passa a ter dados de usuários: o acesso ao projeto do serviço é do dono do produto, e a retenção
   segue a configuração do serviço.
 
+## O host (Rust)
+
+O host entrou no envio com a mesma regra da interface, em `desktop/host/src-tauri/src/error_reporting/`:
+
+- **O que captura.** Os pânicos de qualquer thread do host e as falhas inesperadas que ele vê do motor (o motor que não sobe e
+  o que cai, que não tem como relatar a si mesmo). Cada evento leva `component=host`, `release` (a versão do pacote) e
+  `environment` (`debug` ou `release`).
+- **O SDK.** `sentry` 0.49.5 (MIT, versão fixada), só com `backtrace`, `contexts`, `panic` e `transport`: sem imagens de
+  depuração, métricas, logs nem sessões. O SDK é montado sem as integrações padrão e sem ler as variáveis `SENTRY_*` do
+  ambiente da pessoa. Os pânicos passam por um gancho próprio que fala direto com o cliente, porque os hubs por thread do SDK
+  não enxergam um cliente ligado depois de a thread existir, e a escolha pode mudar com o aplicativo aberto. O SDK não tem
+  como desligar o relatório de eventos descartados; como a limpeza nunca descarta um evento, ele leva só contadores zerados.
+- **A limpeza** (`before_send`) usa a mesma `redact` do registro do diagnóstico (`redaction.rs`, uma regra só) na mensagem e no
+  texto da exceção, troca caminhos de arquivo da pilha por marcador e remove usuário, nome da máquina, requisição, migalhas,
+  dados extras, módulos e threads. Só ficam os contextos de sistema operacional e runtime.
+- **O destino** é lido na compilação (`SPOCK_SENTRY_DSN`, via `option_env!`), vazio por padrão e fora do repositório. Sem ele,
+  ou com um valor que não seja um endereço, o módulo não faz nada. É o mesmo segredo de build que a interface recebe como
+  `VITE_SENTRY_DSN`; o build de distribuição precisa definir os dois.
+- **O consentimento.** A interface é a fonte da escolha: chama o comando `set_error_reporting(enabled)` na abertura e a cada
+  mudança. O host guarda o último valor em `error-reporting.json` na pasta de dados do aplicativo, para valer já na abertura
+  seguinte, antes de a interface carregar. Sem arquivo é ligado, mas só se o host conseguir gravar o arquivo; se não consegue,
+  o envio fica desligado, como na decisão 2. Arquivo corrompido fica desligado. Desligar fecha o cliente do SDK na hora. A
+  interface manda "desligado" também quando o build dela não tem destino, para o host nunca enviar enquanto a tela diz que nada
+  é enviado.
+
+### Contrato com o motor
+
+O motor envia os erros dele pelo mesmo destino e pela mesma regra de consentimento. O host só passa o necessário, por variáveis
+de ambiente definidas ao iniciar o processo do motor:
+
+| Variável | Valor | Quando |
+| --- | --- | --- |
+| `SPOCK_ERROR_REPORTING` | `on` | só com o envio ligado e com destino |
+| `SPOCK_SENTRY_DSN` | o destino compilado | junto com a anterior |
+| `SPOCK_RELEASE` | a versão do pacote | junto com a anterior |
+
+Com o envio desligado, ou sem destino, o host não define nenhuma das três. A mudança de escolha vale para o motor **na próxima
+abertura do aplicativo**: o processo em execução não muda de ambiente. A interface diz isso na seção "Envio de erros". O motor
+marca os eventos dele com `component=motor`. O motor herda o ambiente de quem abriu o aplicativo e o host não remove variáveis
+de lá: quem define `SPOCK_ERROR_REPORTING` por conta própria no sistema está ligando o envio do motor de propósito.
+
 ## Alternativas rejeitadas
 
 - **Desligado por padrão (a primeira versão desta ADR):** respeita melhor a promessa original, mas quase ninguém liga, e o produto

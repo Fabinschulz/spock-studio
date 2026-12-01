@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 
 import type { Reporter } from '../domain/reporter';
 import { canRememberChoice, readConsent, writeConsent } from '../service/consent-store';
+import { sendConsentToHost } from '../service/host-consent';
 
 /**
  * A preferência só muda depois de o serviço responder: ligar que falhou não deixa "ligado" na tela nem guardado, e quem
@@ -25,6 +26,7 @@ export function useErrorReporting(reporter: Reporter) {
         }
         writeConsent(on);
         setEnabled(on);
+        void sendConsentToHost(on);
       } catch {
         setError(
           on

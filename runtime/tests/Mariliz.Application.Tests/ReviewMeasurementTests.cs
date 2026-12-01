@@ -47,6 +47,20 @@ public class ReviewMeasurementTests(ITestOutputHelper output)
         AssertModelRan(await MeasureAsync(gateway, "Anthropic", defaultLimit: 30));
     }
 
+    // O Claude Code CLI com o login da própria pessoa (uma assinatura ou uma organização), sem chave de API. Cada chamada gasta o contexto
+    // do próprio Claude Code, então o custo é de dezenas de milhares de tokens por revisão: o padrão são 10 commits com defeito.
+    [MeasureFact]
+    public async Task Com_o_Claude_CLI()
+    {
+        var executable = ClaudeCliChatTransport.Find();
+        Assert.True(executable is not null, "O Claude Code CLI não foi achado: defina MARILIZ_CLAUDE_CLI com o caminho do claude.exe, ou ponha o claude no PATH.");
+        var model = Environment.GetEnvironmentVariable("MARILIZ_EVAL_CLI_MODEL") is { Length: > 0 } chosen ? chosen : "sonnet";
+        var cli = new ClaudeCliChatTransport(executable!, model);
+        var gateway = new ModelGateway(new EnvModelSettings(ModelProviders.Anthropic.Id, "login-do-cli"), new UnusedModelTransport(), timeout: TimeSpan.FromMinutes(5), chat: cli);
+        var note = $"Rodada pelo Claude Code CLI (modelo `{model}`), com o login da pessoa que rodou, sem chave de API. O CLI é um agente, não a API de mensagens: sem limite de tokens de saída nem modo JSON, e cada chamada carrega o contexto do próprio Claude Code, então os tokens contados são o consumo da franquia, não o do diff.";
+        AssertModelRan(await MeasureAsync(gateway, "Claude CLI", defaultLimit: 10, note));
+    }
+
     // Uma medição "com modelo" em que o modelo não respondeu em nenhuma revisão não mede o modelo: falha, dizendo o porquê.
     private static void AssertModelRan(MeasurementReport report)
     {
@@ -54,7 +68,7 @@ public class ReviewMeasurementTests(ITestOutputHelper output)
         Assert.True(report.ModelUsed > 0, $"O modelo não rodou em nenhuma das {report.ModelRequested} revisões: {string.Join(", ", (report.ModelFailures ?? []).Select(row => $"{row.Code} em {row.Cases}"))}.");
     }
 
-    private async Task<MeasurementReport> MeasureAsync(ModelGateway? gateway, string label, int defaultLimit)
+    private async Task<MeasurementReport> MeasureAsync(ModelGateway? gateway, string label, int defaultLimit, string? note = null)
     {
         var repo = Environment.GetEnvironmentVariable("MARILIZ_EVAL_REPO") is { Length: > 0 } custom ? custom : ContractFiles.Root;
         var datasetPath = Environment.GetEnvironmentVariable("MARILIZ_EVAL_DATASET") is { Length: > 0 } path ? path : DefaultDataset;
@@ -77,8 +91,9 @@ public class ReviewMeasurementTests(ITestOutputHelper output)
 
         var report = ReviewScoring.Score(measured);
         var markdown = ReviewScoring.ToMarkdown(report, $"Medição da revisão ({label})");
+        if (note is not null) markdown += $"\n> {note}\n";
         // Um gateway de teste não prova que o modelo anunciado é o que responde: o relatório diz o que foi usado e o aviso.
-        if (gateway is not null && Environment.GetEnvironmentVariable("MARILIZ_DEV_MODEL_GATEWAY") is { Length: > 0 } via)
+        if (gateway is not null && note is null && Environment.GetEnvironmentVariable("MARILIZ_DEV_MODEL_GATEWAY") is { Length: > 0 } via)
             markdown += $"\n> Rodada por um gateway de teste (`{new Uri(via).Host}`), com o modelo `{Environment.GetEnvironmentVariable($"MARILIZ_DEV_{label.ToUpperInvariant()}_MODEL") ?? "padrão"}`. O gateway não verifica a identidade do modelo, então isto não é uma linha de base oficial.\n";
         var folder = Environment.GetEnvironmentVariable("MARILIZ_EVAL_OUT") is { Length: > 0 } outFolder ? outFolder : Path.GetTempPath();
         Directory.CreateDirectory(folder);
@@ -105,7 +120,7 @@ public class ReviewMeasurementTests(ITestOutputHelper output)
         try
         {
             var review = await service.ReviewCommitAsync(projectId, item["commit"]!.GetValue<string>(), options, CancellationToken.None);
-            var findings = review.Findings.Select(finding => new MeasuredFinding(finding.RuleId, finding.Path, finding.StartLine, ModeOf(finding), finding.Source)).ToList();
+            var findings = review.Findings.Select(finding => new MeasuredFinding(finding.RuleId, finding.Path, finding.StartLine, ModeOf(finding), finding.Source, finding.Title, finding.ActualBehavior, finding.Evidence.Excerpt)).ToList();
             var runs = review.ModelRuns ?? [];
             var outcome = runs.Count == 0 ? null : runs.All(run => run.State == ModelRunStates.Used) ? "used" : runs.First(run => run.State != ModelRunStates.Used).FailureCode ?? runs.First(run => run.State != ModelRunStates.Used).State;
             return new MeasuredCase(id, isControl, defects, findings, review.Verdict, runs.Sum(run => run.InputTokens), runs.Sum(run => run.OutputTokens), null, outcome);

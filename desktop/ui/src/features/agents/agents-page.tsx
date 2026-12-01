@@ -23,6 +23,7 @@ import { Link, useLocation } from 'react-router';
 
 import styles from './agents-page.module.scss';
 import { IdeConnectionSection } from './components/ide-connection-section';
+import { IdeDiagnosticsSection } from './components/ide-diagnostics-section';
 import { useAgentRun, type AgentRun } from './hooks/use-agent-run';
 import { createAgentApi, type AgentApi } from './service/agent-api';
 
@@ -41,6 +42,7 @@ export function AgentsPage({ client, project }: { client: EngineClient; project:
       <Page title="Agentes de IA">
         <NoProjectState />
         <IdeConnectionSection api={api} />
+        <IdeDiagnosticsSection api={api} project={null} />
       </Page>
     );
   }
@@ -107,6 +109,7 @@ function ProjectAgents({ api, project }: { api: AgentApi; project: SelectedProje
 
       <RunView run={run} />
       <IdeConnectionSection api={api} project={project} />
+      <IdeDiagnosticsSection api={api} project={project} />
     </Page>
   );
 }

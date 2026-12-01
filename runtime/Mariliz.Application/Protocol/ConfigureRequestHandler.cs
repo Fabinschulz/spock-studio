@@ -1,3 +1,4 @@
+using Mariliz.Application.Databases;
 using System.Text.Json.Nodes;
 using Mariliz.Application.Discovery;
 using Mariliz.Application.Execution;
@@ -43,8 +44,31 @@ internal sealed class ConfigureRequestHandler(ConfigureProjectService service) :
             throw new ParamException("Um componente não pode ser dispensado e voltar no mesmo pedido.");
 
         var options = new PlanOptions(environment, p.Flag("allowSpecificationReinstall"), p.Flag("updateSpecification"), exclude, include,
-            AiEnvironments: environments.Count > 0 ? environments : null);
+            AiEnvironments: environments.Count > 0 ? environments : null, Databases: ReadDatabases(p));
         return Json(await service.PlanAsync(p.Str("projectId"), options, ct));
+    }
+
+    // Ausente: nada muda. Presente (mesmo vazia): é a lista inteira de bancos que o spock.yaml deve ter, sem credencial nem endereço.
+    private static List<DatabaseDeclaration>? ReadDatabases(RequestParams p)
+    {
+        if (!p.Has("databases")) return null;
+        if (p.Values?["databases"] is not JsonArray array) throw new ParamException("'databases' precisa ser uma lista.");
+        var list = new List<DatabaseDeclaration>();
+        foreach (var node in array)
+        {
+            if (node is not JsonObject item) throw new ParamException("Cada item de 'databases' precisa ser um objeto.");
+            var fields = new RequestParams(item);
+            list.Add(new DatabaseDeclaration
+            {
+                Id = fields.OptionalStr("id") ?? "", Engine = fields.OptionalStr("engine") ?? "", Ssl = fields.Flag("ssl"), Path = fields.OptionalStr("path"),
+                MaxRows = fields.OptionalInt("maxRows"),
+                // Credencial no plano é erro de quem chama: o spock.yaml vai para o Git.
+                Host = fields.OptionalStr("host"), Database = fields.OptionalStr("database"), User = fields.OptionalStr("user"),
+                Password = fields.OptionalStr("password"), ConnectionString = fields.OptionalStr("connectionString")
+            });
+        }
+        if (DatabaseDeclaration.Validate(list, "databases") is { } problem) throw new ParamException(problem);
+        return list;
     }
 
     private JsonObject StartApply(RequestParams p)

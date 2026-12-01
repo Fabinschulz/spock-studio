@@ -215,6 +215,126 @@ describe('Revisão de código', () => {
     });
   });
 
+  describe('partindo de um item sincronizado', () => {
+    const origin = {
+      provider: 'jira',
+      integrationId: 'pint-000000000001',
+      key: 'APP-1',
+      title: 'Cobrar frete por região',
+      type: 'Story',
+      url: 'https://acme.atlassian.net/browse/APP-1',
+      syncedAsOf: '2026-11-30T10:00:00Z'
+    };
+    const summary = (key: string, hasCriteria: boolean) => ({
+      integrationId: origin.integrationId,
+      provider: 'jira',
+      providerName: 'Jira',
+      source: 'APP',
+      key,
+      title: key === 'APP-1' ? origin.title : 'Corrigir cadastro',
+      type: 'Story',
+      status: 'In Progress',
+      statusCategory: 'inProgress',
+      url: origin.url,
+      hasDescription: true,
+      hasCriteria
+    });
+    const replies = (criteria: string[], extra: Record<string, unknown> = {}) => ({
+      'quality.item.list': {
+        result: { items: [summary('APP-1', true), summary('APP-3', false)], total: 2, asOf: origin.syncedAsOf }
+      },
+      'quality.item.criteria': {
+        result: {
+          origin,
+          criteria,
+          method: criteria.length > 0 ? 'section' : 'none',
+          truncated: false,
+          note: criteria.length > 0 ? null : 'A descrição não traz uma seção de critérios.',
+          complete: true,
+          ...extra
+        }
+      }
+    });
+
+    it('preenche os critérios com os do item, deixa editar e manda só a referência do item', async () => {
+      const engine = fakeEngine({ replies: replies(['CEP válido calcula o frete', 'Valor sai em reais']) });
+      renderPage(engine.client);
+      await userEvent.click(await screen.findByRole('checkbox', { name: /Incluir a revisão por modelo de IA/ }));
+
+      await userEvent.click(screen.getByRole('button', { name: 'Escolher um item sincronizado' }));
+      const list = await screen.findByRole('list', { name: 'Itens sincronizados' });
+      expect(within(list).getByText('Tem critérios')).toBeInTheDocument();
+      expect(within(list).getByText('Sem seção de critérios')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Usar o item APP-1' }));
+
+      expect(
+        await screen.findByText(/2 critério\(s\) inferido\(s\) da seção de critérios de aceite/)
+      ).toBeInTheDocument();
+      const field = screen.getByLabelText('Critérios de aceite (um por linha)');
+      expect(field).toHaveValue('CEP válido calcula o frete\nValor sai em reais');
+      await userEvent.type(field, '\nO frete aparece antes do pagamento');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Revisar alterações locais' }));
+      await screen.findByRole('region', { name: 'Problemas confirmados' });
+
+      const params = engine.calls.find((call) => call.method === 'quality.review.start')?.params;
+      expect(params).toMatchObject({
+        useModel: true,
+        requirements: 'CEP válido calcula o frete\nValor sai em reais\nO frete aparece antes do pagamento',
+        item: { integrationId: origin.integrationId, key: 'APP-1' }
+      });
+      expect(JSON.stringify(params)).not.toContain('Cobrar frete');
+    });
+
+    it('item sem critérios reconhecíveis diz por quê e não apaga o que a pessoa já tinha escrito', async () => {
+      const engine = fakeEngine({ replies: replies([]) });
+      renderPage(engine.client);
+      await userEvent.click(await screen.findByRole('checkbox', { name: /Incluir a revisão por modelo de IA/ }));
+      await userEvent.type(screen.getByLabelText('Critérios de aceite (um por linha)'), 'Aplicar o desconto');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Escolher um item sincronizado' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Usar o item APP-3' }));
+
+      expect(await screen.findByText('A descrição não traz uma seção de critérios.')).toBeInTheDocument();
+      expect(screen.getByLabelText('Critérios de aceite (um por linha)')).toHaveValue('Aplicar o desconto');
+    });
+
+    it('avisa quando a sincronização da fonte não terminou e deixa tirar o item', async () => {
+      const engine = fakeEngine({ replies: replies(['CEP válido calcula o frete'], { complete: false }) });
+      renderPage(engine.client);
+      await userEvent.click(await screen.findByRole('checkbox', { name: /Incluir a revisão por modelo de IA/ }));
+      await userEvent.click(screen.getByRole('button', { name: 'Escolher um item sincronizado' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Usar o item APP-1' }));
+
+      expect(await screen.findByText(/A última sincronização desta fonte não terminou/)).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Tirar o item' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Revisar alterações locais' }));
+      await screen.findByRole('region', { name: 'Problemas confirmados' });
+
+      const params = engine.calls.find((call) => call.method === 'quality.review.start')?.params;
+      expect(params).not.toHaveProperty('item');
+      expect(params).toHaveProperty('requirements', 'CEP válido calcula o frete');
+    });
+
+    it('sem modelo configurado, o item não pode ser escolhido', async () => {
+      const engine = fakeEngine({ modelAvailable: false, replies: replies([]) });
+      renderPage(engine.client);
+
+      expect(await screen.findByRole('button', { name: 'Escolher um item sincronizado' })).toBeDisabled();
+    });
+
+    it('o relatório mostra de que item os critérios partiram', async () => {
+      const withOrigin = { ...reviewFixture, review: { ...reviewFixture.review, origin } };
+      const engine = fakeEngine({ replies: { 'quality.review.start': withOrigin } });
+      renderPage(engine.client);
+      await userEvent.click(await screen.findByRole('button', { name: 'Revisar alterações locais' }));
+
+      expect(await screen.findByLabelText('Item de origem da revisão')).toHaveTextContent('APP-1');
+      expect(screen.getByLabelText('Item de origem da revisão')).toHaveTextContent('Cobrar frete por região');
+    });
+  });
+
   it('a consulta de vulnerabilidades diz o que sai do computador e só vai com a escolha da pessoa', async () => {
     const engine = fakeEngine();
     renderPage(engine.client);

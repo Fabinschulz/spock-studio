@@ -1,0 +1,436 @@
+import type { EngineClient } from '@/shared/api';
+import { PageSection, ResourceView, StatusChip } from '@/shared/components';
+import { ConfirmAction, InlineNotice } from '@/shared/components/ui';
+import { runningOn, useAction, useAsyncResource } from '@/shared/hooks';
+import { paths } from '@/shared/routing/paths';
+import type { DatabaseOverview, DatabaseView } from '@/shared/schema';
+import { Button, Checkbox, SelectField, TextField } from '@mariliz/ui-kit';
+import { useCallback, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
+
+import styles from '../project-page.module.scss';
+import {
+  checkDatabase,
+  readDatabases,
+  removeDatabase,
+  saveDatabase,
+  type DatabaseInput
+} from '../service/database-api';
+
+const ENGINES = [
+  { label: 'PostgreSQL', value: 'postgres', port: 5432 },
+  { label: 'MySQL', value: 'mysql', port: 3306 },
+  { label: 'MariaDB', value: 'mariadb', port: 3306 },
+  { label: 'SQL Server', value: 'sqlserver', port: 1433 }
+] as const;
+
+const MAX_ROWS_CEILING = 1000;
+
+interface FormState {
+  id: string;
+  engine: string;
+  host: string;
+  port: string;
+  database: string;
+  user: string;
+  password: string;
+  ssl: boolean;
+  maxRows: string;
+}
+
+const EMPTY: FormState = {
+  id: '',
+  engine: 'postgres',
+  host: '',
+  port: '',
+  database: '',
+  user: '',
+  password: '',
+  ssl: false,
+  maxRows: ''
+};
+
+function engineLabel(engine: string): string {
+  return ENGINES.find((item) => item.value === engine)?.label ?? engine;
+}
+
+/** Vazio vale "usar o padrão"; um número fora do intervalo é erro de quem digitou, não um valor a corrigir calado. */
+function parseNumber(text: string, min: number, max: number): number | null | 'invalid' {
+  const trimmed = text.trim();
+  if (trimmed === '') return null;
+  const value = Number(trimmed);
+  return Number.isInteger(value) && value >= min && value <= max ? value : 'invalid';
+}
+
+function formFrom(database: DatabaseView): FormState {
+  return {
+    id: database.id,
+    engine: database.engine,
+    host: database.local?.host ?? '',
+    port: database.local?.port?.toString() ?? '',
+    database: database.local?.database ?? '',
+    user: database.local?.user ?? '',
+    password: '',
+    ssl: database.ssl,
+    maxRows: database.maxRows?.toString() ?? ''
+  };
+}
+
+/**
+ * A senha vai do campo ao motor e dele ao cofre do sistema. Nada disso é gravado no projeto, no Git ou em arquivo, e a
+ * tela nunca recebe a senha de volta.
+ */
+export function DatabaseSection({ client, projectId }: { client: EngineClient; projectId: string }) {
+  const load = useCallback(() => readDatabases(client, projectId), [client, projectId]);
+  const overview = useAsyncResource(load, { keepPrevious: true });
+
+  return (
+    <>
+      <InlineNotice tone="info" title="A credencial fica só neste computador">
+        <ul className={styles.plainList} aria-label="Como o Spock trata o banco">
+          <li>
+            A senha vai para o cofre do sistema. Ela não é gravada no projeto, no Git nem em arquivo, e o Spock não a
+            mostra de volta.
+          </li>
+          <li>
+            O endereço, o banco e o usuário ficam na pasta de dados do Spock. O projeto recebe só a declaração do banco,
+            sem nenhuma credencial.
+          </li>
+          <li>
+            A IDE só faz consultas (leitura), com limite de linhas por resposta. Nunca grava no banco. Para garantir,
+            use um usuário do banco que só tenha permissão de leitura.
+          </li>
+        </ul>
+      </InlineNotice>
+      <ResourceView
+        resource={overview}
+        loading="Lendo os bancos configurados…"
+        fallbackError="Não foi possível ler os bancos deste projeto."
+      >
+        {(value) => (
+          <DatabaseBody client={client} projectId={projectId} overview={value} onChanged={() => overview.reload?.()} />
+        )}
+      </ResourceView>
+    </>
+  );
+}
+
+interface BodyProps {
+  client: EngineClient;
+  projectId: string;
+  overview: DatabaseOverview;
+  onChanged: () => void;
+}
+
+function DatabaseBody({ client, projectId, overview, onChanged }: BodyProps) {
+  const [form, setForm] = useState<FormState>(EMPTY);
+  const [editing, setEditing] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [needsPlan, setNeedsPlan] = useState<string | null>(null);
+  const { busy, error, notice, running, run } = useAction(onChanged);
+
+  const disabled = busy || !overview.vaultAvailable || overview.stableId === null;
+  const update = (patch: Partial<FormState>) => setForm((current) => ({ ...current, ...patch }));
+  const defaultPort = ENGINES.find((item) => item.value === form.engine)?.port;
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const port = parseNumber(form.port, 1, 65535);
+    const maxRows = parseNumber(form.maxRows, 1, MAX_ROWS_CEILING);
+    if (port === 'invalid') return setProblem('A porta é um número de 1 a 65535. Deixe vazio para usar a padrão.');
+    if (maxRows === 'invalid')
+      return setProblem(`O limite de linhas vai de 1 a ${MAX_ROWS_CEILING}. Deixe vazio para usar o padrão.`);
+    setProblem(null);
+
+    const input: DatabaseInput = {
+      id: form.id.trim(),
+      engine: form.engine,
+      ssl: form.ssl,
+      maxRows,
+      host: form.host.trim(),
+      port,
+      database: form.database.trim(),
+      user: form.user.trim(),
+      password: form.password
+    };
+    void run(() => saveDatabase(client, projectId, input), 'Não foi possível salvar o banco.', {
+      name: 'save',
+      success: (saved) => {
+        // A senha sai da memória da tela assim que o motor a recebe.
+        setForm(EMPTY);
+        setEditing(false);
+        setNeedsPlan(saved.declarationInSync ? null : input.id);
+        return `Banco "${input.id}" salvo neste computador. A senha está no cofre do sistema.`;
+      }
+    });
+  };
+
+  const complete =
+    form.id.trim() !== '' &&
+    form.host.trim() !== '' &&
+    form.database.trim() !== '' &&
+    form.user.trim() !== '' &&
+    form.password !== '';
+
+  const remove = async (id: string) => {
+    setRemoving(null);
+    await run(() => removeDatabase(client, projectId, id), 'Não foi possível remover o banco.', {
+      name: 'remove',
+      target: id,
+      success: () => `Banco "${id}" removido deste computador, junto com a senha do cofre.`
+    });
+  };
+
+  const check = (id: string) =>
+    run(() => checkDatabase(client, projectId, id), 'Não foi possível conferir o endereço.', {
+      name: 'check',
+      target: id,
+      success: (result) => result.message
+    });
+
+  return (
+    <>
+      {!overview.vaultAvailable ? (
+        <InlineNotice tone="warning" title={`${overview.vaultName} indisponível`}>
+          {overview.vaultHint ?? 'Este sistema não oferece armazenamento protegido de credenciais.'} Sem ele o Spock não
+          guarda a senha, então o banco não pode ser configurado aqui.
+        </InlineNotice>
+      ) : null}
+      {overview.stableId === null ? (
+        <InlineNotice tone="warning" title="O projeto ainda não tem id">
+          Planeje e aplique o Harness em <Link to={paths.configure}>Configurar</Link> para gravar o id no spock.yaml; só
+          então o banco pode ser configurado.
+        </InlineNotice>
+      ) : null}
+      {error ? (
+        <InlineNotice tone="danger">{error}</InlineNotice>
+      ) : notice ? (
+        <InlineNotice tone="success">{notice.text}</InlineNotice>
+      ) : null}
+      {needsPlan ? (
+        <InlineNotice tone="info" title="Falta declarar o banco no projeto">
+          O banco "{needsPlan}" só existe neste computador até o spock.yaml declará-lo. Abra{' '}
+          <Link to={paths.configure}>Configurar</Link>: o plano já traz a declaração, sem credencial, para você revisar
+          e aprovar.
+        </InlineNotice>
+      ) : null}
+
+      <PageSection title="Bancos deste projeto">
+        {overview.databases.length === 0 ? (
+          <p className={styles.meta}>Nenhum banco configurado. Preencha o formulário abaixo para ligar o primeiro.</p>
+        ) : (
+          <ul className={styles.rows} aria-label="Bancos configurados">
+            {overview.databases.map((database) => (
+              <DatabaseRow
+                key={database.id}
+                database={database}
+                busy={busy}
+                running={runningOn(running, database.id)}
+                onCheck={() => void check(database.id)}
+                onEdit={() => {
+                  setForm(formFrom(database));
+                  setEditing(true);
+                  setProblem(null);
+                }}
+                onRemove={() => setRemoving(database.id)}
+              />
+            ))}
+          </ul>
+        )}
+        {removing ? (
+          <ConfirmAction
+            label={`Remover o banco ${removing}`}
+            confirmLabel="Remover deste computador"
+            cancelLabel="Manter"
+            busy={busy}
+            onConfirm={() => void remove(removing)}
+            onCancel={() => setRemoving(null)}
+          >
+            Isto apaga o endereço, o usuário e a senha guardados neste computador. A declaração no spock.yaml continua
+            até um plano retirá-la.
+          </ConfirmAction>
+        ) : null}
+      </PageSection>
+
+      <PageSection
+        title={editing ? `Editar o banco ${form.id}` : 'Ligar um banco'}
+        description="Para PostgreSQL, MySQL, MariaDB e SQL Server. SQLite se declara no spock.yaml, pois é só um arquivo."
+      >
+        <form className={styles.form} aria-label="Credenciais do banco" onSubmit={submit}>
+          <TextField
+            label="Nome do banco neste projeto"
+            fullWidth
+            value={form.id}
+            disabled={disabled || editing}
+            onChange={(event) => update({ id: event.target.value })}
+            helperText="Letras minúsculas, números e hífen, como em loja ou relatorios."
+            slotProps={{ htmlInput: { spellCheck: false } }}
+          />
+          <SelectField
+            label="Tipo de banco"
+            fullWidth
+            value={form.engine}
+            disabled={disabled}
+            onChange={(event) => update({ engine: String(event.target.value) })}
+            options={ENGINES.map((item) => ({ label: item.label, value: item.value }))}
+          />
+          <TextField
+            label="Endereço (host)"
+            fullWidth
+            value={form.host}
+            disabled={disabled}
+            onChange={(event) => update({ host: event.target.value })}
+            helperText="Só o nome ou o IP, sem porta. Exemplo: localhost."
+            slotProps={{ htmlInput: { spellCheck: false } }}
+          />
+          <TextField
+            label="Porta"
+            fullWidth
+            value={form.port}
+            disabled={disabled}
+            onChange={(event) => update({ port: event.target.value })}
+            helperText={`Vazio usa a padrão do ${engineLabel(form.engine)}${defaultPort ? ` (${defaultPort})` : ''}.`}
+            slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+          />
+          <TextField
+            label="Nome do banco de dados"
+            fullWidth
+            value={form.database}
+            disabled={disabled}
+            onChange={(event) => update({ database: event.target.value })}
+            slotProps={{ htmlInput: { spellCheck: false } }}
+          />
+          <TextField
+            label="Usuário"
+            fullWidth
+            value={form.user}
+            disabled={disabled}
+            onChange={(event) => update({ user: event.target.value })}
+            helperText="Prefira um usuário só de leitura: é a garantia mais forte de que nada será gravado."
+            slotProps={{ htmlInput: { spellCheck: false, autoComplete: 'off' } }}
+          />
+          <TextField
+            label="Senha"
+            type="password"
+            autoComplete="off"
+            fullWidth
+            value={form.password}
+            disabled={disabled}
+            onChange={(event) => update({ password: event.target.value })}
+            helperText={
+              editing
+                ? 'Digite a senha de novo: ela nunca volta para esta tela.'
+                : 'Vai direto para o cofre do sistema. Não é gravada no projeto nem no Git.'
+            }
+            slotProps={{ htmlInput: { spellCheck: false } }}
+          />
+          <Checkbox
+            label="Exigir conexão segura (SSL)"
+            checked={form.ssl}
+            disabled={disabled}
+            onChange={(_, checked) => update({ ssl: checked })}
+          />
+          <TextField
+            label="Limite de linhas por consulta"
+            fullWidth
+            value={form.maxRows}
+            disabled={disabled}
+            onChange={(event) => update({ maxRows: event.target.value })}
+            helperText={`Vazio usa 500. O máximo é ${MAX_ROWS_CEILING}.`}
+            slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+          />
+          {problem ? (
+            <p className={styles.warning} role="alert">
+              {problem}
+            </p>
+          ) : null}
+          <div className={styles.rowActions}>
+            <Button type="submit" variant="contained" disabled={disabled || !complete}>
+              {running?.name === 'save' ? 'Salvando…' : 'Salvar neste computador'}
+            </Button>
+            {editing ? (
+              <Button
+                type="button"
+                variant="outlined"
+                disabled={busy}
+                onClick={() => {
+                  setForm(EMPTY);
+                  setEditing(false);
+                  setProblem(null);
+                }}
+              >
+                Cancelar
+              </Button>
+            ) : null}
+          </div>
+        </form>
+      </PageSection>
+    </>
+  );
+}
+
+interface RowProps {
+  database: DatabaseView;
+  busy: boolean;
+  running: string | null;
+  onCheck: () => void;
+  onEdit: () => void;
+  onRemove: () => void;
+}
+
+function DatabaseRow({ database, busy, running, onCheck, onEdit, onRemove }: RowProps) {
+  const network = database.engine !== 'sqlite';
+  return (
+    <li className={styles.row}>
+      <div>
+        <div className={styles.rowTitle}>
+          {database.id} · {engineLabel(database.engine)}
+        </div>
+        {database.local ? (
+          <div className={styles.meta}>
+            <span className={styles.mono}>
+              {database.local.user}@{database.local.host}
+              {database.local.port ? `:${database.local.port}` : ''}/{database.local.database}
+            </span>
+          </div>
+        ) : null}
+        {!network && database.path ? (
+          <div className={styles.meta}>
+            <span className={styles.mono}>{database.path}</span>
+          </div>
+        ) : null}
+        <div className={styles.rowChips}>
+          <StatusChip tone={database.declared ? 'success' : 'warning'}>
+            {database.declared ? 'Declarado no projeto' : 'Falta declarar no projeto'}
+          </StatusChip>
+          {network ? (
+            <StatusChip tone={database.passwordStored ? 'success' : 'warning'}>
+              {database.passwordStored ? 'Senha no cofre' : 'Sem senha neste computador'}
+            </StatusChip>
+          ) : null}
+          <StatusChip tone={database.configured ? 'success' : 'neutral'}>
+            {database.configured ? 'Pronto para a IDE' : 'Não configurado aqui'}
+          </StatusChip>
+        </div>
+      </div>
+      {network ? (
+        <div className={styles.rowActions}>
+          {database.local ? (
+            <Button variant="outlined" size="small" disabled={busy} onClick={onCheck}>
+              {running === 'check' ? 'Conferindo…' : 'Conferir endereço'}
+            </Button>
+          ) : null}
+          <Button variant="outlined" size="small" disabled={busy} onClick={onEdit}>
+            {database.local ? 'Editar' : 'Configurar aqui'}
+          </Button>
+          {database.local ? (
+            <Button variant="outlined" color="inherit" size="small" disabled={busy} onClick={onRemove}>
+              Remover
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </li>
+  );
+}

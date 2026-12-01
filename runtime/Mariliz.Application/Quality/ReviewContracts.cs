@@ -178,7 +178,9 @@ public sealed record ReviewRecord(
     IReadOnlyList<ModelRun>? ModelRuns = null,
     IReadOnlyList<RequirementCheck>? Requirements = null,
     IReadOnlyList<GateResult>? Gates = null,
-    DependencyScan? DependencyScan = null);
+    DependencyScan? DependencyScan = null,
+    // Nulo quando a pessoa não partiu de um item sincronizado, e nas revisões antigas.
+    ReviewOrigin? Origin = null);
 
 public static class DependencyScanStates
 {
@@ -267,19 +269,23 @@ public static partial class ReviewIds
     private static partial Regex Pattern();
 }
 
-public interface IReviewStore
+/// <summary>O que quem só consulta as revisões (a Gestão) recebe: nada aqui grava.</summary>
+public interface IReviewReader
+{
+    // Do mais novo para o mais antigo.
+    IReadOnlyList<ReviewRecord> List(string projectId);
+
+    // As decisões da pessoa ficam à parte do relatório do motor, que não muda depois de gravado.
+    DecisionLog LoadDecisions(string projectId);
+}
+
+public interface IReviewStore : IReviewReader
 {
     void Save(ReviewRecord record);
 
     ReviewRecord? Find(string projectId, string reviewId);
 
-    // Do mais novo para o mais antigo.
-    IReadOnlyList<ReviewRecord> List(string projectId);
-
     bool Delete(string projectId, string reviewId);
-
-    // As decisões da pessoa ficam à parte do relatório do motor, que não muda depois de gravado.
-    DecisionLog LoadDecisions(string projectId);
 
     void SaveDecisions(string projectId, DecisionLog log);
 }

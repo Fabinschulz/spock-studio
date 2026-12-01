@@ -47,7 +47,7 @@ public static class Catalog
     public const string HookCursorSession = "mariliz.hook.cursor-session";
     // C3: a mesma skill do contrato em .agents/skills, a pasta que o Codex e o Cursor leem.
     public const string SkillAgentsHarnessContract = "mariliz.skill.agents-harness-contract";
-    // O banco que a equipe declara em databases: o arquivo do DBHub e a chave do servidor em cada IDE (vários trechos por arquivo).
+    // O banco que a equipe declara em databases: o arquivo do DBHub (só referências) e, em cada IDE, a chave que chama spock db.
     public const string ConfigDatabase = "mariliz.config.database";
     public const string IdeDatabaseMcp = "mariliz.ide.database-mcp";
     public const string IdeCodexDatabaseMcp = "mariliz.ide.codex-database-mcp";

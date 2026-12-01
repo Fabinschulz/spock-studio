@@ -77,6 +77,15 @@ function MoreSection() {
             </span>
           </span>
         </li>
+        <li className={styles.row}>
+          <span>
+            <Link to={pathTo('projectDatabase')}>Banco de dados</Link>
+            <span className={styles.meta}>
+              {' '}
+              · ligue um banco às IDEs, só para consulta, com a senha só neste computador
+            </span>
+          </span>
+        </li>
       </ul>
     </PageSection>
   );

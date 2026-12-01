@@ -1,3 +1,4 @@
+using Mariliz.Application.Databases;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -84,6 +85,8 @@ public sealed class EngineSession
         BootService? boot = null,
         CodeReviewService? quality = null,
         ReviewDecisionService? qualityDecisions = null,
+        DatabaseConnectionService? databases = null,
+        IdeDiagnosticsService? ideDiagnostics = null,
         IErrorReporter? errors = null)
     {
         _engineVersion = engineVersion;
@@ -111,6 +114,7 @@ public sealed class EngineSession
             aiTools is null ? null : new AiToolRequestHandler(aiTools),
             agents is null ? null : new AgentRequestHandler(agents),
             ide is null ? null : new IdeRequestHandler(ide),
+            ideDiagnostics is null ? null : new IdeDiagnosticsRequestHandler(ideDiagnostics),
             contextReview is null ? null : new ContextRequestHandler(contextReview),
             security is null ? null : new SecurityRequestHandler(security),
             ideas is null ? null : new IdeaRequestHandler(ideas),
@@ -119,7 +123,8 @@ public sealed class EngineSession
                 : new IacRequestHandler(terraform, iacOperations, iacState, iacGeneration, iacCosts, iacSchedules),
             profiles is null ? null : new EngineeringRequestHandler(profiles, knowledge, harness, revisions, mcp),
             boot is null ? null : new BootRequestHandler(boot),
-            quality is null || qualityDecisions is null ? null : new QualityRequestHandler(quality, qualityDecisions)
+            quality is null || qualityDecisions is null ? null : new QualityRequestHandler(quality, qualityDecisions, integrations is null || workspace is null ? null : new ReviewItemService(workspace, integrations)),
+            databases is null ? null : new DatabaseRequestHandler(databases)
         ];
         var present = handlers.OfType<IRequestHandler>().ToArray();
         _routes = Routes(present);

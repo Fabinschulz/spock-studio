@@ -1,0 +1,59 @@
+import type { IdeDiagnostic } from '@/shared/schema';
+import type { Tone } from '@/shared/components';
+
+/** Motivos de divergência que o motor devolve, em palavras de gente. Um código novo aparece como veio. */
+const DIVERGENCE_LABEL: Record<string, string> = {
+  'not-configured': 'Não configurada',
+  'files-outdated': 'Arquivos desatualizados',
+  'context-stale': 'Contexto desatualizado',
+  'never-seen': 'Nunca consultou o Spock',
+  'recent-denials': 'Recusas recentes',
+  'no-prompt-hook': 'Sem a checagem a cada pedido'
+};
+
+/** Motivos de recusa do acesso ao projeto. */
+const DENIAL_LABEL: Record<string, string> = {
+  PROJECT_NOT_BOUND: 'Projeto não ligado a esta ferramenta',
+  POLICY_DENIED: 'Bloqueado pela política do projeto',
+  PATH_NOT_ALLOWED: 'Caminho não permitido',
+  PATH_OUT_OF_SCOPE: 'Caminho fora do projeto'
+};
+
+export const divergenceLabel = (code: string): string => DIVERGENCE_LABEL[code] ?? code;
+
+export const denialLabel = (code: string): string => DENIAL_LABEL[code] ?? code;
+
+/** O que a IDE fez, no passado, já com a ferramenta quando o motor a conhece. */
+export function activityLabel(diagnostic: Pick<IdeDiagnostic, 'lastActivity' | 'lastTool'>): string {
+  const tool = diagnostic.lastTool;
+  switch (diagnostic.lastActivity) {
+    case 'session-hook':
+      return 'abriu uma sessão';
+    case 'prompt-hook':
+      return 'enviou um pedido';
+    case 'mcp-tool':
+      return tool ? `consultou a ferramenta ${tool}` : 'consultou uma ferramenta';
+    case 'boot':
+      return 'preparou um Boot';
+    default:
+      return 'agiu';
+  }
+}
+
+export function contextChip(state: IdeDiagnostic['contextState']): { label: string; tone: Tone } {
+  switch (state) {
+    case 'current':
+      return { label: 'Contexto atual', tone: 'success' };
+    case 'stale':
+      return { label: 'Contexto desatualizado', tone: 'warning' };
+    default:
+      return { label: 'Versão não conferida', tone: 'neutral' };
+  }
+}
+
+/** O código com mais recusas; no empate fica o primeiro que o motor listou. */
+export function mostFrequentDenial(byCode: IdeDiagnostic['denials']['byCode']): string | null {
+  let best: { code: string; count: number } | null = null;
+  for (const item of byCode) if (!best || item.count > best.count) best = item;
+  return best?.code ?? null;
+}

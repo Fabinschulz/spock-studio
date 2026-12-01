@@ -21,6 +21,7 @@ internal sealed class HarnessComposition(
     private readonly List<Limitation> _limitations = [];
     private readonly List<Observation> _observations = [];
     private readonly List<string> _risks = [];
+    private IReadOnlyList<DatabaseDeclaration>? _effectiveDatabases;
     private readonly List<ComponentDecision> _decisions = [];
     private readonly List<DesiredFile> _desired = [];
     private readonly List<PlannedCommand> _commands = [];
@@ -228,6 +229,28 @@ internal sealed class HarnessComposition(
             {
                 _limitations.Add(new(LimitationCodes.DeclarationNotEditable,
                     $"O id estável do projeto não entrou no plano: o trecho project de {_naming.Declaration} não está num formato que a aplicação edite com segurança. Acrescente \"id: {stableId}\" dentro de project e planeje de novo."));
+            }
+        }
+
+        if (options.Databases is { } wanted)
+        {
+            // A porta escrita à mão na declaração não é do formulário: continua onde está.
+            var merged = wanted.Select(database => database.Port is null && declared.Databases?.FirstOrDefault(item => item.Id == database.Id)?.Port is { } port
+                ? new DatabaseDeclaration { Id = database.Id, Engine = database.Engine, Port = port, Ssl = database.Ssl, Path = database.Path, MaxRows = database.MaxRows }
+                : database).ToList();
+            if (DeclarationEditor.WithDatabases(text, merged) is { } withDatabases)
+            {
+                if (withDatabases != text)
+                {
+                    text = withDatabases;
+                    reasons.Add("Grava os bancos declarados em databases, sem credencial nem endereço: eles ficam só no computador de cada pessoa.");
+                }
+                _effectiveDatabases = merged;
+            }
+            else
+            {
+                _limitations.Add(new(LimitationCodes.DeclarationNotEditable,
+                    $"Os bancos não entraram no plano: a seção databases de {_naming.Declaration} não está num formato que a aplicação edite com segurança. Edite-a à mão e planeje de novo."));
             }
         }
 
@@ -729,36 +752,40 @@ internal sealed class HarnessComposition(
 
     private const string DatabaseConfigReason = "Configuração do DBHub gerada de 'databases' no spock.yaml: variáveis de ambiente no lugar das credenciais, somente leitura e com teto de linhas.";
 
-    // O banco da equipe nas IDEs: um arquivo do DBHub e, em cada IDE, uma chave ao lado da do Spock. Só leitura, e nenhuma credencial.
+    // O banco da equipe nas IDEs: o arquivo do DBHub, só com referências a variáveis de ambiente, e em cada IDE uma chave ao lado da do
+    // Spock que chama spock db. Nenhuma credencial nem endereço vai para o projeto: ficam na máquina de cada pessoa. O arquivo não
+    // depende do lançador; a chave só entra onde o lançador spock existe.
     private void AddDatabases(ComponentSelector components, IReadOnlyList<string> environments)
     {
-        var databases = declared?.Databases ?? [];
+        var databases = _effectiveDatabases ?? declared?.Databases ?? [];
         var any = databases.Count > 0;
-        var configPath = _naming.DatabaseConfig;
-        var windows = OperatingSystem.IsWindows();
+        var launcher = report.Tools.Spock is not null;
 
         if (components.Wants(Catalog.ConfigDatabase, any, DatabaseConfigReason, [], "O projeto não declara bancos (databases no spock.yaml)."))
-            _desired.Add(new(configPath, ComponentKind.Config, Catalog.ConfigDatabase, DecisionOrigins.Declared, DatabaseConfigReason,
+            _desired.Add(new(_naming.DatabaseConfig, ComponentKind.Config, Catalog.ConfigDatabase, DecisionOrigins.Declared, DatabaseConfigReason,
                 DatabaseMcp.Toml(databases), "file"));
 
-        const string where = "Registra o servidor MCP do banco (DBHub, somente leitura) ao lado do servidor do Spock.";
+        const string where = "Registra, ao lado do servidor do Spock, o comando spock db, que liga o banco declarado à IDE por um servidor DBHub somente leitura.";
+        var applicable = any && launcher;
+        var unavailable = any ? LauncherMissing : "O projeto não declara bancos.";
+        // O trecho sai quando a equipe tira a declaração; sem o lançador nesta máquina ele só deixa de ser gravado.
         if (environments.Contains(AiEnvironments.ClaudeCode))
-            AddRegion(components, Catalog.IdeDatabaseMcp, any, where, "O projeto não declara bancos.", ComponentKind.Tool, Catalog.PathMcpJson,
-                ManagedRegion.JsonKey, DatabaseMcp.ClaudeRegion, DatabaseMcp.ClaudeServer(configPath, windows), where, releaseWhenInapplicable: true);
+            AddRegion(components, Catalog.IdeDatabaseMcp, applicable, where, unavailable, ComponentKind.Tool, Catalog.PathMcpJson,
+                ManagedRegion.JsonKey, DatabaseMcp.ClaudeRegion, DatabaseMcp.ClaudeServer(), where, releaseWhenInapplicable: !any);
         if (environments.Contains(AiEnvironments.Codex) || Retiring(components, AiEnvironments.Codex))
-            AddRegion(components, Catalog.IdeCodexDatabaseMcp, any, where, "O projeto não declara bancos.", ComponentKind.Tool, Catalog.PathCodexConfig,
-                ManagedRegion.TomlTable, DatabaseMcp.CodexRegion, DatabaseMcp.CodexServer(configPath, windows), where, releaseWhenInapplicable: true);
+            AddRegion(components, Catalog.IdeCodexDatabaseMcp, applicable, where, unavailable, ComponentKind.Tool, Catalog.PathCodexConfig,
+                ManagedRegion.TomlTable, DatabaseMcp.CodexRegion, DatabaseMcp.CodexServer(), where, releaseWhenInapplicable: !any);
         if (environments.Contains(AiEnvironments.Cursor) || Retiring(components, AiEnvironments.Cursor))
-            AddRegion(components, Catalog.IdeCursorDatabaseMcp, any, where, "O projeto não declara bancos.", ComponentKind.Tool, Catalog.PathCursorMcp,
-                ManagedRegion.JsonKey, DatabaseMcp.CursorRegion, DatabaseMcp.CursorServer(configPath, windows), where, releaseWhenInapplicable: true);
+            AddRegion(components, Catalog.IdeCursorDatabaseMcp, applicable, where, unavailable, ComponentKind.Tool, Catalog.PathCursorMcp,
+                ManagedRegion.JsonKey, DatabaseMcp.CursorRegion, DatabaseMcp.CursorServer(), where, releaseWhenInapplicable: !any);
 
         if (!any) return;
-        foreach (var note in DatabaseMcp.VariableNotes(databases)) _observations.Add(new("fact", note, []));
-        _risks.Add("O banco chega à IDE por um servidor externo, o DBHub (MIT), que a IDE inicia com npx e que baixa o pacote na primeira vez. O Spock não o hospeda, "
-            + "não vê o que passa por ele e não o audita. A regra de somente leitura é uma segunda barreira: use no banco um usuário só com permissão de leitura.");
-        if (windows)
-            _limitations.Add(new(LimitationCodes.DatabaseCommandPlatform,
-                "O comando do DBHub foi gravado para o Windows (cmd /c npx). Em outro sistema, quem planejar vai ver a diferença no plano."));
+        foreach (var note in DatabaseMcp.SetupNotes(databases)) _observations.Add(new("fact", note, []));
+        _risks.Add("O banco chega à IDE por um servidor externo, o DBHub (MIT), que o Spock inicia com npx e que baixa o pacote na primeira vez. O Spock entrega a senha "
+            + "direto ao processo dele, mas não vê o que passa por ele e não o audita. A regra de somente leitura é uma segunda barreira: use no banco um usuário só com permissão de leitura.");
+        if (!launcher && !_limitations.Any(l => l.Code == LimitationCodes.LauncherMissing))
+            _limitations.Add(new(LimitationCodes.LauncherMissing,
+                LauncherMissing + " Até lá, o plano não grava a chave do banco; ela chama o comando spock."));
     }
 
     // Tira só o trecho que o Spock escreveu e ninguém editou; o que foi editado à mão fica, com o aviso.

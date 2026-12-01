@@ -12,6 +12,7 @@
     "allow-open-recent-project",
     "allow-open-external-link",
     "allow-diagnostic-log",
+    "allow-set-error-reporting",
     "allow-third-party-notices",
     "allow-terminal-open",
     "allow-terminal-write",
