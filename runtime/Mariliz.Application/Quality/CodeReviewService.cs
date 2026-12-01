@@ -147,9 +147,11 @@ public sealed partial class CodeReviewService(
         if (declared.IsEmpty) return null;
         var resolution = RuleResolver.Resolve(RuleCatalog.Canonical, declared);
         var adjusted = resolution.Rules.Where(rule => rule.Source == RuleSources.Project).ToList();
-        limitations.Add(adjusted.Count == 0
-            ? $"O projeto declara {declared.Declared.Count} ajuste(s) de regra em rules: no arquivo de declaração, e nenhum mudou o que o motor já define."
-            : $"O projeto ajustou {adjusted.Count} regra(s) em rules: no arquivo de declaração, e os ajustes valem neste relatório: {string.Join("; ", adjusted.Take(MaxRuleIssuesShown).Select(Describe))}{(adjusted.Count > MaxRuleIssuesShown ? "; ..." : "")}.");
+        // Sem nenhum ajuste lido (seção ilegível, ou só itens sem id), não há o que o projeto declare: ficam só os avisos abaixo.
+        if (adjusted.Count > 0)
+            limitations.Add($"O projeto ajustou {adjusted.Count} regra(s) em rules: no arquivo de declaração, e os ajustes valem neste relatório: {string.Join("; ", adjusted.Take(MaxRuleIssuesShown).Select(Describe))}{(adjusted.Count > MaxRuleIssuesShown ? "; ..." : "")}.");
+        else if (declared.Declared.Count > 0)
+            limitations.Add($"O projeto declara {declared.Declared.Count} ajuste(s) de regra em rules: no arquivo de declaração, e nenhum mudou o que o motor já define.");
         foreach (var issue in resolution.Issues.Take(MaxRuleIssuesShown))
             limitations.Add(issue.Message);
         if (resolution.Issues.Count > MaxRuleIssuesShown)

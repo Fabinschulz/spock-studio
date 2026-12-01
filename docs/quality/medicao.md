@@ -183,39 +183,67 @@ saiu das duas rodadas com contexto, no máximo 2 por commit e por rodada):
 | | Real | Ruído | Não sei | Precisão entre os decididos |
 | --- | --- | --- | --- | --- |
 | Antes, sem contexto | 3 | 16 | 1 | 3 de 19 (16%) |
-| Depois, com contexto | 7 | 12 | 1 | 7 de 19 (37%) |
+| Depois, com contexto | 8 | 11 | 1 | 8 de 19 (42%) |
 
-- **A precisão subiu, mas a amostra não prova.** De 16% para 37% entre os decididos; com 20 itens de cada lado, uma diferença deste
-  tamanho ainda cabe no acaso (teste exato de Fisher, p perto de 0,27). Na amostra de depois, dois itens são o mesmo achado nas duas
-  rodadas; contando uma vez, são 6 reais em 18 decididos (33%).
+A linha de depois já traz a correção de um item que o agente tinha marcado errado como ruído (ver a conferência abaixo); a primeira
+versão desta tabela dizia 7 de 19 (37%).
+
+- **A precisão subiu, mas a amostra não prova.** De 16% para 42% entre os decididos; com 20 itens de cada lado, uma diferença deste
+  tamanho ainda cabe no acaso (teste exato de Fisher, p perto de 0,15). Na amostra de depois, dois itens são o mesmo achado nas duas
+  rodadas; contando uma vez, são 7 reais em 18 decididos (39%).
 - **O ganho principal é menos ruído, não mais achado.** Projetando a fração da amostra sobre o volume de cada rodada: antes, cerca de
-  8 reais em 54 apontamentos (uns 46 de ruído); depois, cerca de 7 reais em 19 (uns 12 de ruído). Quem lê o relatório confere um
-  terço do que conferia para chegar a quase a mesma quantidade de achado real.
-- **Os reais de depois** (7): exceção fora da lista tratada que deixava a execução presa como "em andamento" (o histórico confirma:
+  8 reais em 54 apontamentos (uns 46 de ruído); depois, cerca de 8 reais em 19 (uns 11 de ruído). Quem lê o relatório confere um
+  terço do que conferia para chegar à mesma quantidade de achado real.
+- **Os reais de depois** (8): exceção fora da lista tratada que deixava a execução presa como "em andamento" (o histórico confirma:
   o código atual trata `JsonException` e tem um `catch` geral); varredura de recuperação na partida do motor fora do `try`, em que
   uma falha de E/S num diário impede o motor de subir (apontado nas duas rodadas); releitura do arquivo do agente que falha e deixa
   na tela os rascunhos e as aprovações da leitura anterior; mensagem "declara 0 ajuste(s)" quando a seção `rules:` só tem item
-  inválido; arrasto do divisor sem `pointercancel`; evento pendente com lacuna descartado sem nova recuperação.
-- **Os ruídos de depois** (12) são de quatro tipos: premissa errada sobre código fora do que o modelo viu (prazo de chamada de 60 s
-  lido como 120 s; "se o hook não descartar respostas antigas", e ele descarta); comportamento documentado tratado como defeito (a
-  métrica de ancoragem só confere números, a tecla física do atalho); escala irreal (`Math.max(...)` com cem mil eventos numa
-  execução); corrida teórica que exige o cliente agir às cegas.
+  inválido; arrasto do divisor sem `pointercancel`; evento pendente com lacuna descartado sem nova recuperação; prazo do teste ao
+  vivo sem folga para a última chamada ao modelo.
+- **Os ruídos de depois** (11) são de quatro tipos: premissa errada sobre código fora do que o modelo viu ("se o hook não descartar
+  respostas antigas", e ele descarta; o dublê de teste que "quebra se o formato do prompt mudar", e o formato é o esperado);
+  comportamento documentado tratado como defeito (a métrica de ancoragem só confere números, a tecla física do atalho); escala irreal
+  (`Math.max(...)` com dezenas de milhares de eventos, quando o motor retém 500 por execução); corrida teórica que exige o cliente
+  agir às cegas.
 - **O revisor muda o número mais do que o contexto.** Na amostra de antes, a pessoa tinha decidido 10 itens (7 reais, 3 ruídos) e
   deixado 10 como "não sei". Lendo o código, o agente concorda com 4 dessas 10 decisões e discorda de 5 (todos reais para a pessoa e
   ruído para o agente: o esquema garante a lista, o id procurado é uma constante do próprio módulo, o custo quadrático é sobre dezenas
   de itens). A "precisão de 70%" de antes caía para 16% com o critério mais estrito. **Precisão classificada só se compara entre
   amostras julgadas pelo mesmo revisor com o mesmo critério.**
 - **"Não sei" caiu de 50% para 5%, mas isso mede o revisor, não a revisão.** A pessoa via nove linhas; o agente leu o repositório.
-  O que o cenário obrigatório mudou de fato é que cada achado agora diz o que conferir, e foi isso que permitiu refutar 12 deles
-  depressa.
+  O que o cenário obrigatório mudou de fato é que cada achado agora diz o que conferir, e foi isso que permitiu refutar a maioria
+  deles depressa.
 
-Limites: um revisor só, e é um modelo julgando a saída de um modelo da mesma família (o viés esperado seria a favor; o resultado saiu
-mais estrito que o da pessoa, mas o risco continua); 20 itens por lado; duas rodadas por lado; 10 commits com defeito de uma equipe
-só. A classificação do agente não foi conferida por uma pessoa.
+**Conferência por uma pessoa.** O dono do projeto classificou a mesma amostra de depois sem ver as marcas do agente: decidiu 7 itens
+(6 reais, 1 ruído) e deixou 13 como "não sei". Nesses 7, o agente tinha concordado com 3 e discordado de 4, todos reais para a
+pessoa e ruído para o agente. Os 4 foram reconferidos no código:
 
-**Falta:** uma pessoa conferir a classificação do agente (ao menos os 7 reais e uma amostra dos ruídos); rodar o conjunto inteiro; e
-atacar o tipo de ruído mais comum, a premissa errada sobre código que o modelo não viu (dar ao modelo a definição do que ele cita, ou
-exigir que o achado diga o que não pôde conferir).
+| Achado | Resultado da reconferência |
+| --- | --- |
+| Prazo do teste ao vivo contra o orçamento do caso | **O agente errou.** Tinha lido o prazo da sonda (60 s) como se fosse o da chamada de chat, que é de 120 s. Com o teto de tempo que o runtime aplica hoje (300 s) e uma chamada de 120 s, a conta dá os 420 s do prazo, sem folga. Real. |
+| Item grande omitido do pacote de contexto enquanto um menor, de seção menos prioritária, entra | **Questão de intenção.** O código faz isso; o agente tinha tratado como escolha de desenho. Quem define o desenho diz que a ordem de prioridade é estrita. Real. |
+| `Math.max(...)` com muitos eventos | O agente mantém ruído: o motor retém 500 eventos por execução, e o estouro pede dezenas de milhares. |
+| Prazo longo por caso, sem limite total da suíte | O agente mantém: é a contrapartida do item do prazo curto (10 casos, 7 minutos cada no pior caso). Decisão de quem roda a suíte, não defeito. |
+
+Juntando as duas leituras (fato pelo código, intenção pela pessoa), a amostra de depois fica com **9 reais, 10 ruídos e 1 "não sei":
+9 de 19 (47%)**. Este número não se compara com os 16% de antes, porque a amostra de antes não teve a segunda leitura; o par
+comparável continua sendo o da tabela acima (16% e 42%).
+
+- **O agente também erra do jeito que acusou o modelo.** Um dos ruídos dele era um achado certo, refutado com uma premissa errada
+  sobre código lido depressa. Foi 1 erro de fato em 4 itens reconferidos; os outros 7 ruídos do agente a pessoa deixou como "não
+  sei", então não tiveram segunda leitura.
+- **Fato e intenção pedem revisores diferentes.** O que o código faz, decide quem lê o código. O que o produto deveria fazer, decide
+  quem responde pelo produto. Uma folha de classificação deveria separar as duas perguntas; juntas, cada revisor erra onde não tem
+  autoridade.
+- **A pessoa decide pouco com o trecho curto.** Mesmo com o cenário de falha em cada achado, 13 de 20 ficaram "não sei" (antes eram
+  10 de 20). O cenário ajuda quem pode ler o resto do código; para quem vê nove linhas, não bastou.
+
+Limites: um agente e uma pessoa, e o agente é um modelo julgando a saída de um modelo da mesma família; 20 itens por lado; duas
+rodadas por lado; 10 commits com defeito de uma equipe só.
+
+**Falta:** segunda leitura dos ruídos que só o agente decidiu; rodar o conjunto inteiro; e atacar o tipo de ruído mais comum, a
+premissa errada sobre código que o modelo não viu (dar ao modelo a definição do que ele cita, ou exigir que o achado diga o que não
+pôde conferir).
 
 ## Como isto guia o resto
 

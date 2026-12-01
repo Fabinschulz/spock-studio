@@ -179,10 +179,23 @@ public sealed class BootService(
     }
 
     // Um Boot que a queda deixou em andamento não vai terminar: fica "interrompido", com os passos até onde foram, para ser retomado.
-    public static int MarkInterrupted(IBootStore store, IClock clock)
+    // Roda na partida: um arquivo travado ou somente leitura não pode impedir o motor de subir. O registro que não grava fica como
+    // estava e os outros seguem; a lista vem de uma vez, então um registro que não lê adia a varredura inteira para a próxima partida.
+    public static int MarkInterrupted(IBootStore store, IClock clock, Action<string>? onSkipped = null)
     {
+        IReadOnlyList<BootRecord> live;
+        try
+        {
+            live = [.. store.ListAll().Where(record => BootStates.IsLive(record.State))];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            onSkipped?.Invoke($"Os registros de Boot não puderam ser lidos ({ex.GetType().Name}); nenhum foi conferido nesta partida.");
+            return 0;
+        }
+
         var count = 0;
-        foreach (var record in store.ListAll().Where(record => BootStates.IsLive(record.State)))
+        foreach (var record in live)
         {
             foreach (var step in record.Steps.Where(step => step.Status == StepStatuses.Running)) step.Status = StepStatuses.Pending;
             record.State = BootStates.Interrupted;
@@ -190,8 +203,15 @@ public sealed class BootService(
             record.FinishedAt = clock.UtcNow;
             record.Checkpoints.Add(new BootCheckpoint { At = clock.UtcNow, State = BootStates.Interrupted, Note = "O motor foi encerrado antes de o preparo terminar." });
             record.Version++;
-            store.Save(record);
-            count++;
+            try
+            {
+                store.Save(record);
+                count++;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                onSkipped?.Invoke($"O Boot {record.Id} não pôde ser gravado como interrompido ({ex.GetType().Name}); fica como estava até a próxima partida.");
+            }
         }
         return count;
     }

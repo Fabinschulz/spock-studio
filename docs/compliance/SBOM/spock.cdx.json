@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:34bd0c78-2b68-4634-a053-13b2e86abdb1",
+  "serialNumber": "urn:uuid:253e3e2b-1bee-478c-9b34-980a51834c3e",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-01T15:45:35Z",
+    "timestamp": "2026-12-01T19:51:29Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -13378,6 +13378,69 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-notify-rust-4.19.0",
+      "name": "notify-rust",
+      "version": "4.19.0",
+      "purl": "pkg:cargo/notify-rust@4.19.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "57da5b5d3b7809bf71858da5a2818c3404ca4688c02c8abecdda0fcdec235df3"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/hoodie/notify-rust"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/notify-rust-4.19.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-num-conv-0.2.2",
       "name": "num-conv",
       "version": "0.2.2",
@@ -21263,6 +21326,69 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-tauri-plugin-notification-2.8.1",
+      "name": "tauri-plugin-notification",
+      "version": "2.8.1",
+      "purl": "pkg:cargo/tauri-plugin-notification@2.8.1",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "14a226bfb8189ec4ab2c1936e66330ad06c44d9f6c54a674338208491dee177f"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tauri-apps/plugins-workspace"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-notification-2.8.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-tauri-plugin-shell-2.6.0",
       "name": "tauri-plugin-shell",
       "version": "2.6.0",
@@ -21644,6 +21770,69 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-winres-0.3.7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-tauri-winrt-notification-0.8.1",
+      "name": "tauri-winrt-notification",
+      "version": "0.8.1",
+      "purl": "pkg:cargo/tauri-winrt-notification@0.8.1",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f37a6c354fd28fc9e322ed9bd47e3959576dad28c9d58ea1cf888cce1c7ccb36"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tauri-apps/winrt-notification"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-winrt-notification-0.8.1"
         }
       ]
     },
@@ -26173,69 +26362,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "cargo-windows-sys-0.45.0",
-      "name": "windows-sys",
-      "version": "0.45.0",
-      "purl": "pkg:cargo/windows-sys@0.45.0",
-      "scope": "required",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "75283be5efb2831d37ea142365f009c02ec203cd29a3ebecbc093d52315b66d0"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://github.com/microsoft/windows-rs"
-        }
-      ],
-      "properties": [
-        {
-          "name": "spock:ecosystem",
-          "value": "cargo"
-        },
-        {
-          "name": "spock:environment",
-          "value": "execução"
-        },
-        {
-          "name": "spock:distribution",
-          "value": "incorporado (binário do host, link estático)"
-        },
-        {
-          "name": "spock:dependency",
-          "value": "transitiva"
-        },
-        {
-          "name": "spock:license-file-check",
-          "value": "CONFERE"
-        },
-        {
-          "name": "spock:license-file-detected",
-          "value": "Apache-2.0, MIT"
-        },
-        {
-          "name": "spock:risk",
-          "value": "BAIXO"
-        },
-        {
-          "name": "spock:obligations",
-          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
-        },
-        {
-          "name": "spock:evidence",
-          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-sys-0.45.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "cargo-windows-sys-0.60.2",
       "name": "windows-sys",
       "version": "0.60.2",
@@ -26357,69 +26483,6 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-sys-0.61.2"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "cargo-windows-targets-0.42.2",
-      "name": "windows-targets",
-      "version": "0.42.2",
-      "purl": "pkg:cargo/windows-targets@0.42.2",
-      "scope": "required",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "8e5180c00cd44c9b1c88adb3693291f1cd93605ded80c250a75d472756b4d071"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://github.com/microsoft/windows-rs"
-        }
-      ],
-      "properties": [
-        {
-          "name": "spock:ecosystem",
-          "value": "cargo"
-        },
-        {
-          "name": "spock:environment",
-          "value": "execução"
-        },
-        {
-          "name": "spock:distribution",
-          "value": "incorporado (binário do host, link estático)"
-        },
-        {
-          "name": "spock:dependency",
-          "value": "transitiva"
-        },
-        {
-          "name": "spock:license-file-check",
-          "value": "CONFERE"
-        },
-        {
-          "name": "spock:license-file-detected",
-          "value": "Apache-2.0, MIT"
-        },
-        {
-          "name": "spock:risk",
-          "value": "BAIXO"
-        },
-        {
-          "name": "spock:obligations",
-          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
-        },
-        {
-          "name": "spock:evidence",
-          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-targets-0.42.2"
         }
       ]
     },
@@ -26609,69 +26672,6 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-version-0.1.7"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "cargo-windows-x86-64-msvc-0.42.2",
-      "name": "windows_x86_64_msvc",
-      "version": "0.42.2",
-      "purl": "pkg:cargo/windows_x86_64_msvc@0.42.2",
-      "scope": "required",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "9aec5da331524158c6d1a4ac0ab1541149c0b9505fde06423b02f5ef0106b9f0"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://github.com/microsoft/windows-rs"
-        }
-      ],
-      "properties": [
-        {
-          "name": "spock:ecosystem",
-          "value": "cargo"
-        },
-        {
-          "name": "spock:environment",
-          "value": "execução"
-        },
-        {
-          "name": "spock:distribution",
-          "value": "incorporado (binário do host, link estático)"
-        },
-        {
-          "name": "spock:dependency",
-          "value": "transitiva"
-        },
-        {
-          "name": "spock:license-file-check",
-          "value": "CONFERE"
-        },
-        {
-          "name": "spock:license-file-detected",
-          "value": "Apache-2.0, MIT"
-        },
-        {
-          "name": "spock:risk",
-          "value": "BAIXO"
-        },
-        {
-          "name": "spock:obligations",
-          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
-        },
-        {
-          "name": "spock:evidence",
-          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_x86_64_msvc-0.42.2"
         }
       ]
     },
@@ -27433,6 +27433,69 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-zbus-6.6.0",
+      "name": "zbus",
+      "version": "6.6.0",
+      "purl": "pkg:cargo/zbus@6.6.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1e0ea2f1a9da0558d47969ca08a4bb5397aa0a2d1e700e599c72f2064b2c0abe"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/z-galaxy/zbus/"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zbus-6.6.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-zbus-macros-5.19.0",
       "name": "zbus_macros",
       "version": "5.19.0",
@@ -27491,6 +27554,69 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zbus_macros-5.19.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-zbus-macros-6.6.0",
+      "name": "zbus_macros",
+      "version": "6.6.0",
+      "purl": "pkg:cargo/zbus_macros@6.6.0",
+      "scope": "excluded",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f6101224e3a5ff01f23f19510837e30aae926060869781b79f7b230203420c26"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/z-galaxy/zbus/"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "build"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "não distribuído (build/proc-macro)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "Nenhuma para o produto (não distribuído)."
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zbus_macros-6.6.0"
         }
       ]
     },
@@ -27559,15 +27685,78 @@
     },
     {
       "type": "library",
-      "bom-ref": "cargo-zcheapstr-1.1.0",
-      "name": "zcheapstr",
-      "version": "1.1.0",
-      "purl": "pkg:cargo/zcheapstr@1.1.0",
+      "bom-ref": "cargo-zbus-utils-6.2.0",
+      "name": "zbus_utils",
+      "version": "6.2.0",
+      "purl": "pkg:cargo/zbus_utils@6.2.0",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "d1afec51604565183aeb5c54c20aeab286120d4e4460f7f76e3e8bb8c0d99473"
+          "content": "7b180774785a9d3ae6695dbf0d0baac91eb4facef62f7be0007d3e3965d86fc6"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/z-galaxy/zbus/"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zbus_utils-6.2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-zcheapstr-1.4.0",
+      "name": "zcheapstr",
+      "version": "1.4.0",
+      "purl": "pkg:cargo/zcheapstr@1.4.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2da34e7164b75d803c3197b86e6cf61b874106fbd472c5082575a8bc5fbd0907"
         }
       ],
       "licenses": [
@@ -27616,7 +27805,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zcheapstr-1.1.0"
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zcheapstr-1.4.0"
         }
       ]
     },
@@ -28121,6 +28310,69 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zmij-1.0.23"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-zruntime-0.2.4",
+      "name": "zruntime",
+      "version": "0.2.4",
+      "purl": "pkg:cargo/zruntime@0.2.4",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ac67096b97c00742108c4674db6bb6178adb78c4b66a506b0e4a7a9593aa5d9e"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/z-galaxy/zruntime"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zruntime-0.2.4"
         }
       ]
     },
@@ -65116,7 +65368,7 @@
       "ref": "cargo-cssparser-macros-0.7.1",
       "dependsOn": [
         "cargo-quote-1.0.47",
-        "cargo-syn-2.0.119"
+        "cargo-syn-3.0.9"
       ]
     },
     {
@@ -65231,7 +65483,7 @@
       "dependsOn": [
         "cargo-libc-0.2.191",
         "cargo-option-ext-0.2.0",
-        "cargo-windows-sys-0.60.2"
+        "cargo-windows-sys-0.61.2"
       ]
     },
     {
@@ -66145,7 +66397,7 @@
         "cargo-once-cell-1.21.4",
         "cargo-serde-1.0.229",
         "cargo-thiserror-2.0.21",
-        "cargo-windows-sys-0.60.2"
+        "cargo-windows-sys-0.61.2"
       ]
     },
     {
@@ -66173,6 +66425,16 @@
         "cargo-cfg-aliases-0.1.1",
         "cargo-cfg-if-1.0.5",
         "cargo-libc-0.2.191"
+      ]
+    },
+    {
+      "ref": "cargo-notify-rust-4.19.0",
+      "dependsOn": [
+        "cargo-futures-lite-2.6.1",
+        "cargo-log-0.4.34",
+        "cargo-serde-1.0.229",
+        "cargo-tauri-winrt-notification-0.8.1",
+        "cargo-zbus-6.6.0"
       ]
     },
     {
@@ -66258,7 +66520,7 @@
       "ref": "cargo-os-pipe-1.2.3",
       "dependsOn": [
         "cargo-libc-0.2.191",
-        "cargo-windows-sys-0.45.0"
+        "cargo-windows-sys-0.61.2"
       ]
     },
     {
@@ -66942,7 +67204,7 @@
       "ref": "cargo-socket2-0.6.5",
       "dependsOn": [
         "cargo-libc-0.2.191",
-        "cargo-windows-sys-0.60.2"
+        "cargo-windows-sys-0.61.2"
       ]
     },
     {
@@ -67213,6 +67475,23 @@
       ]
     },
     {
+      "ref": "cargo-tauri-plugin-notification-2.8.1",
+      "dependsOn": [
+        "cargo-log-0.4.34",
+        "cargo-notify-rust-4.19.0",
+        "cargo-rand-0.10.4",
+        "cargo-serde-1.0.229",
+        "cargo-serde-json-1.0.154",
+        "cargo-serde-repr-0.1.21",
+        "cargo-tauri-2.12.7",
+        "cargo-tauri-plugin-2.7.2",
+        "cargo-thiserror-2.0.21",
+        "cargo-time-0.3.55",
+        "cargo-url-2.5.8",
+        "cargo-zbus-5.19.0"
+      ]
+    },
+    {
       "ref": "cargo-tauri-plugin-shell-2.6.0",
       "dependsOn": [
         "cargo-encoding-rs-0.8.42",
@@ -67322,6 +67601,14 @@
         "cargo-dunce-1.0.5",
         "cargo-embed-resource-3.0.12",
         "cargo-toml-1.1.8-spec-1.1.0"
+      ]
+    },
+    {
+      "ref": "cargo-tauri-winrt-notification-0.8.1",
+      "dependsOn": [
+        "cargo-thiserror-2.0.21",
+        "cargo-windows-0.62.2",
+        "cargo-windows-version-0.1.7"
       ]
     },
     {
@@ -67563,7 +67850,7 @@
         "cargo-png-0.18.1",
         "cargo-serde-1.0.229",
         "cargo-thiserror-2.0.21",
-        "cargo-windows-sys-0.60.2"
+        "cargo-windows-sys-0.61.2"
       ]
     },
     {
@@ -67777,14 +68064,14 @@
     {
       "ref": "cargo-winapi-util-0.1.11",
       "dependsOn": [
-        "cargo-windows-sys-0.60.2"
+        "cargo-windows-sys-0.61.2"
       ]
     },
     {
       "ref": "cargo-window-vibrancy-0.8.1",
       "dependsOn": [
         "cargo-raw-window-handle-0.6.2",
-        "cargo-windows-sys-0.60.2",
+        "cargo-windows-sys-0.61.2",
         "cargo-windows-version-0.1.7"
       ]
     },
@@ -67861,12 +68148,6 @@
       ]
     },
     {
-      "ref": "cargo-windows-sys-0.45.0",
-      "dependsOn": [
-        "cargo-windows-targets-0.42.2"
-      ]
-    },
-    {
       "ref": "cargo-windows-sys-0.60.2",
       "dependsOn": [
         "cargo-windows-targets-0.53.5"
@@ -67876,12 +68157,6 @@
       "ref": "cargo-windows-sys-0.61.2",
       "dependsOn": [
         "cargo-windows-link-0.2.1"
-      ]
-    },
-    {
-      "ref": "cargo-windows-targets-0.42.2",
-      "dependsOn": [
-        "cargo-windows-x86-64-msvc-0.42.2"
       ]
     },
     {
@@ -67901,10 +68176,6 @@
       "dependsOn": [
         "cargo-windows-link-0.2.1"
       ]
-    },
-    {
-      "ref": "cargo-windows-x86-64-msvc-0.42.2",
-      "dependsOn": []
     },
     {
       "ref": "cargo-windows-x86-64-msvc-0.53.1",
@@ -67932,7 +68203,7 @@
       "ref": "cargo-winreg-0.56.0",
       "dependsOn": [
         "cargo-cfg-if-1.0.5",
-        "cargo-windows-sys-0.60.2"
+        "cargo-windows-sys-0.61.2"
       ]
     },
     {
@@ -68026,6 +68297,28 @@
       ]
     },
     {
+      "ref": "cargo-zbus-6.6.0",
+      "dependsOn": [
+        "cargo-async-trait-0.1.92",
+        "cargo-bitflags-2.13.2",
+        "cargo-endi-1.1.1",
+        "cargo-futures-core-0.3.34",
+        "cargo-hex-0.4.3",
+        "cargo-libc-0.2.191",
+        "cargo-ordered-stream-0.2.0",
+        "cargo-rustix-1.1.5",
+        "cargo-serde-1.0.229",
+        "cargo-serde-repr-0.1.21",
+        "cargo-socket2-0.6.5",
+        "cargo-uuid-1.29.0",
+        "cargo-winnow-1.0.4",
+        "cargo-zbus-macros-6.6.0",
+        "cargo-zbus-utils-6.2.0",
+        "cargo-zcheapstr-1.4.0",
+        "cargo-zruntime-0.2.4"
+      ]
+    },
+    {
       "ref": "cargo-zbus-macros-5.19.0",
       "dependsOn": [
         "cargo-proc-macro-crate-3.5.0",
@@ -68038,6 +68331,15 @@
       ]
     },
     {
+      "ref": "cargo-zbus-macros-6.6.0",
+      "dependsOn": [
+        "cargo-proc-macro2-1.0.107",
+        "cargo-quote-1.0.47",
+        "cargo-syn-3.0.9",
+        "cargo-zbus-utils-6.2.0"
+      ]
+    },
+    {
       "ref": "cargo-zbus-names-4.3.5",
       "dependsOn": [
         "cargo-serde-1.0.229",
@@ -68046,7 +68348,17 @@
       ]
     },
     {
-      "ref": "cargo-zcheapstr-1.1.0",
+      "ref": "cargo-zbus-utils-6.2.0",
+      "dependsOn": [
+        "cargo-proc-macro2-1.0.107",
+        "cargo-quote-1.0.47",
+        "cargo-serde-1.0.229",
+        "cargo-syn-3.0.9",
+        "cargo-winnow-1.0.4"
+      ]
+    },
+    {
+      "ref": "cargo-zcheapstr-1.4.0",
       "dependsOn": [
         "cargo-serde-1.0.229"
       ]
@@ -68103,13 +68415,22 @@
       "dependsOn": []
     },
     {
+      "ref": "cargo-zruntime-0.2.4",
+      "dependsOn": [
+        "cargo-futures-core-0.3.34",
+        "cargo-futures-io-0.3.34",
+        "cargo-rustix-1.1.5",
+        "cargo-socket2-0.6.5"
+      ]
+    },
+    {
       "ref": "cargo-zvariant-5.15.1",
       "dependsOn": [
         "cargo-endi-1.1.1",
         "cargo-enumflags2-0.7.12",
         "cargo-serde-1.0.229",
         "cargo-winnow-1.0.4",
-        "cargo-zcheapstr-1.1.0",
+        "cargo-zcheapstr-1.4.0",
         "cargo-zvariant-derive-5.15.1",
         "cargo-zvariant-utils-4.2.0"
       ]
