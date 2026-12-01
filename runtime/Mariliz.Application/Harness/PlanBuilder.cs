@@ -77,7 +77,7 @@ public static class PlanBuilder
         var currentText = Encoding.UTF8.GetString(currentBytes);
         var currentHash = Hashing.Sha256(currentBytes);
 
-        if (ManagedRegion.IsRegionMode(file.Mode)) return ClassifyRegion(file, desired, afterHash, currentText, currentHash, entry);
+        if (ManagedRegion.IsRegionMode(file.Mode)) return ClassifyRegions(file, desired, afterHash, currentText, currentHash, lockFile, entry);
 
         if (file.Mode == "merge")
         {
@@ -104,6 +104,44 @@ public static class PlanBuilder
             ? "Já existe um arquivo neste caminho que a aplicação não gerencia."
             : "O arquivo gerenciado foi editado depois da última aplicação.";
         return New(file.Path, file.Kind, file.ComponentId, ChangeAction.Conflict, file.Reason, file.Origin, currentHash, afterHash, destructive: true, why, Diff(file.Path, currentText, desired));
+    }
+
+    // Um arquivo com mais de um trecho do Spock vira uma só mudança (é um só arquivo, escrito uma vez): cada trecho é decidido
+    // pela regra de três vias com o registro dele, e vale o pior resultado. Conflito em um trecho segura o arquivo todo.
+    private static FileChange ClassifyRegions(DesiredFile file, string desired, string afterHash, string currentText, string currentHash,
+        ManagedLockFile? lockFile, ManagedLockFile.ManagedFileEntry? pathEntry)
+    {
+        var releasing = (file.Releases ?? []).Where(release => RegionOnDisk(file.Mode, release.Region, currentText)).ToList();
+        if (file.Parts is not { Count: > 1 } parts && releasing.Count == 0)
+            return ClassifyRegion(file, desired, afterHash, currentText, currentHash, pathEntry);
+
+        var changes = file.Parts is { Count: > 1 } many
+            ? many.Select(part => ClassifyRegion(
+                file with { ComponentId = part.ComponentId, Region = part.Region, Reason = part.Reason, Parts = null },
+                desired, afterHash, currentText, currentHash,
+                lockFile?.ManagedFiles.FirstOrDefault(e => e.Path == file.Path && e.Region == part.Region))).ToList()
+            : [ClassifyRegion(file, desired, afterHash, currentText, currentHash, pathEntry)];
+        // Um trecho que sai é mudança do arquivo mesmo quando os que ficam já estão como o desejado.
+        if (releasing.Count > 0)
+            changes.Add(New(file.Path, file.Kind, releasing[0].ComponentId, ChangeAction.Update, string.Join(" ", releasing.Select(release => release.Reason).Distinct()),
+                DecisionOrigins.Declared, currentHash, afterHash, false, null, Diff(file.Path, currentText, desired)));
+
+        var moving = changes.Where(change => change.Action != ChangeAction.Preserve).ToList();
+        if (moving.Count == 0) return changes[0];
+        var worst = moving.OrderByDescending(change => change.Action == ChangeAction.Conflict).First();
+        return worst with { Reason = string.Join(" ", moving.Select(change => change.Reason).Distinct()) };
+    }
+
+    private static bool RegionOnDisk(string mode, string region, string text)
+    {
+        try
+        {
+            return ManagedRegion.Extract(mode, region, text) is not null;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
     }
 
     // O que fica fora do trecho é da pessoa: nunca entra na decisão. Dentro dele, a mesma regra de três vias dos arquivos.
