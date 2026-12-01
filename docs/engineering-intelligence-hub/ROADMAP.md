@@ -353,6 +353,25 @@ P2  recall em projeto real · I1 Azure DevOps · I2 cliente MCP · I3 banco · A
 
 As entregas 1 a 4 não dependem de nada externo. A 5 e a 8 dependem do dono.
 
+**Estado do F3 (2026-11-30), fechamento:** feito na branch `feat/f3-erros-tipados-e-auditoria`, o que não dependia de
+nada externo:
+
+- **Erro com código.** Toda recusa volta com um código estável entre colchetes no texto (`[PROJECT_NOT_FOUND] …`) e em
+  `_meta["spock/errorCode"]`: `INVALID_ARGUMENT`, `PROJECT_NOT_FOUND`, `PROJECT_AMBIGUOUS`, `PROJECT_NOT_AUTHORIZED`,
+  `POLICY_DENIED`, `UNAVAILABLE`, `INTERNAL_ERROR`. O código do `EngineException` deixou de se perder. Projeto fora do
+  escopo e inexistente têm o mesmo código de propósito. `PROJECT_NOT_BOUND` não existe: sem vínculo o servidor nem sobe
+  (saída 2). `SOURCE_NOT_LINKED` e `SOURCE_STALE` ficam para a gestão (E1).
+- **Auditoria completa.** As nove ferramentas sem registro (`list_projects`, `cloud_connections` e sete de IaC) passam a
+  deixar um `ide.context_read` feito pelo servidor, com ferramenta, projeto, cliente e se foi atendida ou recusada, sem o
+  conteúdo; `decisions` registra também quando não acha nada. As que já se auditavam não duplicam.
+- **Anotação verdadeira.** `iac_validate` deixa de dizer `readOnlyHint: true`: grava uma operação no histórico. As outras 24
+  seguem somente leitura.
+- **Tela de Agentes.** Lista as 26 ferramentas fixas (`McpCatalog.Fixed`), não mais 8. As de nuvem por leitura (`aws_*`,
+  `azure_*`, `gcp_*`) dependem do que o projeto liberou e continuam de fora; `cloud_connections` diz quais existem.
+- **Segue aberto no F3:** `tools/list_changed` (a lista de nuvem é calculada na partida; liberar uma leitura depois exige
+  reiniciar a IDE), `structuredContent` nas 21 ferramentas só de texto, e `ide.denied` com a tela de diagnóstico (C4).
+  Nenhum cliente real foi usado: o código chega pelo fio, como nos testes de protocolo.
+
 **Estado do E0 (2026-11-30):** feito na branch `fix/gestao-frescor-das-fontes`. A data de uma fonte passou a ser a do fim
 da última sincronização completa (`SyncedData.LastCompleteAt`); sem nenhuma completa, vale a leitura mais recente para a
 linha do portfólio e para o contexto da IDE, e o indicador fica sem data. Mudou nos quatro lugares que usavam a data do

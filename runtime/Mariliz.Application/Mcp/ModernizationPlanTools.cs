@@ -148,7 +148,7 @@ public sealed class ModernizationPlanTools(Func<WorkspaceAuthorizer> workspaces,
     {
         var authorizer = workspaces();
         var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
-        if (!authorizer.TryGetRoot(project.ProjectId, out var root)) throw new McpToolException("O projeto não está autorizado no Spock.");
+        if (!authorizer.TryGetRoot(project.ProjectId, out var root)) throw new McpToolException("O projeto não está autorizado no Spock.", McpErrorCodes.ProjectNotAuthorized);
         var modernization = ModernizationService.Read(project.ProjectId, files.Open(root), clock?.UtcNow ?? DateTimeOffset.UtcNow, approvals.List(project.ProjectId), catalog);
         return (project, modernization, root);
     }
