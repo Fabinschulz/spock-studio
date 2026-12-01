@@ -21,3 +21,7 @@ TestResults/
 # Configuração local de build (como o destino do envio de erros): nunca vai para o repositório.
 .env.local
 .env.*.local
+
+# Configuração local do Claude Code e árvores de trabalho dos agentes: não vão para o repositório.
+.claude/settings.local.json
+.claude/worktrees/

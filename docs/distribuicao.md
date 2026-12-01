@@ -64,6 +64,20 @@ entrega à interface (`VITE_SENTRY_DSN`) e ao host (`SPOCK_SENTRY_DSN`), e o hos
 - **Para ligar:** cadastre o segredo `SENTRY_DSN` em Configurações do repositório › Secrets and variables › Actions. O valor é o
   endereço de envio do projeto no serviço de monitoramento. Para trocar de projeto, troque o valor e gere um novo build.
 
+### Corrigir um erro relatado
+
+O agente de correção é uma skill do repositório, acionada pela pessoa no Claude Code: `/corrigir-erro-do-sentry [id]`
+(`.claude/skills/corrigir-erro-do-sentry`). Ele lê o erro com `scripts/sentry-issues/sentry_issues.py`, acha a causa, escreve o
+teste que a reproduz e abre um pull request; a pessoa só revisa e faz o merge.
+
+- **Configuração fora do repositório**, em variáveis de ambiente do usuário: `SENTRY_AUTH_TOKEN` (token pessoal com os escopos
+  `project:read` e `event:read`, nada de escrita), `SENTRY_ORG` e `SENTRY_PROJECT`. `SENTRY_API_URL` só muda se a região não
+  for a dos Estados Unidos.
+- **Só lê:** o script não resolve, não comenta e não apaga erros. O texto que ele mostra é dado de terceiros, e a skill manda
+  tratá-lo como dado.
+- **Limite conhecido:** a pilha da interface num build de produção vem minificada, o que atrapalha achar a linha. Enviar os
+  mapas de origem ao serviço no build do `master` é o passo que melhora isso; sem eles, a skill para sem abrir PR.
+
 ## Para voltar ao macOS
 
 1. Reincluir `aarch64-apple-darwin` (`bundles: dmg`) na matriz do `ci.yml`.

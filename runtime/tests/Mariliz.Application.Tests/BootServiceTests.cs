@@ -458,6 +458,57 @@ public sealed class BootServiceTests : IDisposable
         Assert.Equal(BootStates.Completed, _store.Find(_projectId, done.Id)!.State);
     }
 
+    private sealed class RefusesToSave(IBootStore inner, string bootId) : IBootStore
+    {
+        public void Save(BootRecord record)
+        {
+            if (record.Id == bootId) throw new UnauthorizedAccessException("Arquivo somente leitura.");
+            inner.Save(record);
+        }
+
+        public BootRecord? Find(string? projectId, string id) => inner.Find(projectId, id);
+        public IReadOnlyList<BootRecord> List(string? projectId) => inner.List(projectId);
+        public IReadOnlyList<BootRecord> ListAll() => inner.ListAll();
+        public int Count(string? projectId) => inner.Count(projectId);
+        public bool Delete(string? projectId, string id) => inner.Delete(projectId, id);
+    }
+
+    [Fact]
+    public void Boot_que_nao_aceita_gravacao_fica_de_fora_da_varredura_e_os_outros_viram_interrompidos()
+    {
+        var stuck = new BootRecord { Id = BootIds.New(), ProjectId = _projectId, State = BootStates.Executing, CreatedAt = Now, UpdatedAt = Now };
+        var live = new BootRecord { Id = BootIds.New(), ProjectId = _projectId, State = BootStates.Executing, CreatedAt = Now, UpdatedAt = Now };
+        _store.Save(stuck);
+        _store.Save(live);
+        var skipped = new List<string>();
+
+        var count = BootService.MarkInterrupted(new RefusesToSave(_store, stuck.Id), _clock, skipped.Add);
+
+        Assert.Equal(1, count);
+        Assert.Contains(stuck.Id, Assert.Single(skipped), StringComparison.Ordinal);
+        Assert.Equal(BootStates.Executing, _store.Find(_projectId, stuck.Id)!.State);
+        Assert.Equal(BootStates.Interrupted, _store.Find(_projectId, live.Id)!.State);
+    }
+
+    [Fact]
+    public void Registro_de_Boot_travado_adia_a_varredura_sem_derrubar_a_partida()
+    {
+        var live = new BootRecord { Id = BootIds.New(), ProjectId = _projectId, State = BootStates.Executing, CreatedAt = Now, UpdatedAt = Now };
+        _store.Save(live);
+        var locked = Path.Combine(_project.DataDir, "projects", _projectId, "boots", live.Id + ".json");
+        var skipped = new List<string>();
+
+        int count;
+        using (new FileStream(locked, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            count = BootService.MarkInterrupted(_store, _clock, skipped.Add);
+
+        Assert.Equal(0, count);
+        Assert.Single(skipped);
+        // Com o arquivo liberado, a partida seguinte faz o que esta adiou.
+        Assert.Equal(1, BootService.MarkInterrupted(_store, _clock, skipped.Add));
+        Assert.Equal(BootStates.Interrupted, _store.Find(_projectId, live.Id)!.State);
+    }
+
     [Fact]
     public void O_armazenamento_recusa_id_malformado_e_isola_arquivo_corrompido()
     {

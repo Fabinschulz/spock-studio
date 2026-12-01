@@ -9,8 +9,10 @@ public interface IRunStore
     RunJournal? LoadJournal(string projectId, string runId);
     IReadOnlyList<RunJournal> ListJournals(string projectId);
 
-    // Para varrer o que uma queda deixou pela metade.
+    // Para varrer o que uma queda deixou pela metade. Os ids vêm sem ler nenhum diário: quem varre lê um por vez, e um
+    // diário ilegível não esconde os outros.
     IReadOnlyList<string> ListProjectIds();
+    IReadOnlyList<string> ListRunIds(string projectId);
     void SaveBackup(string projectId, string runId, string relativePath, byte[] content);
     byte[]? LoadBackup(string projectId, string runId, string relativePath);
 
