@@ -8,6 +8,7 @@ import { Button, TextField, type Tone } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState, type FormEvent } from 'react';
 
 import { DeliveryPanel } from './components/delivery-panel';
+import { blocksByProjectRule, findingMode } from './domain/finding-mode';
 import { FindingList } from './components/finding-list';
 import { ReviewExtras } from './components/review-extras';
 import { ReviewOptionsForm } from './components/review-options';
@@ -286,9 +287,12 @@ function ReviewReport({
   onBrief: () => Promise<void>;
 }) {
   const { review, decisions } = view;
-  const confirmed = review.findings.filter((f) => f.severity !== 'informational' && f.confidence === 'confirmed');
-  const toCheck = review.findings.filter((f) => f.severity !== 'informational' && f.confidence !== 'confirmed');
-  const recommendations = review.findings.filter((f) => f.severity === 'informational');
+  // O modo vem do motor (ou da regra de sempre, nas revisões antigas): só informa, pede conferência ou bloqueia.
+  const graded = review.findings.filter((f) => findingMode(f) !== 'informative');
+  const confirmed = graded.filter((f) => f.confidence === 'confirmed');
+  const byProject = graded.filter((f) => blocksByProjectRule(f) && f.confidence !== 'confirmed');
+  const toCheck = graded.filter((f) => f.confidence !== 'confirmed' && !blocksByProjectRule(f));
+  const recommendations = review.findings.filter((f) => findingMode(f) === 'informative');
   const verdict = VERDICT[review.verdict];
   // O resumo do motor começa pelo veredito ("Reprovada: ..."), que já é o título do aviso.
   const reason = review.summary.startsWith(`${verdict.label}: `)
@@ -318,6 +322,14 @@ function ReviewReport({
       >
         {list(confirmed, 'Nenhum problema confirmado.')}
       </PageSection>
+      {byProject.length > 0 ? (
+        <PageSection
+          title="Bloqueiam por regra do projeto"
+          description="O Spock não provou o defeito: o projeto declarou em rules: que esta regra bloqueia. Corrija, descarte dizendo por que não vale, ou aceite o risco."
+        >
+          {list(byProject, 'Nenhum.')}
+        </PageSection>
+      ) : null}
       <PageSection
         title="A conferir"
         description="O Spock achou o padrão, mas só uma pessoa sabe se é defeito naquele contexto. Não bloqueiam a entrega."

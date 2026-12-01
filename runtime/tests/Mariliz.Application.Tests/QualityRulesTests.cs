@@ -1,4 +1,4 @@
-﻿using Mariliz.Application.Harness;
+using Mariliz.Application.Harness;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Quality.Rules;
@@ -150,6 +150,24 @@ public class RuleResolverTests
     }
 
     [Fact]
+    public void Guarda_o_que_o_projeto_mudou_de_verdade_e_o_modo_acompanha_a_gravidade_declarada()
+    {
+        var resolution = Resolve(
+            new RuleDeclaration(ReviewRules.EmptyCatch, "low", null),
+            new RuleDeclaration(ReviewRules.AsyncVoid, "medium", "warning"),
+            new RuleDeclaration(ReviewRules.SecretGeneric, "high", null));
+
+        var emptyCatch = Of(resolution, ReviewRules.EmptyCatch);
+        Assert.Equal(("low", null), (emptyCatch.SeverityOverride, emptyCatch.ModeOverride));
+        Assert.Equal(RuleSources.Project, emptyCatch.Source);
+        // O que repete o padrão do motor não é ajuste.
+        Assert.Equal(RuleSources.Engine, Of(resolution, ReviewRules.AsyncVoid).Source);
+        Assert.Null(Of(resolution, ReviewRules.AsyncVoid).SeverityOverride);
+        // Heurística com gravidade alta continua sendo aviso: o modo vem da gravidade e da confiança.
+        Assert.Equal(("high", "warning"), (Of(resolution, ReviewRules.SecretGeneric).Severity, Of(resolution, ReviewRules.SecretGeneric).Mode));
+    }
+
+    [Fact]
     public void Regra_obrigatoria_nao_se_afrouxa_mas_se_endurece()
     {
         var resolution = Resolve(
@@ -190,6 +208,8 @@ public class RuleResolverTests
 
 public sealed class RuleDeclarationReviewTests : IDisposable
 {
+    private static readonly string FakeToken = "ghp_" + new string('q', 36);
+
     private readonly List<TempProject> _projects = [];
 
     public void Dispose()
@@ -198,7 +218,7 @@ public sealed class RuleDeclarationReviewTests : IDisposable
     }
 
     // Cada chamada monta o seu repositório: a mesma alteração, com e sem declaração, para comparar.
-    private async Task<ReviewRecord> Review(string? declaration)
+    private async Task<(ReviewView View, ReviewRecord Review)> Review(string? declaration, string source = "class B\n{\n    async void Go() { }\n}\n")
     {
         var project = new TempProject();
         _projects.Add(project);
@@ -209,32 +229,107 @@ public sealed class RuleDeclarationReviewTests : IDisposable
         project.Git("add", "-A");
         project.Git("-c", "commit.gpgsign=false", "commit", "-m", "inicio");
         var id = engine.Workspace.Authorize(project.Root).Project!.ProjectId;
-        project.Write("src/b.cs", "class B\n{\n    async void Go() { }\n}\n");
+        project.Write("src/b.cs", source);
         var files = new TestFilesFactory();
-        var service = new CodeReviewService(engine.Workspace, new GitChangeReader(new SystemProcessRunner(), files), new FileReviewStore(project.DataDir), new FakeClock(), files, new MemoryAudit());
-        return await service.ReviewWorkingTreeAsync(id, CancellationToken.None);
+        var store = new FileReviewStore(project.DataDir);
+        var service = new CodeReviewService(engine.Workspace, new GitChangeReader(new SystemProcessRunner(), files), store, new FakeClock(), files, new MemoryAudit());
+        var review = await service.ReviewWorkingTreeAsync(id, CancellationToken.None);
+        return (new ReviewDecisionService(engine.Workspace, store, new FakeClock(), new MemoryAudit()).View(id, review), review);
+    }
+
+    private static string Rules(params string[] items) => "schema: 1\nproject:\n  name: x\nrules:\n" + string.Concat(items.Select(item => item + "\n"));
+
+    [Fact]
+    public async Task Sem_a_secao_rules_nada_muda_e_todo_achado_novo_traz_o_modo_padrao()
+    {
+        var (view, review) = await Review(null);
+
+        var finding = Assert.Single(review.Findings, item => item.RuleId == ReviewRules.AsyncVoid);
+        Assert.Equal((RuleModes.Warning, "medium", FindingConfidences.Heuristic), (finding.Mode, finding.Severity, finding.Confidence));
+        Assert.Equal(ReviewVerdicts.ApprovedWithWarnings, review.Verdict);
+        Assert.DoesNotContain(review.Limitations, text => text.Contains("rules:", StringComparison.Ordinal));
+        Assert.Equal((0, 1), (view.Status.OpenBlocking, view.Status.OpenNeedsCheck));
     }
 
     [Fact]
-    public async Task A_declaracao_e_lida_e_conferida_mas_ainda_nao_muda_o_veredito_nem_os_achados()
+    public async Task O_projeto_pode_pedir_que_uma_regra_heuristica_bloqueie_e_o_relatorio_diz_que_foi_escolha_dele()
     {
-        var plain = await Review(null);
-        var withRules = await Review("schema: 1\nproject:\n  name: x\nrules:\n  - id: QR-REL-002\n    severity: high\n    mode: blocking\n  - id: QR-SEC-003\n    mode: informative\n  - id: QR-X\n");
+        var (view, review) = await Review(Rules("  - id: QR-REL-002", "    mode: blocking"));
 
-        Assert.Equal(plain.Verdict, withRules.Verdict);
-        Assert.Equal(plain.Findings.Select(finding => (finding.RuleId, finding.Severity, finding.Confidence)), withRules.Findings.Select(finding => (finding.RuleId, finding.Severity, finding.Confidence)));
-        Assert.DoesNotContain(plain.Limitations, text => text.Contains("rules:", StringComparison.Ordinal));
-        Assert.Contains(withRules.Limitations, text => text.Contains("declara 3 ajuste(s)", StringComparison.Ordinal) && text.Contains("1 foram aceitos", StringComparison.Ordinal) && text.Contains("ainda não os aplica", StringComparison.Ordinal));
-        Assert.Contains(withRules.Limitations, text => text.Contains("QR-SEC-003 é uma regra obrigatória", StringComparison.Ordinal));
-        Assert.Contains(withRules.Limitations, text => text.Contains("QR-X não existe", StringComparison.Ordinal));
+        var finding = Assert.Single(review.Findings, item => item.RuleId == ReviewRules.AsyncVoid);
+        Assert.Equal((RuleModes.Blocking, FindingConfidences.Heuristic), (finding.Mode, finding.Confidence));
+        Assert.Equal(ReviewVerdicts.Rejected, review.Verdict);
+        Assert.Contains("1 achado que bloqueia por regra do projeto", review.Summary, StringComparison.Ordinal);
+        Assert.DoesNotContain("confirmado e grave", review.Summary, StringComparison.Ordinal);
+        Assert.Contains(review.Judges, judge => judge.Id == JudgeIds.CodeQuality && judge.Verdict == ReviewVerdicts.Rejected);
+        Assert.Contains(review.Limitations, text => text.Contains("os ajustes valem neste relatório", StringComparison.Ordinal) && text.Contains("QR-REL-002 (modo blocking)", StringComparison.Ordinal));
+        Assert.Contains(review.NextActions, action => action.StartsWith("Corrija antes de seguir", StringComparison.Ordinal));
+        // Bloqueia também na decisão da pessoa: a entrega só abre depois de corrigir, descartar ou aceitar o risco.
+        Assert.Equal((1, 0, false), (view.Status.OpenBlocking, view.Status.OpenNeedsCheck, view.Status.ReadyForDelivery));
     }
 
     [Fact]
-    public async Task Secao_malformada_aparece_como_limitacao_e_a_revisao_segue()
+    public async Task Modo_informativo_tira_o_achado_do_veredito_sem_apagar_o_achado()
     {
-        var review = await Review("schema: 1\nrules: texto solto\n");
+        var (view, review) = await Review(Rules("  - id: QR-REL-002", "    mode: informative"));
+
+        var finding = Assert.Single(review.Findings, item => item.RuleId == ReviewRules.AsyncVoid);
+        Assert.Equal(RuleModes.Informative, finding.Mode);
+        Assert.Equal(ReviewVerdicts.Approved, review.Verdict);
+        Assert.Equal((0, 0, 1), (review.Counts.Confirmed, review.Counts.NeedsCheck, review.Counts.Recommendations));
+        Assert.Equal((0, 0), (view.Status.OpenBlocking, view.Status.OpenNeedsCheck));
+    }
+
+    [Fact]
+    public async Task So_a_gravidade_muda_a_gravidade_e_o_modo_acompanha_com_a_confianca_do_achado()
+    {
+        var (_, review) = await Review(Rules("  - id: QR-REL-002", "    severity: critical"));
+
+        var finding = Assert.Single(review.Findings, item => item.RuleId == ReviewRules.AsyncVoid);
+        // Heurística nunca vira "provada" por declaração: a gravidade sobe, e o achado segue para conferir, sem bloquear.
+        Assert.Equal(("critical", FindingConfidences.Heuristic, RuleModes.Warning), (finding.Severity, finding.Confidence, finding.Mode));
+        Assert.Equal(ReviewVerdicts.ApprovedWithWarnings, review.Verdict);
+    }
+
+    [Fact]
+    public async Task O_piso_nao_se_afrouxa_o_segredo_de_provedor_continua_bloqueando_e_o_aviso_explica()
+    {
+        var (_, review) = await Review(Rules("  - id: QR-SEC-001", "    severity: low", "    mode: informative"), "token = \"" + FakeToken + "\"\n");
+
+        var finding = Assert.Single(review.Findings, item => item.RuleId == ReviewRules.SecretProvider);
+        Assert.Equal((RuleModes.Blocking, "critical"), (finding.Mode, finding.Severity));
+        Assert.Equal(ReviewVerdicts.Rejected, review.Verdict);
+        Assert.Contains(review.Limitations, text => text.Contains("QR-SEC-001 é uma regra obrigatória", StringComparison.Ordinal));
+        Assert.Contains(review.Limitations, text => text.Contains("nenhum mudou o que o motor já define", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Ajuste_recusado_ou_regra_desconhecida_aparece_na_limitacao_e_o_resto_vale()
+    {
+        var (_, review) = await Review(Rules("  - id: QR-REL-002", "    mode: blocking", "  - id: QR-NAO-EXISTE", "    severity: high", "  - id: QR-REL-001", "    mode: talvez"));
+
+        Assert.Equal(ReviewVerdicts.Rejected, review.Verdict);
+        Assert.Contains(review.Limitations, text => text.Contains("QR-NAO-EXISTE não existe", StringComparison.Ordinal));
+        Assert.Contains(review.Limitations, text => text.Contains("O modo 'talvez' de QR-REL-001 não existe", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Secao_malformada_aparece_como_limitacao_e_a_revisao_segue_como_o_motor_define()
+    {
+        var (_, review) = await Review("schema: 1\nrules: texto solto\n");
 
         Assert.Contains(review.Limitations, text => text.Contains("não pôde ser lida", StringComparison.Ordinal));
-        Assert.Contains(review.Findings, finding => finding.RuleId == ReviewRules.AsyncVoid);
+        Assert.Equal(ReviewVerdicts.ApprovedWithWarnings, review.Verdict);
+    }
+
+    [Fact]
+    public async Task Revisao_gravada_antes_da_Q4_nao_tem_modo_e_vale_pela_regra_de_sempre()
+    {
+        var (_, review) = await Review(null, "class C\n{\n    void M() { try { } catch { } }\n}\n");
+
+        var old = review.Findings.Select(finding => finding with { Mode = null }).ToList();
+
+        Assert.All(old, finding => Assert.Equal(RuleCatalog.DefaultMode(finding.Severity, finding.Confidence), RuleCatalog.ModeOf(finding)));
+        Assert.Contains(old, finding => finding.RuleId == ReviewRules.EmptyCatch && RuleCatalog.ModeOf(finding) == RuleModes.Warning);
     }
 }

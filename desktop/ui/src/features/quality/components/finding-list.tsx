@@ -4,6 +4,7 @@ import { Button, TextField, type Tone } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import styles from '../quality-page.module.scss';
+import { blocksByProjectRule } from '../domain/finding-mode';
 
 export const SEVERITY: Record<ReviewFinding['severity'], { tone: Tone; label: string }> = {
   critical: { tone: 'danger', label: 'Crítico' },
@@ -80,6 +81,7 @@ export function FindingList({
             </p>
             <p className={styles.provenance}>
               {CONFIDENCE[finding.confidence]} · {finding.evidence.origin}
+              {blocksByProjectRule(finding) ? ' · Bloqueia por regra do projeto' : ''}
             </p>
             {decided?.justification ? (
               <p className={styles.advice}>

@@ -53,6 +53,9 @@ public static class RuleCatalog
     /// <summary>As regras do motor no modelo canônico, na ordem em que o motor as declara.</summary>
     public static IReadOnlyList<QualityRule> Canonical { get; } = [.. ReviewRules.All.Select(Of)];
 
+    /// <summary>O modo do achado. Revisões gravadas antes da Q4 não o têm, e valem pela mesma regra que o veredito sempre usou.</summary>
+    public static string ModeOf(ReviewFinding finding) => finding.Mode ?? DefaultMode(finding.Severity, finding.Confidence);
+
     public static QualityRule? Find(string id) => Canonical.FirstOrDefault(rule => string.Equals(rule.Id, id, StringComparison.Ordinal));
 
     private static QualityRule Of(ReviewRule rule)
