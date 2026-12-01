@@ -52,9 +52,11 @@ public sealed class EngineComposition : IDisposable
     public IacStateService IacState(WorkspaceAuthorizer workspace, CloudHub? cloud, IProjectFilesFactory files, IRunStore store, RunTracker tracker) =>
         new(workspace, new IacConfigReader(), _states, _registry, cloud, files, store, _runner, _clock, tracker, _audit);
 
-    /// <param name="forIde">Para o que sai do Spock rumo a uma IDE: fonte com <see cref="IdeLevel.None"/> não entra nos números.</param>
+    /// <param name="forIde">Para o que sai do Spock rumo a uma IDE: fonte com <see cref="IdeLevel.None"/> não entra nos números, e a chave
+    /// e o título de item só saem nos níveis <see cref="IdeLevel.Items"/> e <see cref="IdeLevel.Full"/>.</param>
     public ManagementService Management(WorkspaceAuthorizer workspace, IntegrationHub hub, bool forIde = false) =>
-        new(workspace, hub, _clock, new FileRiskHistoryStore(DataRoot), forIde ? integration => integration.Policy.Ide != IdeLevel.None : null);
+        new(workspace, hub, _clock, new FileRiskHistoryStore(DataRoot), forIde ? integration => integration.Policy.Ide != IdeLevel.None : null,
+            new FileReviewStore(DataRoot), forIde ? integration => integration.Policy.Ide >= IdeLevel.Items : null);
 
     public void Dispose()
     {
