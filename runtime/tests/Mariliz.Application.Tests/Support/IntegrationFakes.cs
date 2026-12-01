@@ -86,6 +86,8 @@ internal sealed class FakeGitHub
             return FakeConnectorTransport.Json(new JsonObject { ["login"] = "octo" }, ("x-oauth-scopes", "repo, read:org"));
         if (path == "/repos/" + Repository)
             return FakeConnectorTransport.Json(new JsonObject { ["full_name"] = Repository });
+        if (path.StartsWith("/repos/" + Repository + "/pulls/", StringComparison.Ordinal) || path.StartsWith("/repos/" + Repository + "/commits/", StringComparison.Ordinal))
+            return RespondPull(path, HttpUtility.ParseQueryString(request.Url.Query));
         if (path != "/repos/" + Repository + "/issues")
             return new ConnectorResponse(404, FakeConnectorTransport.Headers(), "{\"message\":\"Not Found\"}");
 
@@ -104,6 +106,62 @@ internal sealed class FakeGitHub
             more ? [("link", $"<https://api.github.com/repositories/1/issues?page={page + 1}>; rel=\"next\"")] : []);
     }
 
+    // O que o GitHub devolve de um pull request além da lista de issues; sem configuração, um pull request simples, sem arquivos nem checks.
+    public Dictionary<int, FakePull> Pulls { get; } = [];
+
+    public FakePull Pull(int number) => Pulls.TryGetValue(number, out var pull) ? pull : Pulls[number] = new FakePull(number);
+
+    private ConnectorResponse RespondPull(string path, System.Collections.Specialized.NameValueCollection query)
+    {
+        var parts = path["/repos/".Length..].Split('/');
+        // acme/app/pulls/{n}[/files|/reviews] ou acme/app/commits/{sha}/(check-runs|status)
+        var number = parts[2] == "pulls" ? int.Parse(parts[3]) : Pulls.Values.Where(p => p.Sha == parts[3]).Select(p => p.Number).DefaultIfEmpty(-1).First();
+        if (number < 0) return new ConnectorResponse(404, FakeConnectorTransport.Headers(), "{}");
+        var pull = Pull(number);
+        var kind = parts.Length > 4 ? parts[4] : "";
+        if (pull.Fail?.Invoke(kind) is { } failure) return failure;
+        var size = int.Parse(query["per_page"] ?? "30");
+        var page = int.Parse(query["page"] ?? "1");
+
+        switch (kind)
+        {
+            case "":
+                return FakeConnectorTransport.Json(pull.Body());
+            case "files":
+                return FakeConnectorTransport.Json(new JsonArray(pull.Files.Take(size).Select(file => (JsonNode)new JsonObject
+                {
+                    ["filename"] = file.Path, ["status"] = file.Status, ["additions"] = file.Additions, ["deletions"] = file.Deletions,
+                    ["patch"] = "@@ nao deve ser lido @@"
+                }).ToArray()));
+            case "reviews":
+                var slice = pull.Reviews.Skip((page - 1) * size).Take(size).Select(review => (JsonNode)new JsonObject
+                {
+                    ["user"] = new JsonObject { ["login"] = review.Login }, ["state"] = review.State, ["submitted_at"] = review.At
+                }).ToArray();
+                return FakeConnectorTransport.Json(new JsonArray(slice),
+                    pull.Reviews.Count > page * size ? [("link", $"<https://api.github.com/repositories/1/pulls/{number}/reviews?page={page + 1}>; rel=\"next\"")] : []);
+            case "check-runs":
+                if (pull.ChecksForbidden) return new ConnectorResponse(403, FakeConnectorTransport.Headers(), "{\"message\":\"Resource not accessible\"}");
+                return FakeConnectorTransport.Json(new JsonObject
+                {
+                    ["total_count"] = pull.CheckRuns.Count,
+                    ["check_runs"] = new JsonArray(pull.CheckRuns.Take(size).Select(run => (JsonNode)new JsonObject
+                    {
+                        ["name"] = run.Name, ["status"] = run.Status, ["conclusion"] = run.Conclusion, ["completed_at"] = run.Status == "completed" ? "2026-11-20T10:00:00Z" : null
+                    }).ToArray())
+                });
+            case "status":
+                return FakeConnectorTransport.Json(new JsonObject
+                {
+                    ["state"] = pull.Statuses.Count == 0 ? "pending" : pull.Statuses.Any(s => s.State is "failure" or "error") ? "failure" : pull.Statuses.Any(s => s.State == "pending") ? "pending" : "success",
+                    ["total_count"] = pull.Statuses.Count,
+                    ["statuses"] = new JsonArray(pull.Statuses.Select(s => (JsonNode)new JsonObject { ["context"] = s.Context, ["state"] = s.State }).ToArray())
+                });
+            default:
+                return new ConnectorResponse(404, FakeConnectorTransport.Headers(), "{}");
+        }
+    }
+
     public static JsonObject Issue(int number, string updatedAt, bool open = true, bool pullRequest = false, string? mergedAt = null) => new()
     {
         ["number"] = number,
@@ -117,6 +175,46 @@ internal sealed class FakeGitHub
         ["closed_at"] = open ? null : updatedAt,
         ["html_url"] = $"https://github.com/{Repository}/issues/{number}",
         ["pull_request"] = pullRequest ? new JsonObject { ["merged_at"] = mergedAt } : null
+    };
+}
+
+internal sealed class FakePull(int number)
+{
+    public int Number { get; } = number;
+
+    // Minúsculas e só hexadecimal: o servidor de teste compara o caminho em minúsculas.
+    public string Sha { get; } = ("c0ffee" + number.ToString("D4", System.Globalization.CultureInfo.InvariantCulture)).PadRight(40, '0');
+    public string Branch { get; set; } = "feature/frete";
+    public string BaseBranch { get; set; } = "main";
+    public string MergeableState { get; set; } = "clean";
+    public bool Draft { get; set; }
+    public int Additions { get; set; } = 120;
+    public int Deletions { get; set; } = 30;
+    public int? ChangedFiles { get; set; }
+    public int ReviewComments { get; set; } = 3;
+    public List<(string Path, string Status, int Additions, int Deletions)> Files { get; } = [];
+    public List<(string Login, string State, string At)> Reviews { get; } = [];
+    public List<string> RequestedReviewers { get; } = [];
+    public List<(string Name, string Status, string? Conclusion)> CheckRuns { get; } = [];
+    public List<(string Context, string State)> Statuses { get; } = [];
+    public bool ChecksForbidden { get; set; }
+
+    // Recebe o trecho pedido (files, reviews, check-runs, status ou vazio para o próprio pull request).
+    public Func<string, ConnectorResponse?>? Fail { get; set; }
+
+    public JsonObject Body() => new()
+    {
+        ["number"] = Number,
+        ["head"] = new JsonObject { ["ref"] = Branch, ["sha"] = Sha },
+        ["base"] = new JsonObject { ["ref"] = BaseBranch },
+        ["mergeable_state"] = MergeableState,
+        ["draft"] = Draft,
+        ["additions"] = Additions,
+        ["deletions"] = Deletions,
+        ["changed_files"] = ChangedFiles ?? Files.Count,
+        ["review_comments"] = ReviewComments,
+        ["requested_reviewers"] = new JsonArray(RequestedReviewers.Select(login => (JsonNode)new JsonObject { ["login"] = login }).ToArray()),
+        ["requested_teams"] = new JsonArray()
     };
 }
 

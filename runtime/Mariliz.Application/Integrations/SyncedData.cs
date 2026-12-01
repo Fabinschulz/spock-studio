@@ -20,8 +20,11 @@ public sealed class SyncedData
     public UpsertOutcome Upsert(WorkItem item, DateTimeOffset at)
     {
         var key = KeyOf(item);
+        Items.TryGetValue(key, out var stored);
+        // A lista de issues não traz o detalhe do pull request: reler o item não pode apagar o que a sincronização já leu dele.
+        if (item.PullRequest is null && stored?.Item.PullRequest is { } kept) item = item with { PullRequest = kept };
         var hash = Hashing.Sha256(JsonSerializer.Serialize(item, IntegrationJson.Options));
-        if (!Items.TryGetValue(key, out var stored))
+        if (stored is null)
         {
             Items[key] = new StoredWorkItem(item, hash, at, at);
             return UpsertOutcome.Created;
