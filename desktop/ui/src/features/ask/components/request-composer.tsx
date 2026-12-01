@@ -2,7 +2,7 @@ import { useProjectSelectionContext } from '@/features/project-selection';
 import { InlineNotice, Radio } from '@/shared/components';
 import { handoffState } from '@/shared/routing';
 import { ArrowRightIcon, Button, TextField } from '@mariliz/ui-kit';
-import { useId, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { ASK_KINDS, ASK_OPTIONS, askNotice, suggestAskKind, type AskKind, type AskReadiness } from '../domain/intent';
@@ -28,8 +28,17 @@ export interface ComposerRequest {
   explicit: boolean;
 }
 
+/** Um texto que quem está acima quer pôr na entrada, como o exemplo de um cartão. `nonce` muda a cada clique: o mesmo cartão pode ser clicado de novo. */
+export interface ComposerPrefill {
+  nonce: number;
+  text: string;
+  kind: AskKind;
+}
+
 interface RequestComposerProps {
   findShortcuts?: (text: string) => readonly ComposerShortcut[];
+  /** Preenche a entrada e marca o tipo; a pessoa edita e envia. Nada é enviado por causa disto. */
+  prefill?: ComposerPrefill | null;
   /**
    * Quem prepara o pedido antes de a pessoa chegar à tela (o Boot). Devolve verdadeiro quando assumiu: o composer então não
    * navega. Falso ou ausente: o caminho de sempre, direto para a tela do tipo escolhido.
@@ -47,6 +56,7 @@ interface RequestComposerProps {
  */
 export function RequestComposer({
   findShortcuts,
+  prefill = null,
   onRequest,
   busy: preparing = false,
   readiness
@@ -58,6 +68,23 @@ export function RequestComposer({
   const [text, setText] = useState('');
   // Enquanto a pessoa não escolhe um tipo, vale o sugerido pelo texto; depois da escolha, a dela fica.
   const [chosen, setChosen] = useState<AskKind | null>(null);
+  const input = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
+  const [appliedPrefill, setAppliedPrefill] = useState<number | null>(null);
+
+  // Um preenchimento novo troca o texto e o tipo na mesma renderização, sem um quadro com o texto antigo.
+  if (prefill && prefill.nonce !== appliedPrefill) {
+    setAppliedPrefill(prefill.nonce);
+    setText(prefill.text);
+    setChosen(prefill.kind);
+  }
+
+  // O foco vai para a entrada com o cursor no fim: a pessoa continua a frase ou troca o assunto.
+  useEffect(() => {
+    const element = input.current;
+    if (!prefill || !element) return;
+    element.focus();
+    element.setSelectionRange(element.value.length, element.value.length);
+  }, [prefill]);
 
   const trimmed = text.trim();
   const kind = chosen ?? suggestAskKind(trimmed);
@@ -94,6 +121,7 @@ export function RequestComposer({
         minRows={2}
         maxRows={8}
         fullWidth
+        inputRef={input}
         value={text}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={onKeyDown}

@@ -37,6 +37,10 @@ public static class HarnessLabels
         [Catalog.IdeClaudeBootstrap] = "Bloco do Spock no CLAUDE.md",
         [Catalog.IdeMcpServer] = "Servidor MCP do Spock (.mcp.json)",
         [Catalog.SpecificationStructure] = "Estrutura de especificação",
+        [Catalog.ConfigDatabase] = "Configuração do banco para as IDEs (.spock/dbhub.toml)",
+        [Catalog.IdeDatabaseMcp] = "Servidor MCP do banco (.mcp.json)",
+        [Catalog.IdeCodexDatabaseMcp] = "Servidor MCP do banco (.codex/config.toml)",
+        [Catalog.IdeCursorDatabaseMcp] = "Servidor MCP do banco (.cursor/mcp.json)",
         [Catalog.ConfigDeclaration] = "Declaração do projeto"
     };
 

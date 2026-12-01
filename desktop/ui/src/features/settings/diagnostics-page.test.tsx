@@ -142,6 +142,41 @@ describe('DiagnosticsPage · registro recente', () => {
     ]);
   });
 
+  it('o registro se filtra pela origem e por uma palavra, e os números dizem quantas linhas haveria', async () => {
+    hostWith([
+      motor(1, 'iniciou'),
+      { atMs: 2, source: 'host', message: 'janela criada' },
+      motor(3, 'falha ao ler o índice'),
+      { atMs: 4, source: 'host', message: 'falha ao abrir a pasta' }
+    ]);
+    renderPage();
+    const section = await screen.findByRole('region', { name: 'Registro recente' });
+    await within(section).findAllByRole('listitem');
+
+    await userEvent.type(within(section).getByLabelText('Buscar no registro'), 'FALHA');
+
+    expect(within(section).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(section).getByRole('button', { name: 'Motor (1)' })).toBeInTheDocument();
+    expect(within(section).getByRole('button', { name: 'Aplicativo (1)' })).toBeInTheDocument();
+
+    await userEvent.click(within(section).getByRole('button', { name: 'Aplicativo (1)' }));
+
+    const items = within(section).getAllByRole('listitem');
+    expect(items).toHaveLength(1);
+    expect(items[0]).toHaveTextContent('falha ao abrir a pasta');
+  });
+
+  it('diz quando nenhuma linha combina com o filtro, sem esconder que há registro', async () => {
+    hostWith([motor(1, 'iniciou')]);
+    renderPage();
+    const section = await screen.findByRole('region', { name: 'Registro recente' });
+    await within(section).findAllByRole('listitem');
+
+    await userEvent.type(within(section).getByLabelText('Buscar no registro'), 'inexistente');
+
+    expect(within(section).getByText('Nenhuma linha combina com a busca e a origem escolhidas.')).toBeInTheDocument();
+  });
+
   it('sem linhas diz que ainda não há nenhuma', async () => {
     hostWith([]);
     renderPage();
