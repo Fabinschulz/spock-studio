@@ -6,7 +6,7 @@ namespace Mariliz.Application.Quality;
 /// <summary>
 /// O que a pessoa pede além da revisão determinística. Nada disso roda sozinho: o Boot e o MCP só chamam a revisão simples.
 /// </summary>
-/// <param name="UseModel">Envia o diff, sem as linhas com cara de segredo, ao provedor de IA configurado.</param>
+/// <param name="UseModel">Envia o diff e o código ao redor de cada alteração, sem as linhas com cara de segredo, ao provedor de IA configurado.</param>
 /// <param name="Requirements">Critérios de aceite, um por linha; só são conferidos com a revisão por modelo.</param>
 /// <param name="GateIds">Ids de <see cref="QualityGateCatalog"/>; só rodam com <paramref name="GatesApproved"/>.</param>
 /// <param name="Origin">O item sincronizado de onde vieram os critérios; só grava a origem no relatório, não muda o que a revisão confere.</param>

@@ -41,7 +41,7 @@ $env:MARILIZ_EVAL_OUT = 'C:\caminho\da\pasta'
 dotnet test runtime/tests/Mariliz.Application.Tests --filter "FullyQualifiedName~ReviewMeasurementTests.Linha_de_base"
 ```
 
-Com modelo (**envia o diff de cada commit ao provedor e gasta tokens**; só roda com a chave no terminal de quem roda, e a chave nunca
+Com modelo (**envia o diff de cada commit e o código ao redor de cada alteração ao provedor e gasta tokens**; só roda com a chave no terminal de quem roda, e a chave nunca
 é gravada). O padrão são 30 commits com defeito e 15 controles; `MARILIZ_EVAL_LIMIT` muda isso:
 
 ```powershell
