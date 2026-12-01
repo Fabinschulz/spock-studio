@@ -12,6 +12,7 @@ using Mariliz.Application.Management;
 using Mariliz.Application.Management.Assistant;
 using Mariliz.Application.Management.Investigation;
 using Mariliz.Application.Mcp;
+using Mariliz.Application.Permissions;
 using Mariliz.Application.Audit;
 using Mariliz.Application.Boot;
 using Mariliz.Application.Context;
@@ -28,6 +29,7 @@ using Mariliz.Infrastructure.Cloud;
 using Mariliz.Infrastructure.Engineering;
 using Mariliz.Infrastructure.Integrations;
 using Mariliz.Infrastructure.Iac;
+using Mariliz.Infrastructure.Permissions;
 using Mariliz.Infrastructure.Reporting;
 
 // stdout é exclusivo do protocolo; qualquer diagnóstico vai para stderr.
@@ -69,8 +71,9 @@ var integrations = LocalIntegrationHub.Create(engine.DataRoot, engine.Workspace,
 var decisionStore = new FileDecisionStore(engine.DataRoot);
 var decisionMemory = new DecisionMemory(engine.Workspace, decisionStore);
 var workflowContext = new WorkflowContextBuilder(engine.Workspace, aiRuntime, engine.Files, engine.Runner, engine.DataRoot, integrations.ExternalKnowledge, decisionMemory);
+var permissionRules = new FilePermissionRuleStore(engine.DataRoot, integrations.Audit);
 var workflows = new WorkflowService(engine.Workspace, aiRuntime, engine.Tracker, engine.Clock, engine.Store, workflowContext, modelAccess,
-    new FileEvalRecords(engine.DataRoot), new ProjectActionExecutor(engine.Workspace, engine.Files));
+    new FileEvalRecords(engine.DataRoot), new ProjectActionExecutor(engine.Workspace, engine.Files), permissionRules, integrations.Audit);
 // Uma execução que a queda anterior deixou "em andamento" não vai terminar: vira falha antes de qualquer pedido.
 if (WorkflowRecovery.MarkInterrupted(engine.Store, engine.Clock, Console.Error.WriteLine) is > 0 and var interrupted)
     await Console.Error.WriteLineAsync($"{interrupted} execução(ões) interrompida(s) pela queda anterior foram marcadas como falha.");
@@ -148,6 +151,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     // A versão não depende do orçamento: o menor basta para calculá-la.
     ideDiagnostics: new IdeDiagnosticsService(engine.Workspace, integrations.AuditReader, engine.Clock, harnessStatus.Inspect,
         projectId => contextEngine.Compose(projectId, ContextIntents.Bootstrap, ContextEngine.MinBudget).ContextVersion),
+    permissions: new PermissionRuleService(engine.Workspace, permissionRules, engine.Clock, workflows, integrations.Audit),
     errors: errorReporter);
 // Verificação de drift agendada: uma volta por minuto enquanto o motor vive; falha de uma volta não derruba o laço.
 _ = Task.Run(async () =>

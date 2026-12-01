@@ -20,6 +20,7 @@ using Mariliz.Application.Management.Assistant;
 using Mariliz.Application.Management.Investigation;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Models;
+using Mariliz.Application.Permissions;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Reporting;
 using Mariliz.Application.Timeline;
@@ -87,6 +88,7 @@ public sealed class EngineSession
         ReviewDecisionService? qualityDecisions = null,
         DatabaseConnectionService? databases = null,
         IdeDiagnosticsService? ideDiagnostics = null,
+        PermissionRuleService? permissions = null,
         IErrorReporter? errors = null)
     {
         _engineVersion = engineVersion;
@@ -124,7 +126,8 @@ public sealed class EngineSession
             profiles is null ? null : new EngineeringRequestHandler(profiles, knowledge, harness, revisions, mcp),
             boot is null ? null : new BootRequestHandler(boot),
             quality is null || qualityDecisions is null ? null : new QualityRequestHandler(quality, qualityDecisions, integrations is null || workspace is null ? null : new ReviewItemService(workspace, integrations)),
-            databases is null ? null : new DatabaseRequestHandler(databases)
+            databases is null ? null : new DatabaseRequestHandler(databases),
+            permissions is null ? null : new PermissionRequestHandler(permissions)
         ];
         var present = handlers.OfType<IRequestHandler>().ToArray();
         _routes = Routes(present);
