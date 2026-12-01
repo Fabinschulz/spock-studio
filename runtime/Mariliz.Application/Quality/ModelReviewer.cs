@@ -28,7 +28,13 @@ public sealed class ModelReviewer(ModelGateway? models, TimeSpan? timeout = null
     public const int MaxFindings = 8;
     public const int MaxRequirementChars = 4_000;
     public const int MaxCriteria = 12;
-    public const int MaxReviewOutputTokens = 1_800;
+    public const int MaxReviewOutputTokens = 2_400;
+    // Com o arquivo ao redor da alteração o payload cresce: o teto do diff sozinho continua valendo para quem não manda o contexto.
+    public const int MaxContextPayloadChars = 44_000;
+    public const int MaxContextFileChars = 9_000;
+    public const int MaxContextFiles = 15;
+    public const int ContextRadius = 14;
+    public const int MinTriggerChars = 12;
     public const int MaxRequirementsOutputTokens = 1_500;
 
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(150);
@@ -37,9 +43,12 @@ public sealed class ModelReviewer(ModelGateway? models, TimeSpan? timeout = null
 
     public bool Available => models is not null && models.Status().Configured;
 
-    public async Task<ModelReviewOutcome> ReviewAsync(ChangeSet changes, CancellationToken ct)
+    public Task<ModelReviewOutcome> ReviewAsync(ChangeSet changes, CancellationToken ct) => ReviewAsync(changes, null, ct);
+
+    /// <param name="contents">O texto dos arquivos alterados na versão revisada. Com ele, o modelo vê o código ao redor de cada trecho alterado, não só o diff.</param>
+    public async Task<ModelReviewOutcome> ReviewAsync(ChangeSet changes, IReadOnlyDictionary<string, string>? contents, CancellationToken ct)
     {
-        var payload = Payload(changes);
+        var payload = Payload(changes, contents);
         if (payload.Length == 0) return new(Skipped("review"), []);
         var completion = await AskAsync("review", ReviewSystem, $"<diff>\n{payload}\n</diff>", MaxReviewOutputTokens, ct);
         if (completion.Failure is not null) return new(completion.Failure, []);
@@ -139,32 +148,74 @@ public sealed class ModelReviewer(ModelGateway? models, TimeSpan? timeout = null
 
     private static ModelRun Skipped(string purpose) => new(purpose, ModelRunStates.Skipped, null, null, null, 0, 0, 0, 0, "NOTHING_TO_REVIEW");
 
-    // Só as linhas adicionadas e o contexto, com o número da linha nova. Nada sai sem a redação de linhas com cara de segredo.
-    internal static string Payload(ChangeSet changes)
+    internal static string Payload(ChangeSet changes) => Payload(changes, null);
+
+    // Só as linhas adicionadas e o contexto, com o número da linha nova. Com o texto do arquivo, o contexto é a janela ao redor de cada
+    // trecho alterado, não só as 3 linhas do diff. Nada sai sem a redação de linhas com cara de segredo, e arquivo que guarda
+    // credencial nunca manda mais do que o diff.
+    internal static string Payload(ChangeSet changes, IReadOnlyDictionary<string, string>? contents)
     {
         var builder = new StringBuilder();
+        var limit = contents is { Count: > 0 } ? MaxContextPayloadChars : MaxDiffChars;
         foreach (var file in changes.Files.Where(file => file.Analyzable && file.Hunks.Count > 0))
         {
-            var section = new StringBuilder();
-            section.Append("### ").Append(file.Path).Append('\n');
-            foreach (var hunk in file.Hunks)
-            {
-                foreach (var line in hunk.Lines)
-                {
-                    if (line.Kind == '-') continue;
-                    var text = SecretScanner.RedactLines(line.Text.Length > 240 ? line.Text[..240] : line.Text);
-                    section.Append('L').Append(line.NewNumber).Append(line.Kind == '+' ? " + " : "   ").Append(text).Append('\n');
-                    if (section.Length > MaxFileChars) { section.Append("(arquivo cortado)\n"); goto next; }
-                }
-                section.Append("...\n");
-            }
-            next:
-            if (builder.Length + section.Length > MaxDiffChars) { builder.Append("(restante do diff cortado)\n"); break; }
+            var section = contents is not null && contents.TryGetValue(file.Path, out var content) && Mariliz.Application.Security.SensitiveFiles.Severity(file.Path) is null
+                ? ContextSection(file, content)
+                : DiffSection(file);
+            if (builder.Length + section.Length > limit) { builder.Append("(restante do diff cortado)\n"); break; }
             builder.Append(section);
         }
         return builder.ToString();
     }
 
+    private static string DiffSection(ChangedFile file)
+    {
+        var section = new StringBuilder();
+        section.Append("### ").Append(file.Path).Append('\n');
+        foreach (var hunk in file.Hunks)
+        {
+            foreach (var line in hunk.Lines)
+            {
+                if (line.Kind == '-') continue;
+                section.Append('L').Append(line.NewNumber).Append(line.Kind == '+' ? " + " : "   ").Append(Shown(line.Text)).Append('\n');
+                if (section.Length > MaxFileChars) { section.Append("(arquivo cortado)\n"); return section.ToString(); }
+            }
+            section.Append("...\n");
+        }
+        return section.ToString();
+    }
+
+    // As janelas do arquivo ao redor de cada trecho alterado (juntas quando se tocam), com "+" nas linhas adicionadas.
+    private static string ContextSection(ChangedFile file, string content)
+    {
+        var lines = content.Replace("\r\n", "\n").Split('\n');
+        var added = file.AddedLines.Where(line => line.NewNumber is not null).Select(line => line.NewNumber!.Value).ToHashSet();
+        var windows = new List<(int From, int To)>();
+        foreach (var hunk in file.Hunks)
+        {
+            var numbers = hunk.Lines.Where(line => line.NewNumber is not null).Select(line => line.NewNumber!.Value).ToList();
+            if (numbers.Count == 0) continue;
+            var from = Math.Max(1, numbers.Min() - ContextRadius);
+            var to = Math.Min(lines.Length, numbers.Max() + ContextRadius);
+            if (windows.Count > 0 && from <= windows[^1].To + 2) windows[^1] = (windows[^1].From, Math.Max(windows[^1].To, to));
+            else windows.Add((from, to));
+        }
+
+        var section = new StringBuilder();
+        section.Append("### ").Append(file.Path).Append(" (trechos do arquivo ao redor da alteração)\n");
+        foreach (var (from, to) in windows)
+        {
+            for (var number = from; number <= to; number++)
+            {
+                section.Append('L').Append(number).Append(added.Contains(number) ? " + " : "   ").Append(Shown(lines[number - 1].TrimEnd('\r'))).Append('\n');
+                if (section.Length > MaxContextFileChars) { section.Append("(arquivo cortado)\n"); return section.ToString(); }
+            }
+            section.Append("...\n");
+        }
+        return section.ToString();
+    }
+
+    private static string Shown(string text) => SecretScanner.RedactLines(text.Length > 240 ? text[..240] : text);
     private static FindingDraftData? Validate(JsonNode? node, ChangeSet changes)
     {
         if (node is not JsonObject item) return null;
@@ -173,13 +224,15 @@ public sealed class ModelReviewer(ModelGateway? models, TimeSpan? timeout = null
         var excerpt = Str(item, "excerpt");
         var title = Clip(Str(item, "title"), 120);
         var explanation = Clip(Str(item, "explanation"), 400);
-        if (path is null || line is null || excerpt is null || title is null || explanation is null) return null;
+        // O motor não aceita apontamento sem o cenário que o faz falhar: sem ele a pessoa não tem como decidir, e o modelo tem de provar com o que viu.
+        var trigger = Clip(Str(item, "trigger"), 250);
+        if (path is null || line is null || excerpt is null || title is null || explanation is null || trigger is null || trigger.Length < MinTriggerChars) return null;
         var category = Str(item, "category") ?? FindingCategories.Bug;
         if (!FindingCategories.All.Contains(category) || category == FindingCategories.RequirementCompliance) category = FindingCategories.Bug;
         var severity = Str(item, "severity") switch { "high" => QualitySeverities.High, "low" => QualitySeverities.Low, _ => QualitySeverities.Medium };
         var real = AddedLine(changes, path, line.Value);
         if (real is null || !Matches(excerpt, real)) return null;
-        return new FindingDraftData(path, line.Value, ChangeDetectors.Excerpt(real), category, severity, title, explanation);
+        return new FindingDraftData(path, line.Value, ChangeDetectors.Excerpt(real), category, severity, title, $"{explanation} Quando falha: {trigger}");
     }
 
     private static (string Path, int Line, string Excerpt)? Evidence(JsonObject item, ChangeSet changes)
@@ -233,8 +286,10 @@ public sealed class ModelReviewer(ModelGateway? models, TimeSpan? timeout = null
     private static readonly string ReviewSystem = $$"""
         Você revisa uma alteração de código e procura defeitos reais: erros de lógica, tratamento de erro ausente, condição de corrida, vazamento de recurso, falha de segurança, quebra de contrato. Não comente estilo nem preferência.
         {{Rules}}
-        Formato: {"findings":[{"file":"caminho","line":12,"category":"bug|security|reliability|performance|maintainability|compatibility","severity":"high|medium|low","title":"até 120 caracteres","explanation":"o que está errado e quando falha, até 400 caracteres","excerpt":"trecho copiado da linha"}]}
-        No máximo 8 achados. Sem defeito evidente nas linhas adicionadas: {"findings":[]}.
+        Você vê o arquivo ao redor de cada alteração, não só o diff. Só afirme o que o código mostrado prova: se a premissa depende de algo que não aparece (o fechamento de uma tag fora do trecho, um tratamento em outro arquivo, a definição de um tipo), não reporte.
+        Cada achado precisa de "trigger": o cenário concreto que o faz falhar (a entrada, o estado ou a sequência, com valores), tirado do código mostrado. Sem cenário concreto, não reporte. Prefira poucos achados certos a muitos duvidosos.
+        Formato: {"findings":[{"file":"caminho","line":12,"category":"bug|security|reliability|performance|maintainability|compatibility","severity":"high|medium|low","title":"até 120 caracteres","explanation":"o que está errado, até 400 caracteres","trigger":"o cenário concreto em que falha, até 250 caracteres","excerpt":"trecho copiado da linha adicionada"}]}
+        No máximo 6 achados. Sem defeito evidente nas linhas adicionadas: {"findings":[]}.
         """;
 
     private static readonly string RequirementsSystem = $$"""

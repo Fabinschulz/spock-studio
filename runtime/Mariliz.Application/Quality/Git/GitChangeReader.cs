@@ -121,6 +121,22 @@ public sealed partial class GitChangeReader(IProcessRunner runner, IProjectFiles
         return new ChangeSet(ReviewModes.Commit, info.Branch, commit, parents[0], commit, [.. files.Select(Classify)], [], 0, truncated, limitations, info.Version);
     }
 
+    /// <summary>
+    /// O arquivo como estava num commit (<c>git show commit:caminho</c>), só leitura. O commit tem de ser um hash completo, já resolvido
+    /// por quem chama, e o caminho passa pelo mesmo guarda dos outros caminhos do motor. Nulo se o arquivo não existe lá ou passa do teto.
+    /// </summary>
+    public async Task<string?> ReadFileAtAsync(string root, string commit, string path, CancellationToken ct)
+    {
+        if (!FullHash().IsMatch(commit) || !PathGuard.TryNormalize(path, out var normalized, out _)) return null;
+        var result = await RunAsync(root, ct, ["show", $"{commit}:{normalized}"]);
+        return result.ExitCode == 0 && result.StandardOutput.Length <= MaxFileAtBytes ? result.StandardOutput : null;
+    }
+
+    public const int MaxFileAtBytes = 200_000;
+
+    [GeneratedRegex("^[0-9a-f]{40}$")]
+    private static partial Regex FullHash();
+
     private sealed record RepositoryInfo(string? Branch, string? HeadCommit, string Version);
 
     private async Task<RepositoryInfo> ReadRepositoryAsync(string root, CancellationToken ct)
