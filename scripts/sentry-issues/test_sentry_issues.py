@@ -70,6 +70,9 @@ class RenderTests(unittest.TestCase):
         for forbidden in ("alguem@exemplo.com", "10.0.0.1", "segredo", "PC-DA-PESSOA"):
             self.assertNotIn(forbidden, text)
 
+    def test_event_shows_type_and_message_on_one_line(self):
+        self.assertIn("\nExceção: TypeError: x is not a function\n", si.render_event(ISSUE, EVENT))
+
     def test_event_without_message_says_the_engine_sends_only_the_type(self):
         event = {"entries": [{"type": "exception", "data": {"values": [{"type": "IOException", "value": ""}]}}]}
         text = si.render_event(ISSUE, event)
