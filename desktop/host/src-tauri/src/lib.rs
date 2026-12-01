@@ -1,3 +1,4 @@
+mod approval_notice;
 mod atomic_file;
 mod commands;
 mod diagnostic_log;
@@ -16,6 +17,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use tauri::{AppHandle, Manager, RunEvent};
 
+use approval_notice::ApprovalNotice;
 use diagnostic_log::Diagnostics;
 use engine::Engine;
 use error_reporting::ErrorReporting;
@@ -46,10 +48,12 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_shell::init())
         .manage(Engine::new(diagnostics.clone()))
         .manage(diagnostics.clone())
         .manage(Terminals::default())
+        .manage(ApprovalNotice::default())
         .setup(move |app| {
             app.manage(Recents::load(
                 data_file(app.handle(), recents::FILE_NAME),
@@ -62,6 +66,8 @@ pub fn run() {
             );
             reporting.install_panic_hook();
             app.manage(reporting);
+
+            approval_notice::bring_window_forward_on_click(app.handle());
 
             let engine = app.state::<Engine>().inner().clone();
             engine.boot(app.handle().clone());

@@ -72,7 +72,7 @@ var workflowContext = new WorkflowContextBuilder(engine.Workspace, aiRuntime, en
 var workflows = new WorkflowService(engine.Workspace, aiRuntime, engine.Tracker, engine.Clock, engine.Store, workflowContext, modelAccess,
     new FileEvalRecords(engine.DataRoot), new ProjectActionExecutor(engine.Workspace, engine.Files));
 // Uma execução que a queda anterior deixou "em andamento" não vai terminar: vira falha antes de qualquer pedido.
-if (WorkflowRecovery.MarkInterrupted(engine.Store, engine.Clock) is > 0 and var interrupted)
+if (WorkflowRecovery.MarkInterrupted(engine.Store, engine.Clock, Console.Error.WriteLine) is > 0 and var interrupted)
     await Console.Error.WriteLineAsync($"{interrupted} execução(ões) interrompida(s) pela queda anterior foram marcadas como falha.");
 using var composition = new EngineComposition(engine.DataRoot, engine.Clock, integrations.Audit, engine.Runner, BuildEdition.IacPolicy());
 var management = composition.Management(engine.Workspace, integrations);
@@ -101,7 +101,7 @@ var iacSchedules = new IacDriftScheduler(iacOperations, new FileIacDriftSchedule
 var harnessStatus = new HarnessStatusService(engine.Workspace, engine.Files, engine.Clock);
 // Um Boot que a queda anterior deixou em andamento não vai terminar: fica interrompido, à espera de recuperação.
 var bootStore = new FileBootStore(engine.DataRoot);
-if (BootService.MarkInterrupted(bootStore, engine.Clock) is > 0 and var bootsInterrupted)
+if (BootService.MarkInterrupted(bootStore, engine.Clock, Console.Error.WriteLine) is > 0 and var bootsInterrupted)
     await Console.Error.WriteLineAsync($"{bootsInterrupted} Boot(s) interrompido(s) pela queda anterior podem ser recuperados.");
 // Passando de 200 registros por escopo saem os mais antigos que já terminaram; o interrompido que ninguém recuperou fica.
 BootRetention.Apply(bootStore);

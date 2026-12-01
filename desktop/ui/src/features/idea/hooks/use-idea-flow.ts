@@ -84,14 +84,16 @@ export function useIdeaFlow(api: IdeaApi, projectId: string) {
   );
 
   // O arquivo do agente traz as três etapas de uma vez; aprovar segue uma por vez, como no modo Chave. Ler de novo descarta
-  // as aprovações, porque o agente pode ter mudado o arquivo.
+  // as aprovações, porque o agente pode ter mudado o arquivo; quando o arquivo sumiu ou deixou de servir, nada do que foi lido
+  // antes vale mais, e a tela volta ao pedido para o agente, que diz o que falhou.
   const readDesign = useCallback(
     () =>
       run(
         'reading',
         async () => {
           const design = await api.readDesign(projectId);
-          if (!design.found || !design.idea || design.checks.some((check) => !check.passed)) return { design };
+          if (!design.found || !design.idea || design.checks.some((check) => !check.passed))
+            return { ...EMPTY, design };
           const drafts: Partial<Record<IdeaStage, IdeaDraft>> = {};
           for (const stage of design.stages) {
             if (!stage.artifact) continue;

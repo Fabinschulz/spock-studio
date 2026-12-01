@@ -91,6 +91,64 @@ public class AiRuntimeRestartTests
         Assert.Equal(0, WorkflowRecovery.MarkInterrupted(store, clock));
     }
 
+    private sealed class RefusesToSave(IRunStore inner, string runId) : IRunStore
+    {
+        public void SaveJournal(RunJournal journal)
+        {
+            if (journal.RunId == runId) throw new UnauthorizedAccessException("Arquivo somente leitura.");
+            inner.SaveJournal(journal);
+        }
+
+        public RunJournal? LoadJournal(string projectId, string id) => inner.LoadJournal(projectId, id);
+        public IReadOnlyList<RunJournal> ListJournals(string projectId) => inner.ListJournals(projectId);
+        public IReadOnlyList<string> ListProjectIds() => inner.ListProjectIds();
+        public IReadOnlyList<string> ListRunIds(string projectId) => inner.ListRunIds(projectId);
+        public void SaveBackup(string projectId, string id, string relativePath, byte[] content) => inner.SaveBackup(projectId, id, relativePath, content);
+        public byte[]? LoadBackup(string projectId, string id, string relativePath) => inner.LoadBackup(projectId, id, relativePath);
+        public void AppendEvent(string projectId, string id, JsonObject evt) => inner.AppendEvent(projectId, id, evt);
+        public IReadOnlyList<JsonObject> LoadEvents(string projectId, string id) => inner.LoadEvents(projectId, id);
+    }
+
+    [Fact]
+    public void Diario_travado_fica_de_fora_da_varredura_e_os_outros_sao_marcados()
+    {
+        using var project = new TempProject();
+        var store = new FileRunStore(project.DataDir);
+        store.SaveJournal(Journal("run-aaaaaaaaaaaa", WorkflowService.Kind, RunStates.Running));
+        store.SaveJournal(Journal("run-bbbbbbbbbbbb", WorkflowService.Kind, RunStates.Running));
+        store.SaveJournal(Journal("run-cccccccccccc", WorkflowService.Kind, RunStates.Running, projectId: "p-ba9876543210"));
+        Directory.CreateDirectory(Path.Combine(project.DataDir, "projects", "p-0123456789ab", "runs", "pasta com espaço"));
+        var locked = Path.Combine(project.DataDir, "projects", "p-0123456789ab", "runs", "run-aaaaaaaaaaaa", "journal.json");
+        var skipped = new List<string>();
+
+        int count;
+        using (new FileStream(locked, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            count = WorkflowRecovery.MarkInterrupted(store, new SystemClock(), skipped.Add);
+
+        Assert.Equal(2, count);
+        Assert.Contains("run-aaaaaaaaaaaa", Assert.Single(skipped), StringComparison.Ordinal);
+        Assert.Equal(RunStates.Running, store.LoadJournal("p-0123456789ab", "run-aaaaaaaaaaaa")!.State);
+        Assert.Equal(RunStates.Failed, store.LoadJournal("p-0123456789ab", "run-bbbbbbbbbbbb")!.State);
+        Assert.Equal(RunStates.Failed, store.LoadJournal("p-ba9876543210", "run-cccccccccccc")!.State);
+    }
+
+    [Fact]
+    public void Diario_que_nao_aceita_gravacao_fica_de_fora_da_varredura_e_os_outros_sao_marcados()
+    {
+        using var project = new TempProject();
+        var files = new FileRunStore(project.DataDir);
+        files.SaveJournal(Journal("run-aaaaaaaaaaaa", WorkflowService.Kind, RunStates.Running));
+        files.SaveJournal(Journal("run-bbbbbbbbbbbb", WorkflowService.Kind, RunStates.Running));
+        var skipped = new List<string>();
+
+        var count = WorkflowRecovery.MarkInterrupted(new RefusesToSave(files, "run-aaaaaaaaaaaa"), new SystemClock(), skipped.Add);
+
+        Assert.Equal(1, count);
+        Assert.Contains("run-aaaaaaaaaaaa", Assert.Single(skipped), StringComparison.Ordinal);
+        Assert.Equal(RunStates.Running, files.LoadJournal("p-0123456789ab", "run-aaaaaaaaaaaa")!.State);
+        Assert.Equal(RunStates.Failed, files.LoadJournal("p-0123456789ab", "run-bbbbbbbbbbbb")!.State);
+    }
+
     [Fact]
     public void Execucao_interrompida_e_marcada_com_acoes_pendentes_nao_deixa_acao_aprovada()
     {
