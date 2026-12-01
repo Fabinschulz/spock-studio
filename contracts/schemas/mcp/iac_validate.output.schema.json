@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/iac_validate.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "engine",
+    "version",
+    "root",
+    "succeeded",
+    "folders",
+    "error"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "engine": {
+      "type": "string",
+      "description": "OpenTofu ou Terraform."
+    },
+    "version": {
+      "type": "string",
+      "description": "Versão usada."
+    },
+    "root": {
+      "type": "string",
+      "description": "Raiz de infraestrutura validada; vazio é a raiz do projeto."
+    },
+    "succeeded": {
+      "type": "boolean",
+      "description": "Tudo válido e formatado."
+    },
+    "folders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma pasta com .tf.",
+        "required": [
+          "folder",
+          "valid",
+          "formatted",
+          "error",
+          "diagnostics",
+          "diagnosticsOmitted"
+        ],
+        "properties": {
+          "folder": {
+            "type": "string",
+            "description": "Pasta."
+          },
+          "valid": {
+            "type": "boolean",
+            "description": "A validação passou."
+          },
+          "formatted": {
+            "type": "boolean",
+            "description": "Está no formato do fmt."
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Falha ao rodar a validação nesta pasta."
+          },
+          "diagnostics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Um diagnóstico.",
+              "required": [
+                "severity",
+                "summary",
+                "file",
+                "line"
+              ],
+              "properties": {
+                "severity": {
+                  "type": "string",
+                  "description": "error ou warning."
+                },
+                "summary": {
+                  "type": "string",
+                  "description": "O que o validate disse."
+                },
+                "file": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Arquivo."
+                },
+                "line": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "description": "Linha."
+                }
+              },
+              "additionalProperties": false
+            },
+            "description": "Até 20 por pasta."
+          },
+          "diagnosticsOmitted": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Diagnósticos a mais que ficaram de fora."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Uma entrada por pasta com .tf."
+    },
+    "error": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Falha geral da operação."
+    }
+  },
+  "additionalProperties": false
+}

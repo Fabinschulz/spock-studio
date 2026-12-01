@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/list_projects.output.schema.json",
+  "type": "object",
+  "required": [
+    "projects",
+    "currentProjectId"
+  ],
+  "properties": {
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Um projeto desta conexão.",
+        "required": [
+          "projectId",
+          "name",
+          "stableId",
+          "path",
+          "current"
+        ],
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "description": "Id da cópia de trabalho (p-)."
+          },
+          "name": {
+            "type": "string",
+            "description": "Nome de exibição."
+          },
+          "stableId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Id estável do projeto, o mesmo em todas as cópias dele; nulo quando o projeto não declara um."
+          },
+          "path": {
+            "type": "string",
+            "description": "Pasta, como o Spock a mostra."
+          },
+          "current": {
+            "type": "boolean",
+            "description": "É o projeto da pasta atual da IDE."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Projetos abertos no Spock que esta conexão enxerga; vazio quando nenhum está aberto."
+    },
+    "currentProjectId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "O projeto da pasta atual, quando há um."
+    }
+  },
+  "additionalProperties": false
+}

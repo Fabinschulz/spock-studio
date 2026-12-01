@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/decisions.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "query",
+    "decisions",
+    "truncated"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "query": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "O filtro pedido, quando houve."
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "As decisões, das mais recentes para as mais antigas, cada uma no texto que o Spock guarda (o que se decidiu e por quê)."
+    },
+    "truncated": {
+      "type": "boolean",
+      "description": "O texto foi cortado para caber; peça um limit menor ou um query."
+    }
+  },
+  "additionalProperties": false
+}

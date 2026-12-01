@@ -85,6 +85,26 @@ public sealed class IacOperationTests : IDisposable
     }
 
     [Fact]
+    public async Task Validacao_e_historico_pelo_MCP_devolvem_o_JSON_do_contrato()
+    {
+        _runtime.Unformatted = ["modules/sqs/resource.tf"];
+        var service = await Service();
+        var tools = new Mariliz.Application.Mcp.IacMcpTools(Workspace, _ => throw new InvalidOperationException(), _ => service, _project.Root, McpScope.Of(_projectId)).Tools();
+        var call = new Mariliz.Application.Mcp.McpCall(new System.Text.Json.Nodes.JsonObject(), "teste", CancellationToken.None);
+
+        var validate = await Support.McpContracts.ReplyAsync(tools.Single(t => t.Info.Name == Mariliz.Application.Mcp.IacMcpTools.ValidateTool), call);
+        var history = await Support.McpContracts.ReplyAsync(tools.Single(t => t.Info.Name == Mariliz.Application.Mcp.IacMcpTools.HistoryTool), call);
+
+        Assert.False(validate.Structured!["succeeded"]!.GetValue<bool>());
+        Assert.Equal(["infra", "infra/modules/sqs"], validate.Structured["folders"]!.AsArray().Select(folder => folder!["folder"]!.GetValue<string>()));
+        Assert.False(validate.Structured["folders"]![1]!["formatted"]!.GetValue<bool>());
+        var operation = Assert.Single(history.Structured!["operations"]!.AsArray())!;
+        Assert.Equal("validate", operation["kind"]!.GetValue<string>());
+        Assert.Equal("failed", operation["status"]!.GetValue<string>());
+        Assert.Equal(0, history.Structured["omitted"]!.GetValue<int>());
+    }
+
+    [Fact]
     public async Task Arquivo_fora_do_formato_reprova_a_validacao_da_pasta()
     {
         _runtime.Unformatted = ["modules/sqs/resource.tf"];
@@ -118,8 +138,13 @@ public sealed class IacOperationTests : IDisposable
         Assert.Equal(IacOperationKind.Drift, service.History(_projectId)[0].Kind);
 
         var tools = new Mariliz.Application.Mcp.IacMcpTools(Workspace, _ => throw new InvalidOperationException(), _ => service, _project.Root, McpScope.Of(_projectId));
-        var summary = await tools.Tools().Single(t => t.Info.Name == Mariliz.Application.Mcp.IacMcpTools.DriftTool)
-            .Call(new Mariliz.Application.Mcp.McpCall(new System.Text.Json.Nodes.JsonObject(), "teste", CancellationToken.None));
+        var driftReply = await Support.McpContracts.ReplyAsync(tools.Tools().Single(t => t.Info.Name == Mariliz.Application.Mcp.IacMcpTools.DriftTool),
+            new Mariliz.Application.Mcp.McpCall(new System.Text.Json.Nodes.JsonObject(), "teste", CancellationToken.None));
+        var summary = driftReply.Text;
+        Assert.Equal(["aws_sqs_queue.main[\"pedidos\"]", "aws_sns_topic.alerts"], driftReply.Structured!["drifted"]!.AsArray().Select(item => item!["address"]!.GetValue<string>()));
+        Assert.Equal(["changed", "deleted"], driftReply.Structured["drifted"]!.AsArray().Select(item => item!["change"]!.GetValue<string>()));
+        Assert.Equal(["tags", "visibility_timeout_seconds"], driftReply.Structured["drifted"]![0]!["attributes"]!.AsArray().Select(item => item!.GetValue<string>()));
+        Assert.DoesNotContain(StateSecret, driftReply.Structured.ToJsonString());
         Assert.Contains("alterado fora da ferramenta: aws_sqs_queue.main[\"pedidos\"] (tags, visibility_timeout_seconds)", summary);
         Assert.Contains("apagado fora da ferramenta: aws_sns_topic.alerts", summary);
         Assert.DoesNotContain(StateSecret, summary);
@@ -173,8 +198,11 @@ public sealed class IacOperationTests : IDisposable
         Assert.DoesNotContain(provider.Queries, q => q.Attributes.Values.Contains("senha-do-plano"));
 
         var tools = new Mariliz.Application.Mcp.IacMcpTools(Workspace, _ => throw new InvalidOperationException(), _ => service, _project.Root, McpScope.Of(_projectId));
-        var summary = await tools.Tools().Single(t => t.Info.Name == Mariliz.Application.Mcp.IacMcpTools.PlanSummaryTool)
-            .Call(new Mariliz.Application.Mcp.McpCall(new System.Text.Json.Nodes.JsonObject(), "teste", CancellationToken.None));
+        var planReply = await Support.McpContracts.ReplyAsync(tools.Tools().Single(t => t.Info.Name == Mariliz.Application.Mcp.IacMcpTools.PlanSummaryTool),
+            new Mariliz.Application.Mcp.McpCall(new System.Text.Json.Nodes.JsonObject(), "teste", CancellationToken.None));
+        var summary = planReply.Text;
+        Assert.Contains(planReply.Structured!["plan"]!["billables"]!.AsArray(), item => item!["detail"]!.GetValue<string>().Contains("db.t4g.micro", StringComparison.Ordinal));
+        Assert.DoesNotContain("senha-do-plano", planReply.Structured.ToJsonString());
         Assert.Contains("Recursos com custo fixo que o plano muda: create RDS postgres db.t4g.micro", summary);
         Assert.DoesNotContain("senha-do-plano", summary);
     }

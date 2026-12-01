@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/spock_project_scaffold_prepare.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "supported",
+    "problems",
+    "notes",
+    "projectName",
+    "technologies",
+    "steps",
+    "verification",
+    "recordPath",
+    "existing",
+    "guide"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "supported": {
+      "type": "boolean",
+      "description": "O Spock sabe criar este projeto. Falso: problems diz por quê e nada mais vem."
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "O que impede de criar o projeto."
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Observações do plano."
+    },
+    "projectName": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Nome do projeto a criar."
+    },
+    "technologies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma tecnologia com a versão que a política escolheu.",
+        "required": [
+          "id",
+          "name",
+          "cycle",
+          "version",
+          "channel",
+          "eol",
+          "reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id do catálogo."
+          },
+          "name": {
+            "type": "string",
+            "description": "Nome."
+          },
+          "cycle": {
+            "type": "string",
+            "description": "Linha."
+          },
+          "version": {
+            "type": "string",
+            "description": "Versão exata."
+          },
+          "channel": {
+            "type": "string",
+            "description": "Canal (LTS, STS…)."
+          },
+          "eol": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Fim do suporte."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Por que esta versão."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Vazio quando o projeto não é suportado."
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Um passo, em ordem.",
+        "required": [
+          "id",
+          "part",
+          "title",
+          "directory",
+          "command",
+          "file"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id do passo."
+          },
+          "part": {
+            "type": "string",
+            "description": "backend ou frontend."
+          },
+          "title": {
+            "type": "string",
+            "description": "O que faz."
+          },
+          "directory": {
+            "type": "string",
+            "description": "Pasta onde roda; '.' é a raiz."
+          },
+          "command": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O comando oficial, quando o passo é um comando."
+          },
+          "file": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O arquivo que o passo grava, quando é um arquivo (o conteúdo exato está em guide)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Vazio quando o projeto não é suportado."
+    },
+    "verification": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Um comando de verificação.",
+        "required": [
+          "directory",
+          "command"
+        ],
+        "properties": {
+          "directory": {
+            "type": "string",
+            "description": "Pasta onde roda."
+          },
+          "command": {
+            "type": "string",
+            "description": "O comando."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Build e testes de cada parte, depois dos passos."
+    },
+    "recordPath": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Onde gravar o registro spock-versions.json."
+    },
+    "existing": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Quantas verificações do esqueleto já passam; nulo quando nada foi criado ainda.",
+      "required": [
+        "passed",
+        "total"
+      ],
+      "properties": {
+        "passed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Verificações que passaram."
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Verificações feitas."
+        }
+      },
+      "additionalProperties": false
+    },
+    "guide": {
+      "type": "string",
+      "description": "O plano em texto, com o conteúdo exato dos arquivos; quando supported é falso, os problemas."
+    }
+  },
+  "additionalProperties": false
+}
