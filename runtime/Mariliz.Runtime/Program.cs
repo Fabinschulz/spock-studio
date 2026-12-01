@@ -28,6 +28,7 @@ using Mariliz.Infrastructure.Cloud;
 using Mariliz.Infrastructure.Engineering;
 using Mariliz.Infrastructure.Integrations;
 using Mariliz.Infrastructure.Iac;
+using Mariliz.Infrastructure.Reporting;
 
 // stdout é exclusivo do protocolo; qualquer diagnóstico vai para stderr.
 using var cts = LocalEngine.ConfigureConsole();
@@ -48,6 +49,8 @@ if (args.Length > 0)
     return 2;
 }
 
+// Só o motor que o host mantém vivo envia relatórios de erro (ADR-0012); sem as variáveis do host, isto é um objeto que não faz nada.
+var errorReporter = ErrorReportingEntry.Start(Environment.GetEnvironmentVariable);
 var relay = new EventRelay();
 var engine = LocalEngine.Create(FileRunStore.DefaultDataRoot(), relay.Emit, rememberWorkspaces: true);
 using var transport = new HttpsModelTransport();
@@ -144,7 +147,8 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
         LocalIntegrationHub.SecretVault(engine.DataRoot), engine.Clock),
     // A versão não depende do orçamento: o menor basta para calculá-la.
     ideDiagnostics: new IdeDiagnosticsService(engine.Workspace, integrations.AuditReader, engine.Clock, harnessStatus.Inspect,
-        projectId => contextEngine.Compose(projectId, ContextIntents.Bootstrap, ContextEngine.MinBudget).ContextVersion));
+        projectId => contextEngine.Compose(projectId, ContextIntents.Bootstrap, ContextEngine.MinBudget).ContextVersion),
+    errors: errorReporter);
 // Verificação de drift agendada: uma volta por minuto enquanto o motor vive; falha de uma volta não derruba o laço.
 _ = Task.Run(async () =>
 {
@@ -178,6 +182,11 @@ catch (OperationCanceledException)
 }
 catch (Exception ex)
 {
+    errorReporter.Report(ex);
     await Console.Error.WriteLineAsync($"Falha inesperada no motor: {ex.GetType().Name}");
     return 1;
+}
+finally
+{
+    errorReporter.Flush(SentryErrorReporter.FlushTimeout);
 }

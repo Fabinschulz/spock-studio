@@ -508,6 +508,7 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | Microsoft.ML.Tokenizers.Data.O200kBase | 3.0.0 | nuget | direta | x | x | MIT | CONFERE | BAIXO |
 | ModelContextProtocol.Core | 2.4.0 | nuget | direta | x | x | Apache-2.0 | SÓ EXPRESSÃO | BAIXO |
 | Newtonsoft.Json | 13.0.4 | nuget | transitiva | x | x | MIT | CONFERE | BAIXO |
+| Sentry | 6.13.0 | nuget | direta | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | System.ClientModel | 1.10.0 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | System.CodeDom | 7.0.0 | nuget | transitiva | x | x | MIT | CONFERE | BAIXO |
 | System.Formats.Cbor | 11.0.0 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |

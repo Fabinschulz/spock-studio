@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Spock Studio 0.1.0 - Spock Studio para Windows x64 (instalador NSIS)",
-  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-windows-x64--instalador-nsis--5897376b-86ad-48c5-a3ed-9cab7c8444e2",
+  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-windows-x64--instalador-nsis--7fc93400-55f8-49b7-9dc7-c5ec329d7740",
   "creationInfo": {
-    "created": "2026-12-01T03:20:07Z",
+    "created": "2026-12-01T15:45:35Z",
     "creators": [
       "Tool: spock-compliance-generator-1.0.0"
     ],
@@ -10556,6 +10556,31 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-nuget-Sentry-6.13.0",
+      "name": "Sentry",
+      "versionInfo": "6.13.0",
+      "downloadLocation": "https://github.com/getsentry/sentry-dotnet",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva. Ambiente: execução. Distribuição: incorporado (sidecar .NET single-file). Conferência do arquivo de licença: SÓ EXPRESSÃO. Risco: BAIXO. Evidência: runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/sentry/6.13.0.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:nuget/Sentry@6.13.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "4f0817c3807005aea060a2714c4049599d32f8cc810d33330aaf32c185941331bdb2b3662ae8b800c733eaf67d044b1a658549c678b41080c71a1a3e3d05c354"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-nuget-System.ClientModel-1.10.0",
       "name": "System.ClientModel",
       "versionInfo": "1.10.0",
@@ -16634,6 +16659,11 @@
       "spdxElementId": "SPDXRef-Package-nuget-ModelContextProtocol.Core-2.4.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-nuget-Microsoft.Extensions.Logging.Abstractions-10.0.14"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-spock-studio",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-nuget-Sentry-6.13.0"
     },
     {
       "spdxElementId": "SPDXRef-Package-nuget-System.ClientModel-1.10.0",
