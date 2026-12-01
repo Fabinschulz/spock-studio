@@ -8,9 +8,11 @@ import { Drawer } from '@mariliz/ui-kit';
 import { useCallback, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
+import { failedStep, isTroubled, retryTarget } from '../domain/run-failure';
 import { deliverySummary } from '../domain/run-summary';
 import { displayState, hasLiveView, nextStep, stateTone } from '../domain/run-labels';
 import { readRunDetail } from '../service/runs-api';
+import { CopyRunReport } from './copy-run-report';
 import { RunLinks } from './run-links';
 import styles from '../runs-page.module.scss';
 
@@ -41,6 +43,7 @@ function Content({ client, run }: { client: EngineClient; run: RunItem }) {
   const load = useCallback(() => readRunDetail(client, run.projectId, run.runId), [client, run.projectId, run.runId]);
   const detail = useAsyncResource(load);
   const guidance = nextStep(run);
+  const retry = retryTarget(run);
 
   return (
     <div className={styles.detail}>
@@ -53,6 +56,11 @@ function Content({ client, run }: { client: EngineClient; run: RunItem }) {
         <DetailBlock title="Motivo">
           <p className={styles.error}>{run.error}</p>
         </DetailBlock>
+      ) : null}
+      {retry ? (
+        <p>
+          <Link to={retry.to}>Tentar de novo em {retry.label}</Link>
+        </p>
       ) : null}
       {hasLiveView(run) ? (
         <p>
@@ -76,9 +84,19 @@ function Body({ client, run, detail }: { client: EngineClient; run: RunItem; det
     detail.pending.length === 0;
 
   const summary = deliverySummary(detail);
+  const failed = failedStep(detail);
 
   return (
     <>
+      {failed ? (
+        <DetailBlock title="Onde falhou">
+          <p>
+            <span className={styles.itemTitle}>{failed.title}</span>
+            {failed.detail ? <span className={styles.meta}>: {failed.detail}</span> : null}
+          </p>
+        </DetailBlock>
+      ) : null}
+      {isTroubled(run) ? <CopyRunReport run={run} detail={detail} /> : null}
       <DetailBlock title="Resumo da entrega">
         <dl className={styles.summary}>
           <dt>Pedido</dt>
