@@ -184,6 +184,17 @@ O resumo ao lado da jornada decidia se começava aberto pela largura da janela (
 
 Os três filtros (projeto, tipo e estado) ocupavam três linhas inteiras numa seção só deles, e a lista começava na metade da tela. A causa estava no `SelectField` da biblioteca, que se esticava sempre e ignorava o tamanho pequeno; corrigido na 0.9.0. Agora os filtros ficam numa linha, logo acima da lista que filtram, dentro da seção Histórico: a 1440 px, a primeira execução aparece em y = 279 em vez de por volta de y = 493.
 
+### Investigar uma falha
+
+O caminho da falha até a correção ficava espalhado entre Execuções, Auditoria e Diagnóstico, e cada uma dizia só a mensagem crua. Agora, sem método novo no motor:
+
+- **Execuções**: uma busca de texto (tipo, estado, motivo, sem acento) sobre as execuções já carregadas, com o aviso de que as mais antigas só entram depois de "Carregar mais". Os filtros de tipo e de estado continuam perguntando ao motor.
+- **Detalhe de uma execução com falha**: o passo que falhou vem primeiro, depois o motivo, o link "Tentar de novo em" para a tela que começa aquele tipo de execução e o botão "Copiar relatório". O diário nunca guarda o texto do pedido, então "tentar de novo" leva à tela e quem decide executar é a pessoa; o relatório não traz nome nem caminho do projeto, pedido ou credencial.
+- **Auditoria**: "Copiar as N entradas" leva a trilha mostrada, em texto, para quem audita.
+- **Diagnóstico**: o registro recente se filtra por origem (motor ou aplicativo) e por uma palavra, com a contagem de cada origem.
+
+Ficou de fora, por depender de outra mudança: o indicador de saúde das conexões na barra de status, que usa a Visão geral de Conexões.
+
 ## 6. Simples e avançado
 
 Não há dois modos. O que existe é ordem: o caminho simples vem primeiro (pergunta, sugestões, primeiros passos) e as ferramentas de quem conhece o produto continuam a um atalho de distância (Ctrl K para qualquer tela, Ctrl J e Ctrl ` para o terminal, Ctrl B, Ctrl + ponto, o painel da área com todas as telas). Um seletor de "modo simples" foi avaliado e descartado nesta rodada: esconderia telas sem que nenhuma permissão o justificasse.
