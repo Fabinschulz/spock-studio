@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json.Nodes;
+using Mariliz.Application.Context;
+using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Harness;
 using Mariliz.Application.Ports;
@@ -8,6 +10,7 @@ using Mariliz.Application.Workspace;
 using Mariliz.Core.Plan;
 using Mariliz.Core.Text;
 using Mariliz.Infrastructure;
+using Mariliz.Infrastructure.Engineering;
 
 namespace Mariliz.Application.Tests.Support;
 
@@ -192,7 +195,8 @@ internal sealed class Journey
     public List<(string Type, JsonObject Data)> Events { get; } = [];
 
     public Journey(TempProject project, Func<ProcessSpec, CancellationToken, Task<ProcessResult?>>? intercept = null, IProjectFilesFactory? files = null, IClock? clock = null,
-        Func<string, IReadOnlyList<Mariliz.Application.Harness.DatabaseDeclaration>>? pendingDatabases = null)
+        Func<string, IReadOnlyList<Mariliz.Application.Harness.DatabaseDeclaration>>? pendingDatabases = null,
+        Func<IContextProbe, IContextProbe>? context = null)
     {
         Project = project;
         Runner = new InterceptingRunner(intercept);
@@ -200,7 +204,15 @@ internal sealed class Journey
         Tracker = new RunTracker((_, _, type, data, _) => { lock (Events) Events.Add((type, data)); });
         var workspace = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem());
         ProjectId = workspace.Authorize(project.Root).Project!.ProjectId;
-        Service = new ConfigureProjectService(workspace, files ?? new TestFilesFactory(), Runner, Store, clock ?? new SystemClock(), Tracker, pendingDatabases: pendingDatabases);
+        var filesFactory = files ?? new TestFilesFactory();
+        var time = clock ?? new SystemClock();
+        // Com o motor de contexto de verdade (o que o hook e o MCP usam); o teste pode embrulhá-lo para forçar um resumo grande ou um segredo.
+        var tokenizers = new TiktokenTokenizers();
+        IContextProbe? probe = context is null ? null
+            : context(new ContextProbe(workspace,
+                () => new ContextEngine(workspace, new HarnessStatusService(workspace, filesFactory, time), new FileTechnologyProfileStore(project.DataDir), tokenizers, time),
+                tokenizers));
+        Service = new ConfigureProjectService(workspace, filesFactory, Runner, Store, time, Tracker, pendingDatabases: pendingDatabases, contextProbe: probe);
     }
 
     public static Func<ProcessSpec, CancellationToken, Task<ProcessResult?>> FakeInstaller(TempProject project, int exitCode = 0) => (spec, _) =>
