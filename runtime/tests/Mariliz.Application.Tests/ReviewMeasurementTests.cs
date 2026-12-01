@@ -120,7 +120,7 @@ public class ReviewMeasurementTests(ITestOutputHelper output)
         try
         {
             var review = await service.ReviewCommitAsync(projectId, item["commit"]!.GetValue<string>(), options, CancellationToken.None);
-            var findings = review.Findings.Select(finding => new MeasuredFinding(finding.RuleId, finding.Path, finding.StartLine, ModeOf(finding), finding.Source)).ToList();
+            var findings = review.Findings.Select(finding => new MeasuredFinding(finding.RuleId, finding.Path, finding.StartLine, ModeOf(finding), finding.Source, finding.Title, finding.ActualBehavior, finding.Evidence.Excerpt)).ToList();
             var runs = review.ModelRuns ?? [];
             var outcome = runs.Count == 0 ? null : runs.All(run => run.State == ModelRunStates.Used) ? "used" : runs.First(run => run.State != ModelRunStates.Used).FailureCode ?? runs.First(run => run.State != ModelRunStates.Used).State;
             return new MeasuredCase(id, isControl, defects, findings, review.Verdict, runs.Sum(run => run.InputTokens), runs.Sum(run => run.OutputTokens), null, outcome);
