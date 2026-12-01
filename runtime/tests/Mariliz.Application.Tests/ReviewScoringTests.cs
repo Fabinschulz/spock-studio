@@ -159,4 +159,41 @@ public class ReviewScoringTests
         Assert.Contains("## Alarme em controles (teto de falso positivo)", markdown, StringComparison.Ordinal);
         Assert.Contains("| todos os achados | 1 | 1 (100%)", markdown, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Diz_em_quantas_revisoes_o_modelo_rodou_e_por_que_nao_rodou_nas_outras()
+    {
+        var report = ReviewScoring.Score(
+        [
+            new("a", false, [new("x.cs", 1)], [], ReviewVerdicts.ApprovedWithWarnings, 10, 5, null, "used"),
+            new("b", false, [new("y.cs", 1)], [], ReviewVerdicts.ApprovedWithWarnings, 0, 0, null, "MODEL_TIMEOUT"),
+            new("c", true, [], [], ReviewVerdicts.ApprovedWithWarnings, 0, 0, null, "MODEL_TIMEOUT"),
+            new("d", true, [], [], ReviewVerdicts.Approved, 0, 0, null)
+        ]);
+
+        Assert.Equal((3, 1), (report.ModelRequested, report.ModelUsed));
+        Assert.Equal(("MODEL_TIMEOUT", 2), (report.ModelFailures![0].Code, report.ModelFailures[0].Cases));
+        var markdown = ReviewScoring.ToMarkdown(report, "Medição");
+        Assert.Contains("O modelo rodou em 1 de 3 revisões", markdown, StringComparison.Ordinal);
+        Assert.Contains("MODEL_TIMEOUT em 2", markdown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Se_o_modelo_nao_rodou_em_nenhuma_o_relatorio_avisa_que_os_numeros_nao_dizem_nada_sobre_ele()
+    {
+        var report = ReviewScoring.Score([new("a", false, [new("x.cs", 1)], [], ReviewVerdicts.ApprovedWithWarnings, 0, 0, null, "MODEL_UNAVAILABLE")]);
+
+        var markdown = ReviewScoring.ToMarkdown(report, "Medição");
+
+        Assert.Equal(0, report.ModelUsed);
+        Assert.Contains("Nenhuma revisão usou o modelo", markdown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Sem_modelo_pedido_o_relatorio_nao_fala_do_modelo()
+    {
+        var markdown = ReviewScoring.ToMarkdown(ReviewScoring.Score([new("a", false, [new("x.cs", 1)], [], ReviewVerdicts.Approved, 0, 0, null)]), "Medição");
+
+        Assert.DoesNotContain("O modelo rodou", markdown, StringComparison.Ordinal);
+    }
 }

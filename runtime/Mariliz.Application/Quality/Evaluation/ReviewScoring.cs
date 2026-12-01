@@ -24,7 +24,10 @@ public sealed record MeasuredCase(
     string? Verdict,
     int InputTokens,
     int OutputTokens,
-    string? Error);
+    string? Error,
+    // O que o modelo fez nesta revisão: nulo quando não foi pedido, "used" quando respondeu, ou o código da falha. Sem isto uma medição
+    // "com modelo" em que o modelo não rodou pareceria um modelo que não achou nada.
+    string? ModelOutcome = null);
 
 public sealed record RecallRow(string Label, int Cases, int LineHits, int NearHits, int FileHits, int Defects, int DefectsHit);
 
@@ -43,7 +46,12 @@ public sealed record MeasurementReport(
     IReadOnlyList<ControlRow> ControlFlags,
     IReadOnlyList<RuleRow> Rules,
     int InputTokens,
-    int OutputTokens);
+    int OutputTokens,
+    int ModelRequested = 0,
+    int ModelUsed = 0,
+    IReadOnlyList<ModelFailureRow>? ModelFailures = null);
+
+public sealed record ModelFailureRow(string Code, int Cases);
 
 /// <summary>
 /// A medição da revisão sobre alterações reais, pelo método do SZZ: o defeito é uma linha que um commit de correção removeu
@@ -93,7 +101,9 @@ public static class ReviewScoring
             defects.Count, controls.Count, cases.Count - ran.Count, recall,
             pointedInDefects.Count, onDefectLine,
             defects.Count(item => item.Verdict == ReviewVerdicts.Rejected), flags, rules,
-            cases.Sum(item => item.InputTokens), cases.Sum(item => item.OutputTokens));
+            cases.Sum(item => item.InputTokens), cases.Sum(item => item.OutputTokens),
+            ran.Count(item => item.ModelOutcome is not null), ran.Count(item => item.ModelOutcome == "used"),
+            [.. ran.Where(item => item.ModelOutcome is not null and not "used").GroupBy(item => item.ModelOutcome!).Select(group => new ModelFailureRow(group.Key, group.Count())).OrderByDescending(row => row.Cases).ThenBy(row => row.Code, StringComparer.Ordinal)]);
     }
 
     private static RecallRow Recall(string label, IReadOnlyList<MeasuredCase> defects, Func<MeasuredFinding, bool> keep)
@@ -131,7 +141,13 @@ public static class ReviewScoring
     {
         var text = new StringBuilder();
         text.AppendLine($"# {title}").AppendLine();
-        text.AppendLine($"Commits com defeito: {report.DefectCases}. Commits de controle: {report.Controls}. Revisões que não rodaram: {report.NotRun}.").AppendLine();
+        text.AppendLine($"Commits com defeito: {report.DefectCases}. Commits de controle: {report.Controls}. Revisões que não rodaram: {report.NotRun}.");
+        if (report.ModelRequested > 0)
+        {
+            text.AppendLine($"**O modelo rodou em {report.ModelUsed} de {report.ModelRequested} revisões.**{(report.ModelUsed == report.ModelRequested ? "" : " Onde não rodou, o resultado é só o dos detectores: " + string.Join(", ", (report.ModelFailures ?? []).Select(row => $"{row.Code} em {row.Cases}")) + ".")}");
+            if (report.ModelUsed == 0) text.AppendLine().AppendLine("> Nenhuma revisão usou o modelo: os números abaixo não dizem nada sobre ele.");
+        }
+        text.AppendLine();
 
         text.AppendLine("## Recall (o defeito corrigido depois foi apontado?)").AppendLine();
         text.AppendLine("| Quem apontou | Commits | Linha exata | Até 3 linhas | Mesmo arquivo | Defeitos apontados |").AppendLine("| --- | --- | --- | --- | --- | --- |");

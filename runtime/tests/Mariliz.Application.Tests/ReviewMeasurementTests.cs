@@ -36,7 +36,7 @@ public class ReviewMeasurementTests(ITestOutputHelper output)
     {
         using var network = new HttpsModelTransport();
         var gateway = new ModelGateway(new EnvModelSettings(ModelProviders.OpenAi.Id, LiveKeys.Read(LiveKeys.OpenAi)), network, timeout: TimeSpan.FromSeconds(120), chat: network);
-        Assert.True((await MeasureAsync(gateway, "OpenAI", defaultLimit: 30)).DefectCases > 0);
+        AssertModelRan(await MeasureAsync(gateway, "OpenAI", defaultLimit: 30));
     }
 
     [MeasureFact(LiveKeys.Anthropic)]
@@ -44,7 +44,14 @@ public class ReviewMeasurementTests(ITestOutputHelper output)
     {
         using var network = new HttpsModelTransport();
         var gateway = new ModelGateway(new EnvModelSettings(ModelProviders.Anthropic.Id, LiveKeys.Read(LiveKeys.Anthropic)), network, timeout: TimeSpan.FromSeconds(120), chat: network);
-        Assert.True((await MeasureAsync(gateway, "Anthropic", defaultLimit: 30)).DefectCases > 0);
+        AssertModelRan(await MeasureAsync(gateway, "Anthropic", defaultLimit: 30));
+    }
+
+    // Uma medição "com modelo" em que o modelo não respondeu em nenhuma revisão não mede o modelo: falha, dizendo o porquê.
+    private static void AssertModelRan(MeasurementReport report)
+    {
+        Assert.True(report.DefectCases > 0);
+        Assert.True(report.ModelUsed > 0, $"O modelo não rodou em nenhuma das {report.ModelRequested} revisões: {string.Join(", ", (report.ModelFailures ?? []).Select(row => $"{row.Code} em {row.Cases}"))}.");
     }
 
     private async Task<MeasurementReport> MeasureAsync(ModelGateway? gateway, string label, int defaultLimit)
@@ -70,6 +77,9 @@ public class ReviewMeasurementTests(ITestOutputHelper output)
 
         var report = ReviewScoring.Score(measured);
         var markdown = ReviewScoring.ToMarkdown(report, $"Medição da revisão ({label})");
+        // Um gateway de teste não prova que o modelo anunciado é o que responde: o relatório diz o que foi usado e o aviso.
+        if (gateway is not null && Environment.GetEnvironmentVariable("MARILIZ_DEV_MODEL_GATEWAY") is { Length: > 0 } via)
+            markdown += $"\n> Rodada por um gateway de teste (`{new Uri(via).Host}`), com o modelo `{Environment.GetEnvironmentVariable($"MARILIZ_DEV_{label.ToUpperInvariant()}_MODEL") ?? "padrão"}`. O gateway não verifica a identidade do modelo, então isto não é uma linha de base oficial.\n";
         var folder = Environment.GetEnvironmentVariable("MARILIZ_EVAL_OUT") is { Length: > 0 } outFolder ? outFolder : Path.GetTempPath();
         Directory.CreateDirectory(folder);
         var stem = Path.Combine(folder, $"medicao-da-revisao-{label.Replace(' ', '-').ToLowerInvariant()}");
@@ -97,7 +107,8 @@ public class ReviewMeasurementTests(ITestOutputHelper output)
             var review = await service.ReviewCommitAsync(projectId, item["commit"]!.GetValue<string>(), options, CancellationToken.None);
             var findings = review.Findings.Select(finding => new MeasuredFinding(finding.RuleId, finding.Path, finding.StartLine, ModeOf(finding), finding.Source)).ToList();
             var runs = review.ModelRuns ?? [];
-            return new MeasuredCase(id, isControl, defects, findings, review.Verdict, runs.Sum(run => run.InputTokens), runs.Sum(run => run.OutputTokens), null);
+            var outcome = runs.Count == 0 ? null : runs.All(run => run.State == ModelRunStates.Used) ? "used" : runs.First(run => run.State != ModelRunStates.Used).FailureCode ?? runs.First(run => run.State != ModelRunStates.Used).State;
+            return new MeasuredCase(id, isControl, defects, findings, review.Verdict, runs.Sum(run => run.InputTokens), runs.Sum(run => run.OutputTokens), null, outcome);
         }
         catch (EngineException ex)
         {
