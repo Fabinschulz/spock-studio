@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -13,10 +13,11 @@ function recent(id: string, overrides: Partial<RecentProject> = {}): RecentProje
 }
 
 function Probe() {
-  const { selected, error, pick } = useProjectSelectionContext();
+  const { selected, restoring, error, pick } = useProjectSelectionContext();
   return (
     <>
       <p data-testid="selected">{selected?.displayName ?? 'nenhum'}</p>
+      <p data-testid="restoring">{restoring ? 'reabrindo' : 'parado'}</p>
       <p data-testid="error">{error ?? 'sem erro'}</p>
       <button type="button" onClick={() => void pick()}>
         escolher
@@ -45,11 +46,33 @@ describe('seleção de projeto · reabrir o último', () => {
     expect(openRecent).toHaveBeenCalledExactlyOnceWith('r-1');
   });
 
+  it('diz que está reabrindo do primeiro quadro até o host devolver o projeto', async () => {
+    let finish: (project: SelectedProject) => void = () => undefined;
+    const openRecent = vi.fn(() => new Promise<SelectedProject>((resolve) => (finish = resolve)));
+    renderProvider({ pick: vi.fn(), recents: vi.fn().mockResolvedValue([recent('r-1')]), openRecent }, true);
+
+    expect(screen.getByTestId('restoring')).toHaveTextContent('reabrindo');
+    await waitFor(() => expect(openRecent).toHaveBeenCalled());
+    expect(screen.getByTestId('restoring')).toHaveTextContent('reabrindo');
+
+    await act(async () => finish(loja));
+    expect(screen.getByTestId('selected')).toHaveTextContent('loja');
+    expect(screen.getByTestId('restoring')).toHaveTextContent('parado');
+  });
+
+  it('sem nada para reabrir, deixa de dizer que está reabrindo', async () => {
+    renderProvider({ pick: vi.fn(), recents: vi.fn().mockResolvedValue([]), openRecent: vi.fn() }, true);
+
+    await waitFor(() => expect(screen.getByTestId('restoring')).toHaveTextContent('parado'));
+    expect(screen.getByTestId('selected')).toHaveTextContent('nenhum');
+  });
+
   it('sem a opção, o aplicativo abre sem projeto, como antes', async () => {
     const openRecent = vi.fn();
     const recents = vi.fn().mockResolvedValue([recent('r-1')]);
     renderProvider({ pick: vi.fn(), recents, openRecent });
 
+    expect(screen.getByTestId('restoring')).toHaveTextContent('parado');
     await waitFor(() => expect(recents).toHaveBeenCalled());
     expect(openRecent).not.toHaveBeenCalled();
     expect(screen.getByTestId('selected')).toHaveTextContent('nenhum');
