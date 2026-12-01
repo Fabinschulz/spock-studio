@@ -427,6 +427,32 @@ credencial fica só no computador e que a IDE só consulta. O banco salvo entra 
 `spock.yaml`. Detalhe em [CONNECTOR_HUB.md](CONNECTOR_HUB.md) §5.1. Pendências: SQLite no formulário, rodar com DBHub, IDE e
 banco reais, e ver a tela ao vivo.
 
+**Estado do D3 (2026-12-01):** dois pedaços, feitos em paralelo e entregues juntos.
+
+- **`spock_delivery_check`** (`Mcp/DeliveryCheckTool.cs`; contrato `spock_delivery_check.output.schema.json`). Só leitura:
+  nunca roda git, revisão, modelo, verificações do projeto nem consulta de dependências, e não grava nada. Lê a revisão que a
+  pessoa já rodou na tela Qualidade e as decisões dela. Argumentos `project?`, `item?`, `review?`; vale `review`, depois `item`
+  (a revisão mais recente cuja origem bate), depois a mais recente do projeto. Devolve `deliveryState` (`no_review`,
+  `signed_approved`, `signed_rejected`, `blocked`, `pending_signature`), `pending[]` (bloqueios abertos, verificações que não
+  passaram, critério não atendido, em parte, ou "atendido" sem linha de evidência, juízes que pedem decisão), `verified[]`,
+  `unverifiable[]` (o que o Spock não pôde provar, dito em voz alta), as decisões e a assinatura. Mostra sempre a data da revisão:
+  é um retrato, e a pessoa renova na tela. Item sem revisão responde `ITEM_NOT_FOUND` com o próximo passo; projeto sem nenhuma
+  revisão responde sem erro.
+- **Política do vínculo.** O texto dos critérios de uma revisão com origem pode ter vindo da descrição de um item: só chega à IDE
+  no nível `full`; no `items` saem a origem e o critério como "texto não liberado"; abaixo disso, nada do item. Critérios
+  digitados pela pessoa, sem origem, saem com o texto.
+- **Risco `delivery-pending` ("Entrega com pendência")** na Gestão (`Management/DeliveryPendingRule.cs`; catálogo de métricas
+  v2). Para cada item com revisão vinculada vale só a revisão mais recente; há risco quando ela tem bloqueio aberto (o mesmo
+  número da tela Qualidade) e a entrega não foi assinada como aprovada. Some ao resolver os bloqueios, ao assinar a aprovação ou
+  com uma revisão mais nova limpa. Severidade média; alta a partir de 5 itens. Evidência só com fatos (id da revisão, quantos
+  bloqueios, data): nada de trecho de código nem da descrição. Para a IDE, chave e título do item só nos níveis `items` e
+  `full`. A Gestão só lê revisões (`IReviewReader`).
+- **Limites.** O histórico de risco (`management.risk_history`) só reflete a pendência na próxima sincronização completa:
+  `management.risks` muda na hora ao resolver ou assinar, a trilha não. Revisão inconclusiva ou sem alterações, sem bloqueio
+  contado, não gera o risco. A ferramenta e o risco foram testados com dados semeados: nenhuma IDE, Jira ou GitHub reais. Não
+  feito: orientar o agente (bloco do `CLAUDE.md`) a chamar `spock_delivery_check` antes de concluir, critério com id (`AC-1`)
+  ligado a evidência e a classificação por tipo do item.
+
 **Estado do D2 (2026-12-01):** a revisão da Qualidade parte de um item sincronizado. `quality.item.list` e
 `quality.item.criteria` (só leem o que já foi sincronizado), leitor determinístico dos critérios na descrição
 (`Quality/ItemCriteria.cs`: seção de critérios, ou cenários Dado/Quando/Então; sempre inferido, a pessoa confere e edita), e
@@ -477,7 +503,7 @@ seguidas a data da última completa se perde, e a fonte aparece como nunca compl
 | 7 | Nova conexão (Azure DevOps ou MCP de banco) | Não atendido | I1, I2, F4 |
 | 8 | Projeto não autorizado | **Atendido**: o servidor não sobe sem vínculo e trata fora do escopo como inexistente | Código de erro tipado (F3') |
 | 9 | Jira indisponível | **Não atendido**: a data mostrada não é a da sincronização | E0 |
-| 10 | Entrega concluída | Parcial: a Qualidade aponta achados e pede decisão, com critérios digitados ou lidos do item sincronizado (D2) e modelo configurado | Leitura pelo MCP e pendência com a evidência que falta (D3') |
+| 10 | Entrega concluída | Parcial: a Qualidade aponta achados e pede decisão, com critérios digitados ou lidos do item sincronizado (D2); a IDE lê a entrega por `spock_delivery_check` e a Gestão mostra o risco `delivery-pending` (D3) | Ver numa IDE real; orientar o agente a chamar a ferramenta ao concluir |
 | 11 | Portfólio pelo gestor | Parcial: a tela funciona com dados semeados | GitHub e Jira reais de ponta a ponta; portfólio na IDE (M1) |
 | 12 | Públicos diferentes | Só no Modelo A: cada pessoa vê o que a credencial e os vínculos dela permitem | Papéis dependem de DD-1 e DD-2 (M3) |
 

@@ -31,8 +31,8 @@
 > | MCP-5 auditoria | **Fechado no F3:** o servidor registra as nove que não se auditavam, e `decisions` registra também sem resultado |
 > | MCP-6 só texto | Parcial: quatro estruturadas |
 > | Gestão | Nenhuma das ferramentas do §3.3 foi criada. O `spock_boot` roteia cinco leituras de gestão (acompanhamento, riscos, histórico de riscos, previsão, marcos) com saída estruturada (`Mcp/McpBootDispatcher.cs`); o conteúdo de cada uma não foi comparado com o contrato proposto no §5 |
-> | Entrega | Nenhuma das ferramentas do §3.4 foi criada; a revisão de código e a decisão de entrega existem só no protocolo da tela (`quality.*`) |
-> | Tela de Agentes | **Fechado no F3:** `ide.connection` anuncia as 26 ferramentas fixas (`Mcp/McpCatalog.cs`); as de nuvem por leitura dependem do projeto |
+> | Entrega | **D3 (2026-12-01):** `spock_delivery_check` lê a revisão da Qualidade já gravada e a decisão da pessoa (só leitura, nunca roda revisão). `git_changes` e `pull_request_status` não foram criadas |
+> | Tela de Agentes | **Fechado no F3:** `ide.connection` anuncia as 27 ferramentas fixas (`Mcp/McpCatalog.cs`); as de nuvem por leitura dependem do projeto |
 > | Revisão do protocolo | Deixada ao SDK; qual revisão cada IDE negocia não foi verificado |
 >
 > **Recomendação revista para o §3.3 e o §3.4:** antes de criar seis ferramentas de gestão, medir o que o `spock_boot` já
@@ -161,7 +161,7 @@ seriam redundantes.
 
 | Ferramenta | Situação | Retorno | Fase |
 | --- | --- | --- | --- |
-| `delivery_check` | **N** | Para um item ou uma branch: critérios contra evidência (diff, testes, validação), pendências, o que não pôde ser verificado | P1/P2 ([DELIVERY_VERIFICATION.md](DELIVERY_VERIFICATION.md)) |
+| `delivery_check` | **Feita como `spock_delivery_check`** (D3) | O estado da entrega da revisão da Qualidade mais recente do projeto, de um item ou de um id: `deliveryState`, `pending[]`, `verified[]`, `unverifiable[]`, decisões e assinatura da pessoa, limitações. Contrato `spock_delivery_check.output.schema.json`. Detalhe no [ROADMAP.md](ROADMAP.md) §10 | P1/P2 ([DELIVERY_VERIFICATION.md](DELIVERY_VERIFICATION.md)) |
 | `git_changes` | **N** (P1-3 da auditoria) | Diff resumido, commits da branch, arquivos fora do escopo declarado | P1 |
 | `pull_request_status` | **N** | PR ligado, reviews, checks | P2 |
 
