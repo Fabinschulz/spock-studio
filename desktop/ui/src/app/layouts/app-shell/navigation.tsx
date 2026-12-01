@@ -268,9 +268,19 @@ const CONNECTIONS: NavArea = {
   id: 'connections',
   label: 'Conexões',
   icon: <IntersectingArrowsIcon fontSize="small" />,
-  to: pathTo('integrations'),
+  to: pathTo('connections'),
   description: 'As ferramentas, a nuvem e os modelos de IA que o Spock Studio pode usar.',
   items: [
+    {
+      id: 'connections-hub',
+      label: 'Visão geral',
+      keywords: 'conexões saúde estado conferir funcionando',
+      summary: 'O que está conectado e como está',
+      icon: <IntersectingArrowsIcon fontSize="small" />,
+      description: 'Todas as conexões em um lugar, com o estado de cada uma e como corrigir o que falhou.',
+      to: pathTo('connections'),
+      end: true
+    },
     {
       id: 'integrations',
       label: 'Serviços',

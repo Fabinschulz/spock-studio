@@ -18,6 +18,7 @@ export const paths = {
   runs: '/execucoes',
   timeline: '/linha-do-tempo',
   audit: '/auditoria',
+  connections: '/conexoes',
   integrations: '/integracoes',
   cloud: '/cloud',
   infrastructure: '/infraestrutura',

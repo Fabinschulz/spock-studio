@@ -45,13 +45,14 @@ O seletor de ambiente do topo e o menu que mudava com ele viraram uma coisa só.
 | Engenharia | Visão geral · Padrões do projeto (Estado e revisões, Catálogo) · Configurar · Pedidos (Pedido de engenharia, Agentes de IA) · Conhecimento · Segurança · Infraestrutura. Fora do menu: Arquitetura, Da ideia ao projeto |
 | Gestão | Portfólio · Acompanhamento · Assistente · Relatório |
 | Atividade | Execuções · Histórico (Linha do tempo, Auditoria). Fora do menu: a execução aberta |
-| Conexões | Serviços · Nuvem · Modelos de IA |
+| Conexões | Visão geral · Serviços · Nuvem · Modelos de IA · Agentes de IA |
 | Configurações | Modelos de IA · Diagnóstico · Sobre |
 
 - A área atual vem da rota (`areaOf`), não de uma preferência guardada: não existe mais "ambiente lembrado".
 - O painel recolhe e expande (botão no pé da barra, Ctrl B), e a escolha vale para a próxima abertura.
 - Abaixo de 864 px o painel começa recolhido e, aberto, fica por cima do conteúdo; Esc ou trocar de tela o fecha. Abaixo de 600 px a barra fica só com os ícones: o nome continua sendo o nome acessível e aparece como dica.
 - Gestão e Engenharia ficam a um clique uma da outra, sobre o mesmo projeto. Sem projeto aberto, Gestão abre no Portfólio.
+- **Conexões abre na Visão geral** (`features/connections-hub`): serviços, nuvem e modelos de IA num só catálogo, com busca, filtros por estado e por tipo (cada chip conta o que a escolha deixaria), grupos por urgência (precisam de atenção, conectadas, disponíveis) e um painel de detalhe ao lado, que vira bloco acima da lista quando a largura não comporta. O estado de cada conexão vem das três leituras que já existiam; uma conexão que responde mas não é conferida há sete dias aparece como "Conferir de novo", sem estar com erro. "Conferir agora" e "Conferir todas" só leem do provedor. Uma falha traz o que houve e o que fazer, com o código e a mensagem do motor recolhidos, e um relatório copiável que não inclui credencial nem caminho de projeto. Credencial, vínculo com projeto e remoção continuam nas telas de cada tipo; nenhum método novo no motor.
 
 ### B — Área de trabalho
 
