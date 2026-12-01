@@ -80,6 +80,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "aitool.list",
     "agent.run",
     "ide.connection",
+    "ide.diagnostics",
     "context.review",
     "security.scan",
     "security.plan",

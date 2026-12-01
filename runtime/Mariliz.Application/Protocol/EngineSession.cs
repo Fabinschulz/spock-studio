@@ -83,7 +83,8 @@ public sealed class EngineSession
         BootService? boot = null,
         CodeReviewService? quality = null,
         ReviewDecisionService? qualityDecisions = null,
-        DatabaseConnectionService? databases = null)
+        DatabaseConnectionService? databases = null,
+        IdeDiagnosticsService? ideDiagnostics = null)
     {
         _engineVersion = engineVersion;
         _workspace = workspace;
@@ -109,6 +110,7 @@ public sealed class EngineSession
             aiTools is null ? null : new AiToolRequestHandler(aiTools),
             agents is null ? null : new AgentRequestHandler(agents),
             ide is null ? null : new IdeRequestHandler(ide),
+            ideDiagnostics is null ? null : new IdeDiagnosticsRequestHandler(ideDiagnostics),
             contextReview is null ? null : new ContextRequestHandler(contextReview),
             security is null ? null : new SecurityRequestHandler(security),
             ideas is null ? null : new IdeaRequestHandler(ideas),
