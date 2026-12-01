@@ -28,6 +28,11 @@ public sealed class SyncService(
     // Limita as chamadas que um pedido pode disparar no provedor.
     public const int MaxPages = 50;
 
+    /// <summary>Quantos pull requests abertos têm o detalhe (arquivos, revisões, checks) lido por sincronização: cada um custa cinco chamadas.</summary>
+    public const int MaxPullRequestDetails = 30;
+
+    public const string PullRequestDetailErrorCode = "INTEGRATION_PR_DETAIL_PARTIAL";
+
     private readonly CancellationTokenSource _shutdown = new();
     private readonly ConcurrentDictionary<string, Task> _tasks = new(StringComparer.Ordinal);
 
@@ -119,6 +124,9 @@ public sealed class SyncService(
                 }
                 cursor = cursor with { Page = page.Next };
             }
+
+            if (connector is IPullRequestDetailConnector details && integration.Scope.DataKinds.Contains(DataKinds.PullRequests))
+                execution = await RefreshPullRequestDetailsAsync(integration, execution, details, access, synced, ct);
         }
         catch (EngineException ex)
         {
@@ -153,6 +161,52 @@ public sealed class SyncService(
         }
         FinishBookkeeping(integration, execution);
         Publish(integration, execution, FinishedEvent, ++seq);
+        return execution;
+    }
+
+    // Só os pull requests abertos mais recentes, de tudo o que já foi sincronizado (um check novo não muda a data do pull request,
+    // então reler só os que vieram nesta sincronização deixaria o detalhe velho). Um pull request fechado guarda o último detalhe lido.
+    // A falha de um pull request não derruba a sincronização: ele fica como estava e a execução termina como parcial, com o motivo.
+    // Limite, credencial e indisponibilidade valem para todos os demais: nesses casos para de chamar o provedor.
+    private async Task<SyncExecution> RefreshPullRequestDetailsAsync(
+        ProjectIntegration integration, SyncExecution execution, IPullRequestDetailConnector source, ConnectorAccess access, SyncedData synced, CancellationToken ct)
+    {
+        var targets = synced.Items.Values
+            .Where(stored => stored.Item.Kind == DataKinds.PullRequests && stored.Item.StatusCategory != StatusCategories.Done && stored.Item.ClosedAt is null)
+            .OrderByDescending(stored => stored.Item.UpdatedAt).ThenBy(stored => stored.Item.ExternalId, StringComparer.Ordinal)
+            .Take(MaxPullRequestDetails)
+            .Select(stored => stored.Item)
+            .ToList();
+        if (targets.Count == 0) return execution;
+
+        var failed = 0;
+        for (var index = 0; index < targets.Count; index++)
+        {
+            try
+            {
+                var detail = await source.FetchPullRequestDetailAsync(access, integration.Scope, targets[index].ExternalId, ct);
+                synced.Upsert(targets[index] with { PullRequest = detail }, clock.UtcNow);
+            }
+            catch (EngineException ex)
+            {
+                failed++;
+                if (ex.Code is IntegrationErrors.AuthFailedCode or "INTEGRATION_RATE_LIMITED" or "INTEGRATION_UNAVAILABLE")
+                {
+                    failed += targets.Count - index - 1;
+                    break;
+                }
+            }
+        }
+        data.Write(integration.ProjectId, integration.Id, synced);
+        if (failed == 0) return execution;
+
+        execution = execution with
+        {
+            Status = SyncStatus.Partial,
+            Error = new IntegrationError(PullRequestDetailErrorCode,
+                $"{failed} de {targets.Count} pull requests abertos ficaram sem o detalhe atualizado (arquivos, revisões e checks).", clock.UtcNow)
+        };
+        synced.Record(execution);
         return execution;
     }
 
