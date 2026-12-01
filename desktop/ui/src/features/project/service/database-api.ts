@@ -14,6 +14,8 @@ export interface DatabaseInput {
   engine: string;
   ssl: boolean;
   maxRows: number | null;
+  /** Só no SQLite: o arquivo, a partir da pasta do projeto. Ele não tem endereço, usuário nem senha. */
+  path?: string;
   host: string;
   port: number | null;
   database: string;
@@ -27,22 +29,25 @@ export async function readDatabases(client: EngineClient, projectId: string): Pr
 }
 
 export function saveDatabase(client: EngineClient, projectId: string, input: DatabaseInput): Promise<DatabaseSaved> {
-  return client.request(
-    'database.save',
-    {
-      projectId,
-      id: input.id,
-      engine: input.engine,
-      ssl: input.ssl,
-      ...(input.maxRows === null ? {} : { maxRows: input.maxRows }),
-      host: input.host,
-      ...(input.port === null ? {} : { port: input.port }),
-      database: input.database,
-      user: input.user,
-      password: input.password
-    },
-    databaseSavedSchema
-  );
+  const common = {
+    projectId,
+    id: input.id,
+    engine: input.engine,
+    ssl: input.ssl,
+    ...(input.maxRows === null ? {} : { maxRows: input.maxRows })
+  };
+  // O SQLite é um arquivo: nada de endereço, usuário nem senha no pedido.
+  const specific =
+    input.engine === 'sqlite'
+      ? { path: input.path ?? '' }
+      : {
+          host: input.host,
+          ...(input.port === null ? {} : { port: input.port }),
+          database: input.database,
+          user: input.user,
+          password: input.password
+        };
+  return client.request('database.save', { ...common, ...specific }, databaseSavedSchema);
 }
 
 export async function removeDatabase(client: EngineClient, projectId: string, id: string): Promise<DatabaseOverview> {
@@ -50,7 +55,7 @@ export async function removeDatabase(client: EngineClient, projectId: string, id
   return overview;
 }
 
-/** Só abre a porta do endereço: não abre sessão no banco, então não diz se a senha está certa. */
+/** Só abre a porta do endereço (ou confere se o arquivo do SQLite existe): não abre sessão no banco, então não diz se a senha está certa. */
 export async function checkDatabase(client: EngineClient, projectId: string, id: string): Promise<DatabaseCheck> {
   const { check } = await client.request('database.check', { projectId, id }, databaseCheckSchema);
   return check;

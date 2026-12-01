@@ -30,6 +30,7 @@ internal sealed class DatabaseRequestHandler(DatabaseConnectionService service) 
     private static JsonObject Saved(DatabaseSaved saved) => new()
     {
         ["overview"] = IntegrationJson.Node(saved.Overview),
-        ["declarationInSync"] = saved.DeclarationInSync
+        ["declarationInSync"] = saved.DeclarationInSync,
+        ["warnings"] = IntegrationJson.Node(saved.Warnings ?? [])
     };
 }
