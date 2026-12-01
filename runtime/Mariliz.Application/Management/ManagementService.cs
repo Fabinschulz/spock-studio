@@ -7,7 +7,10 @@ using Mariliz.Application.Workspace;
 namespace Mariliz.Application.Management;
 
 // Só lê o que já foi sincronizado: não chama provedor, não grava nada e não usa modelo de linguagem.
-public sealed class ManagementService(WorkspaceAuthorizer workspace, IntegrationHub hub, IClock clock, IRiskHistoryStore? riskHistory = null)
+/// <param name="includeSource">Quem consome decide quais fontes entram. A IDE passa um filtro pela política (<see cref="IdeLevel.None"/>
+/// fica de fora); a tela da pessoa não filtra.</param>
+public sealed class ManagementService(WorkspaceAuthorizer workspace, IntegrationHub hub, IClock clock, IRiskHistoryStore? riskHistory = null,
+    Func<ProjectIntegration, bool>? includeSource = null)
 {
     public const int DefaultWeeks = 8;
     public const int MinWeeks = 2;
@@ -149,6 +152,7 @@ public sealed class ManagementService(WorkspaceAuthorizer workspace, Integration
     {
         var connections = hub.Connections.List().ToDictionary(c => c.Id, c => c.Status, StringComparer.Ordinal);
         return hub.Projects.List(projectId)
+            .Where(integration => includeSource?.Invoke(integration) ?? true)
             .Select(integration => (integration, hub.Projects.Data(integration),
                 connections.GetValueOrDefault(integration.ConnectionId, ConnectionStatus.Disconnected)))
             .ToList();

@@ -3,6 +3,10 @@ import { z } from 'zod';
 const connectorFieldSchema = z.object({ name: z.string(), label: z.string(), hint: z.string() });
 
 /** O que o motor diz sobre um conector: é dele que a interface tira campos e rótulos, sem conhecer o provedor. */
+/** Quanto de uma fonte chega às IDEs conectadas: nada, ou só números, estados e datas. */
+export const ideLevelSchema = z.enum(['none', 'summary']);
+export type IdeLevel = z.infer<typeof ideLevelSchema>;
+
 export const connectorSchema = z.object({
   provider: z.string(),
   name: z.string(),
@@ -70,7 +74,7 @@ export const projectIntegrationSchema = z.object({
   connectionId: z.string(),
   provider: z.string(),
   scope: z.object({ resource: z.string(), resourceName: z.string(), dataKinds: z.array(z.string()) }),
-  policy: z.object({ feedsKnowledge: z.boolean() }),
+  policy: z.object({ feedsKnowledge: z.boolean(), ide: ideLevelSchema }),
   linkedAt: z.string(),
   connectionName: z.string(),
   connectionStatus: connectionStatusSchema,
@@ -93,6 +97,7 @@ export const reachProjectSchema = z.object({
   resourceName: z.string(),
   dataKinds: z.array(z.object({ id: z.string(), label: z.string() })),
   feedsKnowledge: z.boolean(),
+  ide: ideLevelSchema,
   linkedAt: z.string()
 });
 

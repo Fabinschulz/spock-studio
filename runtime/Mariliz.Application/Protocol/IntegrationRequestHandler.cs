@@ -26,7 +26,7 @@ internal sealed class IntegrationRequestHandler(IntegrationHub hub) : IRequestHa
         ProtocolMethods.IntegrationLink => Integration(await hub.Projects.LinkAsync(
             p.Str("projectId"), p.Str("connectionId"), p.Str("resource"), p.StringList("dataKinds"), ct)),
         ProtocolMethods.IntegrationConfigure => Integration(hub.Projects.Configure(
-            p.Str("projectId"), p.Str("integrationId"), OptionalKinds(p), p.OptionalFlag("feedsKnowledge"))),
+            p.Str("projectId"), p.Str("integrationId"), OptionalKinds(p), p.OptionalFlag("feedsKnowledge"), p.OptionalEnum<IdeLevel>("ide"))),
         ProtocolMethods.IntegrationUnlink => Removed(() => hub.Projects.Unlink(p.Str("projectId"), p.Str("integrationId"))),
         ProtocolMethods.IntegrationSync => new JsonObject
         {

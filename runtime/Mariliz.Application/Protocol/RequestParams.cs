@@ -22,6 +22,15 @@ internal readonly struct RequestParams(JsonObject? values)
 
     public bool Has(string name) => values?[name] is not null;
 
+    public T? OptionalEnum<T>(string name) where T : struct, Enum
+    {
+        if (values?[name] is null) return null;
+        var names = Enum.GetNames<T>().Select(item => char.ToLowerInvariant(item[0]) + item[1..]).ToList();
+        return values[name] is JsonValue v && v.TryGetValue<string>(out var text) && names.Contains(text, StringComparer.Ordinal)
+            ? Enum.Parse<T>(text, ignoreCase: true)
+            : throw new ParamException($"'{name}' precisa ser um destes: {string.Join(", ", names)}.");
+    }
+
     public bool? OptionalFlag(string name) => Has(name) ? Flag(name) : null;
 
     public IReadOnlyDictionary<string, string> StringMap(string name)
