@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "metrics": [
+    {
+      "id": "wip",
+      "label": "Em andamento",
+      "unit": "itens",
+      "definition": "Quantos itens estão agora na categoria \"em andamento\".",
+      "formula": "Contagem dos itens cuja categoria de status é \"em andamento\".",
+      "source": "Itens sincronizados das ferramentas vinculadas ao projeto (GitHub e Jira), na última sincronização completa de cada uma.",
+      "period": "Agora",
+      "limitations": [
+        "Depende de a ferramenta classificar o status; um status sem categoria clara não entra.",
+        "Ainda não há itens sincronizados deste tipo."
+      ]
+    },
+    {
+      "id": "throughput",
+      "label": "Entregas por semana",
+      "unit": "itens/semana",
+      "definition": "Quantos itens foram entregues em cada janela de 7 dias e a média do período.",
+      "formula": "Itens entregues (concluídos com data de fechamento, fora os \"não planejado\", duplicados e pull requests fechados sem merge) por janela de 7 dias; média = total ÷ semanas.",
+      "source": "Itens sincronizados das ferramentas vinculadas ao projeto (GitHub e Jira), na última sincronização completa de cada uma.",
+      "period": "As últimas N semanas, de 2 a 26 (padrão 8), terminando agora.",
+      "limitations": [
+        "No Jira, item concluído sem data de resolução não pode ser contado.",
+        "Tipos de dado não são somados: um pull request e a issue que ele fecha são o mesmo trabalho."
+      ]
+    },
+    {
+      "id": "leadTime",
+      "label": "Lead time",
+      "unit": "dias",
+      "definition": "Tempo entre a criação e a entrega dos itens entregues no período.",
+      "formula": "Mediana e percentil 85 de (fechamento − criação) dos itens entregues no período; precisa de ao menos 5 itens.",
+      "source": "Itens sincronizados das ferramentas vinculadas ao projeto (GitHub e Jira), na última sincronização completa de cada uma.",
+      "period": "As últimas N semanas, de 2 a 26 (padrão 8), terminando agora.",
+      "limitations": [
+        "Com menos de 5 itens entregues no período, não há valor.",
+        "Mede itens que terminaram: o trabalho que ainda está aberto não entra."
+      ]
+    },
+    {
+      "id": "cycleTime",
+      "label": "Cycle time",
+      "unit": "dias",
+      "definition": "Tempo entre o início do trabalho e a entrega dos itens entregues no período.",
+      "formula": "Mediana e percentil 85 de (fechamento − primeira mudança para um status \"em andamento\"); precisa de ao menos 5 itens com início conhecido.",
+      "source": "Itens sincronizados das ferramentas vinculadas ao projeto (GitHub e Jira), na última sincronização completa de cada uma.",
+      "period": "As últimas N semanas, de 2 a 26 (padrão 8), terminando agora.",
+      "limitations": [
+        "A fonte não informa quando o trabalho começou: sem histórico de status, não há como saber a data de início.",
+        "Item entregue sem início conhecido fica fora e é contado à parte."
+      ]
+    },
+    {
+      "id": "blocked",
+      "label": "Bloqueados",
+      "unit": "itens",
+      "definition": "Quantos itens abertos estão bloqueados.",
+      "formula": "Itens abertos com o rótulo \"blocked\" ou \"bloqueado\" ou com um vínculo \"is blocked by\" do Jira.",
+      "source": "Itens sincronizados das ferramentas vinculadas ao projeto (GitHub e Jira), na última sincronização completa de cada uma.",
+      "period": "Agora",
+      "limitations": [
+        "Só o Jira informa o vínculo; sem ele, o número vale só para rótulos.",
+        "Um tipo de vínculo diferente do padrão \"Blocks\" não é lido."
+      ]
+    },
+    {
+      "id": "overdue",
+      "label": "Atrasados",
+      "unit": "itens",
+      "definition": "Quantos itens abertos passaram do prazo.",
+      "formula": "Itens abertos cujo prazo é anterior a hoje (UTC).",
+      "source": "Itens sincronizados das ferramentas vinculadas ao projeto (GitHub e Jira), na última sincronização completa de cada uma.",
+      "period": "Agora",
+      "limitations": [
+        "Item sem prazo informado não conta como atrasado: não se sabe.",
+        "Se a fonte não informa prazo para nenhum item, não há valor."
+      ]
+    },
+    {
+      "id": "forecast",
+      "label": "Previsão de entrega",
+      "unit": "semanas",
+      "definition": "Quando o trabalho aberto deve terminar, em três cenários.",
+      "formula": "Simulação de Monte Carlo com 10.000 rodadas sobre o número de itens entregues por semana nas últimas semanas. Cenários: otimista, provável e conservador (percentis da simulação).",
+      "source": "Itens sincronizados das ferramentas vinculadas ao projeto (GitHub e Jira), na última sincronização completa de cada uma.",
+      "period": "O histórico de entregas por semana, de 6 a 12 semanas.",
+      "limitations": [
+        "O ritmo das próximas semanas se parece com o das semanas usadas no histórico.",
+        "O trabalho restante é o que está aberto hoje; nada novo entra no escopo.",
+        "Os itens restantes têm, em média, o tamanho dos que já foram entregues.",
+        "A equipe e a capacidade continuam as mesmas.",
+        "Não considera dependências nem bloqueios entre itens.",
+        "Não considera férias, feriados nem mudança de equipe.",
+        "Item aberto que na prática foi abandonado conta como trabalho restante.",
+        "Tipos de dado são previstos separadamente: uma issue e o pull request que a fecha não são somados."
+      ]
+    },
+    {
+      "id": "milestoneOutlook",
+      "label": "Situação dos marcos",
+      "unit": "situação",
+      "definition": "Se cada marco cabe no prazo que o provedor guarda.",
+      "formula": "Compara o prazo com a previsão do que falta no marco: no prazo se o cenário conservador cabe; em risco se só o provável cabe; atrasado se nem o provável cabe; vencido se o prazo passou com itens abertos.",
+      "source": "Itens sincronizados das ferramentas vinculadas ao projeto (GitHub e Jira), na última sincronização completa de cada uma.",
+      "period": "Agora",
+      "limitations": [
+        "O ritmo é o do tipo de dado inteiro, não o do marco: o marco sozinho teria poucas entregas para servir de histórico.",
+        "O trabalho restante é o que está aberto no marco hoje; nada novo entra nele.",
+        "A equipe trabalha nos itens do marco, e não em outros itens do projeto, no mesmo ritmo de sempre.",
+        "Não considera a ordem em que os itens serão feitos nem as dependências entre eles.",
+        "O prazo é o que o provedor guarda no marco (data do milestone, data de lançamento da versão); sem ele não há comparação.",
+        "Um item com mais de uma versão de correção no Jira conta em cada uma delas.",
+        "O mesmo nome de marco em tipos de dado diferentes aparece separado, como nas demais visões."
+      ]
+    },
+    {
+      "id": "riskRules",
+      "label": "Riscos por regra",
+      "unit": "riscos",
+      "definition": "Riscos que as regras do motor encontram nos itens, com a evidência de cada um.",
+      "formula": "Regras: overdue, blocked, stalled-wip, review-queue, scope-growth, throughput-drop. Cada uma tem um limiar fixo; a tendência compara as últimas 4 semanas com as anteriores.",
+      "source": "Itens sincronizados das ferramentas vinculadas ao projeto (GitHub e Jira), na última sincronização completa de cada uma.",
+      "period": "Agora, com a tendência das últimas semanas",
+      "limitations": [
+        "Só regras: nenhum risco vem de modelo de IA.",
+        "Com fonte incompleta, um risco pode parecer resolvido só porque o item ainda não chegou."
+      ]
+    }
+  ]
+}
