@@ -30,6 +30,7 @@
     "cargo:selectors": "R-07",
     "cargo:dtoa-short": "R-07",
     "cargo:option-ext": "R-07",
+    "cargo:webpki-root-certs": "ADR-0012 (dependência opcional do ureq, que o sentry lista mas o host não compila; dados de certificados raiz)",
     "pypi:certifi": "R-07",
     "pypi:orjson": "R-07",
     "nuget:JsonSchema.Net": "R-17 / D-11",

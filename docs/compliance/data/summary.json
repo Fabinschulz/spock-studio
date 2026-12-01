@@ -1,11 +1,11 @@
 {
   "gerado_em": "2026-12-01",
-  "total": 970,
+  "total": 1030,
   "por_ecossistema": {
     "GitHub Actions": 1,
     "asset": 3,
     "binário": 8,
-    "cargo": 378,
+    "cargo": 438,
     "externo": 6,
     "npm": 453,
     "nuget": 73,
@@ -15,34 +15,34 @@
     "sistema operacional": 2
   },
   "diretas": 105,
-  "transitivas": 865,
-  "distribuidos": 494,
+  "transitivas": 925,
+  "distribuidos": 552,
   "distribuidos_por_ecossistema": {
     "asset": 3,
     "binário": 6,
-    "cargo": 276,
+    "cargo": 334,
     "npm": 115,
     "nuget": 53,
     "pypi": 41
   },
   "sob_demanda": 5,
   "externos": 9,
-  "desenvolvimento_build": 463,
+  "desenvolvimento_build": 465,
   "nao_instalados": 1,
   "risco": {
-    "BAIXO": 951,
+    "BAIXO": 1011,
     "PENDENTE": 3,
     "MÉDIO": 12,
     "ALTO": 4
   },
   "risco_distribuidos": {
-    "BAIXO": 483,
+    "BAIXO": 541,
     "PENDENTE": 1,
     "MÉDIO": 10
   },
   "licencas_distribuidos": {
-    "MIT": 407,
-    "Apache-2.0": 30,
+    "MIT": 461,
+    "Apache-2.0": 33,
     "BSD-3-Clause": 15,
     "Unicode-3.0": 15,
     "MPL-2.0": 5,
@@ -59,16 +59,17 @@
     "MIT AND BSD-3-Clause": 1,
     "Zlib": 1,
     "MIT AND Unicode-3.0": 1,
+    "CDLA-Permissive-2.0": 1,
     "0BSD": 1,
     "MIT AND LicenseRef-DotNet-Library-License": 1,
     "MPL-2.0 AND MIT": 1,
     "PSF-2.0": 1
   },
   "licencas_declaradas_todos": {
-    "MIT": 538,
-    "MIT OR Apache-2.0": 175,
-    "Apache-2.0": 60,
-    "Apache-2.0 OR MIT": 56,
+    "MIT": 563,
+    "MIT OR Apache-2.0": 200,
+    "Apache-2.0": 63,
+    "Apache-2.0 OR MIT": 62,
     "BSD-3-Clause": 18,
     "Unicode-3.0": 18,
     "ISC": 14,
@@ -93,6 +94,7 @@
     "Apache-2.0 WITH LLVM-exception": 1,
     "Zlib OR Apache-2.0 OR MIT": 1,
     "(MIT OR Apache-2.0) AND Unicode-3.0": 1,
+    "CDLA-Permissive-2.0": 1,
     "(Apache-2.0 AND BSD-3-Clause)": 1,
     "Python-2.0": 1,
     "CC-BY-4.0": 1,
@@ -105,18 +107,18 @@
   "conferencia_arquivo": {
     "PENDENTE": 3,
     "CONFERIDO MANUALMENTE": 24,
-    "CONFERE": 855,
+    "CONFERE": 914,
     "SEM ARQUIVO": 24,
     "DIVERGE": 6,
-    "TEXTO NÃO RECONHECIDO": 1,
+    "TEXTO NÃO RECONHECIDO": 2,
     "SÓ EXPRESSÃO": 57
   },
   "conferencia_distribuidos": {
     "CONFERIDO MANUALMENTE": 11,
-    "CONFERE": 435,
+    "CONFERE": 492,
     "SEM ARQUIVO": 7,
     "DIVERGE": 1,
-    "TEXTO NÃO RECONHECIDO": 1,
+    "TEXTO NÃO RECONHECIDO": 2,
     "SÓ EXPRESSÃO": 39
   },
   "divergentes_distribuidos": [
@@ -129,6 +131,7 @@
     "libappindicator-sys@0.9.0 (Apache-2.0 OR MIT)",
     "selectors@0.38.0 (MPL-2.0)",
     "sqlite-vec@0.1.9 (MIT License, Apache License, Version 2.0)",
+    "webpki-root-certs@1.0.12 (CDLA-Permissive-2.0)",
     "webview2-com-sys@0.39.1 (MIT)",
     "webview2-com@0.39.1 (MIT)"
   ],
