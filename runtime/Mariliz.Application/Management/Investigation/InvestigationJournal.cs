@@ -8,7 +8,7 @@ namespace Mariliz.Application.Management.Investigation;
 // Nunca guarda o texto da pergunta, das hipóteses nem da resposta. Não passa pelo rastreador porque uma investigação só lê; uma falha ao gravar nunca atrapalha a resposta.
 internal sealed class InvestigationJournal(IRunStore? runs, WorkspaceAuthorizer workspace, IClock clock)
 {
-    public void Save(string projectId, string investigationId, string executionId, DateTimeOffset startedAt, ProjectInvestigation? result, string? error, ModelUsage? usage)
+    public void Save(string projectId, string investigationId, string executionId, DateTimeOffset startedAt, ProjectInvestigation? result, string? error, IReadOnlyList<ModelCallRecord>? calls)
     {
         if (runs is null || !workspace.IsAuthorized(projectId)) return;
 
@@ -31,8 +31,11 @@ internal sealed class InvestigationJournal(IRunStore? runs, WorkspaceAuthorizer 
             Describe(journal, result);
         }
 
-        if (usage is { Calls: > 0 })
-            journal.ModelUsage = new JournalModelUsage { Calls = usage.Calls, InputTokens = usage.InputTokens, OutputTokens = usage.OutputTokens };
+        if (calls is { Count: > 0 })
+        {
+            journal.ModelUsage = new JournalModelUsage();
+            journal.ModelUsage.Add(calls);
+        }
         try
         {
             runs.SaveJournal(journal);

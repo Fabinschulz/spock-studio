@@ -52,9 +52,7 @@ public sealed class IdeaArchitectService(
             {
                 var failed = draft is null ? previous : draft.Checks.Where(check => !check.Passed).ToList();
                 var completion = await models.ChatAsync(IdeaPrompts.Request(stage, artifacts, failed), ct);
-                usage.Calls++;
-                usage.InputTokens += completion.InputTokens;
-                usage.OutputTokens += completion.OutputTokens;
+                usage.Add(ModelPurposes.Workflow, completion.Model, 1, completion.InputTokens, completion.OutputTokens);
                 var artifact = Parse(completion.Text, out var problem);
                 var checks = artifact is null ? [new IdeaCheck("json", "A resposta é um objeto JSON", false, problem)] : Check(stage, artifact, artifacts);
                 draft = new IdeaDraft(stage, artifact, checks, checks.All(check => check.Passed), attempt, usage.InputTokens, usage.OutputTokens);

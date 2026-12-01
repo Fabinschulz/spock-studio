@@ -33,6 +33,7 @@ export const ENGINE_METHODS = [
   'run.cancel',
   'run.list',
   'run.detail',
+  'run.usage',
   'run.link',
   'run.unlink',
   'run.linked',

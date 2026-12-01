@@ -130,6 +130,9 @@ public sealed class IdeaArchitectTests : IDisposable
         var journal = Assert.Single(_store.ListJournals(_projectId));
         Assert.Equal((RunKinds.Idea, RunStates.Completed), (journal.Kind, journal.State));
         Assert.Equal(1, journal.ModelUsage!.Calls);
+        var line = Assert.Single(journal.ModelUsage.Lines);
+        Assert.Equal((ModelPurposes.Workflow, "openai", ModelProviders.OpenAi.DefaultModel, 1, 800, 400),
+            (line.Purpose, line.Provider, line.Model, line.Calls, line.InputTokens, line.OutputTokens));
         Assert.DoesNotContain("lojistas", JsonSerializer.Serialize(journal));
     }
 
