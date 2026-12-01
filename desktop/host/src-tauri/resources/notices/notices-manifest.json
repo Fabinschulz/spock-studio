@@ -1,6 +1,6 @@
 {
   "product": "Spock Studio 0.1.0",
-  "components": 552,
+  "components": 553,
   "complete": true,
   "gaps": [],
   "licenseFiles": [
@@ -46,6 +46,7 @@
     "licenses/upstream/msal-dotnet-LICENSE",
     "licenses/upstream/nsis-tauri-utils-LICENSE_APACHE-2.0",
     "licenses/upstream/nsis-tauri-utils-LICENSE_MIT",
+    "licenses/upstream/sentry-dotnet-LICENSE",
     "licenses/upstream/sources.json",
     "licenses/upstream/sqlite-vec-LICENSE-APACHE",
     "licenses/upstream/sqlite-vec-LICENSE-MIT",
@@ -556,6 +557,7 @@
     "nuget:Microsoft.ML.Tokenizers@3.0.0",
     "nuget:ModelContextProtocol.Core@2.4.0",
     "nuget:Newtonsoft.Json@13.0.4",
+    "nuget:Sentry@6.13.0",
     "nuget:System.ClientModel@1.10.0",
     "nuget:System.CodeDom@7.0.0",
     "nuget:System.Formats.Cbor@11.0.0",

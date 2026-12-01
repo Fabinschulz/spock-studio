@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:00ae2966-759f-4efe-85f2-49f64b54e241",
+  "serialNumber": "urn:uuid:9b275f10-868b-405a-9458-eec95a9eea7b",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-01T03:20:07Z",
+    "timestamp": "2026-12-01T15:45:35Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -30012,6 +30012,65 @@
     },
     {
       "type": "library",
+      "bom-ref": "nuget-Sentry-6.13.0",
+      "name": "Sentry",
+      "version": "6.13.0",
+      "purl": "pkg:nuget/Sentry@6.13.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4f0817c3807005aea060a2714c4049599d32f8cc810d33330aaf32c185941331bdb2b3662ae8b800c733eaf67d044b1a658549c678b41080c71a1a3e3d05c354"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/getsentry/sentry-dotnet"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "direta"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "SÓ EXPRESSÃO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/sentry/6.13.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "nuget-System.ClientModel-1.10.0",
       "name": "System.ClientModel",
       "version": "1.10.0",
@@ -33104,6 +33163,7 @@
         "nuget-Microsoft.ML.Tokenizers-3.0.0",
         "nuget-Microsoft.ML.Tokenizers.Data.O200kBase-3.0.0",
         "nuget-ModelContextProtocol.Core-2.4.0",
+        "nuget-Sentry-6.13.0",
         "nuget-System.Security.Cryptography.ProtectedData-10.0.15",
         "nuget-YamlDotNet-18.1.0",
         "pypi-langgraph-1.2.19",
@@ -36543,6 +36603,10 @@
     },
     {
       "ref": "nuget-Newtonsoft.Json-13.0.4",
+      "dependsOn": []
+    },
+    {
+      "ref": "nuget-Sentry-6.13.0",
       "dependsOn": []
     },
     {

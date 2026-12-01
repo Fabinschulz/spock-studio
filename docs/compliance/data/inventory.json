@@ -20244,6 +20244,27 @@
   "nota": ""
  },
  {
+  "nome": "Sentry",
+  "versao": "6.13.0",
+  "tipo": "library",
+  "ecossistema": "nuget",
+  "origem": "https://github.com/getsentry/sentry-dotnet",
+  "uso": "",
+  "dependencia": "direta",
+  "ambiente": "execução",
+  "artefatos": "linux-x64,windows-x64",
+  "licenca_declarada": "MIT",
+  "licenca_confirmada": "MIT",
+  "conferencia": "SÓ EXPRESSÃO",
+  "distribuicao": "incorporado (sidecar .NET single-file)",
+  "obrigacoes": "aviso de copyright e texto da licença nos avisos de terceiros",
+  "risco": "BAIXO",
+  "motivo": "Permissiva: manter aviso de copyright e texto da licença",
+  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/sentry/6.13.0",
+  "hashes": "SHA-512:4f0817c3807005aea060a2714c4049599d32f8cc810d33330aaf32c185941331bdb2b3662ae8b800c733eaf67d044b1a658549c678b41080c71a1a3e3d05c354",
+  "nota": ""
+ },
+ {
   "nome": "System.ClientModel",
   "versao": "1.10.0",
   "tipo": "library",
