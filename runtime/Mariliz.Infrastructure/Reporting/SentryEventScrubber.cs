@@ -4,9 +4,13 @@ using Sentry.Protocol;
 
 namespace Mariliz.Infrastructure.Reporting;
 
-// Monta um evento novo só com o que ajuda a corrigir o erro (tipo, mensagem e pilha limpos, sistema e runtime) em vez de apagar
-// o que se conhece do evento do SDK: o que uma versão futura do SDK passar a coletar não sai sem alguém decidir. Fica de fora o
-// que só a máquina e a pessoa sabem: usuário, nome da máquina, requisição, migalhas, dados extras, módulos, variáveis locais.
+// Monta um evento novo só com o que ajuda a corrigir o erro (tipo e pilha limpos, sistema e runtime) em vez de apagar o que se
+// conhece do evento do SDK: o que uma versão futura do SDK passar a coletar não sai sem alguém decidir. Fica de fora o que só a
+// máquina e a pessoa sabem: usuário, nome da máquina, requisição, migalhas, dados extras, módulos, variáveis locais.
+//
+// A mensagem da exceção também fica de fora (decisão do dono, ADR-0012). No motor ela é texto livre, vindo de arquivos, chaves
+// e nomes do projeto, e nenhuma regra de limpeza garante que um nome de projeto não esteja nela; o tipo e a pilha bastam para
+// achar o defeito, e o protocolo do motor já devolve à interface só o tipo da exceção pelo mesmo motivo.
 internal static class SentryEventScrubber
 {
     // O sistema e o runtime ajudam a reproduzir; o resto dos contextos (dispositivo, cultura, rastro, aplicativo) não.
@@ -26,9 +30,6 @@ internal static class SentryEventScrubber
             DebugImages = source.DebugImages?.Select(CleanImage).ToList()
         };
 
-        if (source.Message is { } message)
-            clean.Message = new SentryMessage { Message = Text(message.Message), Formatted = Text(message.Formatted) };
-
         foreach (var (name, value) in source.Tags) clean.SetTag(name, ReportScrubber.Text(value));
         foreach (var key in KeptContexts)
             if (source.Contexts.TryGetValue(key, out var context)) clean.Contexts[key] = context;
@@ -40,7 +41,7 @@ internal static class SentryEventScrubber
         new()
         {
             Type = source.Type,
-            Value = Text(source.Value),
+            // Sem `Value`: a mensagem não sai (ver o comentário da classe).
             Module = Location(source.Module),
             ThreadId = source.ThreadId,
             Stacktrace = source.Stacktrace is null
@@ -86,8 +87,6 @@ internal static class SentryEventScrubber
             DebugFile = Location(source.DebugFile),
             CodeFile = Location(source.CodeFile)
         };
-
-    private static string? Text(string? value) => value is null ? null : ReportScrubber.Text(value);
 
     private static string? Location(string? value) => value is null ? null : ReportScrubber.Location(value);
 }

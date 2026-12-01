@@ -38,9 +38,14 @@ mínima" (C-2) ainda não feita.
    inesperadas que viram `INTERNAL_ERROR` ao responder um pedido. Erros de negócio (`EngineException` com código, como
    `MODEL_AUTH_FAILED`, `CLOUD_*` e `INTEGRATION_*`), parâmetro inválido, cancelamento, prazo e falha de rede não são relatados
    (`UnexpectedFailures`). A limpeza (`ReportScrubber`, em `Mariliz.Core`) é a mesma da interface, com os mesmos marcadores
-   (`[segredo]`, `[caminho]`, `[email]`) e reaproveitando o `SecretScanner`; o evento enviado é montado do zero só com tipo,
-   mensagem e pilha limpos, sistema e runtime, de modo que usuário, nome da máquina, requisição, migalhas, dados extras, módulos e
+   (`[segredo]`, `[caminho]`, `[email]`) e reaproveitando o `SecretScanner`; o evento enviado é montado do zero só com o tipo e a
+   pilha limpos, sistema e runtime, de modo que usuário, nome da máquina, requisição, migalhas, dados extras, módulos e
    variáveis locais nunca saem. Se a limpeza falhar, o evento é descartado.
+
+   **A mensagem da exceção do motor não é enviada** (decisão do dono, 2026-12-01). No motor ela é texto livre, vindo de arquivos,
+   chaves e nomes do projeto, e nenhuma regra de limpeza garante que um nome de projeto não esteja nela, o que esta ADR promete que
+   nunca sai. O tipo e a pilha bastam para localizar o defeito. Na interface e no host a mensagem segue, limpa por regra, porque lá
+   ela quase sempre descreve código e não dados do projeto.
 
    O contrato com o host são três variáveis de ambiente, lidas uma vez na subida do processo: o motor só inicia o SDK quando
    `SPOCK_ERROR_REPORTING` é exatamente `on` **e** `SPOCK_SENTRY_DSN` não está vazio; `SPOCK_RELEASE` traz a versão (sem ela, vale a do

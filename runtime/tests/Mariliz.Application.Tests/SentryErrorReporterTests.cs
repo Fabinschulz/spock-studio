@@ -92,17 +92,16 @@ public class SentryErrorReporterTests
     }
 
     [Fact]
-    public void Limpa_mensagem_excecao_pilha_etiquetas_e_imagens()
+    public void Envia_tipo_e_pilha_limpos_e_nunca_a_mensagem()
     {
         var clean = SentryEventScrubber.Clean(DirtyEvent());
 
-        Assert.Equal("falha em [caminho]", clean.Message!.Message);
-        Assert.Equal("falha para [email]", clean.Message.Formatted);
+        Assert.Null(clean.Message);
         Assert.Equal("[caminho]", clean.Tags["arquivo"]);
 
         var exception = Assert.Single(clean.SentryExceptions!);
         Assert.Equal("System.IO.IOException", exception.Type);
-        Assert.Equal("sem acesso a [caminho] com api_key=[segredo]", exception.Value);
+        Assert.Null(exception.Value);
         Assert.Equal("UnhandledException", exception.Mechanism!.Type);
         Assert.Null(exception.Mechanism.Description);
 
@@ -119,16 +118,21 @@ public class SentryErrorReporterTests
     }
 
     [Fact]
-    public void Texto_comum_da_excecao_passa_intacto()
+    public void A_mensagem_da_excecao_nao_sai_nem_quando_parece_inofensiva()
     {
+        // Um texto sem segredo, caminho nem e-mail: nenhuma regra o pegaria, e mesmo assim pode citar o nome de um projeto.
         var report = new SentryEvent
         {
-            SentryExceptions = [new SentryException { Type = "System.InvalidOperationException", Value = "Estado impossível no plano 42" }]
+            Message = new SentryMessage { Message = "Projeto loja-api não encontrado" },
+            SentryExceptions = [new SentryException { Type = "System.Collections.Generic.KeyNotFoundException", Value = "A chave 'loja-api' não existe" }]
         };
 
         var clean = SentryEventScrubber.Clean(report);
 
-        Assert.Equal("Estado impossível no plano 42", Assert.Single(clean.SentryExceptions!).Value);
+        var exception = Assert.Single(clean.SentryExceptions!);
+        Assert.Equal("System.Collections.Generic.KeyNotFoundException", exception.Type);
+        Assert.Null(exception.Value);
+        Assert.Null(clean.Message);
     }
 
     [Fact]
