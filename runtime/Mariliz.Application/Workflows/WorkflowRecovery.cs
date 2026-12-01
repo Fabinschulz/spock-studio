@@ -8,23 +8,50 @@ public static class WorkflowRecovery
 {
     public const string EngineRestarted = "ENGINE_RESTARTED";
 
-    public static int MarkInterrupted(IRunStore store, IClock clock)
+    // Roda na partida, antes de qualquer pedido: um arquivo travado ou somente leitura não pode impedir o motor de subir. O que
+    // falhou fica como estava, é avisado em onSkipped e a varredura segue; a próxima partida tenta de novo.
+    public static int MarkInterrupted(IRunStore store, IClock clock, Action<string>? onSkipped = null)
     {
         var count = 0;
-        foreach (var projectId in store.ListProjectIds())
+        foreach (var projectId in Listed(store.ListProjectIds, "A lista de projetos", onSkipped))
         {
-            foreach (var journal in store.ListJournals(projectId))
+            foreach (var runId in Listed(() => store.ListRunIds(projectId), $"A lista de execuções do projeto {projectId}", onSkipped))
             {
-                if (journal.Kind != WorkflowService.Kind || journal.State != RunStates.Running) continue;
-
-                ActionGovernance.SkipPending(journal);
-                journal.State = RunStates.Failed;
-                journal.FinishedAt = clock.UtcNow;
-                journal.Error = EngineRestarted;
-                store.SaveJournal(journal);
-                count++;
+                try
+                {
+                    if (Mark(store, clock, projectId, runId)) count++;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    onSkipped?.Invoke($"O diário da execução {runId} do projeto {projectId} não pôde ser lido ou gravado ({ex.GetType().Name}); ela não foi conferida nesta partida.");
+                }
             }
         }
         return count;
+    }
+
+    private static bool Mark(IRunStore store, IClock clock, string projectId, string runId)
+    {
+        if (store.LoadJournal(projectId, runId) is not { Kind: WorkflowService.Kind, State: RunStates.Running } journal) return false;
+
+        ActionGovernance.SkipPending(journal);
+        journal.State = RunStates.Failed;
+        journal.FinishedAt = clock.UtcNow;
+        journal.Error = EngineRestarted;
+        store.SaveJournal(journal);
+        return true;
+    }
+
+    private static IReadOnlyList<string> Listed(Func<IReadOnlyList<string>> list, string what, Action<string>? onSkipped)
+    {
+        try
+        {
+            return list();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            onSkipped?.Invoke($"{what} não pôde ser lida ({ex.GetType().Name}); a conferência fica para a próxima partida.");
+            return [];
+        }
     }
 }
