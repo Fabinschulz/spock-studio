@@ -67,7 +67,8 @@ export function ConnectionReachSummary({
               {reach.projects.map((project) => (
                 <li key={`${project.projectId}:${project.resource}`}>
                   {project.resourceName}: {project.feedsKnowledge ? 'Sim.' : 'Não.'}{' '}
-                  {project.feedsKnowledge ? CONTEXT_YES : CONTEXT_NO} {project.ide === 'summary' ? IDE_SUMMARY : IDE_NONE}
+                  {project.feedsKnowledge ? CONTEXT_YES : CONTEXT_NO}{' '}
+                  {project.ide === 'summary' ? IDE_SUMMARY : IDE_NONE}
                 </li>
               ))}
             </ul>
@@ -85,8 +86,7 @@ export function ConnectionReachSummary({
 const CONTEXT_YES =
   'Os itens entram no índice dos agentes de engenharia (chave, título, tipo, situação, rótulos, datas e marcos, sem responsáveis) e vão ao provedor de IA, marcados como fonte externa, quando um agente os recupera. Títulos de itens citados em riscos também entram no que o assistente gerencial envia, mas só quando todas as fontes do projeto autorizam.';
 
-const IDE_SUMMARY =
-  'Às IDEs conectadas chegam só números, estados e datas, nunca os títulos dos itens.';
+const IDE_SUMMARY = 'Às IDEs conectadas chegam só números, estados e datas, nunca os títulos dos itens.';
 
 const IDE_NONE = 'Às IDEs conectadas não chega nada desta fonte.';
 

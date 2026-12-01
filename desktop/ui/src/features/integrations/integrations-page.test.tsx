@@ -371,7 +371,9 @@ describe('Integrações · vínculo com o projeto', () => {
     render(page(engine.client, loja));
     const row = await linkedRow();
     await userEvent.click(within(row).getByRole('button', { name: 'Ajustar recorte' }));
-    const ide = within(row).getByRole('checkbox', { name: 'Mostrar às IDEs conectadas os números e as datas desta fonte' });
+    const ide = within(row).getByRole('checkbox', {
+      name: 'Mostrar às IDEs conectadas os números e as datas desta fonte'
+    });
     expect(ide).toBeChecked();
 
     await userEvent.click(ide);
