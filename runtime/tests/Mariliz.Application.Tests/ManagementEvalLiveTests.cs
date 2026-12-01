@@ -16,8 +16,14 @@ public class ManagementEvalLiveTests(ITestOutputHelper output)
 
     // Cada chamada ao modelo pode levar até o prazo do chat (120 s) e uma investigação faz várias; com modelos de topo ela passa dos
     // 150 s do produto. Aqui o que se mede é a qualidade da resposta, então o caso tem folga; a duração de cada um sai no relatório.
-    private const int CaseBudgetMilliseconds = 360_000;
-    private const int CaseDeadlineMilliseconds = 420_000;
+    // A folga tem teto: o runtime aplica o menor entre o pedido e MAX_MILLISECONDS_MODEL (intelligence/workflows/investigation/graph.py),
+    // então pedir mais que isso só faria o teste dizer um orçamento que não vale.
+    private const int RuntimeModelCeilingMilliseconds = 300_000;
+    private const int CaseBudgetMilliseconds = RuntimeModelCeilingMilliseconds;
+
+    // O runtime só confere o tempo depois de cada nó: uma chamada ao modelo que começa no fim do orçamento ainda leva o prazo do chat
+    // inteiro, e o Python espera o motor um pouco além dele. Sem essa conta o caso era cancelado em vez de devolver o ack com LIMIT_TIME.
+    private static readonly TimeSpan CaseDeadline = TimeSpan.FromMilliseconds(CaseBudgetMilliseconds) + ModelTimeouts.Client + TimeSpan.FromSeconds(15);
 
     [LiveFact(LiveKeys.OpenAi)]
     public Task Evals_de_gestao_com_a_OpenAI() => RunAsync(ModelProviders.OpenAi.Id, LiveKeys.Read(LiveKeys.OpenAi));
@@ -66,7 +72,7 @@ public class ManagementEvalLiveTests(ITestOutputHelper output)
                 var watch = System.Diagnostics.Stopwatch.StartNew();
                 try
                 {
-                    using var deadline = new CancellationTokenSource(TimeSpan.FromMilliseconds(CaseDeadlineMilliseconds));
+                    using var deadline = new CancellationTokenSource(CaseDeadline);
                     ack = await python.InvestigateAsync(request, _ => { }, deadline.Token);
                 }
                 finally
@@ -154,15 +160,45 @@ public class ManagementEvalLiveTests(ITestOutputHelper output)
         }
     }
 
+    // Os testes com chave não rodam sem ela; a conta do orçamento e do prazo deles é conferida aqui, sem rede.
+    [Fact]
+    public void O_orcamento_pedido_ao_runtime_e_o_que_o_runtime_aplica()
+    {
+        var ceiling = RuntimeModelCeiling();
+
+        Assert.Equal(RuntimeModelCeilingMilliseconds, ceiling);
+        Assert.InRange(CaseBudgetMilliseconds, 1, ceiling);
+    }
+
+    [Fact]
+    public void O_prazo_do_caso_cobre_a_chamada_ao_modelo_que_comeca_no_fim_do_orcamento()
+    {
+        var lastCallReturns = TimeSpan.FromMilliseconds(Math.Min(CaseBudgetMilliseconds, RuntimeModelCeiling())) + ModelTimeouts.Client;
+
+        Assert.True(CaseDeadline > lastCallReturns,
+            $"O prazo do caso ({CaseDeadline.TotalSeconds:0} s) acaba antes de a última chamada ao modelo poder voltar ({lastCallReturns.TotalSeconds:0} s): o caso seria cancelado em vez de devolver LIMIT_TIME.");
+    }
+
+    // O teto de tempo da investigação com modelo, lido de onde o runtime o define.
+    private static int RuntimeModelCeiling()
+    {
+        var graph = File.ReadAllText(IntelligencePath("workflows", "investigation", "graph.py"));
+        var match = System.Text.RegularExpressions.Regex.Match(graph, @"^MAX_MILLISECONDS_MODEL\s*=\s*(?<value>[\d_]+)", System.Text.RegularExpressions.RegexOptions.Multiline);
+        Assert.True(match.Success, "MAX_MILLISECONDS_MODEL não foi encontrado no grafo da investigação.");
+        return int.Parse(match.Groups["value"].Value.Replace("_", ""), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     // O dataset mora ao lado do runtime Python.
-    private static string DatasetPath()
+    private static string DatasetPath() => IntelligencePath("evaluations", "datasets", "management.json");
+
+    private static string IntelligencePath(params string[] parts)
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {
-            var candidate = Path.Combine(directory.FullName, "intelligence", "evaluations", "datasets", "management.json");
+            var candidate = Path.Combine([directory.FullName, "intelligence", .. parts]);
             if (File.Exists(candidate)) return candidate;
         }
-        throw new FileNotFoundException("O dataset das evals de gestão não foi encontrado a partir da pasta dos testes.");
+        throw new FileNotFoundException($"{string.Join('/', parts)} do runtime Python não foi encontrado a partir da pasta dos testes.");
     }
 
     private static JsonArray GroupsFor(JsonArray facts)
