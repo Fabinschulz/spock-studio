@@ -11,6 +11,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::atomic_file::write_atomic;
 use crate::diagnostic_log::Diagnostics;
 use crate::lock;
 use crate::protocol::{error_code, HostError};
@@ -85,14 +86,9 @@ impl RecentStore {
         store
     }
 
-    /// Grava por arquivo temporário e renomeação, para nunca deixar a lista pela metade.
+    /// Nunca deixa a lista pela metade.
     pub fn save(&self, file: &Path) -> io::Result<()> {
-        if let Some(dir) = file.parent() {
-            fs::create_dir_all(dir)?;
-        }
-        let tmp = file.with_extension("json.tmp");
-        fs::write(&tmp, serde_json::to_vec_pretty(&self.entries)?)?;
-        fs::rename(&tmp, file)
+        write_atomic(file, &serde_json::to_vec_pretty(&self.entries)?)
     }
 
     pub fn record(&mut self, path: &str, display_name: &str, display_path: &str, now_ms: u64) {

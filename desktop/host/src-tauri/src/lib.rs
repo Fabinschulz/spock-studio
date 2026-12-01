@@ -1,8 +1,10 @@
+mod atomic_file;
 mod commands;
 mod diagnostic_log;
 mod engine;
 mod protocol;
 mod recents;
+mod redaction;
 mod resources;
 mod status;
 mod terminal;
