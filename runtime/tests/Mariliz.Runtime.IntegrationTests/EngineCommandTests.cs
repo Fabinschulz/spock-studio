@@ -150,4 +150,50 @@ public sealed class EngineCommandTests : IDisposable
         Assert.Equal(2, wrong.Code);
         Assert.Equal(string.Empty, wrong.Out);
     }
+
+    // C4: o diagnóstico de IDE distingue o Cursor pela marca no evento; sem marca, o hook é do Claude Code (ou do Codex).
+    [Fact]
+    public async Task Hook_de_sessao_marca_o_Cursor_no_evento_e_o_Claude_Code_fica_sem_marca()
+    {
+        File.WriteAllText(Path.Combine(_project, "spock.yaml"),
+            "schema: 1\nproject:\n  id: spk-01M7GTEK00ABCDEFGHJKMNPQRS\n  name: loja\nimplementationModel: mariliz\naiEnvironment: cursor\n");
+        new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(_data)).Authorize(_project);
+
+        await Run("context", "session", "--project-dir", _project);
+        await RunWith("""{"session_id":"c-1"}""", "context", "session", "--ide", "cursor", "--project-dir", _project);
+
+        var events = AuditEvents("ide.bootstrap");
+        Assert.Equal(2, events.Count);
+        Assert.Null(events[0]["detail"]!["ide"]);
+        Assert.Equal("cursor", events[1]["detail"]!["ide"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Hook_fora_de_projeto_registra_a_recusa_sem_projeto_e_sem_a_pasta()
+    {
+        var cwd = System.Text.Json.JsonSerializer.Serialize(_project);
+
+        await Run("context", "session", "--project-dir", _project);
+        await RunWith("""{"session_id":"c-2"}""", "context", "session", "--ide", "cursor", "--project-dir", _project);
+        await RunWith($$"""{"session_id":"s-9","cwd":{{cwd}},"prompt":"drift do terraform"}""", "context", "prompt");
+
+        var denied = AuditEvents("ide.denied");
+        Assert.Equal(3, denied.Count);
+        Assert.All(denied, entry =>
+        {
+            var detail = entry["detail"]!.AsObject();
+            Assert.Equal("PROJECT_NOT_FOUND", detail["code"]!.GetValue<string>());
+            Assert.Null(detail["projectId"]);
+            Assert.DoesNotContain(Path.GetFileName(_project), detail.ToJsonString(), StringComparison.Ordinal);
+            Assert.DoesNotContain("terraform", detail.ToJsonString(), StringComparison.Ordinal);
+        });
+        Assert.Equal(["session", "session", "prompt"], denied.Select(entry => entry["detail"]!["hook"]!.GetValue<string>()));
+        Assert.Equal([null, "cursor", null], denied.Select(entry => entry["detail"]!["ide"]?.GetValue<string>()));
+    }
+
+    private List<System.Text.Json.Nodes.JsonObject> AuditEvents(string action) =>
+        File.ReadAllLines(Path.Combine(_data, "audit.ndjson"))
+            .Select(line => System.Text.Json.Nodes.JsonNode.Parse(line)!.AsObject())
+            .Where(entry => entry["action"]!.GetValue<string>() == action)
+            .ToList();
 }

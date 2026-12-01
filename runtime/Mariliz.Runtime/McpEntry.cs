@@ -85,7 +85,8 @@ internal static class McpEntry
             var reviewStore = new FileReviewStore(dataRoot);
             var delivery = new DeliveryCheckTool(workspaces, workspace => LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport), reviewStore,
                 workspace => new ReviewDecisionService(workspace, reviewStore, clock, audit), workingDirectory, options.Scope, audit);
-            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. assessment.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. delivery.Tools(), .. cloud.Tools(), .. iac.Tools()], audit)
+            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. assessment.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. delivery.Tools(), .. cloud.Tools(), .. iac.Tools()], audit,
+                () => new McpProjectResolver(workspaces(), workingDirectory, options.Scope).Current()?.ProjectId)
                 .RunStdioAsync(ct);
         }
         catch (OperationCanceledException)
