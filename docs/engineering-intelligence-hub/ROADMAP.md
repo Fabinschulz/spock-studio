@@ -372,6 +372,25 @@ nada externo:
   reiniciar a IDE), `structuredContent` nas 21 ferramentas só de texto, e `ide.denied` com a tela de diagnóstico (C4).
   Nenhum cliente real foi usado: o código chega pelo fio, como nos testes de protocolo.
 
+**Estado do E1 pelo `spock_boot` (2026-11-30):** feito na branch `feat/e1-catalogo-de-metricas`, sem ferramenta nova:
+
+- **Catálogo versionado.** `Management/MetricCatalog.cs` (versão 1) descreve as nove medidas que o motor calcula (`wip`,
+  `throughput`, `leadTime`, `cycleTime`, `blocked`, `overdue`, `forecast`, `milestoneOutlook`, `riskRules`) com definição,
+  fórmula, fonte, período, unidade e limitações. As fórmulas citam as constantes dos cálculos (limiar de 5 itens, janelas,
+  método da previsão, regras de risco), e as limitações reaproveitam os textos que os cálculos já têm. A fixture
+  `contracts/fixtures/management/metrics-catalog.json` trava o conteúdo: mudar uma definição pede subir
+  `MetricCatalog.Version`.
+- **Proveniência nas leituras do Boot.** `management.tracking` passa a dizer, por fonte, o dia da última sincronização
+  **completa** (a data do E0) ou que nenhuma terminou, as limitações de cada indicador que faltou, e as definições com o id e a
+  versão do catálogo. `management.forecast`, `management.milestones` e `management.risks` citam definição, método e dia do
+  cálculo. O nome do repositório ou do projeto da fonte continua fora do registro do Boot (regra do resumo: texto das
+  integrações só na tela); fontes do mesmo provedor se distinguem pela posição.
+- **Fica para depois.** Os números continuam em linhas de texto (o `summary` e a `evidence` do passo), não em campos tipados:
+  o registro do Boot e o schema do `spock_boot` não mudaram. `SOURCE_NOT_LINKED` e `SOURCE_STALE` seguem sem existir.
+  `management.report`, `management.decisions` e `management.risk_history` não ganharam proveniência. Previsão, marcos e riscos
+  não trazem a lista de fontes: ela está no passo de indicadores. Um catálogo legível pela tela ou por um método do protocolo
+  não foi criado.
+
 **Estado do E0 (2026-11-30):** feito na branch `fix/gestao-frescor-das-fontes`. A data de uma fonte passou a ser a do fim
 da última sincronização completa (`SyncedData.LastCompleteAt`); sem nenhuma completa, vale a leitura mais recente para a
 linha do portfólio e para o contexto da IDE, e o indicador fica sem data. Mudou nos quatro lugares que usavam a data do
