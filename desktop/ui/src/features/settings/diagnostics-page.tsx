@@ -1,3 +1,4 @@
+import { ErrorReportingSection } from '@/features/error-reporting';
 import type { EngineClient } from '@/shared/api';
 import { Disclosure, Page, PageSection } from '@/shared/components';
 import { app } from '@/shared/config/app';
@@ -90,6 +91,8 @@ export function DiagnosticsPage({ client }: { client: EngineClient }) {
           <p className={styles.value}>{browser.value}</p>
         </Disclosure>
       </PageSection>
+
+      <ErrorReportingSection />
 
       <DiagnosticLogSection log={log} hosted={engine.hosted} />
     </Page>
