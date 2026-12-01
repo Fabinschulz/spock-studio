@@ -47,6 +47,11 @@ public static class Catalog
     public const string HookCursorSession = "mariliz.hook.cursor-session";
     // C3: a mesma skill do contrato em .agents/skills, a pasta que o Codex e o Cursor leem.
     public const string SkillAgentsHarnessContract = "mariliz.skill.agents-harness-contract";
+    // O banco que a equipe declara em databases: o arquivo do DBHub e a chave do servidor em cada IDE (vários trechos por arquivo).
+    public const string ConfigDatabase = "mariliz.config.database";
+    public const string IdeDatabaseMcp = "mariliz.ide.database-mcp";
+    public const string IdeCodexDatabaseMcp = "mariliz.ide.codex-database-mcp";
+    public const string IdeCursorDatabaseMcp = "mariliz.ide.cursor-database-mcp";
     public const string SpecificationStructure = "mariliz.specification.structure";
     public const string ConfigDeclaration = "mariliz.config.declaration";
     public const string CustomRulePrefix = "mariliz.rule.custom.";
@@ -83,6 +88,10 @@ public static class Catalog
         new(IdeCursorMcp, ComponentKind.Tool, ComponentVersion, "Servidor MCP do Spock no Cursor"),
         new(HookCursorSession, ComponentKind.Hook, ComponentVersion, "Hook de início de sessão do Cursor"),
         new(SkillAgentsHarnessContract, ComponentKind.Skill, ComponentVersion, "Contrato de evidência em .agents/skills"),
+        new(ConfigDatabase, ComponentKind.Config, ComponentVersion, "Configuração do banco para as IDEs (DBHub)"),
+        new(IdeDatabaseMcp, ComponentKind.Tool, ComponentVersion, "Servidor MCP do banco no Claude Code"),
+        new(IdeCodexDatabaseMcp, ComponentKind.Tool, ComponentVersion, "Servidor MCP do banco no Codex"),
+        new(IdeCursorDatabaseMcp, ComponentKind.Tool, ComponentVersion, "Servidor MCP do banco no Cursor"),
         // Externo: a versão real vem da instalação verificada (ver LockBuilder), não do catálogo.
         new(SpecificationStructure, ComponentKind.Specification, "", "Estrutura de especificação"),
         new(ConfigDeclaration, ComponentKind.Config, "0.1.1", "Declaração e lock")
@@ -149,6 +158,10 @@ public static class Catalog
         IdeCursorMcp => [PathCursorMcp],
         HookCursorSession => [PathCursorHooks],
         ConfigDeclaration => [naming.Declaration, naming.Lock],
+        ConfigDatabase => [naming.DatabaseConfig],
+        IdeDatabaseMcp => [PathMcpJson],
+        IdeCodexDatabaseMcp => [PathCodexConfig],
+        IdeCursorDatabaseMcp => [PathCursorMcp],
         _ => []
     };
 

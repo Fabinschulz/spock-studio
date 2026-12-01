@@ -61,7 +61,9 @@ public partial class HarnessNamingTests
         string[] codex = [Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt,
             Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession, Catalog.SkillAgentsHarnessContract,
             // Projeto .NET e Next: os padrões e a skill Angular não entram (PatternRuleTests, StackSkillTests).
-            Catalog.RulePatternsAngular, Catalog.SkillStackAngular];
+            Catalog.RulePatternsAngular, Catalog.SkillStackAngular,
+            // O banco só entra quando o spock.yaml declara databases (DatabaseMcpTests).
+            Catalog.ConfigDatabase, Catalog.IdeDatabaseMcp, Catalog.IdeCodexDatabaseMcp, Catalog.IdeCursorDatabaseMcp];
         foreach (var component in Catalog.Components.Where(c => c.Id != Catalog.SpecificationStructure && !codex.Contains(c.Id)))
             Assert.Contains(component.Id, proposed);
         Assert.All(plan.Changes, change => Assert.DoesNotContain("mariliz", change.Path, StringComparison.OrdinalIgnoreCase));

@@ -75,11 +75,12 @@ public static partial class ManagedRegion
 
     // Para quem compõe o plano: o arquivo desejado é o que está no disco com o trecho do Spock no lugar.
     public static (DesiredFile? File, string? Problem) Desired(IProjectFiles files, string path, string mode, string region, string content,
-        ComponentKind kind, string componentId, string origin, string reason)
+        ComponentKind kind, string componentId, string origin, string reason, string? baseText = null)
     {
         try
         {
-            var merged = Upsert(mode, region, files.ReadText(path) ?? "", content);
+            // baseText: o arquivo já composto por outro trecho desta mesma execução; sem ele, o que está no disco.
+            var merged = Upsert(mode, region, baseText ?? files.ReadText(path) ?? "", content);
             return (new DesiredFile(path, kind, componentId, origin, reason, merged, mode, region), null);
         }
         catch (FormatException ex)
