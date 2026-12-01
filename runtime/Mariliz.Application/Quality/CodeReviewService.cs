@@ -92,7 +92,7 @@ public sealed partial class CodeReviewService(
         var reviewId = ReviewIds.New();
         var limitations = new List<string>(changes.Limitations);
         var files = filesFactory.Open(root);
-        NoteRuleDeclarations(files, limitations);
+        var rules = ResolveRules(files, limitations);
 
         var drafts = new List<FindingDraft>(ChangeDetectors.Run(changes));
         // A análise de arquitetura lê a pasta de trabalho de hoje; um commit pode ser de qualquer época, então ela não vale para ele.
@@ -102,7 +102,7 @@ public sealed partial class CodeReviewService(
 
         // Só o que a pessoa pediu: modelo, critérios de aceite e verificações do projeto, cada um com o seu resultado no relatório.
         var extras = await RunExtrasAsync(root, changes, options, drafts, limitations, ct);
-        var findings = Build(reviewId, projectId, changes, drafts, files, limitations);
+        var findings = Build(reviewId, projectId, changes, drafts, files, rules, limitations);
 
         var analyzed = changes.Files.Count(file => file.Analyzable);
         var input = new JudgeInput(findings, changes.Files.Count + changes.Conflicts.Count, analyzed, changes.Truncated, limitations, architectureNotRun,
@@ -139,20 +139,26 @@ public sealed partial class CodeReviewService(
         return record;
     }
 
-    // Primeira entrega da Q4 (QD-1, opção B): a seção rules: do arquivo de declaração é lida e conferida, e o relatório diz o que achou.
-    // Ela ainda não muda o veredito: com ou sem a seção, as regras valem como o motor as define.
-    private static void NoteRuleDeclarations(IProjectFiles files, List<string> limitations)
+    // Q4 (QD-1, opção B): a seção rules: do arquivo de declaração é lida e conferida, e o que foi aceito vale neste relatório (gravidade e
+    // modo da regra). O que foi recusado vira limitação, com o motivo. Sem a seção, as regras valem como o motor as define.
+    private static RuleResolution? ResolveRules(IProjectFiles files, List<string> limitations)
     {
         var declared = ProjectRuleReader.Read(files);
-        if (declared.IsEmpty) return;
+        if (declared.IsEmpty) return null;
         var resolution = RuleResolver.Resolve(RuleCatalog.Canonical, declared);
-        limitations.Add($"O projeto declara {declared.Declared.Count} ajuste(s) de regra em rules: no arquivo de declaração; {resolution.Adjusted} foram aceitos na conferência, mas esta versão do motor ainda não os aplica ao veredito.");
+        var adjusted = resolution.Rules.Where(rule => rule.Source == RuleSources.Project).ToList();
+        limitations.Add(adjusted.Count == 0
+            ? $"O projeto declara {declared.Declared.Count} ajuste(s) de regra em rules: no arquivo de declaração, e nenhum mudou o que o motor já define."
+            : $"O projeto ajustou {adjusted.Count} regra(s) em rules: no arquivo de declaração, e os ajustes valem neste relatório: {string.Join("; ", adjusted.Take(MaxRuleIssuesShown).Select(Describe))}{(adjusted.Count > MaxRuleIssuesShown ? "; ..." : "")}.");
         foreach (var issue in resolution.Issues.Take(MaxRuleIssuesShown))
             limitations.Add(issue.Message);
         if (resolution.Issues.Count > MaxRuleIssuesShown)
             limitations.Add($"Mais {resolution.Issues.Count - MaxRuleIssuesShown} aviso(s) sobre rules: não foram listados.");
+        return resolution;
     }
 
+    private static string Describe(ResolvedRule rule) =>
+        $"{rule.Rule.Id} ({string.Join(", ", new[] { rule.SeverityOverride is null ? null : $"gravidade {rule.SeverityOverride}", rule.ModeOverride is null ? null : $"modo {rule.ModeOverride}" }.Where(part => part is not null))})";
     private const int MaxRuleIssuesShown = 5;
 
     // Devolve por que a análise não rodou (ou nulo). O que ela acha vale para o arquivo alterado, não para a linha: a análise
@@ -211,7 +217,7 @@ public sealed partial class CodeReviewService(
             .FirstOrDefault(line => line.NewNumber is not null && line.Text.Contains(specifier, StringComparison.Ordinal));
     }
 
-    private List<ReviewFinding> Build(string reviewId, string projectId, ChangeSet changes, List<FindingDraft> drafts, IProjectFiles files, List<string> limitations)
+    private List<ReviewFinding> Build(string reviewId, string projectId, ChangeSet changes, List<FindingDraft> drafts, IProjectFiles files, RuleResolution? rules, List<string> limitations)
     {
         var now = clock.UtcNow;
         var byLine = changes.Files.SelectMany(file => file.AddedLines.Where(line => line.NewNumber is not null).Select(line => ((file.Path, line.NewNumber!.Value), line.Text)))
@@ -236,12 +242,17 @@ public sealed partial class CodeReviewService(
             }
 
             var onChanged = draft.Relation == EvidenceRelations.AddedLine;
+            // O ajuste do projeto em rules: vale para todo achado da regra; sem ele, vale o que o detector e a regra definem.
+            var adjusted = rules?.Rules.FirstOrDefault(item => item.Rule.Id == rule.Id);
+            var severity = adjusted?.SeverityOverride ?? draft.Severity ?? rule.Severity;
+            var confidence = draft.Confidence ?? rule.Confidence;
+            var mode = adjusted?.ModeOverride ?? RuleCatalog.DefaultMode(severity, confidence);
             result.Add(new ReviewFinding(
                 id, rule.Id, reviewId, projectId, draft.Path, draft.Line, draft.Line, onChanged, draft.Category ?? rule.Category,
-                draft.Severity ?? rule.Severity, draft.Confidence ?? rule.Confidence, draft.Title ?? rule.Title, Description(rule, draft),
+                severity, confidence, draft.Title ?? rule.Title, Description(rule, draft),
                 new FindingEvidence(draft.Excerpt, draft.Relation, Origin(draft), draft.Symbol, Consulted(draft)),
                 rule.Expected, draft.Actual, draft.Suggestion ?? rule.Suggestion, null, draft.ArchitectureRule is { } code ? $"architecture:{code}" : null,
-                draft.Source ?? "deterministic", draft.Detector, FindingStatuses.Open, now));
+                draft.Source ?? "deterministic", draft.Detector, FindingStatuses.Open, now, mode));
         }
 
         if (stale > 0) limitations.Add($"{stale} achado(s) foram descartados porque o arquivo mudou enquanto a revisão rodava; revise de novo.");
@@ -307,7 +318,7 @@ public sealed partial class CodeReviewService(
 
     private static ReviewCounts Counts(ChangeSet changes, IReadOnlyList<ReviewFinding> findings, int analyzed)
     {
-        var graded = findings.Where(finding => finding.Severity != QualitySeverities.Informational).ToList();
+        var graded = findings.Where(finding => RuleCatalog.ModeOf(finding) != RuleModes.Informative).ToList();
         return new ReviewCounts(
             changes.Files.Count + changes.Conflicts.Count, analyzed, findings.Count,
             graded.Count(finding => finding.Confidence == FindingConfidences.Confirmed),
@@ -340,7 +351,7 @@ public sealed partial class CodeReviewService(
         var actions = new List<string>();
         foreach (var finding in findings.Where(ReviewJudges.IsBlocking).Take(5))
             actions.Add(Where(finding) is { Length: > 0 } where ? $"Corrija antes de seguir: {finding.Title} em {where}." : $"Corrija antes de seguir: {finding.Title}.");
-        var warnings = findings.Count(finding => finding.Severity != QualitySeverities.Informational && !ReviewJudges.IsBlocking(finding));
+        var warnings = findings.Count(finding => RuleCatalog.ModeOf(finding) == RuleModes.Warning);
         if (warnings > 0) actions.Add($"Confira {(warnings == 1 ? "1 ponto" : $"{warnings} pontos")} que o motor não consegue provar sozinho.");
         // Se as verificações rodaram, o resultado delas já está no relatório: o aviso de que nada foi executado seria falso.
         if (!gatesRan) actions.Add("Rode o build e os testes do projeto: o Spock não os executou nesta revisão.");

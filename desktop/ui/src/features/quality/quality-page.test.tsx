@@ -468,6 +468,54 @@ describe('Revisão de código', () => {
     expect(screen.getByRole('region', { name: 'Uso do modelo de IA' })).toHaveTextContent('2 descartada(s)');
   });
 
+  it('o que bloqueia só porque o projeto pediu aparece à parte, dizendo de quem é a escolha', async () => {
+    const base = reviewFixture.review.findings[0]!;
+    const byProject = {
+      ...reviewFixture,
+      review: {
+        ...reviewFixture.review,
+        findings: [
+          {
+            ...base,
+            id: 'f-000000000001',
+            title: 'Método async void',
+            confidence: 'heuristic',
+            severity: 'medium',
+            mode: 'blocking'
+          },
+          {
+            ...base,
+            id: 'f-000000000002',
+            title: 'Aviso comum',
+            confidence: 'heuristic',
+            severity: 'medium',
+            mode: 'warning'
+          },
+          {
+            ...base,
+            id: 'f-000000000003',
+            title: 'Só informa',
+            confidence: 'heuristic',
+            severity: 'medium',
+            mode: 'informative'
+          }
+        ]
+      }
+    };
+    renderPage(fakeEngine({ replies: { 'quality.review.start': byProject } }).client);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Revisar alterações locais' }));
+
+    const blocking = await screen.findByRole('region', { name: 'Bloqueiam por regra do projeto' });
+    expect(within(blocking).getByText('Método async void')).toBeInTheDocument();
+    expect(blocking).toHaveTextContent('Bloqueia por regra do projeto');
+    expect(within(screen.getByRole('region', { name: 'A conferir' })).getByText('Aviso comum')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Recomendações' })).getByText('Só informa')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Problemas confirmados' })?.textContent).not.toContain(
+      'Método async void'
+    );
+  });
+
   it('lista o histórico e abre uma revisão anterior', async () => {
     const engine = fakeEngine();
     renderPage(engine.client);
