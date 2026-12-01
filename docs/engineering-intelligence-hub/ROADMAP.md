@@ -418,14 +418,17 @@ do DBHub, como no projeto de referência da equipe). O Harness aprendeu **vário
 guarda uma entrada por trecho, e um trecho que sai é mudança mesmo quando os outros não mudam. Em cima disso, a seção `databases`
 do `spock.yaml`, o `.spock/dbhub.toml` e a chave `spock-db` nas três IDEs. Detalhe, proteções e limites em
 [CONNECTOR_HUB.md](CONNECTOR_HUB.md) §5.1. **Afasta a DD-10 do estudo** (consulta livre fora): é decisão do dono, com o Spock
-fora do caminho dos dados. Pendências: ler `.env` e conferir o DBHub 2.x.
+fora do caminho dos dados. Pendências: ler `.env` (a intenção não está definida: opções em CONNECTOR_HUB §5.1).
 
 **Credenciais do banco pela tela (2026-12-01):** na branch `feat/banco-credenciais-no-cofre`. A pessoa digita host, banco, usuário
 e senha na tela *Banco de dados* do projeto; a senha vai para o cofre do sistema, o resto para a pasta de dados, e o projeto
 versiona só a chave `spock-db` (`spock db --project-dir .`) e o `.spock/dbhub.toml` sem credencial. A tela destaca que a
 credencial fica só no computador e que a IDE só consulta. O banco salvo entra no próximo plano para ser declarado no
-`spock.yaml`. Detalhe em [CONNECTOR_HUB.md](CONNECTOR_HUB.md) §5.1. Pendências: SQLite no formulário, rodar com DBHub, IDE e
-banco reais, e ver a tela ao vivo.
+`spock.yaml`. Detalhe em [CONNECTOR_HUB.md](CONNECTOR_HUB.md) §5.1. **SQLite no formulário (2026-12-01):** a tela pede só o caminho
+do arquivo (relativo ao projeto; o absoluto só vale dentro dele), sem cofre; arquivo inexistente é aviso e o `spock db` deixa o
+banco de fora até o arquivo existir. **DBHub 2.1.0 conferido** (documentação e código-fonte, nada executado): o pacote fixado passou
+de `1.4.0` para `2.1.0` (exige Node 22.5+) e o `database` do SQLite no `.spock/dbhub.toml` passou a ser relativo à pasta do
+arquivo (`../<path>`). Pendências: ler `.env` (definir a intenção), rodar com DBHub, IDE e banco reais, e ver a tela ao vivo.
 
 **Estado da orientação de entrega (2026-12-01):** o bloco do Harness que o Spock gerencia no `CLAUDE.md` e no `AGENTS.md` e
 a regra do Cursor ganharam uma linha: antes de dar a tarefa por pronta, ver o que mudou com `spock_git_changes`; se ela veio de

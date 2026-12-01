@@ -113,18 +113,30 @@ configuração com as proteções que consegue impor:
 
 - **Declaração sem credencial.** A seção `databases` do `spock.yaml` aceita `id`, `engine` (`postgres`, `mysql`, `mariadb`,
   `sqlserver`, `sqlite`), `port`, `ssl`, `path` (só SQLite) e `maxRows`. Host, banco, usuário, senha, string de conexão e URL são
-  **recusados**: o `spock.yaml` vai para o Git, e a mensagem manda a pessoa para a tela **Banco de dados** do Spock.
+  **recusados**: o `spock.yaml` vai para o Git, e a mensagem manda a pessoa para a tela **Banco de dados** do Spock. O `path` do
+  SQLite é sempre **relativo à pasta do projeto**, com `/`, sem `..`, só com letras, números, espaço e `. _ - /` (o texto vai para
+  o YAML e para o `.toml` sem escape) e terminando em `.db`, `.sqlite` ou `.sqlite3`.
 - **A credencial é digitada na tela e fica só no computador** (tela *Projeto › Banco de dados*, `/projeto/banco`; protocolo
   `database.list/save/remove/check`). A **senha vai para o cofre do sistema**, com a chave `db:<id estável do projeto>:<banco>`;
   **host, banco e usuário** vão para a pasta de dados do Spock (`<dados>/databases/<id estável>.json`). Nada disso entra no
   projeto, no Git, no `.mcp.json`, no `.toml`, no diário, na auditoria ou em resposta do protocolo; a tela nunca recebe a senha de
-  volta. Sem cofre no sistema, nada é salvo. A conferência da tela só abre a porta do endereço (3 s): não abre sessão, então não
-  diz se a senha está certa.
+  volta. Sem cofre no sistema, nenhum banco de rede é salvo. A conferência da tela só abre a porta do endereço (3 s): não abre
+  sessão, então não diz se a senha está certa.
+- **SQLite pela tela (sem host, usuário, senha nem cofre).** O formulário pede só o caminho do arquivo. Um caminho absoluto só é
+  aceito **dentro do projeto** e vira relativo (o `spock.yaml` não leva caminho da máquina de ninguém); fora do projeto, com `..`
+  ou com caracteres fora do conjunto acima, é recusado com a correção. Host, porta, banco, usuário e senha enviados com um SQLite
+  são recusados em vez de descartados em silêncio. O que fica na pasta de dados é só o caminho (e o teto de linhas), o banco entra
+  no próximo plano como declaração e a conferência da tela olha se o arquivo existe (não abre o banco). **Arquivo inexistente é
+  aviso, não erro**: o banco é salvo, a tela mostra o aviso e a etiqueta "Arquivo não encontrado", e ele **não aparece como pronto
+  para a IDE**. O motivo é do DBHub: um SQLite somente leitura que não existe faz o DBHub **não iniciar** (documentação do DBHub
+  sobre arquivo ausente), e um banco assim derrubaria os outros; por isso `spock db` deixa de fora o SQLite cujo arquivo falta,
+  avisa em stderr e segue com os demais. Trocar um banco de rede por SQLite com o mesmo id apaga a senha antiga do cofre.
 - **`spock db --project-dir .`** é o comando que a IDE inicia (chave `spock-db`, no lugar do `npx` direto). Ele exige o projeto
   autorizado no Spock, lê a declaração, busca a senha no cofre e inicia o DBHub **entregando host, banco, usuário e senha só pelo
   ambiente do processo filho**. O `.spock/dbhub.toml` do projeto (sem credencial, com `${VARIÁVEIS}`) só é usado se for idêntico
   ao que o Spock geraria; senão o comando grava uma cópia temporária na pasta de dados e a apaga ao sair. Banco declarado e ainda
-  não configurado nesta máquina é avisado e fica de fora.
+  não configurado nesta máquina é avisado e fica de fora. Na cópia temporária o SQLite vai por **caminho absoluto** (barras
+  normais), sem depender da pasta em que a IDE inicia o processo.
 - **O plano propõe a declaração.** O banco salvo na tela e ainda não declarado entra no próximo plano do Configurar (campo
   `databases` do plano), para a pessoa revisar o diff e aprovar; a porta escrita à mão no `spock.yaml` é preservada.
 - **Somente leitura e teto de linhas** (500 por padrão, no máximo 1.000) em cada fonte. Não há opção para escrever.
@@ -138,11 +150,41 @@ configuração com as proteções que consegue impor:
 O que **não** muda e a pessoa precisa saber: a regra de somente leitura do DBHub é uma segunda barreira (use no banco um usuário
 com permissão só de leitura; a tela diz isso ao lado do campo de usuário); o DBHub é externo e o Spock não audita o tráfego dele;
 produção continua sendo escolha de quem informa o endereço (R-16: o uso pretendido é banco local ou de desenvolvimento); o `npx`
-baixa o pacote na primeira vez; a versão fixada é a `1.4.0`, e a configuração das versões 2.x não foi conferida. SQLite não tem
-credencial e se declara só no `spock.yaml` (a tela cobre os bancos de rede).
+baixa o pacote na primeira vez.
 
-Não foi executado: nenhum DBHub, nenhuma IDE e nenhum banco reais, e a tela não foi vista ao vivo. Os testes conferem o que o
-Spock grava, entrega e esconde (inclusive que a senha não aparece em arquivo, resposta ou tela), não o que o DBHub faz com isso.
+**Versão do DBHub (conferida em 2026-12-01).** O Spock fixa `@bytebase/dbhub@2.1.0`, a última publicada no npm (`dist-tag latest`),
+que exige **Node.js 22.5 ou mais novo** (`engines` do `package.json`, por causa do `node:sqlite`); com Node mais antigo o DBHub
+falha, e o plano avisa. A versão anterior fixada era a `1.4.0`. Foi lido, na documentação pública (`dbhub.ai/config/toml`,
+`dbhub.ai/config/command-line`, README e releases do repositório `bytebase/dbhub`) e no código-fonte (`src/config/env.ts`,
+`src/config/toml-loader.ts`), e conferido contra o que o Spock gera:
+
+| O que o Spock gera | Na 2.1.0 |
+| --- | --- |
+| `--config=<arquivo>`, transporte padrão `stdio` | vale (o analisador aceita `--config=x` e `--config x`; `stdio` é o padrão) |
+| `[[sources]]` com `id`, `type`, `host`, `port`, `database`, `user`, `password`, `connection_timeout` | vale |
+| `sslmode = "disable"` ou `"require"` sempre explícito | vale; a 2.0 passou a **recusar** `sslmode` vazio e o Spock nunca o deixa vazio; o SQLite recusa `sslmode`, e o Spock não o grava nele |
+| `${VARIAVEL}` nas credenciais | vale; variável **não definida** recusa a fonte no carregamento (o Spock sempre as entrega) |
+| `[[tools]]` `execute_sql` com `source`, `readonly = true`, `max_rows` | vale (`readonly` e `max_rows` são do `[[tools]]`, não da fonte) |
+| SQLite: `type = "sqlite"` e `database = "<arquivo>"` | vale, **com uma diferença que obrigou a mudar o gerador**: o caminho relativo é resolvido a partir da **pasta do `.toml`**, não da raiz do projeto. Como o arquivo do projeto fica em `.spock/dbhub.toml`, ele agora leva `database = "../<path>"`; antes levava `<path>`, que apontaria para `.spock/<path>` |
+
+Outras notas da 2.x que importam: o DBHub **lê um `.env`** (na pasta em que o processo inicia, depois na do pacote) antes de
+resolver `${VAR}`, sem sobrescrever variável já definida no ambiente, então as variáveis que o `spock db` entrega prevalecem; o
+SQLite somente leitura que não existe faz o DBHub não iniciar (acima).
+
+**Limites.** SQLite por **caminho absoluto fora do projeto** não é aceito, por decisão: o `spock.yaml` vai para o Git. O Spock não
+verifica a versão do Node antes de iniciar o DBHub. Nada do que o DBHub 2.x faz além do que a documentação e o código-fonte dizem
+foi observado.
+
+**`.env` do projeto (não implementado).** A pendência "ler `.env`" não tem definição no repositório (nenhum documento diz se é
+preencher o formulário, conferir o `.gitignore` ou alimentar o `spock db`), então não foi feita. Opções, da mais barata à mais
+funda: (1) **conferir** se `.env` está no `.gitignore` e avisar na tela, lendo só nomes de chaves, nunca valores; (2) **importar** do
+`.env` para o cofre, por uma ação no motor que lê `<ID>_DB_HOST`, `<ID>_DB_NAME`, `<ID>_DB_USER` e `<ID>_DB_PASSWORD`, grava a senha
+direto no cofre e devolve à tela só quais chaves existiam; (3) fazer o `spock db` usar o `.env` como origem de reserva dos valores
+(descartada: a senha passaria a depender de um arquivo em texto puro, o que o desenho do cofre evita). Recomendação: (1) e depois
+(2), sempre sem devolver valor de segredo à tela ou à IDE e sem gravar a senha fora do cofre.
+
+Não foi executado: nenhum DBHub, nenhuma IDE e nenhum banco reais. Os testes conferem o que o Spock grava, entrega e esconde
+(inclusive que a senha não aparece em arquivo, resposta ou tela), não o que o DBHub faz com isso.
 
 ## 6. Cliente MCP (P2)
 
