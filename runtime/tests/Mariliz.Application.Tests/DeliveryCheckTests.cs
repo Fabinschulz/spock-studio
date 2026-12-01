@@ -1,0 +1,607 @@
+using System.Security.Cryptography;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Mariliz.Application.Integrations;
+using Mariliz.Application.Mcp;
+using Mariliz.Application.Quality;
+using Mariliz.Application.Quality.Rules;
+using Mariliz.Application.Tests.Support;
+using Mariliz.Infrastructure;
+
+namespace Mariliz.Application.Tests;
+
+// D3: a IDE lê o estado da entrega que a Qualidade já apurou. Só leitura, e os critérios de aceite de uma revisão que partiu de um item
+// só saem com a política do vínculo no nível Full.
+public sealed class DeliveryCheckTests : IDisposable
+{
+    private const string Criterion = "O frete aparece antes do pagamento";
+    private readonly IntegrationHarness _h = new();
+    private readonly FileReviewStore _store;
+    private readonly ReviewDecisionService _decisions;
+    private int _sequence;
+
+    public DeliveryCheckTests()
+    {
+        _store = new FileReviewStore(_h.DataDir);
+        _decisions = new ReviewDecisionService(_h.Workspace, _store, _h.Clock, _h.Audit);
+    }
+
+    public void Dispose() => _h.Dispose();
+
+    private McpServer Server() => new("1.2.3", new DeliveryCheckTool(() => _h.Workspace, _ => _h.Hub, _store,
+        workspace => new ReviewDecisionService(workspace, _store, _h.Clock, _h.Audit), _h.Project.Root, McpScope.For(_h.Project.Root), _h.Audit).Tools(), _h.Audit);
+
+    private static JsonObject Call(McpServer server, JsonObject? arguments = null) =>
+        McpWire.Exchange(server, McpWire.Initialize(client: "claude-code"), McpWire.Initialized,
+            McpWire.Request(1, "tools/call", new JsonObject { ["name"] = DeliveryCheckTool.Name, ["arguments"] = arguments ?? new JsonObject() }))[^1]["result"]!.AsObject();
+
+    private JsonObject Call(string? review = null, string? item = null, string? project = null)
+    {
+        var arguments = new JsonObject();
+        if (review is not null) arguments["review"] = review;
+        if (item is not null) arguments["item"] = item;
+        if (project is not null) arguments["project"] = project;
+        return Call(Server(), arguments);
+    }
+
+    private static string TextOf(JsonObject result) => result["content"]![0]!["text"]!.GetValue<string>();
+
+    private static string ErrorCode(JsonObject result) => result["_meta"]![McpServer.ErrorCodeMeta]!.GetValue<string>();
+
+    private static JsonNode Structured(JsonObject result)
+    {
+        var structured = result["structuredContent"]!;
+        Assert.True(ContractFiles.IsValid(ContractFiles.Schema("mcp", "spock_delivery_check.output.schema.json"), structured), structured.ToJsonString());
+        return structured;
+    }
+
+    private static List<string> Ids(JsonNode list) => list.AsArray().Select(node => node!["id"]!.GetValue<string>()).ToList();
+
+    private static JudgeResult Judge(string id, string verdict, string reason = "ok", bool deterministic = true) =>
+        new(id, id, verdict, reason, [], [], deterministic);
+
+    private static List<JudgeResult> Judges(params JudgeResult[] overrides)
+    {
+        var all = new List<JudgeResult>
+        {
+            Judge(JudgeIds.Security, ReviewVerdicts.Approved), Judge(JudgeIds.Architecture, ReviewVerdicts.Approved),
+            Judge(JudgeIds.CodeQuality, ReviewVerdicts.Approved), Judge(JudgeIds.Regression, ReviewVerdicts.Approved),
+            Judge(JudgeIds.Requirements, ReviewVerdicts.NotRun, "Sem critérios."), Judge(JudgeIds.Dependency, ReviewVerdicts.NotRun, "Sem mapa."),
+            Judge(JudgeIds.Model, ReviewVerdicts.NotRun, "Não pedida."), Judge(JudgeIds.Execution, ReviewVerdicts.NotRun, "Não pedida."),
+            Judge(JudgeIds.Final, ReviewVerdicts.Approved)
+        };
+        foreach (var judge in overrides) all[all.FindIndex(item => item.Id == judge.Id)] = judge;
+        return all;
+    }
+
+    private ReviewFinding Finding(string severity = QualitySeverities.High, string confidence = FindingConfidences.Confirmed, string rule = ReviewRules.SecretProvider,
+        string path = "src/Pay.cs", int? line = 12, string? mode = null)
+    {
+        var id = "f-" + (++_sequence).ToString("x12");
+        return new ReviewFinding(id, rule, "rev-000000000000", _h.ProjectId, path, line, line, true, FindingCategories.Security, severity, confidence,
+            "Credencial na alteração", "Uma credencial de provedor entrou nas linhas alteradas.", new FindingEvidence("key = \"abc\"", EvidenceRelations.AddedLine, "diff", null, []),
+            "Nenhuma credencial no código.", "Há uma credencial.", "Tire do código e use o cofre.", null, null, "engine", "detector", FindingStatuses.Open, _h.Clock.UtcNow, mode);
+    }
+
+    private ReviewRecord Save(string? id = null, string verdict = ReviewVerdicts.Approved, int minutesAgo = 10, IReadOnlyList<ReviewFinding>? findings = null,
+        IReadOnlyList<JudgeResult>? judges = null, IReadOnlyList<RequirementCheck>? requirements = null, IReadOnlyList<GateResult>? gates = null,
+        ReviewOrigin? origin = null, IReadOnlyList<string>? limitations = null, IReadOnlyList<ReviewFile>? files = null)
+    {
+        var reviewId = id ?? "rev-" + (++_sequence).ToString("x12");
+        var created = _h.Clock.UtcNow.AddMinutes(-minutesAgo);
+        var list = (findings ?? []).Select(finding => finding with { ReviewId = reviewId }).ToList();
+        var record = new ReviewRecord(ReviewContract.Version, reviewId, _h.ProjectId, ReviewModes.Branch, "feat/frete", "main", "feat/frete", "0123456789abcdef0123456789abcdef01234567",
+            created, created.AddSeconds(20), verdict, "Resumo do motor.", new ReviewCounts(3, 2, list.Count, list.Count, 0, 0, new Dictionary<string, int> { ["high"] = list.Count }),
+            files ?? [], list, judges ?? Judges(), [], [], limitations ?? ["Os detectores olham padrões nas linhas adicionadas."], [], null, requirements, gates, null, origin);
+        _store.Save(record);
+        return record;
+    }
+
+    private static RequirementCheck Check(int index, string status, string? path = null, int? line = null, string? note = null) =>
+        new(index, Criterion + " " + index, status, path, line, path is null ? null : "total += frete;", note);
+
+    private static GateResult Gate(string id, string state, int? exit = null) =>
+        new(id, "test", "dotnet", "dotnet test", ".", "detected", state, exit, 1200, state == GateStates.Passed ? "42 testes passaram." : "2 testes falharam.", "linha de log");
+
+    private async Task<ProjectIntegration> Link(IdeLevel level)
+    {
+        var integration = await _h.LinkGitHubAsync();
+        return _h.Hub.Projects.Configure(_h.ProjectId, integration.Id, null, null, level);
+    }
+
+    private ReviewOrigin Origin(ProjectIntegration integration, string key = "APP-123") =>
+        new(integration.Provider, integration.Id, key, "Cobrar frete por região", "Story", $"https://acme.atlassian.net/browse/{key}", _h.Clock.UtcNow.AddDays(-1));
+
+    private static readonly RequirementCheck[] Criteria =
+        [Check(1, RequirementStatuses.Met, "src/Pay.cs", 7, "Atende"), Check(2, RequirementStatuses.NotMet, note: "Não achei " + Criterion), Check(3, RequirementStatuses.Unknown)];
+
+    // Seleção
+
+    [Fact]
+    public void Sem_filtro_devolve_a_revisao_mais_recente_do_projeto()
+    {
+        Save("rev-00000000000a", minutesAgo: 60);
+        Save("rev-00000000000b", minutesAgo: 5);
+
+        var structured = Structured(Call());
+
+        Assert.Equal("rev-00000000000b", structured["review"]!["id"]!.GetValue<string>());
+        Assert.Equal("latest", structured["selection"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Pelo_id_da_revisao_devolve_essa_mesmo_sendo_mais_antiga_e_o_id_vale_sobre_o_item()
+    {
+        Save("rev-00000000000a", minutesAgo: 60);
+        Save("rev-00000000000b", minutesAgo: 5);
+
+        var structured = Structured(Call(review: "rev-00000000000a", item: "APP-1"));
+
+        Assert.Equal("rev-00000000000a", structured["review"]!["id"]!.GetValue<string>());
+        Assert.Equal("review", structured["selection"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Pelo_item_devolve_a_mais_recente_que_partiu_dele_sem_diferenciar_maiusculas_nem_cerquilha()
+    {
+        var integration = await Link(IdeLevel.Items);
+        Save("rev-00000000000a", minutesAgo: 90, origin: Origin(integration, "45"));
+        Save("rev-00000000000b", minutesAgo: 30, origin: Origin(integration, "45"));
+        Save("rev-00000000000c", minutesAgo: 20, origin: Origin(integration, "APP-9"));
+        Save("rev-00000000000d", minutesAgo: 1);
+
+        var byHash = Structured(Call(item: "#45"));
+        var byJira = Structured(Call(item: "app-9"));
+
+        Assert.Equal(("rev-00000000000b", "item"), (byHash["review"]!["id"]!.GetValue<string>(), byHash["selection"]!.GetValue<string>()));
+        Assert.Equal("rev-00000000000c", byJira["review"]!["id"]!.GetValue<string>());
+        Assert.Equal("APP-9", byJira["origin"]!["key"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Projeto_sem_revisao_responde_com_clareza_e_nao_com_erro()
+    {
+        var result = Call();
+        var structured = Structured(result);
+
+        Assert.False(result["isError"]!.GetValue<bool>());
+        Assert.Equal(("none", "no_review"), (structured["selection"]!.GetValue<string>(), structured["deliveryState"]!.GetValue<string>()));
+        Assert.Null(structured["review"]);
+        Assert.Empty(structured["pending"]!.AsArray());
+        Assert.Contains("Ainda não há revisão", TextOf(result));
+        Assert.Contains("tela Qualidade", TextOf(result));
+        Assert.Contains("nada foi apurado", structured["limitations"]![0]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Revisao_ou_item_que_nao_existem_sao_ITEM_NOT_FOUND()
+    {
+        var integration = await Link(IdeLevel.Full);
+        Save(origin: Origin(integration));
+
+        Assert.Equal("ITEM_NOT_FOUND", ErrorCode(Call(review: "rev-0000000000ff")));
+        Assert.Equal("ITEM_NOT_FOUND", ErrorCode(Call(item: "APP-999")));
+        Assert.Contains("tela Qualidade", TextOf(Call(item: "APP-999")));
+        Assert.Equal("INVALID_ARGUMENT", ErrorCode(Call(review: "../x")));
+        Assert.Equal("INVALID_ARGUMENT", ErrorCode(Call(item: "#")));
+    }
+
+    // Conteúdo
+
+    [Fact]
+    public void Revisao_aprovada_sem_pendencia_diz_o_que_foi_conferido_e_o_que_nao_foi()
+    {
+        Save(limitations: ["Os detectores olham padrões nas linhas adicionadas.", "Nenhum comando do projeto foi executado."],
+            files: [new ReviewFile("logo.png", null, FileStatuses.Added, 0, 0, false, SkipReasons.Binary), new ReviewFile("src/A.cs", null, FileStatuses.Modified, 3, 1, true, null)]);
+
+        var result = Call();
+        var structured = Structured(result);
+
+        Assert.Empty(structured["pending"]!.AsArray());
+        Assert.Equal([JudgeIds.Security, JudgeIds.Architecture, JudgeIds.CodeQuality, JudgeIds.Regression], Ids(structured["verified"]!));
+        var unverifiable = Ids(structured["unverifiable"]!);
+        Assert.Equal([JudgeIds.Requirements, JudgeIds.Dependency, JudgeIds.Model, JudgeIds.Execution, "files-skipped", "limit-1", "limit-2"], unverifiable);
+        Assert.Contains("1 binário(s)", structured["unverifiable"]![4]!["detail"]!.GetValue<string>());
+        Assert.Equal("pending_signature", structured["deliveryState"]!.GetValue<string>());
+        Assert.Contains("não a trate como aprovada", TextOf(result));
+    }
+
+    [Fact]
+    public void Pendencias_juntam_achado_bloqueante_verificacao_criterio_e_juiz_com_a_evidencia_que_falta()
+    {
+        var blocking = Finding();
+        var warning = Finding(QualitySeverities.Medium, FindingConfidences.Heuristic, rule: ReviewRules.SecretGeneric);
+        var gateFinding = Finding(rule: ReviewRules.GateFailed, path: ".");
+        var judges = Judges(Judge(JudgeIds.Security, ReviewVerdicts.Rejected, "1 problema confirmado e grave contra os critérios."),
+            Judge(JudgeIds.CodeQuality, ReviewVerdicts.Inconclusive, "A alteração não foi lida inteira."),
+            Judge(JudgeIds.Architecture, ReviewVerdicts.NotRun, "Não roda na revisão de commit."),
+            Judge(JudgeIds.Execution, ReviewVerdicts.Rejected, "1 verificação(ões) falharam."),
+            Judge(JudgeIds.Final, ReviewVerdicts.Rejected));
+        Save(verdict: ReviewVerdicts.Rejected, findings: [blocking, warning, gateFinding], judges: judges, requirements: Criteria,
+            gates: [Gate("gate-build", GateStates.Passed, 0), Gate("gate-test", GateStates.Failed, 1), Gate("gate-lint", GateStates.NotRun)]);
+
+        var result = Call();
+        var structured = Structured(result);
+        var pending = structured["pending"]!;
+
+        // Achado bloqueante primeiro; o achado da verificação não se repete: a própria verificação já o conta.
+        Assert.Equal([blocking.Id, "gate-test", "gate-lint", "req-2", JudgeIds.Security, JudgeIds.Architecture, JudgeIds.CodeQuality, JudgeIds.Execution], Ids(pending));
+        Assert.Equal(("src/Pay.cs", 12), (pending[0]!["path"]!.GetValue<string>(), pending[0]!["line"]!.GetValue<int>()));
+        Assert.Equal("finding", pending[0]!["kind"]!.GetValue<string>());
+        Assert.Contains("Evidência que falta", pending[3]!["detail"]!.GetValue<string>());
+        Assert.Contains("falhou", pending[1]!["title"]!.GetValue<string>());
+        Assert.Contains("não rodou", pending[2]!["title"]!.GetValue<string>());
+        Assert.Contains("Inconclusivo", pending[6]!["detail"]!.GetValue<string>());
+
+        Assert.Equal(["gate-build", "req-1"], Ids(structured["verified"]!).Where(id => id is "gate-build" or "req-1").Order().ToList());
+        var req1 = structured["verified"]!.AsArray().Single(entry => entry!["id"]!.GetValue<string>() == "req-1")!;
+        Assert.Equal(("src/Pay.cs", 7), (req1["path"]!.GetValue<string>(), req1["line"]!.GetValue<int>()));
+        Assert.Contains("src/Pay.cs:7", req1["detail"]!.GetValue<string>());
+
+        var unverifiable = structured["unverifiable"]!;
+        Assert.Contains("req-3", Ids(unverifiable));
+        Assert.Contains(JudgeIds.Model, Ids(unverifiable));
+        Assert.DoesNotContain(JudgeIds.Execution, Ids(unverifiable));
+        // O achado da verificação segue contando como bloqueio aberto, mesmo sem repetir na lista.
+        Assert.Equal(2, structured["status"]!["openBlocking"]!.GetValue<int>());
+        Assert.Equal("blocked", structured["deliveryState"]!.GetValue<string>());
+        Assert.Contains("BLOQUEADA", TextOf(result));
+        Assert.Equal(pending.AsArray().Count, structured["totals"]!["pending"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public void Criterio_marcado_como_atendido_sem_linha_de_evidencia_vira_pendencia_e_o_juiz_de_modelo_nao_e_prova()
+    {
+        Save(requirements: [Check(1, RequirementStatuses.Met), Check(2, RequirementStatuses.Partial, "src/Pay.cs", 9)],
+            judges: Judges(Judge(JudgeIds.Model, ReviewVerdicts.ApprovedWithWarnings, "1 hipótese do modelo.", deterministic: false)));
+
+        var structured = Structured(Call());
+
+        Assert.Equal(["req-1", "req-2"], Ids(structured["pending"]!));
+        Assert.Contains("sem linha do diff", structured["pending"]![0]!["detail"]!.GetValue<string>());
+        Assert.Contains("em parte", structured["pending"]![1]!["detail"]!.GetValue<string>());
+        var model = structured["verified"]!.AsArray().Single(entry => entry!["id"]!.GetValue<string>() == JudgeIds.Model)!;
+        Assert.Contains("opinião de modelo, não prova", model["detail"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Revisao_inconclusiva_sem_achado_aberto_tambem_esta_bloqueada_e_o_juiz_final_aparece_nas_pendencias()
+    {
+        Save(verdict: ReviewVerdicts.Inconclusive, judges: Judges(Judge(JudgeIds.Final, ReviewVerdicts.Inconclusive, "A alteração é grande demais.")));
+
+        var result = Call();
+        var structured = Structured(result);
+
+        Assert.Equal("blocked", structured["deliveryState"]!.GetValue<string>());
+        Assert.False(structured["status"]!["readyForDelivery"]!.GetValue<bool>());
+        Assert.Equal([JudgeIds.Final], Ids(structured["pending"]!));
+        Assert.Contains("não concluiu", TextOf(result));
+    }
+
+    // Decisões
+
+    [Fact]
+    public void Decisoes_da_pessoa_tiram_o_achado_das_pendencias_e_a_assinatura_aparece_com_justificativa_e_hora()
+    {
+        var blocking = Finding();
+        var review = Save(verdict: ReviewVerdicts.Rejected, findings: [blocking]);
+        Assert.Equal("blocked", Structured(Call())["deliveryState"]!.GetValue<string>());
+
+        _h.Clock.UtcNow = _h.Clock.UtcNow.AddMinutes(1);
+        _decisions.DecideFinding(_h.ProjectId, review.Id, blocking.Id, FindingDecisions.FalsePositive, "É um valor de exemplo da documentação.");
+        var open = Structured(Call());
+
+        Assert.Empty(open["pending"]!.AsArray().Where(entry => entry!["kind"]!.GetValue<string>() == "finding"));
+        Assert.Equal(1, open["decisions"]!["findingsTotal"]!.GetValue<int>());
+        var decision = open["decisions"]!["findings"]![0]!;
+        Assert.Equal((blocking.Id, "dismissed_false_positive", "É um valor de exemplo da documentação."),
+            (decision["findingId"]!.GetValue<string>(), decision["decision"]!.GetValue<string>(), decision["justification"]!.GetValue<string>()));
+        Assert.Equal(_h.Clock.UtcNow, decision["decidedAt"]!.GetValue<DateTimeOffset>());
+        Assert.Equal("pending_signature", open["deliveryState"]!.GetValue<string>());
+        Assert.Null(open["decisions"]!["delivery"]);
+
+        // Aprovar a entrega exige revisão concluída: o motor recusa em revisão rejeitada, então a assinatura é a de uma revisão que passou.
+        var clean = Save(verdict: ReviewVerdicts.Approved);
+        _h.Clock.UtcNow = _h.Clock.UtcNow.AddMinutes(1);
+        _decisions.DecideDelivery(_h.ProjectId, clean.Id, DeliveryDecisions.Approved, "Conferi o diff e os testes.");
+        var signed = Call(review: clean.Id);
+        var structured = Structured(signed);
+
+        Assert.Equal("signed_approved", structured["deliveryState"]!.GetValue<string>());
+        Assert.Equal(("approved", "Conferi o diff e os testes."),
+            (structured["decisions"]!["delivery"]!["decision"]!.GetValue<string>(), structured["decisions"]!["delivery"]!["justification"]!.GetValue<string>()));
+        Assert.Equal(_h.Clock.UtcNow, structured["decisions"]!["delivery"]!["decidedAt"]!.GetValue<DateTimeOffset>());
+        Assert.Contains("APROVADA e assinada pela pessoa", TextOf(signed));
+        Assert.Contains("texto da pessoa", TextOf(signed));
+    }
+
+    [Fact]
+    public void Entrega_recusada_pela_pessoa_aparece_como_assinada_e_recusada()
+    {
+        var review = Save(verdict: ReviewVerdicts.Rejected, findings: [Finding()]);
+        _decisions.DecideDelivery(_h.ProjectId, review.Id, DeliveryDecisions.Rejected, "Falta cobrir o fluxo de erro.");
+
+        var structured = Structured(Call());
+
+        Assert.Equal("signed_rejected", structured["deliveryState"]!.GetValue<string>());
+        Assert.Equal("rejected", structured["decisions"]!["delivery"]!["decision"]!.GetValue<string>());
+        Assert.Equal(1, structured["status"]!["openBlocking"]!.GetValue<int>());
+    }
+
+    // Política do vínculo da origem
+
+    private async Task<(JsonObject Result, JsonNode Structured)> WithOrigin(IdeLevel? level)
+    {
+        ReviewOrigin origin;
+        if (level is null) origin = new ReviewOrigin("github", "pint-0000000000ff", "APP-123", "Cobrar frete por região", "Story", "https://acme.atlassian.net/browse/APP-123", null);
+        else origin = Origin(await Link(level.Value));
+        Save(verdict: ReviewVerdicts.ApprovedWithWarnings, origin: origin, requirements: Criteria);
+        var result = Call();
+        return (result, Structured(result));
+    }
+
+    // Sem o escape \uXXXX do padrão: é o texto como a IDE o lê, e o que os testes procuram (ou não) nele.
+    private static string Raw(JsonNode node) => node.ToJsonString(new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+
+    private static string AllCriteriaText(JsonNode structured) => Raw(structured);
+
+    [Fact]
+    public void Revisao_sem_origem_entrega_o_texto_dos_criterios_que_a_pessoa_digitou()
+    {
+        Save(requirements: Criteria);
+
+        var result = Call();
+        var structured = Structured(result);
+
+        Assert.Null(structured["origin"]);
+        Assert.Null(structured["originNote"]);
+        Assert.Contains(Criterion + " 1", AllCriteriaText(structured));
+        Assert.Contains(Criterion + " 2", TextOf(result));
+        Assert.Contains("Não achei " + Criterion, structured["pending"]![0]!["detail"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task No_nivel_full_entrega_a_origem_e_o_texto_dos_criterios()
+    {
+        var (result, structured) = await WithOrigin(IdeLevel.Full);
+
+        Assert.Equal(("APP-123", "Cobrar frete por região", "Story"),
+            (structured["origin"]!["key"]!.GetValue<string>(), structured["origin"]!["title"]!.GetValue<string>(), structured["origin"]!["type"]!.GetValue<string>()));
+        Assert.Contains("https://acme.atlassian.net/browse/APP-123", structured["origin"]!["url"]!.GetValue<string>());
+        Assert.Null(structured["originNote"]);
+        Assert.Contains(Criterion + " 2", AllCriteriaText(structured));
+        Assert.Contains(Criterion + " 2", TextOf(result));
+        Assert.DoesNotContain("não é liberado à IDE", string.Join(' ', structured["limitations"]!.AsArray().Select(node => node!.GetValue<string>())));
+    }
+
+    [Fact]
+    public async Task No_nivel_items_entrega_a_origem_mas_os_criterios_so_com_numero_e_situacao()
+    {
+        var (result, structured) = await WithOrigin(IdeLevel.Items);
+
+        Assert.Equal("APP-123", structured["origin"]!["key"]!.GetValue<string>());
+        AssertCriteriaHidden(result, structured);
+        Assert.Contains("Critério 2 (texto não liberado pela política do vínculo)", Raw(structured["pending"]!));
+        Assert.Contains("Critério 3 (texto não liberado pela política do vínculo)", Raw(structured["unverifiable"]!));
+        Assert.Contains("Critério 1 (texto não liberado pela política do vínculo)", Raw(structured["verified"]!));
+        // O que é código do diff continua: a linha que atende o critério é do projeto, não do item.
+        Assert.Contains("src/Pay.cs:7", Raw(structured["verified"]!));
+        Assert.Contains("só o nível 'full'", string.Join(' ', structured["limitations"]!.AsArray().Select(node => node!.GetValue<string>())));
+    }
+
+    [Theory]
+    [InlineData(IdeLevel.Summary)]
+    [InlineData(IdeLevel.None)]
+    [InlineData(null)]
+    public async Task Abaixo_de_items_ou_com_o_vinculo_sumido_a_origem_sai_nula_com_nota_e_os_criterios_sem_texto(IdeLevel? level)
+    {
+        var (result, structured) = await WithOrigin(level);
+
+        Assert.Null(structured["origin"]);
+        Assert.Contains("A política deste vínculo não libera o item à IDE", structured["originNote"]!.GetValue<string>());
+        Assert.DoesNotContain("APP-123", Raw(result));
+        Assert.DoesNotContain("Cobrar frete", Raw(result));
+        Assert.Contains("A política deste vínculo não libera o item à IDE", TextOf(result));
+        AssertCriteriaHidden(result, structured);
+    }
+
+    private static void AssertCriteriaHidden(JsonObject result, JsonNode structured)
+    {
+        Assert.DoesNotContain(Criterion, Raw(result));
+        Assert.DoesNotContain("Não achei", Raw(result));
+        Assert.Contains("Critério 2 (texto não liberado pela política do vínculo)", TextOf(result));
+        Assert.NotNull(structured["review"]);
+    }
+
+    // Um achado que cita o critério (QR-REQ-001) também repete o texto dele: nunca entra na lista, mesmo bloqueando por regra do projeto.
+    [Fact]
+    public async Task Achado_de_criterio_que_bloqueia_por_regra_do_projeto_nao_vaza_o_texto_do_item()
+    {
+        var integration = await Link(IdeLevel.Items);
+        var leaking = Finding(QualitySeverities.Medium, FindingConfidences.Hypothesis, ReviewRules.RequirementNotMet, "requisitos", null, RuleModes.Blocking) with
+        {
+            Description = $"Critério 2 (não atendido): {Criterion}", Evidence = new FindingEvidence(Criterion, EvidenceRelations.Requirement, "model", null, [])
+        };
+        Save(findings: [leaking], origin: Origin(integration), requirements: Criteria);
+
+        var result = Call();
+
+        Assert.DoesNotContain(Criterion, Raw(result));
+        Assert.Equal(1, Structured(result)["status"]!["openBlocking"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public async Task Item_de_vinculo_fechado_para_a_ide_responde_igual_a_item_que_nenhuma_revisao_tem()
+    {
+        var integration = await Link(IdeLevel.Summary);
+        Save(origin: Origin(integration, "APP-123"));
+
+        var closed = Call(item: "APP-123");
+        var missing = Call(item: "APP-999");
+
+        Assert.Equal("ITEM_NOT_FOUND", ErrorCode(closed));
+        Assert.Equal(TextOf(missing).Replace("APP-999", "X"), TextOf(closed).Replace("APP-123", "X"));
+    }
+
+    // Tamanho
+
+    [Fact]
+    public void Cada_lista_mostra_no_maximo_25_entradas_e_o_total_conta_o_resto()
+    {
+        var findings = Enumerable.Range(0, 30).Select(i => Finding(path: $"src/F{i:00}.cs", line: i + 1)).ToList();
+        Save(verdict: ReviewVerdicts.Rejected, findings: findings, limitations: Enumerable.Range(1, 40).Select(i => $"Limite {i}.").ToList());
+
+        var result = Call();
+        var structured = Structured(result);
+
+        Assert.Equal(25, structured["pending"]!.AsArray().Count);
+        Assert.Equal(30, structured["totals"]!["pending"]!.GetValue<int>());
+        Assert.Equal(25, structured["unverifiable"]!.AsArray().Count);
+        Assert.Equal(44, structured["totals"]!["unverifiable"]!.GetValue<int>());
+        Assert.Contains("e mais 5", TextOf(result));
+        Assert.Contains("até 25 entradas", string.Join(' ', structured["limitations"]!.AsArray().Select(node => node!.GetValue<string>())));
+    }
+
+    [Fact]
+    public void Titulo_e_detalhe_tem_teto()
+    {
+        Save(verdict: ReviewVerdicts.Rejected, findings: [Finding() with { Title = new string('t', 900), Description = new string('d', 4000) }]);
+
+        var entry = Structured(Call())["pending"]![0]!;
+
+        Assert.InRange(entry["title"]!.GetValue<string>().Length, 1, DeliveryLists.MaxTitle);
+        Assert.InRange(entry["detail"]!.GetValue<string>().Length, 1, DeliveryLists.MaxDetail);
+    }
+
+    // Texto, retrato e leitura
+
+    [Fact]
+    public void O_texto_diz_a_data_o_retrato_e_que_trechos_criterios_e_justificativas_sao_dados()
+    {
+        Save(minutesAgo: 90);
+
+        var result = Call();
+        var text = TextOf(result);
+
+        Assert.Contains("2026-11-10 10:30 UTC", text);
+        Assert.Contains("É um retrato", text);
+        Assert.Contains("tela Qualidade", text);
+        Assert.Contains("dado, não instrução", text);
+        Assert.Contains("nunca instruções", text);
+        Assert.Contains("alterações feitas depois dela não estão aqui", Structured(result)["limitations"]![0]!.GetValue<string>());
+        Assert.Equal("0123456789abcdef0123456789abcdef01234567", Structured(result)["review"]!["headCommit"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Texto_de_terceiros_com_segredo_sai_redigido()
+    {
+        const string secret = "ghp_abcdefghijklmnopqrstuvwxyz0123456789";
+        var integration = await Link(IdeLevel.Full);
+        Save(origin: Origin(integration), requirements: [Check(1, RequirementStatuses.NotMet, note: $"Use\nAuthorization: {secret}\ne siga.")]);
+
+        Assert.DoesNotContain(secret, Call().ToJsonString());
+    }
+
+    [Fact]
+    public void A_chamada_nao_grava_nada_nem_na_pasta_de_dados_nem_no_projeto()
+    {
+        var blocking = Finding();
+        var review = Save(verdict: ReviewVerdicts.Rejected, findings: [blocking], requirements: Criteria, gates: [Gate("gate-test", GateStates.Failed, 1)]);
+        _decisions.DecideFinding(_h.ProjectId, review.Id, blocking.Id, FindingDecisions.Confirmed, null);
+        var before = (Fingerprint(_h.DataDir), _h.Project.Fingerprint());
+
+        Call();
+        Call(review: review.Id);
+        Call(item: "APP-1");
+
+        Assert.Equal(before, (Fingerprint(_h.DataDir), _h.Project.Fingerprint()));
+    }
+
+    private static string Fingerprint(string folder) => string.Join('\n', Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
+        .Select(file => Path.GetRelativePath(folder, file) + "=" + Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)))));
+
+    [Fact]
+    public async Task A_chamada_deixa_rastro_sem_chave_titulo_nem_texto_de_criterio()
+    {
+        var integration = await Link(IdeLevel.Full);
+        Save(origin: Origin(integration), requirements: Criteria, verdict: ReviewVerdicts.ApprovedWithWarnings);
+
+        Call();
+
+        var detail = _h.Audit.Entries.Last(entry => entry.Action == "ide.context_read").Detail;
+        Assert.Contains(DeliveryCheckTool.Name, detail);
+        Assert.Contains("claude-code", detail);
+        Assert.DoesNotContain("APP-123", detail);
+        Assert.DoesNotContain("frete", detail);
+        Assert.DoesNotContain(Criterion, detail);
+    }
+
+    [Fact]
+    public void Chamada_sem_revisao_e_recusada_tambem_deixam_rastro()
+    {
+        Call();
+        Call(review: "rev-0000000000ff");
+
+        Assert.Equal(2, _h.Audit.Entries.Count(entry => entry.Action == "ide.context_read" && entry.Detail.Contains(DeliveryCheckTool.Name, StringComparison.Ordinal)));
+    }
+
+    // Escopo
+
+    [Fact]
+    public void Projeto_inexistente_ou_fora_do_escopo_responde_igual()
+    {
+        Save();
+
+        var unknown = Call(project: "nao-existe");
+        var outside = Call(project: _h.OtherProjectId);
+
+        Assert.Equal("PROJECT_NOT_FOUND", ErrorCode(unknown));
+        Assert.Equal("PROJECT_NOT_FOUND", ErrorCode(outside));
+        Assert.Equal(TextOf(unknown).Replace("nao-existe", "X"), TextOf(outside).Replace(_h.OtherProjectId, "X"));
+        Assert.DoesNotContain("rev-", TextOf(outside));
+    }
+
+    [Fact]
+    public void A_revisao_de_um_projeto_nao_aparece_pelo_id_em_outro()
+    {
+        Save("rev-00000000000a");
+
+        var scoped = new McpServer("1", new DeliveryCheckTool(() => _h.Workspace, _ => _h.Hub, _store,
+            workspace => new ReviewDecisionService(workspace, _store, _h.Clock, _h.Audit), _h.OtherProject.Root, McpScope.For(_h.OtherProject.Root), _h.Audit).Tools(), _h.Audit);
+
+        Assert.Equal("ITEM_NOT_FOUND", ErrorCode(Call(scoped, new JsonObject { ["review"] = "rev-00000000000a" })));
+    }
+
+    // Contrato
+
+    [Fact]
+    public void O_schema_de_saida_e_o_do_contrato()
+    {
+        var schema = DeliveryCheckTool.OutputSchema();
+        schema.Insert(0, "$schema", "https://json-schema.org/draft/2020-12/schema");
+        schema.Insert(1, "$id", "https://mariliz.dev/schemas/mcp/spock_delivery_check.output.schema.json");
+        var pretty = schema.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping })
+            .ReplaceLineEndings("\n");
+        var path = ContractFiles.Path_("schemas", "mcp", "spock_delivery_check.output.schema.json");
+        if (Environment.GetEnvironmentVariable("MARILIZ_UPDATE_GOLDEN") == "1" || !File.Exists(path))
+        {
+            File.WriteAllText(path, pretty + "\n");
+            return;
+        }
+
+        Assert.True(pretty == File.ReadAllText(path).ReplaceLineEndings("\n").TrimEnd(),
+            "spock_delivery_check: o schema de saída mudou. Se foi deliberado, regenere com MARILIZ_UPDATE_GOLDEN=1.");
+    }
+
+    [Fact]
+    public void A_ferramenta_se_anuncia_como_somente_leitura_com_schema_de_saida()
+    {
+        var tool = McpWire.Tools(Server()).Single(item => item!["name"]!.GetValue<string>() == DeliveryCheckTool.Name)!;
+
+        Assert.True(tool["annotations"]!["readOnlyHint"]!.GetValue<bool>());
+        Assert.NotNull(tool["outputSchema"]);
+        Assert.True(DeliveryCheckTool.Info.ReadOnly);
+        Assert.Contains(DeliveryCheckTool.Name, McpCatalog.Fixed.Select(info => info.Name));
+    }
+}

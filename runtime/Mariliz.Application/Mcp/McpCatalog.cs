@@ -13,6 +13,7 @@ public static class McpCatalog
         ProjectScaffoldTools.Prepare, ProjectScaffoldTools.Check,
         DesignThemeTools.Read,
         WorkItemContextTool.Info,
+        DeliveryCheckTool.Info,
         CloudMcpTools.Connections,
         IacMcpTools.Status, IacMcpTools.Validate, IacMcpTools.PlanSummary, IacMcpTools.History, IacMcpTools.Drift, IacMcpTools.State,
         IacMcpTools.Blueprint, IacMcpTools.Prepare
