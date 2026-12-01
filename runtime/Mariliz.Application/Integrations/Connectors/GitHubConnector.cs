@@ -91,7 +91,8 @@ public sealed partial class GitHubConnector(ConnectorClient client) : IIntegrati
             Parent: null,
             Url: ConnectorJson.Text(entry["html_url"]) ?? "",
             Transitions: [],
-            Milestones: MilestonesOf(entry));
+            Milestones: MilestonesOf(entry),
+            Description: WorkItemText.Clip(ConnectorJson.Text(entry["body"])));
     }
 
     private static List<WorkItemMilestone> MilestonesOf(JsonObject entry)
