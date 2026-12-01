@@ -256,7 +256,7 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
 | Q1 Revisão nativa | **Primeira fatia entregue**: leitor de alterações, revisão das alterações locais, de uma branch e de um commit, contrato de achados, 15 regras, juízes determinísticos, histórico, tela e Boot; faltam o Requirements Judge e o contexto de código por diff | Alta |
 | Q2 Multi-juiz e execução de qualidade | **Parcial (2026-11-28):** revisão por modelo e conferência de critérios (hipóteses com evidência no diff), verificações do projeto com autorização (Node, .NET, Python, Go, Rust e Java, 2026-11-29), decisões por achado, assinatura da entrega e pedido de correção; a rodada ao vivo no gateway foi feita em 2026-11-28 (1 cenário). Faltam o Regression e o Dependency Judge mais finos | Alta |
 | Q3 Segurança | **Primeira fatia (2026-11-29):** SCA das dependências alteradas no diff, consultando o OSV só com pedido explícito por revisão; SAST só avaliado, sem instalar nada ([avaliação](quality/avaliacao-sca-sast.md)). Faltam arquivo de bloqueio, dependência transitiva, Maven e Gradle, alcance do código, licenças e abandono | Média |
-| Q4 Governança de regras | **Primeira entrega (2026-11-30):** QD-1 resolvida (opção B, seção `rules:` no `spock.yaml`); modelo canônico, `QR-*` mapeadas, leitor e resolvedor com piso. Ainda não muda o veredito. Faltam aplicar os ajustes, exceções com responsável e prazo, tela e a camada de organização (DD-2) | Média |
+| Q4 Governança de regras | **Duas entregas (2026-11-30):** QD-1 resolvida (opção B, seção `rules:` no `spock.yaml`); modelo canônico, `QR-*` mapeadas, leitor, resolvedor com piso e ajustes de gravidade e modo valendo no veredito (o projeto pode pedir que uma regra bloqueie). Faltam exceções com responsável e prazo, tela das regras, medição de conformidade e a camada de organização (DD-2) | Média |
 | Q5 Inteligência de software | Não iniciada | Média |
 | Q6 Revisão de Pull Request | Não iniciada | Baixa |
 | Q7 Qualidade autônoma | Não iniciada; espera Q2 e a etapa 4 do Boot | Baixa |
@@ -315,7 +315,7 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
   `Quality/Rules` tem o modelo canônico (id, escopo, gravidade, confiança, tipo de validação, modo, obrigatória), as `QR-*`
   mapeadas sem mudar nenhum comportamento, o leitor da seção `rules:` do `spock.yaml` e o resolvedor com o piso (o projeto
   endurece, nunca afrouxa uma regra obrigatória). O relatório diz o que leu e conferiu; o veredito não muda.
-- **Falta:** aplicar os ajustes aceitos ao veredito, exceção com responsável, prazo e plano aprovado, tela, medição de
+- **Entregue (2026-11-30, segunda entrega):** os ajustes aceitos de `rules:` valem no veredito. O achado ganha `mode`; o veredito, os\n  juízes, as decisões da pessoa e o pedido de correção usam o modo. O projeto pode pedir `blocking` para uma regra heurística (o\n  relatório diz que bloqueia por regra do projeto e a tela mostra à parte); nunca afrouxa o piso.\n- **Falta:** exceção com responsável, prazo e plano aprovado, tela das regras, medição de
   conformidade e as camadas de cima (DD-2).
 
 - **Escopo:** modelo canônico de regra (id, escopo, severidade, tipo de validação, modo informativo/aviso/bloqueante,

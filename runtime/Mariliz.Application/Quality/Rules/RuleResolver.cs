@@ -1,7 +1,11 @@
 namespace Mariliz.Application.Quality.Rules;
 
+/// <param name="Severity">A gravidade que vale para a regra (a do motor, ou a que o projeto declarou e foi aceita).</param>
+/// <param name="Mode">O modo que vale para um achado com a confiança padrão da regra.</param>
+/// <param name="SeverityOverride">A gravidade aceita do projeto, nula quando vale a do motor. Vale para todo achado da regra.</param>
+/// <param name="ModeOverride">O modo aceito do projeto, nulo quando o modo vem da gravidade e da confiança de cada achado.</param>
 /// <param name="Source">"engine" quando vale o que o motor define; "project" quando o projeto ajustou a regra e o ajuste foi aceito.</param>
-public sealed record ResolvedRule(QualityRule Rule, string Severity, string Mode, string Source);
+public sealed record ResolvedRule(QualityRule Rule, string Severity, string Mode, string Source, string? SeverityOverride = null, string? ModeOverride = null);
 
 public sealed record RuleResolution(IReadOnlyList<ResolvedRule> Rules, IReadOnlyList<RuleIssue> Issues)
 {
@@ -24,7 +28,7 @@ public static class RuleResolver
     public static RuleResolution Resolve(IReadOnlyList<QualityRule> canonical, ProjectRuleDeclarations declared)
     {
         var issues = new List<RuleIssue>(declared.Issues);
-        var accepted = new Dictionary<string, (string Severity, string Mode)>(StringComparer.Ordinal);
+        var accepted = new Dictionary<string, (string? Severity, string? Mode)>(StringComparer.Ordinal);
         var seen = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var declaration in declared.Declared)
@@ -41,15 +45,15 @@ public static class RuleResolver
                 continue;
             }
 
-            var severity = rule.Severity;
-            var mode = rule.Mode;
+            string? severity = null;
+            string? mode = null;
             if (declaration.Severity is { } wantedSeverity)
             {
                 if (!QualitySeverities.All.Contains(wantedSeverity))
                     issues.Add(new RuleIssue(rule.Id, RuleIssueCodes.InvalidSeverity, $"A gravidade '{wantedSeverity}' de {rule.Id} não existe (use {string.Join(", ", QualitySeverities.All)})."));
                 else if (rule.Mandatory && QualitySeverities.Rank(wantedSeverity) < QualitySeverities.Rank(rule.Severity))
                     issues.Add(Weakened(rule, "gravidade", wantedSeverity));
-                else
+                else if (wantedSeverity != rule.Severity)
                     severity = wantedSeverity;
             }
             if (declaration.Mode is { } wantedMode)
@@ -58,15 +62,20 @@ public static class RuleResolver
                     issues.Add(new RuleIssue(rule.Id, RuleIssueCodes.InvalidMode, $"O modo '{wantedMode}' de {rule.Id} não existe (use {string.Join(", ", RuleModes.All)})."));
                 else if (rule.Mandatory && RuleModes.Rank(wantedMode) < RuleModes.Rank(rule.Mode))
                     issues.Add(Weakened(rule, "modo", wantedMode));
-                else
+                else if (wantedMode != rule.Mode)
                     mode = wantedMode;
             }
-            if (severity != rule.Severity || mode != rule.Mode) accepted[rule.Id] = (severity, mode);
+            if (severity is not null || mode is not null) accepted[rule.Id] = (severity, mode);
         }
 
-        var rules = canonical.Select(rule => accepted.TryGetValue(rule.Id, out var value)
-            ? new ResolvedRule(rule, value.Severity, value.Mode, RuleSources.Project)
-            : new ResolvedRule(rule, rule.Severity, rule.Mode, RuleSources.Engine)).ToList();
+        var rules = canonical.Select(rule =>
+        {
+            if (!accepted.TryGetValue(rule.Id, out var value)) return new ResolvedRule(rule, rule.Severity, rule.Mode, RuleSources.Engine);
+            var effectiveSeverity = value.Severity ?? rule.Severity;
+            // Sem modo declarado, o modo segue a gravidade que valeu, com a confiança padrão da regra.
+            var effectiveMode = value.Mode ?? (value.Severity is null ? rule.Mode : RuleCatalog.DefaultMode(effectiveSeverity, rule.Confidence));
+            return new ResolvedRule(rule, effectiveSeverity, effectiveMode, RuleSources.Project, value.Severity, value.Mode);
+        }).ToList();
         return new RuleResolution(rules, issues);
     }
 
