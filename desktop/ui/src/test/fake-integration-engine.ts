@@ -93,6 +93,7 @@ export function fakeIntegrationEngine(
               resourceName: integration.scope.resourceName,
               dataKinds: integration.scope.dataKinds.map((id) => ({ id, label: kindLabels[id] ?? id })),
               feedsKnowledge: integration.policy.feedsKnowledge,
+              ide: integration.policy.ide,
               linkedAt: integration.linkedAt
             }))
         }))
@@ -197,7 +198,8 @@ export function fakeIntegrationEngine(
               scope: { ...integration.scope, dataKinds: (params.dataKinds as string[]) ?? integration.scope.dataKinds },
               policy: {
                 ...integration.policy,
-                feedsKnowledge: (params.feedsKnowledge as boolean) ?? integration.policy.feedsKnowledge
+                feedsKnowledge: (params.feedsKnowledge as boolean) ?? integration.policy.feedsKnowledge,
+                ide: (params.ide as 'none' | 'summary') ?? integration.policy.ide
               }
             }
           : integration

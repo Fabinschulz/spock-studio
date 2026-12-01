@@ -14,7 +14,7 @@ interface IntegrationRowProps {
   connector: Connector | undefined;
   busy: boolean;
   onSync: () => void;
-  onConfigure: (change: Pick<ScopeChange, 'dataKinds' | 'feedsKnowledge'>) => void;
+  onConfigure: (change: Pick<ScopeChange, 'dataKinds' | 'feedsKnowledge' | 'ide'>) => void;
   onUnlink: () => void;
   loadHistory: () => Promise<SyncExecution[]>;
 }
@@ -148,6 +148,16 @@ export function IntegrationRow({
               Ligado, os itens entram no índice do projeto e podem chegar ao provedor de IA quando um agente ou o
               assistente os usa, marcados como fonte externa e sem segredos. Desligado, ficam só nas visões de
               acompanhamento. O detalhe do que vai está em Conhecimento.
+            </p>
+            <Checkbox
+              label="Mostrar às IDEs conectadas os números e as datas desta fonte"
+              checked={policy.ide === 'summary'}
+              onChange={(_, checked) => onConfigure({ ide: checked ? 'summary' : 'none' })}
+            />
+            <p className={styles.hint}>
+              Ligado, as IDEs que usam o Spock (Claude Code, Cursor, Codex) recebem contagens, situações e datas calculadas
+              pelo motor, nunca títulos nem descrições de itens. Desligado, nada desta fonte chega a elas, nem que ela
+              existe. A tela do Spock continua vendo tudo.
             </p>
           </fieldset>
         ) : null}
