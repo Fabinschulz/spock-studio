@@ -9,7 +9,9 @@ namespace Mariliz.Application.Tests.Support;
 internal static class McpWire
 {
     public const string ClientProtocol = "2025-06-18";
-    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(15);
+    // Só serve para um servidor travado não segurar o teste. Os testes de git e de processo respondem em segundos, mas, com a máquina
+    // carregada, cada processo filho leva dezenas de segundos para subir e 15 s cortavam a conversa no meio (OperationCanceledException).
+    private static readonly TimeSpan Wait = TimeSpan.FromMinutes(3);
 
     public static string Initialize(int id = 0, string protocol = ClientProtocol, string client = "teste") => new JsonObject
     {
@@ -51,6 +53,7 @@ internal static class McpWire
             {
                 if (JsonNode.Parse(reply) is JsonObject message && message.ContainsKey("id"))
                 {
+                    AssertStructuredFollowsContract(line, message);
                     replies.Add(message);
                     break;
                 }
@@ -61,6 +64,17 @@ internal static class McpWire
         try { await running; } catch (OperationCanceledException) { }
         if (replies.Count != expected) throw new InvalidOperationException($"Esperava {expected} respostas e vieram {replies.Count}.");
         return replies;
+    }
+
+    // Toda chamada de ferramenta com contrato que passa por aqui já confere o structuredContent contra o schema versionado: os
+    // testes de fio das ferramentas valem também como testes de contrato. Ferramenta de teste, sem contrato, fica de fora.
+    private static void AssertStructuredFollowsContract(string request, JsonObject reply)
+    {
+        if (JsonNode.Parse(request.TrimStart('\uFEFF')) is not JsonObject call || call["method"]?.GetValue<string>() != "tools/call") return;
+        if (reply["result"]?["structuredContent"] is not { } structured || call["params"]?["name"]?.GetValue<string>() is not { } tool) return;
+        var contract = tool.StartsWith("aws_", StringComparison.Ordinal) || tool.StartsWith("azure_", StringComparison.Ordinal)
+                       || tool.StartsWith("gcp_", StringComparison.Ordinal) ? McpContracts.CloudRead : tool;
+        if (File.Exists(ContractFiles.Path_("schemas", "mcp", McpContracts.FileName(contract)))) McpContracts.AssertValid(contract, structured);
     }
 
     // Uma sessão inteira de uma IDE para uma chamada de ferramenta.

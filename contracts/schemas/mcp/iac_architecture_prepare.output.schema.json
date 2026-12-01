@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/iac_architecture_prepare.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "provider",
+    "suggestedProjectName",
+    "proposalPath",
+    "existing",
+    "guide"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "provider": {
+      "type": "string",
+      "description": "A nuvem do desenho."
+    },
+    "suggestedProjectName": {
+      "type": "string",
+      "description": "Nome sugerido para o campo project do desenho."
+    },
+    "proposalPath": {
+      "type": "string",
+      "description": "Caminho completo do arquivo onde gravar a proposta."
+    },
+    "existing": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "A proposta que já está gravada; nulo quando não há.",
+      "required": [
+        "valid",
+        "checksPassed",
+        "checksTotal"
+      ],
+      "properties": {
+        "valid": {
+          "type": "boolean",
+          "description": "Passa em todas as verificações."
+        },
+        "checksPassed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Passam."
+        },
+        "checksTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Feitas."
+        }
+      },
+      "additionalProperties": false
+    },
+    "guide": {
+      "type": "string",
+      "description": "As regras e o formato do desenho, e os passos, em texto."
+    }
+  },
+  "additionalProperties": false
+}

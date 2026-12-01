@@ -74,6 +74,23 @@ public sealed class IacStateTests : IDisposable
         new(Workspace(), new IacConfigReader(), new IacStateReader(), new FileIacStateRegistry(_project.DataDir), cloud, new LocalProjectFilesFactory(),
             new FileRunStore(_project.DataDir), runner ?? new InterceptingRunner(), _clock, new RunTracker(), _audit);
 
+    [Fact]
+    public async Task A_ferramenta_MCP_devolve_o_state_por_raiz_no_JSON_do_contrato_sem_credencial()
+    {
+        var tools = new Mariliz.Application.Mcp.IacMcpTools(Workspace, _ => throw new InvalidOperationException(), _ => throw new InvalidOperationException(),
+            _project.Root, McpScope.Of(_projectId), _ => State()).Tools();
+        var tool = tools.Single(t => t.Info.Name == Mariliz.Application.Mcp.IacMcpTools.StateTool);
+
+        var reply = await McpContracts.ReplyAsync(tool, new Mariliz.Application.Mcp.McpCall(new System.Text.Json.Nodes.JsonObject(), "teste", CancellationToken.None));
+
+        var root = reply.Structured!["roots"]!.AsArray().Single(item => item!["folder"]!.GetValue<string>() == "infra")!;
+        Assert.Equal("s3", root["backend"]!.GetValue<string>());
+        Assert.Equal("remote", root["mode"]!.GetValue<string>());
+        Assert.True(root["locking"]!.GetValue<bool>());
+        Assert.DoesNotContain(Secret, reply.Structured.ToJsonString());
+        Assert.DoesNotContain(Secret, reply.Text);
+    }
+
     private async Task<IacOperationService> Operations(CloudHub? cloud = null)
     {
         var tofu = Path.Combine(_project.DataDir, "fora", "tofu.exe");

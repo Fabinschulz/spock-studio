@@ -66,7 +66,7 @@ internal static class McpEntry
             dataRoot,
             audit,
             workspace => composition.Management(workspace, LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport), forIde: true),
-            workspace => ContextComposition.Engine(workspace, dataRoot, clock, audit, connectorTransport, tokenizers));
+            workspace => ContextComposition.Engine(workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition));
         // O Boot da IDE: só leitura e nível 0, montado por chamada (BootComposition).
         var bootTool = new BootTool(workspaces,
             (workspace, projectId) => BootComposition.Create(projectId, workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition),
@@ -89,8 +89,10 @@ internal static class McpEntry
             var gitChanges = new GitChangesTool(workspaces, new SystemProcessRunner(), workingDirectory, options.Scope, audit);
             var pullRequests = new PullRequestStatusTool(workspaces, workspace => LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport),
                 workingDirectory, options.Scope, audit);
-            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. assessment.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. delivery.Tools(), .. cloud.Tools(), .. iac.Tools(), .. gitChanges.Tools(), .. pullRequests.Tools()], audit,
-                () => new McpProjectResolver(workspaces(), workingDirectory, options.Scope).Current()?.ProjectId)
+            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. assessment.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. delivery.Tools(), .. iac.Tools(), .. gitChanges.Tools(), .. pullRequests.Tools()], audit,
+                () => new McpProjectResolver(workspaces(), workingDirectory, options.Scope).Current()?.ProjectId,
+                // As leituras de nuvem dependem do que o projeto liberou: a lista é relida a cada tools/list e a IDE é avisada da mudança.
+                liveTools: cloud.Tools)
                 .RunStdioAsync(ct);
         }
         catch (OperationCanceledException)

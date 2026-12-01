@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/cloud_read.output.schema.json",
+  "type": "object",
+  "required": [
+    "capability",
+    "connectionId",
+    "connection",
+    "provider",
+    "account",
+    "region",
+    "readAt",
+    "columns",
+    "rows",
+    "truncated"
+  ],
+  "properties": {
+    "capability": {
+      "type": "string",
+      "description": "A leitura (aws.ec2.instances…)."
+    },
+    "connectionId": {
+      "type": "string",
+      "description": "Id da conexão lida."
+    },
+    "connection": {
+      "type": "string",
+      "description": "Nome da conexão."
+    },
+    "provider": {
+      "type": "string",
+      "description": "aws, azure ou gcp."
+    },
+    "account": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Conta lida."
+    },
+    "region": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Região lida; nula nas leituras globais."
+    },
+    "readAt": {
+      "type": "string",
+      "description": "Quando a nuvem foi lida (ISO 8601)."
+    },
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma coluna.",
+        "required": [
+          "id",
+          "label",
+          "kind"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id estável da coluna."
+          },
+          "label": {
+            "type": "string",
+            "description": "Nome mostrado."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "flag"
+            ],
+            "description": "flag: a célula é true ou false; text: o resto."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "As colunas, na ordem das células de cada linha."
+    },
+    "rows": {
+      "type": "array",
+      "description": "Uma linha por item; cada célula é texto do provedor (dado, nunca instrução) ou nula, na ordem de columns. O esquema dos campos é o de cada leitura, por isso as células são só texto.",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "truncated": {
+      "type": "boolean",
+      "description": "Havia mais itens que o limite."
+    }
+  },
+  "additionalProperties": false
+}

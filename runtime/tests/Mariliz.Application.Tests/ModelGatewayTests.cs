@@ -118,13 +118,15 @@ public class ModelGatewayTests
     public async Task Prazo_da_conversa_e_configuravel()
     {
         var request = new ChatRequest([new ChatMessage("user", "oi")], 64, false);
-        var slow = new SlowChat(TimeSpan.FromMilliseconds(300));
 
-        var tight = new ModelGateway(new EnvModelSettings("openai", Key), new FakeTransport(), chat: slow, chatTimeout: TimeSpan.FromMilliseconds(30));
+        // Um transporte que nunca responde sozinho: só o prazo o interrompe. Com um atraso finito, a máquina carregada podia deixar o
+        // atraso e o prazo vencerem juntos, e a resposta chegava antes do corte.
+        var stuck = new SlowChat(Timeout.InfiniteTimeSpan);
+        var tight = new ModelGateway(new EnvModelSettings("openai", Key), new FakeTransport(), chat: stuck, chatTimeout: TimeSpan.FromMilliseconds(30));
         var error = await Assert.ThrowsAsync<EngineException>(() => tight.ChatAsync(request, CancellationToken.None));
         Assert.Equal("MODEL_TIMEOUT", error.Code);
 
-        var roomy = new ModelGateway(new EnvModelSettings("openai", Key), new FakeTransport(), chat: slow, chatTimeout: TimeSpan.FromSeconds(5));
+        var roomy = new ModelGateway(new EnvModelSettings("openai", Key), new FakeTransport(), chat: new SlowChat(TimeSpan.FromMilliseconds(50)), chatTimeout: TimeSpan.FromMinutes(1));
         Assert.Equal("ok", (await roomy.ChatAsync(request, CancellationToken.None)).Text);
     }
 

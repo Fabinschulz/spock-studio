@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/iac_state.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "roots",
+    "recommendation"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "roots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma raiz de infraestrutura.",
+        "required": [
+          "folder",
+          "backend",
+          "mode",
+          "locking",
+          "encrypted",
+          "risks"
+        ],
+        "properties": {
+          "folder": {
+            "type": "string",
+            "description": "Pasta; vazio é a raiz do projeto."
+          },
+          "backend": {
+            "type": "string",
+            "description": "Tipo de backend (s3, azurerm, gcs, local…)."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "remote",
+              "local-absolute",
+              "local-in-project"
+            ],
+            "description": "remote, local-absolute (fora do projeto) ou local-in-project."
+          },
+          "locking": {
+            "type": "boolean",
+            "description": "Tem trava."
+          },
+          "encrypted": {
+            "type": "boolean",
+            "description": "Tem criptografia."
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Um risco.",
+              "required": [
+                "level",
+                "message"
+              ],
+              "properties": {
+                "level": {
+                  "type": "string",
+                  "enum": [
+                    "info",
+                    "warning",
+                    "danger"
+                  ],
+                  "description": "Gravidade."
+                },
+                "message": {
+                  "type": "string",
+                  "description": "O risco."
+                }
+              },
+              "additionalProperties": false
+            },
+            "description": "Riscos do state desta raiz."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Vazio quando o projeto não tem raiz de infraestrutura (pasta com provider ou backend)."
+    },
+    "recommendation": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "O backend recomendado; nulo quando não há.",
+      "required": [
+        "provider",
+        "backend",
+        "reason"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "description": "Nuvem."
+        },
+        "backend": {
+          "type": "string",
+          "description": "Backend."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Por quê."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

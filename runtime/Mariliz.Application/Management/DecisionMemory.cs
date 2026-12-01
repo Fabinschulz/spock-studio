@@ -8,6 +8,8 @@ namespace Mariliz.Application.Management;
 
 public sealed record MemoryDocument(string Path, string Hash, string Text);
 
+public sealed record DecisionEntry(ManagementDecision Decision, MemoryDocument Document);
+
 // Não leva os fatos do dia: podem trazer títulos de itens que a política de então permitia e a de hoje talvez não. O prefixo é só do motor: nenhum arquivo do projeto se passa por uma decisão.
 public sealed class DecisionMemory(WorkspaceAuthorizer workspace, IDecisionStore store)
 {
@@ -15,19 +17,22 @@ public sealed class DecisionMemory(WorkspaceAuthorizer workspace, IDecisionStore
 
     public const int MaxDocuments = 200;
 
-    public IReadOnlyList<MemoryDocument> Documents(string projectId)
+    public IReadOnlyList<MemoryDocument> Documents(string projectId) => [.. Entries(projectId).Select(entry => entry.Document)];
+
+    // As mais recentes primeiro, com a decisão de origem: quem compõe um resumo (o Context Engine) precisa da data e do id.
+    public IReadOnlyList<DecisionEntry> Entries(string projectId)
     {
         if (!workspace.IsAuthorized(projectId)) return [];
-        var documents = new List<MemoryDocument>();
+        var entries = new List<DecisionEntry>();
         foreach (var decision in store.List(projectId).OrderByDescending(item => item.RecordedAt).ThenBy(item => item.Id, StringComparer.Ordinal))
         {
-            if (documents.Count >= MaxDocuments) break;
+            if (entries.Count >= MaxDocuments) break;
             var text = Render(decision);
             // O registro já redige segredos; conferir de novo custa pouco e garante que um arquivo editado à mão não vaze.
             if (SecretScanner.ContainsSecret(text)) continue;
-            documents.Add(new MemoryDocument($"{Prefix}{decision.Id}.md", Hashing.Sha256(text), text));
+            entries.Add(new DecisionEntry(decision, new MemoryDocument($"{Prefix}{decision.Id}.md", Hashing.Sha256(text), text)));
         }
-        return documents;
+        return entries;
     }
 
     internal static string Render(ManagementDecision decision)

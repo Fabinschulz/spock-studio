@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/spock_project_design_check.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "found",
+    "path",
+    "valid",
+    "checks",
+    "failedChecks",
+    "saved"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "found": {
+      "type": "boolean",
+      "description": "Há um arquivo gravado."
+    },
+    "path": {
+      "type": "string",
+      "description": "Caminho completo do arquivo."
+    },
+    "valid": {
+      "type": "boolean",
+      "description": "Passa em todas as verificações das três etapas; falso quando não existe."
+    },
+    "checks": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Quantas verificações passaram; nulo quando não há arquivo.",
+      "required": [
+        "passed",
+        "total"
+      ],
+      "properties": {
+        "passed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Verificações que passaram."
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Verificações feitas."
+        }
+      },
+      "additionalProperties": false
+    },
+    "failedChecks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma verificação que falhou.",
+        "required": [
+          "scope",
+          "description",
+          "detail"
+        ],
+        "properties": {
+          "scope": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A parte a que pertence (etapa ou parte do projeto), quando há."
+          },
+          "description": {
+            "type": "string",
+            "description": "O que foi conferido."
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O motivo."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "O que falha; vazio quando tudo passa."
+    },
+    "saved": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "A pessoa já gravou os documentos em .spock/arquitetura com exatamente este conteúdo; nulo quando o arquivo não é válido."
+    }
+  },
+  "additionalProperties": false
+}

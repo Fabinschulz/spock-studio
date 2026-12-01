@@ -1,4 +1,5 @@
 using Mariliz.Application.Cloud;
+using Mariliz.Application.Context;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Iac;
 using Mariliz.Application.Integrations;
@@ -57,6 +58,22 @@ public sealed class EngineComposition : IDisposable
     public ManagementService Management(WorkspaceAuthorizer workspace, IntegrationHub hub, bool forIde = false) =>
         new(workspace, hub, _clock, new FileRiskHistoryStore(DataRoot), forIde ? integration => integration.Policy.Ide != IdeLevel.None : null,
             new FileReviewStore(DataRoot), forIde ? integration => integration.Policy.Ide >= IdeLevel.Items : null);
+
+    /// <summary>
+    /// De onde as intenções development, management, infrastructure e delivery do Context Engine leem. Tudo sob demanda: o bootstrap, que o
+    /// hook de sessão chama a cada abertura, não monta nada disto. A gestão é a da IDE (fonte fechada nem entra nos números), e a IaC
+    /// não recebe a cloud, como no servidor MCP: layout e histórico não leem conta nenhuma.
+    /// </summary>
+    public ContextSources ContextSources(WorkspaceAuthorizer workspace, IntegrationHub hub)
+    {
+        var operations = new Lazy<IacOperationService>(() => IacOperations(IacRuntimes(workspace), workspace, cloud: null));
+        return new ContextSources(
+            () => Management(workspace, hub, forIde: true),
+            new FileDecisionStore(DataRoot),
+            new FileReviewStore(DataRoot),
+            projectId => operations.Value.Layout(projectId),
+            projectId => operations.Value.History(projectId));
+    }
 
     public void Dispose()
     {

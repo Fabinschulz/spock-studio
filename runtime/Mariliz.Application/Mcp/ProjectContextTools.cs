@@ -56,7 +56,8 @@ public sealed partial class ProjectContextTools(
     public static readonly McpToolInfo ListProjects = new(
         "list_projects", "Projetos desta conexão",
         "Lista os projetos desta conexão que a pessoa abriu no Spock Studio e marca o da pasta atual. Só eles têm contexto disponível.",
-        new JsonObject { ["type"] = "object", ["properties"] = new JsonObject(), ["additionalProperties"] = false });
+        new JsonObject { ["type"] = "object", ["properties"] = new JsonObject(), ["additionalProperties"] = false },
+        OutputSchema: ProjectContextSchemas.ListProjects());
 
     public static readonly McpToolInfo Briefing = new(
         "project_briefing", "Resumo do projeto",
@@ -76,7 +77,8 @@ public sealed partial class ProjectContextTools(
                 }
             },
             ["additionalProperties"] = false
-        });
+        },
+        OutputSchema: ProjectContextSchemas.Briefing());
 
     public static readonly McpToolInfo Decisions = new(
         "decisions", "Decisões registradas",
@@ -96,7 +98,8 @@ public sealed partial class ProjectContextTools(
                 }
             },
             ["additionalProperties"] = false
-        });
+        },
+        OutputSchema: ProjectContextSchemas.Decisions());
 
     public static readonly McpToolInfo Search = new(
         "search_project", "Busca no índice do projeto",
@@ -117,7 +120,8 @@ public sealed partial class ProjectContextTools(
             },
             ["required"] = new JsonArray("query"),
             ["additionalProperties"] = false
-        });
+        },
+        OutputSchema: ProjectContextSchemas.Search());
 
     public static IReadOnlyList<McpToolInfo> Catalog { get; } =
         [ContextBootstrapTool.Info, ListProjects, Briefing, Decisions, Search, ArchitectureReferenceTool.Info, VersionCheckTool.Info, BootTool.Info];
@@ -126,10 +130,10 @@ public sealed partial class ProjectContextTools(
     public IReadOnlyList<McpTool> Tools() =>
     [
         .. context is null ? [] : new[] { McpTool.Structured(ContextBootstrapTool.Info, call => Task.FromResult(RenderBootstrap(call))) },
-        new(ListProjects with { ServerAudits = true }, _ => RenderProjects()),
-        new(Briefing, call => Task.FromResult(RenderBriefing(call))),
-        new(Decisions, call => Task.FromResult(RenderDecisions(call))),
-        new(Search, RenderSearchAsync),
+        McpTool.Structured(ListProjects with { ServerAudits = true }, _ => Task.FromResult(RenderProjects())),
+        McpTool.Structured(Briefing, call => Task.FromResult(RenderBriefing(call))),
+        McpTool.Structured(Decisions, call => Task.FromResult(RenderDecisions(call))),
+        McpTool.Structured(Search, RenderSearchAsync),
         McpTool.Structured(ArchitectureReferenceTool.Info, call => Task.FromResult(RenderReference(call))),
         McpTool.Structured(VersionCheckTool.Info, call => Task.FromResult(RenderVersionCheck(call)))
     ];
@@ -172,44 +176,80 @@ public sealed partial class ProjectContextTools(
 
     private McpReply RenderBootstrap(McpCall call)
     {
-        var budget = McpArguments.Number(call.Arguments, "budget_tokens", ContextEngine.DefaultBootstrapBudget, ContextEngine.MinBudget,
+        var intent = McpArguments.Text(call.Arguments, "intent", 20) ?? ContextIntents.Bootstrap;
+        if (!ContextIntents.ForMcp.Contains(intent, StringComparer.Ordinal))
+            throw new McpToolException($"'intent' é uma destas: {string.Join(", ", ContextIntents.ForMcp)}.");
+        var budget = McpArguments.Number(call.Arguments, "budget_tokens", ContextIntents.DefaultBudget(intent), ContextEngine.MinBudget,
             ContextEngine.MaxBudget);
         var workspace = workspaces();
         var project = Resolve(workspace, call.Arguments);
-        var package = context!(workspace).Compose(project.ProjectId, ContextIntents.Bootstrap, budget);
+        var package = context!(workspace).Compose(project.ProjectId, intent, budget);
         // A trilha guarda o que foi entregue e em qual versão; o pacote não lê conteúdo de arquivo nem de fonte externa.
-        Audit(project.ProjectId, ContextBootstrapTool.Name, call.Client, package.Items.Count, [package.ContextVersion]);
+        Audit(project.ProjectId, ContextBootstrapTool.Name, call.Client, package.Items.Count, [package.ContextVersion], intent);
         return ContextBootstrapTool.Reply(package);
     }
 
-    private string RenderProjects()
+    private McpReply RenderProjects()
     {
         var workspace = workspaces();
         var resolver = new McpProjectResolver(workspace, workingDirectory, scope);
         var projects = resolver.Projects();
-        if (projects.Count == 0)
-            return "Nenhum dos projetos desta conexão está aberto no Spock. Abra a pasta no aplicativo ou ajuste o --project da configuração.";
         var current = resolver.Current()?.ProjectId;
-        return string.Join("\n", projects
+        var structured = new JsonObject
+        {
+            ["projects"] = new JsonArray(projects.Select(project => (JsonNode)new JsonObject
+            {
+                ["projectId"] = project.ProjectId, ["name"] = project.DisplayName, ["stableId"] = workspace.StableIdOf(project.ProjectId),
+                ["path"] = project.DisplayPath, ["current"] = project.ProjectId == current
+            }).ToArray()),
+            ["currentProjectId"] = current
+        };
+        if (projects.Count == 0)
+            return new McpReply("Nenhum dos projetos desta conexão está aberto no Spock. Abra a pasta no aplicativo ou ajuste o --project da configuração.", structured);
+        return new McpReply(string.Join("\n", projects
             .Select(project => $"- {project.DisplayName} · id {project.ProjectId}" +
                                (workspace.StableIdOf(project.ProjectId) is { } stable ? $" · projeto {stable}" : "") +
                                $" · {project.DisplayPath}{(project.ProjectId == current ? " (pasta atual)" : "")}")
-            .Prepend("Projetos disponíveis para esta conexão:"));
+            .Prepend("Projetos disponíveis para esta conexão:")), structured);
     }
 
-    private string RenderBriefing(McpCall call)
+    private McpReply RenderBriefing(McpCall call)
     {
         var maxChars = McpArguments.Number(call.Arguments, "max_chars", DefaultBriefingChars, MinChars, MaxChars);
         var workspace = workspaces();
         var project = Resolve(workspace, call.Arguments);
-        var sections = ProjectBriefing.Sections(project, profiles.Read(project.ProjectId), Harness(workspace, project.ProjectId),
-            new DecisionMemory(workspace, decisions).Documents(project.ProjectId), Management(workspace, project.ProjectId),
-            management is not null).ToList();
+        var profile = profiles.Read(project.ProjectId);
+        var harness = Harness(workspace, project.ProjectId);
+        var recorded = new DecisionMemory(workspace, decisions).Documents(project.ProjectId);
+        var sections = ProjectBriefing.Sections(project, profile, harness, recorded, Management(workspace, project.ProjectId), management is not null).ToList();
         Audit(project.ProjectId, Briefing.Name, call.Client, sections.Count, []);
-        return McpText.Fit(sections, maxChars, "Peça de novo com max_chars maior se precisar do resto.");
+        var (kept, truncated) = McpText.Split(sections, maxChars);
+        return new McpReply(McpText.Fit(sections, maxChars, "Peça de novo com max_chars maior se precisar do resto."), new JsonObject
+        {
+            ["projectId"] = project.ProjectId, ["name"] = project.DisplayName, ["path"] = project.DisplayPath,
+            ["technologies"] = new JsonArray((profile?.Technologies ?? []).Select(technology => (JsonNode)new JsonObject
+            {
+                ["id"] = technology.Id, ["name"] = technology.Name, ["category"] = technology.Category,
+                ["versions"] = McpSchema.StringArray(technology.Versions), ["roots"] = McpSchema.StringArray(technology.Roots),
+                ["confidence"] = ConfidenceText.Of(technology.Confidence)
+            }).ToArray()),
+            ["analyzedAt"] = profile?.AnalyzedAt.ToString("O"),
+            ["tooling"] = new JsonArray((profile?.Tooling ?? []).Select(tool => (JsonNode)new JsonObject
+            {
+                ["kind"] = tool.Kind, ["name"] = tool.Name, ["command"] = tool.Command
+            }).ToArray()),
+            ["harness"] = harness is null ? null : new JsonObject
+            {
+                ["applied"] = harness.Applied, ["aiEnvironment"] = harness.AiEnvironment, ["specificationVersion"] = harness.SpecificationVersion,
+                ["intact"] = harness.Intact, ["kept"] = harness.Kept, ["modified"] = harness.Modified, ["missing"] = harness.Missing
+            },
+            ["decisions"] = new JsonObject { ["total"] = recorded.Count, ["shown"] = Math.Min(ProjectBriefing.Decisions, recorded.Count) },
+            ["sections"] = McpSchema.StringArray(kept),
+            ["truncated"] = truncated
+        });
     }
 
-    private string RenderDecisions(McpCall call)
+    private McpReply RenderDecisions(McpCall call)
     {
         var limit = McpArguments.Number(call.Arguments, "limit", DefaultDecisions, 1, MaxDecisions);
         var query = McpArguments.Text(call.Arguments, "query", MaxQuery);
@@ -221,14 +261,20 @@ public sealed partial class ProjectContextTools(
             .Select(item => item.Text)
             .ToList();
         Audit(project.ProjectId, Decisions.Name, call.Client, found.Count, []);
+        var (kept, truncated) = McpText.Split(found, MaxChars);
+        var structured = new JsonObject
+        {
+            ["projectId"] = project.ProjectId, ["name"] = project.DisplayName, ["query"] = query,
+            ["decisions"] = McpSchema.StringArray(kept), ["truncated"] = truncated
+        };
         if (found.Count == 0)
-            return query is null ? $"Nenhuma decisão registrada em {project.DisplayName}." : $"Nenhuma decisão de {project.DisplayName} fala de '{query}'.";
-        return McpText.Fit(found, MaxChars, "Use 'query' ou um 'limit' menor para trazer o que falta.");
+            return new McpReply(query is null ? $"Nenhuma decisão registrada em {project.DisplayName}." : $"Nenhuma decisão de {project.DisplayName} fala de '{query}'.", structured);
+        return new McpReply(McpText.Fit(found, MaxChars, "Use 'query' ou um 'limit' menor para trazer o que falta."), structured);
     }
 
     // O índice pode ter texto de quando as regras eram outras: cada trecho é conferido de novo contra as regras de conhecimento de agora
     // antes de sair. Fontes externas (Jira, GitHub) ficam de fora: a política delas vale para os agentes do Spock, não para a IDE.
-    private async Task<string> RenderSearchAsync(McpCall call)
+    private async Task<McpReply> RenderSearchAsync(McpCall call)
     {
         var query = McpArguments.Text(call.Arguments, "query", MaxSearchQuery) ?? throw new McpToolException("Informe 'query' com o que procurar no projeto.");
         var limit = McpArguments.Number(call.Arguments, "limit", DefaultResults, 1, MaxResults);
@@ -254,11 +300,18 @@ public sealed partial class ProjectContextTools(
             throw EngineErrors.AiRuntimeInvalidResponse();
 
         var hits = rawHits.OfType<JsonObject>().Select(Hit.From).OfType<Hit>().ToList();
+        var indexed = reply["indexed"]?.GetValue<bool>() is true;
+        JsonObject Structured(IReadOnlyList<JsonNode> shown, int hidden, bool cut) => new()
+        {
+            ["projectId"] = project.ProjectId, ["name"] = project.DisplayName, ["query"] = query, ["indexed"] = indexed,
+            ["results"] = new JsonArray(shown.ToArray()), ["withheld"] = hidden, ["truncated"] = cut
+        };
         if (hits.Count == 0)
         {
-            return reply["indexed"]?.GetValue<bool>() is true
+            return new McpReply(indexed
                 ? $"Nada no índice de {project.DisplayName} casa com '{query}'. Tente nomes de classes, métodos, ids de requisito ou termos do domínio."
-                : $"O índice de {project.DisplayName} ainda não foi montado. O Spock monta o índice ao revisar o contexto ou rodar uma execução de engenharia.";
+                : $"O índice de {project.DisplayName} ainda não foi montado. O Spock monta o índice ao revisar o contexto ou rodar uma execução de engenharia.",
+                Structured([], 0, false));
         }
 
         // Decisões, referências da Organização e a análise de arquitetura não são arquivos do projeto: valem pelo documento que o
@@ -275,6 +328,7 @@ public sealed partial class ProjectContextTools(
 
         var blocks = new List<string>();
         var delivered = new List<string>();
+        var results = new List<JsonNode>();
         var withheld = 0;
         foreach (var hit in hits)
         {
@@ -287,18 +341,27 @@ public sealed partial class ProjectContextTools(
                 withheld++;
                 continue;
             }
-            blocks.Add(Render(hit, stale: hash != hit.Hash));
+            var stale = hash != hit.Hash;
+            blocks.Add(Render(hit, stale));
             delivered.Add(hit.Path);
+            results.Add(new JsonObject
+            {
+                ["path"] = hit.Path, ["startLine"] = hit.StartLine, ["heading"] = hit.Heading.Length > 0 ? hit.Heading : null, ["stale"] = stale, ["body"] = hit.Body.TrimEnd()
+            });
         }
 
         if (blocks.Count == 0)
-            return $"Os {hits.Count} trechos que casam com '{query}' ficaram de fora: os arquivos saíram das regras de conhecimento, não existem mais ou vêm de uma fonte externa.";
+            return new McpReply($"Os {hits.Count} trechos que casam com '{query}' ficaram de fora: os arquivos saíram das regras de conhecimento, não existem mais ou vêm de uma fonte externa.",
+                Structured([], withheld, false));
 
         var header = $"{Count(blocks.Count, "trecho", "trechos")} do índice de {project.DisplayName} para '{query}', do mais ao menos relevante.";
         if (withheld > 0)
             header += $" {Count(withheld, "trecho ficou", "trechos ficaram")} de fora: o arquivo saiu das regras de conhecimento, não existe mais ou vem de uma fonte externa.";
         Audit(project.ProjectId, Search.Name, call.Client, blocks.Count, delivered);
-        return McpText.Fit(blocks.Prepend(header), MaxChars, "Peça um 'limit' menor ou uma busca mais específica.");
+        // O JSON leva os trechos que o texto entrega inteiros (o cabeçalho conta como o primeiro bloco), não mais que isso.
+        var (kept, truncated) = McpText.Split(blocks.Prepend(header), MaxChars);
+        return new McpReply(McpText.Fit(blocks.Prepend(header), MaxChars, "Peça um 'limit' menor ou uma busca mais específica."),
+            Structured(results.Take(Math.Max(0, kept.Count - 1)).ToList(), withheld, truncated));
     }
 
     private static bool IsVirtual(string path) =>
@@ -317,7 +380,7 @@ public sealed partial class ProjectContextTools(
         return $"{title}{warning}\n{hit.Body.TrimEnd()}";
     }
 
-    private void Audit(string projectId, string tool, string? client, int items, IReadOnlyList<string> paths)
+    private void Audit(string projectId, string tool, string? client, int items, IReadOnlyList<string> paths, string? intent = null)
     {
         if (audit is null) return;
         var unique = paths.Distinct(StringComparer.Ordinal).ToList();
@@ -330,6 +393,8 @@ public sealed partial class ProjectContextTools(
             ["files"] = unique.Count
         };
         if (client is not null) detail["client"] = client;
+        // O bootstrap não grava a intenção, como sempre: o registro dele continua igual; só as outras dizem qual leram.
+        if (intent is not null and not ContextIntents.Bootstrap) detail["intent"] = intent;
         audit.Record(ReadAction, detail);
     }
 

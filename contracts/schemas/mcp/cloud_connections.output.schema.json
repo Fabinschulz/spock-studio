@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/cloud_connections.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "connections"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "connections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma conexão liberada para agentes.",
+        "required": [
+          "id",
+          "name",
+          "provider",
+          "account",
+          "defaultRegion",
+          "status",
+          "reads"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id da conexão."
+          },
+          "name": {
+            "type": "string",
+            "description": "Nome dado pela pessoa."
+          },
+          "provider": {
+            "type": "string",
+            "description": "aws, azure ou gcp."
+          },
+          "account": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Conta, subscription ou projeto; nulo se a conexão ainda não foi identificada."
+          },
+          "defaultRegion": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Região padrão da conexão."
+          },
+          "status": {
+            "type": "string",
+            "description": "Estado da conexão (Connected, NotAuthenticated, Expired…); só Connected lê."
+          },
+          "reads": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Nomes das ferramentas de leitura que o projeto liberou nesta conexão."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Vazio quando o projeto não liberou nenhuma."
+    }
+  },
+  "additionalProperties": false
+}
