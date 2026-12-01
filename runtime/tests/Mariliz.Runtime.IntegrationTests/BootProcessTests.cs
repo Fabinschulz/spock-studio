@@ -191,7 +191,7 @@ public sealed class BootProcessTests : IAsyncLifetime
         var data = NewFolder("spock-boot-dados-");
         var (engine, projectId) = await StartAuthorizedAsync(data, project);
 
-        var ambiguous = await StartBootAsync(engine, projectId, "Quero ver os riscos e as entregas");
+        var ambiguous = await StartBootAsync(engine, projectId, "Quero ver o conhecimento e o catálogo");
         var destructive = await StartBootAsync(engine, projectId, "Destruir o ambiente de homologação");
         var unsupported = await StartBootAsync(engine, projectId, "Preciso de uma receita de bolo de cenoura");
         var autonomyStart = await engine.ErrorCodeAsync("boot.start", new JsonObject { ["projectId"] = projectId, ["text"] = "Quais tecnologias o projeto usa?", ["autonomy"] = 2 });
@@ -458,7 +458,7 @@ public sealed class BootProcessTests : IAsyncLifetime
         var projectBoot = await engine.ResultAsync("boot.project", ForProject(projectId));
         var answered = await engine.ResultAsync("boot.start", ForProject(projectId, "Quais tecnologias o projeto usa?"));
         var handoff = await engine.ResultAsync("boot.start", ForProject(projectId, "Configurar meu ambiente"));
-        var clarify = await engine.ResultAsync("boot.start", ForProject(projectId, "Quero ver os riscos e as entregas"));
+        var clarify = await engine.ResultAsync("boot.start", ForProject(projectId, "Quero ver o conhecimento e o catálogo"));
         var list = await engine.ResultAsync("boot.list", ForProject(projectId));
         var capabilities = await engine.ResultAsync("boot.capabilities", ForProject(projectId));
         await engine.ShutdownAsync();
