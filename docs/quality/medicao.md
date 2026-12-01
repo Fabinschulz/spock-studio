@@ -102,10 +102,57 @@ O que isto diz, com a cautela de uma amostra de 10:
 - O CLI é um agente, não a API: sem limite de tokens de saída nem modo JSON. Este número comparado ao de um modelo pela API não é
   equivalente.
 
-**Falta:** classificar à mão uma amostra dos apontamentos do modelo (precisão real), rodar o conjunto inteiro (30 ou mais commits) e,
-depois, medir de novo com contexto do repositório no modelo. O executor pelo CLI é o teste `ReviewMeasurementTests.Com_o_Claude_CLI`
-(variável `MARILIZ_CLAUDE_CLI` com o caminho do `claude.exe`, `MARILIZ_EVAL_CLI_MODEL` para o modelo); o login é do `claude auth login`
-de quem roda, de preferência numa pasta de configuração temporária (`CLAUDE_CONFIG_DIR`).
+### Segunda rodada e classificação à mão (2026-12-01)
+
+Mesmo conjunto (10 commits com defeito e 5 controles), mesmo modelo, mesmo caminho. O modelo não é determinístico, e a segunda rodada
+deu outros achados:
+
+| | Rodada 1 | Rodada 2 |
+| --- | --- | --- |
+| Recall na linha exata | 0 de 10 | 1 de 10 |
+| Recall no mesmo arquivo | 6 de 10 | 7 de 10 |
+| Apontamentos do modelo (com defeito + controles) | 42 | 54 |
+| Controles com algum apontamento | 5 de 5 | 5 de 5 |
+| Tokens de entrada e de saída | 553 mil e 13 mil | 539 mil e 18 mil |
+
+O recall de linha mudou de 0 para 1 de 10 sem nenhuma mudança no código: **a diferença entre rodadas é do tamanho da diferença que
+se quer medir**, então uma amostra desta não separa uma melhora de uma variação. Repetir a mesma configuração várias vezes é parte da
+medição, e não só o conjunto maior.
+
+**Classificação à mão** de 20 apontamentos da segunda rodada, sorteados (no máximo 2 por commit; 14 em commits com defeito e 6 em
+controles), por uma pessoa que viu o título, a explicação e o trecho do arquivo no commit revisado
+(`scripts/quality-eval/sample_findings.py` monta a folha). Marcas: **R** defeito ou risco real que valeria apontar, **N** ruído, **?** não
+dá para decidir com aquele trecho.
+
+| | Real | Ruído | Não sei | Total |
+| --- | --- | --- | --- | --- |
+| Commits com defeito conhecido | 5 | 2 | 7 | 14 |
+| Controles | 2 | 1 | 3 | 6 |
+| **Todos** | **7 (35%)** | **3 (15%)** | **10 (50%)** | **20** |
+
+- **Precisão real:** 7 dos 10 apontamentos decididos são reais (**70%**). Contando os "não sei" como o pior e o melhor caso, a
+  precisão está entre **35% e 85%**; com metade da amostra sem decisão e só 20 itens, o intervalo é largo.
+- **A precisão histórica era um piso muito baixo.** Das linhas apontadas nos commits com defeito, só 1 de 48 caiu numa linha corrigida
+  depois (2,1%), mas 5 dos 7 apontamentos decididos nesses commits foram julgados reais. O modelo acha problemas que a história não
+  mostra como corrigidos (ou que foram corrigidos de outro jeito, em outro lugar). O SZZ mede o recall de forma conservadora e a
+  precisão de forma ainda mais conservadora.
+- **Os controles não são limpos.** 2 dos 3 apontamentos decididos nos controles foram julgados reais. Um controle "sem defeito
+  conhecido" pode ter defeito que ninguém corrigiu, então o alarme de 5 de 5 não é só ruído: parte é achado verdadeiro.
+- **Metade da amostra ficou "não sei".** Quando uma pessoa não consegue decidir só com o título, a explicação e nove linhas de
+  código, o apontamento custa caro de conferir. Isso é um problema de qualidade da revisão em si, e nenhum dos números acima o capta:
+  a revisão ainda precisa dizer *por que* o trecho é um problema de modo que dê para decidir depressa.
+- **Os reais são de tipos recorrentes:** acesso sem garantia (`!` e `.join` em valor que pode faltar), chamada que pode lançar sem
+  tratamento na inicialização, estouro de pilha com `Math.max(...)` sobre muitos itens, estado que fica velho quando a seleção muda,
+  custo quadrático. Os ruídos foram: código "aberto sem fechamento" que fechava fora do trecho mostrado, "string não terminada" num
+  arquivo que compila e uma preocupação de corrida entre chamadas que a pessoa julgou irrelevante.
+
+Limites: 20 itens, uma pessoa só, uma rodada, e o conjunto de commits é pequeno e de uma equipe. Os números orientam; não provam.
+
+**Falta:** rodar o conjunto inteiro (30 ou mais commits) e repetir a rodada para medir a variação, classificar uma amostra maior (e com
+mais de uma pessoa nos "não sei"), e medir de novo com contexto do repositório no modelo, para ver se os "não sei" e o ruído caem. O
+executor pelo CLI é o teste `ReviewMeasurementTests.Com_o_Claude_CLI` (variável `MARILIZ_CLAUDE_CLI` com o caminho do `claude.exe`,
+`MARILIZ_EVAL_CLI_MODEL` para o modelo); o login é do `claude auth login` de quem roda, de preferência numa pasta de configuração
+temporária (`CLAUDE_CONFIG_DIR`). O relatório em JSON agora guarda o título, a explicação e o trecho de cada achado.
 ## Como isto guia o resto
 
 Qualquer ganho de qualidade da revisão (contexto no modelo, especialistas por dimensão, regras mineradas) deve ser medido contra
