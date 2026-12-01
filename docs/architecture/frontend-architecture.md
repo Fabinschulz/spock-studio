@@ -31,6 +31,12 @@ projeto e só são lidos ao abrir a tela e quando a pessoa pede, nunca em ciclo 
 contador do menu e da barra de status (`ReviewAttention`) reaproveita a leitura de `useRunActivity`, sem um segundo ciclo, e
 por isso conta só as execuções; a tela conta tudo.
 
+A tela "Uso de modelos" (`features/usage`, área Histórico, depois de "Para revisar") lê `run.usage` e mostra tokens por
+projeto e por modelo num período (7, 30, 90 dias ou tudo; padrão 30). É só leitura do diário, sem contador no menu, e só
+tem tokens: o motor não tem preço, `costUsd` é sempre nulo e a tela não mostra valor em dinheiro. O teto por finalidade
+continua em Conexões › Modelos de IA, para onde a tela aponta. O contrato está em
+[uso-de-modelo-por-projeto.md](uso-de-modelo-por-projeto.md).
+
 A entrada de pedidos (`features/ask`) só encaminha: o texto segue no estado da navegação (`shared/routing/handoff.ts`)
 até a tela que trata aquele tipo de pedido.
 
