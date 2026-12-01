@@ -994,6 +994,7 @@ describe('contrato da ligação com a IDE (fixture do motor)', () => {
       'spock_project_scaffold_check',
       'spock_design_theme_read',
       'spock_work_item_context',
+      'spock_delivery_check',
       'cloud_connections',
       'iac_status',
       'iac_validate',
