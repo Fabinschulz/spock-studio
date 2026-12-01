@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Mariliz.Application.Execution;
 
 // O conteúdo é do motor e fica ligado por hash à aprovação: o que se executa é exatamente o que foi mostrado e aprovado.
@@ -21,4 +23,12 @@ public sealed class JournalAction
 
     public string ContentSha256 { get; set; } = "";
     public string Status { get; set; } = Proposed;
+
+    // Quem aprovou (ApprovalOrigins). Nulo enquanto ninguém decidiu e em diário de antes do campo. Fica fora do hash da aprovação.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ApprovedBy { get; set; }
+
+    // A regra que dispensou a aprovação manual; só com ApprovedBy = rule.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RuleId { get; set; }
 }
