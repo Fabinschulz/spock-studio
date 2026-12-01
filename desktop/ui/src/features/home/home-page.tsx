@@ -8,6 +8,7 @@ import {
   type ComposerShortcut
 } from '@/features/ask';
 import { BootResultCard, createBootApi, RecentBoots, useBoot } from '@/features/boot';
+import { ErrorReportingNotice } from '@/features/error-reporting';
 import { RecentShortcuts, useProjectSelectionContext } from '@/features/project-selection';
 import { isTauriRuntime, type EngineClient } from '@/shared/api';
 import { handoffState, pathTo } from '@/shared/routing';
@@ -119,6 +120,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   return (
     <div className={styles.page}>
       <Hero projectName={selected?.displayName ?? null} />
+      <ErrorReportingNotice />
       {error ? <Alert severity="error" title="Não foi possível abrir o projeto" description={error} /> : null}
       {nextStep ? <NextStepCard step={nextStep} onPickProject={() => void pickAndConfigure()} /> : null}
       <RequestComposer
