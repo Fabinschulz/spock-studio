@@ -35,6 +35,11 @@ Toda saída passa por `scrubEvent` antes de sair do computador. A interface é a
 ela a entrega ao host (`service/host-consent.ts`, comando `set_error_reporting`), que a guarda para a abertura seguinte e a
 repassa ao motor; falhar em falar com o host nunca muda a escolha nem quebra a tela.
 
+O host (`approval_notice.rs`) manda uma notificação do sistema quando o motor anuncia que uma execução passou a aguardar a
+aprovação (`run.state` com `awaiting_approval`) e a janela principal está sem foco ou minimizada, uma vez por pausa. O texto é
+fixo e genérico ("Uma execução está esperando a sua aprovação."): nada do projeto, do pedido nem de arquivo vai para a central
+de notificações. Não há som próprio, e a UI não tem permissão sobre o plugin, que só o host usa.
+
 ## Camadas
 
 | Camada | Pasta | Regra |
