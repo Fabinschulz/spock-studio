@@ -16,6 +16,7 @@ public static class McpCatalog
         DeliveryCheckTool.Info,
         CloudMcpTools.Connections,
         IacMcpTools.Status, IacMcpTools.Validate, IacMcpTools.PlanSummary, IacMcpTools.History, IacMcpTools.Drift, IacMcpTools.State,
-        IacMcpTools.Blueprint, IacMcpTools.Prepare
+        IacMcpTools.Blueprint, IacMcpTools.Prepare,
+        PullRequestStatusTool.Info
     ];
 }
