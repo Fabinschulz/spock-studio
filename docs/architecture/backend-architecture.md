@@ -9,7 +9,7 @@ o runtime sobe o processo e fala com ele por HTTP.
 
 | Projeto | Papel | Depende de |
 | ------- | ----- | ---------- |
-| `Mariliz.Core` | Modelos por contexto (`Discovery/`, `Plan/`, `Evals/`), políticas puras (`PathGuard`, `ManagedScope`, `SecretScanner`), hash, diff e caminhos | nada |
+| `Mariliz.Core` | Modelos por contexto (`Discovery/`, `Plan/`, `Evals/`), políticas puras (`PathGuard`, `ManagedScope`, `SecretScanner`), limpeza de relatórios de erro (`ReportScrubber`), hash, diff e caminhos | nada |
 | `Mariliz.Application` | Casos de uso e protocolo. Define as portas (`IProjectFiles`, `IProcessRunner`, `IRunStore`, `IClock`) | Core |
 | `Mariliz.Infrastructure` | Implementa as portas: disco, processos, diário, cofre do sistema, tokenizador, processo Python | Application |
 | `Mariliz.Infrastructure.Cloud` | Provedores de nuvem (`Aws/`, `Azure/`, `Gcp/`) atrás de `LocalCloudHub`, com os SDKs de cada um | Application, Infrastructure |
@@ -43,6 +43,7 @@ A Application nunca acessa disco nem processos diretamente: usa as portas.
 | `Ideas/` | Jornada "Da ideia ao projeto": `IdeaArchitectService`, `IdeaChecks` |
 | `Security/` | Varredura e correções: `SecurityScanner`, `SecurityFixPlanner` |
 | `Audit/`, `Timeline/` | Trilha de auditoria e linha do tempo do projeto |
+| `Reporting/` | Envio de relatórios de erro ([ADR-0012](adr/0012-envio-de-relatorios-de-erro.md)): a porta `IErrorReporter`, o contrato por variáveis de ambiente com o host (`ErrorReportingSettings`) e o filtro de falhas esperadas (`UnexpectedFailures`). O SDK fica em `Mariliz.Infrastructure/Reporting`; a regra de limpeza (`ReportScrubber`) fica no Core |
 | `Assets/` | Textos embutidos do Harness: agentes, regras, hooks, skill e catálogo de componentes |
 | `Ports/` | Tipos das portas (`ProcessSpec`, `ProcessResult`, `WorkflowAck`) |
 
