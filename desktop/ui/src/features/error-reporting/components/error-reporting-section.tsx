@@ -42,7 +42,7 @@ export function ErrorReportingSection({ reporter = defaultReporter }: { reporter
 
       <Checkbox
         label="Enviar relatórios de erro"
-        description="Vale só neste computador. Ao desligar, nada mais sai."
+        description="Vale só neste computador. Ao desligar, a interface e o aplicativo param de enviar na hora; o motor, na próxima vez que você abrir o Spock Studio."
         checked={enabled}
         disabled={!available || !remembers || busy}
         onChange={(event) => void change(event.target.checked)}
