@@ -52,6 +52,19 @@ export const SETUP_STEPS: readonly SetupStep[] = [
   }
 ];
 
+/**
+ * O primeiro passo que falta, na ordem em que fazem sentido. Um passo que o motor ainda não confirmou (`null`) para a
+ * busca: adivinhar que o anterior está feito mandaria a pessoa para o passo errado.
+ */
+export function nextSetupStep(status: SetupStatus): SetupStep | null {
+  for (const step of SETUP_STEPS) {
+    const state = status[step.id];
+    if (state === null) return null;
+    if (state === false) return step;
+  }
+  return null;
+}
+
 export function countDone(status: SetupStatus): number {
   return SETUP_STEPS.filter((step) => status[step.id] === true).length;
 }
