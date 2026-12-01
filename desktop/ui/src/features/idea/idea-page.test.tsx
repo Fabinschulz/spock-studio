@@ -500,6 +500,49 @@ describe('Da ideia ao projeto pelo agente da sessão (sem chave)', () => {
     );
     expect(screen.queryByRole('region', { name: '1. Especificação' })).not.toBeInTheDocument();
   });
+
+  it('ler de novo um arquivo que sumiu ou não serve descarta as etapas e as aprovações e diz o que falhou', async () => {
+    let reply: object = validDesign();
+    renderPage(fakeEngine({ design: () => reply }).client);
+    await pasteIdea();
+    const readAgain = () =>
+      userEvent.click(
+        within(screen.getByRole('region', { name: '2. Arquitetura' })).getByRole('button', { name: 'Ler de novo' })
+      );
+    const approveSpecification = async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Ler o que o agente gravou' }));
+      const spec = await screen.findByRole('region', { name: '1. Especificação' });
+      await userEvent.click(within(spec).getByRole('button', { name: 'Aprovar e seguir' }));
+      expect(screen.getByText('1. Especificação, aprovada')).toBeInTheDocument();
+    };
+
+    await approveSpecification();
+    reply = { design: { ...designFixture.design, found: false, idea: null, checks: [], stages: [], valid: false } };
+    await readAgain();
+
+    expect(await screen.findByText('Nada gravado ainda')).toBeInTheDocument();
+    expect(screen.queryByText('1. Especificação, aprovada')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '2. Arquitetura' })).not.toBeInTheDocument();
+    // A tela volta ao escopo, e o aviso fica dentro do caminho sem chave: ele precisa abrir sozinho.
+    expect(screen.getByText('Prefiro usar o meu agente, sem chave').closest('details')).toHaveAttribute('open');
+
+    reply = validDesign();
+    await approveSpecification();
+    reply = {
+      design: {
+        ...designFixture.design,
+        idea: null,
+        checks: [{ id: 'json', label: 'O arquivo é um objeto JSON', passed: false, detail: null }],
+        stages: [],
+        valid: false
+      }
+    };
+    await readAgain();
+
+    expect(await screen.findByText('O arquivo do agente não serve ainda')).toBeInTheDocument();
+    expect(screen.queryByText('1. Especificação, aprovada')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '2. Arquitetura' })).not.toBeInTheDocument();
+  }, 20_000);
 });
 
 describe('Criar o projeto (MV-6)', () => {

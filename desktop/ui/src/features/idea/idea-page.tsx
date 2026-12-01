@@ -160,7 +160,8 @@ function ProjectIdea({ api, project, references }: { api: IdeaApi; project: Sele
             <Link to={pathTo('connectionsModels')}>Conexões › Modelos de IA</Link> e aparece em Execuções com os tokens
             gastos.
           </p>
-          <Disclosure summary="Prefiro usar o meu agente, sem chave">
+          {/* Uma releitura que falha traz a tela de volta para cá: o aviso do que falhou não pode nascer recolhido. */}
+          <Disclosure summary="Prefiro usar o meu agente, sem chave" defaultOpen={design !== null}>
             <SessionPanel
               idea={idea}
               scope={scopeValidation.scope}
