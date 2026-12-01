@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -81,6 +82,36 @@ public sealed class GitChangesTests : IDisposable
         var arguments = new List<string> { "-c", "core.autocrlf=false", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", message };
         if (author is not null) arguments.Add("--author=" + author);
         target.Git([.. arguments]);
+    }
+
+    // Commits vazios de verdade, todos por um único git fast-import: um a um seriam dois processos por commit, e é o custo de subir
+    // processo (não o git) que alongava o teste de 25 commits com a máquina carregada.
+    private void EmptyCommits(string branch, int count, string subject)
+    {
+        var script = new StringBuilder();
+        var start = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        for (var i = 1; i <= count; i++)
+        {
+            var message = $"{subject} {i:00}";
+            script.Append($"commit refs/heads/{branch}\ncommitter teste <teste@example.com> {start + i} +0000\ndata {message.Length}\n{message}\n");
+            if (i == 1) script.Append($"from refs/heads/{branch}^0\n");
+            script.Append('\n');
+        }
+
+        var psi = new ProcessStartInfo("git")
+        {
+            WorkingDirectory = _project.Root, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
+            StandardInputEncoding = new UTF8Encoding(false)
+        };
+        psi.ArgumentList.Add("fast-import");
+        psi.ArgumentList.Add("--quiet");
+        using var process = Process.Start(psi)!;
+        var drained = Task.WhenAll(process.StandardOutput.ReadToEndAsync(), process.StandardError.ReadToEndAsync());
+        process.StandardInput.Write(script.ToString());
+        process.StandardInput.Close();
+        process.WaitForExit();
+        drained.GetAwaiter().GetResult();
+        Assert.Equal(0, process.ExitCode);
     }
 
     private static List<string> Paths(JsonNode list) => list.AsArray().Select(node => node!["path"]!.GetValue<string>()).ToList();
@@ -409,7 +440,7 @@ public sealed class GitChangesTests : IDisposable
     {
         Init();
         _project.Git("checkout", "-b", "feat");
-        for (var i = 1; i <= 25; i++) Commit($"commit {i:00}");
+        EmptyCommits("feat", 25, "commit");
 
         var structured = Read();
 
