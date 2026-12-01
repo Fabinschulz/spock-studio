@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 
 namespace Mariliz.Application.Protocol;
@@ -11,6 +12,15 @@ internal readonly struct RequestParams(JsonObject? values)
 
     public string? OptionalStr(string name) =>
         values?[name] is JsonValue v && v.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text) ? text : null;
+
+    // ISO 8601; um texto que não é data e hora é recusado, não ignorado.
+    public DateTimeOffset? OptionalMoment(string name)
+    {
+        if (OptionalStr(name) is not { } text) return null;
+        return DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at)
+            ? at
+            : throw new ParamException($"'{name}' precisa ser uma data e hora.");
+    }
 
     public bool Flag(string name)
     {

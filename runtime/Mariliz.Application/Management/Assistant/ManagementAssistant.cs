@@ -61,18 +61,18 @@ public sealed class ManagementAssistant(
         var startedAt = clock.UtcNow;
         try
         {
-            var answer = await AnswerAsync(projectId, cleanQuestion, ct);
-            RecordRun(projectId, startedAt, answer, error: null);
-            return answer;
+            var answered = await AnswerAsync(projectId, cleanQuestion, ct);
+            RecordRun(projectId, startedAt, answered, error: null);
+            return answered.Answer;
         }
         catch (EngineException ex)
         {
-            RecordRun(projectId, startedAt, answer: null, ex.Code);
+            RecordRun(projectId, startedAt, answered: null, ex.Code);
             throw;
         }
     }
 
-    private async Task<AssistantAnswer> AnswerAsync(string projectId, string cleanQuestion, CancellationToken ct)
+    private async Task<ModelAnswer> AnswerAsync(string projectId, string cleanQuestion, CancellationToken ct)
     {
 
         var pack = Evidence(projectId);
@@ -99,11 +99,12 @@ public sealed class ManagementAssistant(
             ["promptHash"] = completion.PromptHash
         });
 
-        return verified.ToAnswer(projectId, clock.UtcNow, pack.Facts, completion.ModelVersion, completion.InputTokens, completion.OutputTokens);
+        return new ModelAnswer(
+            verified.ToAnswer(projectId, clock.UtcNow, pack.Facts, completion.ModelVersion, completion.InputTokens, completion.OutputTokens), completion.Model);
     }
 
     // Nunca guarda o texto da pergunta nem o da resposta. Não passa pelo rastreador: uma pergunta não escreve no projeto e não pode bloquear a execução que estiver andando nele. Uma falha ao gravar nunca atrapalha a resposta.
-    internal void RecordRun(string projectId, DateTimeOffset startedAt, AssistantAnswer? answer, string? error, int coveredProjects = 1)
+    internal void RecordRun(string projectId, DateTimeOffset startedAt, ModelAnswer? answered, string? error, int coveredProjects = 1, string? sharedGroup = null)
     {
         if (runs is null || !workspace.IsAuthorized(projectId)) return;
 
@@ -115,13 +116,14 @@ public sealed class ManagementAssistant(
             StartedAt = startedAt,
             FinishedAt = clock.UtcNow
         };
-        if (answer is null)
+        if (answered is null)
         {
             journal.State = RunStates.Failed;
             journal.Error = error;
         }
         else
         {
+            var answer = answered.Answer;
             var accepted = answer.Observed.Count + answer.Calculations.Count + answer.Inferences.Count + answer.Recommendations.Count;
             journal.State = answer.Rejected.Count > 0 ? RunStates.CompletedWithLimitations : RunStates.Completed;
             // Uma pergunta ao portfólio grava o mesmo uso no diário de cada projeto que ela cobriu: cada um mostra o custo real da
@@ -144,7 +146,8 @@ public sealed class ManagementAssistant(
             });
             if (answer.Rejected.Count > 0)
                 journal.Pending.Add($"{answer.Rejected.Count} afirmações do modelo foram descartadas pela conferência do motor.");
-            journal.ModelUsage = new JournalModelUsage { Calls = 1, InputTokens = answer.InputTokens, OutputTokens = answer.OutputTokens };
+            journal.ModelUsage = new JournalModelUsage { SharedGroup = sharedGroup };
+            journal.ModelUsage.Add(ModelPurposes.Assistant, answered.Model, 1, answer.InputTokens, answer.OutputTokens);
         }
 
         try

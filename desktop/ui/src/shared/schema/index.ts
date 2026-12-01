@@ -19,4 +19,5 @@ export * from './run-catalog';
 export * from './quality';
 export * from './security';
 export * from './timeline';
+export * from './usage';
 export * from './workflow';

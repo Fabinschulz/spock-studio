@@ -303,6 +303,10 @@ public class ManagementAssistantTests
         Assert.Equal(1, journal.ModelUsage!.Calls);
         Assert.Equal(900, journal.ModelUsage.InputTokens);
         Assert.Equal(300, journal.ModelUsage.OutputTokens);
+        var line = Assert.Single(journal.ModelUsage.Lines);
+        Assert.Equal((ModelPurposes.Assistant, "openai", ModelProviders.OpenAi.DefaultModel, 1, 900, 300),
+            (line.Purpose, line.Provider, line.Model, line.Calls, line.InputTokens, line.OutputTokens));
+        Assert.Null(journal.ModelUsage.SharedGroup);
         Assert.Equal(["answer", "verify"], journal.Steps.Select(step => step.Id));
         Assert.Contains("1 afirmações aceitas, 0 descartadas, 1 fatos citados", journal.Steps[1].Detail);
         Assert.NotNull(journal.FinishedAt);

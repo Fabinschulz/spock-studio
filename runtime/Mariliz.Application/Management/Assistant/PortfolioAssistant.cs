@@ -102,18 +102,20 @@ public sealed class PortfolioAssistant(
         var startedAt = clock.UtcNow;
         try
         {
-            var answer = await AnswerAsync(clean, evidence, ct);
-            foreach (var project in evidence.Projects) assistant.RecordRun(project.ProjectId, startedAt, answer, error: null, coveredProjects: evidence.Projects.Count);
-            return new PortfolioAnswer(evidence.Projects, answer);
+            var answered = await AnswerAsync(clean, evidence, ct);
+            var sharedGroup = evidence.Projects.Count > 1 ? "ask-" + Guid.NewGuid().ToString("N")[..12] : null;
+            foreach (var project in evidence.Projects)
+                assistant.RecordRun(project.ProjectId, startedAt, answered, error: null, coveredProjects: evidence.Projects.Count, sharedGroup);
+            return new PortfolioAnswer(evidence.Projects, answered.Answer);
         }
         catch (EngineException ex)
         {
-            foreach (var project in evidence.Projects) assistant.RecordRun(project.ProjectId, startedAt, answer: null, ex.Code);
+            foreach (var project in evidence.Projects) assistant.RecordRun(project.ProjectId, startedAt, answered: null, ex.Code);
             throw;
         }
     }
 
-    private async Task<AssistantAnswer> AnswerAsync(string question, PortfolioEvidence evidence, CancellationToken ct)
+    private async Task<ModelAnswer> AnswerAsync(string question, PortfolioEvidence evidence, CancellationToken ct)
     {
         var request = new ChatRequest(
             [new ChatMessage("system", Instructions), new ChatMessage("user", $"{Facts(evidence)}\n\nPergunta: {question}")],
@@ -134,7 +136,8 @@ public sealed class PortfolioAssistant(
             ["promptHash"] = completion.PromptHash
         });
 
-        return verified.ToAnswer("portfolio", clock.UtcNow, evidence.Facts, completion.ModelVersion, completion.InputTokens, completion.OutputTokens);
+        return new ModelAnswer(
+            verified.ToAnswer("portfolio", clock.UtcNow, evidence.Facts, completion.ModelVersion, completion.InputTokens, completion.OutputTokens), completion.Model);
     }
 
     private static string Facts(PortfolioEvidence evidence)

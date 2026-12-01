@@ -23,6 +23,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "run.cancel",
     "run.list",
     "run.detail",
+    "run.usage",
     "run.link",
     "run.unlink",
     "run.linked",
