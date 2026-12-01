@@ -244,9 +244,9 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
         text.AppendLine("## Decisões da pessoa");
         if (view.Decisions.Count == 0 && status.Delivery is null) text.AppendLine("Nenhuma decisão registrada.");
         foreach (var decision in view.Decisions.OrderByDescending(item => item.DecidedAt).Take(DeliveryLists.MaxListed))
-            text.AppendLine($"- achado {decision.FindingId}: {decision.Decision} em {At(decision.DecidedAt)}" + (decision.Justification is null ? "" : $" — justificativa (texto da pessoa): {DeliveryLists.Clip(decision.Justification, DeliveryLists.MaxDetail)}"));
+            text.AppendLine($"- achado {decision.FindingId}: {decision.Decision} em {At(decision.DecidedAt)}" + (decision.Justification is null ? "" : $", justificativa (texto da pessoa): {DeliveryLists.Clip(decision.Justification, DeliveryLists.MaxDetail)}"));
         if (status.Delivery is { } delivery)
-            text.AppendLine($"- entrega: {delivery.Decision} em {At(delivery.DecidedAt)} — justificativa (texto da pessoa): {DeliveryLists.Clip(delivery.Justification, DeliveryLists.MaxDetail)}");
+            text.AppendLine($"- entrega: {delivery.Decision} em {At(delivery.DecidedAt)}, justificativa (texto da pessoa): {DeliveryLists.Clip(delivery.Justification, DeliveryLists.MaxDetail)}");
         text.AppendLine();
 
         text.AppendLine("## Limites");
