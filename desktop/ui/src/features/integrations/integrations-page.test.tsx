@@ -365,24 +365,27 @@ describe('Integrações · vínculo com o projeto', () => {
     );
   });
 
-  it('o controle das IDEs fecha e reabre a fonte sem mexer no contexto dos agentes do Spock', async () => {
+  it('o controle das IDEs muda o nível sem mexer no contexto dos agentes do Spock nem no recorte', async () => {
     const engine = fakeIntegrationEngine({ connections: [githubConnection] });
     engine.seed(loja.projectId);
     render(page(engine.client, loja));
     const row = await linkedRow();
     await userEvent.click(within(row).getByRole('button', { name: 'Ajustar recorte' }));
-    const ide = within(row).getByRole('checkbox', {
-      name: 'Mostrar às IDEs conectadas os números e as datas desta fonte'
-    });
-    expect(ide).toBeChecked();
+    const ide = within(row).getByRole('combobox', { name: 'O que as IDEs conectadas recebem desta fonte' });
+    expect(ide).toHaveTextContent('Números e datas');
 
     await userEvent.click(ide);
+    await userEvent.click(await screen.findByRole('option', { name: 'Números, dados e descrição de cada item' }));
 
-    await waitFor(() => expect(ide).not.toBeChecked());
+    await waitFor(() =>
+      expect(engine.calls.find((call) => call.method === 'integration.configure')?.params).toMatchObject({
+        ide: 'full'
+      })
+    );
     const change = engine.calls.find((call) => call.method === 'integration.configure')?.params;
-    expect(change).toMatchObject({ ide: 'none' });
     expect(change).not.toHaveProperty('feedsKnowledge');
     expect(change).not.toHaveProperty('dataKinds');
+    expect(within(row).getByText(/Nela costumam estar os critérios de aceite/)).toBeInTheDocument();
   });
 
   it('o vínculo de um projeto não aparece quando outro projeto está aberto', async () => {
@@ -525,17 +528,16 @@ describe('Integrações · o que a conexão alcança', () => {
     expect(engine.calls.some((call) => call.method === 'connection.reach')).toBe(true);
   });
 
-  it('diz o que as IDEs conectadas recebem de cada fonte', async () => {
-    const closed = fakeIntegrationEngine({ connections: [githubConnection], reach: withProject({ ide: 'none' }) });
-    const { unmount } = render(page(closed.client, null));
-    expect(answerTo(await rowOf(), CONTEXT)).toHaveTextContent('Às IDEs conectadas não chega nada desta fonte.');
-    unmount();
+  it.each([
+    ['none', 'Às IDEs conectadas não chega nada desta fonte.'],
+    ['summary', 'Às IDEs conectadas chegam só números, estados e datas, nunca os títulos dos itens.'],
+    ['items', 'sem a descrição.'],
+    ['full', 'que vai marcada como texto de terceiros.']
+  ] as const)('diz o que as IDEs conectadas recebem de uma fonte no nível %s', async (ide, sentence) => {
+    const engine = fakeIntegrationEngine({ connections: [githubConnection], reach: withProject({ ide }) });
+    render(page(engine.client, null));
 
-    const open = fakeIntegrationEngine({ connections: [githubConnection], reach: withProject({ ide: 'summary' }) });
-    render(page(open.client, null));
-    expect(answerTo(await rowOf(), CONTEXT)).toHaveTextContent(
-      'Às IDEs conectadas chegam só números, estados e datas, nunca os títulos dos itens.'
-    );
+    expect(answerTo(await rowOf(), CONTEXT)).toHaveTextContent(sentence);
   });
 
   it('quando o projeto autorizou, diz o que passa a ser enviado ao provedor de IA', async () => {
