@@ -1,0 +1,199 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { describe, expect, it, vi } from 'vitest';
+
+import type { EngineClient } from '@/shared/api';
+import { AppProviders } from '@/shared/components';
+import { expectNoA11yViolations } from '@/test/a11y';
+
+import { DatabasePage } from './database-page';
+
+const project = { projectId: 'p-000000000001', displayName: 'Svc', displayPath: '~\\Svc' };
+const PASSWORD = 'segredo-que-nao-pode-voltar';
+
+const overview = (databases: unknown[] = [], extra: Record<string, unknown> = {}) => ({
+  overview: {
+    projectId: project.projectId,
+    stableId: 'proj-abc',
+    vaultAvailable: true,
+    vaultName: 'Cofre de credenciais do Windows',
+    vaultHint: null,
+    databases,
+    ...extra
+  }
+});
+
+const configured = {
+  id: 'loja',
+  engine: 'postgres',
+  ssl: false,
+  path: null,
+  maxRows: null,
+  declared: true,
+  local: { host: 'localhost', port: null, database: 'loja', user: 'leitor', savedAt: '2026-12-01T10:00:00Z' },
+  passwordStored: true,
+  configured: true
+};
+
+/** Cada método tem a própria fila de respostas; a última se repete. */
+function clientWith(responses: Record<string, unknown[]>) {
+  const request = vi.fn(async (method: string, _params: unknown, schema: { parse(value: unknown): unknown }) => {
+    const queue = responses[method];
+    if (!queue) throw new Error(`método inesperado: ${method}`);
+    return schema.parse(queue.length > 1 ? queue.shift() : queue[0]);
+  });
+  return { client: { request, onEvent: vi.fn() } as unknown as EngineClient, request };
+}
+
+const renderPage = (client: EngineClient) =>
+  render(
+    <AppProviders>
+      <MemoryRouter>
+        <DatabasePage client={client} project={project} />
+      </MemoryRouter>
+    </AppProviders>
+  );
+
+async function fillForm(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText('Nome do banco neste projeto'), 'loja');
+  await user.type(screen.getByLabelText('Endereço (host)'), 'db.interno');
+  await user.type(screen.getByLabelText('Nome do banco de dados'), 'loja_prod');
+  await user.type(screen.getByLabelText('Usuário'), 'leitor');
+  await user.type(screen.getByLabelText('Senha'), PASSWORD);
+}
+
+describe('Banco de dados do projeto', () => {
+  it('destaca que a credencial fica só no computador e que a IDE só consulta', async () => {
+    const { client } = clientWith({ 'database.list': [overview()] });
+    const { container } = renderPage(client);
+
+    const notice = await screen.findByLabelText('Como o Spock trata o banco');
+    expect(notice).toHaveTextContent('A senha vai para o cofre do sistema');
+    expect(notice).toHaveTextContent('não é gravada no projeto, no Git nem em arquivo');
+    expect(notice).toHaveTextContent('só faz consultas (leitura)');
+    expect(notice).toHaveTextContent('Nunca grava no banco');
+    expect(
+      screen.getByText('Nenhum banco configurado. Preencha o formulário abaixo para ligar o primeiro.')
+    ).toBeVisible();
+    await expectNoA11yViolations(container);
+  });
+
+  it('salva pelo motor, limpa a senha da tela e avisa que falta declarar o banco no projeto', async () => {
+    const user = userEvent.setup();
+    const saved = {
+      ...overview([{ ...configured, declared: false }]),
+      declarationInSync: false
+    };
+    const { client, request } = clientWith({
+      'database.list': [overview(), overview([{ ...configured, declared: false }])],
+      'database.save': [saved]
+    });
+    renderPage(client);
+    await screen.findByLabelText('Credenciais do banco');
+
+    expect(screen.getByRole('button', { name: 'Salvar neste computador' })).toBeDisabled();
+    await fillForm(user);
+    await user.click(screen.getByRole('button', { name: 'Salvar neste computador' }));
+
+    expect(request).toHaveBeenCalledWith(
+      'database.save',
+      {
+        projectId: project.projectId,
+        id: 'loja',
+        engine: 'postgres',
+        ssl: false,
+        host: 'db.interno',
+        database: 'loja_prod',
+        user: 'leitor',
+        password: PASSWORD
+      },
+      expect.anything()
+    );
+    expect(await screen.findByText(/salvo neste computador\. A senha está no cofre do sistema/)).toBeVisible();
+    expect(screen.getByText(/Falta declarar o banco no projeto/)).toBeVisible();
+    expect(screen.getByLabelText('Senha')).toHaveValue('');
+    // A senha digitada nunca é repetida em nenhum texto da tela.
+    expect(document.body).not.toHaveTextContent(PASSWORD);
+    expect(within(screen.getByLabelText('Bancos configurados')).getByText('Falta declarar no projeto')).toBeVisible();
+  });
+
+  it('recusa porta e limite fora do intervalo antes de chamar o motor', async () => {
+    const user = userEvent.setup();
+    const { client, request } = clientWith({ 'database.list': [overview()] });
+    renderPage(client);
+    await screen.findByLabelText('Credenciais do banco');
+
+    await fillForm(user);
+    await user.type(screen.getByLabelText('Porta'), '70000');
+    await user.click(screen.getByRole('button', { name: 'Salvar neste computador' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('A porta é um número de 1 a 65535');
+    expect(request).not.toHaveBeenCalledWith('database.save', expect.anything(), expect.anything());
+  });
+
+  it('mostra o banco configurado sem senha e confere só o endereço', async () => {
+    const user = userEvent.setup();
+    const { client, request } = clientWith({
+      'database.list': [overview([configured])],
+      'database.check': [
+        {
+          check: {
+            id: 'loja',
+            reachable: true,
+            message: 'O endereço localhost:5432 respondeu. O Spock não abriu sessão no banco.'
+          }
+        }
+      ]
+    });
+    renderPage(client);
+
+    const row = await screen.findByLabelText('Bancos configurados');
+    expect(row).toHaveTextContent('leitor@localhost/loja');
+    expect(row).toHaveTextContent('Senha no cofre');
+    expect(row).toHaveTextContent('Pronto para a IDE');
+    expect(row).not.toHaveTextContent('segredo');
+
+    await user.click(screen.getByRole('button', { name: 'Conferir endereço' }));
+    expect(await screen.findByText(/O Spock não abriu sessão no banco/)).toBeVisible();
+    expect(request).toHaveBeenCalledWith(
+      'database.check',
+      { projectId: project.projectId, id: 'loja' },
+      expect.anything()
+    );
+  });
+
+  it('só remove depois da confirmação e diz que a senha sai do cofre', async () => {
+    const user = userEvent.setup();
+    const { client, request } = clientWith({
+      'database.list': [overview([configured]), overview()],
+      'database.remove': [overview()]
+    });
+    renderPage(client);
+    await screen.findByLabelText('Bancos configurados');
+
+    await user.click(screen.getByRole('button', { name: 'Remover' }));
+    expect(request).not.toHaveBeenCalledWith('database.remove', expect.anything(), expect.anything());
+    await user.click(screen.getByRole('button', { name: 'Remover deste computador' }));
+
+    expect(request).toHaveBeenCalledWith(
+      'database.remove',
+      { projectId: project.projectId, id: 'loja' },
+      expect.anything()
+    );
+    expect(await screen.findByText(/removido deste computador, junto com a senha do cofre/)).toBeVisible();
+  });
+
+  it('sem cofre no sistema, explica o motivo e não deixa digitar a senha', async () => {
+    const { client } = clientWith({
+      'database.list': [
+        overview([], { vaultAvailable: false, vaultHint: 'Instale um serviço de segredos (libsecret).' })
+      ]
+    });
+    renderPage(client);
+
+    expect(await screen.findByText(/Instale um serviço de segredos/)).toBeVisible();
+    expect(screen.getByLabelText('Senha')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Salvar neste computador' })).toBeDisabled();
+  });
+});

@@ -418,7 +418,14 @@ do DBHub, como no projeto de referência da equipe). O Harness aprendeu **vário
 guarda uma entrada por trecho, e um trecho que sai é mudança mesmo quando os outros não mudam. Em cima disso, a seção `databases`
 do `spock.yaml`, o `.spock/dbhub.toml` e a chave `spock-db` nas três IDEs. Detalhe, proteções e limites em
 [CONNECTOR_HUB.md](CONNECTOR_HUB.md) §5.1. **Afasta a DD-10 do estudo** (consulta livre fora): é decisão do dono, com o Spock
-fora do caminho dos dados. Pendências: formulário na tela de Configurar, ler `.env`, e conferir o DBHub 2.x.
+fora do caminho dos dados. Pendências: ler `.env` e conferir o DBHub 2.x.
+
+**Credenciais do banco pela tela (2026-12-01):** na branch `feat/banco-credenciais-no-cofre`. A pessoa digita host, banco, usuário
+e senha na tela *Banco de dados* do projeto; a senha vai para o cofre do sistema, o resto para a pasta de dados, e o projeto
+versiona só a chave `spock-db` (`spock db --project-dir .`) e o `.spock/dbhub.toml` sem credencial. A tela destaca que a
+credencial fica só no computador e que a IDE só consulta. O banco salvo entra no próximo plano para ser declarado no
+`spock.yaml`. Detalhe em [CONNECTOR_HUB.md](CONNECTOR_HUB.md) §5.1. Pendências: SQLite no formulário, rodar com DBHub, IDE e
+banco reais, e ver a tela ao vivo.
 
 
 **Estado do F4 (2026-11-30):** feito na branch `feat/f4-politica-por-destino`, em escopo menor que o proposto, de propósito:

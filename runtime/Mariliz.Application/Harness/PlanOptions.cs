@@ -10,4 +10,5 @@ public sealed record PlanOptions(
     IReadOnlyList<string>? ExcludeComponents = null,
     IReadOnlyList<string>? IncludeComponents = null,
     string? StableId = null,
-    IReadOnlyList<string>? AiEnvironments = null);
+    IReadOnlyList<string>? AiEnvironments = null,
+    IReadOnlyList<DatabaseDeclaration>? Databases = null);

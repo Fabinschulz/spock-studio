@@ -23,6 +23,4 @@ public static class LimitationCodes
     public const string PromptHookUnavailable = "PROMPT_HOOK_UNAVAILABLE";
     // C3: o Claude Code não sai da lista de um projeto já configurado pelo plano.
     public const string EnvironmentRemovalUnsupported = "ENVIRONMENT_REMOVAL_UNSUPPORTED";
-    // O comando do DBHub no .mcp.json é do sistema da máquina que planejou (cmd /c no Windows).
-    public const string DatabaseCommandPlatform = "DATABASE_COMMAND_PLATFORM";
 }
