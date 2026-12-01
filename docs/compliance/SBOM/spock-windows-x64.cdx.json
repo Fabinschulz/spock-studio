@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:18f3ca3d-1ce5-49b5-9445-df8b0dde47d4",
+  "serialNumber": "urn:uuid:388360f3-558a-48fa-b98a-54a7a90c9169",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-01T15:45:35Z",
+    "timestamp": "2026-12-01T19:51:29Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -7313,6 +7313,69 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-notify-rust-4.19.0",
+      "name": "notify-rust",
+      "version": "4.19.0",
+      "purl": "pkg:cargo/notify-rust@4.19.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "57da5b5d3b7809bf71858da5a2818c3404ca4688c02c8abecdda0fcdec235df3"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/hoodie/notify-rust"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/notify-rust-4.19.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-num-conv-0.2.2",
       "name": "num-conv",
       "version": "0.2.2",
@@ -11991,6 +12054,69 @@
     },
     {
       "type": "library",
+      "bom-ref": "cargo-tauri-plugin-notification-2.8.1",
+      "name": "tauri-plugin-notification",
+      "version": "2.8.1",
+      "purl": "pkg:cargo/tauri-plugin-notification@2.8.1",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "14a226bfb8189ec4ab2c1936e66330ad06c44d9f6c54a674338208491dee177f"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tauri-apps/plugins-workspace"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-notification-2.8.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "cargo-tauri-plugin-shell-2.6.0",
       "name": "tauri-plugin-shell",
       "version": "2.6.0",
@@ -12309,6 +12435,69 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-utils-2.10.4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "cargo-tauri-winrt-notification-0.8.1",
+      "name": "tauri-winrt-notification",
+      "version": "0.8.1",
+      "purl": "pkg:cargo/tauri-winrt-notification@0.8.1",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f37a6c354fd28fc9e322ed9bd47e3959576dad28c9d58ea1cf888cce1c7ccb36"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tauri-apps/winrt-notification"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (binário do host, link estático)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "Apache-2.0, MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-winrt-notification-0.8.1"
         }
       ]
     },
@@ -15519,69 +15708,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "cargo-windows-sys-0.45.0",
-      "name": "windows-sys",
-      "version": "0.45.0",
-      "purl": "pkg:cargo/windows-sys@0.45.0",
-      "scope": "required",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "75283be5efb2831d37ea142365f009c02ec203cd29a3ebecbc093d52315b66d0"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://github.com/microsoft/windows-rs"
-        }
-      ],
-      "properties": [
-        {
-          "name": "spock:ecosystem",
-          "value": "cargo"
-        },
-        {
-          "name": "spock:environment",
-          "value": "execução"
-        },
-        {
-          "name": "spock:distribution",
-          "value": "incorporado (binário do host, link estático)"
-        },
-        {
-          "name": "spock:dependency",
-          "value": "transitiva"
-        },
-        {
-          "name": "spock:license-file-check",
-          "value": "CONFERE"
-        },
-        {
-          "name": "spock:license-file-detected",
-          "value": "Apache-2.0, MIT"
-        },
-        {
-          "name": "spock:risk",
-          "value": "BAIXO"
-        },
-        {
-          "name": "spock:obligations",
-          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
-        },
-        {
-          "name": "spock:evidence",
-          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-sys-0.45.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "cargo-windows-sys-0.60.2",
       "name": "windows-sys",
       "version": "0.60.2",
@@ -15703,69 +15829,6 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-sys-0.61.2"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "cargo-windows-targets-0.42.2",
-      "name": "windows-targets",
-      "version": "0.42.2",
-      "purl": "pkg:cargo/windows-targets@0.42.2",
-      "scope": "required",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "8e5180c00cd44c9b1c88adb3693291f1cd93605ded80c250a75d472756b4d071"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://github.com/microsoft/windows-rs"
-        }
-      ],
-      "properties": [
-        {
-          "name": "spock:ecosystem",
-          "value": "cargo"
-        },
-        {
-          "name": "spock:environment",
-          "value": "execução"
-        },
-        {
-          "name": "spock:distribution",
-          "value": "incorporado (binário do host, link estático)"
-        },
-        {
-          "name": "spock:dependency",
-          "value": "transitiva"
-        },
-        {
-          "name": "spock:license-file-check",
-          "value": "CONFERE"
-        },
-        {
-          "name": "spock:license-file-detected",
-          "value": "Apache-2.0, MIT"
-        },
-        {
-          "name": "spock:risk",
-          "value": "BAIXO"
-        },
-        {
-          "name": "spock:obligations",
-          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
-        },
-        {
-          "name": "spock:evidence",
-          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-targets-0.42.2"
         }
       ]
     },
@@ -15955,69 +16018,6 @@
         {
           "name": "spock:evidence",
           "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-version-0.1.7"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "cargo-windows-x86-64-msvc-0.42.2",
-      "name": "windows_x86_64_msvc",
-      "version": "0.42.2",
-      "purl": "pkg:cargo/windows_x86_64_msvc@0.42.2",
-      "scope": "required",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "9aec5da331524158c6d1a4ac0ab1541149c0b9505fde06423b02f5ef0106b9f0"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://github.com/microsoft/windows-rs"
-        }
-      ],
-      "properties": [
-        {
-          "name": "spock:ecosystem",
-          "value": "cargo"
-        },
-        {
-          "name": "spock:environment",
-          "value": "execução"
-        },
-        {
-          "name": "spock:distribution",
-          "value": "incorporado (binário do host, link estático)"
-        },
-        {
-          "name": "spock:dependency",
-          "value": "transitiva"
-        },
-        {
-          "name": "spock:license-file-check",
-          "value": "CONFERE"
-        },
-        {
-          "name": "spock:license-file-detected",
-          "value": "Apache-2.0, MIT"
-        },
-        {
-          "name": "spock:risk",
-          "value": "BAIXO"
-        },
-        {
-          "name": "spock:obligations",
-          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
-        },
-        {
-          "name": "spock:evidence",
-          "value": "desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_x86_64_msvc-0.42.2"
         }
       ]
     },
@@ -30084,7 +30084,7 @@
       "dependsOn": [
         "cargo-libc-0.2.191",
         "cargo-option-ext-0.2.0",
-        "cargo-windows-sys-0.60.2"
+        "cargo-windows-sys-0.61.2"
       ]
     },
     {
@@ -30545,7 +30545,7 @@
         "cargo-once-cell-1.21.4",
         "cargo-serde-1.0.229",
         "cargo-thiserror-2.0.21",
-        "cargo-windows-sys-0.60.2"
+        "cargo-windows-sys-0.61.2"
       ]
     },
     {
@@ -30565,6 +30565,14 @@
         "cargo-bitflags-2.13.2",
         "cargo-cfg-if-1.0.5",
         "cargo-libc-0.2.191"
+      ]
+    },
+    {
+      "ref": "cargo-notify-rust-4.19.0",
+      "dependsOn": [
+        "cargo-log-0.4.34",
+        "cargo-serde-1.0.229",
+        "cargo-tauri-winrt-notification-0.8.1"
       ]
     },
     {
@@ -30602,7 +30610,7 @@
       "ref": "cargo-os-pipe-1.2.3",
       "dependsOn": [
         "cargo-libc-0.2.191",
-        "cargo-windows-sys-0.45.0"
+        "cargo-windows-sys-0.61.2"
       ]
     },
     {
@@ -31052,7 +31060,7 @@
       "ref": "cargo-socket2-0.6.5",
       "dependsOn": [
         "cargo-libc-0.2.191",
-        "cargo-windows-sys-0.60.2"
+        "cargo-windows-sys-0.61.2"
       ]
     },
     {
@@ -31163,6 +31171,20 @@
       ]
     },
     {
+      "ref": "cargo-tauri-plugin-notification-2.8.1",
+      "dependsOn": [
+        "cargo-log-0.4.34",
+        "cargo-notify-rust-4.19.0",
+        "cargo-rand-0.10.4",
+        "cargo-serde-1.0.229",
+        "cargo-serde-json-1.0.154",
+        "cargo-tauri-2.12.7",
+        "cargo-thiserror-2.0.21",
+        "cargo-time-0.3.55",
+        "cargo-url-2.5.8"
+      ]
+    },
+    {
       "ref": "cargo-tauri-plugin-shell-2.6.0",
       "dependsOn": [
         "cargo-encoding-rs-0.8.42",
@@ -31258,6 +31280,14 @@
         "cargo-urlpattern-0.6.0",
         "cargo-uuid-1.29.0",
         "cargo-walkdir-2.5.0"
+      ]
+    },
+    {
+      "ref": "cargo-tauri-winrt-notification-0.8.1",
+      "dependsOn": [
+        "cargo-thiserror-2.0.21",
+        "cargo-windows-0.62.2",
+        "cargo-windows-version-0.1.7"
       ]
     },
     {
@@ -31417,7 +31447,7 @@
         "cargo-once-cell-1.21.4",
         "cargo-serde-1.0.229",
         "cargo-thiserror-2.0.21",
-        "cargo-windows-sys-0.60.2"
+        "cargo-windows-sys-0.61.2"
       ]
     },
     {
@@ -31545,14 +31575,14 @@
     {
       "ref": "cargo-winapi-util-0.1.11",
       "dependsOn": [
-        "cargo-windows-sys-0.60.2"
+        "cargo-windows-sys-0.61.2"
       ]
     },
     {
       "ref": "cargo-window-vibrancy-0.8.1",
       "dependsOn": [
         "cargo-raw-window-handle-0.6.2",
-        "cargo-windows-sys-0.60.2",
+        "cargo-windows-sys-0.61.2",
         "cargo-windows-version-0.1.7"
       ]
     },
@@ -31611,12 +31641,6 @@
       ]
     },
     {
-      "ref": "cargo-windows-sys-0.45.0",
-      "dependsOn": [
-        "cargo-windows-targets-0.42.2"
-      ]
-    },
-    {
       "ref": "cargo-windows-sys-0.60.2",
       "dependsOn": [
         "cargo-windows-targets-0.53.5"
@@ -31626,12 +31650,6 @@
       "ref": "cargo-windows-sys-0.61.2",
       "dependsOn": [
         "cargo-windows-link-0.2.1"
-      ]
-    },
-    {
-      "ref": "cargo-windows-targets-0.42.2",
-      "dependsOn": [
-        "cargo-windows-x86-64-msvc-0.42.2"
       ]
     },
     {
@@ -31651,10 +31669,6 @@
       "dependsOn": [
         "cargo-windows-link-0.2.1"
       ]
-    },
-    {
-      "ref": "cargo-windows-x86-64-msvc-0.42.2",
-      "dependsOn": []
     },
     {
       "ref": "cargo-windows-x86-64-msvc-0.53.1",
