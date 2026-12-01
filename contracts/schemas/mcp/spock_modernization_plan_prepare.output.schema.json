@@ -1,0 +1,264 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/spock_modernization_plan_prepare.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "ready",
+    "assessment",
+    "summary",
+    "divergences",
+    "conventions",
+    "versions",
+    "planPath",
+    "existingPlan",
+    "decisions",
+    "guide"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "ready": {
+      "type": "boolean",
+      "description": "Há de onde partir: uma avaliação de arquitetura válida ou uma versão atrás da recomendada. Falso: nada mais vem além do motivo em guide."
+    },
+    "assessment": {
+      "type": "string",
+      "enum": [
+        "valid",
+        "invalid",
+        "missing"
+      ],
+      "description": "A avaliação de arquitetura de que o plano parte: valid, invalid (não passa nas verificações) ou missing."
+    },
+    "summary": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "O resumo da avaliação de arquitetura."
+    },
+    "divergences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma divergência da avaliação.",
+        "required": [
+          "id",
+          "classification",
+          "title",
+          "description",
+          "files",
+          "recommendation"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "D1, D2…: como o plano a cita."
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "risk",
+              "cost",
+              "style"
+            ],
+            "description": "risk, cost ou style."
+          },
+          "title": {
+            "type": "string",
+            "description": "Título."
+          },
+          "description": {
+            "type": "string",
+            "description": "O que diverge."
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arquivos."
+          },
+          "recommendation": {
+            "type": "string",
+            "description": "O que a avaliação recomenda."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Vazio sem avaliação válida."
+    },
+    "conventions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Convenções do projeto que o plano preserva."
+    },
+    "versions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma tecnologia numa linha mais antiga que a recomendada.",
+        "required": [
+          "id",
+          "root",
+          "name",
+          "version",
+          "cycle",
+          "status",
+          "statusLabel",
+          "eol",
+          "target",
+          "hops"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "V1, V2…: como o passo de atualização a cita."
+          },
+          "root": {
+            "type": "string",
+            "description": "Pasta ('raiz' para a do projeto)."
+          },
+          "name": {
+            "type": "string",
+            "description": "Tecnologia."
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Versão encontrada."
+          },
+          "cycle": {
+            "type": "string",
+            "description": "Linha atual."
+          },
+          "status": {
+            "type": "string",
+            "description": "Estado do suporte."
+          },
+          "statusLabel": {
+            "type": "string",
+            "description": "O mesmo, em texto."
+          },
+          "eol": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Fim do suporte."
+          },
+          "target": {
+            "type": "string",
+            "description": "A linha recomendada."
+          },
+          "hops": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Um salto do caminho.",
+              "required": [
+                "from",
+                "to",
+                "guide"
+              ],
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "description": "Linha de partida."
+                },
+                "to": {
+                  "type": "string",
+                  "description": "Linha de chegada."
+                },
+                "guide": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "A página oficial das mudanças incompatíveis; nula quando o Spock não conhece uma."
+                }
+              },
+              "additionalProperties": false
+            },
+            "description": "O caminho de LTS em LTS até o alvo."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Vazio quando nada está atrás."
+    },
+    "planPath": {
+      "type": "string",
+      "description": "Caminho completo do arquivo onde gravar o plano."
+    },
+    "existingPlan": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "O plano que já está gravado; nulo quando não há.",
+      "required": [
+        "valid",
+        "steps"
+      ],
+      "properties": {
+        "valid": {
+          "type": "boolean",
+          "description": "Passa em todas as verificações."
+        },
+        "steps": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Passos."
+        }
+      },
+      "additionalProperties": false
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "A decisão da pessoa sobre um passo.",
+        "required": [
+          "stepId",
+          "status"
+        ],
+        "properties": {
+          "stepId": {
+            "type": "string",
+            "description": "Id do passo no plano."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "changed"
+            ],
+            "description": "pending (aguarda a pessoa), approved, rejected ou changed (mudou depois da decisão; precisa de nova aprovação)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "As decisões da pessoa por passo; vazio sem plano ou sem passos."
+    },
+    "guide": {
+      "type": "string",
+      "description": "Como planejar e o formato do arquivo, em texto; quando ready é falso, o motivo e o que fazer antes."
+    }
+  },
+  "additionalProperties": false
+}

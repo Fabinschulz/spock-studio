@@ -43,7 +43,8 @@ public sealed class IacSessionModeTests : IDisposable
         }
     }.ToJsonString();
 
-    private static Task<string> Call(McpTool tool, JsonObject args) => tool.Call(new McpCall(args, "teste", CancellationToken.None));
+    private static async Task<string> Call(McpTool tool, JsonObject args) =>
+        (await McpContracts.ReplyAsync(tool, new McpCall(args, "teste", CancellationToken.None))).Text;
 
     [Fact]
     public void Sem_proposta_gravada_nao_ha_o_que_mostrar()

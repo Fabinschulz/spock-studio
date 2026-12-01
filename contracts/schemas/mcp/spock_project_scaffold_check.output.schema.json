@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/spock_project_scaffold_check.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "supported",
+    "problems",
+    "done",
+    "checks",
+    "failedChecks",
+    "verification"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "supported": {
+      "type": "boolean",
+      "description": "O Spock sabe criar este projeto."
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "O que impede de criar o projeto; vazio quando é suportado."
+    },
+    "done": {
+      "type": "boolean",
+      "description": "Os arquivos conferem com o plano."
+    },
+    "checks": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Quantas verificações passam; nulo quando o projeto não é suportado.",
+      "required": [
+        "passed",
+        "total"
+      ],
+      "properties": {
+        "passed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Verificações que passaram."
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Verificações feitas."
+        }
+      },
+      "additionalProperties": false
+    },
+    "failedChecks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma verificação que falhou.",
+        "required": [
+          "scope",
+          "description",
+          "detail"
+        ],
+        "properties": {
+          "scope": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A parte a que pertence (etapa ou parte do projeto), quando há."
+          },
+          "description": {
+            "type": "string",
+            "description": "O que foi conferido."
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O motivo."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "O que falha; vazio quando tudo passa."
+    },
+    "verification": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Um comando de verificação.",
+        "required": [
+          "directory",
+          "command"
+        ],
+        "properties": {
+          "directory": {
+            "type": "string",
+            "description": "Pasta onde roda."
+          },
+          "command": {
+            "type": "string",
+            "description": "O comando."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "O que o agente roda depois de os arquivos conferirem; build e testes continuam com ele."
+    }
+  },
+  "additionalProperties": false
+}

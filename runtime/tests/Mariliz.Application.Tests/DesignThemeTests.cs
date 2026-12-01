@@ -102,7 +102,7 @@ public sealed class DesignThemeTests : IDisposable
     {
         Reference("src/app/globals.scss", Styles);
 
-        var text = await Tool().Call(new McpCall(new() { ["reference"] = "painel" }, "teste", CancellationToken.None));
+        var text = (await McpContracts.ReplyAsync(Tool(), new McpCall(new() { ["reference"] = "painel" }, "teste", CancellationToken.None))).Text;
         var outside = await Assert.ThrowsAsync<McpToolException>(() => Tool().Call(new McpCall(new() { ["reference"] = "C:/Windows" }, "teste", CancellationToken.None)));
 
         Assert.Contains("Cor de marca: #d04d27", text);

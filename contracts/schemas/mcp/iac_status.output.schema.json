@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/iac_status.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "state",
+    "message",
+    "tool",
+    "problem",
+    "requirements",
+    "minimums"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "state": {
+      "type": "string",
+      "description": "Estado da ferramenta nesta máquina: Ready, ExternalAvailable, Missing, Declined, Incompatible ou UnsupportedPlatform."
+    },
+    "message": {
+      "type": "string",
+      "description": "O estado em uma frase."
+    },
+    "tool": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "A ferramenta que o projeto usa; nulo quando nenhuma está disponível.",
+      "required": [
+        "engine",
+        "version",
+        "pinned",
+        "managedBySpock"
+      ],
+      "properties": {
+        "engine": {
+          "type": "string",
+          "description": "OpenTofu ou Terraform."
+        },
+        "version": {
+          "type": "string",
+          "description": "Versão."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "A versão está fixada no projeto; falso é a automática."
+        },
+        "managedBySpock": {
+          "type": "boolean",
+          "description": "Instalada pelo Spock; falso é instalada fora dele."
+        }
+      },
+      "additionalProperties": false
+    },
+    "problem": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "O que impede o projeto de usar a ferramenta."
+    },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Um required_version de um arquivo .tf.",
+        "required": [
+          "file",
+          "constraint",
+          "valid"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "Arquivo."
+          },
+          "constraint": {
+            "type": "string",
+            "description": "A restrição, como escrita."
+          },
+          "valid": {
+            "type": "boolean",
+            "description": "O Spock a reconhece."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Vazio quando nenhum arquivo declara required_version."
+    },
+    "minimums": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "O mínimo do Spock para uma ferramenta.",
+        "required": [
+          "name",
+          "minimumVersion"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Ferramenta."
+          },
+          "minimumVersion": {
+            "type": "string",
+            "description": "Versão mínima."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Os mínimos do Spock."
+    }
+  },
+  "additionalProperties": false
+}

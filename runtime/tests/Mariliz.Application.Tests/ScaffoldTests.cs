@@ -363,7 +363,7 @@ public sealed class ScaffoldTests : IDisposable
 
     private McpTool Tool(string name) => Tools().Tools().Single(tool => tool.Info.Name == name);
 
-    private static Task<string> Call(McpTool tool) => tool.Call(new McpCall([], "teste", CancellationToken.None));
+    private static async Task<string> Call(McpTool tool) => (await McpContracts.ReplyAsync(tool, new McpCall([], "teste", CancellationToken.None))).Text;
 
     [Fact]
     public async Task Preparar_entrega_versoes_comandos_e_registro_sem_rodar_nada()

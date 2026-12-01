@@ -69,6 +69,10 @@ licenças.
   descarta e a sessão segue); o `initialize` anuncia também a capacidade `logging` (padrão do SDK); a revisão 2026-07-28
   não passa pelo `initialize` (o cliente dessa revisão usa a descoberta). O BOM do UTF-8 no começo da entrada continua
   aceito, por um stream do Spock (`LeadingBomSkipStream`), porque o SDK não reconhece a primeira mensagem com ele grudado.
+- Desde 2026-12-01 o `initialize` anuncia `tools.listChanged = true` e o servidor manda `notifications/tools/list_changed`
+  quando as leituras de nuvem que o projeto liberou mudam no meio da sessão (o servidor próprio nunca anunciou). A lista
+  dessas leituras é recalculada a cada `tools/list`, e uma tarefa presa à sessão confere a mudança a cada 5 s; ela termina
+  com a sessão.
 - O SDK muda rápido (1.x em fevereiro, 2.0 em julho de 2026, com quebras). A versão fica fixada e cada atualização é um
   PR com os testes do MCP.
 - A compatibilidade com Claude Code e Cursor reais precisa ser conferida em cada atualização relevante do SDK.

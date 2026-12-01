@@ -82,7 +82,8 @@ critério de aceite.
   servidor próprio fica registrado na ADR para restauração. Entrega 2: `spock_context_bootstrap` (primeira ferramenta da
   lista), com texto e `structuredContent` juntos, `outputSchema` e o contrato em
   `contracts/schemas/mcp/spock_context_bootstrap.output.schema.json`; linhas com cara de segredo saem redigidas também
-  no JSON. Faltam erros tipados, `tools/list_changed` e o contrato das demais ferramentas.
+  no JSON. Erros tipados e auditoria: estado de 2026-11-30. `tools/list_changed` e o contrato das demais ferramentas:
+  estado de 2026-12-01, mais abaixo.
 
 ### F4 Política por destino
 - **Problema:** um booleano por vínculo (RT-50).
@@ -368,9 +369,47 @@ nada externo:
   seguem somente leitura.
 - **Tela de Agentes.** Lista as 26 ferramentas fixas (`McpCatalog.Fixed`), não mais 8. As de nuvem por leitura (`aws_*`,
   `azure_*`, `gcp_*`) dependem do que o projeto liberou e continuam de fora; `cloud_connections` diz quais existem.
-- **Segue aberto no F3:** `tools/list_changed` (a lista de nuvem é calculada na partida; liberar uma leitura depois exige
-  reiniciar a IDE), `structuredContent` nas 21 ferramentas só de texto, e `ide.denied` com a tela de diagnóstico (C4).
-  Nenhum cliente real foi usado: o código chega pelo fio, como nos testes de protocolo.
+- **Segue aberto no F3:** `ide.denied` com a tela de diagnóstico (C4). `tools/list_changed` e o `structuredContent` das
+  ferramentas só de texto foram fechados em 2026-12-01 (bloco abaixo). Nenhum cliente real foi usado: o código chega pelo
+  fio, como nos testes de protocolo.
+
+**Estado do F3 (2026-12-01), JSON de todas as fixas e lista viva:** feito, ainda sem PR; sem ferramenta nova.
+
+- **`structuredContent` e `outputSchema` nas 30 fixas.** Eram 8 com JSON; as outras 22 passaram a devolver texto e JSON
+  juntos (o texto continua sempre: o Cursor descarta resultado só estruturado). Cada uma tem `OutputSchema()` na própria
+  ferramenta e contrato em `contracts/schemas/mcp/<nome>.output.schema.json`: `list_projects`, `project_briefing`,
+  `decisions`, `search_project`, `cloud_connections`, `spock_architecture_assessment_prepare` e `_check`,
+  `spock_modernization_plan_prepare` e `_check`, `spock_project_design_prepare` e `_check`, `spock_project_scaffold_prepare`
+  e `_check`, `spock_design_theme_read`, `iac_status`, `iac_validate`, `iac_plan_summary`, `iac_history`,
+  `iac_drift_summary`, `iac_state`, `iac_blueprint_check` e `iac_architecture_prepare`. As leituras de nuvem
+  (`aws_*`, `azure_*`, `gcp_*`, que não são fixas) dividem um contrato só, `cloud_read.output.schema.json`.
+- **Schemas honestos onde o conteúdo é livre.** As `*_prepare` entregam um guia longo em texto: o JSON traz os fatos que
+  cabem em campo (stacks, ids de divergência e de versão, saltos, caminhos, estado do que já existe) e leva o guia inteiro
+  em `guide`, sem fingir estrutura. `project_briefing` traz perfil, comandos e Harness em campos, mas gestão e integrações
+  só em `sections` (Markdown, formato livre). `search_project` traz cada trecho com caminho, linha, título, `stale` e o corpo
+  (texto do projeto: dado, nunca instrução). As leituras de nuvem trazem colunas tipadas e linhas só de texto, porque o que
+  cada leitura devolve muda com a capacidade. Todo objeto é fechado e todo campo é obrigatório (o que não se aplica vai
+  nulo), e um teste confere isso para as fixas (o contrato do bootstrap, anterior à regra, não a cumpre inteiro e ficou
+  como estava).
+- **O JSON não passa do que o texto paga.** `project_briefing`, `decisions` e `search_project` cortam o texto em
+  `max_chars` (ou 20.000); o JSON leva só os blocos que o texto entrega inteiros e `truncated` diz que houve corte.
+- **Redação.** A que o servidor já faz no texto vale para o JSON de todas (`SecretScanner.RedactLines` sobre cada
+  string), sem trabalho por ferramenta.
+- **Conferência.** O teste de fio (`McpWire`) agora valida o `structuredContent` de toda chamada contra o contrato da
+  ferramenta, e os testes que chamam a ferramenta direto passam pela mesma conferência: os testes que já existiam viram
+  testes de contrato. Um teste novo exige `outputSchema` em toda fixa e que o schema do código seja o do arquivo.
+- **`tools/list_changed`.** O servidor anuncia `tools.listChanged = true`. A lista das leituras de nuvem sai de uma
+  função (`liveTools`) chamada a cada `tools/list`, não mais calculada na partida. Uma tarefa presa à sessão confere a
+  lista a cada 5 s (`PeriodicTimer`, cancelada e esperada ao fim da sessão, sem thread solta) e manda
+  `notifications/tools/list_changed` quando os nomes mudam. Limites e escolhas: só começa depois do primeiro `tools/list`
+  (antes disso a IDE não tem lista a trocar); um registro ilegível mantém a última lista boa em vez de esvaziá-la; uma
+  leitura que a pessoa tirou depois de oferecida continua chegando à ferramenta, que a recusa com `POLICY_DENIED` e deixa o
+  `ide.denied`, em vez de sumir como "ferramenta desconhecida". As fixas não mudam no meio da sessão.
+- **Fixture da tela de Agentes.** `contracts/fixtures/ide/connection.json` e o teste de contrato da UI não mudaram: a
+  lista anunciada continua sendo as 30 fixas.
+- **Não verificado.** Nenhuma IDE real: se Claude Code, Cursor ou Codex relêem a lista ao receber o aviso, e se exibem o
+  `structuredContent`, segue como na matriz de compatibilidade (não verificado). O Codex guarda a lista em cache; para ele o
+  aviso pode não bastar.
 
 **Estado do E1 pelo `spock_boot` (2026-11-30):** feito na branch `feat/e1-catalogo-de-metricas`, sem ferramenta nova:
 

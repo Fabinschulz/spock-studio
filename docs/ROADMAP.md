@@ -84,8 +84,9 @@ limite de gasto, ou uma pessoa na frente da tela:
 ### Plataforma de engenharia com IA e hub
 
 - **W0-1, parcial**: falta o aviso do corte de 24.000 caracteres feito no motor (pede campo novo no contrato).
-- **C-1 / F3 MCP v2, parcial**: erros tipados, `tools/list_changed` (também no roadmap de nuvem), contrato das demais
-  ferramentas, prefixo `spock_` e `iac_validate` honesto.
+- **C-1 / F3 MCP v2, parcial**: erros tipados, `iac_validate` honesto, `tools/list_changed` e o contrato (`outputSchema`)
+  de todas as ferramentas fixas estão feitos. Falta o prefixo `spock_` nas ferramentas antigas e conferir tudo com uma IDE
+  real (nenhuma foi usada).
 - **C-2 telemetria mínima**: não iniciada. **C-4 revisão do catálogo**: contínua, a cada 6 meses.
 - **H0-6**: CI de release com `SpockEdition` obrigatório (`-Edition commercial`), junto com as decisões de identidade e
   licença.

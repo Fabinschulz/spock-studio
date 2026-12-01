@@ -53,6 +53,7 @@ internal static class McpWire
             {
                 if (JsonNode.Parse(reply) is JsonObject message && message.ContainsKey("id"))
                 {
+                    AssertStructuredFollowsContract(line, message);
                     replies.Add(message);
                     break;
                 }
@@ -63,6 +64,17 @@ internal static class McpWire
         try { await running; } catch (OperationCanceledException) { }
         if (replies.Count != expected) throw new InvalidOperationException($"Esperava {expected} respostas e vieram {replies.Count}.");
         return replies;
+    }
+
+    // Toda chamada de ferramenta com contrato que passa por aqui já confere o structuredContent contra o schema versionado: os
+    // testes de fio das ferramentas valem também como testes de contrato. Ferramenta de teste, sem contrato, fica de fora.
+    private static void AssertStructuredFollowsContract(string request, JsonObject reply)
+    {
+        if (JsonNode.Parse(request.TrimStart('\uFEFF')) is not JsonObject call || call["method"]?.GetValue<string>() != "tools/call") return;
+        if (reply["result"]?["structuredContent"] is not { } structured || call["params"]?["name"]?.GetValue<string>() is not { } tool) return;
+        var contract = tool.StartsWith("aws_", StringComparison.Ordinal) || tool.StartsWith("azure_", StringComparison.Ordinal)
+                       || tool.StartsWith("gcp_", StringComparison.Ordinal) ? McpContracts.CloudRead : tool;
+        if (File.Exists(ContractFiles.Path_("schemas", "mcp", McpContracts.FileName(contract)))) McpContracts.AssertValid(contract, structured);
     }
 
     // Uma sessão inteira de uma IDE para uma chamada de ferramenta.
