@@ -88,7 +88,8 @@
         "source": "deterministic",
         "detector": "secret-scanner",
         "status": "open",
-        "createdAt": "2026-11-10T12:00:00+00:00"
+        "createdAt": "2026-11-10T12:00:00+00:00",
+        "mode": "blocking"
       },
       {
         "id": "f-000000000002",
@@ -121,7 +122,8 @@
         "source": "deterministic",
         "detector": "empty-catch",
         "status": "open",
-        "createdAt": "2026-11-10T12:00:00+00:00"
+        "createdAt": "2026-11-10T12:00:00+00:00",
+        "mode": "warning"
       },
       {
         "id": "f-000000000003",
@@ -154,7 +156,8 @@
         "source": "deterministic",
         "detector": "test-file-deleted",
         "status": "open",
-        "createdAt": "2026-11-10T12:00:00+00:00"
+        "createdAt": "2026-11-10T12:00:00+00:00",
+        "mode": "warning"
       }
     ],
     "judges": [
@@ -189,7 +192,7 @@
         "id": "code-quality",
         "name": "Qualidade do código",
         "verdict": "approved_with_warnings",
-        "reason": "1 ponto para conferir; nenhum é confirmado e grave.",
+        "reason": "1 ponto para conferir; nenhum bloqueia.",
         "criteria": [
           "Nenhum conflito de merge não resolvido.",
           "Nenhuma falha engolida por um tratamento vazio.",
@@ -204,7 +207,7 @@
         "id": "regression",
         "name": "Regressão",
         "verdict": "approved_with_warnings",
-        "reason": "1 ponto para conferir; nenhum é confirmado e grave.",
+        "reason": "1 ponto para conferir; nenhum bloqueia.",
         "criteria": [
           "Testes não são apagados, removidos em saldo nem desligados.",
           "Dependências alteradas levam o arquivo de bloqueio junto."

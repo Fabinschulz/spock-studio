@@ -52,9 +52,7 @@ data, quando elas foram apresentadas como o que se havia assumido ao implementar
   `QR-BUG-001`). O projeto pode endurecê-las, nunca afrouxá-las. A verificação do projeto também bloqueia, mas depende do comando
   da pessoa e não é piso.
 
-A primeira entrega da Q4 é só o alicerce, sem mudar nenhum veredito: o modelo canônico (`Quality/Rules`), as `QR-*` mapeadas
-para ele, o leitor e o resolvedor da seção `rules:`, e um aviso no relatório sobre o que foi lido e conferido. A aplicação dos
-ajustes ao veredito, as exceções e a tela vêm em entregas seguintes, cada uma em seu PR.
+A primeira entrega da Q4 foi só o alicerce (modelo canônico em `Quality/Rules`, as `QR-*` mapeadas, o leitor e o resolvedor da seção `rules:`). A segunda, ainda em 2026-11-30, aplica os ajustes aceitos ao veredito: o achado ganha `mode` (informativo, aviso ou bloqueante), o veredito e os juízes passam a decidir pelo modo, e o projeto pode pedir que uma regra heurística bloqueie. O dono aprovou isso com uma condição de produto: o Spock deve ser um code review inteligente, equivalente ou melhor que as ferramentas comerciais da categoria. Essa meta não é um critério desta entrega e não está atendida; as lacunas estão numa nota fora do repositório. O achado que bloqueia sem ser confirmado e grave é identificado como tal no relatório e na tela. Exceção com responsável e prazo, tela das regras e as camadas de cima vêm em entregas seguintes.
 
 ## Decisões abertas
 

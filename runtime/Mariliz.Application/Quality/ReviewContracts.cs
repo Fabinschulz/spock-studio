@@ -142,7 +142,10 @@ public sealed record ReviewFinding(
     string Source,
     string Detector,
     string Status,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    // O que o achado faz com a entrega (informative, warning ou blocking): o padrão das regras do motor ou o que o projeto declarou em
+    // rules:. Nulo nas revisões antigas, que só tinham a gravidade e a confiança: ali vale <see cref="Rules.RuleCatalog.ModeOf"/>.
+    string? Mode = null);
 
 public sealed record ReviewFile(string Path, string? OldPath, string Status, int Added, int Removed, bool Analyzed, string? SkippedReason);
 

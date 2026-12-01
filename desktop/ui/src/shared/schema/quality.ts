@@ -43,7 +43,9 @@ export const reviewFindingSchema = z.object({
   source: z.string(),
   detector: z.string(),
   status: z.string(),
-  createdAt: z.string()
+  createdAt: z.string(),
+  /** O que o achado faz com a entrega; ausente nas revisões gravadas antes da Q4. */
+  mode: z.enum(['informative', 'warning', 'blocking']).nullish()
 });
 
 export const reviewJudgeSchema = z.object({

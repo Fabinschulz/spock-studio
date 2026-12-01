@@ -2,6 +2,7 @@ using Mariliz.Application.Audit;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Quality.Rules;
 using Mariliz.Application.Workspace;
 using Mariliz.Core.Policy;
 using System.Text.Json.Nodes;
@@ -117,7 +118,7 @@ public sealed class ReviewDecisionService(WorkspaceAuthorizer workspace, IReview
         var review = Require(projectId, reviewId);
         var log = store.LoadDecisions(projectId);
         var latest = log.Findings.GroupBy(entry => entry.FindingId).ToDictionary(group => group.Key, group => group.Last());
-        var open = review.Findings.Where(finding => finding.Severity != QualitySeverities.Informational
+        var open = review.Findings.Where(finding => RuleCatalog.ModeOf(finding) != RuleModes.Informative
             && !(latest.TryGetValue(finding.Id, out var d) && FindingDecisions.Resolves(d.Decision))).Take(20).ToList();
         var attempts = open.ToDictionary(finding => finding.Id, finding => log.Findings.Count(entry => entry.FindingId == finding.Id && entry.Decision == FindingDecisions.FixRequested) + 1);
         var attempt = attempts.Count == 0 ? 1 : attempts.Values.Max();
@@ -202,7 +203,7 @@ public sealed class ReviewDecisionService(WorkspaceAuthorizer workspace, IReview
 
         bool Resolved(ReviewFinding finding) => latest.TryGetValue(finding.Id, out var d) && FindingDecisions.Resolves(d.Decision);
         var openBlocking = review.Findings.Count(finding => ReviewJudges.IsBlocking(finding) && !Resolved(finding));
-        var openNeedsCheck = review.Findings.Count(finding => finding.Severity != QualitySeverities.Informational && !ReviewJudges.IsBlocking(finding) && !Resolved(finding));
+        var openNeedsCheck = review.Findings.Count(finding => RuleCatalog.ModeOf(finding) == RuleModes.Warning && !Resolved(finding));
         var ready = openBlocking == 0 && review.Verdict is not (ReviewVerdicts.Inconclusive or ReviewVerdicts.NotRun);
         var delivery = log.Deliveries.LastOrDefault(item => item.ReviewId == review.Id);
         return new ReviewView(review, applied, new ReviewStatus(review.Verdict, openBlocking, openNeedsCheck, ready, delivery));
