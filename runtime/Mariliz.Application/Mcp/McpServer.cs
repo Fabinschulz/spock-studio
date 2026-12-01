@@ -116,8 +116,9 @@ public sealed partial class McpServer(string version, IReadOnlyList<McpTool> too
         catch (OperationCanceledException)
         {
         }
-        // A IDE fechou o canal no meio do aviso: não há para quem avisar, e a sessão acaba sozinha.
-        catch (Exception ex) when (ex is ObjectDisposedException or IOException or InvalidOperationException)
+        // O aviso é só uma cortesia à IDE: o canal fechado no meio dele, ou qualquer falha da conferência, não pode derrubar a
+        // sessão nem mascarar o fim dela. A lista segue valendo a cada tools/list.
+        catch (Exception)
         {
         }
     }

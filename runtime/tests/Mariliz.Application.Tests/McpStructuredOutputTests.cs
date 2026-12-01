@@ -1,0 +1,75 @@
+using System.Text.Json.Nodes;
+using Mariliz.Application.Mcp;
+using Mariliz.Application.Tests.Support;
+
+namespace Mariliz.Application.Tests;
+
+// F3: toda ferramenta fixa devolve texto e JSON juntos, e o JSON tem schema versionado em contracts/schemas/mcp/.
+public sealed class McpStructuredOutputTests
+{
+    public static IEnumerable<object[]> FixedTools() => McpCatalog.Fixed.Select(info => new object[] { info.Name });
+
+    [Fact]
+    public void Toda_ferramenta_fixa_declara_o_schema_de_saida()
+    {
+        var withoutSchema = McpCatalog.Fixed.Where(info => info.OutputSchema is null).Select(info => info.Name).ToList();
+
+        Assert.True(withoutSchema.Count == 0, $"Sem outputSchema: {string.Join(", ", withoutSchema)}");
+    }
+
+    [Theory]
+    [MemberData(nameof(FixedTools))]
+    public void O_schema_de_saida_e_o_do_contrato(string name)
+    {
+        var info = McpCatalog.Fixed.Single(item => item.Name == name);
+
+        McpContracts.AssertSchemaIsContract(name, info.OutputSchema!);
+    }
+
+    [Fact]
+    public void As_leituras_de_nuvem_dividem_um_contrato_so()
+    {
+        McpContracts.AssertSchemaIsContract(McpContracts.CloudRead, CloudMcpTools.ReadSchema());
+    }
+
+    [Fact]
+    public void Nenhum_contrato_fica_sem_ferramenta()
+    {
+        var expected = McpCatalog.Fixed.Select(info => McpContracts.FileName(info.Name)).Append(McpContracts.FileName(McpContracts.CloudRead)).ToHashSet();
+        var files = Directory.GetFiles(ContractFiles.Path_("schemas", "mcp"), "*.output.schema.json").Select(Path.GetFileName).ToList();
+
+        Assert.Empty(files.Where(file => !expected.Contains(file!)));
+    }
+
+    [Theory]
+    [MemberData(nameof(FixedTools))]
+    public void O_schema_de_saida_e_um_objeto_fechado_com_todos_os_campos_obrigatorios(string name)
+    {
+        // O contrato do bootstrap é anterior a esta regra e não a cumpre inteiro; mexer nele muda o que a IDE já recebe.
+        if (name == "spock_context_bootstrap") return;
+        var schema = McpCatalog.Fixed.Single(item => item.Name == name).OutputSchema!;
+
+        AssertClosed(schema, name);
+    }
+
+    // Um campo que falta ou um campo a mais no JSON é erro de contrato, não detalhe: nenhum objeto aceita chave desconhecida, e
+    // toda chave declarada é obrigatória (o que não se aplica vai como nulo).
+    private static void AssertClosed(JsonNode? node, string where)
+    {
+        switch (node)
+        {
+            case JsonObject obj:
+                if (obj["properties"] is JsonObject properties)
+                {
+                    Assert.True(obj["additionalProperties"]?.GetValue<bool>() == false, $"{where}: objeto aberto");
+                    var required = obj["required"]!.AsArray().Select(item => item!.GetValue<string>()).ToHashSet();
+                    Assert.True(properties.Select(pair => pair.Key).ToHashSet().SetEquals(required), $"{where}: required difere de properties");
+                }
+                foreach (var (key, value) in obj) AssertClosed(value, $"{where}.{key}");
+                break;
+            case JsonArray array:
+                foreach (var item in array) AssertClosed(item, where);
+                break;
+        }
+    }
+}
