@@ -1,8 +1,3 @@
-import cloudCatalogFixture from '@contracts/fixtures/cloud/catalog.json';
-import cloudConnectionsFixture from '@contracts/fixtures/cloud/connections.json';
-import integrationCatalogFixture from '@contracts/fixtures/integrations/catalog.json';
-import connectionsFixture from '@contracts/fixtures/integrations/connections.json';
-import modelFixture from '@contracts/fixtures/models/connection.json';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -11,40 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EngineError, type EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
+import { fakeHubEngine as fakeEngine } from '@/test/fake-hub-engine';
 
 import { ConnectionsHubPage } from './connections-hub-page';
 
 // Seis dias depois das conexões de serviço e um depois das de nuvem: nada é antigo, e os "há N dias" são estáveis.
 const NOW = new Date('2026-11-16T12:00:00Z');
-
-type Handlers = Record<string, (params: Record<string, unknown>) => unknown>;
-
-function fakeEngine(overrides: Handlers = {}) {
-  const calls: { method: string; params: Record<string, unknown> }[] = [];
-  const handlers: Handlers = {
-    'integration.catalog': () => integrationCatalogFixture,
-    'connection.list': () => connectionsFixture,
-    'cloud.catalog': () => cloudCatalogFixture,
-    'cloud.list': () => cloudConnectionsFixture,
-    'model.connection': () => modelFixture,
-    'connection.test': () => ({ connection: connectionsFixture.connections[0] }),
-    'cloud.validate': () => ({ connection: cloudConnectionsFixture.connections[0] }),
-    'model.test': () => modelFixture,
-    ...overrides
-  };
-  const client: EngineClient = {
-    async request(method, params, schema) {
-      calls.push({ method, params });
-      const handler = handlers[method];
-      if (!handler) throw new Error(`Método sem resposta no dublê: ${method}`);
-      return schema.parse(handler(params));
-    },
-    async onEvent() {
-      return () => {};
-    }
-  };
-  return { client, calls };
-}
 
 const page = (client: EngineClient) => (
   <AppProviders>
