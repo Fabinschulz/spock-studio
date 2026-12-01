@@ -120,11 +120,15 @@ O pedido original sugere que a entrada aceite "arquivos ou informações adicion
 De cima para baixo:
 
 1. **Pergunta** ("Olá! O que você deseja realizar hoje?") e a garantia de que nada muda sem aprovação.
-2. **Entrada de pedidos**.
-3. **Sugestões** conforme o estado: sem projeto, "Conectar meu primeiro projeto" (ou "Abrir um projeto", se já houve algum), "Consultar meus projetos", "Conectar ferramentas"; com projeto, "Analisar o projeto", "Configurar meu ambiente", "Acompanhar minhas entregas", "Da ideia ao projeto" e as duas que não dependem de pasta.
-4. **Primeiros passos**, enquanto houver algo por fazer: abrir um projeto, preparar o projeto para a IA, conectar um modelo de IA (opcional), conectar ferramentas (opcional). Cada passo diz por que vale a pena e só aparece como feito quando o motor confirma (`engineering.harness`, `model.status`, `connection.list`). Pode ser ocultado e trazido de volta. Nenhum passo opcional bloqueia o uso.
-5. **Atividade recente**: até três tarefas e três execuções, só quando há o que mostrar.
-6. **Projetos recentes**.
+2. **Próximo passo**, acima da entrada, enquanto os primeiros passos estiverem à vista: um cartão com o primeiro passo que o motor não confirmou, um botão só e, quando for o caso, a marca "opcional". Um passo que o motor ainda não confirmou não é adivinhado: sem confirmação, o cartão não aparece. Ocultar os primeiros passos oculta o cartão.
+3. **Entrada de pedidos**.
+4. **O que você pode pedir**: quatro cartões, um para cada tipo de atividade. Clicar preenche a entrada com um pedido de exemplo e marca o tipo, leva o foco para ela com o cursor no fim, e para aí: nada é enviado, e a pessoa edita e decide. A ideia termina em espaço, para continuar a frase.
+5. **Sugestões** conforme o estado: sem projeto, "Conectar meu primeiro projeto" (ou "Abrir um projeto", se já houve algum), "Consultar meus projetos", "Conectar ferramentas"; com projeto, "Analisar o projeto", "Configurar meu ambiente", "Acompanhar minhas entregas", "Da ideia ao projeto" e as duas que não dependem de pasta.
+6. **Primeiros passos**, enquanto houver algo por fazer: abrir um projeto, preparar o projeto para a IA, conectar um modelo de IA (opcional), conectar ferramentas (opcional). Cada passo diz por que vale a pena e só aparece como feito quando o motor confirma (`engineering.harness`, `model.status`, `connection.list`). Pode ser ocultado e trazido de volta. Nenhum passo opcional bloqueia o uso.
+7. **Atividade recente**: até três tarefas e três execuções, só quando há o que mostrar.
+8. **Projetos recentes**.
+
+**A abertura.** A janela do aplicativo abre com o fundo do tema escuro (`backgroundColor` em `tauri.conf.json`, igual ao `--color-background`) e o HTML traz uma tela de abertura com a marca, que o React substitui na primeira renderização. Assim não há flash branco nem janela vazia enquanto o pacote carrega. Uma alternativa avaliada e descartada foi criar a janela escondida e só mostrá-la depois de pronta: se o pacote falhasse ao carregar, a janela nunca apareceria, e a pessoa ficaria sem nenhum sinal. Um teste (`window-background.test.ts`) mantém as três cores iguais.
 
 Não há indicadores nem painel de métricas no Início.
 
