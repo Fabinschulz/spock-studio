@@ -42,7 +42,8 @@ def context(lines: list[str], line: int, radius: int = 4) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--report", required=True)
+    parser.add_argument("--report", required=True, nargs="+", help="um ou mais relatórios JSON; juntos, a amostra sai de todos")
+    parser.add_argument("--per-case", type=int, default=2, help="no máximo, quantos apontamentos de um mesmo commit (e rodada) entram")
     parser.add_argument("--repo", default=".")
     parser.add_argument("--out", required=True)
     parser.add_argument("--count", type=int, default=20)
@@ -50,25 +51,29 @@ def main() -> int:
     parser.add_argument("--json", help="também escreve os itens em JSON (para uma página de classificação)")
     args = parser.parse_args()
 
-    with open(args.report, encoding="utf-8-sig") as handle:
-        report = lower(json.load(handle))
-    by_id = {case["id"]: case for case in report["cases"]}
+    cases = []
+    for run, path in enumerate(args.report, start=1):
+        with open(path, encoding="utf-8-sig") as handle:
+            for case in lower(json.load(handle))["cases"]:
+                case["key"] = f"{run}:{case['id']}"
+                cases.append(case)
+    by_id = {case["key"]: case for case in cases}
     pool = {}
-    for case in report["cases"]:
+    for case in cases:
         findings = [f for f in case["findings"] if f.get("source") == "model" and f.get("line")]
         if findings:
-            pool[case["id"]] = findings
+            pool[case["key"]] = findings
 
     rng = random.Random(args.seed)
     ids = sorted(pool)
     rng.shuffle(ids)
     chosen: list[tuple[str, dict]] = []
     taken: dict[str, int] = {}
-    while len(chosen) < args.count and any(taken.get(i, 0) < min(2, len(pool[i])) for i in ids):
+    while len(chosen) < args.count and any(taken.get(i, 0) < min(args.per_case, len(pool[i])) for i in ids):
         for case_id in ids:
             if len(chosen) >= args.count:
                 break
-            if taken.get(case_id, 0) < min(2, len(pool[case_id])):
+            if taken.get(case_id, 0) < min(args.per_case, len(pool[case_id])):
                 already = [item[1] for item in chosen]
                 remaining = [f for f in pool[case_id] if f not in already]
                 chosen.append((case_id, rng.choice(remaining)))
@@ -83,7 +88,7 @@ def main() -> int:
            "correção posterior removeu), elas aparecem listadas; isso não quer dizer que o apontamento esteja certo.", ""]
     for index, (case_id, finding) in enumerate(chosen, start=1):
         case = by_id[case_id]
-        lines = git_show(args.repo, case_id, finding["path"])
+        lines = git_show(args.repo, case["id"], finding["path"])
         kind = "controle (sem defeito conhecido)" if case["isControl"] else "com defeito conhecido"
         out += [f"## {index}. {kind}: `{finding['path']}`, linha {finding['line']}", "",
                 f"**Título do modelo:** {finding.get('title') or '(sem título)'}", "",
@@ -97,7 +102,7 @@ def main() -> int:
             out += [f"(o arquivo não está disponível no commit; trecho do achado: `{(finding.get('excerpt') or '').strip()}`)", ""]
         out += ["Sua marca: ", ""]
         items.append({
-            "n": index, "commit": case_id, "control": case["isControl"], "path": finding["path"], "line": finding["line"],
+            "n": index, "commit": case["id"], "control": case["isControl"], "path": finding["path"], "line": finding["line"],
             "title": finding.get("title") or "", "explanation": (finding.get("explanation") or "").strip()[:600],
             "known": [] if case["isControl"] else sorted({d["line"] for d in case["defects"] if d["path"] == finding["path"]}),
             "code": context(lines, finding["line"]) if lines and finding["line"] <= len(lines) else (finding.get("excerpt") or "").strip(),

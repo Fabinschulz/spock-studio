@@ -38,7 +38,7 @@ public class QualityJourneyTests(ITestOutputHelper output)
                     ? """{"criteria":[{"index":1,"status":"met","file":"src/total.js","line":3,"excerpt":"total * 0.9","note":"aplica 10%"},{"index":2,"status":"not_met","file":null,"line":null,"excerpt":null,"note":"o desconto vale para qualquer total"}]}"""
                     : """{"criteria":[{"index":1,"status":"met","file":"src/total.js","line":3,"excerpt":"total > 100","note":"só acima de 100"},{"index":2,"status":"met","file":"src/total.js","line":3,"excerpt":": total","note":"até 100 devolve o total"}]}""";
             return firstRound
-                ? """{"findings":[{"file":"src/total.js","line":3,"category":"bug","severity":"high","title":"Desconto aplicado a qualquer total","explanation":"Totais de até 100 também recebem 10%.","excerpt":"total * 0.9"}]}"""
+                ? """{"findings":[{"file":"src/total.js","line":3,"category":"bug","severity":"high","title":"Desconto aplicado a qualquer total","explanation":"Totais de até 100 também recebem 10%.","trigger":"total(50) devolve 45, mas deveria devolver 50","excerpt":"total * 0.9"}]}"""
                 : """{"findings":[]}""";
         };
         await RunAsync(new ModelGateway(new FakeModelSettings(true), new UnusedModelTransport(), chat: chat), scripted: true, onSecondRound: () => firstRound = false);
