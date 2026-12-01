@@ -31,8 +31,8 @@
 > | MCP-5 auditoria | **Fechado no F3:** o servidor registra as nove que não se auditavam, e `decisions` registra também sem resultado |
 > | MCP-6 só texto | Parcial: quatro estruturadas |
 > | Gestão | Nenhuma das ferramentas do §3.3 foi criada. O `spock_boot` roteia cinco leituras de gestão (acompanhamento, riscos, histórico de riscos, previsão, marcos) com saída estruturada (`Mcp/McpBootDispatcher.cs`); o conteúdo de cada uma não foi comparado com o contrato proposto no §5 |
-> | Entrega | **D3 (2026-12-01):** `spock_delivery_check` lê a revisão da Qualidade já gravada e a decisão da pessoa (só leitura, nunca roda revisão). `spock_git_changes` (D1) foi criada; `pull_request_status` não |
-> | Tela de Agentes | **Fechado no F3:** `ide.connection` anuncia as 28 ferramentas fixas (`Mcp/McpCatalog.cs`); as de nuvem por leitura dependem do projeto |
+> | Entrega | **D3 (2026-12-01):** `spock_delivery_check` lê a revisão da Qualidade já gravada e a decisão da pessoa (só leitura, nunca roda revisão). `spock_git_changes` e `spock_pull_request_status` (D1) foram criadas |
+> | Tela de Agentes | **Fechado no F3:** `ide.connection` anuncia as 29 ferramentas fixas (`Mcp/McpCatalog.cs`); as de nuvem por leitura dependem do projeto |
 > | Revisão do protocolo | Deixada ao SDK; qual revisão cada IDE negocia não foi verificado |
 >
 > **Recomendação revista para o §3.3 e o §3.4:** antes de criar seis ferramentas de gestão, medir o que o `spock_boot` já
@@ -163,7 +163,7 @@ seriam redundantes.
 | --- | --- | --- | --- |
 | `delivery_check` | **Feita como `spock_delivery_check`** (D3) | O estado da entrega da revisão da Qualidade mais recente do projeto, de um item ou de um id: `deliveryState`, `pending[]`, `verified[]`, `unverifiable[]`, decisões e assinatura da pessoa, limitações. Contrato `spock_delivery_check.output.schema.json`. Detalhe no [ROADMAP.md](ROADMAP.md) §10 | P1/P2 ([DELIVERY_VERIFICATION.md](DELIVERY_VERIFICATION.md)) |
 | `git_changes` | **Feita como `spock_git_changes`** (D1, metade local) | Argumentos `base?` e `project?`. Branch, upstream e adiantado/atrasado, estado da árvore, commits desde a base (até 20, sem e-mail do autor), arquivos alterados da branch e da árvore (até 200 cada, sem conteúdo nem diff), worktrees (até 20) e totais reais. Lê o git a cada chamada, sem cache; não grava nada. Contrato `spock_git_changes.output.schema.json`. "Fora do escopo declarado" depende do pacote de tarefa e não entrou | P1 |
-| `pull_request_status` | **N** | PR ligado, reviews, checks | P2 |
+| `pull_request_status` | **Feita como `spock_pull_request_status`** (D1, metade GitHub) | Argumento `number` (45 ou #45). Lê só o que a sincronização do app guardou; o servidor MCP nunca chama o GitHub. Estado, branches, se dá para mesclar, linhas e arquivos alterados, resumo das revisões e dos checks. Metadados e contagens a partir do nível `items`; logins, nomes de arquivo e nomes de check só no `full`. Até 3 fontes com o mesmo número; até 50 arquivos listados, com o total real. Contrato `spock_pull_request_status.output.schema.json` | P2 |
 
 ### 3.5 Infraestrutura (existente)
 

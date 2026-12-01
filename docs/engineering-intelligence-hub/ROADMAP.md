@@ -427,6 +427,20 @@ credencial fica só no computador e que a IDE só consulta. O banco salvo entra 
 `spock.yaml`. Detalhe em [CONNECTOR_HUB.md](CONNECTOR_HUB.md) §5.1. Pendências: SQLite no formulário, rodar com DBHub, IDE e
 banco reais, e ver a tela ao vivo.
 
+**Estado do D1, metade GitHub (2026-12-01):** `spock_pull_request_status` (`Mcp/PullRequestStatusTool.cs`, contrato
+`spock_pull_request_status.output.schema.json`). O servidor MCP nunca chama o GitHub: a sincronização do aplicativo guarda o detalhe
+de cada pull request aberto (`WorkItem.PullRequest`: branches, se dá para mesclar, linhas e arquivos, revisões, checks) e a
+ferramenta só lê isso. Cada pull request custa 5 chamadas por sincronização (o pull, os arquivos, as revisões, os check runs e o
+status combinado). Limites: só os 30 pull requests abertos atualizados mais recentemente ganham detalhe (os demais respondem
+sem ele, com o motivo), até 100 arquivos e 50 checks guardados, até 50 arquivos listados na resposta (o total real vai sempre) e
+até 3 fontes com o mesmo número. A política do vínculo manda: metadados e contagens a partir de `items`; logins, nomes de arquivo
+e de check só em `full`; título, branches, logins e nomes saem marcados como texto de terceiros. Se uma chamada de detalhe falha, a
+sincronização termina `Partial` com `INTEGRATION_PR_DETAIL_PARTIAL`: o `asOf` não avança e a Gestão conta o vínculo como problema.
+Credencial sem acesso aos checks não derruba nada: os checks aparecem como "não lidos". Limites que ficam: o detalhe só se
+atualiza na próxima sincronização, então o pull request pode ter mudado depois do `asOf` (a ferramenta avisa); pull request
+fechado ou mesclado fica sem detalhe novo; só o GitHub. O detalhe não entra no índice nem na Gestão. Testes com `FakeGitHub`
+(`PullRequestSyncTests`, `PullRequestStatusTests`); nenhum GitHub real, nenhuma IDE real e as telas não foram vistas ao vivo.
+
 **Estado do D1, metade local (2026-12-01):** `spock_git_changes` (`Mcp/GitChangesTool.cs`, leitor tipado em
 `Quality/Git/GitRepositoryReader.cs`, contrato `spock_git_changes.output.schema.json`). Só leitura, sem vínculo nem nível de
 IDE (é código do próprio projeto). Devolve o repositório (branch, detached, HEAD, upstream com adiantado e atrasado), o estado da
@@ -440,7 +454,7 @@ o upstream, a lista mostra só o que ainda não foi enviado (a ferramenta diz e 
 rastreado, binário e conflito vêm sem contagem de linhas; o `FileClassifier` só vê o caminho e o que o git diz sobre binário;
 numa subpasta de repositório, os arquivos cobrem só a pasta do projeto e os commits, o repositório inteiro; os filtros do
 `.gitattributes` podem rodar no `status`, como já ocorre na Qualidade. "Arquivos fora do escopo declarado" depende do pacote de
-tarefa e não entrou. Nenhuma IDE real. A metade GitHub do D1 (`pull_request_status`, por sincronização) é outro PR.
+tarefa e não entrou. Nenhuma IDE real. A metade GitHub do D1 (`pull_request_status`, por sincronização) é o item seguinte.
 
 **Estado do C4 (2026-12-01):** três pedaços, feitos em paralelo e entregues juntos.
 
