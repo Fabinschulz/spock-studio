@@ -63,6 +63,11 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **Grupos da [validação real](validacao-real.md)** ainda não rodados: GitHub, Jira, cofre no Linux e no macOS. Modelo e
   assistente, evals de gestão, fluxo de engenharia, IaC com IA e a investigação da fase G já rodaram (ver acima); a Fase A
   rodou só na Especificação.
+- **Prazo do caso nos evals de gestão ao vivo (#335):** o caso pedia 360 s de orçamento e tinha 420 s de prazo; o runtime
+  corta a investigação com modelo em 300 s e uma chamada que começa no fim do orçamento ainda leva o prazo de chat, então
+  o caso podia ser cancelado em vez de devolver o ack com `LIMIT_TIME`. Agora o orçamento pedido é o teto do runtime e o
+  prazo é orçamento + prazo do cliente de chat + 15 s (440 s no padrão). A conta tem dois testes sem rede; **falta rodar**
+  `ManagementEvalLiveTests` com chave e ver, num caso que estoure o tempo, o ack com `LIMIT_TIME` no relatório.
 
 ## 3. Decisões do dono
 
@@ -77,6 +82,7 @@ limite de gasto, ou uma pessoa na frente da tela:
 | Licenças e marca | D-02 Terraform (parecer), D-08 (confirmação de dois fornecedores), D-09 EULA (redação), D-10 política (aprovação; o `--enforce` só entra depois), D-11 validador JSON Schema, D-12 marca (parecer) | [LICENSE_DECISIONS.md](compliance/LICENSE_DECISIONS.md) |
 | Distribuição | Certificado de assinatura no Windows; macOS fora da primeira versão (exige assinatura, notarização e conta Apple) | [distribuicao.md](distribuicao.md) |
 | Workspace unificado | D1 tema claro, D2 jornadas com Playwright no repositório e no CI, D3 área Projetos e organização, D4 painel de atividade aberto por padrão | [workspace-unificado.md §10](redesign/workspace-unificado.md) |
+| Reabertura do último projeto | Enquanto o host reabre o último projeto, o painel já não mostra o aviso "Abra um projeto" (#335, `restoring` em `use-project-selection.ts`). O seletor do topo ("Nenhum projeto aberto"), o grupo "Depois de abrir um projeto" e o estado sem projeto das telas ainda aparecem e somem nesse intervalo. Decidir se os três também esperam: quem não tem projeto para reabrir passaria a ver o estado vazio com um pequeno atraso | `AreaPanel.tsx`, `project-switcher.tsx`, `no-project-state.tsx` |
 | Auditoria SRP | NET-S09 e RS-17, registradas no fim da auditoria | — |
 
 ## 4. Entregas não iniciadas ou parciais
@@ -182,6 +188,15 @@ limite de gasto, ou uma pessoa na frente da tela:
   computador não há nenhuma).
 - **Configurar**: conflito de arquivo, comando destrutivo, plano com proposta do agente, execução que falha ou é
   cancelada, comando de rede aprovado e leitor de tela.
+- **Correções da medição da revisão (#330 e #335, 2026-12-01)**: passaram nos testes e no CI, mas nenhuma tela foi vista
+  no aplicativo. Falta ver: (1) em Da ideia ao projeto, pelo agente da sessão, aprovar uma etapa, apagar ou quebrar
+  `.spock/project-design.json` e clicar em "Ler de novo": a tela volta ao escopo, com "Prefiro usar o meu agente, sem
+  chave" aberto e o aviso do que falhou, sem etapa nem aprovação da leitura anterior; (2) arrastar o divisor do painel
+  inferior ou do painel de atividade e interromper o arrasto (Alt+Tab, soltar fora da janela, toque que vira rolagem):
+  depois disso o painel não acompanha o ponteiro que só passa sobre a alça; (3) com um projeto recente salvo, recarregar
+  a janela numa tela de Engenharia ou de Gestão: o aviso "Abra um projeto" não aparece enquanto o projeto é reaberto;
+  (4) a partida do motor com um `journal.json` somente leitura ou travado foi vista no Windows com o binário de Debug
+  (o motor sobe, avisa em stderr e marca os outros); falta no pacote instalado. Nada disso rodou no macOS.
 
 ## 6. Documentos com trecho desatualizado
 
@@ -244,6 +259,7 @@ documento de origem e a linha daqui removida ou marcada como feita. O detalhe de
 | BP-16 | Etapa 5 (automação empresarial) | Identidade e organização (DD-2); BP-15 | Por entrega |
 | BP-17 | Teto de gasto do estágio de modelo por período (hoje o teto é por chamada) | Decisão de política de custo | Teste do teto e do aviso ao atingi-lo |
 | BP-18 | Build do motor com a inteligência empacotada no Python 3.14 (`MARILIZ_BUILD_PYTHON`) | Já validado no aplicativo (a inteligência subiu e o índice respondeu); falta o interpretador embarcado ser refeito do zero | Build limpo do pacote e do instalador, e a rodada do app depois dele |
+| BP-19 | Um registro de Boot que não lê na partida adia a varredura inteira | Nada externo: `IBootStore.ListAll` devolve tudo de uma vez, então `BootService.MarkInterrupted` não consegue pular só o arquivo travado (#330 fez isso para o registro que não grava e para os diários das execuções) | Teste com dois Boots em andamento e o arquivo de um deles travado: o outro vira interrompido, o aviso em stderr cita só o travado, e na partida seguinte, com o arquivo liberado, ele também vira interrompido |
 
 ## 8. Engineering Quality Intelligence (Q0 a Q7)
 

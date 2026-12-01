@@ -18,6 +18,7 @@ export const paths = {
   report: '/gestao/relatorio',
   runs: '/execucoes',
   review: '/para-revisar',
+  usage: '/uso-de-modelos',
   timeline: '/linha-do-tempo',
   audit: '/auditoria',
   connections: '/conexoes',
