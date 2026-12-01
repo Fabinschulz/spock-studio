@@ -40,7 +40,7 @@ destinations:
 
 > **Atualização de 2026-11-30 (F4):** implementado só o destino `ide`, com os níveis `none` e `summary`, ao lado do
 > `feedsKnowledge` que já existia. `management`, `workflow` e `assistant` separado de `knowledge` não têm consumidor próprio e
-> ficam fora até terem. `items` e `full` entram com o E2. Detalhe em [ROADMAP.md](ROADMAP.md) §10.
+> ficam fora até terem. `items` e `full` entraram com o E2 (2026-12-01), junto com `spock_work_item_context`, o único consumidor deles. Detalhe em [ROADMAP.md](ROADMAP.md) §10.
 
 `ide` tem níveis porque é o destino de maior risco (o texto sai do SPOCK para outro produto). O padrão para conexões novas
 é `summary`, igual ao que o briefing faz hoje (títulos ficam de fora). Testes por destino, como recomendou a auditoria
