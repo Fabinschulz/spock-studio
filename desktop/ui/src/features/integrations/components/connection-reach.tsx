@@ -88,7 +88,8 @@ const CONTEXT_YES =
 const IDE_REACH: Record<IdeLevel, string> = {
   none: 'Às IDEs conectadas não chega nada desta fonte.',
   summary: 'Às IDEs conectadas chegam só números, estados e datas, nunca os títulos dos itens.',
-  items: 'Às IDEs conectadas chegam números e, do item que pedirem pelo id, título, situação, prazo e demais dados, sem a descrição.',
+  items:
+    'Às IDEs conectadas chegam números e, do item que pedirem pelo id, título, situação, prazo e demais dados, sem a descrição.',
   full: 'Às IDEs conectadas chegam números e, do item que pedirem pelo id, os dados e a descrição, que vai marcada como texto de terceiros.'
 };
 

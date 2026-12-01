@@ -377,7 +377,11 @@ describe('Integrações · vínculo com o projeto', () => {
     await userEvent.click(ide);
     await userEvent.click(await screen.findByRole('option', { name: 'Números, dados e descrição de cada item' }));
 
-    await waitFor(() => expect(engine.calls.find((call) => call.method === 'integration.configure')?.params).toMatchObject({ ide: 'full' }));
+    await waitFor(() =>
+      expect(engine.calls.find((call) => call.method === 'integration.configure')?.params).toMatchObject({
+        ide: 'full'
+      })
+    );
     const change = engine.calls.find((call) => call.method === 'integration.configure')?.params;
     expect(change).not.toHaveProperty('feedsKnowledge');
     expect(change).not.toHaveProperty('dataKinds');
