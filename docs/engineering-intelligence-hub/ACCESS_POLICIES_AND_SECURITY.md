@@ -55,7 +55,7 @@ senhas, tokens, chaves de API, credenciais de banco, strings de conexão, chaves
 | --- | --- | --- |
 | Cofre do SO | DPAPI validado; Keychain e Secret Service não validados (R-26) | Validar em máquina real |
 | Redação na saída MCP | `SecretScanner.RedactLines` em todo texto | Manter; aplicar também ao `structuredContent` |
-| Redação no gerador de arquivos | Diff com segredos omitidos | Eval nova `EV-CTX-SEC`: nenhum bloco gerado contém padrão de segredo |
+| Redação no gerador de arquivos | Diff com segredos omitidos | `EV-CTX-SEC` (C4): o `SecretScanner` varre o trecho do Spock de cada arquivo de IDE gerado e os textos dos hooks; a evidência cita arquivo, linha e regra, nunca o valor |
 | Ambiente de processos filhos | **Herdado inteiro** (R-10) | Filtro padrão por lista permitida (PATH, HOME, TEMP, LANG, variáveis da ferramenta), como o terminal; **pré-requisito** para o cliente MCP e para hooks que chamam o motor |
 | Nomes de conexão no bootstrap | — | Só o nome e o recurso (`Jira (PROJ)`), nunca site, e-mail nem conta |
 
