@@ -27,9 +27,7 @@ public sealed class RunCatalog(IRunStore store, WorkspaceAuthorizer workspace, R
         var page = Math.Clamp(limit ?? DefaultLimit, 1, MaxLimit);
         var after = ParseCursor(cursor);
 
-        var projects = projectId is null
-            ? workspace.Projects()
-            : [Require(projectId)];
+        var projects = Scope(projectId);
 
         var all = new List<(RunJournal Journal, string ProjectName)>();
         foreach (var project in projects)
@@ -180,6 +178,13 @@ public sealed class RunCatalog(IRunStore store, WorkspaceAuthorizer workspace, R
 
     private RunLinkService Links() =>
         links ?? throw new EngineException("RUN_LINKS_UNAVAILABLE", "A ligação com itens de trabalho não está disponível nesta sessão do motor.");
+
+    // Mesmo recorte de projetos de run.list: sem projectId, todos os autorizados.
+    public JsonObject Usage(string? projectId, DateTimeOffset? from, DateTimeOffset? to, IReadOnlyList<string> kinds) =>
+        new RunUsageSummary(store).Summarize(Scope(projectId), from, to, kinds);
+
+    private IReadOnlyList<AuthorizedProject> Scope(string? projectId) =>
+        projectId is null ? workspace.Projects() : [Require(projectId)];
 
     public bool CanAccess(string projectId) => workspace.IsAuthorized(projectId);
 
