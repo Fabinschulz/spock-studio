@@ -46,7 +46,7 @@ public sealed class ManagementService(WorkspaceAuthorizer workspace, Integration
             source.Integration.Provider,
             source.Integration.Scope.ResourceName,
             PortfolioSignals.LastFinished(source.Data)?.Status,
-            source.Data.Items.Count == 0 ? null : source.Data.Items.Values.Max(item => item.SyncedAt),
+            source.Data.LastCompleteAt,
             PortfolioSignals.LastFinished(source.Data)?.Status == SyncStatus.Succeeded)).ToList();
 
         var kinds = ItemsByKind(sources)
@@ -139,12 +139,7 @@ public sealed class ManagementService(WorkspaceAuthorizer workspace, Integration
                 group.Value.Any(item => item.DueDate is not null) ? group.Value.Count(item => DeliveryRules.IsOverdue(item, now)) : null))
             .ToList();
 
-        var readAt = sources
-            .Where(source => source.Data.Items.Count > 0)
-            .Select(source => source.Data.Items.Values.Max(item => item.SyncedAt))
-            .Order()
-            .Select(at => (DateTimeOffset?)at)
-            .FirstOrDefault();
+        var readAt = sources.Select(source => source.Data.AsOf).Where(at => at is not null).Order().FirstOrDefault();
 
         return new PortfolioProject(project.ProjectId, project.DisplayName, project.DisplayPath, sources.Count, kinds, readAt,
             PortfolioSignals.For(sources, kinds, readAt, now));

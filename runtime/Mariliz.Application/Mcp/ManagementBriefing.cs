@@ -73,9 +73,13 @@ internal static class ManagementBriefing
         return next is null ? text + "." : $"{text}; o próximo prazo é {next.DueDate:yyyy-MM-dd}, {Outlook(next.Outlook)}.";
     }
 
-    private static string LastSync(MetricSource source) => source.LastSyncedAt is { } at
-        ? $"última sincronização {at:yyyy-MM-dd HH:mm} UTC, {Status(source.LastSyncStatus)}"
-        : "ainda não sincronizada";
+    private static string LastSync(MetricSource source) => (source.LastSyncStatus, source.LastSyncedAt) switch
+    {
+        (null, _) => "ainda não sincronizada",
+        (SyncStatus.Succeeded, { } at) => $"última sincronização {at:yyyy-MM-dd HH:mm} UTC, concluída",
+        (var status, { } at) => $"última sincronização {Status(status)}; a última completa foi em {at:yyyy-MM-dd HH:mm} UTC",
+        (var status, null) => $"última sincronização {Status(status)}; nenhuma completa até agora"
+    };
 
     private static string Provider(string provider) => provider switch
     {
