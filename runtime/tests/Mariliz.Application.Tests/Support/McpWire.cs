@@ -9,7 +9,9 @@ namespace Mariliz.Application.Tests.Support;
 internal static class McpWire
 {
     public const string ClientProtocol = "2025-06-18";
-    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(15);
+    // Só serve para um servidor travado não segurar o teste. Os testes de git e de processo respondem em segundos, mas, com a máquina
+    // carregada, cada processo filho leva dezenas de segundos para subir e 15 s cortavam a conversa no meio (OperationCanceledException).
+    private static readonly TimeSpan Wait = TimeSpan.FromMinutes(3);
 
     public static string Initialize(int id = 0, string protocol = ClientProtocol, string client = "teste") => new JsonObject
     {

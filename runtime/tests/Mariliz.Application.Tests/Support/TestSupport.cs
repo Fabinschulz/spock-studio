@@ -84,7 +84,10 @@ internal sealed class TempProject : IDisposable
         var psi = new ProcessStartInfo("git") { WorkingDirectory = Root, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
         foreach (var a in new[] { "-c", "user.name=teste", "-c", "user.email=teste@example.com" }.Concat(args)) psi.ArgumentList.Add(a);
         using var p = Process.Start(psi)!;
+        // Saída e erro precisam ser lidos enquanto o git roda: o cano do Windows é pequeno e um git que escreve mais do que cabe nele espera para sempre.
+        var drained = Task.WhenAll(p.StandardOutput.ReadToEndAsync(), p.StandardError.ReadToEndAsync());
         p.WaitForExit();
+        drained.GetAwaiter().GetResult();
     }
 
     public string GitOutput(params string[] args)
