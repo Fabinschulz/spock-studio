@@ -68,8 +68,50 @@ critério de aceite.
 - **Estado:** entrega 1 feita: `ContextEngine` (`Mariliz.Application/Context/`) com o modelo de item (origem, classificação,
   data, frescor), orçamento com `omitted[]`, `contextVersion` e a intenção `bootstrap`; `mariliz context <pasta>` na CLI.
   Medido em três pastas reais (um projeto de homologação, o próprio SPOCK e uma worktree dele): 143 a 153 tokens, menos de 1 s com o
-  processo inteiro. As demais intenções (`development`, `management`, `infrastructure`, `investigation`, `delivery`)
-  entram nas próximas entregas; pedir uma delas hoje é erro `CONTEXT_INTENT_UNKNOWN`.
+  processo inteiro. Depois vieram `architecture` (W1-3) e, na entrega 2, as quatro abaixo; só `investigation` segue sem entrega,
+  e pedi-la, como qualquer nome desconhecido, é erro `CONTEXT_INTENT_UNKNOWN`.
+- **Entrega 2 (2026-12-01): `development`, `management`, `infrastructure` e `delivery`.** O engine continua só compondo: cada
+  intenção lê o que um serviço já guarda e não calcula nada novo (a partir de agora o `ContextEngine` é `partial`, uma intenção por
+  arquivo, e lê de um `ContextSources` opcional, que quem monta o motor passa). Todo item tem `source`, `classification`, `observedAt`
+  e `freshness`; o orçamento padrão é o do estudo (6.000, 3.000, 3.000 e 4.000 tokens) e o que não cabe vai para `omitted[]`.
+  O `bootstrap` não mudou de comportamento nem de tamanho (a única mudança no caminho dele é ler o perfil uma vez, não duas) e o hook
+  de sessão monta o engine sem as fontes novas, como antes.
+  - `development`: restrições de versão, tecnologias e comandos do perfil, divergências do Harness e as 5 decisões mais recentes
+    (`DecisionMemory`; as decisões entram na versão do contexto). Não busca trechos de código nem filtra por arquivo ou módulo: a
+    limitação manda para `search_project`, `spock_architecture_reference` e `spock_work_item_context`.
+  - `management`: fontes com a data da última sincronização **completa**, indicadores, os 5 riscos mais graves e marcos, tudo do
+    `ManagementService` já filtrado para a IDE (mesmo texto do `project_briefing`). A fonte fechada (`none`) não aparece, só é contada.
+    Chave e título dos itens de cada risco só saem se todas as fontes abertas liberam `items` ou mais, porque o risco junta itens de
+    fontes diferentes; saem entre aspas, marcados como texto da fonte, sem instrução e sem segredo. Fonte sem sincronização
+    aparece sem data e com frescor `unknown`; sincronização que falhou deixa os números `stale` e diz a data da última completa.
+  - `infrastructure`: leituras cloud que o vínculo libera aos agentes (e as que não libera), situação das conexões, layout de IaC e
+    a última validação, plano, drift e aplicação que a pessoa fez no Spock, com o que a política de aplicação diria do plano
+    (`IacApplyPolicy`). Nunca roda ferramenta nem lê a conta. State e backend ficam em `iac_state` (a leitura pode rodar git).
+  - `delivery`: a revisão mais recente da Qualidade, como `spock_delivery_check` sem argumentos (um teste compara os ids): estado,
+    item de origem, pendências, o que não dá para provar, verificado e decisões da pessoa. A política do vínculo manda como na
+    ferramenta: abaixo de `items` o item de origem não é entregue; o texto dos critérios só no `full`.
+  - **Dado que falta vira limitação dita**, nunca pacote inventado: sem fonte montada, sem integração, sem revisão, sem decisão, sem
+    IaC. O texto de terceiros e as mensagens de ferramentas passam por redação que troca só o trecho com cara de segredo.
+  - **Frescor, decisões desta entrega (não vêm do estudo):** plano de IaC 24 h (a vida do plano na política de aplicação), demais
+    operações de IaC 7 dias, revisão da Qualidade 24 h (é um retrato), dados de gestão 24 h (como já era), perfil 7 dias.
+  - **Exposição:** `mariliz context <pasta> --intent <nome>` aceita as seis intenções (a CLI já aceitava o argumento; ele agora
+    funciona e o orçamento padrão acompanha a intenção). `spock_context_bootstrap` ganhou o argumento opcional `intent` (padrão
+    `bootstrap`; `architecture` e `investigation` não são oferecidas ali) e o schema `spock_context_bootstrap.output.schema.json`
+    lista as intenções e seções novas. A trilha de auditoria registra `intent` só quando não é o bootstrap.
+  - **Medido** (projeto temporário com dados semeados: 12 decisões, 2 fontes GitHub, 2 contas cloud, 4 operações de IaC e uma revisão com
+    6 achados e 5 critérios; tiktoken): `bootstrap` 523 tokens, `architecture` 1.354, `development` 845, `management` 411,
+    `infrastructure` 641, `delivery` 1.036, todos dentro do orçamento e sem `omitted`. Sem dados (CLI em projeto temporário e no
+    próprio repositório): `bootstrap` 139 a 148 tokens, como na entrega 1; as demais, 81 a 199. Com a CLI inteira (processo, JIT e
+    leitura do disco) cada chamada leva de 0,8 a 1,3 s; dentro do processo, a composição leva de 11 a 42 ms depois da primeira
+    (26 a 463 ms na primeira, com o tiktoken). A lista de ferramentas do MCP cresceu 812 bytes (descrição, `intent` e o schema).
+  - **Não verificado:** nenhuma IDE real chamou `spock_context_bootstrap` com `intent`, nem se o agente segue o que o pacote diz;
+    Jira, GitHub, nuvem e OpenTofu reais (tudo com dados semeados e provedores falsos); a revisão da Qualidade com modelo; a
+    medição nos três projetos reais de stacks diferentes (foram dois temporários e este repositório); nenhum teste de carga do MCP
+    nem comparação de latência do hook antes e depois (o hook não monta as fontes novas, e o que mudou no `bootstrap` é uma leitura de
+    arquivo a menos). A tela não usa as intenções novas.
+  - **Fica de fora:** `investigation`; o `focus` do estudo (arquivo, módulo, item) e, no `development`, a evidência por busca e o
+    critério do item; `changes` e a previsão no `management`; state, backend e travas da IaC; o sidecar (`Program.cs`) segue montando o
+    engine só para o bootstrap.
 
 ### F3 MCP v2
 - **Problema:** saída só texto; sem bootstrap; sem proveniência; lista de ferramentas fixa; protocolo 2025-06-18 com a spec atual em 2026-07-28.
@@ -318,7 +360,7 @@ roadmap está e o que muda.
 | Bloco | Feito | Falta |
 | --- | --- | --- |
 | P0 integridade | H0-1 a H0-5 | H0-6 (edição no build, decisão do dono); H0-7 com chave oficial; H0-8 (aceitar ou rejeitar as ADRs 0002 a 0008) |
-| Context Foundation | F1; F2 com `bootstrap` e `architecture`; F3 sobre o SDK oficial, com quatro ferramentas estruturadas | F2: intenções `management`, `development`, `infrastructure`, `delivery`. F3: erros tipados, auditoria nas nove ferramentas sem registro, `iac_validate` com a anotação certa, `tools/list_changed`. F4 inteiro |
+| Context Foundation | F1; F2 com `bootstrap`, `architecture`, `development`, `management`, `infrastructure` e `delivery`; F3 sobre o SDK oficial, com quatro ferramentas estruturadas | F2: `investigation`, o `focus` e a evidência por busca no `development`; nenhuma IDE real viu as intenções novas. F3: erros tipados, auditoria nas nove ferramentas sem registro, `iac_validate` com a anotação certa, `tools/list_changed`. F4 inteiro |
 | SPOCK Connect | C1, C2, C3, C4 (diagnóstico por IDE na tela, `ide.denied`, evals de contexto), escolha de ambientes na tela | C5 (Claude Code logado, Codex e Cursor instalados); o terminal `grok` do Cursor; ver o diagnóstico numa IDE real |
 | Enterprise Intelligence | Leituras de gestão pelo `spock_boot`; texto de gestão no `project_briefing` | E1 (catálogo de métricas), E2 (Jira com descrição e critérios), E3 (frescor) |
 | Delivery Verification | Diff local, juízes determinísticos, gates e decisão de entrega na Qualidade (ADR-0011); análise de arquitetura (D4, sem as ferramentas MCP) | Ligação com o item de trabalho (D2); PR, reviews e checks (D1); exposição pelo MCP (D3) |

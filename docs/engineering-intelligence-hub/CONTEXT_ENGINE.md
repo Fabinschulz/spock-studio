@@ -89,6 +89,12 @@ módulo.
 | `investigation` | evidence ampla, changes, decisions, management, infrastructure, sinais | 8.000 |
 | `delivery` | critérios, escopo declarado, diff resumido, testes, validações | 4.000 |
 
+**O que está implementado (2026-12-01).** `development`, `management`, `infrastructure` e `delivery` existem, com os orçamentos
+acima, e compõem só o que um serviço já guarda; `investigation` não. O que cada uma traz de verdade fica mais curto que a
+tabela: `development` não tem `focus` nem `evidence` (a busca continua em `search_project`); `management` não traz `changes`;
+`infrastructure` não traz state nem backend (a leitura pode rodar git); `delivery` parte da revisão mais recente da Qualidade e
+não roda git. Detalhe, medições e limites em [ROADMAP.md](ROADMAP.md), F2.
+
 Algoritmo, sem modelo:
 1. resolve o projeto (falha segura);
 2. aplica a política: remove seções e itens cujo destino não está liberado para o consumidor (`ide`, `workflow`,
