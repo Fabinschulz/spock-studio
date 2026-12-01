@@ -268,6 +268,44 @@ public class PermissionRuleProtocolTests
         Assert.Empty(rig.Rules.List(rig.ProjectId));
     }
 
+    // O Zod da interface é conferido contra estas fixtures. Para regenerar depois de uma mudança deliberada: MARILIZ_UPDATE_GOLDEN=1 dotnet test.
+    [Fact]
+    public async Task Fixtures_de_contrato_de_listar_criar_e_revogar()
+    {
+        using var rig = new Rig();
+        var (service, session) = rig.NewEngine(new ProposingRuntime(_ => [Intent()]));
+        var (run, approvalId) = await PauseAsync(service, rig.ProjectId);
+
+        var added = Add(session, rig.ProjectId, run.RunId, approvalId)["result"]!;
+        var ruleId = added["rule"]!["id"]!.GetValue<string>();
+        var listed = Call(session, ProtocolMethods.PermissionRuleList, new JsonObject { ["projectId"] = rig.ProjectId })["result"]!;
+        var revoked = Call(session, ProtocolMethods.PermissionRuleRevoke, new JsonObject { ["projectId"] = rig.ProjectId, ["ruleId"] = ruleId })["result"]!;
+
+        Golden("rule-add.json", added, ruleId);
+        Golden("rule-list.json", listed, ruleId);
+        Golden("rule-revoke.json", revoked, ruleId);
+    }
+
+    private static void Golden(string file, JsonNode result, string ruleId)
+    {
+        var text = result.ToJsonString(new System.Text.Json.JsonSerializerOptions
+        {
+            WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        }).Replace(ruleId, "rul-000000000001").ReplaceLineEndings("\n");
+        text = System.Text.RegularExpressions.Regex.Replace(text, "\"createdAt\": \"[^\"]*\"", "\"createdAt\": \"2026-12-01T09:00:00.0000000+00:00\"");
+
+        var path = ContractFiles.Path_("fixtures", "permissions", file);
+        if (Environment.GetEnvironmentVariable("MARILIZ_UPDATE_GOLDEN") == "1" || !File.Exists(path))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, text + "\n");
+            return;
+        }
+
+        Assert.True(text == File.ReadAllText(path).ReplaceLineEndings("\n").TrimEnd(),
+            $"{file}: a resposta mudou. Se foi deliberado, regenere com MARILIZ_UPDATE_GOLDEN=1 e ajuste o Zod da interface.");
+    }
+
     [Fact]
     public void Os_metodos_so_existem_para_a_interface_nao_entram_no_catalogo_do_boot()
     {
