@@ -106,7 +106,7 @@ def render_event(issue: dict, event: dict) -> str:
     ]
     lines += [f"- {key}: {clean(tags[key], 80)}" for key in TAGS_SHOWN if tags.get(key) not in (None, "")]
     if kind or value:
-        lines += ["", f"Exceção: {kind}" + (f" — {value}" if value else " (sem mensagem: o motor envia só o tipo)")]
+        lines += ["", f"Exceção: {kind}" + (f": {value}" if value else " (sem mensagem: o motor envia só o tipo)")]
     if frames:
         own = [frame for frame in frames if frame.get("inApp")] or frames
         lines += ["", f"Pilha (mais recente primeiro, até {MAX_FRAMES} quadros do código do Spock):"]
