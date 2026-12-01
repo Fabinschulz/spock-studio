@@ -121,7 +121,7 @@ public sealed partial class CodeReviewService(
             ReviewContract.Version, reviewId, projectId, changes.Mode, changes.Branch, changes.Base, changes.Head, changes.HeadCommit, startedAt, finished,
             final.Verdict, Summary(final, findings, analyzed), Counts(changes, findings, analyzed), FileList(changes), findings, judges,
             [.. ReviewRules.All.Where(rule => RuleRan(rule, extras)).Select(rule => rule.Id)], consulted, [.. limitations.Distinct(StringComparer.Ordinal)], NextActions(findings, gatesRan: extras.Gates is not null),
-            extras.ModelRuns, extras.Requirements, extras.Gates, extras.DependencyScan);
+            extras.ModelRuns, extras.Requirements, extras.Gates, extras.DependencyScan, options.Origin);
 
         store.Save(record);
         Prune(projectId);

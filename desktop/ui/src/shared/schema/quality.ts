@@ -128,6 +128,17 @@ export const dependencyScanSchema = z.object({
   failureCode: z.string().nullable()
 });
 
+/** O item sincronizado de onde a revisão partiu; o motor o relê, então título e tipo são os do Spock, não os da tela. */
+export const reviewOriginSchema = z.object({
+  provider: z.string(),
+  integrationId: z.string(),
+  key: z.string(),
+  title: z.string(),
+  type: z.string(),
+  url: z.string(),
+  syncedAsOf: z.string().nullable()
+});
+
 export const reviewSchema = z.object({
   contract: z.string(),
   id: z.string(),
@@ -154,7 +165,9 @@ export const reviewSchema = z.object({
   requirements: z.array(requirementCheckSchema).nullish(),
   gates: z.array(gateResultSchema).nullish(),
   /** Só existe quando a pessoa pediu a consulta de vulnerabilidades das dependências. */
-  dependencyScan: dependencyScanSchema.nullish()
+  dependencyScan: dependencyScanSchema.nullish(),
+  /** Só existe quando a pessoa partiu de um item sincronizado (Jira, GitHub). */
+  origin: reviewOriginSchema.nullish()
 });
 
 export const findingDecisionSchema = z.object({
@@ -197,6 +210,42 @@ export const gateCandidateSchema = z.object({
 });
 
 export const gatesListSchema = z.object({ gates: z.array(gateCandidateSchema), modelAvailable: z.boolean() });
+
+export const reviewItemSummarySchema = z.object({
+  integrationId: z.string(),
+  provider: z.string(),
+  providerName: z.string(),
+  source: z.string(),
+  key: z.string(),
+  title: z.string(),
+  type: z.string(),
+  status: z.string(),
+  statusCategory: z.string(),
+  url: z.string(),
+  hasDescription: z.boolean(),
+  hasCriteria: z.boolean()
+});
+
+export const reviewItemListSchema = z.object({
+  result: z.object({
+    items: z.array(reviewItemSummarySchema),
+    total: z.number(),
+    asOf: z.string().nullable()
+  })
+});
+
+export const reviewItemCriteriaSchema = z.object({
+  result: z.object({
+    origin: reviewOriginSchema,
+    criteria: z.array(z.string()),
+    /** Como os critérios foram achados no texto: sempre inferido, nunca um campo do provedor. */
+    method: z.enum(['section', 'gherkin', 'none']),
+    truncated: z.boolean(),
+    note: z.string().nullable(),
+    /** Falso quando a última sincronização da fonte não terminou: o item pode ter mudado desde `syncedAsOf`. */
+    complete: z.boolean()
+  })
+});
 
 export const correctionBriefSchema = z.object({
   brief: z.object({
