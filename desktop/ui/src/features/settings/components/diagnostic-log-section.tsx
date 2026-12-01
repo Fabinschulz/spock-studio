@@ -1,8 +1,10 @@
 import { EmptyState, PageSection, ResourceView } from '@/shared/components';
 import type { Resource } from '@/shared/hooks';
-import { Button } from '@mariliz/ui-kit';
+import { Button, TextField } from '@mariliz/ui-kit';
+import { useState } from 'react';
 
 import type { LogLine } from '../domain/diagnostic-log';
+import { countBySource, filterLog, NO_LOG_FILTERS, SOURCE_FILTERS } from '../domain/log-filter';
 import styles from './diagnostic-log-section.module.scss';
 
 const SHOWN = 50;
@@ -41,6 +43,53 @@ export function LogList({ lines }: { lines: readonly LogLine[] }) {
   );
 }
 
+/** Quem investiga uma falha procura uma palavra ou separa o que é do motor do que é do aplicativo. */
+function FilterableLog({ lines }: { lines: readonly LogLine[] }) {
+  const [filters, setFilters] = useState(NO_LOG_FILTERS);
+  const counts = countBySource(lines, filters.query);
+  const filtered = filterLog(lines, filters);
+
+  return (
+    <>
+      <div className={styles.filters}>
+        <TextField
+          label="Buscar no registro"
+          type="search"
+          size="small"
+          className={styles.search}
+          value={filters.query}
+          onChange={(event) => setFilters({ ...filters, query: event.target.value })}
+          placeholder="Um pedaço da mensagem"
+        />
+        <div className={styles.chips} role="group" aria-label="Filtrar por origem">
+          {SOURCE_FILTERS.map((filter) => (
+            <Button
+              key={filter.id}
+              type="button"
+              size="small"
+              variant={filters.source === filter.id ? 'contained' : 'outlined'}
+              aria-pressed={filters.source === filter.id}
+              onClick={() => setFilters({ ...filters, source: filter.id })}
+            >
+              {filter.label} ({counts[filter.id]})
+            </Button>
+          ))}
+        </div>
+      </div>
+      {filtered.length > SHOWN ? (
+        <p className={styles.note} role="status">
+          Mostrando as {SHOWN} linhas mais recentes de {filtered.length}. Refine a busca para ver as outras.
+        </p>
+      ) : null}
+      {filtered.length === 0 && lines.length > 0 ? (
+        <EmptyState>Nenhuma linha combina com a busca e a origem escolhidas.</EmptyState>
+      ) : (
+        <LogList lines={filtered} />
+      )}
+    </>
+  );
+}
+
 export function DiagnosticLogSection({ log, hosted }: { log: Resource<LogLine[]>; hosted: boolean }) {
   return (
     <PageSection
@@ -56,7 +105,7 @@ export function DiagnosticLogSection({ log, hosted }: { log: Resource<LogLine[]>
     >
       {hosted ? (
         <ResourceView resource={log} loading="Lendo o registro…" fallbackError="Não foi possível ler o registro.">
-          {(lines) => <LogList lines={lines} />}
+          {(lines) => <FilterableLog lines={lines} />}
         </ResourceView>
       ) : (
         <EmptyState>Sem motor local, não há registro nesta prévia.</EmptyState>
