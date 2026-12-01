@@ -86,7 +86,7 @@ public sealed class ProjectScaffoldTools(Func<WorkspaceAuthorizer> workspaces, I
     {
         var authorizer = workspaces();
         var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
-        if (!authorizer.TryGetRoot(project.ProjectId, out var root)) throw new McpToolException("O projeto não está autorizado no Spock.");
+        if (!authorizer.TryGetRoot(project.ProjectId, out var root)) throw new McpToolException("O projeto não está autorizado no Spock.", McpErrorCodes.ProjectNotAuthorized);
         return (project, ScaffoldService.Read(files.Open(root), DateOnly.FromDateTime(clock.UtcNow.UtcDateTime), catalog), root);
     }
 

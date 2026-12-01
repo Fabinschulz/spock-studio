@@ -32,15 +32,25 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
     {
         List<McpTool> tools =
         [
-            new(Status, StatusAsync), new(Validate, ValidateAsync), new(PlanSummary, PlanSummaryAsync), new(History, HistoryAsync),
-            new(Drift, DriftAsync), new(Blueprint, BlueprintAsync)
+            new(Status with { ServerAudits = true }, StatusAsync),
+            // Grava uma operação no histórico de infraestrutura e já audita a si mesma (iac.validate).
+            new(Validate, ValidateAsync),
+            new(PlanSummary with { ServerAudits = true }, PlanSummaryAsync), new(History with { ServerAudits = true }, HistoryAsync),
+            new(Drift with { ServerAudits = true }, DriftAsync), new(Blueprint with { ServerAudits = true }, BlueprintAsync)
         ];
-        if (state is not null) tools.Add(new McpTool(State, StateAsync));
-        if (files is not null) tools.Add(new McpTool(Prepare, PrepareAsync));
+        if (state is not null) tools.Add(new McpTool(State with { ServerAudits = true }, StateAsync));
+        if (files is not null) tools.Add(new McpTool(Prepare with { ServerAudits = true }, PrepareAsync));
         return tools;
     }
 
-    private static readonly McpToolInfo Prepare = new(
+    private AuthorizedProject Project(WorkspaceAuthorizer authorizer, McpCall call)
+    {
+        var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
+        call.ProjectId = project.ProjectId;
+        return project;
+    }
+
+    internal static readonly McpToolInfo Prepare = new(
         PrepareTool, "Preparar o desenho de infraestrutura",
         "Para o agente propor a infraestrutura do projeto sem que o Spock chame modelo: devolve as regras e o formato do desenho " +
         "da nuvem escolhida, os passos (conferir com iac_blueprint_check e gravar a proposta no projeto) e a proposta que já existe. " +
@@ -64,7 +74,7 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
     private Task<string> PrepareAsync(McpCall call)
     {
         var authorizer = workspaces();
-        var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
+        var project = Project(authorizer, call);
         var provider = McpArguments.Text(call.Arguments, "provider", MaxArgument) ?? CloudProviders.Aws;
         if (IacProviders.Find(provider) is null)
             throw new McpToolException($"'provider' deve ser {string.Join(", ", IacBlueprintChecks.Providers)}.");
@@ -84,7 +94,7 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
         return Task.FromResult(text.ToString());
     }
 
-    private static readonly McpToolInfo Drift = new(
+    internal static readonly McpToolInfo Drift = new(
         DriftTool, "Último drift da infraestrutura",
         "A última verificação de drift que a pessoa rodou no Spock: os recursos alterados ou apagados na nuvem por fora do " +
         "OpenTofu/Terraform, com os nomes dos atributos que mudaram. Só leitura; não mostra valores nem roda a verificação.",
@@ -93,7 +103,7 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
     private Task<string> DriftAsync(McpCall call)
     {
         var authorizer = workspaces();
-        var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
+        var project = Project(authorizer, call);
         var drift = operations(authorizer).History(project.ProjectId).FirstOrDefault(o => o.Kind == IacOperationKind.Drift);
         if (drift is null) return Task.FromResult($"{project.DisplayName} ainda não tem verificação de drift no Spock. Ela roda pela tela Infraestrutura.");
         var text = new StringBuilder($"Drift de {project.DisplayName} verificado em {drift.FinishedAt.UtcDateTime:yyyy-MM-dd HH:mm} UTC, pasta " +
@@ -115,7 +125,7 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
             "Recurso fora do state ou entra no código (import) ou é de outro dono.").ToString());
     }
 
-    private static readonly McpToolInfo Blueprint = new(
+    internal static readonly McpToolInfo Blueprint = new(
         BlueprintTool, "Conferir um desenho de infraestrutura",
         "Confere um desenho AWS, Azure ou Google Cloud (serviço em contêiner, banco, filas) com as mesmas checagens da tela Infraestrutura e " +
         "devolve o que falha, os arquivos que a geração escreveria no formato do modelo e o que seria cobrado (sem valores). " +
@@ -163,7 +173,7 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
         }
     }
 
-    private static readonly McpToolInfo State = new(
+    internal static readonly McpToolInfo State = new(
         StateTool, "State da infraestrutura do projeto",
         "Onde vive o state de cada raiz (backend remoto, local no projeto ou caminho absoluto), se tem trava e criptografia, " +
         "os riscos (state no git, sem trava, dividido com outro projeto) e o backend recomendado. Lê a configuração como texto; " +
@@ -173,7 +183,7 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
     private async Task<string> StateAsync(McpCall call)
     {
         var authorizer = workspaces();
-        var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
+        var project = Project(authorizer, call);
         var report = await state!(authorizer).ReportAsync(project.ProjectId, call.Ct);
         if (report.Roots.Count == 0) return $"{project.DisplayName} não tem raiz de infraestrutura (pasta com bloco provider ou backend).";
         var text = new StringBuilder($"State de {project.DisplayName}:");
@@ -192,7 +202,7 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
         return text.ToString();
     }
 
-    private static readonly McpToolInfo History = new(
+    internal static readonly McpToolInfo History = new(
         HistoryTool, "Histórico de infraestrutura do projeto",
         "As operações de infraestrutura do projeto, da mais recente para a mais antiga: validações, planos, aplicações e verificações de drift, com " +
         "quem pediu, o resultado e, nas aplicações, se a verificação depois do apply confirmou a mudança. Só leitura.",
@@ -201,7 +211,7 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
     private Task<string> HistoryAsync(McpCall call)
     {
         var authorizer = workspaces();
-        var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
+        var project = Project(authorizer, call);
         var history = operations(authorizer).History(project.ProjectId);
         if (history.Count == 0) return Task.FromResult($"{project.DisplayName} ainda não tem operações de infraestrutura no Spock.");
         var text = new StringBuilder($"Operações de infraestrutura de {project.DisplayName} (mais recentes primeiro):");
@@ -237,13 +247,13 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
         ["description"] = "Nome ou id do projeto, como em list_projects. Sem ele, vale o projeto da pasta atual ou o único do escopo."
     };
 
-    private static readonly McpToolInfo Validate = new(
+    internal static readonly McpToolInfo Validate = new(
         ValidateTool, "Validar a infraestrutura como código",
         "Roda fmt -check e validate (OpenTofu ou Terraform, o do projeto) em cada pasta com .tf, sobre uma cópia da " +
         "configuração: não lê backend nem state, não toca a nuvem e não muda o projeto. Devolve erros por pasta e arquivo.",
-        ProjectOnly(), OpenWorld: true);
+        ProjectOnly(), OpenWorld: true, ReadOnly: false);
 
-    private static readonly McpToolInfo PlanSummary = new(
+    internal static readonly McpToolInfo PlanSummary = new(
         PlanSummaryTool, "Resumo do último plano de infraestrutura",
         "O último plano que a pessoa gerou no Spock (ou o de 'operation'): quantos recursos seriam criados, alterados, " +
         "substituídos e destruídos, os endereços e os achados de segurança. Só leitura; não mostra valores de atributo.",
@@ -261,7 +271,7 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
     private async Task<string> ValidateAsync(McpCall call)
     {
         var authorizer = workspaces();
-        var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
+        var project = Project(authorizer, call);
         var operation = await operations(authorizer).ValidateAsync(project.ProjectId, IacOperationService.Agent(call.Client), call.Ct);
         var text = new StringBuilder($"Validação de {project.DisplayName} com {IacRuntimeService.NameOf(operation.Engine)} {operation.Version} " +
             $"(raiz {Display(operation.Root)}): {(operation.Status == IacOperationStatus.Succeeded ? "tudo válido e formatado" : "com problemas")}.");
@@ -279,7 +289,7 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
     private Task<string> PlanSummaryAsync(McpCall call)
     {
         var authorizer = workspaces();
-        var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
+        var project = Project(authorizer, call);
         var service = operations(authorizer);
         var id = McpArguments.Text(call.Arguments, "operation", 40);
         var plan = id is not null
@@ -305,7 +315,7 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
 
     private static string Display(string folder) => folder.Length == 0 ? "raiz do projeto" : folder;
 
-    private static readonly McpToolInfo Status = new(
+    internal static readonly McpToolInfo Status = new(
         StatusTool, "Infraestrutura como código do projeto",
         "Se o OpenTofu ou o Terraform está disponível nesta máquina, a ferramenta e a versão que o projeto usa (fixada ou " +
         "automática), o que os arquivos .tf exigem em required_version e o que falta. Só leitura: não instala nem executa nada.",
@@ -326,7 +336,7 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
     private async Task<string> StatusAsync(McpCall call)
     {
         var authorizer = workspaces();
-        var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
+        var project = Project(authorizer, call);
         var status = await terraform(authorizer).StatusAsync(project.ProjectId, call.Ct);
         var text = new StringBuilder($"Infraestrutura como código em {project.DisplayName}: {status.Message}");
         if (status.Project is { } details)
