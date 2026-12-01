@@ -1,3 +1,4 @@
+import { awaitingRunsLabel } from '@/features/review-center';
 import { executionPattern, isWithin, pathTo, paths } from '@/shared/routing';
 import {
   AppsIcon,
@@ -10,6 +11,7 @@ import {
   ChartPieIcon,
   ChatIcon,
   CheckCircleIcon,
+  CheckRectangleIcon,
   GlobeIcon,
   GridIcon,
   Home01Icon,
@@ -255,6 +257,15 @@ const ACTIVITY: NavArea = {
       to: pathTo('runs')
     },
     {
+      id: 'review',
+      label: 'Para revisar',
+      keywords: 'aprovar aprovação pendências decisões esperando fila',
+      summary: 'O que espera a sua decisão',
+      icon: <CheckRectangleIcon fontSize="small" />,
+      description: 'Execuções, passos do plano de modernização e planos de infraestrutura que esperam a sua decisão.',
+      to: pathTo('review')
+    },
+    {
       id: 'history',
       label: 'Histórico do projeto',
       keywords: 'atividade',
@@ -431,4 +442,9 @@ export function describeRunActivity(activity: RunActivityCount | null): NavItem[
   return awaitingApproval > 0
     ? { text: String(awaitingApproval), label, tone: 'warning' }
     : { text: String(running), label, tone: 'info' };
+}
+
+/** O mesmo número da leitura global de execuções esperando aprovação: os planos por projeto só se leem na própria tela. */
+export function describeReviewCount(count: number): NavItem['activity'] {
+  return count > 0 ? { text: String(count), label: awaitingRunsLabel(count), tone: 'warning' } : undefined;
 }
