@@ -47,13 +47,15 @@ public sealed class FileRunStore(string dataRoot) : IRunStore, IRunLinkStore
         }
     }
 
-    public IReadOnlyList<RunJournal> ListJournals(string projectId)
+    public IReadOnlyList<RunJournal> ListJournals(string projectId) =>
+        ListRunIds(projectId).Select(runId => LoadJournal(projectId, runId)).OfType<RunJournal>().ToList();
+
+    public IReadOnlyList<string> ListRunIds(string projectId)
     {
         var dir = Path.Combine(dataRoot, "projects", Safe(projectId), "runs");
         if (!Directory.Exists(dir)) return [];
-        return Directory.EnumerateDirectories(dir)
-            .Select(d => LoadJournal(projectId, Path.GetFileName(d)))
-            .Where(j => j is not null).Cast<RunJournal>().ToList();
+        // Uma pasta com nome fora do padrão não é de uma execução do motor: fica de fora em vez de derrubar a varredura.
+        return Directory.EnumerateDirectories(dir).Select(Path.GetFileName).OfType<string>().Where(IsSafe).ToList();
     }
 
     public IReadOnlyList<string> ListProjectIds()
