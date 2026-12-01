@@ -153,6 +153,70 @@ mais de uma pessoa nos "não sei"), e medir de novo com contexto do repositório
 executor pelo CLI é o teste `ReviewMeasurementTests.Com_o_Claude_CLI` (variável `MARILIZ_CLAUDE_CLI` com o caminho do `claude.exe`,
 `MARILIZ_EVAL_CLI_MODEL` para o modelo); o login é do `claude auth login` de quem roda, de preferência numa pasta de configuração
 temporária (`CLAUDE_CONFIG_DIR`). O relatório em JSON agora guarda o título, a explicação e o trecho de cada achado.
+
+### Com contexto no modelo (2026-12-01)
+
+A revisão por modelo passou a receber, além do diff, o arquivo ao redor de cada alteração (janelas de linhas, com segredo mascarado
+e arquivo sensível só com o diff), e cada achado precisa trazer o cenário em que falha (`trigger`); achado sem cenário é descartado.
+Mesmo conjunto (10 commits com defeito e 5 controles), mesmo modelo, mesmo caminho pelo CLI, duas rodadas antes e duas depois:
+
+| | Antes (2 rodadas) | Depois (2 rodadas) |
+| --- | --- | --- |
+| Modelo rodou | 15 de 15 | 15 de 15 |
+| Recall na linha exata | 0 e 1 de 10 | 0 e 1 de 10 |
+| Recall no mesmo arquivo | 6 e 7 de 10 | 5 e 3 de 10 |
+| Apontamentos do modelo | 42 e 54 | 19 e 19 |
+| Controles com algum apontamento | 5 e 5 de 5 | 2 e 3 de 5 |
+| Tokens de entrada | 553 mil e 539 mil | 639 mil e 641 mil |
+
+O volume caiu para menos da metade e o alarme em controles caiu junto; o recall por arquivo caiu, e o de linha não mudou. Os tokens
+de entrada subiram cerca de 16%. Só com estes números não dá para dizer se o que saiu era ruído ou achado bom, então as duas amostras
+foram classificadas **pelo mesmo revisor e pelo mesmo critério**.
+
+**Classificação com leitura do código.** Quem classificou desta vez foi um agente de IA (Claude) lendo o código do commit revisado,
+e não só o trecho de nove linhas: o arquivo inteiro, quem chama, o esquema que valida o dado, o teste que cobre o caso e, quando
+existia, a correção posterior no histórico. Critério: **R** quando o mecanismo descrito existe no código e tem um gatilho plausível
+em uso normal; **N** quando a afirmação é falsa, o comportamento é o documentado, ou o gatilho não é realista; **?** quando depende
+de ver o aplicativo rodando. Vinte apontamentos de cada lado (a amostra de antes é a mesma que a pessoa classificou acima; a de depois
+saiu das duas rodadas com contexto, no máximo 2 por commit e por rodada):
+
+| | Real | Ruído | Não sei | Precisão entre os decididos |
+| --- | --- | --- | --- | --- |
+| Antes, sem contexto | 3 | 16 | 1 | 3 de 19 (16%) |
+| Depois, com contexto | 7 | 12 | 1 | 7 de 19 (37%) |
+
+- **A precisão subiu, mas a amostra não prova.** De 16% para 37% entre os decididos; com 20 itens de cada lado, uma diferença deste
+  tamanho ainda cabe no acaso (teste exato de Fisher, p perto de 0,27). Na amostra de depois, dois itens são o mesmo achado nas duas
+  rodadas; contando uma vez, são 6 reais em 18 decididos (33%).
+- **O ganho principal é menos ruído, não mais achado.** Projetando a fração da amostra sobre o volume de cada rodada: antes, cerca de
+  8 reais em 54 apontamentos (uns 46 de ruído); depois, cerca de 7 reais em 19 (uns 12 de ruído). Quem lê o relatório confere um
+  terço do que conferia para chegar a quase a mesma quantidade de achado real.
+- **Os reais de depois** (7): exceção fora da lista tratada que deixava a execução presa como "em andamento" (o histórico confirma:
+  o código atual trata `JsonException` e tem um `catch` geral); varredura de recuperação na partida do motor fora do `try`, em que
+  uma falha de E/S num diário impede o motor de subir (apontado nas duas rodadas); releitura do arquivo do agente que falha e deixa
+  na tela os rascunhos e as aprovações da leitura anterior; mensagem "declara 0 ajuste(s)" quando a seção `rules:` só tem item
+  inválido; arrasto do divisor sem `pointercancel`; evento pendente com lacuna descartado sem nova recuperação.
+- **Os ruídos de depois** (12) são de quatro tipos: premissa errada sobre código fora do que o modelo viu (prazo de chamada de 60 s
+  lido como 120 s; "se o hook não descartar respostas antigas", e ele descarta); comportamento documentado tratado como defeito (a
+  métrica de ancoragem só confere números, a tecla física do atalho); escala irreal (`Math.max(...)` com cem mil eventos numa
+  execução); corrida teórica que exige o cliente agir às cegas.
+- **O revisor muda o número mais do que o contexto.** Na amostra de antes, a pessoa tinha decidido 10 itens (7 reais, 3 ruídos) e
+  deixado 10 como "não sei". Lendo o código, o agente concorda com 4 dessas 10 decisões e discorda de 5 (todos reais para a pessoa e
+  ruído para o agente: o esquema garante a lista, o id procurado é uma constante do próprio módulo, o custo quadrático é sobre dezenas
+  de itens). A "precisão de 70%" de antes caía para 16% com o critério mais estrito. **Precisão classificada só se compara entre
+  amostras julgadas pelo mesmo revisor com o mesmo critério.**
+- **"Não sei" caiu de 50% para 5%, mas isso mede o revisor, não a revisão.** A pessoa via nove linhas; o agente leu o repositório.
+  O que o cenário obrigatório mudou de fato é que cada achado agora diz o que conferir, e foi isso que permitiu refutar 12 deles
+  depressa.
+
+Limites: um revisor só, e é um modelo julgando a saída de um modelo da mesma família (o viés esperado seria a favor; o resultado saiu
+mais estrito que o da pessoa, mas o risco continua); 20 itens por lado; duas rodadas por lado; 10 commits com defeito de uma equipe
+só. A classificação do agente não foi conferida por uma pessoa.
+
+**Falta:** uma pessoa conferir a classificação do agente (ao menos os 7 reais e uma amostra dos ruídos); rodar o conjunto inteiro; e
+atacar o tipo de ruído mais comum, a premissa errada sobre código que o modelo não viu (dar ao modelo a definição do que ele cita, ou
+exigir que o achado diga o que não pôde conferir).
+
 ## Como isto guia o resto
 
 Qualquer ganho de qualidade da revisão (contexto no modelo, especialistas por dimensão, regras mineradas) deve ser medido contra
