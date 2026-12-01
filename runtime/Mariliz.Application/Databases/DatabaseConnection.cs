@@ -8,7 +8,8 @@ namespace Mariliz.Application.Databases;
 /// Spock, fora do projeto e do Git. A senha não está aqui: vai para o cofre do sistema (<see cref="DatabaseSecrets"/>).
 /// </summary>
 /// <param name="Port">Só quando difere da porta padrão do banco.</param>
-public sealed record DatabaseConnection(string Id, string Host, int? Port, string Database, string User, DateTimeOffset SavedAt);
+/// <param name="Engine">Engine, SSL e teto de linhas repetem o que vai para o spock.yaml: mostram o banco enquanto o plano que o declara não foi aplicado.</param>
+public sealed record DatabaseConnection(string Id, string Engine, string Host, int? Port, string Database, string User, bool Ssl, int? MaxRows, DateTimeOffset SavedAt);
 
 public interface IDatabaseConnectionStore
 {

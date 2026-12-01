@@ -21,6 +21,7 @@ internal sealed class HarnessComposition(
     private readonly List<Limitation> _limitations = [];
     private readonly List<Observation> _observations = [];
     private readonly List<string> _risks = [];
+    private IReadOnlyList<DatabaseDeclaration>? _effectiveDatabases;
     private readonly List<ComponentDecision> _decisions = [];
     private readonly List<DesiredFile> _desired = [];
     private readonly List<PlannedCommand> _commands = [];
@@ -228,6 +229,28 @@ internal sealed class HarnessComposition(
             {
                 _limitations.Add(new(LimitationCodes.DeclarationNotEditable,
                     $"O id estável do projeto não entrou no plano: o trecho project de {_naming.Declaration} não está num formato que a aplicação edite com segurança. Acrescente \"id: {stableId}\" dentro de project e planeje de novo."));
+            }
+        }
+
+        if (options.Databases is { } wanted)
+        {
+            // A porta escrita à mão na declaração não é do formulário: continua onde está.
+            var merged = wanted.Select(database => database.Port is null && declared.Databases?.FirstOrDefault(item => item.Id == database.Id)?.Port is { } port
+                ? new DatabaseDeclaration { Id = database.Id, Engine = database.Engine, Port = port, Ssl = database.Ssl, Path = database.Path, MaxRows = database.MaxRows }
+                : database).ToList();
+            if (DeclarationEditor.WithDatabases(text, merged) is { } withDatabases)
+            {
+                if (withDatabases != text)
+                {
+                    text = withDatabases;
+                    reasons.Add("Grava os bancos declarados em databases, sem credencial nem endereço: eles ficam só no computador de cada pessoa.");
+                }
+                _effectiveDatabases = merged;
+            }
+            else
+            {
+                _limitations.Add(new(LimitationCodes.DeclarationNotEditable,
+                    $"Os bancos não entraram no plano: a seção databases de {_naming.Declaration} não está num formato que a aplicação edite com segurança. Edite-a à mão e planeje de novo."));
             }
         }
 
@@ -734,7 +757,7 @@ internal sealed class HarnessComposition(
     // depende do lançador; a chave só entra onde o lançador spock existe.
     private void AddDatabases(ComponentSelector components, IReadOnlyList<string> environments)
     {
-        var databases = declared?.Databases ?? [];
+        var databases = _effectiveDatabases ?? declared?.Databases ?? [];
         var any = databases.Count > 0;
         var launcher = report.Tools.Spock is not null;
 

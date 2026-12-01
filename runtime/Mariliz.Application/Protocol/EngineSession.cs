@@ -1,3 +1,4 @@
+using Mariliz.Application.Databases;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -81,7 +82,8 @@ public sealed class EngineSession
         IacDriftScheduler? iacSchedules = null,
         BootService? boot = null,
         CodeReviewService? quality = null,
-        ReviewDecisionService? qualityDecisions = null)
+        ReviewDecisionService? qualityDecisions = null,
+        DatabaseConnectionService? databases = null)
     {
         _engineVersion = engineVersion;
         _workspace = workspace;
@@ -115,7 +117,8 @@ public sealed class EngineSession
                 : new IacRequestHandler(terraform, iacOperations, iacState, iacGeneration, iacCosts, iacSchedules),
             profiles is null ? null : new EngineeringRequestHandler(profiles, knowledge, harness, revisions, mcp),
             boot is null ? null : new BootRequestHandler(boot),
-            quality is null || qualityDecisions is null ? null : new QualityRequestHandler(quality, qualityDecisions)
+            quality is null || qualityDecisions is null ? null : new QualityRequestHandler(quality, qualityDecisions),
+            databases is null ? null : new DatabaseRequestHandler(databases)
         ];
         var present = handlers.OfType<IRequestHandler>().ToArray();
         _routes = Routes(present);

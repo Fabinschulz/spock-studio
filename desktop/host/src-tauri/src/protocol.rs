@@ -141,6 +141,10 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "quality.review.brief",
     "quality.finding.decide",
     "quality.delivery.decide",
+    "database.list",
+    "database.save",
+    "database.remove",
+    "database.check",
 ];
 
 pub mod error_code {
