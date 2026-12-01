@@ -84,6 +84,53 @@ public sealed class McpContextBootstrapTests : IDisposable
         Assert.Null(result["structuredContent"]);
     }
 
+    // O argumento intent é opcional: sem ele o resultado é o de sempre (bootstrap, 1.500 tokens), e o registro da trilha não ganha campo.
+    [Fact]
+    public void Sem_intent_vale_o_bootstrap_e_a_trilha_so_diz_a_intencao_das_outras()
+    {
+        Workspace().Authorize(_project.Root);
+
+        var padrao = Call(Server())["result"]!["structuredContent"]!;
+        var explicito = Call(Server(), new JsonObject { ["intent"] = "bootstrap" })["result"]!["structuredContent"]!;
+        var gestao = Call(Server(), new JsonObject { ["intent"] = "management" })["result"]!;
+
+        Assert.Equal(("bootstrap", 1500), (padrao["intent"]!.GetValue<string>(), padrao["budgetTokens"]!.GetValue<int>()));
+        Assert.Equal(padrao["contextVersion"]!.GetValue<string>(), explicito["contextVersion"]!.GetValue<string>());
+        Assert.False(gestao["isError"]!.GetValue<bool>());
+        Assert.Equal(("management", 3000), (gestao["structuredContent"]!["intent"]!.GetValue<string>(), gestao["structuredContent"]!["budgetTokens"]!.GetValue<int>()));
+        Assert.Contains("(management)", gestao["content"]![0]!["text"]!.GetValue<string>());
+        Assert.True(ContractFiles.IsValid(ContractFiles.Schema("mcp", "spock_context_bootstrap.output.schema.json"), gestao["structuredContent"]!));
+        Assert.Equal(3, _audit.Entries.Count);
+        Assert.DoesNotContain("\"intent\"", _audit.Entries[0].Detail);
+        Assert.DoesNotContain("\"intent\"", _audit.Entries[1].Detail);
+        Assert.Contains("\"intent\":\"management\"", _audit.Entries[2].Detail);
+    }
+
+    [Theory]
+    [InlineData("investigation")]
+    [InlineData("architecture")]
+    [InlineData("qualquer")]
+    public void Intent_que_o_servidor_nao_oferece_volta_como_erro_da_ferramenta_sem_json(string intent)
+    {
+        Workspace().Authorize(_project.Root);
+
+        var result = Call(Server(), new JsonObject { ["intent"] = intent })["result"]!;
+
+        Assert.True(result["isError"]!.GetValue<bool>());
+        Assert.Null(result["structuredContent"]);
+        Assert.Contains("'intent' é uma destas: bootstrap, development, management, infrastructure, delivery", result["content"]![0]!["text"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void A_entrada_da_ferramenta_oferece_so_as_intencoes_do_servidor()
+    {
+        var input = McpWire.Tools(Server())[0]!["inputSchema"]!["properties"]!;
+
+        Assert.Equal(["bootstrap", "development", "management", "infrastructure", "delivery"],
+            input["intent"]!["enum"]!.AsArray().Select(node => node!.GetValue<string>()));
+        Assert.Contains("development 6000", input["budget_tokens"]!["description"]!.GetValue<string>());
+    }
+
     [Fact]
     public void Linha_com_cara_de_segredo_sai_redigida_tambem_no_json()
     {

@@ -172,13 +172,16 @@ public sealed partial class ProjectContextTools(
 
     private McpReply RenderBootstrap(McpCall call)
     {
-        var budget = McpArguments.Number(call.Arguments, "budget_tokens", ContextEngine.DefaultBootstrapBudget, ContextEngine.MinBudget,
+        var intent = McpArguments.Text(call.Arguments, "intent", 20) ?? ContextIntents.Bootstrap;
+        if (!ContextIntents.ForMcp.Contains(intent, StringComparer.Ordinal))
+            throw new McpToolException($"'intent' é uma destas: {string.Join(", ", ContextIntents.ForMcp)}.");
+        var budget = McpArguments.Number(call.Arguments, "budget_tokens", ContextIntents.DefaultBudget(intent), ContextEngine.MinBudget,
             ContextEngine.MaxBudget);
         var workspace = workspaces();
         var project = Resolve(workspace, call.Arguments);
-        var package = context!(workspace).Compose(project.ProjectId, ContextIntents.Bootstrap, budget);
+        var package = context!(workspace).Compose(project.ProjectId, intent, budget);
         // A trilha guarda o que foi entregue e em qual versão; o pacote não lê conteúdo de arquivo nem de fonte externa.
-        Audit(project.ProjectId, ContextBootstrapTool.Name, call.Client, package.Items.Count, [package.ContextVersion]);
+        Audit(project.ProjectId, ContextBootstrapTool.Name, call.Client, package.Items.Count, [package.ContextVersion], intent);
         return ContextBootstrapTool.Reply(package);
     }
 
@@ -317,7 +320,7 @@ public sealed partial class ProjectContextTools(
         return $"{title}{warning}\n{hit.Body.TrimEnd()}";
     }
 
-    private void Audit(string projectId, string tool, string? client, int items, IReadOnlyList<string> paths)
+    private void Audit(string projectId, string tool, string? client, int items, IReadOnlyList<string> paths, string? intent = null)
     {
         if (audit is null) return;
         var unique = paths.Distinct(StringComparer.Ordinal).ToList();
@@ -330,6 +333,8 @@ public sealed partial class ProjectContextTools(
             ["files"] = unique.Count
         };
         if (client is not null) detail["client"] = client;
+        // O bootstrap não grava a intenção, como sempre: o registro dele continua igual; só as outras dizem qual leram.
+        if (intent is not null and not ContextIntents.Bootstrap) detail["intent"] = intent;
         audit.Record(ReadAction, detail);
     }
 

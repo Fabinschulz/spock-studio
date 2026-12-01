@@ -291,6 +291,7 @@ public sealed class CompatibilityTests : IDisposable
     [Theory]
     [InlineData(ContextIntents.Bootstrap)]
     [InlineData(ContextIntents.Architecture)]
+    [InlineData(ContextIntents.Development)]
     public void Pacote_de_contexto_do_projeto_legado_traz_a_restricao_de_versao_e_nao_sugere_a_versao_nova(string intent)
     {
         Profile(
