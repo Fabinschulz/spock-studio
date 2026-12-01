@@ -83,6 +83,7 @@ import runDetail from '@contracts/fixtures/runs/run-detail.json';
 import runLink from '@contracts/fixtures/runs/run-link.json';
 import runLinked from '@contracts/fixtures/runs/run-linked.json';
 import runList from '@contracts/fixtures/runs/run-list.json';
+import runUsage from '@contracts/fixtures/runs/run-usage.json';
 import evalCompleted from '@contracts/fixtures/valid/event.eval.completed.json';
 import evalStarted from '@contracts/fixtures/valid/event.eval.started.json';
 import runPlan from '@contracts/fixtures/valid/event.run.plan.json';
@@ -166,6 +167,7 @@ import {
   runListSchema,
   runResultSchema,
   runSnapshotSchema,
+  runUsageSchema,
   syncHistorySchema,
   workflowSnapshotSchema,
   workflowStartParamsSchema,
@@ -436,6 +438,27 @@ describe('contrato da central de execuções (fixtures do motor)', () => {
     expect(parsed.summary.validated).toMatchObject({ total: 1, passed: 1, requiredNotPassed: 0 });
     expect(JSON.stringify(runDetail)).not.toContain('"content"');
     expect(parsed.links).toEqual([]);
+  });
+
+  it('uso de modelo em tokens, por projeto e por modelo, com o custo em dinheiro explicitamente nulo', () => {
+    const parsed = runUsageSchema.parse(runUsage);
+    expect(parsed.totals).toEqual({
+      runs: 3,
+      calls: 8,
+      inputTokens: 7000,
+      outputTokens: 1350,
+      runsWithoutBreakdown: 1
+    });
+    expect(parsed.costUsd).toBeNull();
+    expect(parsed.byProject.map((project) => project.projectId)).toEqual(['p-000000000002', 'p-000000000001']);
+    expect(parsed.byProject[0]).toMatchObject({ runs: 2, sharedRuns: 1 });
+    expect(parsed.byModel[0]).toMatchObject({
+      provider: 'openai',
+      model: 'gpt-4o-mini',
+      purposes: ['assistant', 'workflow']
+    });
+    // Diário de antes de o modelo ser gravado: grupo próprio, sem provedor nem modelo inventados.
+    expect(parsed.byModel.at(-1)).toMatchObject({ provider: null, model: null, purposes: [], calls: 4 });
   });
 
   it('caminho inverso: o item com as execuções ligadas a ele, da mais recente para a mais antiga', () => {
