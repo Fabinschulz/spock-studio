@@ -199,6 +199,101 @@ describe('Execuções', () => {
   });
 });
 
+describe('Execuções · busca no histórico', () => {
+  it('a busca acha pelo motivo, sem acento, e diz quantas das carregadas combinam', async () => {
+    renderPage(engine().client);
+    await screen.findByRole('list', { name: 'Execuções' });
+
+    await userEvent.type(screen.getByLabelText('Buscar nas execuções'), 'RUNTIME');
+
+    const rows = within(screen.getByRole('list', { name: 'Execuções' })).getAllByRole('button');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent('Falhou');
+    expect(screen.getByText(/1 de 3 execuções carregadas combinam com a busca/)).toBeTruthy();
+  });
+
+  it('avisa que as execuções ainda não carregadas não entram na busca', async () => {
+    const first = { ...runListFixture, runs: runListFixture.runs.slice(0, 2), nextCursor: 'cursor-1' };
+    renderPage(engine({ list: () => first }).client);
+    await screen.findByRole('list', { name: 'Execuções' });
+
+    await userEvent.type(screen.getByLabelText('Buscar nas execuções'), 'falhou');
+
+    expect(await screen.findByText(/as mais antigas só entram na busca depois de carregadas/)).toBeTruthy();
+  });
+
+  it('sem nenhuma que combine, diz isso, e a busca não pede nada ao motor', async () => {
+    const { client, calls } = engine();
+    renderPage(client);
+    await screen.findByRole('list', { name: 'Execuções' });
+    const before = listCalls(calls).length;
+
+    await userEvent.type(screen.getByLabelText('Buscar nas execuções'), 'inexistente');
+
+    expect(await screen.findByText('Nenhuma execução carregada combina com a busca.')).toBeTruthy();
+    expect(listCalls(calls)).toHaveLength(before);
+  });
+});
+
+describe('Execuções · investigar uma falha', () => {
+  // Só o que identifica a execução que falhou: no item da lista `operations` e `pending` são contagens, no detalhe, listas.
+  const failedDetail = () => ({
+    ...runDetailFixture,
+    runId: runListFixture.runs[1]!.runId,
+    kind: runListFixture.runs[1]!.kind,
+    state: runListFixture.runs[1]!.state,
+    error: runListFixture.runs[1]!.error,
+    steps: [
+      { id: 's1', title: 'Ler o projeto', status: 'completed', detail: null },
+      { id: 's2', title: 'Gerar o plano', status: 'failed', detail: 'sem resposta do modelo' }
+    ]
+  });
+
+  const openFailed = async () => {
+    const harness = engine({ detail: failedDetail });
+    renderPage(harness.client);
+    const rows = within(await screen.findByRole('list', { name: 'Execuções' })).getAllByRole('button');
+    await userEvent.click(rows[1]!);
+    return { ...harness, panel: await screen.findByRole('dialog') };
+  };
+
+  it('mostra o passo que falhou, o motivo e leva à tela onde se tenta de novo', async () => {
+    const { panel } = await openFailed();
+
+    expect(await within(panel).findByRole('heading', { name: 'Onde falhou' })).toBeTruthy();
+    const where = within(panel).getByRole('heading', { name: 'Onde falhou' }).closest('section')!;
+    expect(where).toHaveTextContent('Gerar o plano: sem resposta do modelo');
+    expect(within(panel).getByText('O runtime de IA não respondeu.')).toBeTruthy();
+    expect(within(panel).getByRole('link', { name: 'Tentar de novo em Pedidos' })).toHaveAttribute('href', '/pedido');
+  });
+
+  it('copia o relatório para o suporte, sem o nome do projeto', async () => {
+    const user = userEvent.setup();
+    const { panel } = await openFailed();
+
+    await user.click(await within(panel).findByRole('button', { name: 'Copiar relatório' }));
+
+    expect(await within(panel).findByText(/Relatório copiado/)).toBeTruthy();
+    const copied = await navigator.clipboard.readText();
+    expect(copied).toContain('Passo que falhou: Gerar o plano (sem resposta do modelo)');
+    expect(copied).toContain('Motivo: O runtime de IA não respondeu.');
+    expect(copied).not.toContain('Loja');
+  });
+
+  it('uma execução que terminou bem não oferece tentar de novo nem relatório', async () => {
+    const harness = engine();
+    renderPage(harness.client);
+    const rows = within(await screen.findByRole('list', { name: 'Execuções' })).getAllByRole('button');
+    await userEvent.click(rows[2]!);
+    const panel = await screen.findByRole('dialog');
+    await within(panel).findByText('CLAUDE.md');
+
+    expect(within(panel).queryByRole('link', { name: /Tentar de novo/ })).toBeNull();
+    expect(within(panel).queryByRole('button', { name: 'Copiar relatório' })).toBeNull();
+    expect(within(panel).queryByRole('heading', { name: 'Onde falhou' })).toBeNull();
+  });
+});
+
 describe('Execuções · detalhe', () => {
   const openFirstApplied = async () => {
     const harness = engine();
