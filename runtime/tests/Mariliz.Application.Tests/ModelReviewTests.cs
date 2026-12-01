@@ -42,7 +42,7 @@ public sealed class ModelReviewTests : IDisposable
     private static string Reply(params string[] findings) => "{\"findings\":[" + string.Join(",", findings) + "]}";
 
     private static string Finding(string file, int line, string excerpt, string severity = "high", string category = "bug") =>
-        $"{{\"file\":\"{file}\",\"line\":{line},\"category\":\"{category}\",\"severity\":\"{severity}\",\"title\":\"Desconto fixo\",\"explanation\":\"O desconto de 10% é aplicado sempre.\",\"excerpt\":\"{excerpt}\"}}";
+        $"{{\"file\":\"{file}\",\"line\":{line},\"category\":\"{category}\",\"severity\":\"{severity}\",\"title\":\"Desconto fixo\",\"explanation\":\"O desconto de 10% é aplicado sempre.\",\"trigger\":\"total de 50, que não deveria ter desconto, sai por 45\",\"excerpt\":\"{excerpt}\"}}";
 
     [Fact]
     public async Task Achado_do_modelo_com_linha_e_trecho_do_diff_entra_como_hipotese_que_nao_bloqueia()

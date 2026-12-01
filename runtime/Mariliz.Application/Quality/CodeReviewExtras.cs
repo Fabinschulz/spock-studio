@@ -6,7 +6,7 @@ namespace Mariliz.Application.Quality;
 /// <summary>
 /// O que a pessoa pede além da revisão determinística. Nada disso roda sozinho: o Boot e o MCP só chamam a revisão simples.
 /// </summary>
-/// <param name="UseModel">Envia o diff, sem as linhas com cara de segredo, ao provedor de IA configurado.</param>
+/// <param name="UseModel">Envia o diff e o código ao redor de cada alteração, sem as linhas com cara de segredo, ao provedor de IA configurado.</param>
 /// <param name="Requirements">Critérios de aceite, um por linha; só são conferidos com a revisão por modelo.</param>
 /// <param name="GateIds">Ids de <see cref="QualityGateCatalog"/>; só rodam com <paramref name="GatesApproved"/>.</param>
 /// <param name="Origin">O item sincronizado de onde vieram os critérios; só grava a origem no relatório, não muda o que a revisão confere.</param>
@@ -55,7 +55,7 @@ public sealed partial class CodeReviewService
         if (options.UseModel)
         {
             var outcome = modelReviewer is null ? new ModelReviewOutcome(new ModelRun("review", ModelRunStates.Skipped, null, null, null, 0, 0, 0, 0, "MODEL_NOT_CONFIGURED"), [])
-                                               : await modelReviewer.ReviewAsync(changes, ct);
+                                               : await modelReviewer.ReviewAsync(changes, await LoadFileContextAsync(root, changes, ct), ct);
             modelRuns.Add(outcome.Run);
             foreach (var found in outcome.Findings)
                 drafts.Add(new FindingDraft(ReviewRules.ModelFinding, found.Path, found.Line, found.Excerpt, EvidenceRelations.AddedLine, null, found.Explanation,
@@ -151,6 +151,21 @@ public sealed partial class CodeReviewService
                 $"{scan.Affected} pacote(s) de {scan.Packages} consultado(s) têm vulnerabilidade conhecida; só bloqueia o pin exato com gravidade alta (confirmado).", criteria, [], true),
             _ => new JudgeResult(JudgeIds.Supply, name, ReviewVerdicts.Approved, $"{scan.Packages} pacote(s) consultado(s) em {scan.Source}, nenhum com vulnerabilidade conhecida na versão declarada.", criteria, [], true)
         };
+    }
+
+    // O arquivo como foi revisado: o da pasta de trabalho na revisão das alterações locais, e o do commit nas revisões de branch e de commit.
+    // Só dos arquivos que a revisão analisa, e nunca dos que guardam credencial. Falha ao ler um arquivo só tira o contexto dele.
+    private async Task<IReadOnlyDictionary<string, string>> LoadFileContextAsync(string root, ChangeSet changes, CancellationToken ct)
+    {
+        var contents = new Dictionary<string, string>(StringComparer.Ordinal);
+        var project = filesFactory.Open(root);
+        foreach (var file in changes.Files.Where(file => file.Analyzable && file.Hunks.Count > 0 && Mariliz.Application.Security.SensitiveFiles.Severity(file.Path) is null).Take(ModelReviewer.MaxContextFiles))
+        {
+            var text = changes.Mode == ReviewModes.WorkingTree ? project.ReadText(file.Path)
+                : changes.HeadCommit is { } commit ? await git.ReadFileAtAsync(root, commit, file.Path, ct) : null;
+            if (text is { Length: > 0 and <= GitChangeReader.MaxFileAtBytes }) contents[file.Path] = text;
+        }
+        return contents;
     }
 
     private static bool RuleRan(ReviewRule rule, Extras extras) => rule.Judge switch

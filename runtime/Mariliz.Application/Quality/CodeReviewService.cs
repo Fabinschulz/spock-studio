@@ -15,7 +15,7 @@ namespace Mariliz.Application.Quality;
 /// <summary>
 /// A revisão de código do próprio motor: lê o que mudou (só leitura), aplica os detectores e a análise de arquitetura, deixa os
 /// juízes decidirem e guarda o resultado na pasta de dados do Spock. Nada no projeto analisado é escrito. Só o que a pessoa pede
-/// vai além disso: a revisão por modelo (envia o diff, sem segredos, ao provedor configurado), a conferência de critérios de
+/// vai além disso: a revisão por modelo (envia o diff e o código ao redor, sem segredos, ao provedor configurado), a conferência de critérios de
 /// aceite e as verificações do projeto, que rodam comandos do próprio projeto e só com a autorização dela. O que não pôde ser
 /// feito aparece como limitação no relatório, nunca como aprovação.
 /// </summary>
