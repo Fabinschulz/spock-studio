@@ -220,7 +220,7 @@ describe('AppShell · áreas', () => {
   it('Gestão, Histórico, Conexões e Configurações têm cada uma o seu painel', () => {
     const cases: [string, string, string[]][] = [
       ['/portfolio', 'Gestão', ['Portfólio', 'Assistente']],
-      ['/linha-do-tempo', 'Histórico', ['Execuções', 'Histórico do projeto']],
+      ['/linha-do-tempo', 'Histórico', ['Execuções', 'Para revisar', 'Histórico do projeto']],
       ['/cloud', 'Conexões', ['Visão geral', 'Serviços', 'Nuvem', 'Modelos de IA', 'Agentes de IA']],
       ['/configuracoes/diagnostico', 'Configurações', ['Modelos de IA', 'Diagnóstico', 'Sobre']]
     ];
@@ -646,6 +646,35 @@ describe('AppShell · atividade', () => {
     expect(
       await within(areaPanel('Histórico')).findByRole('link', { name: /Execuções.*3 em andamento/ })
     ).toBeInTheDocument();
+  });
+
+  it('o item Para revisar leva o número de execuções que esperam aprovação, e só ele', async () => {
+    host({ running: 3, awaitingApproval: 2 });
+    renderShell('/linha-do-tempo');
+
+    const panel = areaPanel('Histórico');
+    const review = await within(panel).findByRole('link', { name: /Para revisar.*2 execuções esperam você/ });
+    expect(review).toHaveAttribute('href', '/para-revisar');
+    expect(within(panel).getByRole('link', { name: /Histórico do projeto/ })).not.toHaveTextContent(/\d/);
+  });
+
+  it('a barra de status avisa o que espera aprovação, com a leitura do indicador de execuções, e leva à Central', async () => {
+    host({ running: 0, awaitingApproval: 1 });
+    renderShell('/projeto');
+
+    const link = await within(screen.getByRole('contentinfo')).findByRole('link', { name: '1 execução espera você' });
+
+    expect(link).toHaveAttribute('href', '/para-revisar');
+    await userEvent.click(link);
+    expect(screen.getByTestId('where')).toHaveTextContent('/para-revisar');
+  });
+
+  it('sem nada aprovado a esperar, a barra de status não mostra o aviso', async () => {
+    host({ running: 1, awaitingApproval: 0 });
+    renderShell('/projeto');
+
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('engine_request', expect.anything()));
+    expect(within(screen.getByRole('contentinfo')).queryByRole('link', { name: /espera|esperam/ })).toBeNull();
   });
 
   it('sem nada andando o link fica só com o nome', async () => {

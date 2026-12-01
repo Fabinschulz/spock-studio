@@ -26,7 +26,7 @@ import { BOTTOM_PANEL_ID, BottomPanel } from './bottom-panel/BottomPanel';
 import { useBottomPanel, type PanelTab } from './bottom-panel/use-bottom-panel';
 import { CommandPalette } from './command-palette/CommandPalette';
 import { useCommandPalette } from './command-palette/use-command-palette';
-import { areaOf, describeRunActivity } from './navigation';
+import { areaOf, describeReviewCount, describeRunActivity } from './navigation';
 import { HelpSheet } from './help/HelpSheet';
 import { ShortcutSheet } from './shortcuts/ShortcutSheet';
 import { useShortcuts } from './shortcuts/use-shortcuts';
@@ -119,6 +119,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   useScrollToTop(pathname, { focus: true, container: main });
 
   const runNotice = describeRunActivity(runActivity);
+  // A mesma leitura do indicador de execuções: a Central "Para revisar" não ganha um segundo ciclo de leitura.
+  const reviewCount = runActivity?.awaitingApproval ?? 0;
 
   return (
     <div className={styles.shell}>
@@ -155,7 +157,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       {hasPanel && !rail.collapsed ? (
-        <AreaPanel area={area} activity={runNotice} overlay={rail.overlay} onDismiss={rail.dismiss} />
+        <AreaPanel
+          area={area}
+          badges={{ runs: runNotice, review: describeReviewCount(reviewCount) }}
+          overlay={rail.overlay}
+          onDismiss={rail.dismiss}
+        />
       ) : null}
 
       <div className={styles.column}>
@@ -208,6 +215,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         engine={engine}
         panel={panel}
         connectionsAttention={connectionsAttention}
+        reviewCount={reviewCount}
         onPanelTab={togglePanelTab}
         onShortcuts={showSheet}
       />

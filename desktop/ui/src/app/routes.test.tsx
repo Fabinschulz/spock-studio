@@ -26,6 +26,7 @@ describe('rotas', () => {
   it.each([
     ['configurações', paths.settings],
     ['infraestrutura', paths.infrastructure],
+    ['para revisar', paths.review],
     ['execução', executionPath('run-000000000000')]
   ])('no navegador, %s diz que precisa do aplicativo em vez de falhar', async (_, path) => {
     renderAt(path);

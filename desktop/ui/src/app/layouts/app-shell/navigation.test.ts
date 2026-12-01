@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { executionPath, paths } from '@/shared/routing';
 
-import { areaDestination, areaOf, AREAS, describeRunActivity } from './navigation';
+import { areaDestination, areaOf, AREAS, describeReviewCount, describeRunActivity } from './navigation';
 
 describe('resumo dos itens do menu', () => {
   const items = AREAS.flatMap((area) => area.items);
@@ -29,6 +29,7 @@ describe('áreas · a que área uma tela pertence', () => {
     [paths.management, 'management'],
     [paths.assistant, 'management'],
     [paths.runs, 'activity'],
+    [paths.review, 'activity'],
     [paths.audit, 'activity'],
     [executionPath('run-000000000000'), 'activity'],
     [paths.connections, 'connections'],
@@ -61,6 +62,20 @@ describe('áreas · a que área uma tela pertence', () => {
     const ids = AREAS.flatMap((area) => area.items.flatMap((item) => [item.id, ...(item.tabs ?? []).map((t) => t.id)]));
 
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('aviso do que espera revisão', () => {
+  it('mostra o número em tom de atenção, com o nome acessível por extenso, e some sem nada', () => {
+    expect(describeReviewCount(0)).toBeUndefined();
+    expect(describeReviewCount(1)).toEqual({ text: '1', label: '1 execução espera você', tone: 'warning' });
+    expect(describeReviewCount(4)).toEqual({ text: '4', label: '4 execuções esperam você', tone: 'warning' });
+  });
+
+  it('a Central fica na área Histórico, logo depois das Execuções', () => {
+    const ids = AREAS.find((area) => area.id === 'activity')!.items.map((item) => item.id);
+
+    expect(ids.slice(0, 2)).toEqual(['runs', 'review']);
   });
 });
 

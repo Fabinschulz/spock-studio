@@ -24,6 +24,13 @@ Engenharia e Gestão leem o mesmo projeto selecionado (`features/project-selecti
 projeto. `management` só consome o que `integrations` expõe pelo `index.ts` e não chama métodos de engenharia. Uma tela
 que depende do projeto é remontada com `key={projectId}`: dado de um projeto não aparece em outro.
 
+A Central "Para revisar" (`features/review-center`, área Histórico) só reúne o que espera uma decisão: cada linha leva à
+tela dona da decisão (a execução, o passo do plano de modernização, o plano de infraestrutura) e nada é decidido nela.
+As execuções esperando aprovação são uma leitura global e barata; o plano de modernização e a infraestrutura são por
+projeto e só são lidos ao abrir a tela e quando a pessoa pede, nunca em ciclo (a conferência do plano relê o código). O
+contador do menu e da barra de status (`ReviewAttention`) reaproveita a leitura de `useRunActivity`, sem um segundo ciclo, e
+por isso conta só as execuções; a tela conta tudo.
+
 A entrada de pedidos (`features/ask`) só encaminha: o texto segue no estado da navegação (`shared/routing/handoff.ts`)
 até a tela que trata aquele tipo de pedido.
 
