@@ -322,6 +322,19 @@ public sealed class RuleDeclarationReviewTests : IDisposable
         Assert.Equal(ReviewVerdicts.ApprovedWithWarnings, review.Verdict);
     }
 
+    [Theory]
+    [InlineData("schema: 1\nrules: texto solto\n", "não pôde ser lida")]
+    [InlineData("schema: 1\nrules: [\n", "não pôde ser lida")]
+    [InlineData("schema: 1\nrules:\n  - severity: low\n", "não tem id")]
+    public async Task Sem_nenhum_ajuste_lido_a_limitacao_nao_diz_que_o_projeto_declara_ajustes(string declaration, string warning)
+    {
+        var (_, review) = await Review(declaration);
+
+        Assert.Contains(review.Limitations, text => text.Contains(warning, StringComparison.Ordinal));
+        Assert.DoesNotContain(review.Limitations, text => text.Contains("O projeto declara", StringComparison.Ordinal));
+        Assert.DoesNotContain(review.Limitations, text => text.Contains("O projeto ajustou", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task Revisao_gravada_antes_da_Q4_nao_tem_modo_e_vale_pela_regra_de_sempre()
     {

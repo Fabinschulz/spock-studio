@@ -15,6 +15,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_shell::process::CommandEvent;
 use tokio::sync::watch;
 
+use crate::approval_notice;
 use crate::diagnostic_log::Diagnostics;
 use crate::error_reporting::ErrorReporting;
 use crate::lock;
@@ -203,6 +204,7 @@ impl Engine {
         match parse_engine_line(line) {
             Some(EngineMessage::Response { id, value }) => self.0.rpc.resolve(&id, value),
             Some(EngineMessage::Event(value)) => {
+                approval_notice::on_engine_event(app, &value);
                 let _ = app.emit("engine_event", value);
             }
             None => self

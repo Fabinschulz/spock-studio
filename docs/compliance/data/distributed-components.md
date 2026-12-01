@@ -175,6 +175,7 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | native-tls | 0.2.18 | cargo | transitiva | x | x | MIT OR Apache-2.0 | CONFERE | BAIXO |
 | new_debug_unreachable | 1.0.6 | cargo | transitiva | x | x | MIT | CONFERE | BAIXO |
 | nix | 0.28.0 | cargo | transitiva | x | x | MIT | CONFERE | BAIXO |
+| notify-rust | 4.19.0 | cargo | transitiva | x | x | MIT OR Apache-2.0 | CONFERE | BAIXO |
 | num-conv | 0.2.2 | cargo | transitiva | x | x | MIT OR Apache-2.0 | CONFERE | BAIXO |
 | num-traits | 0.2.19 | cargo | transitiva | x | x | MIT OR Apache-2.0 | CONFERE | BAIXO |
 | object | 0.40.0 | cargo | transitiva |  | x | Apache-2.0 OR MIT | CONFERE | BAIXO |
@@ -263,11 +264,13 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | tauri | 2.12.7 | cargo | direta | x | x | Apache-2.0 OR MIT | CONFERE | BAIXO |
 | tauri-plugin-dialog | 2.8.4 | cargo | direta | x | x | Apache-2.0 OR MIT | CONFERE | BAIXO |
 | tauri-plugin-fs | 2.7.1 | cargo | transitiva | x | x | Apache-2.0 OR MIT | CONFERE | BAIXO |
+| tauri-plugin-notification | 2.8.1 | cargo | transitiva | x | x | Apache-2.0 OR MIT | CONFERE | BAIXO |
 | tauri-plugin-shell | 2.6.0 | cargo | direta | x | x | Apache-2.0 OR MIT | CONFERE | BAIXO |
 | tauri-plugin-single-instance | 2.5.5 | cargo | direta | x | x | Apache-2.0 OR MIT | CONFERE | BAIXO |
 | tauri-runtime | 2.12.4 | cargo | transitiva | x | x | Apache-2.0 OR MIT | CONFERE | BAIXO |
 | tauri-runtime-wry | 2.12.5 | cargo | transitiva | x | x | Apache-2.0 OR MIT | CONFERE | BAIXO |
 | tauri-utils | 2.10.4 | cargo | transitiva | x | x | Apache-2.0 OR MIT | CONFERE | BAIXO |
+| tauri-winrt-notification | 0.8.1 | cargo | transitiva | x |  | MIT OR Apache-2.0 | CONFERE | BAIXO |
 | tendril | 0.5.1 | cargo | transitiva | x | x | MIT OR Apache-2.0 | CONFERE | BAIXO |
 | thiserror | 1.0.69 | cargo | transitiva | x | x | MIT OR Apache-2.0 | CONFERE | BAIXO |
 | thiserror | 2.0.21 | cargo | transitiva | x | x | MIT OR Apache-2.0 | CONFERE | BAIXO |
@@ -322,14 +325,11 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | windows-numerics | 0.3.1 | cargo | transitiva | x |  | MIT OR Apache-2.0 | CONFERE | BAIXO |
 | windows-result | 0.4.1 | cargo | transitiva | x |  | MIT OR Apache-2.0 | CONFERE | BAIXO |
 | windows-strings | 0.5.1 | cargo | transitiva | x |  | MIT OR Apache-2.0 | CONFERE | BAIXO |
-| windows-sys | 0.45.0 | cargo | transitiva | x |  | MIT OR Apache-2.0 | CONFERE | BAIXO |
 | windows-sys | 0.60.2 | cargo | transitiva | x |  | MIT OR Apache-2.0 | CONFERE | BAIXO |
 | windows-sys | 0.61.2 | cargo | transitiva | x |  | MIT OR Apache-2.0 | CONFERE | BAIXO |
-| windows-targets | 0.42.2 | cargo | transitiva | x |  | MIT OR Apache-2.0 | CONFERE | BAIXO |
 | windows-targets | 0.53.5 | cargo | transitiva | x |  | MIT OR Apache-2.0 | CONFERE | BAIXO |
 | windows-threading | 0.2.1 | cargo | transitiva | x |  | MIT OR Apache-2.0 | CONFERE | BAIXO |
 | windows-version | 0.1.7 | cargo | transitiva | x |  | MIT OR Apache-2.0 | CONFERE | BAIXO |
-| windows_x86_64_msvc | 0.42.2 | cargo | transitiva | x |  | MIT OR Apache-2.0 | CONFERE | BAIXO |
 | windows_x86_64_msvc | 0.53.1 | cargo | transitiva | x |  | MIT OR Apache-2.0 | CONFERE | BAIXO |
 | winnow | 1.0.4 | cargo | transitiva | x | x | MIT | CONFERE | BAIXO |
 | winreg | 0.10.1 | cargo | transitiva | x |  | MIT | CONFERE | BAIXO |
@@ -339,13 +339,16 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | x11-dl | 2.21.0 | cargo | transitiva |  | x | MIT | CONFERE | BAIXO |
 | yoke | 0.8.4 | cargo | transitiva | x | x | Unicode-3.0 | CONFERE | BAIXO |
 | zbus | 5.19.0 | cargo | transitiva |  | x | MIT | CONFERE | BAIXO |
+| zbus | 6.6.0 | cargo | transitiva |  | x | MIT | CONFERE | BAIXO |
 | zbus_names | 4.3.5 | cargo | transitiva |  | x | MIT | CONFERE | BAIXO |
-| zcheapstr | 1.1.0 | cargo | transitiva |  | x | MIT | CONFERE | BAIXO |
+| zbus_utils | 6.2.0 | cargo | transitiva |  | x | MIT | CONFERE | BAIXO |
+| zcheapstr | 1.4.0 | cargo | transitiva |  | x | MIT | CONFERE | BAIXO |
 | zerofrom | 0.1.8 | cargo | transitiva | x | x | Unicode-3.0 | CONFERE | BAIXO |
 | zeroize | 1.9.2 | cargo | transitiva | x | x | Apache-2.0 OR MIT | CONFERE | BAIXO |
 | zerotrie | 0.2.5 | cargo | transitiva | x | x | Unicode-3.0 | CONFERE | BAIXO |
 | zerovec | 0.11.9 | cargo | transitiva | x | x | Unicode-3.0 | CONFERE | BAIXO |
 | zmij | 1.0.23 | cargo | transitiva | x | x | MIT | CONFERE | BAIXO |
+| zruntime | 0.2.4 | cargo | transitiva |  | x | MIT | CONFERE | BAIXO |
 | zvariant | 5.15.1 | cargo | transitiva |  | x | MIT | CONFERE | BAIXO |
 | zvariant_utils | 4.2.0 | cargo | transitiva |  | x | MIT | CONFERE | BAIXO |
 | @babel/code-frame | 7.29.7 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |

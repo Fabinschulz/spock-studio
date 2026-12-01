@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Spock Studio 0.1.0 - Spock Studio para Windows x64 (instalador NSIS)",
-  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-windows-x64--instalador-nsis--7fc93400-55f8-49b7-9dc7-c5ec329d7740",
+  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-windows-x64--instalador-nsis--152fc09a-bcaf-4b37-a2ec-eadc78445f66",
   "creationInfo": {
-    "created": "2026-12-01T15:45:35Z",
+    "created": "2026-12-01T19:51:29Z",
     "creators": [
       "Tool: spock-compliance-generator-1.0.0"
     ],
@@ -2862,6 +2862,31 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-cargo-notify-rust-4.19.0",
+      "name": "notify-rust",
+      "versionInfo": "4.19.0",
+      "downloadLocation": "https://github.com/hoodie/notify-rust",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de tauri-plugin-notification. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/notify-rust-4.19.0.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/notify-rust@4.19.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "57da5b5d3b7809bf71858da5a2818c3404ca4688c02c8abecdda0fcdec235df3"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-cargo-num-conv-0.2.2",
       "name": "num-conv",
       "versionInfo": "0.2.2",
@@ -4712,6 +4737,31 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-cargo-tauri-plugin-notification-2.8.1",
+      "name": "tauri-plugin-notification",
+      "versionInfo": "2.8.1",
+      "downloadLocation": "https://github.com/tauri-apps/plugins-workspace",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0 OR MIT",
+      "licenseConcluded": "Apache-2.0 OR MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-notification-2.8.1.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/tauri-plugin-notification@2.8.1"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "14a226bfb8189ec4ab2c1936e66330ad06c44d9f6c54a674338208491dee177f"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-cargo-tauri-plugin-shell-2.6.0",
       "name": "tauri-plugin-shell",
       "versionInfo": "2.6.0",
@@ -4833,6 +4883,31 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "28d1d33d4453c5df0bf1672dbc7ada69d8ed74f56a4316d964a4aa73d4ecd3ad"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-tauri-winrt-notification-0.8.1",
+      "name": "tauri-winrt-notification",
+      "versionInfo": "0.8.1",
+      "downloadLocation": "https://github.com/tauri-apps/winrt-notification",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de notify-rust. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-winrt-notification-0.8.1.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/tauri-winrt-notification@0.8.1"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "f37a6c354fd28fc9e322ed9bd47e3959576dad28c9d58ea1cf888cce1c7ccb36"
         }
       ]
     },
@@ -6112,31 +6187,6 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-Package-cargo-windows-sys-0.45.0",
-      "name": "windows-sys",
-      "versionInfo": "0.45.0",
-      "downloadLocation": "https://github.com/microsoft/windows-rs",
-      "filesAnalyzed": false,
-      "licenseDeclared": "MIT OR Apache-2.0",
-      "licenseConcluded": "MIT OR Apache-2.0",
-      "copyrightText": "NOASSERTION",
-      "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de os_pipe. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-sys-0.45.0.",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:cargo/windows-sys@0.45.0"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "75283be5efb2831d37ea142365f009c02ec203cd29a3ebecbc093d52315b66d0"
-        }
-      ]
-    },
-    {
       "SPDXID": "SPDXRef-Package-cargo-windows-sys-0.60.2",
       "name": "windows-sys",
       "versionInfo": "0.60.2",
@@ -6146,7 +6196,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de dirs-sys. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-sys-0.60.2.",
+      "comment": "Uso: transitiva de tauri-plugin-shell. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-sys-0.60.2.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -6171,7 +6221,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de mio. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-sys-0.61.2.",
+      "comment": "Uso: transitiva de dirs-sys. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-sys-0.61.2.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -6183,31 +6233,6 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
-        }
-      ]
-    },
-    {
-      "SPDXID": "SPDXRef-Package-cargo-windows-targets-0.42.2",
-      "name": "windows-targets",
-      "versionInfo": "0.42.2",
-      "downloadLocation": "https://github.com/microsoft/windows-rs",
-      "filesAnalyzed": false,
-      "licenseDeclared": "MIT OR Apache-2.0",
-      "licenseConcluded": "MIT OR Apache-2.0",
-      "copyrightText": "NOASSERTION",
-      "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de windows-sys. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-targets-0.42.2.",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:cargo/windows-targets@0.42.2"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "8e5180c00cd44c9b1c88adb3693291f1cd93605ded80c250a75d472756b4d071"
         }
       ]
     },
@@ -6283,31 +6308,6 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "e4060a1da109b9d0326b7262c8e12c84df67cc0dbc9e33cf49e01ccc2eb63631"
-        }
-      ]
-    },
-    {
-      "SPDXID": "SPDXRef-Package-cargo-windows-x86-64-msvc-0.42.2",
-      "name": "windows_x86_64_msvc",
-      "versionInfo": "0.42.2",
-      "downloadLocation": "https://github.com/microsoft/windows-rs",
-      "filesAnalyzed": false,
-      "licenseDeclared": "MIT OR Apache-2.0",
-      "licenseConcluded": "MIT OR Apache-2.0",
-      "copyrightText": "NOASSERTION",
-      "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de windows-targets. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_x86_64_msvc-0.42.2.",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:cargo/windows_x86_64_msvc@0.42.2"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "9aec5da331524158c6d1a4ac0ab1541149c0b9505fde06423b02f5ef0106b9f0"
         }
       ]
     },
@@ -11863,7 +11863,7 @@
     {
       "spdxElementId": "SPDXRef-Package-cargo-dirs-sys-0.5.0",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-sys-0.60.2"
+      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-sys-0.61.2"
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-dom-query-0.28.0",
@@ -12613,7 +12613,7 @@
     {
       "spdxElementId": "SPDXRef-Package-cargo-muda-0.20.0",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-sys-0.60.2"
+      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-sys-0.61.2"
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-native-tls-0.2.18",
@@ -12639,6 +12639,21 @@
       "spdxElementId": "SPDXRef-Package-cargo-nix-0.28.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-libc-0.2.191"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-notify-rust-4.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-log-0.4.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-notify-rust-4.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-serde-1.0.229"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-notify-rust-4.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tauri-winrt-notification-0.8.1"
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-open-5.4.5",
@@ -12673,7 +12688,7 @@
     {
       "spdxElementId": "SPDXRef-Package-cargo-os-pipe-1.2.3",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-sys-0.45.0"
+      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-sys-0.61.2"
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-parking-lot-0.12.5",
@@ -13548,7 +13563,7 @@
     {
       "spdxElementId": "SPDXRef-Package-cargo-socket2-0.6.5",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-sys-0.60.2"
+      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-sys-0.61.2"
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-softbuffer-0.4.8",
@@ -13897,6 +13912,51 @@
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-tauri-plugin-fs-2.7.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-url-2.5.8"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-plugin-notification-2.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-log-0.4.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-plugin-notification-2.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-notify-rust-4.19.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-plugin-notification-2.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-rand-0.10.4"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-plugin-notification-2.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-serde-1.0.229"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-plugin-notification-2.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-serde-json-1.0.154"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-plugin-notification-2.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tauri-2.12.7"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-plugin-notification-2.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-thiserror-2.0.21"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-plugin-notification-2.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-time-0.3.55"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-plugin-notification-2.8.1",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-url-2.5.8"
     },
@@ -14276,6 +14336,21 @@
       "relatedSpdxElement": "SPDXRef-Package-cargo-walkdir-2.5.0"
     },
     {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-winrt-notification-0.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-thiserror-2.0.21"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-winrt-notification-0.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-version-0.1.7"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-winrt-notification-0.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-0.62.2"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-cargo-tendril-0.5.1",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-new-debug-unreachable-1.0.6"
@@ -14563,7 +14638,7 @@
     {
       "spdxElementId": "SPDXRef-Package-cargo-tray-icon-0.25.1",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-sys-0.60.2"
+      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-sys-0.61.2"
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-ureq-3.5.2",
@@ -14743,7 +14818,7 @@
     {
       "spdxElementId": "SPDXRef-Package-cargo-winapi-util-0.1.11",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-sys-0.60.2"
+      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-sys-0.61.2"
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-window-vibrancy-0.8.1",
@@ -14753,7 +14828,7 @@
     {
       "spdxElementId": "SPDXRef-Package-cargo-window-vibrancy-0.8.1",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-sys-0.60.2"
+      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-sys-0.61.2"
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-window-vibrancy-0.8.1",
@@ -14836,11 +14911,6 @@
       "relatedSpdxElement": "SPDXRef-Package-cargo-windows-link-0.2.1"
     },
     {
-      "spdxElementId": "SPDXRef-Package-cargo-windows-sys-0.45.0",
-      "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-targets-0.42.2"
-    },
-    {
       "spdxElementId": "SPDXRef-Package-cargo-windows-sys-0.60.2",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-windows-targets-0.53.5"
@@ -14849,11 +14919,6 @@
       "spdxElementId": "SPDXRef-Package-cargo-windows-sys-0.61.2",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-windows-link-0.2.1"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-cargo-windows-targets-0.42.2",
-      "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-x86-64-msvc-0.42.2"
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-windows-targets-0.53.5",
