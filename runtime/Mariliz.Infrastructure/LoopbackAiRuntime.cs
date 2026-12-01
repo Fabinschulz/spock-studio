@@ -20,8 +20,16 @@ public sealed class LoopbackAiRuntime : IAiRuntime, IInvestigationRuntime, ICont
     public const string DiagnosticPrefix = "[ia] ";
     public const int MaxDiagnosticLines = 400;
     public const int MaxDiagnosticLength = 500;
-    private static readonly TimeSpan StartupBudget = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan StartupBudget = ReadStartupBudget();
     private static readonly TimeSpan PingTimeout = TimeSpan.FromSeconds(5);
+
+    // 20 s bastam para um Python que sobe sozinho (a importação do LangGraph leva alguns segundos). MARILIZ_AI_STARTUP_SECONDS existe para a
+    // suíte de testes, que sobe dezenas de processos ao mesmo tempo e, com a máquina carregada, passava dos 20 s sem nada estar travado.
+    private static TimeSpan ReadStartupBudget() =>
+        int.TryParse(Environment.GetEnvironmentVariable("MARILIZ_AI_STARTUP_SECONDS"), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var seconds)
+        && seconds is >= 1 and <= 600
+            ? TimeSpan.FromSeconds(seconds)
+            : TimeSpan.FromSeconds(20);
 
     private readonly string? _scriptPath;
     private readonly string? _pythonOverride;
