@@ -60,7 +60,7 @@ public sealed class ProjectIntegrationService(
     }
 
     // O dado que ficou fora do novo recorte é apagado na hora.
-    public ProjectIntegration Configure(string projectId, string integrationId, IReadOnlyList<string>? dataKinds, bool? feedsKnowledge)
+    public ProjectIntegration Configure(string projectId, string integrationId, IReadOnlyList<string>? dataKinds, bool? feedsKnowledge, IdeLevel? ide = null)
     {
         var integration = Require(projectId, integrationId);
         if (activity.IsRunning(integrationId)) throw IntegrationErrors.SyncRunning();
@@ -69,7 +69,9 @@ public sealed class ProjectIntegrationService(
         if (dataKinds is not null)
             updated = updated with { Scope = updated.Scope with { DataKinds = ValidKinds(connectors.Require(integration.Provider), dataKinds) } };
         if (feedsKnowledge is { } feeds)
-            updated = updated with { Policy = new ContextualizationPolicy(feeds) };
+            updated = updated with { Policy = updated.Policy with { FeedsKnowledge = feeds } };
+        if (ide is { } level)
+            updated = updated with { Policy = updated.Policy with { Ide = level } };
 
         store.SaveIntegration(updated);
         if (dataKinds is not null)
@@ -112,6 +114,7 @@ public sealed class ProjectIntegrationService(
             ["connectionId"] = integration.ConnectionId,
             ["resource"] = integration.Scope.Resource,
             ["dataKinds"] = new JsonArray(integration.Scope.DataKinds.Select(k => (JsonNode)JsonValue.Create(k)!).ToArray()),
-            ["feedsKnowledge"] = integration.Policy.FeedsKnowledge
+            ["feedsKnowledge"] = integration.Policy.FeedsKnowledge,
+            ["ide"] = IntegrationJson.Node(integration.Policy.Ide)
         });
 }

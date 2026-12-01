@@ -52,8 +52,9 @@ public sealed class EngineComposition : IDisposable
     public IacStateService IacState(WorkspaceAuthorizer workspace, CloudHub? cloud, IProjectFilesFactory files, IRunStore store, RunTracker tracker) =>
         new(workspace, new IacConfigReader(), _states, _registry, cloud, files, store, _runner, _clock, tracker, _audit);
 
-    public ManagementService Management(WorkspaceAuthorizer workspace, IntegrationHub hub) =>
-        new(workspace, hub, _clock, new FileRiskHistoryStore(DataRoot));
+    /// <param name="forIde">Para o que sai do Spock rumo a uma IDE: fonte com <see cref="IdeLevel.None"/> não entra nos números.</param>
+    public ManagementService Management(WorkspaceAuthorizer workspace, IntegrationHub hub, bool forIde = false) =>
+        new(workspace, hub, _clock, new FileRiskHistoryStore(DataRoot), forIde ? integration => integration.Policy.Ide != IdeLevel.None : null);
 
     public void Dispose()
     {

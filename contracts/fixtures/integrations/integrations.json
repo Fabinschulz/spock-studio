@@ -14,7 +14,8 @@
         ]
       },
       "policy": {
-        "feedsKnowledge": false
+        "feedsKnowledge": false,
+        "ide": "summary"
       },
       "linkedAt": "2026-11-10T12:00:00+00:00",
       "connectionName": "GitHub da equipe",
