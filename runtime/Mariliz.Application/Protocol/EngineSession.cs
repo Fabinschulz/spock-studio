@@ -20,6 +20,7 @@ using Mariliz.Application.Management.Investigation;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Models;
 using Mariliz.Application.Quality;
+using Mariliz.Application.Reporting;
 using Mariliz.Application.Timeline;
 using Mariliz.Application.Workflows;
 using Mariliz.Application.Workspace;
@@ -36,6 +37,7 @@ public sealed class EngineSession
     private readonly WorkflowRequestHandler? _workflows;
     private readonly IntegrationRequestHandler? _integrations;
     private readonly RunTracker? _tracker;
+    private readonly IErrorReporter _errors;
     private readonly Dictionary<string, IRequestHandler> _routes;
     private readonly SemaphoreSlim _outputGate = new(1, 1);
     private TextWriter? _output;
@@ -81,9 +83,11 @@ public sealed class EngineSession
         IacDriftScheduler? iacSchedules = null,
         BootService? boot = null,
         CodeReviewService? quality = null,
-        ReviewDecisionService? qualityDecisions = null)
+        ReviewDecisionService? qualityDecisions = null,
+        IErrorReporter? errors = null)
     {
         _engineVersion = engineVersion;
+        _errors = errors ?? NullErrorReporter.Instance;
         _workspace = workspace;
         _tracker = tracker;
         _workflows = workflows is null ? null : new WorkflowRequestHandler(workflows);
@@ -292,6 +296,7 @@ public sealed class EngineSession
         {
             // Fronteira de cada pedido: nenhuma falha de um pedido derruba a sessão (e com ela o motor).
             // O texto da exceção pode conter caminhos ou dados do projeto: só o tipo vai para o protocolo.
+            if (UnexpectedFailures.IsUnexpected(ex)) _errors.Report(ex);
             return Reply(ProtocolMessages.Error(request.Id, ProtocolErrorCodes.InternalError, $"Falha interna ({ex.GetType().Name})."));
         }
     }
