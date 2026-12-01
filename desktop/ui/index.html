@@ -5,9 +5,53 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Spock Studio</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <style>
+      /* A abertura: o fundo é o da aplicação (--color-background), o mesmo de `backgroundColor` em tauri.conf.json, para a
+         janela não piscar branco enquanto o pacote carrega. Um teste mantém as três cores iguais. */
+      html,
+      body {
+        margin: 0;
+        background: #151515;
+        color-scheme: dark;
+      }
+      .splash {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 16px;
+        color: #a0a0a0;
+        font:
+          500 14px system-ui,
+          sans-serif;
+      }
+      .splash img {
+        width: 56px;
+        height: 56px;
+        border-radius: 14px;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .splash img {
+          animation: splash-breathe 1.6s ease-in-out infinite;
+        }
+      }
+      @keyframes splash-breathe {
+        50% {
+          opacity: 0.55;
+          transform: scale(0.96);
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- O React troca o conteúdo de #root na primeira renderização: a abertura some sozinha, sem código para removê-la. -->
+    <div id="root">
+      <div class="splash" role="status">
+        <img src="./favicon.svg" alt="" width="56" height="56" />
+        <span>Abrindo o Spock Studio…</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
