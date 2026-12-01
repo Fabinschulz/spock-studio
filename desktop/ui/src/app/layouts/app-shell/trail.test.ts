@@ -30,7 +30,7 @@ describe('trailOf', () => {
 
   it('Histórico e Conexões são áreas com tela própria', () => {
     expect(trailOf('/execucoes')).toEqual([{ label: 'Histórico', to: '/execucoes' }, { label: 'Execuções' }]);
-    expect(trailOf('/cloud')).toEqual([{ label: 'Conexões', to: '/integracoes' }, { label: 'Nuvem' }]);
+    expect(trailOf('/cloud')).toEqual([{ label: 'Conexões', to: '/conexoes' }, { label: 'Nuvem' }]);
   });
 
   it('as Configurações têm trilha própria, que leva à primeira seção', () => {

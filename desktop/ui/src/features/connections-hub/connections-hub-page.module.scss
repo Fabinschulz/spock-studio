@@ -1,0 +1,213 @@
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.summaryText {
+  margin: 0;
+}
+
+.attention {
+  color: var(--tone-warning-fg);
+  font-weight: 500;
+}
+
+.meta {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+// O detalhe vem primeiro no documento: abaixo da largura em que cabe ao lado, ele aparece em cima da lista, onde a
+// pessoa acabou de clicar, e o foco já está nele. Ao lado, a área da grade o põe à direita.
+.container {
+  container-type: inline-size;
+}
+
+.body {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@container (min-width: 62rem) {
+  .withDetail {
+    grid-template-columns: minmax(0, 1fr) 24rem;
+    grid-template-areas: 'list detail';
+    align-items: start;
+
+    .list {
+      grid-area: list;
+    }
+
+    .detail {
+      grid-area: detail;
+      position: sticky;
+      top: var(--space-3);
+      // Mais alto que a janela, o painel fixo esconderia os botões de baixo: ele rola por dentro.
+      max-height: calc(100vh - 8rem);
+      overflow-y: auto;
+    }
+  }
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-3);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 8px);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-card-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+// O aberto se marca por forma (filete e fundo), não só por cor.
+.selected {
+  background: var(--color-card-selected);
+  border-color: var(--color-primary);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.cardHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.cardName {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+// Duas linhas bastam para reconhecer a falha; o texto inteiro e o que fazer estão no detalhe.
+.cardError {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--tone-danger-fg);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 8px);
+
+  p {
+    margin: 0;
+  }
+}
+
+.detailHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.detailTitle {
+  margin: 0;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+
+  > div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  dt {
+    color: var(--color-text-muted);
+  }
+
+  dd {
+    margin: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+}
+
+.technical {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.detailActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.manage {
+  padding-inline: var(--space-2);
+}

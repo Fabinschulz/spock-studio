@@ -1,0 +1,123 @@
+import { errorMessage, type EngineClient } from '@/shared/api';
+import { EmptyState, ErrorState, InlineNotice, LoadingState, Page, PageSection } from '@/shared/components';
+import { useReturnFocus } from '@/shared/hooks';
+import { cn } from '@/shared/utils';
+import { Button } from '@mariliz/ui-kit';
+import { useId, useMemo, useState } from 'react';
+
+import styles from './connections-hub-page.module.scss';
+import { HubCard } from './components/hub-card';
+import { HubDetail } from './components/hub-detail';
+import { HubSummary } from './components/hub-summary';
+import { HubToolbar } from './components/hub-toolbar';
+import { KIND_LABEL_PLURAL, recheckable } from './domain/hub-entry';
+import { applyFilters, groupEntries, NO_FILTERS } from './domain/hub-filter';
+import { useConnectionsHub } from './hooks/use-connections-hub';
+import { createHubApi } from './service/hub-api';
+
+export function ConnectionsHubPage({ client }: { client: EngineClient }) {
+  const api = useMemo(() => createHubApi(client), [client]);
+  const { hub, now, entries, unavailable, busy, progress, checking, message, recheck, recheckAll } =
+    useConnectionsHub(api);
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const triggerRef = useReturnFocus(selectedId);
+  const detailId = useId();
+
+  const visible = applyFilters(entries, filters);
+  const groups = groupEntries(visible);
+  // Uma conexão que sumiu da leitura (removida em outra tela) fecha o detalhe sozinha.
+  const selected = entries.find((entry) => entry.id === selectedId) ?? null;
+
+  return (
+    <Page
+      title="Visão geral"
+      description="Tudo o que o Spock Studio pode usar: ferramentas, nuvem e modelos de IA, e se cada uma está funcionando."
+      details="A conferência lê do provedor e registra o resultado; ela não altera nada do lado dele. As credenciais ficam protegidas neste computador e não aparecem aqui."
+      width="wide"
+    >
+      {!hub.settled ? <LoadingState>Lendo as conexões…</LoadingState> : null}
+      {hub.settled && hub.value === null ? (
+        <ErrorState onRetry={hub.reload}>{errorMessage(hub.error, 'Não foi possível ler as conexões.')}</ErrorState>
+      ) : null}
+
+      {hub.value ? (
+        <>
+          {unavailable.length > 0 ? (
+            <InlineNotice tone="warning" title="Parte das conexões não pôde ser lida">
+              Faltou ler: {unavailable.map((kind) => KIND_LABEL_PLURAL[kind]).join(', ')}. O que aparece abaixo está
+              completo, mas não inclui isso.{' '}
+              <Button type="button" variant="text" size="small" onClick={hub.reload}>
+                Ler de novo
+              </Button>
+            </InlineNotice>
+          ) : null}
+          {message ? <InlineNotice tone="warning">{message}</InlineNotice> : null}
+
+          <HubSummary
+            entries={entries}
+            now={now}
+            busy={busy}
+            progress={progress}
+            canRecheck={recheckable(entries).length > 0}
+            onRecheckAll={() => void recheckAll()}
+          />
+          <HubToolbar entries={entries} filters={filters} onChange={setFilters} />
+
+          <div className={styles.container}>
+            <div className={cn(styles.body, selected && styles.withDetail)}>
+              {selected ? (
+                <HubDetail
+                  key={selected.id}
+                  id={detailId}
+                  entry={selected}
+                  now={now}
+                  busy={busy}
+                  checking={checking === selected.id}
+                  onRecheck={() => void recheck(selected)}
+                  onClose={() => setSelectedId(null)}
+                />
+              ) : null}
+
+              <div className={styles.list}>
+                {entries.length === 0 ? (
+                  <EmptyState>
+                    Nenhuma conexão para mostrar. Abra Serviços, Nuvem ou Modelos de IA para conectar.
+                  </EmptyState>
+                ) : groups.length === 0 ? (
+                  <EmptyState
+                    action={
+                      <Button type="button" variant="outlined" size="small" onClick={() => setFilters(NO_FILTERS)}>
+                        Limpar filtros
+                      </Button>
+                    }
+                  >
+                    Nenhuma conexão combina com a busca e os filtros escolhidos.
+                  </EmptyState>
+                ) : (
+                  groups.map((group) => (
+                    <PageSection key={group.id} title={`${group.title} (${group.entries.length})`}>
+                      <ul className={styles.cards}>
+                        {group.entries.map((entry) => (
+                          <HubCard
+                            key={entry.id}
+                            entry={entry}
+                            now={now}
+                            selected={entry.id === selected?.id}
+                            detailId={detailId}
+                            buttonRef={triggerRef(entry.id)}
+                            onSelect={() => setSelectedId(entry.id === selected?.id ? null : entry.id)}
+                          />
+                        ))}
+                      </ul>
+                    </PageSection>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </>
+      ) : null}
+    </Page>
+  );
+}
