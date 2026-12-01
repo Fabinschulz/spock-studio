@@ -427,6 +427,14 @@ credencial fica só no computador e que a IDE só consulta. O banco salvo entra 
 `spock.yaml`. Detalhe em [CONNECTOR_HUB.md](CONNECTOR_HUB.md) §5.1. Pendências: SQLite no formulário, rodar com DBHub, IDE e
 banco reais, e ver a tela ao vivo.
 
+**Estado da orientação de entrega (2026-12-01):** o bloco do Harness que o Spock gerencia no `CLAUDE.md` e no `AGENTS.md` e
+a regra do Cursor ganharam uma linha: antes de dar a tarefa por pronta, ver o que mudou com `spock_git_changes`; se ela veio de
+um item de trabalho, conferir a entrega com `spock_delivery_check` (informando `item`) e, se há pull request, o estado dele com
+`spock_pull_request_status`. É texto, não trava nada: a IDE decide se chama. Efeito em projetos já configurados: o bloco muda de
+conteúdo, então o plano do Harness mostra os arquivos de IDE como desatualizados (`files-outdated` no diagnóstico) até a pessoa
+aprovar a atualização no aplicativo. O golden `plan.json` foi regenerado. Limites: nenhuma IDE real foi usada para ver se o
+agente segue a orientação; o hook por prompt não repete o lembrete.
+
 **Estado do D1, metade GitHub (2026-12-01):** `spock_pull_request_status` (`Mcp/PullRequestStatusTool.cs`, contrato
 `spock_pull_request_status.output.schema.json`). O servidor MCP nunca chama o GitHub: a sincronização do aplicativo guarda o detalhe
 de cada pull request aberto (`WorkItem.PullRequest`: branches, se dá para mesclar, linhas e arquivos, revisões, checks) e a
@@ -503,8 +511,8 @@ tarefa e não entrou. Nenhuma IDE real. A metade GitHub do D1 (`pull_request_sta
 - **Limites.** O histórico de risco (`management.risk_history`) só reflete a pendência na próxima sincronização completa:
   `management.risks` muda na hora ao resolver ou assinar, a trilha não. Revisão inconclusiva ou sem alterações, sem bloqueio
   contado, não gera o risco. A ferramenta e o risco foram testados com dados semeados: nenhuma IDE, Jira ou GitHub reais. Não
-  feito: orientar o agente (bloco do `CLAUDE.md`) a chamar `spock_delivery_check` antes de concluir, critério com id (`AC-1`)
-  ligado a evidência e a classificação por tipo do item.
+  feito: critério com id (`AC-1`) ligado a evidência e a classificação por tipo do item. A orientação ao agente saiu na entrega
+  seguinte (ver "Estado da orientação de entrega").
 
 **Estado do D2 (2026-12-01):** a revisão da Qualidade parte de um item sincronizado. `quality.item.list` e
 `quality.item.criteria` (só leem o que já foi sincronizado), leitor determinístico dos critérios na descrição
@@ -556,7 +564,7 @@ seguidas a data da última completa se perde, e a fonte aparece como nunca compl
 | 7 | Nova conexão (Azure DevOps ou MCP de banco) | Não atendido | I1, I2, F4 |
 | 8 | Projeto não autorizado | **Atendido**: o servidor não sobe sem vínculo e trata fora do escopo como inexistente | Código de erro tipado (F3') |
 | 9 | Jira indisponível | **Não atendido**: a data mostrada não é a da sincronização | E0 |
-| 10 | Entrega concluída | Parcial: a Qualidade aponta achados e pede decisão, com critérios digitados ou lidos do item sincronizado (D2); a IDE lê a entrega por `spock_delivery_check` e a Gestão mostra o risco `delivery-pending` (D3) | Ver numa IDE real; orientar o agente a chamar a ferramenta ao concluir |
+| 10 | Entrega concluída | Parcial: a Qualidade aponta achados e pede decisão, com critérios digitados ou lidos do item sincronizado (D2); a IDE lê a entrega por `spock_delivery_check` e a Gestão mostra o risco `delivery-pending` (D3) | Ver numa IDE real; o bloco do Harness já orienta o agente a chamá-la ao concluir (falta ver se ele obedece) |
 | 11 | Portfólio pelo gestor | Parcial: a tela funciona com dados semeados | GitHub e Jira reais de ponta a ponta; portfólio na IDE (M1) |
 | 12 | Públicos diferentes | Só no Modelo A: cada pessoa vê o que a credencial e os vínculos dela permitem | Papéis dependem de DD-1 e DD-2 (M3) |
 
