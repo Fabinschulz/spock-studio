@@ -93,7 +93,7 @@ internal static class McpEntry
         return 0;
     }
 
-    private static string? DeclarationIn(string directory)
+    internal static string? DeclarationIn(string directory)
     {
         // Na mesma ordem da detecção do projeto: spock.yaml, depois o mariliz.yaml de um projeto anterior à troca de nome.
         foreach (var naming in Core.Policy.HarnessNaming.All)

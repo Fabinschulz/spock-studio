@@ -38,11 +38,12 @@ if (args is ["version"])
     return 0;
 }
 if (args is [ContextHookEntry.Command, ..]) return ContextHookEntry.Run(args[1..]);
+if (args is [DatabaseEntry.Command, ..]) return await DatabaseEntry.RunAsync(args[1..], cts.Token);
 // O host inicia o motor sem argumentos. Um argumento que não se entende (do lançador spock, por exemplo) não pode virar um
 // sidecar parado esperando o protocolo na entrada.
 if (args.Length > 0)
 {
-    Console.Error.WriteLine($"Argumento desconhecido: {args[0]}. Use: spock mcp --project-dir <pasta> | spock context session | spock context prompt | spock version");
+    Console.Error.WriteLine($"Argumento desconhecido: {args[0]}. Use: spock mcp --project-dir <pasta> | spock db --project-dir <pasta> | spock context session | spock context prompt | spock version");
     return 2;
 }
 
