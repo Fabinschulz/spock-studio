@@ -11,11 +11,12 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_shell::process::CommandEvent;
 use tokio::sync::watch;
 
 use crate::diagnostic_log::Diagnostics;
+use crate::error_reporting::ErrorReporting;
 use crate::lock;
 use crate::protocol::{
     encode_request, error_code, method, parse_engine_line, EngineMessage, HostError,
@@ -111,10 +112,10 @@ impl Engine {
             let Err(error) = engine.start_and_handshake(&app).await else {
                 return;
             };
-            engine.0.diagnostics.host(&format!(
-                "motor indisponível: {} ({})",
-                error.message, error.code
-            ));
+            engine.log_failure(
+                &app,
+                &format!("motor indisponível: {} ({})", error.message, error.code),
+            );
             let (next, restart) = lifecycle::on_handshake_error(&error.code, &engine.0.restarts);
             if !engine.set_if_starting(&app, next) {
                 return;
@@ -229,10 +230,18 @@ impl Engine {
             self.0.lifecycle.send_replace(next);
             return;
         }
-        self.0.diagnostics.host(&exit_message(code));
+        self.log_failure(app, &exit_message(code));
         self.set(app, next);
         if restart {
             self.boot(app.clone());
+        }
+    }
+
+    /// Uma falha inesperada do motor: vai ao registro da tela e, se a pessoa deixou, ao relatório de erros do host.
+    fn log_failure(&self, app: &AppHandle, message: &str) {
+        self.0.diagnostics.host(message);
+        if let Some(reporting) = app.try_state::<ErrorReporting>() {
+            reporting.report_failure(message);
         }
     }
 
