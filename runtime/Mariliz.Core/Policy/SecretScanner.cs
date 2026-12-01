@@ -42,6 +42,13 @@ public static class SecretScanner
 
     public const string RedactedLine = "[linha omitida: possível segredo]";
 
+    // Troca só o trecho que casa, não a linha: numa mensagem de erro, omitir a linha esconderia o próprio erro.
+    public static string Redact(string content, string marker)
+    {
+        foreach (var (_, pattern) in Rules) content = pattern.Replace(content, marker);
+        return content;
+    }
+
     // Usado antes de mostrar conteúdo de arquivo.
     public static string RedactLines(string content)
     {
