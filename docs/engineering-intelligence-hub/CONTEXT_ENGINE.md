@@ -96,7 +96,8 @@ Algoritmo, sem modelo:
 3. junta candidatos de cada seção com seu custo em tokens (tiktoken, como `ContextReviewService`);
 4. ordena por prioridade da intenção e, dentro da seção, por relevância (RRF para trechos, recência para mudanças,
    gravidade para riscos);
-5. corta no orçamento por seção e no total; registra o que ficou de fora (`omitted[]` com motivo);
+5. corta no orçamento por seção e no total; registra o que ficou de fora (`omitted[]` com motivo). A prioridade é
+   estrita: depois do primeiro item que não cabe, nada de prioridade menor entra, mesmo que coubesse no que sobrou;
 6. devolve itens com proveniência e `freshness`, mais `limitations[]`.
 
 O consumidor decide o que fazer com `omitted[]`; o MCP devolve como dica ("há mais 12 trechos: refine a busca").

@@ -112,10 +112,14 @@ public sealed class ContextEngine(
         var title = $"# Contexto do projeto {project.DisplayName} ({intent})";
         var kept = new List<ContextItem>();
         var omitted = new List<ContextOmission>();
+        // A ordem dos candidatos é a prioridade, e ela é estrita: depois do primeiro que não cabe, nada de prioridade menor entra,
+        // mesmo que coubesse no que sobrou. Senão um aviso curto tomava o lugar de uma política que ficou de fora.
+        var full = false;
         foreach (var item in candidates)
         {
-            if (counter.Count(Render(title, sections, [.. kept, item], limitations)) <= budget) kept.Add(item);
-            else omitted.Add(new ContextOmission(item.Section, item.Ref, "Não coube no orçamento de tokens."));
+            full = full || counter.Count(Render(title, sections, [.. kept, item], limitations)) > budget;
+            if (full) omitted.Add(new ContextOmission(item.Section, item.Ref, "Não coube no orçamento de tokens."));
+            else kept.Add(item);
         }
         // O aviso do que ficou de fora também gasta tokens: se ele estourar o orçamento, sai mais um item do fim.
         var text = Render(title, sections, kept, limitations, omitted.Count);
