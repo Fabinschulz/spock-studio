@@ -197,7 +197,9 @@ O caminho da falha até a correção ficava espalhado entre Execuções, Auditor
 - **Auditoria**: "Copiar as N entradas" leva a trilha mostrada, em texto, para quem audita.
 - **Diagnóstico**: o registro recente se filtra por origem (motor ou aplicativo) e por uma palavra, com a contagem de cada origem.
 
-Ficou de fora, por depender de outra mudança: o indicador de saúde das conexões na barra de status, que usa a Visão geral de Conexões.
+### Saúde das conexões na barra de status
+
+Quando uma ou mais conexões estão em "Precisam de atenção" na Visão geral de Conexões, a barra de status mostra "N conexões precisam de atenção", em tom de aviso e com ícone, e o item leva a essa tela. Sem nenhuma, ou enquanto não se sabe (fora do aplicativo, motor que ainda não está pronto, leitura que falhou), o item não aparece: a barra não repete "tudo bem". A conta é a da própria Visão geral (`buildEntries` e `bucketOf`), exposta pelo hook `useConnectionsAttention` de `features/connections-hub`; uma fonte que o motor não respondeu não entra nela. A leitura acontece uma vez quando o motor fica pronto e de novo quando a janela volta ao foco, no máximo a cada 5 minutos, sem consulta em intervalo fixo e sem método novo no motor.
 
 ## 6. Simples e avançado
 
