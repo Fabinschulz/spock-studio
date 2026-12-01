@@ -427,6 +427,21 @@ credencial fica só no computador e que a IDE só consulta. O banco salvo entra 
 `spock.yaml`. Detalhe em [CONNECTOR_HUB.md](CONNECTOR_HUB.md) §5.1. Pendências: SQLite no formulário, rodar com DBHub, IDE e
 banco reais, e ver a tela ao vivo.
 
+**Estado do D1, metade local (2026-12-01):** `spock_git_changes` (`Mcp/GitChangesTool.cs`, leitor tipado em
+`Quality/Git/GitRepositoryReader.cs`, contrato `spock_git_changes.output.schema.json`). Só leitura, sem vínculo nem nível de
+IDE (é código do próprio projeto). Devolve o repositório (branch, detached, HEAD, upstream com adiantado e atrasado), o estado da
+árvore (staged, modificados, não rastreados, em conflito), a base escolhida e o porquê (argumento, upstream, `main` ou `master`,
+nenhuma), os commits desde a base (até 20: hash, data, autor sem e-mail, assunto redigido), os arquivos alterados da branch e
+da árvore (até 200 cada: caminho, status, linhas, classificação; nunca conteúdo nem diff), os worktrees (até 20) e os totais
+reais. `base` com cara de opção volta `INVALID_ARGUMENT`; base inexistente, `ITEM_NOT_FOUND`; pasta sem git, git ausente ou
+`safe.directory` recusado respondem com estado e motivo, sem erro. O `git diff` renova o `.git/index` mesmo com
+`--no-optional-locks`: a leitura roda sobre uma cópia do índice, e um teste prova que o `.git` não muda. Limites: quando a base é
+o upstream, a lista mostra só o que ainda não foi enviado (a ferramenta diz e sugere informar `base`); arquivo novo não
+rastreado, binário e conflito vêm sem contagem de linhas; o `FileClassifier` só vê o caminho e o que o git diz sobre binário;
+numa subpasta de repositório, os arquivos cobrem só a pasta do projeto e os commits, o repositório inteiro; os filtros do
+`.gitattributes` podem rodar no `status`, como já ocorre na Qualidade. "Arquivos fora do escopo declarado" depende do pacote de
+tarefa e não entrou. Nenhuma IDE real. A metade GitHub do D1 (`pull_request_status`, por sincronização) é outro PR.
+
 **Estado do C4 (2026-12-01):** três pedaços, feitos em paralelo e entregues juntos.
 
 - **`ide.denied` e `ide.diagnostics`.** O Spock grava `ide.denied`, sem conteúdo, quando recusa a IDE (`PROJECT_NOT_FOUND`,

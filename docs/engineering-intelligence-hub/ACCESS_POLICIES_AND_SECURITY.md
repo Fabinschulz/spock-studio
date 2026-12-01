@@ -54,6 +54,7 @@ senhas, tokens, chaves de API, credenciais de banco, strings de conexão, chaves
 | Proteção | Hoje | Proposta |
 | --- | --- | --- |
 | Cofre do SO | DPAPI validado; Keychain e Secret Service não validados (R-26) | Validar em máquina real |
+| `spock_git_changes` (D1) | Código do próprio projeto, sem vínculo nem nível de IDE. `base` passa por `IsSafeRef` e `--end-of-options`; só comandos de leitura do git; assuntos de commit passam pelo `RedactLines`; nunca e-mail do autor, conteúdo nem diff. O `git diff` renova o `.git/index` mesmo com `--no-optional-locks`, então a leitura roda sobre uma cópia do índice (`GIT_INDEX_FILE`) | Manter; o `GitChangeReader` da Qualidade ainda usa `git diff` direto |
 | Redação na saída MCP | `SecretScanner.RedactLines` em todo texto | Manter; aplicar também ao `structuredContent` |
 | Redação no gerador de arquivos | Diff com segredos omitidos | `EV-CTX-SEC` (C4): o `SecretScanner` varre o trecho do Spock de cada arquivo de IDE gerado e os textos dos hooks; a evidência cita arquivo, linha e regra, nunca o valor |
 | Ambiente de processos filhos | **Herdado inteiro** (R-10) | Filtro padrão por lista permitida (PATH, HOME, TEMP, LANG, variáveis da ferramenta), como o terminal; **pré-requisito** para o cliente MCP e para hooks que chamam o motor |
