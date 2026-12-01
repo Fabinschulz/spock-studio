@@ -20,11 +20,12 @@ public sealed class ConfigureProjectService(
     IClock clock,
     RunTracker tracker,
     IModelSettings? models = null,
-    Func<string, IReadOnlyList<DatabaseDeclaration>>? pendingDatabases = null)
+    Func<string, IReadOnlyList<DatabaseDeclaration>>? pendingDatabases = null,
+    IContextProbe? contextProbe = null)
 {
     private readonly PlanSessionStore _plans = new();
     private readonly ProjectPlanner _planner = new(runner);
-    private readonly ApplyService _apply = new(runner, store, clock, models);
+    private readonly ApplyService _apply = new(runner, store, clock, models, contextProbe);
     private readonly RevertService _revert = new(store, clock);
 
     public async Task<DiscoveryReport> DiscoverAsync(string projectId, CancellationToken ct)
@@ -114,7 +115,7 @@ public sealed class ConfigureProjectService(
             {
                 run.SetState(RunStates.Validating);
                 var report = await ValidationService.RunAsync(runner, store, files, root, projectId,
-                    ct => _planner.ReplanAsync(projectId, root, files, new PlanOptions(null), ct), run.Cancellation.Token, models, new RunEvalProgress(run));
+                    ct => _planner.ReplanAsync(projectId, root, files, new PlanOptions(null), ct), run.Cancellation.Token, models, new RunEvalProgress(run), contextProbe);
 
                 var result = ResultJson.BuildValidation(run.RunId, projectId, report);
                 SaveValidationJournal(run, startedAt, report, result);
