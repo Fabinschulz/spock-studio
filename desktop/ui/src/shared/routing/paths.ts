@@ -5,6 +5,7 @@ export const paths = {
   projectKnowledge: '/projeto/conhecimento',
   projectArchitecture: '/projeto/arquitetura',
   projectCatalog: '/projeto/catalogo',
+  projectDatabase: '/projeto/banco',
   configure: '/configurar',
   engineeringRequest: '/pedido',
   agents: '/agentes',

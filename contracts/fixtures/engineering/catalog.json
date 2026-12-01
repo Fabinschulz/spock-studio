@@ -790,13 +790,13 @@
         "kind": "config",
         "title": "Configuração do banco para as IDEs (.spock/dbhub.toml)",
         "version": "0.1.0",
-        "whatItDoes": "Escreve o .spock/dbhub.toml a partir da seção databases do spock.yaml: uma fonte por banco, com variáveis de ambiente no lugar de host, banco, usuário e senha, e uma ferramenta de consulta somente leitura com teto de linhas.",
-        "whenItActs": "Só quando o spock.yaml declara bancos. O DBHub lê este arquivo quando a IDE inicia o servidor do banco.",
+        "whatItDoes": "Escreve o .spock/dbhub.toml a partir da seção databases do spock.yaml: uma fonte por banco, com variáveis de ambiente no lugar de host, banco, usuário e senha, e uma ferramenta de consulta somente leitura com teto de linhas. A equipe revisa este arquivo no PR.",
+        "whenItActs": "Só quando o spock.yaml declara bancos. O comando spock db o entrega ao DBHub quando a IDE inicia o servidor, depois de conferir que ele é igual ao que o Spock geraria.",
         "reads": [
           "A seção databases do spock.yaml"
         ],
         "canChange": [
-          "Só o próprio .spock/dbhub.toml, que é do Spock. Nenhuma credencial é gravada: os valores ficam nas variáveis de ambiente de quem abre a IDE."
+          "Só o próprio .spock/dbhub.toml, que é do Spock. Nenhuma credencial é gravada: o Spock entrega os valores ao processo do DBHub, a partir do cofre do sistema de cada máquina."
         ],
         "tools": [],
         "origin": "Escrito pelo Spock Studio, no formato do DBHub (github.com/bytebase/dbhub, licença MIT).",
@@ -814,10 +814,10 @@
         "kind": "tool",
         "title": "Servidor MCP do banco (.mcp.json)",
         "version": "0.1.0",
-        "whatItDoes": "Registra o servidor MCP do banco (DBHub, somente leitura) no .mcp.json, na chave spock-db, ao lado da chave spock, para o Claude Code consultar o banco que a equipe declarou.",
-        "whenItActs": "Quando o Claude Code abre o projeto e liga os servidores MCP aprovados pela pessoa. O servidor é iniciado por npx.",
+        "whatItDoes": "Registra no .mcp.json, na chave spock-db, ao lado da chave spock, o comando spock db, que liga o banco que a equipe declarou ao Claude Code por um servidor DBHub somente leitura. A chave não leva endereço, usuário nem senha: cada pessoa os informa na tela do Spock, e a senha fica só no cofre do sistema.",
+        "whenItActs": "Quando o Claude Code abre o projeto e liga os servidores MCP aprovados pela pessoa. O Spock inicia o DBHub com npx.",
         "reads": [
-          "As tabelas e os dados do banco, pelo usuário que as variáveis de ambiente indicam, só com consultas de leitura e no máximo o teto de linhas"
+          "As tabelas e os dados do banco, pelo usuário que a pessoa informou, só com consultas de leitura e no máximo o teto de linhas"
         ],
         "canChange": [
           "Só a chave spock-db em mcpServers no .mcp.json; o resto do arquivo é da equipe. O banco não é alterado: o servidor só lê."
@@ -838,10 +838,10 @@
         "kind": "tool",
         "title": "Servidor MCP do banco (.codex/config.toml)",
         "version": "0.1.0",
-        "whatItDoes": "Registra o servidor MCP do banco (DBHub, somente leitura) no .codex/config.toml, na tabela mcp_servers.spock-db, ao lado da tabela spock.",
+        "whatItDoes": "Registra no .codex/config.toml, na tabela mcp_servers.spock-db, ao lado da tabela spock, o comando spock db, que liga o banco declarado ao Codex por um servidor DBHub somente leitura. Sem endereço, usuário nem senha no arquivo.",
         "whenItActs": "Quando o Codex abre o projeto confiável e liga os servidores MCP.",
         "reads": [
-          "As tabelas e os dados do banco, pelo usuário que as variáveis de ambiente indicam, só com consultas de leitura e no máximo o teto de linhas"
+          "As tabelas e os dados do banco, pelo usuário que a pessoa informou, só com consultas de leitura e no máximo o teto de linhas"
         ],
         "canChange": [
           "Só a tabela mcp_servers.spock-db no .codex/config.toml; o resto do arquivo é da equipe. O banco não é alterado."
@@ -862,10 +862,10 @@
         "kind": "tool",
         "title": "Servidor MCP do banco (.cursor/mcp.json)",
         "version": "0.1.0",
-        "whatItDoes": "Registra o servidor MCP do banco (DBHub, somente leitura) no .cursor/mcp.json, na chave spock-db, apontando o arquivo de configuração pela pasta aberta (${workspaceFolder}).",
+        "whatItDoes": "Registra no .cursor/mcp.json, na chave spock-db, o comando spock db com a pasta aberta (${workspaceFolder}), que liga o banco declarado ao Cursor por um servidor DBHub somente leitura. Sem endereço, usuário nem senha no arquivo.",
         "whenItActs": "Quando o Cursor abre o projeto; ele pede aprovação antes de usar cada ferramenta.",
         "reads": [
-          "As tabelas e os dados do banco, pelo usuário que as variáveis de ambiente indicam, só com consultas de leitura e no máximo o teto de linhas"
+          "As tabelas e os dados do banco, pelo usuário que a pessoa informou, só com consultas de leitura e no máximo o teto de linhas"
         ],
         "canChange": [
           "Só a chave spock-db em mcpServers no .cursor/mcp.json; o resto do arquivo é da equipe. O banco não é alterado."

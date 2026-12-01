@@ -191,7 +191,8 @@ internal sealed class Journey
     public TempProject Project { get; }
     public List<(string Type, JsonObject Data)> Events { get; } = [];
 
-    public Journey(TempProject project, Func<ProcessSpec, CancellationToken, Task<ProcessResult?>>? intercept = null, IProjectFilesFactory? files = null, IClock? clock = null)
+    public Journey(TempProject project, Func<ProcessSpec, CancellationToken, Task<ProcessResult?>>? intercept = null, IProjectFilesFactory? files = null, IClock? clock = null,
+        Func<string, IReadOnlyList<Mariliz.Application.Harness.DatabaseDeclaration>>? pendingDatabases = null)
     {
         Project = project;
         Runner = new InterceptingRunner(intercept);
@@ -199,7 +200,7 @@ internal sealed class Journey
         Tracker = new RunTracker((_, _, type, data, _) => { lock (Events) Events.Add((type, data)); });
         var workspace = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem());
         ProjectId = workspace.Authorize(project.Root).Project!.ProjectId;
-        Service = new ConfigureProjectService(workspace, files ?? new TestFilesFactory(), Runner, Store, clock ?? new SystemClock(), Tracker);
+        Service = new ConfigureProjectService(workspace, files ?? new TestFilesFactory(), Runner, Store, clock ?? new SystemClock(), Tracker, pendingDatabases: pendingDatabases);
     }
 
     public static Func<ProcessSpec, CancellationToken, Task<ProcessResult?>> FakeInstaller(TempProject project, int exitCode = 0) => (spec, _) =>
@@ -209,8 +210,8 @@ internal sealed class Journey
         return Task.FromResult<ProcessResult?>(new ProcessResult(exitCode, "", exitCode == 0 ? "" : "boom", false, false));
     };
 
-    public Task<ConfigurationPlan> PlanAsync(string? env = "claude-code", bool force = false) =>
-        Service.PlanAsync(ProjectId, new PlanOptions(env, force), CancellationToken.None);
+    public Task<ConfigurationPlan> PlanAsync(string? env = "claude-code", bool force = false, IReadOnlyList<Mariliz.Application.Harness.DatabaseDeclaration>? databases = null) =>
+        Service.PlanAsync(ProjectId, new PlanOptions(env, force, Databases: databases), CancellationToken.None);
 
     public static ApplyApprovals ApproveAll(ConfigurationPlan plan, ConflictResolution? conflicts = null)
     {

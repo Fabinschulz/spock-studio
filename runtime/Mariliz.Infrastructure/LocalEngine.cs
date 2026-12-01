@@ -18,7 +18,9 @@ public sealed class LocalEngine
         Workspace = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), rememberWorkspaces ? new FileWorkspaceRegistry(dataRoot) : null);
         Tracker = new RunTracker(emit, Clock);
         Settings = new ModelKeyring(dataRoot, LocalIntegrationHub.SecretVault(dataRoot));
-        Configure = new ConfigureProjectService(Workspace, Files, Runner, Store, Clock, Tracker, Settings);
+        var connections = new Databases.FileDatabaseConnectionStore(dataRoot);
+        Configure = new ConfigureProjectService(Workspace, Files, Runner, Store, Clock, Tracker, Settings,
+            projectId => Workspace.StableIdOf(projectId) is { } stable ? Application.Databases.DatabaseConnectionService.PendingDeclarations(connections.Read(stable)) : []);
         Runs = new RunQueries(Tracker, Store, new RunCatalog(Store, Workspace, Tracker));
     }
 

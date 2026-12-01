@@ -114,7 +114,7 @@ public sealed partial class DatabaseDeclaration
             if (Forbidden(database) is { } field)
                 return $"{declarationName}: o banco '{database.Id}' não aceita '{field}'. O spock.yaml vai para o Git e nunca carrega credencial nem endereço: "
                     + (DatabaseEngines.IsNetwork(database.Engine)
-                        ? $"defina no ambiente da IDE {string.Join(", ", database.Variables)} e apague '{field}'."
+                        ? $"apague '{field}' e informe o endereço, o banco, o usuário e a senha na tela do Spock (Projeto, Banco de dados): a senha vai para o cofre do sistema."
                         : $"apague '{field}'; o SQLite usa só 'path'.");
 
             if (DatabaseEngines.IsNetwork(database.Engine))
