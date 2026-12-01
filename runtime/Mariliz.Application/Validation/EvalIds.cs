@@ -8,6 +8,10 @@ public static class EvalIds
     public const string Skill = "EV-SKILL-001";
     public const string SkillSize = "EV-SKILL-002";
     public const string Hook = "EV-HOOK-001";
+    public const string ContextBlock = "EV-CTX-001";
+    public const string ContextMcp = "EV-CTX-002";
+    public const string ContextHook = "EV-CTX-003";
+    public const string ContextSecrets = "EV-CTX-SEC";
     public const string Rule = "EV-RULE-001";
     public const string Reference = "EV-REF-001";
     public const string Specification = "EV-SPEC-001";

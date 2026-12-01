@@ -1,9 +1,14 @@
 using System.Text;
 using System.Text.Json.Nodes;
+using Mariliz.Application.Cloud;
+using Mariliz.Application.Context;
+using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Harness;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Workspace;
+using Mariliz.Infrastructure.Cloud;
+using Mariliz.Infrastructure.Engineering;
 using Mariliz.Infrastructure.Integrations;
 
 namespace Mariliz.Infrastructure;
@@ -19,10 +24,24 @@ public sealed class LocalEngine
         Tracker = new RunTracker(emit, Clock);
         Settings = new ModelKeyring(dataRoot, LocalIntegrationHub.SecretVault(dataRoot));
         var connections = new Databases.FileDatabaseConnectionStore(dataRoot);
+        var tokenizers = new TiktokenTokenizers();
+        _context = new Lazy<ContextEngine>(() => BuildContext(tokenizers));
         Configure = new ConfigureProjectService(Workspace, Files, Runner, Store, Clock, Tracker, Settings,
-            projectId => Workspace.StableIdOf(projectId) is { } stable ? Application.Databases.DatabaseConnectionService.PendingDeclarations(connections.Read(stable)) : []);
+            projectId => Workspace.StableIdOf(projectId) is { } stable ? Application.Databases.DatabaseConnectionService.PendingDeclarations(connections.Read(stable)) : [],
+            new ContextProbe(Workspace, () => _context.Value, tokenizers));
         Runs = new RunQueries(Tracker, Store, new RunCatalog(Store, Workspace, Tracker));
     }
+
+    private readonly Lazy<ContextEngine> _context;
+
+    // O mesmo contexto do hook de sessão e do MCP, só leitura: listar vínculos e conexões não chama conta nenhuma, então o transporte
+    // das integrações e a cloud sem provedores nunca são usados.
+    public ContextEngine Context => _context.Value;
+
+    private ContextEngine BuildContext(ITokenizers tokenizers) =>
+        new(Workspace, new HarnessStatusService(Workspace, Files, Clock), new FileTechnologyProfileStore(DataRoot), tokenizers, Clock,
+            LocalIntegrationHub.Create(DataRoot, Workspace, Clock, new HttpsConnectorTransport()),
+            new CloudHub(new FileCloudStore(DataRoot), new CloudProviderRegistry([]), Workspace, Clock, new FileAuditLog(DataRoot, Clock)));
 
     public string DataRoot { get; }
     public FileRunStore Store { get; }

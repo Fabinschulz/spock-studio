@@ -141,7 +141,10 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
         new QualityGateRunner(engine.Runner, new QualityGateCatalog(new LocalProjectFilesFactory())), new DependencyScanner(osv)),
     qualityDecisions: new ReviewDecisionService(engine.Workspace, reviewStore, engine.Clock, integrations.Audit),
     databases: new DatabaseConnectionService(engine.Workspace, engine.Files, new Mariliz.Infrastructure.Databases.FileDatabaseConnectionStore(engine.DataRoot),
-        LocalIntegrationHub.SecretVault(engine.DataRoot), engine.Clock));
+        LocalIntegrationHub.SecretVault(engine.DataRoot), engine.Clock),
+    // A versão não depende do orçamento: o menor basta para calculá-la.
+    ideDiagnostics: new IdeDiagnosticsService(engine.Workspace, integrations.AuditReader, engine.Clock, harnessStatus.Inspect,
+        projectId => contextEngine.Compose(projectId, ContextIntents.Bootstrap, ContextEngine.MinBudget).ContextVersion));
 // Verificação de drift agendada: uma volta por minuto enquanto o motor vive; falha de uma volta não derruba o laço.
 _ = Task.Run(async () =>
 {

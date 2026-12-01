@@ -319,7 +319,7 @@ roadmap está e o que muda.
 | --- | --- | --- |
 | P0 integridade | H0-1 a H0-5 | H0-6 (edição no build, decisão do dono); H0-7 com chave oficial; H0-8 (aceitar ou rejeitar as ADRs 0002 a 0008) |
 | Context Foundation | F1; F2 com `bootstrap` e `architecture`; F3 sobre o SDK oficial, com quatro ferramentas estruturadas | F2: intenções `management`, `development`, `infrastructure`, `delivery`. F3: erros tipados, auditoria nas nove ferramentas sem registro, `iac_validate` com a anotação certa, `tools/list_changed`. F4 inteiro |
-| SPOCK Connect | C1, C2, C3, escolha de ambientes na tela | C4 (diagnóstico na tela, `ide.denied`, evals de contexto); C5 (Claude Code logado, Codex e Cursor instalados); o terminal `grok` do Cursor |
+| SPOCK Connect | C1, C2, C3, C4 (diagnóstico por IDE na tela, `ide.denied`, evals de contexto), escolha de ambientes na tela | C5 (Claude Code logado, Codex e Cursor instalados); o terminal `grok` do Cursor; ver o diagnóstico numa IDE real |
 | Enterprise Intelligence | Leituras de gestão pelo `spock_boot`; texto de gestão no `project_briefing` | E1 (catálogo de métricas), E2 (Jira com descrição e critérios), E3 (frescor) |
 | Delivery Verification | Diff local, juízes determinísticos, gates e decisão de entrega na Qualidade (ADR-0011); análise de arquitetura (D4, sem as ferramentas MCP) | Ligação com o item de trabalho (D2); PR, reviews e checks (D1); exposição pelo MCP (D3) |
 | P2 | — | Tudo: RAG em projeto real, Copilot, lado Google, Azure DevOps, cliente MCP, metadados de banco, pacotes |
@@ -426,6 +426,30 @@ versiona só a chave `spock-db` (`spock db --project-dir .`) e o `.spock/dbhub.t
 credencial fica só no computador e que a IDE só consulta. O banco salvo entra no próximo plano para ser declarado no
 `spock.yaml`. Detalhe em [CONNECTOR_HUB.md](CONNECTOR_HUB.md) §5.1. Pendências: SQLite no formulário, rodar com DBHub, IDE e
 banco reais, e ver a tela ao vivo.
+
+**Estado do C4 (2026-12-01):** três pedaços, feitos em paralelo e entregues juntos.
+
+- **`ide.denied` e `ide.diagnostics`.** O Spock grava `ide.denied`, sem conteúdo, quando recusa a IDE (`PROJECT_NOT_FOUND`,
+  `PROJECT_AMBIGUOUS`, `PROJECT_NOT_AUTHORIZED`, `POLICY_DENIED`), no servidor MCP e nos hooks; para esses quatro códigos ele
+  **substitui** o antigo `ide.context_read` com `outcome=refused` (os demais erros seguem como antes). O `ide.bootstrap` ganhou
+  `ide: "cursor"` quando o hook é do Cursor. `ide.diagnostics { projectId }` só lê: cruza a trilha dos últimos 14 dias (até 500
+  eventos) com o estado dos arquivos de IDE do Harness e a versão atual do contexto, e devolve para Claude Code, Cursor e
+  Codex: se está configurada, a última atividade, a versão do contexto que recebeu (atual, desatualizada ou não conferida), as
+  recusas e as divergências (`not-configured`, `files-outdated`, `context-stale`, `never-seen`, `recent-denials`,
+  `no-prompt-hook`). Fixture `contracts/fixtures/golden/ide-diagnostics.json`, conferida pela tela.
+- **Tela.** Seção "Diagnóstico por IDE" em Agentes, só leitura, com "Ler de novo". Sem rota nova.
+- **Evals.** `EV-CTX-001` (blocos de CLAUDE.md, AGENTS.md e da regra do Cursor íntegros contra o lock), `EV-CTX-002` (as
+  configurações MCP chamam `spock mcp --project-dir` para a pasta do projeto, e o bootstrap em processo devolve o projeto certo,
+  estável), `EV-CTX-003` (o resumo do hook de sessão cabe em 1.500 tokens, ou no `--budget` registrado, e o aviso do prompt em
+  300; opcional) e `EV-CTX-SEC` (nenhum segredo nos blocos, nas configurações nem nos textos dos hooks). A validação passa de 15
+  para 19 evals; a porta `IContextProbe` leva o motor de contexto até ela.
+- **Limites.** O nome da IDE é o que ela declara no `initialize`, e os nomes reais de `client` de cada IDE são uma suposição
+  tolerante (só `claude-code` aparece nos testes). Claude Code e Codex chamam o mesmo comando de hook, então hook sem marca vai
+  para o Claude Code (ou para o Codex quando só ele tem hooks no lock). A atividade só aparece depois da primeira chamada, e o
+  hook por prompt só deixa registro quando avisa algo. `spock_context_bootstrap` pelo MCP não grava a versão do contexto em
+  campo próprio, então `lastContextVersion` reflete só o hook de sessão. Hook rodado em pasta fora do Spock grava um
+  `ide.denied` sem projeto (uma linha por prompt) e não aparece em tela nenhuma. O `EV-CTX-001` compara com o lock, não com o que
+  o plano geraria hoje. Nenhuma IDE real, Jira ou GitHub: só dados semeados, e a tela não foi vista ao vivo.
 
 **Estado do D3 (2026-12-01):** dois pedaços, feitos em paralelo e entregues juntos.
 

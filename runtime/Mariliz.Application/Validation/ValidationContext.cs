@@ -18,7 +18,9 @@ public sealed record ValidationContext(
     IProcessRunner Runner,
     Func<CancellationToken, Task<ConfigurationPlan>> Replan,
     IReadOnlyList<EvalSummary> PreviousEvals,
-    IModelSettings? Models = null)
+    IModelSettings? Models = null,
+    IContextProbe? Context = null,
+    string ProjectId = "")
 {
     // Os mesclados e "kept" ficam no lock para a decisão não se perder, mas não são avaliados: as regras de conformidade valem para o que geramos.
     public HarnessNaming Naming { get; } = Files.Naming();
