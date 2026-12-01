@@ -113,23 +113,36 @@ configuração com as proteções que consegue impor:
 
 - **Declaração sem credencial.** A seção `databases` do `spock.yaml` aceita `id`, `engine` (`postgres`, `mysql`, `mariadb`,
   `sqlserver`, `sqlite`), `port`, `ssl`, `path` (só SQLite) e `maxRows`. Host, banco, usuário, senha, string de conexão e URL são
-  **recusados** com mensagem que diz quais variáveis de ambiente definir: o `spock.yaml` vai para o Git. As variáveis têm nome
-  derivado do id (`LOJA_DB_HOST`, `_DB_NAME`, `_DB_USER`, `_DB_PASSWORD`) e o Spock nunca grava os valores.
+  **recusados**: o `spock.yaml` vai para o Git, e a mensagem manda a pessoa para a tela **Banco de dados** do Spock.
+- **A credencial é digitada na tela e fica só no computador** (tela *Projeto › Banco de dados*, `/projeto/banco`; protocolo
+  `database.list/save/remove/check`). A **senha vai para o cofre do sistema**, com a chave `db:<id estável do projeto>:<banco>`;
+  **host, banco e usuário** vão para a pasta de dados do Spock (`<dados>/databases/<id estável>.json`). Nada disso entra no
+  projeto, no Git, no `.mcp.json`, no `.toml`, no diário, na auditoria ou em resposta do protocolo; a tela nunca recebe a senha de
+  volta. Sem cofre no sistema, nada é salvo. A conferência da tela só abre a porta do endereço (3 s): não abre sessão, então não
+  diz se a senha está certa.
+- **`spock db --project-dir .`** é o comando que a IDE inicia (chave `spock-db`, no lugar do `npx` direto). Ele exige o projeto
+  autorizado no Spock, lê a declaração, busca a senha no cofre e inicia o DBHub **entregando host, banco, usuário e senha só pelo
+  ambiente do processo filho**. O `.spock/dbhub.toml` do projeto (sem credencial, com `${VARIÁVEIS}`) só é usado se for idêntico
+  ao que o Spock geraria; senão o comando grava uma cópia temporária na pasta de dados e a apaga ao sair. Banco declarado e ainda
+  não configurado nesta máquina é avisado e fica de fora.
+- **O plano propõe a declaração.** O banco salvo na tela e ainda não declarado entra no próximo plano do Configurar (campo
+  `databases` do plano), para a pessoa revisar o diff e aprovar; a porta escrita à mão no `spock.yaml` é preservada.
 - **Somente leitura e teto de linhas** (500 por padrão, no máximo 1.000) em cada fonte. Não há opção para escrever.
 - **Gerenciado como o resto do Harness:** plano com diff, conflito se a chave for editada à mão, replano limpo, e tirar a
   declaração tira só o trecho do banco e o `.spock/dbhub.toml`. A chave `spock-db` fica ao lado da `spock` no `.mcp.json`, no
   `.cursor/mcp.json` e no `.codex/config.toml`, sem tocar no resto dos arquivos (isso exigiu o plano aceitar **vários trechos
   por arquivo**).
-- **Não depende do lançador `spock`**: o servidor do banco é iniciado por `npx`.
+- **Depende do lançador `spock` e do Node** (`spock db` inicia o DBHub por `npx`). Sem o lançador no PATH, o plano avisa em vez
+  de gravar a chave.
 
 O que **não** muda e a pessoa precisa saber: a regra de somente leitura do DBHub é uma segunda barreira (use no banco um usuário
-com permissão só de leitura); o Spock não sabe para onde as variáveis apontam, então produção continua sendo escolha de quem
-define o ambiente (R-16: o uso pretendido é banco local ou de desenvolvimento); o `npx` baixa o pacote na primeira vez; a
-versão fixada é a `1.4.0`, a que a referência já usa, e a configuração das versões 2.x não foi conferida. O comando é gravado
-para o sistema da máquina que planeja (`cmd /c npx` no Windows); outra máquina verá a diferença no plano.
+com permissão só de leitura; a tela diz isso ao lado do campo de usuário); o DBHub é externo e o Spock não audita o tráfego dele;
+produção continua sendo escolha de quem informa o endereço (R-16: o uso pretendido é banco local ou de desenvolvimento); o `npx`
+baixa o pacote na primeira vez; a versão fixada é a `1.4.0`, e a configuração das versões 2.x não foi conferida. SQLite não tem
+credencial e se declara só no `spock.yaml` (a tela cobre os bancos de rede).
 
-Não foi executado: nenhum DBHub, nenhuma IDE e nenhum banco. Os testes conferem o que o Spock grava, não o que o DBHub faz com
-isso. A tela de Configurar ainda não tem formulário para declarar bancos: por ora a declaração é no `spock.yaml`.
+Não foi executado: nenhum DBHub, nenhuma IDE e nenhum banco reais, e a tela não foi vista ao vivo. Os testes conferem o que o
+Spock grava, entrega e esconde (inclusive que a senha não aparece em arquivo, resposta ou tela), não o que o DBHub faz com isso.
 
 ## 6. Cliente MCP (P2)
 

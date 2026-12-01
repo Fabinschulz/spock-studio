@@ -1,0 +1,51 @@
+import { z } from 'zod';
+
+/** O que a pessoa informou neste computador. A senha nunca faz parte da resposta do motor. */
+const databaseLocalSchema = z.object({
+  host: z.string(),
+  port: z.number().nullable(),
+  database: z.string(),
+  user: z.string(),
+  savedAt: z.string()
+});
+
+export const databaseViewSchema = z.object({
+  id: z.string(),
+  engine: z.string(),
+  ssl: z.boolean(),
+  path: z.string().nullable(),
+  maxRows: z.number().nullable(),
+  /** O banco está no spock.yaml (o que a equipe versiona). Falso: foi configurado aqui e falta o plano que o declara. */
+  declared: z.boolean(),
+  local: databaseLocalSchema.nullable(),
+  /** A senha está no cofre do sistema; o valor não sai do motor. */
+  passwordStored: z.boolean(),
+  /** Tem tudo o que precisa para a IDE conectar neste computador. */
+  configured: z.boolean()
+});
+
+export const databaseOverviewSchema = z.object({
+  projectId: z.string(),
+  stableId: z.string().nullable(),
+  vaultAvailable: z.boolean(),
+  vaultName: z.string(),
+  vaultHint: z.string().nullable(),
+  databases: z.array(databaseViewSchema)
+});
+
+export const databaseListSchema = z.object({ overview: databaseOverviewSchema });
+
+export const databaseSavedSchema = z.object({
+  overview: databaseOverviewSchema,
+  /** O spock.yaml já tem este banco como foi informado; se não, falta o plano que o grava. */
+  declarationInSync: z.boolean()
+});
+
+export const databaseCheckSchema = z.object({
+  check: z.object({ id: z.string(), reachable: z.boolean(), message: z.string() })
+});
+
+export type DatabaseView = z.infer<typeof databaseViewSchema>;
+export type DatabaseOverview = z.infer<typeof databaseOverviewSchema>;
+export type DatabaseSaved = z.infer<typeof databaseSavedSchema>;
+export type DatabaseCheck = z.infer<typeof databaseCheckSchema>['check'];

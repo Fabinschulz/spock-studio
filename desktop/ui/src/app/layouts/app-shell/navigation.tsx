@@ -130,6 +130,12 @@ const ENGINEERING: NavArea = {
           label: 'Biblioteca de capacidades',
           to: pathTo('projectCatalog'),
           keywords: 'catálogo skills hooks agentes MCP assistentes capacidades'
+        },
+        {
+          id: 'database',
+          label: 'Banco de dados',
+          to: pathTo('projectDatabase'),
+          keywords: 'banco credenciais senha cofre consulta SQL postgres mysql dbhub MCP somente leitura'
         }
       ]
     },

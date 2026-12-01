@@ -52,6 +52,7 @@ export const routes: RouteObject[] = [
               { path: paths.projectCatalog, element: page(() => import('./routes/project-catalog')) },
               { path: paths.projectKnowledge, element: page(() => import('./routes/project-knowledge')) },
               { path: paths.projectArchitecture, element: page(() => import('./routes/project-architecture')) },
+              { path: paths.projectDatabase, element: page(() => import('./routes/project-database')) },
               { path: paths.timeline, element: page(() => import('./routes/timeline')) },
               { path: paths.audit, element: page(() => import('./routes/audit')) },
               { path: paths.agents, element: page(() => import('./routes/agents')) },
