@@ -391,6 +391,26 @@ nada externo:
   não trazem a lista de fontes: ela está no passo de indicadores. Um catálogo legível pela tela ou por um método do protocolo
   não foi criado.
 
+**Estado do F4 (2026-11-30):** feito na branch `feat/f4-politica-por-destino`, em escopo menor que o proposto, de propósito:
+
+- **Só o destino que tinha consumidor.** A política continua `FeedsKnowledge` (índice e assistente, que já eram um só
+  portão) e ganha `Ide`: `none` ou `summary`. Os outros destinos da proposta (`management`, `workflow`, `assistant`
+  separado de `knowledge`) não têm leitor próprio no código; criá-los seria um interruptor que nada lê. Entram com o
+  consumidor que os exigir.
+- **O que `none` faz.** A fonte some do pacote de abertura da IDE (nem o nome aparece: só "N integrações com o contexto
+  fechado") e dos números de gestão que o MCP devolve (`project_briefing` e as leituras do `spock_boot`). A tela do Spock
+  continua vendo tudo. A política entra no `contextVersion`.
+- **O que `summary` é.** O que a IDE já recebia: números, estados e datas, sem título nem descrição de item. A busca do
+  MCP já deixava de fora os itens externos antes do F4; isso continua.
+- **Níveis reservados.** `items` (títulos e estados) e `full` (descrição e critérios) só entram no enum junto com o código que
+  os entrega (E2), para a política não prometer o que nada lê. É o que impede a leitura de descrição e comentários do Jira
+  de chegar à IDE sem decisão do projeto.
+- **Compatibilidade.** Arquivo de vínculo antigo, sem o campo, lê como `summary`. O protocolo `integration.configure` aceita
+  `ide` (`none` ou `summary`) e recusa outro valor; `feedsKnowledge` segue como estava. A central de conexões e a linha de cada
+  integração mostram e mudam o nível.
+- **Não feito.** `ide.denied` (C4), política por papel (depende de identidade) e qualquer filtro por tipo de dado dentro de uma
+  fonte.
+
 **Estado do E0 (2026-11-30):** feito na branch `fix/gestao-frescor-das-fontes`. A data de uma fonte passou a ser a do fim
 da última sincronização completa (`SyncedData.LastCompleteAt`); sem nenhuma completa, vale a leitura mais recente para a
 linha do portfólio e para o contexto da IDE, e o indicador fica sem data. Mudou nos quatro lugares que usavam a data do

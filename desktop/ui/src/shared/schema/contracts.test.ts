@@ -289,6 +289,7 @@ describe('contrato da central de integrações (fixtures do motor)', () => {
       dataKinds: ['issues', 'pullRequests']
     });
     expect(integration?.policy.feedsKnowledge).toBe(false);
+    expect(integration?.policy.ide).toBe('summary');
     expect(integration?.items).toMatchObject({ total: 2, byStatusCategory: { done: 1, todo: 1 } });
   });
 
@@ -624,7 +625,7 @@ describe('contrato do resumo por conexão (fixture do motor)', () => {
     expect(parsed.connections.map((entry) => entry.impact)).toEqual(['read', 'read']);
     const used = parsed.connections[0]!;
     expect(used.projects).toHaveLength(1);
-    expect(used.projects[0]).toMatchObject({ resource: 'acme/app', feedsKnowledge: false });
+    expect(used.projects[0]).toMatchObject({ resource: 'acme/app', feedsKnowledge: false, ide: 'summary' });
     expect(used.projects[0]!.dataKinds.map((kind) => kind.label)).toEqual(['Issues', 'Pull requests']);
     expect(parsed.connections[1]!.projects).toEqual([]);
   });
