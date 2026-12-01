@@ -42,7 +42,7 @@ public sealed class CliRunner(
                                    [--approve-removals] [--allow-specification-reinstall] [--update-specification] [--yes] [--json]
           mariliz validate <pasta> [--json]
           mariliz revert   <pasta> [--run <id>] [--yes] [--json]
-          mariliz context  <pasta> [--intent bootstrap] [--budget <tokens>] [--json]
+          mariliz context  <pasta> [--intent bootstrap|architecture|development|management|infrastructure|delivery] [--budget <tokens>] [--json]
 
         Nada é gravado sem aprovação: 'apply' aprova só criar e atualizar arquivos; remoções, comandos e
         substituição de arquivos seus exigem as opções acima. Conflitos mantêm o seu arquivo por padrão.

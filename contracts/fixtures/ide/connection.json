@@ -9,7 +9,7 @@
     {
       "name": "spock_context_bootstrap",
       "title": "Contexto de abertura do projeto",
-      "description": "Comece por aqui numa sessão nova: identidade do projeto (id estável e cópia), o que cada integração e conexão cloud libera, há quanto tempo cada uma foi lida, divergências do Harness e avisos. Cada item diz de onde veio, como foi obtido e se está atual. Compacto (até 1.500 tokens por padrão) e sem conteúdo das fontes externas."
+      "description": "Comece por aqui numa sessão nova: identidade do projeto (id estável e cópia), o que cada integração e conexão cloud libera, há quanto tempo cada uma foi lida, divergências do Harness e avisos. Cada item diz de onde veio, como foi obtido e se está atual. Compacto (até 1.500 tokens por padrão) e, no padrão, sem conteúdo das fontes externas. 'intent' dá o mesmo formato para outro trabalho: development (antes de mexer no código), management (indicadores, riscos e marcos já calculados), infrastructure (leituras cloud e o que a IaC registrou) e delivery (o que a revisão da Qualidade apurou). Só entra o que a política do vínculo libera à IDE; o que falta vem em 'limitations'."
     },
     {
       "name": "list_projects",
