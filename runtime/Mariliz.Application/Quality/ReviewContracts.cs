@@ -178,7 +178,9 @@ public sealed record ReviewRecord(
     IReadOnlyList<ModelRun>? ModelRuns = null,
     IReadOnlyList<RequirementCheck>? Requirements = null,
     IReadOnlyList<GateResult>? Gates = null,
-    DependencyScan? DependencyScan = null);
+    DependencyScan? DependencyScan = null,
+    // Nulo quando a pessoa não partiu de um item sincronizado, e nas revisões antigas.
+    ReviewOrigin? Origin = null);
 
 public static class DependencyScanStates
 {

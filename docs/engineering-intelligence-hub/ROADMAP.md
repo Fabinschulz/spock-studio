@@ -427,6 +427,14 @@ credencial fica só no computador e que a IDE só consulta. O banco salvo entra 
 `spock.yaml`. Detalhe em [CONNECTOR_HUB.md](CONNECTOR_HUB.md) §5.1. Pendências: SQLite no formulário, rodar com DBHub, IDE e
 banco reais, e ver a tela ao vivo.
 
+**Estado do D2 (2026-12-01):** a revisão da Qualidade parte de um item sincronizado. `quality.item.list` e
+`quality.item.criteria` (só leem o que já foi sincronizado), leitor determinístico dos critérios na descrição
+(`Quality/ItemCriteria.cs`: seção de critérios, ou cenários Dado/Quando/Então; sempre inferido, a pessoa confere e edita), e
+`review.origin` gravado a partir do item relido pelo motor. Decisões do dono: a política do vínculo não é exigida (a ação é
+explícita e os critérios aparecem antes de irem ao modelo) e a classificação por tipo fica para o D3. Detalhe em
+[quality/README.md](../quality/README.md) §3.1. Não feito: critério com id (`AC-1`) ligado a evidência, que é do D3; a
+revisão pelo Boot e pelo MCP não recebe item; Jira real não validado.
+
 
 **Estado do F4 (2026-11-30):** feito na branch `feat/f4-politica-por-destino`, em escopo menor que o proposto, de propósito:
 
@@ -469,7 +477,7 @@ seguidas a data da última completa se perde, e a fonte aparece como nunca compl
 | 7 | Nova conexão (Azure DevOps ou MCP de banco) | Não atendido | I1, I2, F4 |
 | 8 | Projeto não autorizado | **Atendido**: o servidor não sobe sem vínculo e trata fora do escopo como inexistente | Código de erro tipado (F3') |
 | 9 | Jira indisponível | **Não atendido**: a data mostrada não é a da sincronização | E0 |
-| 10 | Entrega concluída | Parcial: a Qualidade aponta achados e pede decisão, com critérios digitados e modelo configurado | Critérios vindos do item; leitura pelo MCP (D2, D3') |
+| 10 | Entrega concluída | Parcial: a Qualidade aponta achados e pede decisão, com critérios digitados ou lidos do item sincronizado (D2) e modelo configurado | Leitura pelo MCP e pendência com a evidência que falta (D3') |
 | 11 | Portfólio pelo gestor | Parcial: a tela funciona com dados semeados | GitHub e Jira reais de ponta a ponta; portfólio na IDE (M1) |
 | 12 | Públicos diferentes | Só no Modelo A: cada pessoa vê o que a credencial e os vínculos dela permitem | Papéis dependem de DD-1 e DD-2 (M3) |
 

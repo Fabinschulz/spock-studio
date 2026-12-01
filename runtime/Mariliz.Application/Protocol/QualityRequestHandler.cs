@@ -4,7 +4,7 @@ using Mariliz.Application.Quality;
 
 namespace Mariliz.Application.Protocol;
 
-internal sealed class QualityRequestHandler(CodeReviewService service, ReviewDecisionService decisions) : IRequestHandler
+internal sealed class QualityRequestHandler(CodeReviewService service, ReviewDecisionService decisions, ReviewItemService? items = null) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.Quality;
 
@@ -20,8 +20,24 @@ internal sealed class QualityRequestHandler(CodeReviewService service, ReviewDec
         ProtocolMethods.QualityReviewBrief => new JsonObject { ["brief"] = IntegrationJson.Node(decisions.Brief(p.Str("projectId"), p.Str("reviewId"))) },
         ProtocolMethods.QualityFindingDecide => Wrap(decisions.DecideFinding(p.Str("projectId"), p.Str("reviewId"), p.Str("findingId"), p.Str("decision"), p.OptionalStr("justification"))),
         ProtocolMethods.QualityDeliveryDecide => Wrap(decisions.DecideDelivery(p.Str("projectId"), p.Str("reviewId"), p.Str("decision"), p.OptionalStr("justification"))),
+        ProtocolMethods.QualityItemList => new JsonObject { ["result"] = IntegrationJson.Node(Items().Search(p.Str("projectId"), p.OptionalStr("query"))) },
+        ProtocolMethods.QualityItemCriteria => new JsonObject
+        {
+            ["result"] = IntegrationJson.Node(Items().Criteria(p.Str("projectId"), p.Str("integrationId"), p.Str("key")))
+        },
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
+
+    private ReviewItemService Items() => items ?? throw new InvalidOperationException("Os itens sincronizados não estão disponíveis nesta sessão.");
+
+    // O item de origem vem como {integrationId, key}: o motor relê título e tipo do que sincronizou.
+    private ReviewOrigin? ReadOrigin(RequestParams p, string projectId)
+    {
+        if (!p.Has("item")) return null;
+        if (p.Values?["item"] is not JsonObject node) throw new ParamException("'item' precisa ser um objeto com integrationId e key.");
+        var fields = new RequestParams(node);
+        return Items().Origin(projectId, fields.Str("integrationId"), fields.Str("key"));
+    }
 
     // Sem "mode" é a revisão das alterações locais (o que o Boot pede); a branch exige a base explícita e o commit, o hash.
     private async Task<JsonObject> Start(RequestParams p, CancellationToken ct)
@@ -29,7 +45,7 @@ internal sealed class QualityRequestHandler(CodeReviewService service, ReviewDec
         var projectId = p.Str("projectId");
         var mode = p.OptionalStr("mode") ?? ReviewModes.WorkingTree;
         if (!ReviewModes.IsKnown(mode)) throw new ParamException("'mode' precisa ser working_tree, branch ou commit.");
-        var options = new ReviewOptions(p.Flag("useModel"), p.OptionalStr("requirements"), p.StringList("gates"), p.Flag("gatesApproved"), p.Flag("scanDependencies"));
+        var options = new ReviewOptions(p.Flag("useModel"), p.OptionalStr("requirements"), p.StringList("gates"), p.Flag("gatesApproved"), p.Flag("scanDependencies"), ReadOrigin(p, projectId));
         var review = mode switch
         {
             ReviewModes.Branch => await service.ReviewBranchAsync(projectId, p.Str("base"), p.OptionalStr("head"), options, ct),

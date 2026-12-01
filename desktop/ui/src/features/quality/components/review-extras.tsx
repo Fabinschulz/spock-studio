@@ -26,8 +26,16 @@ export function ReviewExtras({ review }: { review: Review }) {
   const requirements = review.requirements ?? [];
   const runs = review.modelRuns ?? [];
   const scan = review.dependencyScan ?? null;
+  const origin = review.origin ?? null;
   return (
     <>
+      {origin ? (
+        <p className={styles.provenance} aria-label="Item de origem da revisão">
+          Os critérios partiram do item <strong>{origin.key}</strong> · {origin.title} ({origin.type}), como o Spock o
+          tinha sincronizado
+          {origin.syncedAsOf ? ` até ${new Date(origin.syncedAsOf).toLocaleString('pt-BR')}` : ''}.
+        </p>
+      ) : null}
       {gates.length > 0 ? (
         <PageSection
           title="Verificações do projeto"
