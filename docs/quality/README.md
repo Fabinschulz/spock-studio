@@ -157,6 +157,8 @@ um defeito por regra, falsos positivos conhecidos) e mede recall e falsos positi
 conjunto é pequeno e serve para impedir regressão. Antes de transformar uma meta em gate é preciso uma linha de base sobre
 alterações reais, revisadas por uma pessoa.
 
+**Medição sobre alterações reais (2026-11-30).** A eval acima só impede regressão. O recall e a precisão sobre defeitos de verdade, pelo SZZ, estão em [medicao.md](medicao.md), com o conjunto, o método e como rodar (sem modelo e com modelo). Linha de base sem modelo no histórico do Spock: **0 de 88 commits com defeito apontados na linha corrigida depois**, 0 de 60 controles com apontamento; a medição com modelo espera a chave do dono.
+
 ## 8. A jornada de decisão
 
 Demanda, alteração do agente, **revisão** (simples, com modelo, critérios e verificações do projeto), **decisão da pessoa**,
