@@ -68,6 +68,49 @@ public sealed class McpSearchTests : IDisposable
         Assert.DoesNotContain("sigiloso", detail);
     }
 
+    private static JsonObject SearchResult(McpServer server, JsonObject arguments) =>
+        McpWire.Exchange(server, McpWire.Initialize(), McpWire.Initialized,
+            McpWire.Request(1, "tools/call", new JsonObject { ["name"] = "search_project", ["arguments"] = arguments }))[^1]["result"]!.AsObject();
+
+    [Fact]
+    public void O_JSON_traz_arquivo_linha_titulo_aviso_de_arquivo_mudado_e_o_que_ficou_de_fora()
+    {
+        Authorize();
+        _project.Write(".gitignore", "segredos/\n");
+        _project.Write("segredos/notas.md", "frete combinado com a transportadora\n");
+        _project.Write("src/Frete.cs", Frete + "// mudou\n");
+
+        var result = SearchResult(Server(new FakeSearch(
+            Hit("segredos/notas.md", Hashing.Sha256("x"), "frete combinado com a transportadora"),
+            Hit("src/Frete.cs", Hashing.Sha256(Frete), Frete, 3, "Frete"))), new JsonObject { ["query"] = "frete" });
+
+        var structured = result["structuredContent"]!;
+        var hit = Assert.Single(structured["results"]!.AsArray())!;
+        Assert.Equal("src/Frete.cs", hit["path"]!.GetValue<string>());
+        Assert.Equal(3, hit["startLine"]!.GetValue<int>());
+        Assert.Equal("Frete", hit["heading"]!.GetValue<string>());
+        Assert.True(hit["stale"]!.GetValue<bool>());
+        Assert.Contains("calculo de frete", hit["body"]!.GetValue<string>());
+        Assert.Equal(1, structured["withheld"]!.GetValue<int>());
+        Assert.True(structured["indexed"]!.GetValue<bool>());
+        Assert.False(structured["truncated"]!.GetValue<bool>());
+        Assert.DoesNotContain("transportadora", structured.ToJsonString());
+    }
+
+    [Fact]
+    public void O_JSON_sem_resultado_diz_se_o_indice_existe()
+    {
+        Authorize();
+
+        var none = SearchResult(Server(new FakeSearch()), new JsonObject { ["query"] = "frete" })["structuredContent"]!;
+        var unbuilt = SearchResult(Server(new FakeSearch { Indexed = false }), new JsonObject { ["query"] = "frete" })["structuredContent"]!;
+
+        Assert.True(none["indexed"]!.GetValue<bool>());
+        Assert.False(unbuilt["indexed"]!.GetValue<bool>());
+        Assert.Empty(none["results"]!.AsArray());
+        Assert.Empty(unbuilt["results"]!.AsArray());
+    }
+
     [Fact]
     public void Arquivo_que_mudou_depois_da_indexacao_vem_com_aviso()
     {

@@ -1,0 +1,249 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/iac_plan_summary.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "found",
+    "plan"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "found": {
+      "type": "boolean",
+      "description": "Há um plano gerado no Spock (ou o pedido em 'operation')."
+    },
+    "plan": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "O plano; nulo quando não há.",
+      "required": [
+        "id",
+        "engine",
+        "version",
+        "folder",
+        "workspace",
+        "finishedAt",
+        "status",
+        "error",
+        "summary",
+        "findings",
+        "billables",
+        "applied",
+        "appliedBy",
+        "applyBlocker"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Id da operação."
+        },
+        "engine": {
+          "type": "string",
+          "description": "OpenTofu ou Terraform."
+        },
+        "version": {
+          "type": "string",
+          "description": "Versão."
+        },
+        "folder": {
+          "type": "string",
+          "description": "Pasta do plano; vazio é a raiz do projeto."
+        },
+        "workspace": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Ambiente (workspace)."
+        },
+        "finishedAt": {
+          "type": "string",
+          "description": "Quando foi gerado (ISO 8601)."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "succeeded",
+            "failed"
+          ],
+          "description": "Se o plano foi gerado."
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Por que falhou."
+        },
+        "summary": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "O que o plano muda; nulo quando falhou.",
+          "required": [
+            "create",
+            "update",
+            "replace",
+            "delete",
+            "read",
+            "changes",
+            "changesOmitted"
+          ],
+          "properties": {
+            "create": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Recursos a criar."
+            },
+            "update": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "A alterar."
+            },
+            "replace": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "A substituir."
+            },
+            "delete": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "A destruir."
+            },
+            "read": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "A ler."
+            },
+            "changes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Uma mudança.",
+                "required": [
+                  "action",
+                  "address"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "description": "create, update, replace, delete ou read."
+                  },
+                  "address": {
+                    "type": "string",
+                    "description": "Endereço do recurso."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "Até 60; nunca valores de atributo."
+            },
+            "changesOmitted": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Mudanças a mais que ficaram de fora."
+            }
+          },
+          "additionalProperties": false
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Um achado de segurança.",
+            "required": [
+              "severity",
+              "rule",
+              "address",
+              "message"
+            ],
+            "properties": {
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "warning",
+                  "danger"
+                ],
+                "description": "danger é grave."
+              },
+              "rule": {
+                "type": "string",
+                "description": "Regra."
+              },
+              "address": {
+                "type": "string",
+                "description": "Recurso."
+              },
+              "message": {
+                "type": "string",
+                "description": "O achado."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Achados do plano."
+        },
+        "billables": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Recurso de custo fixo que o plano muda.",
+            "required": [
+              "action",
+              "address",
+              "detail"
+            ],
+            "properties": {
+              "action": {
+                "type": "string",
+                "description": "O que o plano faz com ele."
+              },
+              "address": {
+                "type": "string",
+                "description": "Endereço."
+              },
+              "detail": {
+                "type": "string",
+                "description": "Tipo, classe e tamanho."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Até 60; sem valores em dólar."
+        },
+        "applied": {
+          "type": "boolean",
+          "description": "O plano já foi aplicado."
+        },
+        "appliedBy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Quem aplicou."
+        },
+        "applyBlocker": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Por que o Spock não aplica este plano."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

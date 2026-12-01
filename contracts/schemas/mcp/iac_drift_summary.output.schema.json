@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/iac_drift_summary.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "found",
+    "verifiedAt",
+    "folder",
+    "workspace",
+    "status",
+    "error",
+    "scheduled",
+    "drifted",
+    "driftedOmitted",
+    "unmanaged",
+    "unmanagedNotes"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "found": {
+      "type": "boolean",
+      "description": "A pessoa já rodou uma verificação de drift."
+    },
+    "verifiedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Quando a verificação terminou (ISO 8601)."
+    },
+    "folder": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Pasta verificada; vazio é a raiz do projeto."
+    },
+    "workspace": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Ambiente (workspace)."
+    },
+    "status": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "succeeded",
+        "failed",
+        null
+      ],
+      "description": "Resultado; nulo sem verificação."
+    },
+    "error": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Por que a verificação falhou."
+    },
+    "scheduled": {
+      "type": "boolean",
+      "description": "Feita pelo agendamento, não pela pessoa."
+    },
+    "drifted": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Recurso mudado fora da ferramenta.",
+        "required": [
+          "address",
+          "change",
+          "attributes"
+        ],
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "Endereço."
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "changed",
+              "deleted"
+            ],
+            "description": "changed (alterado) ou deleted (apagado)."
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Nomes dos atributos que mudaram; nunca valores."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Até 60."
+    },
+    "driftedOmitted": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Itens a mais que ficaram de fora."
+    },
+    "unmanaged": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Recurso na conta que o state não conhece.",
+        "required": [
+          "type",
+          "id",
+          "name"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Tipo."
+          },
+          "id": {
+            "type": "string",
+            "description": "Identificador."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nome."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Até 60."
+    },
+    "unmanagedNotes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Observações da comparação com a conta."
+    }
+  },
+  "additionalProperties": false
+}

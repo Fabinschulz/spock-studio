@@ -164,6 +164,37 @@ public sealed class CloudConnectorTests : IDisposable
     }
 
     [Fact]
+    public async Task Mcp_devolve_conexoes_e_leituras_no_JSON_do_contrato_e_a_lista_acompanha_a_liberacao()
+    {
+        var projectId = Project();
+        var hub = Hub();
+        var connection = await hub.Connections.CreateAsync("fake", "Teste", "simple", Settings(), CancellationToken.None);
+        var link = hub.Projects.Link(projectId, connection.Id, ["fake.items"], agentAccess: true);
+        _provider.Read = _ => new CloudTable([["a", "1"], ["b", null]], false);
+        var source = new CloudMcpTools(hub, Workspace, _project.Root, McpScope.Of(projectId));
+        var tools = source.Tools();
+        var call = new McpCall([], "ide", CancellationToken.None);
+
+        var connections = await McpContracts.ReplyAsync(tools[0], call);
+        var read = await McpContracts.ReplyAsync(tools.Single(t => t.Info.Name == "fake_items"), call, McpContracts.CloudRead);
+
+        var listed = Assert.Single(connections.Structured!["connections"]!.AsArray())!;
+        Assert.Equal(connection.Id, listed["id"]!.GetValue<string>());
+        Assert.Equal(["fake_items"], listed["reads"]!.AsArray().Select(item => item!.GetValue<string>()));
+        Assert.Equal("fake.items", read.Structured!["capability"]!.GetValue<string>());
+        Assert.Equal(2, read.Structured["rows"]!.AsArray().Count);
+        Assert.Null(read.Structured["rows"]![1]![1]);
+        Assert.Equal(read.Structured["columns"]!.AsArray().Count, read.Structured["rows"]![0]!.AsArray().Count);
+        Assert.False(read.Structured["truncated"]!.GetValue<bool>());
+
+        // A lista viva: tirar a liberação esvazia as leituras sem reiniciar nada, e cloud_connections continua respondendo.
+        hub.Projects.Configure(projectId, link.Id, null, agentAccess: false);
+        Assert.Empty(source.Tools());
+        var closed = await McpContracts.ReplyAsync(tools[0], call);
+        Assert.Empty(closed.Structured!["connections"]!.AsArray());
+    }
+
+    [Fact]
     public void Os_provedores_registrados_seguem_as_regras_comuns()
     {
         var registry = new CloudProviderRegistry(LocalCloudHub.Providers());

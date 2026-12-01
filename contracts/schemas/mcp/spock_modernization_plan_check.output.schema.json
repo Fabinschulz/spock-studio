@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/spock_modernization_plan_check.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "found",
+    "path",
+    "valid",
+    "checks",
+    "failedChecks",
+    "steps",
+    "decisions",
+    "approvedSteps"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "found": {
+      "type": "boolean",
+      "description": "Há um plano gravado."
+    },
+    "path": {
+      "type": "string",
+      "description": "Caminho completo do arquivo do plano."
+    },
+    "valid": {
+      "type": "boolean",
+      "description": "O plano passa em todas as verificações; falso quando não existe."
+    },
+    "checks": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Quantas verificações passaram; nulo quando não há plano.",
+      "required": [
+        "passed",
+        "total"
+      ],
+      "properties": {
+        "passed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Verificações que passaram."
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Verificações feitas."
+        }
+      },
+      "additionalProperties": false
+    },
+    "failedChecks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma verificação que falhou.",
+        "required": [
+          "scope",
+          "description",
+          "detail"
+        ],
+        "properties": {
+          "scope": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A parte a que pertence (etapa ou parte do projeto), quando há."
+          },
+          "description": {
+            "type": "string",
+            "description": "O que foi conferido."
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O motivo."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "O que falha; vazio quando tudo passa."
+    },
+    "steps": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Passos do plano."
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "A decisão da pessoa sobre um passo.",
+        "required": [
+          "stepId",
+          "status"
+        ],
+        "properties": {
+          "stepId": {
+            "type": "string",
+            "description": "Id do passo no plano."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "changed"
+            ],
+            "description": "pending (aguarda a pessoa), approved, rejected ou changed (mudou depois da decisão; precisa de nova aprovação)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "As decisões da pessoa por passo; vazio sem plano ou sem passos."
+    },
+    "approvedSteps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Os passos que a pessoa aprovou, em ordem: só estes podem ser executados. Vazio se o plano é inválido ou nenhum foi aprovado."
+    }
+  },
+  "additionalProperties": false
+}

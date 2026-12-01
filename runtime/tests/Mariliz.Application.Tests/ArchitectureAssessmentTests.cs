@@ -166,7 +166,8 @@ public sealed class ArchitectureAssessmentTests : IDisposable
     private ArchitectureAssessmentTools Tools() =>
         new(() => _workspace, new TestFilesFactory(), _project.Root, McpScope.Of(_projectId));
 
-    private static Task<string> Call(McpTool tool, JsonObject? args = null) => tool.Call(new McpCall(args ?? [], "teste", CancellationToken.None));
+    private static async Task<string> Call(McpTool tool, JsonObject? args = null) =>
+        (await McpContracts.ReplyAsync(tool, new McpCall(args ?? [], "teste", CancellationToken.None))).Text;
 
     [Fact]
     public async Task Preparar_entrega_a_analise_as_referencias_e_onde_gravar_sem_gravar_nada()
