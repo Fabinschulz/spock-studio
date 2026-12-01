@@ -75,9 +75,37 @@ correções do Spock são de comportamento (protocolo, contratos, texto da tela,
 
 **Tentativa com modelo em 2026-11-30, sem resultado.** Por um gateway de revenda de teste (identidade do modelo não verificada), em quatro rodadas o gateway aceitou a chave e listou os modelos, mas respondeu **502** a todo modelo que ele mesmo lista (`claude-opus-4-8`, `claude-opus-5-5`, `gpt-5.6-sol`, `gpt-6-sol` e outros) e **400** aos demais; a lista de modelos oferecidos mudou de 73 para 20 entre duas rodadas. Nenhuma revisão usou o modelo, então nada foi medido. A medição passou a registrar, por revisão, se o modelo rodou ou o código da falha, e o teste com modelo falha se o modelo não rodou em nenhuma; sem isso, a primeira rodada parecia um modelo que não achou nada.
 
-**Falta medir com modelo.** É a medição que diz se a revisão por modelo, sozinha e depois com mais contexto, sai do zero. Ela precisa
-da chave do dono no terminal (comando acima) e gasta tokens.
+## Primeira medição com modelo (2026-12-01)
 
+Pelo Claude Code CLI (`sonnet`), com o login de uma organização, sem chave de API (a conexão por gateway de revenda falhou, acima). 10
+commits com defeito (58 linhas) e 5 controles, escolhidos espalhados pelo conjunto. O modelo respondeu em **15 de 15** revisões.
+
+| | Só detectores | Com o modelo |
+| --- | --- | --- |
+| Recall, linha exata | 0 de 10 | **0 de 10** |
+| Recall, até 3 linhas | 0 de 10 | 0 de 10 |
+| Recall, mesmo arquivo | 1 de 10 | **6 de 10** (5 pelo modelo) |
+| Defeitos apontados (de 58 linhas) | 0 | 0 |
+| Apontamentos nos commits com defeito | 7 | 36 (0 em linha corrigida depois) |
+| Controles com algum apontamento | 0 de 5 | **5 de 5** (todos do modelo) |
+| Reprovações | 0 | 0 (o modelo nunca bloqueia, por desenho) |
+
+O que isto diz, com a cautela de uma amostra de 10:
+
+- O modelo **acha o arquivo certo em 5 de 10 commits** (os detectores, em 1 de 10), mas **não acerta a linha**: nenhum apontamento caiu
+  a menos de 9 linhas de uma linha corrigida depois (a menor distância, nos 9 pares do mesmo arquivo). Ele aponta pontos plausíveis nos arquivos alterados, não o defeito que a história
+  mostrou. Sem classificar os achados à mão, não dá para dizer quantos dos 36 apontamentos eram defeitos reais que ninguém corrigiu.
+- **Alarme alto:** em 5 de 5 controles o modelo apontou algo (média de 2,6 apontamentos por commit). Se esses controles não têm defeito, é
+  ruído; se têm, é recall escondido. A medição não separa as duas leituras.
+- O custo é alto: **553 mil tokens de entrada e 13 mil de saída para 15 revisões** (cerca de 37 mil por revisão), quase tudo contexto do
+  próprio Claude Code, que o CLI carrega a cada chamada. Pela API de mensagens o gasto seria uma fração disso.
+- O CLI é um agente, não a API: sem limite de tokens de saída nem modo JSON. Este número comparado ao de um modelo pela API não é
+  equivalente.
+
+**Falta:** classificar à mão uma amostra dos apontamentos do modelo (precisão real), rodar o conjunto inteiro (30 ou mais commits) e,
+depois, medir de novo com contexto do repositório no modelo. O executor pelo CLI é o teste `ReviewMeasurementTests.Com_o_Claude_CLI`
+(variável `MARILIZ_CLAUDE_CLI` com o caminho do `claude.exe`, `MARILIZ_EVAL_CLI_MODEL` para o modelo); o login é do `claude auth login`
+de quem roda, de preferência numa pasta de configuração temporária (`CLAUDE_CONFIG_DIR`).
 ## Como isto guia o resto
 
 Qualquer ganho de qualidade da revisão (contexto no modelo, especialistas por dimensão, regras mineradas) deve ser medido contra
