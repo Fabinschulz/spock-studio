@@ -26,13 +26,13 @@
 > | Saída estruturada | Quatro ferramentas com `structuredContent`, `outputSchema` e contrato em `contracts/schemas/mcp/`: `spock_context_bootstrap`, `spock_architecture_reference`, `spock_version_check`, `spock_boot`. As outras 21 seguem só em texto |
 > | Redação | `SecretScanner` passa também pelo JSON estruturado |
 > | Resources e prompts | Não existem; a capacidade anunciada é só `tools`, com `listChanged=false` |
-> | Erros | Sem código tipado: a exceção do motor perde o código e vira texto (`McpServer.cs:73-76`). `PROJECT_NOT_BOUND`, `POLICY_DENIED` e `SOURCE_NOT_LINKED` existem só neste documento |
-> | MCP-3 `iac_validate` | Aberto: anuncia `readOnlyHint` e grava uma operação no histórico |
-> | MCP-5 auditoria | Aberto: nove ferramentas sem registro (`list_projects`, `cloud_connections` e sete de IaC); `decisions` só registra quando acha algo |
+> | Erros | **Fechado no F3 (30/11, branch `feat/f3-erros-tipados-e-auditoria`):** código estável no texto e em `_meta["spock/errorCode"]` (`McpErrorCodes`). `PROJECT_NOT_BOUND` não existe (sem vínculo o servidor não sobe); `SOURCE_NOT_LINKED` e `SOURCE_STALE` esperam o E1 |
+> | MCP-3 `iac_validate` | **Fechado no F3:** `readOnlyHint: false`, `destructiveHint: false` |
+> | MCP-5 auditoria | **Fechado no F3:** o servidor registra as nove que não se auditavam, e `decisions` registra também sem resultado |
 > | MCP-6 só texto | Parcial: quatro estruturadas |
 > | Gestão | Nenhuma das ferramentas do §3.3 foi criada. O `spock_boot` roteia cinco leituras de gestão (acompanhamento, riscos, histórico de riscos, previsão, marcos) com saída estruturada (`Mcp/McpBootDispatcher.cs`); o conteúdo de cada uma não foi comparado com o contrato proposto no §5 |
 > | Entrega | Nenhuma das ferramentas do §3.4 foi criada; a revisão de código e a decisão de entrega existem só no protocolo da tela (`quality.*`) |
-> | Tela de Agentes | `ide.connection` anuncia 8 das 25 ferramentas (`Mcp/IdeConnection.cs:21`) |
+> | Tela de Agentes | **Fechado no F3:** `ide.connection` anuncia as 26 ferramentas fixas (`Mcp/McpCatalog.cs`); as de nuvem por leitura dependem do projeto |
 > | Revisão do protocolo | Deixada ao SDK; qual revisão cada IDE negocia não foi verificado |
 >
 > **Recomendação revista para o §3.3 e o §3.4:** antes de criar seis ferramentas de gestão, medir o que o `spock_boot` já

@@ -43,7 +43,7 @@ public sealed class DesignThemeTools(Func<WorkspaceAuthorizer> workspaces, IProj
         var name = McpArguments.Text(call.Arguments, "reference", MaxArgument) ?? throw new McpToolException("Informe o projeto de referência.");
         var authorizer = workspaces();
         var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(name);
-        if (!authorizer.TryGetRoot(project.ProjectId, out var root)) throw new McpToolException("O projeto de referência não está autorizado no Spock.");
+        if (!authorizer.TryGetRoot(project.ProjectId, out var root)) throw new McpToolException("O projeto de referência não está autorizado no Spock.", McpErrorCodes.ProjectNotAuthorized);
 
         var theme = DesignThemeReader.Read(files.Open(root));
         Audit(project.ProjectId, call.Client, theme?.Base.Count ?? 0);

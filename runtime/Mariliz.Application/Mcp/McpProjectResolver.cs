@@ -36,7 +36,7 @@ public sealed class McpProjectResolver(WorkspaceAuthorizer workspace, string wor
     {
         if (project is null)
             return Default() ?? throw new McpToolException(
-                $"A pasta atual não é de um projeto {Available}. Informe 'project' com um nome de list_projects, ou abra a pasta no Spock primeiro.");
+                $"A pasta atual não é de um projeto {Available}. Informe 'project' com um nome de list_projects, ou abra a pasta no Spock primeiro.", McpErrorCodes.ProjectNotFound);
 
         // Fora do escopo responde igual a inexistente: a conexão não fica sabendo de projetos que não pode ler. O nome da pasta
         // continua valendo porque era o nome exibido antes de o Spock ler o do manifesto, e configurações antigas o usam.
@@ -49,8 +49,8 @@ public sealed class McpProjectResolver(WorkspaceAuthorizer workspace, string wor
         return matches.Count switch
         {
             1 => matches[0],
-            0 => throw new McpToolException($"'{project}' não é um projeto {Available}. Veja os disponíveis em list_projects."),
-            _ => throw new McpToolException($"Há mais de um projeto ou cópia que responde por '{project}'. Use o id da cópia (p-) de list_projects.")
+            0 => throw new McpToolException($"'{project}' não é um projeto {Available}. Veja os disponíveis em list_projects.", McpErrorCodes.ProjectNotFound),
+            _ => throw new McpToolException($"Há mais de um projeto ou cópia que responde por '{project}'. Use o id da cópia (p-) de list_projects.", McpErrorCodes.ProjectAmbiguous)
         };
     }
 

@@ -27,10 +27,10 @@ public sealed class CloudMcpTools(CloudHub cloud, Func<WorkspaceAuthorizer> work
             .SelectMany(link => link.Capabilities.Select(id => cloud.Providers.RequireCapability(link.Provider, id)))
             .DistinctBy(capability => capability.Id)
             .OrderBy(capability => capability.Id, StringComparer.Ordinal);
-        return [new McpTool(Connections, call => Task.FromResult(RenderConnections(call.Arguments))), .. capabilities.Select(Tool)];
+        return [new McpTool(Connections with { ServerAudits = true }, call => Task.FromResult(RenderConnections(call))), .. capabilities.Select(Tool)];
     }
 
-    private static readonly McpToolInfo Connections = new(
+    internal static readonly McpToolInfo Connections = new(
         ConnectionsTool, "Conexões cloud do projeto",
         "Conexões de AWS, Azure e Google Cloud que o projeto liberou para agentes: conta, região padrão, estado e as leituras permitidas. " +
         "Só leitura. Use antes das ferramentas aws_*, azure_* e gcp_*.",
@@ -84,9 +84,10 @@ public sealed class CloudMcpTools(CloudHub cloud, Func<WorkspaceAuthorizer> work
         return Render(result);
     }
 
-    private string RenderConnections(JsonObject args)
+    private string RenderConnections(McpCall call)
     {
-        var project = Resolve(args);
+        var project = Resolve(call.Arguments);
+        call.ProjectId = project.ProjectId;
         var links = cloud.Projects.AgentLinks().Where(link => link.ProjectId == project.ProjectId).ToList();
         if (links.Count == 0) return $"{project.DisplayName} não liberou nenhuma conexão cloud para agentes.";
         var text = new StringBuilder($"Conexões cloud de {project.DisplayName} liberadas para agentes (só leitura):");
@@ -116,7 +117,7 @@ public sealed class CloudMcpTools(CloudHub cloud, Func<WorkspaceAuthorizer> work
         return candidates.Count switch
         {
             1 => candidates[0],
-            0 => throw new McpToolException("Este projeto não liberou esta leitura para agentes" + (connection is null ? "." : $" na conexão '{connection}'.") + " Veja cloud_connections."),
+            0 => throw new McpToolException("Este projeto não liberou esta leitura para agentes" + (connection is null ? "." : $" na conexão '{connection}'.") + " Veja cloud_connections.", McpErrorCodes.PolicyDenied),
             _ => throw new McpToolException("O projeto tem mais de uma conexão com esta leitura: informe 'connection' com um nome de cloud_connections.")
         };
     }
