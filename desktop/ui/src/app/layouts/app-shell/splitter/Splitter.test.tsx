@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -59,6 +59,30 @@ describe('Splitter', () => {
 
     expect(onResize.mock.calls).toEqual([[200], [600]]);
   });
+
+  // O painel da direita cresce para a esquerda: 20px para a esquerda são 20px a mais.
+  function startDrag() {
+    const { onResize } = renderSplitter('vertical');
+    const splitter = screen.getByRole('separator');
+    // O jsdom não implementa a captura de ponteiro.
+    splitter.setPointerCapture = vi.fn();
+    fireEvent.pointerDown(splitter, { pointerId: 1, clientX: 500 });
+    fireEvent.pointerMove(splitter, { pointerId: 1, clientX: 480 });
+    expect(onResize.mock.calls).toEqual([[320]]);
+    return { onResize, splitter };
+  }
+
+  it.each(['pointerUp', 'pointerCancel', 'lostPointerCapture'] as const)(
+    'depois de %s o arrasto acabou: o ponteiro que passa sobre a alça não redimensiona',
+    (end) => {
+      const { onResize, splitter } = startDrag();
+
+      fireEvent[end](splitter, { pointerId: 1 });
+      fireEvent.pointerMove(splitter, { pointerId: 1, clientX: 400 });
+
+      expect(onResize).toHaveBeenCalledTimes(1);
+    }
+  );
 
   it('é alcançável pelo teclado e não tem violações de acessibilidade', async () => {
     const { container } = renderSplitter('horizontal');
