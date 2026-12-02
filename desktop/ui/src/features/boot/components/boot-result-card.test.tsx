@@ -42,3 +42,15 @@ describe('BootResultCard · etapas', () => {
     expect(screen.queryByText(/Ver as etapas/)).not.toBeInTheDocument();
   });
 });
+
+describe('BootResultCard · densidade', () => {
+  it('mantém o próximo passo à vista e recolhe o detalhe do que foi conferido', () => {
+    const record = bootResponseSchema.parse(bootProject).boot;
+    render(<BootResultCard record={record} onOpen={vi.fn()} onChoose={vi.fn()} onDismiss={vi.fn()} />);
+
+    expect(screen.getByText(/Próximo passo:/)).toBeInTheDocument();
+    expect(screen.getByText('Ver o que foi conferido e alterado')).toBeInTheDocument();
+    const details = screen.getByText('Ver o que foi conferido e alterado').closest('details');
+    expect(details).not.toHaveAttribute('open');
+  });
+});
