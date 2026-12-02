@@ -3,7 +3,14 @@ import { InlineNotice, ResourceView, StatusChip } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import { executionPath } from '@/shared/routing';
 import type { RunDetail, RunItem } from '@/shared/schema';
-import { actionStatusLabel, evalStatusLabel, formatEngineDate, runEffectLabel, runKindLabel } from '@/shared/utils';
+import {
+  actionStatusLabel,
+  approvalOriginLabel,
+  evalStatusLabel,
+  formatEngineDate,
+  runEffectLabel,
+  runKindLabel
+} from '@/shared/utils';
 import { Drawer } from '@mariliz/ui-kit';
 import { useCallback, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -160,15 +167,19 @@ function Body({ client, run, detail }: { client: EngineClient; run: RunItem; det
       {detail.actions.length > 0 ? (
         <DetailBlock title="Ações propostas por agentes">
           <ul className={styles.plain}>
-            {detail.actions.map((action) => (
-              <li key={action.id}>
-                <span className={styles.itemTitle}>{action.summary}</span>
-                <span className={styles.meta}>
-                  {' '}
-                  · {action.target} · {actionStatusLabel(action.status)}
-                </span>
-              </li>
-            ))}
+            {detail.actions.map((action) => {
+              const origin = approvalOriginLabel(action.approvedBy, action.ruleId);
+              return (
+                <li key={action.id}>
+                  <span className={styles.itemTitle}>{action.summary}</span>
+                  <span className={styles.meta}>
+                    {' '}
+                    · {action.target} · {actionStatusLabel(action.status)}
+                    {origin ? ` · ${origin}` : ''}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </DetailBlock>
       ) : null}

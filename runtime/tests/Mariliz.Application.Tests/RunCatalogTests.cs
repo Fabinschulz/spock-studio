@@ -215,6 +215,26 @@ public class RunCatalogTests : IDisposable
     }
 
     [Fact]
+    public void O_detalhe_diz_quem_aprovou_cada_acao_e_qual_regra()
+    {
+        Save(One, "run-regra", 1, RunKinds.Workflow, RunStates.Completed, journal =>
+        {
+            journal.Actions.Add(new JournalAction
+            {
+                Id = "a1", Kind = "file.write", Summary = "Registrar", Target = ".spock/decisions/ex-0123456789ab-impacto.md",
+                Status = JournalAction.Executed, ApprovedBy = ApprovalOrigins.Rule, RuleId = "rul-0123456789ab"
+            });
+            journal.Actions.Add(new JournalAction { Id = "a2", Kind = "file.write", Summary = "Outra", Target = "docs/a.md", Status = JournalAction.Skipped });
+        });
+
+        var actions = Call("run.detail", new JsonObject { ["projectId"] = One, ["runId"] = "run-regra" })["result"]!["actions"]!.AsArray();
+
+        Assert.Equal((ApprovalOrigins.Rule, "rul-0123456789ab"), (actions[0]!["approvedBy"]!.GetValue<string>(), actions[0]!["ruleId"]!.GetValue<string>()));
+        Assert.Null(actions[1]!["approvedBy"]);
+        Assert.Null(actions[1]!["ruleId"]);
+    }
+
+    [Fact]
     public void Abrir_o_detalhe_nao_escreve_nada()
     {
         Save(One, "run-a", 1);

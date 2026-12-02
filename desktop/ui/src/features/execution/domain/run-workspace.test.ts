@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { TimelineEvent } from '@/shared/schema';
 
-import { deriveEvidence, deriveStages, failureHint, riskLabel } from './run-workspace';
+import { deriveEvidence, deriveStages, evidenceCaption, failureHint, riskLabel } from './run-workspace';
 
 const event = (seq: number, type: string, data: Record<string, unknown> = {}): TimelineEvent => ({ seq, type, data });
 
@@ -87,6 +87,40 @@ describe('etapas da execução', () => {
     const stages = deriveStages([event(0, 'agent.started', { agentId: 'auditor' })], 'running');
     expect(stages).toEqual([{ id: 'agent-auditor', label: 'auditor', glyph: 'running', detail: 'Agente' }]);
   });
+
+  describe('aprovação por regra', () => {
+    const granted = event(9, 'approval.auto_granted', {
+      approvalId: 'apr-0123456789ab',
+      ruleIds: ['rul-0123456789ab'],
+      actionIds: ['act-a']
+    });
+    const approvalOf = (events: TimelineEvent[], state: string) =>
+      deriveStages(events, state).find((stage) => stage.id === 'approval');
+
+    it('a aprovação aparece como decidida pela regra e nunca como esperando a pessoa', () => {
+      expect(approvalOf([granted], 'running')).toEqual({
+        id: 'approval',
+        label: 'Aprovação',
+        glyph: 'done',
+        detail: 'Aprovada pela regra "sempre permitir"'
+      });
+      // Mesmo que o estado ainda diga que há pausa: quem decidiu foi a regra.
+      expect(approvalOf([CATALOGUE.approval!, granted], 'awaiting_approval')).toMatchObject({ glyph: 'done' });
+    });
+
+    it('uma pausa nova, depois da aprovada por regra, volta a esperar a pessoa', () => {
+      const next = event(10, 'approval.required', { approvalId: 'apr-ffffffffffff', actions: [] });
+
+      expect(approvalOf([granted, next], 'awaiting_approval')).toMatchObject({
+        glyph: 'running',
+        detail: 'Esperando a sua decisão'
+      });
+    });
+
+    it('sem nenhum dos dois eventos não há etapa de aprovação', () => {
+      expect(approvalOf([CATALOGUE.planningStarted!], 'running')).toBeUndefined();
+    });
+  });
 });
 
 describe('evidências', () => {
@@ -117,6 +151,13 @@ describe('evidências', () => {
 
   it('sem resultado e sem evento não há evidência', () => {
     expect(deriveEvidence([], null)).toEqual([]);
+  });
+
+  it('a âncora interna da seção vira o nome da seção e o id cru não aparece', () => {
+    expect(evidenceCaption('docs/arquitetura.md#h:6.5-camadas')).toBe('Trecho da seção 6.5 camadas');
+    expect(evidenceCaption('docs/arquitetura.md#h:6.5-camadas')).not.toContain('#h:');
+    expect(evidenceCaption('docs/nota.md#1')).toBe('Trecho docs/nota.md#1');
+    expect(evidenceCaption('docs/vazio.md#h:')).toBe('Trecho do arquivo');
   });
 });
 

@@ -6,6 +6,7 @@ import type { Discovery, RunSummary } from '@/shared/schema';
 import { formatRecentDateTime, runKindLabel } from '@/shared/utils';
 import { Link } from 'react-router';
 
+import { PermissionRulesSection } from './components/permission-rules-section';
 import { ProfileSection } from './components/profile-section';
 import { runRowText } from './domain/run-labels';
 import { useProjectOverview } from './hooks/use-project-overview';
@@ -42,6 +43,7 @@ function ProjectOverview({ client, project }: { client: EngineClient; project: S
           <ProfileSection client={client} projectId={project.projectId} />
           <InventorySection discovery={overview.discovery} />
           <RunsSection runs={overview.runs} />
+          <PermissionRulesSection client={client} projectId={project.projectId} />
         </>
       ) : null}
       <MoreSection />

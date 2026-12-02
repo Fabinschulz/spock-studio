@@ -519,6 +519,32 @@ describe('Execução', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('a âncora interna do índice não aparece na tela da execução', async () => {
+    const finished = clientFor({
+      ...done,
+      events: [],
+      result: {
+        ...done.result!,
+        evidence: [
+          {
+            filePath: 'docs/arquitetura.md',
+            excerpt: 'as camadas apontam para dentro',
+            chunkId: 'docs/arquitetura.md#h:6.5-camadas'
+          }
+        ]
+      }
+    });
+    render(
+      <AppProviders>
+        <ExecutionPage runId="run-1" client={finished} />
+      </AppProviders>
+    );
+
+    const row = (await screen.findByText('docs/arquitetura.md')).closest('li')!;
+    expect(row).toHaveTextContent('Trecho da seção 6.5 camadas');
+    expect(row).not.toHaveTextContent('#h:');
+  });
+
   it('a tela completa (etapas, avaliação, ações e uso) passa no axe', async () => {
     const full = clientFor({
       ...proposing,

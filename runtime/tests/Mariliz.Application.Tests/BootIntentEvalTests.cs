@@ -72,7 +72,10 @@ public class BootIntentEvalTests(ITestOutputHelper output)
         new("A nuvem mudou fora do terraform?", "infrastructure.drift"),
         new("Mostre os indicadores das últimas 12 semanas", "management.tracking"),
         new("Quais as últimas 10 execuções?", "platform.runs"),
+        new("Mostre as execuções que falharam", "platform.runs"),
         new("Os últimos 30 eventos da linha do tempo", "platform.timeline"),
+        new("Quero ver só as sincronizações na linha do tempo", "platform.timeline"),
+        new("Mostre a auditoria das credenciais", "platform.audit"),
 
         // Atividade
         new("Mostre a linha do tempo do projeto", "platform.timeline"),

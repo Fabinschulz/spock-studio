@@ -29,7 +29,13 @@ export { workflowSnapshotSchema, type WorkflowSnapshot } from '@/shared/schema';
 
 export function ExecutionPage({ runId, client }: { runId: string; client: EngineClient }) {
   const { view, error, setError, refresh, retry } = useRunFollow(client, runId);
-  const { busy, chosen, toggle, approve } = useApproval(client, runId, view, refresh, setError);
+  const { busy, chosen, toggle, approve, offersRule, ruleEnabled, alwaysAllow, toggleAlwaysAllow } = useApproval(
+    client,
+    runId,
+    view,
+    refresh,
+    setError
+  );
   const { undo, revert } = useUndo(client, runId, view);
 
   if (error && !view) {
@@ -100,7 +106,15 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
       {result?.usage ? <UsageSection usage={result.usage} /> : null}
       {result && result.limitations.length > 0 ? <LimitationsSection limitations={result.limitations} /> : null}
       {pending && hasActions ? (
-        <ProposedActions pending={pending} chosen={chosen} busy={busy} onToggle={toggle} />
+        <ProposedActions
+          pending={pending}
+          chosen={chosen}
+          busy={busy}
+          onToggle={toggle}
+          alwaysAllow={
+            offersRule ? { enabled: ruleEnabled, checked: alwaysAllow, onToggle: toggleAlwaysAllow } : undefined
+          }
+        />
       ) : null}
       {result?.actions && result.actions.length > 0 ? <ActionOutcomes actions={result.actions} /> : null}
       <UndoActions undo={undo} onRevert={() => void revert()} />
@@ -110,6 +124,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           busy={busy}
           hasActions={hasActions}
           chosenCount={chosen.length}
+          alwaysAllow={alwaysAllow}
           onApprove={() => void approve()}
         />
       ) : null}
