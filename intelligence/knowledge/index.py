@@ -43,6 +43,22 @@ def manifest(index_root: str, project_id: str) -> list[dict]:
     return [{"path": row[0], "hash": row[1]} for row in rows]
 
 
+def indexed_at(index_root: str, project_id: str, paths: list[str]) -> dict[str, str]:
+    """Quando cada documento foi indexado pela última vez (ISO 8601, UTC). Caminho que não está no índice não aparece."""
+    wanted = list(dict.fromkeys(paths))
+    path = _index_file(index_root, project_id)
+    if not wanted or not path.exists():
+        return {}
+    found: dict[str, str] = {}
+    with _session(path) as conn:
+        for start in range(0, len(wanted), 500):
+            batch = wanted[start : start + 500]
+            marks = ",".join("?" * len(batch))
+            for document, at in conn.execute(f"SELECT path, indexed_at FROM documents WHERE path IN ({marks})", batch):
+                found[document] = at
+    return found
+
+
 def sync(index_root: str, project_id: str, sources: list) -> dict:
     path = _index_file(index_root, project_id)
     _prepare_for_write(index_root, path)
