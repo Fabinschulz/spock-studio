@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace Mariliz.Application.Boot;
@@ -17,6 +18,18 @@ public sealed class BootStep
     public string Summary { get; set; } = "";
     // O que o Boot tirou do pedido para a capacidade (período, quantidade). Só nomes que a ficha declara; ao executar, de novo dentro da faixa.
     public Dictionary<string, int> Arguments { get; set; } = [];
+    // Filtros de texto fechado (estado, tipo, categoria). O valor que a ficha não declara não sai do registro.
+    // Vazio não entra no JSON: o registro antigo continua igual, e a interface não ganha um campo novo sem uso.
+    [JsonIgnore]
+    public Dictionary<string, List<string>> Filters { get; set; } = [];
+
+    [JsonPropertyName("filters")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, List<string>>? StoredFilters
+    {
+        get => Filters.Count == 0 ? null : Filters;
+        set => Filters = value ?? [];
+    }
     public List<string> ArgumentNotes { get; set; } = [];
     // Linhas que o motor leu do resultado da capacidade; o texto nunca é escrito por modelo.
     public List<string> Evidence { get; set; } = [];
@@ -105,6 +118,9 @@ public sealed class BootRecord
     public string? ErrorCode { get; set; }
 }
 
+// O id e o projeto, sem o conteúdo: a pasta de dados sem projeto usa projectId nulo.
+public readonly record struct BootRef(string? ProjectId, string Id);
+
 public interface IBootStore
 {
     void Save(BootRecord record);
@@ -117,6 +133,9 @@ public interface IBootStore
 
     // Todos os projetos, para achar o que a queda anterior deixou em andamento.
     IReadOnlyList<BootRecord> ListAll();
+
+    // Ids sem abrir o arquivo. Quem varre na partida lê um a um: um arquivo travado não esconde os outros.
+    IReadOnlyList<BootRef> ListIds();
 
     // Sem ler nenhum arquivo: é o que decide se vale podar.
     int Count(string? projectId);

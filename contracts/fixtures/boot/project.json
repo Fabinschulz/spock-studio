@@ -195,7 +195,7 @@
         "status": "completed",
         "startedAt": "2026-11-26T12:01:00+00:00",
         "finishedAt": "2026-11-26T12:01:00+00:00",
-        "summary": "0 execuções: 0 em andamento e 0 aguardando aprovação.",
+        "summary": "0 execuções: nenhuma em andamento e nenhuma aguardando aprovação.",
         "arguments": {},
         "argumentNotes": [],
         "evidence": [],
@@ -288,7 +288,7 @@
         "O Harness ainda não foi aplicado.",
         "O projeto não tem as regras gerenciadas pelo Spock.",
         "Nenhuma conexão cadastrada.",
-        "0 execuções: 0 em andamento e 0 aguardando aprovação."
+        "0 execuções: nenhuma em andamento e nenhuma aguardando aprovação."
       ],
       "changes": [
         "O perfil tecnológico foi gravado na pasta de dados do Spock (fora do projeto)."
