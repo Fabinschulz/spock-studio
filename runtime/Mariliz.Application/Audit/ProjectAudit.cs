@@ -1,7 +1,9 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
+using Mariliz.Application.Permissions;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Workflows;
 using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Audit;
@@ -343,6 +345,26 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
                 yield return Entry("", AuditCategories.Decision, Text(d, "decision") == "approved" ? "Entrega aprovada pela pessoa" : "Entrega recusada pela pessoa",
                     "Assinatura humana sobre o relatório da revisão; o veredito do motor não muda.");
                 break;
+            case AuditActions.PermissionRuleCreated:
+                yield return Entry("", AuditCategories.Decision, $"Regra \"sempre permitir\" criada: {RuleLabel(Text(d, "kind"), Text(d, "scope"))}",
+                    $"Regra {Clean(Text(d, "ruleId"))}, criada na aprovação da execução {Clean(Text(d, "runId"))}. Vale neste projeto até ser revogada; essas ações deixam de esperar a pessoa.");
+                break;
+            case AuditActions.PermissionRuleRevoked:
+                yield return Entry("", AuditCategories.Decision, $"Regra \"sempre permitir\" revogada: {RuleLabel(Text(d, "kind"), Text(d, "scope"))}",
+                    $"Regra {Clean(Text(d, "ruleId"))}. As próximas ações desse tipo voltam a esperar a aprovação da pessoa.");
+                break;
+            case AuditActions.PermissionRuleUsed:
+                yield return Entry("", AuditCategories.Change, "Aprovação dispensada pela regra \"sempre permitir\"",
+                    $"Execução {Clean(Text(d, "runId"))}: {Count(d["actionIds"] is JsonArray used ? used.Count : 0, "ação aprovada", "ações aprovadas")} pela regra {Clean(Text(d, "ruleId"))}, sem esperar a pessoa.");
+                break;
+            case AuditActions.PermissionRuleSkipped:
+                yield return Entry("", AuditCategories.Change, "Ação não executada: a regra \"sempre permitir\" foi revogada",
+                    $"Execução {Clean(Text(d, "runId"))}: a regra {Clean(Text(d, "ruleId"))} deixou de valer antes da execução, e a ação ficou sem executar.");
+                break;
+            case AuditActions.PermissionRuleFileQuarantined:
+                yield return Entry("", AuditCategories.Access, "Arquivo de regras \"sempre permitir\" ilegível",
+                    "O arquivo foi posto de lado e nenhuma regra vale até a pessoa criar de novo. As aprovações voltam a ser manuais.");
+                break;
             case AuditActions.BootFinished:
                 yield return Entry("", AuditCategories.Context, "Boot encerrado",
                     $"{BootLabel(Text(d, "mode"))}: {Clean(Text(d, "state"))}{(Text(d, "outcome") is { Length: > 0 } outcome ? $", resultado {Clean(outcome)}" : "")}; {Count((d["capabilities"] as JsonArray)?.Count ?? 0, "capacidade usada", "capacidades usadas")}.");
@@ -397,16 +419,28 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
     }
 
     // A decisão da pessoa sobre as ações propostas: recusar tudo também passa pela aprovação aberta, e não pode virar "aprovadas".
+    // Uma aprovação dispensada por regra diz qual foi, para não passar por clique da pessoa.
     private static (string Title, string Detail) Decision(RunJournal journal, int executed)
     {
         var total = journal.Actions.Count;
         var approved = journal.ApprovedActions
             ?? journal.Actions.Count(action => action.Status is JournalAction.Approved or JournalAction.Executed or JournalAction.Conflict or JournalAction.Failed);
-        return approved == 0
-            ? ("Ações propostas por agentes recusadas", $"Nenhuma das {Count(total, "ação proposta", "ações propostas")} foi aprovada; nada foi executado.")
-            : ("Ações propostas por agentes aprovadas",
-                $"{(approved == total ? Count(total, "ação aprovada", "ações aprovadas") : $"{approved} de {total} ações aprovadas")}; {Count(executed, "executada", "executadas")}.");
+        if (approved == 0)
+            return ("Ações propostas por agentes recusadas", $"Nenhuma das {Count(total, "ação proposta", "ações propostas")} foi aprovada; nada foi executado.");
+
+        var counted = approved == total ? Count(total, "ação aprovada", "ações aprovadas") : $"{approved} de {total} ações aprovadas";
+        var rules = journal.Actions.Where(action => action.ApprovedBy == ApprovalOrigins.Rule && action.RuleId is not null)
+            .Select(action => Clean(action.RuleId!)).Distinct(StringComparer.Ordinal).ToList();
+        return rules.Count == 0
+            ? ("Ações propostas por agentes aprovadas", $"{counted}; {Count(executed, "executada", "executadas")}.")
+            : ("Ações propostas por agentes aprovadas pela regra \"sempre permitir\"",
+                $"{counted} pela regra {string.Join(", ", rules)}, sem esperar a pessoa; {Count(executed, "executada", "executadas")}.");
     }
+
+    private static string RuleLabel(string kind, string scope) =>
+        kind == ActionGovernance.FileWrite && scope == PermissionPolicy.DecisionRecordScope
+            ? "registros de decisão de arquitetura"
+            : $"{Clean(kind)} ({Clean(scope)})";
 
     private const int ShownPaths = 8;
 

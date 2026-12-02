@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Models;
+using Mariliz.Application.Permissions;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
 
@@ -38,6 +39,17 @@ internal sealed class WorkflowEvents(IClock clock)
         paused["steps"] = steps;
         run.Publish("workflow.interrupted", paused);
     }
+
+    // A pausa foi dispensada por regra: não há aprovação a pedir, então nem approval.required nem workflow.interrupted.
+    public void ApprovalAutoGranted(RunHandle run, string approvalId, string executionId, RuleMatch match) =>
+        run.Publish("approval.auto_granted", new JsonObject
+        {
+            ["approvalId"] = approvalId,
+            ["executionId"] = executionId,
+            ["ruleIds"] = new JsonArray(match.RuleIds.Select(id => (JsonNode)id).ToArray()),
+            ["actionIds"] = new JsonArray(match.ActionIds.Select(id => (JsonNode)id).ToArray()),
+            ["at"] = Now()
+        });
 
     private void Translate(RunHandle run, JsonObject evt, Func<IReadOnlyList<ModelCallRecord>>? judgeCalls)
     {

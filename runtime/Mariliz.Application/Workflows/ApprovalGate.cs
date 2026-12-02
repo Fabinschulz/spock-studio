@@ -35,5 +35,7 @@ internal sealed class ApprovalGate
         return pending.Gate.TrySetResult(approvedActions);
     }
 
+    public RunJournal? PendingJournal(string runId) => _pending.TryGetValue(runId, out var pending) ? pending.Journal : null;
+
     public void Discard(string runId) => _pending.TryRemove(runId, out _);
 }

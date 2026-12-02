@@ -51,10 +51,10 @@ internal sealed class WorkflowJournal(IRunStore store, IClock clock)
     }
 
     // Se a execução falhou, nada aprovado chega a ser executado.
-    public string Conclude(RunJournal journal, WorkflowAck ack, IActionExecutor? actions)
+    public string Conclude(RunJournal journal, WorkflowAck ack, IActionExecutor? actions, Func<JournalAction, bool>? stillAllowed = null)
     {
         if (ack.Status == AckStatus.Failed) ActionGovernance.SkipPending(journal);
-        else ActionGovernance.ExecuteApproved(journal, journal.ProjectId, actions, () => store.SaveJournal(journal));
+        else ActionGovernance.ExecuteApproved(journal, journal.ProjectId, actions, () => store.SaveJournal(journal), stillAllowed);
 
         var outcome = ack.Status == AckStatus.Failed ? RunStates.Failed : RunStates.CompletedWithLimitations;
         journal.State = outcome;
