@@ -1,4 +1,4 @@
-import { ProjectSelection, useProjectSelectionContext, type SelectedProject } from '@/features/project-selection';
+import { NoProjectState, useProjectSelectionContext, type SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 
 import { ContextReviewPanel } from './components/context-review-panel';
@@ -16,7 +16,7 @@ interface EngineeringRequestPageProps {
 const DESCRIPTION_WITH_PROJECT =
   'Stacks e evidências vêm da descoberta do projeto; nada é gravado no repositório sem a sua aprovação.';
 const DESCRIPTION_WITHOUT_PROJECT =
-  'Descreva o que precisa analisar. O motor executa fora do repositório até você aprovar na tela de execução.';
+  'Abra o projeto onde o impacto será analisado. O motor executa fora do repositório até você aprovar na tela de execução.';
 
 export function EngineeringRequestPage({ client }: EngineeringRequestPageProps) {
   const { selected } = useProjectSelectionContext();
@@ -24,7 +24,7 @@ export function EngineeringRequestPage({ client }: EngineeringRequestPageProps) 
   if (!selected) {
     return (
       <EngineeringRequestLayout description={DESCRIPTION_WITHOUT_PROJECT}>
-        <ProjectSelection />
+        <NoProjectState />
       </EngineeringRequestLayout>
     );
   }
