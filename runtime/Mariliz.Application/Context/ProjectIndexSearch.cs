@@ -1,0 +1,117 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using Mariliz.Application.Analysis;
+using Mariliz.Application.Integrations;
+using Mariliz.Application.Management;
+using Mariliz.Application.Execution;
+using Mariliz.Application.Ports;
+using Mariliz.Application.Protocol;
+using Mariliz.Application.Workflows;
+using Mariliz.Application.Workspace;
+
+namespace Mariliz.Application.Context;
+
+public enum IndexedHitKind
+{
+    File,
+    Decision,
+    Reference,
+    Analysis
+}
+
+/// <param name="Path">Arquivo do projeto, ou o nome virtual de uma decisão, de uma referência da Organização ou da análise de arquitetura.</param>
+/// <param name="Stale">O arquivo mudou depois da indexação.</param>
+/// <param name="IndexedAt">Quando o Spock indexou o arquivo; nulo se o índice não disse.</param>
+public sealed record IndexedHit(IndexedHitKind Kind, string Path, int StartLine, string Heading, bool Stale, string Body, DateTimeOffset? IndexedAt);
+
+/// <param name="Found">Quantos trechos casaram, antes de conferir cada um contra as regras de agora.</param>
+/// <param name="Withheld">Casaram e ficaram de fora: o arquivo saiu das regras de conhecimento, não existe mais ou vem de fonte externa.</param>
+public sealed record IndexSearchResult(bool Indexed, int Found, IReadOnlyList<IndexedHit> Delivered, int Withheld);
+
+/// <summary>
+/// A busca no índice do projeto que a IDE enxerga. O índice pode ter texto de quando as regras eram outras: cada trecho é conferido de novo
+/// contra as regras de conhecimento de agora antes de sair. Fontes externas (Jira, GitHub) ficam de fora: a política delas vale para os
+/// agentes do Spock, não para a IDE. É a regra única de search_project e da evidência por foco do Context Engine.
+/// </summary>
+public sealed class ProjectIndexSearch(IProjectFilesFactory files, IDecisionStore decisions, IKnowledgeSearchRuntime runtime, string indexRoot)
+{
+    private const string SearchSchema = "ai.knowledge.search.v1";
+    private const string SearchAck = "ai.knowledge.search.ack.v1";
+
+    /// <param name="stacks">As stacks do perfil: uma referência da Organização marcada para outra stack não chega à IDE. Vazio: nada é filtrado.</param>
+    public async Task<IndexSearchResult> SearchAsync(WorkspaceAuthorizer workspace, string projectId, string query, int limit, IReadOnlyList<string> stacks,
+        CancellationToken ct)
+    {
+        var root = workspace.RequireRoot(projectId);
+        var request = new JsonObject
+        {
+            ["schema"] = SearchSchema,
+            ["projectId"] = projectId,
+            ["query"] = query,
+            ["knowledgeRoot"] = indexRoot,
+            ["limit"] = limit
+        };
+        if (stacks.Count > 0)
+            request["filters"] = new JsonObject { ["technologies"] = new JsonArray(stacks.Select(id => (JsonNode)JsonValue.Create(id)!).ToArray()) };
+        var reply = await runtime.SearchKnowledgeAsync(request, ct);
+        if (reply.Text("schema") != SearchAck || reply["hits"] is not JsonArray rawHits)
+            throw EngineErrors.AiRuntimeInvalidResponse();
+
+        var hits = rawHits.OfType<JsonObject>().Select(Hit.From).OfType<Hit>().ToList();
+        var indexed = reply["indexed"]?.GetValue<bool>() is true;
+        if (hits.Count == 0) return new IndexSearchResult(indexed, 0, [], 0);
+
+        // Decisões, referências da Organização e a análise de arquitetura não são arquivos do projeto: valem pelo documento que o
+        // motor monta hoje. A análise lê o projeto inteiro, então só roda quando um trecho dela veio na busca.
+        var analysis = hits.Any(hit => hit.Path.StartsWith(ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal))
+            ? ArchitectureAnalysisDocuments.For(files.Open(root))
+            : [];
+        var memory = new DecisionMemory(workspace, decisions).Documents(projectId).Concat(OrganizationReferences.Documents).Concat(analysis)
+            .ToDictionary(item => item.Path, item => item.Hash, StringComparer.Ordinal);
+        var current = KnowledgeSources.EvaluatePaths(files.Open(root),
+                hits.Select(hit => hit.Path).Where(path => !IsVirtual(path) && !path.StartsWith(ExternalKnowledge.Prefix, StringComparison.Ordinal)))
+            .Where(item => item.Reason == KnowledgeSources.Exclusion.None)
+            .ToDictionary(item => item.Path, item => item.Hash!, StringComparer.Ordinal);
+
+        var delivered = new List<IndexedHit>();
+        var withheld = 0;
+        foreach (var hit in hits)
+        {
+            string? hash;
+            if (IsVirtual(hit.Path)) hash = memory.GetValueOrDefault(hit.Path);
+            else if (hit.Path.StartsWith(ExternalKnowledge.Prefix, StringComparison.Ordinal)) hash = null;
+            else hash = current.GetValueOrDefault(hit.Path);
+            if (hash is null)
+            {
+                withheld++;
+                continue;
+            }
+            delivered.Add(new IndexedHit(KindOf(hit.Path), hit.Path, hit.StartLine, hit.Heading, hash != hit.Hash, hit.Body, hit.IndexedAt));
+        }
+        return new IndexSearchResult(indexed, hits.Count, delivered, withheld);
+    }
+
+    public static bool IsVirtual(string path) =>
+        path.StartsWith(DecisionMemory.Prefix, StringComparison.Ordinal) || path.StartsWith(OrganizationReferences.Prefix, StringComparison.Ordinal)
+        || path.StartsWith(ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal);
+
+    private static IndexedHitKind KindOf(string path) =>
+        path.StartsWith(DecisionMemory.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Decision
+        : path.StartsWith(OrganizationReferences.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Reference
+        : path.StartsWith(ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Analysis
+        : IndexedHitKind.File;
+
+    private sealed record Hit(string Path, string Hash, string Heading, int StartLine, string Body, DateTimeOffset? IndexedAt)
+    {
+        public static Hit? From(JsonObject item)
+        {
+            var path = item.Text("filePath");
+            var body = item.Text("body");
+            if (path.Length == 0 || body.Length == 0) return null;
+            var line = item["startLine"] is JsonValue value && value.TryGetValue<int>(out var number) ? number : 1;
+            var stamp = item.Text("indexedAt");
+            DateTimeOffset? indexedAt = stamp.Length > 0 && DateTimeOffset.TryParse(stamp, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) ? at : null;
+            return new Hit(path, item.Text("hash"), item.Text("heading"), line, body, indexedAt);
+        }
+    }
+}

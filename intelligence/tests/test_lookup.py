@@ -32,6 +32,16 @@ class LookupTests(unittest.TestCase):
         self.assertIn("calculo de frete", result["hits"][0]["body"])
         self.assertNotIn("docs/outro.md", [hit["filePath"] for hit in result["hits"]])
 
+    def test_cada_trecho_diz_quando_o_arquivo_foi_indexado(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            index.sync(root, PROJECT, [{"path": "src/Frete.cs", "hash": "a" * 64, "text": "public class Frete\n{\n    // calculo de frete do carrinho\n}\n"}])
+            stamp = index.indexed_at(root, PROJECT, ["src/Frete.cs", "src/Apagado.cs"])
+            result = lookup(parse_search(_payload(root)))
+
+        self.assertEqual(list(stamp), ["src/Frete.cs"])
+        self.assertEqual(result["hits"][0]["indexedAt"], stamp["src/Frete.cs"])
+        self.assertRegex(result["hits"][0]["indexedAt"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$")
+
     def test_sem_indice_responde_vazio_e_nao_cria_nada_no_disco(self) -> None:
         with tempfile.TemporaryDirectory() as root:
             result = lookup(parse_search(_payload(root)))
