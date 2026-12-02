@@ -705,8 +705,6 @@ telas novas não foram vistas ao vivo.
     entrega, sem apoio do estudo, e esperam confirmação.
   - **H0-6, H0-8 e C5:** como já descritos nas seções acima (identidade e licença, ADRs 0002 a 0008, homologação nas três IDEs).
 - **Banco local.** Nenhum DBHub 2.1.0 foi executado; o `../<path>` do SQLite segue a documentação e o código lidos.
-- **Context Engine (F2), entrega da intenção `delivery`.** `ReleaseOf` e o texto de estado da entrega foram copiados de
-  `DeliveryCheckTool` para a intenção `delivery`, de propósito, para não mexer na ferramenta: unificar numa só função.
 - **Context Engine (F2), `focus` e `investigation`.** Escolhas da entrega 3 que o dono confirma ou muda: (1) o recorte da `investigation`, que o estudo só
   lista em peças (nada define "sinais"; foram lidos como os riscos de gestão e o drift da IaC, sem cálculo novo); (2) o `focus` valer
   também na `investigation`, para ela ter a evidência ampla; (3) a linha do tempo da `investigation` trazer só revisões do Harness
