@@ -138,7 +138,16 @@ export const runDetailSchema = runItemSchema.extend({
   pending: z.array(z.string()),
   evals: z.array(z.object({ id: z.string(), status: z.string(), required: z.boolean() })),
   actions: z.array(
-    z.object({ id: z.string(), kind: z.string(), summary: z.string(), target: z.string(), status: z.string() })
+    z.object({
+      id: z.string(),
+      kind: z.string(),
+      summary: z.string(),
+      target: z.string(),
+      status: z.string(),
+      /** `person` ou `rule`; nulo enquanto ninguém decidiu. `ruleId` só vem com `rule`. */
+      approvedBy: z.string().nullable().default(null),
+      ruleId: z.string().nullable().default(null)
+    })
   ),
   model: z.object({ calls: z.number(), inputTokens: z.number(), outputTokens: z.number() }).nullable(),
   eventCount: z.number(),

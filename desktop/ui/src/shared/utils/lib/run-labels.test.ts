@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { actionStatusLabel, evalStatusLabel, runEffectLabel, runKindLabel } from './run-labels';
+import { actionStatusLabel, approvalOriginLabel, evalStatusLabel, runEffectLabel, runKindLabel } from './run-labels';
 
 describe('rótulos das execuções', () => {
   it('tipo desconhecido aparece como veio', () => {
@@ -21,6 +21,16 @@ describe('rótulos das execuções', () => {
   it('a ação proposta por agente aparece em português', () => {
     expect(actionStatusLabel('executed')).toBe('executada');
     expect(actionStatusLabel('desconhecido')).toBe('desconhecido');
+  });
+
+  it('diz quem aprovou a ação e, quando foi uma regra, qual', () => {
+    expect(approvalOriginLabel('person', null)).toBe('aprovada por você');
+    expect(approvalOriginLabel('rule', 'rul-0123456789ab')).toBe(
+      'aprovada pela regra "sempre permitir" rul-0123456789ab'
+    );
+    expect(approvalOriginLabel('rule', null)).toBe('aprovada por uma regra "sempre permitir"');
+    expect(approvalOriginLabel(null, null)).toBeNull();
+    expect(approvalOriginLabel('outro', null)).toBeNull();
   });
 
   it('só diz o que a execução deixou no projeto quando é verdade', () => {

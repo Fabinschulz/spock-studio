@@ -100,6 +100,18 @@ public class RuleMatcherTests
     }
 
     [Fact]
+    public void A_pausa_sinaliza_so_as_acoes_que_uma_regra_pode_cobrir()
+    {
+        var shown = ActionGovernance.ForEvent([Action("act-um"), Action("act-dois", target: "src/Program.cs"), Action("act-tres", kind: "command.run")]);
+
+        Assert.True(shown[0]!["alwaysAllowable"]!.GetValue<bool>());
+        Assert.Null(shown[1]!["alwaysAllowable"]);
+        Assert.Null(shown[2]!["alwaysAllowable"]);
+        Assert.Equal(PermissionPolicy.DecisionRecordScope, RuleMatcher.EligibleScope(Action()));
+        Assert.Null(RuleMatcher.EligibleScope(Action(target: "src/Program.cs")));
+    }
+
+    [Fact]
     public void So_file_write_em_registro_de_decisao_e_permitivel()
     {
         Assert.Equal(PermissionPolicy.DecisionRecordScope, PermissionPolicy.ScopeFor(ActionGovernance.FileWrite));
