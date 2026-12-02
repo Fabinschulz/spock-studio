@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { type TimelineEvent, type WorkflowSnapshot } from '@/shared/schema';
+import { approvalAutoGrantedDataSchema, type TimelineEvent, type WorkflowSnapshot } from '@/shared/schema';
 
 import { agentLabel } from './run-workspace';
 
@@ -95,6 +95,13 @@ export function alwaysAllowKinds(pending: PendingApproval | null, chosen: readon
   return [...new Set(pending.actions.filter((action) => chosen.includes(action.id)).map((action) => action.kind))];
 }
 
+function autoGrantedText(data: TimelineEvent['data']): string {
+  const granted = approvalAutoGrantedDataSchema.safeParse(data);
+  return granted.success
+    ? `Aprovada pela regra "sempre permitir" ${granted.data.ruleIds.join(', ')}, sem esperar por você`
+    : 'Aprovada por uma regra "sempre permitir", sem esperar por você';
+}
+
 /** Eventos internos (estado da execução) e desconhecidos ficam de fora. */
 export function describeEvent(event: TimelineEvent): string | null {
   const agent = typeof event.data.agentId === 'string' ? agentLabel(event.data.agentId) : 'Agente';
@@ -120,6 +127,8 @@ export function describeEvent(event: TimelineEvent): string | null {
       return 'O juiz por modelo não rodou';
     case 'approval.required':
       return 'Aprovação necessária para continuar';
+    case 'approval.auto_granted':
+      return autoGrantedText(event.data);
     case 'workflow.interrupted':
       return 'Pausado aguardando aprovação';
     case 'workflow.completed':

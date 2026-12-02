@@ -89,6 +89,23 @@ describe('linha do tempo da execução', () => {
     expect(describeEvent({ seq: 1, type: 'run.state', data: { state: 'running' } })).toBeNull();
     expect(describeEvent({ seq: 1, type: 'desconhecido', data: {} })).toBeNull();
   });
+
+  it('diz que a ação foi aprovada por regra e qual, sem inventar quando o evento vem incompleto', () => {
+    const granted = {
+      approvalId: 'apr-0123456789ab',
+      executionId: 'ex-0123456789ab',
+      ruleIds: ['rul-0123456789ab', 'rul-ba9876543210'],
+      actionIds: ['act-a'],
+      at: '2026-12-01T09:00:00.0000000+00:00'
+    };
+
+    expect(describeEvent({ seq: 2, type: 'approval.auto_granted', data: granted })).toBe(
+      'Aprovada pela regra "sempre permitir" rul-0123456789ab, rul-ba9876543210, sem esperar por você'
+    );
+    expect(describeEvent({ seq: 2, type: 'approval.auto_granted', data: { approvalId: 'apr-0123456789ab' } })).toBe(
+      'Aprovada por uma regra "sempre permitir", sem esperar por você'
+    );
+  });
 });
 
 describe('aprovação pendente e "sempre permitir"', () => {
