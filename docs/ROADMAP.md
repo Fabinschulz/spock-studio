@@ -271,8 +271,8 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
 | Onda | Situação | Prioridade |
 | --- | --- | --- |
 | Q0 Estabilização da fundação | Parcial: o PR #231 e os seguintes do Boot estão mergeados e a suíte do Boot passa; as pendências BP-02 a BP-07 da seção 7.1 seguem abertas | Alta |
-| Q1 Revisão nativa | **Primeira fatia entregue**: leitor de alterações, revisão das alterações locais, de uma branch e de um commit, contrato de achados, 15 regras, juízes determinísticos, histórico, tela e Boot; a conferência de critérios digitados pela pessoa existe (Q2); faltam ligar os critérios a uma atividade e o contexto de código por diff | Alta |
-| Q2 Multi-juiz e execução de qualidade | **Parcial (2026-11-28; medição por SZZ com linha de base sem modelo em 2026-11-30, [medicao.md](quality/medicao.md); falta medir com modelo):** revisão por modelo e conferência de critérios (hipóteses com evidência no diff), verificações do projeto com autorização (Node, .NET, Python, Go, Rust e Java, 2026-11-29), decisões por achado, assinatura da entrega e pedido de correção; a rodada ao vivo no gateway foi feita em 2026-11-28 (1 cenário). Faltam o Regression e o Dependency Judge mais finos | Alta |
+| Q1 Revisão nativa | **Primeira fatia entregue**: leitor de alterações, revisão das alterações locais, de uma branch e de um commit, contrato de achados, 15 regras, juízes determinísticos, histórico, tela e Boot; a revisão pode partir de um item sincronizado (Jira, GitHub) e ler os critérios de aceite da descrição (2026-12-01), e a revisão por modelo recebe as linhas do mesmo arquivo ao redor de cada alteração; faltam o contexto de outros arquivos, o leitor de `.gitattributes` e a revisão fora da pasta do projeto | Alta |
+| Q2 Multi-juiz e execução de qualidade | **Parcial (2026-11-28; medição por SZZ em 2026-11-30 e com modelo em 2026-12-01, pelo Claude Code CLI, antes e depois do contexto no modelo: precisão entre os decididos de 16% para 42% numa amostra de 20 achados, que não prova, [medicao.md](quality/medicao.md); falta o conjunto inteiro, repetir a rodada e uma amostra maior):** revisão por modelo e conferência de critérios (hipóteses com evidência no diff), verificações do projeto com autorização (Node, .NET, Python, Go, Rust e Java, 2026-11-29), decisões por achado, assinatura da entrega e pedido de correção; a rodada ao vivo no gateway foi feita em 2026-11-28 (1 cenário). Faltam o Regression e o Dependency Judge mais finos | Alta |
 | Q3 Segurança | **Primeira fatia (2026-11-29):** SCA das dependências alteradas no diff, consultando o OSV só com pedido explícito por revisão; SAST só avaliado, sem instalar nada ([avaliação](quality/avaliacao-sca-sast.md)). Faltam arquivo de bloqueio, dependência transitiva, Maven e Gradle, alcance do código, licenças e abandono | Média |
 | Q4 Governança de regras | **Duas entregas (2026-11-30):** QD-1 resolvida (opção B, seção `rules:` no `spock.yaml`); modelo canônico, `QR-*` mapeadas, leitor, resolvedor com piso e ajustes de gravidade e modo valendo no veredito (o projeto pode pedir que uma regra bloqueie). Faltam exceções com responsável e prazo, tela das regras, medição de conformidade e a camada de organização (DD-2) | Média |
 | Q5 Inteligência de software | Não iniciada | Média |
@@ -298,8 +298,15 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
   arquivo, linha, evidência e confiança por critério; deduplicação, descarte de linha que mudou, gerado/binário/terceiros
   fora da leitura; juízes de Segurança, Arquitetura, Qualidade, Regressão e Entrega; relatório, histórico e tela `/qualidade`;
   capacidades `quality.review_changes`, `quality.review_branch` e `quality.review_commit`; eval com gabarito (`code-review.json`).
-- **Falta:** ligar os critérios do Requirements Judge a uma atividade (hoje a pessoa os digita na revisão e o motor os
-  confere contra o diff); contexto de código ao redor do diff além do hunk; leitor de `.gitattributes` (`linguist-generated`); revisão de arquivos fora da pasta do projeto.
+- **Entregue depois (2026-12-01):** a revisão parte de um item sincronizado (`quality.item.list` e `quality.item.criteria`), lê os
+  critérios de aceite do texto da descrição sem modelo e grava a origem (`review.origin`); a revisão por modelo recebe também o
+  arquivo ao redor de cada alteração e exige o cenário que faz o achado falhar; `spock_delivery_check` entrega à IDE o estado da
+  revisão que a Qualidade já apurou; a Gestão acende o risco "Entrega com pendência" a partir da última revisão de cada item
+  ([README §3.1](quality/README.md)).
+- **Falta:** contexto de outros arquivos na revisão (chamadores, símbolos, o índice), porque hoje o contexto é só do mesmo arquivo;
+  a classificação do item por tipo (feature, bug, tarefa) e item na revisão iniciada pelo Boot ou pelo MCP, que hoje não recebe
+  nenhum; item sincronizado antes de a descrição ser lida só tem critérios depois da próxima sincronização; leitor de
+  `.gitattributes` (`linguist-generated`); revisão de arquivos fora da pasta do projeto.
 - **Aceite do que falta:** cada item com teste sobre um repositório git de verdade e uma linha no [quality](quality/README.md).
 - **Risco:** os detectores são padrões e não medem qualidade; sem linha de base sobre alterações reais, a eval só impede regressão.
 - **Evidência esperada:** uma revisão de alterações reais do dono, comparada com o que a pessoa teria apontado.
@@ -379,10 +386,11 @@ seções acima e em [quality](quality/README.md).
 
 **Código, sem decisão do dono**
 
-- **Q1:** ligar os critérios do Requirements Judge a uma atividade; contexto de código ao redor do diff; leitor de
-  `.gitattributes` (`linguist-generated`); revisão de arquivos fora da pasta do projeto.
-- **Q2:** Regression e Dependency Judge com mais critérios; medir a revisão por modelo na mesma base da medição por SZZ
-  ([medicao.md](quality/medicao.md)); rodar de verdade `go`, `mvn`, `gradle`, `pytest`, `mypy` e `cargo clippy`, que hoje só
+- **Q1:** contexto de outros arquivos na revisão (hoje só o mesmo arquivo); classificação do item por tipo e item na revisão do
+  Boot ou do MCP; leitor de `.gitattributes` (`linguist-generated`); revisão de arquivos fora da pasta do projeto.
+- **Q2:** Regression e Dependency Judge com mais critérios; ampliar a medição da revisão por modelo (já feita com 10 commits
+  com defeito e 5 controles): conjunto inteiro de 30 commits ou mais, rodada repetida para medir a variação e amostra maior
+  classificada ([medicao.md](quality/medicao.md)); rodar de verdade `go`, `mvn`, `gradle`, `pytest`, `mypy` e `cargo clippy`, que hoje só
   valem pela descoberta e pelo comando montado (provados com um executor de mentira); sandbox real para as verificações.
 - **Q3:** SCA em arquivo de bloqueio e dependência transitiva; Maven e Gradle; alcance do código; licenças e abandono; SAST
   só depois de escolher a ferramenta (licença das regras do Semgrep).
@@ -396,7 +404,8 @@ seções acima e em [quality](quality/README.md).
 
 - **Revisão num repositório real do dono:** nenhuma foi feita; é a evidência que a Q1 espera e a única que mede se o relatório
   bate com o que a pessoa teria apontado.
-- **Conferir a classificação dos achados reais** usada na medição ([medicao.md](quality/medicao.md)).
+- **Mais de uma pessoa classificando os achados** da medição ([medicao.md](quality/medicao.md)): uma pessoa classificou a
+  primeira amostra de 20 e um agente de IA a segunda; os "não sei" pedem outra pessoa, e a amostra precisa crescer.
 - **Escrita em GitHub e Jira (BP-14):** sem essa decisão a Q6 não começa.
 - **DD-2 (identidade e organização):** destrava as camadas de cima das regras (Q4).
 - **Chave oficial com limite de gasto:** para remedir os evals e a revisão por modelo (seção 2).
