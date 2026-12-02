@@ -635,6 +635,27 @@ integrações e o item de conexões do contexto de abertura. O `project_briefing
 completa foi em…" quando a tentativa mais recente falhou. O histórico guarda 50 sincronizações: depois de 50 falhas
 seguidas a data da última completa se perde, e a fonte aparece como nunca completada. Não visto na tela.
 
+**Pendências conhecidas (2026-12-01):** o que ficou aberto depois das entregas D1 a F3 e das cinco entregas em paralelo
+(#336 a #340). Tudo foi testado com dados semeados e provedores falsos: nenhuma IDE, GitHub, Jira, DBHub ou banco reais, e as
+telas novas não foram vistas ao vivo.
+
+- **Decisões do dono.**
+  - **`.env` do banco:** o repositório não define o que "ler `.env`" significa. Opções em [CONNECTOR_HUB.md](CONNECTOR_HUB.md)
+    §5.1: (1) conferir se o `.env` está no `.gitignore`, lendo só nomes de chaves; (2) importar `<ID>_DB_*` para o cofre; (3) reserva
+    no `spock db`, descartada. Recomendação: 1 e depois 2.
+  - **Prazos de frescor do F2** (plano de IaC 24 h, demais operações de IaC 7 dias, revisão da Qualidade 24 h): foram escolhidos na
+    entrega, sem apoio do estudo, e esperam confirmação.
+  - **H0-6, H0-8 e C5:** como já descritos nas seções acima (identidade e licença, ADRs 0002 a 0008, homologação nas três IDEs).
+- **Banco local.** O Spock não checa a versão do Node antes de iniciar o DBHub 2.x (exige 22.5 ou mais novo): o plano só avisa.
+  Nenhum DBHub 2.1.0 foi executado; o `../<path>` do SQLite segue a documentação e o código lidos.
+- **Context Engine (F2).** `ReleaseOf` e o texto de estado da entrega foram copiados de `DeliveryCheckTool` para a intenção
+  `delivery`, de propósito, para não mexer na ferramenta: unificar numa só função.
+- **Estabilidade dos testes.** O `LoopbackAiRuntime` ainda tem `PingTimeout` de 5 s e `HttpClient.Timeout` de 10 s, e o
+  `AiRuntimeHealthTests` assume cancelamento em menos de 12 s: sob carga extrema podem oscilar (nenhuma falha vista). O prazo de
+  subida do Python (20 s no produto) é ampliável pela variável `MARILIZ_AI_STARTUP_SECONDS` (1 a 600 s); a suíte a define como
+  180 s. Não se confirmou a causa de `ModelGatewayTests.Prazo_da_conversa_e_configuravel`: a correção removeu a dependência
+  de dois timers do mesmo relógio, mas a falha original nunca foi reproduzida.
+
 ### 10.3 Cenários de aceite, hoje
 
 | # | Cenário | Situação | O que falta para fechar |
