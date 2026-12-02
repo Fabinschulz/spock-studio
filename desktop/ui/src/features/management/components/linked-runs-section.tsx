@@ -1,4 +1,4 @@
-import { EmptyState, PageSection, ResourceView, StatusChip, type Tone } from '@/shared/components';
+import { Disclosure, EmptyState, ResourceView, StatusChip, type Tone } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import type { LinkedItem } from '@/shared/schema';
@@ -18,7 +18,7 @@ export function LinkedRunsSection({ management, projectId }: { management: Manag
   const linked = useAsyncResource(load);
 
   return (
-    <PageSection title="Execuções ligadas a itens">
+    <Disclosure summary="Execuções ligadas a itens">
       <ResourceView
         resource={linked}
         loading="Lendo as execuções ligadas…"
@@ -44,7 +44,7 @@ export function LinkedRunsSection({ management, projectId }: { management: Manag
           )
         }
       </ResourceView>
-    </PageSection>
+    </Disclosure>
   );
 }
 

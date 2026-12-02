@@ -1,5 +1,5 @@
 import { formatEngineDate, plural } from '@/shared/utils';
-import { Disclosure, EmptyState, PageSection, ResourceView, StatusChip } from '@/shared/components';
+import { Disclosure, EmptyState, ResourceView, StatusChip } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { ProjectRiskHistory, RiskTrail } from '@/shared/schema';
 import { useCallback } from 'react';
@@ -15,7 +15,7 @@ export function RiskHistorySection({ management, projectId }: { management: Mana
   const history = useAsyncResource(load);
 
   return (
-    <PageSection title="Histórico dos riscos">
+    <Disclosure summary="Histórico dos riscos">
       <ResourceView
         resource={history}
         loading="Lendo o histórico dos riscos…"
@@ -23,7 +23,7 @@ export function RiskHistorySection({ management, projectId }: { management: Mana
       >
         {(value) => <HistoryBody value={value} />}
       </ResourceView>
-    </PageSection>
+    </Disclosure>
   );
 }
 
