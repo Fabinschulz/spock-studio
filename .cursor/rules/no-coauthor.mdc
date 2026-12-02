@@ -1,0 +1,21 @@
+---
+description: Nunca criar, alterar ou subir commits com Co-authored-by
+alwaysApply: true
+---
+
+# Sem coautoria nos commits
+
+- **Nunca** incluir `Co-authored-by:` (Cursor, agentes ou qualquer outra pessoa/ferramenta) na mensagem de commit.
+- Antes de `git push`, conferir `git log` dos commits que vão subir: se houver `Co-authored-by`, reescrever a mensagem (amend / rebase / `commit-tree`) e só então enviar.
+- Em branches já publicadas com coautoria indesejada, usar `--force-with-lease` na branch de feature (nunca em `main`/`master`) após remover o trailer.
+- Ao criar commits via shell, preferir `-F` com arquivo UTF-8 só com assunto/corpo; se o ambiente injetar coautoria, remover antes do push.
+
+```text
+# ❌ BAD
+feat(ui): mensagens claras
+
+Co-authored-by: Cursor <cursoragent@cursor.com>
+
+# ✅ GOOD
+feat(ui): mensagens claras
+```
