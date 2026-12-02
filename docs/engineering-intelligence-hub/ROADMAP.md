@@ -646,8 +646,7 @@ telas novas não foram vistas ao vivo.
   - **Prazos de frescor do F2** (plano de IaC 24 h, demais operações de IaC 7 dias, revisão da Qualidade 24 h): foram escolhidos na
     entrega, sem apoio do estudo, e esperam confirmação.
   - **H0-6, H0-8 e C5:** como já descritos nas seções acima (identidade e licença, ADRs 0002 a 0008, homologação nas três IDEs).
-- **Banco local.** O Spock não checa a versão do Node antes de iniciar o DBHub 2.x (exige 22.5 ou mais novo): o plano só avisa.
-  Nenhum DBHub 2.1.0 foi executado; o `../<path>` do SQLite segue a documentação e o código lidos.
+- **Banco local.** Nenhum DBHub 2.1.0 foi executado; o `../<path>` do SQLite segue a documentação e o código lidos.
 - **Context Engine (F2).** `ReleaseOf` e o texto de estado da entrega foram copiados de `DeliveryCheckTool` para a intenção
   `delivery`, de propósito, para não mexer na ferramenta: unificar numa só função.
 - **Estabilidade dos testes.** O `LoopbackAiRuntime` ainda tem `PingTimeout` de 5 s e `HttpClient.Timeout` de 10 s, e o

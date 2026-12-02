@@ -11,7 +11,7 @@ internal sealed class DatabaseRequestHandler(DatabaseConnectionService service) 
 
     public async Task<JsonObject> HandleAsync(string method, RequestParams p, CancellationToken ct) => method switch
     {
-        ProtocolMethods.DatabaseList => Overview(service.Overview(p.Str("projectId"))),
+        ProtocolMethods.DatabaseList => Overview(await service.ReadAsync(p.Str("projectId"), ct)),
         ProtocolMethods.DatabaseSave => Saved(service.Save(p.Str("projectId"), Input(p))),
         ProtocolMethods.DatabaseRemove => Overview(service.Remove(p.Str("projectId"), p.Str("id"))),
         ProtocolMethods.DatabaseCheck => new JsonObject

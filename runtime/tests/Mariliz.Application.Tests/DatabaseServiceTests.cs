@@ -33,8 +33,8 @@ public sealed class DatabaseServiceTests : IDisposable
 
     private WorkspaceAuthorizer Workspace() => new(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(_project.DataDir));
 
-    private DatabaseConnectionService Service(Func<string, int, CancellationToken, Task<bool>>? reachable = null) => new(Workspace(), new TestFilesFactory(),
-        new FileDatabaseConnectionStore(_project.DataDir), _vault, _clock, reachable);
+    private DatabaseConnectionService Service(Func<string, int, CancellationToken, Task<bool>>? reachable = null, Mariliz.Application.Ports.IProcessRunner? runner = null) =>
+        new(Workspace(), new TestFilesFactory(), new FileDatabaseConnectionStore(_project.DataDir), _vault, _clock, reachable, runner);
 
     private static DatabaseInput Input(string id = "loja", string engine = "postgres", string password = Password) =>
         new(id, engine, false, null, null, "localhost", null, "vendas", "svc_reader", password);
@@ -329,6 +329,37 @@ public sealed class DatabaseServiceTests : IDisposable
         Assert.Contains("\"declarationInSync\":false", saved);
         Assert.DoesNotContain(Password, saved + listed);
         Assert.Equal(Password, _vault.Secrets[DatabaseSecrets.KeyOf(Stable, "loja")]);
+    }
+
+    [Fact]
+    public async Task A_leitura_da_tela_traz_o_estado_do_node_so_quando_ha_bancos()
+    {
+        var node = new NodeFake("v20.11.1\n");
+
+        var empty = await Service(runner: node).ReadAsync(_projectId, CancellationToken.None);
+        Assert.Null(empty.Node);
+        Assert.Empty(node.Calls);
+
+        Service().Save(_projectId, Input());
+        var withDatabase = await Service(runner: node).ReadAsync(_projectId, CancellationToken.None);
+        Assert.Equal((NodeState.TooOld, "20.11.1", "22.5.0"), (withDatabase.Node!.State, withDatabase.Node.Version, withDatabase.Node.Required));
+        Assert.Single(node.Calls);
+        Assert.Null((await Service().ReadAsync(_projectId, CancellationToken.None)).Node);
+    }
+
+    [Fact]
+    public void O_protocolo_devolve_o_node_na_listagem_sem_a_senha()
+    {
+        var session = new EngineSession("test", workspace: Workspace(), databases: Service(runner: new NodeFake("v24.1.0\n")));
+        Service().Save(_projectId, Input());
+
+        var listed = session.Handle(new JsonObject
+        {
+            ["v"] = 1, ["kind"] = "request", ["id"] = "t", ["method"] = "database.list", ["params"] = new JsonObject { ["projectId"] = _projectId }
+        }.ToJsonString()).Response.ToJsonString();
+
+        Assert.Contains("\"node\":{\"state\":\"ok\",\"version\":\"24.1.0\",\"required\":\"22.5.0\",\"message\":\"Node 24.1.0, ok\"}", listed);
+        Assert.DoesNotContain(Password, listed);
     }
 
     // A declaração do projeto entra pelo plano, com o diff: nenhuma credencial, só o que a equipe versiona.
