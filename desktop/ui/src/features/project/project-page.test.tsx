@@ -199,7 +199,8 @@ describe('Projeto · visão geral', () => {
     expect(screen.queryByRole('heading', { name: 'Harness aplicado' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Revisões do Harness' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Conhecimento do projeto' })).toBeNull();
-    const more = screen.getByRole('region', { name: 'Mais sobre o projeto' });
+    expect(screen.getByText('Mais sobre o projeto')).toBeInTheDocument();
+    const more = screen.getByRole('list', { name: 'Mais sobre o projeto' });
     expect(within(more).getByRole('link', { name: 'Regras e assistentes' })).toHaveAttribute(
       'href',
       '/projeto/harness'
