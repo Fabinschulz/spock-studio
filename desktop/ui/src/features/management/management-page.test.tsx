@@ -193,7 +193,7 @@ describe('Gestão · acompanhamento com ferramenta', () => {
     expect(first).toHaveTextContent('Itens com prazo vencido');
     expect(first).toHaveTextContent('Gravidade alta');
     expect(first).toHaveTextContent('O que fazer:');
-    expect(screen.getByRole('heading', { name: 'Histórico dos riscos' })).toBeInTheDocument();
+    expect(screen.getByText('Histórico dos riscos')).toBeInTheDocument();
 
     await expectNoA11yViolations(container);
   });
@@ -298,7 +298,7 @@ describe('Gestão · execuções ligadas a itens', () => {
 
     await screen.findByRole('heading', { name: 'Nenhuma ferramenta vinculada' });
 
-    expect(screen.queryByRole('heading', { name: 'Execuções ligadas a itens' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Execuções ligadas a itens')).not.toBeInTheDocument();
     expect(engine.calls.some((call) => call.method === 'run.linked')).toBe(false);
   });
 
@@ -306,7 +306,7 @@ describe('Gestão · execuções ligadas a itens', () => {
     await withSources();
     await openTab('Fontes');
 
-    const section = (await screen.findByRole('heading', { name: 'Execuções ligadas a itens' })).closest('section')!;
+    const section = (await screen.findByText('Execuções ligadas a itens')).closest('details')!;
 
     expect(
       await within(section).findByText(/Nenhuma execução foi ligada a um item deste projeto ainda/)
@@ -322,7 +322,7 @@ describe('Gestão · execuções ligadas a itens', () => {
     await screen.findByRole('heading', { name: 'O que pede atenção' });
     await openTab('Fontes');
 
-    const section = (await screen.findByRole('heading', { name: 'Execuções ligadas a itens' })).closest('section')!;
+    const section = (await screen.findByText('Execuções ligadas a itens')).closest('details')!;
 
     const items = await within(section).findByRole('list', { name: 'Itens com execuções ligadas' });
     expect(items).toHaveTextContent('#41');
@@ -344,7 +344,7 @@ describe('Gestão · execuções ligadas a itens', () => {
     await screen.findByRole('heading', { name: 'O que pede atenção' });
     await openTab('Fontes');
 
-    const section = (await screen.findByRole('heading', { name: 'Execuções ligadas a itens' })).closest('section')!;
+    const section = (await screen.findByText('Execuções ligadas a itens')).closest('details')!;
 
     expect(await within(section).findByText('fora do recorte atual da integração')).toBeInTheDocument();
     expect(section).not.toHaveTextContent('Pagamento por Pix');
