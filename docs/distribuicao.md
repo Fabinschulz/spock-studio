@@ -78,6 +78,30 @@ teste que a reproduz e abre um pull request; a pessoa só revisa e faz o merge.
 - **Limite conhecido:** a pilha da interface num build de produção vem minificada, o que atrapalha achar a linha. Enviar os
   mapas de origem ao serviço no build do `master` é o passo que melhora isso; sem eles, a skill para sem abrir PR.
 
+### Correção automática por issue
+
+O workflow `.github/workflows/corrigir-erro-do-sentry.yml` roda o mesmo agente no GitHub Actions. Ele só dispara quando alguém
+com permissão de escrita põe o rótulo `corrigir-sentry` numa issue que traga o id curto do erro (`SPOCK-STUDIO-4`) no título ou no
+corpo. O agente lê o erro, abre um PR (que dispara a CI) e comenta o link na issue; sem pilha, ou em erro de build de
+desenvolvimento, ele só comenta o motivo e para. Nunca faz merge nem resolve o erro: a pessoa lê o PR e resolve no painel depois.
+
+Para ligar, nada disto entra no repositório:
+
+| Onde | Nome | O que é |
+| --- | --- | --- |
+| Secret | `SENTRY_READ_TOKEN` | Token de uma integração interna da organização no serviço de monitoramento, só com **Issue & Event: Read**. Prefira-o a um token pessoal, que acompanha a pessoa; depois de criar, confirme que uma escrita volta 403. |
+| Secret | `ANTHROPIC_API_KEY` | Chave do modelo que roda o agente. Cada correção consome tokens: é custo novo. |
+| Secret | `SPOCK_FIX_TOKEN` | Token fino do GitHub, só neste repositório, com `contents`, `pull requests` e `issues` de escrita. Com o `GITHUB_TOKEN`, o PR do agente não dispararia a CI. |
+| Variable | `SENTRY_ORG` e `SENTRY_PROJECT` | Identificadores da organização e do projeto (o id curto começa pelo projeto em maiúsculas). |
+
+- **Quem cria a issue:** o caminho sem servidor é a integração do serviço com o GitHub, com uma regra de alerta que abre a issue.
+  Mas o corpo dessa issue carrega o endereço do erro, que traz o nome da organização, e este repositório é público: edite o corpo
+  e deixe só o id curto, ou abra a issue à mão com `[SPOCK-STUDIO-4]` no título.
+- **A issue é lida pelo agente:** só rotule uma issue depois de lê-la. Texto de issue e de erro é dado de terceiros, e o rótulo é
+  a única trava entre uma issue pública e a chave do modelo.
+- **Não validado:** o workflow nunca rodou com os segredos reais; falta uma rodada com um erro de verdade, e o host (Rust) não
+  está instalado no job, então uma correção ali sai sem a verificação do host.
+
 ## Para voltar ao macOS
 
 1. Reincluir `aarch64-apple-darwin` (`bundles: dmg`) na matriz do `ci.yml`.
