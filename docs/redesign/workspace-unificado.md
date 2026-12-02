@@ -42,17 +42,17 @@ O seletor de ambiente do topo e o menu que mudava com ele viraram uma coisa só.
 | Área | Telas (abas entre parênteses) |
 | --- | --- |
 | Início | a própria tela, sem painel |
-| Engenharia | Visão geral · Padrões do projeto (Estado e revisões, Catálogo) · Configurar · Pedidos (Pedido de engenharia, Agentes de IA) · Conhecimento · Segurança · Infraestrutura. Fora do menu: Arquitetura, Da ideia ao projeto |
-| Gestão | Portfólio · Acompanhamento · Assistente · Relatório |
-| Atividade | Execuções · Histórico (Linha do tempo, Auditoria). Fora do menu: a execução aberta |
+| Trabalho | Resumo do projeto · Regras e assistentes (Estado e revisões, Configurar, Biblioteca, Banco) · Pedidos · Conhecimento · Segurança · Revisão de código · Infraestrutura. Fora do menu: Arquitetura, Da ideia ao projeto |
 | Conexões | Visão geral · Serviços · Nuvem · Modelos de IA · Agentes de IA |
-| Configurações | Modelos de IA · Diagnóstico · Sobre |
+| Revisar | Para revisar · Execuções. Fora do menu: a execução aberta |
+| Mais | Portfólio · Andamento · Assistente · Relatório · Uso de modelos · Histórico do projeto (Linha do tempo, Auditoria) |
+| Configurações | Diagnóstico · Sobre (Modelos de IA ficam só em Conexões; `/configuracoes/ia` redireciona) |
 
 - A área atual vem da rota (`areaOf`), não de uma preferência guardada: não existe mais "ambiente lembrado".
 - O painel recolhe e expande (botão no pé da barra, Ctrl B), e a escolha vale para a próxima abertura.
 - Abaixo de 864 px o painel começa recolhido e, aberto, fica por cima do conteúdo; Esc ou trocar de tela o fecha. Abaixo de 600 px a barra fica só com os ícones: o nome continua sendo o nome acessível e aparece como dica.
-- Gestão e Engenharia ficam a um clique uma da outra, sobre o mesmo projeto. Sem projeto aberto, Gestão abre no Portfólio.
-- **Conexões abre na Visão geral** (`features/connections-hub`): serviços, nuvem e modelos de IA num só catálogo, com busca, filtros por estado e por tipo (cada chip conta o que a escolha deixaria), grupos por urgência (precisam de atenção, conectadas, disponíveis) e um painel de detalhe ao lado, que vira bloco acima da lista quando a largura não comporta. O estado de cada conexão vem das três leituras que já existiam; uma conexão que responde mas não é conferida há sete dias aparece como "Conferir de novo", sem estar com erro. "Conferir agora" e "Conferir todas" só leem do provedor. Uma falha traz o que houve e o que fazer, com o código e a mensagem do motor recolhidos, e um relatório copiável que não inclui credencial nem caminho de projeto. Credencial, vínculo com projeto e remoção continuam nas telas de cada tipo; nenhum método novo no motor.
+- Trabalho, Conexões e Revisar ficam a um clique; Gestão e o histórico longo do projeto ficam em Mais. Sem projeto aberto, Mais abre no Portfólio.
+- **Conexões abre na Visão geral** (`features/connections-hub`): serviços, nuvem e modelos de IA num só catálogo, com busca, filtros por estado e por tipo (cada chip conta o que a escolha deixaria), grupos por urgência (precisam de atenção, conectadas, disponíveis) e um painel de detalhe ao lado, que vira bloco acima da lista quando a largura não comporta. O estado de cada conexão vem das três leituras que já existiam; uma conexão que responde mas não é conferida há sete dias aparece como "Conferir de novo", sem estar com erro. "Conferir agora" e "Conferir todas" só leem do provedor. Uma falha traz o que houve e o que fazer, com o código e a mensagem do motor recolhidos, e um relatório copiável que não inclui credencial nem caminho de projeto. Credencial, vínculo com projeto e remoção continuam nas telas de cada tipo; nenhum método novo no motor. Modelos de IA não se repetem em Configurações.
 
 ### B — Área de trabalho
 
@@ -120,13 +120,14 @@ O pedido original sugere que a entrada aceite "arquivos ou informações adicion
 De cima para baixo:
 
 1. **Pergunta** ("Olá! O que você deseja realizar hoje?") e a garantia de que nada muda sem aprovação.
-2. **Próximo passo**, acima da entrada, enquanto os primeiros passos estiverem à vista: um cartão com o primeiro passo que o motor não confirmou, um botão só e, quando for o caso, a marca "opcional". Um passo que o motor ainda não confirmou não é adivinhado: sem confirmação, o cartão não aparece. Ocultar os primeiros passos oculta o cartão.
+2. **Próximo passo**, acima da entrada, enquanto o guia estiver à vista: um cartão com o primeiro passo que o motor não confirmou, um botão só e, quando for o caso, a marca "opcional". A lista completa só abre com "Ver todos os primeiros passos". Ocultar some o cartão.
 3. **Entrada de pedidos**.
-4. **O que você pode pedir**: quatro cartões, um para cada tipo de atividade. Clicar preenche a entrada com um pedido de exemplo e marca o tipo, leva o foco para ela com o cursor no fim, e para aí: nada é enviado, e a pessoa edita e decide. A ideia termina em espaço, para continuar a frase.
-5. **Sugestões** conforme o estado: sem projeto, "Conectar meu primeiro projeto" (ou "Abrir um projeto", se já houve algum), "Consultar meus projetos", "Conectar ferramentas"; com projeto, "Analisar o projeto", "Configurar meu ambiente", "Acompanhar minhas entregas", "Da ideia ao projeto" e as duas que não dependem de pasta.
-6. **Primeiros passos**, enquanto houver algo por fazer: abrir um projeto, preparar o projeto para a IA, conectar um modelo de IA (opcional), conectar ferramentas (opcional). Cada passo diz por que vale a pena e só aparece como feito quando o motor confirma (`engineering.harness`, `model.status`, `connection.list`). Pode ser ocultado e trazido de volta. Nenhum passo opcional bloqueia o uso.
-7. **Atividade recente**: até três tarefas e três execuções, só quando há o que mostrar.
-8. **Projetos recentes**.
+4. **O que você quer realizar**: quatro cartões em destaque, um para cada tipo de atividade. Clicar preenche a entrada com um pedido de exemplo e marca o tipo, leva o foco para ela com o cursor no fim, e para aí: nada é enviado, e a pessoa edita e decide. A ideia termina em espaço, para continuar a frase.
+5. **Preparar o Spock Studio**: atalhos curtos Preparar minha IA, Conectar ferramentas e Ver o que revisar.
+6. **Sugestões** conforme o estado: sem projeto, "Conectar meu primeiro projeto" (ou "Abrir um projeto", se já houve algum) e "Consultar meus projetos"; com projeto, "Analisar o projeto", "Configurar meu ambiente", "Acompanhar minhas entregas", "Da ideia ao projeto" e "Consultar meus projetos".
+7. **Primeiros passos** (lista completa), só sob pedido ou quando o guia foi pedido pelo Ajuda: abrir um projeto, preparar o projeto para a IA, conectar um modelo de IA (opcional), conectar ferramentas (opcional). Cada passo só aparece como feito quando o motor confirma. Pode ser ocultado e trazido de volta.
+8. **Atividade recente**: até três tarefas e três execuções, só quando há o que mostrar.
+9. **Projetos recentes**.
 
 **A abertura.** A janela do aplicativo abre com o fundo do tema escuro (`backgroundColor` em `tauri.conf.json`, igual ao `--color-background`) e o HTML traz uma tela de abertura com a marca, que o React substitui na primeira renderização. Assim não há flash branco nem janela vazia enquanto o pacote carrega. Uma alternativa avaliada e descartada foi criar a janela escondida e só mostrá-la depois de pronta: se o pacote falhasse ao carregar, a janela nunca apareceria, e a pessoa ficaria sem nenhum sinal. Um teste (`window-background.test.ts`) mantém as três cores iguais.
 
@@ -171,10 +172,10 @@ Cada item de `navigation.tsx` separa três coisas: `label` (o que a pessoa lê),
 | Infraestrutura | IaC | textos da tela |
 | Serviços | Integrações | descrição da tela e busca |
 | Nuvem | Conexões cloud | descrição da tela e busca |
-| Modelos de IA | Minha IA, provedores | a mesma tela, aberta também por Configurações › Modelos de IA (antes "Minha IA"); a busca ainda a acha por "Minha IA" |
+| Modelos de IA | Minha IA, provedores | só em Conexões › Modelos de IA; a busca ainda a acha por "Minha IA"; `/configuracoes/ia` redireciona |
 | Catálogo | Catálogo do Harness | descrição da tela |
 
-O título de cada tela é o nome que o menu dá a ela. A tela dos modelos de IA abre por dois menus, Conexões e Configurações, e leva o mesmo nome nos dois (CF2 de [`configuracoes.md`](configuracoes.md)). Quando uma tela manda a pessoa a outra, o link diz o caminho que a trilha mostra (por exemplo "Conexões › Serviços"), em vez de um nome que não aparece em lugar nenhum do menu.
+O título de cada tela é o nome que o menu dá a ela. A tela dos modelos de IA abre só por Conexões (Configurações aponta para lá). Quando uma tela manda a pessoa a outra, o link diz o caminho que a trilha mostra (por exemplo "Conexões › Serviços"), em vez de um nome que não aparece em lugar nenhum do menu.
 
 Ficam como estão, de propósito: os textos que vêm do motor (como "Validação do Harness" na linha do tempo), que mudariam o motor, e os textos que explicam onde guardar a chave, que agora dizem "Conexões › Modelos de IA".
 

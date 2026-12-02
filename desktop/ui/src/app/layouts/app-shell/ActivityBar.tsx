@@ -6,7 +6,7 @@ import { areaDestination, SETTINGS_AREA, WORK_AREAS, type AreaId, type NavArea, 
 
 interface ActivityBarProps {
   current: AreaId | null;
-  /** Vai na área Atividade: o que espera a pessoa aparece de qualquer tela. */
+  /** Vai na área Revisar: o que espera a pessoa aparece de qualquer tela. */
   activity?: NavItem['activity'];
   /** Janela estreita: os nomes saem da tela e viram dica ao lado, sem deixar de ser o nome acessível. */
   compact: boolean;
@@ -20,7 +20,7 @@ export function ActivityBar({ current, activity, compact }: ActivityBarProps) {
         area={area}
         active={area.id === current}
         compact={compact}
-        activity={area.id === 'activity' ? activity : undefined}
+        activity={area.id === 'review' ? activity : undefined}
       />
     </li>
   );

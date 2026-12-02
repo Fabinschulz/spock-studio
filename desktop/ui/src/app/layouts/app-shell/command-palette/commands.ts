@@ -81,16 +81,16 @@ const OFF_MENU: readonly Command[] = [
     id: 'screen:idea',
     group: 'Telas',
     label: 'Da ideia ao projeto',
-    hint: 'Engenharia',
+    hint: 'Trabalho',
     description: 'Descreva uma ideia e receba especificação, arquitetura e backlog.',
-    keywords: 'especificação documentos arquitetura backlog novo projeto',
+    keywords: 'especificação documentos arquitetura backlog novo projeto engenharia',
     action: { kind: 'go', to: paths.idea }
   },
   {
     id: 'screen:architecture',
     group: 'Telas',
     label: 'Arquitetura',
-    hint: 'Engenharia, Resumo do projeto',
+    hint: 'Trabalho, Resumo do projeto',
     description: 'O que o código é hoje e a avaliação contra as referências.',
     keywords: 'camadas dependências modernização problemas',
     action: { kind: 'go', to: paths.projectArchitecture }

@@ -58,13 +58,13 @@ describe('Page', () => {
 
   it('mostra a trilha que o shell fornece', () => {
     renderInApp(
-      <PageTrailProvider value={[{ label: 'Engenharia', to: '/projeto' }, { label: 'Harness' }]}>
+      <PageTrailProvider value={[{ label: 'Trabalho', to: '/projeto' }, { label: 'Harness' }]}>
         <Page title="Harness" />
       </PageTrailProvider>
     );
 
     const trail = screen.getByRole('navigation', { name: 'Trilha de navegação' });
-    expect(within(trail).getByRole('link', { name: 'Engenharia' })).toHaveAttribute('href', '/projeto');
+    expect(within(trail).getByRole('link', { name: 'Trabalho' })).toHaveAttribute('href', '/projeto');
     expect(within(trail).getByText('Harness')).toBeInTheDocument();
   });
 
