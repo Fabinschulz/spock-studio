@@ -1,4 +1,7 @@
+using Mariliz.Application.Audit;
+using Mariliz.Application.Execution;
 using Mariliz.Application.Management;
+using Mariliz.Application.Timeline;
 
 namespace Mariliz.Application.Boot;
 
@@ -20,6 +23,16 @@ public sealed record ExtractedParameter(CapabilityParameter Parameter, int Value
     public string Note => Clamped
         ? $"{Parameter.Label}: pedido {Requested}, o motor aceita de {Parameter.Min} a {Parameter.Max}; usei {Value}."
         : $"{Parameter.Label}: {Value}.";
+}
+
+/// <param name="Phrases">Sequências de tokens, já sem acento, que escolhem este valor.</param>
+public sealed record FilterChoice(string Value, string Label, IReadOnlyList<string> Phrases);
+
+public sealed record CapabilityFilter(string Name, string Label, IReadOnlyList<FilterChoice> Choices);
+
+public sealed record ExtractedFilter(CapabilityFilter Filter, IReadOnlyList<string> Values, IReadOnlyList<string> Labels)
+{
+    public string Note => $"{Filter.Label}: {string.Join(", ", Labels)}.";
 }
 
 /// <summary>
@@ -58,6 +71,73 @@ public static class CapabilityParameters
     // Um valor de um parâmetro que veio de um registro gravado: só o que a ficha declara, e sempre dentro da faixa.
     public static int? Bound(string capabilityId, string name, int value) =>
         For(capabilityId).FirstOrDefault(spec => spec.Name == name) is { } spec ? Math.Clamp(value, spec.Min, spec.Max) : null;
+
+    // Filtros de lista fechada. O que não está na ficha, ou não é um valor do motor, não passa.
+    public static readonly IReadOnlyDictionary<string, IReadOnlyList<CapabilityFilter>> FiltersByCapability =
+        new Dictionary<string, IReadOnlyList<CapabilityFilter>>(StringComparer.Ordinal)
+        {
+            ["platform.runs"] = [States()],
+            ["platform.timeline"] = [Kinds()],
+            ["platform.audit"] = [Categories()]
+        };
+
+    public static IReadOnlyList<ExtractedFilter> ExtractFilters(string capabilityId, string? text)
+    {
+        var tokens = IntentRecognizer.Tokens(text);
+        var found = new List<ExtractedFilter>();
+        if (!FiltersByCapability.TryGetValue(capabilityId, out var specs)) return found;
+        foreach (var spec in specs)
+        {
+            var choices = spec.Choices.Where(choice => choice.Phrases.Any(phrase => Contains(tokens, phrase))).ToList();
+            if (choices.Count > 0) found.Add(new ExtractedFilter(spec, choices.Select(choice => choice.Value).ToList(), choices.Select(choice => choice.Label).ToList()));
+        }
+        return found;
+    }
+
+    public static IReadOnlyList<string> BoundFilter(string capabilityId, string name, IReadOnlyList<string> values)
+    {
+        if (!FiltersByCapability.TryGetValue(capabilityId, out var specs)) return [];
+        var spec = specs.FirstOrDefault(item => item.Name == name);
+        if (spec is null) return [];
+        var allowed = spec.Choices.Select(choice => choice.Value).ToHashSet(StringComparer.Ordinal);
+        return [.. spec.Choices.Select(choice => choice.Value).Where(value => allowed.Contains(value) && values.Contains(value, StringComparer.Ordinal))];
+    }
+
+    // O mesmo casamento do reconhecimento: as palavras em ordem, com até duas outras no meio.
+    private static bool Contains(IReadOnlyList<string> tokens, string phrase) => IntentRecognizer.Matches(phrase, tokens);
+
+    private static CapabilityFilter States() => new("states", "Estado",
+    [
+        new(RunStates.AwaitingApproval, "aguardando aprovação", ["aguardando aprovacao", "pendente de aprovacao"]),
+        new(RunStates.Running, "em andamento", ["em andamento"]),
+        new(RunStates.Validating, "em validação", ["em validacao"]),
+        new(RunStates.Completed, "concluída", ["concluida", "concluidas", "concluido", "concluidos"]),
+        new(RunStates.CompletedWithLimitations, "concluída com limitações", ["com limitacoes"]),
+        new(RunStates.Failed, "com falha", ["que falhou", "que falharam", "com falha"]),
+        new(RunStates.RequiresIntervention, "pede intervenção", ["pede intervencao"]),
+        new(RunStates.Cancelled, "cancelada", ["cancelada", "canceladas", "cancelado", "cancelados"])
+    ]);
+
+    private static CapabilityFilter Kinds() => new("kinds", "Tipo",
+    [
+        new(TimelineKinds.Harness, "Harness", ["do harness"]),
+        new(TimelineKinds.Profile, "perfil", ["do perfil"]),
+        new(TimelineKinds.Run, "execuções", ["de execucao", "de execucoes", "das execucoes"]),
+        new(TimelineKinds.Decision, "decisões", ["de decisao", "de decisoes"]),
+        new(TimelineKinds.Risk, "riscos", ["de risco", "de riscos"]),
+        new(TimelineKinds.Sync, "sincronizações", ["de sincronizacao", "de sincronizacoes", "as sincronizacoes"])
+    ]);
+
+    private static CapabilityFilter Categories() => new("categories", "Categoria",
+    [
+        new(AuditCategories.Access, "acesso", ["de acesso"]),
+        new(AuditCategories.Context, "contexto de IA", ["de contexto"]),
+        new(AuditCategories.Credential, "credenciais", ["credenciais", "de credencial", "de credenciais", "das credenciais", "de conexao", "de conexoes", "das conexoes"]),
+        new(AuditCategories.Read, "leituras", ["de leitura", "de leituras"]),
+        new(AuditCategories.Decision, "decisões", ["de decisao", "de decisoes"]),
+        new(AuditCategories.Change, "mudanças", ["de mudanca", "de mudancas"]),
+        new(AuditCategories.Model, "uso de modelo", ["de modelo", "de modelos"])
+    ]);
 
     private static int? Read(CapabilityParameter spec, IReadOnlyList<string> tokens) =>
         spec.Unit == ParameterUnit.Weeks ? ReadWeeks(tokens) : ReadCount(spec, tokens);
