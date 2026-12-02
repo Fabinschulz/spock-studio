@@ -81,6 +81,8 @@ const COMPACT = '(max-width: 599.98px)';
 
 beforeEach(() => {
   window.localStorage.clear();
+  // A maior parte dos testes do shell exercita o painel da área; o padrão de produto é recolhido.
+  window.localStorage.setItem('spock.rail', 'expanded');
   invoke.mockReset();
   listen.mockReset().mockResolvedValue(() => undefined);
 });
@@ -742,11 +744,24 @@ describe('AppShell · atividade', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/para-revisar');
   });
 
-  it('sem nada aprovado a esperar, a barra de status não mostra o aviso', async () => {
+  it('a barra de status avisa o que está em andamento e leva a Execuções', async () => {
+    host({ running: 2, awaitingApproval: 0 });
+    renderShell('/projeto');
+
+    const link = await within(screen.getByRole('contentinfo')).findByRole('link', {
+      name: '2 execuções em andamento'
+    });
+
+    expect(link).toHaveAttribute('href', '/execucoes');
+    await userEvent.click(link);
+    expect(screen.getByTestId('where')).toHaveTextContent('/execucoes');
+  });
+
+  it('sem nada aprovado a esperar, a barra de status não mostra o aviso de revisão', async () => {
     host({ running: 1, awaitingApproval: 0 });
     renderShell('/projeto');
 
-    await waitFor(() => expect(invoke).toHaveBeenCalledWith('engine_request', expect.anything()));
+    await within(screen.getByRole('contentinfo')).findByRole('link', { name: '1 execução em andamento' });
     expect(within(screen.getByRole('contentinfo')).queryByRole('link', { name: /espera|esperam/ })).toBeNull();
   });
 
@@ -988,6 +1003,15 @@ describe('AppShell · conexões na barra de status', () => {
 });
 
 describe('AppShell · menu recolhível', () => {
+  it('no primeiro uso o painel da área começa recolhido; a barra de áreas continua no lugar', () => {
+    window.localStorage.removeItem('spock.rail');
+    renderShell('/projeto');
+
+    expect(queryAreaPanel('Trabalho')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mostrar menu' })).toHaveAttribute('aria-expanded', 'false');
+    expect(within(areas()).getByRole('link', { name: 'Trabalho' })).toHaveAttribute('href', '/projeto');
+  });
+
   it('recolhe e expande o painel da área; a barra de áreas continua no lugar', async () => {
     renderShell('/projeto');
     const button = screen.getByRole('button', { name: 'Esconder menu' });

@@ -8,6 +8,7 @@ import { PANEL_TABS, type PanelTab } from './bottom-panel/use-bottom-panel';
 import { ConnectionsAttention } from './ConnectionsAttention';
 import { EngineStatus } from './EngineStatus';
 import { ReviewAttention } from './ReviewAttention';
+import { RunningAttention } from './RunningAttention';
 import { shortcutLabel } from './shortcuts/shortcuts';
 
 interface StatusBarProps {
@@ -17,6 +18,8 @@ interface StatusBarProps {
   connectionsAttention: number;
   /** Quantas execuções esperam aprovação; 0 não mostra nada. */
   reviewCount: number;
+  /** Quantas execuções estão em andamento; 0 não mostra nada. */
+  runningCount: number;
   onPanelTab: (tab: PanelTab) => void;
   onShortcuts: () => void;
 }
@@ -27,6 +30,7 @@ export function StatusBar({
   panel,
   connectionsAttention,
   reviewCount,
+  runningCount,
   onPanelTab,
   onShortcuts
 }: StatusBarProps) {
@@ -35,6 +39,7 @@ export function StatusBar({
       <EngineStatus {...engine} />
       <div className={styles.statusActions}>
         <ReviewAttention count={reviewCount} />
+        <RunningAttention count={runningCount} />
         <ConnectionsAttention count={connectionsAttention} />
         {PANEL_TABS.map(({ id: tab, label }) => {
           const showing = panel.open && panel.tab === tab;
