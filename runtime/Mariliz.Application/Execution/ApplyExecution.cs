@@ -28,7 +28,8 @@ internal sealed class ApplyExecution(
     Func<CancellationToken, Task<Replanned>> replanAfterApply,
     CancellationToken ct,
     IModelSettings? models = null,
-    IContextProbe? contextProbe = null)
+    IContextProbe? contextProbe = null,
+    IApplyReviewer? reviewer = null)
 {
     private static readonly TimeSpan InstallTimeout = TimeSpan.FromMinutes(5);
 
@@ -49,7 +50,7 @@ internal sealed class ApplyExecution(
         run.SetState(RunStates.Running);
         // Antes da primeira etapa: quem acompanha já sabe o que vem. Só entram comandos que são do plano; a checagem
         // de que as aprovações pertencem a ele acontece na primeira etapa.
-        run.Publish("run.plan", ApplySteps.Plan(Plan.Commands.Where(c => approvals.CommandIds.Contains(c.Id))));
+        run.Publish("run.plan", ApplySteps.Plan(Plan.Commands.Where(c => approvals.CommandIds.Contains(c.Id)), reviewer is not null));
 
         var commands = await CheckPreconditionsAsync();
         var decision = WritePlanner.Decide(Plan, approvals);
@@ -60,6 +61,7 @@ internal sealed class ApplyExecution(
         ApplyWrites(decision);
         WriteLock(decision.Outcomes, specification);
         var report = await ValidateAsync();
+        await ReviewAsync();
 
         return Conclude(report, decision);
     }
@@ -252,6 +254,16 @@ internal sealed class ApplyExecution(
         return report;
     }
 
+    // A revisão simples das alterações, depois que os arquivos já estão no disco. Não desfaz o apply: o veredito fica no diário.
+    private async Task ReviewAsync()
+    {
+        if (reviewer is null) return;
+        var step = _recorder.BeginStep(ApplySteps.Review);
+        ct.ThrowIfCancellationRequested();
+        journal.Review = await reviewer.ReviewWorkingTreeAsync(run.ProjectId, ct);
+        _recorder.CompleteStep(step, StepStatus.Completed, journal.Review.Verdict);
+    }
+
     private JsonObject Conclude(ValidationReport report, WriteDecision decision)
     {
         var blocking = Plan.Limitations.Where(l => BlockingLimitations.Contains(l.Code)).Select(l => l.Message);
@@ -270,6 +282,11 @@ internal sealed class ApplyExecution(
             ValidationOutcome.PassedWithLimitations => RunStates.CompletedWithLimitations,
             _ => journal.Pending.Count > 0 ? RunStates.CompletedWithLimitations : RunStates.Completed
         };
+        if (journal.Review?.Verdict == JournalReview.Rejected)
+        {
+            journal.Pending.Add("Revisão de código reprovou: " + journal.Review.Summary);
+            if (journal.State == RunStates.Completed) journal.State = RunStates.CompletedWithLimitations;
+        }
         journal.FinishedAt = clock.UtcNow;
         _recorder.Save();
 

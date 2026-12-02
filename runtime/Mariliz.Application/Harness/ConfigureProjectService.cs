@@ -21,11 +21,12 @@ public sealed class ConfigureProjectService(
     RunTracker tracker,
     IModelSettings? models = null,
     Func<string, IReadOnlyList<DatabaseDeclaration>>? pendingDatabases = null,
-    IContextProbe? contextProbe = null)
+    IContextProbe? contextProbe = null,
+    IApplyReviewer? reviewer = null)
 {
     private readonly PlanSessionStore _plans = new();
     private readonly ProjectPlanner _planner = new(runner);
-    private readonly ApplyService _apply = new(runner, store, clock, models, contextProbe);
+    private readonly ApplyService _apply = new(runner, store, clock, models, contextProbe, reviewer);
     private readonly RevertService _revert = new(store, clock);
 
     public async Task<DiscoveryReport> DiscoverAsync(string projectId, CancellationToken ct)

@@ -18,6 +18,14 @@ import { ProposalGuide } from './proposal-guide';
 import { RevertSummary } from './revert-summary';
 import { ValidationList } from './validation-list';
 
+const reviewVerdict = {
+  approved: 'aprovada',
+  approved_with_warnings: 'aprovada com ressalvas',
+  rejected: 'reprovada',
+  inconclusive: 'inconclusiva',
+  not_run: 'não executada'
+} as const;
+
 interface ResultStepProps {
   results: JourneyResults;
   run: RunView | null;
@@ -65,6 +73,11 @@ export function ResultStep({
       {apply ? (
         <InlineNotice tone={outcomeTone[apply.outcome]} title={runOutcomeLabel[apply.outcome]}>
           {explainOutcome(apply)}
+          {apply.review ? (
+            <div>
+              Revisão das alterações: {reviewVerdict[apply.review.verdict]}. {apply.review.summary}
+            </div>
+          ) : null}
           {apply.error ? <div>{apply.error.message}</div> : null}
           {exit === 'proposal' ? (
             <div className={styles.cause}>

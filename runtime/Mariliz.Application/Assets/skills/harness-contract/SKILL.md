@@ -76,3 +76,10 @@ blocked_by: null
 
 `evidence` points to something verifiable. An empty `assumptions` means no assumption was made, not that none was
 checked. Never put a secret in the block or anywhere else in the output.
+
+## Review before you finish
+
+If this turn changed a file in the repository, call the MCP tool `spock_review_changes` on the server `spock` before
+you say the work is done. It reviews the local git changes with deterministic judges and does not change project
+files. If the verdict is `rejected`, fix the confirmed findings and call it again. `spock_delivery_check` only reads
+a review that already exists; it does not start one.

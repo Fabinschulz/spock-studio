@@ -689,7 +689,8 @@ internal sealed class HarnessComposition(
         - O Cursor não avisa a cada prompt quando o contexto muda no Spock: numa sessão longa, chame `spock_context_bootstrap` de novo antes de planejar uma mudança.
         - Para achar código, documentos e decisões, use `search_project` e `decisions`; antes de planejar uma mudança, `project_briefing`.
         - Antes de concluir uma tarefa que mexeu em código ou configuração, chame `spock_version_check`: ele aponta versão trocada sem pedido e combinação incompatível.
-        - Antes de dar a tarefa por pronta, veja o que mudou com `spock_git_changes`; se ela veio de um item de trabalho, confira a entrega com `spock_delivery_check` (informe `item`) e, se há pull request, o estado dele com `spock_pull_request_status`.
+        - Antes de encerrar um turno em que você alterou arquivo, chame `spock_review_changes`. Ele revisa as alterações locais com os juízes determinísticos e não muda o projeto. Se o veredito for `rejected`, corrija e chame de novo.
+        - Antes de dar a tarefa por pronta, veja o que mudou com `spock_git_changes`; se ela veio de um item de trabalho, confira a entrega com `spock_delivery_check` (informe `item`) e, se há pull request, o estado dele com `spock_pull_request_status`. `spock_delivery_check` só lê uma revisão já feita.
         - O Spock só lê. Este arquivo é do Spock e muda por plano aprovado no aplicativo.
 
         """;
@@ -709,7 +710,8 @@ internal sealed class HarnessComposition(
         - No começo da sessão, o contexto de abertura chega pelo hook `spock context session`. Se não chegou, chame a ferramenta `spock_context_bootstrap` do servidor MCP `spock`.
         - Para achar código, documentos e decisões, use `search_project` e `decisions`; antes de planejar uma mudança, `project_briefing`.
         - Antes de concluir uma tarefa que mexeu em código ou configuração, chame `spock_version_check`: ele aponta versão trocada sem pedido e combinação incompatível.
-        - Antes de dar a tarefa por pronta, veja o que mudou com `spock_git_changes`; se ela veio de um item de trabalho, confira a entrega com `spock_delivery_check` (informe `item`) e, se há pull request, o estado dele com `spock_pull_request_status`.
+        - Antes de encerrar um turno em que você alterou arquivo, chame `spock_review_changes`. Ele revisa as alterações locais com os juízes determinísticos e não muda o projeto. Se o veredito for `rejected`, corrija e chame de novo.
+        - Antes de dar a tarefa por pronta, veja o que mudou com `spock_git_changes`; se ela veio de um item de trabalho, confira a entrega com `spock_delivery_check` (informe `item`) e, se há pull request, o estado dele com `spock_pull_request_status`. `spock_delivery_check` só lê uma revisão já feita.
         - O Spock só lê. As regras e os arquivos que ele gerencia mudam por plano aprovado no aplicativo; o que está fora deste bloco é da equipe.
         """;
 
