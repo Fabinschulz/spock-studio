@@ -469,8 +469,14 @@ describe('Início · entrada de pedidos', () => {
     renderHome();
 
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+    expect(screen.queryByText('Ao continuar')).not.toBeInTheDocument();
     expect(field()).toHaveAccessibleDescription(/Analisa o pedido no projeto e mostra o impacto/);
     expect(field()).toHaveAccessibleDescription(/Ao continuar, você escolhe a pasta do projeto/);
+
+    await userEvent.type(field(), 'trocar o contrato de autenticação');
+
+    const preview = screen.getByRole('status', { name: 'Prévia ao continuar' });
+    expect(preview).toHaveTextContent(/Abre Pedido de engenharia:/);
   });
 
   it('Enter leva o texto à tela que trata o pedido, depois de escolher a pasta', async () => {
@@ -529,6 +535,17 @@ describe('Início · o pedido passa pelo Boot', () => {
     vi
       .mocked(client.request)
       .mock.calls.filter(([method]) => String(method).startsWith('boot.') && method !== 'boot.list');
+
+  it('antes de enviar, a prévia diz que o preparo fica no Início', async () => {
+    hosted();
+    renderHome({ picker: withProject, client: engine({}) });
+
+    await userEvent.type(field(), 'Quais tecnologias o projeto usa?');
+
+    expect(screen.getByRole('status', { name: 'Prévia ao continuar' })).toHaveTextContent(
+      /neste Início.*plano.*próximo passo/i
+    );
+  });
 
   it('uma pergunta de leitura mostra o que o Spock consultou, sem sair da tela e sem alterar nada', async () => {
     hosted();
@@ -647,7 +664,7 @@ describe('Início · o pedido passa pelo Boot', () => {
     renderHome({ picker: withProject, client });
 
     await userEvent.type(field(), 'Quais tecnologias o projeto usa?{Enter}');
-    await screen.findByRole('status');
+    await screen.findByText(/Entendendo o pedido|Preparando|em andamento|…/i);
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
     await userEvent.keyboard('{Enter}');
     release();
