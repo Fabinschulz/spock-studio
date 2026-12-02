@@ -179,19 +179,32 @@ public sealed class BootService(
     }
 
     // Um Boot que a queda deixou em andamento não vai terminar: fica "interrompido", com os passos até onde foram, para ser retomado.
-    // Roda na partida: um arquivo travado ou somente leitura não pode impedir o motor de subir. O registro que não grava fica como
-    // estava e os outros seguem; a lista vem de uma vez, então um registro que não lê adia a varredura inteira para a próxima partida.
+    // Roda na partida: um arquivo travado ou somente leitura não pode impedir o motor de subir. O registro que não lê ou não grava
+    // fica como estava, é avisado, e os outros seguem; a próxima partida tenta de novo o que ficou para trás.
     public static int MarkInterrupted(IBootStore store, IClock clock, Action<string>? onSkipped = null)
     {
-        IReadOnlyList<BootRecord> live;
+        IReadOnlyList<BootRef> ids;
         try
         {
-            live = [.. store.ListAll().Where(record => BootStates.IsLive(record.State))];
+            ids = store.ListIds();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             onSkipped?.Invoke($"Os registros de Boot não puderam ser lidos ({ex.GetType().Name}); nenhum foi conferido nesta partida.");
             return 0;
+        }
+
+        var live = new List<BootRecord>();
+        foreach (var (projectId, id) in ids)
+        {
+            try
+            {
+                if (store.Find(projectId, id) is { } record && BootStates.IsLive(record.State)) live.Add(record);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                onSkipped?.Invoke($"O Boot {id} não pôde ser lido ({ex.GetType().Name}); fica como estava até a próxima partida.");
+            }
         }
 
         var count = 0;
@@ -340,6 +353,11 @@ public sealed class BootService(
         // Só o que a ficha declara, e sempre dentro da faixa do motor: o registro gravado não é fonte de argumento livre.
         foreach (var (name, value) in step.Arguments)
             if (CapabilityParameters.Bound(capability.Id, name, value) is { } bounded) parameters[name] = bounded;
+        foreach (var (name, values) in step.Filters)
+        {
+            var bounded = CapabilityParameters.BoundFilter(capability.Id, name, values);
+            if (bounded.Count > 0) parameters[name] = new JsonArray([.. bounded.Select(value => (JsonNode)JsonValue.Create(value)!)]);
+        }
         var result = await _dispatch(capability.Method!, parameters, ct);
         var summary = CapabilitySummaries.Describe(capability.Id, result);
         step.Status = StepStatuses.Completed;
@@ -463,6 +481,8 @@ public sealed class BootService(
     {
         Id = step.Id, Kind = step.Kind, Title = step.Title, CapabilityId = step.CapabilityId, Method = step.Method, DependsOn = [.. step.DependsOn],
         Operation = step.Operation, Status = step.Status, StartedAt = step.StartedAt, FinishedAt = step.FinishedAt, Summary = step.Summary,
-        Arguments = new Dictionary<string, int>(step.Arguments), ArgumentNotes = [.. step.ArgumentNotes], Evidence = [.. step.Evidence], ErrorCode = step.ErrorCode
+        Arguments = new Dictionary<string, int>(step.Arguments),
+        Filters = step.Filters.ToDictionary(pair => pair.Key, pair => new List<string>(pair.Value)),
+        ArgumentNotes = [.. step.ArgumentNotes], Evidence = [.. step.Evidence], ErrorCode = step.ErrorCode
     };
 }
