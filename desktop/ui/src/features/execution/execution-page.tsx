@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { ErrorState, LoadingState, Page, PageSection, StatusChip } from '@/shared/components/ui';
+import { Disclosure, ErrorState, LoadingState, Page, StatusChip } from '@/shared/components/ui';
 import { pathTo } from '@/shared/routing';
 import { runStateLabel } from '@/shared/utils';
 import { Link } from 'react-router';
@@ -80,31 +80,8 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
 
       {result?.error ? <FailureNotice error={result.error} /> : null}
 
-      {stages.length > 0 ? (
-        <PageSection title="Etapas">
-          <StageList stages={stages} outcome={stateLabel} />
-        </PageSection>
-      ) : null}
-
-      {timeline.length > 0 ? <Timeline items={timeline} /> : null}
       {result?.impact ? <ImpactSection impact={result.impact} /> : null}
 
-      {showEvidence ? (
-        <PageSection title="Evidências">
-          {evidence.length > 0 ? (
-            <>
-              {result === null ? <p>O texto de cada trecho aparece quando a execução termina.</p> : null}
-              <EvidenceList items={evidence} />
-            </>
-          ) : (
-            <p>Nenhuma evidência nesta execução.</p>
-          )}
-        </PageSection>
-      ) : null}
-
-      {result?.evaluation ? <EvaluationSection evaluation={result.evaluation} /> : null}
-      {result?.usage ? <UsageSection usage={result.usage} /> : null}
-      {result && result.limitations.length > 0 ? <LimitationsSection limitations={result.limitations} /> : null}
       {pending && hasActions ? (
         <ProposedActions
           pending={pending}
@@ -127,6 +104,47 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           alwaysAllow={alwaysAllow}
           onApprove={() => void approve()}
         />
+      ) : null}
+
+      {stages.length > 0 ? (
+        <Disclosure summary={`Etapas (${stages.length})`}>
+          <StageList stages={stages} outcome={stateLabel} />
+        </Disclosure>
+      ) : null}
+
+      {timeline.length > 0 ? (
+        <Disclosure summary="O que aconteceu">
+          <Timeline items={timeline} />
+        </Disclosure>
+      ) : null}
+
+      {showEvidence ? (
+        <Disclosure summary="Evidências">
+          {evidence.length > 0 ? (
+            <>
+              {result === null ? <p>O texto de cada trecho aparece quando a execução termina.</p> : null}
+              <EvidenceList items={evidence} />
+            </>
+          ) : (
+            <p>Nenhuma evidência nesta execução.</p>
+          )}
+        </Disclosure>
+      ) : null}
+
+      {result?.evaluation?.judgment ? (
+        <Disclosure summary="Avaliação por modelo">
+          <EvaluationSection evaluation={result.evaluation} />
+        </Disclosure>
+      ) : null}
+      {result?.usage ? (
+        <Disclosure summary="Uso do modelo">
+          <UsageSection usage={result.usage} />
+        </Disclosure>
+      ) : null}
+      {result && result.limitations.length > 0 ? (
+        <Disclosure summary="Limitações">
+          <LimitationsSection limitations={result.limitations} />
+        </Disclosure>
       ) : null}
     </Page>
   );
