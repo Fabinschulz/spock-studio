@@ -4,7 +4,8 @@ import { EmptyState, ErrorState, LoadingState, Page, PageSection } from '@/share
 import { executionPath, pathTo } from '@/shared/routing';
 import type { Discovery, RunSummary } from '@/shared/schema';
 import { formatRecentDateTime, runKindLabel } from '@/shared/utils';
-import { Link } from 'react-router';
+import { Button } from '@mariliz/ui-kit';
+import { Link, useNavigate } from 'react-router';
 
 import { PermissionRulesSection } from './components/permission-rules-section';
 import { ProfileSection } from './components/profile-section';
@@ -121,9 +122,22 @@ function InventorySection({ discovery }: { discovery: Discovery }) {
 }
 
 function RunsSection({ runs }: { runs: RunSummary[] }) {
+  const navigate = useNavigate();
+
   return (
     <PageSection title="Execuções">
-      {runs.length === 0 ? <EmptyState>Nenhuma execução neste projeto ainda.</EmptyState> : null}
+      {runs.length === 0 ? (
+        <EmptyState
+          title="Nenhuma execução ainda"
+          action={
+            <Button type="button" variant="contained" onClick={() => navigate(pathTo('engineeringRequest'))}>
+              Iniciar um pedido
+            </Button>
+          }
+        >
+          Peça uma mudança ou configure o projeto — o acompanhamento aparece aqui.
+        </EmptyState>
+      ) : null}
       <ul className={styles.rows}>
         {runs.map((run) => (
           <li key={run.runId} className={styles.row}>
