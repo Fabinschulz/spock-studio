@@ -11,7 +11,6 @@
 | Fluxos internos de Gestão (Portfólio, Andamento, Assistente, Relatório) | Entregues em G-1 a G-7. Portfólio, Andamento (todas as abas), Relatório e Assistente foram vistos com números em 2026-11-29, sobre dados sintéticos semeados na pasta de dados (não há conector falso: GitHub e Jira têm endereço fixo). Sobra a validação com dados reais, que depende de o dono vincular e sincronizar uma ferramenta (DG5): campos reais, limite de chamadas e repositório grande | [workspace-unificado.md §10](redesign/workspace-unificado.md) |
 | Fluxos internos de Configurações (Modelos de IA, Diagnóstico, Sobre) | Entregues em CF1 a CF5 (#215 a #221). Sobram: ver os estados que exigem uma chave real aceita ou recusada por um provedor (provedor conectado, com erro, finalidades, remover, trocar a chave), a inteligência local indisponível e o botão "Reiniciar o motor" na tela dos modelos sem o app ter sido visto com ele; e a cor da ajuda do `TextField`, que na biblioteca é a cor de destaque e parece link ou sucesso | [configuracoes.md](redesign/configuracoes.md) |
 | Escopo antes de Da ideia ao projeto e camada HTTP do esqueleto | Entregues: a tela pergunta o que criar (só frontend, só backend ou os dois), o sistema que já existe (pasta, repositório ou Swagger) e onde o código vive; o escopo entra em todos os prompts, reprova a arquitetura que cria o que não foi pedido, é gravado em `.spock/arquitetura/escopo.json` e o esqueleto o segue (só frontend: sem backend, com `/api` do nginx apontando para `API_UPSTREAM`). Todo frontend React nasce com a camada HTTP (`http` sobre axios, interceptor de 401, erro de domínio, TanStack Query e alias `@/`), com versões exatas pela política do catálogo. Sobra rodar a jornada com um modelo real e com o agente de uma IDE real, e conferir as telas no app | [workspace-unificado.md](redesign/workspace-unificado.md) |
-| Configurar: T6, P4, P5, P6, PL2 e RS3 | Sessão própria, um PR | [configurar.md](redesign/configurar.md) |
 | Aba IDEs em Conexões e resíduos da etapa 2 do ciclo 2 | Um commit na branch `feat/ciclo2-etapas-1-2` do GitHub que nunca entrou no master (o PR #137 foi mergeado antes dele). Precisa de rebase; parte já foi feita por outros PRs (a reversão com `ConfirmAction` entrou no C2 do Configurar) | [SPOCK_IMPLEMENTATION_ROADMAP.md](plataforma/SPOCK_IMPLEMENTATION_ROADMAP.md) |
 
 ## 2. Bloqueado pela chave de modelo do dono
@@ -151,14 +150,6 @@ limite de gasto, ou uma pessoa na frente da tela:
 - xUnit v3: adotar `TestContext.Current.CancellationToken` em 59 chamadas; investigar o teste intermitente
   `SafetyTests ... CLAUDE.MD.tmp`.
 
-### Configurar (problemas sem incremento)
-
-- **T6**: termos técnicos sem `Term` fora de uma lista.
-- **P4**: dois nomes para o mesmo projeto. **P5, parcial**: "confiança baixa" não diz o que muda e o rótulo fica grudado
-  no comando. **P6**: aviso na etapa 1 pedindo uma escolha que só existe na etapa 2.
-- **PL2, parcial**: o prefixo antigo `mariliz.` continua nos ids. **RS3, parcial**: "determinístico · obrigatório" ainda
-  aparece no detalhe da verificação.
-
 ### Licenças
 
 - Riscos abertos: R-01 (P0), R-05, R-06 (EULA e repasse do VC++), R-07 (link para o fonte dos componentes MPL), R-10,
@@ -207,8 +198,8 @@ Corrigir quando a área for tocada de novo:
 - [README da multiversão](compatibilidade-multiversao/README.md): diz que a criação de projeto não existe (o MV-6 a fez)
   e marca o MV-2 como parcial.
 - [DESENHO.md](modos-de-modelo/DESENHO.md): o MM-2 aparece sem o `prepare`, que já existe (`iac_architecture_prepare`).
-- [SPOCK_IMPLEMENTATION_ROADMAP.md](plataforma/SPOCK_IMPLEMENTATION_ROADMAP.md): diz que o C3 (Cursor e Codex) não foi
-  feito.
+- [SPOCK_IMPLEMENTATION_ROADMAP.md](plataforma/SPOCK_IMPLEMENTATION_ROADMAP.md): a linha do segundo ambiente de IA
+  foi atualizada em 2026-12-02 (o C3 está no código; falta a sessão real).
 - [IMPLEMENTATION_STATUS.md](compliance/IMPLEMENTATION_STATUS.md): trata D-06 e D-07 como pendentes, e o registro de
   riscos dá os avisos do linux-x64 como faltando, embora o status os dê como cobertos.
 
