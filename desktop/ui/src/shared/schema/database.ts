@@ -28,13 +28,24 @@ export const databaseViewSchema = z.object({
   fileExists: z.boolean().nullable()
 });
 
+/** O Node que o DBHub exige. O motor só o lê quando há bancos, e o mesmo texto vai ao stderr do `spock db`. */
+export const nodeRuntimeSchema = z.object({
+  state: z.enum(['ok', 'missing', 'tooOld', 'unreadable']),
+  version: z.string().nullable(),
+  required: z.string(),
+  /** Frase pronta: "Node 24.1.0, ok", "Node ausente: ..." ou "Node 20.x: o DBHub exige 22.5.0 ou mais novo". */
+  message: z.string()
+});
+
 export const databaseOverviewSchema = z.object({
   projectId: z.string(),
   stableId: z.string().nullable(),
   vaultAvailable: z.boolean(),
   vaultName: z.string(),
   vaultHint: z.string().nullable(),
-  databases: z.array(databaseViewSchema)
+  databases: z.array(databaseViewSchema),
+  /** Só na leitura da tela e só com bancos declarados ou salvos; ausente nas demais respostas. */
+  node: nodeRuntimeSchema.nullish()
 });
 
 export const databaseListSchema = z.object({ overview: databaseOverviewSchema });
@@ -51,6 +62,7 @@ export const databaseCheckSchema = z.object({
   check: z.object({ id: z.string(), reachable: z.boolean(), message: z.string() })
 });
 
+export type NodeRuntime = z.infer<typeof nodeRuntimeSchema>;
 export type DatabaseView = z.infer<typeof databaseViewSchema>;
 export type DatabaseOverview = z.infer<typeof databaseOverviewSchema>;
 export type DatabaseSaved = z.infer<typeof databaseSavedSchema>;

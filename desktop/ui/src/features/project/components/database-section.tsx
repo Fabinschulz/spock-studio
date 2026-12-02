@@ -225,6 +225,14 @@ function DatabaseBody({ client, projectId, overview, onChanged }: BodyProps) {
           então o banco pode ser configurado.
         </InlineNotice>
       ) : null}
+      {overview.node ? (
+        <InlineNotice tone={overview.node.state === 'ok' ? 'success' : 'warning'} title="Node.js para o DBHub">
+          {overview.node.message}
+          {overview.node.state === 'ok'
+            ? null
+            : '. Sem um Node que sirva, o DBHub não inicia e nenhum banco chega à IDE. Instale ou atualize o Node.js e use "Conferir".'}
+        </InlineNotice>
+      ) : null}
       {error ? (
         <InlineNotice tone="danger">{error}</InlineNotice>
       ) : notice ? (
