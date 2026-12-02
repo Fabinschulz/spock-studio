@@ -89,11 +89,22 @@ módulo.
 | `investigation` | evidence ampla, changes, decisions, management, infrastructure, sinais | 8.000 |
 | `delivery` | critérios, escopo declarado, diff resumido, testes, validações | 4.000 |
 
-**O que está implementado (2026-12-01).** `development`, `management`, `infrastructure` e `delivery` existem, com os orçamentos
-acima, e compõem só o que um serviço já guarda; `investigation` não. O que cada uma traz de verdade fica mais curto que a
-tabela: `development` não tem `focus` nem `evidence` (a busca continua em `search_project`); `management` não traz `changes`;
-`infrastructure` não traz state nem backend (a leitura pode rodar git); `delivery` parte da revisão mais recente da Qualidade e
-não roda git. Detalhe, medições e limites em [ROADMAP.md](ROADMAP.md), F2.
+**O que está implementado (2026-12-01).** As seis intenções acima existem, com os orçamentos da tabela, e compõem só o que um serviço
+já guarda. O que cada uma traz de verdade fica mais curto que a tabela: `management` não traz `changes`; `infrastructure` não traz
+state nem backend (a leitura pode rodar git); `delivery` parte da revisão mais recente da Qualidade e não roda git.
+
+**`focus`** vale em `development` e `investigation` (nas outras é `INVALID_ARGUMENT`) e é um arquivo ou pasta do projeto ou a chave de
+um item (`PROJ-123`, `#45`); o nome de módulo ainda não. Foco inválido (`..`, absoluto fora do projeto, começando com `-`) é recusado
+antes de qualquer leitura. Caminho: o engine confere que existe e busca no índice de `search_project` pelos termos do nome do foco;
+cada trecho vem com `path:linha`, `observedAt` (a data de indexação) e `freshness` (`stale` se o arquivo mudou depois). Item: o contexto
+sai pela mesma regra de `spock_work_item_context`, respeitando o nível do vínculo (`items` dá os metadados; `full`, a descrição). Sem
+índice, sem resultado ou sem o item, a limitação diz, e nada é inventado.
+
+**`investigation`** é o recorte mínimo (o estudo lista as peças, não o recorte): restrições de versão, o `focus` se houver, o estado e
+as pendências da última revisão da Qualidade, as 10 mudanças mais recentes que o Spock registrou (revisões do Harness e execuções),
+a IaC (plano, drift, aplicação, validação), as decisões mais recentes e a gestão (fontes, indicadores, riscos, marcos). Não roda git:
+o diff e o log são `spock_git_changes`. As escolhas desse recorte esperam o dono (ROADMAP, Pendências). Detalhe, medições e limites em
+[ROADMAP.md](ROADMAP.md), F2.
 
 Algoritmo, sem modelo:
 1. resolve o projeto (falha segura);
@@ -138,7 +149,7 @@ Manter FTS5 + BM25 + símbolos + RRF. Nada justifica trocar de tecnologia antes 
 | Recall@5 0,25 em perguntas reais em português contra código em inglês | Dicionário pt↔en de termos de domínio gerado do próprio projeto (identificadores, títulos de docs, glossário) aplicado na consulta; reformulação (`rewrite-query`, propósito já existe) também no fluxo de engenharia | Recall@5, MRR e NDCG@10 no `spock-questions.json` ampliado |
 | Arquivos acima de 24.000 caracteres indexados só no começo | Indexar o arquivo inteiro em trechos com âncora; marcar corte quando houver | Pergunta cuja resposta está no fim de arquivo longo |
 | Projeto grande indexa em várias rodadas (C-08) | Orçamento de indexação separado do de execução; "Indexar tudo" em segundo plano; limite de arquivos em `mariliz.yaml` | Projeto de 2.400 arquivos pesquisável depois de uma ação |
-| `indexed_at` não volta na busca | Devolver `indexedAt` e `classification` por trecho | Teste de contrato |
+| `indexed_at` não volta na busca | Devolver `indexedAt` e `classification` por trecho (o runtime já devolve `indexedAt`, e o `focus` usa; `search_project` ainda não repassa à IDE) | Teste de contrato |
 | Busca conceitual fraca | Embeddings (`sqlite-vec` já empacotado) **só** depois de as medidas acima estabilizarem e se o ganho medido justificar o tamanho e a latência (D3) | Mesmo dataset, mesma métrica, antes e depois |
 
 Dataset de avaliação: ampliar `spock-questions.json` (12 perguntas) para três projetos reais de stacks diferentes, com
