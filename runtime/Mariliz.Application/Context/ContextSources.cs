@@ -1,6 +1,8 @@
 using Mariliz.Application.Iac;
 using Mariliz.Application.Management;
+using Mariliz.Application.Ports;
 using Mariliz.Application.Quality;
+using Mariliz.Application.Timeline;
 
 namespace Mariliz.Application.Context;
 
@@ -13,9 +15,16 @@ namespace Mariliz.Application.Context;
 /// <param name="Reviews">As revisões da Qualidade e as decisões da pessoa sobre elas, só para leitura.</param>
 /// <param name="IacLayout">As pastas de infraestrutura como código do projeto.</param>
 /// <param name="IacHistory">As operações de IaC do projeto, da mais recente para a mais antiga.</param>
+/// <param name="Search">O índice de busca do projeto, o mesmo de search_project: a evidência do <c>focus</c>. Sem ele, o foco não traz trechos.</param>
+/// <param name="Files">Abre o projeto para o foco saber se o caminho existe e se é arquivo ou pasta. Só confere existência: não lê conteúdo.</param>
+/// <param name="Timeline">As revisões do Harness e as execuções do projeto, as mais recentes primeiro (já limitadas por quem monta). Só estes dois tipos:
+/// os de integração e de risco não passam pela política de cada vínculo para a IDE.</param>
 public sealed record ContextSources(
     Func<ManagementService>? Management = null,
     IDecisionStore? Decisions = null,
     IReviewReader? Reviews = null,
     Func<string, IacProjectLayout>? IacLayout = null,
-    Func<string, IReadOnlyList<IacOperation>>? IacHistory = null);
+    Func<string, IReadOnlyList<IacOperation>>? IacHistory = null,
+    ProjectIndexSearch? Search = null,
+    IProjectFilesFactory? Files = null,
+    Func<string, ProjectTimeline>? Timeline = null);

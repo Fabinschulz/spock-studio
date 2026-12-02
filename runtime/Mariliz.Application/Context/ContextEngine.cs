@@ -15,7 +15,7 @@ namespace Mariliz.Application.Context;
 
 // F2 (CONTEXT_ENGINE.md): para um projeto, uma intenção e um orçamento, devolve um pacote ordenado, compacto e rastreável.
 // Só compõe o que os serviços já sabem; não calcula métrica, não chama fonte externa e não usa modelo para escolher. O bootstrap e a
-// arquitetura ficam neste arquivo; development, management, infrastructure e delivery, em ContextEngine.<Intenção>.cs.
+// arquitetura ficam neste arquivo; as demais intenções, em ContextEngine.<Intenção>.cs, e o foco, em ContextEngine.Focus.cs.
 public sealed partial class ContextEngine(
     WorkspaceAuthorizer workspace,
     HarnessStatusService harness,
@@ -55,7 +55,10 @@ public sealed partial class ContextEngine(
         ("warnings", "Avisos")
     ];
 
-    public ContextPackage Compose(string projectId, string intent, int? budgetTokens = null)
+    public ContextPackage Compose(string projectId, string intent, int? budgetTokens = null) => Build(projectId, intent, budgetTokens, null);
+
+    // A autorização vem antes de tudo, e o orçamento e a intenção antes de qualquer leitura (o foco, em ComposeAsync, também).
+    private int Check(string projectId, string intent, int? budgetTokens)
     {
         if (!workspace.IsAuthorized(projectId)) throw EngineErrors.ProjectNotAuthorized();
         if (!ContextIntents.Available.Contains(intent, StringComparer.Ordinal))
@@ -64,6 +67,12 @@ public sealed partial class ContextEngine(
         var budget = budgetTokens ?? ContextIntents.DefaultBudget(intent);
         if (budget is < MinBudget or > MaxBudget)
             throw new EngineException("CONTEXT_BUDGET_INVALID", $"O orçamento precisa ficar entre {MinBudget} e {MaxBudget} tokens.");
+        return budget;
+    }
+
+    private ContextPackage Build(string projectId, string intent, int? budgetTokens, FocusResolution? focus)
+    {
+        var budget = Check(projectId, intent, budgetTokens);
 
         var now = clock.UtcNow;
         var project = workspace.Projects().Single(p => p.ProjectId == projectId);
@@ -100,10 +109,11 @@ public sealed partial class ContextEngine(
         }
         else if (intent is not ContextIntents.Bootstrap)
         {
-            var scope = new IntentScope(projectId, now, naming, status, stored, versions, allLinks, links, closedForIde, cloudLinks, stableId);
+            var scope = new IntentScope(projectId, now, naming, status, stored, versions, allLinks, links, closedForIde, cloudLinks, stableId, focus);
             var composed = intent switch
             {
                 ContextIntents.Development => Development(scope),
+                ContextIntents.Investigation => Investigation(scope),
                 ContextIntents.Management => Management(scope),
                 ContextIntents.Infrastructure => Infrastructure(scope),
                 _ => Delivery(scope)
@@ -150,7 +160,7 @@ public sealed partial class ContextEngine(
         }
 
         return new ContextPackage(projectId, stableId, intent, budget, counter.Count(text), counter.Method,
-            version, now, kept, omitted, limitations, text);
+            version, now, kept, omitted, limitations, text, focus?.Info);
     }
 
     private static IEnumerable<ContextItem> Identity(AuthorizedProject project, string? stableId, DateTimeOffset now, HarnessNaming naming)

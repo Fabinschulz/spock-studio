@@ -17,11 +17,10 @@ public sealed partial class ContextEngine
     private const int MaxCriterionText = 200;
     private const int MaxJustification = 200;
 
-    // O que a política do vínculo da origem libera: a origem (nível Items) e o texto dos critérios (nível Full). Sem origem, os critérios
-    // são da própria pessoa e saem como estão.
-    private sealed record Release(ReviewOrigin? Origin, bool CriteriaText, bool Withheld);
+    private IntentComposition Delivery(IntentScope s) => DeliveryPackage(s, full: true);
 
-    private IntentComposition Delivery(IntentScope s)
+    // A investigação lê a mesma revisão, mas só o que dela interessa a uma falha: o estado e o que está pendente (full = falso).
+    private IntentComposition DeliveryPackage(IntentScope s, bool full)
     {
         var items = new List<ContextItem>();
         var limitations = new List<string>();
@@ -51,16 +50,19 @@ public sealed partial class ContextEngine
         }
 
         var view = ReviewDecisionService.Build(review, log);
-        var release = ReleaseOf(review, s.AllLinks);
+        var release = DeliveryRelease.Of(review, s.AllLinks);
         var lists = DeliveryLists.Build(view, release.CriteriaText);
         var freshness = AgeFreshness(review.CreatedAt, s.Now, ReviewFreshFor);
 
         items.Add(Item("state", StateText(view), "quality", review.Id, ContextClassifications.Calculated, review.CreatedAt, freshness));
-        OriginItem(review, release, s.Now, items);
+        if (full) OriginItem(review, release, s.Now, items);
         AddEntries(items, "pending", lists.Pending, DeliveryPending, review, release, freshness, limitations, "pendências");
-        AddEntries(items, "unverifiable", lists.Unverifiable, DeliveryUnverifiable, review, release, freshness, limitations, "itens não verificáveis");
-        AddEntries(items, "verified", lists.Verified, DeliveryVerified, review, release, freshness, limitations, "itens verificados");
-        DecisionItems(view, items);
+        if (full)
+        {
+            AddEntries(items, "unverifiable", lists.Unverifiable, DeliveryUnverifiable, review, release, freshness, limitations, "itens não verificáveis");
+            AddEntries(items, "verified", lists.Verified, DeliveryVerified, review, release, freshness, limitations, "itens verificados");
+            DecisionItems(view, items);
+        }
 
         limitations.Add($"Retrato da revisão de {Stamp(review.CreatedAt)}: o que mudou depois não está aqui, e este pacote não roda git nem a revisão. " +
                         "Para o estado de agora, spock_git_changes; para a entrega com mais detalhe, spock_delivery_check.");
@@ -70,14 +72,6 @@ public sealed partial class ContextEngine
         return new IntentComposition(DeliverySections, items, limitations, []);
     }
 
-    // Vínculo que sumiu, ou que deixou de ler itens, vale como fechado: a mesma regra de spock_delivery_check.
-    private static Release ReleaseOf(ReviewRecord review, IReadOnlyList<ProjectIntegration> links)
-    {
-        if (review.Origin is not { } origin) return new Release(null, true, false);
-        var level = links.FirstOrDefault(link => link.Id == origin.IntegrationId && link.Scope.DataKinds.Contains(DataKinds.Issues))?.Policy.Ide ?? IdeLevel.None;
-        return level < IdeLevel.Items ? new Release(null, false, true) : new Release(origin, level >= IdeLevel.Full, false);
-    }
-
     private static string StateText(ReviewView view)
     {
         var review = view.Review;
@@ -85,14 +79,8 @@ public sealed partial class ContextEngine
         var counts = $"{review.Counts.Files} arquivos alterados ({review.Counts.FilesAnalyzed} lidos linha a linha), {review.Counts.Findings} achados";
         var commit = review.HeadCommit is null ? "" : $", commit {review.HeadCommit[..Math.Min(review.HeadCommit.Length, 12)]}";
         var where = $"{review.Id}{(review.Branch is null ? "" : $" ({Cleaned(review.Branch, 80)})")} de {Stamp(review.CreatedAt)}, modo {ModeLabel(review.Mode)}{commit}";
-        var state = DeliveryStates.Of(status) switch
-        {
-            DeliveryStates.SignedApproved => $"entrega APROVADA e assinada pela pessoa em {Stamp(status.Delivery!.DecidedAt)}",
-            DeliveryStates.SignedRejected => $"entrega RECUSADA pela pessoa em {Stamp(status.Delivery!.DecidedAt)}",
-            DeliveryStates.PendingSignature => "sem bloqueio em aberto, mas a entrega ainda não foi assinada: só a pessoa a assina, na tela Qualidade; não a trate como aprovada",
-            _ when status.OpenBlocking > 0 => $"BLOQUEADA, com {status.OpenBlocking} achado(s) bloqueante(s) em aberto",
-            _ => $"BLOQUEADA, porque a revisão não concluiu (veredito {review.Verdict})"
-        };
+        var description = DeliveryStateText.Of(view);
+        var state = description.Reminder is { } reminder ? $"{description.Headline}: {reminder}" : description.Headline;
         var open = status.OpenNeedsCheck > 0 ? $" Para conferir: {status.OpenNeedsCheck}." : "";
         return $"Revisão {where}: {state}. Veredito do motor: {review.Verdict}. {counts}.{open}";
     }
@@ -105,7 +93,7 @@ public sealed partial class ContextEngine
         _ => Cleaned(mode, 30)
     };
 
-    private static void OriginItem(ReviewRecord review, Release release, DateTimeOffset now, List<ContextItem> items)
+    private static void OriginItem(ReviewRecord review, DeliveryRelease release, DateTimeOffset now, List<ContextItem> items)
     {
         if (release.Origin is { } origin)
             items.Add(Item("origin", $"{Cleaned(origin.Key, 60)} {Quoted(origin.Title, MaxItemTitle)} ({Cleaned(origin.Type, 40)}), dados de " +
@@ -117,7 +105,7 @@ public sealed partial class ContextEngine
                 "spock", review.Id, ContextClassifications.Declared, review.CreatedAt, ContextFreshness.Fresh));
     }
 
-    private static void AddEntries(List<ContextItem> items, string section, IReadOnlyList<DeliveryEntry> entries, int max, ReviewRecord review, Release release,
+    private static void AddEntries(List<ContextItem> items, string section, IReadOnlyList<DeliveryEntry> entries, int max, ReviewRecord review, DeliveryRelease release,
         string freshness, List<string> limitations, string label)
     {
         foreach (var entry in entries.Take(max))
@@ -134,7 +122,7 @@ public sealed partial class ContextEngine
         _ => ContextClassifications.Calculated
     };
 
-    private static string EntryText(DeliveryEntry entry, ReviewRecord review, Release release)
+    private static string EntryText(DeliveryEntry entry, ReviewRecord review, DeliveryRelease release)
     {
         var location = entry.Path is null ? "" : $" ({Cleaned(entry.Path, 120)}{(entry.Line is null ? "" : $":{entry.Line}")})";
         if (entry.Kind == DeliveryEntryKinds.Requirement && release.CriteriaText

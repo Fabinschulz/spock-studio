@@ -13,6 +13,8 @@ public sealed partial class ContextEngine
     [
         ("identity", "Identidade"),
         ("versions", "Restrições de versão"),
+        ("focus", "Foco do pedido"),
+        ("evidence", "Evidência do índice para o foco"),
         ("stacks", "Tecnologias do projeto"),
         ("commands", "Comandos do projeto"),
         ("harness", "Harness"),
@@ -52,6 +54,26 @@ public sealed partial class ContextEngine
         ("warnings", "Avisos")
     ];
 
+    // A ordem é a de prioridade em ContextEngine.Investigation: o que corta primeiro, no orçamento, é o que está mais abaixo.
+    private static readonly (string Id, string Title)[] InvestigationSections =
+    [
+        ("identity", "Identidade"),
+        ("versions", "Restrições de versão"),
+        ("focus", "Foco do pedido"),
+        ("evidence", "Evidência do índice para o foco"),
+        ("state", "Última revisão da Qualidade"),
+        ("pending", "Pendências da revisão"),
+        ("changes", "Mudanças recentes no Spock"),
+        ("iac", "Infraestrutura como código"),
+        ("decisions", "Decisões registradas"),
+        ("sources", "Fontes e frescor"),
+        ("flow", "Indicadores"),
+        ("risks", "Riscos"),
+        ("items", "Itens dos riscos (texto da fonte)"),
+        ("milestones", "Marcos"),
+        ("warnings", "Avisos")
+    ];
+
     // Uma entrada só deste arquivo conhece as seções de cada intenção: o schema do MCP deriva daqui.
     private static (string Id, string Title)[] SectionsOf(string intent) => intent switch
     {
@@ -60,6 +82,7 @@ public sealed partial class ContextEngine
         ContextIntents.Management => ManagementSections,
         ContextIntents.Infrastructure => InfrastructureSections,
         ContextIntents.Delivery => DeliverySections,
+        ContextIntents.Investigation => InvestigationSections,
         _ => BootstrapSections
     };
 
@@ -85,7 +108,8 @@ public sealed partial class ContextEngine
         IReadOnlyList<ProjectIntegration> Links,
         int ClosedForIde,
         IReadOnlyList<CloudProjectLink> CloudLinks,
-        string? StableId);
+        string? StableId,
+        FocusResolution? Focus = null);
 
     /// <param name="Items">Em ordem de prioridade: se o orçamento apertar, saem os do fim.</param>
     /// <param name="VersionParts">O que é declarado ou aprovado e não está na versão-base do pacote.</param>

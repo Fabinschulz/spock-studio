@@ -18,14 +18,25 @@ public sealed partial class ContextEngine
         var versionParts = new List<string>();
 
         items.AddRange(s.Versions);
+        if (s.Focus is { } focus)
+        {
+            items.AddRange(focus.Focus);
+            items.AddRange(focus.Evidence);
+            limitations.AddRange(focus.Limitations);
+            versionParts.Add(focus.VersionPart);
+        }
         items.AddRange(Stacks(s.Profile));
         items.AddRange(Commands(s.Profile, s.Now));
         items.AddRange(Harness(s.Status, s.Naming));
         DecisionItems(s, items, limitations, versionParts);
         items.AddRange(Warnings(s.StableId, s.Profile, s.Now, s.Naming));
 
-        limitations.Add("Trechos de código e de documentação não entram aqui: busque com search_project. O texto de um padrão está em spock_architecture_reference, " +
-                        "a tarefa em andamento em spock_work_item_context (pelo id do item), e este pacote não é filtrado por arquivo ou módulo.");
+        limitations.Add(s.Focus is null
+            ? "Trechos de código e de documentação não entram aqui: busque com search_project. O texto de um padrão está em spock_architecture_reference, " +
+              "a tarefa em andamento em spock_work_item_context (pelo id do item), e este pacote não é filtrado por arquivo ou módulo: " +
+              "com 'focus' (arquivo, pasta ou item) ele traz a evidência do índice e o contexto do item."
+            : "Além da evidência do foco, trechos de código e de documentação não entram aqui: busque com search_project. O texto de um padrão está em " +
+              "spock_architecture_reference e a tarefa pelo id em spock_work_item_context. Versões, comandos, Harness e decisões valem para o projeto inteiro, não só para o foco.");
         return new IntentComposition(DevelopmentSections, items, limitations, versionParts);
     }
 
