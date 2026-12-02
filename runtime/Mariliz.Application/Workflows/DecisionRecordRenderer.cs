@@ -13,7 +13,8 @@ internal static class DecisionRecordRenderer
         var risks = impact["risks"]?.AsArray().Select(r => r?.GetValue<string>() ?? "").Select(RiskLabel).ToList() ?? [];
         var text = new StringBuilder();
         text.Append("# Decisão de arquitetura: impacto técnico\n\n");
-        text.Append($"Registro gerado a partir da execução `{ack.ExecutionId}`. Foi proposto por um agente e aprovado por uma pessoa; revise antes de versionar.\n\n");
+        // O conteúdo é gerado e hasheado antes da aprovação, quando ainda não se sabe se a pessoa vai clicar ou se uma regra dela vai valer.
+        text.Append($"Registro gerado a partir da execução `{ack.ExecutionId}`. Foi proposto por um agente e autorizado por uma pessoa, na aprovação ou por uma regra \"sempre permitir\" criada por ela; revise antes de versionar.\n\n");
         text.Append("## Áreas afetadas\n\n");
         // Sem modelo, as áreas saem das stacks do projeto, não do pedido: uma validação de domínio num projeto Node viraria "Interface".
         if (!impactFromModel) text.Append("- Não classificadas: sem o modelo, o Spock não sabe dizer quais áreas o pedido afeta. As evidências abaixo são o que a busca encontrou.\n");

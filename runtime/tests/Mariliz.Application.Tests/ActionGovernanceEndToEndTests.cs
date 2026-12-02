@@ -1,10 +1,12 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Execution;
+using Mariliz.Application.Permissions;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workflows;
 using Mariliz.Application.Workspace;
 using Mariliz.Infrastructure;
+using Mariliz.Infrastructure.Permissions;
 
 namespace Mariliz.Application.Tests;
 
@@ -69,6 +71,43 @@ public class ActionGovernanceEndToEndTests
             Assert.Equal(JournalAction.Executed, run.Result!["actions"]!.AsArray().Single()!["status"]!.GetValue<string>());
             Assert.Equal(RunStates.CompletedWithLimitations, run.State);
             Assert.Equal(JournalAction.Executed, store.LoadJournal(projectId, run.RunId)!.Actions.Single().Status);
+        }
+        finally
+        {
+            await runtime.ShutdownAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Com_regra_sempre_permitir_o_grafo_real_conclui_sozinho_e_grava_o_registro_sem_pedir_aprovacao()
+    {
+        var project = TempProject.Dotnet();
+        project.Write("docs/cobranca.md", "# Cobrança\n\nO módulo de cobrança recorrente fatura assinaturas todos os meses.\n");
+        using var _ = project;
+        var authorizer = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem());
+        var projectId = authorizer.Authorize(project.Root).Project!.ProjectId;
+        var rules = new FilePermissionRuleStore(project.DataDir);
+        var rule = rules.Activate(new PermissionRule("rul-0123456789ab", projectId, ActionGovernance.FileWrite, PermissionPolicy.DecisionRecordScope,
+            PermissionPolicy.CurrentVersion, DateTimeOffset.UtcNow, null)).Rule;
+        var runtime = new LoopbackAiRuntime();
+        var store = new FileRunStore(project.DataDir);
+        var service = new WorkflowService(authorizer, runtime, new RunTracker(), new SystemClock(), store,
+            new WorkflowContextBuilder(authorizer, runtime, new TestFilesFactory(), new SystemProcessRunner(), project.DataDir),
+            actions: new ProjectActionExecutor(authorizer, new TestFilesFactory()), rules: rules);
+        try
+        {
+            var run = await service.StartAsync(projectId,
+                new JsonObject { ["goal"] = "avaliar o módulo de cobrança recorrente", ["impact"] = true, ["requiresApproval"] = true }, CancellationToken.None);
+            await run.Completion!;
+
+            var types = run.Snapshot()["events"]!.AsArray().Select(e => e!["type"]!.GetValue<string>()).ToList();
+            Assert.DoesNotContain("approval.required", types);
+            Assert.Contains("approval.auto_granted", types);
+            var journal = store.LoadJournal(projectId, run.RunId)!;
+            var action = Assert.Single(journal.Actions);
+            Assert.Equal((JournalAction.Executed, ApprovalOrigins.Rule, rule.Id), (action.Status, action.ApprovedBy, action.RuleId));
+            Assert.True(File.Exists(Path.Combine(project.Root, ".spock", "decisions", journal.ExecutionId + "-impacto.md")));
+            Assert.Equal(RunStates.CompletedWithLimitations, run.State);
         }
         finally
         {

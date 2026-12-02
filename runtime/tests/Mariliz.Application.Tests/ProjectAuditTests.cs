@@ -243,6 +243,51 @@ public class ProjectAuditTests
     }
 
     [Fact]
+    public void Aprovacao_dispensada_por_regra_diz_qual_regra_e_nao_passa_por_clique_da_pessoa()
+    {
+        using var w = new World();
+        w.At(10);
+        var at = w.H.Clock.UtcNow;
+        w.Journal("ex-000000000007", RunKinds.Workflow, RunStates.Completed, at, journal =>
+        {
+            journal.ApprovedAt = at.AddMinutes(1);
+            journal.ApprovedActions = 1;
+            journal.Actions.Add(new JournalAction
+            {
+                Id = "a1", Kind = "file.write", Summary = "Registrar", Target = ".spock/decisions/ex-000000000007-impacto.md", Status = JournalAction.Executed,
+                ApprovedBy = ApprovalOrigins.Rule, RuleId = "rul-000000000001"
+            });
+        });
+        w.Journal("ex-000000000008", RunKinds.Workflow, RunStates.Completed, at, journal =>
+        {
+            journal.ApprovedAt = at.AddMinutes(1);
+            journal.ApprovedActions = 1;
+            journal.Actions.Add(new JournalAction { Id = "a1", Kind = "file.write", Summary = "Registrar", Target = "docs/a.md", Status = JournalAction.Executed, ApprovedBy = ApprovalOrigins.Person });
+        });
+
+        var changes = Of(w.Service().Read(w.H.ProjectId, [], 200, null), "change").ToList();
+
+        var byRule = Assert.Single(changes, entry => entry.RunId == "ex-000000000007" && entry.Title.StartsWith("Ações propostas", StringComparison.Ordinal));
+        Assert.Equal(("Ações propostas por agentes aprovadas pela regra \"sempre permitir\"", "1 ação aprovada pela regra rul-000000000001, sem esperar a pessoa; 1 executada."), (byRule.Title, byRule.Detail));
+        var byPerson = Assert.Single(changes, entry => entry.RunId == "ex-000000000008" && entry.Title.StartsWith("Ações propostas", StringComparison.Ordinal));
+        Assert.Equal(("Ações propostas por agentes aprovadas", "1 ação aprovada; 1 executada."), (byPerson.Title, byPerson.Detail));
+    }
+
+    [Fact]
+    public void As_operacoes_da_regra_sempre_permitir_tem_descricao_propria_na_trilha()
+    {
+        string Title(string action, JsonObject detail) =>
+            Assert.Single(ProjectAuditService.Describe(new AuditRecord(1, DateTimeOffset.UnixEpoch, action, detail), [], [])).Title;
+        var rule = new JsonObject { ["projectId"] = "p-1", ["ruleId"] = "rul-000000000001", ["kind"] = "file.write", ["scope"] = "decision-record", ["runId"] = "run-1" };
+
+        Assert.Equal("Regra \"sempre permitir\" criada: registros de decisão de arquitetura", Title(AuditActions.PermissionRuleCreated, rule));
+        Assert.Equal("Regra \"sempre permitir\" revogada: registros de decisão de arquitetura", Title(AuditActions.PermissionRuleRevoked, rule));
+        Assert.Equal("Aprovação dispensada pela regra \"sempre permitir\"", Title(AuditActions.PermissionRuleUsed, rule));
+        Assert.Equal("Ação não executada: a regra \"sempre permitir\" foi revogada", Title(AuditActions.PermissionRuleSkipped, rule));
+        Assert.Equal("Arquivo de regras \"sempre permitir\" ilegível", Title(AuditActions.PermissionRuleFileQuarantined, new JsonObject { ["projectId"] = "p-1" }));
+    }
+
+    [Fact]
     public async Task As_acoes_de_agentes_aprovadas_e_executadas_aparecem_so_as_executadas_com_o_destino()
     {
         using var w = await Lived();

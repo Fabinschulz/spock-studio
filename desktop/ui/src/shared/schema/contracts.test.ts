@@ -1,5 +1,6 @@
 import agentResultFixture from '@contracts/fixtures/agents/run-result.json';
 import aiToolsFixture from '@contracts/fixtures/aitools/list.json';
+import autoGrantedFixture from '@contracts/fixtures/ai/valid/approval.auto_granted.data--uma-regra.json';
 import auditFixture from '@contracts/fixtures/audit/audit.json';
 import bootAnsweredFixture from '@contracts/fixtures/boot/start-answered.json';
 import bootCapabilitiesFixture from '@contracts/fixtures/boot/capabilities.json';
@@ -79,6 +80,9 @@ import managementMilestones from '@contracts/fixtures/management/milestones.json
 import managementReport from '@contracts/fixtures/management/report.json';
 import managementRiskHistory from '@contracts/fixtures/management/risk-history.json';
 import managementRisks from '@contracts/fixtures/management/risks.json';
+import permissionRuleAdd from '@contracts/fixtures/permissions/rule-add.json';
+import permissionRuleList from '@contracts/fixtures/permissions/rule-list.json';
+import permissionRuleRevoke from '@contracts/fixtures/permissions/rule-revoke.json';
 import runDetail from '@contracts/fixtures/runs/run-detail.json';
 import runLink from '@contracts/fixtures/runs/run-link.json';
 import runLinked from '@contracts/fixtures/runs/run-linked.json';
@@ -123,8 +127,12 @@ import {
   harnessStatusSchema,
   integrationCatalogSchema,
   integrationListSchema,
+  permissionRuleAddResultSchema,
+  permissionRuleListSchema,
+  permissionRuleRevokeResultSchema,
   portfolioSchema,
   projectForecastSchema,
+  approvalAutoGrantedDataSchema,
   decisionGetSchema,
   decisionListSchema,
   decisionRecordResultSchema,
@@ -1347,5 +1355,28 @@ describe('contrato do Boot (fixtures do motor)', () => {
     ]);
 
     expect(text).not.toMatch(/AppData|Users\\|mariliz-proj/);
+  });
+});
+
+describe('contrato das regras "sempre permitir" (fixtures do motor)', () => {
+  it('lista só as regras ativas, sem o projeto nem a versão da política', () => {
+    const parsed = permissionRuleListSchema.parse(permissionRuleList);
+
+    expect(parsed.rules).toHaveLength(1);
+    expect(parsed.rules[0]).toMatchObject({ kind: 'file.write', scope: 'decision-record' });
+    expect(Object.keys(permissionRuleList.rules[0] ?? {}).sort()).toEqual(['createdAt', 'id', 'kind', 'scope']);
+  });
+
+  it('criar devolve a regra no mesmo formato da lista e revogar confirma', () => {
+    expect(permissionRuleAddResultSchema.parse(permissionRuleAdd).rule).toEqual(permissionRuleList.rules[0]);
+    expect(permissionRuleRevokeResultSchema.parse(permissionRuleRevoke)).toEqual({ revoked: true });
+  });
+
+  it('o evento approval.auto_granted traz a regra e as ações que ela aprovou', () => {
+    const parsed = approvalAutoGrantedDataSchema.parse(autoGrantedFixture);
+
+    expect(parsed.ruleIds).toEqual(['rul-0123456789ab']);
+    expect(parsed.actionIds).toEqual(['act-decisao-impacto']);
+    expect(approvalAutoGrantedDataSchema.safeParse({ ...autoGrantedFixture, ruleIds: [] }).success).toBe(false);
   });
 });

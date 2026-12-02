@@ -42,6 +42,7 @@ A Application nunca acessa disco nem processos diretamente: usa as portas.
 | `AiTools/` | CLIs de IA externas em modo leitura: `AiToolCatalog`, `AgentRunService` |
 | `Ideas/` | Jornada "Da ideia ao projeto": `IdeaArchitectService`, `IdeaChecks` |
 | `Security/` | Varredura e correções: `SecurityScanner`, `SecurityFixPlanner` |
+| `Permissions/` | Regras "sempre permitir" por projeto e tipo de ação ([ADR-0013](adr/0013-regras-sempre-permitir.md)): `PermissionPolicy` (a lista do que pode ser permitido, em código), `RuleMatcher` (puro, tudo ou nada), `PermissionRuleService`. A porta é `IPermissionRuleStore`; o arquivo fica em `Mariliz.Infrastructure/Permissions`. O gate do workflow as consulta em `Workflows/RuleApproval` |
 | `Audit/`, `Timeline/` | Trilha de auditoria e linha do tempo do projeto |
 | `Reporting/` | Envio de relatórios de erro ([ADR-0012](adr/0012-envio-de-relatorios-de-erro.md)): a porta `IErrorReporter`, o contrato por variáveis de ambiente com o host (`ErrorReportingSettings`) e o filtro de falhas esperadas (`UnexpectedFailures`). O SDK fica em `Mariliz.Infrastructure/Reporting`; a regra de limpeza (`ReportScrubber`) fica no Core |
 | `Assets/` | Textos embutidos do Harness: agentes, regras, hooks, skill e catálogo de componentes |
