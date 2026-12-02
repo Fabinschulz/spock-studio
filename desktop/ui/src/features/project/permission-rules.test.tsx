@@ -77,7 +77,7 @@ describe('Projeto · aprovações automáticas', () => {
     const { client } = clientFor({ rules: [] });
     renderSection(client);
 
-    expect(await screen.findByText(/Nenhuma regra neste projeto/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Nenhuma regra ainda' })).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Regras sempre permitir' })).not.toBeInTheDocument();
   });
 
@@ -114,7 +114,7 @@ describe('Projeto · aprovações automáticas', () => {
     await userEvent.click(within(screen.getByRole('group')).getByRole('button', { name: 'Revogar' }));
 
     expect(await screen.findByText(/Regra revogada/)).toBeInTheDocument();
-    expect(await screen.findByText(/Nenhuma regra neste projeto/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Nenhuma regra ainda' })).toBeInTheDocument();
     expect(calls.map((call) => call.method)).toEqual([
       'permission.rule.list',
       'permission.rule.revoke',

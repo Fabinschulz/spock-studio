@@ -161,7 +161,8 @@ describe('Projeto · visão geral', () => {
 
   it('sem execuções, diz isso em vez de mostrar uma lista vazia', async () => {
     renderPage(clientWith([]));
-    expect(await screen.findByText('Nenhuma execução neste projeto ainda.')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Nenhuma execução ainda' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Iniciar um pedido' })).toBeTruthy();
   });
 
   it('erro do motor vira aviso, não tela quebrada', async () => {

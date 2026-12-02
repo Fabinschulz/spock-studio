@@ -42,16 +42,33 @@ export function ErrorState({ children, onRetry }: ErrorStateProps) {
   );
 }
 
+interface EmptyStateProps {
+  children: ReactNode;
+  /** Título curto do vazio: o que falta, em uma linha. Sem título, `children` continua sendo o único texto. */
+  title?: string;
+  /** Um próximo passo só — o componente separa a ação do texto. */
+  action?: ReactNode;
+}
+
 /**
- * Não é erro e não é "carregando": dizer qual dos três é o que evita a pessoa esperar por algo que não vem. A `action`
- * é o próximo passo, e o componente é quem a separa do texto.
+ * Não é erro e não é "carregando": dizer qual dos três é o que evita a pessoa esperar por algo que não vem. Título e
+ * ação são opcionais; a ação é o próximo passo, separada do texto.
  */
-export function EmptyState({ children, action }: { children: ReactNode; action?: ReactNode }) {
-  if (!action) return <p className={styles.empty}>{children}</p>;
+export function EmptyState({ children, title, action }: EmptyStateProps) {
+  const body = title ? (
+    <>
+      <h3 className={styles.emptyTitle}>{title}</h3>
+      <p className={styles.empty}>{children}</p>
+    </>
+  ) : (
+    <p className={styles.empty}>{children}</p>
+  );
+
+  if (!action) return title ? <div className={styles.emptyBlock}>{body}</div> : body;
 
   return (
     <div className={styles.emptyWithAction}>
-      <p className={styles.empty}>{children}</p>
+      {title ? <div className={styles.emptyBlock}>{body}</div> : body}
       {action}
     </div>
   );
