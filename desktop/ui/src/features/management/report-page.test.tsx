@@ -100,17 +100,23 @@ describe('Relatório', () => {
     );
     await screen.findByRole('heading', { name: 'Decisões do período' });
 
-    expect(sectionTitles()).toEqual(SECTION_ORDER);
-    expect(screen.getByRole('heading', { name: 'Previsão de entrega' }).closest('section')).toHaveTextContent(
+    // Sem dado, previsão/fluxo/riscos ficam recolhidos; as demais seções seguem com título.
+    expect(sectionTitles()).toEqual([
+      'Marcos',
+      'Mudanças de risco no período',
+      'Decisões do período',
+      'Execuções do período'
+    ]);
+    expect(screen.getByText('Previsão de entrega — ainda sem dados').closest('details')).toHaveTextContent(
       'Sem dados para calcular a previsão ainda.'
     );
-    expect(screen.getByRole('heading', { name: 'Fluxo nas últimas 4 semanas' }).closest('section')).toHaveTextContent(
+    expect(screen.getByText('Fluxo nas últimas 4 semanas — ainda sem dados').closest('details')).toHaveTextContent(
       'Sem dados para calcular o fluxo ainda.'
     );
-    expect(screen.getByRole('heading', { name: 'Riscos' }).closest('section')).toHaveTextContent(
+    expect(screen.getByText('Riscos — ainda sem dados').closest('details')).toHaveTextContent(
       'Sem dados para detectar riscos ainda.'
     );
-    expect(screen.getAllByRole('link', { name: 'Conexões › Serviços' })).toHaveLength(3);
+    expect(screen.getAllByRole('button', { name: 'Sincronizar em Conexões' })).toHaveLength(3);
   });
 
   it('as seções do período dizem que estão vazias em vez de sumir', async () => {

@@ -105,12 +105,13 @@ describe('ModelStep', () => {
     expect(screen.getByRole('status').textContent).toMatch(/Cursor sai da lista/);
   });
 
-  it('a escolha obrigatória vem primeiro, na etapa que leva o nome dela', () => {
+  it('a escolha obrigatória vem primeiro; a estrutura fica recolhida até a pessoa abrir', () => {
     renderStep();
 
     expect(screen.getByRole('heading', { level: 2, name: 'Ambiente de IA' })).toBeTruthy();
-    const headings = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
-    expect(headings.indexOf('Ambientes de IA')).toBeLessThan(headings.indexOf('Estrutura de especificação'));
+    expect(screen.getByRole('heading', { level: 3, name: 'Ambientes de IA' })).toBeTruthy();
+    expect(screen.getByText('Estrutura de especificação (opcional agora)')).toBeTruthy();
+    expect(screen.queryByRole('heading', { level: 3, name: 'Estrutura de especificação' })).toBeNull();
   });
 
   it('sem a estrutura instalada, não instalar é o padrão e cada opção diz a consequência', async () => {

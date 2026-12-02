@@ -1,10 +1,12 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { EmptyState, ErrorState, LoadingState, Page, PageSection, StatusChip } from '@/shared/components';
+import { pathTo } from '@/shared/routing';
 import type { RunItem } from '@/shared/schema';
 import { formatEngineDate, runEffectLabel, runKindLabel } from '@/shared/utils';
 import { Button, SelectField, TextField } from '@mariliz/ui-kit';
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 
 import { RunDetailPanel } from './components/run-detail-panel';
 import { displayState, KIND_OPTIONS, STATE_OPTIONS, stateTone } from './domain/run-labels';
@@ -19,6 +21,7 @@ const FILTER_SX = { minWidth: '12rem' };
 
 /** É leitura: abrir uma execução nunca dispara, reverte nem valida nada. */
 export function RunsPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
+  const navigate = useNavigate();
   const [onlyProject, setOnlyProject] = useState(false);
   const [kind, setKind] = useState(ALL);
   const [state, setState] = useState(ALL);
@@ -115,12 +118,24 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
               </p>
             ) : null}
             {shown.length === 0 ? (
-              <EmptyState>
+              <EmptyState
+                action={
+                  search.trim() === '' && kind === ALL && state === ALL && !scoped ? (
+                    <Button
+                      type="button"
+                      variant="contained"
+                      onClick={() => navigate(pathTo('engineeringRequest'))}
+                    >
+                      Iniciar um pedido
+                    </Button>
+                  ) : undefined
+                }
+              >
                 {search.trim() !== '' && list.runs.length > 0
                   ? 'Nenhuma execução carregada combina com a busca.'
                   : kind !== ALL || state !== ALL || scoped
                     ? 'Nenhuma execução combina com esses filtros.'
-                    : 'Nenhuma execução ainda. Elas aparecem aqui assim que você aplicar ou executar algo.'}
+                    : 'Nenhuma execução ainda. Peça uma mudança ou configure o projeto — o acompanhamento aparece aqui.'}
               </EmptyState>
             ) : (
               <ul className={styles.rows} aria-label="Execuções">
