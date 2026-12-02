@@ -25,8 +25,7 @@ export const paths = {
   integrations: '/integracoes',
   cloud: '/cloud',
   infrastructure: '/infraestrutura',
-  // A tela dos modelos de IA abre pelos dois menus, com o mesmo nome (DCF2): o provedor de IA é uma conexão como as
-  // outras e também uma preferência deste computador.
+  // Modelos de IA ficam só em Conexões. `/configuracoes/ia` redireciona para cá (atalhos e links antigos).
   connectionsModels: '/conexoes/modelos',
   settings: '/configuracoes',
   settingsAi: '/configuracoes/ia',

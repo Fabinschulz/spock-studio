@@ -18,26 +18,29 @@ describe('resumo dos itens do menu', () => {
 describe('áreas · a que área uma tela pertence', () => {
   it.each([
     [paths.home, 'home'],
-    [paths.project, 'engineering'],
-    [paths.projectHarness, 'engineering'],
-    [paths.projectArchitecture, 'engineering'],
-    [paths.projectDatabase, 'engineering'],
-    [paths.configure, 'engineering'],
+    [paths.project, 'work'],
+    [paths.projectHarness, 'work'],
+    [paths.projectArchitecture, 'work'],
+    [paths.projectDatabase, 'work'],
+    [paths.configure, 'work'],
     [paths.agents, 'connections'],
-    [paths.idea, 'engineering'],
-    [paths.portfolio, 'management'],
-    [paths.management, 'management'],
-    [paths.assistant, 'management'],
-    [paths.runs, 'activity'],
-    [paths.review, 'activity'],
-    [paths.usage, 'activity'],
-    [paths.audit, 'activity'],
-    [executionPath('run-000000000000'), 'activity'],
+    [paths.idea, 'work'],
+    [paths.portfolio, 'more'],
+    [paths.management, 'more'],
+    [paths.assistant, 'more'],
+    [paths.report, 'more'],
+    [paths.usage, 'more'],
+    [paths.audit, 'more'],
+    [paths.timeline, 'more'],
+    [paths.runs, 'review'],
+    [paths.review, 'review'],
+    [executionPath('run-000000000000'), 'review'],
     [paths.connections, 'connections'],
     [paths.integrations, 'connections'],
     [paths.cloud, 'connections'],
     [paths.connectionsModels, 'connections'],
     [paths.settings, 'settings'],
+    [paths.settingsAi, 'settings'],
     [paths.settingsDiagnostics, 'settings']
   ])('%s é da área %s', (pathname, area) => {
     expect(areaOf(pathname)?.id).toBe(area);
@@ -52,17 +55,35 @@ describe('áreas · a que área uma tela pertence', () => {
     for (const area of AREAS) expect(areaOf(area.to)?.id).toBe(area.id);
   });
 
-  it('sem projeto aberto a Gestão abre no Portfólio; com projeto, no Andamento', () => {
-    const management = AREAS.find((area) => area.id === 'management')!;
+  it('a barra tem Início, Trabalho, Conexões, Revisar e Mais, com Configurações no pé', () => {
+    expect(AREAS.map((area) => area.id)).toEqual(['home', 'work', 'connections', 'review', 'more', 'settings']);
+    expect(AREAS.map((area) => area.label)).toEqual([
+      'Início',
+      'Trabalho',
+      'Conexões',
+      'Revisar',
+      'Mais',
+      'Configurações'
+    ]);
+  });
 
-    expect(areaDestination(management, false)).toBe(paths.portfolio);
-    expect(areaDestination(management, true)).toBe(paths.management);
+  it('sem projeto aberto a área Mais abre no Portfólio', () => {
+    const more = AREAS.find((area) => area.id === 'more')!;
+
+    expect(areaDestination(more, false)).toBe(paths.portfolio);
+    expect(areaDestination(more, true)).toBe(paths.portfolio);
   });
 
   it('nenhuma tela repete o id de outra: a busca usa o id como chave', () => {
     const ids = AREAS.flatMap((area) => area.items.flatMap((item) => [item.id, ...(item.tabs ?? []).map((t) => t.id)]));
 
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('Modelos de IA não se repetem em Configurações: ficam só em Conexões', () => {
+    const settings = AREAS.find((area) => area.id === 'settings')!;
+    expect(settings.items.map((item) => item.id)).toEqual(['settings-diagnostics', 'settings-about']);
+    expect(settings.to).toBe(paths.settingsDiagnostics);
   });
 });
 
@@ -73,16 +94,14 @@ describe('aviso do que espera revisão', () => {
     expect(describeReviewCount(4)).toEqual({ text: '4', label: '4 execuções esperam você', tone: 'warning' });
   });
 
-  it('a Central fica na área Histórico, logo depois das Execuções', () => {
-    const ids = AREAS.find((area) => area.id === 'activity')!.items.map((item) => item.id);
+  it('a Central fica na área Revisar, antes das Execuções', () => {
+    const ids = AREAS.find((area) => area.id === 'review')!.items.map((item) => item.id);
 
-    expect(ids.slice(0, 2)).toEqual(['runs', 'review']);
+    expect(ids).toEqual(['review', 'runs']);
   });
 
-  it('o uso de modelos fica na área Histórico, depois de "Para revisar" e sem contador', () => {
-    const items = AREAS.find((area) => area.id === 'activity')!.items;
-
-    expect(items.map((item) => item.id).slice(1, 3)).toEqual(['review', 'usage']);
+  it('o uso de modelos fica em Mais, sem contador', () => {
+    const items = AREAS.find((area) => area.id === 'more')!.items;
     const usage = items.find((item) => item.id === 'usage')!;
     expect(usage).toMatchObject({ label: 'Uso de modelos', to: paths.usage });
     expect(usage).not.toHaveProperty('activity');
