@@ -118,7 +118,7 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
         {
             text.Append("\n- ").Append(finding.RuleId).Append(' ').Append(finding.Path);
             if (finding.StartLine is { } line) text.Append(':').Append(line);
-            text.Append(" — ").Append(finding.Title);
+            text.Append(": ").Append(finding.Title);
         }
         if (review.Verdict == ReviewVerdicts.Rejected)
             text.Append("\nCorrija o que bloqueia e chame spock_review_changes de novo antes de dizer que terminou.");
