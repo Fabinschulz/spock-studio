@@ -1,0 +1,6 @@
+schema: 1
+project:
+  id: spk-01M7GTEK00ABCDEFGHJKMNPQRS
+  name: spock-studio
+implementationModel: mariliz
+aiEnvironment: cursor
