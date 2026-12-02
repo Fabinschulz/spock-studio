@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "spock": {
+      "type": "stdio",
+      "command": "spock",
+      "args": ["mcp", "--project-dir", "${workspaceFolder}"]
+    }
+  }
+}
