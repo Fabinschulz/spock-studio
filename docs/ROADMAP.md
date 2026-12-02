@@ -84,6 +84,7 @@ limite de gasto, ou uma pessoa na frente da tela:
 | Workspace unificado | D1 tema claro, D2 jornadas com Playwright no repositório e no CI, D3 área Projetos e organização, D4 painel de atividade aberto por padrão | [workspace-unificado.md §10](redesign/workspace-unificado.md) |
 | Reabertura do último projeto | Enquanto o host reabre o último projeto, o painel já não mostra o aviso "Abra um projeto" (#335, `restoring` em `use-project-selection.ts`). O seletor do topo ("Nenhum projeto aberto"), o grupo "Depois de abrir um projeto" e o estado sem projeto das telas ainda aparecem e somem nesse intervalo. Decidir se os três também esperam: quem não tem projeto para reabrir passaria a ver o estado vazio com um pequeno atraso | `AreaPanel.tsx`, `project-switcher.tsx`, `no-project-state.tsx` |
 | Auditoria SRP | NET-S09 e RS-17, registradas no fim da auditoria | — |
+| Relatórios de erro | Se entra um identificador de organização opcional, definido pelo administrador e declarado no aviso, para auditar por licença (hoje o relatório não diz quem o enviou); se o travamento sem exceção (o app ou o motor que para de responder) também passa a ser registrado (adiado pelo dono em 2026-12-02) | [ADR-0012](architecture/adr/0012-envio-de-relatorios-de-erro.md), [transparencia-de-dados.md](transparencia-de-dados.md) |
 
 ## 4. Entregas não iniciadas ou parciais
 
@@ -115,6 +116,13 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **Fase B**: nome de exibição do projeto editável. **Fase D**: resumo do período por IA, indicadores visuais e previsão,
   histórico do assistente, uso agregado de tokens.
 - **Execução sem endereço próprio**: o link do caminho da investigação abre a lista, não a execução.
+- **Relatórios de erro (ADR-0012), três ajustes de código**: (1) o texto da tela de Diagnóstico diz "nenhum endereço de rede" e
+  não cobre a localização aproximada que o serviço deduz da conexão; (2) o build do `master` não envia os mapas de origem da
+  interface, então os erros de produção chegam minificados e a skill `corrigir-erro-do-sentry` para sem abrir PR
+  ([distribuicao.md](distribuicao.md)); (3) o agente de correção por issue (`corrigir-erro-do-sentry.yml`) ainda não rodou em
+  produção, e o primeiro erro real vai mostrar se as variáveis chegam ao agente e se as ferramentas liberadas bastam.
+- **Regras "sempre permitir" (ADR-0013)**: o `result.actions` do resultado da execução não mostra quem aprovou (pessoa ou
+  regra); só o `run.detail.actions[]` traz `approvedBy` e `ruleId`.
 - **Redesign do workspace, o que sobra do pedido original**: a avaliação pelos 13 critérios (§11 do registro) não achou
   critério que falhe; as lacunas são um teste de uso com pessoas (iniciante, desenvolvedor, gestor), o leitor de tela e
   as rodadas com dados do dono (ferramenta vinculada, chave de modelo, tarefa esperando aprovação).
