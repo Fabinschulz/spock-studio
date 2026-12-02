@@ -125,8 +125,14 @@ public class BootSummariesTests
         var empty = CapabilitySummaries.Describe("platform.runs", new JsonObject());
         var partial = CapabilitySummaries.Describe("platform.runs", new JsonObject { ["summary"] = new JsonObject { ["total"] = 3 } });
 
+        var idle = CapabilitySummaries.Describe("platform.runs", new JsonObject
+        {
+            ["summary"] = new JsonObject { ["total"] = 1, ["running"] = 0, ["awaitingApproval"] = 0 }
+        });
+
         Assert.StartsWith("Sem dado", empty.Headline);
         Assert.Equal("3 execuções: sem dado em andamento e sem dado aguardando aprovação.", partial.Headline);
+        Assert.Equal("1 execução: nenhuma em andamento e nenhuma aguardando aprovação.", idle.Headline);
     }
 
     [Fact]

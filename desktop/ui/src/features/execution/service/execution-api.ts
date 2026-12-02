@@ -1,7 +1,18 @@
 import { runUntilDone, type EngineClient } from '@/shared/api';
-import { runDetailSchema, runStartedSchema } from '@/shared/schema';
+import { permissionRuleAddResultSchema, runDetailSchema, runStartedSchema } from '@/shared/schema';
 
 export type ResumeDecision = { approvalId: string; actionIds: string[] };
+
+/** Só vale com a aprovação aberta aqui e agora: o motor confere a execução, o identificador e o tipo da ação. */
+export async function addAlwaysAllowRule(
+  client: EngineClient,
+  projectId: string,
+  runId: string,
+  approvalId: string,
+  kind: string
+): Promise<void> {
+  await client.request('permission.rule.add', { projectId, runId, approvalId, kind }, permissionRuleAddResultSchema);
+}
 
 /** Ações só são executadas se vierem aqui, com o `approvalId` da aprovação que o motor abriu. */
 export function resumeWorkflow(

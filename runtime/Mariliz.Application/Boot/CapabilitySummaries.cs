@@ -99,7 +99,7 @@ public static class CapabilitySummaries
         // Campo ausente é "sem dado", nunca zero: zero diria que o motor olhou e não achou.
         var total = Number(summary, "total") ?? (HasList(result, "runs") ? Array(result, "runs").Count : null);
         var head = total is { } known ? Plural(known, "execução", "execuções") : "Total sem dado";
-        return new CapabilitySummary($"{head}: {Count(Number(summary, "running"))} em andamento e {Count(Number(summary, "awaitingApproval"))} aguardando aprovação.", []);
+        return new CapabilitySummary($"{head}: {Activity(Number(summary, "running"), "em andamento")} e {Activity(Number(summary, "awaitingApproval"), "aguardando aprovação")}.", []);
     }
 
     private static CapabilitySummary Models(JsonObject result)
@@ -128,6 +128,14 @@ public static class CapabilitySummaries
             counts.AddRange(((JsonObject)pair.Value!).Where(inner => inner.Value is JsonArray).Select(inner => $"{pair.Key}.{inner.Key}: {((JsonArray)inner.Value!).Count}"));
         return new CapabilitySummary("Leitura concluída.", counts.Count == 0 ? [] : [string.Join("; ", counts.Take(8)) + "."]);
     }
+
+    // Zero é "nenhuma": "0 em andamento e 0 aguardando aprovação" lia como se a conta tivesse falhado.
+    private static string Activity(int? count, string phrase) => count switch
+    {
+        null => $"{NoValue} {phrase}",
+        0 => $"nenhuma {phrase}",
+        _ => $"{count} {phrase}"
+    };
 
     private static string StateLabel(string state) => state switch
     {

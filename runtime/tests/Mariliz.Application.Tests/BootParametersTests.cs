@@ -59,6 +59,37 @@ public class BootParametersTests
     }
 
     [Fact]
+    public void Filtro_so_entra_quando_o_pedido_nomeia_um_valor_que_o_motor_conhece()
+    {
+        var runs = CapabilityParameters.ExtractFilters("platform.runs", "Tem execução aguardando aprovação e outra que falhou?").Single();
+        var timeline = CapabilityParameters.ExtractFilters("platform.timeline", "Quero ver só as sincronizações na linha do tempo").Single();
+        var audit = CapabilityParameters.ExtractFilters("platform.audit", "Mostre a auditoria das credenciais").Single();
+
+        Assert.Equal("states", runs.Filter.Name);
+        Assert.Equal(["awaiting_approval", "failed"], runs.Values);
+        Assert.Contains("aguardando aprovação", runs.Note);
+        Assert.Contains("com falha", runs.Note);
+        Assert.Equal("kinds", timeline.Filter.Name);
+        Assert.Equal(["sync"], timeline.Values);
+        Assert.Equal("Tipo: sincronizações.", timeline.Note);
+        Assert.Equal("categories", audit.Filter.Name);
+        Assert.Equal(["credential"], audit.Values);
+        Assert.Empty(CapabilityParameters.ExtractFilters("platform.runs", "As últimas 10 execuções"));
+        Assert.Empty(CapabilityParameters.ExtractFilters("platform.timeline", "Mostre a linha do tempo do projeto"));
+        Assert.Empty(CapabilityParameters.ExtractFilters("engineering.catalog", "Mostre as sincronizações"));
+        Assert.Empty(CapabilityParameters.ExtractFilters("platform.runs", null));
+    }
+
+    [Fact]
+    public void Filtro_gravado_fora_da_faixa_nao_passa()
+    {
+        Assert.Equal(["failed"], CapabilityParameters.BoundFilter("platform.runs", "states", ["inventado", "failed", "failed"]));
+        Assert.Empty(CapabilityParameters.BoundFilter("platform.runs", "kinds", ["sync"]));
+        Assert.Empty(CapabilityParameters.BoundFilter("platform.timeline", "states", ["running"]));
+        Assert.Empty(CapabilityParameters.BoundFilter("engineering.catalog", "states", ["failed"]));
+    }
+
+    [Fact]
     public void So_capacidade_direta_declara_parametro_e_o_motor_conhece_cada_nome()
     {
         foreach (var (id, specs) in CapabilityParameters.ByCapability)
@@ -67,6 +98,11 @@ public class BootParametersTests
             Assert.NotNull(capability);
             Assert.Equal(ExecutionMode.Direct, capability!.Mode);
             Assert.All(specs, spec => Assert.Contains(spec.Name, new[] { "weeks", "limit" }));
+        }
+        foreach (var (id, specs) in CapabilityParameters.FiltersByCapability)
+        {
+            Assert.Equal(ExecutionMode.Direct, CapabilityCatalog.Find(id)!.Mode);
+            Assert.All(specs, spec => Assert.Contains(spec.Name, new[] { "states", "kinds", "categories" }));
         }
     }
 }

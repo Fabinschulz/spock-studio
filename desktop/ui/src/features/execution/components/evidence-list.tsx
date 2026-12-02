@@ -1,4 +1,4 @@
-import type { EvidenceView } from '../domain/run-workspace';
+import { evidenceCaption, type EvidenceView } from '../domain/run-workspace';
 import styles from './workspace.module.scss';
 
 /** O texto do trecho só existe no resultado final; antes dele a lista mostra a origem sem o texto. */
@@ -9,7 +9,7 @@ export function EvidenceList({ items }: { items: readonly EvidenceView[] }) {
         <li key={item.chunkId} className={styles.row}>
           <span className={styles.path}>{item.filePath}</span>
           <p className={styles.meta}>
-            Trecho <span className={styles.mono}>{item.chunkId}</span>
+            {evidenceCaption(item.chunkId)}
             {item.score !== null ? ` · pontuação ${item.score.toFixed(2)}` : ''}
             {item.hash ? (
               <>

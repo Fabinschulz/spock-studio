@@ -294,6 +294,38 @@ describe('Execuções · investigar uma falha', () => {
   });
 });
 
+describe('Execuções · quem aprovou a ação', () => {
+  const action = (id: string, extra: Record<string, unknown>) => ({
+    id,
+    kind: 'file.write',
+    summary: `Registrar ${id}`,
+    target: `.spock/decisions/${id}.md`,
+    status: 'executed',
+    ...extra
+  });
+
+  it('diz se a ação foi aprovada por regra, e qual, ou por você', async () => {
+    const detail = () => ({
+      ...runDetailFixture,
+      actions: [
+        action('act-regra', { approvedBy: 'rule', ruleId: 'rul-0123456789ab' }),
+        action('act-pessoa', { approvedBy: 'person' }),
+        action('act-antiga', { status: 'skipped' })
+      ]
+    });
+    const harness = engine({ detail });
+    renderPage(harness.client);
+    const rows = within(await screen.findByRole('list', { name: 'Execuções' })).getAllByRole('button');
+    await userEvent.click(rows[2]!);
+    const panel = await screen.findByRole('dialog');
+
+    const byRule = (await within(panel).findByText('Registrar act-regra')).closest('li')!;
+    expect(byRule).toHaveTextContent('aprovada pela regra "sempre permitir" rul-0123456789ab');
+    expect(within(panel).getByText('Registrar act-pessoa').closest('li')).toHaveTextContent('aprovada por você');
+    expect(within(panel).getByText('Registrar act-antiga').closest('li')).not.toHaveTextContent('aprovada por');
+  });
+});
+
 describe('Execuções · detalhe', () => {
   const openFirstApplied = async () => {
     const harness = engine();
