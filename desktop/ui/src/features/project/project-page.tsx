@@ -1,6 +1,6 @@
 import { type SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { EmptyState, ErrorState, LoadingState, Page, PageSection } from '@/shared/components';
+import { Disclosure, EmptyState, ErrorState, LoadingState, Page } from '@/shared/components';
 import { executionPath, pathTo } from '@/shared/routing';
 import type { Discovery, RunSummary } from '@/shared/schema';
 import { formatRecentDateTime, runKindLabel } from '@/shared/utils';
@@ -42,82 +42,86 @@ function ProjectOverview({ client, project }: { client: EngineClient; project: S
       {overview.status === 'ready' ? (
         <>
           <ProfileSection client={client} projectId={project.projectId} />
-          <InventorySection discovery={overview.discovery} />
-          <RunsSection runs={overview.runs} />
-          <PermissionRulesSection client={client} projectId={project.projectId} />
+          <Disclosure summary="O que já existe">
+            <InventorySection discovery={overview.discovery} />
+          </Disclosure>
+          <Disclosure summary={`Execuções${overview.runs.length > 0 ? ` (${overview.runs.length})` : ''}`}>
+            <RunsSection runs={overview.runs} />
+          </Disclosure>
+          <Disclosure summary="Aprovações automáticas">
+            <PermissionRulesSection client={client} projectId={project.projectId} />
+          </Disclosure>
         </>
       ) : null}
-      <MoreSection />
+      <Disclosure summary="Mais sobre o projeto">
+        <MoreSection />
+      </Disclosure>
     </Page>
   );
 }
 
 function MoreSection() {
   return (
-    <PageSection title="Mais sobre o projeto">
-      <ul className={styles.rows}>
-        <li className={styles.row}>
-          <span>
-            <Link to={pathTo('projectHarness')}>Regras e assistentes</Link>
-            <span className={styles.meta}>
-              {' '}
-              · o Harness aplicado no projeto, conferido contra o disco, e as revisões
-            </span>
+    <ul className={styles.rows} aria-label="Mais sobre o projeto">
+      <li className={styles.row}>
+        <span>
+          <Link to={pathTo('projectHarness')}>Regras e assistentes</Link>
+          <span className={styles.meta}>
+            {' '}
+            · o Harness aplicado no projeto, conferido contra o disco, e as revisões
           </span>
-        </li>
-        <li className={styles.row}>
-          <span>
-            <Link to={pathTo('projectKnowledge')}>Conhecimento</Link>
-            <span className={styles.meta}> · o que os agentes podem ler do projeto e o que fica de fora</span>
+        </span>
+      </li>
+      <li className={styles.row}>
+        <span>
+          <Link to={pathTo('projectKnowledge')}>Conhecimento</Link>
+          <span className={styles.meta}> · o que os agentes podem ler do projeto e o que fica de fora</span>
+        </span>
+      </li>
+      <li className={styles.row}>
+        <span>
+          <Link to={pathTo('projectArchitecture')}>Arquitetura</Link>
+          <span className={styles.meta}>
+            {' '}
+            · o que o código é hoje e a avaliação do seu agente contra as referências
           </span>
-        </li>
-        <li className={styles.row}>
-          <span>
-            <Link to={pathTo('projectArchitecture')}>Arquitetura</Link>
-            <span className={styles.meta}>
-              {' '}
-              · o que o código é hoje e a avaliação do seu agente contra as referências
-            </span>
+        </span>
+      </li>
+      <li className={styles.row}>
+        <span>
+          <Link to={pathTo('projectDatabase')}>Banco de dados</Link>
+          <span className={styles.meta}>
+            {' '}
+            · ligue um banco às IDEs, só para consulta, com a senha só neste computador
           </span>
-        </li>
-        <li className={styles.row}>
-          <span>
-            <Link to={pathTo('projectDatabase')}>Banco de dados</Link>
-            <span className={styles.meta}>
-              {' '}
-              · ligue um banco às IDEs, só para consulta, com a senha só neste computador
-            </span>
-          </span>
-        </li>
-      </ul>
-    </PageSection>
+        </span>
+      </li>
+    </ul>
   );
 }
 
 function InventorySection({ discovery }: { discovery: Discovery }) {
   return (
-    <PageSection title="O que já existe">
-      <ul className={styles.rows}>
-        {INVENTORY_ROWS.map(([label, key]) => {
-          const items = discovery.inventory[key];
-          const unmanaged = items.some((item) => !item.managed);
-          return (
-            <li key={key} className={styles.row}>
-              <span>
-                <span className={styles.rowTitle}>{label}</span>
-                {items.length > 0 ? (
-                  <span className={styles.meta}> {items.map((item) => item.name).join(', ')}</span>
-                ) : null}
-              </span>
-              <span className={styles.end}>
-                {items.length > 0 ? items.length : 'nenhum'}
-                {unmanaged ? ' · não gerenciado' : ''}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </PageSection>
+    <ul className={styles.rows} aria-label="O que já existe">
+      {INVENTORY_ROWS.map(([label, key]) => {
+        const items = discovery.inventory[key];
+        const unmanaged = items.some((item) => !item.managed);
+        return (
+          <li key={key} className={styles.row}>
+            <span>
+              <span className={styles.rowTitle}>{label}</span>
+              {items.length > 0 ? (
+                <span className={styles.meta}> {items.map((item) => item.name).join(', ')}</span>
+              ) : null}
+            </span>
+            <span className={styles.end}>
+              {items.length > 0 ? items.length : 'nenhum'}
+              {unmanaged ? ' · não gerenciado' : ''}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -125,7 +129,7 @@ function RunsSection({ runs }: { runs: RunSummary[] }) {
   const navigate = useNavigate();
 
   return (
-    <PageSection title="Execuções">
+    <>
       {runs.length === 0 ? (
         <EmptyState
           title="Nenhuma execução ainda"
@@ -137,21 +141,22 @@ function RunsSection({ runs }: { runs: RunSummary[] }) {
         >
           Peça uma mudança ou configure o projeto — o acompanhamento aparece aqui.
         </EmptyState>
-      ) : null}
-      <ul className={styles.rows}>
-        {runs.map((run) => (
-          <li key={run.runId} className={styles.row}>
-            <span>
-              <Link to={executionPath(run.runId)} className={styles.rowTitle}>
-                {runKindLabel(run.kind)}
-              </Link>
-              <span className={styles.meta}> · {runRowText(run)}</span>
-            </span>
-            <span className={styles.end}>{formatRunDate(run.startedAt)}</span>
-          </li>
-        ))}
-      </ul>
-    </PageSection>
+      ) : (
+        <ul className={styles.rows} aria-label="Execuções">
+          {runs.map((run) => (
+            <li key={run.runId} className={styles.row}>
+              <span>
+                <Link to={executionPath(run.runId)} className={styles.rowTitle}>
+                  {runKindLabel(run.kind)}
+                </Link>
+                <span className={styles.meta}> · {runRowText(run)}</span>
+              </span>
+              <span className={styles.end}>{formatRunDate(run.startedAt)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 

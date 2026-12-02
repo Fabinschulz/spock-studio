@@ -281,13 +281,13 @@ describe('AppShell · áreas', () => {
 
   it('Mais, Revisar, Conexões e Configurações têm cada uma o seu painel', () => {
     const cases: [string, string, string[]][] = [
-      // Sem projeto: só o que não depende de pasta. Em /linha-do-tempo a seção "Depois…" abre e lista o resto.
-      ['/portfolio', 'Mais', ['Portfólio', 'Assistente', 'Uso de modelos']],
+      // Sem projeto: Portfólio à vista; Assistente e Uso ficam em "Perguntar e acompanhar custo".
+      ['/portfolio', 'Mais', ['Portfólio']],
       [
         '/linha-do-tempo',
         'Mais',
-        // Prontos primeiro; a seção "Depois de abrir um projeto" abre porque a tela atual precisa de pasta.
-        ['Portfólio', 'Assistente', 'Uso de modelos', 'Andamento', 'Relatório', 'Histórico do projeto']
+        // "Depois de abrir um projeto" abre porque a tela atual precisa de pasta.
+        ['Portfólio', 'Andamento', 'Relatório', 'Histórico do projeto']
       ],
       ['/para-revisar', 'Revisar', ['Para revisar', 'Execuções']],
       ['/cloud', 'Conexões', ['Visão geral', 'Serviços', 'Nuvem', 'Modelos de IA', 'Agentes de IA']],
@@ -299,6 +299,10 @@ describe('AppShell · áreas', () => {
       expect(within(areas()).getByRole('link', { name })).toHaveAttribute('aria-current');
       unmount();
     }
+
+    const { unmount } = renderShell('/portfolio');
+    expect(within(areaPanel('Mais')).getByText('Perguntar e acompanhar custo')).toBeInTheDocument();
+    unmount();
   });
 
   it('um item com abas fica marcado em qualquer uma delas, e a página mostra as abas', () => {
