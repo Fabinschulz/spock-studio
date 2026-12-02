@@ -31,8 +31,9 @@ public sealed record DatabaseView(string Id, string Engine, bool Ssl, string? Pa
 
 public sealed record DatabaseLocal(string Host, int? Port, string Database, string User, DateTimeOffset SavedAt);
 
+/// <param name="Node">O Node que o DBHub exige. Só vem na leitura da tela, e só quando há bancos; nulo nas demais respostas.</param>
 public sealed record DatabaseOverview(string ProjectId, string? StableId, bool VaultAvailable, string VaultName, string? VaultHint,
-    IReadOnlyList<DatabaseView> Databases);
+    IReadOnlyList<DatabaseView> Databases, NodeRuntimeStatus? Node = null);
 
 /// <param name="Password">Entra aqui e nunca volta: não vai para o registro, o protocolo, o diário nem a auditoria.</param>
 public sealed record DatabaseInput(string Id, string Engine, bool Ssl, string? Path, int? MaxRows, string Host, int? Port, string Database, string User,
@@ -55,7 +56,8 @@ public sealed class DatabaseConnectionService(
     IDatabaseConnectionStore store,
     ISecretVault vault,
     IClock clock,
-    Func<string, int, CancellationToken, Task<bool>>? reachable = null)
+    Func<string, int, CancellationToken, Task<bool>>? reachable = null,
+    IProcessRunner? runner = null)
 {
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(3);
 
@@ -82,6 +84,17 @@ public sealed class DatabaseConnectionService(
 
         return new DatabaseOverview(projectId, stable, vault.Available, vault.Name, vault.UnavailableHint,
             [.. views.OrderBy(view => view.Id, StringComparer.Ordinal)]);
+    }
+
+    /// <summary>
+    /// A leitura da tela: o mesmo resumo, mais o estado do Node quando há bancos declarados ou salvos (sem banco, o Node não faz falta e
+    /// nenhum processo é iniciado). Roda uma vez por leitura, nunca em laço.
+    /// </summary>
+    public async Task<DatabaseOverview> ReadAsync(string projectId, CancellationToken ct)
+    {
+        var overview = Overview(projectId);
+        if (runner is null || overview.Databases.Count == 0) return overview;
+        return overview with { Node = await NodeRuntime.CheckAsync(runner, workspace.RequireRoot(projectId), ct) };
     }
 
     public DatabaseSaved Save(string projectId, DatabaseInput input)

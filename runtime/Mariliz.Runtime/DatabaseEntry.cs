@@ -74,6 +74,10 @@ internal static class DatabaseEntry
             return 3;
         }
 
+        // Antes de qualquer arquivo ou processo: com Node ausente ou antigo o DBHub falha de modo obscuro e leva todos os bancos junto.
+        if (await NodeRuntime.RefuseUnlessUsableAsync(new SystemProcessRunner(), root, Console.Error.WriteLine, ct) is { } nodeExit)
+            return nodeExit;
+
         var projectFile = ReadProjectFile(Path.Combine(root, files.Naming().DatabaseConfig));
         if (plan.CanUseProjectFile(databases, projectFile.Text))
             return await RunDbHubAsync(projectFile.Path, plan.Environment, ct);
