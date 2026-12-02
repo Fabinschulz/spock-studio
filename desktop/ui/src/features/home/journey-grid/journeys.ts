@@ -6,8 +6,7 @@ export type JourneyId =
   | 'configure-project'
   | 'follow-delivery'
   | 'follow-projects'
-  | 'idea'
-  | 'connect-tools';
+  | 'idea';
 
 export interface Journey {
   id: JourneyId;
@@ -33,17 +32,9 @@ const FOLLOW_PROJECTS: Journey = {
   needsProject: false
 };
 
-const CONNECT_TOOLS: Journey = {
-  id: 'connect-tools',
-  title: 'Conectar ferramentas',
-  description: 'Conecte as ferramentas da equipe, como GitHub e Jira, e decida o que cada projeto pode ler.',
-  to: paths.integrations,
-  needsProject: false
-};
-
 /**
  * Só o que existe e só o que serve ao momento: quem ainda não tem projeto recebe o caminho para começar; quem já tem,
- * os atalhos para continuar. Uma promessa "em breve" na tela de entrada vale menos que um cartão a menos.
+ * os atalhos para continuar. Preparar IA e conectar ferramentas ficam nos atalhos curtos do Início, não aqui.
  */
 export function journeysFor({ hasProject, hasRecents }: JourneyContext): readonly Journey[] {
   if (!hasProject)
@@ -57,8 +48,7 @@ export function journeysFor({ hasProject, hasRecents }: JourneyContext): readonl
         needsProject: true,
         primary: true
       },
-      FOLLOW_PROJECTS,
-      CONNECT_TOOLS
+      FOLLOW_PROJECTS
     ];
 
   return [
@@ -91,7 +81,6 @@ export function journeysFor({ hasProject, hasRecents }: JourneyContext): readonl
       to: paths.idea,
       needsProject: true
     },
-    FOLLOW_PROJECTS,
-    CONNECT_TOOLS
+    FOLLOW_PROJECTS
   ];
 }

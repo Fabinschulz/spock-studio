@@ -40,6 +40,13 @@
   color: var(--color-text-muted);
 }
 
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
 // O botão e o link têm a mesma cara: quem os escolhe é o destino, não o visual.
 .action {
   display: inline-flex;

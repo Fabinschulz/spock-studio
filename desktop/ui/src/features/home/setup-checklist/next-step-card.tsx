@@ -1,3 +1,4 @@
+import { Button } from '@mariliz/ui-kit';
 import { useId } from 'react';
 import { Link } from 'react-router';
 
@@ -8,10 +9,14 @@ interface NextStepCardProps {
   step: SetupStep;
   /** Escolhe a pasta do projeto; a tela de configuração abre em seguida. */
   onPickProject: () => void;
+  /** Esconde o guia de primeiros passos (cartão e lista). */
+  onDismiss: () => void;
+  /** Abre a lista completa; o cartão já aponta o próximo. */
+  onShowAll?: () => void;
 }
 
-/** Uma coisa só a fazer, com um clique: o resto da lista de primeiros passos fica logo abaixo, para quem quiser ver tudo. */
-export function NextStepCard({ step, onPickProject }: NextStepCardProps) {
+/** Uma coisa só a fazer, com um clique: a lista completa só aparece se a pessoa pedir. */
+export function NextStepCard({ step, onPickProject, onDismiss, onShowAll }: NextStepCardProps) {
   const titleId = useId();
   const position = SETUP_STEPS.findIndex((entry) => entry.id === step.id) + 1;
 
@@ -26,6 +31,16 @@ export function NextStepCard({ step, onPickProject }: NextStepCardProps) {
           {step.title}
         </h2>
         <p className={styles.description}>{step.description}</p>
+        <div className={styles.meta}>
+          {onShowAll ? (
+            <Button variant="text" color="inherit" size="small" onClick={onShowAll}>
+              Ver todos os primeiros passos
+            </Button>
+          ) : null}
+          <Button variant="text" color="inherit" size="small" onClick={onDismiss}>
+            Ocultar
+          </Button>
+        </div>
       </div>
       {step.id === 'project' ? (
         <button type="button" className={styles.action} onClick={onPickProject}>
