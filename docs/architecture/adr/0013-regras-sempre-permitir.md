@@ -1,6 +1,8 @@
 # ADR-0013: Regras "sempre permitir" por projeto e tipo de ação
 
-**Status:** motor e contrato implementados; a tela vem em outra entrega.
+**Status:** motor, contrato e tela implementados. A opção "Sempre permitir este tipo de ação neste projeto" fica na aprovação
+da execução (desligada, só junto de uma ação marcada, e a regra nasce antes de retomar; se falhar, a execução fica pausada);
+as regras são listadas e revogadas em "Aprovações automáticas", no resumo do projeto.
 
 ## Contexto
 
@@ -57,6 +59,13 @@ regra que os dispensa.
 | `permission.rule.add` | `projectId`, `runId`, `approvalId`, `kind` | `{ rule }`, idempotente |
 | `permission.rule.revoke` | `projectId`, `ruleId` | `{ revoked: true }`; regra inexistente ou já revogada é `INVALID_PARAMS` |
 
+Dois campos existem para a tela decidir sem repetir a política do motor:
+
+- `approval.required.actions[].alwaysAllowable: true`, presente só quando uma regra pode cobrir aquela ação (tipo, escopo do
+  alvo e política de escrita, calculados por `RuleMatcher.EligibleScope`). A tela só oferece "sempre permitir" quando todas as
+  ações da pausa trazem o campo, o mesmo "tudo ou nada" do casamento. O campo não entra no hash da aprovação.
+- `run.detail.actions[].approvedBy` (`person` ou `rule`) e `ruleId`, nulos enquanto ninguém decidiu.
+
 Schemas Zod em `desktop/ui/src/shared/schema/permission.ts`, fixtures em `contracts/fixtures/permissions/` e o schema do
 evento em `contracts/schemas/ai/approval.auto_granted.data.schema.json`.
 
@@ -89,5 +98,6 @@ trilha de auditoria, que também é um arquivo da pasta de dados, com o mesmo li
 
 - A pessoa deixa de clicar em uma classe de ação repetida, e cada uso fica na trilha com a regra que o autorizou.
 - O custo é mais um arquivo por projeto, três métodos de protocolo e uma verificação extra na hora de executar.
-- Quando a tela existir, ela só precisa de `permission.rule.*` e do evento `approval.auto_granted`: a decisão de quando
-  oferecer "sempre permitir" (na própria aprovação aberta) já está no contrato de `add`.
+- A tela só usa `permission.rule.*`, o evento `approval.auto_granted` e os dois campos acima: quando oferecer "sempre
+  permitir" é decisão do motor (`alwaysAllowable`), e a regra só nasce na própria aprovação aberta, antes de retomá-la.
+  Se a criação da regra falhar, a tela não aprova calado: a execução fica pausada e o erro é mostrado.

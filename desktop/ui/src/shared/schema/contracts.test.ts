@@ -448,6 +448,26 @@ describe('contrato da central de execuções (fixtures do motor)', () => {
     expect(parsed.links).toEqual([]);
   });
 
+  it('detalhe com a origem da aprovação de cada ação: pessoa, regra ou ninguém ainda', () => {
+    const action = { id: 'act-a', kind: 'file.write', summary: 'Registrar', target: 'x.md', status: 'executed' };
+    const parsed = runDetailSchema.parse({
+      ...runDetail,
+      actions: [
+        { ...action, approvedBy: 'rule', ruleId: 'rul-0123456789ab' },
+        { ...action, id: 'act-b', approvedBy: 'person', ruleId: null },
+        { ...action, id: 'act-c', status: 'proposed', approvedBy: null, ruleId: null },
+        { ...action, id: 'act-d' }
+      ]
+    });
+
+    expect(parsed.actions.map((item) => [item.approvedBy, item.ruleId])).toEqual([
+      ['rule', 'rul-0123456789ab'],
+      ['person', null],
+      [null, null],
+      [null, null]
+    ]);
+  });
+
   it('uso de modelo em tokens, por projeto e por modelo, com o custo em dinheiro explicitamente nulo', () => {
     const parsed = runUsageSchema.parse(runUsage);
     expect(parsed.totals).toEqual({
