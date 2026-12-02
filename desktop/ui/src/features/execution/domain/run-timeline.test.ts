@@ -1,8 +1,29 @@
 import { describe, expect, it } from 'vitest';
 
-import type { WorkflowSnapshot } from '@/shared/schema';
+import type { TimelineEvent, WorkflowSnapshot } from '@/shared/schema';
 
-import { applyLive, describeEvent, fromSnapshot } from './run-timeline';
+import {
+  alwaysAllowKinds,
+  applyLive,
+  describeEvent,
+  fromSnapshot,
+  offersAlwaysAllow,
+  pendingApproval
+} from './run-timeline';
+
+const proposed = (id: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  kind: 'file.write',
+  summary: 'Registrar a decisão',
+  target: `.spock/decisions/${id}.md`,
+  ...extra
+});
+
+const required = (seq: number, actions: unknown[], approvalId = 'apr-0123456789ab'): TimelineEvent => ({
+  seq,
+  type: 'approval.required',
+  data: { approvalId, executionId: 'ex-0123456789ab', actions }
+});
 
 const base: WorkflowSnapshot = {
   runId: 'run-1',
@@ -67,5 +88,65 @@ describe('linha do tempo da execução', () => {
     );
     expect(describeEvent({ seq: 1, type: 'run.state', data: { state: 'running' } })).toBeNull();
     expect(describeEvent({ seq: 1, type: 'desconhecido', data: {} })).toBeNull();
+  });
+});
+
+describe('aprovação pendente e "sempre permitir"', () => {
+  it('lê as ações e o sinal do motor de que uma regra pode cobri-las', () => {
+    const pending = pendingApproval([required(1, [proposed('act-a', { alwaysAllowable: true }), proposed('act-b')])]);
+
+    expect(pending?.approvalId).toBe('apr-0123456789ab');
+    expect(pending?.actions.map((action) => action.alwaysAllowable)).toEqual([true, false]);
+  });
+
+  it('só oferece a regra quando toda ação traz o sinal, nunca por conta própria', () => {
+    const covered = pendingApproval([required(1, [proposed('act-a', { alwaysAllowable: true })])]);
+    const mixed = pendingApproval([required(1, [proposed('act-a', { alwaysAllowable: true }), proposed('act-b')])]);
+    const plain = pendingApproval([required(1, [proposed('act-a')])]);
+    const none = pendingApproval([required(1, [])]);
+
+    expect(offersAlwaysAllow(covered)).toBe(true);
+    expect(offersAlwaysAllow(mixed)).toBe(false);
+    expect(offersAlwaysAllow(plain)).toBe(false);
+    expect(offersAlwaysAllow(none)).toBe(false);
+    expect(offersAlwaysAllow(null)).toBe(false);
+  });
+
+  it('o sinal tem de ser exatamente verdadeiro: outro valor invalida a pausa em vez de abrir a oferta', () => {
+    expect(pendingApproval([required(1, [proposed('act-a', { alwaysAllowable: 'sim' })])])).toBeNull();
+  });
+
+  it('os tipos da regra são os das ações marcadas, sem repetir, e vazios quando a oferta não vale', () => {
+    const covered = pendingApproval([
+      required(1, [
+        proposed('act-a', { alwaysAllowable: true }),
+        proposed('act-b', { alwaysAllowable: true }),
+        proposed('act-c', { alwaysAllowable: true, kind: 'file.delete' })
+      ])
+    ]);
+
+    expect(alwaysAllowKinds(covered, [])).toEqual([]);
+    expect(alwaysAllowKinds(covered, ['act-a', 'act-b'])).toEqual(['file.write']);
+    expect(alwaysAllowKinds(covered, ['act-b', 'act-c'])).toEqual(['file.write', 'file.delete']);
+    expect(alwaysAllowKinds(pendingApproval([required(1, [proposed('act-a')])]), ['act-a'])).toEqual([]);
+    expect(alwaysAllowKinds(null, ['act-a'])).toEqual([]);
+  });
+
+  it('uma pausa aprovada por regra depois dela não espera ninguém, mas uma pausa nova volta a esperar', () => {
+    const granted: TimelineEvent = {
+      seq: 2,
+      type: 'approval.auto_granted',
+      data: {
+        approvalId: 'apr-0123456789ab',
+        executionId: 'ex-0123456789ab',
+        ruleIds: ['rul-0123456789ab'],
+        actionIds: ['act-a'],
+        at: '2026-12-01T09:00:00.0000000+00:00'
+      }
+    };
+    const next = required(3, [proposed('act-b')], 'apr-ffffffffffff');
+
+    expect(pendingApproval([required(1, [proposed('act-a')]), granted])).toBeNull();
+    expect(pendingApproval([required(1, [proposed('act-a')]), granted, next])?.approvalId).toBe('apr-ffffffffffff');
   });
 });
