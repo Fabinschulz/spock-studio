@@ -85,14 +85,22 @@ export function ConnectionsHubPage({ client }: { client: EngineClient }) {
               <div className={styles.list}>
                 {entries.length === 0 ? (
                   <EmptyState
+                    title="Nenhuma conexão ainda"
                     action={
-                      <Button type="button" variant="contained" onClick={() => navigate(pathTo('integrations'))}>
-                        Conectar um serviço
-                      </Button>
+                      <div className={styles.emptyActions}>
+                        <Button type="button" variant="contained" onClick={() => navigate(pathTo('integrations'))}>
+                          Conectar um serviço
+                        </Button>
+                        <Button type="button" variant="outlined" onClick={() => navigate(pathTo('cloud'))}>
+                          Adicionar conta na nuvem
+                        </Button>
+                        <Button type="button" variant="outlined" onClick={() => navigate(pathTo('connectionsModels'))}>
+                          Configurar modelo de IA
+                        </Button>
+                      </div>
                     }
                   >
-                    Nenhuma conexão para mostrar. Conecte um serviço, a nuvem ou um modelo de IA para começar a
-                    acompanhar.
+                    Comece por um destes. Você pode voltar aqui para conferir se tudo está funcionando.
                   </EmptyState>
                 ) : groups.length === 0 ? (
                   <EmptyState
