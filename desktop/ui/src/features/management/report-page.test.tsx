@@ -107,13 +107,13 @@ describe('Relatório', () => {
       'Decisões do período',
       'Execuções do período'
     ]);
-    expect(screen.getByText('Previsão de entrega — ainda sem dados').closest('details')).toHaveTextContent(
+    expect(screen.getByText('Previsão de entrega: ainda sem dados').closest('details')).toHaveTextContent(
       'Sem dados para calcular a previsão ainda.'
     );
-    expect(screen.getByText('Fluxo nas últimas 4 semanas — ainda sem dados').closest('details')).toHaveTextContent(
+    expect(screen.getByText('Fluxo nas últimas 4 semanas: ainda sem dados').closest('details')).toHaveTextContent(
       'Sem dados para calcular o fluxo ainda.'
     );
-    expect(screen.getByText('Riscos — ainda sem dados').closest('details')).toHaveTextContent(
+    expect(screen.getByText('Riscos: ainda sem dados').closest('details')).toHaveTextContent(
       'Sem dados para detectar riscos ainda.'
     );
     expect(screen.getAllByRole('button', { name: 'Sincronizar em Conexões' })).toHaveLength(3);

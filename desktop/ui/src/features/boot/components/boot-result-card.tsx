@@ -42,7 +42,7 @@ function List({ title, items, empty }: { title: string; items: readonly string[]
 
 /**
  * O que o Spock entendeu e o próximo passo ficam à vista; o detalhe do que foi lido e conferido fica recolhido até a
- * pessoa pedir — o cartão responde primeiro à pergunta "e agora?".
+ * pessoa pedir: o cartão responde primeiro à pergunta "e agora?".
  */
 export function BootResultCard({ record, onOpen, onChoose, onDismiss }: BootResultCardProps) {
   const result = record.result;
