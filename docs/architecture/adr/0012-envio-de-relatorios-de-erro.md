@@ -65,6 +65,14 @@ mínima" (C-2) ainda não feita.
   `VITE_SENTRY_DSN`) ou da opção desligada. A base legal do tratamento (por exemplo, a LGPD) é decisão do dono.
 - Quem recebe os relatórios passa a ter dados de usuários: o acesso ao projeto do serviço é do dono do produto, e a retenção
   segue a configuração do serviço.
+- **Localização aproximada (conferido em 2026-12-02).** Um evento real do host, lido pela API do serviço, não trazia endereço de
+  rede, usuário nem requisição, e só os contextos de sistema operacional e de runtime. Mas trazia país, região e cidade: o serviço
+  os deduz da conexão de quem envia, fora do que o aplicativo manda. A frase "nenhum endereço de rede" da tela de Diagnóstico vale
+  para o que o aplicativo envia, e não cobre isso. Abertos: ligar "Prevent Storing of IP Addresses" no projeto do serviço e ver, com
+  um evento de teste, se a localização some; e ajustar o texto da tela de Diagnóstico para não prometer mais do que acontece.
+- **O que o relatório não identifica.** Ele não diz a organização nem o projeto de quem o enviou (decisão 3). Auditar por licença
+  exigiria um identificador de organização opcional, definido pelo administrador e declarado no aviso; não foi decidido.
+  O que se pode dizer aos clientes está em [transparencia-de-dados.md](../../transparencia-de-dados.md).
 
 ## O host (Rust)
 
