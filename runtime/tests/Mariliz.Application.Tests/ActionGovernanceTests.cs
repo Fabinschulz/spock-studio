@@ -150,6 +150,7 @@ public class ActionGovernanceTests
         var action = data["actions"]!.AsArray().Single()!;
         Assert.Equal($".spock/decisions/{executionId}-impacto.md", action["target"]!.GetValue<string>());
         Assert.Equal(ActionGovernance.FileWrite, action["kind"]!.GetValue<string>());
+        Assert.True(action["alwaysAllowable"]!.GetValue<bool>());
         Assert.Equal("Registrar a decisão de arquitetura (áreas, riscos e evidências) em .spock/decisions", action["summary"]!.GetValue<string>());
         // A tela só recebe o que a política mostra (id, tipo, resumo e alvo), nunca o conteúdo.
         Assert.Null(action["content"]);

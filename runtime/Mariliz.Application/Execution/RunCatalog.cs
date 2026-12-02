@@ -108,7 +108,9 @@ public sealed class RunCatalog(IRunStore store, WorkspaceAuthorizer workspace, R
             ["kind"] = action.Kind,
             ["summary"] = action.Summary,
             ["target"] = action.Target,
-            ["status"] = action.Status
+            ["status"] = action.Status,
+            ["approvedBy"] = action.ApprovedBy,
+            ["ruleId"] = action.RuleId
         }).ToArray());
         detail["model"] = journal.ModelUsage is { } usage
             ? new JsonObject { ["calls"] = usage.Calls, ["inputTokens"] = usage.InputTokens, ["outputTokens"] = usage.OutputTokens }

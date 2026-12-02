@@ -1,3 +1,4 @@
+using Mariliz.Application.Analysis;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Management;
@@ -76,7 +77,8 @@ public sealed class ProjectKnowledgeService(
             states.Count(state => state == "indexed"),
             states.Count(state => state == "outdated"),
             states.Count(state => state == "pending"),
-            indexed is null ? 0 : indexed.Keys.Count(path => !sourcePaths.Contains(path)),
+            // @reference/ e @analysis/ são documentos do motor, não arquivos do projeto: um índice novo os traz e eles não são órfãos.
+            indexed is null ? 0 : indexed.Keys.Count(path => !sourcePaths.Contains(path) && !EngineDocument(path)),
             ExternalSources(projectId, externalDocuments, State),
             new KnowledgeMemory(memoryDocuments.Count, memoryStates.Count(item => item == "indexed"), memoryStates.Count(item => item == "pending"), memoryStates.Count(item => item == "outdated")));
     }
@@ -91,6 +93,10 @@ public sealed class ProjectKnowledgeService(
                 source.Items, source.Documents, source.Withheld,
                 states.Count(item => item == "indexed"), states.Count(item => item == "pending"), states.Count(item => item == "outdated"));
         }).ToList();
+
+    private static bool EngineDocument(string path) =>
+        path.StartsWith(OrganizationReferences.Prefix, StringComparison.Ordinal)
+        || path.StartsWith(ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal);
 
     private async Task<(string State, IReadOnlyDictionary<string, string>? Indexed)> ReadIndexAsync(string projectId, CancellationToken ct)
     {

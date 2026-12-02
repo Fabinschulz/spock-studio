@@ -4,22 +4,25 @@ export function ApproveButton({
   busy,
   hasActions,
   chosenCount,
+  alwaysAllow,
   onApprove
 }: {
   busy: boolean;
   hasActions: boolean;
   chosenCount: number;
+  alwaysAllow: boolean;
   onApprove: () => void;
 }) {
   return (
     <Button type="button" onClick={onApprove} disabled={busy}>
-      {label(busy, hasActions, chosenCount)}
+      {label(busy, hasActions, chosenCount, alwaysAllow)}
     </Button>
   );
 }
 
-function label(busy: boolean, hasActions: boolean, chosenCount: number): string {
+function label(busy: boolean, hasActions: boolean, chosenCount: number, alwaysAllow: boolean): string {
   if (busy) return 'Retomando…';
   if (!hasActions) return 'Aprovar';
-  return chosenCount > 0 ? 'Aprovar e executar as ações marcadas' : 'Aprovar sem executar ações';
+  if (chosenCount === 0) return 'Aprovar sem executar ações';
+  return alwaysAllow ? 'Aprovar, executar e sempre permitir' : 'Aprovar e executar as ações marcadas';
 }

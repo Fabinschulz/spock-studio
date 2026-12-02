@@ -145,7 +145,8 @@ configuração com as proteções que consegue impor:
   `.cursor/mcp.json` e no `.codex/config.toml`, sem tocar no resto dos arquivos (isso exigiu o plano aceitar **vários trechos
   por arquivo**).
 - **Depende do lançador `spock` e do Node** (`spock db` inicia o DBHub por `npx`). Sem o lançador no PATH, o plano avisa em vez
-  de gravar a chave.
+  de gravar a chave. O `spock db` confere o Node antes de iniciar o DBHub (ver "Versão do DBHub" abaixo), e a tela "Banco de
+  dados" mostra o estado do Node ao abrir e ao conferir.
 
 O que **não** muda e a pessoa precisa saber: a regra de somente leitura do DBHub é uma segunda barreira (use no banco um usuário
 com permissão só de leitura; a tela diz isso ao lado do campo de usuário); o DBHub é externo e o Spock não audita o tráfego dele;
@@ -154,7 +155,14 @@ baixa o pacote na primeira vez.
 
 **Versão do DBHub (conferida em 2026-12-01).** O Spock fixa `@bytebase/dbhub@2.1.0`, a última publicada no npm (`dist-tag latest`),
 que exige **Node.js 22.5 ou mais novo** (`engines` do `package.json`, por causa do `node:sqlite`); com Node mais antigo o DBHub
-falha, e o plano avisa. A versão anterior fixada era a `1.4.0`. Foi lido, na documentação pública (`dbhub.ai/config/toml`,
+falha, e o plano avisa. Por isso o `spock db` lê `node --version` do PATH do processo (pelo executor de processos do motor, com
+prazo de 5 s e sem herdar segredos) **antes** de iniciar o DBHub: se o Node faltar, for menor que 22.5.0 ou a saída não se
+ler, o DBHub não é iniciado, o stderr diz o que falta, a versão encontrada e a exigida, e o comando sai com o código 3 (o mesmo
+das outras falhas de configuração do `spock db`). A saída é lida de modo tolerante (`v22.5.0`, `22.5.0`, linhas de aviso antes,
+sufixo como `-nightly`); o que não se lê não vale como Node bom. Na tela, o estado vem no campo opcional `node` de
+`database.list` (só com bancos declarados ou salvos; sem banco nenhum processo é iniciado): "Node 24.1.0, ok", "Node ausente" ou
+"Node 20.x: o DBHub exige 22.5 ou mais novo". A leitura roda quando a tela abre e depois de cada ação da pessoa (incluindo
+"Conferir"), nunca em laço. A versão anterior fixada era a `1.4.0`. Foi lido, na documentação pública (`dbhub.ai/config/toml`,
 `dbhub.ai/config/command-line`, README e releases do repositório `bytebase/dbhub`) e no código-fonte (`src/config/env.ts`,
 `src/config/toml-loader.ts`), e conferido contra o que o Spock gera:
 
@@ -171,8 +179,8 @@ Outras notas da 2.x que importam: o DBHub **lê um `.env`** (na pasta em que o p
 resolver `${VAR}`, sem sobrescrever variável já definida no ambiente, então as variáveis que o `spock db` entrega prevalecem; o
 SQLite somente leitura que não existe faz o DBHub não iniciar (acima).
 
-**Limites.** SQLite por **caminho absoluto fora do projeto** não é aceito, por decisão: o `spock.yaml` vai para o Git. O Spock não
-verifica a versão do Node antes de iniciar o DBHub. Nada do que o DBHub 2.x faz além do que a documentação e o código-fonte dizem
+**Limites.** SQLite por **caminho absoluto fora do projeto** não é aceito, por decisão: o `spock.yaml` vai para o Git. A conferência
+do Node só olha a versão: o `npx` ainda baixa o pacote na primeira vez e pode falhar por rede ou permissão. Nada do que o DBHub 2.x faz além do que a documentação e o código-fonte dizem
 foi observado.
 
 **`.env` do projeto (não implementado).** A pendência "ler `.env`" não tem definição no repositório (nenhum documento diz se é

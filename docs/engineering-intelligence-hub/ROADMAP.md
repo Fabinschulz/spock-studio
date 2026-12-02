@@ -421,8 +421,8 @@ roadmap está e o que muda.
 | P0 integridade | H0-1 a H0-5 | H0-6 (edição no build, decisão do dono); H0-7 com chave oficial; H0-8 (aceitar ou rejeitar as ADRs 0002 a 0008) |
 | Context Foundation | F1; F2 com `bootstrap`, `architecture`, `development`, `management`, `infrastructure`, `delivery` e `investigation`, e o `focus` (arquivo, pasta ou item) com evidência do índice e contexto do item; F3 sobre o SDK oficial, com quatro ferramentas estruturadas | F2: o `focus` por módulo, `changes` na `management`, e as escolhas do recorte da `investigation` (Pendências); nenhuma IDE real viu as intenções nem o foco. F3: erros tipados, auditoria nas nove ferramentas sem registro, `iac_validate` com a anotação certa, `tools/list_changed`. F4 inteiro |
 | SPOCK Connect | C1, C2, C3, C4 (diagnóstico por IDE na tela, `ide.denied`, evals de contexto), escolha de ambientes na tela | C5 (Claude Code logado, Codex e Cursor instalados); o terminal `grok` do Cursor; ver o diagnóstico numa IDE real |
-| Enterprise Intelligence | Leituras de gestão pelo `spock_boot`; texto de gestão no `project_briefing` | E1 (catálogo de métricas), E2 (Jira com descrição e critérios), E3 (frescor) |
-| Delivery Verification | Diff local, juízes determinísticos, gates e decisão de entrega na Qualidade (ADR-0011); análise de arquitetura (D4, sem as ferramentas MCP) | Ligação com o item de trabalho (D2); PR, reviews e checks (D1); exposição pelo MCP (D3) |
+| Enterprise Intelligence | Leituras de gestão pelo `spock_boot`; texto de gestão no `project_briefing`; E0 (data da última sincronização completa); E1 (catálogo de métricas versionado); E2 (Jira com descrição e critérios, `spock_work_item_context`) | E3 (sincronização incremental com teto antes de responder), que depende da DD-7 do dono |
+| Delivery Verification | Diff local, juízes determinísticos, gates e decisão de entrega na Qualidade (ADR-0011); D1 (`spock_git_changes` e `spock_pull_request_status`); D2 (critérios do item na revisão); D3 (`spock_delivery_check` e o risco `delivery-pending`); análise de arquitetura (D4) pelo modo Sessão, com `spock_architecture_assessment_*` e `spock_architecture_reference` | D4: a ferramenta `project_rules` do estudo não existe; ver a entrega numa IDE real e a orientação de entrega seguida por um agente de verdade |
 | P2 | — | Tudo: RAG em projeto real, Copilot, lado Google, Azure DevOps, cliente MCP, metadados de banco, pacotes |
 
 ### 10.2 O que muda na sequência, e por quê
@@ -704,9 +704,10 @@ telas novas não foram vistas ao vivo.
   - **Prazos de frescor do F2** (plano de IaC 24 h, demais operações de IaC 7 dias, revisão da Qualidade 24 h): foram escolhidos na
     entrega, sem apoio do estudo, e esperam confirmação.
   - **H0-6, H0-8 e C5:** como já descritos nas seções acima (identidade e licença, ADRs 0002 a 0008, homologação nas três IDEs).
-- **Banco local.** O Spock não checa a versão do Node antes de iniciar o DBHub 2.x (exige 22.5 ou mais novo): o plano só avisa.
-  Nenhum DBHub 2.1.0 foi executado; o `../<path>` do SQLite segue a documentação e o código lidos.
-- **Context Engine (F2).** Escolhas da entrega 3 que o dono confirma ou muda: (1) o recorte da `investigation`, que o estudo só
+- **Banco local.** Nenhum DBHub 2.1.0 foi executado; o `../<path>` do SQLite segue a documentação e o código lidos.
+- **Context Engine (F2), entrega da intenção `delivery`.** `ReleaseOf` e o texto de estado da entrega foram copiados de
+  `DeliveryCheckTool` para a intenção `delivery`, de propósito, para não mexer na ferramenta: unificar numa só função.
+- **Context Engine (F2), `focus` e `investigation`.** Escolhas da entrega 3 que o dono confirma ou muda: (1) o recorte da `investigation`, que o estudo só
   lista em peças (nada define "sinais"; foram lidos como os riscos de gestão e o drift da IaC, sem cálculo novo); (2) o `focus` valer
   também na `investigation`, para ela ter a evidência ampla; (3) a linha do tempo da `investigation` trazer só revisões do Harness
   e execuções, sem as mudanças do perfil (o serviço da tela exige o de análise do projeto), sem as sincronizações e os riscos

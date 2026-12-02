@@ -19,11 +19,17 @@ internal static class RuleMatcher
         return new RuleMatch(byAction);
     }
 
-    // A regra cobre a ação só pelo que o motor calculou: tipo, classe do alvo e a política de escrita do projeto.
-    public static PermissionRule? RuleFor(string projectId, JournalAction action, IReadOnlyList<PermissionRule> rules)
+    // A classe que uma regra pode cobrir, só pelo que o motor calculou: tipo, classe do alvo e a política de escrita do projeto.
+    // Serve para casar a regra e para a tela saber quando oferecê-la (approval.required.actions[].alwaysAllowable).
+    public static string? EligibleScope(JournalAction action)
     {
         if (PermissionPolicy.ScopeOf(action) is not { } scope) return null;
-        if (!PathGuard.TryNormalize(action.Target, out var path, out _) || !ManagedScope.IsWritable(path)) return null;
+        return PathGuard.TryNormalize(action.Target, out var path, out _) && ManagedScope.IsWritable(path) ? scope : null;
+    }
+
+    public static PermissionRule? RuleFor(string projectId, JournalAction action, IReadOnlyList<PermissionRule> rules)
+    {
+        if (EligibleScope(action) is not { } scope) return null;
         return rules.FirstOrDefault(rule =>
             rule.ProjectId == projectId && rule.Kind == action.Kind && rule.Scope == scope && PermissionPolicy.Applies(rule));
     }
