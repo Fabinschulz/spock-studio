@@ -29,16 +29,18 @@ public static class ContextIntents
     public const string Management = "management";
     public const string Infrastructure = "infrastructure";
     public const string Delivery = "delivery";
+    public const string Investigation = "investigation";
 
-    // A investigação (estudo, §4) ainda não tem entrega; pedi-la, como a qualquer nome que não esteja aqui, é erro, não um pacote vazio.
-    public static readonly IReadOnlyList<string> Available = [Bootstrap, Architecture, Development, Management, Infrastructure, Delivery];
+    // Qualquer nome que não esteja aqui é erro, não um pacote vazio.
+    public static readonly IReadOnlyList<string> Available = [Bootstrap, Architecture, Development, Management, Infrastructure, Delivery, Investigation];
 
     // O que o spock_context_bootstrap oferece à IDE. A arquitetura continua pelas ferramentas dela e pela CLI.
-    public static readonly IReadOnlyList<string> ForMcp = [Bootstrap, Development, Management, Infrastructure, Delivery];
+    public static readonly IReadOnlyList<string> ForMcp = [Bootstrap, Development, Management, Infrastructure, Delivery, Investigation];
 
     // Orçamentos padrão do estudo (CONTEXT_ENGINE.md §4). O bootstrap e a arquitetura ficam em 1.500, o que o hook de sessão assume.
     public static int DefaultBudget(string intent) => intent switch
     {
+        Investigation => 8000,
         Development => 6000,
         Delivery => 4000,
         Management or Infrastructure => 3000,
@@ -64,6 +66,7 @@ public sealed record ContextOmission(string Section, string Ref, string Reason);
 /// <param name="ContextVersion">Hash das partes persistentes (identidade, políticas, nomes das conexões, declaração do Harness):
 /// muda quando algo declarado ou aprovado muda, não a cada sincronização.</param>
 /// <param name="UsedTokens">Tokens do texto renderizado, que é o que a IDE recebe.</param>
+/// <param name="Focus">O foco pedido (development e investigation), já normalizado; nulo sem foco.</param>
 public sealed record ContextPackage(
     string ProjectId,
     string? StableId,
@@ -76,4 +79,5 @@ public sealed record ContextPackage(
     IReadOnlyList<ContextItem> Items,
     IReadOnlyList<ContextOmission> Omitted,
     IReadOnlyList<string> Limitations,
-    string Text);
+    string Text,
+    ContextFocusInfo? Focus = null);

@@ -17,8 +17,6 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
 {
     public const string Name = "spock_delivery_check";
 
-    private const string NotReleased = "A política deste vínculo não libera o item à IDE.";
-
     public static JsonObject OutputSchema() => DeliveryCheckSchema.Output();
 
     public static readonly McpToolInfo Info = new(
@@ -47,10 +45,6 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
 
     public IReadOnlyList<McpTool> Tools() => [McpTool.Structured(Info, call => Task.FromResult(Render(call)))];
 
-    // O que a política do vínculo da origem libera: a origem (nível Items) e o texto dos critérios (nível Full). Sem origem, os critérios
-    // são da própria pessoa e saem como estão.
-    private sealed record Release(ReviewOrigin? Origin, string? Note, bool CriteriaText);
-
     private McpReply Render(McpCall call)
     {
         var reviewId = McpArguments.Text(call.Arguments, "review", DeliveryCheckSchema.MaxReviewId);
@@ -71,7 +65,7 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
         }
 
         var view = decisions(authorizer).View(project.ProjectId, review);
-        var release = ReleaseOf(review, links);
+        var release = DeliveryRelease.Of(review, links);
         var lists = DeliveryLists.Build(view, release.CriteriaText);
         var limitations = Limitations(review, release, lists);
         var structured = Structure(project.ProjectId, view, selection, release, lists, limitations);
@@ -94,7 +88,7 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
 
         // Item de um vínculo que não o libera à IDE responde igual a um item que nenhuma revisão tem.
         var match = all.FirstOrDefault(review => review.Origin is { } origin
-            && string.Equals(origin.Key.TrimStart('#'), item, StringComparison.OrdinalIgnoreCase) && ReleaseOf(review, links).Origin is not null);
+            && string.Equals(origin.Key.TrimStart('#'), item, StringComparison.OrdinalIgnoreCase) && DeliveryRelease.Of(review, links).Origin is not null);
         if (match is not null) return (match, DeliverySelections.Item);
 
         Audit(projectId, 0, client);
@@ -103,16 +97,7 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
             McpErrorCodes.ItemNotFound);
     }
 
-    // Vínculo que sumiu, ou que deixou de ler itens, vale como fechado.
-    private static Release ReleaseOf(ReviewRecord review, IReadOnlyList<ProjectIntegration> links)
-    {
-        if (review.Origin is not { } origin) return new Release(null, null, true);
-        var level = links.FirstOrDefault(link => link.Id == origin.IntegrationId && link.Scope.DataKinds.Contains(DataKinds.Issues))?.Policy.Ide ?? IdeLevel.None;
-        if (level < IdeLevel.Items) return new Release(null, NotReleased, false);
-        return new Release(origin, null, level >= IdeLevel.Full);
-    }
-
-    private static List<string> Limitations(ReviewRecord review, Release release, DeliveryLists lists)
+    private static List<string> Limitations(ReviewRecord review, DeliveryRelease release, DeliveryLists lists)
     {
         var limitations = new List<string>
         {
@@ -142,7 +127,7 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
         ["kind"] = entry.Kind, ["id"] = entry.Id, ["title"] = entry.Title, ["detail"] = entry.Detail, ["path"] = entry.Path, ["line"] = entry.Line
     }).ToArray());
 
-    private static JsonObject Structure(string projectId, ReviewView? view, string selection, Release? release, DeliveryLists? lists, IReadOnlyList<string> limitations)
+    private static JsonObject Structure(string projectId, ReviewView? view, string selection, DeliveryRelease? release, DeliveryLists? lists, IReadOnlyList<string> limitations)
     {
         var structured = new JsonObject { ["projectId"] = projectId, ["selection"] = selection };
         if (view is null || release is null || lists is null)
@@ -219,7 +204,7 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
         $"# Estado da entrega · {projectName}\n\nAinda não há revisão da Qualidade neste projeto: nada foi apurado sobre a entrega. " +
         "Peça à pessoa que rode a revisão na tela Qualidade; depois chame esta ferramenta de novo.\n\n- " + string.Join("\n- ", NoReviewLimitations());
 
-    private static string Text(ReviewView view, Release release, DeliveryLists lists, IReadOnlyList<string> limitations)
+    private static string Text(ReviewView view, DeliveryRelease release, DeliveryLists lists, IReadOnlyList<string> limitations)
     {
         var review = view.Review;
         var status = view.Status;
@@ -266,15 +251,9 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
 
     private static string StateText(ReviewView view)
     {
-        var status = view.Status;
-        return DeliveryStates.Of(status) switch
-        {
-            DeliveryStates.SignedApproved => $"Estado: entrega APROVADA e assinada pela pessoa em {At(status.Delivery!.DecidedAt)}.",
-            DeliveryStates.SignedRejected => $"Estado: entrega RECUSADA pela pessoa em {At(status.Delivery!.DecidedAt)}.",
-            DeliveryStates.PendingSignature => "Estado: sem bloqueio em aberto, mas a entrega ainda não foi assinada. Só a pessoa a assina, na tela Qualidade: não a trate como aprovada.",
-            _ when status.OpenBlocking > 0 => $"Estado: BLOQUEADA, com {status.OpenBlocking} achado(s) bloqueante(s) em aberto. A pessoa só pode aprovar depois de corrigi-los, descartá-los ou aceitá-los com justificativa.",
-            _ => $"Estado: BLOQUEADA, porque a revisão não concluiu (veredito {view.Review.Verdict}). A pessoa só pode aprovar a entrega depois de uma revisão que conclua."
-        };
+        var state = DeliveryStateText.Of(view);
+        var follow = state.Reminder is { } reminder ? " " + char.ToUpperInvariant(reminder[0]) + reminder[1..] + "." : state.Guidance is { } guidance ? " " + guidance : "";
+        return $"Estado: {state.Headline}.{follow}";
     }
 
     private static string ModeText(string mode) => mode switch

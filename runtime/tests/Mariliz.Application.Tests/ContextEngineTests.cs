@@ -188,7 +188,6 @@ public sealed class ContextEngineTests : IDisposable
     }
 
     [Theory]
-    [InlineData("investigation", null, "CONTEXT_INTENT_UNKNOWN")]
     [InlineData("qualquer", null, "CONTEXT_INTENT_UNKNOWN")]
     [InlineData("bootstrap", 199, "CONTEXT_BUDGET_INVALID")]
     [InlineData("bootstrap", 20_001, "CONTEXT_BUDGET_INVALID")]
