@@ -13,14 +13,15 @@ SEARCH_ACK = "ai.knowledge.search.ack.v1"
 def lookup(request: SearchRequest) -> dict:
     hits = retrieval.search(request.knowledge_root, request.project_id, request.query, request.limit, request.technologies)
     bodies = index.chunk_bodies(request.knowledge_root, request.project_id, [hit["chunkId"] for hit in hits])
+    stamps = index.indexed_at(request.knowledge_root, request.project_id, [hit["filePath"] for hit in hits])
     return {
         "schema": SEARCH_ACK,
         "indexed": bool(index.manifest(request.knowledge_root, request.project_id)),
-        "hits": [_hit(hit, bodies.get(hit["chunkId"], "")) for hit in hits],
+        "hits": [_hit(hit, bodies.get(hit["chunkId"], ""), stamps.get(hit["filePath"])) for hit in hits],
     }
 
 
-def _hit(hit: dict, body: str) -> dict:
+def _hit(hit: dict, body: str, indexed_at: str | None) -> dict:
     return {
         "filePath": hit["filePath"],
         "hash": hit["hash"],
@@ -28,4 +29,5 @@ def _hit(hit: dict, body: str) -> dict:
         "startLine": hit["startLine"],
         "kind": hit["kind"],
         "body": body,
+        "indexedAt": indexed_at,
     }
