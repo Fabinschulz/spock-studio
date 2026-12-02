@@ -60,7 +60,8 @@ critério de aceite.
 
 ### F2 Context Engine e modelo canônico
 - **Problema:** cada consumidor monta contexto do seu jeito; sem orçamento comum, proveniência tipada nem frescor.
-- **Capacidade:** serviço `.NET` com intenções `bootstrap`, `development`, `management`, `infrastructure`, `delivery`.
+- **Capacidade:** serviço `.NET` com intenções `bootstrap`, `development`, `management`, `infrastructure`, `delivery`, `investigation`
+  e o argumento opcional `focus` (arquivo, pasta ou item) em `development` e `investigation`.
 - **Reutiliza:** `ProjectBriefing`, `ContextReviewService`, `ManagementService`, `DecisionMemory`, rota de busca do Python.
 - **Dependências:** F1. **Riscos:** virar segundo motor; mitigação: o engine só compõe, não calcula. **Complexidade:** média.
 - **Aceite:** `bootstrap` ≤ 1.500 tokens em três projetos reais; cada item com `source`, `classification`, `observedAt`, `freshness`.
@@ -68,8 +69,8 @@ critério de aceite.
 - **Estado:** entrega 1 feita: `ContextEngine` (`Mariliz.Application/Context/`) com o modelo de item (origem, classificação,
   data, frescor), orçamento com `omitted[]`, `contextVersion` e a intenção `bootstrap`; `mariliz context <pasta>` na CLI.
   Medido em três pastas reais (um projeto de homologação, o próprio SPOCK e uma worktree dele): 143 a 153 tokens, menos de 1 s com o
-  processo inteiro. Depois vieram `architecture` (W1-3) e, na entrega 2, as quatro abaixo; só `investigation` segue sem entrega,
-  e pedi-la, como qualquer nome desconhecido, é erro `CONTEXT_INTENT_UNKNOWN`.
+  processo inteiro. Depois vieram `architecture` (W1-3), na entrega 2 as quatro abaixo e, na entrega 3, `investigation` e o `focus`.
+  Um nome que não seja uma das sete intenções é erro `CONTEXT_INTENT_UNKNOWN`.
 - **Entrega 2 (2026-12-01): `development`, `management`, `infrastructure` e `delivery`.** O engine continua só compondo: cada
   intenção lê o que um serviço já guarda e não calcula nada novo (a partir de agora o `ContextEngine` é `partial`, uma intenção por
   arquivo, e lê de um `ContextSources` opcional, que quem monta o motor passa). Todo item tem `source`, `classification`, `observedAt`
@@ -77,8 +78,9 @@ critério de aceite.
   O `bootstrap` não mudou de comportamento nem de tamanho (a única mudança no caminho dele é ler o perfil uma vez, não duas) e o hook
   de sessão monta o engine sem as fontes novas, como antes.
   - `development`: restrições de versão, tecnologias e comandos do perfil, divergências do Harness e as 5 decisões mais recentes
-    (`DecisionMemory`; as decisões entram na versão do contexto). Não busca trechos de código nem filtra por arquivo ou módulo: a
-    limitação manda para `search_project`, `spock_architecture_reference` e `spock_work_item_context`.
+    (`DecisionMemory`; as decisões entram na versão do contexto). Sem `focus`, não busca trechos de código nem filtra por arquivo ou
+    módulo: a limitação manda para `search_project`, `spock_architecture_reference` e `spock_work_item_context`; com `focus`, ver a
+    entrega 3.
   - `management`: fontes com a data da última sincronização **completa**, indicadores, os 5 riscos mais graves e marcos, tudo do
     `ManagementService` já filtrado para a IDE (mesmo texto do `project_briefing`). A fonte fechada (`none`) não aparece, só é contada.
     Chave e título dos itens de cada risco só saem se todas as fontes abertas liberam `items` ou mais, porque o risco junta itens de
@@ -96,8 +98,9 @@ critério de aceite.
     operações de IaC 7 dias, revisão da Qualidade 24 h (é um retrato), dados de gestão 24 h (como já era), perfil 7 dias.
   - **Exposição:** `mariliz context <pasta> --intent <nome>` aceita as seis intenções (a CLI já aceitava o argumento; ele agora
     funciona e o orçamento padrão acompanha a intenção). `spock_context_bootstrap` ganhou o argumento opcional `intent` (padrão
-    `bootstrap`; `architecture` e `investigation` não são oferecidas ali) e o schema `spock_context_bootstrap.output.schema.json`
-    lista as intenções e seções novas. A trilha de auditoria registra `intent` só quando não é o bootstrap.
+    `bootstrap`; `architecture` não é oferecida ali, e `investigation` passou a ser na entrega 3) e o schema
+    `spock_context_bootstrap.output.schema.json` lista as intenções e seções. A trilha de auditoria registra `intent` só quando não é o
+    bootstrap.
   - **Medido** (projeto temporário com dados semeados: 12 decisões, 2 fontes GitHub, 2 contas cloud, 4 operações de IaC e uma revisão com
     6 achados e 5 critérios; tiktoken): `bootstrap` 523 tokens, `architecture` 1.354, `development` 845, `management` 411,
     `infrastructure` 641, `delivery` 1.036, todos dentro do orçamento e sem `omitted`. Sem dados (CLI em projeto temporário e no
@@ -109,9 +112,64 @@ critério de aceite.
     medição nos três projetos reais de stacks diferentes (foram dois temporários e este repositório); nenhum teste de carga do MCP
     nem comparação de latência do hook antes e depois (o hook não monta as fontes novas, e o que mudou no `bootstrap` é uma leitura de
     arquivo a menos). A tela não usa as intenções novas.
-  - **Fica de fora:** `investigation`; o `focus` do estudo (arquivo, módulo, item) e, no `development`, a evidência por busca e o
-    critério do item; `changes` e a previsão no `management`; state, backend e travas da IaC; o sidecar (`Program.cs`) segue montando o
-    engine só para o bootstrap.
+  - **Fica de fora:** o `focus` por módulo (o do estudo também previa); `changes` e a previsão no `management`; state, backend e
+    travas da IaC; o sidecar (`Program.cs`) segue montando o engine só para o bootstrap. Resolvido na entrega 3: `investigation`, o
+    `focus` por arquivo, pasta e item, a evidência por busca e o contexto do item no `development`.
+- **Entrega 3 (2026-12-01): `focus` e `investigation`.** Mesma regra: o engine só compõe, e o que falta vira limitação dita.
+  - **`focus`** (argumento opcional de `development` e `investigation`; as demais intenções o recusam com `INVALID_ARGUMENT`): um
+    caminho do projeto (arquivo ou pasta) ou a chave de um item (`PROJ-123`, `#45`, `45`). Antes de qualquer leitura ele é
+    validado: vazio, com mais de 300 caracteres, com caractere de controle ou de curinga, começando com `-` ou `~`, com `..`, com `:`
+    fora de um caminho absoluto ou absoluto fora do projeto é recusado com `INVALID_ARGUMENT` (o absoluto dentro do projeto vira
+    relativo). `ContextPackage.Focus` e o JSON (`focus: {kind, value}`) dizem o foco já normalizado; sem foco o pacote é byte a byte o de
+    antes. O foco entra na versão do contexto.
+  - **Arquivo e pasta:** o motor confere a existência (`Files`; sem ela, o caminho segue não conferido) e busca no mesmo índice de
+    `search_project` (agora o serviço `ProjectIndexSearch`, compartilhado: mesma conferência de cada trecho contra as regras de
+    conhecimento de agora, mesmo filtro de stacks) com os termos do nome do foco (o arquivo sem extensão; a pasta dele junto quando o
+    nome é genérico, como `index.ts`). Até 5 trechos (8 na `investigation`), cada um com `path:linha (título)`, "no foco" quando está
+    dentro do caminho, o começo do texto entre aspas, `source` `repo`, `classification` `discovered`, `observedAt` = a data de
+    indexação e `freshness` `stale` se o arquivo mudou depois (ou `unknown` sem data). Só arquivos do projeto: decisões, referências da
+    Organização e análise de arquitetura não entram na evidência. Caminho que não existe: limitação, sem busca.
+  - **Item:** o contexto sai da mesma regra de `spock_work_item_context` (agora `WorkItemLookup`, compartilhada): só de vínculo com
+    `ide` em `items` ou mais; metadados (título, tipo, situação, prioridade, prazo, marcos, bloqueios, pai, rótulos, endereço) a
+    partir de `items`, e a descrição só em `full`, com os mesmos teto e marca de truncamento, entre `<<<`/`>>>` e marcada como texto da
+    fonte (um `>>>` dentro dela é desfeito para não fechar o bloco). Frescor: `stale` se a sincronização passou de 24 h ou a última
+    não terminou. A evidência busca a chave (a do Jira é um identificador que o índice acha) e o título; o número do GitHub sozinho
+    não busca nada. Item de vínculo fechado, ou não sincronizado: limitação, e o título que a política não libera nunca vai à busca.
+  - **Sem índice, sem resultado, busca indisponível ou com falha:** limitação dita (cada caso com o seu texto), nunca trecho
+    inventado. Orçamento: a ordem é a prioridade (foco e evidência logo depois das restrições de versão), e o que não cabe vai para
+    `omitted[]`.
+  - **`investigation`** (8.000 tokens por padrão): o estudo só lista as peças (evidência ampla, mudanças, decisões, gestão,
+    infraestrutura, sinais) e o orçamento, sem o recorte de cada uma; esta é a versão mínima que se defende, só com o que as outras
+    intenções já compõem, na ordem em que uma investigação as consulta: restrições de versão; o `focus`, se houver (sem ele, a
+    limitação diz que não há busca); o estado da última revisão da Qualidade e o que está pendente nela (achados bloqueantes,
+    verificações que falharam, critérios sem evidência, pela política do vínculo, como na `delivery`); as 10 mudanças mais recentes que
+    o Spock registrou (revisões do Harness e execuções, da linha do tempo); a IaC (plano, drift, aplicação e validação como na
+    `infrastructure`); as 5 decisões mais recentes; e a gestão inteira como na `management` (fontes e frescor, indicadores, riscos,
+    itens dos riscos, marcos). Nada novo é calculado e nada roda git: o que mudou no código é `spock_git_changes`, e a limitação diz isso.
+    Escolhas para o dono confirmar (ver Pendências): o recorte acima, o `focus` na `investigation` e deixar de fora da linha do
+    tempo as mudanças do perfil, as integrações e os riscos.
+  - **Unificação:** `ReleaseOf` e o texto de estado da entrega saíram de `DeliveryCheckTool` e da `delivery` para `DeliveryRelease`
+    e `DeliveryStateText` (uma regra só, usada pelos dois). A única diferença visível: na ferramenta, o lembrete de assinatura passou de
+    "Só a pessoa a assina, na tela Qualidade: não a trate como aprovada." para o mesmo texto com ponto e vírgula, que é o do pacote.
+  - **Exposição:** `mariliz context <pasta> --intent <nome> [--focus <valor>]` (a CLI sobe o Python da busca só quando há foco e o
+    encerra ao fim); `spock_context_bootstrap` aceita `intent: investigation` e o argumento `focus` (descrição, schema de entrada e o
+    de saída em `contracts/schemas/mcp/spock_context_bootstrap.output.schema.json`, mais `connection.json`). O runtime de IA passou a
+    devolver `indexedAt` por trecho na busca (a data que o índice já guardava por documento); `search_project` ainda não repassa
+    esse campo à IDE. A trilha `ide.context_read` grava `intent` e `focus` com o tipo do foco (`file`, `folder`, `item` ou `path`),
+    nunca o valor.
+  - **Medido** (projeto temporário com 12 decisões, GitHub em `items` e Jira em `full` com um item, 2 contas cloud, 4 operações de
+    IaC, uma revisão com 6 achados, 5 critérios e 2 verificações, 6 execuções e 9 trechos indexados; índice trocado por respostas
+    prontas): sem foco, `bootstrap` 524 tokens, `development` 623, `management` 598, `infrastructure` 587, `delivery` 864 e
+    `investigation` 2.048; com foco, `development` 1.005 (arquivo), 1.012 (pasta) e 1.179 (item `full`), `investigation` 2.602, 2.618
+    e 2.776; nada de `omitted`. Composição dentro do processo: 5 a 8 ms nas intenções simples, 29 ms na `investigation`, 12 a 55 ms
+    com foco (a primeira chamada é mais lenta). Pela CLI inteira, no próprio repositório (sem índice montado): 0,33 s sem foco,
+    cerca de 2,0 s com foco válido (1,7 s é a subida do Python) e 0,12 s com foco recusado.
+  - **Verificado:** a busca de verdade (Python do aplicativo) ponta a ponta com a data de indexação, na `development` e na
+    `search_project`; o foco recusado não abre o projeto nem chama o índice; o contexto do item igual ao da ferramenta.
+  - **Não verificado:** IDE real, Jira e GitHub reais (itens semeados), um índice grande de projeto real (a qualidade da evidência
+    por termos do nome do foco só foi vista em dados de teste: ela é aproximação e a limitação diz isso), o foco por item sem item
+    sincronizado numa conta real, a `investigation` numa investigação de verdade e se um agente a usa melhor do que a `delivery` e a
+    `management` separadas. A tela não usa as intenções.
 
 ### F3 MCP v2
 - **Problema:** saída só texto; sem bootstrap; sem proveniência; lista de ferramentas fixa; protocolo 2025-06-18 com a spec atual em 2026-07-28.
@@ -361,7 +419,7 @@ roadmap está e o que muda.
 | Bloco | Feito | Falta |
 | --- | --- | --- |
 | P0 integridade | H0-1 a H0-5 | H0-6 (edição no build, decisão do dono); H0-7 com chave oficial; H0-8 (aceitar ou rejeitar as ADRs 0002 a 0008) |
-| Context Foundation | F1; F2 com `bootstrap`, `architecture`, `development`, `management`, `infrastructure` e `delivery`; F3 sobre o SDK oficial, com quatro ferramentas estruturadas | F2: `investigation`, o `focus` e a evidência por busca no `development`; nenhuma IDE real viu as intenções novas. F3: erros tipados, auditoria nas nove ferramentas sem registro, `iac_validate` com a anotação certa, `tools/list_changed`. F4 inteiro |
+| Context Foundation | F1; F2 com `bootstrap`, `architecture`, `development`, `management`, `infrastructure`, `delivery` e `investigation`, e o `focus` (arquivo, pasta ou item) com evidência do índice e contexto do item; F3 sobre o SDK oficial, com quatro ferramentas estruturadas | F2: o `focus` por módulo, `changes` na `management`, e as escolhas do recorte da `investigation` (Pendências); nenhuma IDE real viu as intenções nem o foco. F3: erros tipados, auditoria nas nove ferramentas sem registro, `iac_validate` com a anotação certa, `tools/list_changed`. F4 inteiro |
 | SPOCK Connect | C1, C2, C3, C4 (diagnóstico por IDE na tela, `ide.denied`, evals de contexto), escolha de ambientes na tela | C5 (Claude Code logado, Codex e Cursor instalados); o terminal `grok` do Cursor; ver o diagnóstico numa IDE real |
 | Enterprise Intelligence | Leituras de gestão pelo `spock_boot`; texto de gestão no `project_briefing` | E1 (catálogo de métricas), E2 (Jira com descrição e critérios), E3 (frescor) |
 | Delivery Verification | Diff local, juízes determinísticos, gates e decisão de entrega na Qualidade (ADR-0011); análise de arquitetura (D4, sem as ferramentas MCP) | Ligação com o item de trabalho (D2); PR, reviews e checks (D1); exposição pelo MCP (D3) |
@@ -648,8 +706,14 @@ telas novas não foram vistas ao vivo.
   - **H0-6, H0-8 e C5:** como já descritos nas seções acima (identidade e licença, ADRs 0002 a 0008, homologação nas três IDEs).
 - **Banco local.** O Spock não checa a versão do Node antes de iniciar o DBHub 2.x (exige 22.5 ou mais novo): o plano só avisa.
   Nenhum DBHub 2.1.0 foi executado; o `../<path>` do SQLite segue a documentação e o código lidos.
-- **Context Engine (F2).** `ReleaseOf` e o texto de estado da entrega foram copiados de `DeliveryCheckTool` para a intenção
-  `delivery`, de propósito, para não mexer na ferramenta: unificar numa só função.
+- **Context Engine (F2).** Escolhas da entrega 3 que o dono confirma ou muda: (1) o recorte da `investigation`, que o estudo só
+  lista em peças (nada define "sinais"; foram lidos como os riscos de gestão e o drift da IaC, sem cálculo novo); (2) o `focus` valer
+  também na `investigation`, para ela ter a evidência ampla; (3) a linha do tempo da `investigation` trazer só revisões do Harness
+  e execuções, sem as mudanças do perfil (o serviço da tela exige o de análise do projeto), sem as sincronizações e os riscos
+  (o histórico de risco guarda o que a fonte fechada produziu e não passa pela política do vínculo); (4) a evidência do foco buscar
+  pelos termos do nome do foco (aproximação) em vez de um filtro por caminho no índice, que pediria mudar o contrato
+  `ai.knowledge.search.v1`; (5) `search_project` passar a devolver o `indexedAt` que o runtime já manda (a mudança é pequena, mas
+  altera o contrato dessa ferramenta).
 - **Estabilidade dos testes.** O `LoopbackAiRuntime` ainda tem `PingTimeout` de 5 s e `HttpClient.Timeout` de 10 s, e o
   `AiRuntimeHealthTests` assume cancelamento em menos de 12 s: sob carga extrema podem oscilar (nenhuma falha vista). O prazo de
   subida do Python (20 s no produto) é ampliável pela variável `MARILIZ_AI_STARTUP_SECONDS` (1 a 600 s); a suíte a define como
