@@ -84,4 +84,26 @@ describe('ResultStep', () => {
     expect(screen.queryByText(/^Causa:/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Concluir' })).toHaveClass('MuiButton-contained');
   });
+
+  it('mostra o veredito da revisão que o apply gravou', () => {
+    const apply = renderStep();
+    renderStep(vi.fn(), {
+      results: {
+        apply: {
+          ...apply,
+          review: {
+            verdict: 'rejected',
+            reviewId: 'rev-1',
+            summary: 'Reprovada: 1 problema confirmado e grave.',
+            blocking: 1,
+            error: null
+          }
+        },
+        revert: null,
+        validate: null
+      }
+    });
+
+    expect(screen.getByText(/Revisão das alterações: reprovada/)).toBeInTheDocument();
+  });
 });

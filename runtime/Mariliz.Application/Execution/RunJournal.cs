@@ -41,6 +41,10 @@ public sealed class RunJournal
     public List<string> Pending { get; set; } = [];
     public List<EvalSummary> Evals { get; set; } = [];
 
+    // A revisão das alterações locais no fim do apply. Nula quando o apply não a pediu.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public JournalReview? Review { get; set; }
+
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public JournalModelUsage? ModelUsage { get; set; }
 
