@@ -25,7 +25,7 @@ internal static class ResultJson
             ["commandEffects"] = JournalJson.Node(journal.Ops.Where(o => o.Source == OpSources.Command).Select(o => $"{o.Op}: {o.Path}").ToArray())
         };
 
-        return new JsonObject
+        var result = new JsonObject
         {
             ["runId"] = journal.RunId,
             ["projectId"] = journal.ProjectId,
@@ -47,7 +47,18 @@ internal static class ResultJson
             ["steps"] = JournalJson.Node(journal.Steps),
             ["rollbackAvailable"] = journal.CanBeReverted
         };
+        if (ReviewNode(journal.Review) is { } review) result["review"] = review;
+        return result;
     }
+
+    private static JsonNode? ReviewNode(JournalReview? review) => review is null ? null : new JsonObject
+    {
+        ["verdict"] = review.Verdict,
+        ["reviewId"] = review.ReviewId,
+        ["summary"] = review.Summary,
+        ["blocking"] = review.Blocking,
+        ["error"] = review.Error
+    };
 
     public static JsonObject BuildFailure(RunJournal journal, string message, string? code, IReadOnlyList<string> conflicts) => new()
     {

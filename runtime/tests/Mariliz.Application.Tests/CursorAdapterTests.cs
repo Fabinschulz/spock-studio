@@ -51,6 +51,7 @@ public sealed class CursorAdapterTests : IDisposable
         Assert.StartsWith("---\ndescription: ", rule);
         Assert.Contains("\nalwaysApply: true\n---\n", rule);
         Assert.Contains("spock_context_bootstrap", rule);
+        Assert.Contains("spock_review_changes", rule);
         var servers = JsonNode.Parse(_project.Read(Catalog.PathCursorMcp)!)!["mcpServers"]!;
         Assert.Equal("outro", servers["outro"]!["command"]!.GetValue<string>());
         Assert.Equal(["mcp", "--project-dir", "${workspaceFolder}"], servers["spock"]!["args"]!.AsArray().Select(a => a!.GetValue<string>()));

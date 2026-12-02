@@ -201,6 +201,16 @@ export const runResultSchema = z.object({
     .optional(),
   lockWritten: z.boolean().optional(),
   validation: validationSchema.optional(),
+  /** A revisão das alterações locais no fim do apply. Ausente quando o motor não a pediu. */
+  review: z
+    .object({
+      verdict: z.enum(['approved', 'approved_with_warnings', 'rejected', 'inconclusive', 'not_run']),
+      reviewId: z.string().nullable(),
+      summary: z.string(),
+      blocking: z.number().int(),
+      error: z.string().nullable()
+    })
+    .optional(),
   pending: z.array(z.string()).optional(),
   limitations: z.array(limitationSchema).optional(),
   risks: z.array(z.string()).optional(),

@@ -5,6 +5,8 @@ using Mariliz.Application.Context;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Harness;
+using Mariliz.Application.Quality;
+using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Workspace;
 using Mariliz.Core.Plan;
@@ -199,7 +201,7 @@ internal sealed class Journey
 
     public Journey(TempProject project, Func<ProcessSpec, CancellationToken, Task<ProcessResult?>>? intercept = null, IProjectFilesFactory? files = null, IClock? clock = null,
         Func<string, IReadOnlyList<Mariliz.Application.Harness.DatabaseDeclaration>>? pendingDatabases = null,
-        Func<IContextProbe, IContextProbe>? context = null)
+        Func<IContextProbe, IContextProbe>? context = null, bool review = false)
     {
         Project = project;
         Runner = new InterceptingRunner(intercept);
@@ -215,7 +217,10 @@ internal sealed class Journey
             : context(new ContextProbe(workspace,
                 () => new ContextEngine(workspace, new HarnessStatusService(workspace, filesFactory, time), new FileTechnologyProfileStore(project.DataDir), tokenizers, time),
                 tokenizers));
-        Service = new ConfigureProjectService(workspace, filesFactory, Runner, Store, time, Tracker, pendingDatabases: pendingDatabases, contextProbe: probe);
+        IApplyReviewer? reviewer = review
+            ? new ApplyReviewer(new CodeReviewService(workspace, new GitChangeReader(Runner, filesFactory), new FileReviewStore(project.DataDir), time, filesFactory, new MemoryAudit()))
+            : null;
+        Service = new ConfigureProjectService(workspace, filesFactory, Runner, Store, time, Tracker, pendingDatabases: pendingDatabases, contextProbe: probe, reviewer: reviewer);
     }
 
     public static Func<ProcessSpec, CancellationToken, Task<ProcessResult?>> FakeInstaller(TempProject project, int exitCode = 0) => (spec, _) =>

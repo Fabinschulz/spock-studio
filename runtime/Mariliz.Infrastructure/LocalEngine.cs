@@ -1,6 +1,8 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using Mariliz.Application.Cloud;
+using Mariliz.Application.Quality;
+using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Context;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
@@ -27,9 +29,11 @@ public sealed class LocalEngine
         var connections = new Databases.FileDatabaseConnectionStore(dataRoot);
         var tokenizers = new TiktokenTokenizers();
         _context = new Lazy<ContextEngine>(() => BuildContext(tokenizers));
+        var reviews = new CodeReviewService(Workspace, new GitChangeReader(Runner, Files), new FileReviewStore(dataRoot), Clock, Files,
+            new FileAuditLog(dataRoot, Clock));
         Configure = new ConfigureProjectService(Workspace, Files, Runner, Store, Clock, Tracker, Settings,
             projectId => Workspace.StableIdOf(projectId) is { } stable ? Application.Databases.DatabaseConnectionService.PendingDeclarations(connections.Read(stable)) : [],
-            new ContextProbe(Workspace, () => _context.Value, tokenizers));
+            new ContextProbe(Workspace, () => _context.Value, tokenizers), new ApplyReviewer(reviews));
         Runs = new RunQueries(Tracker, Store, new RunCatalog(Store, Workspace, Tracker));
     }
 

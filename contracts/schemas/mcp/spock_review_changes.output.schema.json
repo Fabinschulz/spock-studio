@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/spock_review_changes.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "verdict",
+    "reviewId",
+    "summary",
+    "blocking",
+    "error",
+    "findings",
+    "limitations"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "approved",
+        "approved_with_warnings",
+        "rejected",
+        "inconclusive",
+        "not_run"
+      ],
+      "description": "O veredito dos juízes determinísticos."
+    },
+    "reviewId": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Id da revisão gravada (rev-...), nulo quando ela não rodou."
+    },
+    "summary": {
+      "type": "string",
+      "description": "O veredito em uma frase, sem trecho de código."
+    },
+    "blocking": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Quantos achados bloqueiam a entrega."
+    },
+    "error": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Código estável quando a revisão não rodou, como REVIEW_NOT_A_REPOSITORY."
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Um achado que pesa no veredito.",
+        "required": [
+          "path",
+          "ruleId",
+          "title",
+          "severity",
+          "line"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Arquivo alterado."
+          },
+          "ruleId": {
+            "type": "string",
+            "description": "Regra QR-*."
+          },
+          "title": {
+            "type": "string",
+            "description": "O que foi encontrado, sem o valor de um segredo."
+          },
+          "severity": {
+            "type": "string",
+            "description": "critical, high, medium, low ou informational."
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Linha nova, quando a evidência é uma linha."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Achados que bloqueiam ou pedem conferência, no máximo doze. Os só informativos ficam de fora."
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "O que esta revisão não fez."
+    }
+  },
+  "additionalProperties": false
+}
