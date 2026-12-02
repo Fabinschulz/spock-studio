@@ -41,7 +41,8 @@ export const routes: RouteObject[] = [
         children: [
           { path: paths.configure, element: page(() => import('./routes/configure')) },
           { path: paths.engineeringRequest, element: page(() => import('./routes/engineering-request')) },
-          { path: paths.settings, element: <Navigate to={paths.settingsAi} replace /> },
+          { path: paths.settings, element: <Navigate to={paths.settingsDiagnostics} replace /> },
+          { path: paths.settingsAi, element: <Navigate to={paths.connectionsModels} replace /> },
           { path: paths.settingsDiagnostics, element: page(() => import('./routes/settings-diagnostics')) },
           { path: paths.settingsAbout, element: page(() => import('./routes/settings-about')) },
           {
@@ -71,7 +72,6 @@ export const routes: RouteObject[] = [
               { path: paths.cloud, element: page(() => import('./routes/cloud')) },
               { path: paths.infrastructure, element: page(() => import('./routes/infrastructure')) },
               { path: paths.connectionsModels, element: page(() => import('./routes/connections-models')) },
-              { path: paths.settingsAi, element: page(() => import('./routes/settings-ai')) },
               { path: executionPattern, element: page(() => import('./routes/execution')) }
             ]
           }
