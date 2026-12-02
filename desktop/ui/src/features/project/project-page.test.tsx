@@ -73,6 +73,7 @@ function clientWith(
       if (method === 'engineering.knowledge') return schema.parse(knowledge);
       if (method === 'engineering.harness') return schema.parse(harnessFixture);
       if (method === 'engineering.revisions') return schema.parse(revisionsFixture);
+      if (method === 'permission.rule.list') return schema.parse({ rules: [] });
       if (method === 'engineering.analyze') {
         stored = stored === null ? profileFixture.profile : refreshed;
         return schema.parse({ profile: stored });
@@ -131,6 +132,12 @@ describe('Projeto · visão geral', () => {
     );
     expect(screen.getByText(/alterações aplicadas/)).toBeTruthy();
     expect(client.request).toHaveBeenCalledWith('harness.runs', { projectId: project.projectId }, expect.anything());
+    expect(await screen.findByRole('heading', { name: 'Aprovações automáticas' })).toBeTruthy();
+    expect(client.request).toHaveBeenCalledWith(
+      'permission.rule.list',
+      { projectId: project.projectId },
+      expect.anything()
+    );
   });
 
   it('mostra a situação de suporte de cada versão sem propor atualização', async () => {

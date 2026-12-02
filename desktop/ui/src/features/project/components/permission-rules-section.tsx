@@ -1,0 +1,90 @@
+import type { EngineClient } from '@/shared/api';
+import { EmptyState, PageSection, ResourceView } from '@/shared/components';
+import { ConfirmAction, InlineNotice } from '@/shared/components/ui';
+import { runningOn, useAction, useAsyncResource } from '@/shared/hooks';
+import type { PermissionRule } from '@/shared/schema';
+import { formatEngineDate } from '@/shared/utils';
+import { Button } from '@mariliz/ui-kit';
+import { useCallback, useState } from 'react';
+
+import { permissionRuleLabel } from '../domain/permission-labels';
+import styles from '../project-page.module.scss';
+import { readPermissionRules, revokePermissionRule } from '../service/permission-api';
+
+/**
+ * As regras "sempre permitir" nascem na aprovação de uma ação proposta e valem só neste projeto, neste computador. Aqui só
+ * se vê o que está valendo e se revoga; criar é sempre na aprovação, com a ação à vista.
+ */
+export function PermissionRulesSection({ client, projectId }: { client: EngineClient; projectId: string }) {
+  const load = useCallback(() => readPermissionRules(client, projectId), [client, projectId]);
+  const rules = useAsyncResource(load, { keepPrevious: true });
+  const [revoking, setRevoking] = useState<PermissionRule | null>(null);
+  const { busy, error, notice, running, run } = useAction(rules.reload);
+
+  const revoke = async (rule: PermissionRule) => {
+    setRevoking(null);
+    await run(() => revokePermissionRule(client, projectId, rule.id), 'Não foi possível revogar a regra.', {
+      name: 'revoke',
+      target: rule.id,
+      success: () => 'Regra revogada. As próximas ações desse tipo voltam a esperar a sua aprovação.'
+    });
+  };
+
+  return (
+    <PageSection
+      title="Aprovações automáticas"
+      description="Tipos de ação que você deixou como “sempre permitir” neste projeto. Cada uso fica na trilha de auditoria."
+    >
+      {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
+      {!error && notice ? <InlineNotice tone="success">{notice.text}</InlineNotice> : null}
+      <ResourceView
+        resource={rules}
+        loading="Lendo as regras…"
+        fallbackError="Não foi possível ler as regras deste projeto."
+      >
+        {(value) =>
+          value.length === 0 ? (
+            <EmptyState>
+              Nenhuma regra neste projeto. Para criar uma, marque “Sempre permitir este tipo de ação neste projeto” ao
+              aprovar uma ação proposta.
+            </EmptyState>
+          ) : (
+            <ul className={styles.rows} aria-label="Regras sempre permitir">
+              {value.map((rule) => (
+                <li key={rule.id} className={styles.row}>
+                  <span>
+                    <span className={styles.rowTitle}>{permissionRuleLabel(rule)}</span>
+                    <span className={styles.meta}> · criada {formatEngineDate(rule.createdAt)}</span>
+                  </span>
+                  <Button
+                    type="button"
+                    variant="text"
+                    size="small"
+                    disabled={busy}
+                    aria-label={`Revogar a regra: ${permissionRuleLabel(rule)}`}
+                    onClick={() => setRevoking(rule)}
+                  >
+                    {runningOn(running, rule.id) === 'revoke' ? 'Revogando…' : 'Revogar'}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </ResourceView>
+      {revoking ? (
+        <ConfirmAction
+          label={`Revogar a regra: ${permissionRuleLabel(revoking)}`}
+          confirmLabel="Revogar"
+          cancelLabel="Manter"
+          busy={busy}
+          onConfirm={() => void revoke(revoking)}
+          onCancel={() => setRevoking(null)}
+        >
+          As próximas ações desse tipo voltam a esperar a sua aprovação. Uma ação que esta regra já aprovou e que ainda
+          não foi executada deixa de ser executada.
+        </ConfirmAction>
+      ) : null}
+    </PageSection>
+  );
+}
