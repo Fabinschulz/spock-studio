@@ -137,7 +137,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       />
 
       <div className={styles.bar}>
-        <ActivityBar current={area?.id ?? null} activity={runNotice} compact={rail.compact} />
+        <ActivityBar current={area?.id ?? null} activity={runNotice} />
         {hasPanel ? (
           <Button
             variant="text"

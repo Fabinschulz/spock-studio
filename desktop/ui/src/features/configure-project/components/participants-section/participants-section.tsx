@@ -1,11 +1,12 @@
-import { StatusGlyph } from '@/shared/components/ui';
-import { PanelSection } from '../panel-section';
+import { Disclosure, StatusGlyph } from '@/shared/components/ui';
+
 import styles from './participants-section.module.scss';
 import type { ParticipantsSectionProps } from './types';
 
+/** Quem participa fica recolhido: o Resumo e a Atividade respondem primeiro. */
 export function ParticipantsSection({ participants }: ParticipantsSectionProps) {
   return (
-    <PanelSection id="ctx-participantes" title="Participantes">
+    <Disclosure summary={`Participantes (${participants.length})`}>
       <ul className={styles.actors}>
         {participants.map((p) => (
           <li key={p.id} className={styles.actor}>
@@ -19,6 +20,6 @@ export function ParticipantsSection({ participants }: ParticipantsSectionProps) 
           </li>
         ))}
       </ul>
-    </PanelSection>
+    </Disclosure>
   );
 }

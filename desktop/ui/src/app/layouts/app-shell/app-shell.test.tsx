@@ -77,7 +77,6 @@ function narrowWindow(...queries: string[]) {
   window.matchMedia = ((query: string) => ({ matches: queries.includes(query) })) as typeof window.matchMedia;
 }
 const NARROW = '(max-width: 863.98px)';
-const COMPACT = '(max-width: 599.98px)';
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -100,14 +99,14 @@ describe('AppShell · áreas', () => {
     expect(within(screen.getByRole('main')).getByRole('heading', { name: 'Conteúdo' })).toBeInTheDocument();
   });
 
-  it('a barra mostra as áreas, cada uma com o nome à vista, e marca a atual', () => {
+  it('a barra mostra as áreas só com ícone; o nome continua acessível e marca a atual', () => {
     renderShell();
     const nav = areas();
 
     expect(
       within(nav)
         .getAllByRole('link')
-        .map((link) => link.textContent)
+        .map((link) => link.getAttribute('aria-label') ?? link.textContent)
     ).toEqual(['Início', 'Trabalho', 'Conexões', 'Revisar', 'Mais', 'Configurações']);
     expect(within(nav).getByRole('link', { name: 'Início' })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: 'Trabalho' })).toHaveAttribute('href', '/projeto');
@@ -1064,8 +1063,7 @@ describe('AppShell · menu recolhível', () => {
     expect(queryAreaPanel('Trabalho')).not.toBeInTheDocument();
   });
 
-  it('com a barra só de ícones, o nome da área aparece como dica, sem trocar o nome acessível', async () => {
-    narrowWindow(NARROW, COMPACT);
+  it('o nome da área aparece como dica, sem trocar o nome acessível', async () => {
     renderShell();
     const engineering = within(areas()).getByRole('link', { name: 'Trabalho' });
 
@@ -1073,14 +1071,6 @@ describe('AppShell · menu recolhível', () => {
 
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Trabalho');
     expect(engineering).toHaveAccessibleName('Trabalho');
-  });
-
-  it('com o nome à vista, não há dica', async () => {
-    renderShell();
-
-    await userEvent.hover(within(areas()).getByRole('link', { name: 'Trabalho' }));
-
-    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 });
 
