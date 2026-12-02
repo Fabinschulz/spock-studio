@@ -348,9 +348,12 @@ public sealed partial class ContextIntentsTests
         Profile([new ProfileTool("test", "dotnet test", "dotnet test")]);
         var index = new FakeIndex(IndexedHit(OrderFile, OrderCode, 1, "OrderService"));
 
-        var package = await Focused(ContextIntents.Development, OrderFile, index, ContextEngine.MinBudget);
+        // As limitações saem sempre e, com foco, passam de 200 tokens: no mínimo do orçamento nem a identidade cabe, e quanto sobra depende do caminho temporário.
+        const int budget = 450;
 
-        Assert.InRange(package.UsedTokens, 1, ContextEngine.MinBudget);
+        var package = await Focused(ContextIntents.Development, OrderFile, index, budget);
+
+        Assert.InRange(package.UsedTokens, 1, budget);
         Assert.NotEmpty(package.Omitted);
         Assert.Equal("identity", package.Items[0].Section);
         Assert.Contains($"{package.Omitted.Count} itens ficaram de fora", package.Text);
