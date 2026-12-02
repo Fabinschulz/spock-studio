@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Mariliz.Application.Context;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Mcp;
+using Mariliz.Application.Ports;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
 using Mariliz.Infrastructure;
@@ -107,7 +108,6 @@ public sealed class McpContextBootstrapTests : IDisposable
     }
 
     [Theory]
-    [InlineData("investigation")]
     [InlineData("architecture")]
     [InlineData("qualquer")]
     public void Intent_que_o_servidor_nao_oferece_volta_como_erro_da_ferramenta_sem_json(string intent)
@@ -118,7 +118,7 @@ public sealed class McpContextBootstrapTests : IDisposable
 
         Assert.True(result["isError"]!.GetValue<bool>());
         Assert.Null(result["structuredContent"]);
-        Assert.Contains("'intent' é uma destas: bootstrap, development, management, infrastructure, delivery", result["content"]![0]!["text"]!.GetValue<string>());
+        Assert.Contains("'intent' é uma destas: bootstrap, development, management, infrastructure, delivery, investigation", result["content"]![0]!["text"]!.GetValue<string>());
     }
 
     [Fact]
@@ -126,9 +126,93 @@ public sealed class McpContextBootstrapTests : IDisposable
     {
         var input = McpWire.Tools(Server())[0]!["inputSchema"]!["properties"]!;
 
-        Assert.Equal(["bootstrap", "development", "management", "infrastructure", "delivery"],
+        Assert.Equal(["bootstrap", "development", "management", "infrastructure", "delivery", "investigation"],
             input["intent"]!["enum"]!.AsArray().Select(node => node!.GetValue<string>()));
         Assert.Contains("development 6000", input["budget_tokens"]!["description"]!.GetValue<string>());
+    }
+
+    // ---------- focus ----------
+
+    private sealed class FakeIndex(params JsonObject[] hits) : IKnowledgeSearchRuntime
+    {
+        public int Calls { get; private set; }
+
+        public Task<JsonObject> SearchKnowledgeAsync(JsonObject request, CancellationToken ct)
+        {
+            Calls++;
+            return Task.FromResult(new JsonObject
+            {
+                ["schema"] = "ai.knowledge.search.ack.v1", ["indexed"] = true,
+                ["hits"] = new JsonArray(hits.Select(hit => (JsonNode)hit.DeepClone()).ToArray())
+            });
+        }
+    }
+
+    private McpServer ServerWithIndex(FakeIndex index) => new("1.2.3", new ProjectContextTools(
+        Workspace, new TestFilesFactory(), _clock, new FileTechnologyProfileStore(_project.DataDir), new FileDecisionStore(_project.DataDir),
+        _project.Root, McpScope.For(_project.Root), audit: _audit,
+        context: workspace => new ContextEngine(workspace, new HarnessStatusService(workspace, new TestFilesFactory(), _clock),
+            new FileTechnologyProfileStore(_project.DataDir), new TiktokenTokenizers(), _clock,
+            sources: new ContextSources(Search: new ProjectIndexSearch(new TestFilesFactory(), new FileDecisionStore(_project.DataDir), index, _project.DataDir),
+                Files: new TestFilesFactory()))).Tools());
+
+    [Fact]
+    public void A_entrada_da_ferramenta_oferece_o_focus_e_o_schema_de_saida_o_descreve()
+    {
+        var tool = McpWire.Tools(Server())[0]!;
+
+        Assert.Equal("string", tool["inputSchema"]!["properties"]!["focus"]!["type"]!.GetValue<string>());
+        Assert.Contains("PROJ-123", tool["inputSchema"]!["properties"]!["focus"]!["description"]!.GetValue<string>());
+        Assert.Equal(["kind", "value"], tool["outputSchema"]!["properties"]!["focus"]!["required"]!.AsArray().Select(node => node!.GetValue<string>()));
+    }
+
+    [Fact]
+    public void Focus_traz_a_evidencia_e_a_trilha_guarda_so_o_tipo_do_foco()
+    {
+        const string code = "public class OrderService {}\n";
+        _project.Write("src/Orders/OrderService.cs", code);
+        Workspace().Authorize(_project.Root);
+        var index = new FakeIndex(new JsonObject
+        {
+            ["filePath"] = "src/Orders/OrderService.cs", ["hash"] = Mariliz.Core.Text.Hashing.Sha256(code), ["heading"] = "OrderService", ["startLine"] = 1,
+            ["kind"] = "code", ["body"] = code, ["indexedAt"] = "2026-11-17T09:00:00+00:00"
+        });
+
+        var result = Call(ServerWithIndex(index), new JsonObject { ["intent"] = "development", ["focus"] = "src/Orders/OrderService.cs" })["result"]!;
+
+        Assert.False(result["isError"]!.GetValue<bool>());
+        var structured = result["structuredContent"]!;
+        Assert.Equal("file", structured["focus"]!["kind"]!.GetValue<string>());
+        Assert.Equal("src/Orders/OrderService.cs", structured["focus"]!["value"]!.GetValue<string>());
+        var evidence = Assert.Single(structured["items"]!.AsArray(), item => item!["section"]!.GetValue<string>() == "evidence")!;
+        Assert.Equal(("repo", "discovered", "fresh"), (evidence["source"]!.GetValue<string>(), evidence["classification"]!.GetValue<string>(), evidence["freshness"]!.GetValue<string>()));
+        Assert.Equal(DateTimeOffset.Parse("2026-11-17T09:00:00+00:00"), DateTimeOffset.Parse(evidence["observedAt"]!.GetValue<string>()));
+        Assert.True(ContractFiles.IsValid(ContractFiles.Schema("mcp", "spock_context_bootstrap.output.schema.json"), structured), structured.ToJsonString());
+
+        var detail = Assert.Single(_audit.Entries).Detail;
+        Assert.Contains("\"intent\":\"development\"", detail);
+        Assert.Contains("\"focus\":\"file\"", detail);
+        Assert.DoesNotContain("OrderService", detail);
+    }
+
+    [Theory]
+    [InlineData("development", "../fora")]
+    [InlineData("development", "-rf")]
+    [InlineData("development", "/etc/passwd")]
+    [InlineData("management", "src/Orders")]
+    [InlineData("bootstrap", "src/Orders")]
+    public void Focus_invalido_volta_como_erro_da_ferramenta_antes_de_buscar(string intent, string focus)
+    {
+        Workspace().Authorize(_project.Root);
+        var index = new FakeIndex();
+
+        var reply = Call(ServerWithIndex(index), new JsonObject { ["intent"] = intent, ["focus"] = focus });
+
+        Assert.True(reply["result"]!["isError"]!.GetValue<bool>());
+        Assert.Equal("INVALID_ARGUMENT", reply["result"]!["_meta"]![McpServer.ErrorCodeMeta]!.GetValue<string>());
+        Assert.Null(reply["result"]!["structuredContent"]);
+        Assert.Equal(0, index.Calls);
+        Assert.Empty(_audit.Entries);
     }
 
     [Fact]

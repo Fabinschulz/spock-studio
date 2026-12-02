@@ -32,7 +32,8 @@
         "development",
         "management",
         "infrastructure",
-        "delivery"
+        "delivery",
+        "investigation"
       ]
     },
     "contextVersion": {
@@ -71,6 +72,8 @@
               "connections",
               "harness",
               "warnings",
+              "focus",
+              "evidence",
               "stacks",
               "commands",
               "decisions",
@@ -84,7 +87,8 @@
               "origin",
               "pending",
               "unverifiable",
-              "verified"
+              "verified",
+              "changes"
             ]
           },
           "text": {
@@ -160,6 +164,30 @@
       "items": {
         "type": "string"
       }
+    },
+    "focus": {
+      "type": "object",
+      "description": "O foco pedido (development e investigation), já normalizado: o caminho relativo ao projeto ou a chave do item. Ausente sem foco.",
+      "required": [
+        "kind",
+        "value"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "item",
+            "file",
+            "folder",
+            "path"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "description": "O arquivo, a pasta ou o item."
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

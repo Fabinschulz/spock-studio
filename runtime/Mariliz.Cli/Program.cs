@@ -16,4 +16,11 @@ var engine = LocalEngine.Create(FileRunStore.DefaultDataRoot(), (runId, seq, typ
 
 cli = new CliRunner(engine.Configure, engine.Workspace, Console.In, Console.Out, Console.Error, interactive: !Console.IsInputRedirected,
     context: () => engine.Context);
-return await cli.RunAsync(args, cts.Token);
+try
+{
+    return await cli.RunAsync(args, cts.Token);
+}
+finally
+{
+    await engine.ShutdownSearchAsync();
+}

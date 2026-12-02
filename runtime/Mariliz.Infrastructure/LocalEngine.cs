@@ -35,6 +35,9 @@ public sealed class LocalEngine
 
     private readonly Lazy<ContextEngine> _context;
 
+    // O Python do foco do contexto só sobe na primeira busca; quem pede o contexto sem foco nunca o inicia.
+    private readonly Lazy<LoopbackAiRuntime> _search = new(() => new LoopbackAiRuntime());
+
     // O mesmo contexto do hook de sessão e do MCP, só leitura: listar vínculos e conexões não chama conta nenhuma, então o transporte
     // das integrações e a cloud sem provedores nunca são usados.
     public ContextEngine Context => _context.Value;
@@ -48,8 +51,11 @@ public sealed class LocalEngine
         var composition = new EngineComposition(DataRoot, Clock, audit, Runner, IacDistributionPolicy.Unrestricted);
         return new ContextEngine(Workspace, new HarnessStatusService(Workspace, Files, Clock), new FileTechnologyProfileStore(DataRoot), tokenizers, Clock,
             integrations, new CloudHub(new FileCloudStore(DataRoot), new CloudProviderRegistry([]), Workspace, Clock, audit),
-            sources: composition.ContextSources(Workspace, integrations));
+            sources: composition.ContextSources(Workspace, integrations, _search.Value, Files));
     }
+
+    /// <summary>Encerra o Python da busca, se o contexto com foco o iniciou. A CLI chama ao fim do comando.</summary>
+    public Task ShutdownSearchAsync() => _search.IsValueCreated ? _search.Value.ShutdownAsync() : Task.CompletedTask;
 
     public string DataRoot { get; }
     public FileRunStore Store { get; }

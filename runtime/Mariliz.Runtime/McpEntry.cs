@@ -66,7 +66,7 @@ internal static class McpEntry
             dataRoot,
             audit,
             workspace => composition.Management(workspace, LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport), forIde: true),
-            workspace => ContextComposition.Engine(workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition));
+            workspace => ContextComposition.Engine(workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition, runtime));
         // O Boot da IDE: só leitura e nível 0, montado por chamada (BootComposition).
         var bootTool = new BootTool(workspaces,
             (workspace, projectId) => BootComposition.Create(projectId, workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition),

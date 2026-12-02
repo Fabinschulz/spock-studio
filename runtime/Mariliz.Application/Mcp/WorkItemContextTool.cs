@@ -137,15 +137,7 @@ public sealed class WorkItemContextTool(Func<WorkspaceAuthorizer> workspaces, Fu
         var hub = hubs(authorizer);
         var names = hub.Connectors.Catalog().ToDictionary(descriptor => descriptor.Provider, descriptor => descriptor.Name, StringComparer.Ordinal);
 
-        var matches = new List<(ProjectIntegration Integration, SyncedData Data, WorkItem Item)>();
-        // Só vínculo que libera ao menos os metadados: o resto não aparece nem como "existe, mas está fechado".
-        foreach (var integration in hub.Projects.List(project.ProjectId).Where(link => link.Policy.Ide >= IdeLevel.Items).OrderBy(link => link.LinkedAt))
-        {
-            var data = hub.Projects.Data(integration);
-            matches.AddRange(data.Items.Values.Select(stored => stored.Item)
-                .Where(item => string.Equals(item.ExternalId, key, StringComparison.OrdinalIgnoreCase) && integration.Scope.DataKinds.Contains(item.Kind))
-                .Select(item => (integration, data, item)));
-        }
+        var matches = WorkItemLookup.Find(hub, project.ProjectId, key);
 
         if (matches.Count == 0)
         {
@@ -173,7 +165,7 @@ public sealed class WorkItemContextTool(Func<WorkspaceAuthorizer> workspaces, Fu
 
     private static JsonObject Item(ProjectIntegration integration, SyncedData data, WorkItem item, IReadOnlyDictionary<string, string> names)
     {
-        var (description, note) = Description(integration, item);
+        var (description, note) = WorkItemLookup.Description(integration, item);
         return new JsonObject
         {
             ["key"] = item.ExternalId,
@@ -200,31 +192,15 @@ public sealed class WorkItemContextTool(Func<WorkspaceAuthorizer> workspaces, Fu
         };
     }
 
-    // O nível Full é o único que entrega a descrição; nos demais o motivo vai dito, para a IDE não achar que o item está vazio.
-    private static (JsonObject? Description, string? Note) Description(ProjectIntegration integration, WorkItem item)
-    {
-        if (integration.Policy.Ide < IdeLevel.Full)
-            return (null, "A política deste vínculo libera à IDE os metadados do item, não a descrição (nível 'items').");
-        if (item.Description is not { } text) return (null, "O item não tem descrição, ou foi sincronizado antes de ela ser lida.");
-
-        var clipped = WorkItemText.WasClipped(text);
-        if (text.Length > MaxDeliveredDescription)
-        {
-            text = text[..MaxDeliveredDescription].TrimEnd() + WorkItemText.TruncationMark;
-            clipped = true;
-        }
-        return (new JsonObject { ["text"] = text, ["untrusted"] = true, ["truncated"] = clipped }, null);
-    }
-
-    private static string Text(IReadOnlyList<(ProjectIntegration Integration, SyncedData Data, WorkItem Item)> shown, IReadOnlyDictionary<string, string> names,
+    private static string Text(IReadOnlyList<WorkItemLookup.Match> shown, IReadOnlyDictionary<string, string> names,
         IReadOnlyList<string> limitations)
     {
         var text = new StringBuilder();
         foreach (var (integration, data, item) in shown)
         {
-            var (description, note) = Description(integration, item);
+            var (description, note) = WorkItemLookup.Description(integration, item);
             text.AppendLine($"# {item.ExternalId} · {item.Title}");
-            text.AppendLine($"Fonte: {names.GetValueOrDefault(integration.Provider, integration.Provider)} ({integration.Scope.ResourceName}) · tipo {item.Type} · situação {item.Status} ({Category(item.StatusCategory)})"
+            text.AppendLine($"Fonte: {names.GetValueOrDefault(integration.Provider, integration.Provider)} ({integration.Scope.ResourceName}) · tipo {item.Type} · situação {item.Status} ({WorkItemLookup.Category(item.StatusCategory)})"
                 + (item.Priority is null ? "" : $" · prioridade {item.Priority}"));
             var details = new List<string>();
             if (item.DueDate is { } due) details.Add($"prazo {due:yyyy-MM-dd}");
@@ -253,13 +229,6 @@ public sealed class WorkItemContextTool(Func<WorkspaceAuthorizer> workspaces, Fu
         foreach (var limitation in limitations) text.AppendLine($"- {limitation}");
         return text.ToString().TrimEnd();
     }
-
-    private static string Category(string category) => category switch
-    {
-        StatusCategories.Done => "concluído",
-        StatusCategories.InProgress => "em andamento",
-        _ => "a fazer"
-    };
 
     private void Audit(string projectId, int items, string? client)
     {
