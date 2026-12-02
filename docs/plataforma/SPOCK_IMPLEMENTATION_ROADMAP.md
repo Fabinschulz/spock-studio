@@ -967,7 +967,7 @@ colidir com as fases A a G, com as do ecossistema (U, W, I2, P, C, S, A) nem com
 | Uso de modelo agregado | Não feito | Só tokens por execução |
 | Modo de diagnóstico | Parcial | Tela Diagnóstico com 300 linhas redigidas; sem modo ligável nem disco |
 | Estado de operação interrompida | Feito | `interrupted` no contrato, `ENGINE_RESTARTED`, aprovação que sobrevive ao reinício |
-| Segundo ambiente de IA | Parcial | CLI e MCP para Codex, Cursor e Gemini; Harness só no Claude Code (C3 não feito) |
+| Segundo ambiente de IA | Parcial | C3 feito no código (Cursor e Codex: regra, MCP e hook de sessão). Falta a sessão real nessas IDEs |
 | Leitura do ciclo de especificação | Não feito | Nenhuma leitura de `.specs` |
 | Azure DevOps ou GitLab | Não feito | I1 do hub |
 | Mapa de etapas somente leitura | Não feito | |
