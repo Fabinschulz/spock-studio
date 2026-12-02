@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { TimelineEvent } from '@/shared/schema';
 
-import { deriveEvidence, deriveStages, failureHint, riskLabel } from './run-workspace';
+import { deriveEvidence, deriveStages, evidenceCaption, failureHint, riskLabel } from './run-workspace';
 
 const event = (seq: number, type: string, data: Record<string, unknown> = {}): TimelineEvent => ({ seq, type, data });
 
@@ -117,6 +117,13 @@ describe('evidências', () => {
 
   it('sem resultado e sem evento não há evidência', () => {
     expect(deriveEvidence([], null)).toEqual([]);
+  });
+
+  it('a âncora interna da seção vira o nome da seção e o id cru não aparece', () => {
+    expect(evidenceCaption('docs/arquitetura.md#h:6.5-camadas')).toBe('Trecho da seção 6.5 camadas');
+    expect(evidenceCaption('docs/arquitetura.md#h:6.5-camadas')).not.toContain('#h:');
+    expect(evidenceCaption('docs/nota.md#1')).toBe('Trecho docs/nota.md#1');
+    expect(evidenceCaption('docs/vazio.md#h:')).toBe('Trecho do arquivo');
   });
 });
 

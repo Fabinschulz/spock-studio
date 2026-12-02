@@ -79,7 +79,10 @@ public class ProjectKnowledgeTests
         {
             ["README.md"] = Hash("Guia do projeto, longo o bastante para entrar no índice."),
             ["src/App.cs"] = "hash-antigo",
-            ["docs/apagado.md"] = "qualquer"
+            ["docs/apagado.md"] = "qualquer",
+            // O catálogo embutido e a análise do motor entram no índice de todo projeto; não são arquivo que sumiu.
+            ["@reference/catalogo/principios.md"] = "hash-da-referencia",
+            ["@analysis/visao-geral.md"] = "hash-da-analise"
         };
         var runtime = new FakeRuntime("ready", manifest);
         using var s = new Setup(runtime);

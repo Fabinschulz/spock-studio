@@ -142,6 +142,17 @@ type ResultEvidence = {
  * Antes do resultado, os trechos vêm dos eventos `context.retrieved` (sem o texto, que só o resultado traz). Com o resultado,
  * vale a lista dele: é a que o motor conferiu e passou pela redação de segredos.
  */
+/**
+ * A âncora `#h:` é o endereço interno da seção no índice. A tela mostra o nome da seção; o id cru fica só na chave da lista.
+ */
+export function evidenceCaption(chunkId: string): string {
+  const mark = chunkId.lastIndexOf('#');
+  const anchor = mark >= 0 ? chunkId.slice(mark + 1) : '';
+  if (!anchor.startsWith('h:')) return `Trecho ${chunkId}`;
+  const section = anchor.slice(2).replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+  return section.length > 0 ? `Trecho da seção ${section}` : 'Trecho do arquivo';
+}
+
 export function deriveEvidence(
   events: readonly TimelineEvent[],
   result: { evidence: readonly ResultEvidence[]; impact?: { evidence: readonly string[] } | undefined } | null
