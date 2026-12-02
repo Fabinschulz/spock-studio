@@ -52,6 +52,18 @@ const sqliteView = {
   fileExists: false
 };
 
+const node = (state: string, version: string | null) => ({
+  state,
+  version,
+  required: '22.5.0',
+  message:
+    state === 'ok'
+      ? `Node ${version}, ok`
+      : state === 'missing'
+        ? 'Node ausente: o DBHub exige Node.js 22.5.0 ou mais novo e o comando node não foi encontrado no PATH'
+        : `Node ${version}: o DBHub exige 22.5.0 ou mais novo`
+});
+
 /** Cada método tem a própria fila de respostas; a última se repete. */
 function clientWith(responses: Record<string, unknown[]>) {
   const request = vi.fn(async (method: string, _params: unknown, schema: { parse(value: unknown): unknown }) => {
@@ -184,6 +196,61 @@ describe('Banco de dados do projeto', () => {
       { projectId: project.projectId, id: 'loja' },
       expect.anything()
     );
+  });
+
+  it('mostra que o Node serve ao DBHub quando há bancos', async () => {
+    const { client } = clientWith({
+      'database.list': [overview([configured], { node: node('ok', '24.1.0') })]
+    });
+    const { container } = renderPage(client);
+
+    expect(await screen.findByText('Node 24.1.0, ok')).toBeVisible();
+    expect(screen.getByText('Node.js para o DBHub')).toBeVisible();
+    expect(document.body).not.toHaveTextContent('nenhum banco chega à IDE');
+    await expectNoA11yViolations(container);
+  });
+
+  it('avisa quando o Node está ausente', async () => {
+    const { client } = clientWith({ 'database.list': [overview([configured], { node: node('missing', null) })] });
+    renderPage(client);
+
+    expect(await screen.findByText(/Node ausente/)).toBeVisible();
+    expect(screen.getByText(/nenhum banco chega à IDE/)).toBeVisible();
+  });
+
+  it('avisa quando o Node é mais antigo do que o DBHub exige', async () => {
+    const { client } = clientWith({ 'database.list': [overview([sqliteView], { node: node('tooOld', '20.11.1') })] });
+    const { container } = renderPage(client);
+
+    expect(await screen.findByText(/Node 20\.11\.1: o DBHub exige 22\.5\.0 ou mais novo/)).toBeVisible();
+    await expectNoA11yViolations(container);
+  });
+
+  it('sem banco não mostra o estado do Node', async () => {
+    const { client } = clientWith({ 'database.list': [overview()] });
+    renderPage(client);
+    await screen.findByLabelText('Credenciais do banco');
+
+    expect(screen.queryByText('Node.js para o DBHub')).not.toBeInTheDocument();
+  });
+
+  it('só lê o Node ao abrir a tela e ao conferir, e a conferência mostra o estado novo', async () => {
+    const user = userEvent.setup();
+    const { client, request } = clientWith({
+      'database.list': [
+        overview([configured], { node: node('missing', null) }),
+        overview([configured], { node: node('ok', '22.5.0') })
+      ],
+      'database.check': [{ check: { id: 'loja', reachable: true, message: 'O endereço respondeu.' } }]
+    });
+    renderPage(client);
+    expect(await screen.findByText(/Node ausente/)).toBeVisible();
+    expect(request.mock.calls.filter(([method]) => method === 'database.list')).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: 'Conferir endereço' }));
+
+    expect(await screen.findByText('Node 22.5.0, ok')).toBeVisible();
+    expect(request.mock.calls.filter(([method]) => method === 'database.list')).toHaveLength(2);
   });
 
   it('só remove depois da confirmação e diz que a senha sai do cofre', async () => {
