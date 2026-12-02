@@ -121,11 +121,7 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
               <EmptyState
                 action={
                   search.trim() === '' && kind === ALL && state === ALL && !scoped ? (
-                    <Button
-                      type="button"
-                      variant="contained"
-                      onClick={() => navigate(pathTo('engineeringRequest'))}
-                    >
+                    <Button type="button" variant="contained" onClick={() => navigate(pathTo('engineeringRequest'))}>
                       Iniciar um pedido
                     </Button>
                   ) : undefined
@@ -135,7 +131,7 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
                   ? 'Nenhuma execução carregada combina com a busca.'
                   : kind !== ALL || state !== ALL || scoped
                     ? 'Nenhuma execução combina com esses filtros.'
-                    : 'Nenhuma execução ainda. Peça uma mudança ou configure o projeto — o acompanhamento aparece aqui.'}
+                    : 'Nenhuma execução ainda. Peça uma mudança ou configure o projeto: o acompanhamento aparece aqui.'}
               </EmptyState>
             ) : (
               <ul className={styles.rows} aria-label="Execuções">

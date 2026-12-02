@@ -46,7 +46,7 @@ interface EmptyStateProps {
   children: ReactNode;
   /** Título curto do vazio: o que falta, em uma linha. Sem título, `children` continua sendo o único texto. */
   title?: string;
-  /** Um próximo passo só — o componente separa a ação do texto. */
+  /** Um próximo passo só: o componente separa a ação do texto. */
   action?: ReactNode;
 }
 

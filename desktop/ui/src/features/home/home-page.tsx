@@ -192,11 +192,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
         onStartJourney={(journey) => void startJourney(journey)}
       />
       {showFullChecklist ? (
-        <SetupChecklist
-          status={setup}
-          onPickProject={() => void pickAndConfigure()}
-          onDismiss={dismissSetup}
-        />
+        <SetupChecklist status={setup} onPickProject={() => void pickAndConfigure()} onDismiss={dismissSetup} />
       ) : null}
       {engineReady ? <RecentActivity client={client} /> : null}
       <RecentShortcuts />

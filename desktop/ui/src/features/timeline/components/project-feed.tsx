@@ -22,9 +22,7 @@ interface ProjectFeedProps {
  */
 export function ProjectFeed({ client, project }: ProjectFeedProps) {
   if (!project) {
-    return (
-      <EmptyState title="Nenhum projeto aberto">Abra um projeto para ver o que aconteceu nele.</EmptyState>
-    );
+    return <EmptyState title="Nenhum projeto aberto">Abra um projeto para ver o que aconteceu nele.</EmptyState>;
   }
   // A chave remonta a lista ao trocar de projeto: nada de um projeto aparece, nem por um instante, no outro.
   return <Events key={project.projectId} client={client} project={project} />;

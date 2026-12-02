@@ -1,12 +1,7 @@
 import { paths } from '@/shared/routing';
 
 export type JourneyId =
-  | 'open-project'
-  | 'project-overview'
-  | 'configure-project'
-  | 'follow-delivery'
-  | 'follow-projects'
-  | 'idea';
+  'open-project' | 'project-overview' | 'configure-project' | 'follow-delivery' | 'follow-projects' | 'idea';
 
 export interface Journey {
   id: JourneyId;
