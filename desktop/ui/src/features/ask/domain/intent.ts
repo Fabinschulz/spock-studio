@@ -113,3 +113,15 @@ export function askNotice(kind: AskKind, readiness: AskReadiness): AskNotice | n
     };
   return null;
 }
+
+/**
+ * Prévia do próximo passo ainda no Início: o que acontece ao Continuar, sem sair da tela. Com preparo no Início, o plano
+ * aparece aqui; sem ele, o texto segue direto para a tela do tipo escolhido.
+ */
+export function askNextStep(kind: AskKind, options: { preparesOnHome: boolean }): string {
+  const option = ASK_OPTIONS[kind];
+  if (options.preparesOnHome) {
+    return `Prepara neste Início (${option.label.toLowerCase()}) e mostra o plano e o próximo passo antes de abrir a tela.`;
+  }
+  return `Abre ${option.label}: ${option.description}`;
+}
