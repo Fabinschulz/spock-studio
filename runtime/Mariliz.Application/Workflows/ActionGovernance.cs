@@ -116,8 +116,15 @@ internal static partial class ActionGovernance
             action.Status = JournalAction.Skipped;
     }
 
+    // `alwaysAllowable` só aparece quando uma regra "sempre permitir" pode cobrir a ação: é o sinal que a tela usa para
+    // oferecer a regra, e a lista de tipos permitidos continua só no motor.
     public static JsonArray ForEvent(IEnumerable<JournalAction> actions) =>
-        new(actions.Select(a => (JsonNode)new JsonObject { ["id"] = a.Id, ["kind"] = a.Kind, ["summary"] = a.Summary, ["target"] = a.Target }).ToArray());
+        new(actions.Select(a =>
+        {
+            var item = new JsonObject { ["id"] = a.Id, ["kind"] = a.Kind, ["summary"] = a.Summary, ["target"] = a.Target };
+            if (RuleMatcher.EligibleScope(a) is not null) item["alwaysAllowable"] = true;
+            return (JsonNode)item;
+        }).ToArray());
 
     public static JsonArray ForResult(IEnumerable<JournalAction> actions) =>
         new(actions.Select(a => (JsonNode)new JsonObject { ["id"] = a.Id, ["kind"] = a.Kind, ["summary"] = a.Summary, ["target"] = a.Target, ["status"] = a.Status }).ToArray());

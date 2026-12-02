@@ -57,6 +57,13 @@ regra que os dispensa.
 | `permission.rule.add` | `projectId`, `runId`, `approvalId`, `kind` | `{ rule }`, idempotente |
 | `permission.rule.revoke` | `projectId`, `ruleId` | `{ revoked: true }`; regra inexistente ou já revogada é `INVALID_PARAMS` |
 
+Dois campos existem para a tela decidir sem repetir a política do motor:
+
+- `approval.required.actions[].alwaysAllowable: true`, presente só quando uma regra pode cobrir aquela ação (tipo, escopo do
+  alvo e política de escrita, calculados por `RuleMatcher.EligibleScope`). A tela só oferece "sempre permitir" quando todas as
+  ações da pausa trazem o campo, o mesmo "tudo ou nada" do casamento. O campo não entra no hash da aprovação.
+- `run.detail.actions[].approvedBy` (`person` ou `rule`) e `ruleId`, nulos enquanto ninguém decidiu.
+
 Schemas Zod em `desktop/ui/src/shared/schema/permission.ts`, fixtures em `contracts/fixtures/permissions/` e o schema do
 evento em `contracts/schemas/ai/approval.auto_granted.data.schema.json`.
 
