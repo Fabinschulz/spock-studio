@@ -193,6 +193,98 @@ describe('Início · quem ainda não tem projeto', () => {
   });
 });
 
+describe('Início · cartões de começo', () => {
+  const entry = () => screen.getByLabelText('O que você deseja fazer?') as HTMLTextAreaElement;
+
+  it('quatro cartões, um para cada caminho da entrada de pedidos', () => {
+    renderHome();
+
+    const cards = screen.getByRole('region', { name: 'O que você pode pedir' });
+    expect(
+      within(cards)
+        .getAllByRole('button')
+        .map((button) => button.textContent)
+    ).toEqual([
+      expect.stringContaining('Pedir uma mudança'),
+      expect.stringContaining('Entender o código'),
+      expect.stringContaining('Acompanhar a entrega'),
+      expect.stringContaining('Começar uma ideia')
+    ]);
+  });
+
+  it('o cartão preenche a entrada, marca o tipo e leva o foco para ela, sem enviar nem sair da tela', async () => {
+    const { client } = renderHome();
+    const cards = screen.getByRole('region', { name: 'O que você pode pedir' });
+
+    await userEvent.click(within(cards).getByRole('button', { name: /Entender o código/ }));
+
+    expect(entry()).toHaveValue('Explique como funciona o fluxo de um pedido neste projeto');
+    expect(screen.getByRole('radio', { name: 'Pergunta sobre o código' })).toBeChecked();
+    expect(entry()).toHaveFocus();
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
+    expect(client.request).not.toHaveBeenCalled();
+  });
+
+  it('a ideia deixa o cursor no fim, para a pessoa continuar a frase', async () => {
+    renderHome();
+    const cards = screen.getByRole('region', { name: 'O que você pode pedir' });
+
+    await userEvent.click(within(cards).getByRole('button', { name: /Começar uma ideia/ }));
+
+    expect(entry()).toHaveValue('Quero criar um novo sistema para ');
+    expect(entry().selectionStart).toBe(entry().value.length);
+    expect(screen.getByRole('radio', { name: 'Nova ideia' })).toBeChecked();
+  });
+
+  it('clicar de novo no mesmo cartão devolve o exemplo, mesmo depois de a pessoa editar', async () => {
+    renderHome();
+    const cards = screen.getByRole('region', { name: 'O que você pode pedir' });
+    const card = within(cards).getByRole('button', { name: /Acompanhar a entrega/ });
+
+    await userEvent.click(card);
+    await userEvent.clear(entry());
+    await userEvent.type(entry(), 'outra coisa');
+    await userEvent.click(card);
+
+    expect(entry()).toHaveValue('Quais riscos podem atrasar a próxima entrega?');
+    expect(screen.getByRole('radio', { name: 'Pergunta sobre o andamento' })).toBeChecked();
+  });
+});
+
+describe('Início · próximo passo', () => {
+  const withProject = { pick: vi.fn().mockResolvedValue(project), recents: vi.fn().mockResolvedValue([recent]) };
+
+  it('sem projeto, o próximo passo é abrir um, com um botão só', async () => {
+    const { port } = renderHome();
+
+    const card = screen.getByRole('region', { name: 'Abrir um projeto' });
+    expect(card).toHaveTextContent('Seu próximo passo · 1 de 4');
+
+    await userEvent.click(within(card).getByRole('button', { name: 'Selecionar pasta' }));
+    expect(port.pick).toHaveBeenCalled();
+  });
+
+  it('com o projeto pronto, o próximo passo é o primeiro que o motor não confirmou, e diz quando é opcional', async () => {
+    hosted();
+    renderHome({ picker: withProject, client: engine({ model: true, applied: true, connections: 0 }) });
+    await userEvent.click(screen.getByRole('button', { name: /Abrir um projeto|Conectar meu primeiro projeto/ }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/configurar'));
+
+    const card = await screen.findByRole('region', { name: 'Conectar ferramentas' });
+
+    expect(card).toHaveTextContent('Seu próximo passo · 4 de 4 · opcional');
+    expect(within(card).getByRole('link', { name: 'Conectar' })).toHaveAttribute('href', '/integracoes');
+  });
+
+  it('com os primeiros passos ocultos, o cartão também some', async () => {
+    renderHome();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ocultar' }));
+
+    expect(screen.queryByText(/Seu próximo passo/)).not.toBeInTheDocument();
+  });
+});
+
 describe('Início · com projeto aberto', () => {
   const withProject = { pick: vi.fn().mockResolvedValue(project), recents: vi.fn().mockResolvedValue([recent]) };
 
@@ -251,6 +343,17 @@ describe('Início · com projeto aberto', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Mostrar os primeiros passos' }));
     expect(screen.getByRole('region', { name: 'Primeiros passos' })).toBeInTheDocument();
+  });
+
+  it('quem pediu o guia o vê mesmo com tudo feito, e pode ocultá-lo de novo', async () => {
+    window.localStorage.setItem('spock.setup', 'shown');
+    hosted();
+    renderHome({ picker: withProject, client: engine({ model: true, applied: true, connections: 2 }) });
+    await openProject();
+
+    expect(await screen.findByRole('region', { name: 'Primeiros passos' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Ocultar' }));
+    expect(screen.queryByRole('region', { name: 'Primeiros passos' })).not.toBeInTheDocument();
   });
 
   it('a atividade recente aparece só quando há o que mostrar, e cada linha abre o detalhe', async () => {
@@ -768,6 +871,7 @@ describe('Início · pedidos recentes e Retomar', () => {
     await userEvent.click(await screen.findByRole('button', { name: /^Retomar/ }));
 
     expect(await screen.findByText('O Spock não conseguiu retomar este pedido.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Diagnóstico' })).toHaveAttribute('href', '/configuracoes/diagnostico');
     expect(await region()).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Retomar/ })).toBeEnabled();
   });

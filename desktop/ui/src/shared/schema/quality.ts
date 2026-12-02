@@ -43,7 +43,9 @@ export const reviewFindingSchema = z.object({
   source: z.string(),
   detector: z.string(),
   status: z.string(),
-  createdAt: z.string()
+  createdAt: z.string(),
+  /** O que o achado faz com a entrega; ausente nas revisões gravadas antes da Q4. */
+  mode: z.enum(['informative', 'warning', 'blocking']).nullish()
 });
 
 export const reviewJudgeSchema = z.object({
@@ -76,11 +78,72 @@ export const reviewCountsSchema = z.object({
   bySeverity: z.record(z.string(), z.number())
 });
 
+export const modelRunSchema = z.object({
+  purpose: z.string(),
+  state: z.enum(['used', 'failed', 'skipped']),
+  model: z.string().nullable(),
+  modelVersion: z.string().nullable(),
+  promptHash: z.string().nullable(),
+  inputTokens: z.number(),
+  outputTokens: z.number(),
+  accepted: z.number(),
+  discarded: z.number(),
+  failureCode: z.string().nullable()
+});
+
+export const requirementCheckSchema = z.object({
+  index: z.number(),
+  text: z.string(),
+  status: z.enum(['met', 'partial', 'not_met', 'unknown']),
+  path: z.string().nullable(),
+  line: z.number().nullable(),
+  excerpt: z.string().nullable(),
+  note: z.string().nullable()
+});
+
+export const gateStateSchema = z.enum(['passed', 'failed', 'blocked', 'not_run', 'timed_out', 'cancelled']);
+
+export const gateResultSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  tool: z.string(),
+  command: z.string(),
+  directory: z.string(),
+  origin: z.string(),
+  state: gateStateSchema,
+  exitCode: z.number().nullable(),
+  durationMs: z.number(),
+  summary: z.string(),
+  logTail: z.string().nullable()
+});
+
+export const dependencyScanSchema = z.object({
+  state: z.enum(['used', 'nothing', 'failed', 'unavailable']),
+  source: z.string(),
+  packages: z.number(),
+  affected: z.number(),
+  advisories: z.number(),
+  ecosystems: z.array(z.string()),
+  truncated: z.boolean(),
+  failureCode: z.string().nullable()
+});
+
+/** O item sincronizado de onde a revisão partiu; o motor o relê, então título e tipo são os do Spock, não os da tela. */
+export const reviewOriginSchema = z.object({
+  provider: z.string(),
+  integrationId: z.string(),
+  key: z.string(),
+  title: z.string(),
+  type: z.string(),
+  url: z.string(),
+  syncedAsOf: z.string().nullable()
+});
+
 export const reviewSchema = z.object({
   contract: z.string(),
   id: z.string(),
   projectId: z.string(),
-  mode: z.enum(['working_tree', 'branch']),
+  mode: z.enum(['working_tree', 'branch', 'commit']),
   branch: z.string().nullable(),
   base: z.string().nullable(),
   head: z.string().nullable(),
@@ -96,14 +159,109 @@ export const reviewSchema = z.object({
   rulesApplied: z.array(z.string()),
   contextConsulted: z.array(z.string()),
   limitations: z.array(z.string()),
-  nextActions: z.array(z.string())
+  nextActions: z.array(z.string()),
+  /** Só existem quando a pessoa pediu o modelo, os critérios ou as verificações; nulos nas revisões antigas. */
+  modelRuns: z.array(modelRunSchema).nullish(),
+  requirements: z.array(requirementCheckSchema).nullish(),
+  gates: z.array(gateResultSchema).nullish(),
+  /** Só existe quando a pessoa pediu a consulta de vulnerabilidades das dependências. */
+  dependencyScan: dependencyScanSchema.nullish(),
+  /** Só existe quando a pessoa partiu de um item sincronizado (Jira, GitHub). */
+  origin: reviewOriginSchema.nullish()
 });
 
-export const reviewResponseSchema = z.object({ review: reviewSchema });
+export const findingDecisionSchema = z.object({
+  findingId: z.string(),
+  decision: z.enum(['confirmed', 'dismissed_false_positive', 'accepted_risk', 'fix_requested']),
+  justification: z.string().nullable(),
+  decidedAt: z.string(),
+  reviewId: z.string()
+});
+
+export const deliveryDecisionSchema = z.object({
+  reviewId: z.string(),
+  decision: z.enum(['approved', 'rejected']),
+  justification: z.string(),
+  decidedAt: z.string()
+});
+
+/** O veredito do motor não muda com as decisões: elas só dizem o que ainda bloqueia e se a pessoa assinou a entrega. */
+export const reviewStatusSchema = z.object({
+  engineVerdict: reviewVerdictSchema,
+  openBlocking: z.number(),
+  openNeedsCheck: z.number(),
+  readyForDelivery: z.boolean(),
+  delivery: deliveryDecisionSchema.nullable()
+});
+
+export const reviewResponseSchema = z.object({
+  review: reviewSchema,
+  decisions: z.array(findingDecisionSchema),
+  status: reviewStatusSchema
+});
+
+export const gateCandidateSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  tool: z.string(),
+  command: z.string(),
+  directory: z.string(),
+  origin: z.string()
+});
+
+export const gatesListSchema = z.object({ gates: z.array(gateCandidateSchema), modelAvailable: z.boolean() });
+
+export const reviewItemSummarySchema = z.object({
+  integrationId: z.string(),
+  provider: z.string(),
+  providerName: z.string(),
+  source: z.string(),
+  key: z.string(),
+  title: z.string(),
+  type: z.string(),
+  status: z.string(),
+  statusCategory: z.string(),
+  url: z.string(),
+  hasDescription: z.boolean(),
+  hasCriteria: z.boolean()
+});
+
+export const reviewItemListSchema = z.object({
+  result: z.object({
+    items: z.array(reviewItemSummarySchema),
+    total: z.number(),
+    asOf: z.string().nullable()
+  })
+});
+
+export const reviewItemCriteriaSchema = z.object({
+  result: z.object({
+    origin: reviewOriginSchema,
+    criteria: z.array(z.string()),
+    /** Como os critérios foram achados no texto: sempre inferido, nunca um campo do provedor. */
+    method: z.enum(['section', 'gherkin', 'none']),
+    truncated: z.boolean(),
+    note: z.string().nullable(),
+    /** Falso quando a última sincronização da fonte não terminou: o item pode ter mudado desde `syncedAsOf`. */
+    complete: z.boolean()
+  })
+});
+
+export const correctionBriefSchema = z.object({
+  brief: z.object({
+    reviewId: z.string(),
+    attempt: z.number(),
+    maxAttempts: z.number(),
+    stopped: z.boolean(),
+    items: z.array(z.object({ findingId: z.string(), title: z.string(), location: z.string(), attempt: z.number() })),
+    constraints: z.array(z.string()),
+    text: z.string()
+  })
+});
 
 export const reviewSummarySchema = z.object({
   id: z.string(),
-  mode: z.enum(['working_tree', 'branch']),
+  mode: z.enum(['working_tree', 'branch', 'commit']),
   branch: z.string().nullable(),
   base: z.string().nullable(),
   head: z.string().nullable(),
@@ -120,3 +278,8 @@ export type ReviewJudge = z.infer<typeof reviewJudgeSchema>;
 export type Review = z.infer<typeof reviewSchema>;
 export type ReviewSummary = z.infer<typeof reviewSummarySchema>;
 export type ReviewVerdict = z.infer<typeof reviewVerdictSchema>;
+export type ReviewView = z.infer<typeof reviewResponseSchema>;
+export type FindingDecision = z.infer<typeof findingDecisionSchema>;
+export type GateCandidate = z.infer<typeof gateCandidateSchema>;
+export type GateResult = z.infer<typeof gateResultSchema>;
+export type CorrectionBrief = z.infer<typeof correctionBriefSchema>['brief'];

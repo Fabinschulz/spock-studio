@@ -11,6 +11,7 @@ import {
   type IdeaPlan,
   type IdeaStage,
   type ProjectDesign,
+  type ProjectScope,
   type ProjectScaffold
 } from '@/shared/schema';
 import type { z } from 'zod';
@@ -23,6 +24,8 @@ export interface ApprovedIdea {
   specification?: IdeaArtifact;
   architecture?: IdeaArtifact;
   backlog?: IdeaArtifact;
+  /** O que o Spock deve criar, decidido antes da especificação e enviado em toda etapa. */
+  scope?: ProjectScope;
 }
 
 export interface IdeaApi {

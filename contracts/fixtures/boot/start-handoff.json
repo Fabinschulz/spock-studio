@@ -44,7 +44,7 @@
         "Altera o projeto: a tela mostra o que muda e só grava o que você aprovar."
       ],
       "risks": [
-        "Operação de tipo \"alteração interna\": o Boot só prepara; a execução é da tela."
+        "Operação de tipo \"alteração interna\": o Spock só prepara; a execução é da tela."
       ],
       "successCriteria": [
         "A tela confere e pede a aprovação antes de qualquer alteração."
@@ -84,7 +84,7 @@
         "status": "completed",
         "startedAt": "2026-11-26T12:03:00+00:00",
         "finishedAt": "2026-11-26T12:03:00+00:00",
-        "summary": "Contexto do projeto reunido: 9 itens, 120 tokens.",
+        "summary": "Contexto do projeto reunido: 9 itens.",
         "arguments": {},
         "argumentNotes": [],
         "evidence": [
@@ -187,7 +187,7 @@
       "consulted": [],
       "changes": [],
       "validations": [
-        "Nada foi alterado: o Boot só preparou o caminho."
+        "Nada foi alterado: o Spock só preparou o caminho."
       ],
       "problems": [
         "As conexões cloud não estão disponíveis nesta sessão do motor."
@@ -197,7 +197,7 @@
       ],
       "nextStep": "Abra \"Configurar o ambiente de engenharia\", revise o que muda e aprove.",
       "route": "/configurar",
-      "routeLabel": "Abrir Configurar o ambiente de engenharia",
+      "routeLabel": "Configurar o ambiente de engenharia",
       "alternatives": []
     },
     "contextVersion": "ctx-0000000000000000",

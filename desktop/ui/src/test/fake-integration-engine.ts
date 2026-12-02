@@ -15,7 +15,14 @@ import riskHistoryFixture from '@contracts/fixtures/management/risk-history.json
 import risksFixture from '@contracts/fixtures/management/risks.json';
 
 import { EngineError, type EngineClient } from '@/shared/api';
-import type { Connection, ConnectionReach, ProjectIntegration, RunEvent, SyncExecution } from '@/shared/schema';
+import type {
+  Connection,
+  ConnectionReach,
+  IdeLevel,
+  ProjectIntegration,
+  RunEvent,
+  SyncExecution
+} from '@/shared/schema';
 
 type Call = { method: string; params: Record<string, unknown> };
 
@@ -93,6 +100,7 @@ export function fakeIntegrationEngine(
               resourceName: integration.scope.resourceName,
               dataKinds: integration.scope.dataKinds.map((id) => ({ id, label: kindLabels[id] ?? id })),
               feedsKnowledge: integration.policy.feedsKnowledge,
+              ide: integration.policy.ide,
               linkedAt: integration.linkedAt
             }))
         }))
@@ -197,7 +205,8 @@ export function fakeIntegrationEngine(
               scope: { ...integration.scope, dataKinds: (params.dataKinds as string[]) ?? integration.scope.dataKinds },
               policy: {
                 ...integration.policy,
-                feedsKnowledge: (params.feedsKnowledge as boolean) ?? integration.policy.feedsKnowledge
+                feedsKnowledge: (params.feedsKnowledge as boolean) ?? integration.policy.feedsKnowledge,
+                ide: (params.ide as IdeLevel) ?? integration.policy.ide
               }
             }
           : integration

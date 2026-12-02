@@ -13,6 +13,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { HarnessPage } from './harness-page';
 import { KnowledgePage } from './knowledge-page';
 import { ProjectPage } from './project-page';
+import { ProjectSelectionProvider } from '@/features/project-selection';
 
 const project = { projectId: 'p-aaaaaaaaaaaa', displayName: 'Loja', displayPath: '~\\Loja' };
 
@@ -72,6 +73,7 @@ function clientWith(
       if (method === 'engineering.knowledge') return schema.parse(knowledge);
       if (method === 'engineering.harness') return schema.parse(harnessFixture);
       if (method === 'engineering.revisions') return schema.parse(revisionsFixture);
+      if (method === 'permission.rule.list') return schema.parse({ rules: [] });
       if (method === 'engineering.analyze') {
         stored = stored === null ? profileFixture.profile : refreshed;
         return schema.parse({ profile: stored });
@@ -93,10 +95,12 @@ const renderPage = (
   Screen: typeof ProjectPage = ProjectPage
 ) =>
   render(
-    <MemoryRouter>
-      <Screen client={client} project={selected} />
-      <LocationProbe />
-    </MemoryRouter>
+    <ProjectSelectionProvider picker={{ pick: vi.fn() }}>
+      <MemoryRouter>
+        <Screen client={client} project={selected} />
+        <LocationProbe />
+      </MemoryRouter>
+    </ProjectSelectionProvider>
   );
 
 describe('Projeto · visão geral', () => {
@@ -128,6 +132,12 @@ describe('Projeto · visão geral', () => {
     );
     expect(screen.getByText(/alterações aplicadas/)).toBeTruthy();
     expect(client.request).toHaveBeenCalledWith('harness.runs', { projectId: project.projectId }, expect.anything());
+    expect(await screen.findByRole('heading', { name: 'Aprovações automáticas' })).toBeTruthy();
+    expect(client.request).toHaveBeenCalledWith(
+      'permission.rule.list',
+      { projectId: project.projectId },
+      expect.anything()
+    );
   });
 
   it('mostra a situação de suporte de cada versão sem propor atualização', async () => {
@@ -189,13 +199,16 @@ describe('Projeto · visão geral', () => {
     expect(screen.queryByRole('heading', { name: 'Revisões do Harness' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Conhecimento do projeto' })).toBeNull();
     const more = screen.getByRole('region', { name: 'Mais sobre o projeto' });
-    expect(within(more).getByRole('link', { name: 'Padrões do projeto' })).toHaveAttribute('href', '/projeto/harness');
+    expect(within(more).getByRole('link', { name: 'Regras e assistentes' })).toHaveAttribute(
+      'href',
+      '/projeto/harness'
+    );
     expect(within(more).getByRole('link', { name: 'Conhecimento' })).toHaveAttribute('href', '/projeto/conhecimento');
   });
 
-  it('sem projeto selecionado, manda escolher na tela inicial', () => {
+  it('sem projeto aberto, oferece abrir um', () => {
     renderPage(clientWith([]), null);
-    expect(screen.getByText(/Nenhum projeto selecionado/)).toBeTruthy();
+    expect(screen.getByText(/Nenhum projeto aberto/)).toBeTruthy();
   });
 });
 
@@ -225,11 +238,11 @@ describe('Projeto · conhecimento', () => {
       return (await screen.findByRole('heading', { name: 'Conhecimento do projeto' })).closest('section')!;
     };
 
-    it('sem decisão registrada, diz isso e manda para o Acompanhamento', async () => {
+    it('sem decisão registrada, diz isso e manda para o Andamento', async () => {
       const section = await openSection(knowledgeFixture);
 
       expect(await within(section).findByText(/Nenhuma decisão registrada neste projeto/)).toBeTruthy();
-      expect(within(section).getByRole('link', { name: 'Acompanhamento' })).toHaveAttribute('href', '/gestao');
+      expect(within(section).getByRole('link', { name: 'Andamento' })).toHaveAttribute('href', '/gestao');
     });
 
     it('com decisões, conta por estado e explica o que vai e o que nunca vai', async () => {
@@ -322,9 +335,9 @@ describe('Projeto · conhecimento', () => {
     });
   });
 
-  it('sem projeto selecionado, manda escolher na tela inicial', () => {
+  it('sem projeto aberto, oferece abrir um', () => {
     renderPage(clientWith([]), null, KnowledgePage);
-    expect(screen.getByText(/Nenhum projeto selecionado/)).toBeTruthy();
+    expect(screen.getByText(/Nenhum projeto aberto/)).toBeTruthy();
   });
 });
 
@@ -409,8 +422,8 @@ describe('Projeto · Harness', () => {
     expect(screen.queryByRole('heading', { name: 'O que já existe' })).toBeNull();
   });
 
-  it('sem projeto selecionado, manda escolher na tela inicial', () => {
+  it('sem projeto aberto, oferece abrir um', () => {
     renderPage(clientWith([]), null, HarnessPage);
-    expect(screen.getByText(/Nenhum projeto selecionado/)).toBeTruthy();
+    expect(screen.getByText(/Nenhum projeto aberto/)).toBeTruthy();
   });
 });

@@ -10,8 +10,8 @@
       "recoversBootId": null,
       "recoveredByBootId": null,
       "outcome": "needsClarification",
-      "headline": "O pedido cabe em mais de uma coisa: Riscos do projeto ou Acompanhamento do projeto. Qual delas?",
-      "objective": "Quero ver os riscos e as entregas",
+      "headline": "O pedido cabe em mais de uma coisa: Biblioteca de capacidades ou Conhecimento do projeto. Qual delas?",
+      "objective": "Quero ver o conhecimento e o catálogo",
       "resumable": false,
       "capabilities": []
     },

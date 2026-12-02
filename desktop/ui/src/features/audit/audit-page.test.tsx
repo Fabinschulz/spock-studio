@@ -10,6 +10,7 @@ import { projectAuditTrailSchema, type ProjectAuditTrail } from '@/shared/schema
 import { expectNoA11yViolations } from '@/test/a11y';
 
 import { AuditPage } from './audit-page';
+import { ProjectSelectionProvider } from '@/features/project-selection';
 
 const project: SelectedProject = { projectId: 'p-000000000001', displayName: 'Loja', displayPath: '~\\Loja' };
 const full = projectAuditTrailSchema.parse(auditFixture);
@@ -29,9 +30,11 @@ function clientWith(responder: Responder) {
 
 const renderPage = (client: EngineClient, selected: SelectedProject | null = project) =>
   render(
-    <MemoryRouter>
-      <AuditPage client={client} project={selected} />
-    </MemoryRouter>
+    <ProjectSelectionProvider picker={{ pick: vi.fn() }}>
+      <MemoryRouter>
+        <AuditPage client={client} project={selected} />
+      </MemoryRouter>
+    </ProjectSelectionProvider>
   );
 
 /** A trilha em páginas de `size`: a próxima pede o corte que a anterior devolveu. */
@@ -161,6 +164,26 @@ describe('Auditoria', () => {
     expect(screen.getByRole('button', { name: 'Ver mais antigas' })).toBeEnabled();
   });
 
+  it('copia a trilha mostrada, em texto, e diz o que ela não inclui', async () => {
+    const user = userEvent.setup();
+    renderPage(clientWith(() => full).client);
+
+    await user.click(await screen.findByRole('button', { name: `Copiar as ${full.entries.length} entradas` }));
+
+    expect(await screen.findByText(/Trilha copiada.*sem credencial nem pedido/)).toBeInTheDocument();
+    const copied = await navigator.clipboard.readText();
+    expect(copied).toContain(`Trilha de auditoria: ${full.entries.length} entradas`);
+    expect(copied).toContain('Fonte desvinculada do projeto: acme/app');
+  });
+
+  it('sem entradas, não oferece copiar', async () => {
+    renderPage(clientWith(() => ({ ...full, entries: [], nextBefore: null })).client);
+
+    await screen.findByText(/Ainda não há nada a registrar/);
+
+    expect(screen.queryByRole('button', { name: /Copiar/ })).toBeNull();
+  });
+
   it('uma fonte indisponível é dita, com o resto da trilha completo', async () => {
     const broken: ProjectAuditTrail = {
       ...full,
@@ -216,7 +239,7 @@ describe('Auditoria', () => {
     const { client, request } = clientWith(() => full);
     renderPage(client, null);
 
-    expect(screen.getByText(/Nenhum projeto selecionado/)).toBeInTheDocument();
+    expect(screen.getByText(/Nenhum projeto aberto/)).toBeInTheDocument();
     expect(request).not.toHaveBeenCalled();
   });
 

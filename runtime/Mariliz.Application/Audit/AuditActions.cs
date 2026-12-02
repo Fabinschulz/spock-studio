@@ -30,6 +30,7 @@ public static class AuditActions
     public const string IdeBootstrap = "ide.bootstrap";
     public const string IdePrompt = "ide.prompt";
     public const string IdeBoot = "ide.boot";
+    public const string IdeDenied = "ide.denied";
     public const string RunLinked = "run.linked";
     public const string RunUnlinked = "run.unlinked";
     public const string ProfileRefreshed = "engineering.profile_refreshed";
@@ -40,6 +41,15 @@ public static class AuditActions
     public const string BootFinished = "boot.finished";
     public const string BootIntentModel = "boot.intent_model";
     public const string QualityReviewed = "quality.reviewed";
+    public const string QualityFindingDecided = "quality.finding_decided";
+    public const string QualityDeliveryDecided = "quality.delivery_decided";
+
+    // A regra "sempre permitir" nunca nasce, vale ou deixa de valer sem um registro aqui. Só o motor grava estas.
+    public const string PermissionRuleCreated = "permission_rule.created";
+    public const string PermissionRuleRevoked = "permission_rule.revoked";
+    public const string PermissionRuleUsed = "permission_rule.used";
+    public const string PermissionRuleSkipped = "permission_rule.skipped";
+    public const string PermissionRuleFileQuarantined = "permission_rule.file_quarantined";
 
     public const string IacValidate = "iac.validate";
     public const string IacPlan = "iac.plan";

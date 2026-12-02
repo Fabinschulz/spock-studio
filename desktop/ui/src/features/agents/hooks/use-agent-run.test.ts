@@ -24,6 +24,7 @@ function fakeAgentApi() {
   const api = {
     tools: vi.fn(),
     ideConnection: vi.fn(),
+    ideDiagnostics: vi.fn(),
     cancel: vi.fn(async () => undefined),
     start: vi.fn(async () => {
       publish('agent.output', { line: 'antes do id' });

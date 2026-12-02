@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { ActivityFeed } from '@/features/runs';
 
-import { buildCommands } from './commands';
+import { buildCommands, taskCommands } from './commands';
 
 const recent = (id: string, available = true) => ({
   id,
@@ -19,10 +19,10 @@ describe('buildCommands', () => {
     expect(commands).toContainEqual({
       id: 'screen:harness',
       group: 'Telas',
-      label: 'Padrões do projeto',
+      label: 'Regras e assistentes',
       hint: 'Engenharia',
-      description: 'Regras, verificações e assistentes de IA aplicados ao projeto.',
-      keywords: 'Harness',
+      description: 'Prepare, confira e amplie as regras, verificações e assistentes de IA do projeto.',
+      keywords: 'Harness padrões do projeto',
       action: { kind: 'go', to: '/projeto/harness' }
     });
     expect(commands.find((command) => command.id === 'screen:settings-ai')?.hint).toBe('Configurações');
@@ -32,13 +32,13 @@ describe('buildCommands', () => {
   it('todas as áreas aparecem juntas: a paleta leva a qualquer tela, não só às da área aberta', () => {
     const labels = buildCommands([]).map((command) => command.label);
 
-    expect(labels).toEqual(expect.arrayContaining(['Padrões do projeto', 'Portfólio', 'Execuções', 'Serviços']));
+    expect(labels).toEqual(expect.arrayContaining(['Regras e assistentes', 'Portfólio', 'Execuções', 'Serviços']));
   });
 
   it('as abas e as telas fora do menu também são achadas', () => {
     const byId = new Map(buildCommands([]).map((command) => [command.id, command]));
 
-    expect(byId.get('screen:catalog')?.hint).toBe('Engenharia, Padrões do projeto');
+    expect(byId.get('screen:catalog')?.hint).toBe('Engenharia, Regras e assistentes');
     expect(byId.get('screen:architecture')?.action).toEqual({ kind: 'go', to: '/projeto/arquitetura' });
     expect(byId.get('screen:idea')?.action).toEqual({ kind: 'go', to: '/ideia' });
   });
@@ -169,5 +169,18 @@ describe('buildCommands', () => {
     const ids = buildCommands([recent('a')]).map((command) => command.id);
 
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('taskCommands', () => {
+  it('cada tarefa do dia a dia leva a uma tela do menu e herda o que ela explica', () => {
+    const tasks = taskCommands();
+    const screens = new Map(buildCommands([]).map((command) => [JSON.stringify(command.action), command]));
+
+    expect(tasks.map((task) => task.label)).toContain('Pedir uma mudança no projeto');
+    for (const task of tasks) {
+      expect(task.group).toBe('O que você pode fazer');
+      expect(screens.get(JSON.stringify(task.action))?.description).toBe(task.description);
+    }
   });
 });

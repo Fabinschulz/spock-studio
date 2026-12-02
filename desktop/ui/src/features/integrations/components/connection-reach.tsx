@@ -1,5 +1,5 @@
 import { Disclosure } from '@/shared/components';
-import type { Connection, ConnectionReach, Connector } from '@/shared/schema';
+import type { Connection, ConnectionReach, Connector, IdeLevel } from '@/shared/schema';
 
 import { CONNECTION_STATUS, impactText } from '../domain/labels';
 import styles from '../integrations-page.module.scss';
@@ -67,7 +67,7 @@ export function ConnectionReachSummary({
               {reach.projects.map((project) => (
                 <li key={`${project.projectId}:${project.resource}`}>
                   {project.resourceName}: {project.feedsKnowledge ? 'Sim.' : 'Não.'}{' '}
-                  {project.feedsKnowledge ? CONTEXT_YES : CONTEXT_NO}
+                  {project.feedsKnowledge ? CONTEXT_YES : CONTEXT_NO} {IDE_REACH[project.ide]}
                 </li>
               ))}
             </ul>
@@ -84,6 +84,14 @@ export function ConnectionReachSummary({
 
 const CONTEXT_YES =
   'Os itens entram no índice dos agentes de engenharia (chave, título, tipo, situação, rótulos, datas e marcos, sem responsáveis) e vão ao provedor de IA, marcados como fonte externa, quando um agente os recupera. Títulos de itens citados em riscos também entram no que o assistente gerencial envia, mas só quando todas as fontes do projeto autorizam.';
+
+const IDE_REACH: Record<IdeLevel, string> = {
+  none: 'Às IDEs conectadas não chega nada desta fonte.',
+  summary: 'Às IDEs conectadas chegam só números, estados e datas, nunca os títulos dos itens.',
+  items:
+    'Às IDEs conectadas chegam números e, do item que pedirem pelo id, título, situação, prazo e demais dados, sem a descrição.',
+  full: 'Às IDEs conectadas chegam números e, do item que pedirem pelo id, os dados e a descrição, que vai marcada como texto de terceiros.'
+};
 
 const CONTEXT_NO =
   'Nenhum item entra no índice dos agentes de engenharia, e ao assistente gerencial vão só números, datas e identificadores de itens, nunca os títulos.';

@@ -13,6 +13,7 @@ import {
   SYNC_EVENT_TYPES,
   type Connection,
   type ConnectionReach,
+  type IdeLevel,
   type IntegrationCatalog,
   type ProjectIntegration,
   type SyncEvent,
@@ -21,7 +22,13 @@ import {
 
 export type NewConnection = { provider: string; name: string; settings: Record<string, string>; secret: string };
 export type NewLink = { projectId: string; connectionId: string; resource: string; dataKinds: string[] };
-export type ScopeChange = { projectId: string; integrationId: string; dataKinds?: string[]; feedsKnowledge?: boolean };
+export type ScopeChange = {
+  projectId: string;
+  integrationId: string;
+  dataKinds?: string[];
+  feedsKnowledge?: boolean;
+  ide?: IdeLevel;
+};
 
 /** A credencial vai para o motor e nunca volta. */
 export type IntegrationApi = {

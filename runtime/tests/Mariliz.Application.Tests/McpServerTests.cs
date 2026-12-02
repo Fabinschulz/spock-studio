@@ -266,7 +266,7 @@ public sealed class McpServerTests : IDisposable
         Assert.Equal("spock", result["launcher"]!.GetValue<string>());
         Assert.Null(new IdeConnection(@"C:\Spock\mariliz-runtime.exe", () => false).Describe()["launcher"]);
         Assert.Null(new IdeConnection(@"C:\Spock\mariliz-runtime.exe").Describe()["launcher"]);
-        Assert.Equal(ProjectContextTools.Catalog.Count, result["tools"]!.AsArray().Count);
+        Assert.Equal(McpCatalog.Fixed.Count, result["tools"]!.AsArray().Count);
 
         var pretty = result.ToJsonString(new JsonSerializerOptions
         {

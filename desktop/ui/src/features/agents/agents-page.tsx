@@ -1,11 +1,11 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
+import { NoProjectState } from '@/features/project-selection';
 import {
   Disclosure,
   ErrorState,
   InlineNotice,
   LoadingState,
-  NoProjectState,
   Page,
   PageSection,
   Radio,
@@ -23,6 +23,7 @@ import { Link, useLocation } from 'react-router';
 
 import styles from './agents-page.module.scss';
 import { IdeConnectionSection } from './components/ide-connection-section';
+import { IdeDiagnosticsSection } from './components/ide-diagnostics-section';
 import { useAgentRun, type AgentRun } from './hooks/use-agent-run';
 import { createAgentApi, type AgentApi } from './service/agent-api';
 
@@ -41,6 +42,7 @@ export function AgentsPage({ client, project }: { client: EngineClient; project:
       <Page title="Agentes de IA">
         <NoProjectState />
         <IdeConnectionSection api={api} />
+        <IdeDiagnosticsSection api={api} project={null} />
       </Page>
     );
   }
@@ -63,11 +65,11 @@ function ProjectAgents({ api, project }: { api: AgentApi; project: SelectedProje
   return (
     <Page
       title="Agentes de IA"
-      description={
+      description={`Peça a uma ferramenta de IA deste computador que leia ${project.displayName} e responda.`}
+      details={
         <>
-          Peça a uma ferramenta de IA instalada neste computador que leia {project.displayName} e responda. Ela trabalha
-          só para leitura: não muda arquivos nem roda comandos. Mudanças no projeto passam pelo <Term id="harness" />,
-          com plano e aprovação.
+          Ela trabalha só para leitura: não muda arquivos nem roda comandos. Mudanças no projeto passam pelo{' '}
+          <Term id="harness" />, com plano e aprovação.
         </>
       }
     >
@@ -107,6 +109,7 @@ function ProjectAgents({ api, project }: { api: AgentApi; project: SelectedProje
 
       <RunView run={run} />
       <IdeConnectionSection api={api} project={project} />
+      <IdeDiagnosticsSection api={api} project={project} />
     </Page>
   );
 }

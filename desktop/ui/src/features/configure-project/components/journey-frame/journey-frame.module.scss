@@ -15,7 +15,8 @@ $panel-width: 20rem;
   gap: var(--space-5);
   width: 100%;
   min-width: 0;
-  max-width: var(--page-width);
+  // O respiro dos lados fica por fora da coluna, para o texto alinhar com o das outras telas.
+  max-width: calc(var(--page-width) + 2 * var(--space-5));
   margin-inline: auto;
   padding: 0 var(--space-5);
 }

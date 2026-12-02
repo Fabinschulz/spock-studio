@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/project_briefing.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "path",
+    "technologies",
+    "analyzedAt",
+    "tooling",
+    "harness",
+    "decisions",
+    "sections",
+    "truncated"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "path": {
+      "type": "string",
+      "description": "Pasta, como o Spock a mostra."
+    },
+    "technologies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma tecnologia do projeto.",
+        "required": [
+          "id",
+          "name",
+          "category",
+          "versions",
+          "roots",
+          "confidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id do catálogo."
+          },
+          "name": {
+            "type": "string",
+            "description": "Nome."
+          },
+          "category": {
+            "type": "string",
+            "description": "Categoria."
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Versões encontradas."
+          },
+          "roots": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Pastas onde aparece."
+          },
+          "confidence": {
+            "type": "string",
+            "description": "Confiança da detecção, em texto."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Tecnologias do perfil; vazio quando o perfil ainda não foi analisado."
+    },
+    "analyzedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Quando o perfil foi analisado (ISO 8601); nulo se nunca foi."
+    },
+    "tooling": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Um comando do projeto.",
+        "required": [
+          "kind",
+          "name",
+          "command"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "O que o comando faz (build, test…)."
+          },
+          "name": {
+            "type": "string",
+            "description": "A ferramenta."
+          },
+          "command": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O comando."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Comandos de build e teste detectados."
+    },
+    "harness": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Estado do Harness; nulo quando não foi possível ler.",
+      "required": [
+        "applied",
+        "aiEnvironment",
+        "specificationVersion",
+        "intact",
+        "kept",
+        "modified",
+        "missing"
+      ],
+      "properties": {
+        "applied": {
+          "type": "boolean",
+          "description": "O projeto tem as regras gerenciadas pelo Spock."
+        },
+        "aiEnvironment": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Ambiente de IA para o qual foi aplicado."
+        },
+        "specificationVersion": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Versão da especificação aplicada."
+        },
+        "intact": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Componentes íntegros."
+        },
+        "kept": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Mantidos pela equipe."
+        },
+        "modified": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Modificados à mão."
+        },
+        "missing": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Faltando."
+        }
+      },
+      "additionalProperties": false
+    },
+    "decisions": {
+      "type": "object",
+      "description": "As decisões registradas.",
+      "required": [
+        "total",
+        "shown"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Quantas decisões o projeto tem."
+        },
+        "shown": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Quantas entram no resumo (as mais recentes); o resto está em decisions."
+        }
+      },
+      "additionalProperties": false
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "O resumo em Markdown, um bloco por seção. Gestão e integrações vêm só aqui, como texto: o formato delas é livre."
+    },
+    "truncated": {
+      "type": "boolean",
+      "description": "O texto foi cortado para caber em max_chars."
+    }
+  },
+  "additionalProperties": false
+}

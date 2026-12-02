@@ -539,10 +539,10 @@ describe('Modelos de IA · teto de tokens por finalidade', () => {
 
     expect(await screen.findByRole('heading', { name: 'Limite de gasto por execução' })).toBeInTheDocument();
     expect(
-      screen.getByText('Fluxos de engenharia: 8.000 tokens · Investigação do assistente: 30.000 tokens')
+      screen.getByText('Fluxos de engenharia: 20.000 tokens · Investigação do assistente: 30.000 tokens')
     ).toBeInTheDocument();
-    expect(await fieldOf('Fluxos de engenharia')).toHaveValue('8000');
-    expect(screen.getByText('De 2.000 a 64.000 tokens. Padrão: 8.000.')).toBeInTheDocument();
+    expect(await fieldOf('Fluxos de engenharia')).toHaveValue('20000');
+    expect(screen.getByText('De 2.000 a 64.000 tokens. Padrão: 20.000.')).toBeInTheDocument();
     expect(await fieldOf('Investigação do assistente')).toHaveValue('30000');
     expect(screen.getByText(/segunda opinião do juiz/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Voltar o teto/ })).not.toBeInTheDocument();
@@ -567,9 +567,9 @@ describe('Modelos de IA · teto de tokens por finalidade', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Voltar o teto de Fluxos de engenharia ao padrão' }));
 
-    expect(await screen.findByText('Teto de fluxos de engenharia: 8.000 tokens por execução.')).toBeInTheDocument();
+    expect(await screen.findByText('Teto de fluxos de engenharia: 20.000 tokens por execução.')).toBeInTheDocument();
     expect(api.requests.at(-1)).toEqual({ method: 'model.budget', params: { purpose: 'workflow', tokens: null } });
-    expect(field).toHaveValue('8000');
+    expect(field).toHaveValue('20000');
     await waitFor(() => expect(field).toHaveFocus());
   });
 

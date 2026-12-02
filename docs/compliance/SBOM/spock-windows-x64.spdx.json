@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Spock Studio 0.1.0 - Spock Studio para Windows x64 (instalador NSIS)",
-  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-windows-x64--instalador-nsis--7efdc0c9-f838-4873-be02-52526b8ccb78",
+  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-windows-x64--instalador-nsis--152fc09a-bcaf-4b37-a2ec-eadc78445f66",
   "creationInfo": {
-    "created": "2026-11-25T22:00:38Z",
+    "created": "2026-12-01T19:51:29Z",
     "creators": [
       "Tool: spock-compliance-generator-1.0.0"
     ],
@@ -76,18 +76,12 @@
       "licenseConcluded": "Python-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: Interpretador da inteligência (LangGraph) no Windows. Ambiente: execução. Distribuição: redistribuído (resources/python no instalador). Conferência do arquivo de licença: CONFERIDO MANUALMENTE. Risco: MÉDIO. Evidência: scripts/package-intelligence.py:40 | scripts/notices/python-build-standalone-windows/README.md. SHA-256 do arquivo fixado no script: 32b6cf90a03e2bc15fda8d2ab7ff78c4870f138887d612932650ce764efaab8f. Inclui OpenSSL 3.5.9 (Apache-2.0), libffi 3.8.0 (MIT), bzip2 1.0.8, SQLite 3.53.1 (domínio público), expat 2.9.0 (MIT), mpdecimal 4.0.0, xz 5.8.4 (0BSD), zlib-ng 2.2.4, zstd 1.5.7; vcruntime140.dll e vcruntime140_1.dll (Microsoft Visual C++ Redistributable). Tcl/Tk e libtommath podados. Hash do arquivo desktop/host/src-tauri/resources/python/python314.dll do último build local.",
+      "comment": "Uso: Interpretador da inteligência (LangGraph) no Windows. Ambiente: execução. Distribuição: redistribuído (resources/python no instalador). Conferência do arquivo de licença: CONFERIDO MANUALMENTE. Risco: MÉDIO. Evidência: scripts/package-intelligence.py:40 | scripts/notices/python-build-standalone-windows/README.md. SHA-256 do arquivo fixado no script: 32b6cf90a03e2bc15fda8d2ab7ff78c4870f138887d612932650ce764efaab8f. Inclui OpenSSL 3.5.9 (Apache-2.0), libffi 3.8.0 (MIT), bzip2 1.0.8, SQLite 3.53.1 (domínio público), expat 2.9.0 (MIT), mpdecimal 4.0.0, xz 5.8.4 (0BSD), zlib-ng 2.2.4, zstd 1.5.7; vcruntime140.dll e vcruntime140_1.dll (Microsoft Visual C++ Redistributable). Tcl/Tk e libtommath podados.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
           "referenceLocator": "pkg:github/astral-sh/python-build-standalone@20261110"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "481f745b9693e6b8e84db645460bca7dfe30de5b4dacc2ee67daa9d8dcb37300"
         }
       ]
     },
@@ -101,18 +95,12 @@
       "licenseConcluded": "LicenseRef-Microsoft-Visual-Cpp-Redistributable",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: Runtime C do CPython embarcado. Ambiente: execução. Distribuição: redistribuído (resources/python). Conferência do arquivo de licença: CONFERIDO MANUALMENTE. Risco: MÉDIO. Evidência: desktop/host/src-tauri/resources/python/vcruntime140.dll. Hash do arquivo desktop/host/src-tauri/resources/python/vcruntime140.dll do último build local.",
+      "comment": "Uso: Runtime C do CPython embarcado. Ambiente: execução. Distribuição: redistribuído (resources/python). Conferência do arquivo de licença: CONFERIDO MANUALMENTE. Risco: MÉDIO. Evidência: desktop/host/src-tauri/resources/python/vcruntime140.dll.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
           "referenceLocator": "pkg:generic/microsoft-vcruntime@14"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066"
         }
       ]
     },
@@ -164,18 +152,12 @@
       "licenseConcluded": "Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: TLS do Python embarcado (libssl-3-x64.dll, libcrypto-3-x64.dll). Ambiente: execução. Distribuição: redistribuído (resources/python). Conferência do arquivo de licença: CONFERIDO MANUALMENTE. Risco: BAIXO. Evidência: desktop/host/src-tauri/resources/python/DLLs/libcrypto-3-x64.dll | scripts/notices/python-build-standalone-windows/LICENSE.openssl-3.txt. Hash do arquivo desktop/host/src-tauri/resources/python/DLLs/libcrypto-3-x64.dll do último build local.",
+      "comment": "Uso: TLS do Python embarcado (libssl-3-x64.dll, libcrypto-3-x64.dll). Ambiente: execução. Distribuição: redistribuído (resources/python). Conferência do arquivo de licença: CONFERIDO MANUALMENTE. Risco: BAIXO. Evidência: desktop/host/src-tauri/resources/python/DLLs/libcrypto-3-x64.dll | scripts/notices/python-build-standalone-windows/LICENSE.openssl-3.txt.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
           "referenceLocator": "pkg:generic/openssl@3.5.9"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA256",
-          "checksumValue": "a76d21af69d46135b4b31c296fe633a7076dc96771be9206b78023186768cb5a"
         }
       ]
     },
@@ -280,6 +262,56 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-cargo-atomic-waker-1.1.2",
+      "name": "atomic-waker",
+      "versionInfo": "1.1.2",
+      "downloadLocation": "https://github.com/smol-rs/atomic-waker",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0 OR MIT",
+      "licenseConcluded": "Apache-2.0 OR MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de hyper. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/atomic-waker-1.1.2.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/atomic-waker@1.1.2"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-backtrace-0.3.77",
+      "name": "backtrace",
+      "versionInfo": "0.3.77",
+      "downloadLocation": "https://github.com/rust-lang/backtrace-rs",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de sentry-backtrace. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/backtrace-0.3.77.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/backtrace@0.3.77"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "42f4220217f3288537b83684130f42fad43320b1c3b805f1910d683d52ded24f"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-cargo-base64-0.23.1",
       "name": "base64",
       "versionInfo": "0.23.1",
@@ -289,7 +321,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de plist. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/base64-0.23.1.",
+      "comment": "Uso: transitiva de hyper-util. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/base64-0.23.1.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -301,6 +333,31 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-base64ct-1.8.3",
+      "name": "base64ct",
+      "versionInfo": "1.8.3",
+      "downloadLocation": "https://github.com/RustCrypto/formats",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0 OR MIT",
+      "licenseConcluded": "Apache-2.0 OR MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de pem-rfc7468. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/base64ct-1.8.3.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/base64ct@1.8.3"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
         }
       ]
     },
@@ -489,7 +546,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de http. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bytes-1.12.1.",
+      "comment": "Uso: transitiva de http-body-util. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bytes-1.12.1.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -630,6 +687,31 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-cargo-chacha20-0.10.2",
+      "name": "chacha20",
+      "versionInfo": "0.10.2",
+      "downloadLocation": "https://github.com/RustCrypto/stream-ciphers",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de rand. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/chacha20-0.10.2.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/chacha20@0.10.2"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "65c35e4b699c7e15ccbe7ee35c005e4fc0a278d22238a2857e6ce2dadeda1b06"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-cargo-chrono-0.4.45",
       "name": "chrono",
       "versionInfo": "0.4.45",
@@ -701,6 +783,31 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-cpufeatures-0.3.1",
+      "name": "cpufeatures",
+      "versionInfo": "0.3.1",
+      "downloadLocation": "https://github.com/RustCrypto/utils",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de chacha20. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.3.1.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/cpufeatures@0.3.1"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "5ca28b0ae3115b884660db4118d803791fd6756b6e88f39c0f3f7859060d7566"
         }
       ]
     },
@@ -805,6 +912,31 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-cargo-debugid-0.8.0",
+      "name": "debugid",
+      "versionInfo": "0.8.0",
+      "downloadLocation": "https://github.com/getsentry/rust-debugid",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de sentry-types. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/debugid-0.8.0.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/debugid@0.8.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "bef552e6f588e446098f6ba40d89ac146c8c7b64aade83c051ee00bb5d2bc18d"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-cargo-defmt-1.2.0",
       "name": "defmt",
       "versionInfo": "1.2.0",
@@ -826,6 +958,31 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "e4a0795ac740cb54d7b3775c9c17345f6aaecf884c01733b39d6017738e0e3e1"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-der-0.8.3",
+      "name": "der",
+      "versionInfo": "0.8.3",
+      "downloadLocation": "https://github.com/RustCrypto/formats",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0 OR MIT",
+      "licenseConcluded": "Apache-2.0 OR MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de ureq. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/der-0.8.3.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/der@0.8.3"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "6a996a108feb8b427a6e12fcf6af4aa83409b79d72c15337d7741368131ee004"
         }
       ]
     },
@@ -1280,6 +1437,156 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-cargo-futures-channel-0.3.34",
+      "name": "futures-channel",
+      "versionInfo": "0.3.34",
+      "downloadLocation": "https://github.com/rust-lang/futures-rs",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de gio. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/futures-channel-0.3.34.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/futures-channel@0.3.34"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b1f9e3d69d39e4862ffed03ed071a76f9a13ba1d9109d355b0f0aa6b15e393c4"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-futures-core-0.3.34",
+      "name": "futures-core",
+      "versionInfo": "0.3.34",
+      "downloadLocation": "https://github.com/rust-lang/futures-rs",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de async-broadcast. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/futures-core-0.3.34.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/futures-core@0.3.34"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "92d699e522242e69e3003b94ecc1f960f3a5e015aa7c5d7486e65ad01dd94f5e"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-futures-io-0.3.34",
+      "name": "futures-io",
+      "versionInfo": "0.3.34",
+      "downloadLocation": "https://github.com/rust-lang/futures-rs",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de async-io. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/futures-io-0.3.34.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/futures-io@0.3.34"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "53c0fa8157de1303bfffdaa1cc2a673bfffb60102f76b0ef4441659124373fed"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-futures-sink-0.3.34",
+      "name": "futures-sink",
+      "versionInfo": "0.3.34",
+      "downloadLocation": "https://github.com/rust-lang/futures-rs",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de futures-channel. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/futures-sink-0.3.34.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/futures-sink@0.3.34"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "1944426bf7d03f1d14f708785e4b33efd750b36d48a157b836b3efc15ede8e1d"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-futures-task-0.3.34",
+      "name": "futures-task",
+      "versionInfo": "0.3.34",
+      "downloadLocation": "https://github.com/rust-lang/futures-rs",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de futures-executor. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/futures-task-0.3.34.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/futures-task@0.3.34"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "cd417de3d1d015fc3bfd2b1ea46dfc7bab72ef86f1cc7cc9c78e728b34a6d1fd"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-futures-util-0.3.34",
+      "name": "futures-util",
+      "versionInfo": "0.3.34",
+      "downloadLocation": "https://github.com/rust-lang/futures-rs",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de futures-executor. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/futures-util-0.3.34.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/futures-util@0.3.34"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "0d50a92467f8ba5dd6e3ee5d4bd04d73ab2e4e1c44474a0674821dfce14b79bc"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-cargo-getrandom-0.3.4",
       "name": "getrandom",
       "versionInfo": "0.3.4",
@@ -1314,7 +1621,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de uuid. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.4.3.",
+      "comment": "Uso: transitiva de rand. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/getrandom-0.4.3.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -1439,7 +1746,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de serde_with. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hex-0.4.3.",
+      "comment": "Uso: transitiva de sentry-types. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hex-0.4.3.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -1451,6 +1758,31 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-hostname-0.4.2",
+      "name": "hostname",
+      "versionInfo": "0.4.2",
+      "downloadLocation": "https://github.com/djc/hostname",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de sentry-contexts. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hostname-0.4.2.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/hostname@0.4.2"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "617aaa3557aef3810a6369d0a99fac8a080891b68bd9f9812a1eeda0c0730cbd"
         }
       ]
     },
@@ -1489,7 +1821,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de tauri-runtime-wry. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.5.0.",
+      "comment": "Uso: transitiva de http-body-util. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-1.5.0.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -1501,6 +1833,181 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "918d3568bebf352712bc2ef3d46a8bcf1a75b373be6539de198e9105cbbf9ce0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-http-body-1.1.0",
+      "name": "http-body",
+      "versionInfo": "1.1.0",
+      "downloadLocation": "https://github.com/hyperium/http-body",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de http-body-util. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-body-1.1.0.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/http-body@1.1.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ca2a8f2913ee65f60facd6a5905613afaa448497a0230cc41ce022d93290bc2c"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-http-body-util-0.1.5",
+      "name": "http-body-util",
+      "versionInfo": "0.1.5",
+      "downloadLocation": "https://github.com/hyperium/http-body",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de hyper-tls. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/http-body-util-0.1.5.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/http-body-util@0.1.5"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "23169fe34a5fbcdd3f3862e78fb9b6fccd5f02a6dc6f732547005d45631ce71c"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-httparse-1.10.1",
+      "name": "httparse",
+      "versionInfo": "1.10.1",
+      "downloadLocation": "https://github.com/seanmonstar/httparse",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de hyper-util. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/httparse-1.10.1.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/httparse@1.10.1"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-httpdate-1.0.3",
+      "name": "httpdate",
+      "versionInfo": "1.0.3",
+      "downloadLocation": "https://github.com/pyfisch/httpdate",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de sentry. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/httpdate-1.0.3.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/httpdate@1.0.3"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "df3b46402a9d5adb4c86a0cf463f42e19994e3ee891101b1841f30a545cb49a9"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-hyper-1.12.0",
+      "name": "hyper",
+      "versionInfo": "1.12.0",
+      "downloadLocation": "https://github.com/hyperium/hyper",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de hyper-tls. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hyper-1.12.0.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/hyper@1.12.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "2c3e324da4c95177d6291d4c8730197c0d1822f8a9766814a4a44fa5ab797c9c"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-hyper-tls-0.6.0",
+      "name": "hyper-tls",
+      "versionInfo": "0.6.0",
+      "downloadLocation": "https://github.com/hyperium/hyper-tls",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de reqwest. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hyper-tls-0.6.0.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/hyper-tls@0.6.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "70206fc6890eaca9fde8a0bf71caa2ddfc9fe045ac9e5c70df101a7dbde866e0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-hyper-util-0.1.21",
+      "name": "hyper-util",
+      "versionInfo": "0.1.21",
+      "downloadLocation": "https://github.com/hyperium/hyper-util",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de hyper-tls. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hyper-util-0.1.21.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/hyper-util@0.1.21"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ddc03d96684f9226b8a787cdb71488417b53ab5ea8fdb1dac946cb9431cc8bff"
         }
       ]
     },
@@ -1801,6 +2308,31 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "f4200d433cbd5178df7797c9c2e75b348b728e39631cf14520d1e2fc424201f4"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-ipnet-2.12.2",
+      "name": "ipnet",
+      "versionInfo": "2.12.2",
+      "downloadLocation": "https://github.com/krisprice/ipnet",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de hyper-util. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ipnet-2.12.2.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/ipnet@2.12.2"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "791930b43c0d5973160d90a8f3894509f2b273430f5c5c73b668636d0287c5c0"
         }
       ]
     },
@@ -2255,6 +2787,31 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-cargo-native-tls-0.2.18",
+      "name": "native-tls",
+      "versionInfo": "0.2.18",
+      "downloadLocation": "https://github.com/rust-native-tls/rust-native-tls",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de hyper-tls. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/native-tls-0.2.18.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/native-tls@0.2.18"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "465500e14ea162429d264d44189adc38b199b62b1c21eea9f69e4b73cb03bbf2"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-cargo-new-debug-unreachable-1.0.6",
       "name": "new_debug_unreachable",
       "versionInfo": "1.0.6",
@@ -2301,6 +2858,31 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "ab2156c4fce2f8df6c499cc1c763e4394b7482525bf2a9701c9d79d215f519e4"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-notify-rust-4.19.0",
+      "name": "notify-rust",
+      "versionInfo": "4.19.0",
+      "downloadLocation": "https://github.com/hoodie/notify-rust",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de tauri-plugin-notification. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/notify-rust-4.19.0.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/notify-rust@4.19.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "57da5b5d3b7809bf71858da5a2818c3404ca4688c02c8abecdda0fcdec235df3"
         }
       ]
     },
@@ -2430,6 +3012,31 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-cargo-os-info-3.15.0",
+      "name": "os_info",
+      "versionInfo": "3.15.0",
+      "downloadLocation": "https://github.com/stanislav-tkach/os_info",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de sentry-contexts. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/os_info-3.15.0.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/os_info@3.15.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "9cf20a545b305cf1da722b236b5155c9bb35f1d5ceb28c048bd96ca842f41b5b"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-cargo-os-pipe-1.2.3",
       "name": "os_pipe",
       "versionInfo": "1.2.3",
@@ -2501,6 +3108,31 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "2621685985a2ebf1c516881c026032ac7deafcda1a2c9b7850dc81e3dfcb64c1"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-pem-rfc7468-1.0.0",
+      "name": "pem-rfc7468",
+      "versionInfo": "1.0.0",
+      "downloadLocation": "https://github.com/RustCrypto/formats",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0 OR MIT",
+      "licenseConcluded": "Apache-2.0 OR MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de der. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pem-rfc7468-1.0.0.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/pem-rfc7468@1.0.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "a6305423e0e7738146434843d1694d621cce767262b2a86910beab705e4493d9"
         }
       ]
     },
@@ -2805,6 +3437,56 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-cargo-rand-0.10.4",
+      "name": "rand",
+      "versionInfo": "0.10.4",
+      "downloadLocation": "https://github.com/rust-random/rand",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de sentry-core. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand-0.10.4.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/rand@0.10.4"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "8f6fa277c67e6ea590466f04c3fe82cb509f0864fe470643e5570de9514a9b11"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-rand-core-0.10.1",
+      "name": "rand_core",
+      "versionInfo": "0.10.1",
+      "downloadLocation": "https://github.com/rust-random/rand_core",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de chacha20. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.10.1.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/rand_core@0.10.1"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-cargo-raw-window-handle-0.6.2",
       "name": "raw-window-handle",
       "versionInfo": "0.6.2",
@@ -2864,7 +3546,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de tauri-plugin-shell. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/regex-1.13.1.",
+      "comment": "Uso: transitiva de sentry-backtrace. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/regex-1.13.1.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -2930,6 +3612,31 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "name": "reqwest",
+      "versionInfo": "0.13.5",
+      "downloadLocation": "https://github.com/seanmonstar/reqwest",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de sentry. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/reqwest-0.13.5.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/reqwest@0.13.5"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "16a1cfa75cc186dd73d5818e510e042e40927bccc9c236b061cea97e1eb08029"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-cargo-rfd-0.17.2",
       "name": "rfd",
       "versionInfo": "0.17.2",
@@ -2951,6 +3658,31 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "20dafead71c16a34e1ff357ddefc8afc11e7d51d6d2b9fbd07eaa48e3e540220"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-rustc-demangle-0.1.28",
+      "name": "rustc-demangle",
+      "versionInfo": "0.1.28",
+      "downloadLocation": "https://github.com/rust-lang/rustc-demangle",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de backtrace. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rustc-demangle-0.1.28.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/rustc-demangle@0.1.28"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b74b56ffa8bb2830709a538c2cbcae9aa062db0d2a42563bfb09bdaae44020eb"
         }
       ]
     },
@@ -2980,6 +3712,31 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-cargo-rustls-pki-types-1.16.0",
+      "name": "rustls-pki-types",
+      "versionInfo": "1.16.0",
+      "downloadLocation": "https://github.com/rustls/pki-types",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de reqwest. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rustls-pki-types-1.16.0.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/rustls-pki-types@1.16.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "102f35f7de7b06d8c61f1cff6592f5253e0dea431c74867aad5dfd70f44663fb"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-cargo-same-file-1.0.6",
       "name": "same-file",
       "versionInfo": "1.0.6",
@@ -3001,6 +3758,31 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "93fc1dc3aaa9bfed95e02e6eadabb4baf7e3078b0bd1b4d7b6b0b68378900502"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-schannel-0.1.30",
+      "name": "schannel",
+      "versionInfo": "0.1.30",
+      "downloadLocation": "https://github.com/steffengy/schannel-rs",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de native-tls. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/schannel-0.1.30.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/schannel@0.1.30"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "9cb23c424d8ee841bb4d813677ca237e2a610067d594fec130f87d6093495ab5"
         }
       ]
     },
@@ -3151,6 +3933,181 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-sentry-0.49.5",
+      "name": "sentry",
+      "versionInfo": "0.49.5",
+      "downloadLocation": "https://github.com/getsentry/sentry-rust",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sentry-0.49.5.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/sentry@0.49.5"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "e7c2c887f17023c9462a4202176efc33ca7228f9c30c0141c765ab534ab2d36b"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-sentry-backtrace-0.49.5",
+      "name": "sentry-backtrace",
+      "versionInfo": "0.49.5",
+      "downloadLocation": "https://github.com/getsentry/sentry-rust",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de sentry-panic. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sentry-backtrace-0.49.5.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/sentry-backtrace@0.49.5"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c391d4330f3b37fdddf2b928151244e8c2dc0cfea1740e455cc8942af436f919"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-sentry-contexts-0.49.5",
+      "name": "sentry-contexts",
+      "versionInfo": "0.49.5",
+      "downloadLocation": "https://github.com/getsentry/sentry-rust",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de sentry. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sentry-contexts-0.49.5.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/sentry-contexts@0.49.5"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "654dacb94135c713e1dcbff01314a83d333f0e62f76b91fed5ab87415075530c"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-sentry-core-0.49.5",
+      "name": "sentry-core",
+      "versionInfo": "0.49.5",
+      "downloadLocation": "https://github.com/getsentry/sentry-rust",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de sentry-backtrace. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sentry-core-0.49.5.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/sentry-core@0.49.5"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "edcb294ca821e5c5624edaf33535eb18b06ef4f8675201d3e4d81ce325741692"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-sentry-panic-0.49.5",
+      "name": "sentry-panic",
+      "versionInfo": "0.49.5",
+      "downloadLocation": "https://github.com/getsentry/sentry-rust",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de sentry. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sentry-panic-0.49.5.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/sentry-panic@0.49.5"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "f5d28522f81ed90510ec43ed01cb1873a393b329dc719f93335b4c75fbef05d1"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-sentry-tracing-0.49.5",
+      "name": "sentry-tracing",
+      "versionInfo": "0.49.5",
+      "downloadLocation": "https://github.com/getsentry/sentry-rust",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de sentry. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sentry-tracing-0.49.5.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/sentry-tracing@0.49.5"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ec67c296aadc41d4d41b64738908c51cacddf99edebe7a2b476f9bf40de93ff5"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-sentry-types-0.49.5",
+      "name": "sentry-types",
+      "versionInfo": "0.49.5",
+      "downloadLocation": "https://github.com/getsentry/sentry-rust",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de sentry-core. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sentry-types-0.49.5.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/sentry-types@0.49.5"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "83d84a36b6bdeeb7813976fb899fca45d94540d2e2b80eac91ba66b4c654d8f0"
         }
       ]
     },
@@ -3505,6 +4462,31 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-cargo-slab-0.4.12",
+      "name": "slab",
+      "versionInfo": "0.4.12",
+      "downloadLocation": "https://github.com/tokio-rs/slab",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de async-executor. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/slab-0.4.12.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/slab@0.4.12"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-cargo-smallvec-1.16.4",
       "name": "smallvec",
       "versionInfo": "1.16.4",
@@ -3539,7 +4521,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de tokio. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/socket2-0.6.5.",
+      "comment": "Uso: transitiva de hyper-util. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/socket2-0.6.5.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -3626,6 +4608,31 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "a18596f8c785a729f2819c0f6a7eae6ebeebdfffbfe4214ae6b087f690e31901"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-sync-wrapper-1.0.2",
+      "name": "sync_wrapper",
+      "versionInfo": "1.0.2",
+      "downloadLocation": "https://github.com/Actyx/sync_wrapper",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0",
+      "licenseConcluded": "Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de reqwest. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sync_wrapper-1.0.2.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/sync_wrapper@1.0.2"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "0bf256ce5efdfa370213c1dabab5935a12e49f2c58d15e9eac2870d3b4f27263"
         }
       ]
     },
@@ -3726,6 +4733,31 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "5d58eb1d4984e535f47a642ffec09a2da6f5c18a12b5902d12126cb7626d628b"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-tauri-plugin-notification-2.8.1",
+      "name": "tauri-plugin-notification",
+      "versionInfo": "2.8.1",
+      "downloadLocation": "https://github.com/tauri-apps/plugins-workspace",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0 OR MIT",
+      "licenseConcluded": "Apache-2.0 OR MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-plugin-notification-2.8.1.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/tauri-plugin-notification@2.8.1"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "14a226bfb8189ec4ab2c1936e66330ad06c44d9f6c54a674338208491dee177f"
         }
       ]
     },
@@ -3851,6 +4883,31 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "28d1d33d4453c5df0bf1672dbc7ada69d8ed74f56a4316d964a4aa73d4ecd3ad"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-tauri-winrt-notification-0.8.1",
+      "name": "tauri-winrt-notification",
+      "versionInfo": "0.8.1",
+      "downloadLocation": "https://github.com/tauri-apps/winrt-notification",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de notify-rust. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tauri-winrt-notification-0.8.1.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/tauri-winrt-notification@0.8.1"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "f37a6c354fd28fc9e322ed9bd47e3959576dad28c9d58ea1cf888cce1c7ccb36"
         }
       ]
     },
@@ -4055,6 +5112,56 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-cargo-tokio-native-tls-0.3.1",
+      "name": "tokio-native-tls",
+      "versionInfo": "0.3.1",
+      "downloadLocation": "https://github.com/tokio-rs/tls",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de hyper-tls. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-native-tls-0.3.1.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/tokio-native-tls@0.3.1"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "bbae76ab933c85776efabc971569dd6119c580d8f5d448769dec1764bf796ef2"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-tokio-util-0.7.20",
+      "name": "tokio-util",
+      "versionInfo": "0.7.20",
+      "downloadLocation": "https://github.com/tokio-rs/tokio",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de reqwest. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tokio-util-0.7.20.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/tokio-util@0.7.20"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "e464cf451ba96ebfc6f9b6542f17ee8b8956e33f1e40d9690624e59d7a7f8a4b"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-cargo-toml-1.1.8-spec-1.1.0",
       "name": "toml",
       "versionInfo": "1.1.8+spec-1.1.0",
@@ -4155,6 +5262,106 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-cargo-tower-0.5.3",
+      "name": "tower",
+      "versionInfo": "0.5.3",
+      "downloadLocation": "https://github.com/tower-rs/tower",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de reqwest. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tower-0.5.3.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/tower@0.5.3"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ebe5ef63511595f1344e2d5cfa636d973292adc0eec1f0ad45fae9f0851ab1d4"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-tower-http-0.6.11",
+      "name": "tower-http",
+      "versionInfo": "0.6.11",
+      "downloadLocation": "https://github.com/tower-rs/tower-http",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de reqwest. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tower-http-0.6.11.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/tower-http@0.6.11"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "4cfcf7e2740e6fc6d4d688b4ef00650406bb94adf4731e43c096c3a19fe40840"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-tower-layer-0.3.3",
+      "name": "tower-layer",
+      "versionInfo": "0.3.3",
+      "downloadLocation": "https://github.com/tower-rs/tower",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de tower-http. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tower-layer-0.3.3.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/tower-layer@0.3.3"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "121c2a6cda46980bb0fcd1647ffaf6cd3fc79a013de288782836f6df9c48780e"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-tower-service-0.3.3",
+      "name": "tower-service",
+      "versionInfo": "0.3.3",
+      "downloadLocation": "https://github.com/tower-rs/tower",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de hyper-tls. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tower-service-0.3.3.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/tower-service@0.3.3"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-cargo-tracing-0.1.44",
       "name": "tracing",
       "versionInfo": "0.1.44",
@@ -4164,7 +5371,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de softbuffer. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-0.1.44.",
+      "comment": "Uso: transitiva de hyper-util. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-0.1.44.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -4189,7 +5396,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de tracing. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-core-0.1.36.",
+      "comment": "Uso: transitiva de sentry-tracing. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-core-0.1.36.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -4201,6 +5408,31 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "db97caf9d906fbde555dd62fa95ddba9eecfd14cb388e4f491a66d74cd5fb79a"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-tracing-subscriber-0.3.23",
+      "name": "tracing-subscriber",
+      "versionInfo": "0.3.23",
+      "downloadLocation": "https://github.com/tokio-rs/tracing",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de sentry-tracing. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-subscriber-0.3.23.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/tracing-subscriber@0.3.23"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "cb7f578e5945fb242538965c2d0b04418d38ec25c79d160cd279bf0731c8d319"
         }
       ]
     },
@@ -4226,6 +5458,31 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "b2b9c52859a94554803ccd4a24b98f74148ebc73b90676d783f3490b1bff9d72"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-try-lock-0.2.5",
+      "name": "try-lock",
+      "versionInfo": "0.2.5",
+      "downloadLocation": "https://github.com/seanmonstar/try-lock",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de want. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/try-lock-0.2.5.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/try-lock@0.2.5"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
         }
       ]
     },
@@ -4305,6 +5562,56 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-cargo-ureq-3.5.2",
+      "name": "ureq",
+      "versionInfo": "3.5.2",
+      "downloadLocation": "https://github.com/algesten/ureq",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de sentry. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ureq-3.5.2.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/ureq@3.5.2"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "3ac5cecf619ca81f66a96482db09687c9f7465af65f4300a8c30cca05bd5a59d"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-ureq-proto-0.7.1",
+      "name": "ureq-proto",
+      "versionInfo": "0.7.1",
+      "downloadLocation": "https://github.com/algesten/ureq-proto",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de ureq. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ureq-proto-0.7.1.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/ureq-proto@0.7.1"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "622dce33c252115466d83f63e9744a18f12b4406aae51a01c15ad8fcf1185eb3"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-cargo-url-2.5.8",
       "name": "url",
       "versionInfo": "2.5.8",
@@ -4314,7 +5621,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de schemars. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/url-2.5.8.",
+      "comment": "Uso: transitiva de reqwest. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/url-2.5.8.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -4351,6 +5658,31 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "df16f50ef4cc145211879a3867ba757076b25dfee812040dcb0658bd9ae7904b"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-utf8-zero-0.8.1",
+      "name": "utf8-zero",
+      "versionInfo": "0.8.1",
+      "downloadLocation": "https://github.com/algesten/utf8-zero",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT OR Apache-2.0",
+      "licenseConcluded": "MIT OR Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de ureq. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/utf8-zero-0.8.1.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/utf8-zero@0.8.1"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "b8c0a043c9540bae7c578c88f91dda8bd82e59ae27c21baca69c8b191aaf5a6e"
         }
       ]
     },
@@ -4430,6 +5762,31 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-cargo-want-0.3.2",
+      "name": "want",
+      "versionInfo": "0.3.2",
+      "downloadLocation": "https://github.com/seanmonstar/want",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de hyper. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/want-0.3.2.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/want@0.3.2"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "ec4cdd0dd910afe868b7ef477227d8d538b46b3075031afee8a9f2acb0a2ed0b"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-cargo-web-time-1.1.0",
       "name": "web-time",
       "versionInfo": "1.1.0",
@@ -4476,6 +5833,31 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "ba8b815c1b593dc0baf78dd0f4fc8fdb2de53198fb1163738093e9a311c33fb3"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-webpki-root-certs-1.0.12",
+      "name": "webpki-root-certs",
+      "versionInfo": "1.0.12",
+      "downloadLocation": "https://github.com/rustls/webpki-roots",
+      "filesAnalyzed": false,
+      "licenseDeclared": "CDLA-Permissive-2.0",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de ureq. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: TEXTO NÃO RECONHECIDO. Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/webpki-root-certs-1.0.12.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/webpki-root-certs@1.0.12"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "293198dcebfb821155b5092ab94b5a82ff180eddd7241df3bd6e66a4ffd1a585"
         }
       ]
     },
@@ -4714,7 +6096,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de chrono. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-link-0.2.1.",
+      "comment": "Uso: transitiva de backtrace. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows-link-0.2.1.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -5101,6 +6483,31 @@
         {
           "algorithm": "SHA256",
           "checksumValue": "0ec05a11813ea801ff6d75110ad09cd0824ddba17dfe17128ea0d5f68e6c5272"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-cargo-zeroize-1.9.2",
+      "name": "zeroize",
+      "versionInfo": "1.9.2",
+      "downloadLocation": "https://github.com/RustCrypto/utils",
+      "filesAnalyzed": false,
+      "licenseDeclared": "Apache-2.0 OR MIT",
+      "licenseConcluded": "Apache-2.0 OR MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de der. Ambiente: execução. Distribuição: incorporado (binário do host, link estático). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: desktop/host/src-tauri/Cargo.lock | ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/zeroize@1.9.2"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
         }
       ]
     },
@@ -6301,6 +7708,206 @@
         {
           "algorithm": "SHA512",
           "checksumValue": "733746256874f4b6a9bdcaaded56f4f4a96b5363e1449f3141a23e008b53b83f5a0c9e4c020c674b7f259f2b3a2e5fba44912a3e2694a93c0842154bc05beffb"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--sentry-browser-10.78.0",
+      "name": "@sentry/browser",
+      "versionInfo": "10.78.0",
+      "downloadLocation": "https://github.com/getsentry/sentry-javascript/tree/master/packages/browser",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @sentry/react. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@sentry+browser@10.78.0/node_modules/@sentry/browser.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40sentry/browser@10.78.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "6b3641247ab95f13a140029d32990147b1114747d26934be690cdf6b289c164ff131ea661635a0026d95a61d6877650bc98d0e09a7487e2a42a6efdc6ec20930"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--sentry-browser-utils-10.78.0",
+      "name": "@sentry/browser-utils",
+      "versionInfo": "10.78.0",
+      "downloadLocation": "https://github.com/getsentry/sentry-javascript/tree/master/packages/browser-utils",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @sentry/browser. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@sentry+browser-utils@10.78.0/node_modules/@sentry/browser-utils.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40sentry/browser-utils@10.78.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "ce522b0ee6f5e4ab076f409a72a0d29d77af57467aec8bdf841ff9cdbe88fc36af21f307242e2eaef2173242f34a4b5f01b2c1de6edc429328a9006186807591"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--sentry-conventions-0.16.0",
+      "name": "@sentry/conventions",
+      "versionInfo": "0.16.0",
+      "downloadLocation": "https://github.com/getsentry/sentry-conventions#readme",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @sentry/browser-utils. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@sentry+conventions@0.16.0/node_modules/@sentry/conventions.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40sentry/conventions@0.16.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "7cef4f2e61dd55445c48f52958222d580b602a233019d2476e8be8484c8ba655f9b31b36ba0bc8e0204f4eb92482a84e6e764e0f40a7581283cd2550601284c9"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--sentry-core-10.78.0",
+      "name": "@sentry/core",
+      "versionInfo": "10.78.0",
+      "downloadLocation": "https://github.com/getsentry/sentry-javascript/tree/master/packages/core",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @sentry/browser-utils. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@sentry+core@10.78.0/node_modules/@sentry/core.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40sentry/core@10.78.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "30c478304f9a82b8dbbd0d03b53609272a66f90942a33f5426058df208dc5ea9720e3624ebd2f03e39daa1c60dd49c90332d9dc791e4e12fd1b75da04d0e5c1b"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--sentry-feedback-10.78.0",
+      "name": "@sentry/feedback",
+      "versionInfo": "10.78.0",
+      "downloadLocation": "https://github.com/getsentry/sentry-javascript/tree/master/packages/feedback",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @sentry/browser. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@sentry+feedback@10.78.0/node_modules/@sentry/feedback.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40sentry/feedback@10.78.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "b05719fd3a301802256e28eead69ad3b7e51b70630b70bfbe3228edf1d32c65adee60b26a1c75b2718bfcd8caebb0ca908295315bd5c481b4ead155bedeef28c"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--sentry-react-10.78.0",
+      "name": "@sentry/react",
+      "versionInfo": "10.78.0",
+      "downloadLocation": "https://github.com/getsentry/sentry-javascript/tree/master/packages/react",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@sentry+react@10.78.0_react@19.3.1/node_modules/@sentry/react.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40sentry/react@10.78.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "1491b12fb6125859f1b30ae69bf0eed0ef6d80ba14d47d018ecd833a0bb6bd8867db9f5e0f4ab5d4045101aeb9dc4c6ec3142532f359853a9f4dd2d5f4ad27ab"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--sentry-replay-10.78.0",
+      "name": "@sentry/replay",
+      "versionInfo": "10.78.0",
+      "downloadLocation": "https://docs.sentry.io/platforms/javascript/session-replay/",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @sentry/browser. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@sentry+replay@10.78.0/node_modules/@sentry/replay.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40sentry/replay@10.78.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "5b64c42919a8645bc42b4d6ef7e17a18ac50b07f31605385f80ffe39a0e862aa41023db3275a28b0b16fc1b392ef87a0deb0e49a41325829bea7b33c24d936a0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--sentry-replay-canvas-10.78.0",
+      "name": "@sentry/replay-canvas",
+      "versionInfo": "10.78.0",
+      "downloadLocation": "https://docs.sentry.io/platforms/javascript/session-replay/",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @sentry/browser. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@sentry+replay-canvas@10.78.0/node_modules/@sentry/replay-canvas.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40sentry/replay-canvas@10.78.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "a29c2a53891914ac4868e7291f2db7edbbcdcdc738c121983afefa6a5ee2c24b47967c3b8758207f4e3c6c717da483ce1b130403d37f5febc76abeb3f27080b7"
         }
       ]
     },
@@ -8949,6 +10556,31 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-nuget-Sentry-6.13.0",
+      "name": "Sentry",
+      "versionInfo": "6.13.0",
+      "downloadLocation": "https://github.com/getsentry/sentry-dotnet",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva. Ambiente: execução. Distribuição: incorporado (sidecar .NET single-file). Conferência do arquivo de licença: SÓ EXPRESSÃO. Risco: BAIXO. Evidência: runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/sentry/6.13.0.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:nuget/Sentry@6.13.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "4f0817c3807005aea060a2714c4049599d32f8cc810d33330aaf32c185941331bdb2b3662ae8b800c733eaf67d044b1a658549c678b41080c71a1a3e3d05c354"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-nuget-System.ClientModel-1.10.0",
       "name": "System.ClientModel",
       "versionInfo": "1.10.0",
@@ -9158,7 +10790,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langgraph-checkpoint-sqlite. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/aiosqlite-0.22.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langgraph-checkpoint-sqlite. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/aiosqlite-0.22.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9177,7 +10809,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de pydantic. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/annotated_types-0.8.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de pydantic. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/annotated_types-0.8.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9196,7 +10828,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de httpx2. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/anyio-4.16.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de httpx2. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/anyio-4.16.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9215,7 +10847,7 @@
       "licenseConcluded": "MPL-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de httpcore. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MPL-2.0). Risco: MÉDIO. Evidência: intelligence/requirements.lock | intelligence/packages/certifi-2026.10.23.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de httpcore. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MPL-2.0). Risco: MÉDIO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/certifi-2026.10.23.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9234,7 +10866,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de requests. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/charset_normalizer-3.5.2.dist-info. lock fixa 172 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de requests. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/charset_normalizer-3.5.2.dist-info. lock fixa 172 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9253,7 +10885,7 @@
       "licenseConcluded": "Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/distro-1.9.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/distro-1.9.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9272,7 +10904,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de httpcore2. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/h11-0.16.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de httpcore2. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/h11-0.16.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9291,7 +10923,7 @@
       "licenseConcluded": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de httpx. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/httpcore-1.0.9.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de httpx. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/httpcore-1.0.9.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9310,7 +10942,7 @@
       "licenseConcluded": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de httpx2. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/httpcore2-2.16.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos; marcador: sys_platform != 'emscripten'",
+      "comment": "Uso: transitiva de httpx2. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/httpcore2-2.16.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos; marcador: sys_platform != 'emscripten'",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9329,7 +10961,7 @@
       "licenseConcluded": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/httpx-0.28.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/httpx-0.28.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9348,7 +10980,7 @@
       "licenseConcluded": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/httpx2-2.16.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/httpx2-2.16.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9367,7 +10999,7 @@
       "licenseConcluded": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de anyio. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/idna-3.20.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de anyio. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/idna-3.20.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9386,7 +11018,7 @@
       "licenseConcluded": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/jsonpatch-1.41.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/jsonpatch-1.41.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9405,7 +11037,7 @@
       "licenseConcluded": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de jsonpatch. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/jsonpointer-3.8.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de jsonpatch. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/jsonpointer-3.8.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9424,7 +11056,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langgraph-checkpoint. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/langchain_core-1.7.4.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langgraph-checkpoint. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langchain_core-1.7.4.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9443,7 +11075,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/langchain_protocol-0.0.20.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langchain_protocol-0.0.20.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9462,7 +11094,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: Orquestração dos agentes e workflows (grafo). Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/langgraph-1.2.19.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: Orquestração dos agentes e workflows (grafo). Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langgraph-1.2.19.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9481,7 +11113,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langgraph-checkpoint-sqlite. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/langgraph_checkpoint-4.3.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langgraph-checkpoint-sqlite. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langgraph_checkpoint-4.3.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9500,7 +11132,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: Checkpoints dos grafos em SQLite. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/langgraph_checkpoint_sqlite-3.1.3.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: Checkpoints dos grafos em SQLite. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langgraph_checkpoint_sqlite-3.1.3.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9519,7 +11151,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langgraph. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/langgraph_prebuilt-1.1.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langgraph. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langgraph_prebuilt-1.1.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9538,7 +11170,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langgraph. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/langgraph_sdk-0.4.11.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langgraph. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langgraph_sdk-0.4.11.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9557,7 +11189,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/langsmith-0.14.17.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langsmith-0.14.17.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9576,7 +11208,7 @@
       "licenseConcluded": "MPL-2.0 AND (Apache-2.0 OR MIT)",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langgraph-sdk. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT, MPL-2.0). Risco: MÉDIO. Evidência: intelligence/requirements.lock | intelligence/packages/orjson-3.13.0.dist-info. lock fixa 59 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langgraph-sdk. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT, MPL-2.0). Risco: MÉDIO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/orjson-3.13.0.dist-info. lock fixa 59 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9595,7 +11227,7 @@
       "licenseConcluded": "Apache-2.0 OR MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langgraph-checkpoint. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/ormsgpack-1.13.0.dist-info. lock fixa 49 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langgraph-checkpoint. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/ormsgpack-1.13.0.dist-info. lock fixa 49 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9614,7 +11246,7 @@
       "licenseConcluded": "Apache-2.0 OR BSD-2-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0, BSD-2-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/packaging-26.3.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0, BSD-2-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/packaging-26.3.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9633,7 +11265,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/pydantic-2.14.2.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/pydantic-2.14.2.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9652,7 +11284,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de pydantic. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/pydantic_core-2.50.2.dist-info. lock fixa 141 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de pydantic. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/pydantic_core-2.50.2.dist-info. lock fixa 141 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9671,7 +11303,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/pyyaml-6.0.3.dist-info. lock fixa 73 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/pyyaml-6.0.3.dist-info. lock fixa 73 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9690,7 +11322,7 @@
       "licenseConcluded": "Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/requests-2.34.2.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/requests-2.34.2.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9709,7 +11341,7 @@
       "licenseConcluded": "Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/requests_toolbelt-1.0.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/requests_toolbelt-1.0.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9728,7 +11360,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/sniffio-1.3.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/sniffio-1.3.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9747,7 +11379,7 @@
       "licenseConcluded": "NOASSERTION",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langgraph-checkpoint-sqlite. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: SEM ARQUIVO. Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/sqlite_vec-0.1.9.dist-info. lock fixa 5 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langgraph-checkpoint-sqlite. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: SEM ARQUIVO. Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/sqlite_vec-0.1.9.dist-info. lock fixa 5 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9766,7 +11398,7 @@
       "licenseConcluded": "Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/tenacity-9.2.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/tenacity-9.2.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9785,7 +11417,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de httpcore2. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/truststore-0.10.5.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos; marcador: sys_platform != 'emscripten'",
+      "comment": "Uso: transitiva de httpcore2. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/truststore-0.10.5.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos; marcador: sys_platform != 'emscripten'",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9804,7 +11436,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de pydantic. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/typing_inspection-0.4.4.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de pydantic. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/typing_inspection-0.4.4.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9823,7 +11455,7 @@
       "licenseConcluded": "PSF-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de anyio. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (PSF-2.0). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/typing_extensions-4.16.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de anyio. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (PSF-2.0). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/typing_extensions-4.16.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9842,7 +11474,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de requests. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/urllib3-2.8.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de requests. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/urllib3-2.8.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9861,7 +11493,7 @@
       "licenseConcluded": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/uuid_utils-0.19.0.dist-info. lock fixa 53 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/uuid_utils-0.19.0.dist-info. lock fixa 53 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9880,7 +11512,7 @@
       "licenseConcluded": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langgraph-sdk. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/websockets-17.4.dist-info. lock fixa 154 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langgraph-sdk. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/websockets-17.4.dist-info. lock fixa 154 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9899,7 +11531,7 @@
       "licenseConcluded": "BSD-2-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langgraph. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-2-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/xxhash-4.0.2.dist-info. lock fixa 224 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langgraph. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-2-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/xxhash-4.0.2.dist-info. lock fixa 224 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -9918,7 +11550,7 @@
       "licenseConcluded": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/zstandard-0.25.0.dist-info. lock fixa 99 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/zstandard-0.25.0.dist-info. lock fixa 99 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -10002,6 +11634,26 @@
       "spdxElementId": "SPDXRef-Package-cargo-alloc-stdlib-0.3.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-alloc-no-stdlib-3.0.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-backtrace-0.3.77",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-cfg-if-1.0.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-backtrace-0.3.77",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-libc-0.2.191"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-backtrace-0.3.77",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-rustc-demangle-0.1.28"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-backtrace-0.3.77",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-link-0.2.1"
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-bit-set-0.8.0",
@@ -10104,6 +11756,21 @@
       "relatedSpdxElement": "SPDXRef-Package-cargo-web-time-1.1.0"
     },
     {
+      "spdxElementId": "SPDXRef-Package-cargo-chacha20-0.10.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-cfg-if-1.0.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-chacha20-0.10.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-cpufeatures-0.3.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-chacha20-0.10.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-rand-core-0.10.1"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-cargo-chrono-0.4.45",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-num-traits-0.2.19"
@@ -10149,9 +11816,29 @@
       "relatedSpdxElement": "SPDXRef-Package-cargo-smallvec-1.16.4"
     },
     {
+      "spdxElementId": "SPDXRef-Package-cargo-debugid-0.8.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-serde-1.0.229"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-debugid-0.8.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-uuid-1.29.0"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-cargo-defmt-1.2.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-bitflags-1.3.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-der-0.8.3",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-pem-rfc7468-1.0.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-der-0.8.3",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-zeroize-1.9.2"
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-deranged-0.5.9",
@@ -10274,6 +11961,51 @@
       "relatedSpdxElement": "SPDXRef-Package-cargo-percent-encoding-2.3.2"
     },
     {
+      "spdxElementId": "SPDXRef-Package-cargo-futures-channel-0.3.34",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-futures-core-0.3.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-futures-channel-0.3.34",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-futures-sink-0.3.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-futures-util-0.3.34",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-futures-core-0.3.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-futures-util-0.3.34",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-futures-io-0.3.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-futures-util-0.3.34",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-futures-sink-0.3.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-futures-util-0.3.34",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-futures-task-0.3.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-futures-util-0.3.34",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-memchr-2.8.3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-futures-util-0.3.34",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-pin-project-lite-0.2.17"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-futures-util-0.3.34",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-slab-0.4.12"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-cargo-getrandom-0.3.4",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-cfg-if-1.0.5"
@@ -10292,6 +12024,26 @@
       "spdxElementId": "SPDXRef-Package-cargo-getrandom-0.4.3",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-libc-0.2.191"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-getrandom-0.4.3",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-rand-core-0.10.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hostname-0.4.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-cfg-if-1.0.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hostname-0.4.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-libc-0.2.191"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hostname-0.4.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-link-0.2.1"
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-html5ever-0.39.0",
@@ -10312,6 +12064,216 @@
       "spdxElementId": "SPDXRef-Package-cargo-http-1.5.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-itoa-1.0.18"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-http-body-1.1.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-bytes-1.12.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-http-body-1.1.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-http-1.5.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-http-body-util-0.1.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-bytes-1.12.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-http-body-util-0.1.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-futures-core-0.3.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-http-body-util-0.1.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-http-body-1.1.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-http-body-util-0.1.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-http-1.5.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-http-body-util-0.1.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-pin-project-lite-0.2.17"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-1.12.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-atomic-waker-1.1.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-1.12.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-bytes-1.12.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-1.12.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-futures-core-0.3.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-1.12.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-http-body-1.1.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-1.12.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-http-1.5.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-1.12.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-httparse-1.10.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-1.12.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-itoa-1.0.18"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-1.12.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-pin-project-lite-0.2.17"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-1.12.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-smallvec-1.16.4"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-1.12.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tokio-1.54.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-1.12.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-want-0.3.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-tls-0.6.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-bytes-1.12.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-tls-0.6.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-http-body-util-0.1.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-tls-0.6.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-hyper-util-0.1.21"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-tls-0.6.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-hyper-1.12.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-tls-0.6.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-native-tls-0.2.18"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-tls-0.6.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tokio-native-tls-0.3.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-tls-0.6.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tokio-1.54.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-tls-0.6.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tower-service-0.3.3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-util-0.1.21",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-base64-0.23.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-util-0.1.21",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-bytes-1.12.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-util-0.1.21",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-futures-channel-0.3.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-util-0.1.21",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-futures-util-0.3.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-util-0.1.21",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-http-body-1.1.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-util-0.1.21",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-http-1.5.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-util-0.1.21",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-httparse-1.10.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-util-0.1.21",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-hyper-1.12.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-util-0.1.21",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-ipnet-2.12.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-util-0.1.21",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-libc-0.2.191"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-util-0.1.21",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-percent-encoding-2.3.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-util-0.1.21",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-pin-project-lite-0.2.17"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-util-0.1.21",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-socket2-0.6.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-util-0.1.21",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tokio-1.54.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-util-0.1.21",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tower-service-0.3.3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-hyper-util-0.1.21",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tracing-0.1.44"
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-icu-collections-2.4.0",
@@ -10654,6 +12616,16 @@
       "relatedSpdxElement": "SPDXRef-Package-cargo-windows-sys-0.61.2"
     },
     {
+      "spdxElementId": "SPDXRef-Package-cargo-native-tls-0.2.18",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-log-0.4.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-native-tls-0.2.18",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-schannel-0.1.30"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-cargo-nix-0.28.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-bitflags-2.13.2"
@@ -10669,6 +12641,21 @@
       "relatedSpdxElement": "SPDXRef-Package-cargo-libc-0.2.191"
     },
     {
+      "spdxElementId": "SPDXRef-Package-cargo-notify-rust-4.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-log-0.4.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-notify-rust-4.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-serde-1.0.229"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-notify-rust-4.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tauri-winrt-notification-0.8.1"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-cargo-open-5.4.5",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-dunce-1.0.5"
@@ -10677,6 +12664,21 @@
       "spdxElementId": "SPDXRef-Package-cargo-open-5.4.5",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-libc-0.2.191"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-os-info-3.15.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-log-0.4.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-os-info-3.15.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-serde-1.0.229"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-os-info-3.15.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-sys-0.61.2"
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-os-pipe-1.2.3",
@@ -10717,6 +12719,11 @@
       "spdxElementId": "SPDXRef-Package-cargo-parking-lot-core-0.9.12",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-windows-link-0.2.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-pem-rfc7468-1.0.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-base64ct-1.8.3"
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-phf-0.13.1",
@@ -10849,6 +12856,21 @@
       "relatedSpdxElement": "SPDXRef-Package-cargo-proc-macro2-1.0.107"
     },
     {
+      "spdxElementId": "SPDXRef-Package-cargo-rand-0.10.4",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-chacha20-0.10.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-rand-0.10.4",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-getrandom-0.4.3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-rand-0.10.4",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-rand-core-0.10.1"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-cargo-regex-1.13.1",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-aho-corasick-1.1.5"
@@ -10884,6 +12906,136 @@
       "relatedSpdxElement": "SPDXRef-Package-cargo-regex-syntax-0.8.11"
     },
     {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-base64-0.23.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-bytes-1.12.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-futures-channel-0.3.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-futures-core-0.3.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-futures-util-0.3.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-http-body-util-0.1.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-http-body-1.1.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-http-1.5.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-hyper-tls-0.6.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-hyper-util-0.1.21"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-hyper-1.12.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-log-0.4.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-native-tls-0.2.18"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-percent-encoding-2.3.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-pin-project-lite-0.2.17"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-rustls-pki-types-1.16.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-serde-1.0.229"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-serde-json-1.0.154"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-sync-wrapper-1.0.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tokio-native-tls-0.3.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tokio-util-0.7.20"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tokio-1.54.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tower-http-0.6.11"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tower-service-0.3.3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tower-0.5.3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-reqwest-0.13.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-url-2.5.8"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-cargo-rfd-0.17.2",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-libc-0.2.191"
@@ -10909,9 +13061,19 @@
       "relatedSpdxElement": "SPDXRef-Package-cargo-windows-sys-0.61.2"
     },
     {
+      "spdxElementId": "SPDXRef-Package-cargo-rustls-pki-types-1.16.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-zeroize-1.9.2"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-cargo-same-file-1.0.6",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-winapi-util-0.1.11"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-schannel-0.1.30",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-sys-0.61.2"
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-schemars-0.8.22",
@@ -11037,6 +13199,196 @@
       "spdxElementId": "SPDXRef-Package-cargo-semver-1.0.28",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-serde-core-1.0.229"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-httpdate-1.0.3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-native-tls-0.2.18"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-reqwest-0.13.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-sentry-backtrace-0.49.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-sentry-contexts-0.49.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-sentry-core-0.49.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-sentry-panic-0.49.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-sentry-tracing-0.49.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tokio-1.54.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-ureq-3.5.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-backtrace-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-backtrace-0.3.77"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-backtrace-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-regex-1.13.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-backtrace-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-sentry-core-0.49.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-contexts-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-hostname-0.4.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-contexts-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-libc-0.2.191"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-contexts-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-os-info-3.15.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-contexts-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-sentry-core-0.49.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-core-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-rand-0.10.4"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-core-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-sentry-types-0.49.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-core-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-serde-1.0.229"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-core-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-serde-json-1.0.154"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-core-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-url-2.5.8"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-panic-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-sentry-backtrace-0.49.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-panic-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-sentry-core-0.49.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-tracing-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-bitflags-2.13.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-tracing-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-sentry-backtrace-0.49.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-tracing-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-sentry-core-0.49.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-tracing-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tracing-core-0.1.36"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-tracing-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tracing-subscriber-0.3.23"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-types-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-debugid-0.8.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-types-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-hex-0.4.3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-types-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-rand-0.10.4"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-types-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-serde-1.0.229"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-types-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-serde-json-1.0.154"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-types-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-thiserror-2.0.21"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-types-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-time-0.3.55"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-types-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-url-2.5.8"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sentry-types-0.49.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-uuid-1.29.0"
     },
     {
       "spdxElementId": "SPDXRef-Package-spock-studio",
@@ -11247,6 +13599,11 @@
       "spdxElementId": "SPDXRef-Package-cargo-string-cache-0.9.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-precomputed-hash-0.1.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-sync-wrapper-1.0.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-futures-core-0.3.34"
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-tao-0.37.2",
@@ -11555,6 +13912,51 @@
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-tauri-plugin-fs-2.7.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-url-2.5.8"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-plugin-notification-2.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-log-0.4.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-plugin-notification-2.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-notify-rust-4.19.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-plugin-notification-2.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-rand-0.10.4"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-plugin-notification-2.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-serde-1.0.229"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-plugin-notification-2.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-serde-json-1.0.154"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-plugin-notification-2.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tauri-2.12.7"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-plugin-notification-2.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-thiserror-2.0.21"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-plugin-notification-2.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-time-0.3.55"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-plugin-notification-2.8.1",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-url-2.5.8"
     },
@@ -11934,6 +14336,21 @@
       "relatedSpdxElement": "SPDXRef-Package-cargo-walkdir-2.5.0"
     },
     {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-winrt-notification-0.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-thiserror-2.0.21"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-winrt-notification-0.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-version-0.1.7"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tauri-winrt-notification-0.8.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-windows-0.62.2"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-cargo-tendril-0.5.1",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-new-debug-unreachable-1.0.6"
@@ -12004,6 +14421,41 @@
       "relatedSpdxElement": "SPDXRef-Package-cargo-windows-sys-0.61.2"
     },
     {
+      "spdxElementId": "SPDXRef-Package-cargo-tokio-native-tls-0.3.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-native-tls-0.2.18"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tokio-native-tls-0.3.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tokio-1.54.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tokio-util-0.7.20",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-bytes-1.12.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tokio-util-0.7.20",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-futures-core-0.3.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tokio-util-0.7.20",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-futures-sink-0.3.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tokio-util-0.7.20",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-pin-project-lite-0.2.17"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tokio-util-0.7.20",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tokio-1.54.1"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-cargo-toml-1.1.8-spec-1.1.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-indexmap-2.14.2"
@@ -12049,6 +14501,91 @@
       "relatedSpdxElement": "SPDXRef-Package-cargo-winnow-1.0.4"
     },
     {
+      "spdxElementId": "SPDXRef-Package-cargo-tower-0.5.3",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-futures-core-0.3.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tower-0.5.3",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-futures-util-0.3.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tower-0.5.3",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-pin-project-lite-0.2.17"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tower-0.5.3",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-sync-wrapper-1.0.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tower-0.5.3",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tokio-1.54.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tower-0.5.3",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tower-layer-0.3.3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tower-0.5.3",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tower-service-0.3.3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tower-http-0.6.11",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-bitflags-2.13.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tower-http-0.6.11",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-bytes-1.12.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tower-http-0.6.11",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-futures-util-0.3.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tower-http-0.6.11",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-http-body-1.1.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tower-http-0.6.11",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-http-1.5.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tower-http-0.6.11",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-pin-project-lite-0.2.17"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tower-http-0.6.11",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tower-layer-0.3.3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tower-http-0.6.11",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tower-service-0.3.3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tower-http-0.6.11",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tower-0.5.3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tower-http-0.6.11",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-url-2.5.8"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-cargo-tracing-0.1.44",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-pin-project-lite-0.2.17"
@@ -12062,6 +14599,11 @@
       "spdxElementId": "SPDXRef-Package-cargo-tracing-core-0.1.36",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-once-cell-1.21.4"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-tracing-subscriber-0.3.23",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-tracing-core-0.1.36"
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-tray-icon-0.25.1",
@@ -12097,6 +14639,71 @@
       "spdxElementId": "SPDXRef-Package-cargo-tray-icon-0.25.1",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-windows-sys-0.61.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-ureq-3.5.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-base64-0.23.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-ureq-3.5.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-der-0.8.3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-ureq-3.5.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-log-0.4.34"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-ureq-3.5.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-native-tls-0.2.18"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-ureq-3.5.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-percent-encoding-2.3.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-ureq-3.5.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-rustls-pki-types-1.16.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-ureq-3.5.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-ureq-proto-0.7.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-ureq-3.5.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-utf8-zero-0.8.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-ureq-3.5.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-webpki-root-certs-1.0.12"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-ureq-proto-0.7.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-base64-0.23.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-ureq-proto-0.7.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-http-1.5.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-ureq-proto-0.7.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-httparse-1.10.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-ureq-proto-0.7.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-log-0.4.34"
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-url-2.5.8",
@@ -12159,6 +14766,11 @@
       "relatedSpdxElement": "SPDXRef-Package-cargo-winapi-util-0.1.11"
     },
     {
+      "spdxElementId": "SPDXRef-Package-cargo-want-0.3.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-try-lock-0.2.5"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-cargo-web-atoms-0.2.6",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-phf-0.13.1"
@@ -12167,6 +14779,11 @@
       "spdxElementId": "SPDXRef-Package-cargo-web-atoms-0.2.6",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-cargo-string-cache-0.9.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-cargo-webpki-root-certs-1.0.12",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-cargo-rustls-pki-types-1.16.0"
     },
     {
       "spdxElementId": "SPDXRef-Package-cargo-webview2-com-0.39.1",
@@ -13289,6 +15906,101 @@
       "relatedSpdxElement": "SPDXRef-Package-npm-react-19.3.1"
     },
     {
+      "spdxElementId": "SPDXRef-Package-npm--sentry-browser-10.78.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--sentry-browser-utils-10.78.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--sentry-browser-10.78.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--sentry-conventions-0.16.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--sentry-browser-10.78.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--sentry-core-10.78.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--sentry-browser-10.78.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--sentry-feedback-10.78.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--sentry-browser-10.78.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--sentry-replay-canvas-10.78.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--sentry-browser-10.78.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--sentry-replay-10.78.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--sentry-browser-utils-10.78.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--sentry-conventions-0.16.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--sentry-browser-utils-10.78.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--sentry-core-10.78.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--sentry-core-10.78.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--sentry-conventions-0.16.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--sentry-feedback-10.78.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--sentry-core-10.78.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-spock-studio",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--sentry-react-10.78.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--sentry-react-10.78.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--sentry-browser-10.78.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--sentry-react-10.78.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--sentry-conventions-0.16.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--sentry-react-10.78.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--sentry-core-10.78.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--sentry-react-10.78.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-react-19.3.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--sentry-replay-10.78.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--sentry-browser-utils-10.78.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--sentry-replay-10.78.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--sentry-core-10.78.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--sentry-replay-canvas-10.78.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--sentry-core-10.78.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--sentry-replay-canvas-10.78.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--sentry-replay-10.78.0"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-spock-studio",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm--tauri-apps-api-2.12.5"
@@ -14012,6 +16724,11 @@
       "spdxElementId": "SPDXRef-Package-nuget-ModelContextProtocol.Core-2.4.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-nuget-Microsoft.Extensions.Logging.Abstractions-10.0.14"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-spock-studio",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-nuget-Sentry-6.13.0"
     },
     {
       "spdxElementId": "SPDXRef-Package-nuget-System.ClientModel-1.10.0",

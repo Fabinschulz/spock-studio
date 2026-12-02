@@ -130,6 +130,9 @@ public sealed class IdeaArchitectTests : IDisposable
         var journal = Assert.Single(_store.ListJournals(_projectId));
         Assert.Equal((RunKinds.Idea, RunStates.Completed), (journal.Kind, journal.State));
         Assert.Equal(1, journal.ModelUsage!.Calls);
+        var line = Assert.Single(journal.ModelUsage.Lines);
+        Assert.Equal((ModelPurposes.Workflow, "openai", ModelProviders.OpenAi.DefaultModel, 1, 800, 400),
+            (line.Purpose, line.Provider, line.Model, line.Calls, line.InputTokens, line.OutputTokens));
         Assert.DoesNotContain("lojistas", JsonSerializer.Serialize(journal));
     }
 
@@ -154,15 +157,69 @@ public sealed class IdeaArchitectTests : IDisposable
     }
 
     [Fact]
-    public async Task Depois_de_duas_tentativas_devolve_o_que_falhou_sem_inventar_aprovacao()
+    public async Task Json_quebrado_diz_onde_quebrou_na_recusa_e_na_segunda_tentativa_sem_repetir_o_que_o_modelo_escreveu()
+    {
+        _chat.Replies.Enqueue("{\"title\": \"SEGREDO-DO-MODELO\",\n \"x\": [1, 2,]}");
+        _chat.Replies.Enqueue("{\"title\": \"x\"}");
+        _chat.Replies.Enqueue("{\"title\": \"x\"}");
+
+        var draft = await Service().DraftAsync(_projectId, IdeaStages.Specification, Approved(), CancellationToken.None);
+
+        var retry = _chat.Seen[1].Messages[1].Content;
+        Assert.Contains("A resposta é um objeto JSON (JSON inválido perto da linha 2", retry);
+        Assert.DoesNotContain("SEGREDO-DO-MODELO", retry);
+        Assert.DoesNotContain(draft.Checks, check => check.Id == "json");
+    }
+
+    [Fact]
+    public async Task Gerar_de_novo_leva_as_recusas_da_geracao_anterior_e_a_geracao_que_passa_as_esquece()
+    {
+        var service = Service();
+        for (var attempt = 0; attempt < IdeaArchitectService.MaxAttempts; attempt++) _chat.Replies.Enqueue("""{"title": "x"}""");
+        var failed = await service.DraftAsync(_projectId, IdeaStages.Specification, Approved(), CancellationToken.None);
+        Assert.False(failed.Valid);
+        var firstOfFailed = _chat.Seen.Count;
+        Assert.DoesNotContain("não passou nestas verificações", _chat.Seen[0].Messages[1].Content);
+
+        _chat.Replies.Enqueue(Spec().ToJsonString());
+        var again = await service.DraftAsync(_projectId, IdeaStages.Specification, Approved(), CancellationToken.None);
+
+        var prompt = _chat.Seen[firstOfFailed].Messages[1].Content;
+        Assert.True(again.Valid);
+        Assert.Equal(1, again.Attempts);
+        Assert.Contains("não passou nestas verificações", prompt);
+        Assert.Contains("Tem título, problema, usuários, objetivos", prompt);
+
+        _chat.Replies.Enqueue(Spec().ToJsonString());
+        await service.DraftAsync(_projectId, IdeaStages.Specification, Approved(), CancellationToken.None);
+        Assert.DoesNotContain("não passou nestas verificações", _chat.Seen[^1].Messages[1].Content);
+    }
+
+    [Fact]
+    public async Task Entradas_diferentes_ou_outro_projeto_nao_herdam_as_recusas()
+    {
+        var service = Service();
+        for (var attempt = 0; attempt < IdeaArchitectService.MaxAttempts; attempt++) _chat.Replies.Enqueue("""{"title": "x"}""");
+        await service.DraftAsync(_projectId, IdeaStages.Specification, Approved(), CancellationToken.None);
+        var next = _chat.Seen.Count;
+
+        _chat.Replies.Enqueue(Spec().ToJsonString());
+        await service.DraftAsync(_projectId, IdeaStages.Specification, new IdeaArtifacts(Idea + " E o lojista também controla o estoque.", null, null, null), CancellationToken.None);
+
+        Assert.DoesNotContain("não passou nestas verificações", _chat.Seen[next].Messages[1].Content);
+    }
+
+    [Fact]
+    public async Task Depois_das_tentativas_devolve_o_que_falhou_sem_inventar_aprovacao()
     {
         _chat.Replies.Enqueue("não é json");
+        _chat.Replies.Enqueue("""{"title": "x"}""");
         _chat.Replies.Enqueue("""{"title": "x"}""");
 
         var draft = await Service().DraftAsync(_projectId, IdeaStages.Specification, Approved(), CancellationToken.None);
 
         Assert.False(draft.Valid);
-        Assert.Equal(2, draft.Attempts);
+        Assert.Equal(IdeaArchitectService.MaxAttempts, draft.Attempts);
         Assert.Contains(draft.Checks, check => check.Id == "shape" && !check.Passed);
         Assert.Equal(RunStates.CompletedWithLimitations, Assert.Single(_store.ListJournals(_projectId)).State);
     }
@@ -175,10 +232,8 @@ public sealed class IdeaArchitectTests : IDisposable
         var backlog = Backlog();
         backlog["epics"]![0]!["stories"]![1]!["acceptance"] = new JsonArray();
         backlog["epics"]![0]!["stories"]![1]!["requirements"] = new JsonArray("REQ-03");
-        _chat.Replies.Enqueue(architecture.ToJsonString());
-        _chat.Replies.Enqueue(architecture.ToJsonString());
-        _chat.Replies.Enqueue(backlog.ToJsonString());
-        _chat.Replies.Enqueue(backlog.ToJsonString());
+        for (var attempt = 0; attempt < IdeaArchitectService.MaxAttempts; attempt++) _chat.Replies.Enqueue(architecture.ToJsonString());
+        for (var attempt = 0; attempt < IdeaArchitectService.MaxAttempts; attempt++) _chat.Replies.Enqueue(backlog.ToJsonString());
         var service = Service();
 
         var arch = await service.DraftAsync(_projectId, IdeaStages.Architecture, Approved(Spec()), CancellationToken.None);
@@ -188,8 +243,31 @@ public sealed class IdeaArchitectTests : IDisposable
         Assert.Equal("REQ-02", arch.Checks.Single(check => check.Id == "coverage").Detail);
         Assert.Equal("REQ-02", back.Checks.Single(check => check.Id == "coverage").Detail);
         Assert.Equal("US-02", back.Checks.Single(check => check.Id == "acceptance").Detail);
-        Assert.Contains("<etapa-aprovada nome=\"especificação\">", _chat.Seen[2].Messages[1].Content);
-        Assert.Contains("<etapa-aprovada nome=\"arquitetura\">", _chat.Seen[2].Messages[1].Content);
+        var firstBacklogCall = _chat.Seen[IdeaArchitectService.MaxAttempts];
+        Assert.Contains("<etapa-aprovada nome=\"especificação\">", firstBacklogCall.Messages[1].Content);
+        Assert.Contains("<etapa-aprovada nome=\"arquitetura\">", firstBacklogCall.Messages[1].Content);
+    }
+
+    [Fact]
+    public async Task Componente_e_historia_podem_citar_um_requisito_nao_funcional_que_existe_mas_ele_nao_substitui_a_cobertura()
+    {
+        // NFR-01 existe na especificação: citá-lo não é citação inventada (a rodada real fez o modelo "corrigir" uma citação certa).
+        var architecture = Architecture();
+        architecture["components"]![1]!["requirements"] = new JsonArray("NFR-01");
+        var backlog = Backlog();
+        backlog["epics"]![0]!["stories"]![1]!["requirements"] = new JsonArray("NFR-01");
+        for (var attempt = 0; attempt < IdeaArchitectService.MaxAttempts; attempt++) _chat.Replies.Enqueue(architecture.ToJsonString());
+        for (var attempt = 0; attempt < IdeaArchitectService.MaxAttempts; attempt++) _chat.Replies.Enqueue(backlog.ToJsonString());
+        var service = Service();
+
+        var arch = await service.DraftAsync(_projectId, IdeaStages.Architecture, Approved(Spec()), CancellationToken.None);
+        var back = await service.DraftAsync(_projectId, IdeaStages.Backlog, Approved(Spec(), Architecture()), CancellationToken.None);
+
+        Assert.True(arch.Checks.Single(check => check.Id == "traces").Passed);
+        Assert.True(back.Checks.Single(check => check.Id == "traces").Passed);
+        // Mas o requisito funcional que ficou sem componente e sem história continua sem cobertura.
+        Assert.False(arch.Checks.Single(check => check.Id == "coverage").Passed);
+        Assert.False(back.Checks.Single(check => check.Id == "coverage").Passed);
     }
 
     [Fact]

@@ -1,16 +1,23 @@
+import { useConnectionsAttention } from '@/features/connections-hub';
+import { setSetupGuideVisible } from '@/features/home';
 import { useProjectSelectionContext } from '@/features/project-selection';
 import { ACTIVITY_PANEL_ID, ActivityPanel, useRunActivity } from '@/features/runs';
 import { OutputLog } from '@/features/settings';
 import { TerminalPanel } from '@/features/terminal';
 import { ProjectFeed } from '@/features/timeline';
 import { tauriEngineClient } from '@/shared/api';
-import { Container, Logo, PageTabsProvider, PageTrailProvider } from '@/shared/components';
-import { app } from '@/shared/config/app';
-import { ContentAreaProvider, useEngineStatus, useScrollToTop } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
-import { Button, LayoutLeftLineIcon } from '@mariliz/ui-kit';
+import { Container, PageTabsProvider, PageTrailProvider } from '@/shared/components';
+import {
+  ContentAreaProvider,
+  useEngineBusy,
+  useEngineStatus,
+  useRevealReadOnlyFocus,
+  useScrollToTop
+} from '@/shared/hooks';
+import { Button, LayoutLeftLineIcon, LoadingBar } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link, useLocation } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { ActivityBar } from './ActivityBar';
 import { ACTIVITY_TOGGLE_ID, AppHeader } from './AppHeader';
 import { AREA_PANEL_ID, AreaPanel } from './AreaPanel';
@@ -19,7 +26,8 @@ import { BOTTOM_PANEL_ID, BottomPanel } from './bottom-panel/BottomPanel';
 import { useBottomPanel, type PanelTab } from './bottom-panel/use-bottom-panel';
 import { CommandPalette } from './command-palette/CommandPalette';
 import { useCommandPalette } from './command-palette/use-command-palette';
-import { areaOf, describeRunActivity } from './navigation';
+import { areaOf, describeReviewCount, describeRunActivity } from './navigation';
+import { HelpSheet } from './help/HelpSheet';
 import { ShortcutSheet } from './shortcuts/ShortcutSheet';
 import { useShortcuts } from './shortcuts/use-shortcuts';
 import { StatusBar } from './StatusBar';
@@ -33,7 +41,10 @@ const MAIN_CONTENT_ID = 'conteudo';
 export function AppShell({ children }: { children: ReactNode }) {
   const main = useRef<HTMLElement>(null);
   const engine = useEngineStatus();
+  const working = useEngineBusy();
+  useRevealReadOnlyFocus();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const { selected } = useProjectSelectionContext();
   const area = useMemo(() => areaOf(pathname), [pathname]);
   const trail = useMemo(() => trailOf(pathname), [pathname]);
@@ -45,6 +56,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const showSheet = useCallback(() => setSheetOpen(true), []);
   const hideSheet = useCallback(() => setSheetOpen(false), []);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const hideHelp = useCallback(() => setHelpOpen(false), []);
+  const showSetupGuide = () => {
+    setHelpOpen(false);
+    setSetupGuideVisible(true);
+    navigate(pathTo('home'));
+  };
+  const showShortcutsFromHelp = () => {
+    setHelpOpen(false);
+    setSheetOpen(true);
+  };
   const hasPanel = area !== null && area.items.length > 0;
 
   // Fechar com o foco dentro do painel devolve o foco a quem o abre, em vez de deixá-lo sumir com o painel.
@@ -90,12 +112,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   });
   // Ao trocar de tela o indicador relê: uma aprovação pode ter chegado enquanto a pessoa olhava outra coisa.
   const runActivity = useRunActivity(tauriEngineClient, engine.status === 'ready', pathname);
+  const connectionsAttention = useConnectionsAttention(tauriEngineClient, engine.hosted && engine.status === 'ready');
 
   // Trocar de tela começa no topo e leva o foco para o conteúdo: o <main> é quem rola, e o foco não pode ficar num
   // item de menu que já não representa o que está na tela.
   useScrollToTop(pathname, { focus: true, container: main });
 
   const runNotice = describeRunActivity(runActivity);
+  // A mesma leitura do indicador de execuções: a Central "Para revisar" não ganha um segundo ciclo de leitura.
+  const reviewCount = runActivity?.awaitingApproval ?? 0;
 
   return (
     <div className={styles.shell}>
@@ -103,17 +128,21 @@ export function AppShell({ children }: { children: ReactNode }) {
         Ir para o conteúdo
       </Button>
 
+      <AppHeader
+        hosted={engine.hosted}
+        onSearch={palette.show}
+        onHelp={() => setHelpOpen(true)}
+        activity={{ open: activity.open, onToggle: toggleActivity, notice: runNotice }}
+      />
+
       <div className={styles.bar}>
-        <Link to={pathTo('home')} className={styles.brand} aria-label={`${app.name}, página inicial`}>
-          <Logo className={styles.logo} />
-        </Link>
         <ActivityBar current={area?.id ?? null} activity={runNotice} compact={rail.compact} />
         {hasPanel ? (
           <Button
             variant="text"
             color="inherit"
             className={styles.area}
-            aria-label={rail.collapsed ? 'Expandir menu' : 'Recolher menu'}
+            aria-label={rail.collapsed ? 'Mostrar menu' : 'Esconder menu'}
             aria-expanded={!rail.collapsed}
             aria-controls={rail.collapsed ? undefined : AREA_PANEL_ID}
             onClick={rail.toggle}
@@ -122,20 +151,22 @@ export function AppShell({ children }: { children: ReactNode }) {
               <LayoutLeftLineIcon fontSize="small" />
             </span>
             {/* O nome acessível completo contém o texto visível, como pede a regra de rótulo no nome. */}
-            <span className={styles.areaLabel}>{rail.collapsed ? 'Expandir' : 'Recolher'}</span>
+            <span className={styles.areaLabel}>{rail.collapsed ? 'Mostrar' : 'Esconder'}</span>
           </Button>
         ) : null}
       </div>
 
       {hasPanel && !rail.collapsed ? (
-        <AreaPanel area={area} activity={runNotice} overlay={rail.overlay} onDismiss={rail.dismiss} />
+        <AreaPanel
+          area={area}
+          badges={{ runs: runNotice, review: describeReviewCount(reviewCount) }}
+          overlay={rail.overlay}
+          onDismiss={rail.dismiss}
+        />
       ) : null}
 
       <div className={styles.column}>
-        <AppHeader
-          onSearch={palette.show}
-          activity={{ open: activity.open, onToggle: toggleActivity, notice: runNotice }}
-        />
+        {working ? <LoadingBar className={styles.workBar} aria-hidden="true" data-testid="engine-working" /> : null}
         <main id={MAIN_CONTENT_ID} ref={main} tabIndex={-1} className={styles.main}>
           <ContentAreaProvider value={main}>
             <PageTrailProvider value={trail}>
@@ -180,13 +211,26 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       ) : null}
 
-      <StatusBar engine={engine} panel={panel} onPanelTab={togglePanelTab} onShortcuts={showSheet} />
+      <StatusBar
+        engine={engine}
+        panel={panel}
+        connectionsAttention={connectionsAttention}
+        reviewCount={reviewCount}
+        onPanelTab={togglePanelTab}
+        onShortcuts={showSheet}
+      />
 
       <CommandPalette
         open={palette.open}
         onClose={palette.hide}
         onShellAction={(action) => shellActions[action]?.()}
         client={tauriEngineClient}
+      />
+      <HelpSheet
+        open={helpOpen}
+        onClose={hideHelp}
+        onShowSetup={showSetupGuide}
+        onShowShortcuts={showShortcutsFromHelp}
       />
       <ShortcutSheet open={sheetOpen} onClose={hideSheet} />
     </div>

@@ -10,7 +10,8 @@ public static class ValidationService
 {
     public static async Task<ValidationReport> RunAsync(
         IProcessRunner runner, IRunStore store, IProjectFiles files, string root, string projectId,
-        Func<CancellationToken, Task<Replanned>> replan, CancellationToken ct, IModelSettings? models = null, IEvalProgress? progress = null)
+        Func<CancellationToken, Task<Replanned>> replan, CancellationToken ct, IModelSettings? models = null, IEvalProgress? progress = null,
+        IContextProbe? contextProbe = null)
     {
         var fresh = await replan(ct);
         var (declared, declaredError) = DeclaredConfig.TryRead(files);
@@ -21,7 +22,7 @@ public static class ValidationService
             .FirstOrDefault()?.Evals ?? [];
 
         var context = new ValidationContext(files, root, fresh.Discovery, ManagedLockFile.Read(files), declared, declaredError, runner,
-            async c => (await replan(c)).Plan, previous, models);
+            async c => (await replan(c)).Plan, previous, models, contextProbe, projectId);
 
         return await EvalRunner.RunAsync(context, ct, progress);
     }

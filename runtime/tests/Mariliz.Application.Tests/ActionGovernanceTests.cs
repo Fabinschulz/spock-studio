@@ -13,55 +13,8 @@ namespace Mariliz.Application.Tests;
 // Estas provas tentam o que um agente (ou um cliente, ou um diário adulterado) faria para executar sem aprovação, e conferem que nada é gravado no projeto.
 public class ActionGovernanceTests
 {
-    private const string Chunk = "docs/nota.md#1";
-    private const string Interrupt = "int-0123456789ab";
-
-    private sealed class ProposingRuntime(Func<string, JsonObject[]> proposals) : IAiRuntime
-    {
-        public JsonObject? Started;
-        public JsonObject? Resumed;
-        public bool FailOnResume;
-
-        public Task EnsureReadyAsync(CancellationToken ct) => Task.CompletedTask;
-        public string Probe() => "ready";
-        public Task<IReadOnlyDictionary<string, string>> IndexedHashesAsync(string projectId, string indexRoot, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>());
-        public List<string> Cancelled { get; } = [];
-
-        public Task CancelAsync(string runId, string? projectId = null, string? executionRoot = null)
-        {
-            Cancelled.Add(runId);
-            return Task.CompletedTask;
-        }
-
-        public Task ShutdownAsync() => Task.CompletedTask;
-
-        public Task<WorkflowAck> StartAsync(JsonObject request, Action<JsonObject> onEvent, CancellationToken ct)
-        {
-            Started = (JsonObject)request.DeepClone();
-            var executionId = request["executionId"]!.GetValue<string>();
-            return Task.FromResult(Ack(request, AckStatus.Interrupted, Interrupt, proposals(executionId)));
-        }
-
-        public Task<WorkflowAck> ResumeAsync(JsonObject request, Action<JsonObject> onEvent, CancellationToken ct)
-        {
-            Resumed = (JsonObject)request.DeepClone();
-            return Task.FromResult(Ack(request, FailOnResume ? AckStatus.Failed : AckStatus.Completed, null, []));
-        }
-
-        private static WorkflowAck Ack(JsonObject request, AckStatus status, string? interrupt, JsonObject[] actions)
-        {
-            var output = new JsonObject
-            {
-                ["summary"] = "",
-                ["stacks"] = new JsonArray(),
-                ["evidence"] = new JsonArray(new JsonObject { ["chunkId"] = Chunk, ["filePath"] = "docs/nota.md", ["hash"] = new string('b', 64), ["score"] = 1.0, ["excerpt"] = "x" }),
-                ["impact"] = new JsonObject { ["schema"] = "engineering.impact.v1", ["areas"] = new JsonArray("servico", "interface"), ["risks"] = new JsonArray(), ["evidence"] = new JsonArray(Chunk) }
-            };
-            return new WorkflowAck(WorkflowService.WorkflowId, request["runId"]!.GetValue<string>(), request["projectId"]!.GetValue<string>(),
-                request["executionId"]!.GetValue<string>(), status, output, [], status == AckStatus.Failed ? [new WorkflowLimitation("PLAN_INVALID", "x")] : [], interrupt, actions);
-        }
-    }
+    private const string Chunk = ProposingRuntime.Chunk;
+    private const string Interrupt = ProposingRuntime.Interrupt;
 
     // Alvo, resumo e conteúdo são do motor.
     private static JsonObject Intent(string id = "act-decisao-impacto", string intent = ActionGovernance.RecordDecision, string? chunk = Chunk) => new()
@@ -197,6 +150,7 @@ public class ActionGovernanceTests
         var action = data["actions"]!.AsArray().Single()!;
         Assert.Equal($".spock/decisions/{executionId}-impacto.md", action["target"]!.GetValue<string>());
         Assert.Equal(ActionGovernance.FileWrite, action["kind"]!.GetValue<string>());
+        Assert.True(action["alwaysAllowable"]!.GetValue<bool>());
         Assert.Equal("Registrar a decisão de arquitetura (áreas, riscos e evidências) em .spock/decisions", action["summary"]!.GetValue<string>());
         // A tela só recebe o que a política mostra (id, tipo, resumo e alvo), nunca o conteúdo.
         Assert.Null(action["content"]);

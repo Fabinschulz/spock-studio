@@ -1,15 +1,9 @@
 import { formatEngineDate } from '@/shared/utils';
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  NoProjectState,
-  Page,
-  PageSection,
-  StatusChip
-} from '@/shared/components';
+import { NoProjectState } from '@/features/project-selection';
+import { EmptyState, ErrorState, LoadingState, Page, PageSection, StatusChip } from '@/shared/components';
+import { useCopyToClipboard } from '@/shared/hooks';
 import { executionPath } from '@/shared/routing';
 import type { ProjectAuditEntry } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
@@ -17,6 +11,7 @@ import { Fragment, useState } from 'react';
 import { Link } from 'react-router';
 
 import styles from './audit-page.module.scss';
+import { formatAuditTrail } from './domain/format-audit';
 import { useAudit } from './hooks/use-audit';
 
 export function AuditPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
@@ -43,6 +38,7 @@ export function AuditPage({ client, project }: { client: EngineClient; project: 
 function AuditView({ client, projectId }: { client: EngineClient; projectId: string }) {
   const [categories, setCategories] = useState<string[]>([]);
   const { state, loadMore, reload } = useAudit(client, projectId, categories);
+  const { state: copied, copy } = useCopyToClipboard({ resetAfterMs: 4000 });
   const toggle = (category: string) =>
     setCategories((current) =>
       current.includes(category) ? current.filter((item) => item !== category) : [...current, category]
@@ -54,9 +50,21 @@ function AuditView({ client, projectId }: { client: EngineClient; projectId: str
       description="A trilha diz o que mudou e quando, não quem: o produto ainda não tem identidade de pessoa. Nunca traz credencial, texto de pedido, título de item nem o texto de uma decisão."
       action={
         state.status !== 'loading' ? (
-          <Button type="button" variant="outlined" size="small" onClick={reload}>
-            Ler de novo
-          </Button>
+          <div className={styles.actions}>
+            {state.status === 'ready' && state.entries.length > 0 ? (
+              <Button
+                type="button"
+                variant="outlined"
+                size="small"
+                onClick={() => void copy(formatAuditTrail(state.entries, state.categories))}
+              >
+                {state.entries.length === 1 ? 'Copiar a entrada' : `Copiar as ${state.entries.length} entradas`}
+              </Button>
+            ) : null}
+            <Button type="button" variant="outlined" size="small" onClick={reload}>
+              Ler de novo
+            </Button>
+          </div>
         ) : null
       }
     >
@@ -64,6 +72,12 @@ function AuditView({ client, projectId }: { client: EngineClient; projectId: str
       {state.status === 'error' ? <ErrorState onRetry={reload}>{state.message}</ErrorState> : null}
       {state.status === 'ready' ? (
         <>
+          <p className={styles.meta} role="status">
+            {copied === 'copied'
+              ? 'Trilha copiada: só as entradas carregadas e filtradas, sem credencial nem pedido.'
+              : null}
+            {copied === 'failed' ? 'Não foi possível copiar. Selecione as entradas na tela e copie à mão.' : null}
+          </p>
           <div className={styles.filters} role="group" aria-label="Categorias da auditoria">
             {state.categories
               .filter((category) => category.count > 0 || categories.includes(category.id))

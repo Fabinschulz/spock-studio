@@ -25,7 +25,8 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
   return (
     <Page
       title="Serviços"
-      description="Conecte as ferramentas da equipe, como GitHub e Jira, e decida, projeto a projeto, o que o Spock Studio pode ler. As credenciais ficam protegidas neste computador e não aparecem em nenhuma tela."
+      description="Conecte as ferramentas da equipe, como GitHub e Jira, e decida o que o Spock Studio pode ler em cada projeto."
+      details="As credenciais ficam protegidas neste computador e não aparecem em nenhuma tela."
     >
       {!hub.settled ? <LoadingState>Lendo as integrações…</LoadingState> : null}
       {hub.settled && hub.value === null ? (

@@ -57,14 +57,12 @@ describe('suggestCommands · de uma frase para as telas que têm relação com e
 
   it('acha a tela pelo nome técnico, mesmo conjugado e com palavras de ligação', () => {
     expect(labels('Configure as integrações')).toContain('Serviços');
-    expect(labels('quero configurar o harness')).toContain('Padrões do projeto');
+    expect(labels('quero configurar o harness')).toContain('Regras e assistentes');
   });
 
   it('acha pelo que a tela faz, não só pelo nome dela', () => {
     expect(labels('Verifique os problemas de arquitetura')[0]).toBe('Arquitetura');
-    expect(labels('Mostre os riscos dos meus projetos')).toEqual(
-      expect.arrayContaining(['Portfólio', 'Acompanhamento'])
-    );
+    expect(labels('Mostre os riscos dos meus projetos')).toEqual(expect.arrayContaining(['Portfólio', 'Andamento']));
   });
 
   it('devolve no máximo três, e nada quando a frase não tem relação com tela nenhuma', () => {

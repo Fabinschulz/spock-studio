@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/spock_architecture_assessment_prepare.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "stacks",
+    "findings",
+    "analysis",
+    "references",
+    "referencesOmitted",
+    "assessmentPath",
+    "existing",
+    "guide"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "stacks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Stacks reconhecidas no projeto."
+    },
+    "findings": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Achados da análise determinística."
+    },
+    "analysis": {
+      "type": "string",
+      "description": "A análise do Spock em Markdown (camadas, dependências, violações, tamanho e testes); vazia quando não há projeto .NET nem frontend reconhecido."
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma referência da pasta Organização.",
+        "required": [
+          "id",
+          "title",
+          "section"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "REF-…"
+          },
+          "title": {
+            "type": "string",
+            "description": "O padrão em uma linha."
+          },
+          "section": {
+            "type": "string",
+            "description": "Seção do catálogo."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "As referências das stacks do projeto, até 60."
+    },
+    "referencesOmitted": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Referências a mais que não entraram na lista; filtre com spock_architecture_reference."
+    },
+    "assessmentPath": {
+      "type": "string",
+      "description": "Caminho completo do arquivo onde gravar a avaliação."
+    },
+    "existing": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "A avaliação que já está gravada; nulo quando não há.",
+      "required": [
+        "valid",
+        "checksPassed",
+        "checksTotal"
+      ],
+      "properties": {
+        "valid": {
+          "type": "boolean",
+          "description": "Passa em todas as verificações."
+        },
+        "checksPassed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Verificações que passam."
+        },
+        "checksTotal": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Verificações feitas."
+        }
+      },
+      "additionalProperties": false
+    },
+    "guide": {
+      "type": "string",
+      "description": "Como avaliar e o formato do arquivo, em texto."
+    }
+  },
+  "additionalProperties": false
+}

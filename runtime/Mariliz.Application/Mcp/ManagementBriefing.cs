@@ -49,7 +49,10 @@ internal static class ManagementBriefing
         return string.Join("\n", lines);
     }
 
-    private static string Flow(KindFlow flow)
+    private static string Flow(KindFlow flow) => "- " + FlowLine(flow);
+
+    // O mesmo texto do indicador, sem o marcador de lista: o Context Engine o usa como item próprio.
+    internal static string FlowLine(KindFlow flow)
     {
         var parts = new List<string> { $"{flow.Items} no total, {flow.Open} em aberto" };
         if (flow.Throughput.Total is { } delivered)
@@ -59,10 +62,10 @@ internal static class ManagementBriefing
         if (flow.LeadTime.MedianDays is { } lead) parts.Add($"lead time mediano {Format(lead)} dias");
         if (flow.Blocked.Value is > 0 and var blocked) parts.Add(Plural(blocked, "bloqueado", "bloqueados"));
         if (flow.Overdue.Value is > 0 and var overdue) parts.Add(Plural(overdue, "atrasado", "atrasados"));
-        return $"- {Kind(flow.Kind)}: {string.Join("; ", parts)}.";
+        return $"{Kind(flow.Kind)}: {string.Join("; ", parts)}.";
     }
 
-    private static string Milestones(ProjectMilestones milestones)
+    internal static string Milestones(ProjectMilestones milestones)
     {
         var open = milestones.Milestones.Where(milestone => milestone.Open > 0).ToList();
         if (open.Count == 0) return "Marcos: nenhum em aberto.";
@@ -73,11 +76,15 @@ internal static class ManagementBriefing
         return next is null ? text + "." : $"{text}; o próximo prazo é {next.DueDate:yyyy-MM-dd}, {Outlook(next.Outlook)}.";
     }
 
-    private static string LastSync(MetricSource source) => source.LastSyncedAt is { } at
-        ? $"última sincronização {at:yyyy-MM-dd HH:mm} UTC, {Status(source.LastSyncStatus)}"
-        : "ainda não sincronizada";
+    internal static string LastSync(MetricSource source) => (source.LastSyncStatus, source.LastSyncedAt) switch
+    {
+        (null, _) => "ainda não sincronizada",
+        (SyncStatus.Succeeded, { } at) => $"última sincronização {at:yyyy-MM-dd HH:mm} UTC, concluída",
+        (var status, { } at) => $"última sincronização {Status(status)}; a última completa foi em {at:yyyy-MM-dd HH:mm} UTC",
+        (var status, null) => $"última sincronização {Status(status)}; nenhuma completa até agora"
+    };
 
-    private static string Provider(string provider) => provider switch
+    internal static string Provider(string provider) => provider switch
     {
         IntegrationProviders.GitHub => "GitHub",
         IntegrationProviders.Jira => "Jira",
@@ -100,7 +107,7 @@ internal static class ManagementBriefing
         _ => "sem resultado"
     };
 
-    private static string Severity(RiskSeverity severity) => severity switch
+    internal static string Severity(RiskSeverity severity) => severity switch
     {
         RiskSeverity.High => "alta",
         RiskSeverity.Medium => "média",
@@ -117,7 +124,7 @@ internal static class ManagementBriefing
         _ => "sem previsão"
     };
 
-    private static string Plural(int count, string one, string many) => $"{count} {(count == 1 ? one : many)}";
+    internal static string Plural(int count, string one, string many) => $"{count} {(count == 1 ? one : many)}";
 
     private static string Format(double value) => value.ToString("0.#", Number);
 }

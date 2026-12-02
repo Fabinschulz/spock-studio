@@ -1,24 +1,36 @@
+import { useProjectSelectionContext } from '@/features/project-selection';
+import { Disclosure } from '@/shared/components';
 import { cn } from '@/shared/utils';
+import { Button } from '@mariliz/ui-kit';
 import { useId, type KeyboardEvent } from 'react';
+import { useLocation } from 'react-router';
 import styles from './AppShell.module.scss';
 import { NavEntry } from './NavEntry';
-import type { NavArea, NavItem } from './navigation';
+import { itemHolds, type NavArea, type NavItem } from './navigation';
 
 export const AREA_PANEL_ID = 'painel-da-area';
 
 interface AreaPanelProps {
   area: NavArea;
-  /** Vai no item Execuções. */
-  activity?: NavItem['activity'];
+  /** O aviso de cada item que tem um, pelo id: o Execuções e o Para revisar. */
+  badges?: Readonly<Record<string, NavItem['activity']>>;
   /** Janela estreita: o painel abre por cima do conteúdo e Esc o fecha. */
   overlay: boolean;
   onDismiss: () => void;
 }
 
 /** As telas da área aberta. O nome do painel é o da área, para o leitor de tela dizer onde a pessoa está. */
-export function AreaPanel({ area, activity, overlay, onDismiss }: AreaPanelProps) {
+export function AreaPanel({ area, badges, overlay, onDismiss }: AreaPanelProps) {
   const labelId = useId();
-  const items = area.items.map((item) => (item.id === 'runs' && activity ? { ...item, activity } : item));
+  const { selected, restoring, setSwitcherOpen } = useProjectSelectionContext();
+  const { pathname } = useLocation();
+  const items = area.items.map((item) => {
+    const activity = badges?.[item.id];
+    return activity ? { ...item, activity } : item;
+  });
+  // Sem projeto, só o que funciona fica à vista; o resto espera numa seção recolhida, aberta se a tela atual é uma delas.
+  const waiting = selected ? [] : items.filter((item) => item.needsProject);
+  const ready = items.filter((item) => !waiting.includes(item));
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (overlay && event.key === 'Escape') onDismiss();
@@ -36,13 +48,38 @@ export function AreaPanel({ area, activity, overlay, onDismiss }: AreaPanelProps
       <p id={labelId} className={styles.panelTitle}>
         {area.label}
       </p>
-      <ul className={styles.nav} role="list">
-        {items.map((item) => (
-          <li key={item.id}>
-            <NavEntry item={item} />
-          </li>
-        ))}
-      </ul>
+      {/* Enquanto o último projeto é reaberto, o aviso espera: senão aparece e some para quem já tem projeto. */}
+      {area.needsProjectNotice && !selected && !restoring ? (
+        <div className={styles.panelNotice}>
+          <p>{area.needsProjectNotice}</p>
+          <Button variant="outlined" color="inherit" size="small" onClick={() => setSwitcherOpen(true)}>
+            Abrir um projeto
+          </Button>
+        </div>
+      ) : null}
+      <NavList items={ready} />
+      {waiting.length > 0 ? (
+        <Disclosure
+          key={waiting.some((item) => itemHolds(item, pathname)) ? 'aberta' : 'recolhida'}
+          className={styles.panelLater}
+          summary="Depois de abrir um projeto"
+          defaultOpen={waiting.some((item) => itemHolds(item, pathname))}
+        >
+          <NavList items={waiting} />
+        </Disclosure>
+      ) : null}
     </nav>
+  );
+}
+
+function NavList({ items }: { items: readonly NavItem[] }) {
+  return (
+    <ul className={styles.nav} role="list">
+      {items.map((item) => (
+        <li key={item.id}>
+          <NavEntry item={item} />
+        </li>
+      ))}
+    </ul>
   );
 }

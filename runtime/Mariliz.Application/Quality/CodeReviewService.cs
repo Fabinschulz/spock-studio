@@ -7,16 +7,19 @@ using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Quality.Git;
+using Mariliz.Application.Quality.Rules;
 using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Quality;
 
 /// <summary>
 /// A revisão de código do próprio motor: lê o que mudou (só leitura), aplica os detectores e a análise de arquitetura, deixa os
-/// juízes decidirem e guarda o resultado na pasta de dados do Spock. Nada no projeto analisado é escrito, e nenhum comando do
-/// projeto roda. O que não pôde ser feito aparece como limitação no relatório, nunca como aprovação.
+/// juízes decidirem e guarda o resultado na pasta de dados do Spock. Nada no projeto analisado é escrito. Só o que a pessoa pede
+/// vai além disso: a revisão por modelo (envia o diff e o código ao redor, sem segredos, ao provedor configurado), a conferência de critérios de
+/// aceite e as verificações do projeto, que rodam comandos do próprio projeto e só com a autorização dela. O que não pôde ser
+/// feito aparece como limitação no relatório, nunca como aprovação.
 /// </summary>
-public sealed class CodeReviewService(
+public sealed partial class CodeReviewService(
     WorkspaceAuthorizer workspace,
     GitChangeReader git,
     IReviewStore store,
@@ -24,24 +27,50 @@ public sealed class CodeReviewService(
     IProjectFilesFactory filesFactory,
     IAuditLog audit,
     HarnessStatusService? harness = null,
-    ContextEngine? context = null)
+    ContextEngine? context = null,
+    ModelReviewer? modelReviewer = null,
+    QualityGateRunner? gateRunner = null,
+    DependencyScanner? dependencyScanner = null)
 {
     public const int MaxFindings = 200;
     public const int MaxStored = 100;
 
-    public async Task<ReviewRecord> ReviewWorkingTreeAsync(string projectId, CancellationToken ct)
+    public Task<ReviewRecord> ReviewWorkingTreeAsync(string projectId, CancellationToken ct) => ReviewWorkingTreeAsync(projectId, ReviewOptions.Default, ct);
+
+    public async Task<ReviewRecord> ReviewWorkingTreeAsync(string projectId, ReviewOptions options, CancellationToken ct)
     {
         var root = RequireRoot(projectId);
         var changes = await git.ReadWorkingTreeAsync(root, ct);
-        return Complete(projectId, root, changes, clock.UtcNow);
+        return await CompleteAsync(projectId, root, changes, options, clock.UtcNow, ct);
     }
 
-    public async Task<ReviewRecord> ReviewBranchAsync(string projectId, string baseRef, string? headRef, CancellationToken ct)
+    public Task<ReviewRecord> ReviewBranchAsync(string projectId, string baseRef, string? headRef, CancellationToken ct) =>
+        ReviewBranchAsync(projectId, baseRef, headRef, ReviewOptions.Default, ct);
+
+    public async Task<ReviewRecord> ReviewBranchAsync(string projectId, string baseRef, string? headRef, ReviewOptions options, CancellationToken ct)
     {
         var root = RequireRoot(projectId);
+        // As verificações do projeto rodam na pasta de trabalho: numa branch elas testariam outro estado que o do diff.
+        if (options.Gates.Count > 0)
+            throw new EngineException("REVIEW_GATES_NOT_FOR_BRANCH", "As verificações do projeto só rodam sobre as alterações locais: a branch não está na pasta de trabalho.");
         var changes = await git.ReadBranchAsync(root, baseRef, headRef, ct);
-        return Complete(projectId, root, changes, clock.UtcNow);
+        return await CompleteAsync(projectId, root, changes, options, clock.UtcNow, ct);
     }
+
+    public async Task<ReviewRecord> ReviewCommitAsync(string projectId, string commitRef, ReviewOptions options, CancellationToken ct)
+    {
+        var root = RequireRoot(projectId);
+        // As verificações rodam na pasta de trabalho, que não é o commit: o resultado não valeria para o que foi revisado.
+        if (options.Gates.Count > 0)
+            throw new EngineException("REVIEW_GATES_NOT_FOR_COMMIT", "As verificações do projeto só rodam sobre as alterações locais: o commit não está na pasta de trabalho.");
+        var changes = await git.ReadCommitAsync(root, commitRef, ct);
+        return await CompleteAsync(projectId, root, changes, options, clock.UtcNow, ct);
+    }
+
+    /// <summary>As verificações que o projeto oferece, para a pessoa escolher quais autorizar. Só lê arquivos.</summary>
+    public IReadOnlyList<GateCandidate> Gates(string projectId) => gateRunner?.Candidates(RequireRoot(projectId)) ?? [];
+
+    public bool ModelAvailable => modelReviewer?.Available ?? false;
 
     public IReadOnlyList<ReviewRecord> List(string projectId, int limit = 20)
     {
@@ -58,22 +87,31 @@ public sealed class CodeReviewService(
 
     private string RequireRoot(string projectId) => workspace.TryGetRoot(projectId, out var root) ? root : throw EngineErrors.ProjectNotAuthorized();
 
-    private ReviewRecord Complete(string projectId, string root, ChangeSet changes, DateTimeOffset startedAt)
+    private async Task<ReviewRecord> CompleteAsync(string projectId, string root, ChangeSet changes, ReviewOptions options, DateTimeOffset startedAt, CancellationToken ct)
     {
         var reviewId = ReviewIds.New();
         var limitations = new List<string>(changes.Limitations);
         var files = filesFactory.Open(root);
+        var rules = ResolveRules(files, limitations);
 
         var drafts = new List<FindingDraft>(ChangeDetectors.Run(changes));
-        var architectureNotRun = ArchitectureDrafts(projectId, files, changes, drafts, limitations);
-        var findings = Build(reviewId, projectId, changes, drafts, files, limitations);
+        // A análise de arquitetura lê a pasta de trabalho de hoje; um commit pode ser de qualquer época, então ela não vale para ele.
+        var architectureNotRun = changes.Mode == ReviewModes.Commit
+            ? "A análise de arquitetura lê a pasta de trabalho de hoje, não o commit revisado: ela não roda na revisão de commit."
+            : ArchitectureDrafts(projectId, files, changes, drafts, limitations);
+
+        // Só o que a pessoa pediu: modelo, critérios de aceite e verificações do projeto, cada um com o seu resultado no relatório.
+        var extras = await RunExtrasAsync(root, changes, options, drafts, limitations, ct);
+        var findings = Build(reviewId, projectId, changes, drafts, files, rules, limitations);
 
         var analyzed = changes.Files.Count(file => file.Analyzable);
-        var input = new JudgeInput(findings, changes.Files.Count + changes.Conflicts.Count, analyzed, changes.Truncated, limitations, architectureNotRun);
-        var judges = ReviewJudges.Evaluate(input);
+        var input = new JudgeInput(findings, changes.Files.Count + changes.Conflicts.Count, analyzed, changes.Truncated, limitations, architectureNotRun,
+            extras.GatesRequestedNotRun, extras.OptionalRequestedNotRun);
+        var judges = ReviewJudges.Evaluate(input, extras.Judges);
         var final = judges[^1];
 
-        limitations.Add("Nenhum comando do projeto foi executado: build, testes e lint não rodaram nesta revisão (quality gates: Q2).");
+        if (extras.Gates is null)
+            limitations.Add("Nenhum comando do projeto foi executado: build, testes e lint não rodaram nesta revisão (você pode pedir e autorizar, escolhendo as verificações).");
         limitations.Add("Os detectores olham padrões nas linhas adicionadas; não seguem o fluxo dos dados nem leem código fora do diff.");
         limitations.Add("As regras do Harness são texto para os agentes; o motor aplica as regras QR-* e a análise de arquitetura, e ainda não verifica cada regra do Harness (modelo de regras: Q4).");
 
@@ -82,7 +120,8 @@ public sealed class CodeReviewService(
         var record = new ReviewRecord(
             ReviewContract.Version, reviewId, projectId, changes.Mode, changes.Branch, changes.Base, changes.Head, changes.HeadCommit, startedAt, finished,
             final.Verdict, Summary(final, findings, analyzed), Counts(changes, findings, analyzed), FileList(changes), findings, judges,
-            [.. ReviewRules.All.Select(rule => rule.Id)], consulted, [.. limitations.Distinct(StringComparer.Ordinal)], NextActions(findings));
+            [.. ReviewRules.All.Where(rule => RuleRan(rule, extras)).Select(rule => rule.Id)], consulted, [.. limitations.Distinct(StringComparer.Ordinal)], NextActions(findings, gatesRan: extras.Gates is not null),
+            extras.ModelRuns, extras.Requirements, extras.Gates, extras.DependencyScan, options.Origin);
 
         store.Save(record);
         Prune(projectId);
@@ -93,10 +132,36 @@ public sealed class CodeReviewService(
             ["mode"] = record.Mode,
             ["verdict"] = record.Verdict,
             ["files"] = record.Counts.Files,
-            ["findings"] = record.Counts.Findings
+            ["findings"] = record.Counts.Findings,
+            // O que saiu do computador, em número: a lista de pacotes que a pessoa mandou consultar.
+            ["packagesSent"] = record.DependencyScan is { State: DependencyScanStates.Used or DependencyScanStates.Failed } scan ? scan.Packages : 0
         });
         return record;
     }
+
+    // Q4 (QD-1, opção B): a seção rules: do arquivo de declaração é lida e conferida, e o que foi aceito vale neste relatório (gravidade e
+    // modo da regra). O que foi recusado vira limitação, com o motivo. Sem a seção, as regras valem como o motor as define.
+    private static RuleResolution? ResolveRules(IProjectFiles files, List<string> limitations)
+    {
+        var declared = ProjectRuleReader.Read(files);
+        if (declared.IsEmpty) return null;
+        var resolution = RuleResolver.Resolve(RuleCatalog.Canonical, declared);
+        var adjusted = resolution.Rules.Where(rule => rule.Source == RuleSources.Project).ToList();
+        // Sem nenhum ajuste lido (seção ilegível, ou só itens sem id), não há o que o projeto declare: ficam só os avisos abaixo.
+        if (adjusted.Count > 0)
+            limitations.Add($"O projeto ajustou {adjusted.Count} regra(s) em rules: no arquivo de declaração, e os ajustes valem neste relatório: {string.Join("; ", adjusted.Take(MaxRuleIssuesShown).Select(Describe))}{(adjusted.Count > MaxRuleIssuesShown ? "; ..." : "")}.");
+        else if (declared.Declared.Count > 0)
+            limitations.Add($"O projeto declara {declared.Declared.Count} ajuste(s) de regra em rules: no arquivo de declaração, e nenhum mudou o que o motor já define.");
+        foreach (var issue in resolution.Issues.Take(MaxRuleIssuesShown))
+            limitations.Add(issue.Message);
+        if (resolution.Issues.Count > MaxRuleIssuesShown)
+            limitations.Add($"Mais {resolution.Issues.Count - MaxRuleIssuesShown} aviso(s) sobre rules: não foram listados.");
+        return resolution;
+    }
+
+    private static string Describe(ResolvedRule rule) =>
+        $"{rule.Rule.Id} ({string.Join(", ", new[] { rule.SeverityOverride is null ? null : $"gravidade {rule.SeverityOverride}", rule.ModeOverride is null ? null : $"modo {rule.ModeOverride}" }.Where(part => part is not null))})";
+    private const int MaxRuleIssuesShown = 5;
 
     // Devolve por que a análise não rodou (ou nulo). O que ela acha vale para o arquivo alterado, não para a linha: a análise
     // lê o projeto inteiro e não separa o que já existia antes da alteração.
@@ -154,7 +219,7 @@ public sealed class CodeReviewService(
             .FirstOrDefault(line => line.NewNumber is not null && line.Text.Contains(specifier, StringComparison.Ordinal));
     }
 
-    private List<ReviewFinding> Build(string reviewId, string projectId, ChangeSet changes, List<FindingDraft> drafts, IProjectFiles files, List<string> limitations)
+    private List<ReviewFinding> Build(string reviewId, string projectId, ChangeSet changes, List<FindingDraft> drafts, IProjectFiles files, RuleResolution? rules, List<string> limitations)
     {
         var now = clock.UtcNow;
         var byLine = changes.Files.SelectMany(file => file.AddedLines.Where(line => line.NewNumber is not null).Select(line => ((file.Path, line.NewNumber!.Value), line.Text)))
@@ -179,12 +244,17 @@ public sealed class CodeReviewService(
             }
 
             var onChanged = draft.Relation == EvidenceRelations.AddedLine;
+            // O ajuste do projeto em rules: vale para todo achado da regra; sem ele, vale o que o detector e a regra definem.
+            var adjusted = rules?.Rules.FirstOrDefault(item => item.Rule.Id == rule.Id);
+            var severity = adjusted?.SeverityOverride ?? draft.Severity ?? rule.Severity;
+            var confidence = draft.Confidence ?? rule.Confidence;
+            var mode = adjusted?.ModeOverride ?? RuleCatalog.DefaultMode(severity, confidence);
             result.Add(new ReviewFinding(
-                id, rule.Id, reviewId, projectId, draft.Path, draft.Line, draft.Line, onChanged, rule.Category,
-                draft.Severity ?? rule.Severity, draft.Confidence ?? rule.Confidence, rule.Title, Description(rule, draft),
+                id, rule.Id, reviewId, projectId, draft.Path, draft.Line, draft.Line, onChanged, draft.Category ?? rule.Category,
+                severity, confidence, draft.Title ?? rule.Title, Description(rule, draft),
                 new FindingEvidence(draft.Excerpt, draft.Relation, Origin(draft), draft.Symbol, Consulted(draft)),
-                rule.Expected, draft.Actual, rule.Suggestion, null, draft.ArchitectureRule is { } code ? $"architecture:{code}" : null,
-                "deterministic", draft.Detector, FindingStatuses.Open, now));
+                rule.Expected, draft.Actual, draft.Suggestion ?? rule.Suggestion, null, draft.ArchitectureRule is { } code ? $"architecture:{code}" : null,
+                draft.Source ?? "deterministic", draft.Detector, FindingStatuses.Open, now, mode));
         }
 
         if (stale > 0) limitations.Add($"{stale} achado(s) foram descartados porque o arquivo mudou enquanto a revisão rodava; revise de novo.");
@@ -250,7 +320,7 @@ public sealed class CodeReviewService(
 
     private static ReviewCounts Counts(ChangeSet changes, IReadOnlyList<ReviewFinding> findings, int analyzed)
     {
-        var graded = findings.Where(finding => finding.Severity != QualitySeverities.Informational).ToList();
+        var graded = findings.Where(finding => RuleCatalog.ModeOf(finding) != RuleModes.Informative).ToList();
         return new ReviewCounts(
             changes.Files.Count + changes.Conflicts.Count, analyzed, findings.Count,
             graded.Count(finding => finding.Confidence == FindingConfidences.Confirmed),
@@ -278,18 +348,21 @@ public sealed class CodeReviewService(
         return $"{head}: {final.Reason} {(analyzed == 1 ? "1 arquivo analisado" : $"{analyzed} arquivos analisados")}, {(findings.Count == 1 ? "1 achado" : $"{findings.Count} achados")}.";
     }
 
-    private static List<string> NextActions(IReadOnlyList<ReviewFinding> findings)
+    private static List<string> NextActions(IReadOnlyList<ReviewFinding> findings, bool gatesRan)
     {
         var actions = new List<string>();
         foreach (var finding in findings.Where(ReviewJudges.IsBlocking).Take(5))
-            actions.Add($"Corrija antes de seguir: {finding.Title} em {Where(finding)}.");
-        var warnings = findings.Count(finding => finding.Severity != QualitySeverities.Informational && !ReviewJudges.IsBlocking(finding));
+            actions.Add(Where(finding) is { Length: > 0 } where ? $"Corrija antes de seguir: {finding.Title} em {where}." : $"Corrija antes de seguir: {finding.Title}.");
+        var warnings = findings.Count(finding => RuleCatalog.ModeOf(finding) == RuleModes.Warning);
         if (warnings > 0) actions.Add($"Confira {(warnings == 1 ? "1 ponto" : $"{warnings} pontos")} que o motor não consegue provar sozinho.");
-        actions.Add("Rode o build e os testes do projeto: o Spock não os executou nesta revisão.");
+        // Se as verificações rodaram, o resultado delas já está no relatório: o aviso de que nada foi executado seria falso.
+        if (!gatesRan) actions.Add("Rode o build e os testes do projeto: o Spock não os executou nesta revisão.");
         return actions;
     }
 
-    private static string Where(ReviewFinding finding) => finding.StartLine is { } line ? $"{finding.Path}:{line}" : finding.Path;
+    // Um achado do projeto inteiro (a verificação que falhou) tem a pasta "." como caminho: dizer "em ." não aponta lugar nenhum.
+    private static string Where(ReviewFinding finding) =>
+        finding.Path is "." or "" ? "" : finding.StartLine is { } line ? $"{finding.Path}:{line}" : finding.Path;
 
     private void Prune(string projectId)
     {

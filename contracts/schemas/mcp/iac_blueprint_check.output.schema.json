@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/iac_blueprint_check.output.schema.json",
+  "type": "object",
+  "required": [
+    "project",
+    "valid",
+    "checks",
+    "failures",
+    "files",
+    "costs"
+  ],
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "O nome do projeto do desenho."
+    },
+    "valid": {
+      "type": "boolean",
+      "description": "O desenho passa em todas as verificações."
+    },
+    "checks": {
+      "type": "object",
+      "description": "Quantas verificações passaram.",
+      "required": [
+        "passed",
+        "total"
+      ],
+      "properties": {
+        "passed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Passaram."
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Feitas."
+        }
+      },
+      "additionalProperties": false
+    },
+    "failures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma verificação que falhou.",
+        "required": [
+          "id",
+          "description",
+          "detail",
+          "fact"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id da verificação."
+          },
+          "description": {
+            "type": "string",
+            "description": "O que foi conferido."
+          },
+          "detail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O motivo."
+          },
+          "fact": {
+            "type": "boolean",
+            "description": "É um fato da conta (a pessoa ou a conexão cloud informa; não invente), não um ajuste do desenho."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Vazio quando o desenho passa."
+    },
+    "files": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "description": "Arquivos que a geração escreveria em infra/; nulo quando o desenho não passa."
+    },
+    "costs": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "object",
+        "description": "O que seria cobrado.",
+        "required": [
+          "resource",
+          "billing"
+        ],
+        "properties": {
+          "resource": {
+            "type": "string",
+            "description": "Recurso."
+          },
+          "billing": {
+            "type": "string",
+            "description": "Como é cobrado; sem valores."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "O que seria cobrado; nulo quando o desenho não passa."
+    }
+  },
+  "additionalProperties": false
+}

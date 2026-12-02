@@ -41,12 +41,14 @@ public static class CapabilitySummaries
         _ => Generic(result)
     };
 
+    public const string ProfileMissing = "O projeto ainda não foi analisado.";
+
     private static CapabilitySummary Profile(JsonObject result)
     {
-        if (result["profile"] is not JsonObject profile) return new CapabilitySummary("O projeto ainda não foi analisado.", ["Sem perfil tecnológico guardado."]);
+        if (result["profile"] is not JsonObject profile) return new CapabilitySummary(ProfileMissing, ["Sem perfil tecnológico guardado."]);
         var technologies = Array(profile, "technologies");
         var names = technologies.Select(item => Text(item, "name")).Where(name => name is not null).Cast<string>().Distinct().Take(8).ToList();
-        var evidence = new List<string> { $"{Plural(technologies.Count, "tecnologia encontrada", "tecnologias encontradas")}." };
+        var evidence = new List<string>();
         if (names.Count > 0) evidence.Add("Entre elas: " + string.Join(", ", names) + ".");
         var tooling = Array(profile, "tooling").Count;
         if (tooling > 0) evidence.Add($"{Plural(tooling, "ferramenta de build e teste", "ferramentas de build e teste")}.");
@@ -85,6 +87,8 @@ public static class CapabilitySummaries
         evidence.AddRange(risks.Take(5).Select(item => $"{Text(item, "title") ?? "Risco"} ({Text(item, "severity") ?? "?"})."));
         var partial = result["complete"] is JsonValue c && c.TryGetValue<bool>(out var done) && !done;
         if (partial) evidence.Add("A última sincronização foi parcial: o resultado pode estar incompleto.");
+        var riskRules = Management.MetricCatalog.Get("riskRules");
+        evidence.Add($"Definições (catálogo de métricas v{Management.MetricCatalog.Version}): [riskRules] {riskRules.Definition} {riskRules.Formula}");
         return new CapabilitySummary(risks.Count == 0 ? "Nenhum risco encontrado pelas regras do motor." : $"{Plural(risks.Count, "risco encontrado", "riscos encontrados")}.", evidence);
     }
 
@@ -95,7 +99,7 @@ public static class CapabilitySummaries
         // Campo ausente é "sem dado", nunca zero: zero diria que o motor olhou e não achou.
         var total = Number(summary, "total") ?? (HasList(result, "runs") ? Array(result, "runs").Count : null);
         var head = total is { } known ? Plural(known, "execução", "execuções") : "Total sem dado";
-        return new CapabilitySummary($"{head}: {Count(Number(summary, "running"))} em andamento e {Count(Number(summary, "awaitingApproval"))} aguardando aprovação.", []);
+        return new CapabilitySummary($"{head}: {Activity(Number(summary, "running"), "em andamento")} e {Activity(Number(summary, "awaitingApproval"), "aguardando aprovação")}.", []);
     }
 
     private static CapabilitySummary Models(JsonObject result)
@@ -124,6 +128,14 @@ public static class CapabilitySummaries
             counts.AddRange(((JsonObject)pair.Value!).Where(inner => inner.Value is JsonArray).Select(inner => $"{pair.Key}.{inner.Key}: {((JsonArray)inner.Value!).Count}"));
         return new CapabilitySummary("Leitura concluída.", counts.Count == 0 ? [] : [string.Join("; ", counts.Take(8)) + "."]);
     }
+
+    // Zero é "nenhuma": "0 em andamento e 0 aguardando aprovação" lia como se a conta tivesse falhado.
+    private static string Activity(int? count, string phrase) => count switch
+    {
+        null => $"{NoValue} {phrase}",
+        0 => $"nenhuma {phrase}",
+        _ => $"{count} {phrase}"
+    };
 
     private static string StateLabel(string state) => state switch
     {

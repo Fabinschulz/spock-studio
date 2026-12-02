@@ -2,7 +2,10 @@ import reachFixture from '@contracts/fixtures/integrations/reach.json';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+const { openExternalLink } = vi.hoisted(() => ({ openExternalLink: vi.fn() }));
+vi.mock('@/shared/api/external-link', () => ({ openExternalLink }));
 
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
@@ -41,7 +44,7 @@ describe('Integrações · conexões', () => {
     const engine = fakeIntegrationEngine();
     const { container } = render(page(engine.client, null));
 
-    expect(await screen.findByText('Nenhuma conexão ainda.')).toBeInTheDocument();
+    expect(await screen.findByText(/Você ainda não conectou nenhuma ferramenta/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Conectar GitHub' }));
 
     const form = screen.getByRole('form', { name: 'Nova conexão com GitHub' });
@@ -64,6 +67,59 @@ describe('Integrações · conexões', () => {
     });
 
     await expectNoA11yViolations(container);
+  });
+
+  it('explica como criar a credencial, abre a página certa e avisa do que está errado no campo', async () => {
+    const engine = fakeIntegrationEngine();
+    render(page(engine.client, null));
+
+    expect(await screen.findByText(/Deixa o Spock Studio ler os pull requests/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Conectar Jira Cloud' }));
+
+    const form = screen.getByRole('form', { name: 'Nova conexão com Jira Cloud' });
+    const guide = within(form).getByRole('region', { name: /Como criar o token do Jira/ });
+    expect(within(guide).getAllByRole('listitem').length).toBeGreaterThanOrEqual(4);
+    await userEvent.click(within(guide).getByRole('button', { name: 'Abrir a página de tokens da Atlassian' }));
+    expect(openExternalLink).toHaveBeenCalledWith('https://id.atlassian.com/manage-profile/security/api-tokens');
+
+    await userEvent.type(within(form).getByLabelText('Endereço do site'), 'https://sistema.exemplo.com');
+    await userEvent.type(within(form).getByLabelText('E-mail da conta'), 'sem-arroba');
+    await userEvent.tab();
+    expect(within(form).getByText(/Use o endereço do seu Jira/)).toBeInTheDocument();
+    expect(within(form).getByText(/Informe o e-mail completo da conta/)).toBeInTheDocument();
+    expect(within(form).getByRole('button', { name: 'Conectar' })).toBeDisabled();
+  });
+
+  it('aceita o endereço do Jira sem https e com caminho, e envia só o endereço do site', async () => {
+    const engine = fakeIntegrationEngine();
+    render(page(engine.client, null));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Conectar Jira Cloud' }));
+    const form = screen.getByRole('form', { name: 'Nova conexão com Jira Cloud' });
+    await userEvent.type(
+      within(form).getByLabelText('Endereço do site'),
+      'Portal-Easymart.atlassian.net/jira/projects'
+    );
+    await userEvent.type(within(form).getByLabelText('E-mail da conta'), 'ana@empresa.com.br');
+    await userEvent.type(within(form).getByLabelText('Token de API'), 'token-de-teste-1234');
+    await userEvent.click(within(form).getByRole('button', { name: 'Conectar' }));
+
+    await waitFor(() =>
+      expect(engine.calls.find((call) => call.method === 'connection.create')?.params).toMatchObject({
+        provider: 'jira',
+        settings: { site: 'https://portal-easymart.atlassian.net', email: 'ana@empresa.com.br' }
+      })
+    );
+  });
+
+  it('abrir o formulário leva o foco ao primeiro campo, e cancelar o devolve ao botão que o abriu', async () => {
+    render(page(fakeIntegrationEngine().client, null));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Conectar GitHub' }));
+    expect(screen.getByLabelText('Nome da conexão')).toHaveFocus();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('button', { name: 'Conectar GitHub' })).toHaveFocus();
   });
 
   it('diz o motivo quando o provedor recusa e mantém o formulário', async () => {
@@ -268,7 +324,7 @@ describe('Integrações · vínculo com o projeto', () => {
 
     await userEvent.click(within(row).getByRole('button', { name: 'Sincronizar' }));
     expect(await within(row).findByText('Sincronizando')).toBeInTheDocument();
-    expect(within(row).getByRole('button', { name: 'Sincronizar' })).toBeDisabled();
+    expect(within(row).getByRole('button', { name: 'Sincronizando…' })).toBeDisabled();
 
     // O motor avisa quando a sincronização termina e a lista é relida na hora, sem esperar a leitura de segurança.
     await waitFor(() => expect(within(row).getByText('Concluída')).toBeInTheDocument(), { timeout: 5000 });
@@ -307,6 +363,29 @@ describe('Integrações · vínculo com o projeto', () => {
         dataKinds: ['issues']
       })
     );
+  });
+
+  it('o controle das IDEs muda o nível sem mexer no contexto dos agentes do Spock nem no recorte', async () => {
+    const engine = fakeIntegrationEngine({ connections: [githubConnection] });
+    engine.seed(loja.projectId);
+    render(page(engine.client, loja));
+    const row = await linkedRow();
+    await userEvent.click(within(row).getByRole('button', { name: 'Ajustar recorte' }));
+    const ide = within(row).getByRole('combobox', { name: 'O que as IDEs conectadas recebem desta fonte' });
+    expect(ide).toHaveTextContent('Números e datas');
+
+    await userEvent.click(ide);
+    await userEvent.click(await screen.findByRole('option', { name: 'Números, dados e descrição de cada item' }));
+
+    await waitFor(() =>
+      expect(engine.calls.find((call) => call.method === 'integration.configure')?.params).toMatchObject({
+        ide: 'full'
+      })
+    );
+    const change = engine.calls.find((call) => call.method === 'integration.configure')?.params;
+    expect(change).not.toHaveProperty('feedsKnowledge');
+    expect(change).not.toHaveProperty('dataKinds');
+    expect(within(row).getByText(/Nela costumam estar os critérios de aceite/)).toBeInTheDocument();
   });
 
   it('o vínculo de um projeto não aparece quando outro projeto está aberto', async () => {
@@ -447,6 +526,18 @@ describe('Integrações · o que a conexão alcança', () => {
       'acme/app: Não. Nenhum item entra no índice dos agentes de engenharia, e ao assistente gerencial vão só números, datas e identificadores de itens, nunca os títulos.'
     );
     expect(engine.calls.some((call) => call.method === 'connection.reach')).toBe(true);
+  });
+
+  it.each([
+    ['none', 'Às IDEs conectadas não chega nada desta fonte.'],
+    ['summary', 'Às IDEs conectadas chegam só números, estados e datas, nunca os títulos dos itens.'],
+    ['items', 'sem a descrição.'],
+    ['full', 'que vai marcada como texto de terceiros.']
+  ] as const)('diz o que as IDEs conectadas recebem de uma fonte no nível %s', async (ide, sentence) => {
+    const engine = fakeIntegrationEngine({ connections: [githubConnection], reach: withProject({ ide }) });
+    render(page(engine.client, null));
+
+    expect(answerTo(await rowOf(), CONTEXT)).toHaveTextContent(sentence);
   });
 
   it('quando o projeto autorizou, diz o que passa a ser enviado ao provedor de IA', async () => {

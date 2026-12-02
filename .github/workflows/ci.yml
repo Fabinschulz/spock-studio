@@ -183,8 +183,14 @@ jobs:
       - name: testes do host
         working-directory: desktop/host/src-tauri
         run: cargo test --locked
+      # O destino do envio de erros (ADR-0012) entra só aqui, no build que sai do master: a interface o lê como VITE_SENTRY_DSN e o
+      # host o compila como SPOCK_SENTRY_DSN. Instalador de PR é para teste e não leva destino, para os erros de quem testa não
+      # chegarem ao projeto de produção (e PRs de fork nem têm o segredo). Sem o segredo cadastrado o build sai igual, sem destino.
       - name: instalador
         working-directory: desktop/host
+        env:
+          VITE_SENTRY_DSN: ${{ github.event_name == 'push' && secrets.SENTRY_DSN || '' }}
+          SPOCK_SENTRY_DSN: ${{ github.event_name == 'push' && secrets.SENTRY_DSN || '' }}
         run: pnpm tauri build --target ${{ matrix.triple }} --bundles ${{ matrix.bundles }}
       # Smoke do instalador: abre o instalador gerado (não a pasta que a CI montou antes dele) e roda o grafo com o Python que
       # ele leva dentro. Pega o que o Tauri faz com os recursos: arquivos omitidos, permissão de execução, links simbólicos.

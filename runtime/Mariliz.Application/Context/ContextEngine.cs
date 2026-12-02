@@ -14,8 +14,9 @@ using Mariliz.Core.Text;
 namespace Mariliz.Application.Context;
 
 // F2 (CONTEXT_ENGINE.md): para um projeto, uma intenção e um orçamento, devolve um pacote ordenado, compacto e rastreável.
-// Só compõe o que os serviços já sabem; não calcula métrica, não lê conteúdo de fonte externa e não usa modelo para escolher.
-public sealed class ContextEngine(
+// Só compõe o que os serviços já sabem; não calcula métrica, não chama fonte externa e não usa modelo para escolher. O bootstrap e a
+// arquitetura ficam neste arquivo; as demais intenções, em ContextEngine.<Intenção>.cs, e o foco, em ContextEngine.Focus.cs.
+public sealed partial class ContextEngine(
     WorkspaceAuthorizer workspace,
     HarnessStatusService harness,
     ITechnologyProfileStore profiles,
@@ -23,7 +24,8 @@ public sealed class ContextEngine(
     IClock clock,
     IntegrationHub? integrations = null,
     CloudHub? cloud = null,
-    ReleaseCatalog? releases = null)
+    ReleaseCatalog? releases = null,
+    ContextSources? sources = null)
 {
     public const int DefaultBootstrapBudget = 1500;
     public const int MinBudget = 200;
@@ -53,22 +55,34 @@ public sealed class ContextEngine(
         ("warnings", "Avisos")
     ];
 
-    public ContextPackage Compose(string projectId, string intent, int? budgetTokens = null)
+    public ContextPackage Compose(string projectId, string intent, int? budgetTokens = null) => Build(projectId, intent, budgetTokens, null);
+
+    // A autorização vem antes de tudo, e o orçamento e a intenção antes de qualquer leitura (o foco, em ComposeAsync, também).
+    private int Check(string projectId, string intent, int? budgetTokens)
     {
         if (!workspace.IsAuthorized(projectId)) throw EngineErrors.ProjectNotAuthorized();
         if (!ContextIntents.Available.Contains(intent, StringComparer.Ordinal))
             throw new EngineException("CONTEXT_INTENT_UNKNOWN",
                 $"Intenção '{intent}' não disponível. Disponíveis nesta versão: {string.Join(", ", ContextIntents.Available)}.");
-        var budget = budgetTokens ?? DefaultBootstrapBudget;
+        var budget = budgetTokens ?? ContextIntents.DefaultBudget(intent);
         if (budget is < MinBudget or > MaxBudget)
             throw new EngineException("CONTEXT_BUDGET_INVALID", $"O orçamento precisa ficar entre {MinBudget} e {MaxBudget} tokens.");
+        return budget;
+    }
+
+    private ContextPackage Build(string projectId, string intent, int? budgetTokens, FocusResolution? focus)
+    {
+        var budget = Check(projectId, intent, budgetTokens);
 
         var now = clock.UtcNow;
         var project = workspace.Projects().Single(p => p.ProjectId == projectId);
         var stableId = workspace.StableIdOf(projectId);
         var naming = workspace.NamingOf(projectId);
         var status = harness.Inspect(projectId);
-        var links = integrations?.Projects.List(projectId) ?? [];
+        var allLinks = integrations?.Projects.List(projectId) ?? [];
+        // Fonte fechada para a IDE não aparece nem pelo nome: o pacote só diz quantas ficaram de fora.
+        var links = allLinks.Where(link => link.Policy.Ide != IdeLevel.None).ToList();
+        var closedForIde = allLinks.Count - links.Count;
         var cloudLinks = cloud?.Projects.List(projectId) ?? [];
         var limitations = new List<string>();
         var candidates = new List<ContextItem>();
@@ -77,7 +91,7 @@ public sealed class ContextEngine(
         var stored = profiles.Read(projectId);
         // Logo depois da identidade: é o que impede o agente de trazer recurso de outra geração para o projeto.
         var versions = Versions(stored, now).ToList();
-        var version = Version(project, stableId, links, cloudLinks, status);
+        var version = Version(project, stableId, allLinks, cloudLinks, status);
         if (versions.Count > 0)
             version = "ctx-" + Hashing.Sha256(string.Join("\n", [version, .. versions.Select(item => item.Text)]))[..16];
         if (intent == ContextIntents.Architecture)
@@ -93,15 +107,32 @@ public sealed class ContextEngine(
             sections = ArchitectureSections;
             version = "ctx-" + Hashing.Sha256(string.Join("\n", [version, .. stacks.Select(item => item.Ref), .. patterns.Select(p => p.Id)]))[..16];
         }
+        else if (intent is not ContextIntents.Bootstrap)
+        {
+            var scope = new IntentScope(projectId, now, naming, status, stored, versions, allLinks, links, closedForIde, cloudLinks, stableId, focus);
+            var composed = intent switch
+            {
+                ContextIntents.Development => Development(scope),
+                ContextIntents.Investigation => Investigation(scope),
+                ContextIntents.Management => Management(scope),
+                ContextIntents.Infrastructure => Infrastructure(scope),
+                _ => Delivery(scope)
+            };
+            candidates.AddRange(composed.Items);
+            limitations.AddRange(composed.Limitations);
+            sections = composed.Sections;
+            // O nome da intenção entra no hash: dois pacotes diferentes do mesmo projeto não podem ter a mesma versão.
+            version = "ctx-" + Hashing.Sha256(string.Join("\n", [version, intent, .. composed.VersionParts]))[..16];
+        }
         else
         {
             if (integrations is null) limitations.Add("As integrações não estão disponíveis nesta sessão do motor: o pacote não fala de Jira, GitHub e afins.");
             if (cloud is null) limitations.Add("As conexões cloud não estão disponíveis nesta sessão do motor.");
             candidates.AddRange(versions);
-            candidates.AddRange(Policies(links, cloudLinks));
-            candidates.AddRange(Connections(links, cloudLinks, now));
+            candidates.AddRange(Policies(links, cloudLinks, closedForIde));
+            candidates.AddRange(Connections(links, cloudLinks, closedForIde, now));
             candidates.AddRange(Harness(status, naming));
-            candidates.AddRange(Warnings(projectId, stableId, now, naming));
+            candidates.AddRange(Warnings(stableId, stored, now, naming));
             sections = BootstrapSections;
         }
 
@@ -109,10 +140,14 @@ public sealed class ContextEngine(
         var title = $"# Contexto do projeto {project.DisplayName} ({intent})";
         var kept = new List<ContextItem>();
         var omitted = new List<ContextOmission>();
+        // A ordem dos candidatos é a prioridade, e ela é estrita: depois do primeiro que não cabe, nada de prioridade menor entra,
+        // mesmo que coubesse no que sobrou. Senão um aviso curto tomava o lugar de uma política que ficou de fora.
+        var full = false;
         foreach (var item in candidates)
         {
-            if (counter.Count(Render(title, sections, [.. kept, item], limitations)) <= budget) kept.Add(item);
-            else omitted.Add(new ContextOmission(item.Section, item.Ref, "Não coube no orçamento de tokens."));
+            full = full || counter.Count(Render(title, sections, [.. kept, item], limitations)) > budget;
+            if (full) omitted.Add(new ContextOmission(item.Section, item.Ref, "Não coube no orçamento de tokens."));
+            else kept.Add(item);
         }
         // O aviso do que ficou de fora também gasta tokens: se ele estourar o orçamento, sai mais um item do fim.
         var text = Render(title, sections, kept, limitations, omitted.Count);
@@ -125,7 +160,7 @@ public sealed class ContextEngine(
         }
 
         return new ContextPackage(projectId, stableId, intent, budget, counter.Count(text), counter.Method,
-            version, now, kept, omitted, limitations, text);
+            version, now, kept, omitted, limitations, text, focus?.Info);
     }
 
     private static IEnumerable<ContextItem> Identity(AuthorizedProject project, string? stableId, DateTimeOffset now, HarnessNaming naming)
@@ -137,16 +172,21 @@ public sealed class ContextEngine(
                 naming.Declaration, stableId, ContextClassifications.Declared, now, ContextFreshness.Fresh);
     }
 
-    private IEnumerable<ContextItem> Policies(IReadOnlyList<ProjectIntegration> links, IReadOnlyList<CloudProjectLink> cloudLinks)
+    private IEnumerable<ContextItem> Policies(IReadOnlyList<ProjectIntegration> links, IReadOnlyList<CloudProjectLink> cloudLinks, int closedForIde)
     {
         foreach (var link in links)
         {
             var reach = link.Policy.FeedsKnowledge
                 ? "o conteúdo entra no índice de conhecimento do projeto"
                 : "o conteúdo fica só na gestão, fora do índice de conhecimento";
-            yield return new ContextItem("policies", $"{IntegrationName(link)} ({link.Provider}) · {link.Scope.ResourceName}: {reach}.",
+            yield return new ContextItem("policies",
+                $"{IntegrationName(link)} ({link.Provider}) · {link.Scope.ResourceName}: {reach}; {IdeReach(link.Policy.Ide)}.",
                 "spock", link.Id, ContextClassifications.Declared, link.LinkedAt, ContextFreshness.Fresh);
         }
+        if (closedForIde > 0)
+            yield return new ContextItem("policies",
+                $"{closedForIde} {(closedForIde == 1 ? "integração vinculada" : "integrações vinculadas")} com o contexto fechado para a IDE por decisão do projeto: nada dela aparece aqui.",
+                "spock", "ide-closed", ContextClassifications.Declared, DateTimeOffset.UnixEpoch, ContextFreshness.Fresh);
         foreach (var link in cloudLinks)
         {
             var agents = link.AgentAccess ? "agentes podem ler" : "agentes não leem";
@@ -157,8 +197,9 @@ public sealed class ContextEngine(
     }
 
     private IEnumerable<ContextItem> Connections(IReadOnlyList<ProjectIntegration> links, IReadOnlyList<CloudProjectLink> cloudLinks,
-        DateTimeOffset now)
+        int closedForIde, DateTimeOffset now)
     {
+        if (links.Count == 0 && cloudLinks.Count == 0 && closedForIde > 0) yield break;
         if (links.Count == 0 && cloudLinks.Count == 0)
         {
             yield return new ContextItem("connections", "Nenhuma integração nem conexão cloud vinculada a este projeto.",
@@ -167,8 +208,7 @@ public sealed class ContextEngine(
         }
         foreach (var link in links)
         {
-            var items = integrations!.Projects.Data(link).Items.Values;
-            DateTimeOffset? synced = items.Count == 0 ? null : items.Max(item => item.SyncedAt);
+            var synced = integrations!.Projects.Data(link).AsOf;
             var freshness = synced is null ? ContextFreshness.Unknown
                 : now - synced.Value <= IntegrationFreshFor ? ContextFreshness.Fresh : ContextFreshness.Stale;
             var when = synced is { } at ? $"dados lidos em {Stamp(at)}" : "ainda sem dados lidos";
@@ -274,13 +314,12 @@ public sealed class ContextEngine(
                 "spock", "profile", ContextClassifications.Calculated, profile.AnalyzedAt, ContextFreshness.Stale);
     }
 
-    private IEnumerable<ContextItem> Warnings(string projectId, string? stableId, DateTimeOffset now, HarnessNaming naming)
+    private static IEnumerable<ContextItem> Warnings(string? stableId, TechnologyProfile? profile, DateTimeOffset now, HarnessNaming naming)
     {
         if (stableId is null)
             yield return new ContextItem("warnings",
                 $"Sem id estável (project.id no {naming.Declaration}): planeje e aplique o Harness no Spock para que clones e worktrees sejam o mesmo projeto.",
                 "spock", "project.id", ContextClassifications.Calculated, now, ContextFreshness.Fresh);
-        var profile = profiles.Read(projectId);
         if (profile is null)
             yield return new ContextItem("warnings", "Tecnologias ainda não analisadas no Spock.",
                 "spock", "profile", ContextClassifications.Calculated, now, ContextFreshness.Unknown);
@@ -317,7 +356,7 @@ public sealed class ContextEngine(
     {
         var parts = new List<string> { project.ProjectId, stableId ?? "", project.DisplayName };
         parts.AddRange(links.OrderBy(link => link.Id, StringComparer.Ordinal)
-            .Select(link => $"i|{link.Id}|{IntegrationName(link)}|{link.Scope.ResourceName}|{link.Policy.FeedsKnowledge}"));
+            .Select(link => $"i|{link.Id}|{IntegrationName(link)}|{link.Scope.ResourceName}|{link.Policy.FeedsKnowledge}|{link.Policy.Ide}"));
         parts.AddRange(cloudLinks.OrderBy(link => link.Id, StringComparer.Ordinal)
             .Select(link => $"c|{link.Id}|{CloudName(link)}|{string.Join(",", link.Capabilities.Order(StringComparer.Ordinal))}|{link.AgentAccess}"));
         parts.Add($"h|{status.Applied}|{status.AiEnvironment}|{status.SpecificationVersion}");
@@ -325,6 +364,13 @@ public sealed class ContextEngine(
         parts.AddRange(status.Excluded.Select(component => $"x|{component.Id}").Order(StringComparer.Ordinal));
         return "ctx-" + Hashing.Sha256(string.Join("\n", parts))[..16];
     }
+
+    private static string IdeReach(IdeLevel level) => level switch
+    {
+        IdeLevel.Items => "a IDE recebe números, estados e datas e, do item que pedir pelo id, título, situação e demais metadados, sem a descrição",
+        IdeLevel.Full => "a IDE recebe números, estados e datas e, do item que pedir pelo id, os metadados e a descrição (texto da fonte, não confiável)",
+        _ => "a IDE recebe só números, estados e datas, sem títulos de itens"
+    };
 
     private string IntegrationName(ProjectIntegration link) =>
         integrations?.Connections.List().FirstOrDefault(c => c.Id == link.ConnectionId)?.Name ?? link.Provider;

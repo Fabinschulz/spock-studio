@@ -18,7 +18,7 @@ public sealed class IdeConnection(string? enginePath, Func<bool>? launcherAvaila
         ["projectArgument"] = McpOptions.ProjectArgument,
         // O comando a usar no lugar de command quando o lançador existe; nulo quando não.
         ["launcher"] = launcherAvailable?.Invoke() == true ? Launcher : null,
-        ["tools"] = new JsonArray(ProjectContextTools.Catalog
+        ["tools"] = new JsonArray(McpCatalog.Fixed
             .Select(tool => (JsonNode)new JsonObject { ["name"] = tool.Name, ["title"] = tool.Title, ["description"] = tool.Description })
             .ToArray())
     };

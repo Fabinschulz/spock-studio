@@ -22,7 +22,8 @@ public sealed class ModelGateway(
     public const int MaxChatText = 64000;
 
     private readonly TimeSpan _chatTimeout = chatTimeout ?? ModelTimeouts.Chat;
-    private readonly TimeSpan _timeout = timeout ?? TimeSpan.FromSeconds(10);
+    // A primeira chamada de um modelo de topo, ou de um gateway frio, passa dos 10 s de antes e marcava como erro uma chave que estava certa.
+    private readonly TimeSpan _timeout = timeout ?? TimeSpan.FromSeconds(30);
 
     // O provedor só precisa aceitá-la; a resposta não é usada.
     public const string ProbePrompt = "Responda apenas: ok";
@@ -181,7 +182,21 @@ public sealed class ModelGateway(
         foreach (var purpose in dropped) preferences.Write(purpose, null);
     }
 
+    // Falha do lado do provedor (demora, indisponível, sobrecarregado) não diz nada sobre a chave: uma segunda tentativa evita que um tropeço
+    // passageiro marque como "Com erro" uma chave válida. Chave recusada ou limite de uso não se repete.
     private async Task ProbeAsync(ModelProvider provider, string key, CancellationToken ct)
+    {
+        try
+        {
+            await ProbeOnceAsync(provider, key, ct);
+        }
+        catch (EngineException ex) when (ex.Code is "MODEL_TIMEOUT" or "MODEL_UNAVAILABLE" or "MODEL_OVERLOADED")
+        {
+            await ProbeOnceAsync(provider, key, ct);
+        }
+    }
+
+    private async Task ProbeOnceAsync(ModelProvider provider, string key, CancellationToken ct)
     {
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
         budget.CancelAfter(_timeout);

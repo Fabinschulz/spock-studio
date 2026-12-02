@@ -1,0 +1,2944 @@
+{
+  "schema": "review-measure.v1",
+  "method": "szz",
+  "generatedAt": "2026-12-01",
+  "params": {
+    "maxFiles": 6,
+    "maxRemoved": 80,
+    "maxIntroFiles": 40
+  },
+  "stats": {
+    "cases": 88,
+    "commits": 544,
+    "control_candidates": 85,
+    "controls": 60,
+    "defect_lines": 430,
+    "fix_commits": 129,
+    "fix_skipped_size": 44,
+    "fix_traced": 85,
+    "intro_skipped_parents": 1,
+    "intro_skipped_size": 12
+  },
+  "cases": [
+    {
+      "id": "05ac6e5324bf",
+      "commit": "05ac6e5324bfbbc669109207151e52462b382cdc",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/configure-project/steps/result-step/result-step.tsx",
+          "line": 71,
+          "fix": "17f4ccbb5924"
+        },
+        {
+          "path": "desktop/ui/src/features/configure-project/steps/result-step/result-step.tsx",
+          "line": 72,
+          "fix": "17f4ccbb5924"
+        }
+      ]
+    },
+    {
+      "id": "0a19e284e144",
+      "commit": "0a19e284e144659903f2950b2a1510ab6cc6258a",
+      "defects": [
+        {
+          "path": "intelligence/knowledge/index.py",
+          "line": 232,
+          "fix": "35927d4fd1a3"
+        },
+        {
+          "path": "intelligence/knowledge/index.py",
+          "line": 233,
+          "fix": "35927d4fd1a3"
+        }
+      ]
+    },
+    {
+      "id": "0cce7b52b7c7",
+      "commit": "0cce7b52b7c74b9cce9408405e06bf77d3f3d1da",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/quality/components/review-extras.tsx",
+          "line": 59,
+          "fix": "fda256abef1e"
+        },
+        {
+          "path": "desktop/ui/src/features/quality/quality-page.test.tsx",
+          "line": 226,
+          "fix": "fda256abef1e"
+        }
+      ]
+    },
+    {
+      "id": "0d4debcd5679",
+      "commit": "0d4debcd567955a0d2afd18d218df6b3a9dd6daa",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/settings/components/connect-provider.module.scss",
+          "line": 4,
+          "fix": "756e424d2788"
+        }
+      ]
+    },
+    {
+      "id": "17251cf6ca42",
+      "commit": "17251cf6ca42a90f89ba0afa76b60fe53f99b101",
+      "defects": [
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/ManagementEvalLiveTests.cs",
+          "line": 52,
+          "fix": "54932819da55"
+        }
+      ]
+    },
+    {
+      "id": "1968edf121f2",
+      "commit": "1968edf121f28e78975792056c31740d1d7135cc",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/idea/components/scope-section.tsx",
+          "line": 105,
+          "fix": "b1b1c59dbc3e"
+        }
+      ]
+    },
+    {
+      "id": "1aed78ef4d18",
+      "commit": "1aed78ef4d188fc6b3cf37e4e16fb1c1fe2134ce",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Application/Mcp/McpProjectResolver.cs",
+          "line": 10,
+          "fix": "196e82bf8953"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Mcp/McpProjectResolver.cs",
+          "line": 21,
+          "fix": "196e82bf8953"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Mcp/McpServer.cs",
+          "line": 27,
+          "fix": "196e82bf8953"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Mcp/ProjectBriefing.cs",
+          "line": 39,
+          "fix": "db92feb9e35c"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/McpServerTests.cs",
+          "line": 158,
+          "fix": "db92feb9e35c"
+        }
+      ]
+    },
+    {
+      "id": "1cbd5b8a0c4a",
+      "commit": "1cbd5b8a0c4a6d70135fb35d32d5d671821d9dc5",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/engineering-request/engineering-request-page.test.tsx",
+          "line": 96,
+          "fix": "6a61a3c88a87"
+        },
+        {
+          "path": "desktop/ui/src/features/engineering-request/engineering-request-page.tsx",
+          "line": 42,
+          "fix": "6a61a3c88a87"
+        }
+      ]
+    },
+    {
+      "id": "1f951456a6de",
+      "commit": "1f951456a6de61d0b80b31ef4ba36cde4419189e",
+      "defects": [
+        {
+          "path": "desktop/ui/src/app/layouts/app-shell/AppShell.tsx",
+          "line": 59,
+          "fix": "c086aac33cc0"
+        },
+        {
+          "path": "desktop/ui/src/app/layouts/app-shell/AppShell.tsx",
+          "line": 106,
+          "fix": "c086aac33cc0"
+        },
+        {
+          "path": "desktop/ui/src/app/layouts/app-shell/AppShell.tsx",
+          "line": 111,
+          "fix": "c086aac33cc0"
+        },
+        {
+          "path": "desktop/ui/src/app/layouts/app-shell/shortcuts/use-shortcuts.ts",
+          "line": 21,
+          "fix": "c086aac33cc0"
+        },
+        {
+          "path": "desktop/ui/src/app/layouts/app-shell/shortcuts/use-shortcuts.ts",
+          "line": 22,
+          "fix": "c086aac33cc0"
+        },
+        {
+          "path": "desktop/ui/src/features/terminal/components/TerminalPanel.tsx",
+          "line": 14,
+          "fix": "c086aac33cc0"
+        },
+        {
+          "path": "desktop/ui/src/features/terminal/components/TerminalPanel.tsx",
+          "line": 19,
+          "fix": "c086aac33cc0"
+        },
+        {
+          "path": "desktop/ui/src/features/terminal/components/TerminalPanel.tsx",
+          "line": 33,
+          "fix": "c086aac33cc0"
+        },
+        {
+          "path": "desktop/ui/src/features/terminal/components/TerminalPanel.tsx",
+          "line": 34,
+          "fix": "c086aac33cc0"
+        },
+        {
+          "path": "desktop/ui/src/features/terminal/components/TerminalPanel.tsx",
+          "line": 54,
+          "fix": "c086aac33cc0"
+        },
+        {
+          "path": "desktop/ui/src/features/terminal/components/TerminalPanel.tsx",
+          "line": 58,
+          "fix": "c086aac33cc0"
+        },
+        {
+          "path": "desktop/ui/src/features/terminal/components/TerminalPanel.tsx",
+          "line": 63,
+          "fix": "c086aac33cc0"
+        },
+        {
+          "path": "desktop/ui/src/features/terminal/components/TerminalPanel.tsx",
+          "line": 64,
+          "fix": "c086aac33cc0"
+        },
+        {
+          "path": "desktop/ui/src/features/terminal/components/terminal-panel.test.tsx",
+          "line": 22,
+          "fix": "c086aac33cc0"
+        },
+        {
+          "path": "desktop/ui/src/features/terminal/components/terminal-panel.test.tsx",
+          "line": 69,
+          "fix": "c086aac33cc0"
+        },
+        {
+          "path": "desktop/ui/src/features/terminal/components/terminal-panel.test.tsx",
+          "line": 75,
+          "fix": "c086aac33cc0"
+        },
+        {
+          "path": "desktop/ui/src/features/terminal/components/terminal-panel.test.tsx",
+          "line": 106,
+          "fix": "c086aac33cc0"
+        }
+      ]
+    },
+    {
+      "id": "203552ee0682",
+      "commit": "203552ee06824116bfad66f8aa823ac0187aaca0",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Application/Discovery/Frameworks.cs",
+          "line": 84,
+          "fix": "c18d7a08f99a"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Engineering/TechnologyCatalog.cs",
+          "line": 29,
+          "fix": "c18d7a08f99a"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/LanguageDiscoveryTests.cs",
+          "line": 154,
+          "fix": "c18d7a08f99a"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/LanguageDiscoveryTests.cs",
+          "line": 155,
+          "fix": "c18d7a08f99a"
+        }
+      ]
+    },
+    {
+      "id": "21e9d662102f",
+      "commit": "21e9d662102f9728a2c079ee0e94073292808475",
+      "defects": [
+        {
+          "path": "runtime/tests/Mariliz.Runtime.IntegrationTests/BootProcessTests.cs",
+          "line": 445,
+          "fix": "95d10d5bb467"
+        }
+      ]
+    },
+    {
+      "id": "2310acb707d5",
+      "commit": "2310acb707d502cd353079169d14f5192d7d2ab7",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/management/components/portfolio-table.tsx",
+          "line": 31,
+          "fix": "5af5028065a6"
+        }
+      ]
+    },
+    {
+      "id": "266aee2e6e6d",
+      "commit": "266aee2e6e6da2d1e3c8723f8ebffe7c3a7543c4",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Application/Quality/ChangeDetectors.cs",
+          "line": 67,
+          "fix": "70476f51ca26"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Quality/ChangeDetectors.cs",
+          "line": 70,
+          "fix": "70476f51ca26"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Quality/ChangeDetectors.cs",
+          "line": 71,
+          "fix": "70476f51ca26"
+        }
+      ]
+    },
+    {
+      "id": "2806b5466b13",
+      "commit": "2806b5466b1322bd50571d173f08c1fe10ff5e1d",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Infrastructure/HttpsModelTransport.cs",
+          "line": 16,
+          "fix": "de212bb1c6e7"
+        },
+        {
+          "path": "runtime/Mariliz.Infrastructure/HttpsModelTransport.cs",
+          "line": 70,
+          "fix": "d22bbc5dbb2a"
+        },
+        {
+          "path": "runtime/Mariliz.Infrastructure/HttpsModelTransport.cs",
+          "line": 74,
+          "fix": "de212bb1c6e7"
+        },
+        {
+          "path": "runtime/Mariliz.Infrastructure/HttpsModelTransport.cs",
+          "line": 144,
+          "fix": "de212bb1c6e7"
+        },
+        {
+          "path": "runtime/Mariliz.Infrastructure/HttpsModelTransport.cs",
+          "line": 146,
+          "fix": "de212bb1c6e7"
+        },
+        {
+          "path": "runtime/Mariliz.Infrastructure/HttpsModelTransport.cs",
+          "line": 147,
+          "fix": "de212bb1c6e7"
+        },
+        {
+          "path": "runtime/Mariliz.Infrastructure/HttpsModelTransport.cs",
+          "line": 150,
+          "fix": "de212bb1c6e7"
+        },
+        {
+          "path": "runtime/Mariliz.Infrastructure/HttpsModelTransport.cs",
+          "line": 151,
+          "fix": "de212bb1c6e7"
+        }
+      ]
+    },
+    {
+      "id": "29ca45da6b8c",
+      "commit": "29ca45da6b8c0ba744d654b0ba5ef7df57f081b7",
+      "defects": [
+        {
+          "path": "apps/desktop-ui/src/shared/components/ui/atoms/container/Container.module.scss",
+          "line": 5,
+          "fix": "497d2423a4e8"
+        }
+      ]
+    },
+    {
+      "id": "2cade54b64f3",
+      "commit": "2cade54b64f33a6b116e303b6eadd930d53c9391",
+      "defects": [
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/components.ts",
+          "line": 42,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/components.ts",
+          "line": 43,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/components.ts",
+          "line": 46,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/components.ts",
+          "line": 47,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/components.ts",
+          "line": 48,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/components.ts",
+          "line": 49,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 7,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 10,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 11,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 12,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 13,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 14,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 16,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 17,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 18,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 21,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 25,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 26,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 27,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 28,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 29,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 30,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 31,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 32,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 33,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 35,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 37,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 40,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 41,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 42,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 43,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 45,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 46,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 47,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 50,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 51,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 52,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 53,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 54,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 57,
+          "fix": "293c6c9ca4f6"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/read-only-focus.test.tsx",
+          "line": 59,
+          "fix": "293c6c9ca4f6"
+        }
+      ]
+    },
+    {
+      "id": "35df1a93a776",
+      "commit": "35df1a93a7765f1d2b7916e17ed03916102101cc",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/project/hooks/use-project-overview.ts",
+          "line": 9,
+          "fix": "eb1e8dc0a3e0"
+        }
+      ]
+    },
+    {
+      "id": "3dcf8082d8af",
+      "commit": "3dcf8082d8af046cce817857bce63c256501cc3b",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Application/Ideas/IdeaFormats.cs",
+          "line": 39,
+          "fix": "5038b117577d"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Ideas/IdeaFormats.cs",
+          "line": 40,
+          "fix": "444f5241a4bd"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Ideas/IdeaFormats.cs",
+          "line": 41,
+          "fix": "444f5241a4bd"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Ideas/StackChecks.cs",
+          "line": 44,
+          "fix": "3c782d937cac"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Ideas/StackChecks.cs",
+          "line": 46,
+          "fix": "3c782d937cac"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Ideas/StackChecks.cs",
+          "line": 48,
+          "fix": "3c782d937cac"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Ideas/StackChecks.cs",
+          "line": 80,
+          "fix": "3c782d937cac"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Ideas/StackChecks.cs",
+          "line": 82,
+          "fix": "3c782d937cac"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Ideas/StackChecks.cs",
+          "line": 83,
+          "fix": "3c782d937cac"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Ideas/StackChecks.cs",
+          "line": 84,
+          "fix": "3c782d937cac"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Ideas/StackChecks.cs",
+          "line": 85,
+          "fix": "3c782d937cac"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Ideas/StackChecks.cs",
+          "line": 86,
+          "fix": "3c782d937cac"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/ProjectDesignTests.cs",
+          "line": 310,
+          "fix": "3c782d937cac"
+        }
+      ]
+    },
+    {
+      "id": "467994e2a723",
+      "commit": "467994e2a723ffdd98c8831a0a094ea196400e15",
+      "defects": [
+        {
+          "path": "desktop/ui/src/shared/components/ui/molecules/page/Page.tsx",
+          "line": 33,
+          "fix": "9fcb6982660f"
+        }
+      ]
+    },
+    {
+      "id": "4aceb9d9a3cf",
+      "commit": "4aceb9d9a3cf9294fa39516764cdc1cdc95a38da",
+      "defects": [
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/PackagedEngineE2ETests.cs",
+          "line": 40,
+          "fix": "564d65669f62"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/PackagedEngineE2ETests.cs",
+          "line": 67,
+          "fix": "564d65669f62"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/PackagedEngineE2ETests.cs",
+          "line": 79,
+          "fix": "564d65669f62"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/PackagedEngineE2ETests.cs",
+          "line": 80,
+          "fix": "564d65669f62"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/PackagedEngineE2ETests.cs",
+          "line": 144,
+          "fix": "564d65669f62"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/PackagedEngineE2ETests.cs",
+          "line": 187,
+          "fix": "564d65669f62"
+        }
+      ]
+    },
+    {
+      "id": "4d5ef052ab43",
+      "commit": "4d5ef052ab43492039bd8bb7235dc6ffb3b4bb11",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/runs/runs-page.tsx",
+          "line": 113,
+          "fix": "a13b25dbf4a4"
+        }
+      ]
+    },
+    {
+      "id": "510281d2b5a3",
+      "commit": "510281d2b5a35964012216301eb855db848959e1",
+      "defects": [
+        {
+          "path": "intelligence/agents/architecture.py",
+          "line": 23,
+          "fix": "3a724a871ed7"
+        },
+        {
+          "path": "intelligence/agents/architecture.py",
+          "line": 24,
+          "fix": "3a724a871ed7"
+        },
+        {
+          "path": "intelligence/agents/planning.py",
+          "line": 22,
+          "fix": "3a724a871ed7"
+        },
+        {
+          "path": "intelligence/agents/planning.py",
+          "line": 23,
+          "fix": "3a724a871ed7"
+        },
+        {
+          "path": "intelligence/agents/runner.py",
+          "line": 69,
+          "fix": "7e8bee561633"
+        },
+        {
+          "path": "intelligence/agents/runner.py",
+          "line": 73,
+          "fix": "7e8bee561633"
+        },
+        {
+          "path": "intelligence/contracts/engineering.py",
+          "line": 86,
+          "fix": "9922dd060ff4"
+        },
+        {
+          "path": "intelligence/contracts/engineering.py",
+          "line": 89,
+          "fix": "9922dd060ff4"
+        },
+        {
+          "path": "intelligence/contracts/engineering.py",
+          "line": 94,
+          "fix": "3a724a871ed7"
+        },
+        {
+          "path": "intelligence/tests/test_agents.py",
+          "line": 89,
+          "fix": "9922dd060ff4"
+        }
+      ]
+    },
+    {
+      "id": "53b6617f74b8",
+      "commit": "53b6617f74b8881502eb2af335ac15c3f3451abe",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Application/Mcp/McpProjectResolver.cs",
+          "line": 12,
+          "fix": "196e82bf8953"
+        }
+      ]
+    },
+    {
+      "id": "54395fac643a",
+      "commit": "54395fac643a34f797f1998fb94f983583c9c251",
+      "defects": [
+        {
+          "path": "desktop/host/src-tauri/src/engine.rs",
+          "line": 293,
+          "fix": "2efca8b178b7"
+        },
+        {
+          "path": "desktop/host/src-tauri/src/engine.rs",
+          "line": 294,
+          "fix": "2efca8b178b7"
+        },
+        {
+          "path": "runtime/Mariliz.Infrastructure/PythonRuntimeLayout.cs",
+          "line": 10,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/PythonRuntimeLayoutTests.cs",
+          "line": 16,
+          "fix": "a4c4a9e61c2d"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/PythonRuntimeLayoutTests.cs",
+          "line": 17,
+          "fix": "a4c4a9e61c2d"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/PythonRuntimeLayoutTests.cs",
+          "line": 18,
+          "fix": "a4c4a9e61c2d"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/PythonRuntimeLayoutTests.cs",
+          "line": 30,
+          "fix": "a4c4a9e61c2d"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/PythonRuntimeLayoutTests.cs",
+          "line": 31,
+          "fix": "a4c4a9e61c2d"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/PythonRuntimeLayoutTests.cs",
+          "line": 41,
+          "fix": "a4c4a9e61c2d"
+        }
+      ]
+    },
+    {
+      "id": "546881e1dbb2",
+      "commit": "546881e1dbb258df3b83fcdc3c99d0562ea40951",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Application/Boot/BootPlanner.cs",
+          "line": 114,
+          "fix": "9e732973479c"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/BootResults.cs",
+          "line": 26,
+          "fix": "9e732973479c"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/BootResults.cs",
+          "line": 57,
+          "fix": "38af0af3e422"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/BootResults.cs",
+          "line": 113,
+          "fix": "9e732973479c"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/BootResults.cs",
+          "line": 128,
+          "fix": "9e732973479c"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/BootResults.cs",
+          "line": 143,
+          "fix": "38af0af3e422"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/BootResults.cs",
+          "line": 158,
+          "fix": "9e732973479c"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/BootResults.cs",
+          "line": 162,
+          "fix": "9e732973479c"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/BootResults.cs",
+          "line": 177,
+          "fix": "34e3069fe59b"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/BootService.cs",
+          "line": 87,
+          "fix": "9e732973479c"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/BootService.cs",
+          "line": 121,
+          "fix": "9e732973479c"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/BootService.cs",
+          "line": 140,
+          "fix": "9cbb32100dd2"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/BootService.cs",
+          "line": 159,
+          "fix": "9e732973479c"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/CapabilityCatalog.cs",
+          "line": 15,
+          "fix": "38af0af3e422"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/CapabilityCatalog.cs",
+          "line": 18,
+          "fix": "38af0af3e422"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/CapabilityCatalog.cs",
+          "line": 28,
+          "fix": "38af0af3e422"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/CapabilityCatalog.cs",
+          "line": 31,
+          "fix": "38af0af3e422"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/CapabilityCatalog.cs",
+          "line": 87,
+          "fix": "38af0af3e422"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/CapabilityCatalog.cs",
+          "line": 178,
+          "fix": "38af0af3e422"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/CapabilityCatalog.cs",
+          "line": 199,
+          "fix": "9e732973479c"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/PermissionEvaluator.cs",
+          "line": 46,
+          "fix": "9e732973479c"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/PermissionEvaluator.cs",
+          "line": 52,
+          "fix": "9cbb32100dd2"
+        }
+      ]
+    },
+    {
+      "id": "547f0f318fdc",
+      "commit": "547f0f318fdc604ab72f98cf3e87bdd42ad7c41b",
+      "defects": [
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 576,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 577,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 578,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 580,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 581,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 582,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 583,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 584,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 585,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 586,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 592,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 594,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 595,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 601,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 603,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 773,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 774,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 999,
+          "fix": "900a9a8d5fe2"
+        }
+      ]
+    },
+    {
+      "id": "54932819da55",
+      "commit": "54932819da55910e29da03e1f4ed33de23a6bd28",
+      "defects": [
+        {
+          "path": "intelligence/agents/investigation.py",
+          "line": 19,
+          "fix": "5099568c331d"
+        },
+        {
+          "path": "intelligence/tests/test_investigation.py",
+          "line": 645,
+          "fix": "5099568c331d"
+        }
+      ]
+    },
+    {
+      "id": "5f5637802b09",
+      "commit": "5f5637802b096de95a42a1c07e2087302bb943fe",
+      "defects": [
+        {
+          "path": "desktop/ui/src/shared/components/ui/molecules/page-header/PageHeader.tsx",
+          "line": 17,
+          "fix": "9fcb6982660f"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/ui/molecules/page/Page.tsx",
+          "line": 26,
+          "fix": "9fcb6982660f"
+        }
+      ]
+    },
+    {
+      "id": "5f6ddc7288d7",
+      "commit": "5f6ddc7288d7af81104063402111c10ace819f89",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Application/Workflows/ActionGovernance.cs",
+          "line": 41,
+          "fix": "79dc4e6fcc27"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Workflows/WorkflowService.cs",
+          "line": 140,
+          "fix": "79dc4e6fcc27"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Workflows/WorkflowService.cs",
+          "line": 176,
+          "fix": "79dc4e6fcc27"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Workflows/WorkflowService.cs",
+          "line": 178,
+          "fix": "79dc4e6fcc27"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/ActionGovernanceTests.cs",
+          "line": 32,
+          "fix": "71503b072eff"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/ActionGovernanceTests.cs",
+          "line": 225,
+          "fix": "79dc4e6fcc27"
+        }
+      ]
+    },
+    {
+      "id": "5fa0ddda8c6b",
+      "commit": "5fa0ddda8c6b42ae2b0b7d572b2c808ecfb26a2d",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/project/components/revisions-section.tsx",
+          "line": 13,
+          "fix": "eb1e8dc0a3e0"
+        },
+        {
+          "path": "desktop/ui/src/features/project/components/revisions-section.tsx",
+          "line": 48,
+          "fix": "eb1e8dc0a3e0"
+        },
+        {
+          "path": "desktop/ui/src/features/project/components/revisions-section.tsx",
+          "line": 51,
+          "fix": "eb1e8dc0a3e0"
+        },
+        {
+          "path": "desktop/ui/src/features/project/components/revisions-section.tsx",
+          "line": 52,
+          "fix": "eb1e8dc0a3e0"
+        },
+        {
+          "path": "desktop/ui/src/features/project/components/revisions-section.tsx",
+          "line": 53,
+          "fix": "eb1e8dc0a3e0"
+        },
+        {
+          "path": "desktop/ui/src/features/project/components/revisions-section.tsx",
+          "line": 54,
+          "fix": "eb1e8dc0a3e0"
+        },
+        {
+          "path": "desktop/ui/src/features/project/components/revisions-section.tsx",
+          "line": 55,
+          "fix": "eb1e8dc0a3e0"
+        },
+        {
+          "path": "desktop/ui/src/features/project/components/revisions-section.tsx",
+          "line": 57,
+          "fix": "eb1e8dc0a3e0"
+        },
+        {
+          "path": "desktop/ui/src/features/project/components/revisions-section.tsx",
+          "line": 58,
+          "fix": "eb1e8dc0a3e0"
+        },
+        {
+          "path": "desktop/ui/src/features/project/components/revisions-section.tsx",
+          "line": 61,
+          "fix": "eb1e8dc0a3e0"
+        },
+        {
+          "path": "desktop/ui/src/features/project/components/revisions-section.tsx",
+          "line": 62,
+          "fix": "eb1e8dc0a3e0"
+        },
+        {
+          "path": "desktop/ui/src/features/project/components/revisions-section.tsx",
+          "line": 64,
+          "fix": "eb1e8dc0a3e0"
+        },
+        {
+          "path": "desktop/ui/src/features/project/components/revisions-section.tsx",
+          "line": 73,
+          "fix": "eb1e8dc0a3e0"
+        },
+        {
+          "path": "desktop/ui/src/features/project/components/revisions-section.tsx",
+          "line": 74,
+          "fix": "eb1e8dc0a3e0"
+        },
+        {
+          "path": "desktop/ui/src/features/project/components/revisions-section.tsx",
+          "line": 75,
+          "fix": "eb1e8dc0a3e0"
+        }
+      ]
+    },
+    {
+      "id": "61cb77ab733c",
+      "commit": "61cb77ab733c41aec712ff951a67ecdf56ea5625",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/engineering-request/components/engineering-request-form.tsx",
+          "line": 40,
+          "fix": "cbec9a6f7ca2"
+        },
+        {
+          "path": "desktop/ui/src/features/engineering-request/components/engineering-request-form.tsx",
+          "line": 41,
+          "fix": "cbec9a6f7ca2"
+        }
+      ]
+    },
+    {
+      "id": "628226736787",
+      "commit": "628226736787364faa8a245486f80aa47386845c",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/integrations/components/integration-row.tsx",
+          "line": 122,
+          "fix": "48ec521a962c"
+        },
+        {
+          "path": "desktop/ui/src/features/integrations/components/integration-row.tsx",
+          "line": 123,
+          "fix": "48ec521a962c"
+        },
+        {
+          "path": "desktop/ui/src/features/integrations/components/integration-row.tsx",
+          "line": 124,
+          "fix": "48ec521a962c"
+        },
+        {
+          "path": "desktop/ui/src/features/management/components/portfolio-ask.tsx",
+          "line": 72,
+          "fix": "eb1e8dc0a3e0"
+        }
+      ]
+    },
+    {
+      "id": "67d0161a07cb",
+      "commit": "67d0161a07cbf819d65db9adeda331a221538aa6",
+      "defects": [
+        {
+          "path": "intelligence/agents/investigation.py",
+          "line": 19,
+          "fix": "e0d469518177"
+        },
+        {
+          "path": "intelligence/tests/test_investigation.py",
+          "line": 733,
+          "fix": "e0d469518177"
+        }
+      ]
+    },
+    {
+      "id": "681ec3d1dced",
+      "commit": "681ec3d1dced242c682c0148dfe9ee074fbf3e72",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/configure-project/steps/result-step/result-step.tsx",
+          "line": 70,
+          "fix": "17f4ccbb5924"
+        }
+      ]
+    },
+    {
+      "id": "68ae1a2120dd",
+      "commit": "68ae1a2120dd0f19b9e019b098048ead02b359c6",
+      "defects": [
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/IacGenerationTests.cs",
+          "line": 86,
+          "fix": "d4dfd7b4c8bb"
+        }
+      ]
+    },
+    {
+      "id": "6ae56f75f067",
+      "commit": "6ae56f75f067a6b65cb14f2402564e244bd19d29",
+      "defects": [
+        {
+          "path": "intelligence/server.py",
+          "line": 32,
+          "fix": "95297af9069b"
+        }
+      ]
+    },
+    {
+      "id": "6c0fbc76f189",
+      "commit": "6c0fbc76f1894443956a2bc205499f9708c68c3f",
+      "defects": [
+        {
+          "path": "desktop/ui/src/shared/components/providers/theme/components.ts",
+          "line": 10,
+          "fix": "8e90f9ed2817"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/ui/molecules/page-header/PageHeader.tsx",
+          "line": 20,
+          "fix": "174eb935336f"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/ui/molecules/page-header/PageHeader.tsx",
+          "line": 21,
+          "fix": "174eb935336f"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/ui/molecules/page-header/PageHeader.tsx",
+          "line": 22,
+          "fix": "174eb935336f"
+        }
+      ]
+    },
+    {
+      "id": "6ce4a06935c3",
+      "commit": "6ce4a06935c3c5b5b18d6fd4a0d89c1056bd83ec",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/home/home-page.tsx",
+          "line": 105,
+          "fix": "0a97ea6dca1f"
+        }
+      ]
+    },
+    {
+      "id": "6cf912ee41fb",
+      "commit": "6cf912ee41fb4e1be3f8f72d93ce797fc7b3561a",
+      "defects": [
+        {
+          "path": "intelligence/agents/investigation.py",
+          "line": 23,
+          "fix": "54932819da55"
+        },
+        {
+          "path": "intelligence/agents/investigation.py",
+          "line": 35,
+          "fix": "54932819da55"
+        },
+        {
+          "path": "intelligence/agents/investigation.py",
+          "line": 40,
+          "fix": "54932819da55"
+        },
+        {
+          "path": "intelligence/agents/investigation.py",
+          "line": 41,
+          "fix": "54932819da55"
+        },
+        {
+          "path": "intelligence/agents/investigation.py",
+          "line": 42,
+          "fix": "54932819da55"
+        },
+        {
+          "path": "intelligence/agents/investigation.py",
+          "line": 43,
+          "fix": "54932819da55"
+        },
+        {
+          "path": "intelligence/agents/investigation.py",
+          "line": 44,
+          "fix": "54932819da55"
+        },
+        {
+          "path": "intelligence/agents/investigation.py",
+          "line": 94,
+          "fix": "5099568c331d"
+        },
+        {
+          "path": "intelligence/tests/test_investigation.py",
+          "line": 221,
+          "fix": "54932819da55"
+        },
+        {
+          "path": "intelligence/workflows/investigation/graph.py",
+          "line": 28,
+          "fix": "0def8a6ed570"
+        },
+        {
+          "path": "intelligence/workflows/investigation/graph.py",
+          "line": 29,
+          "fix": "0def8a6ed570"
+        },
+        {
+          "path": "intelligence/workflows/investigation/graph.py",
+          "line": 37,
+          "fix": "0def8a6ed570"
+        },
+        {
+          "path": "intelligence/workflows/investigation/graph.py",
+          "line": 103,
+          "fix": "0def8a6ed570"
+        },
+        {
+          "path": "intelligence/workflows/investigation/graph.py",
+          "line": 104,
+          "fix": "0def8a6ed570"
+        },
+        {
+          "path": "intelligence/workflows/investigation/graph.py",
+          "line": 105,
+          "fix": "0def8a6ed570"
+        },
+        {
+          "path": "intelligence/workflows/investigation/graph.py",
+          "line": 106,
+          "fix": "0def8a6ed570"
+        },
+        {
+          "path": "intelligence/workflows/investigation/graph.py",
+          "line": 107,
+          "fix": "0def8a6ed570"
+        },
+        {
+          "path": "intelligence/workflows/investigation/graph.py",
+          "line": 110,
+          "fix": "0def8a6ed570"
+        },
+        {
+          "path": "intelligence/workflows/investigation/graph.py",
+          "line": 111,
+          "fix": "0def8a6ed570"
+        },
+        {
+          "path": "intelligence/workflows/investigation/graph.py",
+          "line": 112,
+          "fix": "0def8a6ed570"
+        },
+        {
+          "path": "intelligence/workflows/investigation/nodes.py",
+          "line": 133,
+          "fix": "35927d4fd1a3"
+        },
+        {
+          "path": "intelligence/workflows/investigation/nodes.py",
+          "line": 137,
+          "fix": "5099568c331d"
+        },
+        {
+          "path": "intelligence/workflows/investigation/nodes.py",
+          "line": 156,
+          "fix": "0def8a6ed570"
+        },
+        {
+          "path": "intelligence/workflows/investigation/nodes.py",
+          "line": 173,
+          "fix": "0def8a6ed570"
+        },
+        {
+          "path": "intelligence/workflows/investigation/nodes.py",
+          "line": 174,
+          "fix": "0def8a6ed570"
+        },
+        {
+          "path": "intelligence/workflows/investigation/nodes.py",
+          "line": 175,
+          "fix": "0def8a6ed570"
+        }
+      ]
+    },
+    {
+      "id": "6e652bf3d8fa",
+      "commit": "6e652bf3d8fa81a8ae32ff777a5af5226b40de3d",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Application/Audit/ProjectAudit.cs",
+          "line": 244,
+          "fix": "6f55d6538e2e"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Audit/ProjectAudit.cs",
+          "line": 245,
+          "fix": "6f55d6538e2e"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/ProjectAuditTests.cs",
+          "line": 215,
+          "fix": "6f55d6538e2e"
+        }
+      ]
+    },
+    {
+      "id": "72bd21a756a7",
+      "commit": "72bd21a756a71b1312bcfb62135591209090a998",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Application/Workflows/WorkflowService.cs",
+          "line": 77,
+          "fix": "71503b072eff"
+        }
+      ]
+    },
+    {
+      "id": "737d1331a340",
+      "commit": "737d1331a340e3795414b1b48cf39ea159f46bf8",
+      "defects": [
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/IacRuntimeLiveTests.cs",
+          "line": 137,
+          "fix": "610f6d206e0c"
+        }
+      ]
+    },
+    {
+      "id": "740466c5a2db",
+      "commit": "740466c5a2db1c89cd232f6b574918de8bb80ee6",
+      "defects": [
+        {
+          "path": "apps/desktop-ui/src/features/home/home-page.module.scss",
+          "line": 5,
+          "fix": "ef588269e79b"
+        }
+      ]
+    },
+    {
+      "id": "79f22d8a8b27",
+      "commit": "79f22d8a8b27e84e0b0089f80d3d5f0863f2d02e",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Application/Models/ModelGateway.cs",
+          "line": 16,
+          "fix": "5038b117577d"
+        },
+        {
+          "path": "runtime/Mariliz.Infrastructure/HttpsModelTransport.cs",
+          "line": 42,
+          "fix": "d22bbc5dbb2a"
+        },
+        {
+          "path": "runtime/Mariliz.Infrastructure/HttpsModelTransport.cs",
+          "line": 48,
+          "fix": "d22bbc5dbb2a"
+        },
+        {
+          "path": "runtime/Mariliz.Infrastructure/HttpsModelTransport.cs",
+          "line": 50,
+          "fix": "d22bbc5dbb2a"
+        }
+      ]
+    },
+    {
+      "id": "7bf44a49d6ba",
+      "commit": "7bf44a49d6ba5b8ae8e96393c20c0dbaf55afd90",
+      "defects": [
+        {
+          "path": "src/Mariliz.Application/Workflows/WorkflowService.cs",
+          "line": 95,
+          "fix": "a8862cd5f682"
+        },
+        {
+          "path": "src/Mariliz.Application/Workflows/WorkflowService.cs",
+          "line": 96,
+          "fix": "a8862cd5f682"
+        },
+        {
+          "path": "src/Mariliz.Infrastructure/LoopbackAiRuntime.cs",
+          "line": 25,
+          "fix": "74afd27f7c50"
+        },
+        {
+          "path": "src/ai-runtime/rag.py",
+          "line": 142,
+          "fix": "0a19e284e144"
+        },
+        {
+          "path": "src/ai-runtime/rag.py",
+          "line": 164,
+          "fix": "35927d4fd1a3"
+        },
+        {
+          "path": "src/ai-runtime/rag.py",
+          "line": 166,
+          "fix": "35927d4fd1a3"
+        },
+        {
+          "path": "src/ai-runtime/rag.py",
+          "line": 167,
+          "fix": "35927d4fd1a3"
+        },
+        {
+          "path": "src/ai-runtime/rag.py",
+          "line": 168,
+          "fix": "35927d4fd1a3"
+        },
+        {
+          "path": "src/ai-runtime/rag.py",
+          "line": 169,
+          "fix": "35927d4fd1a3"
+        },
+        {
+          "path": "src/ai-runtime/rag.py",
+          "line": 170,
+          "fix": "35927d4fd1a3"
+        },
+        {
+          "path": "src/ai-runtime/rag.py",
+          "line": 171,
+          "fix": "35927d4fd1a3"
+        },
+        {
+          "path": "tests/Mariliz.Application.Tests/WorkflowRuntimeTests.cs",
+          "line": 288,
+          "fix": "a8862cd5f682"
+        },
+        {
+          "path": "tests/Mariliz.Application.Tests/WorkflowRuntimeTests.cs",
+          "line": 315,
+          "fix": "a8862cd5f682"
+        },
+        {
+          "path": "tests/Mariliz.Application.Tests/WorkflowRuntimeTests.cs",
+          "line": 316,
+          "fix": "a8862cd5f682"
+        }
+      ]
+    },
+    {
+      "id": "7dbe7bf76c66",
+      "commit": "7dbe7bf76c66b8097d3cce7268a072d93e78fb69",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/project/hooks/use-project-overview.ts",
+          "line": 25,
+          "fix": "eb1e8dc0a3e0"
+        }
+      ]
+    },
+    {
+      "id": "83e6fb2cc325",
+      "commit": "83e6fb2cc3256da455c8759e6a203d2352a5c95f",
+      "defects": [
+        {
+          "path": "intelligence/knowledge/chunking.py",
+          "line": 80,
+          "fix": "96433175b878"
+        },
+        {
+          "path": "intelligence/knowledge/chunking.py",
+          "line": 85,
+          "fix": "96433175b878"
+        },
+        {
+          "path": "intelligence/knowledge/chunking.py",
+          "line": 86,
+          "fix": "96433175b878"
+        },
+        {
+          "path": "intelligence/knowledge/chunking.py",
+          "line": 87,
+          "fix": "96433175b878"
+        },
+        {
+          "path": "intelligence/knowledge/chunking.py",
+          "line": 88,
+          "fix": "96433175b878"
+        },
+        {
+          "path": "intelligence/knowledge/chunking.py",
+          "line": 89,
+          "fix": "96433175b878"
+        },
+        {
+          "path": "intelligence/knowledge/index.py",
+          "line": 65,
+          "fix": "96433175b878"
+        },
+        {
+          "path": "intelligence/knowledge/index.py",
+          "line": 91,
+          "fix": "adb65d53e1bd"
+        },
+        {
+          "path": "intelligence/knowledge/index.py",
+          "line": 227,
+          "fix": "0a19e284e144"
+        },
+        {
+          "path": "intelligence/knowledge/index.py",
+          "line": 255,
+          "fix": "35927d4fd1a3"
+        },
+        {
+          "path": "intelligence/knowledge/retrieval.py",
+          "line": 16,
+          "fix": "adb65d53e1bd"
+        },
+        {
+          "path": "intelligence/knowledge/retrieval.py",
+          "line": 38,
+          "fix": "adb65d53e1bd"
+        }
+      ]
+    },
+    {
+      "id": "84a73f4ab37a",
+      "commit": "84a73f4ab37a35be9ebdc025d3c3bb7e520edea2",
+      "defects": [
+        {
+          "path": "desktop/host/src-tauri/src/terminal/mod.rs",
+          "line": 15,
+          "fix": "25a6811a1593"
+        },
+        {
+          "path": "desktop/host/src-tauri/src/terminal/mod.rs",
+          "line": 166,
+          "fix": "25a6811a1593"
+        },
+        {
+          "path": "desktop/host/src-tauri/src/terminal/mod.rs",
+          "line": 179,
+          "fix": "25a6811a1593"
+        },
+        {
+          "path": "desktop/host/src-tauri/src/terminal/mod.rs",
+          "line": 180,
+          "fix": "25a6811a1593"
+        },
+        {
+          "path": "desktop/host/src-tauri/src/terminal/mod.rs",
+          "line": 247,
+          "fix": "25a6811a1593"
+        },
+        {
+          "path": "desktop/host/src-tauri/src/terminal/mod.rs",
+          "line": 285,
+          "fix": "1904c281302f"
+        }
+      ]
+    },
+    {
+      "id": "8a2ac6701ba0",
+      "commit": "8a2ac6701ba095b736db11f01ef18c9c3879fb4d",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/quality/quality-page.tsx",
+          "line": 192,
+          "fix": "e2d6294a6245"
+        },
+        {
+          "path": "desktop/ui/src/features/quality/quality-page.tsx",
+          "line": 257,
+          "fix": "e7f4da5ebc7c"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Quality/ChangeDetectors.cs",
+          "line": 163,
+          "fix": "e2d6294a6245"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Quality/ChangeDetectors.cs",
+          "line": 232,
+          "fix": "266aee2e6e6d"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Quality/CodeReviewService.cs",
+          "line": 130,
+          "fix": "266aee2e6e6d"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Quality/CodeReviewService.cs",
+          "line": 260,
+          "fix": "feffa8f11ff0"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Quality/CodeReviewService.cs",
+          "line": 264,
+          "fix": "feffa8f11ff0"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Quality/CodeReviewService.cs",
+          "line": 267,
+          "fix": "feffa8f11ff0"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Quality/CodeReviewService.cs",
+          "line": 271,
+          "fix": "feffa8f11ff0"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/CodeReviewEvaluationTests.cs",
+          "line": 78,
+          "fix": "70476f51ca26"
+        }
+      ]
+    },
+    {
+      "id": "8ed95ead2354",
+      "commit": "8ed95ead2354c37719fabdf21a9948adc120cf58",
+      "defects": [
+        {
+          "path": "intelligence/tests/test_preview.py",
+          "line": 8,
+          "fix": "95297af9069b"
+        }
+      ]
+    },
+    {
+      "id": "919095fd5078",
+      "commit": "919095fd5078fefb484fa08ecac967808865597b",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/project/modernization-section.tsx",
+          "line": 186,
+          "fix": "ca784991a903"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Mcp/ModernizationPlanTools.cs",
+          "line": 95,
+          "fix": "ca784991a903"
+        }
+      ]
+    },
+    {
+      "id": "92fffbaf5b69",
+      "commit": "92fffbaf5b6933035f1ae078e39e0104a85dd90a",
+      "defects": [
+        {
+          "path": "desktop/ui/src/shared/components/ui/atoms/term/glossary.ts",
+          "line": 91,
+          "fix": "affccd1ab1ca"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/ui/atoms/term/glossary.ts",
+          "line": 92,
+          "fix": "affccd1ab1ca"
+        },
+        {
+          "path": "desktop/ui/src/shared/components/ui/atoms/term/glossary.ts",
+          "line": 93,
+          "fix": "affccd1ab1ca"
+        }
+      ]
+    },
+    {
+      "id": "949fa76651e2",
+      "commit": "949fa76651e222c4ee8eb869f635906259184d11",
+      "defects": [
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/ManagementEvalLiveTests.cs",
+          "line": 77,
+          "fix": "54932819da55"
+        }
+      ]
+    },
+    {
+      "id": "99da307669a6",
+      "commit": "99da307669a62ba1cbab11ecf6c4e7631c99894d",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Application/Boot/EngineeringSummaries.cs",
+          "line": 25,
+          "fix": "38af0af3e422"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/EngineeringSummaries.cs",
+          "line": 27,
+          "fix": "38af0af3e422"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Boot/EngineeringSummaries.cs",
+          "line": 44,
+          "fix": "38af0af3e422"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/BootProtocolTests.cs",
+          "line": 153,
+          "fix": "38af0af3e422"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/BootSummariesTests.cs",
+          "line": 14,
+          "fix": "38af0af3e422"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/BootSummariesTests.cs",
+          "line": 112,
+          "fix": "38af0af3e422"
+        }
+      ]
+    },
+    {
+      "id": "9edbd87a6567",
+      "commit": "9edbd87a6567e95c2e894ba70955a8c1ddede876",
+      "defects": [
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 608,
+          "fix": "900a9a8d5fe2"
+        }
+      ]
+    },
+    {
+      "id": "9f5ab7db117a",
+      "commit": "9f5ab7db117af748516be2bcc61c2b620aee2b0d",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Application/Protocol/EngineSession.cs",
+          "line": 166,
+          "fix": "5d0794d260e2"
+        }
+      ]
+    },
+    {
+      "id": "a4bed4a7aecd",
+      "commit": "a4bed4a7aecdd4b918e762a712619bb6315949c6",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Application/Harness/LockBuilder.cs",
+          "line": 25,
+          "fix": "acb94e569663"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Harness/LockBuilder.cs",
+          "line": 54,
+          "fix": "acb94e569663"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Harness/LockBuilder.cs",
+          "line": 55,
+          "fix": "acb94e569663"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Harness/LockBuilder.cs",
+          "line": 81,
+          "fix": "acb94e569663"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Harness/LockBuilder.cs",
+          "line": 84,
+          "fix": "acb94e569663"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Harness/LockBuilder.cs",
+          "line": 85,
+          "fix": "acb94e569663"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Harness/LockBuilder.cs",
+          "line": 86,
+          "fix": "acb94e569663"
+        }
+      ]
+    },
+    {
+      "id": "ad1c0c2e57ca",
+      "commit": "ad1c0c2e57cad1ceadc30dc854f194d251ab5dd6",
+      "defects": [
+        {
+          "path": "scripts/verify.py",
+          "line": 119,
+          "fix": "23ea624ab591"
+        },
+        {
+          "path": "scripts/verify.py",
+          "line": 120,
+          "fix": "23ea624ab591"
+        },
+        {
+          "path": "scripts/verify.py",
+          "line": 121,
+          "fix": "23ea624ab591"
+        },
+        {
+          "path": "scripts/verify.py",
+          "line": 122,
+          "fix": "23ea624ab591"
+        },
+        {
+          "path": "scripts/verify.py",
+          "line": 123,
+          "fix": "23ea624ab591"
+        },
+        {
+          "path": "scripts/verify.py",
+          "line": 124,
+          "fix": "23ea624ab591"
+        },
+        {
+          "path": "scripts/verify.py",
+          "line": 128,
+          "fix": "23ea624ab591"
+        },
+        {
+          "path": "scripts/verify.py",
+          "line": 129,
+          "fix": "23ea624ab591"
+        },
+        {
+          "path": "scripts/verify.py",
+          "line": 130,
+          "fix": "23ea624ab591"
+        },
+        {
+          "path": "scripts/verify.py",
+          "line": 131,
+          "fix": "23ea624ab591"
+        },
+        {
+          "path": "scripts/verify.py",
+          "line": 132,
+          "fix": "23ea624ab591"
+        },
+        {
+          "path": "scripts/verify.py",
+          "line": 133,
+          "fix": "23ea624ab591"
+        },
+        {
+          "path": "scripts/verify.py",
+          "line": 135,
+          "fix": "23ea624ab591"
+        },
+        {
+          "path": "scripts/verify.py",
+          "line": 136,
+          "fix": "23ea624ab591"
+        },
+        {
+          "path": "scripts/verify.py",
+          "line": 138,
+          "fix": "23ea624ab591"
+        }
+      ]
+    },
+    {
+      "id": "ae2f7584bf58",
+      "commit": "ae2f7584bf58c4d69a1daf751927c44a538da050",
+      "defects": [
+        {
+          "path": "intelligence/workflows/investigation/graph.py",
+          "line": 109,
+          "fix": "0def8a6ed570"
+        },
+        {
+          "path": "intelligence/workflows/investigation/graph.py",
+          "line": 120,
+          "fix": "0def8a6ed570"
+        },
+        {
+          "path": "intelligence/workflows/investigation/graph.py",
+          "line": 125,
+          "fix": "0def8a6ed570"
+        }
+      ]
+    },
+    {
+      "id": "b3da265b1c87",
+      "commit": "b3da265b1c87bb27ba4fa8e7b98bc65056661418",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Application/Protocol/BootRequestHandler.cs",
+          "line": 51,
+          "fix": "9cbb32100dd2"
+        }
+      ]
+    },
+    {
+      "id": "b464b536b430",
+      "commit": "b464b536b4309ca8a38a875acaa3357ae2bde819",
+      "defects": [
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/ManagementTests.cs",
+          "line": 192,
+          "fix": "e6fe19446afe"
+        }
+      ]
+    },
+    {
+      "id": "b769067ba247",
+      "commit": "b769067ba247c1eb624a6c4b989b1d130edf7a27",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/management/components/portfolio-ask.tsx",
+          "line": 133,
+          "fix": "eb1e8dc0a3e0"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Management/Assistant/ManagementAssistant.cs",
+          "line": 125,
+          "fix": "52a5e62826f3"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Management/Assistant/PortfolioAssistant.cs",
+          "line": 109,
+          "fix": "52a5e62826f3"
+        }
+      ]
+    },
+    {
+      "id": "b7d309cc71d5",
+      "commit": "b7d309cc71d5420be6c42e9de81c09022fb1ff77",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/execution/execution-page.tsx",
+          "line": 33,
+          "fix": "94d1f4d7ac80"
+        },
+        {
+          "path": "desktop/ui/src/features/execution/execution-page.tsx",
+          "line": 65,
+          "fix": "94d1f4d7ac80"
+        }
+      ]
+    },
+    {
+      "id": "c3786f804809",
+      "commit": "c3786f804809aa557654d2de2ed0e2a86ab48f90",
+      "defects": [
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 609,
+          "fix": "900a9a8d5fe2"
+        }
+      ]
+    },
+    {
+      "id": "c508d443c108",
+      "commit": "c508d443c1087f0ffa68dfd9b5e28917483b25d8",
+      "defects": [
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 605,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 607,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 1019,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 1078,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 1284,
+          "fix": "17374ee4576a"
+        }
+      ]
+    },
+    {
+      "id": "c6ae45eead53",
+      "commit": "c6ae45eead53186ec86a7205fda35756ed7a95b2",
+      "defects": [
+        {
+          "path": "docs/compliance/tools/generate_sbom.py",
+          "line": 1341,
+          "fix": "17374ee4576a"
+        }
+      ]
+    },
+    {
+      "id": "c8b48e338b98",
+      "commit": "c8b48e338b98aba38b66383c25cff0d714b75124",
+      "defects": [
+        {
+          "path": "intelligence/contracts/engineering.py",
+          "line": 113,
+          "fix": "9922dd060ff4"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/IdeaArchitectTests.cs",
+          "line": 203,
+          "fix": "5038b117577d"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/IdeaArchitectTests.cs",
+          "line": 204,
+          "fix": "5038b117577d"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/IdeaArchitectTests.cs",
+          "line": 205,
+          "fix": "5038b117577d"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/IdeaArchitectTests.cs",
+          "line": 206,
+          "fix": "5038b117577d"
+        }
+      ]
+    },
+    {
+      "id": "cab7dc47c792",
+      "commit": "cab7dc47c792a12f9183d33fa9433b874c734ad1",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/management/assistant-page.test.tsx",
+          "line": 57,
+          "fix": "db58210bf618"
+        },
+        {
+          "path": "desktop/ui/src/features/management/components/assistant-answer.tsx",
+          "line": 15,
+          "fix": "db58210bf618"
+        },
+        {
+          "path": "desktop/ui/src/features/management/components/assistant-answer.tsx",
+          "line": 16,
+          "fix": "db58210bf618"
+        }
+      ]
+    },
+    {
+      "id": "cb6b322bf4c5",
+      "commit": "cb6b322bf4c5aafb21c873aae31dc326031c5452",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/engineering-request/components/engineering-request-shortcut.tsx",
+          "line": 11,
+          "fix": "17f4ccbb5924"
+        }
+      ]
+    },
+    {
+      "id": "d5a86323568d",
+      "commit": "d5a86323568db1c4d2456ef35c3012d566770821",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Application/Workflows/WorkflowService.cs",
+          "line": 85,
+          "fix": "71503b072eff"
+        },
+        {
+          "path": "scripts/package-intelligence.py",
+          "line": 6,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "scripts/package-intelligence.py",
+          "line": 7,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "scripts/package-intelligence.py",
+          "line": 32,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "scripts/package-intelligence.py",
+          "line": 35,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "scripts/package-intelligence.py",
+          "line": 36,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "scripts/package-intelligence.py",
+          "line": 40,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "scripts/package-intelligence.py",
+          "line": 41,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "scripts/package-intelligence.py",
+          "line": 125,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "scripts/package-intelligence.py",
+          "line": 128,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "scripts/package-intelligence.py",
+          "line": 133,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "scripts/package-intelligence.py",
+          "line": 134,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "scripts/package-intelligence.py",
+          "line": 135,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "scripts/package-intelligence.py",
+          "line": 136,
+          "fix": "900a9a8d5fe2"
+        },
+        {
+          "path": "scripts/package-intelligence.py",
+          "line": 143,
+          "fix": "900a9a8d5fe2"
+        }
+      ]
+    },
+    {
+      "id": "d8a661e24cee",
+      "commit": "d8a661e24cee9d4f83dd4e7ab400a452bd1c1f34",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/execution/execution-page.tsx",
+          "line": 31,
+          "fix": "94d1f4d7ac80"
+        },
+        {
+          "path": "desktop/ui/src/features/execution/hooks/use-run-follow.ts",
+          "line": 36,
+          "fix": "94d1f4d7ac80"
+        },
+        {
+          "path": "desktop/ui/src/features/execution/hooks/use-run-follow.ts",
+          "line": 83,
+          "fix": "94d1f4d7ac80"
+        }
+      ]
+    },
+    {
+      "id": "dd42fc7150b3",
+      "commit": "dd42fc7150b33cc62612de717b1ad38965cf57ae",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Infrastructure/HttpsModelTransport.cs",
+          "line": 57,
+          "fix": "d22bbc5dbb2a"
+        },
+        {
+          "path": "runtime/Mariliz.Infrastructure/ModelFormats/AnthropicFormat.cs",
+          "line": 42,
+          "fix": "15c5d17bad09"
+        },
+        {
+          "path": "runtime/Mariliz.Infrastructure/ModelFormats/AnthropicFormat.cs",
+          "line": 43,
+          "fix": "15c5d17bad09"
+        }
+      ]
+    },
+    {
+      "id": "de212bb1c6e7",
+      "commit": "de212bb1c6e7def8de531f4fbcf101b3363f5080",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Infrastructure/JsonReply.cs",
+          "line": 13,
+          "fix": "907e14b69ee2"
+        },
+        {
+          "path": "runtime/Mariliz.Infrastructure/JsonReply.cs",
+          "line": 16,
+          "fix": "907e14b69ee2"
+        },
+        {
+          "path": "runtime/Mariliz.Infrastructure/JsonReply.cs",
+          "line": 23,
+          "fix": "907e14b69ee2"
+        }
+      ]
+    },
+    {
+      "id": "e54ee72c1330",
+      "commit": "e54ee72c13305e51cdeb2f23f9561c04bdd85499",
+      "defects": [
+        {
+          "path": "desktop/ui/src/app/layouts/app-shell/EngineStatus.tsx",
+          "line": 23,
+          "fix": "c534f32bbbc6"
+        },
+        {
+          "path": "desktop/ui/src/app/routes/execution.tsx",
+          "line": 7,
+          "fix": "a4c4a9e61c2d"
+        },
+        {
+          "path": "desktop/ui/src/features/execution/execution-page.tsx",
+          "line": 62,
+          "fix": "a4c4a9e61c2d"
+        },
+        {
+          "path": "desktop/ui/src/features/execution/execution-page.tsx",
+          "line": 63,
+          "fix": "a4c4a9e61c2d"
+        }
+      ]
+    },
+    {
+      "id": "e74235d0cb78",
+      "commit": "e74235d0cb788827d3b500f1fb8effb4cd162d92",
+      "defects": [
+        {
+          "path": "intelligence/agents/judge.py",
+          "line": 39,
+          "fix": "3a724a871ed7"
+        },
+        {
+          "path": "intelligence/agents/judge.py",
+          "line": 40,
+          "fix": "3a724a871ed7"
+        },
+        {
+          "path": "intelligence/contracts/engineering.py",
+          "line": 176,
+          "fix": "3a724a871ed7"
+        }
+      ]
+    },
+    {
+      "id": "eaad23cfcfe2",
+      "commit": "eaad23cfcfe2eda096a9161e486a1dad207b5132",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/settings/model-settings-page.tsx",
+          "line": 27,
+          "fix": "a4c4a9e61c2d"
+        },
+        {
+          "path": "desktop/ui/src/features/settings/model-settings-page.tsx",
+          "line": 28,
+          "fix": "a4c4a9e61c2d"
+        },
+        {
+          "path": "desktop/ui/src/features/settings/model-settings-page.tsx",
+          "line": 29,
+          "fix": "a4c4a9e61c2d"
+        },
+        {
+          "path": "desktop/ui/src/features/settings/model-settings-page.tsx",
+          "line": 30,
+          "fix": "a4c4a9e61c2d"
+        },
+        {
+          "path": "desktop/ui/src/features/settings/model-settings-page.tsx",
+          "line": 33,
+          "fix": "a4c4a9e61c2d"
+        },
+        {
+          "path": "desktop/ui/src/features/settings/model-settings-page.tsx",
+          "line": 34,
+          "fix": "a4c4a9e61c2d"
+        },
+        {
+          "path": "desktop/ui/src/features/settings/model-settings-page.tsx",
+          "line": 36,
+          "fix": "a4c4a9e61c2d"
+        },
+        {
+          "path": "desktop/ui/src/features/settings/model-settings-page.tsx",
+          "line": 127,
+          "fix": "70033251a604"
+        }
+      ]
+    },
+    {
+      "id": "eb0f65971a26",
+      "commit": "eb0f65971a26fc62e151ae7eda9a55db2400a0ab",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/project/components/profile-section.tsx",
+          "line": 42,
+          "fix": "eb1e8dc0a3e0"
+        },
+        {
+          "path": "desktop/ui/src/features/project/project-page.test.tsx",
+          "line": 125,
+          "fix": "c18d7a08f99a"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Engineering/ProfileBuilder.cs",
+          "line": 50,
+          "fix": "c18d7a08f99a"
+        }
+      ]
+    },
+    {
+      "id": "ef588269e79b",
+      "commit": "ef588269e79baf24544788923ab2e1ae2b15621f",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/configure-project/components/journey-frame/journey-frame.module.scss",
+          "line": 18,
+          "fix": "9fcb6982660f"
+        }
+      ]
+    },
+    {
+      "id": "f4b814672734",
+      "commit": "f4b814672734c9a44d90fb29f5dc97173b02afe4",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Application/Mcp/IacMcpTools.cs",
+          "line": 71,
+          "fix": "bd5f82a33cc4"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/IacSessionModeTests.cs",
+          "line": 125,
+          "fix": "bd5f82a33cc4"
+        }
+      ]
+    },
+    {
+      "id": "f4c6e3a3617e",
+      "commit": "f4c6e3a3617e7b0f29477fbd3fe9824e89c574f4",
+      "defects": [
+        {
+          "path": "desktop/ui/src/features/management/assistant-page.tsx",
+          "line": 94,
+          "fix": "affccd1ab1ca"
+        },
+        {
+          "path": "desktop/ui/src/features/management/assistant-page.tsx",
+          "line": 95,
+          "fix": "affccd1ab1ca"
+        }
+      ]
+    },
+    {
+      "id": "f4e35d5cbb5f",
+      "commit": "f4e35d5cbb5f742b6a752ff6998d416778c32133",
+      "defects": [
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/WorkflowRobustnessTests.cs",
+          "line": 19,
+          "fix": "763b91954596"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/WorkflowRobustnessTests.cs",
+          "line": 23,
+          "fix": "763b91954596"
+        }
+      ]
+    },
+    {
+      "id": "f5d566b4e53f",
+      "commit": "f5d566b4e53fbb85f80c11ef0d5561ed60e88af2",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Application/Integrations/ExternalKnowledge.cs",
+          "line": 153,
+          "fix": "e6fe19446afe"
+        }
+      ]
+    },
+    {
+      "id": "f84d6975d135",
+      "commit": "f84d6975d135580d573f3682516bf33aa9b5f4c9",
+      "defects": [
+        {
+          "path": "intelligence/agents/investigation.py",
+          "line": 19,
+          "fix": "67d0161a07cb"
+        },
+        {
+          "path": "intelligence/agents/investigation.py",
+          "line": 37,
+          "fix": "67d0161a07cb"
+        },
+        {
+          "path": "intelligence/tests/test_investigation.py",
+          "line": 733,
+          "fix": "67d0161a07cb"
+        }
+      ]
+    },
+    {
+      "id": "f8acfac1e6bf",
+      "commit": "f8acfac1e6bf5284873b2424d2cd7d3045d63915",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Application/Workflows/ActionGovernance.cs",
+          "line": 58,
+          "fix": "79dc4e6fcc27"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Workflows/DecisionRecordRenderer.cs",
+          "line": 14,
+          "fix": "79dc4e6fcc27"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Workflows/DecisionRecordRenderer.cs",
+          "line": 22,
+          "fix": "79dc4e6fcc27"
+        }
+      ]
+    },
+    {
+      "id": "f92f8aab7349",
+      "commit": "f92f8aab7349a7349ec50af5ed06e4ecb1fe33b6",
+      "defects": [
+        {
+          "path": "apps/desktop-ui/src/features/configure-project/components/journey-frame.module.scss",
+          "line": 17,
+          "fix": "ef588269e79b"
+        },
+        {
+          "path": "apps/desktop-ui/src/features/configure-project/components/journey-frame.module.scss",
+          "line": 18,
+          "fix": "174eb935336f"
+        },
+        {
+          "path": "apps/desktop-ui/src/features/configure-project/components/journey-frame.module.scss",
+          "line": 36,
+          "fix": "174eb935336f"
+        },
+        {
+          "path": "apps/desktop-ui/src/features/configure-project/components/journey-frame.module.scss",
+          "line": 37,
+          "fix": "174eb935336f"
+        },
+        {
+          "path": "apps/desktop-ui/src/features/configure-project/components/journey-frame.module.scss",
+          "line": 38,
+          "fix": "174eb935336f"
+        },
+        {
+          "path": "apps/desktop-ui/src/features/configure-project/components/journey-frame.module.scss",
+          "line": 39,
+          "fix": "174eb935336f"
+        },
+        {
+          "path": "apps/desktop-ui/src/features/configure-project/components/journey-frame.module.scss",
+          "line": 40,
+          "fix": "174eb935336f"
+        },
+        {
+          "path": "apps/desktop-ui/src/features/configure-project/components/journey-frame.tsx",
+          "line": 31,
+          "fix": "174eb935336f"
+        }
+      ]
+    },
+    {
+      "id": "fad8219ce310",
+      "commit": "fad8219ce310fad14a5e54bb9b81d237c2927ab7",
+      "defects": [
+        {
+          "path": "intelligence/workflows/engineering/budget.py",
+          "line": 56,
+          "fix": "7e8bee561633"
+        },
+        {
+          "path": "intelligence/workflows/engineering/nodes.py",
+          "line": 55,
+          "fix": "74afd27f7c50"
+        }
+      ]
+    },
+    {
+      "id": "fdd59c153c60",
+      "commit": "fdd59c153c60b2506da1c3e272d8d83b0eb44183",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Application/Quality/CodeReviewExtras.cs",
+          "line": 151,
+          "fix": "893a30c007c9"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Quality/CodeReviewExtras.cs",
+          "line": 152,
+          "fix": "893a30c007c9"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Quality/CodeReviewService.cs",
+          "line": 107,
+          "fix": "feffa8f11ff0"
+        }
+      ]
+    },
+    {
+      "id": "feb7f998cbee",
+      "commit": "feb7f998cbee967dae8bdcaa6e2a96ef7350273d",
+      "defects": [
+        {
+          "path": "runtime/Mariliz.Application/Mcp/BootOutputSchema.cs",
+          "line": 50,
+          "fix": "95d10d5bb467"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Mcp/BootOutputSchema.cs",
+          "line": 64,
+          "fix": "95d10d5bb467"
+        },
+        {
+          "path": "runtime/Mariliz.Application/Mcp/BootOutputSchema.cs",
+          "line": 130,
+          "fix": "95d10d5bb467"
+        },
+        {
+          "path": "runtime/tests/Mariliz.Application.Tests/McpBootTests.cs",
+          "line": 162,
+          "fix": "38af0af3e422"
+        }
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "id": "55059113bfcc",
+      "commit": "55059113bfcc665c1b87680b4417fef5608d3652"
+    },
+    {
+      "id": "0e8c69aa4692",
+      "commit": "0e8c69aa4692c0028acb81bdaf40a81cd70fe6ca"
+    },
+    {
+      "id": "d26929d24754",
+      "commit": "d26929d24754bd325d2b2a59ee937cbeeeff5077"
+    },
+    {
+      "id": "23ed6501646d",
+      "commit": "23ed6501646d231b21f457df48e25aacf53098ce"
+    },
+    {
+      "id": "c6fedde00772",
+      "commit": "c6fedde007721c2ccf993ee95c06bbdb69855d0f"
+    },
+    {
+      "id": "24862c4decbc",
+      "commit": "24862c4decbcb158bfb188b2ebd60000e0ea0576"
+    },
+    {
+      "id": "03334510f67c",
+      "commit": "03334510f67c901fb8a5007a41d2a4528f05f4c0"
+    },
+    {
+      "id": "4a22e40bd2e9",
+      "commit": "4a22e40bd2e9cf0096369f4fd0fd43b487ff6192"
+    },
+    {
+      "id": "2ac648204a6c",
+      "commit": "2ac648204a6c19d81ae65040baaa84cd741c5c0b"
+    },
+    {
+      "id": "d31e7b514559",
+      "commit": "d31e7b514559f1a64cd0e527547f35588d1f578c"
+    },
+    {
+      "id": "1267804e5d8e",
+      "commit": "1267804e5d8e367d7f5b99fcd657984b83dad0b3"
+    },
+    {
+      "id": "2b53c21ea1b3",
+      "commit": "2b53c21ea1b39dd3cf6132f776d8a8b6f1f2c51b"
+    },
+    {
+      "id": "836d1a48ee1f",
+      "commit": "836d1a48ee1f8a130870d9da78da27a849ba0a18"
+    },
+    {
+      "id": "7d3bba7ab774",
+      "commit": "7d3bba7ab7741d6b563b6d97762412f9923320c1"
+    },
+    {
+      "id": "9f1b4166f1c6",
+      "commit": "9f1b4166f1c6747400c90dbff6cd897f383daf34"
+    },
+    {
+      "id": "288c023a840f",
+      "commit": "288c023a840f6bca41726267abd59e3c91e6e2e6"
+    },
+    {
+      "id": "b0acb4c2eae9",
+      "commit": "b0acb4c2eae9121d051d12ee3b09db7cfad0426c"
+    },
+    {
+      "id": "16868b229c1c",
+      "commit": "16868b229c1c9ae0fc80f97bdd2147c8036f5219"
+    },
+    {
+      "id": "25b53d51a76c",
+      "commit": "25b53d51a76c78e1927d34d45c756660cfb94761"
+    },
+    {
+      "id": "3fceacb7ec77",
+      "commit": "3fceacb7ec7710fa249d7ce5ec751a2def3fcfa7"
+    },
+    {
+      "id": "6af0f3f71a57",
+      "commit": "6af0f3f71a573558f0b134ba8ba83a24bd8c5f52"
+    },
+    {
+      "id": "70319860f52f",
+      "commit": "70319860f52fced0bef66c50fdae614645631d7d"
+    },
+    {
+      "id": "6e00bb713631",
+      "commit": "6e00bb713631009bec0092a178577e878be76f78"
+    },
+    {
+      "id": "0dbf6b6e52e0",
+      "commit": "0dbf6b6e52e0ceb457551c82d073cc4ec6f04270"
+    },
+    {
+      "id": "96781f590d3c",
+      "commit": "96781f590d3c0fe0b5758cc4741b21c068cfcc9a"
+    },
+    {
+      "id": "a7b167585e22",
+      "commit": "a7b167585e22edfa096efd9360aca98c71cbbdda"
+    },
+    {
+      "id": "3ad5d4b1b265",
+      "commit": "3ad5d4b1b26535f6358164e68fcc3b03819747d4"
+    },
+    {
+      "id": "8fea65949638",
+      "commit": "8fea6594963843d78e1106a75e2d648115b6e399"
+    },
+    {
+      "id": "f0365d1a4e70",
+      "commit": "f0365d1a4e707fed5a044307feb4dcab6d88d0a0"
+    },
+    {
+      "id": "9dda9eda5ae5",
+      "commit": "9dda9eda5ae5c99d6e35710ab73b46e2a13463c6"
+    },
+    {
+      "id": "7dffdbb9d3e8",
+      "commit": "7dffdbb9d3e8862f1bcc8c79257ad89cf0242f79"
+    },
+    {
+      "id": "fa89901dbb17",
+      "commit": "fa89901dbb17c1bde75c30c456683b11ba907427"
+    },
+    {
+      "id": "1bae9116aaf5",
+      "commit": "1bae9116aaf53b40431c35558a1ca11d7397bfcf"
+    },
+    {
+      "id": "0d431e15d22d",
+      "commit": "0d431e15d22d84375cbb02f5ec15b596efb797c5"
+    },
+    {
+      "id": "ca8ce1948282",
+      "commit": "ca8ce19482828f2c8148c38da0c1e4029c914629"
+    },
+    {
+      "id": "ff05851f0c83",
+      "commit": "ff05851f0c83808f52f04a20160de44c4129c4f2"
+    },
+    {
+      "id": "046d9cc376ae",
+      "commit": "046d9cc376ae5414db45812efea558b4b4a1c819"
+    },
+    {
+      "id": "718e57a402fb",
+      "commit": "718e57a402fbb4cb3f60e1c6504906951fe32a9c"
+    },
+    {
+      "id": "ea5e1a8fd3b3",
+      "commit": "ea5e1a8fd3b35b06dbf4fc7c9139136296bb59c9"
+    },
+    {
+      "id": "b1378eabbfa4",
+      "commit": "b1378eabbfa431d38391b519e07abb4aeb92ca8c"
+    },
+    {
+      "id": "0d6895a69d3e",
+      "commit": "0d6895a69d3e6b59d3a6b2dd4bc530414a86e890"
+    },
+    {
+      "id": "05f8b5d6ed48",
+      "commit": "05f8b5d6ed48e0723c89a2dabc241c00019650ee"
+    },
+    {
+      "id": "9d9b670a57aa",
+      "commit": "9d9b670a57aa16e7acf3ded77c9aef587ff3edca"
+    },
+    {
+      "id": "bafd484134f5",
+      "commit": "bafd484134f5aae9247b09ede60cfc05c83259b8"
+    },
+    {
+      "id": "bf1ed7d9c73d",
+      "commit": "bf1ed7d9c73df367bd93675cc58e0c86c81ad0a0"
+    },
+    {
+      "id": "ec93b1452978",
+      "commit": "ec93b1452978989d8f243e9dac1d01939cf9d291"
+    },
+    {
+      "id": "05205a8d4c38",
+      "commit": "05205a8d4c387f2663a13a36e72e1c5366c36a00"
+    },
+    {
+      "id": "b98e529d194e",
+      "commit": "b98e529d194e128935c30417ef982d54c5e62835"
+    },
+    {
+      "id": "4f3763996054",
+      "commit": "4f3763996054cf5d3df5194cc8548020fd5e1cc7"
+    },
+    {
+      "id": "288305b32352",
+      "commit": "288305b32352196ffe83aa86ef8cbdf411fef005"
+    },
+    {
+      "id": "294b068e8172",
+      "commit": "294b068e817238fc970f9278369483685ec3bdfb"
+    },
+    {
+      "id": "6b03552c3765",
+      "commit": "6b03552c37655d1f02c7f3055b0ceb1e2df7207e"
+    },
+    {
+      "id": "86994e09b3e5",
+      "commit": "86994e09b3e57e6e7f9b302c214c4ebdcbb7be23"
+    },
+    {
+      "id": "18a4c0bd2333",
+      "commit": "18a4c0bd2333d86f60be5b2f4bfd1421999ac5ce"
+    },
+    {
+      "id": "fbae09c44960",
+      "commit": "fbae09c44960516141361fc1114f5d3c7f61afe2"
+    },
+    {
+      "id": "b935eeb56b72",
+      "commit": "b935eeb56b72914869439842e8852e210f3b6a8d"
+    },
+    {
+      "id": "6d4fc1af3f13",
+      "commit": "6d4fc1af3f135125800f6f0fb68051fedf4d0108"
+    },
+    {
+      "id": "fb5b243ecf16",
+      "commit": "fb5b243ecf1615551805ce3817259c367abc1ed3"
+    },
+    {
+      "id": "6c7e6ff0b184",
+      "commit": "6c7e6ff0b1846eb03a930cc8a6c99b987e4dbe4e"
+    },
+    {
+      "id": "600f6809e458",
+      "commit": "600f6809e45826387ec6f6761d4ae38e33066a66"
+    }
+  ]
+}

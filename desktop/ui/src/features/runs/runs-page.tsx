@@ -3,11 +3,12 @@ import type { EngineClient } from '@/shared/api';
 import { EmptyState, ErrorState, LoadingState, Page, PageSection, StatusChip } from '@/shared/components';
 import type { RunItem } from '@/shared/schema';
 import { formatEngineDate, runEffectLabel, runKindLabel } from '@/shared/utils';
-import { Button, SelectField } from '@mariliz/ui-kit';
+import { Button, SelectField, TextField } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import { RunDetailPanel } from './components/run-detail-panel';
 import { displayState, KIND_OPTIONS, STATE_OPTIONS, stateTone } from './domain/run-labels';
+import { matchesRun } from './domain/run-failure';
 import { useRunList } from './hooks/use-run-list';
 import styles from './runs-page.module.scss';
 
@@ -22,6 +23,7 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
   const [kind, setKind] = useState(ALL);
   const [state, setState] = useState(ALL);
   const [opened, setOpened] = useState<RunItem | null>(null);
+  const [search, setSearch] = useState('');
 
   const scoped = onlyProject && project !== null;
   const {
@@ -33,6 +35,9 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
     kind: kind === ALL ? null : kind,
     state: state === ALL ? null : state
   });
+
+  // A busca é sobre o que já veio do motor: o filtro de tipo e de estado pergunta ao motor, a busca de texto não.
+  const shown = list.status === 'ready' ? list.runs.filter((run) => matchesRun(run, search)) : [];
 
   return (
     <Page
@@ -46,6 +51,15 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
     >
       <PageSection title="Histórico">
         <div className={styles.filters} role="group" aria-label="Filtros">
+          <TextField
+            label="Buscar nas execuções"
+            type="search"
+            size="small"
+            className={styles.search}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Tipo, estado ou motivo"
+          />
           {project ? (
             <SelectField
               label="Projeto"
@@ -94,15 +108,23 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
                   .join(' · ')}
               </p>
             ) : null}
-            {list.runs.length === 0 ? (
+            {search.trim() !== '' && list.runs.length > 0 ? (
+              <p className={styles.meta} role="status">
+                {shown.length} de {list.runs.length} execuções carregadas combinam com a busca
+                {list.nextCursor !== null ? '; as mais antigas só entram na busca depois de carregadas' : ''}.
+              </p>
+            ) : null}
+            {shown.length === 0 ? (
               <EmptyState>
-                {kind !== ALL || state !== ALL || scoped
-                  ? 'Nenhuma execução combina com esses filtros.'
-                  : 'Nenhuma execução ainda. Elas aparecem aqui assim que você aplicar ou executar algo.'}
+                {search.trim() !== '' && list.runs.length > 0
+                  ? 'Nenhuma execução carregada combina com a busca.'
+                  : kind !== ALL || state !== ALL || scoped
+                    ? 'Nenhuma execução combina com esses filtros.'
+                    : 'Nenhuma execução ainda. Elas aparecem aqui assim que você aplicar ou executar algo.'}
               </EmptyState>
             ) : (
               <ul className={styles.rows} aria-label="Execuções">
-                {list.runs.map((run) => (
+                {shown.map((run) => (
                   <li key={run.runId} className={styles.rowItem}>
                     <RunRow run={run} showProject={!scoped} onOpen={() => setOpened(run)} />
                   </li>

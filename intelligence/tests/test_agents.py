@@ -1,3 +1,4 @@
+import re
 import unittest
 from pathlib import Path
 
@@ -80,6 +81,30 @@ class PlanningWithModelTests(unittest.TestCase):
         # O agente rodou e gastou tokens, mesmo sem a saída: o gasto conta.
         self.assertEqual(ack["agents"][0]["tokens"], 300)
 
+    def test_a_limitacao_diz_por_que_a_saida_foi_recusada_sem_texto_do_modelo(self) -> None:
+        """JSON cortado, texto antes do JSON e campo que falta pedem consertos diferentes: a limitação diz qual foi."""
+        with TemporaryDirectory() as tmp:
+            truncated = '{"schema":"engineering.plan.v1","steps":[{"id":"ler","title":"Ler'
+            _, ack = _go(with_model(tmp), FakeModel("Aqui está o plano: SEGREDO-DO-MODELO", truncated))
+        message = next(item["message"] for item in ack["warnings"] + ack["errors"] if item["code"] == "MODEL_OUTPUT_INVALID")
+
+        self.assertIn("mesmo depois de uma nova tentativa", message)
+        # A última recusa vale: o JSON da segunda resposta estava cortado. O Python aponta onde a string aberta começou, perto do fim;
+        # uma resposta com texto antes do JSON seria apontada na posição 0, e a diferença é o que a pessoa precisa ver.
+        match = re.search(rf"JSON inválido na posição (\d+) de {len(truncated)} caracteres", message)
+        self.assertIsNotNone(match, message)
+        self.assertGreater(int(match.group(1)), len(truncated) - 15)
+        self.assertNotIn("SEGREDO-DO-MODELO", message)
+        self.assertNotIn("Ler", message)
+
+    def test_a_limitacao_traz_o_motivo_do_validador_quando_o_json_e_valido_mas_a_forma_nao(self) -> None:
+        with TemporaryDirectory() as tmp:
+            _, ack = _go(with_model(tmp), FakeModel("[]", '{"schema":"engineering.plan.v1"}'))
+        message = next(item["message"] for item in ack["warnings"] + ack["errors"] if item["code"] == "MODEL_OUTPUT_INVALID")
+
+        self.assertRegex(message, r"\(.+\)$")
+        self.assertNotIn("posição", message)
+
     def test_o_que_o_modelo_nao_pode_escrever_e_recusado(self) -> None:
         with TemporaryDirectory() as tmp:
             chunk = _chunk(tmp)
@@ -87,9 +112,13 @@ class PlanningWithModelTests(unittest.TestCase):
                 {"schema": "engineering.plan.v1", "steps": [{"id": "a", "title": "A", "evidence": [chunk], "command": "rm -rf /"}]},
                 {"schema": "engineering.plan.v1", "steps": [{"id": "a", "title": "A", "path": "C:/x", "evidence": [chunk]}]},
                 plan(("a", "A", ["docs/inventado.md#sym:Y"])),
-                plan(("A", "Id em maiúscula", [chunk])),
                 plan(("a", "A", [chunk]), ("a", "Repetido", [chunk])),
-                plan(("a", "x" * 121, [chunk])),
+                plan(("a", "A", [chunk]), ("A!", "Repetido depois de normalizar", [chunk])),
+                plan(("123", "Começa por número", [chunk])),
+                plan(("---", "Sem nada aproveitável", [chunk])),
+                plan(("a", "   ", [chunk])),
+                plan(("a", "\n\t", [chunk])),
+                {"schema": "engineering.plan.v1", "steps": [{"id": "a", "title": 7, "evidence": [chunk]}]},
                 {"schema": "engineering.plan.v1", "steps": []},
                 {"schema": "outro", "steps": [{"id": "a", "title": "A"}]},
                 plan(("a", "Sem citar nenhum trecho")),
@@ -98,6 +127,45 @@ class PlanningWithModelTests(unittest.TestCase):
                 _, ack = _go(with_model(tmp), FakeModel(bad, bad))
                 self.assertEqual(_steps(ack), ["describe", "context", "evidence"], bad)
                 self.assertIn("PLAN_MODEL_FALLBACK", _codes(ack), bad)
+
+    def test_o_id_da_etapa_e_so_um_rotulo_e_o_motor_arruma_em_vez_de_recusar_o_plano(self) -> None:
+        with TemporaryDirectory() as tmp:
+            chunk = _chunk(tmp)
+            model = FakeModel(plan(("Ler_cobrança Recorrente", "Ler", [chunk]), ("analisar-" + "x" * 40, "Analisar", [chunk])))
+
+            _, ack = _go(with_model(tmp), model)
+
+        self.assertEqual(_steps(ack), ["ler-cobranca-recorrente", "analisar-" + "x" * 23])
+        self.assertTrue(all(len(step) <= 32 for step in _steps(ack)))
+        self.assertNotIn("PLAN_MODEL_FALLBACK", _codes(ack))
+
+    def test_o_titulo_da_etapa_e_so_texto_de_exibicao_e_o_motor_arruma_quebra_e_excesso(self) -> None:
+        with TemporaryDirectory() as tmp:
+            chunk = _chunk(tmp)
+            long_title = "Ler o módulo de cobrança recorrente e entender como as assinaturas são faturadas todos os meses e como o recibo sai por e-mail para o cliente"
+            model = FakeModel(plan(("ler", "Ler o módulo\nde  cobrança\t recorrente", [chunk]), ("analisar", long_title, [chunk])))
+
+            _, ack = _go(with_model(tmp), model)
+
+        titles = [step["title"] for step in ack["output"]["plan"]["steps"]]
+        self.assertEqual(titles[0], "Ler o módulo de cobrança recorrente")
+        self.assertLessEqual(len(titles[1]), 120)
+        self.assertTrue(titles[1].endswith("…"))
+        self.assertTrue(titles[1].startswith("Ler o módulo de cobrança recorrente e entender"))
+        self.assertNotIn("PLAN_MODEL_FALLBACK", _codes(ack))
+
+    def test_estourar_o_teto_numa_chamada_so_deixa_o_resto_sem_modelo_e_a_execucao_termina(self) -> None:
+        # O provedor devolveu mais tokens que o teto (o gateway acrescenta contexto): o plano do modelo vale, o resto segue determinístico.
+        with TemporaryDirectory() as tmp:
+            chunk = _chunk(tmp)
+            model = FakeModel(plan(("ler", "Ler", [chunk])), input_tokens=11000, output_tokens=400)
+
+            _, ack = _go(with_model(tmp, max_tokens=8000, impact=True), model)
+
+        self.assertEqual(ack["status"], "completed")
+        self.assertEqual(_steps(ack), ["ler"])
+        self.assertIn("MODEL_BUDGET_EXCEEDED", _codes(ack))
+        self.assertEqual(len(model.calls), 1)
 
     def test_sem_trechos_o_plano_nao_precisa_citar(self) -> None:
         _, ack = _go(with_model(), FakeModel(plan(("descrever", "Descrever o pedido"))))

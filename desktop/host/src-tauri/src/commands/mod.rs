@@ -2,5 +2,7 @@
 
 pub mod about;
 pub mod engine;
+pub mod error_reporting;
+pub mod links;
 pub mod projects;
 pub mod terminal;

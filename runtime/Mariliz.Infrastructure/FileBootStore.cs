@@ -42,6 +42,20 @@ public sealed class FileBootStore(string dataRoot) : IBootStore
         }
     }
 
+    public IReadOnlyList<BootRef> ListIds()
+    {
+        lock (_gate)
+        {
+            var all = new List<BootRef>();
+            Collect(FolderOf(null), null, all);
+            var projects = Path.Combine(dataRoot, "projects");
+            if (Directory.Exists(projects))
+                foreach (var folder in Directory.EnumerateDirectories(projects).Where(folder => Ids.IsProjectId(Path.GetFileName(folder))))
+                    Collect(Path.Combine(folder, "boots"), Path.GetFileName(folder), all);
+            return all;
+        }
+    }
+
     public int Count(string? projectId)
     {
         lock (_gate)
@@ -72,6 +86,16 @@ public sealed class FileBootStore(string dataRoot) : IBootStore
     }
 
     private string PathOf(string? projectId, string bootId) => Path.Combine(FolderOf(projectId), bootId + ".json");
+
+    private static void Collect(string folder, string? projectId, List<BootRef> all)
+    {
+        if (!Directory.Exists(folder)) return;
+        foreach (var file in Directory.EnumerateFiles(folder, "boot-*.json"))
+        {
+            var id = Path.GetFileNameWithoutExtension(file);
+            if (BootIds.IsValid(id)) all.Add(new BootRef(projectId, id));
+        }
+    }
 
     private IReadOnlyList<BootRecord> ReadFolder(string folder)
     {

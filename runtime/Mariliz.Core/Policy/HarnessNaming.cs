@@ -24,6 +24,7 @@ public sealed class HarnessNaming
     public string ArchitectureAssessment => StateDirectory + "/architecture-assessment.json";
     public string ModernizationPlan => StateDirectory + "/modernization-plan.json";
     public string ProjectDesign => StateDirectory + "/project-design.json";
+    public string DatabaseConfig => StateDirectory + "/dbhub.toml";
 
     public string RuleGeneral => Rule("general");
     public string RuleDotnet => Rule("stack-dotnet");

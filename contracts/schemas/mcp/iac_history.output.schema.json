@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/iac_history.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "operations",
+    "omitted"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "operations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma operação de infraestrutura.",
+        "required": [
+          "id",
+          "kind",
+          "finishedAt",
+          "engine",
+          "version",
+          "workspace",
+          "status",
+          "verified",
+          "appliedBy",
+          "requestedBy"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "validate",
+              "plan",
+              "apply",
+              "drift"
+            ],
+            "description": "validate, plan, apply ou drift."
+          },
+          "finishedAt": {
+            "type": "string",
+            "description": "Quando terminou (ISO 8601)."
+          },
+          "engine": {
+            "type": "string",
+            "description": "OpenTofu ou Terraform."
+          },
+          "version": {
+            "type": "string",
+            "description": "Versão."
+          },
+          "workspace": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Ambiente (workspace)."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "failed"
+            ],
+            "description": "Resultado."
+          },
+          "verified": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Só em aplicação: o plano seguinte confirmou a mudança sem pendências."
+          },
+          "appliedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quem aplicou, em aplicações."
+          },
+          "requestedBy": {
+            "type": "string",
+            "description": "Quem pediu."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Da mais recente para a mais antiga, até 20."
+    },
+    "omitted": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Operações a mais que ficaram de fora."
+    }
+  },
+  "additionalProperties": false
+}

@@ -20,3 +20,41 @@
 [hidden] {
   display: none !important;
 }
+
+// Rolagem fina e discreta, no tema do aplicativo: sem trilho, só o polegar arredondado, que acende ao passar o mouse.
+// A borda transparente dá folga ao polegar sem alargar a área de clique da barra.
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-scrollbar);
+  background-clip: content-box;
+
+  &:hover,
+  &:active {
+    background-color: var(--color-scrollbar-hover);
+  }
+}
+
+// O texto de apoio dos campos chegava do kit em 16 px, maior que o próprio rótulo. Aqui ele é uma legenda; a cor de
+// destaque continua a do kit. A classe repetida pesa mais que os seletores do kit, sem depender da ordem em que os
+// estilos são injetados.
+.MuiFormHelperText-root.MuiFormHelperText-root.MuiFormHelperText-root.MuiFormHelperText-root {
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-caption);
+}
+
+// O rótulo de um campo com borda sobe sobre ela e invade o que estiver logo acima: texto seguido de campo precisa de
+// respiro, senão a última linha do texto encosta no rótulo. A classe repetida vence a margem que o kit zera.
+:where(p, h2, h3, ul, ol, dl) + .MuiTextField-root.MuiTextField-root {
+  margin-top: var(--space-4);
+}

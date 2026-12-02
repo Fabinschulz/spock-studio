@@ -8,9 +8,11 @@ import { AppProviders } from '@/shared/components';
 import type { RunEvent } from '@/shared/schema';
 import { handoffState } from '@/shared/routing';
 import { expectNoA11yViolations } from '@/test/a11y';
+import { diagnosticsFixture } from '@/test/ide-diagnostics-fixture';
 
 import { AgentsPage } from './agents-page';
 import { scopedServerName } from './domain/ide-setup';
+import { ProjectSelectionProvider } from '@/features/project-selection';
 
 const loja = { projectId: 'p-1', displayName: 'Loja', displayPath: '~\\Loja' };
 
@@ -68,7 +70,8 @@ function fakeEngine(
         'agent.run': { runId: 'run-1' },
         'run.snapshot': snapshot(),
         'run.cancel': { cancelled: true },
-        'ide.connection': { ...IDE, ...options.ide }
+        'ide.connection': { ...IDE, ...options.ide },
+        'ide.diagnostics': { diagnostics: diagnosticsFixture() }
       };
       return schema.parse(reply[method]);
     },
@@ -94,9 +97,11 @@ function renderPage(client: EngineClient, project: typeof loja | null = loja, ha
   const entry = handoff ? { pathname: '/agentes', state: handoffState(handoff) } : '/agentes';
   return render(
     <AppProviders>
-      <MemoryRouter initialEntries={[entry]}>
-        <AgentsPage client={client} project={project} />
-      </MemoryRouter>
+      <ProjectSelectionProvider picker={{ pick: vi.fn() }}>
+        <MemoryRouter initialEntries={[entry]}>
+          <AgentsPage client={client} project={project} />
+        </MemoryRouter>
+      </ProjectSelectionProvider>
     </AppProviders>
   );
 }
@@ -227,6 +232,22 @@ describe('Agentes de IA', () => {
     expect(within(section).queryByRole('group', { name: 'O que ela pode ler' })).not.toBeInTheDocument();
     expect(within(section).queryByText(/Todos os projetos/)).not.toBeInTheDocument();
     expect(within(section).getByText(new RegExp(`que só\\s+enxergam ${loja.displayName}`))).toBeInTheDocument();
+  });
+
+  it('traz o diagnóstico por IDE na própria página, com o projeto aberto, e pede para abrir um sem projeto', async () => {
+    const engine = fakeEngine();
+    const { unmount } = renderPage(engine.client);
+
+    const section = await screen.findByRole('region', { name: 'Diagnóstico por IDE' });
+    expect(await within(section).findByRole('heading', { name: 'Cursor' })).toBeInTheDocument();
+    expect(engine.calls.find((call) => call.method === 'ide.diagnostics')?.params).toEqual({ projectId: 'p-1' });
+    unmount();
+
+    const semProjeto = fakeEngine();
+    renderPage(semProjeto.client, null);
+    const empty = screen.getByRole('region', { name: 'Diagnóstico por IDE' });
+    expect(within(empty).getByText('Abra um projeto para ver o diagnóstico')).toBeInTheDocument();
+    expect(semProjeto.calls.some((call) => call.method === 'ide.diagnostics')).toBe(false);
   });
 
   it('o nome do servidor restrito sai do nome do projeto, sem acento nem espaço', () => {

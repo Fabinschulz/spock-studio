@@ -109,8 +109,8 @@
       "purpose": "workflow",
       "label": "Fluxos de engenharia",
       "description": "Por execução de um fluxo de engenharia: classificação, plano, arquitetura, buscas reformuladas e a segunda opinião do juiz somadas.",
-      "tokens": 8000,
-      "defaultTokens": 8000,
+      "tokens": 20000,
+      "defaultTokens": 20000,
       "minTokens": 2000,
       "maxTokens": 64000,
       "isDefault": true

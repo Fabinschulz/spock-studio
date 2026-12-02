@@ -1,4 +1,4 @@
-import { useAction, useReloadable } from '@/shared/hooks';
+import { runningOn, useAction, useReloadable, useReturnFocus } from '@/shared/hooks';
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage, type EngineClient } from '@/shared/api';
 import { ErrorState, LoadingState, Page, PageSection, SuccessState } from '@/shared/components';
@@ -22,6 +22,7 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
   const hub = useReloadable(load);
   const action = useAction(hub.reload);
   const [adding, setAdding] = useState<CloudProvider | null>(null);
+  const triggerRef = useReturnFocus(adding?.provider ?? null);
 
   const read = useCallback(
     async (connectionId: string, capability: string): Promise<CloudRead | null> => {
@@ -37,7 +38,8 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
   return (
     <Page
       title="Nuvem"
-      description="Conecte AWS, Microsoft Azure e Google Cloud pelos mecanismos oficiais de cada provedor e decida, projeto a projeto, o que pode ser lido e se agentes de IA podem pedir essas leituras. Só leitura: nada é criado, alterado ou apagado nas contas."
+      description="Conecte sua conta AWS, Azure ou Google Cloud para o Spock Studio consultar o que o projeto usa."
+      details="A conexão usa os mecanismos oficiais de cada provedor. Você decide, projeto a projeto, o que pode ser lido e se agentes de IA podem pedir essas leituras. É só leitura: nada é criado, alterado ou apagado nas contas."
     >
       {!hub.settled ? <LoadingState>Lendo as conexões cloud…</LoadingState> : null}
       {hub.settled && hub.value === null ? (
@@ -76,6 +78,7 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
                   ) : (
                     <div className={styles.actions}>
                       <Button
+                        ref={triggerRef(provider.provider)}
                         type="button"
                         variant="outlined"
                         disabled={action.busy}
@@ -107,8 +110,11 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
                     connection={connection}
                     provider={hub.value?.providers.find((provider) => provider.provider === connection.provider)}
                     busy={action.busy}
+                    running={runningOn(action.running, connection.id)}
                     onValidate={() =>
                       void action.run(() => api.validate(connection.id), 'Não foi possível validar.', {
+                        name: 'validate',
+                        target: connection.id,
                         success: (updated) => `${updated.name}: ${CLOUD_STATUS[updated.status].label}.`
                       })
                     }
@@ -117,12 +123,17 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
                         () => api.permissions(connection.id),
                         'Não foi possível verificar as permissões.',
                         {
+                          name: 'permissions',
+                          target: connection.id,
                           success: (updated) => `Permissões de ${updated.name} verificadas.`
                         }
                       )
                     }
                     onRemove={() =>
-                      void action.run(() => api.remove(connection.id), 'Não foi possível remover a conexão.')
+                      void action.run(() => api.remove(connection.id), 'Não foi possível remover a conexão.', {
+                        name: 'remove',
+                        target: connection.id
+                      })
                     }
                     onRead={(capability) => read(connection.id, capability)}
                   />

@@ -2,7 +2,18 @@ import { describe, expect, it } from 'vitest';
 
 import { executionPath, paths } from '@/shared/routing';
 
-import { areaDestination, areaOf, AREAS, describeRunActivity } from './navigation';
+import { areaDestination, areaOf, AREAS, describeReviewCount, describeRunActivity } from './navigation';
+
+describe('resumo dos itens do menu', () => {
+  const items = AREAS.flatMap((area) => area.items);
+
+  it('todo item diz em poucas palavras para que serve, e o resumo cabe sob o nome', () => {
+    for (const item of items) {
+      expect(item.summary, item.label).toBeTruthy();
+      expect(item.summary!.length, item.label).toBeLessThanOrEqual(40);
+    }
+  });
+});
 
 describe('áreas · a que área uma tela pertence', () => {
   it.each([
@@ -10,15 +21,19 @@ describe('áreas · a que área uma tela pertence', () => {
     [paths.project, 'engineering'],
     [paths.projectHarness, 'engineering'],
     [paths.projectArchitecture, 'engineering'],
+    [paths.projectDatabase, 'engineering'],
     [paths.configure, 'engineering'],
-    [paths.agents, 'engineering'],
+    [paths.agents, 'connections'],
     [paths.idea, 'engineering'],
     [paths.portfolio, 'management'],
     [paths.management, 'management'],
     [paths.assistant, 'management'],
     [paths.runs, 'activity'],
+    [paths.review, 'activity'],
+    [paths.usage, 'activity'],
     [paths.audit, 'activity'],
     [executionPath('run-000000000000'), 'activity'],
+    [paths.connections, 'connections'],
     [paths.integrations, 'connections'],
     [paths.cloud, 'connections'],
     [paths.connectionsModels, 'connections'],
@@ -37,7 +52,7 @@ describe('áreas · a que área uma tela pertence', () => {
     for (const area of AREAS) expect(areaOf(area.to)?.id).toBe(area.id);
   });
 
-  it('sem projeto aberto a Gestão abre no Portfólio; com projeto, no Acompanhamento', () => {
+  it('sem projeto aberto a Gestão abre no Portfólio; com projeto, no Andamento', () => {
     const management = AREAS.find((area) => area.id === 'management')!;
 
     expect(areaDestination(management, false)).toBe(paths.portfolio);
@@ -48,6 +63,29 @@ describe('áreas · a que área uma tela pertence', () => {
     const ids = AREAS.flatMap((area) => area.items.flatMap((item) => [item.id, ...(item.tabs ?? []).map((t) => t.id)]));
 
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('aviso do que espera revisão', () => {
+  it('mostra o número em tom de atenção, com o nome acessível por extenso, e some sem nada', () => {
+    expect(describeReviewCount(0)).toBeUndefined();
+    expect(describeReviewCount(1)).toEqual({ text: '1', label: '1 execução espera você', tone: 'warning' });
+    expect(describeReviewCount(4)).toEqual({ text: '4', label: '4 execuções esperam você', tone: 'warning' });
+  });
+
+  it('a Central fica na área Histórico, logo depois das Execuções', () => {
+    const ids = AREAS.find((area) => area.id === 'activity')!.items.map((item) => item.id);
+
+    expect(ids.slice(0, 2)).toEqual(['runs', 'review']);
+  });
+
+  it('o uso de modelos fica na área Histórico, depois de "Para revisar" e sem contador', () => {
+    const items = AREAS.find((area) => area.id === 'activity')!.items;
+
+    expect(items.map((item) => item.id).slice(1, 3)).toEqual(['review', 'usage']);
+    const usage = items.find((item) => item.id === 'usage')!;
+    expect(usage).toMatchObject({ label: 'Uso de modelos', to: paths.usage });
+    expect(usage).not.toHaveProperty('activity');
   });
 });
 

@@ -1,3 +1,4 @@
+using Mariliz.Application.Databases;
 using Mariliz.Application;
 using Mariliz.Application.AiTools;
 using Mariliz.Application.Analysis;
@@ -11,6 +12,7 @@ using Mariliz.Application.Management;
 using Mariliz.Application.Management.Assistant;
 using Mariliz.Application.Management.Investigation;
 using Mariliz.Application.Mcp;
+using Mariliz.Application.Permissions;
 using Mariliz.Application.Audit;
 using Mariliz.Application.Boot;
 using Mariliz.Application.Context;
@@ -27,6 +29,8 @@ using Mariliz.Infrastructure.Cloud;
 using Mariliz.Infrastructure.Engineering;
 using Mariliz.Infrastructure.Integrations;
 using Mariliz.Infrastructure.Iac;
+using Mariliz.Infrastructure.Permissions;
+using Mariliz.Infrastructure.Reporting;
 
 // stdout é exclusivo do protocolo; qualquer diagnóstico vai para stderr.
 using var cts = LocalEngine.ConfigureConsole();
@@ -38,14 +42,17 @@ if (args is ["version"])
     return 0;
 }
 if (args is [ContextHookEntry.Command, ..]) return ContextHookEntry.Run(args[1..]);
+if (args is [DatabaseEntry.Command, ..]) return await DatabaseEntry.RunAsync(args[1..], cts.Token);
 // O host inicia o motor sem argumentos. Um argumento que não se entende (do lançador spock, por exemplo) não pode virar um
 // sidecar parado esperando o protocolo na entrada.
 if (args.Length > 0)
 {
-    Console.Error.WriteLine($"Argumento desconhecido: {args[0]}. Use: spock mcp --project-dir <pasta> | spock context session | spock context prompt | spock version");
+    Console.Error.WriteLine($"Argumento desconhecido: {args[0]}. Use: spock mcp --project-dir <pasta> | spock db --project-dir <pasta> | spock context session | spock context prompt | spock version");
     return 2;
 }
 
+// Só o motor que o host mantém vivo envia relatórios de erro (ADR-0012); sem as variáveis do host, isto é um objeto que não faz nada.
+var errorReporter = ErrorReportingEntry.Start(Environment.GetEnvironmentVariable);
 var relay = new EventRelay();
 var engine = LocalEngine.Create(FileRunStore.DefaultDataRoot(), relay.Emit, rememberWorkspaces: true);
 using var transport = new HttpsModelTransport();
@@ -57,15 +64,18 @@ using var modelAccess = new LocalModelAccess(new ModelBroker(models));
 var aiRuntime = new LoopbackAiRuntime();
 // Antes dos workflows: o que um projeto autorizou como contexto entra no índice do workflow.
 using var connectorTransport = new HttpsConnectorTransport();
+// Só é usada quando a pessoa pede a consulta de vulnerabilidades numa revisão; nada vai à rede antes disso.
+using var osv = new OsvVulnerabilitySource();
 var integrations = LocalIntegrationHub.Create(engine.DataRoot, engine.Workspace, engine.Clock, connectorTransport, relay.Emit);
 // Antes dos workflows, que montam o contexto com as decisões como memória do índice.
 var decisionStore = new FileDecisionStore(engine.DataRoot);
 var decisionMemory = new DecisionMemory(engine.Workspace, decisionStore);
 var workflowContext = new WorkflowContextBuilder(engine.Workspace, aiRuntime, engine.Files, engine.Runner, engine.DataRoot, integrations.ExternalKnowledge, decisionMemory);
+var permissionRules = new FilePermissionRuleStore(engine.DataRoot, integrations.Audit);
 var workflows = new WorkflowService(engine.Workspace, aiRuntime, engine.Tracker, engine.Clock, engine.Store, workflowContext, modelAccess,
-    new FileEvalRecords(engine.DataRoot), new ProjectActionExecutor(engine.Workspace, engine.Files));
+    new FileEvalRecords(engine.DataRoot), new ProjectActionExecutor(engine.Workspace, engine.Files), permissionRules, integrations.Audit);
 // Uma execução que a queda anterior deixou "em andamento" não vai terminar: vira falha antes de qualquer pedido.
-if (WorkflowRecovery.MarkInterrupted(engine.Store, engine.Clock) is > 0 and var interrupted)
+if (WorkflowRecovery.MarkInterrupted(engine.Store, engine.Clock, Console.Error.WriteLine) is > 0 and var interrupted)
     await Console.Error.WriteLineAsync($"{interrupted} execução(ões) interrompida(s) pela queda anterior foram marcadas como falha.");
 using var composition = new EngineComposition(engine.DataRoot, engine.Clock, integrations.Audit, engine.Runner, BuildEdition.IacPolicy());
 var management = composition.Management(engine.Workspace, integrations);
@@ -94,7 +104,7 @@ var iacSchedules = new IacDriftScheduler(iacOperations, new FileIacDriftSchedule
 var harnessStatus = new HarnessStatusService(engine.Workspace, engine.Files, engine.Clock);
 // Um Boot que a queda anterior deixou em andamento não vai terminar: fica interrompido, à espera de recuperação.
 var bootStore = new FileBootStore(engine.DataRoot);
-if (BootService.MarkInterrupted(bootStore, engine.Clock) is > 0 and var bootsInterrupted)
+if (BootService.MarkInterrupted(bootStore, engine.Clock, Console.Error.WriteLine) is > 0 and var bootsInterrupted)
     await Console.Error.WriteLineAsync($"{bootsInterrupted} Boot(s) interrompido(s) pela queda anterior podem ser recuperados.");
 // Passando de 200 registros por escopo saem os mais antigos que já terminaram; o interrompido que ninguém recuperou fica.
 BootRetention.Apply(bootStore);
@@ -104,6 +114,7 @@ var boot = new BootService(engine.Workspace, bootRegistry, new IntentRecognizer(
     new BootFactsProbe(engine.Workspace, models, integrations, cloud, harnessStatus, profileStore), new BootPlanner(bootRegistry), bootStore, engine.Clock,
     integrations.Audit, contextEngine,
     new ModelIntentStage(models, bootRegistry));
+var reviewStore = new FileReviewStore(engine.DataRoot);
 var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, configure: engine.Configure, relay: relay,
     tracker: engine.Tracker, workflows: workflows, models: models, runs: runs, integrations: integrations,
     management: management, assistant: assistant,
@@ -131,8 +142,17 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     iacCosts: new IacCostService(engine.Workspace, cloud, engine.Clock, iacOperations),
     iacSchedules: iacSchedules,
     boot: boot,
-    quality: new CodeReviewService(engine.Workspace, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()), new FileReviewStore(engine.DataRoot), engine.Clock,
-        new LocalProjectFilesFactory(), integrations.Audit, harnessStatus, contextEngine));
+    quality: new CodeReviewService(engine.Workspace, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()), reviewStore, engine.Clock,
+        new LocalProjectFilesFactory(), integrations.Audit, harnessStatus, contextEngine, new ModelReviewer(models),
+        new QualityGateRunner(engine.Runner, new QualityGateCatalog(new LocalProjectFilesFactory())), new DependencyScanner(osv)),
+    qualityDecisions: new ReviewDecisionService(engine.Workspace, reviewStore, engine.Clock, integrations.Audit),
+    databases: new DatabaseConnectionService(engine.Workspace, engine.Files, new Mariliz.Infrastructure.Databases.FileDatabaseConnectionStore(engine.DataRoot),
+        LocalIntegrationHub.SecretVault(engine.DataRoot), engine.Clock, runner: engine.Runner),
+    // A versão não depende do orçamento: o menor basta para calculá-la.
+    ideDiagnostics: new IdeDiagnosticsService(engine.Workspace, integrations.AuditReader, engine.Clock, harnessStatus.Inspect,
+        projectId => contextEngine.Compose(projectId, ContextIntents.Bootstrap, ContextEngine.MinBudget).ContextVersion),
+    permissions: new PermissionRuleService(engine.Workspace, permissionRules, engine.Clock, workflows, integrations.Audit),
+    errors: errorReporter);
 // Verificação de drift agendada: uma volta por minuto enquanto o motor vive; falha de uma volta não derruba o laço.
 _ = Task.Run(async () =>
 {
@@ -166,6 +186,11 @@ catch (OperationCanceledException)
 }
 catch (Exception ex)
 {
+    errorReporter.Report(ex);
     await Console.Error.WriteLineAsync($"Falha inesperada no motor: {ex.GetType().Name}");
     return 1;
+}
+finally
+{
+    errorReporter.Flush(SentryErrorReporter.FlushTimeout);
 }

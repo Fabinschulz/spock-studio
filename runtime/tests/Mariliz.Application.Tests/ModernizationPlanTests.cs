@@ -305,7 +305,7 @@ public sealed class ModernizationPlanTests : IDisposable
 
     private McpTool Tool(string name) => Tools().Tools().Single(tool => tool.Info.Name == name);
 
-    private static Task<string> Call(McpTool tool) => tool.Call(new McpCall([], "teste", CancellationToken.None));
+    private static async Task<string> Call(McpTool tool) => (await McpContracts.ReplyAsync(tool, new McpCall([], "teste", CancellationToken.None))).Text;
 
     [Fact]
     public async Task Preparar_exige_a_avaliacao_e_entrega_as_divergencias_pelo_id_sem_gravar_nada()
@@ -346,6 +346,24 @@ public sealed class ModernizationPlanTests : IDisposable
         Assert.Contains("- S1: aprovado", approved);
         Assert.Contains("- S2: aguardando a pessoa", approved);
         Assert.Contains("Pode executar, em ordem e rodando a verificação de cada um, só: S1.", approved);
+    }
+
+    [Fact]
+    public async Task O_JSON_da_conferencia_diz_quais_passos_podem_ser_executados()
+    {
+        var check = Tool(ModernizationPlanTools.CheckTool);
+        var none = await McpContracts.ReplyAsync(check, new McpCall([], "teste", CancellationToken.None));
+        Write(Valid());
+        Decide("S1", "approved");
+
+        var approved = (await McpContracts.ReplyAsync(check, new McpCall([], "teste", CancellationToken.None))).Structured!;
+
+        Assert.False(none.Structured!["found"]!.GetValue<bool>());
+        Assert.Empty(none.Structured["approvedSteps"]!.AsArray());
+        Assert.True(approved["valid"]!.GetValue<bool>());
+        Assert.Equal(["S1"], approved["approvedSteps"]!.AsArray().Select(step => step!.GetValue<string>()));
+        Assert.Equal(["approved", "pending"], approved["decisions"]!.AsArray().Select(item => item!["status"]!.GetValue<string>()));
+        Assert.Equal(2, approved["steps"]!.GetValue<int>());
     }
 
     // A interface lê a mesma fixture no Zod.

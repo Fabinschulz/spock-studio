@@ -27,9 +27,7 @@ public sealed class RunCatalog(IRunStore store, WorkspaceAuthorizer workspace, R
         var page = Math.Clamp(limit ?? DefaultLimit, 1, MaxLimit);
         var after = ParseCursor(cursor);
 
-        var projects = projectId is null
-            ? workspace.Projects()
-            : [Require(projectId)];
+        var projects = Scope(projectId);
 
         var all = new List<(RunJournal Journal, string ProjectName)>();
         foreach (var project in projects)
@@ -110,7 +108,9 @@ public sealed class RunCatalog(IRunStore store, WorkspaceAuthorizer workspace, R
             ["kind"] = action.Kind,
             ["summary"] = action.Summary,
             ["target"] = action.Target,
-            ["status"] = action.Status
+            ["status"] = action.Status,
+            ["approvedBy"] = action.ApprovedBy,
+            ["ruleId"] = action.RuleId
         }).ToArray());
         detail["model"] = journal.ModelUsage is { } usage
             ? new JsonObject { ["calls"] = usage.Calls, ["inputTokens"] = usage.InputTokens, ["outputTokens"] = usage.OutputTokens }
@@ -180,6 +180,13 @@ public sealed class RunCatalog(IRunStore store, WorkspaceAuthorizer workspace, R
 
     private RunLinkService Links() =>
         links ?? throw new EngineException("RUN_LINKS_UNAVAILABLE", "A ligação com itens de trabalho não está disponível nesta sessão do motor.");
+
+    // Mesmo recorte de projetos de run.list: sem projectId, todos os autorizados.
+    public JsonObject Usage(string? projectId, DateTimeOffset? from, DateTimeOffset? to, IReadOnlyList<string> kinds) =>
+        new RunUsageSummary(store).Summarize(Scope(projectId), from, to, kinds);
+
+    private IReadOnlyList<AuthorizedProject> Scope(string? projectId) =>
+        projectId is null ? workspace.Projects() : [Require(projectId)];
 
     public bool CanAccess(string projectId) => workspace.IsAuthorized(projectId);
 

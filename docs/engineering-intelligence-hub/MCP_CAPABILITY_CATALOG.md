@@ -18,6 +18,40 @@
 > | MCP-6 só texto | Parcial: só o bootstrap é estruturado |
 > | MCP-7 configuração da IDE | **Corrigido**: o Harness grava a chave `spock` no `.mcp.json` (C2, #130) e projeta Cursor e Codex (C3, #139-#142) |
 >
+> **Atualização de 2026-11-30** (`master` `dfc70de2`, conferida no código):
+>
+> | Aspecto | Hoje |
+> | --- | --- |
+> | Ferramentas | 25 fixas (`McpEntry.cs:81`) mais uma por capacidade de nuvem liberada. A tabela do §1.1 ganhou as três que faltavam |
+> | Saída estruturada | Quatro ferramentas com `structuredContent`, `outputSchema` e contrato em `contracts/schemas/mcp/`: `spock_context_bootstrap`, `spock_architecture_reference`, `spock_version_check`, `spock_boot`. As outras 21 seguem só em texto |
+> | Redação | `SecretScanner` passa também pelo JSON estruturado |
+> | Resources e prompts | Não existem; a capacidade anunciada é só `tools`, com `listChanged=false` |
+> | Erros | **Fechado no F3 (30/11, branch `feat/f3-erros-tipados-e-auditoria`):** código estável no texto e em `_meta["spock/errorCode"]` (`McpErrorCodes`). `PROJECT_NOT_BOUND` não existe (sem vínculo o servidor não sobe); `SOURCE_NOT_LINKED` e `SOURCE_STALE` esperam o E1 |
+> | MCP-3 `iac_validate` | **Fechado no F3:** `readOnlyHint: false`, `destructiveHint: false` |
+> | MCP-5 auditoria | **Fechado no F3:** o servidor registra as nove que não se auditavam, e `decisions` registra também sem resultado |
+> | MCP-6 só texto | Parcial: quatro estruturadas |
+> | Gestão | Nenhuma das ferramentas do §3.3 foi criada. O `spock_boot` roteia cinco leituras de gestão (acompanhamento, riscos, histórico de riscos, previsão, marcos) com saída estruturada (`Mcp/McpBootDispatcher.cs`); o conteúdo de cada uma não foi comparado com o contrato proposto no §5 |
+> | Entrega | **D3 (2026-12-01):** `spock_delivery_check` lê a revisão da Qualidade já gravada e a decisão da pessoa (só leitura, nunca roda revisão). `spock_git_changes` e `spock_pull_request_status` (D1) foram criadas |
+> | Tela de Agentes | **Fechado no F3:** `ide.connection` anuncia as 29 ferramentas fixas (`Mcp/McpCatalog.cs`); as de nuvem por leitura dependem do projeto |
+> | Revisão do protocolo | Deixada ao SDK; qual revisão cada IDE negocia não foi verificado |
+>
+> **Atualização de 2026-12-01** (fechamento do F3, conferida no código; substitui as linhas de saída estruturada e de
+> `listChanged` da tabela acima):
+>
+> | Aspecto | Hoje |
+> | --- | --- |
+> | Ferramentas | 30 fixas (`McpCatalog.Fixed`; a tabela de 30/11 dizia 29) mais uma por capacidade de nuvem liberada |
+> | Saída estruturada | **Todas as 30 fixas** têm `structuredContent` (sempre com o texto junto), `outputSchema` na própria ferramenta e contrato em `contracts/schemas/mcp/<nome>.output.schema.json`; as leituras de nuvem (`aws_*`, `azure_*`, `gcp_*`) dividem `cloud_read.output.schema.json`. Onde o conteúdo é livre (guias das `*_prepare`, seções de gestão do briefing, linhas das leituras de nuvem) o schema é largo de propósito: campos para os fatos, texto para o resto |
+> | MCP-6 só texto | **Fechado** no código; falta ver como cada IDE usa o JSON (não verificado) |
+> | `listChanged` | `true`: `tools/list` recalcula as leituras de nuvem e o servidor manda `notifications/tools/list_changed` quando elas mudam na sessão (conferência a cada 5 s; ver [ROADMAP.md](ROADMAP.md) §10). Sem IDE real para confirmar a releitura |
+> | Conferência | O teste de fio valida o JSON de toda chamada contra o contrato; um teste exige schema em toda fixa e igual ao arquivo |
+>
+> **Recomendação revista para o §3.3 e o §3.4:** antes de criar seis ferramentas de gestão, medir o que o `spock_boot` já
+> entrega nessas leituras e completar ali o que faltar (id da métrica, fórmula, fonte, data da última sincronização
+> concluída, limitações). Nova de verdade fica só `work_item_context`, que depende de ler a descrição no Jira. Do mesmo
+> modo, `delivery_check` deve expor a revisão da Qualidade que já existe, não um verificador novo. Ver
+> [ROADMAP.md](ROADMAP.md) §10.
+>
 > Avaliação completa e atual em [../ai-engineering-platform/MCP_QUALITY_ASSESSMENT.md](../ai-engineering-platform/MCP_QUALITY_ASSESSMENT.md).
 
 ## 1. O servidor que existe
@@ -43,7 +77,10 @@
 
 | Ferramenta | Domínio | Parâmetros | Fonte dos dados | Efeito | Auditada |
 | --- | --- | --- | --- | --- | --- |
-| `list_projects` | Contexto | — | Registro de projetos autorizados | Nenhum | **Não** |
+| `spock_context_bootstrap` | Contexto | `project?`, `budget_tokens` (200–20.000, padrão 1.500) | Pacote `bootstrap` do Context Engine, com `structuredContent` e `outputSchema` | Nenhum | Sim (`ide.context_read`, com a versão do contexto) |
+| `spock_architecture_reference` | Arquitetura | `project?`, `id?`, `technology?`, `topic?`, `limit` (1–20) | Padrões `REF-*` da pasta Organização, com saída estruturada | Nenhum | Sim (`ide.context_read`, com os ids) |
+| `spock_version_check` | Arquitetura | `project?` | Manifestos de hoje contra o perfil analisado e combinações incompatíveis, com saída estruturada | Nenhum | Sim (`ide.context_read`) |
+| `list_projects` | Contexto | — | Projetos do escopo desta conexão | Nenhum | **Não** |
 | `project_briefing` | Contexto + gestão | `project?`, `max_chars` (1.000–20.000) | Perfil, estado do Harness, comandos, integrações e última sincronização, fluxo, riscos (5), marcos, decisões (5) | Nenhum | Sim |
 | `decisions` | Conhecimento | `project?`, `query?`, `limit` | `DecisionMemory` | Nenhum | Só com resultado |
 | `search_project` | Conhecimento | `query`, `project?`, `limit` (1–10) | Índice FTS5 pelo Python; marca arquivo mudado depois da indexação | Nenhum | Sim, com caminhos |
@@ -58,10 +95,11 @@
 | `spock_architecture_assessment_check` | Arquitetura | `project?` | A avaliação gravada em `.spock/architecture-assessment.json`, conferida contra a análise e a pasta Organização | Nenhum (quem grava é o agente) | Sim (`ide.context_read`) |
 | `spock_modernization_plan_prepare` | Arquitetura | `project?` | Divergências da avaliação (D1, D2...), convenções, versões atrás da recomendada com o caminho de LTS em LTS e a página oficial de cada salto (V1, V2...), e o formato do plano de modernização; passos estruturais exigem a avaliação válida, saltos de versão não | Nenhum | Sim (`ide.context_read`) |
 | `spock_modernization_plan_check` | Arquitetura | `project?` | O plano gravado em `.spock/modernization-plan.json`, conferido, e a decisão da pessoa em cada passo (só os aprovados podem ser executados) | Nenhum (quem grava é o agente; quem aprova é a pessoa, na tela) | Sim (`ide.context_read`) |
-| `spock_project_design_prepare` | Arquitetura | `project?` | Formato da especificação, da arquitetura e do backlog de Da ideia ao projeto e os critérios de escolha de stack do §10 do catálogo, com o caminho de `.spock/project-design.json` | Nenhum | Sim (`ide.context_read`) |
-| `spock_project_design_check` | Arquitetura | `project?` | O arquivo gravado, conferido etapa por etapa com as verificações do modo Chave (rastreio até os requisitos, critério do §10, alternativa e trade-off de cada escolha), e se os documentos já foram gravados | Nenhum (quem grava os documentos é a pessoa, na tela) | Sim (`ide.context_read`) |
-| `spock_project_scaffold_prepare` | Arquitetura | `project?` | Plano de criação do esqueleto a partir da arquitetura aprovada: versões da política (MV-5) com o motivo, comandos oficiais (`dotnet new`, `npm create vite`) em ordem, o registro `spock-versions.json` e a verificação | Nenhum (quem roda os comandos é o agente) | Sim (`ide.context_read`) |
-| `spock_project_scaffold_check` | Arquitetura | `project?` | O esqueleto criado conferido contra o plano: SDK, alvo e referências do .NET, Node e versões exatas do frontend, registro | Nenhum | Sim (`ide.context_read`) |
+| `spock_project_design_prepare` | Arquitetura | `project?` | As perguntas de escopo (o que criar, sistema existente, onde o código vive), o formato da especificação, da arquitetura e do backlog de Da ideia ao projeto e os critérios de escolha de stack do §10 do catálogo, com o caminho de `.spock/project-design.json` (o campo `scope` é opcional) | Nenhum | Sim (`ide.context_read`) |
+| `spock_project_design_check` | Arquitetura | `project?` | O arquivo gravado, conferido etapa por etapa com as verificações do modo Chave (escopo válido e respeitado pela stack, rastreio até os requisitos, critério do §10, alternativa e trade-off de cada escolha), e se os documentos já foram gravados | Nenhum (quem grava os documentos é a pessoa, na tela) | Sim (`ide.context_read`) |
+| `spock_project_scaffold_prepare` | Arquitetura | `project?` | Plano de criação do esqueleto a partir da arquitetura aprovada e do escopo (`.spock/arquitetura/escopo.json`): versões da política (MV-5) com o motivo, comandos oficiais (`dotnet new`, `npm create vite`) em ordem, a camada HTTP do frontend (`http`, axios, TanStack Query), o registro `spock-versions.json` e a verificação | Nenhum (quem roda os comandos é o agente) | Sim (`ide.context_read`) |
+| `spock_project_scaffold_check` | Arquitetura | `project?` | O esqueleto criado conferido contra o plano: SDK, alvo e referências do .NET, Node e versões exatas do frontend (com axios, zod e TanStack Query), arquivos-chave da camada HTTP, alias `@/`, registro | Nenhum | Sim (`ide.context_read`) |
+| `spock_design_theme_read` | Arquitetura | `reference` | Identidade visual de um projeto de referência já autorizado: variáveis CSS do tema (marca, superfícies, raio, fonte, claro e escuro) e um `theme.css` pronto para o projeto novo | Nenhum | Sim (`ide.context_read`) |
 | `spock_boot` | Boot | `project?`, `request?` (até 2.000 caracteres), `capabilityId?`, `mode` (`request` ou `project`) | O [Universal Boot](../universal-boot/README.md) no nível 0, com `structuredContent` e `outputSchema` (`spock_boot.output.schema.json`): 13 leituras do projeto (engenharia, padrões, gestão, auditoria); o que altera algo volta como a rota da tela, e o que o MCP não monta aparece como indisponível | Nenhum no projeto; só o registro do Boot (`projects/<id>/boots/`) e a auditoria, na pasta de dados do Spock | Sim (`ide.boot`, sem o texto do pedido) |
 
 ### 1.2 Problemas encontrados no servidor atual
@@ -134,9 +172,9 @@ seriam redundantes.
 
 | Ferramenta | Situação | Retorno | Fase |
 | --- | --- | --- | --- |
-| `delivery_check` | **N** | Para um item ou uma branch: critérios contra evidência (diff, testes, validação), pendências, o que não pôde ser verificado | P1/P2 ([DELIVERY_VERIFICATION.md](DELIVERY_VERIFICATION.md)) |
-| `git_changes` | **N** (P1-3 da auditoria) | Diff resumido, commits da branch, arquivos fora do escopo declarado | P1 |
-| `pull_request_status` | **N** | PR ligado, reviews, checks | P2 |
+| `delivery_check` | **Feita como `spock_delivery_check`** (D3) | O estado da entrega da revisão da Qualidade mais recente do projeto, de um item ou de um id: `deliveryState`, `pending[]`, `verified[]`, `unverifiable[]`, decisões e assinatura da pessoa, limitações. Contrato `spock_delivery_check.output.schema.json`. Detalhe no [ROADMAP.md](ROADMAP.md) §10 | P1/P2 ([DELIVERY_VERIFICATION.md](DELIVERY_VERIFICATION.md)) |
+| `git_changes` | **Feita como `spock_git_changes`** (D1, metade local) | Argumentos `base?` e `project?`. Branch, upstream e adiantado/atrasado, estado da árvore, commits desde a base (até 20, sem e-mail do autor), arquivos alterados da branch e da árvore (até 200 cada, sem conteúdo nem diff), worktrees (até 20) e totais reais. Lê o git a cada chamada, sem cache; não grava nada. Contrato `spock_git_changes.output.schema.json`. "Fora do escopo declarado" depende do pacote de tarefa e não entrou | P1 |
+| `pull_request_status` | **Feita como `spock_pull_request_status`** (D1, metade GitHub) | Argumento `number` (45 ou #45). Lê só o que a sincronização do app guardou; o servidor MCP nunca chama o GitHub. Estado, branches, se dá para mesclar, linhas e arquivos alterados, resumo das revisões e dos checks. Metadados e contagens a partir do nível `items`; logins, nomes de arquivo e nomes de check só no `full`. Até 3 fontes com o mesmo número; até 50 arquivos listados, com o total real. Contrato `spock_pull_request_status.output.schema.json` | P2 |
 
 ### 3.5 Infraestrutura (existente)
 

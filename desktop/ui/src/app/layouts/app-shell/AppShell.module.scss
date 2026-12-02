@@ -4,10 +4,11 @@ $bar-width: 5.75rem;
 $bar-compact: 3.5rem;
 $panel-width: 13.5rem;
 
-// Barra de áreas | painel da área | conteúdo | painel de atividade; a barra de status ocupa a linha de baixo inteira.
+// A barra de título ocupa a linha de cima inteira; depois vêm a barra de áreas | painel da área | conteúdo | painel de
+// atividade, e a barra de status na linha de baixo inteira.
 .shell {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-columns: auto auto minmax(0, 1fr) auto;
   height: 100vh;
   background-color: var(--color-background);
@@ -31,7 +32,7 @@ button.skip {
 
 .bar {
   display: flex;
-  grid-row: 1;
+  grid-row: 2;
   grid-column: 1;
   flex-direction: column;
   align-items: stretch;
@@ -45,11 +46,11 @@ button.skip {
 
 .brand {
   display: flex;
-  align-self: center;
+  flex: none;
   align-items: center;
-  justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  gap: var(--space-2);
+  height: 2rem;
+  padding: 0 var(--space-2);
   border-radius: var(--radius-sm);
   color: var(--color-text);
   text-decoration: none;
@@ -60,8 +61,19 @@ button.skip {
 }
 
 .logo {
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.brandName {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+
+  // Janela estreita: fica só o logo, e o nome continua no rótulo do link.
+  @media (max-width: 47.99rem) {
+    @include visually-hidden;
+  }
 }
 
 .areasNav {
@@ -156,7 +168,7 @@ button.area {
 
 .panel {
   display: flex;
-  grid-row: 1;
+  grid-row: 2;
   grid-column: 2;
   flex-direction: column;
   gap: var(--space-2);
@@ -190,6 +202,35 @@ button.area {
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text);
+}
+
+.panelNotice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-width-divider) solid var(--color-divider);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-navigation);
+  color: var(--color-text-menu);
+
+  p {
+    margin: 0;
+  }
+}
+
+.panelLater {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: var(--border-width-divider) solid var(--color-divider);
+
+  summary {
+    padding: 0 var(--space-3);
+    color: var(--color-text-muted);
+  }
 }
 
 .nav {
@@ -288,6 +329,14 @@ button.item {
   font-size: 1.125rem;
 }
 
+.itemBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--space-2) 0;
+}
+
 .itemText {
   display: flex;
   flex: 1;
@@ -295,6 +344,22 @@ button.item {
   justify-content: space-between;
   gap: var(--space-2);
   min-width: 0;
+}
+
+.itemSummary {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-navigation);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-subtle);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.item[aria-current='page'] .itemSummary {
+  color: var(--color-text-menu);
 }
 
 .itemLabel {
@@ -311,7 +376,7 @@ button.item {
 
 .statusbar {
   display: flex;
-  grid-row: 2;
+  grid-row: 3;
   grid-column: 1 / -1;
   align-items: center;
   justify-content: space-between;
@@ -376,25 +441,46 @@ button.item {
   color: var(--color-text-subtle);
 }
 
+// A linha fina no alto da área de trabalho: o motor está ocupado com algo que demora, e a tela não precisa dizer qual.
+.workBar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+  height: 2px;
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.MuiLinearProgress-bar) {
+      width: 100%;
+      animation: none;
+      opacity: 0.6;
+    }
+  }
+}
+
 .column {
+  position: relative;
   display: flex;
-  grid-row: 1;
+  grid-row: 2;
   grid-column: 3;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
 }
 
+// Barra de título: no desktop substitui a moldura nativa, por isso tem o fundo das barras laterais e arrasta a janela.
 .topbar {
   position: relative;
-  z-index: 5;
+  z-index: 7;
   display: flex;
-  flex: none;
+  grid-row: 1;
+  grid-column: 1 / -1;
   align-items: center;
   gap: var(--space-3);
-  min-height: 3rem;
-  padding: 0 var(--space-4);
+  min-height: 2.75rem;
+  padding: 0 var(--space-4) 0 var(--space-2);
   border-bottom: var(--border-width-divider) solid var(--color-divider);
+  background-color: var(--color-sidebar);
+  user-select: none;
 }
 
 // A busca é também a entrada de pedidos: fica no meio do topo, larga o bastante para se ler de relance.
@@ -422,6 +508,7 @@ button.search {
   white-space: nowrap;
 }
 
+button.helpButton,
 button.activityToggle {
   flex: none;
   gap: var(--space-2);
@@ -460,6 +547,10 @@ button.statusButton,
 a.statusButton {
   @include plain-button;
 
+  // Alvo de 24px no mínimo (WCAG 2.5.8): com 2px de respiro o botão tinha 22px de altura.
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
   padding: 2px var(--space-2);
   text-decoration: none;
   border: 0;
@@ -476,6 +567,16 @@ a.statusButton {
 
   &:focus-visible {
     @include focus-ring(-2px);
+  }
+}
+
+// O ícone acompanha o texto: o aviso não depende só da cor.
+a.statusAttention {
+  gap: var(--space-1);
+  color: var(--tone-warning-fg);
+
+  @include hover {
+    color: var(--tone-warning-fg);
   }
 }
 
@@ -501,7 +602,7 @@ button.statusButtonActive {
 .activitySlot {
   position: relative;
   display: flex;
-  grid-row: 1;
+  grid-row: 2;
   grid-column: 4;
   max-width: 100%;
   min-height: 0;

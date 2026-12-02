@@ -8,6 +8,8 @@
     <!-- DPAPI: o cofre das credenciais de integração no Windows. -->
     <PackageReference Include="Microsoft.ML.Tokenizers" Version="3.0.0" />
     <PackageReference Include="Microsoft.ML.Tokenizers.Data.O200kBase" Version="3.0.0" />
+    <!-- Envio de relatórios de erro (ADR-0012): só erros, atrás de IErrorReporter; sem as variáveis do host, nunca é iniciado. -->
+    <PackageReference Include="Sentry" Version="6.13.0" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
   </ItemGroup>
 

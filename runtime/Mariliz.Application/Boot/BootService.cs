@@ -79,7 +79,10 @@ public sealed class BootService(
         Checkpoint(record, BootStates.Interpreting, null, $"Intenção: {record.Intent.Resolution}{staged}.");
 
         if (record.Intent.Resolution != IntentResolution.Resolved)
-            return Finish(record, BootResults.Unresolved(record.Intent, registry, facts, registry.Resolve(facts)), record.Intent.Resolution == IntentResolution.NeedsClarification ? BootStates.AwaitingClarification : BootStates.Completed);
+        {
+            var unresolved = BootResults.Unresolved(record.Intent, registry, facts, registry.Resolve(facts));
+            return Finish(record, unresolved, unresolved.Outcome == BootOutcomes.NeedsClarification ? BootStates.AwaitingClarification : BootStates.Completed);
+        }
 
         var capability = registry.Find(record.Intent.CapabilityId!)!;
         var status = registry.Resolve(capability, facts);
@@ -102,7 +105,7 @@ public sealed class BootService(
         if (!workspace.IsAuthorized(projectId)) throw EngineErrors.ProjectNotAuthorized();
         RequireAutonomy(autonomy);
         var record = New(BootMode.Project, projectId, autonomy, origin, source);
-        Begin(record, "Project Boot iniciado.");
+        Begin(record, "Preparo do projeto iniciado.");
 
         var facts = Facts(record);
         var planned = planner.ForProject(facts, autonomy);
@@ -140,7 +143,7 @@ public sealed class BootService(
             step.Evidence = [];
             step.ErrorCode = null;
         }
-        Begin(record, $"Recuperando o Boot {original.Id}.");
+        Begin(record, $"Retomando o pedido {original.Id}.");
         original.RecoveredByBootId = record.Id;
         store.Save(original);
 
@@ -176,19 +179,52 @@ public sealed class BootService(
     }
 
     // Um Boot que a queda deixou em andamento não vai terminar: fica "interrompido", com os passos até onde foram, para ser retomado.
-    public static int MarkInterrupted(IBootStore store, IClock clock)
+    // Roda na partida: um arquivo travado ou somente leitura não pode impedir o motor de subir. O registro que não lê ou não grava
+    // fica como estava, é avisado, e os outros seguem; a próxima partida tenta de novo o que ficou para trás.
+    public static int MarkInterrupted(IBootStore store, IClock clock, Action<string>? onSkipped = null)
     {
+        IReadOnlyList<BootRef> ids;
+        try
+        {
+            ids = store.ListIds();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            onSkipped?.Invoke($"Os registros de Boot não puderam ser lidos ({ex.GetType().Name}); nenhum foi conferido nesta partida.");
+            return 0;
+        }
+
+        var live = new List<BootRecord>();
+        foreach (var (projectId, id) in ids)
+        {
+            try
+            {
+                if (store.Find(projectId, id) is { } record && BootStates.IsLive(record.State)) live.Add(record);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                onSkipped?.Invoke($"O Boot {id} não pôde ser lido ({ex.GetType().Name}); fica como estava até a próxima partida.");
+            }
+        }
+
         var count = 0;
-        foreach (var record in store.ListAll().Where(record => BootStates.IsLive(record.State)))
+        foreach (var record in live)
         {
             foreach (var step in record.Steps.Where(step => step.Status == StepStatuses.Running)) step.Status = StepStatuses.Pending;
             record.State = BootStates.Interrupted;
             record.UpdatedAt = clock.UtcNow;
             record.FinishedAt = clock.UtcNow;
-            record.Checkpoints.Add(new BootCheckpoint { At = clock.UtcNow, State = BootStates.Interrupted, Note = "O motor foi encerrado antes de o Boot terminar." });
+            record.Checkpoints.Add(new BootCheckpoint { At = clock.UtcNow, State = BootStates.Interrupted, Note = "O motor foi encerrado antes de o preparo terminar." });
             record.Version++;
-            store.Save(record);
-            count++;
+            try
+            {
+                store.Save(record);
+                count++;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                onSkipped?.Invoke($"O Boot {record.Id} não pôde ser gravado como interrompido ({ex.GetType().Name}); fica como estava até a próxima partida.");
+            }
         }
         return count;
     }
@@ -287,14 +323,14 @@ public sealed class BootService(
         if (context is null || record.ProjectId is null)
         {
             step.Status = StepStatuses.Skipped;
-            step.Summary = "O contexto do projeto não está disponível nesta sessão do motor.";
+            step.Summary = "O contexto do projeto não está disponível agora.";
             return;
         }
         var package = context.Compose(record.ProjectId, ContextIntents.Bootstrap);
         // Na recuperação este é o contexto de agora; o do Boot interrompido continua no registro dele.
         record.ContextVersion = package.ContextVersion;
         step.Status = StepStatuses.Completed;
-        step.Summary = $"Contexto do projeto reunido: {package.Items.Count} itens, {package.UsedTokens} tokens.";
+        step.Summary = $"Contexto do projeto reunido: {package.Items.Count} itens.";
         step.Evidence = [.. package.Limitations, .. package.Omitted.Select(omission => $"Ficou de fora ({omission.Section}): {omission.Ref}.")];
     }
 
@@ -317,6 +353,11 @@ public sealed class BootService(
         // Só o que a ficha declara, e sempre dentro da faixa do motor: o registro gravado não é fonte de argumento livre.
         foreach (var (name, value) in step.Arguments)
             if (CapabilityParameters.Bound(capability.Id, name, value) is { } bounded) parameters[name] = bounded;
+        foreach (var (name, values) in step.Filters)
+        {
+            var bounded = CapabilityParameters.BoundFilter(capability.Id, name, values);
+            if (bounded.Count > 0) parameters[name] = new JsonArray([.. bounded.Select(value => (JsonNode)JsonValue.Create(value)!)]);
+        }
         var result = await _dispatch(capability.Method!, parameters, ct);
         var summary = CapabilitySummaries.Describe(capability.Id, result);
         step.Status = StepStatuses.Completed;
@@ -440,6 +481,8 @@ public sealed class BootService(
     {
         Id = step.Id, Kind = step.Kind, Title = step.Title, CapabilityId = step.CapabilityId, Method = step.Method, DependsOn = [.. step.DependsOn],
         Operation = step.Operation, Status = step.Status, StartedAt = step.StartedAt, FinishedAt = step.FinishedAt, Summary = step.Summary,
-        Arguments = new Dictionary<string, int>(step.Arguments), ArgumentNotes = [.. step.ArgumentNotes], Evidence = [.. step.Evidence], ErrorCode = step.ErrorCode
+        Arguments = new Dictionary<string, int>(step.Arguments),
+        Filters = step.Filters.ToDictionary(pair => pair.Key, pair => new List<string>(pair.Value)),
+        ArgumentNotes = [.. step.ArgumentNotes], Evidence = [.. step.Evidence], ErrorCode = step.ErrorCode
     };
 }

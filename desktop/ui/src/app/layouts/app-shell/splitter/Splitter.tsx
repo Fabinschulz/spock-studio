@@ -21,6 +21,10 @@ const KEYS = {
   vertical: { grow: 'ArrowLeft', shrink: 'ArrowRight' }
 } as const;
 
+// Nem todo arrasto termina em pointerup: o sistema pode cancelar o ponteiro ou a captura pode se perder. Sem ouvir os três, o
+// pointermove ficava preso e a alça passava a redimensionar com o ponteiro só passando por cima.
+const DRAG_ENDS = ['pointerup', 'pointercancel', 'lostpointercapture'] as const;
+
 /** Arrastar ou usar as setas: quem não usa mouse também ajusta o tamanho. Home e End levam ao mínimo e ao máximo. */
 export function Splitter({ orientation, label, size, min, max, step, onResize }: SplitterProps) {
   const position = (event: { clientX: number; clientY: number }) =>
@@ -34,10 +38,10 @@ export function Splitter({ orientation, label, size, min, max, step, onResize }:
     const move = (moved: globalThis.PointerEvent) => onResize(startSize + (start - position(moved)));
     const stop = () => {
       handle.removeEventListener('pointermove', move);
-      handle.removeEventListener('pointerup', stop);
+      for (const end of DRAG_ENDS) handle.removeEventListener(end, stop);
     };
     handle.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', stop);
+    for (const end of DRAG_ENDS) handle.addEventListener(end, stop);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

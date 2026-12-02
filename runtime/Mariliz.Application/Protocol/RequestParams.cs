@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 
 namespace Mariliz.Application.Protocol;
@@ -12,6 +13,15 @@ internal readonly struct RequestParams(JsonObject? values)
     public string? OptionalStr(string name) =>
         values?[name] is JsonValue v && v.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text) ? text : null;
 
+    // ISO 8601; um texto que não é data e hora é recusado, não ignorado.
+    public DateTimeOffset? OptionalMoment(string name)
+    {
+        if (OptionalStr(name) is not { } text) return null;
+        return DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at)
+            ? at
+            : throw new ParamException($"'{name}' precisa ser uma data e hora.");
+    }
+
     public bool Flag(string name)
     {
         if (values?[name] is null) return false;
@@ -21,6 +31,15 @@ internal readonly struct RequestParams(JsonObject? values)
     }
 
     public bool Has(string name) => values?[name] is not null;
+
+    public T? OptionalEnum<T>(string name) where T : struct, Enum
+    {
+        if (values?[name] is null) return null;
+        var names = Enum.GetNames<T>().Select(item => char.ToLowerInvariant(item[0]) + item[1..]).ToList();
+        return values[name] is JsonValue v && v.TryGetValue<string>(out var text) && names.Contains(text, StringComparer.Ordinal)
+            ? Enum.Parse<T>(text, ignoreCase: true)
+            : throw new ParamException($"'{name}' precisa ser um destes: {string.Join(", ", names)}.");
+    }
 
     public bool? OptionalFlag(string name) => Has(name) ? Flag(name) : null;
 

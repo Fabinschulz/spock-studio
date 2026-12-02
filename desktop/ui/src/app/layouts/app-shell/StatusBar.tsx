@@ -4,29 +4,39 @@ import { cn } from '@/shared/utils';
 
 import styles from './AppShell.module.scss';
 import { BOTTOM_PANEL_ID } from './bottom-panel/BottomPanel';
-import type { PanelTab } from './bottom-panel/use-bottom-panel';
+import { PANEL_TABS, type PanelTab } from './bottom-panel/use-bottom-panel';
+import { ConnectionsAttention } from './ConnectionsAttention';
 import { EngineStatus } from './EngineStatus';
+import { ReviewAttention } from './ReviewAttention';
 import { shortcutLabel } from './shortcuts/shortcuts';
 
 interface StatusBarProps {
   engine: { status: Status; hosted: boolean; aiRuntime?: AiRuntimeStatus };
   panel: { open: boolean; tab: PanelTab };
+  /** Quantas conexões precisam de atenção; 0 não mostra nada. */
+  connectionsAttention: number;
+  /** Quantas execuções esperam aprovação; 0 não mostra nada. */
+  reviewCount: number;
   onPanelTab: (tab: PanelTab) => void;
   onShortcuts: () => void;
 }
 
-const PANEL_BUTTONS: readonly { tab: PanelTab; label: string }[] = [
-  { tab: 'terminal', label: 'Terminal' },
-  { tab: 'output', label: 'Saída' }
-];
-
-/** O estado do motor, os atalhos para o painel inferior e a versão: o que a pessoa consulta sem sair da tela. */
-export function StatusBar({ engine, panel, onPanelTab, onShortcuts }: StatusBarProps) {
+/** O estado do motor, os avisos do que espera a pessoa, os atalhos para o painel inferior e a versão: o que ela consulta sem sair da tela. */
+export function StatusBar({
+  engine,
+  panel,
+  connectionsAttention,
+  reviewCount,
+  onPanelTab,
+  onShortcuts
+}: StatusBarProps) {
   return (
     <footer className={styles.statusbar}>
       <EngineStatus {...engine} />
       <div className={styles.statusActions}>
-        {PANEL_BUTTONS.map(({ tab, label }) => {
+        <ReviewAttention count={reviewCount} />
+        <ConnectionsAttention count={connectionsAttention} />
+        {PANEL_TABS.map(({ id: tab, label }) => {
           const showing = panel.open && panel.tab === tab;
           return (
             <button

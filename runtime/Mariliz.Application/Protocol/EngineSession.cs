@@ -1,3 +1,4 @@
+using Mariliz.Application.Databases;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -19,7 +20,9 @@ using Mariliz.Application.Management.Assistant;
 using Mariliz.Application.Management.Investigation;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Models;
+using Mariliz.Application.Permissions;
 using Mariliz.Application.Quality;
+using Mariliz.Application.Reporting;
 using Mariliz.Application.Timeline;
 using Mariliz.Application.Workflows;
 using Mariliz.Application.Workspace;
@@ -36,6 +39,7 @@ public sealed class EngineSession
     private readonly WorkflowRequestHandler? _workflows;
     private readonly IntegrationRequestHandler? _integrations;
     private readonly RunTracker? _tracker;
+    private readonly IErrorReporter _errors;
     private readonly Dictionary<string, IRequestHandler> _routes;
     private readonly SemaphoreSlim _outputGate = new(1, 1);
     private TextWriter? _output;
@@ -80,9 +84,15 @@ public sealed class EngineSession
         IacCostService? iacCosts = null,
         IacDriftScheduler? iacSchedules = null,
         BootService? boot = null,
-        CodeReviewService? quality = null)
+        CodeReviewService? quality = null,
+        ReviewDecisionService? qualityDecisions = null,
+        DatabaseConnectionService? databases = null,
+        IdeDiagnosticsService? ideDiagnostics = null,
+        PermissionRuleService? permissions = null,
+        IErrorReporter? errors = null)
     {
         _engineVersion = engineVersion;
+        _errors = errors ?? NullErrorReporter.Instance;
         _workspace = workspace;
         _tracker = tracker;
         _workflows = workflows is null ? null : new WorkflowRequestHandler(workflows);
@@ -106,6 +116,7 @@ public sealed class EngineSession
             aiTools is null ? null : new AiToolRequestHandler(aiTools),
             agents is null ? null : new AgentRequestHandler(agents),
             ide is null ? null : new IdeRequestHandler(ide),
+            ideDiagnostics is null ? null : new IdeDiagnosticsRequestHandler(ideDiagnostics),
             contextReview is null ? null : new ContextRequestHandler(contextReview),
             security is null ? null : new SecurityRequestHandler(security),
             ideas is null ? null : new IdeaRequestHandler(ideas),
@@ -114,7 +125,9 @@ public sealed class EngineSession
                 : new IacRequestHandler(terraform, iacOperations, iacState, iacGeneration, iacCosts, iacSchedules),
             profiles is null ? null : new EngineeringRequestHandler(profiles, knowledge, harness, revisions, mcp),
             boot is null ? null : new BootRequestHandler(boot),
-            quality is null ? null : new QualityRequestHandler(quality)
+            quality is null || qualityDecisions is null ? null : new QualityRequestHandler(quality, qualityDecisions, integrations is null || workspace is null ? null : new ReviewItemService(workspace, integrations)),
+            databases is null ? null : new DatabaseRequestHandler(databases),
+            permissions is null ? null : new PermissionRequestHandler(permissions)
         ];
         var present = handlers.OfType<IRequestHandler>().ToArray();
         _routes = Routes(present);
@@ -210,8 +223,9 @@ public sealed class EngineSession
     // O envelope vem de fora: campo com tipo errado vira erro de protocolo, nunca exceção que derruba o processo.
     private static (Request? Request, JsonObject? Error) ParseRequest(string line)
     {
+        // O id vai na resposta: sem ele quem correlaciona por id nunca recebe o erro e fica esperando até o prazo.
         if (Encoding.UTF8.GetByteCount(line) > ProtocolMessages.MaxMessageBytes)
-            return (null, ProtocolMessages.Error(null, ProtocolErrorCodes.MessageTooLarge, "Mensagem acima do limite permitido."));
+            return (null, ProtocolMessages.Error(TryReadId(line), ProtocolErrorCodes.MessageTooLarge, "Mensagem acima do limite permitido."));
 
         var message = ParseObject(line);
         if (message is null)
@@ -227,6 +241,45 @@ public sealed class EngineSession
             return (null, ProtocolMessages.Error(id, ProtocolErrorCodes.InvalidMessage, "Requisição malformada."));
 
         return (new Request(id, method, message["params"] as JsonObject), null);
+    }
+
+    private const int IdPrefixChars = 4096;
+    private const int MaxIdLength = 200;
+
+    // Só o começo da linha e só o "id" do nível de cima: uma mensagem grande demais não é lida inteira, e um "id" dentro dos params
+    // (que vem depois do envelope, ou aninhado) não pode ser tomado pelo id do pedido.
+    internal static string? TryReadId(string line)
+    {
+        var prefix = Encoding.UTF8.GetBytes(line[..Math.Min(line.Length, IdPrefixChars)]);
+        var reader = new Utf8JsonReader(prefix, isFinalBlock: false, state: default);
+        var depth = 0;
+        string? property = null;
+        try
+        {
+            while (reader.Read())
+            {
+                switch (reader.TokenType)
+                {
+                    case JsonTokenType.StartObject or JsonTokenType.StartArray:
+                        depth++;
+                        break;
+                    case JsonTokenType.EndObject or JsonTokenType.EndArray:
+                        depth--;
+                        break;
+                    case JsonTokenType.PropertyName when depth == 1:
+                        property = reader.GetString();
+                        break;
+                    case JsonTokenType.String when depth == 1 && property == "id":
+                        var id = reader.GetString();
+                        return id is { Length: > 0 and <= MaxIdLength } ? id : null;
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            // O começo não é JSON: não há id a devolver.
+        }
+        return null;
     }
 
     private async Task<(JsonObject Response, bool Shutdown)> ExecuteAsync(Request request, CancellationToken ct)
@@ -251,6 +304,7 @@ public sealed class EngineSession
         {
             // Fronteira de cada pedido: nenhuma falha de um pedido derruba a sessão (e com ela o motor).
             // O texto da exceção pode conter caminhos ou dados do projeto: só o tipo vai para o protocolo.
+            if (UnexpectedFailures.IsUnexpected(ex)) _errors.Report(ex);
             return Reply(ProtocolMessages.Error(request.Id, ProtocolErrorCodes.InternalError, $"Falha interna ({ex.GetType().Name})."));
         }
     }

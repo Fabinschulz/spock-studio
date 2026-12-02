@@ -43,7 +43,7 @@
       "approvals": [],
       "risks": [],
       "successCriteria": [
-        "Resultado vindo do motor, sem texto escrito pelo Boot."
+        "Resultado vindo do motor, sem texto escrito pelo Spock."
       ],
       "expectedResult": "O perfil tecnológico guardado do projeto."
     },
@@ -80,7 +80,7 @@
         "status": "completed",
         "startedAt": "2026-11-26T12:02:00+00:00",
         "finishedAt": "2026-11-26T12:02:00+00:00",
-        "summary": "Contexto do projeto reunido: 9 itens, 120 tokens.",
+        "summary": "Contexto do projeto reunido: 9 itens.",
         "arguments": {},
         "argumentNotes": [],
         "evidence": [
@@ -112,7 +112,7 @@
       {
         "id": "capability:engineering.project_overview",
         "kind": "capability",
-        "title": "Consultar: Visão geral do projeto",
+        "title": "Consultar: Resumo do projeto",
         "capabilityId": "engineering.project_overview",
         "method": "engineering.profile",
         "dependsOn": [
@@ -126,7 +126,6 @@
         "arguments": {},
         "argumentNotes": [],
         "evidence": [
-          "3 tecnologias encontradas.",
           "Entre elas: ASP.NET Core, .NET, xUnit.",
           "2 ferramentas de build e teste."
         ],
@@ -168,7 +167,7 @@
         "at": "2026-11-26T12:02:00+00:00",
         "state": "executing",
         "stepId": "capability:engineering.project_overview",
-        "note": "Consultar: Visão geral do projeto: completed."
+        "note": "Consultar: Resumo do projeto: completed."
       },
       {
         "at": "2026-11-26T12:02:00+00:00",
@@ -181,27 +180,26 @@
       "outcome": "answered",
       "headline": "3 tecnologias no projeto.",
       "done": [
-        "Reconheci o pedido como \"Visão geral do projeto\".",
+        "Reconheci o pedido como \"Resumo do projeto\".",
         "Conferi o projeto, a disponibilidade e a permissão.",
-        "Consultei \"Visão geral do projeto\" pelo mesmo caminho da tela."
+        "Consultei \"Resumo do projeto\" pelo mesmo caminho da tela."
       ],
       "consulted": [
-        "3 tecnologias encontradas.",
         "Entre elas: ASP.NET Core, .NET, xUnit.",
         "2 ferramentas de build e teste."
       ],
       "changes": [],
       "validations": [
-        "O resultado veio do motor; o Boot não escreveu texto sobre ele.",
+        "O resultado veio do motor; o Spock não escreveu texto sobre ele.",
         "Nada no projeto foi alterado."
       ],
       "problems": [
         "As conexões cloud não estão disponíveis nesta sessão do motor."
       ],
       "pending": [],
-      "nextStep": "Abra \"Visão geral do projeto\" para ver o detalhe.",
+      "nextStep": "Abra \"Resumo do projeto\" para ver o detalhe.",
       "route": "/projeto",
-      "routeLabel": "Abrir Visão geral do projeto",
+      "routeLabel": "Abrir Resumo do projeto",
       "alternatives": []
     },
     "contextVersion": "ctx-0000000000000000",

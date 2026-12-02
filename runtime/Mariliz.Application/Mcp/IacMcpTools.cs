@@ -27,20 +27,32 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
     public const string PrepareTool = "iac_architecture_prepare";
     private const int MaxArgument = 200;
     private const int MaxChanges = 60;
+    private const int MaxHistory = 20;
+    private const int MaxDiagnostics = 20;
 
     public IReadOnlyList<McpTool> Tools()
     {
         List<McpTool> tools =
         [
-            new(Status, StatusAsync), new(Validate, ValidateAsync), new(PlanSummary, PlanSummaryAsync), new(History, HistoryAsync),
-            new(Drift, DriftAsync), new(Blueprint, BlueprintAsync)
+            McpTool.Structured(Status with { ServerAudits = true }, StatusAsync),
+            // Grava uma operação no histórico de infraestrutura e já audita a si mesma (iac.validate).
+            McpTool.Structured(Validate, ValidateAsync),
+            McpTool.Structured(PlanSummary with { ServerAudits = true }, PlanSummaryAsync), McpTool.Structured(History with { ServerAudits = true }, HistoryAsync),
+            McpTool.Structured(Drift with { ServerAudits = true }, DriftAsync), McpTool.Structured(Blueprint with { ServerAudits = true }, BlueprintAsync)
         ];
-        if (state is not null) tools.Add(new McpTool(State, StateAsync));
-        if (files is not null) tools.Add(new McpTool(Prepare, PrepareAsync));
+        if (state is not null) tools.Add(McpTool.Structured(State with { ServerAudits = true }, StateAsync));
+        if (files is not null) tools.Add(McpTool.Structured(Prepare with { ServerAudits = true }, PrepareAsync));
         return tools;
     }
 
-    private static readonly McpToolInfo Prepare = new(
+    private AuthorizedProject Project(WorkspaceAuthorizer authorizer, McpCall call)
+    {
+        var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
+        call.ProjectId = project.ProjectId;
+        return project;
+    }
+
+    internal static readonly McpToolInfo Prepare = new(
         PrepareTool, "Preparar o desenho de infraestrutura",
         "Para o agente propor a infraestrutura do projeto sem que o Spock chame modelo: devolve as regras e o formato do desenho " +
         "da nuvem escolhida, os passos (conferir com iac_blueprint_check e gravar a proposta no projeto) e a proposta que já existe. " +
@@ -59,12 +71,13 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
                 }
             },
             ["additionalProperties"] = false
-        });
+        },
+        OutputSchema: IacMcpSchemas.Prepare());
 
-    private Task<string> PrepareAsync(McpCall call)
+    private Task<McpReply> PrepareAsync(McpCall call)
     {
         var authorizer = workspaces();
-        var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
+        var project = Project(authorizer, call);
         var provider = McpArguments.Text(call.Arguments, "provider", MaxArgument) ?? CloudProviders.Aws;
         if (IacProviders.Find(provider) is null)
             throw new McpToolException($"'provider' deve ser {string.Join(", ", IacBlueprintChecks.Providers)}.");
@@ -74,32 +87,65 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
         var path = Path.Combine(root, IacArchitectureProposals.PathIn(projectFiles).Replace('/', Path.DirectorySeparatorChar));
 
         var text = new StringBuilder($"Desenho de infraestrutura de {project.DisplayName}. O Spock não chama modelo aqui: você propõe, o Spock confere e a pessoa decide.");
-        text.Append($"\nNome sugerido para \"project\": {IacBootstrapTemplates.ProjectSlug(project.DisplayName)}.\n");
-        text.Append(IacSessionGuide.For(provider, path));
+        var slug = IacBootstrapTemplates.ProjectSlug(project.DisplayName);
+        text.Append($"\nNome sugerido para \"project\": {slug}.\n");
+        var guide = IacSessionGuide.For(provider, path);
+        text.Append(guide);
+        JsonObject? existing = null;
         if (IacArchitectureProposals.Read(projectFiles) is { } current)
         {
             var failed = current.Checks.Count(check => !check.Passed);
             text.Append($"\nJá existe uma proposta em {path} ({(failed == 0 ? "passa em todas as verificações" : $"{failed} verificação(ões) falhando")}). Gravar de novo a substitui.");
+            existing = new JsonObject { ["valid"] = failed == 0, ["checksPassed"] = current.Checks.Count - failed, ["checksTotal"] = current.Checks.Count };
         }
-        return Task.FromResult(text.ToString());
+        return Task.FromResult(new McpReply(text.ToString(), new JsonObject
+        {
+            ["projectId"] = project.ProjectId, ["name"] = project.DisplayName, ["provider"] = provider, ["suggestedProjectName"] = slug,
+            ["proposalPath"] = path, ["existing"] = existing, ["guide"] = guide
+        }));
     }
 
-    private static readonly McpToolInfo Drift = new(
+    internal static readonly McpToolInfo Drift = new(
         DriftTool, "Último drift da infraestrutura",
         "A última verificação de drift que a pessoa rodou no Spock: os recursos alterados ou apagados na nuvem por fora do " +
         "OpenTofu/Terraform, com os nomes dos atributos que mudaram. Só leitura; não mostra valores nem roda a verificação.",
-        ProjectOnly());
+        ProjectOnly(), OutputSchema: IacMcpSchemas.Drift());
 
-    private Task<string> DriftAsync(McpCall call)
+    private Task<McpReply> DriftAsync(McpCall call)
     {
         var authorizer = workspaces();
-        var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
+        var project = Project(authorizer, call);
         var drift = operations(authorizer).History(project.ProjectId).FirstOrDefault(o => o.Kind == IacOperationKind.Drift);
-        if (drift is null) return Task.FromResult($"{project.DisplayName} ainda não tem verificação de drift no Spock. Ela roda pela tela Infraestrutura.");
+        if (drift is null)
+            return Task.FromResult(new McpReply($"{project.DisplayName} ainda não tem verificação de drift no Spock. Ela roda pela tela Infraestrutura.", new JsonObject
+            {
+                ["projectId"] = project.ProjectId, ["name"] = project.DisplayName, ["found"] = false, ["verifiedAt"] = null, ["folder"] = null, ["workspace"] = null,
+                ["status"] = null, ["error"] = null, ["scheduled"] = false, ["drifted"] = new JsonArray(), ["driftedOmitted"] = 0, ["unmanaged"] = new JsonArray(),
+                ["unmanagedNotes"] = new JsonArray()
+            }));
         var text = new StringBuilder($"Drift de {project.DisplayName} verificado em {drift.FinishedAt.UtcDateTime:yyyy-MM-dd HH:mm} UTC, pasta " +
             $"{Display(drift.Folder ?? "")}, ambiente {drift.Workspace}.");
-        if (drift.Status == IacOperationStatus.Failed) return Task.FromResult(text.Append($"\nA verificação falhou: {drift.Error}").ToString());
         var items = drift.Drift ?? [];
+        var failed = drift.Status == IacOperationStatus.Failed;
+        var unmanaged = failed ? [] : drift.Unmanaged ?? [];
+        var notes = failed ? [] : drift.UnmanagedNotes ?? [];
+        JsonObject Structured() => new()
+        {
+            ["projectId"] = project.ProjectId, ["name"] = project.DisplayName, ["found"] = true, ["verifiedAt"] = drift.FinishedAt.ToString("O"),
+            ["folder"] = drift.Folder ?? "", ["workspace"] = drift.Workspace, ["status"] = failed ? "failed" : "succeeded", ["error"] = failed ? drift.Error : null,
+            ["scheduled"] = drift.RequestedBy == IacDriftScheduler.Requester,
+            ["drifted"] = new JsonArray((failed ? [] : items).Take(MaxChanges).Select(item => (JsonNode)new JsonObject
+            {
+                ["address"] = item.Address, ["change"] = item.Change, ["attributes"] = McpSchema.StringArray(item.Attributes)
+            }).ToArray()),
+            ["driftedOmitted"] = failed ? 0 : Math.Max(0, items.Count - MaxChanges),
+            ["unmanaged"] = new JsonArray(unmanaged.Take(MaxChanges).Select(resource => (JsonNode)new JsonObject
+            {
+                ["type"] = resource.Type, ["id"] = resource.Id, ["name"] = resource.Name
+            }).ToArray()),
+            ["unmanagedNotes"] = McpSchema.StringArray(notes)
+        };
+        if (failed) return Task.FromResult(new McpReply(text.Append($"\nA verificação falhou: {drift.Error}").ToString(), Structured()));
         if (drift.RequestedBy == IacDriftScheduler.Requester) text.Append("\nVerificação feita pelo agendamento.");
         if (items.Count == 0) text.Append("\nSem drift: a nuvem está como o state registra.");
         foreach (var item in items.Take(MaxChanges))
@@ -107,15 +153,15 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
                 ? $"\n- apagado fora da ferramenta: {item.Address}"
                 : $"\n- alterado fora da ferramenta: {item.Address}{(item.Attributes.Count == 0 ? "" : $" ({string.Join(", ", item.Attributes)})")}");
         if (items.Count > MaxChanges) text.Append($"\n... e mais {items.Count - MaxChanges}.");
-        foreach (var resource in (drift.Unmanaged ?? []).Take(MaxChanges))
+        foreach (var resource in unmanaged.Take(MaxChanges))
             text.Append($"\n- na conta e fora do state: {resource.Type} {resource.Id}{(resource.Name is null ? "" : $" ({resource.Name})")}");
-        foreach (var note in drift.UnmanagedNotes ?? []) text.Append($"\n  {note}");
-        if (items.Count == 0 && drift.Unmanaged is not { Count: > 0 }) return Task.FromResult(text.ToString());
-        return Task.FromResult(text.Append("\nPara voltar ao que o código declara, a pessoa gera e aprova um plano; para manter a mudança, o código passa a declará-la. " +
-            "Recurso fora do state ou entra no código (import) ou é de outro dono.").ToString());
+        foreach (var note in notes) text.Append($"\n  {note}");
+        if (items.Count == 0 && unmanaged.Count == 0) return Task.FromResult(new McpReply(text.ToString(), Structured()));
+        return Task.FromResult(new McpReply(text.Append("\nPara voltar ao que o código declara, a pessoa gera e aprova um plano; para manter a mudança, o código passa a declará-la. " +
+            "Recurso fora do state ou entra no código (import) ou é de outro dono.").ToString(), Structured()));
     }
 
-    private static readonly McpToolInfo Blueprint = new(
+    internal static readonly McpToolInfo Blueprint = new(
         BlueprintTool, "Conferir um desenho de infraestrutura",
         "Confere um desenho AWS, Azure ou Google Cloud (serviço em contêiner, banco, filas) com as mesmas checagens da tela Infraestrutura e " +
         "devolve o que falha, os arquivos que a geração escreveria no formato do modelo e o que seria cobrado (sem valores). " +
@@ -136,9 +182,10 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
             },
             ["required"] = new JsonArray("blueprint"),
             ["additionalProperties"] = false
-        });
+        },
+        OutputSchema: IacMcpSchemas.Blueprint());
 
-    private static Task<string> BlueprintAsync(McpCall call)
+    private static Task<McpReply> BlueprintAsync(McpCall call)
     {
         var blueprint = IacBlueprintJson.Blueprint(call.Arguments["blueprint"] as JsonObject ?? []);
         var checks = IacBlueprintChecks.Check(blueprint);
@@ -148,11 +195,24 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
             : $"Desenho com {failed.Count} de {checks.Count} verificações falhando.");
         Failures("Ajustes no desenho:", failed.Where(c => !IacBlueprintChecks.FactIds.Contains(c.Id)));
         Failures("Fatos da conta, que a pessoa informa (ou a conexão cloud do projeto); não invente:", failed.Where(c => IacBlueprintChecks.FactIds.Contains(c.Id)));
-        if (failed.Count > 0) return Task.FromResult(text.ToString());
-        text.Append("\nArquivos que a geração escreveria em infra/: " + string.Join(", ", IacGenerators.Generate(blueprint, "").Select(f => f.Path)) + ".");
-        text.Append("\nO que é cobrado: " + string.Join("; ", IacGenerators.Costs(blueprint).Select(c => $"{c.Resource} ({c.Billing})")));
+        JsonObject Structured(IEnumerable<string>? written, IEnumerable<(string Resource, string Billing)>? charged) => new()
+        {
+            ["project"] = blueprint.Project, ["valid"] = failed.Count == 0,
+            ["checks"] = new JsonObject { ["passed"] = checks.Count - failed.Count, ["total"] = checks.Count },
+            ["failures"] = new JsonArray(failed.Select(check => (JsonNode)new JsonObject
+            {
+                ["id"] = check.Id, ["description"] = check.Description, ["detail"] = check.Detail, ["fact"] = IacBlueprintChecks.FactIds.Contains(check.Id)
+            }).ToArray()),
+            ["files"] = written is null ? null : McpSchema.StringArray(written),
+            ["costs"] = charged is null ? null : new JsonArray(charged.Select(cost => (JsonNode)new JsonObject { ["resource"] = cost.Resource, ["billing"] = cost.Billing }).ToArray())
+        };
+        if (failed.Count > 0) return Task.FromResult(new McpReply(text.ToString(), Structured(null, null)));
+        var paths = IacGenerators.Generate(blueprint, "").Select(f => f.Path).ToList();
+        var costs = IacGenerators.Costs(blueprint).Select(c => (c.Resource, c.Billing)).ToList();
+        text.Append("\nArquivos que a geração escreveria em infra/: " + string.Join(", ", paths) + ".");
+        text.Append("\nO que é cobrado: " + string.Join("; ", costs.Select(c => $"{c.Resource} ({c.Billing})")));
         text.Append("\nGerar os arquivos exige a revisão do diff e a aprovação da pessoa na tela Infraestrutura do Spock.");
-        return Task.FromResult(text.ToString());
+        return Task.FromResult(new McpReply(text.ToString(), Structured(paths, costs)));
 
         void Failures(string title, IEnumerable<IacBlueprintCheck> group)
         {
@@ -163,19 +223,37 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
         }
     }
 
-    private static readonly McpToolInfo State = new(
+    internal static readonly McpToolInfo State = new(
         StateTool, "State da infraestrutura do projeto",
         "Onde vive o state de cada raiz (backend remoto, local no projeto ou caminho absoluto), se tem trava e criptografia, " +
         "os riscos (state no git, sem trava, dividido com outro projeto) e o backend recomendado. Lê a configuração como texto; " +
         "não abre o state nem mostra valores.",
-        ProjectOnly());
+        ProjectOnly(), OutputSchema: IacMcpSchemas.State());
 
-    private async Task<string> StateAsync(McpCall call)
+    private async Task<McpReply> StateAsync(McpCall call)
     {
         var authorizer = workspaces();
-        var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
+        var project = Project(authorizer, call);
         var report = await state!(authorizer).ReportAsync(project.ProjectId, call.Ct);
-        if (report.Roots.Count == 0) return $"{project.DisplayName} não tem raiz de infraestrutura (pasta com bloco provider ou backend).";
+        var structured = new JsonObject
+        {
+            ["projectId"] = project.ProjectId, ["name"] = project.DisplayName,
+            ["roots"] = new JsonArray(report.Roots.Select(root => (JsonNode)new JsonObject
+            {
+                ["folder"] = root.Folder, ["backend"] = root.Backend,
+                ["mode"] = root.Mode switch { IacStateMode.Remote => "remote", IacStateMode.LocalAbsolute => "local-absolute", _ => "local-in-project" },
+                ["locking"] = root.Locking, ["encrypted"] = root.Encrypted,
+                ["risks"] = new JsonArray(root.Risks.Select(risk => (JsonNode)new JsonObject
+                {
+                    ["level"] = risk.Level.ToString().ToLowerInvariant(), ["message"] = risk.Message
+                }).ToArray())
+            }).ToArray()),
+            ["recommendation"] = report.Recommendation is { } advice
+                ? new JsonObject { ["provider"] = advice.Provider, ["backend"] = advice.Backend, ["reason"] = advice.Reason }
+                : null
+        };
+        if (report.Roots.Count == 0)
+            return new McpReply($"{project.DisplayName} não tem raiz de infraestrutura (pasta com bloco provider ou backend).", structured);
         var text = new StringBuilder($"State de {project.DisplayName}:");
         foreach (var root in report.Roots)
         {
@@ -189,23 +267,35 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
             foreach (var risk in root.Risks) text.Append('\n').Append($"  {risk.Level}: {risk.Message}");
         }
         if (report.Recommendation is { } recommendation) text.Append('\n').Append($"Recomendação: {recommendation.Reason}");
-        return text.ToString();
+        return new McpReply(text.ToString(), structured);
     }
 
-    private static readonly McpToolInfo History = new(
+    internal static readonly McpToolInfo History = new(
         HistoryTool, "Histórico de infraestrutura do projeto",
         "As operações de infraestrutura do projeto, da mais recente para a mais antiga: validações, planos, aplicações e verificações de drift, com " +
         "quem pediu, o resultado e, nas aplicações, se a verificação depois do apply confirmou a mudança. Só leitura.",
-        ProjectOnly());
+        ProjectOnly(), OutputSchema: IacMcpSchemas.History());
 
-    private Task<string> HistoryAsync(McpCall call)
+    private Task<McpReply> HistoryAsync(McpCall call)
     {
         var authorizer = workspaces();
-        var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
+        var project = Project(authorizer, call);
         var history = operations(authorizer).History(project.ProjectId);
-        if (history.Count == 0) return Task.FromResult($"{project.DisplayName} ainda não tem operações de infraestrutura no Spock.");
+        var structured = new JsonObject
+        {
+            ["projectId"] = project.ProjectId, ["name"] = project.DisplayName,
+            ["operations"] = new JsonArray(history.Take(MaxHistory).Select(operation => (JsonNode)new JsonObject
+            {
+                ["id"] = operation.Id, ["kind"] = operation.Kind.ToString().ToLowerInvariant(), ["finishedAt"] = operation.FinishedAt.ToString("O"),
+                ["engine"] = IacRuntimeService.NameOf(operation.Engine), ["version"] = operation.Version, ["workspace"] = operation.Workspace,
+                ["status"] = operation.Status == IacOperationStatus.Succeeded ? "succeeded" : "failed", ["verified"] = operation.Apply?.Verified,
+                ["appliedBy"] = operation.AppliedBy, ["requestedBy"] = operation.RequestedBy
+            }).ToArray()),
+            ["omitted"] = Math.Max(0, history.Count - MaxHistory)
+        };
+        if (history.Count == 0) return Task.FromResult(new McpReply($"{project.DisplayName} ainda não tem operações de infraestrutura no Spock.", structured));
         var text = new StringBuilder($"Operações de infraestrutura de {project.DisplayName} (mais recentes primeiro):");
-        foreach (var operation in history.Take(20))
+        foreach (var operation in history.Take(MaxHistory))
         {
             var kind = operation.Kind switch
             {
@@ -221,7 +311,7 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
             if (operation.AppliedBy is { } by) text.Append($" · aplicado por {by}");
             text.Append($" · pedida por {operation.RequestedBy}");
         }
-        return Task.FromResult(text.ToString());
+        return Task.FromResult(new McpReply(text.ToString(), structured));
     }
 
     private static JsonObject ProjectOnly() => new()
@@ -237,13 +327,13 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
         ["description"] = "Nome ou id do projeto, como em list_projects. Sem ele, vale o projeto da pasta atual ou o único do escopo."
     };
 
-    private static readonly McpToolInfo Validate = new(
+    internal static readonly McpToolInfo Validate = new(
         ValidateTool, "Validar a infraestrutura como código",
         "Roda fmt -check e validate (OpenTofu ou Terraform, o do projeto) em cada pasta com .tf, sobre uma cópia da " +
         "configuração: não lê backend nem state, não toca a nuvem e não muda o projeto. Devolve erros por pasta e arquivo.",
-        ProjectOnly(), OpenWorld: true);
+        ProjectOnly(), OpenWorld: true, ReadOnly: false, OutputSchema: IacMcpSchemas.Validate());
 
-    private static readonly McpToolInfo PlanSummary = new(
+    internal static readonly McpToolInfo PlanSummary = new(
         PlanSummaryTool, "Resumo do último plano de infraestrutura",
         "O último plano que a pessoa gerou no Spock (ou o de 'operation'): quantos recursos seriam criados, alterados, " +
         "substituídos e destruídos, os endereços e os achados de segurança. Só leitura; não mostra valores de atributo.",
@@ -256,12 +346,13 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
                 ["operation"] = new JsonObject { ["type"] = "string", ["maxLength"] = 40, ["description"] = "Id da operação de plano (iac-...)." }
             },
             ["additionalProperties"] = false
-        });
+        },
+        OutputSchema: IacMcpSchemas.PlanSummary());
 
-    private async Task<string> ValidateAsync(McpCall call)
+    private async Task<McpReply> ValidateAsync(McpCall call)
     {
         var authorizer = workspaces();
-        var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
+        var project = Project(authorizer, call);
         var operation = await operations(authorizer).ValidateAsync(project.ProjectId, IacOperationService.Agent(call.Client), call.Ct);
         var text = new StringBuilder($"Validação de {project.DisplayName} com {IacRuntimeService.NameOf(operation.Engine)} {operation.Version} " +
             $"(raiz {Display(operation.Root)}): {(operation.Status == IacOperationStatus.Succeeded ? "tudo válido e formatado" : "com problemas")}.");
@@ -269,27 +360,75 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
         {
             text.Append($"\n- {Display(folder.Folder)}: {(folder.Valid ? "válida" : "inválida")}{(folder.Formatted ? "" : ", fora do formato")}");
             if (folder.Error is { } error) text.Append($"\n  {error}");
-            foreach (var d in folder.Diagnostics.Take(20))
+            foreach (var d in folder.Diagnostics.Take(MaxDiagnostics))
                 text.Append($"\n  {d.Severity}: {d.Summary}{(d.File is null ? "" : $" ({d.File}{(d.Line is null ? "" : $":{d.Line}")})")}");
         }
         if (operation.Error is { } problem) text.Append($"\n{problem}");
-        return text.ToString();
+        return new McpReply(text.ToString(), new JsonObject
+        {
+            ["projectId"] = project.ProjectId, ["name"] = project.DisplayName, ["engine"] = IacRuntimeService.NameOf(operation.Engine), ["version"] = operation.Version,
+            ["root"] = operation.Root, ["succeeded"] = operation.Status == IacOperationStatus.Succeeded,
+            ["folders"] = new JsonArray((operation.Validation ?? []).Select(folder => (JsonNode)new JsonObject
+            {
+                ["folder"] = folder.Folder, ["valid"] = folder.Valid, ["formatted"] = folder.Formatted, ["error"] = folder.Error,
+                ["diagnostics"] = new JsonArray(folder.Diagnostics.Take(MaxDiagnostics).Select(d => (JsonNode)new JsonObject
+                {
+                    ["severity"] = d.Severity, ["summary"] = d.Summary, ["file"] = d.File, ["line"] = d.Line
+                }).ToArray()),
+                ["diagnosticsOmitted"] = Math.Max(0, folder.Diagnostics.Count - MaxDiagnostics)
+            }).ToArray()),
+            ["error"] = operation.Error
+        });
     }
 
-    private Task<string> PlanSummaryAsync(McpCall call)
+    private Task<McpReply> PlanSummaryAsync(McpCall call)
     {
         var authorizer = workspaces();
-        var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
+        var project = Project(authorizer, call);
         var service = operations(authorizer);
         var id = McpArguments.Text(call.Arguments, "operation", 40);
         var plan = id is not null
             ? service.Detail(project.ProjectId, id)
             : service.History(project.ProjectId).FirstOrDefault(o => o.Kind == IacOperationKind.Plan);
-        if (plan is null || plan.Kind != IacOperationKind.Plan) return Task.FromResult($"{project.DisplayName} ainda não tem plano gerado no Spock.");
+        if (plan is null || plan.Kind != IacOperationKind.Plan)
+            return Task.FromResult(new McpReply($"{project.DisplayName} ainda não tem plano gerado no Spock.", new JsonObject
+            {
+                ["projectId"] = project.ProjectId, ["name"] = project.DisplayName, ["found"] = false, ["plan"] = null
+            }));
 
         var text = new StringBuilder($"Plano {plan.Id} de {project.DisplayName}: {IacRuntimeService.NameOf(plan.Engine)} {plan.Version}, pasta {Display(plan.Folder ?? "")}, " +
             $"ambiente {plan.Workspace}, gerado em {plan.FinishedAt.UtcDateTime:yyyy-MM-dd HH:mm} UTC.");
-        if (plan.Status == IacOperationStatus.Failed) return Task.FromResult(text.Append($"\nO plano falhou: {plan.Error}").ToString());
+        var failed = plan.Status == IacOperationStatus.Failed;
+        JsonObject Structured() => new()
+        {
+            ["projectId"] = project.ProjectId, ["name"] = project.DisplayName, ["found"] = true,
+            ["plan"] = new JsonObject
+            {
+                ["id"] = plan.Id, ["engine"] = IacRuntimeService.NameOf(plan.Engine), ["version"] = plan.Version, ["folder"] = plan.Folder ?? "",
+                ["workspace"] = plan.Workspace, ["finishedAt"] = plan.FinishedAt.ToString("O"), ["status"] = failed ? "failed" : "succeeded",
+                ["error"] = failed ? plan.Error : null,
+                ["summary"] = failed || plan.Summary is not { } counts ? null : new JsonObject
+                {
+                    ["create"] = counts.Create, ["update"] = counts.Update, ["replace"] = counts.Replace, ["delete"] = counts.Delete, ["read"] = counts.Read,
+                    ["changes"] = new JsonArray(counts.Changes.Take(MaxChanges).Select(change => (JsonNode)new JsonObject
+                    {
+                        ["action"] = change.Action, ["address"] = change.Address
+                    }).ToArray()),
+                    ["changesOmitted"] = Math.Max(0, counts.Changes.Count - MaxChanges)
+                },
+                ["findings"] = new JsonArray((plan.Findings ?? []).Select(finding => (JsonNode)new JsonObject
+                {
+                    ["severity"] = finding.Severity == IacFindingSeverity.Danger ? "danger" : "warning", ["rule"] = finding.Rule,
+                    ["address"] = finding.Address, ["message"] = finding.Message
+                }).ToArray()),
+                ["billables"] = new JsonArray((plan.Billables ?? []).Take(MaxChanges).Select(billable => (JsonNode)new JsonObject
+                {
+                    ["action"] = billable.Action, ["address"] = billable.Address, ["detail"] = IacPlanCost.Detail(billable)
+                }).ToArray()),
+                ["applied"] = plan.AppliedBy is not null, ["appliedBy"] = plan.AppliedBy, ["applyBlocker"] = plan.ApplyBlocker
+            }
+        };
+        if (failed) return Task.FromResult(new McpReply(text.Append($"\nO plano falhou: {plan.Error}").ToString(), Structured()));
         var s = plan.Summary!;
         text.Append($"\nCriar {s.Create}, alterar {s.Update}, substituir {s.Replace}, destruir {s.Delete}, ler {s.Read}.");
         foreach (var change in s.Changes.Take(MaxChanges)) text.Append($"\n- {change.Action}: {change.Address}");
@@ -298,14 +437,14 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
         if (plan.Billables is { Count: > 0 } billables)
             text.Append("\nRecursos com custo fixo que o plano muda: " + string.Join("; ", billables.Take(MaxChanges).Select(b => $"{b.Action} {IacPlanCost.Detail(b)} ({b.Address})")) +
                 ". A estimativa em dólares sai na tela Infraestrutura, com os preços públicos pela conexão do projeto.");
-        if (plan.AppliedBy is { } applied) return Task.FromResult(text.Append($"\nEste plano já foi aplicado ({applied}).").ToString());
-        if (plan.ApplyBlocker is { } blocker) return Task.FromResult(text.Append($"\nO Spock não aplica este plano: {blocker}").ToString());
-        return Task.FromResult(text.Append("\nAplicar exige a aprovação da pessoa na tela Infraestrutura do Spock; agentes não aplicam.").ToString());
+        if (plan.AppliedBy is { } applied) return Task.FromResult(new McpReply(text.Append($"\nEste plano já foi aplicado ({applied}).").ToString(), Structured()));
+        if (plan.ApplyBlocker is { } blocker) return Task.FromResult(new McpReply(text.Append($"\nO Spock não aplica este plano: {blocker}").ToString(), Structured()));
+        return Task.FromResult(new McpReply(text.Append("\nAplicar exige a aprovação da pessoa na tela Infraestrutura do Spock; agentes não aplicam.").ToString(), Structured()));
     }
 
     private static string Display(string folder) => folder.Length == 0 ? "raiz do projeto" : folder;
 
-    private static readonly McpToolInfo Status = new(
+    internal static readonly McpToolInfo Status = new(
         StatusTool, "Infraestrutura como código do projeto",
         "Se o OpenTofu ou o Terraform está disponível nesta máquina, a ferramenta e a versão que o projeto usa (fixada ou " +
         "automática), o que os arquivos .tf exigem em required_version e o que falta. Só leitura: não instala nem executa nada.",
@@ -321,12 +460,13 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
                 }
             },
             ["additionalProperties"] = false
-        });
+        },
+        OutputSchema: IacMcpSchemas.Status());
 
-    private async Task<string> StatusAsync(McpCall call)
+    private async Task<McpReply> StatusAsync(McpCall call)
     {
         var authorizer = workspaces();
-        var project = new McpProjectResolver(authorizer, workingDirectory, scope).Resolve(McpArguments.Text(call.Arguments, "project", MaxArgument));
+        var project = Project(authorizer, call);
         var status = await terraform(authorizer).StatusAsync(project.ProjectId, call.Ct);
         var text = new StringBuilder($"Infraestrutura como código em {project.DisplayName}: {status.Message}");
         if (status.Project is { } details)
@@ -342,6 +482,24 @@ public sealed class IacMcpTools(Func<WorkspaceAuthorizer> workspaces, Func<Works
         }
         text.Append("\nMínimo do Spock: " + string.Join(", ", status.Engines.Select(e => $"{e.Name} {e.MinimumVersion}")) +
             ". Instalar, atualizar ou trocar a ferramenta ou a versão só pela tela Infraestrutura do Spock.");
-        return text.ToString();
+        var chosen = status.Project?.Selected;
+        return new McpReply(text.ToString(), new JsonObject
+        {
+            ["projectId"] = project.ProjectId, ["name"] = project.DisplayName, ["state"] = status.State.ToString(), ["message"] = status.Message,
+            ["tool"] = chosen is null ? null : new JsonObject
+            {
+                ["engine"] = IacRuntimeService.NameOf(chosen.Engine), ["version"] = chosen.Version, ["pinned"] = status.Project is { Automatic: false },
+                ["managedBySpock"] = chosen.Source == IacRuntimeSource.Managed
+            },
+            ["problem"] = status.Project?.Problem,
+            ["requirements"] = new JsonArray((status.Project?.Requirements ?? []).Select(requirement => (JsonNode)new JsonObject
+            {
+                ["file"] = requirement.File, ["constraint"] = requirement.Constraint, ["valid"] = requirement.Valid
+            }).ToArray()),
+            ["minimums"] = new JsonArray(status.Engines.Select(engine => (JsonNode)new JsonObject
+            {
+                ["name"] = engine.Name, ["minimumVersion"] = engine.MinimumVersion
+            }).ToArray())
+        });
     }
 }

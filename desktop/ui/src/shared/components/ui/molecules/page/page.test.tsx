@@ -10,7 +10,7 @@ import { expectNoA11yViolations } from '@/test/a11y';
 import { AppProviders } from '../../../providers';
 import { Disclosure } from '../disclosure';
 import { PageTrailProvider } from '../page-header';
-import { EmptyState, ErrorState, LoadingState, NoProjectState, SuccessState } from '../page-state';
+import { EmptyState, ErrorState, LoadingState, SuccessState } from '../page-state';
 import { PageSection } from '../page-section';
 import { ResourceView } from '../resource-view';
 import { Page } from './Page';
@@ -40,6 +40,20 @@ describe('Page', () => {
     renderInApp(<Page title="loja" description={<code>~\loja</code>} />);
 
     expect(screen.getByText('~\\loja').tagName).toBe('CODE');
+  });
+
+  it('guarda a explicação longa num "Como funciona" recolhido, que abre com o clique', async () => {
+    renderInApp(<Page title="Nuvem" description="Conecte sua conta." details="A leitura é só de consulta." />);
+
+    expect(screen.getByText('A leitura é só de consulta.')).not.toBeVisible();
+    await userEvent.click(screen.getByText('Como funciona'));
+    expect(screen.getByText('A leitura é só de consulta.')).toBeVisible();
+  });
+
+  it('sem detalhes, não desenha o "Como funciona"', () => {
+    renderInApp(<Page title="Nuvem" description="Conecte sua conta." />);
+
+    expect(screen.queryByText('Como funciona')).not.toBeInTheDocument();
   });
 
   it('mostra a trilha que o shell fornece', () => {
@@ -111,6 +125,11 @@ describe('Estados de página', () => {
     renderInApp(<LoadingState>Lendo o portfólio…</LoadingState>);
 
     expect(screen.getByRole('status')).toHaveTextContent('Lendo o portfólio…');
+    // A barra é só para quem vê: o leitor de tela fica com o texto.
+    expect(within(screen.getByRole('status')).getByRole('progressbar', { hidden: true })).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
   });
 
   it('erro é um alerta e só oferece tentar de novo quando a leitura pode ser refeita', async () => {
@@ -138,6 +157,13 @@ describe('Estados de página', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('vazio com ação mostra o próximo passo depois do texto', () => {
+    renderInApp(<EmptyState action={<button type="button">Vincular</button>}>Nada vinculado.</EmptyState>);
+
+    expect(screen.getByText('Nada vinculado.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Vincular' })).toBeInTheDocument();
+  });
+
   it('vazio não é alerta nem carregando', () => {
     renderInApp(<EmptyState>Nenhum item ainda.</EmptyState>);
 
@@ -146,20 +172,12 @@ describe('Estados de página', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
-  it('sem projeto, diz onde escolher um', () => {
-    renderInApp(<NoProjectState />);
-
-    expect(screen.getByText(/Nenhum projeto selecionado/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'tela inicial' })).toHaveAttribute('href', '/');
-  });
-
   it('não tem violações estruturais de acessibilidade', async () => {
     const { container } = renderInApp(
       <Page title="Tela" description="Contexto.">
         <PageSection title="Seção">
           <LoadingState>Lendo…</LoadingState>
           <ErrorState onRetry={() => undefined}>Falhou.</ErrorState>
-          <NoProjectState />
         </PageSection>
       </Page>
     );

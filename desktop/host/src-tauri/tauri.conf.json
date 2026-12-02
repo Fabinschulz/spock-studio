@@ -15,19 +15,20 @@
       {
         "label": "main",
         "title": "Spock Studio",
-        "width": 900,
-        "height": 650,
-        "minWidth": 760,
-        "minHeight": 560,
+        "width": 1200,
+        "height": 800,
+        "minWidth": 900,
+        "minHeight": 600,
         "resizable": true,
         "maximized": false,
-        "decorations": true,
+        "decorations": false,
         "theme": "Dark",
+        "backgroundColor": "#151515",
         "center": true
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src ipc: http://ipc.localhost https://*.ingest.us.sentry.io"
     }
   },
   "bundle": {

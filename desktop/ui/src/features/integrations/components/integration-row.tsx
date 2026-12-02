@@ -1,7 +1,7 @@
 import { formatEngineDate } from '@/shared/utils';
 import { ConfirmAction, StatusChip } from '@/shared/components';
-import type { Connector, ProjectIntegration, SyncExecution } from '@/shared/schema';
-import { Button, Checkbox } from '@mariliz/ui-kit';
+import type { Connector, IdeLevel, ProjectIntegration, SyncExecution } from '@/shared/schema';
+import { Button, Checkbox, SelectField } from '@mariliz/ui-kit';
 import { useId, useState } from 'react';
 
 import { CONNECTION_STATUS, SYNC_STATUS, itemsSummary, syncCounts } from '../domain/labels';
@@ -14,12 +14,27 @@ interface IntegrationRowProps {
   connector: Connector | undefined;
   busy: boolean;
   onSync: () => void;
-  onConfigure: (change: Pick<ScopeChange, 'dataKinds' | 'feedsKnowledge'>) => void;
+  onConfigure: (change: Pick<ScopeChange, 'dataKinds' | 'feedsKnowledge' | 'ide'>) => void;
   onUnlink: () => void;
   loadHistory: () => Promise<SyncExecution[]>;
 }
 
 type Panel = 'none' | 'scope' | 'history' | 'confirming-unlink';
+
+const IDE_LEVELS: { label: string; value: IdeLevel }[] = [
+  { label: 'Nada', value: 'none' },
+  { label: 'Números e datas', value: 'summary' },
+  { label: 'Números e dados de cada item', value: 'items' },
+  { label: 'Números, dados e descrição de cada item', value: 'full' }
+];
+
+const IDE_LEVEL_HINT: Record<IdeLevel, string> = {
+  none: 'Nada desta fonte chega às IDEs que usam o Spock, nem que ela existe.',
+  summary: 'As IDEs recebem contagens, situações e datas calculadas pelo motor, nunca títulos nem descrições de itens.',
+  items:
+    'Mais título, situação, prioridade, prazo, marcos e bloqueios do item que a IDE pedir pelo id, sem a descrição.',
+  full: 'Mais a descrição do item que a IDE pedir pelo id. Nela costumam estar os critérios de aceite.'
+};
 type DataKind = Connector['dataKinds'][number];
 
 function removalText(count: number, label: string): string {
@@ -81,7 +96,7 @@ export function IntegrationRow({
 
       <div className={styles.actions}>
         <Button type="button" variant="contained" disabled={busy || syncing || !usable} onClick={onSync}>
-          Sincronizar
+          {syncing ? 'Sincronizando…' : 'Sincronizar'}
         </Button>
         <Button
           type="button"
@@ -148,6 +163,17 @@ export function IntegrationRow({
               Ligado, os itens entram no índice do projeto e podem chegar ao provedor de IA quando um agente ou o
               assistente os usa, marcados como fonte externa e sem segredos. Desligado, ficam só nas visões de
               acompanhamento. O detalhe do que vai está em Conhecimento.
+            </p>
+            <SelectField
+              label="O que as IDEs conectadas recebem desta fonte"
+              fullWidth
+              value={policy.ide}
+              onChange={(event) => onConfigure({ ide: String(event.target.value) as IdeLevel })}
+              options={IDE_LEVELS}
+            />
+            <p className={styles.hint}>
+              {IDE_LEVEL_HINT[policy.ide]} A tela do Spock continua vendo tudo, e a descrição de um item, quando
+              liberada, vai marcada como texto de terceiros.
             </p>
           </fieldset>
         ) : null}

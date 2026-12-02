@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json.Nodes;
+using Mariliz.Application.Context;
+using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Harness;
 using Mariliz.Application.Ports;
@@ -8,6 +10,7 @@ using Mariliz.Application.Workspace;
 using Mariliz.Core.Plan;
 using Mariliz.Core.Text;
 using Mariliz.Infrastructure;
+using Mariliz.Infrastructure.Engineering;
 
 namespace Mariliz.Application.Tests.Support;
 
@@ -81,7 +84,20 @@ internal sealed class TempProject : IDisposable
         var psi = new ProcessStartInfo("git") { WorkingDirectory = Root, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
         foreach (var a in new[] { "-c", "user.name=teste", "-c", "user.email=teste@example.com" }.Concat(args)) psi.ArgumentList.Add(a);
         using var p = Process.Start(psi)!;
+        // Saída e erro precisam ser lidos enquanto o git roda: o cano do Windows é pequeno e um git que escreve mais do que cabe nele espera para sempre.
+        var drained = Task.WhenAll(p.StandardOutput.ReadToEndAsync(), p.StandardError.ReadToEndAsync());
         p.WaitForExit();
+        drained.GetAwaiter().GetResult();
+    }
+
+    public string GitOutput(params string[] args)
+    {
+        var psi = new ProcessStartInfo("git") { WorkingDirectory = Root, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        foreach (var a in new[] { "-c", "user.name=teste", "-c", "user.email=teste@example.com" }.Concat(args)) psi.ArgumentList.Add(a);
+        using var p = Process.Start(psi)!;
+        var output = p.StandardOutput.ReadToEnd();
+        p.WaitForExit();
+        return output.Trim();
     }
 
     public static TempProject Dotnet(bool withTests = true)
@@ -181,7 +197,9 @@ internal sealed class Journey
     public TempProject Project { get; }
     public List<(string Type, JsonObject Data)> Events { get; } = [];
 
-    public Journey(TempProject project, Func<ProcessSpec, CancellationToken, Task<ProcessResult?>>? intercept = null, IProjectFilesFactory? files = null, IClock? clock = null)
+    public Journey(TempProject project, Func<ProcessSpec, CancellationToken, Task<ProcessResult?>>? intercept = null, IProjectFilesFactory? files = null, IClock? clock = null,
+        Func<string, IReadOnlyList<Mariliz.Application.Harness.DatabaseDeclaration>>? pendingDatabases = null,
+        Func<IContextProbe, IContextProbe>? context = null)
     {
         Project = project;
         Runner = new InterceptingRunner(intercept);
@@ -189,7 +207,15 @@ internal sealed class Journey
         Tracker = new RunTracker((_, _, type, data, _) => { lock (Events) Events.Add((type, data)); });
         var workspace = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem());
         ProjectId = workspace.Authorize(project.Root).Project!.ProjectId;
-        Service = new ConfigureProjectService(workspace, files ?? new TestFilesFactory(), Runner, Store, clock ?? new SystemClock(), Tracker);
+        var filesFactory = files ?? new TestFilesFactory();
+        var time = clock ?? new SystemClock();
+        // Com o motor de contexto de verdade (o que o hook e o MCP usam); o teste pode embrulhá-lo para forçar um resumo grande ou um segredo.
+        var tokenizers = new TiktokenTokenizers();
+        IContextProbe? probe = context is null ? null
+            : context(new ContextProbe(workspace,
+                () => new ContextEngine(workspace, new HarnessStatusService(workspace, filesFactory, time), new FileTechnologyProfileStore(project.DataDir), tokenizers, time),
+                tokenizers));
+        Service = new ConfigureProjectService(workspace, filesFactory, Runner, Store, time, Tracker, pendingDatabases: pendingDatabases, contextProbe: probe);
     }
 
     public static Func<ProcessSpec, CancellationToken, Task<ProcessResult?>> FakeInstaller(TempProject project, int exitCode = 0) => (spec, _) =>
@@ -199,8 +225,8 @@ internal sealed class Journey
         return Task.FromResult<ProcessResult?>(new ProcessResult(exitCode, "", exitCode == 0 ? "" : "boom", false, false));
     };
 
-    public Task<ConfigurationPlan> PlanAsync(string? env = "claude-code", bool force = false) =>
-        Service.PlanAsync(ProjectId, new PlanOptions(env, force), CancellationToken.None);
+    public Task<ConfigurationPlan> PlanAsync(string? env = "claude-code", bool force = false, IReadOnlyList<Mariliz.Application.Harness.DatabaseDeclaration>? databases = null) =>
+        Service.PlanAsync(ProjectId, new PlanOptions(env, force, Databases: databases), CancellationToken.None);
 
     public static ApplyApprovals ApproveAll(ConfigurationPlan plan, ConflictResolution? conflicts = null)
     {

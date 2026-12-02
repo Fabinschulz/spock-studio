@@ -1,7 +1,8 @@
 import { createIntegrationApi, type IntegrationApi } from '@/features/integrations';
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { EmptyState, NoProjectState, Page, PageSection, ResourceView } from '@/shared/components';
+import { NoProjectState } from '@/features/project-selection';
+import { EmptyState, Page, PageSection, ResourceView } from '@/shared/components';
 import { useAsyncResource, useCopyToClipboard, type CopyState } from '@/shared/hooks';
 import type { Connector, ProjectReport } from '@/shared/schema';
 import { formatEngineDate, formatRecentDate } from '@/shared/utils';
@@ -90,7 +91,7 @@ function ProjectReportView({
 const kindLabeler = (connectors: Connector[]) => (kind: string) =>
   connectors.flatMap((connector) => connector.dataKinds).find((entry) => entry.id === kind)?.label ?? kind;
 
-/** As seções seguem a ordem das abas do Acompanhamento; uma sem dado diz o que falta, e não some. */
+/** As seções seguem a ordem das abas do Andamento; uma sem dado diz o que falta, e não some. */
 function ReportBody({
   connectors,
   report,

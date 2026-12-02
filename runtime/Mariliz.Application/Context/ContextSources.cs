@@ -1,0 +1,30 @@
+using Mariliz.Application.Iac;
+using Mariliz.Application.Management;
+using Mariliz.Application.Ports;
+using Mariliz.Application.Quality;
+using Mariliz.Application.Timeline;
+
+namespace Mariliz.Application.Context;
+
+/// <summary>
+/// De onde as intenções além do bootstrap leem o que já foi apurado. Cada fonte é opcional: sem ela, a intenção responde com a
+/// limitação dita, nunca com um pacote que finge ter dado. O bootstrap não usa nenhuma, e por isso o hook de sessão não paga por elas.
+/// </summary>
+/// <param name="Management">A gestão já filtrada para a IDE: fonte fechada nem entra nos números. Montada só quando a intenção a pede.</param>
+/// <param name="Decisions">As decisões que a equipe registrou.</param>
+/// <param name="Reviews">As revisões da Qualidade e as decisões da pessoa sobre elas, só para leitura.</param>
+/// <param name="IacLayout">As pastas de infraestrutura como código do projeto.</param>
+/// <param name="IacHistory">As operações de IaC do projeto, da mais recente para a mais antiga.</param>
+/// <param name="Search">O índice de busca do projeto, o mesmo de search_project: a evidência do <c>focus</c>. Sem ele, o foco não traz trechos.</param>
+/// <param name="Files">Abre o projeto para o foco saber se o caminho existe e se é arquivo ou pasta. Só confere existência: não lê conteúdo.</param>
+/// <param name="Timeline">As revisões do Harness e as execuções do projeto, as mais recentes primeiro (já limitadas por quem monta). Só estes dois tipos:
+/// os de integração e de risco não passam pela política de cada vínculo para a IDE.</param>
+public sealed record ContextSources(
+    Func<ManagementService>? Management = null,
+    IDecisionStore? Decisions = null,
+    IReviewReader? Reviews = null,
+    Func<string, IacProjectLayout>? IacLayout = null,
+    Func<string, IReadOnlyList<IacOperation>>? IacHistory = null,
+    ProjectIndexSearch? Search = null,
+    IProjectFilesFactory? Files = null,
+    Func<string, ProjectTimeline>? Timeline = null);

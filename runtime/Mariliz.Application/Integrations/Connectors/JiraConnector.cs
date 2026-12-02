@@ -13,7 +13,7 @@ public sealed partial class JiraConnector(ConnectorClient client, IClock clock) 
     public const string SiteSetting = "site";
     public const string EmailSetting = "email";
 
-    private const string Fields = "summary,status,issuetype,assignee,labels,created,updated,resolutiondate,duedate,parent,issuelinks,fixVersions";
+    private const string Fields = "summary,status,issuetype,assignee,labels,created,updated,resolutiondate,duedate,parent,issuelinks,fixVersions,description,priority";
 
     public ConnectorDescriptor Descriptor { get; } = new(
         IntegrationProviders.Jira,
@@ -122,7 +122,9 @@ public sealed partial class JiraConnector(ConnectorClient client, IClock clock) 
             Url: $"{site}/browse/{key}",
             Transitions: Transitions(issue),
             BlockedBy: BlockedBy(fields),
-            Milestones: Milestones(fields));
+            Milestones: Milestones(fields),
+            Description: WorkItemText.Clip(AtlassianDocument.ToText(fields["description"])),
+            Priority: ConnectorJson.Text(fields["priority"]?["name"]));
     }
 
     // Com inwardIssue, a relação deste item com o outro é a descrição de entrada ("is blocked by"). Só o tipo padrão "Blocks" é lido porque os campos de bloqueio mudam em cada site; um site que o renomeou não vira "sem bloqueio". Sem o campo, devolve null (não lido).

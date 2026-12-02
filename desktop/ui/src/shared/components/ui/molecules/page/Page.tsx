@@ -8,6 +8,8 @@ interface PageProps {
   title: ReactNode;
   /** Uma frase de contexto sob o título. A explicação longa vai para uma seção, não para aqui. */
   description?: ReactNode;
+  /** O que a tela faz por dentro e o que ela garante: fica recolhido, para a frase de contexto continuar curta. */
+  details?: ReactNode;
   /** Sem ela, vale a trilha do shell: só uma tela que foge do menu precisa da sua. */
   breadcrumb?: readonly Crumb[];
   actions?: ReactNode;
@@ -19,13 +21,19 @@ interface PageProps {
   children?: ReactNode;
 }
 
-export function Page({ title, description, breadcrumb, actions, width = 'text', children }: PageProps) {
+export function Page({ title, description, details, breadcrumb, actions, width = 'text', children }: PageProps) {
   const trail = usePageTrail();
   const tabs = usePageTabs();
 
   return (
     <div className={cn(styles.page, width === 'wide' && styles.wide)}>
-      <PageHeader title={title} description={description} breadcrumb={breadcrumb ?? trail} actions={actions} />
+      <PageHeader
+        title={title}
+        description={description}
+        details={details}
+        breadcrumb={breadcrumb ?? trail}
+        actions={actions}
+      />
       <PageTabs set={tabs} />
       {children}
     </div>

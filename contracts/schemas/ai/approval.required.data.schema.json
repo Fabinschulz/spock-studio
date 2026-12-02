@@ -17,7 +17,8 @@
           "id": { "type": "string", "pattern": "^act-[0-9a-z-]{1,32}$" },
           "kind": { "enum": ["file.write", "command.run", "dependency.install", "config.change", "migration.run", "external.write"] },
           "summary": { "type": "string", "minLength": 1, "maxLength": 200 },
-          "target": { "type": "string", "minLength": 1, "maxLength": 260 }
+          "target": { "type": "string", "minLength": 1, "maxLength": 260 },
+          "alwaysAllowable": { "const": true, "description": "Presente só quando uma regra \"sempre permitir\" pode cobrir esta ação. Calculado pelo motor; a interface só oferece a regra se todas as ações da pausa trazem o campo." }
         },
         "additionalProperties": false
       }

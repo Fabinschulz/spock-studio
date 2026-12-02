@@ -10,13 +10,21 @@
     "allow-restart-engine",
     "allow-list-recent-projects",
     "allow-open-recent-project",
+    "allow-open-external-link",
     "allow-diagnostic-log",
+    "allow-set-error-reporting",
     "allow-third-party-notices",
     "allow-terminal-open",
     "allow-terminal-write",
     "allow-terminal-resize",
     "allow-terminal-close",
     "core:event:allow-listen",
-    "core:event:allow-unlisten"
+    "core:event:allow-unlisten",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-internal-toggle-maximize",
+    "core:window:allow-close",
+    "core:window:allow-is-maximized",
+    "core:window:allow-start-dragging"
   ]
 }

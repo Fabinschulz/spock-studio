@@ -191,7 +191,7 @@ public sealed class BootProtocolTests : IDisposable
         [
             ("O projeto respeita Clean Architecture?", "standards.architecture", "2 projetos .NET"),
             ("O que os agentes podem fazer no meu projeto?", "standards.agent_policy", "18 regras de política"),
-            ("Quero ver o catálogo de skills", "engineering.catalog", "32 componentes no catálogo do Harness")
+            ("Quero ver o catálogo de skills", "engineering.catalog", "36 componentes na biblioteca de capacidades")
         ];
 
         foreach (var (text, capability, starts) in flows)
@@ -216,7 +216,7 @@ public sealed class BootProtocolTests : IDisposable
         var project = Step(ProtocolMethods.BootProject, new JsonObject { ["projectId"] = _projectId });
         var answered = Step(ProtocolMethods.BootStart, new JsonObject { ["projectId"] = _projectId, ["text"] = "Quais tecnologias o projeto usa?" });
         var handoff = Step(ProtocolMethods.BootStart, new JsonObject { ["projectId"] = _projectId, ["text"] = "Configurar meu ambiente" });
-        var clarify = Step(ProtocolMethods.BootStart, new JsonObject { ["projectId"] = _projectId, ["text"] = "Quero ver os riscos e as entregas" });
+        var clarify = Step(ProtocolMethods.BootStart, new JsonObject { ["projectId"] = _projectId, ["text"] = "Quero ver o conhecimento e o catálogo" });
         var list = Result(ProtocolMethods.BootList, new JsonObject { ["projectId"] = _projectId });
         var capabilities = Result(ProtocolMethods.BootCapabilities, new JsonObject { ["projectId"] = _projectId });
 
@@ -235,7 +235,7 @@ public sealed class BootProtocolTests : IDisposable
         json = json.Replace(_projectName, "loja", StringComparison.Ordinal);
         json = Regex.Replace(json, "p-[0-9a-f]{12}", "p-000000000001");
         json = Regex.Replace(json, "ctx-[0-9a-f]{16}", "ctx-0000000000000000");
-        json = Regex.Replace(json, @"\d+ itens, \d+ tokens", "9 itens, 120 tokens");
+        json = Regex.Replace(json, @"reunido: \d+ itens", "reunido: 9 itens");
         json = Regex.Replace(json, "boot-[0-9a-f]{12}", match => ids.TryAdd(match.Value, $"boot-{ids.Count + 1:D12}") ? ids[match.Value] : ids[match.Value]);
         var path = ContractFiles.Path_("fixtures", "boot", name);
         if (Environment.GetEnvironmentVariable("MARILIZ_UPDATE_GOLDEN") == "1" || !File.Exists(path))

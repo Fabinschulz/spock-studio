@@ -23,6 +23,6 @@ internal static class BootComposition
         return McpBootComposer.Create(projectId, workspace, clock, audit, new FileBootStore(dataRoot),
             ContextComposition.Engine(workspace, dataRoot, clock, audit, transport, tokenizers), new LocalProjectFilesFactory(),
             new FileTechnologyProfileStore(dataRoot), new FileRunStore(dataRoot), integrations, LocalCloudHub.Create(dataRoot, workspace, clock, audit),
-            composition.Management(workspace, integrations));
+            composition.Management(workspace, integrations, forIde: true));
     }
 }

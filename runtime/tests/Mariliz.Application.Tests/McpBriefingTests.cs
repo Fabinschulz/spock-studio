@@ -66,6 +66,45 @@ public sealed class McpBriefingTests : IDisposable
     }
 
     [Fact]
+    public async Task O_JSON_do_briefing_traz_as_secoes_e_o_perfil_sem_conteudo_dos_itens()
+    {
+        await SeedAsync();
+        var tools = new ProjectContextTools(() => _h.Workspace, new TestFilesFactory(), _h.Clock,
+            new FileTechnologyProfileStore(_h.DataDir), new FileDecisionStore(_h.DataDir), _h.Project.Root, McpScope.Of(_h.ProjectId),
+            management: _ => _h.Management);
+
+        var result = McpWire.Exchange(new McpServer("1.2.3", tools.Tools()), McpWire.Initialize(), McpWire.Initialized,
+            McpWire.Request(1, "tools/call", new JsonObject { ["name"] = "project_briefing", ["arguments"] = new JsonObject { ["max_chars"] = 20000 } }))[^1]["result"]!;
+
+        var structured = result["structuredContent"]!;
+        Assert.Equal(_h.ProjectId, structured["projectId"]!.GetValue<string>());
+        Assert.False(structured["truncated"]!.GetValue<bool>());
+        Assert.Contains(structured["sections"]!.AsArray(), section => section!.GetValue<string>().StartsWith("## Gestão", StringComparison.Ordinal));
+        Assert.Equal(0, structured["decisions"]!["total"]!.GetValue<int>());
+        Assert.DoesNotContain("sigiloso", structured.ToJsonString());
+    }
+
+    [Fact]
+    public async Task Briefing_cortado_leva_no_JSON_so_as_secoes_inteiras()
+    {
+        await SeedAsync();
+        new FileDecisionStore(_h.DataDir).Save(new Mariliz.Application.Management.ManagementDecision(
+            "dec-000000000001", _h.ProjectId, _h.Clock.UtcNow, "Frete grátis", new string('x', 3000), "Campanha.", [], [], []));
+        var tools = new ProjectContextTools(() => _h.Workspace, new TestFilesFactory(), _h.Clock,
+            new FileTechnologyProfileStore(_h.DataDir), new FileDecisionStore(_h.DataDir), _h.Project.Root, McpScope.Of(_h.ProjectId),
+            management: _ => _h.Management);
+
+        var result = McpWire.Exchange(new McpServer("1.2.3", tools.Tools()), McpWire.Initialize(), McpWire.Initialized,
+            McpWire.Request(1, "tools/call", new JsonObject { ["name"] = "project_briefing", ["arguments"] = new JsonObject { ["max_chars"] = ProjectContextTools.MinChars } }))[^1]["result"]!;
+
+        var structured = result["structuredContent"]!;
+        var sections = structured["sections"]!.AsArray().Select(section => section!.GetValue<string>()).ToList();
+        Assert.True(structured["truncated"]!.GetValue<bool>());
+        Assert.True(string.Join("\n\n", sections).Length <= ProjectContextTools.MinChars);
+        Assert.Contains("Cortado para caber", result["content"]![0]!["text"]!.GetValue<string>());
+    }
+
+    [Fact]
     public async Task Sincronizacao_incompleta_e_avisada()
     {
         await SeedAsync(SyncStatus.Partial);

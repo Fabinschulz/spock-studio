@@ -29,7 +29,7 @@ public sealed class CapabilityRegistry(IReadOnlyList<Capability>? catalog = null
 
         var missing = capability.Methods.Where(method => !facts.RoutedMethods.Contains(method)).ToList();
         if (missing.Count == capability.Methods.Count && missing.Count > 0)
-            return new CapabilityStatus(capability, CapabilityAvailability.Unavailable, "O motor desta sessão não oferece esta capacidade.");
+            return new CapabilityStatus(capability, CapabilityAvailability.Unavailable, "Esta capacidade não está disponível nesta versão do Spock Studio.");
 
         if (capability.Needs.HasFlag(CapabilityNeeds.Project) && !facts.ProjectAuthorized)
             return new CapabilityStatus(capability, CapabilityAvailability.BlockedByPermission,
@@ -45,7 +45,7 @@ public sealed class CapabilityRegistry(IReadOnlyList<Capability>? catalog = null
             return new CapabilityStatus(capability, CapabilityAvailability.DependsOnIntegration, "Nenhum projeto tem GitHub ou Jira vinculados: o portfólio não tem dados.");
 
         if (missing.Count > 0)
-            return new CapabilityStatus(capability, CapabilityAvailability.Partial, "Parte dos recursos desta capacidade não está nesta sessão do motor.");
+            return new CapabilityStatus(capability, CapabilityAvailability.Partial, "Parte dos recursos desta capacidade não está disponível nesta versão do Spock Studio.");
 
         return new CapabilityStatus(capability, CapabilityAvailability.Available, null);
     }

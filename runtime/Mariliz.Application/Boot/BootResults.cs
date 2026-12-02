@@ -19,14 +19,31 @@ public static class BootResults
     // Só o fato de o modelo ter ajudado; o que ele escreveu como motivo não é usado em lugar nenhum.
     public const string ModelNote = "Entendido com ajuda do modelo; o motor conferiu que a capacidade existe no catálogo e decidiu o resto.";
 
+    // Perguntar "qual delas?" é inútil quando todas as opções esbarram na mesma falta: o que a pessoa precisa saber é a falta.
+    private static CapabilityStatus? SharedBlock(IntentResult intent, IReadOnlyList<CapabilityStatus> statuses)
+    {
+        var candidates = intent.Candidates.Select(candidate => statuses.First(status => status.Capability.Id == candidate.CapabilityId)).ToList();
+        if (candidates.Count < 2) return null;
+        var blocked = candidates.All(status => status.Availability is not (CapabilityAvailability.Available or CapabilityAvailability.Partial));
+        return blocked && candidates.Select(status => (status.Availability, status.Reason)).Distinct().Count() == 1 ? candidates[0] : null;
+    }
+
     public static BootResult Unresolved(IntentResult intent, CapabilityRegistry registry, BootFacts facts, IReadOnlyList<CapabilityStatus> statuses)
     {
+        if (intent.Resolution == IntentResolution.NeedsClarification && SharedBlock(intent, statuses) is { } shared)
+        {
+            var blocked = Blocked(shared.Capability, shared, intent, registry, facts);
+            var names = string.Join(" e ", intent.Candidates.Select(candidate => registry.Find(candidate.CapabilityId)!.Name));
+            blocked.Headline = $"O pedido cabe em {names}, mas nenhuma delas pode continuar ainda.";
+            return blocked;
+        }
+
         var result = new BootResult
         {
             Headline = intent.Question ?? "Não entendi o pedido.",
             Done = ["Li o pedido e comparei com as capacidades do Spock."],
             Changes = [],
-            Validations = ["Nada foi executado: o Boot prefere perguntar a escolher errado."]
+            Validations = ["Nada foi executado: o Spock prefere perguntar a escolher errado."]
         };
         if (intent.Source == "model") result.Done.Add(ModelNote);
         result.Alternatives = [.. intent.Candidates.Select(candidate => Alternative(registry, candidate, statuses))];
@@ -59,7 +76,7 @@ public static class BootResults
         {
             CapabilityAvailability.BlockedByPermission => ("Escolha ou abra um projeto e peça de novo.", null, null),
             CapabilityAvailability.NotConfigured => ("Configure um provedor de IA e peça de novo.", "/configuracoes/ia", "Abrir Modelos de IA"),
-            CapabilityAvailability.DependsOnIntegration => ("Conecte e vincule o GitHub ou o Jira ao projeto e peça de novo.", "/integracoes", "Abrir Conexões"),
+            CapabilityAvailability.DependsOnIntegration => ("Conecte e vincule o GitHub ou o Jira ao projeto e peça de novo.", "/integracoes", "Abrir Serviços"),
             _ => ("Esta capacidade não está disponível nesta versão do motor.", null, null)
         };
         var statuses = registry.Resolve(facts);
@@ -86,10 +103,14 @@ public static class BootResults
         return result;
     }
 
+    // "Abrir" só serve a nome de tela; nome que já é um verbo ("Configurar o ambiente...") vale sozinho no botão.
+    private static string RouteLabel(string name) =>
+        name.Split(' ')[0] is { Length: > 2 } first && first[^2..] is "ar" or "er" or "ir" ? name : $"Abrir {name}";
+
     private static BootResult Request(BootRecord record, CapabilityRegistry registry, Capability? capability, PermissionDecision? decision)
     {
         capability ??= registry.Find(record.Intent!.CapabilityId!)!;
-        var result = new BootResult { Changes = [], Route = capability.Route, RouteLabel = capability.Route is null ? null : $"Abrir {capability.Name}" };
+        var result = new BootResult { Changes = [], Route = capability.Route, RouteLabel = capability.Route is null ? null : RouteLabel(capability.Name) };
         result.Done.Add($"Reconheci o pedido como \"{capability.Name}\".");
         if (record.Intent!.Source == "model") result.Done.Add(ModelNote);
         result.Done.Add("Conferi o projeto, a disponibilidade e a permissão.");
@@ -116,9 +137,11 @@ public static class BootResults
                 result.Headline = step.Summary;
                 result.Done.Add($"Consultei \"{capability.Name}\" pelo mesmo caminho da tela.");
                 result.Consulted = [.. step.Evidence];
-                result.Validations.Add("O resultado veio do motor; o Boot não escreveu texto sobre ele.");
+                result.Validations.Add("O resultado veio do motor; o Spock não escreveu texto sobre ele.");
                 result.Validations.Add("Nada no projeto foi alterado.");
-                result.NextStep = $"Abra \"{capability.Name}\" para ver o detalhe.";
+                result.NextStep = step.Summary == CapabilitySummaries.ProfileMissing
+                    ? "Use \"Analisar o projeto\" na tela inicial para o Spock conhecer as tecnologias."
+                    : $"Abra \"{capability.Name}\" para ver o detalhe.";
             }
             else
             {
@@ -131,7 +154,7 @@ public static class BootResults
 
         result.Outcome = BootOutcomes.Handoff;
         result.Headline = $"Pronto para continuar em \"{capability.Name}\".";
-        result.Validations.Add("Nada foi alterado: o Boot só preparou o caminho.");
+        result.Validations.Add("Nada foi alterado: o Spock só preparou o caminho.");
         if (decision?.NeedsApproval == true) result.Pending.Add(decision.Reason);
         result.NextStep = decision?.NeedsApproval == true ? $"Abra \"{capability.Name}\", revise o que muda e aprove." : $"Abra \"{capability.Name}\".";
         return result;
@@ -146,12 +169,14 @@ public static class BootResults
             Changes = [],
             Route = facts.HarnessApplied ? "/projeto" : "/configurar"
         };
-        result.RouteLabel = facts.HarnessApplied ? "Abrir a visão geral do projeto" : "Configurar o ambiente";
+        result.RouteLabel = facts.HarnessApplied ? "Abrir o resumo do projeto" : "Configurar o ambiente";
         var capabilitySteps = record.Steps.Where(step => step.Kind == StepKinds.Capability).ToList();
 
         foreach (var step in record.Steps.Where(step => step.Status == StepStatuses.Completed && step.Kind != StepKinds.Check))
             result.Done.Add(step.Title + ".");
-        foreach (var step in capabilitySteps.Where(step => step.Status == StepStatuses.Completed))
+        var overviewDone = capabilitySteps.Any(step => step.CapabilityId == "engineering.project_overview" && step.Status == StepStatuses.Completed);
+        // A análise acabou de gravar o perfil que a leitura do resumo já mostra: citar os dois repete a contagem.
+        foreach (var step in capabilitySteps.Where(step => step.Status == StepStatuses.Completed && !(overviewDone && step.CapabilityId == "engineering.analyze_project")))
         {
             result.Consulted.Add(step.Summary);
             result.Consulted.AddRange(step.Evidence);
@@ -163,11 +188,11 @@ public static class BootResults
         if (capabilitySteps.Any(step => step.CapabilityId == "engineering.analyze_project" && step.Status == StepStatuses.Completed))
             result.Changes.Add("O perfil tecnológico foi gravado na pasta de dados do Spock (fora do projeto).");
 
-        result.Problems.Add("O Spock ainda não tem usuário nem organização: o Boot trabalha por projeto autorizado neste computador.");
-        foreach (var unknown in facts.Unknown) result.Problems.Add($"Não consegui conferir {Unknowns.GetValueOrDefault(unknown, unknown)} nesta sessão do motor.");
+        result.Problems.Add("O Spock ainda não tem usuário nem organização: ele trabalha por projeto autorizado neste computador.");
+        foreach (var unknown in facts.Unknown) result.Problems.Add($"Não consegui conferir {Unknowns.GetValueOrDefault(unknown, unknown)} agora.");
 
         if (!facts.HarnessApplied) result.Pending.Add("O Harness ainda não foi aplicado: o projeto não tem as regras gerenciadas pelo Spock.");
-        if (firstTime && record.Autonomy < AutonomyLevel.Preparation) result.Pending.Add("O projeto ainda não foi analisado; no nível de observação o Boot não grava o perfil.");
+        if (firstTime && record.Autonomy < AutonomyLevel.Preparation) result.Pending.Add("O projeto ainda não foi analisado; no nível de observação o Spock não grava o perfil.");
         if (facts.IntegrationLinks == 0) result.Pending.Add("Nenhum GitHub ou Jira vinculado: a gestão não terá dados.");
         if (!facts.ModelConfigured) result.Pending.Add("Nenhum provedor de IA configurado: assistentes e pedidos com IA ficam indisponíveis.");
 
@@ -180,9 +205,13 @@ public static class BootResults
         result.Headline = firstTime
             ? $"{facts.ProjectName ?? "O projeto"} é novo no Spock: reuni o contexto e o que ele já sabe."
             : $"{facts.ProjectName ?? "O projeto"} já é conhecido: nada foi reinicializado nem apagado.";
+        // O próximo passo é uma ação; as pendências dizem o que falta, e a primeira nem sempre é o que fazer agora.
         result.NextStep = !facts.HarnessApplied
             ? "Configure o ambiente para o Spock gerenciar as regras dos agentes."
-            : result.Pending.Count > 0 ? result.Pending[0] : "O projeto está preparado. Faça um pedido de engenharia ou consulte a gestão.";
+            : firstTime && record.Autonomy < AutonomyLevel.Preparation ? result.Pending[0]
+            : facts.IntegrationLinks == 0 ? "Para ver prazos e riscos, conecte o GitHub ou o Jira em Serviços e vincule ao projeto."
+            : !facts.ModelConfigured ? "Para usar assistentes e pedidos com IA, escolha um provedor em Modelos de IA."
+            : "O projeto está preparado. Faça um pedido de engenharia ou consulte a gestão.";
         return result;
     }
 

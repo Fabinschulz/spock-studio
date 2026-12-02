@@ -4,6 +4,7 @@ using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Quality;
 using Mariliz.Application.Workspace;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Cloud;
@@ -64,8 +65,8 @@ internal static class McpEntry
             runtime,
             dataRoot,
             audit,
-            workspace => composition.Management(workspace, LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport)),
-            workspace => ContextComposition.Engine(workspace, dataRoot, clock, audit, connectorTransport, tokenizers));
+            workspace => composition.Management(workspace, LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport), forIde: true),
+            workspace => ContextComposition.Engine(workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition, runtime));
         // O Boot da IDE: só leitura e nível 0, montado por chamada (BootComposition).
         var bootTool = new BootTool(workspaces,
             (workspace, projectId) => BootComposition.Create(projectId, workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition),
@@ -77,7 +78,21 @@ internal static class McpEntry
                 new FileModernizationApprovalStore(dataRoot), audit, clock);
             var design = new ProjectDesignTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
             var scaffold = new ProjectScaffoldTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, clock, audit);
-            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. assessment.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. cloud.Tools(), .. iac.Tools()])
+            var theme = new DesignThemeTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
+            var workItem = new WorkItemContextTool(workspaces, workspace => LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport),
+                workingDirectory, options.Scope, audit);
+            // A entrega só lê a revisão que a pessoa já rodou na tela Qualidade e as decisões dela: o serviço de decisões entra só para a leitura.
+            var reviewStore = new FileReviewStore(dataRoot);
+            var delivery = new DeliveryCheckTool(workspaces, workspace => LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport), reviewStore,
+                workspace => new ReviewDecisionService(workspace, reviewStore, clock, audit), workingDirectory, options.Scope, audit);
+            // O git só é lido (status, diff, log, worktree list), pelo mesmo executor de processos do motor, sempre na pasta autorizada.
+            var gitChanges = new GitChangesTool(workspaces, new SystemProcessRunner(), workingDirectory, options.Scope, audit);
+            var pullRequests = new PullRequestStatusTool(workspaces, workspace => LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport),
+                workingDirectory, options.Scope, audit);
+            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. assessment.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. delivery.Tools(), .. iac.Tools(), .. gitChanges.Tools(), .. pullRequests.Tools()], audit,
+                () => new McpProjectResolver(workspaces(), workingDirectory, options.Scope).Current()?.ProjectId,
+                // As leituras de nuvem dependem do que o projeto liberou: a lista é relida a cada tools/list e a IDE é avisada da mudança.
+                liveTools: cloud.Tools)
                 .RunStdioAsync(ct);
         }
         catch (OperationCanceledException)
@@ -90,7 +105,7 @@ internal static class McpEntry
         return 0;
     }
 
-    private static string? DeclarationIn(string directory)
+    internal static string? DeclarationIn(string directory)
     {
         // Na mesma ordem da detecção do projeto: spock.yaml, depois o mariliz.yaml de um projeto anterior à troca de nome.
         foreach (var naming in Core.Policy.HarnessNaming.All)

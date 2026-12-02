@@ -21,6 +21,7 @@ internal sealed class HarnessComposition(
     private readonly List<Limitation> _limitations = [];
     private readonly List<Observation> _observations = [];
     private readonly List<string> _risks = [];
+    private IReadOnlyList<DatabaseDeclaration>? _effectiveDatabases;
     private readonly List<ComponentDecision> _decisions = [];
     private readonly List<DesiredFile> _desired = [];
     private readonly List<PlannedCommand> _commands = [];
@@ -76,6 +77,8 @@ internal sealed class HarnessComposition(
         if (environments.Contains(AiEnvironments.Codex) || Retiring(components, AiEnvironments.Codex)) AddCodexIntegration(components, environments.Contains(AiEnvironments.Codex));
         if (environments.Contains(AiEnvironments.Cursor) || Retiring(components, AiEnvironments.Cursor)) AddCursorIntegration(components, environments.Contains(AiEnvironments.Cursor));
         AddAgentsSkills(components, environments);
+        // Por último: o servidor do banco divide o .mcp.json, o .cursor/mcp.json e o .codex/config.toml com o do Spock, e entra em cima dele.
+        AddDatabases(components, environments);
 
         return new ComposeResult(environment, _proposalOrigin, _desired, _decisions, _commands, _limitations,
             [.. _observations, .. proposal.Proposal?.Observations ?? []],
@@ -109,8 +112,8 @@ internal sealed class HarnessComposition(
 
     private static readonly (string Environment, string[] Components)[] IdeComponents =
     [
-        (AiEnvironments.Codex, [Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt]),
-        (AiEnvironments.Cursor, [Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession])
+        (AiEnvironments.Codex, [Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt, Catalog.IdeCodexDatabaseMcp]),
+        (AiEnvironments.Cursor, [Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession, Catalog.IdeCursorDatabaseMcp])
     ];
 
     // Peças que o Spock gravou para uma IDE que não está mais entre os ambientes.
@@ -226,6 +229,28 @@ internal sealed class HarnessComposition(
             {
                 _limitations.Add(new(LimitationCodes.DeclarationNotEditable,
                     $"O id estável do projeto não entrou no plano: o trecho project de {_naming.Declaration} não está num formato que a aplicação edite com segurança. Acrescente \"id: {stableId}\" dentro de project e planeje de novo."));
+            }
+        }
+
+        if (options.Databases is { } wanted)
+        {
+            // A porta escrita à mão na declaração não é do formulário: continua onde está.
+            var merged = wanted.Select(database => database.Port is null && declared.Databases?.FirstOrDefault(item => item.Id == database.Id)?.Port is { } port
+                ? new DatabaseDeclaration { Id = database.Id, Engine = database.Engine, Port = port, Ssl = database.Ssl, Path = database.Path, MaxRows = database.MaxRows }
+                : database).ToList();
+            if (DeclarationEditor.WithDatabases(text, merged) is { } withDatabases)
+            {
+                if (withDatabases != text)
+                {
+                    text = withDatabases;
+                    reasons.Add("Grava os bancos declarados em databases, sem credencial nem endereço: eles ficam só no computador de cada pessoa.");
+                }
+                _effectiveDatabases = merged;
+            }
+            else
+            {
+                _limitations.Add(new(LimitationCodes.DeclarationNotEditable,
+                    $"Os bancos não entraram no plano: a seção databases de {_naming.Declaration} não está num formato que a aplicação edite com segurança. Edite-a à mão e planeje de novo."));
             }
         }
 
@@ -664,6 +689,7 @@ internal sealed class HarnessComposition(
         - O Cursor não avisa a cada prompt quando o contexto muda no Spock: numa sessão longa, chame `spock_context_bootstrap` de novo antes de planejar uma mudança.
         - Para achar código, documentos e decisões, use `search_project` e `decisions`; antes de planejar uma mudança, `project_briefing`.
         - Antes de concluir uma tarefa que mexeu em código ou configuração, chame `spock_version_check`: ele aponta versão trocada sem pedido e combinação incompatível.
+        - Antes de dar a tarefa por pronta, veja o que mudou com `spock_git_changes`; se ela veio de um item de trabalho, confira a entrega com `spock_delivery_check` (informe `item`) e, se há pull request, o estado dele com `spock_pull_request_status`.
         - O Spock só lê. Este arquivo é do Spock e muda por plano aprovado no aplicativo.
 
         """;
@@ -683,21 +709,85 @@ internal sealed class HarnessComposition(
         - No começo da sessão, o contexto de abertura chega pelo hook `spock context session`. Se não chegou, chame a ferramenta `spock_context_bootstrap` do servidor MCP `spock`.
         - Para achar código, documentos e decisões, use `search_project` e `decisions`; antes de planejar uma mudança, `project_briefing`.
         - Antes de concluir uma tarefa que mexeu em código ou configuração, chame `spock_version_check`: ele aponta versão trocada sem pedido e combinação incompatível.
+        - Antes de dar a tarefa por pronta, veja o que mudou com `spock_git_changes`; se ela veio de um item de trabalho, confira a entrega com `spock_delivery_check` (informe `item`) e, se há pull request, o estado dele com `spock_pull_request_status`.
         - O Spock só lê. As regras e os arquivos que ele gerencia mudam por plano aprovado no aplicativo; o que está fora deste bloco é da equipe.
         """;
 
     private void AddRegion(ComponentSelector components, string id, bool applicable, string baselineReason, string? notApplicableReason, ComponentKind kind, string path, string mode,
-        string region, string content, string reason)
+        string region, string content, string reason, bool releaseWhenInapplicable = false)
     {
         if (!components.Wants(id, applicable, baselineReason, [], notApplicableReason))
         {
             // Só a dispensa pedida tira o trecho; não se aplicar nesta máquina (sem o lançador) não apaga o que a equipe versiona.
-            if (components.Releasing(id)) ReleaseRegion(id, kind, path, mode, region);
+            // Exceção: o banco some do arquivo quando a equipe tira a declaração, porque o trecho é consequência dela.
+            if (components.Releasing(id) || releaseWhenInapplicable) ReleaseRegion(id, kind, path, mode, region);
             return;
         }
-        var (file, problem) = ManagedRegion.Desired(files, path, mode, region, content, kind, id, DecisionOrigins.Baseline, reason);
-        if (file is not null) _desired.Add(file);
-        else BlockComponent(id, LimitationCodes.IdeRegionBlocked, $"{problem} Corrija o arquivo e planeje de novo.");
+        // Outro trecho do mesmo arquivo já composto nesta execução (o servidor do Spock e o do banco no .mcp.json): o novo entra em
+        // cima do conteúdo dele, não do disco, e os dois viram um só arquivo desejado.
+        var previousIndex = _desired.FindIndex(file => file.Path == path);
+        var previous = previousIndex >= 0 ? _desired[previousIndex] : null;
+        if (previous is not null && !ManagedRegion.IsRegionMode(previous.Mode) && previous.Mode != "release")
+        {
+            BlockComponent(id, LimitationCodes.IdeRegionBlocked, $"{path} já é gerenciado por outro componente em outro modo; corrija o catálogo.");
+            return;
+        }
+
+        var (file, problem) = ManagedRegion.Desired(files, path, mode, region, content, kind, id, DecisionOrigins.Baseline, reason, previous?.Content);
+        if (file is null)
+        {
+            BlockComponent(id, LimitationCodes.IdeRegionBlocked, $"{problem} Corrija o arquivo e planeje de novo.");
+            return;
+        }
+        if (previous is null)
+        {
+            _desired.Add(file);
+            return;
+        }
+
+        // Depois de uma saída (release), o que sobra do arquivo é só o trecho novo.
+        var parts = ManagedRegion.IsRegionMode(previous.Mode) ? previous.Regions.Append(new RegionPart(id, region, reason)).ToList() : null;
+        _desired[previousIndex] = parts is null
+            ? file
+            : file with { ComponentId = previous.ComponentId, Region = previous.Region, Reason = previous.Reason, Kind = previous.Kind, Parts = parts };
+    }
+
+    private const string DatabaseConfigReason = "Configuração do DBHub gerada de 'databases' no spock.yaml: variáveis de ambiente no lugar das credenciais, somente leitura e com teto de linhas.";
+
+    // O banco da equipe nas IDEs: o arquivo do DBHub, só com referências a variáveis de ambiente, e em cada IDE uma chave ao lado da do
+    // Spock que chama spock db. Nenhuma credencial nem endereço vai para o projeto: ficam na máquina de cada pessoa. O arquivo não
+    // depende do lançador; a chave só entra onde o lançador spock existe.
+    private void AddDatabases(ComponentSelector components, IReadOnlyList<string> environments)
+    {
+        var databases = _effectiveDatabases ?? declared?.Databases ?? [];
+        var any = databases.Count > 0;
+        var launcher = report.Tools.Spock is not null;
+
+        if (components.Wants(Catalog.ConfigDatabase, any, DatabaseConfigReason, [], "O projeto não declara bancos (databases no spock.yaml)."))
+            _desired.Add(new(_naming.DatabaseConfig, ComponentKind.Config, Catalog.ConfigDatabase, DecisionOrigins.Declared, DatabaseConfigReason,
+                DatabaseMcp.Toml(databases), "file"));
+
+        const string where = "Registra, ao lado do servidor do Spock, o comando spock db, que liga o banco declarado à IDE por um servidor DBHub somente leitura.";
+        var applicable = any && launcher;
+        var unavailable = any ? LauncherMissing : "O projeto não declara bancos.";
+        // O trecho sai quando a equipe tira a declaração; sem o lançador nesta máquina ele só deixa de ser gravado.
+        if (environments.Contains(AiEnvironments.ClaudeCode))
+            AddRegion(components, Catalog.IdeDatabaseMcp, applicable, where, unavailable, ComponentKind.Tool, Catalog.PathMcpJson,
+                ManagedRegion.JsonKey, DatabaseMcp.ClaudeRegion, DatabaseMcp.ClaudeServer(), where, releaseWhenInapplicable: !any);
+        if (environments.Contains(AiEnvironments.Codex) || Retiring(components, AiEnvironments.Codex))
+            AddRegion(components, Catalog.IdeCodexDatabaseMcp, applicable, where, unavailable, ComponentKind.Tool, Catalog.PathCodexConfig,
+                ManagedRegion.TomlTable, DatabaseMcp.CodexRegion, DatabaseMcp.CodexServer(), where, releaseWhenInapplicable: !any);
+        if (environments.Contains(AiEnvironments.Cursor) || Retiring(components, AiEnvironments.Cursor))
+            AddRegion(components, Catalog.IdeCursorDatabaseMcp, applicable, where, unavailable, ComponentKind.Tool, Catalog.PathCursorMcp,
+                ManagedRegion.JsonKey, DatabaseMcp.CursorRegion, DatabaseMcp.CursorServer(), where, releaseWhenInapplicable: !any);
+
+        if (!any) return;
+        foreach (var note in DatabaseMcp.SetupNotes(databases)) _observations.Add(new("fact", note, []));
+        _risks.Add("O banco chega à IDE por um servidor externo, o DBHub (MIT), que o Spock inicia com npx e que baixa o pacote na primeira vez. O Spock entrega a senha "
+            + "direto ao processo dele, mas não vê o que passa por ele e não o audita. A regra de somente leitura é uma segunda barreira: use no banco um usuário só com permissão de leitura.");
+        if (!launcher && !_limitations.Any(l => l.Code == LimitationCodes.LauncherMissing))
+            _limitations.Add(new(LimitationCodes.LauncherMissing,
+                LauncherMissing + " Até lá, o plano não grava a chave do banco; ela chama o comando spock."));
     }
 
     // Tira só o trecho que o Spock escreveu e ninguém editou; o que foi editado à mão fica, com o aviso.
@@ -712,6 +802,17 @@ internal sealed class HarnessComposition(
             if (ManagedRegion.Hash(onDisk) != entry.Sha256)
             {
                 _limitations.Add(new(LimitationCodes.IdeRegionBlocked, $"{path}: o trecho do Spock foi editado à mão e não sai sem você decidir; apague-o à mão se quiser."));
+                return;
+            }
+            var existing = _desired.FindIndex(file => file.Path == path);
+            if (existing >= 0)
+            {
+                // Outro trecho do mesmo arquivo continua desejado: a mudança é uma só, e sai deste trecho em cima do conteúdo composto.
+                _desired[existing] = _desired[existing] with
+                {
+                    Content = ManagedRegion.Remove(mode, region, _desired[existing].Content),
+                    Releases = [.. _desired[existing].Releases ?? [], new RegionPart(id, region, "O componente foi dispensado: sai só o trecho do Spock; o resto do arquivo fica.")]
+                };
                 return;
             }
             _desired.Add(new(path, kind, id, DecisionOrigins.Declared, "O componente foi dispensado: sai só o trecho do Spock; o resto do arquivo fica.",

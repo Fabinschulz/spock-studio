@@ -106,11 +106,30 @@ describe('CommandPalette', () => {
 
     const field = screen.getByRole('combobox', { name: 'Tela, projeto, comando ou pedido' });
     expect(field).toHaveFocus();
-    expect(screen.getByRole('option', { name: /^Padrões do projeto/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /^Regras e assistentes/ })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /^Portfólio/ })).toBeInTheDocument();
     // A aba vira opção com o nome dela, então o nome que a tela tinha no menu continua achável.
     expect(screen.getByRole('option', { name: /^Auditoria/ })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /^Da ideia ao projeto/ })).toBeInTheDocument();
+  });
+
+  it('antes de escrever, abre com as tarefas do dia a dia, que somem ao digitar', async () => {
+    renderPalette();
+
+    const tasks = screen.getByRole('group', { name: 'O que você pode fazer' });
+    expect(within(tasks).getAllByRole('option')).toHaveLength(6);
+    expect(screen.getAllByRole('group')[0]).toBe(tasks);
+
+    await userEvent.click(within(tasks).getByRole('option', { name: /^Conectar uma ferramenta/ }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/integracoes');
+  });
+
+  it('ao digitar, as tarefas saem e só o que combina fica', async () => {
+    renderPalette();
+
+    await userEvent.type(screen.getByRole('combobox'), 'catalogo');
+
+    expect(screen.queryByRole('group', { name: 'O que você pode fazer' })).not.toBeInTheDocument();
   });
 
   it('filtra ao digitar, sem exigir acento', async () => {
@@ -119,7 +138,7 @@ describe('CommandPalette', () => {
     await userEvent.type(screen.getByRole('combobox'), 'catalogo');
 
     expect(screen.getAllByRole('option')).toHaveLength(1);
-    expect(screen.getByRole('option', { name: /Catálogo/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Biblioteca de capacidades/ })).toBeInTheDocument();
   });
 
   it('diz quando nada combina, em vez de mostrar uma lista vazia', async () => {
@@ -252,7 +271,7 @@ describe('CommandPalette', () => {
 
     await userEvent.type(screen.getByRole('combobox'), 'assistentes');
 
-    expect(screen.getByRole('option', { name: /^Catálogo/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /^Biblioteca de capacidades/ })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /^Agentes de IA/ })).toBeInTheDocument();
   });
 
@@ -261,8 +280,10 @@ describe('CommandPalette', () => {
 
     await userEvent.type(screen.getByRole('combobox'), 'harness');
 
-    const option = screen.getByRole('option', { name: /^Padrões do projeto/ });
-    expect(option).toHaveTextContent('Regras, verificações e assistentes de IA aplicados ao projeto.');
+    const option = screen.getByRole('option', { name: /^Regras e assistentes/ });
+    expect(option).toHaveTextContent(
+      'Prepare, confira e amplie as regras, verificações e assistentes de IA do projeto.'
+    );
   });
 
   it('uma ação do aplicativo é entregue ao shell', async () => {

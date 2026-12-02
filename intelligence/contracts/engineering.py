@@ -5,6 +5,7 @@ estas funções, e as chaves de comando, caminho e escrita nunca passam.
 from __future__ import annotations
 
 import re
+import unicodedata
 
 FORBIDDEN = {"command", "commands", "executable", "arguments", "shell", "write", "path"}
 AREAS = {"servico", "interface", "projeto"}
@@ -16,6 +17,19 @@ MAX_STEPS = 16
 MAX_STEP_EVIDENCE = 8
 MAX_TITLE = 120
 STEP_ID = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
+
+
+def step_slug(raw: object) -> str | None:
+    """
+    O id da etapa é só um rótulo: o modelo escreve "Ler_cobrança" ou um slug de 45 caracteres, e recusar o plano por isso o jogava fora.
+    Vira minúsculas, sem acento, com hífen no lugar do resto e até 32 caracteres. ``None`` se não sobra um id válido (vazio, começa
+    por número).
+    """
+    if not isinstance(raw, str):
+        return None
+    ascii_text = unicodedata.normalize("NFKD", raw).encode("ascii", "ignore").decode("ascii").lower()
+    slug = re.sub(r"[^a-z0-9]+", "-", ascii_text).strip("-")[:32].rstrip("-")
+    return slug if STEP_ID.match(slug) else None
 
 
 def forbidden(value: object) -> bool:
@@ -58,6 +72,42 @@ class Rejected(Exception):
     """A mensagem é nossa (nunca texto do modelo) e pode voltar a ele."""
 
 
+def resolve_refs(refs: list[str], known: set[str]) -> list[str] | None:
+    """
+    O id do trecho é ``caminho#âncora``. O modelo às vezes o cita entre colchetes, como o viu no conteúdo, ou só com o caminho. Só se
+    aceita o que aponta para um único trecho fornecido; o que não aponta (ou aponta para vários) segue recusado. ``None`` se alguma
+    citação não se resolve.
+    """
+    resolved: list[str] = []
+    for ref in refs:
+        if not isinstance(ref, str):
+            return None
+        text = ref.strip()
+        if text.startswith("[") and text.endswith("]"):
+            text = text[1:-1].strip()
+        if text in known:
+            resolved.append(text)
+            continue
+        same_file = [chunk for chunk in known if chunk.split("#", 1)[0] == text]
+        if len(same_file) != 1:
+            return None
+        resolved.append(same_file[0])
+    return resolved
+
+
+def step_title(raw: object) -> str | None:
+    """
+    O título da etapa é um texto de exibição: o modelo escreve duas linhas ou passa dos 120 caracteres (a rodada real recusou, duas vezes seguidas, o
+    plano inteiro por isso). Quebras e espaços repetidos viram um espaço, e o que passa do limite é cortado com reticências. ``None`` se não sobra texto.
+    """
+    if not isinstance(raw, str):
+        return None
+    text = re.sub(r"[\x00-\x1f\s]+", " ", raw).strip()
+    if not text:
+        return None
+    return text if len(text) <= MAX_TITLE else text[: MAX_TITLE - 1].rstrip() + "…"
+
+
 def plan_from_model(document: object, known: set[str]) -> dict:
     if not isinstance(document, dict) or document.get("schema") != PLAN_SCHEMA or set(document) != {"schema", "steps"}:
         raise Rejected(f"O objeto precisa ter só 'schema' ({PLAN_SCHEMA}) e 'steps'.")
@@ -73,18 +123,19 @@ def plan_from_model(document: object, known: set[str]) -> dict:
     for step in steps:
         if not isinstance(step, dict) or not set(step) <= {"id", "title", "evidence"}:
             raise Rejected("Cada etapa só pode ter 'id', 'title' e 'evidence'.")
-        step_id, title = step.get("id"), step.get("title")
-        if not isinstance(step_id, str) or not STEP_ID.match(step_id) or step_id in seen:
+        step_id, title = step_slug(step.get("id")), step_title(step.get("title"))
+        if step_id is None or step_id in seen:
             raise Rejected("O 'id' de cada etapa é único, em minúsculas, com números e hífen (até 32 caracteres).")
-        if not isinstance(title, str) or not title.strip() or len(title) > MAX_TITLE or any(ord(c) < 32 for c in title):
+        if title is None:
             raise Rejected(f"O 'title' de cada etapa é um texto de uma linha com até {MAX_TITLE} caracteres.")
         seen.add(step_id)
-        item = {"id": step_id, "title": title.strip()}
+        item = {"id": step_id, "title": title}
         refs = step.get("evidence")
         if refs is not None:
             if not isinstance(refs, list) or len(refs) > MAX_STEP_EVIDENCE or any(not isinstance(r, str) for r in refs):
                 raise Rejected(f"'evidence' é uma lista de até {MAX_STEP_EVIDENCE} ids de trechos.")
-            if any(ref not in known for ref in refs):
+            refs = resolve_refs(refs, known)
+            if refs is None:
                 raise Rejected("'evidence' só pode citar ids de trechos que foram fornecidos.")
             if refs:
                 item["evidence"] = list(dict.fromkeys(refs))
@@ -104,6 +155,8 @@ def impact_from_model(document: object, known: set[str], has_stacks: bool) -> di
     if set(document) != set(impact):
         raise Rejected("Só 'schema', 'areas', 'risks' e 'evidence' são permitidos.")
     evidence = [{"chunkId": chunk} for chunk in sorted(known)]
+    if isinstance(impact["evidence"], list) and (resolved := resolve_refs(impact["evidence"], known)) is not None:
+        impact["evidence"] = resolved
     if not impact_ok(impact, evidence):
         raise Rejected(
             f"'areas' usa só {sorted(AREAS)}, 'risks' só {sorted(RISKS)} e 'evidence' só ids de trechos fornecidos."
@@ -158,7 +211,8 @@ def judgment_from_model(document: object, known: set[str], with_impact: bool) ->
     if not _rationale_ok(document["rationale"]):
         raise Rejected(f"'rationale' é um texto de até {MAX_RATIONALE} caracteres.")
     refs = document["evidence"]
-    if not isinstance(refs, list) or len(refs) > MAX_STEP_EVIDENCE or any(not isinstance(r, str) or r not in known for r in refs):
+    refs = resolve_refs(refs, known) if isinstance(refs, list) and len(refs) <= MAX_STEP_EVIDENCE else None
+    if refs is None:
         raise Rejected("'evidence' só cita ids de trechos que foram fornecidos.")
     if known and not refs:
         raise Rejected("Há trechos do projeto: 'evidence' precisa citar ao menos um.")

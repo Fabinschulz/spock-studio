@@ -1,7 +1,7 @@
 import { Radio } from '@/shared/components';
 import type { CloudProvider } from '@/shared/schema';
 import { Button, TextField } from '@mariliz/ui-kit';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import styles from '../cloud-page.module.scss';
 import type { NewCloudConnection } from '../service/cloud-api';
@@ -18,6 +18,9 @@ export function CloudConnectionForm({ provider, busy, onSubmit, onCancel }: Clou
   const [name, setName] = useState(provider.name);
   const [mechanismId, setMechanismId] = useState(provider.mechanisms[0]?.id ?? '');
   const [values, setValues] = useState<Record<string, string>>({});
+  // O botão que abriu o formulário saiu da tela: o foco vai ao primeiro campo em vez de cair no <body>.
+  const firstField = useRef<HTMLInputElement>(null);
+  useEffect(() => firstField.current?.focus(), []);
   const mechanism = provider.mechanisms.find((candidate) => candidate.id === mechanismId);
   const fields = mechanism?.fields ?? [];
   const complete =
@@ -40,6 +43,7 @@ export function CloudConnectionForm({ provider, busy, onSubmit, onCancel }: Clou
     <form className={styles.form} aria-label={`Nova conexão com ${provider.name}`} onSubmit={submit}>
       <TextField
         label="Nome da conexão"
+        inputRef={firstField}
         fullWidth
         value={name}
         disabled={busy}
@@ -79,7 +83,7 @@ export function CloudConnectionForm({ provider, busy, onSubmit, onCancel }: Clou
       </p>
       <div className={styles.actions}>
         <Button type="submit" variant="contained" disabled={busy || !complete}>
-          Conectar e validar
+          {busy ? 'Conectando e validando…' : 'Conectar e validar'}
         </Button>
         <Button type="button" variant="outlined" disabled={busy} onClick={onCancel}>
           Cancelar

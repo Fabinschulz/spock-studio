@@ -204,6 +204,22 @@
       "justification": "Estrutura de especificação ausente: instalação pelo instalador oficial, sempre na versão mais recente.",
       "origin": "baseline-rules",
       "evidence": []
+    },
+    {
+      "kind": "config",
+      "componentId": "mariliz.config.database",
+      "decision": "skip",
+      "justification": "O projeto não declara bancos (databases no spock.yaml).",
+      "origin": "baseline-rules",
+      "evidence": []
+    },
+    {
+      "kind": "tool",
+      "componentId": "mariliz.ide.database-mcp",
+      "decision": "skip",
+      "justification": "O projeto não declara bancos.",
+      "origin": "baseline-rules",
+      "evidence": []
     }
   ],
   "changes": [
@@ -411,10 +427,10 @@
       "reason": "Bloco do Spock no CLAUDE.md: como chegar ao contexto do projeto. O restante do arquivo fica como está.",
       "origin": "baseline-rules",
       "beforeHash": "6a346af2f1350b25cb7de090ac9eddc67ddd3d2dae5b087634dfdb7a9ef7df56",
-      "afterHash": "7446a285e609da8942be797132596fe86d090babdfe495edb64088c89f1d62b2",
+      "afterHash": "8970daa448f465e2ffa945052ccfb1b506c0b580fce190fa6991af70ebad7528",
       "destructive": false,
       "conflictReason": null,
-      "diff": "--- a/CLAUDE.md\n+++ b/CLAUDE.md\n@@ -1,1 +1,12 @@\n # meu\n+\n+<!-- spock:begin spock.bootstrap sha256=51020335fd1cbb6c -->\n+## Spock Studio\n+\n+Este projeto é acompanhado pelo Spock Studio, que guarda fora do repositório o contexto dele: perfil, decisões, gestão e conexões.\n+\n+- No começo da sessão, o contexto de abertura chega pelo hook `spock context session`. Se não chegou, chame a ferramenta `spock_context_bootstrap` do servidor MCP `spock`.\n+- Para achar código, documentos e decisões, use `search_project` e `decisions`; antes de planejar uma mudança, `project_briefing`.\n+- Antes de concluir uma tarefa que mexeu em código ou configuração, chame `spock_version_check`: ele aponta versão trocada sem pedido e combinação incompatível.\n+- O Spock só lê. As regras e os arquivos que ele gerencia mudam por plano aprovado no aplicativo; o que está fora deste bloco é da equipe.\n+<!-- spock:end spock.bootstrap -->\n",
+      "diff": "--- a/CLAUDE.md\n+++ b/CLAUDE.md\n@@ -1,1 +1,13 @@\n # meu\n+\n+<!-- spock:begin spock.bootstrap sha256=3f52568cedc43aad -->\n+## Spock Studio\n+\n+Este projeto é acompanhado pelo Spock Studio, que guarda fora do repositório o contexto dele: perfil, decisões, gestão e conexões.\n+\n+- No começo da sessão, o contexto de abertura chega pelo hook `spock context session`. Se não chegou, chame a ferramenta `spock_context_bootstrap` do servidor MCP `spock`.\n+- Para achar código, documentos e decisões, use `search_project` e `decisions`; antes de planejar uma mudança, `project_briefing`.\n+- Antes de concluir uma tarefa que mexeu em código ou configuração, chame `spock_version_check`: ele aponta versão trocada sem pedido e combinação incompatível.\n+- Antes de dar a tarefa por pronta, veja o que mudou com `spock_git_changes`; se ela veio de um item de trabalho, confira a entrega com `spock_delivery_check` (informe `item`) e, se há pull request, o estado dele com `spock_pull_request_status`.\n+- O Spock só lê. As regras e os arquivos que ele gerencia mudam por plano aprovado no aplicativo; o que está fora deste bloco é da equipe.\n+<!-- spock:end spock.bootstrap -->\n",
       "diffTruncated": false
     },
     {
@@ -426,10 +442,10 @@
       "reason": "Declaração do projeto: ambiente de IA e método. É seu depois de criado; a aplicação só a lê.",
       "origin": "baseline-rules",
       "beforeHash": null,
-      "afterHash": "feafffc8377a34f60c5a8355c49d7c77d6af72c0575051c920d88424dcb86b6b",
+      "afterHash": "be64a89a98f408f25d0e163ca0d438d3dd3e2f437f51a94f0bbbd21c185c18fe",
       "destructive": false,
       "conflictReason": null,
-      "diff": "--- /dev/null\n+++ b/spock.yaml\n@@ -1,0 +1,12 @@\n+# Declaração do Harness gerenciado pelo Spock Studio.\n+# Este arquivo é seu: edite à vontade. A aplicação o lê, mas não o reescreve.\n+schema: 1\n+project:\n+  id: spk-01M84JH06HVDCPVJEVT6DQ9HMS\n+  name: projeto\n+implementationModel: mariliz\n+aiEnvironment: claude-code\n+components:\n+  exclude: []\n+evals:\n+  required: []\n",
+      "diff": "--- /dev/null\n+++ b/spock.yaml\n@@ -1,0 +1,12 @@\n+# Declaração do Harness gerenciado pelo Spock Studio.\n+# Este arquivo é seu: edite à vontade. A aplicação o lê, mas não o reescreve.\n+schema: 1\n+project:\n+  id: spk-01M8SBGZY0H39AM8WPZTH0DQCW\n+  name: projeto\n+implementationModel: mariliz\n+aiEnvironment: claude-code\n+components:\n+  exclude: []\n+evals:\n+  required: []\n",
       "diffTruncated": false
     },
     {

@@ -1,5 +1,6 @@
 import agentResultFixture from '@contracts/fixtures/agents/run-result.json';
 import aiToolsFixture from '@contracts/fixtures/aitools/list.json';
+import autoGrantedFixture from '@contracts/fixtures/ai/valid/approval.auto_granted.data--uma-regra.json';
 import auditFixture from '@contracts/fixtures/audit/audit.json';
 import bootAnsweredFixture from '@contracts/fixtures/boot/start-answered.json';
 import bootCapabilitiesFixture from '@contracts/fixtures/boot/capabilities.json';
@@ -28,6 +29,7 @@ import iacStateFixture from '@contracts/fixtures/iac/state.json';
 import iacStatusFixture from '@contracts/fixtures/iac/status.json';
 import contextReviewFixture from '@contracts/fixtures/context/review.json';
 import ideConnectionFixture from '@contracts/fixtures/ide/connection.json';
+import ideDiagnosticsGolden from '@contracts/fixtures/golden/ide-diagnostics.json';
 import ideaDraftFixture from '@contracts/fixtures/idea/draft.json';
 import scaffoldFixture from '@contracts/fixtures/engineering/scaffold.json';
 import ideaDesignFixture from '@contracts/fixtures/idea/design.json';
@@ -78,10 +80,14 @@ import managementMilestones from '@contracts/fixtures/management/milestones.json
 import managementReport from '@contracts/fixtures/management/report.json';
 import managementRiskHistory from '@contracts/fixtures/management/risk-history.json';
 import managementRisks from '@contracts/fixtures/management/risks.json';
+import permissionRuleAdd from '@contracts/fixtures/permissions/rule-add.json';
+import permissionRuleList from '@contracts/fixtures/permissions/rule-list.json';
+import permissionRuleRevoke from '@contracts/fixtures/permissions/rule-revoke.json';
 import runDetail from '@contracts/fixtures/runs/run-detail.json';
 import runLink from '@contracts/fixtures/runs/run-link.json';
 import runLinked from '@contracts/fixtures/runs/run-linked.json';
 import runList from '@contracts/fixtures/runs/run-list.json';
+import runUsage from '@contracts/fixtures/runs/run-usage.json';
 import evalCompleted from '@contracts/fixtures/valid/event.eval.completed.json';
 import evalStarted from '@contracts/fixtures/valid/event.eval.started.json';
 import runPlan from '@contracts/fixtures/valid/event.run.plan.json';
@@ -121,8 +127,12 @@ import {
   harnessStatusSchema,
   integrationCatalogSchema,
   integrationListSchema,
+  permissionRuleAddResultSchema,
+  permissionRuleListSchema,
+  permissionRuleRevokeResultSchema,
   portfolioSchema,
   projectForecastSchema,
+  approvalAutoGrantedDataSchema,
   decisionGetSchema,
   decisionListSchema,
   decisionRecordResultSchema,
@@ -136,6 +146,7 @@ import {
   aiToolListSchema,
   agentRunResultSchema,
   ideConnectionSchema,
+  ideDiagnosticsResponseSchema,
   bootCapabilitiesSchema,
   bootListSchema,
   bootResponseSchema,
@@ -148,6 +159,7 @@ import {
   ideaArchitectureView,
   projectDesignSchema,
   projectScaffoldSchema,
+  projectScopeSchema,
   projectArchitectureSchema,
   projectModernizationSchema,
   projectKnowledgeSchema,
@@ -163,6 +175,7 @@ import {
   runListSchema,
   runResultSchema,
   runSnapshotSchema,
+  runUsageSchema,
   syncHistorySchema,
   workflowSnapshotSchema,
   workflowStartParamsSchema,
@@ -288,6 +301,7 @@ describe('contrato da central de integrações (fixtures do motor)', () => {
       dataKinds: ['issues', 'pullRequests']
     });
     expect(integration?.policy.feedsKnowledge).toBe(false);
+    expect(integration?.policy.ide).toBe('summary');
     expect(integration?.items).toMatchObject({ total: 2, byStatusCategory: { done: 1, todo: 1 } });
   });
 
@@ -434,6 +448,47 @@ describe('contrato da central de execuções (fixtures do motor)', () => {
     expect(parsed.links).toEqual([]);
   });
 
+  it('detalhe com a origem da aprovação de cada ação: pessoa, regra ou ninguém ainda', () => {
+    const action = { id: 'act-a', kind: 'file.write', summary: 'Registrar', target: 'x.md', status: 'executed' };
+    const parsed = runDetailSchema.parse({
+      ...runDetail,
+      actions: [
+        { ...action, approvedBy: 'rule', ruleId: 'rul-0123456789ab' },
+        { ...action, id: 'act-b', approvedBy: 'person', ruleId: null },
+        { ...action, id: 'act-c', status: 'proposed', approvedBy: null, ruleId: null },
+        { ...action, id: 'act-d' }
+      ]
+    });
+
+    expect(parsed.actions.map((item) => [item.approvedBy, item.ruleId])).toEqual([
+      ['rule', 'rul-0123456789ab'],
+      ['person', null],
+      [null, null],
+      [null, null]
+    ]);
+  });
+
+  it('uso de modelo em tokens, por projeto e por modelo, com o custo em dinheiro explicitamente nulo', () => {
+    const parsed = runUsageSchema.parse(runUsage);
+    expect(parsed.totals).toEqual({
+      runs: 3,
+      calls: 8,
+      inputTokens: 7000,
+      outputTokens: 1350,
+      runsWithoutBreakdown: 1
+    });
+    expect(parsed.costUsd).toBeNull();
+    expect(parsed.byProject.map((project) => project.projectId)).toEqual(['p-000000000002', 'p-000000000001']);
+    expect(parsed.byProject[0]).toMatchObject({ runs: 2, sharedRuns: 1 });
+    expect(parsed.byModel[0]).toMatchObject({
+      provider: 'openai',
+      model: 'gpt-4o-mini',
+      purposes: ['assistant', 'workflow']
+    });
+    // Diário de antes de o modelo ser gravado: grupo próprio, sem provedor nem modelo inventados.
+    expect(parsed.byModel.at(-1)).toMatchObject({ provider: null, model: null, purposes: [], calls: 4 });
+  });
+
   it('caminho inverso: o item com as execuções ligadas a ele, da mais recente para a mais antiga', () => {
     const parsed = linkedItemsResultSchema.parse(runLinked);
     expect(parsed.items[0]).toMatchObject({ externalId: '41', title: 'Pagamento por Pix', available: true });
@@ -532,7 +587,7 @@ describe('contrato do catálogo do Harness (fixture do motor)', () => {
   it('uma ficha por componente, com o estado de cada um no projeto', () => {
     const parsed = harnessCatalogSchema.parse(engineeringCatalog);
     expect(parsed.applied).toBe(true);
-    expect(parsed.entries).toHaveLength(32);
+    expect(parsed.entries).toHaveLength(36);
     const byId = new Map(parsed.entries.map((entry) => [entry.sheet.id, entry]));
     // C2: o bloco no CLAUDE.md entra sempre; o MCP e os hooks de sessão e por prompt só com o lançador spock, ausente no projeto da fixture.
     expect(byId.get('mariliz.ide.claude-bootstrap')).toMatchObject({ presence: 'applied', state: 'intact' });
@@ -623,7 +678,7 @@ describe('contrato do resumo por conexão (fixture do motor)', () => {
     expect(parsed.connections.map((entry) => entry.impact)).toEqual(['read', 'read']);
     const used = parsed.connections[0]!;
     expect(used.projects).toHaveLength(1);
-    expect(used.projects[0]).toMatchObject({ resource: 'acme/app', feedsKnowledge: false });
+    expect(used.projects[0]).toMatchObject({ resource: 'acme/app', feedsKnowledge: false, ide: 'summary' });
     expect(used.projects[0]!.dataKinds.map((kind) => kind.label)).toEqual(['Issues', 'Pull requests']);
     expect(parsed.connections[1]!.projects).toEqual([]);
   });
@@ -833,7 +888,7 @@ describe('contrato da ideia ao projeto (fixtures do motor)', () => {
     ]);
     const architecture = design.stages[1]!;
     expect(architecture.checks.filter((check) => !check.passed).map((check) => [check.id, check.detail])).toEqual([
-      ['consistent', 'backend']
+      ['consistent', 'backend: os fatores citados favorecem .NET, não outra; ajuste a opção ou escreva a exceção']
     ]);
     const view = ideaArchitectureView.parse(architecture.artifact);
     expect(view.stack[0]).toMatchObject({ question: '10.4', option: 'outra', factors: ['F1', 'F2'] });
@@ -847,7 +902,10 @@ describe('contrato da ideia ao projeto (fixtures do motor)', () => {
       ['dotnet', '10.0.15'],
       ['node', '26.13.1'],
       ['react', '19.3.1'],
-      ['vite', '8.3.8']
+      ['vite', '8.3.8'],
+      ['axios', '1.21.1'],
+      ['zod', '4.6.7'],
+      ['tanstack-query', '5.108.4']
     ]);
     expect(scaffold.plan.steps.map((step) => step.id)).toEqual([
       'B1',
@@ -856,13 +914,42 @@ describe('contrato da ideia ao projeto (fixtures do motor)', () => {
       'B4',
       'B5',
       'B6',
+      'B7',
+      'B8',
       'F1',
       'F2',
       'F3',
       'F4',
       'F5',
+      'F6',
+      'F7',
+      'F8',
+      'H1',
+      'H2',
+      'H3',
+      'H4',
+      'H5',
+      'H6',
+      'H7',
+      'H8',
+      'H9',
+      'H10',
+      'H11',
+      'H12',
+      'H13',
+      'H14',
+      'H15',
+      'F9',
+      'F10',
+      'F11',
+      'D1',
       'R1'
     ]);
+    expect(scaffold.plan.steps.find((step) => step.id === 'H2')).toMatchObject({
+      file: 'src/shared/api/http.ts',
+      part: 'camada HTTP'
+    });
+    expect(scaffold.plan.scope).toBeNull();
     expect(scaffold.checks.filter((check) => check.passed).map((check) => check.id)).toEqual(['node']);
     expect(scaffold.done).toBe(false);
   });
@@ -873,6 +960,24 @@ describe('contrato da ideia ao projeto (fixtures do motor)', () => {
       '.spock/arquitetura/arquitetura.md',
       '.spock/arquitetura/backlog.md'
     ]);
+  });
+
+  it('o escopo lê tanto o JSON sem campos vazios (arquivo do agente) quanto o do plano, com null', () => {
+    const fromFile = projectScopeSchema.parse({
+      create: 'frontend',
+      existingApi: { kind: 'openapi', location: 'https://api-pedidos.exemplo.com/swagger/v1/swagger.json' },
+      repository: { where: 'local' }
+    });
+    const fromPlan = projectScopeSchema.parse({
+      create: 'both',
+      existingApi: null,
+      repository: { where: 'existing-remote', url: 'https://github.com/loja-nova/painel.git' },
+      visualReference: null
+    });
+
+    expect(fromFile.existingApi?.location).toContain('swagger');
+    expect(fromPlan.repository?.url).toBe('https://github.com/loja-nova/painel.git');
+    expect(() => projectScopeSchema.parse({ create: 'tudo' })).toThrow();
   });
 });
 
@@ -916,8 +1021,21 @@ describe('contrato da revisão de contexto (fixture do motor)', () => {
   });
 });
 
+describe('contrato do diagnóstico de IDE (golden do motor)', () => {
+  it('a resposta que o motor gera passa pelo schema da tela, com as três IDEs na ordem', () => {
+    const { diagnostics } = ideDiagnosticsResponseSchema.parse(ideDiagnosticsGolden);
+
+    expect(diagnostics.ides.map((ide) => ide.id)).toEqual(['claude-code', 'cursor', 'codex']);
+    expect(diagnostics.ides[0]?.contextState).toBe('stale');
+    expect(diagnostics.ides[0]?.denials.byCode.map((entry) => entry.code)).toEqual([
+      'POLICY_DENIED',
+      'PROJECT_NOT_FOUND'
+    ]);
+  });
+});
+
 describe('contrato da ligação com a IDE (fixture do motor)', () => {
-  it('traz o executável do motor, o argumento do servidor MCP e as ferramentas de leitura', () => {
+  it('traz o executável do motor, o argumento do servidor MCP e as ferramentas fixas do servidor', () => {
     const parsed = ideConnectionSchema.parse(ideConnectionFixture);
 
     expect(parsed.args).toEqual(['mcp']);
@@ -931,7 +1049,29 @@ describe('contrato da ligação com a IDE (fixture do motor)', () => {
       'search_project',
       'spock_architecture_reference',
       'spock_version_check',
-      'spock_boot'
+      'spock_boot',
+      'spock_architecture_assessment_prepare',
+      'spock_architecture_assessment_check',
+      'spock_modernization_plan_prepare',
+      'spock_modernization_plan_check',
+      'spock_project_design_prepare',
+      'spock_project_design_check',
+      'spock_project_scaffold_prepare',
+      'spock_project_scaffold_check',
+      'spock_design_theme_read',
+      'spock_work_item_context',
+      'spock_delivery_check',
+      'cloud_connections',
+      'iac_status',
+      'iac_validate',
+      'iac_plan_summary',
+      'iac_history',
+      'iac_drift_summary',
+      'iac_state',
+      'iac_blueprint_check',
+      'iac_architecture_prepare',
+      'spock_git_changes',
+      'spock_pull_request_status'
     ]);
   });
 });
@@ -1235,5 +1375,28 @@ describe('contrato do Boot (fixtures do motor)', () => {
     ]);
 
     expect(text).not.toMatch(/AppData|Users\\|mariliz-proj/);
+  });
+});
+
+describe('contrato das regras "sempre permitir" (fixtures do motor)', () => {
+  it('lista só as regras ativas, sem o projeto nem a versão da política', () => {
+    const parsed = permissionRuleListSchema.parse(permissionRuleList);
+
+    expect(parsed.rules).toHaveLength(1);
+    expect(parsed.rules[0]).toMatchObject({ kind: 'file.write', scope: 'decision-record' });
+    expect(Object.keys(permissionRuleList.rules[0] ?? {}).sort()).toEqual(['createdAt', 'id', 'kind', 'scope']);
+  });
+
+  it('criar devolve a regra no mesmo formato da lista e revogar confirma', () => {
+    expect(permissionRuleAddResultSchema.parse(permissionRuleAdd).rule).toEqual(permissionRuleList.rules[0]);
+    expect(permissionRuleRevokeResultSchema.parse(permissionRuleRevoke)).toEqual({ revoked: true });
+  });
+
+  it('o evento approval.auto_granted traz a regra e as ações que ela aprovou', () => {
+    const parsed = approvalAutoGrantedDataSchema.parse(autoGrantedFixture);
+
+    expect(parsed.ruleIds).toEqual(['rul-0123456789ab']);
+    expect(parsed.actionIds).toEqual(['act-decisao-impacto']);
+    expect(approvalAutoGrantedDataSchema.safeParse({ ...autoGrantedFixture, ruleIds: [] }).success).toBe(false);
   });
 });

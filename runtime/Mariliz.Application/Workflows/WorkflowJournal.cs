@@ -35,9 +35,12 @@ internal sealed class WorkflowJournal(IRunStore store, IClock clock)
         store.SaveJournal(journal);
     }
 
-    public void RecordModelUsage(RunJournal journal, ModelUsage usage)
+    // O juiz também passa pelo proxy desta execução, então o uso dele já está aqui; Judgment é só o recorte dele, nunca somado à parte.
+    public void RecordModelUsage(RunJournal journal, IReadOnlyList<ModelCallRecord> calls)
     {
-        journal.ModelUsage = new JournalModelUsage { Calls = usage.Calls, InputTokens = usage.InputTokens, OutputTokens = usage.OutputTokens };
+        var usage = new JournalModelUsage();
+        usage.Add(calls);
+        journal.ModelUsage = usage;
         store.SaveJournal(journal);
     }
 
@@ -48,10 +51,10 @@ internal sealed class WorkflowJournal(IRunStore store, IClock clock)
     }
 
     // Se a execução falhou, nada aprovado chega a ser executado.
-    public string Conclude(RunJournal journal, WorkflowAck ack, IActionExecutor? actions)
+    public string Conclude(RunJournal journal, WorkflowAck ack, IActionExecutor? actions, Func<JournalAction, bool>? stillAllowed = null)
     {
         if (ack.Status == AckStatus.Failed) ActionGovernance.SkipPending(journal);
-        else ActionGovernance.ExecuteApproved(journal, journal.ProjectId, actions, () => store.SaveJournal(journal));
+        else ActionGovernance.ExecuteApproved(journal, journal.ProjectId, actions, () => store.SaveJournal(journal), stillAllowed);
 
         var outcome = ack.Status == AckStatus.Failed ? RunStates.Failed : RunStates.CompletedWithLimitations;
         journal.State = outcome;

@@ -6,6 +6,7 @@ import type { Discovery, RunSummary } from '@/shared/schema';
 import { formatRecentDateTime, runKindLabel } from '@/shared/utils';
 import { Link } from 'react-router';
 
+import { PermissionRulesSection } from './components/permission-rules-section';
 import { ProfileSection } from './components/profile-section';
 import { runRowText } from './domain/run-labels';
 import { useProjectOverview } from './hooks/use-project-overview';
@@ -24,7 +25,7 @@ const INVENTORY_ROWS: readonly [string, keyof Discovery['inventory']][] = [
 /** O Harness aplicado e o conhecimento têm tela própria, para esta não virar um relatório sem fim. */
 export function ProjectPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
   return (
-    <ProjectPageFrame project={project} title="Visão geral">
+    <ProjectPageFrame project={project} title="Resumo do projeto">
       {(selected) => <ProjectOverview client={client} project={selected} />}
     </ProjectPageFrame>
   );
@@ -42,6 +43,7 @@ function ProjectOverview({ client, project }: { client: EngineClient; project: S
           <ProfileSection client={client} projectId={project.projectId} />
           <InventorySection discovery={overview.discovery} />
           <RunsSection runs={overview.runs} />
+          <PermissionRulesSection client={client} projectId={project.projectId} />
         </>
       ) : null}
       <MoreSection />
@@ -55,7 +57,7 @@ function MoreSection() {
       <ul className={styles.rows}>
         <li className={styles.row}>
           <span>
-            <Link to={pathTo('projectHarness')}>Padrões do projeto</Link>
+            <Link to={pathTo('projectHarness')}>Regras e assistentes</Link>
             <span className={styles.meta}>
               {' '}
               · o Harness aplicado no projeto, conferido contra o disco, e as revisões
@@ -74,6 +76,15 @@ function MoreSection() {
             <span className={styles.meta}>
               {' '}
               · o que o código é hoje e a avaliação do seu agente contra as referências
+            </span>
+          </span>
+        </li>
+        <li className={styles.row}>
+          <span>
+            <Link to={pathTo('projectDatabase')}>Banco de dados</Link>
+            <span className={styles.meta}>
+              {' '}
+              · ligue um banco às IDEs, só para consulta, com a senha só neste computador
             </span>
           </span>
         </li>

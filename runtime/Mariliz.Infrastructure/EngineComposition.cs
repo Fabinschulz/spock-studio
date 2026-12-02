@@ -1,10 +1,14 @@
 using Mariliz.Application.Cloud;
+using Mariliz.Application.Context;
 using Mariliz.Application.Execution;
+using Mariliz.Application.Engineering;
 using Mariliz.Application.Iac;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Management;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Timeline;
 using Mariliz.Application.Workspace;
+using Mariliz.Infrastructure.Engineering;
 using Mariliz.Infrastructure.Iac;
 using Mariliz.Infrastructure.Integrations;
 
@@ -52,8 +56,36 @@ public sealed class EngineComposition : IDisposable
     public IacStateService IacState(WorkspaceAuthorizer workspace, CloudHub? cloud, IProjectFilesFactory files, IRunStore store, RunTracker tracker) =>
         new(workspace, new IacConfigReader(), _states, _registry, cloud, files, store, _runner, _clock, tracker, _audit);
 
-    public ManagementService Management(WorkspaceAuthorizer workspace, IntegrationHub hub) =>
-        new(workspace, hub, _clock, new FileRiskHistoryStore(DataRoot));
+    /// <param name="forIde">Para o que sai do Spock rumo a uma IDE: fonte com <see cref="IdeLevel.None"/> não entra nos números, e a chave
+    /// e o título de item só saem nos níveis <see cref="IdeLevel.Items"/> e <see cref="IdeLevel.Full"/>.</param>
+    public ManagementService Management(WorkspaceAuthorizer workspace, IntegrationHub hub, bool forIde = false) =>
+        new(workspace, hub, _clock, new FileRiskHistoryStore(DataRoot), forIde ? integration => integration.Policy.Ide != IdeLevel.None : null,
+            new FileReviewStore(DataRoot), forIde ? integration => integration.Policy.Ide >= IdeLevel.Items : null);
+
+    /// <summary>
+    /// De onde as intenções development, management, infrastructure, delivery e investigation do Context Engine leem. Tudo sob demanda: o bootstrap, que o
+    /// hook de sessão chama a cada abertura, não monta nada disto. A gestão é a da IDE (fonte fechada nem entra nos números), e a IaC
+    /// não recebe a cloud, como no servidor MCP: layout e histórico não leem conta nenhuma.
+    /// </summary>
+    /// <param name="search">O runtime do índice, para a evidência do foco. Sem ele (ou sem <paramref name="files"/>), o foco diz que não há busca.</param>
+    /// <param name="files">Para o foco conferir o caminho e para a linha do tempo ler as revisões do Harness.</param>
+    public ContextSources ContextSources(WorkspaceAuthorizer workspace, IntegrationHub hub, IKnowledgeSearchRuntime? search = null, IProjectFilesFactory? files = null)
+    {
+        var operations = new Lazy<IacOperationService>(() => IacOperations(IacRuntimes(workspace), workspace, cloud: null));
+        var decisions = new FileDecisionStore(DataRoot);
+        var runs = new FileRunStore(DataRoot);
+        return new ContextSources(
+            () => Management(workspace, hub, forIde: true),
+            decisions,
+            new FileReviewStore(DataRoot),
+            projectId => operations.Value.Layout(projectId),
+            projectId => operations.Value.History(projectId),
+            search is null || files is null ? null : new ProjectIndexSearch(files, decisions, search, DataRoot),
+            files,
+            // Só revisões do Harness e execuções: integrações e riscos têm política própria por vínculo, que a linha do tempo não aplica.
+            projectId => new ProjectTimelineService(workspace, _clock, runs, files is null ? null : new HarnessRevisionService(workspace, files, runs))
+                .Read(projectId, [TimelineKinds.Harness, TimelineKinds.Run], ContextEngine.InvestigationChanges, null));
+    }
 
     public void Dispose()
     {

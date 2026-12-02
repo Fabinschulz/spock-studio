@@ -1,7 +1,9 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
+using Mariliz.Application.Permissions;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Workflows;
 using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Audit;
@@ -197,6 +199,9 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
             case AuditActions.IdeBoot:
                 yield return Entry("", AuditCategories.Context, "Boot pedido pela IDE", IdeBootDetail(d));
                 break;
+            case AuditActions.IdeDenied:
+                yield return Entry("", AuditCategories.Access, "Pedido da IDE recusado pelo Spock", IdeDeniedDetail(d));
+                break;
             case AuditActions.ConnectionCreated:
                 yield return Entry("", AuditCategories.Credential, $"Conexão criada: {Clean(Text(d, "name"))}", $"Provedor: {Clean(Text(d, "provider"))}. Conexão usada por este projeto.");
                 break;
@@ -330,7 +335,35 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
                 break;
             case AuditActions.QualityReviewed:
                 yield return Entry("", AuditCategories.Read, "Alterações revisadas pelo Spock",
-                    $"Revisão de {(Text(d, "mode") == "branch" ? "branch" : "alterações locais")}: {Clean(Text(d, "verdict"))}; {Count(Count(d, "files"), "arquivo", "arquivos")} e {Count(Count(d, "findings"), "achado", "achados")}. Só leitura: nada no projeto foi alterado.");
+                    $"Revisão de {ReviewModeLabel(Text(d, "mode"))}: {Clean(Text(d, "verdict"))}; {Count(Count(d, "files"), "arquivo", "arquivos")} e {Count(Count(d, "findings"), "achado", "achados")}. Só leitura: nada no projeto foi alterado.{SentPackages(d)}");
+                break;
+            case AuditActions.QualityFindingDecided:
+                yield return Entry("", AuditCategories.Decision, "Decisão sobre um achado da revisão",
+                    $"{DecisionLabel(Text(d, "decision"))} ({Clean(Text(d, "ruleId"))}). A justificativa fica só neste computador, junto da revisão.");
+                break;
+            case AuditActions.QualityDeliveryDecided:
+                yield return Entry("", AuditCategories.Decision, Text(d, "decision") == "approved" ? "Entrega aprovada pela pessoa" : "Entrega recusada pela pessoa",
+                    "Assinatura humana sobre o relatório da revisão; o veredito do motor não muda.");
+                break;
+            case AuditActions.PermissionRuleCreated:
+                yield return Entry("", AuditCategories.Decision, $"Regra \"sempre permitir\" criada: {RuleLabel(Text(d, "kind"), Text(d, "scope"))}",
+                    $"Regra {Clean(Text(d, "ruleId"))}, criada na aprovação da execução {Clean(Text(d, "runId"))}. Vale neste projeto até ser revogada; essas ações deixam de esperar a pessoa.");
+                break;
+            case AuditActions.PermissionRuleRevoked:
+                yield return Entry("", AuditCategories.Decision, $"Regra \"sempre permitir\" revogada: {RuleLabel(Text(d, "kind"), Text(d, "scope"))}",
+                    $"Regra {Clean(Text(d, "ruleId"))}. As próximas ações desse tipo voltam a esperar a aprovação da pessoa.");
+                break;
+            case AuditActions.PermissionRuleUsed:
+                yield return Entry("", AuditCategories.Change, "Aprovação dispensada pela regra \"sempre permitir\"",
+                    $"Execução {Clean(Text(d, "runId"))}: {Count(d["actionIds"] is JsonArray used ? used.Count : 0, "ação aprovada", "ações aprovadas")} pela regra {Clean(Text(d, "ruleId"))}, sem esperar a pessoa.");
+                break;
+            case AuditActions.PermissionRuleSkipped:
+                yield return Entry("", AuditCategories.Change, "Ação não executada: a regra \"sempre permitir\" foi revogada",
+                    $"Execução {Clean(Text(d, "runId"))}: a regra {Clean(Text(d, "ruleId"))} deixou de valer antes da execução, e a ação ficou sem executar.");
+                break;
+            case AuditActions.PermissionRuleFileQuarantined:
+                yield return Entry("", AuditCategories.Access, "Arquivo de regras \"sempre permitir\" ilegível",
+                    "O arquivo foi posto de lado e nenhuma regra vale até a pessoa criar de novo. As aprovações voltam a ser manuais.");
                 break;
             case AuditActions.BootFinished:
                 yield return Entry("", AuditCategories.Context, "Boot encerrado",
@@ -386,16 +419,28 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
     }
 
     // A decisão da pessoa sobre as ações propostas: recusar tudo também passa pela aprovação aberta, e não pode virar "aprovadas".
+    // Uma aprovação dispensada por regra diz qual foi, para não passar por clique da pessoa.
     private static (string Title, string Detail) Decision(RunJournal journal, int executed)
     {
         var total = journal.Actions.Count;
         var approved = journal.ApprovedActions
             ?? journal.Actions.Count(action => action.Status is JournalAction.Approved or JournalAction.Executed or JournalAction.Conflict or JournalAction.Failed);
-        return approved == 0
-            ? ("Ações propostas por agentes recusadas", $"Nenhuma das {Count(total, "ação proposta", "ações propostas")} foi aprovada; nada foi executado.")
-            : ("Ações propostas por agentes aprovadas",
-                $"{(approved == total ? Count(total, "ação aprovada", "ações aprovadas") : $"{approved} de {total} ações aprovadas")}; {Count(executed, "executada", "executadas")}.");
+        if (approved == 0)
+            return ("Ações propostas por agentes recusadas", $"Nenhuma das {Count(total, "ação proposta", "ações propostas")} foi aprovada; nada foi executado.");
+
+        var counted = approved == total ? Count(total, "ação aprovada", "ações aprovadas") : $"{approved} de {total} ações aprovadas";
+        var rules = journal.Actions.Where(action => action.ApprovedBy == ApprovalOrigins.Rule && action.RuleId is not null)
+            .Select(action => Clean(action.RuleId!)).Distinct(StringComparer.Ordinal).ToList();
+        return rules.Count == 0
+            ? ("Ações propostas por agentes aprovadas", $"{counted}; {Count(executed, "executada", "executadas")}.")
+            : ("Ações propostas por agentes aprovadas pela regra \"sempre permitir\"",
+                $"{counted} pela regra {string.Join(", ", rules)}, sem esperar a pessoa; {Count(executed, "executada", "executadas")}.");
     }
+
+    private static string RuleLabel(string kind, string scope) =>
+        kind == ActionGovernance.FileWrite && scope == PermissionPolicy.DecisionRecordScope
+            ? "registros de decisão de arquitetura"
+            : $"{Clean(kind)} ({Clean(scope)})";
 
     private const int ShownPaths = 8;
 
@@ -438,9 +483,24 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
                (client.Length > 0 ? $" Cliente MCP informado: {client}." : "");
     }
 
+    // Só o código da recusa e quem a causou: nunca o caminho, o texto nem os argumentos do pedido.
+    private static string IdeDeniedDetail(JsonObject d)
+    {
+        var what = Text(d, "tool") is { Length: > 0 } tool ? $"ferramenta {Clean(tool)}" : Text(d, "hook") is { Length: > 0 } hook ? $"hook de {(hook == "prompt" ? "prompt" : "sessão")}" : "pedido";
+        var asker = Clean(Text(d, "client"));
+        return $"Recusa {Clean(Text(d, "code"))} em {what}." + (asker.Length > 0 ? $" Cliente MCP informado: {asker}." : "");
+    }
+
     private static string IdeReadDetail(JsonObject d)
     {
         var tool = Text(d, "tool");
+        // Chamada registrada pelo servidor: sem itens nem arquivos, só se foi atendida.
+        if (Text(d, "outcome") is { Length: > 0 } outcome)
+        {
+            var served = outcome == "ok" ? "Consulta atendida." : $"Consulta recusada ({Clean(Text(d, "errorCode"))}).";
+            var asker = Clean(Text(d, "client"));
+            return asker.Length > 0 ? $"{served} Cliente MCP informado: {asker}." : served;
+        }
         var paths = d["paths"] is JsonArray list ? list.OfType<JsonValue>().Select(item => item.TryGetValue<string>(out var path) ? Clean(path) : "").Where(path => path.Length > 0).ToList() : [];
         var files = Count(d, "files");
         var what = tool switch
@@ -479,6 +539,25 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
         var outcome = Text(d, "outcome") is "ok" or "" ? Count(Count(d, "rows"), "item lido", "itens lidos") + (Flag(d, "truncated") ? " (havia mais)" : "") : $"recusada: {Clean(Text(d, "outcome"))}";
         return $"{Clean(Text(d, "provider"))}{where}, pedida por {who}; {outcome}.";
     }
+
+    // A consulta de vulnerabilidades é a única revisão que envia algo para fora, e só a pedido: a trilha diz quantos pacotes foram.
+    private static string SentPackages(JsonObject d) =>
+        Count(d, "packagesSent") is > 0 and var sent ? $" A pedido, {sent} pacote(s) com versão foram enviados a uma base pública de vulnerabilidades (sem caminho nem código)." : "";
+
+    private static string ReviewModeLabel(string mode) => mode switch
+    {
+        "branch" => "branch",
+        "commit" => "commit",
+        _ => "alterações locais"
+    };
+
+    private static string DecisionLabel(string decision) => decision switch
+    {
+        "dismissed_false_positive" => "Descartado como falso positivo",
+        "accepted_risk" => "Risco aceito",
+        "fix_requested" => "Correção pedida",
+        _ => "Confirmado"
+    };
 
     private static string BootLabel(string mode) => mode switch
     {

@@ -1,0 +1,8 @@
+{
+  "rule": {
+    "id": "rul-000000000001",
+    "kind": "file.write",
+    "scope": "decision-record",
+    "createdAt": "2026-12-01T09:00:00.0000000+00:00"
+  }
+}

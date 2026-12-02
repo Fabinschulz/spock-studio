@@ -21,14 +21,14 @@ public sealed partial class GitChangeReader(IProcessRunner runner, IProjectFiles
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
 
     // O que o motor define para o filho: nada de pergunta no terminal, de paginador nem de bloqueio do índice.
-    private static readonly IReadOnlyDictionary<string, string> Env = new Dictionary<string, string>
+    internal static readonly IReadOnlyDictionary<string, string> Env = new Dictionary<string, string>
     {
         ["GIT_OPTIONAL_LOCKS"] = "0",
         ["GIT_TERMINAL_PROMPT"] = "0",
         ["GIT_PAGER"] = "cat"
     };
 
-    private static readonly string[] Prefix = ["--no-pager", "-c", "core.fsmonitor=false", "-c", "core.quotepath=false"];
+    internal static readonly string[] Prefix = ["--no-pager", "-c", "core.fsmonitor=false", "-c", "core.quotepath=false"];
 
     // Só alterações de conteúdo; o conflito é lido à parte, e o modo/tipo de arquivo não é revisão de código.
     private const string DiffFilter = "--diff-filter=ACDMRT";
@@ -89,6 +89,53 @@ public sealed partial class GitChangeReader(IProcessRunner runner, IProjectFiles
         limitations.Add("Revisão de branch: o que está só na pasta de trabalho (sem commit) não entra; use a revisão das alterações locais para isso.");
         return new ChangeSet(ReviewModes.Branch, info.Branch, headCommit, baseRef.Trim(), head, [.. files.Select(Classify)], [], 0, truncated, limitations, info.Version);
     }
+
+    /// <summary>
+    /// O que um commit específico mudou, contra o primeiro pai (<c>pai..commit</c>). Um commit raiz não tem pai e não tem contra
+    /// o que comparar: a recusa é clara em vez de inventar uma base.
+    /// </summary>
+    public async Task<ChangeSet> ReadCommitAsync(string root, string commitRef, CancellationToken ct)
+    {
+        if (!IsSafeRef(commitRef)) throw new EngineException("REVIEW_INVALID_REF", "Informe o commit a revisar (um hash ou uma referência).");
+
+        var info = await ReadRepositoryAsync(root, ct);
+        var commit = await ResolveAsync(root, commitRef, ct) ?? throw new EngineException("REVIEW_REF_NOT_FOUND", "O commit não existe neste repositório.");
+        var listed = await RunAsync(root, ct, ["rev-list", "--parents", "-n", "1", commit]);
+        RequireSuccess(listed);
+        var parents = listed.StandardOutput.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(1).ToList();
+        if (parents.Count == 0)
+            throw new EngineException("REVIEW_ROOT_COMMIT", "Este é o primeiro commit do repositório, sem commit anterior: não há o que comparar. Revise um commit que tenha pai.");
+
+        var limitations = new List<string>();
+        var patch = await RunAsync(root, ct, ["diff", parents[0], commit, "-U3", "--no-color", "--no-ext-diff", "--no-textconv", "-M", "--relative", DiffFilter, "--", "."]);
+        RequireSuccess(patch);
+        var files = Limit(UnifiedDiffParser.Parse(patch.StandardOutput), limitations, out var truncated);
+        if (patch.StandardOutput.Length >= PatchLimitChars)
+        {
+            truncated = true;
+            limitations.Add("A alteração é grande demais para ser lida inteira: o fim do diff ficou de fora.");
+        }
+        if (parents.Count > 1)
+            limitations.Add($"Commit de merge ({parents.Count} pais): a revisão compara com o primeiro pai, então inclui tudo o que a outra linha trouxe.");
+        limitations.Add("Revisão de commit: só o que o commit mudou entra; o que está na pasta de trabalho sem commit não é lido.");
+        return new ChangeSet(ReviewModes.Commit, info.Branch, commit, parents[0], commit, [.. files.Select(Classify)], [], 0, truncated, limitations, info.Version);
+    }
+
+    /// <summary>
+    /// O arquivo como estava num commit (<c>git show commit:caminho</c>), só leitura. O commit tem de ser um hash completo, já resolvido
+    /// por quem chama, e o caminho passa pelo mesmo guarda dos outros caminhos do motor. Nulo se o arquivo não existe lá ou passa do teto.
+    /// </summary>
+    public async Task<string?> ReadFileAtAsync(string root, string commit, string path, CancellationToken ct)
+    {
+        if (!FullHash().IsMatch(commit) || !PathGuard.TryNormalize(path, out var normalized, out _)) return null;
+        var result = await RunAsync(root, ct, ["show", $"{commit}:{normalized}"]);
+        return result.ExitCode == 0 && result.StandardOutput.Length <= MaxFileAtBytes ? result.StandardOutput : null;
+    }
+
+    public const int MaxFileAtBytes = 200_000;
+
+    [GeneratedRegex("^[0-9a-f]{40}$")]
+    private static partial Regex FullHash();
 
     private sealed record RepositoryInfo(string? Branch, string? HeadCommit, string Version);
 

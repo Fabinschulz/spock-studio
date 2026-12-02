@@ -71,7 +71,7 @@
         "status": "completed",
         "startedAt": "2026-11-26T12:01:00+00:00",
         "finishedAt": "2026-11-26T12:01:00+00:00",
-        "summary": "Contexto do projeto reunido: 9 itens, 120 tokens.",
+        "summary": "Contexto do projeto reunido: 9 itens.",
         "arguments": {},
         "argumentNotes": [],
         "evidence": [
@@ -96,7 +96,6 @@
         "arguments": {},
         "argumentNotes": [],
         "evidence": [
-          "3 tecnologias encontradas.",
           "Entre elas: ASP.NET Core, .NET, xUnit.",
           "2 ferramentas de build e teste."
         ],
@@ -105,7 +104,7 @@
       {
         "id": "capability:engineering.project_overview",
         "kind": "capability",
-        "title": "Consultar: Visão geral do projeto",
+        "title": "Consultar: Resumo do projeto",
         "capabilityId": "engineering.project_overview",
         "method": "engineering.profile",
         "dependsOn": [
@@ -119,7 +118,6 @@
         "arguments": {},
         "argumentNotes": [],
         "evidence": [
-          "3 tecnologias encontradas.",
           "Entre elas: ASP.NET Core, .NET, xUnit.",
           "2 ferramentas de build e teste."
         ],
@@ -149,7 +147,7 @@
       {
         "id": "capability:connections.list",
         "kind": "capability",
-        "title": "Consultar: Conexões com ferramentas",
+        "title": "Consultar: Serviços",
         "capabilityId": "connections.list",
         "method": "connection.list",
         "dependsOn": [
@@ -178,7 +176,7 @@
         "status": "skipped",
         "startedAt": "2026-11-26T12:01:00+00:00",
         "finishedAt": "2026-11-26T12:01:00+00:00",
-        "summary": "O motor desta sessão não oferece esta capacidade.",
+        "summary": "Esta capacidade não está disponível nesta versão do Spock Studio.",
         "arguments": {},
         "argumentNotes": [],
         "evidence": [],
@@ -197,7 +195,7 @@
         "status": "completed",
         "startedAt": "2026-11-26T12:01:00+00:00",
         "finishedAt": "2026-11-26T12:01:00+00:00",
-        "summary": "0 execuções: 0 em andamento e 0 aguardando aprovação.",
+        "summary": "0 execuções: nenhuma em andamento e nenhuma aguardando aprovação.",
         "arguments": {},
         "argumentNotes": [],
         "evidence": [],
@@ -209,7 +207,7 @@
         "at": "2026-11-26T12:01:00+00:00",
         "state": "created",
         "stepId": null,
-        "note": "Project Boot iniciado."
+        "note": "Preparo do projeto iniciado."
       },
       {
         "at": "2026-11-26T12:01:00+00:00",
@@ -239,7 +237,7 @@
         "at": "2026-11-26T12:01:00+00:00",
         "state": "executing",
         "stepId": "capability:engineering.project_overview",
-        "note": "Consultar: Visão geral do projeto: completed."
+        "note": "Consultar: Resumo do projeto: completed."
       },
       {
         "at": "2026-11-26T12:01:00+00:00",
@@ -251,7 +249,7 @@
         "at": "2026-11-26T12:01:00+00:00",
         "state": "executing",
         "stepId": "capability:connections.list",
-        "note": "Consultar: Conexões com ferramentas: completed."
+        "note": "Consultar: Serviços: completed."
       },
       {
         "at": "2026-11-26T12:01:00+00:00",
@@ -278,34 +276,33 @@
       "done": [
         "Reunir o contexto do projeto.",
         "Analisar o projeto pela primeira vez.",
-        "Consultar: Visão geral do projeto.",
+        "Consultar: Resumo do projeto.",
         "Consultar: Estado do Harness.",
-        "Consultar: Conexões com ferramentas.",
+        "Consultar: Serviços.",
         "Consultar: Execuções."
       ],
       "consulted": [
         "3 tecnologias no projeto.",
-        "3 tecnologias encontradas.",
         "Entre elas: ASP.NET Core, .NET, xUnit.",
         "2 ferramentas de build e teste.",
         "O Harness ainda não foi aplicado.",
         "O projeto não tem as regras gerenciadas pelo Spock.",
         "Nenhuma conexão cadastrada.",
-        "0 execuções: 0 em andamento e 0 aguardando aprovação."
+        "0 execuções: nenhuma em andamento e nenhuma aguardando aprovação."
       ],
       "changes": [
         "O perfil tecnológico foi gravado na pasta de dados do Spock (fora do projeto)."
       ],
       "validations": [
-        "12 de 42 capacidades estão prontas para este projeto.",
+        "12 de 46 capacidades estão prontas para este projeto.",
         "Cada leitura veio do motor, pelo mesmo caminho da interface.",
         "Nenhum arquivo do projeto foi criado nem alterado."
       ],
       "problems": [
-        "Marcos: O motor desta sessão não oferece esta capacidade.",
-        "O Spock ainda não tem usuário nem organização: o Boot trabalha por projeto autorizado neste computador.",
-        "Não consegui conferir os provedores de IA nesta sessão do motor.",
-        "Não consegui conferir as conexões cloud nesta sessão do motor.",
+        "Marcos: Esta capacidade não está disponível nesta versão do Spock Studio.",
+        "O Spock ainda não tem usuário nem organização: ele trabalha por projeto autorizado neste computador.",
+        "Não consegui conferir os provedores de IA agora.",
+        "Não consegui conferir as conexões cloud agora.",
         "As conexões cloud não estão disponíveis nesta sessão do motor."
       ],
       "pending": [

@@ -22,7 +22,7 @@ public static class ContextBootstrapTool
         {
             ["projectId"] = Text("Id da cópia de trabalho (p-)."),
             ["stableId"] = new JsonObject { ["type"] = new JsonArray("string", "null"), ["description"] = "Id estável do projeto (spk-), do spock.yaml (ou do mariliz.yaml de um projeto anterior à troca de nome)." },
-            ["intent"] = Enum(ContextIntents.Bootstrap),
+            ["intent"] = Enum([.. ContextIntents.ForMcp]),
             ["contextVersion"] = Text("Muda quando algo declarado ou aprovado muda; não a cada sincronização."),
             ["budgetTokens"] = new JsonObject { ["type"] = "integer" },
             ["usedTokens"] = new JsonObject { ["type"] = "integer" },
@@ -36,7 +36,7 @@ public static class ContextBootstrapTool
                     ["required"] = new JsonArray("section", "text", "source", "ref", "classification", "freshness"),
                     ["properties"] = new JsonObject
                     {
-                        ["section"] = Enum("identity", "versions", "policies", "connections", "harness", "warnings"),
+                        ["section"] = Enum([.. ContextEngine.SectionIds(ContextIntents.ForMcp)]),
                         ["text"] = Text("O item como a IDE o lê."),
                         ["source"] = Text("De onde veio: spock, a declaração (spock.yaml ou mariliz.yaml), o lock (spock.lock ou mariliz.lock), o provedor da integração ou cloud:<provedor>."),
                         ["ref"] = Text("O que identifica o item na origem."),
@@ -59,7 +59,19 @@ public static class ContextBootstrapTool
                     ["additionalProperties"] = false
                 }
             },
-            ["limitations"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" } }
+            ["limitations"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" } },
+            ["focus"] = new JsonObject
+            {
+                ["type"] = "object",
+                ["description"] = "O foco pedido (development e investigation), já normalizado: o caminho relativo ao projeto ou a chave do item. Ausente sem foco.",
+                ["required"] = new JsonArray("kind", "value"),
+                ["properties"] = new JsonObject
+                {
+                    ["kind"] = Enum([.. ContextFocusKinds.All]),
+                    ["value"] = Text("O arquivo, a pasta ou o item.")
+                },
+                ["additionalProperties"] = false
+            }
         },
         ["additionalProperties"] = false
     };
@@ -68,7 +80,12 @@ public static class ContextBootstrapTool
         Name, "Contexto de abertura do projeto",
         "Comece por aqui numa sessão nova: identidade do projeto (id estável e cópia), o que cada integração e conexão cloud libera, " +
         "há quanto tempo cada uma foi lida, divergências do Harness e avisos. Cada item diz de onde veio, como foi obtido e se está atual. " +
-        "Compacto (até 1.500 tokens por padrão) e sem conteúdo das fontes externas.",
+        "Compacto (até 1.500 tokens por padrão) e, no padrão, sem conteúdo das fontes externas. " +
+        "'intent' dá o mesmo formato para outro trabalho: development (antes de mexer no código), management (indicadores, riscos e marcos já calculados), " +
+        "infrastructure (leituras cloud e o que a IaC registrou), delivery (o que a revisão da Qualidade apurou) e investigation (investigar uma falha: " +
+        "o que mudou, achados, IaC, decisões e riscos). 'focus' (arquivo ou pasta do projeto, ou a chave de um item como PROJ-123 ou #45) vale em " +
+        "development e investigation: traz trechos do índice sobre o foco e, no item, o que a fonte diz dele. " +
+        "Só entra o que a política do vínculo libera à IDE; o que falta vem em 'limitations'.",
         new JsonObject
         {
             ["type"] = "object",
@@ -79,10 +96,22 @@ public static class ContextBootstrapTool
                     ["type"] = "string",
                     ["description"] = "Nome ou id do projeto, como em list_projects. Sem ele, vale o projeto da pasta atual."
                 },
+                ["intent"] = new JsonObject
+                {
+                    ["type"] = "string", ["enum"] = new JsonArray([.. ContextIntents.ForMcp.Select(intent => (JsonNode)intent)]),
+                    ["description"] = $"Para que o contexto serve (padrão {ContextIntents.Bootstrap})."
+                },
+                ["focus"] = new JsonObject
+                {
+                    ["type"] = "string", ["maxLength"] = ContextFocusInput.MaxLength,
+                    ["description"] = "Sobre o que se vai trabalhar, só em development e investigation: um arquivo ou pasta do projeto (src/Orders/OrderService.cs) " +
+                                      "ou a chave de um item (PROJ-123, #45). Caminho com '..', absoluto fora do projeto ou começando com '-' é recusado."
+                },
                 ["budget_tokens"] = new JsonObject
                 {
                     ["type"] = "integer", ["minimum"] = ContextEngine.MinBudget, ["maximum"] = ContextEngine.MaxBudget,
-                    ["description"] = $"Orçamento do pacote em tokens (padrão {ContextEngine.DefaultBootstrapBudget})."
+                    ["description"] = "Orçamento do pacote em tokens. Padrão por intenção: " +
+                                      string.Join(", ", ContextIntents.ForMcp.Select(intent => $"{intent} {ContextIntents.DefaultBudget(intent)}")) + "."
                 }
             },
             ["additionalProperties"] = false
@@ -91,7 +120,7 @@ public static class ContextBootstrapTool
 
     public static McpReply Reply(ContextPackage package) => new(package.Text, Structured(package));
 
-    public static JsonObject Structured(ContextPackage package) => new()
+    public static JsonObject Structured(ContextPackage package) => new JsonObject
     {
         ["projectId"] = package.ProjectId,
         ["stableId"] = package.StableId,
@@ -115,5 +144,12 @@ public static class ContextBootstrapTool
             ["section"] = omission.Section, ["ref"] = omission.Ref, ["reason"] = omission.Reason
         }).ToArray()),
         ["limitations"] = new JsonArray(package.Limitations.Select(limitation => (JsonNode)limitation).ToArray())
-    };
+    }.WithFocus(package.Focus);
+
+    // Sem foco o JSON é o de sempre: o campo só existe quando houve pedido.
+    private static JsonObject WithFocus(this JsonObject json, ContextFocusInfo? focus)
+    {
+        if (focus is not null) json["focus"] = new JsonObject { ["kind"] = focus.Kind, ["value"] = focus.Value };
+        return json;
+    }
 }

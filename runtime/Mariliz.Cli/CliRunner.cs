@@ -42,7 +42,8 @@ public sealed class CliRunner(
                                    [--approve-removals] [--allow-specification-reinstall] [--update-specification] [--yes] [--json]
           mariliz validate <pasta> [--json]
           mariliz revert   <pasta> [--run <id>] [--yes] [--json]
-          mariliz context  <pasta> [--intent bootstrap] [--budget <tokens>] [--json]
+          mariliz context  <pasta> [--intent bootstrap|architecture|development|management|infrastructure|delivery|investigation] [--focus <arquivo, pasta ou item>]
+                                   [--budget <tokens>] [--json]
 
         Nada é gravado sem aprovação: 'apply' aprova só criar e atualizar arquivos; remoções, comandos e
         substituição de arquivos seus exigem as opções acima. Conflitos mantêm o seu arquivo por padrão.
@@ -95,7 +96,7 @@ public sealed class CliRunner(
                 "apply" => await ApplyAsync(args, ct),
                 "validate" => await ValidateAsync(args, ct),
                 "revert" => await RevertAsync(args, ct),
-                "context" => Context(args),
+                "context" => await ContextAsync(args, ct),
                 _ => throw new CliUsageException($"Comando desconhecido: {args.Command}")
             };
         }
@@ -182,14 +183,15 @@ public sealed class CliRunner(
     }
 
     // Só lê: o pacote que a IDE recebe no começo de uma sessão (F2). O texto vai para stdout; o resumo, para stderr.
-    private int Context(CliArgs args)
+    // --focus (development e investigation) é um arquivo ou pasta do projeto, ou a chave de um item (PROJ-123, #45).
+    private async Task<int> ContextAsync(CliArgs args, CancellationToken ct)
     {
         var projectId = Authorize(args);
         var engine = context?.Invoke() ?? throw new CliUsageException("O comando context não está disponível nesta montagem.");
         int? budget = args.Single("--budget") is { } value
             ? int.TryParse(value, out var tokens) ? tokens : throw new CliUsageException("--budget precisa ser um número de tokens.")
             : null;
-        var package = engine.Compose(projectId, args.Single("--intent") ?? ContextIntents.Bootstrap, budget);
+        var package = await engine.ComposeAsync(projectId, args.Single("--intent") ?? ContextIntents.Bootstrap, budget, args.Single("--focus"), ct);
         if (_json) { WriteJson(JournalJson.Node(package)); return ExitOk; }
         stdout.Write(package.Text);
         stderr.WriteLine($"{package.UsedTokens} de {package.BudgetTokens} tokens · {package.Items.Count} itens · {package.Omitted.Count} de fora · {package.ContextVersion}");

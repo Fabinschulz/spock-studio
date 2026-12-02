@@ -110,6 +110,31 @@ public sealed class ContextEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task Depois_do_primeiro_item_que_nao_cabe_nada_de_prioridade_menor_entra()
+    {
+        await SeedAsync();
+        var engine = Engine();
+        var everything = engine.Compose(_h.ProjectId, ContextIntents.Bootstrap, ContextEngine.MaxBudget);
+        Assert.Empty(everything.Omitted);
+        var order = everything.Items.Select(item => (item.Section, item.Ref)).ToList();
+        var cuts = new HashSet<int>();
+
+        // Token a token: em algum orçamento o item da vez não cabe e um mais curto, de uma seção posterior, caberia no que sobrou.
+        for (var budget = ContextEngine.MinBudget; budget < everything.UsedTokens; budget++)
+        {
+            var package = engine.Compose(_h.ProjectId, ContextIntents.Bootstrap, budget);
+
+            cuts.Add(package.Items.Count);
+            Assert.Equal(order.Take(package.Items.Count), package.Items.Select(item => (item.Section, item.Ref)));
+            Assert.Equal(order.Skip(package.Items.Count), package.Omitted.Select(item => (item.Section, item.Ref)));
+            Assert.InRange(package.UsedTokens, 1, budget);
+        }
+
+        Assert.Contains(cuts, cut => everything.Items.Skip(cut + 1).Any(later =>
+            later.Section != everything.Items[cut].Section && later.Text.Length < everything.Items[cut].Text.Length / 2));
+    }
+
+    [Fact]
     public async Task A_versao_muda_com_o_que_e_declarado_e_nao_com_a_sincronizacao()
     {
         var integration = await SeedAsync();
@@ -163,7 +188,7 @@ public sealed class ContextEngineTests : IDisposable
     }
 
     [Theory]
-    [InlineData("development", null, "CONTEXT_INTENT_UNKNOWN")]
+    [InlineData("qualquer", null, "CONTEXT_INTENT_UNKNOWN")]
     [InlineData("bootstrap", 199, "CONTEXT_BUDGET_INVALID")]
     [InlineData("bootstrap", 20_001, "CONTEXT_BUDGET_INVALID")]
     public void Pedido_fora_do_que_existe_e_recusado(string intent, int? budget, string code)
@@ -202,5 +227,34 @@ public sealed class ContextEngineTests : IDisposable
             Assert.NotNull(item["source"]);
         });
         Assert.Equal(CliRunner.ExitUsage, wrong.Code);
+    }
+
+    // mariliz context <pasta> --intent <nome>: o padrão continua sendo o bootstrap, e o orçamento padrão acompanha a intenção.
+    [Fact]
+    public async Task A_cli_entrega_cada_intencao_com_o_orcamento_dela_e_recusa_a_que_nao_existe()
+    {
+        await SeedAsync();
+        async Task<(int Code, string Out, string Err)> Run(params string[] args)
+        {
+            var (stdout, stderr) = (new StringWriter(), new StringWriter());
+            var runner = new CliRunner(new ConfigureProjectService(_h.Workspace, new TestFilesFactory(), new SystemProcessRunner(),
+                    new FileRunStore(_h.DataDir), _h.Clock, new RunTracker()), _h.Workspace, new StringReader(""), stdout, stderr, false,
+                () => Engine());
+            return (await runner.RunAsync(args, CancellationToken.None), stdout.ToString(), stderr.ToString());
+        }
+
+        var bootstrap = await Run("context", _h.Project.Root);
+        var management = await Run("context", _h.Project.Root, "--intent", "management");
+        var delivery = await Run("context", _h.Project.Root, "--intent", "delivery", "--json");
+        var unknown = await Run("context", _h.Project.Root, "--intent", "nada");
+
+        Assert.Contains("de 1500 tokens", bootstrap.Err);
+        Assert.Equal(CliRunner.ExitOk, management.Code);
+        Assert.Contains("(management)", management.Out);
+        Assert.Contains("de 3000 tokens", management.Err);
+        Assert.Equal("delivery", JsonNode.Parse(delivery.Out)!["intent"]!.GetValue<string>());
+        Assert.Equal(4000, JsonNode.Parse(delivery.Out)!["budgetTokens"]!.GetValue<int>());
+        Assert.NotEqual(CliRunner.ExitOk, unknown.Code);
+        Assert.Contains("CONTEXT_INTENT_UNKNOWN", unknown.Err);
     }
 }

@@ -1,3 +1,4 @@
+using Mariliz.Application.Databases;
 using System.Text.Json.Nodes;
 using Mariliz.Application.Analysis;
 using Mariliz.Application.Execution;
@@ -18,11 +19,13 @@ public sealed class ConfigureProjectService(
     IRunStore store,
     IClock clock,
     RunTracker tracker,
-    IModelSettings? models = null)
+    IModelSettings? models = null,
+    Func<string, IReadOnlyList<DatabaseDeclaration>>? pendingDatabases = null,
+    IContextProbe? contextProbe = null)
 {
     private readonly PlanSessionStore _plans = new();
     private readonly ProjectPlanner _planner = new(runner);
-    private readonly ApplyService _apply = new(runner, store, clock, models);
+    private readonly ApplyService _apply = new(runner, store, clock, models, contextProbe);
     private readonly RevertService _revert = new(store, clock);
 
     public async Task<DiscoveryReport> DiscoverAsync(string projectId, CancellationToken ct)
@@ -50,9 +53,20 @@ public sealed class ConfigureProjectService(
         var (root, files) = Open(projectId);
         // Os replanejamentos do apply usam as opções guardadas na sessão: o id tem de estar nelas.
         options = options with { StableId = workspace.ProposedStableId(projectId) };
+        options = WithPendingDatabases(projectId, files, options);
         var replanned = await _planner.ReplanAsync(projectId, root, files, options, ct);
         _plans.Save(new PlanSession(projectId, root, options, replanned.Plan, replanned.Composed));
         return replanned.Plan;
+    }
+
+    // O banco que a pessoa configurou na tela e o spock.yaml ainda não declara entra no plano, para ela revisar o diff e aprovar: a
+    // declaração (sem credencial) é do projeto, e só muda por plano. Um pedido que traz a lista inteira de bancos vale como veio.
+    private PlanOptions WithPendingDatabases(string projectId, IProjectFiles files, PlanOptions options)
+    {
+        if (options.Databases is not null || pendingDatabases?.Invoke(projectId) is not { Count: > 0 } pending) return options;
+        var declared = DeclaredConfig.TryRead(files).Config?.Databases ?? [];
+        var extra = pending.Where(database => declared.All(item => item.Id != database.Id)).ToList();
+        return extra.Count == 0 ? options : options with { Databases = [.. declared, .. extra] };
     }
 
     public IReadOnlyList<RunSummary> ListRuns(string projectId)
@@ -101,7 +115,7 @@ public sealed class ConfigureProjectService(
             {
                 run.SetState(RunStates.Validating);
                 var report = await ValidationService.RunAsync(runner, store, files, root, projectId,
-                    ct => _planner.ReplanAsync(projectId, root, files, new PlanOptions(null), ct), run.Cancellation.Token, models, new RunEvalProgress(run));
+                    ct => _planner.ReplanAsync(projectId, root, files, new PlanOptions(null), ct), run.Cancellation.Token, models, new RunEvalProgress(run), contextProbe);
 
                 var result = ResultJson.BuildValidation(run.RunId, projectId, report);
                 SaveValidationJournal(run, startedAt, report, result);

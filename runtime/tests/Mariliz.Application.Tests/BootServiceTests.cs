@@ -177,7 +177,7 @@ public sealed class BootServiceTests : IDisposable
     [Fact]
     public async Task Pedido_ambiguo_vira_pergunta_com_opcoes_e_nada_roda()
     {
-        var boot = await Start("Quero ver os riscos e as entregas");
+        var boot = await Start("Quero ver o conhecimento e o catálogo");
 
         Assert.Equal(BootStates.AwaitingClarification, boot.State);
         Assert.Equal(BootOutcomes.NeedsClarification, boot.Result!.Outcome);
@@ -208,6 +208,18 @@ public sealed class BootServiceTests : IDisposable
         Assert.Contains("(Quantidade de eventos: 30)", step.Title);
         Assert.Equal(200, _calls[1].Params["limit"]!.GetValue<int>());
         Assert.Contains("pedido 500", clamped.Steps.Single(s => s.Kind == StepKinds.Capability).Evidence[0]);
+    }
+
+    [Fact]
+    public async Task O_filtro_pedido_vai_ao_motor_e_fica_dito_no_passo()
+    {
+        var boot = await Start("Mostre as execuções que falharam");
+
+        Assert.Equal("platform.runs", boot.Intent!.CapabilityId);
+        Assert.Equal("failed", _calls.Single(call => call.Method == ProtocolMethods.RunList).Params["states"]![0]!.GetValue<string>());
+        var step = boot.Steps.Single(item => item.Kind == StepKinds.Capability);
+        Assert.Equal("failed", Assert.Single(step.Filters["states"]));
+        Assert.Contains("Estado: com falha", step.Title);
     }
 
     [Fact]
@@ -456,6 +468,63 @@ public sealed class BootServiceTests : IDisposable
         Assert.Equal(BootStates.Interrupted, _store.Find(_projectId, live.Id)!.State);
         Assert.Equal(StepStatuses.Pending, _store.Find(_projectId, live.Id)!.Steps[0].Status);
         Assert.Equal(BootStates.Completed, _store.Find(_projectId, done.Id)!.State);
+    }
+
+    private sealed class RefusesToSave(IBootStore inner, string bootId) : IBootStore
+    {
+        public void Save(BootRecord record)
+        {
+            if (record.Id == bootId) throw new UnauthorizedAccessException("Arquivo somente leitura.");
+            inner.Save(record);
+        }
+
+        public BootRecord? Find(string? projectId, string id) => inner.Find(projectId, id);
+        public IReadOnlyList<BootRecord> List(string? projectId) => inner.List(projectId);
+        public IReadOnlyList<BootRecord> ListAll() => inner.ListAll();
+        public IReadOnlyList<BootRef> ListIds() => inner.ListIds();
+        public int Count(string? projectId) => inner.Count(projectId);
+        public bool Delete(string? projectId, string id) => inner.Delete(projectId, id);
+    }
+
+    [Fact]
+    public void Boot_que_nao_aceita_gravacao_fica_de_fora_da_varredura_e_os_outros_viram_interrompidos()
+    {
+        var stuck = new BootRecord { Id = BootIds.New(), ProjectId = _projectId, State = BootStates.Executing, CreatedAt = Now, UpdatedAt = Now };
+        var live = new BootRecord { Id = BootIds.New(), ProjectId = _projectId, State = BootStates.Executing, CreatedAt = Now, UpdatedAt = Now };
+        _store.Save(stuck);
+        _store.Save(live);
+        var skipped = new List<string>();
+
+        var count = BootService.MarkInterrupted(new RefusesToSave(_store, stuck.Id), _clock, skipped.Add);
+
+        Assert.Equal(1, count);
+        Assert.Contains(stuck.Id, Assert.Single(skipped), StringComparison.Ordinal);
+        Assert.Equal(BootStates.Executing, _store.Find(_projectId, stuck.Id)!.State);
+        Assert.Equal(BootStates.Interrupted, _store.Find(_projectId, live.Id)!.State);
+    }
+
+    [Fact]
+    public void Boot_que_nao_le_fica_de_fora_e_o_outro_em_andamento_vira_interrompido()
+    {
+        var stuck = new BootRecord { Id = BootIds.New(), ProjectId = _projectId, State = BootStates.Executing, CreatedAt = Now, UpdatedAt = Now };
+        var live = new BootRecord { Id = BootIds.New(), ProjectId = _projectId, State = BootStates.Executing, CreatedAt = Now, UpdatedAt = Now };
+        _store.Save(stuck);
+        _store.Save(live);
+        var locked = Path.Combine(_project.DataDir, "projects", _projectId, "boots", stuck.Id + ".json");
+        var skipped = new List<string>();
+
+        int count;
+        using (new FileStream(locked, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            count = BootService.MarkInterrupted(_store, _clock, skipped.Add);
+
+        Assert.Equal(1, count);
+        Assert.Contains(stuck.Id, Assert.Single(skipped), StringComparison.Ordinal);
+        Assert.DoesNotContain(live.Id, skipped[0], StringComparison.Ordinal);
+        Assert.Equal(BootStates.Executing, _store.Find(_projectId, stuck.Id)!.State);
+        Assert.Equal(BootStates.Interrupted, _store.Find(_projectId, live.Id)!.State);
+        // Com o arquivo liberado, a partida seguinte confere o que esta pulou.
+        Assert.Equal(1, BootService.MarkInterrupted(_store, _clock, skipped.Add));
+        Assert.Equal(BootStates.Interrupted, _store.Find(_projectId, stuck.Id)!.State);
     }
 
     [Fact]

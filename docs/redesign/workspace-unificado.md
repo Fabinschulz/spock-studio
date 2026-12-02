@@ -45,13 +45,14 @@ O seletor de ambiente do topo e o menu que mudava com ele viraram uma coisa só.
 | Engenharia | Visão geral · Padrões do projeto (Estado e revisões, Catálogo) · Configurar · Pedidos (Pedido de engenharia, Agentes de IA) · Conhecimento · Segurança · Infraestrutura. Fora do menu: Arquitetura, Da ideia ao projeto |
 | Gestão | Portfólio · Acompanhamento · Assistente · Relatório |
 | Atividade | Execuções · Histórico (Linha do tempo, Auditoria). Fora do menu: a execução aberta |
-| Conexões | Serviços · Nuvem · Modelos de IA |
+| Conexões | Visão geral · Serviços · Nuvem · Modelos de IA · Agentes de IA |
 | Configurações | Modelos de IA · Diagnóstico · Sobre |
 
 - A área atual vem da rota (`areaOf`), não de uma preferência guardada: não existe mais "ambiente lembrado".
 - O painel recolhe e expande (botão no pé da barra, Ctrl B), e a escolha vale para a próxima abertura.
 - Abaixo de 864 px o painel começa recolhido e, aberto, fica por cima do conteúdo; Esc ou trocar de tela o fecha. Abaixo de 600 px a barra fica só com os ícones: o nome continua sendo o nome acessível e aparece como dica.
 - Gestão e Engenharia ficam a um clique uma da outra, sobre o mesmo projeto. Sem projeto aberto, Gestão abre no Portfólio.
+- **Conexões abre na Visão geral** (`features/connections-hub`): serviços, nuvem e modelos de IA num só catálogo, com busca, filtros por estado e por tipo (cada chip conta o que a escolha deixaria), grupos por urgência (precisam de atenção, conectadas, disponíveis) e um painel de detalhe ao lado, que vira bloco acima da lista quando a largura não comporta. O estado de cada conexão vem das três leituras que já existiam; uma conexão que responde mas não é conferida há sete dias aparece como "Conferir de novo", sem estar com erro. "Conferir agora" e "Conferir todas" só leem do provedor. Uma falha traz o que houve e o que fazer, com o código e a mensagem do motor recolhidos, e um relatório copiável que não inclui credencial nem caminho de projeto. Credencial, vínculo com projeto e remoção continuam nas telas de cada tipo; nenhum método novo no motor.
 
 ### B — Área de trabalho
 
@@ -119,11 +120,15 @@ O pedido original sugere que a entrada aceite "arquivos ou informações adicion
 De cima para baixo:
 
 1. **Pergunta** ("Olá! O que você deseja realizar hoje?") e a garantia de que nada muda sem aprovação.
-2. **Entrada de pedidos**.
-3. **Sugestões** conforme o estado: sem projeto, "Conectar meu primeiro projeto" (ou "Abrir um projeto", se já houve algum), "Consultar meus projetos", "Conectar ferramentas"; com projeto, "Analisar o projeto", "Configurar meu ambiente", "Acompanhar minhas entregas", "Da ideia ao projeto" e as duas que não dependem de pasta.
-4. **Primeiros passos**, enquanto houver algo por fazer: abrir um projeto, preparar o projeto para a IA, conectar um modelo de IA (opcional), conectar ferramentas (opcional). Cada passo diz por que vale a pena e só aparece como feito quando o motor confirma (`engineering.harness`, `model.status`, `connection.list`). Pode ser ocultado e trazido de volta. Nenhum passo opcional bloqueia o uso.
-5. **Atividade recente**: até três tarefas e três execuções, só quando há o que mostrar.
-6. **Projetos recentes**.
+2. **Próximo passo**, acima da entrada, enquanto os primeiros passos estiverem à vista: um cartão com o primeiro passo que o motor não confirmou, um botão só e, quando for o caso, a marca "opcional". Um passo que o motor ainda não confirmou não é adivinhado: sem confirmação, o cartão não aparece. Ocultar os primeiros passos oculta o cartão.
+3. **Entrada de pedidos**.
+4. **O que você pode pedir**: quatro cartões, um para cada tipo de atividade. Clicar preenche a entrada com um pedido de exemplo e marca o tipo, leva o foco para ela com o cursor no fim, e para aí: nada é enviado, e a pessoa edita e decide. A ideia termina em espaço, para continuar a frase.
+5. **Sugestões** conforme o estado: sem projeto, "Conectar meu primeiro projeto" (ou "Abrir um projeto", se já houve algum), "Consultar meus projetos", "Conectar ferramentas"; com projeto, "Analisar o projeto", "Configurar meu ambiente", "Acompanhar minhas entregas", "Da ideia ao projeto" e as duas que não dependem de pasta.
+6. **Primeiros passos**, enquanto houver algo por fazer: abrir um projeto, preparar o projeto para a IA, conectar um modelo de IA (opcional), conectar ferramentas (opcional). Cada passo diz por que vale a pena e só aparece como feito quando o motor confirma (`engineering.harness`, `model.status`, `connection.list`). Pode ser ocultado e trazido de volta. Nenhum passo opcional bloqueia o uso.
+7. **Atividade recente**: até três tarefas e três execuções, só quando há o que mostrar.
+8. **Projetos recentes**.
+
+**A abertura.** A janela do aplicativo abre com o fundo do tema escuro (`backgroundColor` em `tauri.conf.json`, igual ao `--color-background`) e o HTML traz uma tela de abertura com a marca, que o React substitui na primeira renderização. Assim não há flash branco nem janela vazia enquanto o pacote carrega. Uma alternativa avaliada e descartada foi criar a janela escondida e só mostrá-la depois de pronta: se o pacote falhasse ao carregar, a janela nunca apareceria, e a pessoa ficaria sem nenhum sinal. Um teste (`window-background.test.ts`) mantém as três cores iguais.
 
 Não há indicadores nem painel de métricas no Início.
 
@@ -182,6 +187,19 @@ O resumo ao lado da jornada decidia se começava aberto pela largura da janela (
 ### Filtros de Execuções
 
 Os três filtros (projeto, tipo e estado) ocupavam três linhas inteiras numa seção só deles, e a lista começava na metade da tela. A causa estava no `SelectField` da biblioteca, que se esticava sempre e ignorava o tamanho pequeno; corrigido na 0.9.0. Agora os filtros ficam numa linha, logo acima da lista que filtram, dentro da seção Histórico: a 1440 px, a primeira execução aparece em y = 279 em vez de por volta de y = 493.
+
+### Investigar uma falha
+
+O caminho da falha até a correção ficava espalhado entre Execuções, Auditoria e Diagnóstico, e cada uma dizia só a mensagem crua. Agora, sem método novo no motor:
+
+- **Execuções**: uma busca de texto (tipo, estado, motivo, sem acento) sobre as execuções já carregadas, com o aviso de que as mais antigas só entram depois de "Carregar mais". Os filtros de tipo e de estado continuam perguntando ao motor.
+- **Detalhe de uma execução com falha**: o passo que falhou vem primeiro, depois o motivo, o link "Tentar de novo em" para a tela que começa aquele tipo de execução e o botão "Copiar relatório". O diário nunca guarda o texto do pedido, então "tentar de novo" leva à tela e quem decide executar é a pessoa; o relatório não traz nome nem caminho do projeto, pedido ou credencial.
+- **Auditoria**: "Copiar as N entradas" leva a trilha mostrada, em texto, para quem audita.
+- **Diagnóstico**: o registro recente se filtra por origem (motor ou aplicativo) e por uma palavra, com a contagem de cada origem.
+
+### Saúde das conexões na barra de status
+
+Quando uma ou mais conexões estão em "Precisam de atenção" na Visão geral de Conexões, a barra de status mostra "N conexões precisam de atenção", em tom de aviso e com ícone, e o item leva a essa tela. Sem nenhuma, ou enquanto não se sabe (fora do aplicativo, motor que ainda não está pronto, leitura que falhou), o item não aparece: a barra não repete "tudo bem". A conta é a da própria Visão geral (`buildEntries` e `bucketOf`), exposta pelo hook `useConnectionsAttention` de `features/connections-hub`; uma fonte que o motor não respondeu não entra nela. A leitura acontece uma vez quando o motor fica pronto e de novo quando a janela volta ao foco, no máximo a cada 5 minutos, sem consulta em intervalo fixo e sem método novo no motor.
 
 ## 6. Simples e avançado
 

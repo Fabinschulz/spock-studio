@@ -8,6 +8,26 @@
   padding-bottom: var(--space-6);
 }
 
+// As seções entram em sequência, de cima para baixo, para o olhar acompanhar; quem pede menos movimento não vê nada.
+@media (prefers-reduced-motion: no-preference) {
+  .page > * {
+    animation: rise var(--duration-slow) var(--ease) backwards;
+
+    @for $i from 1 through 6 {
+      &:nth-child(#{$i}) {
+        animation-delay: #{($i - 1) * 60}ms;
+      }
+    }
+  }
+}
+
 .restore {
   margin: 0;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
 }

@@ -85,12 +85,22 @@ export function deriveStages(events: readonly TimelineEvent[], state: string): S
     });
   }
 
-  if (events.some((event) => event.type === 'approval.required')) {
+  // A pausa mais recente decide: uma aprovada por regra nunca esperou a pessoa, mesmo que a execução já tenha pausado antes.
+  const approval = events.findLast(
+    (event) => event.type === 'approval.required' || event.type === 'approval.auto_granted'
+  );
+  if (approval) {
+    const byRule = approval.type === 'approval.auto_granted';
+    const waiting = !byRule && state === 'awaiting_approval';
     stages.push({
       id: 'approval',
       label: 'Aprovação',
-      glyph: state === 'awaiting_approval' ? 'running' : 'done',
-      detail: state === 'awaiting_approval' ? 'Esperando a sua decisão' : 'Decisão registrada'
+      glyph: waiting ? 'running' : 'done',
+      detail: byRule
+        ? 'Aprovada pela regra "sempre permitir"'
+        : waiting
+          ? 'Esperando a sua decisão'
+          : 'Decisão registrada'
     });
   }
 
@@ -142,6 +152,17 @@ type ResultEvidence = {
  * Antes do resultado, os trechos vêm dos eventos `context.retrieved` (sem o texto, que só o resultado traz). Com o resultado,
  * vale a lista dele: é a que o motor conferiu e passou pela redação de segredos.
  */
+/**
+ * A âncora `#h:` é o endereço interno da seção no índice. A tela mostra o nome da seção; o id cru fica só na chave da lista.
+ */
+export function evidenceCaption(chunkId: string): string {
+  const mark = chunkId.lastIndexOf('#');
+  const anchor = mark >= 0 ? chunkId.slice(mark + 1) : '';
+  if (!anchor.startsWith('h:')) return `Trecho ${chunkId}`;
+  const section = anchor.slice(2).replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+  return section.length > 0 ? `Trecho da seção ${section}` : 'Trecho do arquivo';
+}
+
 export function deriveEvidence(
   events: readonly TimelineEvent[],
   result: { evidence: readonly ResultEvidence[]; impact?: { evidence: readonly string[] } | undefined } | null

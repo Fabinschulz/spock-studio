@@ -12,10 +12,10 @@ public static class CapabilityCatalog
     private static List<Capability> Build() =>
     [
         // Engenharia
-        Direct("engineering.project_overview", "Visão geral do projeto", "Tecnologias, comandos e ferramentas que o Spock encontrou no projeto.",
+        Direct("engineering.project_overview", "Resumo do projeto","Tecnologias, comandos e ferramentas que o Spock encontrou no projeto.",
             BootDomains.Engineering, ProtocolMethods.EngineeringProfile, "/projeto", OperationClass.Read, CapabilityNeeds.Project,
             "O perfil tecnológico guardado do projeto.", ["Conhecer as tecnologias do projeto"],
-            [T("analisar projeto", 4), T("visao geral", 4), T("tecnologias", 3), T("stack", 3), T("perfil tecnologico", 4), T("conhecer projeto", 3), T("o que tem projeto", 3)],
+            [T("analisar projeto", 4), T("visao geral", 4), T("resumo do projeto", 4), T("tecnologias", 3), T("stack", 3), T("perfil tecnologico", 4), T("conhecer projeto", 3), T("o que tem projeto", 3)],
             preconditions: ["O projeto precisa ter sido analisado ao menos uma vez."]),
         Direct("engineering.analyze_project", "Analisar o projeto de novo", "Refaz o perfil tecnológico a partir dos arquivos do projeto; grava só na pasta de dados do Spock.",
             BootDomains.Engineering, ProtocolMethods.EngineeringAnalyze, "/projeto", OperationClass.Preparation, CapabilityNeeds.Project,
@@ -29,10 +29,10 @@ public static class CapabilityCatalog
             BootDomains.Engineering, ProtocolMethods.EngineeringRevisions, "/projeto/harness", OperationClass.Read, CapabilityNeeds.Project,
             "A lista de revisões do Harness, da mais nova para a mais antiga.", ["Saber o que mudou no Harness e quando"],
             [T("revisoes do harness", 7), T("historico do harness", 7), T("o que mudou no harness", 7), T("aplicacoes do harness", 7), T("versoes do harness", 6), T("revisoes", 3)]),
-        Direct("engineering.catalog", "Catálogo do Harness", "Agentes, skills, regras e hooks que o Harness oferece, e quais estão aplicados.",
+        Direct("engineering.catalog", "Biblioteca de capacidades", "Agentes, skills, regras e hooks que o Harness oferece, e quais estão aplicados.",
             BootDomains.Engineering, ProtocolMethods.EngineeringCatalog, "/projeto/catalogo", OperationClass.Read, CapabilityNeeds.None,
             "A lista de componentes do Harness.", ["Conhecer os componentes do Harness"],
-            [T("catalogo", 5), T("skills", 4), T("skill", 4), T("hooks", 3), T("agentes do harness", 5), T("componentes", 2)],
+            [T("catalogo", 5), T("biblioteca de capacidades", 5), T("skills", 4), T("skill", 4), T("hooks", 3), T("agentes do harness", 5), T("componentes", 2)],
             agents: ["harness-engineer", "code-reviewer", "verifier"], skills: ["harness-contract"]),
         Direct("engineering.knowledge", "Conhecimento do projeto", "O que a IA pode ler do projeto e o que foi indexado.",
             BootDomains.Engineering, ProtocolMethods.EngineeringKnowledge, "/projeto/conhecimento", OperationClass.Read, CapabilityNeeds.Project,
@@ -84,6 +84,26 @@ public static class CapabilityCatalog
             "O relatório da revisão da branch contra a base escolhida.", ["Revisar uma branch antes do merge"],
             [T("revis* branch", 9), T("revis* ramo", 9), T("comparar branch", 8), T("diferenca entre branches", 8), T("revis* antes do merge", 8)],
             method: ProtocolMethods.QualityReviewStart),
+        Handoff("quality.review_commit", "Revisão de um commit", "Revisa o que um commit específico mudou, comparado com o commit anterior dele; só leitura.",
+            BootDomains.Engineering, [ProtocolMethods.QualityReviewStart], "/qualidade", OperationClass.Analysis, CapabilityNeeds.Project,
+            "O relatório da revisão do commit escolhido.", ["Revisar o que um commit mudou"],
+            [T("revis* commit", 9), T("conferir commit", 8), T("code review commit", 12), T("revis* ultimo commit", 9)],
+            method: ProtocolMethods.QualityReviewStart),
+        Handoff("quality.run_quality_gates", "Verificações do projeto", "Roda o build, os testes e o lint que o próprio projeto define, só os que você escolher e autorizar; é código do projeto rodando neste computador.",
+            BootDomains.Engineering, [ProtocolMethods.QualityGatesList, ProtocolMethods.QualityReviewStart], "/qualidade", OperationClass.InternalChange, CapabilityNeeds.Project,
+            "O resultado de cada verificação (passou, falhou, não rodou) dentro do relatório da revisão.", ["Executar os testes e validar a entrega"],
+            [T("executar testes", 9), T("rodar testes", 9), T("rodar build", 9), T("executar build", 9), T("validar entrega", 8), T("rodar verificacoes", 8), T("quality gates", 8), T("rodar lint", 8)],
+            method: ProtocolMethods.QualityReviewStart),
+        Handoff("quality.resolve_findings", "Corrigir os achados da revisão", "Monta o pedido de correção com o que ficou aberto e as regras que o agente não pode quebrar (nada de apagar teste nem enfraquecer verificação); até três tentativas por achado.",
+            BootDomains.Engineering, [ProtocolMethods.QualityReviewBrief, ProtocolMethods.QualityFindingDecide], "/qualidade", OperationClass.InternalChange, CapabilityNeeds.Project,
+            "O pedido de correção para o agente, e a decisão da pessoa sobre cada achado.", ["Corrigir o que a revisão apontou"],
+            [T("corrig* problemas encontrados", 10), T("corrig* achados", 10), T("resolver achados", 10), T("corrigir achados da revisao", 10), T("pedido de correcao", 9)],
+            method: ProtocolMethods.QualityReviewBrief),
+        Handoff("quality.evaluate_delivery", "Avaliar a entrega", "Mostra o que ainda bloqueia a entrega e deixa você assinar a aprovação ou a recusa; o veredito do motor não muda, e a assinatura é sua.",
+            BootDomains.Engineering, [ProtocolMethods.QualityReviewDetail, ProtocolMethods.QualityDeliveryDecide], "/qualidade", OperationClass.InternalChange, CapabilityNeeds.Project,
+            "O estado da entrega: o que bloqueia, as decisões tomadas e a assinatura da pessoa.", ["Saber se a entrega pode seguir"],
+            [T("avaliar entrega", 9), T("avaliar a entrega", 9), T("posso entregar", 8), T("pronto para entrega", 8), T("aprovar entrega", 8), T("aprovar a entrega", 8)],
+            method: ProtocolMethods.QualityDeliveryDecide),
 
         // Padrões e governança
         Direct("standards.architecture", "Análise de arquitetura e padrões", "Camadas, dependências e aderência do projeto aos padrões de arquitetura.",
@@ -101,7 +121,7 @@ public static class CapabilityCatalog
             BootDomains.Management, ProtocolMethods.ManagementPortfolio, "/portfolio", OperationClass.Read, CapabilityNeeds.AnyIntegration,
             "A tabela do portfólio, com os sinais de cada projeto.", ["Ver todos os projetos de uma vez"],
             [T("portfolio", 5), T("meus projetos", 3), T("consultar projetos", 5), T("todos os projetos", 4), T("projetos em risco", 3), T("projetos atrasados", 3), T("riscos", 1)]),
-        Direct("management.tracking", "Acompanhamento do projeto", "Indicadores de fluxo: itens em andamento, entregues por semana, lead time e cycle time.",
+        Direct("management.tracking", "Andamento do projeto","Indicadores de fluxo: itens em andamento, entregues por semana, lead time e cycle time.",
             BootDomains.Management, ProtocolMethods.ManagementMetrics, "/gestao", OperationClass.Read, CapabilityNeeds.Project | CapabilityNeeds.ProjectIntegration,
             "As métricas de fluxo do projeto, calculadas pelo motor.", ["Acompanhar as entregas"],
             [T("acompanhar", 4), T("acompanhamento", 5), T("entregas", 4), T("indicadores", 4), T("metricas", 4), T("lead time", 5), T("cycle time", 5), T("throughput", 4), T("wip", 3), T("velocidade", 3)]),
@@ -136,7 +156,7 @@ public static class CapabilityCatalog
             [T("pergunta sobre andamento", 6), T("como esta o andamento", 6), T("andamento", 4), T("por que atrasou", 5), T("o que esta travando", 5), T("explicar indicador", 5), T("o que significa", 3)],
             hints: ["assistant"], method: ProtocolMethods.ManagementAsk),
 
-        // Atividade e rastreabilidade
+        // Histórico
         Direct("platform.timeline", "Linha do tempo", "O que aconteceu no projeto: Harness, execuções, decisões, riscos e sincronizações.",
             BootDomains.Platform, ProtocolMethods.TimelineRead, "/linha-do-tempo", OperationClass.Read, CapabilityNeeds.Project,
             "Os eventos recentes do projeto.", ["Ver o que mudou"],
@@ -217,7 +237,7 @@ public static class CapabilityCatalog
             [T("claude code", 5), T("cursor", 4), T("codex", 4), T("agentes instalados", 6), T("agentes de ia", 5), T("cli", 3)]),
 
         // Conexões
-        Direct("connections.list", "Conexões com ferramentas", "Conexões com GitHub e Jira e o estado de cada uma.",
+        Direct("connections.list", "Serviços", "As ferramentas da equipe conectadas ao Spock Studio, como GitHub e Jira, e o estado de cada uma.",
             BootDomains.Connections, ProtocolMethods.ConnectionList, "/integracoes", OperationClass.Read, CapabilityNeeds.None,
             "A lista de conexões e o estado de cada uma.", ["Conectar ferramentas", "Ver o que está conectado"],
             [T("conectar ferramentas", 6), T("conexoes", 5), T("conexao", 4), T("jira", 5), T("github", 5), T("azure devops", 5), T("integracao", 5), T("integracoes", 5), T("conectar", 3)]),
@@ -238,7 +258,7 @@ public static class CapabilityCatalog
         CapabilityNeeds needs, string expected, string[] goals, IntentTerm[] terms, string[]? preconditions = null, string[]? agents = null,
         string[]? skills = null) =>
         new(id, name, description, domain, goals, terms, [], needs, operation, ExecutionMode.Direct, method, [method], route, agents ?? [], skills ?? [], [],
-            expected, ["Resultado vindo do motor, sem texto escrito pelo Boot."], preconditions ?? [], []);
+            expected, ["Resultado vindo do motor, sem texto escrito pelo Spock."], preconditions ?? [], []);
 
     private static Capability Handoff(string id, string name, string description, string domain, string[] methods, string route, OperationClass operation,
         CapabilityNeeds needs, string expected, string[] goals, IntentTerm[] terms, string[]? hints = null, string[]? workflows = null, string? method = null) =>

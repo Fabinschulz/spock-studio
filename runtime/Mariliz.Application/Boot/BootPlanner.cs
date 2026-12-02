@@ -61,7 +61,12 @@ public sealed class BootPlanner(CapabilityRegistry registry)
                 step.Arguments[extracted.Parameter.Name] = extracted.Value;
                 step.ArgumentNotes.Add(extracted.Note);
             }
-            if (step.Arguments.Count > 0) step.Title += $" ({string.Join(", ", step.ArgumentNotes.Select(note => note.TrimEnd('.')))})";
+            foreach (var extracted in CapabilityParameters.ExtractFilters(capability.Id, intent.Objective))
+            {
+                step.Filters[extracted.Filter.Name] = [.. extracted.Values];
+                step.ArgumentNotes.Add(extracted.Note);
+            }
+            if (step.ArgumentNotes.Count > 0) step.Title += $" ({string.Join(", ", step.ArgumentNotes.Select(note => note.TrimEnd('.')))})";
         }
         Add(steps, step);
         return new PlannedBoot(PlanFor(intent, [capability], decision), steps);
@@ -123,7 +128,7 @@ public sealed class BootPlanner(CapabilityRegistry registry)
             SuccessCriteria = [.. capabilities.SelectMany(capability => capability.Validations).Distinct()]
         };
         if (decision.NeedsApproval) plan.Approvals.Add(decision.Reason);
-        if (worst >= OperationClass.InternalChange) plan.Risks.Add($"Operação de tipo \"{OperationLabel(worst)}\": o Boot só prepara; a execução é da tela.");
+        if (worst >= OperationClass.InternalChange) plan.Risks.Add($"Operação de tipo \"{OperationLabel(worst)}\": o Spock só prepara; a execução é da tela.");
         return plan;
     }
 

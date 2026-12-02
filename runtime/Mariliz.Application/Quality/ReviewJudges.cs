@@ -1,3 +1,5 @@
+using Mariliz.Application.Quality.Rules;
+
 namespace Mariliz.Application.Quality;
 
 /// <param name="ArchitectureNotRunReason">Por que a análise de arquitetura não rodou; nulo quando rodou.</param>
@@ -7,7 +9,10 @@ internal sealed record JudgeInput(
     int FilesAnalyzed,
     bool Truncated,
     IReadOnlyList<string> Limitations,
-    string? ArchitectureNotRunReason);
+    string? ArchitectureNotRunReason,
+    // O que a pessoa pediu e não rodou: verificação do projeto sem resultado não aprova, e modelo ou requisitos sem resposta não deixam passar limpo.
+    bool GatesRequestedNotRun = false,
+    bool OptionalRequestedNotRun = false);
 
 /// <summary>
 /// Juízes determinísticos: cada um aplica critérios escritos e conferíveis aos achados da sua dimensão. Não há modelo aqui, e o
@@ -37,7 +42,7 @@ internal static class ReviewJudges
             "Dependências alteradas levam o arquivo de bloqueio junto."])
     ];
 
-    public static IReadOnlyList<JudgeResult> Evaluate(JudgeInput input)
+    public static IReadOnlyList<JudgeResult> Evaluate(JudgeInput input, IReadOnlyDictionary<string, JudgeResult>? overrides = null)
     {
         var results = new List<JudgeResult>();
         foreach (var dimension in Dimensions)
@@ -45,12 +50,16 @@ internal static class ReviewJudges
             var owned = input.Findings.Where(finding => ReviewRules.Find(finding.RuleId).Judge == dimension.Id).ToList();
             results.Add(Judge(dimension, owned, input));
         }
-        results.Add(NotRun(JudgeIds.Requirements, "Requisitos", "A revisão não recebeu requisitos nem critérios de aceite; este juiz entra quando houver uma atividade ligada à alteração.",
-            ["A alteração atende a descrição, as regras de negócio e os critérios de aceite da atividade."]));
+        results.Add(overrides?.GetValueOrDefault(JudgeIds.Requirements) ?? NotRun(JudgeIds.Requirements, "Requisitos", "A revisão não recebeu critérios de aceite: escreva-os para este juiz entrar.",
+            ["A alteração atende os critérios de aceite da atividade, e dá para apontar a linha do diff que atende cada um."]));
         results.Add(NotRun(JudgeIds.Dependency, "Dependências entre componentes", "O mapa de dependências entre módulos e repositórios ainda não existe (Q5).",
             ["Contratos, eventos e serviços que dependem do que mudou foram identificados."]));
-        results.Add(NotRun(JudgeIds.Model, "Revisão por modelo de IA", "Nenhuma análise de IA foi feita nesta revisão: a revisão por modelo ainda não existe (Q2), e o que está acima são só verificações determinísticas.",
-            ["Um modelo, em contexto separado do agente que implementou, procura defeitos que os padrões não alcançam."]));
+        results.Add(overrides?.GetValueOrDefault(JudgeIds.Model) ?? NotRun(JudgeIds.Model, "Revisão por modelo de IA", "Nenhuma análise de IA foi feita nesta revisão: você não a pediu (ela envia o diff e o código ao redor, sem segredos, ao provedor configurado), e o que está acima são só verificações determinísticas.",
+            ["Um modelo procura defeitos que os padrões não alcançam; o que ele aponta só vale com linha do diff e nunca bloqueia."]));
+        results.Add(overrides?.GetValueOrDefault(JudgeIds.Execution) ?? NotRun(JudgeIds.Execution, "Verificações do projeto", "Build, testes e lint do projeto não foram pedidos: eles rodam código do projeto e só com a sua autorização.",
+            ["As verificações que o próprio projeto define (build, testes, lint) passam com a alteração."]));
+        // Só aparece quando a pessoa pediu a consulta: o pedido envia pacotes e versões a um serviço público.
+        if (overrides?.GetValueOrDefault(JudgeIds.Supply) is { } supply) results.Add(supply);
         results.Add(Final(results, input));
         return results;
     }
@@ -66,11 +75,11 @@ internal static class ReviewJudges
         var blocking = owned.Where(IsBlocking).ToList();
         if (blocking.Count > 0)
             return new JudgeResult(dimension.Id, dimension.Name, ReviewVerdicts.Rejected,
-                $"{Plural(blocking.Count, "problema confirmado e grave")} contra os critérios.", dimension.Criteria, ids, true);
-        var warnings = owned.Where(finding => finding.Severity != QualitySeverities.Informational).ToList();
+                $"{BlockingText(blocking)} contra os critérios.", dimension.Criteria, ids, true);
+        var warnings = owned.Where(finding => RuleCatalog.ModeOf(finding) != RuleModes.Informative).ToList();
         if (warnings.Count > 0)
             return new JudgeResult(dimension.Id, dimension.Name, input.Truncated ? ReviewVerdicts.Inconclusive : ReviewVerdicts.ApprovedWithWarnings,
-                $"{Plural(warnings.Count, "ponto")} para conferir; nenhum é confirmado e grave.", dimension.Criteria, ids, true);
+                $"{Plural(warnings.Count, "ponto")} para conferir; nenhum bloqueia.", dimension.Criteria, ids, true);
         return new JudgeResult(dimension.Id, dimension.Name, input.Truncated ? ReviewVerdicts.Inconclusive : ReviewVerdicts.Approved,
             input.Truncated ? "Nada encontrado no que foi lido, mas a alteração não foi lida inteira." : "Nada encontrado contra os critérios nas linhas analisadas.",
             dimension.Criteria, ids, true);
@@ -95,7 +104,7 @@ internal static class ReviewJudges
 
         var blocking = input.Findings.Where(IsBlocking).ToList();
         if (blocking.Count > 0)
-            return (ReviewVerdicts.Rejected, $"{Plural(blocking.Count, "problema confirmado e grave")}: a entrega não deve seguir sem a correção.");
+            return (ReviewVerdicts.Rejected, $"{BlockingText(blocking)}: a entrega não deve seguir sem a correção.");
         if (judges.Any(judge => judge.Verdict == ReviewVerdicts.Rejected))
             return (ReviewVerdicts.Rejected, "Um juiz reprovou a alteração.");
 
@@ -104,15 +113,33 @@ internal static class ReviewJudges
                 ? "A alteração é grande demais para ser lida inteira: o que ficou de fora não foi avaliado."
                 : "Nenhum arquivo alterado pôde ser analisado linha a linha.");
 
-        var warnings = input.Findings.Where(finding => finding.Severity != QualitySeverities.Informational).ToList();
+        if (input.GatesRequestedNotRun)
+            return (ReviewVerdicts.Inconclusive, "Uma verificação do projeto que você pediu não rodou ou não terminou: sem o resultado dela, a revisão não aprova.");
+
+        var warnings = input.Findings.Where(finding => RuleCatalog.ModeOf(finding) != RuleModes.Informative).ToList();
         if (warnings.Count > 0)
-            return (ReviewVerdicts.ApprovedWithWarnings, $"{Plural(warnings.Count, "ponto")} para conferir, nenhum confirmado e grave.");
+            return (ReviewVerdicts.ApprovedWithWarnings, $"{Plural(warnings.Count, "ponto")} para conferir, nenhum bloqueia.");
+        if (input.OptionalRequestedNotRun)
+            return (ReviewVerdicts.ApprovedWithWarnings, "A revisão por modelo ou a conferência de requisitos que você pediu não rodou: o que passou é só o que as verificações determinísticas alcançam.");
         return (ReviewVerdicts.Approved, "Nenhum problema encontrado pelas verificações determinísticas.");
     }
 
-    // Só o que o motor provou (confirmado) e é grave bloqueia; hipótese e heurística pedem conferência, não barram.
-    public static bool IsBlocking(ReviewFinding finding) =>
-        finding.Confidence == FindingConfidences.Confirmed && QualitySeverities.Rank(finding.Severity) >= QualitySeverities.Rank(QualitySeverities.High);
+    // Bloqueia o achado cujo modo é "blocking": por padrão, só o que o motor provou (confirmado) e é grave; hipótese e heurística pedem
+    // conferência, não barram. O projeto pode pedir mais em rules: (o modo da regra), e então o achado bloqueia por escolha dele.
+    public static bool IsBlocking(ReviewFinding finding) => RuleCatalog.ModeOf(finding) == RuleModes.Blocking;
+
+    public static bool IsBlocking(string severity, string confidence) =>
+        confidence == FindingConfidences.Confirmed && QualitySeverities.Rank(severity) >= QualitySeverities.Rank(QualitySeverities.High);
+
+    // O que bloqueia sem ser confirmado e grave só bloqueia porque o projeto pediu: o relatório diz isso, em vez de chamar de provado.
+    private static string BlockingText(IReadOnlyList<ReviewFinding> blocking)
+    {
+        var proven = blocking.Count(finding => IsBlocking(finding.Severity, finding.Confidence));
+        var byProject = blocking.Count - proven;
+        if (byProject == 0) return Plural(proven, "problema confirmado e grave");
+        if (proven == 0) return Plural(byProject, "achado que bloqueia por regra do projeto");
+        return $"{Plural(proven, "problema confirmado e grave")} e {Plural(byProject, "achado que bloqueia por regra do projeto")}";
+    }
 
     private static string Plural(int count, string singular) =>
         count == 1 ? $"1 {singular}" : $"{count} {Pluralize(singular)}";
@@ -122,6 +149,7 @@ internal static class ReviewJudges
     {
         "problema confirmado e grave" => "problemas confirmados e graves",
         "ponto" => "pontos",
+        "achado que bloqueia por regra do projeto" => "achados que bloqueiam por regra do projeto",
         _ => text + "s"
     };
 }

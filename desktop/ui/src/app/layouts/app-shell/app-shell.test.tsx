@@ -5,9 +5,15 @@ import { MemoryRouter, useLocation } from 'react-router';
 import timelineFixture from '@contracts/fixtures/timeline/timeline.json';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ProjectSelectionProvider, useProjectSelectionContext } from '@/features/project-selection';
+import {
+  ProjectSelectionProvider,
+  useProjectSelectionContext,
+  type ProjectPickerPort
+} from '@/features/project-selection';
+import { beginEngineRequest } from '@/shared/api';
 import { AppProviders, Page } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
+import { hubHandlers } from '@/test/fake-hub-engine';
 
 import { AppShell } from './AppShell';
 import { NavEntry } from './NavEntry';
@@ -18,6 +24,19 @@ vi.mock('@tauri-apps/api/core', () => ({ invoke: (...args: unknown[]) => invoke(
 vi.mock('@tauri-apps/api/event', () => ({ listen: (...args: unknown[]) => listen(...args) }));
 
 const project = { projectId: 'p-1', displayName: 'EmpregaNetAPI', displayPath: '~\\EmpregaNetAPI' };
+
+/** O nome do item sem o resumo que o acompanha: o resumo é descrição, não parte do nome. */
+const labelOf = (link: HTMLElement) =>
+  Array.from(link.querySelectorAll('span')).find(
+    (node) => !node.hasAttribute('aria-hidden') && node.childElementCount === 0
+  )?.textContent;
+
+/** Os itens à vista: o jsdom não esconde o conteúdo de um <details> fechado, então ele é descontado aqui. */
+const shownLabels = (panel: HTMLElement) =>
+  within(panel)
+    .getAllByRole('link')
+    .filter((link) => !link.closest('details:not([open])'))
+    .map(labelOf);
 
 function Pick() {
   const { pick } = useProjectSelectionContext();
@@ -87,11 +106,11 @@ describe('AppShell · áreas', () => {
       within(nav)
         .getAllByRole('link')
         .map((link) => link.textContent)
-    ).toEqual(['Início', 'Engenharia', 'Gestão', 'Atividade', 'Conexões', 'Configurações']);
+    ).toEqual(['Início', 'Engenharia', 'Gestão', 'Histórico', 'Conexões', 'Configurações']);
     expect(within(nav).getByRole('link', { name: 'Início' })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: 'Engenharia' })).toHaveAttribute('href', '/projeto');
-    expect(within(nav).getByRole('link', { name: 'Atividade' })).toHaveAttribute('href', '/execucoes');
-    expect(within(nav).getByRole('link', { name: 'Conexões' })).toHaveAttribute('href', '/integracoes');
+    expect(within(nav).getByRole('link', { name: 'Histórico' })).toHaveAttribute('href', '/execucoes');
+    expect(within(nav).getByRole('link', { name: 'Conexões' })).toHaveAttribute('href', '/conexoes');
     expect(within(nav).getByRole('link', { name: 'Configurações' })).toHaveAttribute('href', '/configuracoes/ia');
   });
 
@@ -99,32 +118,153 @@ describe('AppShell · áreas', () => {
     renderShell();
 
     expect(screen.getAllByRole('navigation')).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: 'Recolher menu' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Esconder menu' })).not.toBeInTheDocument();
   });
 
-  it('dentro de uma área, o painel ao lado lista as telas dela e marca a atual', () => {
+  it('dentro de uma área, o painel ao lado lista as telas dela e marca a atual', async () => {
     renderShell('/projeto');
+    await userEvent.click(screen.getByRole('button', { name: 'escolher' }));
     const panel = areaPanel('Engenharia');
+    await within(panel).findByRole('link', { name: 'Resumo do projeto' });
 
-    expect(
-      within(panel)
-        .getAllByRole('link')
-        .map((link) => link.textContent)
-    ).toEqual([
-      'Visão geral',
-      'Padrões do projeto',
-      'Configurar',
+    expect(within(panel).getAllByRole('link').map(labelOf)).toEqual([
+      'Resumo do projeto',
+      'Regras e assistentes',
       'Pedidos',
       'Conhecimento',
       'Segurança',
       'Revisão de código',
       'Infraestrutura'
     ]);
-    expect(within(panel).getByRole('link', { name: 'Visão geral' })).toHaveAttribute('aria-current', 'page');
-    expect(within(panel).getByRole('link', { name: 'Padrões do projeto' })).toHaveAttribute('href', '/projeto/harness');
-    expect(within(panel).getByRole('link', { name: 'Configurar' })).toHaveAttribute('href', '/configurar');
+    expect(within(panel).getByRole('link', { name: 'Resumo do projeto' })).toHaveAttribute('aria-current', 'page');
+    // O resumo diz para que a tela serve sem entrar no nome do link.
+    expect(within(panel).getByRole('link', { name: 'Regras e assistentes' })).toHaveAccessibleDescription(
+      'Prepare e confira as regras da IA'
+    );
+    expect(within(panel).getByRole('link', { name: 'Regras e assistentes' })).toHaveAttribute(
+      'href',
+      '/projeto/harness'
+    );
     // Na barra, a área fica marcada como a atual também nas telas que não são a inicial dela.
     expect(within(areas()).getByRole('link', { name: 'Engenharia' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('sem projeto aberto, o painel das áreas que dependem dele avisa e leva à escolha; com projeto, o aviso sai', async () => {
+    const user = userEvent.setup();
+    renderShell('/projeto');
+    const panel = areaPanel('Engenharia');
+
+    expect(within(panel).getByText('Abra um projeto para liberar as outras telas.')).toBeInTheDocument();
+    await user.click(within(panel).getByRole('button', { name: 'Abrir um projeto' }));
+    expect(screen.getByRole('group', { name: 'Trocar de projeto' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'escolher' }));
+    await waitFor(() =>
+      expect(within(panel).queryByRole('button', { name: 'Abrir um projeto' })).not.toBeInTheDocument()
+    );
+  });
+
+  describe('enquanto o último projeto é reaberto', () => {
+    const recent = { id: 'r-1', displayName: 'EmpregaNetAPI', displayPath: '~\\EmpregaNetAPI', lastOpenedMs: 1 };
+    const notice = () => within(areaPanel('Engenharia')).queryByRole('button', { name: 'Abrir um projeto' });
+
+    function renderRestoring(picker: ProjectPickerPort) {
+      return render(
+        <AppProviders>
+          <ProjectSelectionProvider picker={picker} restoreLast>
+            <MemoryRouter initialEntries={['/projeto']}>
+              <AppShell>
+                <h1>Conteúdo</h1>
+              </AppShell>
+            </MemoryRouter>
+          </ProjectSelectionProvider>
+        </AppProviders>
+      );
+    }
+
+    it('o painel não pede para abrir um projeto: o aviso não aparece para sumir em seguida', async () => {
+      let finish: (opened: typeof project) => void = () => undefined;
+      const openRecent = vi.fn(() => new Promise<typeof project>((resolve) => (finish = resolve)));
+      renderRestoring({
+        pick: vi.fn(),
+        recents: vi.fn().mockResolvedValue([{ ...recent, available: true }]),
+        openRecent
+      });
+
+      expect(notice()).not.toBeInTheDocument();
+      await waitFor(() => expect(openRecent).toHaveBeenCalled());
+      expect(notice()).not.toBeInTheDocument();
+
+      await act(async () => finish(project));
+      expect(notice()).not.toBeInTheDocument();
+      await waitFor(() => expect(within(areaPanel('Engenharia')).getAllByRole('link')).toHaveLength(7));
+    });
+
+    it.each([
+      ['não há recente', () => Promise.resolve([]), undefined],
+      ['a pasta do último sumiu', () => Promise.resolve([{ ...recent, available: false }]), undefined],
+      ['o host não lista os recentes', () => Promise.reject(new Error('host')), undefined],
+      [
+        'a reabertura falha',
+        () => Promise.resolve([{ ...recent, available: true }]),
+        () => Promise.reject(new Error('sumiu'))
+      ]
+    ])('quando %s, o aviso aparece assim que a restauração termina', async (_case, recents, openRecent) => {
+      renderRestoring({ pick: vi.fn(), recents, openRecent: openRecent ?? vi.fn() });
+
+      expect(await within(areaPanel('Engenharia')).findByRole('button', { name: 'Abrir um projeto' })).toBeVisible();
+      expect(
+        within(areaPanel('Engenharia')).getByText('Abra um projeto para liberar as outras telas.')
+      ).toBeInTheDocument();
+    });
+  });
+
+  it('o botão Atividade do topo diz o que abre, sem mudar o nome', () => {
+    renderShell();
+
+    const toggle = screen.getByRole('button', { name: 'Atividade' });
+    expect(toggle).toHaveAttribute('title', 'O que espera você e o que está rodando');
+  });
+
+  it('sem projeto, o painel mostra só o que funciona e guarda o resto em "Depois de abrir um projeto"', async () => {
+    renderShell('/pedido');
+    const panel = areaPanel('Engenharia');
+
+    expect(shownLabels(panel)).toEqual(['Pedidos', 'Infraestrutura']);
+    const later = within(panel).getByText('Depois de abrir um projeto');
+    await userEvent.click(later);
+    expect(shownLabels(panel)).toEqual([
+      'Pedidos',
+      'Infraestrutura',
+      'Resumo do projeto',
+      'Regras e assistentes',
+      'Conhecimento',
+      'Segurança',
+      'Revisão de código'
+    ]);
+  });
+
+  it('sem projeto, a seção guardada abre sozinha quando a tela atual é uma delas', () => {
+    renderShell('/seguranca');
+
+    expect(within(areaPanel('Engenharia')).getByRole('link', { name: 'Segurança' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+  });
+
+  it('com projeto, todas as telas ficam à vista e a seção guardada some', async () => {
+    renderShell('/projeto');
+    await userEvent.click(screen.getByRole('button', { name: 'escolher' }));
+
+    const panel = areaPanel('Engenharia');
+    await waitFor(() => expect(within(panel).getAllByRole('link')).toHaveLength(7));
+    expect(within(panel).queryByText('Depois de abrir um projeto')).not.toBeInTheDocument();
+  });
+
+  it('as áreas que não dependem de um projeto não trazem o aviso', () => {
+    renderShell('/execucoes');
+    expect(within(areaPanel('Histórico')).queryByRole('button', { name: 'Abrir um projeto' })).not.toBeInTheDocument();
   });
 
   it('numa tela interna a área segue marcada, como conjunto, e a Visão geral não', () => {
@@ -132,24 +272,20 @@ describe('AppShell · áreas', () => {
 
     expect(within(areas()).getByRole('link', { name: 'Engenharia' })).toHaveAttribute('aria-current', 'true');
     const panel = areaPanel('Engenharia');
-    expect(within(panel).getByRole('link', { name: 'Padrões do projeto' })).toHaveAttribute('aria-current', 'page');
-    expect(within(panel).getByRole('link', { name: 'Visão geral' })).not.toHaveAttribute('aria-current');
+    expect(within(panel).getByRole('link', { name: 'Regras e assistentes' })).toHaveAttribute('aria-current', 'page');
+    expect(within(panel).getByRole('link', { name: 'Resumo do projeto' })).not.toHaveAttribute('aria-current');
   });
 
-  it('Gestão, Atividade, Conexões e Configurações têm cada uma o seu painel', () => {
+  it('Gestão, Histórico, Conexões e Configurações têm cada uma o seu painel', () => {
     const cases: [string, string, string[]][] = [
-      ['/gestao', 'Gestão', ['Portfólio', 'Acompanhamento', 'Assistente', 'Relatório']],
-      ['/linha-do-tempo', 'Atividade', ['Execuções', 'Histórico']],
-      ['/cloud', 'Conexões', ['Serviços', 'Nuvem', 'Modelos de IA']],
+      ['/portfolio', 'Gestão', ['Portfólio', 'Assistente']],
+      ['/linha-do-tempo', 'Histórico', ['Execuções', 'Para revisar', 'Uso de modelos', 'Histórico do projeto']],
+      ['/cloud', 'Conexões', ['Visão geral', 'Serviços', 'Nuvem', 'Modelos de IA', 'Agentes de IA']],
       ['/configuracoes/diagnostico', 'Configurações', ['Modelos de IA', 'Diagnóstico', 'Sobre']]
     ];
     for (const [route, name, items] of cases) {
       const { unmount } = renderShell(route);
-      expect(
-        within(areaPanel(name))
-          .getAllByRole('link')
-          .map((link) => link.textContent)
-      ).toEqual(items);
+      expect(shownLabels(areaPanel(name))).toEqual(items);
       expect(within(areas()).getByRole('link', { name })).toHaveAttribute('aria-current');
       unmount();
     }
@@ -158,13 +294,57 @@ describe('AppShell · áreas', () => {
   it('um item com abas fica marcado em qualquer uma delas, e a página mostra as abas', () => {
     renderShell('/projeto/catalogo', <Page title="Catálogo" />);
 
-    expect(within(areaPanel('Engenharia')).getByRole('link', { name: 'Padrões do projeto' })).toHaveAttribute(
+    expect(within(areaPanel('Engenharia')).getByRole('link', { name: 'Regras e assistentes' })).toHaveAttribute(
       'aria-current',
       'page'
     );
-    const tabs = screen.getByRole('navigation', { name: 'Seções de Padrões do projeto' });
-    expect(within(tabs).getByRole('link', { name: 'Catálogo' })).toHaveAttribute('aria-current', 'page');
+    const tabs = screen.getByRole('navigation', { name: 'Seções de Regras e assistentes' });
+    expect(within(tabs).getByRole('link', { name: 'Biblioteca de capacidades' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
     expect(within(tabs).getByRole('link', { name: 'Estado e revisões' })).toHaveAttribute('href', '/projeto/harness');
+  });
+
+  it('Configurar é uma aba de Regras e assistentes, e o item fica marcado nela', () => {
+    renderShell('/configurar', <Page title="Configurar" />);
+
+    const tabs = screen.getByRole('navigation', { name: 'Seções de Regras e assistentes' });
+    expect(within(tabs).getByRole('link', { name: 'Configurar' })).toHaveAttribute('aria-current', 'page');
+    expect(within(areaPanel('Engenharia')).getByRole('link', { name: 'Regras e assistentes' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    expect(within(areas()).getByRole('link', { name: 'Engenharia' })).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('Agentes de IA é um item de Conexões, e Pedidos já não divide a tela com ele', () => {
+    renderShell('/agentes', <Page title="Agentes de IA" />);
+
+    expect(within(areas()).getByRole('link', { name: 'Conexões' })).toHaveAttribute('aria-current', 'true');
+    expect(within(areaPanel('Conexões')).getByRole('link', { name: 'Agentes de IA' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    expect(screen.queryByRole('navigation', { name: /^Seções de/ })).not.toBeInTheDocument();
+  });
+
+  it('a Visão geral das conexões só fica marcada na própria tela, não nas telas abaixo do mesmo prefixo', () => {
+    const { unmount } = renderShell('/conexoes', <Page title="Visão geral" />);
+    expect(within(areaPanel('Conexões')).getByRole('link', { name: /Visão geral/ })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    unmount();
+
+    renderShell('/conexoes/modelos', <Page title="Modelos de IA" />);
+    expect(within(areaPanel('Conexões')).getByRole('link', { name: /Visão geral/ })).not.toHaveAttribute(
+      'aria-current'
+    );
+    expect(within(areaPanel('Conexões')).getByRole('link', { name: /Modelos de IA/ })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
   });
 
   it('a tela que não divide item com outra não mostra abas', () => {
@@ -184,9 +364,9 @@ describe('AppShell · áreas', () => {
     expect(new Set(icons).size).toBe(icons.length);
   });
 
-  it('sem projeto aberto, a Gestão abre no Portfólio; com projeto, no Acompanhamento dele', async () => {
+  it('sem projeto aberto, a Gestão abre no Portfólio; com projeto, no Andamento dele', async () => {
     renderShell();
-    // Sem projeto, o Acompanhamento ficaria vazio.
+    // Sem projeto, o Andamento ficaria vazio.
     expect(within(areas()).getByRole('link', { name: 'Gestão' })).toHaveAttribute('href', '/portfolio');
 
     await userEvent.click(screen.getByRole('button', { name: 'escolher' }));
@@ -215,7 +395,7 @@ describe('AppShell · áreas', () => {
     main.scrollTo = vi.fn();
     expect(main).not.toHaveFocus();
 
-    await userEvent.click(within(areaPanel('Engenharia')).getByRole('link', { name: 'Padrões do projeto' }));
+    await userEvent.click(within(areaPanel('Engenharia')).getByRole('link', { name: 'Regras e assistentes' }));
 
     expect(screen.getByTestId('where')).toHaveTextContent('/projeto/harness');
     expect(main.scrollTo).toHaveBeenCalledWith({ top: 0 });
@@ -230,15 +410,33 @@ describe('AppShell · áreas', () => {
     expect(screen.getByRole('main')).toHaveFocus();
   });
 
-  it('a navegação por teclado segue a ordem do documento: atalho, marca, áreas', async () => {
+  it('a navegação por teclado segue a ordem do documento: atalho, marca, barra de título, áreas', async () => {
     renderShell();
+    const titleBar = within(screen.getByRole('banner'));
 
     await userEvent.tab();
     expect(screen.getByRole('button', { name: 'Ir para o conteúdo' })).toHaveFocus();
     await userEvent.tab();
     expect(screen.getByRole('link', { name: /Spock Studio/ })).toHaveFocus();
     await userEvent.tab();
+    expect(titleBar.getAllByRole('button')[0]).toHaveFocus();
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.tab();
     expect(screen.getByRole('link', { name: 'Início' })).toHaveFocus();
+  });
+
+  it('a barra de título mostra os controles da janela só dentro do aplicativo desktop', async () => {
+    const browser = renderShell();
+    expect(screen.queryByRole('group', { name: 'Controles da janela' })).not.toBeInTheDocument();
+    browser.unmount();
+
+    (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
+    invoke.mockResolvedValue('ready');
+    renderShell();
+
+    expect(await screen.findByRole('group', { name: 'Controles da janela' })).toBeInTheDocument();
   });
 
   it('não tem violações estruturais de acessibilidade, no início e dentro de uma área', async () => {
@@ -248,6 +446,69 @@ describe('AppShell · áreas', () => {
 
     const { container } = renderShell('/projeto');
     await expectNoA11yViolations(container);
+  });
+});
+
+describe('AppShell · trabalho do motor', () => {
+  it('uma espera longa acende a linha no alto da área de trabalho, e ela apaga quando acaba', async () => {
+    vi.useFakeTimers();
+    try {
+      renderShell();
+      expect(screen.queryByTestId('engine-working')).not.toBeInTheDocument();
+
+      let end!: () => void;
+      act(() => {
+        end = beginEngineRequest();
+      });
+      act(() => vi.advanceTimersByTime(600));
+      expect(screen.getByTestId('engine-working')).toBeInTheDocument();
+
+      act(() => end());
+      act(() => vi.advanceTimersByTime(500));
+      expect(screen.queryByTestId('engine-working')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('AppShell · ajuda', () => {
+  it('o botão do topo abre o mapa das áreas em linguagem simples, que se fecha com Esc', async () => {
+    renderShell();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ajuda' }));
+
+    const help = screen.getByRole('dialog', { name: 'Ajuda' });
+    expect(within(help).getByText('Prazos, riscos e entregas, sem precisar abrir código.')).toBeInTheDocument();
+    expect(
+      within(help)
+        .getAllByRole('term')
+        .map((term) => term.textContent)
+    ).toEqual(['Início', 'Engenharia', 'Gestão', 'Histórico', 'Conexões', 'Configurações']);
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ajuda' })).not.toBeInTheDocument());
+  });
+
+  it('"Ver os primeiros passos" leva ao Início e traz o guia de volta, mesmo o ocultado', async () => {
+    window.localStorage.setItem('spock.setup', 'hidden');
+    renderShell('/execucoes');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ajuda' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Ver os primeiros passos' }));
+
+    expect(screen.getByTestId('where')).toHaveTextContent('/');
+    expect(window.localStorage.getItem('spock.setup')).toBe('shown');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ajuda' })).not.toBeInTheDocument());
+  });
+
+  it('"Ver os atalhos de teclado" troca a ajuda pela lista de atalhos', async () => {
+    renderShell();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ajuda' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Ver os atalhos de teclado' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Atalhos de teclado' })).toBeInTheDocument();
   });
 });
 
@@ -431,7 +692,7 @@ describe('AppShell · atividade', () => {
     renderShell();
 
     const link = await within(areas()).findByRole('link', {
-      name: /Atividade.*1 aguardando aprovação, 2 em andamento/
+      name: /Histórico.*1 aguardando aprovação, 2 em andamento/
     });
     expect(link).toHaveAttribute('href', '/execucoes');
     expect(toggle()).toHaveAccessibleName(/1 aguardando aprovação, 2 em andamento/);
@@ -442,8 +703,37 @@ describe('AppShell · atividade', () => {
     renderShell('/linha-do-tempo');
 
     expect(
-      await within(areaPanel('Atividade')).findByRole('link', { name: /Execuções.*3 em andamento/ })
+      await within(areaPanel('Histórico')).findByRole('link', { name: /Execuções.*3 em andamento/ })
     ).toBeInTheDocument();
+  });
+
+  it('o item Para revisar leva o número de execuções que esperam aprovação, e só ele', async () => {
+    host({ running: 3, awaitingApproval: 2 });
+    renderShell('/linha-do-tempo');
+
+    const panel = areaPanel('Histórico');
+    const review = await within(panel).findByRole('link', { name: /Para revisar.*2 execuções esperam você/ });
+    expect(review).toHaveAttribute('href', '/para-revisar');
+    expect(within(panel).getByRole('link', { name: /Histórico do projeto/ })).not.toHaveTextContent(/\d/);
+  });
+
+  it('a barra de status avisa o que espera aprovação, com a leitura do indicador de execuções, e leva à Central', async () => {
+    host({ running: 0, awaitingApproval: 1 });
+    renderShell('/projeto');
+
+    const link = await within(screen.getByRole('contentinfo')).findByRole('link', { name: '1 execução espera você' });
+
+    expect(link).toHaveAttribute('href', '/para-revisar');
+    await userEvent.click(link);
+    expect(screen.getByTestId('where')).toHaveTextContent('/para-revisar');
+  });
+
+  it('sem nada aprovado a esperar, a barra de status não mostra o aviso', async () => {
+    host({ running: 1, awaitingApproval: 0 });
+    renderShell('/projeto');
+
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('engine_request', expect.anything()));
+    expect(within(screen.getByRole('contentinfo')).queryByRole('link', { name: /espera|esperam/ })).toBeNull();
   });
 
   it('sem nada andando o link fica só com o nome', async () => {
@@ -451,7 +741,7 @@ describe('AppShell · atividade', () => {
     renderShell();
 
     await waitFor(() => expect(invoke).toHaveBeenCalledWith('engine_request', expect.anything()));
-    expect(within(areas()).getByRole('link', { name: 'Atividade' })).toBeInTheDocument();
+    expect(within(areas()).getByRole('link', { name: 'Histórico' })).toBeInTheDocument();
   });
 
   it('se a leitura falha o menu segue sem aviso e sem erro na tela', async () => {
@@ -459,7 +749,7 @@ describe('AppShell · atividade', () => {
     renderShell();
 
     await waitFor(() => expect(invoke).toHaveBeenCalledWith('engine_request', expect.anything()));
-    expect(within(areas()).getByRole('link', { name: 'Atividade' })).toBeInTheDocument();
+    expect(within(areas()).getByRole('link', { name: 'Histórico' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -467,7 +757,7 @@ describe('AppShell · atividade', () => {
     renderShell();
 
     expect(invoke).not.toHaveBeenCalled();
-    expect(within(areas()).getByRole('link', { name: 'Atividade' })).toBeInTheDocument();
+    expect(within(areas()).getByRole('link', { name: 'Histórico' })).toBeInTheDocument();
   });
 
   it('o painel começa fechado; o botão do topo o abre, leva o foco para ele e diz que está aberto', async () => {
@@ -620,19 +910,82 @@ describe('AppShell · atividade', () => {
   });
 });
 
+describe('AppShell · conexões na barra de status', () => {
+  const statusbar = () => screen.getByRole('contentinfo');
+  const attention = { name: '2 conexões precisam de atenção' };
+
+  /** O motor responde às leituras da Visão geral; `refuse` o faz recusar tudo, como um motor que parou. */
+  const host = (refuse = false) => {
+    (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
+    type Envelope = { method?: string; params?: Record<string, unknown> };
+    invoke.mockImplementation(async (command: string, args?: { envelope?: Envelope }) => {
+      if (command === 'engine_status') return 'ready';
+      const method = args?.envelope?.method ?? '';
+      const handler = hubHandlers[method];
+      if (refuse || !handler) throw { code: 'ENGINE_STOPPED', message: 'motor parado' };
+      return handler(args?.envelope?.params ?? {});
+    });
+  };
+
+  it('com o motor pronto e conexões a olhar, a barra avisa e leva à Visão geral', async () => {
+    host();
+    renderShell('/projeto');
+
+    const link = await within(statusbar()).findByRole('link', attention);
+
+    expect(link).toHaveAttribute('href', '/conexoes');
+    await userEvent.click(link);
+    expect(screen.getByTestId('where')).toHaveTextContent('/conexoes');
+  });
+
+  it('se a leitura falha, a barra segue sem o aviso e sem erro na tela', async () => {
+    host(true);
+    renderShell('/projeto');
+
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('engine_request', expect.anything()));
+    expect(within(statusbar()).queryByRole('link', { name: /conexões? precisa/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(within(statusbar()).getByRole('status')).toHaveTextContent('Pronto para usar');
+  });
+
+  it('fora do aplicativo não aparece e não pergunta nada ao motor', () => {
+    renderShell('/projeto');
+
+    expect(within(statusbar()).queryByRole('link', { name: /conexões? precisa/ })).not.toBeInTheDocument();
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('enquanto o motor não está pronto não pergunta', async () => {
+    (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
+    invoke.mockResolvedValue('starting');
+    renderShell('/projeto');
+
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Iniciando o motor'));
+    expect(invoke).not.toHaveBeenCalledWith('engine_request', expect.anything());
+  });
+
+  it('não tem violações estruturais de acessibilidade com o aviso à vista', async () => {
+    host();
+    const { container } = renderShell('/projeto');
+    await within(statusbar()).findByRole('link', attention);
+
+    await expectNoA11yViolations(container);
+  });
+});
+
 describe('AppShell · menu recolhível', () => {
   it('recolhe e expande o painel da área; a barra de áreas continua no lugar', async () => {
     renderShell('/projeto');
-    const button = screen.getByRole('button', { name: 'Recolher menu' });
+    const button = screen.getByRole('button', { name: 'Esconder menu' });
     expect(button).toHaveAttribute('aria-expanded', 'true');
 
     await userEvent.click(button);
 
     expect(queryAreaPanel('Engenharia')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Expandir menu' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Mostrar menu' })).toHaveAttribute('aria-expanded', 'false');
     expect(within(areas()).getByRole('link', { name: 'Engenharia' })).toHaveAttribute('href', '/projeto');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Expandir menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar menu' }));
     expect(areaPanel('Engenharia')).toBeInTheDocument();
   });
 
@@ -646,12 +999,12 @@ describe('AppShell · menu recolhível', () => {
 
   it('lembra a escolha na próxima vez que o aplicativo abre', async () => {
     const { unmount } = renderShell('/projeto');
-    await userEvent.click(screen.getByRole('button', { name: 'Recolher menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Esconder menu' }));
     unmount();
 
     renderShell('/projeto');
 
-    expect(screen.getByRole('button', { name: 'Expandir menu' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mostrar menu' })).toBeInTheDocument();
     expect(queryAreaPanel('Engenharia')).not.toBeInTheDocument();
   });
 
@@ -660,16 +1013,16 @@ describe('AppShell · menu recolhível', () => {
     renderShell('/projeto');
     expect(queryAreaPanel('Engenharia')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Expandir menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar menu' }));
     const panel = areaPanel('Engenharia');
-    within(panel).getByRole('link', { name: 'Configurar' }).focus();
+    within(panel).getByRole('link', { name: 'Pedidos' }).focus();
     await userEvent.keyboard('{Escape}');
     expect(queryAreaPanel('Engenharia')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Expandir menu' }));
-    await userEvent.click(within(areaPanel('Engenharia')).getByRole('link', { name: 'Configurar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar menu' }));
+    await userEvent.click(within(areaPanel('Engenharia')).getByRole('link', { name: 'Pedidos' }));
 
-    expect(screen.getByTestId('where')).toHaveTextContent('/configurar');
+    expect(screen.getByTestId('where')).toHaveTextContent('/pedido');
     expect(queryAreaPanel('Engenharia')).not.toBeInTheDocument();
   });
 
@@ -697,15 +1050,15 @@ describe('AppShell · painel inferior', () => {
   const panel = () => screen.getByRole('region', { name: 'Painel inferior' });
   const statusbar = () => screen.getByRole('contentinfo');
 
-  it('Ctrl+J abre o painel; a Saída fora do aplicativo diz que não há motor', async () => {
+  it('Ctrl+J abre o painel; o Registro fora do aplicativo diz que não há motor', async () => {
     renderShell();
     expect(screen.queryByRole('region', { name: 'Painel inferior' })).not.toBeInTheDocument();
 
     await userEvent.keyboard('{Control>}j{/Control}');
-    await userEvent.click(within(panel()).getByRole('tab', { name: 'Saída' }));
+    await userEvent.click(within(panel()).getByRole('tab', { name: 'Registro' }));
 
-    expect(within(panel()).getByRole('tab', { name: 'Saída' })).toHaveAttribute('aria-selected', 'true');
-    expect(within(panel()).getByText('Sem motor local, não há saída nesta prévia.')).toBeInTheDocument();
+    expect(within(panel()).getByRole('tab', { name: 'Registro' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(panel()).getByText('Sem motor local, não há registro nesta prévia.')).toBeInTheDocument();
   });
 
   it('o atalho do terminal abre na aba Terminal, que explica onde ele roda', async () => {
@@ -720,7 +1073,7 @@ describe('AppShell · painel inferior', () => {
 
   it('o botão da barra de status alterna a aba e fecha quando ela já está à vista', async () => {
     renderShell();
-    const output = within(statusbar()).getByRole('button', { name: 'Saída' });
+    const output = within(statusbar()).getByRole('button', { name: 'Registro' });
 
     await userEvent.click(output);
     expect(panel()).toBeVisible();
@@ -736,7 +1089,7 @@ describe('AppShell · painel inferior', () => {
     within(panel()).getByRole('tab', { name: 'Terminal' }).focus();
 
     await userEvent.keyboard('{ArrowRight}');
-    expect(within(panel()).getByRole('tab', { name: 'Saída' })).toHaveFocus();
+    expect(within(panel()).getByRole('tab', { name: 'Registro' })).toHaveFocus();
 
     const divider = within(panel()).getByRole('separator', { name: 'Altura do painel inferior' });
     const before = Number(divider.getAttribute('aria-valuenow'));

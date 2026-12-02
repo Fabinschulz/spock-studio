@@ -8,14 +8,52 @@
 
 | Item | Situação | Onde |
 | --- | --- | --- |
-| Fluxos internos de Gestão (Portfólio, Acompanhamento, Assistente, Relatório) | Entregues em G-1 a G-7. Sobra a validação com dados reais, que depende de o dono vincular e sincronizar uma ferramenta (DG5): portfólio com pontos de atenção, faixa e abas do Acompanhamento com números, e o Relatório com dados | [workspace-unificado.md §10](redesign/workspace-unificado.md) |
+| Fluxos internos de Gestão (Portfólio, Andamento, Assistente, Relatório) | Entregues em G-1 a G-7. Portfólio, Andamento (todas as abas), Relatório e Assistente foram vistos com números em 2026-11-29, sobre dados sintéticos semeados na pasta de dados (não há conector falso: GitHub e Jira têm endereço fixo). Sobra a validação com dados reais, que depende de o dono vincular e sincronizar uma ferramenta (DG5): campos reais, limite de chamadas e repositório grande | [workspace-unificado.md §10](redesign/workspace-unificado.md) |
 | Fluxos internos de Configurações (Modelos de IA, Diagnóstico, Sobre) | Entregues em CF1 a CF5 (#215 a #221). Sobram: ver os estados que exigem uma chave real aceita ou recusada por um provedor (provedor conectado, com erro, finalidades, remover, trocar a chave), a inteligência local indisponível e o botão "Reiniciar o motor" na tela dos modelos sem o app ter sido visto com ele; e a cor da ajuda do `TextField`, que na biblioteca é a cor de destaque e parece link ou sucesso | [configuracoes.md](redesign/configuracoes.md) |
+| Escopo antes de Da ideia ao projeto e camada HTTP do esqueleto | Entregues: a tela pergunta o que criar (só frontend, só backend ou os dois), o sistema que já existe (pasta, repositório ou Swagger) e onde o código vive; o escopo entra em todos os prompts, reprova a arquitetura que cria o que não foi pedido, é gravado em `.spock/arquitetura/escopo.json` e o esqueleto o segue (só frontend: sem backend, com `/api` do nginx apontando para `API_UPSTREAM`). Todo frontend React nasce com a camada HTTP (`http` sobre axios, interceptor de 401, erro de domínio, TanStack Query e alias `@/`), com versões exatas pela política do catálogo. Sobra rodar a jornada com um modelo real e com o agente de uma IDE real, e conferir as telas no app | [workspace-unificado.md](redesign/workspace-unificado.md) |
 | Configurar: T6, P4, P5, P6, PL2 e RS3 | Sessão própria, um PR | [configurar.md](redesign/configurar.md) |
 | Aba IDEs em Conexões e resíduos da etapa 2 do ciclo 2 | Um commit na branch `feat/ciclo2-etapas-1-2` do GitHub que nunca entrou no master (o PR #137 foi mergeado antes dele). Precisa de rebase; parte já foi feita por outros PRs (a reversão com `ConfirmAction` entrou no C2 do Configurar) | [SPOCK_IMPLEMENTATION_ROADMAP.md](plataforma/SPOCK_IMPLEMENTATION_ROADMAP.md) |
 
 ## 2. Bloqueado pela chave de modelo do dono
 
-Nada rodou ainda com um modelo real. Tudo abaixo espera uma chave com limite de gasto.
+Em 2026-11-26 a 28 rodou uma campanha com modelos reais (OpenAI e Anthropic) por um gateway de revenda, com chave temporária
+(cancelada pelo dono em 2026-12-01):
+evals de gestão, Fase A (passou inteira com `gpt-5.6-sol` e `claude-opus-4-8`), fluxo de engenharia, desenho de IaC,
+assistente, revisão de qualidade e o estágio de modelo do Boot. O resultado está em [validacao-real.md](validacao-real.md). Como o gateway não verifica os modelos e oscilou (timeouts e
+502), os números servem para achar defeito, não como linha de base definitiva. O que segue espera uma chave oficial com
+limite de gasto, ou uma pessoa na frente da tela:
+
+- **Remedir com chave oficial:** as linhas de base dos evals de gestão (`datasets/management-baseline-*.json`, medidas pelo
+  gateway) e o teto de ~210 s do gateway, que derrubou a Arquitetura da Fase A com os modelos de topo (com modelos mais
+  rápidos ela passou).
+- **Fragilidade da Fase A (atenuada, confirmada por uma rodada):** a justificativa da stack da Arquitetura era recusada em
+  parte das rodadas nos dois provedores (faltavam os fatores da pergunta 10.1 do frontend). Em 2026-11-29 a recusa passou a
+  dizer o motivo por escolha (#252), o prompt pede fatores próprios para o frontend e cada etapa tem três tentativas em vez
+  de duas (#270). Na rodada seguinte a Fase A passou inteira nos dois provedores (Anthropic na segunda tentativa da
+  Arquitetura, OpenAI na primeira); é uma rodada só, então ainda não mede a taxa. "Gerar de novo" na tela refazia o
+  mesmo pedido e repetia o erro; agora o motor guarda, só na memória do processo, as verificações que a última geração
+  daquelas mesmas entradas não passou e as leva já na primeira tentativa da seguinte (sem mudar o contrato nem a tela).
+  Falta confirmar com modelo real que a segunda geração converge mais.
+- **Confirmar com modelo real:** a resolução de citações de trecho (#248) e a chave repetida no JSON (#247) foram
+  mergeadas sem rodada que as exercitasse; nenhuma das duas voltou a aparecer nas rodadas seguintes.
+- **Teto do fluxo de engenharia (decidido em 2026-11-29):** o padrão subiu de 8.000 para 20.000 tokens por execução
+  (`ModelBudgets`, ajustável de 2.000 a 64.000 em Configurações). Com 8.000 o juiz por modelo não rodava
+  (`MODEL_BUDGET_EXCEEDED` e `JUDGE_NOT_RUN`) em quase toda execução com modelo de topo. Falta uma rodada com modelo real
+  para confirmar que o juiz passa a rodar e medir o gasto médio por execução. Em 2026-11-29, pelo aplicativo e com o teto de
+  20.000, o juiz **continuou sem rodar** (o planejamento e a arquitetura, 2 chamadas, contaram 23.633 tokens de entrada),
+  porque o gateway soma uns 10 mil tokens de cache a cada chamada. Numa rodada de testes vivos no mesmo dia, com o prefixo
+  do gateway menor na Anthropic (cerca de 4 mil tokens), o juiz **rodou nas 3 execuções** da `claude-opus-4-8` (notas de 4 a
+  5), sem `MODEL_BUDGET_EXCEEDED`; com a OpenAI (prefixo de uns 10 mil) rodou em 1 de 3. O teto novo ajuda, mas o resultado
+  depende do que o provedor ou o gateway acrescenta por chamada. Só com chave oficial dá para medir o gasto real.
+- **Rodados com a Anthropic em 2026-11-29** (`claude-opus-4-8`, pelo aplicativo): Modelos de IA com os dois provedores,
+  Da ideia ao projeto, Revisão de código, Pedido de engenharia, Assistente (resposta direta e em etapas) e o Assistente de
+  vários projetos; ver [validacao-real.md](validacao-real.md). Sobram aqui: a conferência da chave marcou "Com erro" por um
+  timeout passageiro do gateway (a segunda conferência passou), e a justificativa da stack da Arquitetura reprovou duas vezes
+  com o mesmo texto de ideia (a segunda geração veio idêntica, mesmos tokens, e só passou com a ideia mais detalhada): "Gerar
+  de novo" reenvia o mesmo pedido, então não ajuda quando a resposta é repetida.
+- **Nunca rodados com modelo real:** Gemini (sem chave), o Boot de segunda etapa com projeto real e a escolha do segundo
+  estágio (o modelo não mudou nenhum resultado das 14 frases), a cópia do Relatório para a área de transferência (o clique
+  automatizado dispara o aviso de permissão do WebView, e só um clique de pessoa vale) e a conferência com leitor de tela, no §5.
 
 - **H0-7 / W2-4**: `scripts/live-validation.py` com orçamento pequeno; relatório com fluxos, tokens, latência e falhas.
   Fontes: [hub](engineering-intelligence-hub/ROADMAP.md), [evolução](ai-engineering-platform/SPOCK_EVOLUTION_ROADMAP.md),
@@ -23,8 +61,14 @@ Nada rodou ainda com um modelo real. Tudo abaixo espera uma chave com limite de 
 - **W4-1, W4-2 e W4-3 pelo motor** (modo Chave): juiz com modelo e estabilidade do `project.design` em várias rodadas. O
   modo Sessão já está feito. Mesmo item que o **MM-5** do [desenho dos modos](modos-de-modelo/DESENHO.md).
 - **C5 do hub**: homologação multi-IDE.
-- **Grupos da [validação real](validacao-real.md)** ainda não rodados: modelo e assistente, evals de gestão, fase A (Da
-  ideia ao projeto) e a investigação da fase G com modelo.
+- **Grupos da [validação real](validacao-real.md)** ainda não rodados: GitHub, Jira, cofre no Linux e no macOS. Modelo e
+  assistente, evals de gestão, fluxo de engenharia, IaC com IA e a investigação da fase G já rodaram (ver acima); a Fase A
+  rodou só na Especificação.
+- **Prazo do caso nos evals de gestão ao vivo (#335):** o caso pedia 360 s de orçamento e tinha 420 s de prazo; o runtime
+  corta a investigação com modelo em 300 s e uma chamada que começa no fim do orçamento ainda leva o prazo de chat, então
+  o caso podia ser cancelado em vez de devolver o ack com `LIMIT_TIME`. Agora o orçamento pedido é o teto do runtime e o
+  prazo é orçamento + prazo do cliente de chat + 15 s (440 s no padrão). A conta tem dois testes sem rede; **falta rodar**
+  `ManagementEvalLiveTests` com chave e ver, num caso que estoure o tempo, o ack com `LIMIT_TIME` no relatório.
 
 ## 3. Decisões do dono
 
@@ -39,6 +83,7 @@ Nada rodou ainda com um modelo real. Tudo abaixo espera uma chave com limite de 
 | Licenças e marca | D-02 Terraform (parecer), D-08 (confirmação de dois fornecedores), D-09 EULA (redação), D-10 política (aprovação; o `--enforce` só entra depois), D-11 validador JSON Schema, D-12 marca (parecer) | [LICENSE_DECISIONS.md](compliance/LICENSE_DECISIONS.md) |
 | Distribuição | Certificado de assinatura no Windows; macOS fora da primeira versão (exige assinatura, notarização e conta Apple) | [distribuicao.md](distribuicao.md) |
 | Workspace unificado | D1 tema claro, D2 jornadas com Playwright no repositório e no CI, D3 área Projetos e organização, D4 painel de atividade aberto por padrão | [workspace-unificado.md §10](redesign/workspace-unificado.md) |
+| Reabertura do último projeto | Enquanto o host reabre o último projeto, o painel já não mostra o aviso "Abra um projeto" (#335, `restoring` em `use-project-selection.ts`). O seletor do topo ("Nenhum projeto aberto"), o grupo "Depois de abrir um projeto" e o estado sem projeto das telas ainda aparecem e somem nesse intervalo. Decidir se os três também esperam: quem não tem projeto para reabrir passaria a ver o estado vazio com um pequeno atraso | `AreaPanel.tsx`, `project-switcher.tsx`, `no-project-state.tsx` |
 | Auditoria SRP | NET-S09 e RS-17, registradas no fim da auditoria | — |
 
 ## 4. Entregas não iniciadas ou parciais
@@ -46,8 +91,9 @@ Nada rodou ainda com um modelo real. Tudo abaixo espera uma chave com limite de 
 ### Plataforma de engenharia com IA e hub
 
 - **W0-1, parcial**: falta o aviso do corte de 24.000 caracteres feito no motor (pede campo novo no contrato).
-- **C-1 / F3 MCP v2, parcial**: erros tipados, `tools/list_changed` (também no roadmap de nuvem), contrato das demais
-  ferramentas, prefixo `spock_` e `iac_validate` honesto.
+- **C-1 / F3 MCP v2, parcial**: erros tipados, `iac_validate` honesto, `tools/list_changed` e o contrato (`outputSchema`)
+  de todas as ferramentas fixas estão feitos. Falta o prefixo `spock_` nas ferramentas antigas e conferir tudo com uma IDE
+  real (nenhuma foi usada).
 - **C-2 telemetria mínima**: não iniciada. **C-4 revisão do catálogo**: contínua, a cada 6 meses.
 - **H0-6**: CI de release com `SpockEdition` obrigatório (`-Edition commercial`), junto com as decisões de identidade e
   licença.
@@ -128,12 +174,30 @@ Nada rodou ainda com um modelo real. Tudo abaixo espera uma chave com limite de 
   `.deb` do lançador; prompts MCP na versão do cliente em uso.
 - **Pacotes**: instalação real do NSIS e do `.deb`; pacotes Linux e macOS nunca rodaram, porque o CI está sem orçamento.
 - **App empacotado**: indicador do menu, resumo de entrega, seção em Gestão, eventos de sincronização e tema do `Drawer`.
-- **Workspace unificado**: leitor de tela real; computador sem projeto recente; tarefa real esperando aprovação; entrada
+- **Acessibilidade com leitor de tela real** (Narrador e NVDA): a parte automatizável foi auditada em 2026-11-29 (26 telas por
+  CDP: árvore de acessibilidade, foco, contraste, zoom e alto contraste emulados) e rendeu seis correções (PRs
+  [#254](https://github.com/Fabinschulz/spock-studio/pull/254), [#255](https://github.com/Fabinschulz/spock-studio/pull/255),
+  [#256](https://github.com/Fabinschulz/spock-studio/pull/256), [#257](https://github.com/Fabinschulz/spock-studio/pull/257),
+  [#259](https://github.com/Fabinschulz/spock-studio/pull/259) e [#260](https://github.com/Fabinschulz/spock-studio/pull/260)).
+  **Falta o dono** passar o [roteiro](acessibilidade/ROTEIRO-LEITOR-DE-TELA.md) (o que o leitor anuncia, a saída real do
+  Terminal, alto contraste e zoom do Windows de verdade). Abertos na [auditoria](acessibilidade/AUDITORIA.md): rótulos de
+  campo cortados a 400% de zoom (A11Y-07), rolagem horizontal a 320 px em Diagnóstico, Gestão e Infraestrutura (A11Y-08),
+  `<form>` sem nome vindo da ui-kit (A11Y-09), alvos de 24 px na trilha de navegação e no separador do painel inferior (A11Y-10, A11Y-13).
+- **Workspace unificado**: leitor de tela real (ver o item acima); computador sem projeto recente; tarefa real esperando aprovação; entrada
   de pedidos com modelo e ferramenta de IA instalados; envio de pergunta a uma ferramenta de IA; macOS e Linux; uma tarefa
   pendente de verdade no grupo Atividade da busca; uma ferramenta de IA instalada no grupo Agentes da busca (neste
   computador não há nenhuma).
 - **Configurar**: conflito de arquivo, comando destrutivo, plano com proposta do agente, execução que falha ou é
   cancelada, comando de rede aprovado e leitor de tela.
+- **Correções da medição da revisão (#330 e #335, 2026-12-01)**: passaram nos testes e no CI, mas nenhuma tela foi vista
+  no aplicativo. Falta ver: (1) em Da ideia ao projeto, pelo agente da sessão, aprovar uma etapa, apagar ou quebrar
+  `.spock/project-design.json` e clicar em "Ler de novo": a tela volta ao escopo, com "Prefiro usar o meu agente, sem
+  chave" aberto e o aviso do que falhou, sem etapa nem aprovação da leitura anterior; (2) arrastar o divisor do painel
+  inferior ou do painel de atividade e interromper o arrasto (Alt+Tab, soltar fora da janela, toque que vira rolagem):
+  depois disso o painel não acompanha o ponteiro que só passa sobre a alça; (3) com um projeto recente salvo, recarregar
+  a janela numa tela de Engenharia ou de Gestão: o aviso "Abra um projeto" não aparece enquanto o projeto é reaberto;
+  (4) a partida do motor com um `journal.json` somente leitura ou travado foi vista no Windows com o binário de Debug
+  (o motor sobe, avisa em stderr e marca os outros); falta no pacote instalado. Nada disso rodou no macOS.
 
 ## 6. Documentos com trecho desatualizado
 
@@ -159,8 +223,8 @@ registrados; a seção 7.1 lista cada pendência com o que ela exige e como prov
 | Etapa | Situação | O que falta | Depende de |
 | --- | --- | --- | --- |
 | 0. Auditoria e arquitetura | Feita; o cartão do Início e a lista de Boots foram conferidos no aplicativo aberto | — | — |
-| 1. Fundação | Feita: registro, ciclo de vida, checkpoints, recuperação, catálogo de 42 fichas, reconhecimento, permissão, plano, Project Boot, Request Boot; na Home, lista dos últimos Boots do projeto com Retomar e detalhe, conferidos no aplicativo aberto com um projeto temporário | BP-05 (projeto real), BP-06 (queda real) | — |
-| 2. Capacidades do produto | Parcial: um fluxo real por domínio, só leitura e análise executam; toda capacidade direta tem resumo próprio (conferido contra a fixture do contrato) e há 42 fichas, com histórico de riscos, revisões do Harness, estado, geração e drift de infraestrutura; período e quantidade tirados do pedido (indicadores, relatório, linha do tempo, auditoria, execuções); `spock_boot` no MCP (BD-3, só leitura, nível 0, 13 leituras do projeto; falta uma IDE de verdade chamar a ferramenta); reconhecimento por modelo como segundo estágio (BD-1) implementado com dublê, só onde o léxico não resolve, com a finalidade própria `boot`, teto de tokens e a mesma eval como régua | BP-02 (medir o modelo), BP-03 (IDE real), BP-04 (app com modelo e MCP), BP-08 (envio duplo no MCP), BP-09 (mais leituras no MCP), BP-10 (filtros), BP-11 (opções ambíguas) | Chave de modelo (H0-7), uma IDE logada com o lançador `spock`, decisões por capacidade |
+| 1. Fundação | Feita: registro, ciclo de vida, checkpoints, recuperação, catálogo de 45 fichas, reconhecimento, permissão, plano, Project Boot, Request Boot; na Home, lista dos últimos Boots do projeto com Retomar e detalhe, conferidos no aplicativo aberto com um projeto temporário | BP-05 (projeto real), BP-06 (queda real) | — |
+| 2. Capacidades do produto | Parcial: um fluxo real por domínio, só leitura e análise executam; toda capacidade direta tem resumo próprio (conferido contra a fixture do contrato) e há 45 fichas, com histórico de riscos, revisões do Harness, estado, geração e drift de infraestrutura; período e quantidade tirados do pedido (indicadores, relatório, linha do tempo, auditoria, execuções); `spock_boot` no MCP (BD-3, só leitura, nível 0, 13 leituras do projeto; falta uma IDE de verdade chamar a ferramenta); reconhecimento por modelo como segundo estágio (BD-1) implementado com dublê, só onde o léxico não resolve, com a finalidade própria `boot`, teto de tokens e a mesma eval como régua | BP-02 (medir o modelo), BP-03 (IDE real), BP-04 (app com modelo e MCP), BP-08 (envio duplo no MCP), BP-09 (mais leituras no MCP), BP-11 (opções ambíguas) | Chave de modelo (H0-7), uma IDE logada com o lançador `spock`, decisões por capacidade |
 | 3. Work Intelligence | Não iniciada | Gatilho de ingestão de backlog; sincronizador de roadmap; Harness State incremental; grafo de dependências e Dependency Resolution Brief; avaliação de prontidão do item | BP-14: sincronização agendada (hoje adiada); dependências e responsáveis (hoje inexistentes em Gestão); publicar o Brief num card exige **escrita em Jira ou GitHub**, o que contraria a decisão atual de só leitura |
 | 4. Engenharia autônoma | Não iniciada | Work Boot, seleção de tarefas, orquestrador do Harness, execução de agentes com escrita, juízes e Pull Request | BP-15: etapa 3; nível 3 de autonomia com política explícita (ADR-0007); fronteira "a IA propõe, o motor decide" revista; validação com modelo real (H0-7) |
 | 5. Automação empresarial | Não iniciada | Gatilhos contínuos, automação por organização, concorrência, priorização, indicadores gerenciais do Boot, evals contínuos | BP-16: identidade e organização (DD-2, inexistentes); etapa 4 |
@@ -187,15 +251,16 @@ documento de origem e a linha daqui removida ou marcada como feita. O detalhe de
 | BP-07 | Boot e MCP no Linux e no macOS | Máquinas reais; macOS está fora da primeira versão (ADR-0001, D2) | Rodar `BootProcessTests`, `McpBootProcessTests` e uma rodada do aplicativo em cada sistema |
 | BP-08 | O MCP não barra o envio duplo: duas chamadas seguidas criam dois Boots | Decisão (serializar por projeto ou aceitar) | Teste concorrente pelo MCP com a regra escolhida |
 | BP-09 | Mais leituras no MCP (decisões, relatório, linha do tempo, execuções, conhecimento, agentes, modelos, infraestrutura) | Serviços de leitura sem escrita e sem processo (hoje esses tratadores gravam ou sobem processo) e uma decisão por capacidade | Para cada uma: teste que compara o JSON do MCP com o do motor, escopo por projeto, auditoria `ide.boot` e a capacidade deixando de aparecer como indisponível |
-| BP-10 | Filtros por tipo e por estado nos parâmetros do pedido (execuções por estado, linha do tempo por tipo, auditoria por categoria) | Nada externo | Extrator e faixa com teste, casos novos na eval de intenção, e a nota no passo como nos parâmetros de hoje |
+| BP-10 | Filtros por tipo e por estado nos parâmetros do pedido | **Feito em 2026-12-01.** O pedido leva o estado da execução, o tipo da linha do tempo e a categoria da auditoria; valor fora da faixa do motor não passa, e a nota entra no título do passo | — | `BootParametersTests`, `O_filtro_pedido_vai_ao_motor_e_fica_dito_no_passo` e três frases novas em `BootIntentEvalTests` |
 | BP-11 | O cartão do pedido ambíguo oferece opções que levam a "falta algo" | Decisão de UX (esconder, desabilitar ou ordenar as indisponíveis) | No app: o cartão só oferece o que dá para fazer, ou marca claramente o que não dá |
-| BP-12 | Acabamentos vistos no app: "16 órfãos" no índice recém-criado (o catálogo de referência embutido é contado como órfão); a frase "1 execução: 0 em andamento e 0 aguardando aprovação"; âncoras internas (`#h:6.5-...`) na tela da execução (fora do Boot) | Nada externo | Captura e DOM do cartão e da tela da execução depois do ajuste |
+| BP-12 | Acabamentos do cartão e da execução | **Feito em 2026-12-01.** O catálogo `@reference/` e a análise `@analysis/` deixam de contar como órfãos; zero em andamento ou aguardando aprovação vira "nenhuma", e a âncora `#h:` da execução vira o nome da seção | — | `ProjectKnowledgeTests`, `BootSummariesTests` e o teste de DOM em `execution-page.test.tsx` |
 | BP-13 | Reconhecimento léxico em frase nova (71% no holdout) | Frases de uso real, escritas sem olhar o reconhecedor, para formar um holdout novo (o atual já foi usado para decidir) | Holdout novo medido uma vez; ampliar fichas e termos só no corpus de ajuste |
 | BP-14 | Etapa 3 (Work Intelligence): gatilho de backlog, sincronizador de roadmap, Harness State incremental, grafo de dependências, Dependency Resolution Brief, prontidão | Decisão sobre **escrita em Jira ou GitHub** (hoje só leitura); sincronização agendada; dependências e responsáveis em Gestão. A primeira fatia, que só lê (grafo a partir dos vínculos "is blocked by" já sincronizados), não depende da escrita | Por entrega, com os critérios do desenho da etapa; começar pelo grafo de dependências lido e pela avaliação de prontidão, sem publicar nada |
 | BP-15 | Etapa 4 (engenharia autônoma) | BP-14; nível 3 de autonomia com política explícita (ADR-0007); a fronteira "a IA propõe, o motor decide" revista; modelo real (H0-7) | Por entrega; o padrão é implementar automaticamente com revisão humana antes do merge |
 | BP-16 | Etapa 5 (automação empresarial) | Identidade e organização (DD-2); BP-15 | Por entrega |
 | BP-17 | Teto de gasto do estágio de modelo por período (hoje o teto é por chamada) | Decisão de política de custo | Teste do teto e do aviso ao atingi-lo |
 | BP-18 | Build do motor com a inteligência empacotada no Python 3.14 (`MARILIZ_BUILD_PYTHON`) | Já validado no aplicativo (a inteligência subiu e o índice respondeu); falta o interpretador embarcado ser refeito do zero | Build limpo do pacote e do instalador, e a rodada do app depois dele |
+| BP-19 | Um registro de Boot que não lê na partida adia a varredura inteira | **Feito em 2026-12-01.** A partida lista os ids sem abrir o arquivo e lê um a um; o que não abre é avisado e os outros seguem | — | `Boot_que_nao_le_fica_de_fora_e_o_outro_em_andamento_vira_interrompido`: dois Boots em andamento, um arquivo travado, o outro vira interrompido, o aviso cita só o travado, e na partida seguinte ele também vira |
 
 ## 8. Engineering Quality Intelligence (Q0 a Q7)
 
@@ -206,10 +271,10 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
 | Onda | Situação | Prioridade |
 | --- | --- | --- |
 | Q0 Estabilização da fundação | Parcial: o PR #231 e os seguintes do Boot estão mergeados e a suíte do Boot passa; as pendências BP-02 a BP-07 da seção 7.1 seguem abertas | Alta |
-| Q1 Revisão nativa | **Primeira fatia entregue**: leitor de alterações, revisão das alterações locais e de uma branch, contrato de achados, 15 regras, juízes determinísticos, histórico, tela e Boot; faltam o Requirements Judge e o contexto de código por diff | Alta |
-| Q2 Multi-juiz e execução de qualidade | Não iniciada | Alta |
-| Q3 Segurança | Não iniciada | Média |
-| Q4 Governança de regras | Não iniciada; espera a QD-1 | Média |
+| Q1 Revisão nativa | **Primeira fatia entregue**: leitor de alterações, revisão das alterações locais, de uma branch e de um commit, contrato de achados, 15 regras, juízes determinísticos, histórico, tela e Boot; a revisão pode partir de um item sincronizado (Jira, GitHub) e ler os critérios de aceite da descrição (2026-12-01), e a revisão por modelo recebe as linhas do mesmo arquivo ao redor de cada alteração; faltam o contexto de outros arquivos, o leitor de `.gitattributes` e a revisão fora da pasta do projeto | Alta |
+| Q2 Multi-juiz e execução de qualidade | **Parcial (2026-11-28; medição por SZZ em 2026-11-30 e com modelo em 2026-12-01, pelo Claude Code CLI, antes e depois do contexto no modelo: precisão entre os decididos de 16% para 42% numa amostra de 20 achados, que não prova, [medicao.md](quality/medicao.md); falta o conjunto inteiro, repetir a rodada e uma amostra maior):** revisão por modelo e conferência de critérios (hipóteses com evidência no diff), verificações do projeto com autorização (Node, .NET, Python, Go, Rust e Java, 2026-11-29), decisões por achado, assinatura da entrega e pedido de correção; a rodada ao vivo no gateway foi feita em 2026-11-28 (1 cenário). Faltam o Regression e o Dependency Judge mais finos | Alta |
+| Q3 Segurança | **Primeira fatia (2026-11-29):** SCA das dependências alteradas no diff, consultando o OSV só com pedido explícito por revisão; SAST só avaliado, sem instalar nada ([avaliação](quality/avaliacao-sca-sast.md)). Faltam arquivo de bloqueio, dependência transitiva, Maven e Gradle, alcance do código, licenças e abandono | Média |
+| Q4 Governança de regras | **Duas entregas (2026-11-30):** QD-1 resolvida (opção B, seção `rules:` no `spock.yaml`); modelo canônico, `QR-*` mapeadas, leitor, resolvedor com piso e ajustes de gravidade e modo valendo no veredito (o projeto pode pedir que uma regra bloqueie). Faltam exceções com responsável e prazo, tela das regras, medição de conformidade e a camada de organização (DD-2) | Média |
 | Q5 Inteligência de software | Não iniciada | Média |
 | Q6 Revisão de Pull Request | Não iniciada | Baixa |
 | Q7 Qualidade autônoma | Não iniciada; espera Q2 e a etapa 4 do Boot | Baixa |
@@ -227,12 +292,21 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
 
 ### Q1 — Revisão nativa (entregue em parte)
 
-- **Entregue:** `quality.review.start/list/detail`; Working Tree Review e Branch Review (base sempre explícita); achados com
+- **Entregue:** `quality.review.start/list/detail`; Working Tree Review, Branch Review (base sempre explícita) e Commit Review
+  (`mode: "commit"`, contra o primeiro pai; commit raiz recusado com mensagem clara; a análise de arquitetura não roda, porque
+  lê a pasta de trabalho de hoje); achados com
   arquivo, linha, evidência e confiança por critério; deduplicação, descarte de linha que mudou, gerado/binário/terceiros
   fora da leitura; juízes de Segurança, Arquitetura, Qualidade, Regressão e Entrega; relatório, histórico e tela `/qualidade`;
-  capacidades `quality.review_changes` e `quality.review_branch`; eval com gabarito (`code-review.json`).
-- **Falta:** Commit Review; Requirements Judge (precisa de uma atividade ligada à alteração); contexto de código ao redor do
-  diff além do hunk; leitor de `.gitattributes` (`linguist-generated`); revisão de arquivos fora da pasta do projeto.
+  capacidades `quality.review_changes`, `quality.review_branch` e `quality.review_commit`; eval com gabarito (`code-review.json`).
+- **Entregue depois (2026-12-01):** a revisão parte de um item sincronizado (`quality.item.list` e `quality.item.criteria`), lê os
+  critérios de aceite do texto da descrição sem modelo e grava a origem (`review.origin`); a revisão por modelo recebe também o
+  arquivo ao redor de cada alteração e exige o cenário que faz o achado falhar; `spock_delivery_check` entrega à IDE o estado da
+  revisão que a Qualidade já apurou; a Gestão acende o risco "Entrega com pendência" a partir da última revisão de cada item
+  ([README §3.1](quality/README.md)).
+- **Falta:** contexto de outros arquivos na revisão (chamadores, símbolos, o índice), porque hoje o contexto é só do mesmo arquivo;
+  a classificação do item por tipo (feature, bug, tarefa) e item na revisão iniciada pelo Boot ou pelo MCP, que hoje não recebe
+  nenhum; item sincronizado antes de a descrição ser lida só tem critérios depois da próxima sincronização; leitor de
+  `.gitattributes` (`linguist-generated`); revisão de arquivos fora da pasta do projeto.
 - **Aceite do que falta:** cada item com teste sobre um repositório git de verdade e uma linha no [quality](quality/README.md).
 - **Risco:** os detectores são padrões e não medem qualidade; sem linha de base sobre alterações reais, a eval só impede regressão.
 - **Evidência esperada:** uma revisão de alterações reais do dono, comparada com o que a pessoa teria apontado.
@@ -251,12 +325,26 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
 
 ### Q3 — Segurança
 
+- **Entregue (2026-11-29):** a [avaliação de SCA e SAST](quality/avaliacao-sca-sast.md) e a primeira fatia do SCA: dependências
+  acrescentadas ou alteradas nos manifestos do diff, consultadas ao OSV só com o pedido explícito da pessoa (a lista de pacotes e
+  versões sai do computador, e a tela diz isso), como achados `security` no mesmo contrato; falha de rede é "não rodou". SAST
+  (Semgrep ou Opengrep): só avaliação, sem instalar nem empacotar; a licença das regras do Semgrep não permite redistribuí-las.
 - **Escopo:** SAST (avaliar licença e cobertura por stack antes de escolher), SCA (dependências diretas e transitivas, CVEs,
   abandono, licenças, a partir de fontes públicas), normalizados no mesmo contrato de achados, sem duplicar o scanner atual.
 - **Aceite:** o catálogo de compatibilidade de versões não é tratado como SCA; ferramenta só entra com plano, origem, licença e aprovação.
 - **Depende de:** Q2 (execução). **Risco:** licença e taxa de ferramentas; falso positivo de dependência.
 
 ### Q4 — Governança de regras
+
+- **Entregue (2026-11-30, primeira entrega):** a QD-1 foi resolvida pela opção B ([comparativo](quality/qd-1-comparativo.md)).
+  `Quality/Rules` tem o modelo canônico (id, escopo, gravidade, confiança, tipo de validação, modo, obrigatória), as `QR-*`
+  mapeadas sem mudar nenhum comportamento, o leitor da seção `rules:` do `spock.yaml` e o resolvedor com o piso (o projeto
+  endurece, nunca afrouxa uma regra obrigatória). O relatório diz o que leu e conferiu; o veredito não muda.
+- **Entregue (2026-11-30, segunda entrega):** os ajustes aceitos de `rules:` valem no veredito. O achado ganha `mode`; o veredito, os
+  juízes, as decisões da pessoa e o pedido de correção usam o modo. O projeto pode pedir `blocking` para uma regra heurística (o
+  relatório diz que bloqueia por regra do projeto e a tela mostra à parte); nunca afrouxa o piso.
+- **Falta:** exceção com responsável, prazo e plano aprovado, tela das regras, medição de
+  conformidade e as camadas de cima (DD-2).
 
 - **Escopo:** modelo canônico de regra (id, escopo, severidade, tipo de validação, modo informativo/aviso/bloqueante,
   exceção com responsável, histórico); hierarquia organização, portfólio, projeto, repositório, diretório, stack e tipo de
@@ -290,3 +378,34 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
 - **Aceite:** achados corrigíveis sozinhos e os que exigem pessoa definidos por regra; o ciclo termina em aprovado, no limite
   ou como inconclusivo.
 - **Depende de:** Q2, a etapa 4 do Boot (BP-15) e o nível 3 de autonomia com política explícita (ADR-0007). **Risco:** autonomia sem freio.
+
+### Pendências da frente de qualidade (conferido em 2026-12-01)
+
+Tudo que a frente de qualidade deixou em aberto, num lugar só, para retomar sem reler as ondas. O que já está entregue está nas
+seções acima e em [quality](quality/README.md).
+
+**Código, sem decisão do dono**
+
+- **Q1:** contexto de outros arquivos na revisão (hoje só o mesmo arquivo); classificação do item por tipo e item na revisão do
+  Boot ou do MCP; leitor de `.gitattributes` (`linguist-generated`); revisão de arquivos fora da pasta do projeto.
+- **Q2:** Regression e Dependency Judge com mais critérios; ampliar a medição da revisão por modelo (já feita com 10 commits
+  com defeito e 5 controles): conjunto inteiro de 30 commits ou mais, rodada repetida para medir a variação e amostra maior
+  classificada ([medicao.md](quality/medicao.md)); rodar de verdade `go`, `mvn`, `gradle`, `pytest`, `mypy` e `cargo clippy`, que hoje só
+  valem pela descoberta e pelo comando montado (provados com um executor de mentira); sandbox real para as verificações.
+- **Q3:** SCA em arquivo de bloqueio e dependência transitiva; Maven e Gradle; alcance do código; licenças e abandono; SAST
+  só depois de escolher a ferramenta (licença das regras do Semgrep).
+- **Q4:** exceção com responsável, prazo e plano aprovado; tela das regras; medição de conformidade.
+- **Q5:** evals de contexto de código antes de qualquer embedding; análise estrutural por AST; contexto multirrepositório.
+- **Q7:** ciclo de correção e revalidação; depende de Q2 e do Boot autônomo (BP-15).
+- **Q0:** BP-02 a BP-07 da seção 7.1 (medir o estágio de modelo, IDE real chamando `spock_boot`, aplicativo com modelo e MCP,
+  projeto real, queda real do processo, Linux e macOS).
+
+**Depende do dono**
+
+- **Revisão num repositório real do dono:** nenhuma foi feita; é a evidência que a Q1 espera e a única que mede se o relatório
+  bate com o que a pessoa teria apontado.
+- **Mais de uma pessoa classificando os achados** da medição ([medicao.md](quality/medicao.md)): uma pessoa classificou a
+  primeira amostra de 20 e um agente de IA a segunda; os "não sei" pedem outra pessoa, e a amostra precisa crescer.
+- **Escrita em GitHub e Jira (BP-14):** sem essa decisão a Q6 não começa.
+- **DD-2 (identidade e organização):** destrava as camadas de cima das regras (Q4).
+- **Chave oficial com limite de gasto:** para remedir os evals e a revisão por modelo (seção 2).

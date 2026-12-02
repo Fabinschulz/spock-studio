@@ -259,7 +259,7 @@
             "id": "consistent",
             "label": "A opção de cada escolha é a que os fatores citados favorecem (mesmos fatores, mesma escolha), ou a escolha explica a exceção",
             "passed": false,
-            "detail": "backend"
+            "detail": "backend: os fatores citados favorecem .NET, não outra; ajuste a opção ou escreva a exceção"
           },
           {
             "id": "tradeoffs",
@@ -352,6 +352,7 @@
         "valid": true
       }
     ],
-    "valid": false
+    "valid": false,
+    "scope": null
   }
 }

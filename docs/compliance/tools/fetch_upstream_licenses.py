@@ -44,6 +44,8 @@ SOURCES = [
     ("nsis-tauri-utils", "tauri-apps/nsis-tauri-utils", None, [["LICENSE_MIT"], ["LICENSE_APACHE-2.0"]], ["bin:nsis-tauri-utils"]),
     # O pacote declara Apache-2.0 sem trazer o texto; o repositório não tem NOTICE (ADR-0009).
     ("mcp-csharp-sdk", "modelcontextprotocol/csharp-sdk", "v2.4.0", [["LICENSE", "LICENSE.txt"]], ["nuget:ModelContextProtocol"]),
+    # O pacote declara MIT sem trazer o texto (envio de relatórios de erro do motor, ADR-0012).
+    ("sentry-dotnet", "getsentry/sentry-dotnet", "6.13.0", [["LICENSE", "LICENSE.md", "LICENSE.txt"]], ["nuget:Sentry"]),
 ]
 
 

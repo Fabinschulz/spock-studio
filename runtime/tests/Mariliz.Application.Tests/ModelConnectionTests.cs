@@ -230,6 +230,38 @@ public class ModelConnectionTests
         var connection = await s.Gateway.TestAsync(null, CancellationToken.None);
 
         Assert.Equal(("error", "MODEL_TIMEOUT"), (connection.Default().Status, connection.Default().LastError!.Code));
+        Assert.Equal(2, s.Transport.Calls);
+    }
+
+    [Theory]
+    [InlineData("MODEL_TIMEOUT")]
+    [InlineData("MODEL_UNAVAILABLE")]
+    [InlineData("MODEL_OVERLOADED")]
+    public async Task Tropeco_passageiro_do_provedor_nao_marca_uma_chave_valida_como_erro(string code)
+    {
+        using var s = new Setup();
+        new FileModelSettings(s.DataDir).Save("openai", Key);
+        var failures = 1;
+        s.Transport.Behavior = (_, _) => failures-- > 0 ? throw new EngineException(code, "tropeço") : Task.CompletedTask;
+
+        var connection = await s.Gateway.TestAsync(null, CancellationToken.None);
+
+        Assert.Equal(("connected", 2), (connection.Default().Status, s.Transport.Calls));
+        Assert.Null(connection.Default().LastError);
+    }
+
+    [Theory]
+    [InlineData("MODEL_AUTH_FAILED")]
+    [InlineData("MODEL_RATE_LIMITED")]
+    public async Task Chave_recusada_ou_limite_de_uso_nao_se_repete(string code)
+    {
+        using var s = new Setup();
+        new FileModelSettings(s.DataDir).Save("openai", Key);
+        s.Transport.Refuse(code);
+
+        var connection = await s.Gateway.TestAsync(null, CancellationToken.None);
+
+        Assert.Equal(("error", code, 1), (connection.Default().Status, connection.Default().LastError!.Code, s.Transport.Calls));
     }
 
     [Fact]

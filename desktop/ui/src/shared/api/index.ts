@@ -1,3 +1,4 @@
+export { beginEngineRequest, engineRequestsPending, subscribeEngineActivity } from './engine-activity';
 export {
   ENGINE_METHODS,
   EngineError,
@@ -16,5 +17,6 @@ export {
   type RunFollow,
   type RunSource
 } from './follow-run';
+export { openExternalLink } from './external-link';
 export { runUntilDone } from './run-until-done';
 export { isTauriRuntime } from './runtime';

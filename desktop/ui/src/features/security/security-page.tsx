@@ -1,6 +1,7 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, NoProjectState, Page, PageSection, ResourceView } from '@/shared/components';
+import { NoProjectState } from '@/features/project-selection';
+import { InlineNotice, Page, PageSection, ResourceView } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { SecurityReport } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
@@ -33,7 +34,8 @@ function ProjectSecurity({ api, project }: { api: SecurityApi; project: Selected
   return (
     <Page
       title="Segurança"
-      description={`Credenciais no código, arquivos sensíveis sem proteção e permissões arriscadas das ferramentas de IA em ${project.displayName}. A varredura só lê; corrigir passa por diferença e aprovação, e pode ser desfeito.`}
+      description={`Procura credenciais no código, arquivos sem proteção e permissões arriscadas das ferramentas de IA em ${project.displayName}.`}
+      details="A varredura só lê. Corrigir passa por diferença e aprovação, e pode ser desfeito."
       actions={
         <Button
           type="button"
@@ -42,7 +44,7 @@ function ProjectSecurity({ api, project }: { api: SecurityApi; project: Selected
           disabled={busy || report.status === 'loading'}
           onClick={rescan}
         >
-          Varrer de novo
+          {busy || report.status === 'loading' ? 'Varrendo…' : 'Varrer de novo'}
         </Button>
       }
     >

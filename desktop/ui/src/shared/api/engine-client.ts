@@ -1,6 +1,8 @@
 import { runEventSchema, type RunEvent } from '@/shared/schema';
 import type { ZodError, ZodType } from 'zod';
 
+import { beginEngineRequest } from './engine-activity';
+
 export class EngineError extends Error {
   constructor(
     readonly code: string,
@@ -31,6 +33,7 @@ export const ENGINE_METHODS = [
   'run.cancel',
   'run.list',
   'run.detail',
+  'run.usage',
   'run.link',
   'run.unlink',
   'run.linked',
@@ -88,6 +91,7 @@ export const ENGINE_METHODS = [
   'aitool.list',
   'agent.run',
   'ide.connection',
+  'ide.diagnostics',
   'context.review',
   'security.scan',
   'security.plan',
@@ -144,7 +148,20 @@ export const ENGINE_METHODS = [
   'boot.capabilities',
   'quality.review.start',
   'quality.review.list',
-  'quality.review.detail'
+  'quality.review.detail',
+  'quality.gates.list',
+  'quality.review.brief',
+  'quality.finding.decide',
+  'quality.delivery.decide',
+  'quality.item.list',
+  'quality.item.criteria',
+  'database.list',
+  'database.save',
+  'database.remove',
+  'database.check',
+  'permission.rule.list',
+  'permission.rule.add',
+  'permission.rule.revoke'
 ] as const;
 
 export type EngineMethod = (typeof ENGINE_METHODS)[number];
@@ -179,10 +196,13 @@ export const tauriEngineClient: EngineClient = {
     const envelope = { v: 1, kind: 'request', id: `ui-${++counter}`, method, params };
 
     let raw: unknown;
+    const end = beginEngineRequest();
     try {
       raw = await invoke('engine_request', { envelope });
     } catch (error) {
       throw toEngineError(error);
+    } finally {
+      end();
     }
 
     const parsed = schema.safeParse(raw);

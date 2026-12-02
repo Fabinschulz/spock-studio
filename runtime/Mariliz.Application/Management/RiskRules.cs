@@ -12,9 +12,12 @@ public static class RiskRules
     public const int CompareWeeks = 4;
 
     public static readonly IReadOnlyList<string> All =
-        ["overdue", "blocked", "stalled-wip", "review-queue", "scope-growth", "throughput-drop"];
+        ["overdue", "blocked", "stalled-wip", "review-queue", "scope-growth", "throughput-drop", DeliveryPendingRule.Id];
 
-    public static List<ProjectRisk> Evaluate(IReadOnlyList<KeyValuePair<string, List<WorkItem>>> byKind, DateTimeOffset now)
+    /// <summary>As regras que olham só os itens sincronizados. A de entrega depende também da Qualidade e entra por <c>additional</c>.</summary>
+    public static IReadOnlyList<string> WithoutQuality => [.. All.Where(id => id != DeliveryPendingRule.Id)];
+
+    public static List<ProjectRisk> Evaluate(IReadOnlyList<KeyValuePair<string, List<WorkItem>>> byKind, DateTimeOffset now, ProjectRisk? additional = null)
     {
         var all = byKind.SelectMany(group => group.Value).ToList();
         var risks = new List<ProjectRisk>();
@@ -27,6 +30,7 @@ public static class RiskRules
             Add(risks, ScopeGrowth(kind, items, now));
             Add(risks, ThroughputDrop(kind, items, now));
         }
+        Add(risks, additional);
         return risks.OrderByDescending(risk => risk.Severity).ThenBy(risk => risk.Id, StringComparer.Ordinal).ToList();
     }
 

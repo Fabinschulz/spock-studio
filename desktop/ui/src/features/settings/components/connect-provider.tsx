@@ -69,7 +69,7 @@ export function ConnectProvider({ providers, busy, feedback, onConnect }: Connec
           aria-label={`Conferir e guardar a chave de ${chosen.name}`}
           onClick={() => void connect()}
         >
-          Conferir e guardar
+          {busy ? 'Conferindo a chave…' : 'Conferir e guardar'}
         </Button>
         <p className={styles.hint}>
           {input.ready

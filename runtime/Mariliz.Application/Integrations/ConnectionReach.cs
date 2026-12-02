@@ -22,6 +22,7 @@ public sealed record ReachProject(
     string ResourceName,
     IReadOnlyList<ReachDataKind> DataKinds,
     bool FeedsKnowledge,
+    IdeLevel Ide,
     DateTimeOffset LinkedAt);
 
 public sealed record ConnectionReach(string ConnectionId, string Impact, IReadOnlyList<ReachProject> Projects);
@@ -49,6 +50,7 @@ public sealed class ConnectionReachService(IIntegrationStore store, ConnectorReg
                     integration.Scope.ResourceName,
                     integration.Scope.DataKinds.Select(kind => new ReachDataKind(kind, labels.GetValueOrDefault(kind, kind))).ToList(),
                     integration.Policy.FeedsKnowledge,
+                    integration.Policy.Ide,
                     integration.LinkedAt))
                 .OrderBy(project => project.ProjectName ?? "￿", StringComparer.OrdinalIgnoreCase)
                 .ThenBy(project => project.ResourceName, StringComparer.OrdinalIgnoreCase)

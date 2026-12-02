@@ -9,7 +9,7 @@
     "stableProjectId": null,
     "state": "awaitingClarification",
     "autonomy": "preparation",
-    "request": "Quero ver os riscos e as entregas",
+    "request": "Quero ver o conhecimento e o catálogo",
     "requestRedacted": false,
     "hint": null,
     "intent": {
@@ -19,24 +19,24 @@
       "domain": null,
       "candidates": [
         {
-          "capabilityId": "management.risks",
-          "score": 6,
-          "confidence": 0.6,
-          "matched": [
-            "riscos"
-          ]
-        },
-        {
-          "capabilityId": "management.tracking",
+          "capabilityId": "engineering.catalog",
           "score": 5,
           "confidence": 0.56,
           "matched": [
-            "entregas"
+            "catalogo"
+          ]
+        },
+        {
+          "capabilityId": "engineering.knowledge",
+          "score": 5,
+          "confidence": 0.56,
+          "matched": [
+            "conhecimento"
           ]
         }
       ],
-      "question": "O pedido cabe em mais de uma coisa: Riscos do projeto ou Acompanhamento do projeto. Qual delas?",
-      "objective": "Quero ver os riscos e as entregas",
+      "question": "O pedido cabe em mais de uma coisa: Biblioteca de capacidades ou Conhecimento do projeto. Qual delas?",
+      "objective": "Quero ver o conhecimento e o catálogo",
       "modelStage": "unavailable"
     },
     "modelUsage": null,
@@ -59,19 +59,19 @@
         "at": "2026-11-26T12:04:00+00:00",
         "state": "awaitingClarification",
         "stepId": null,
-        "note": "O pedido cabe em mais de uma coisa: Riscos do projeto ou Acompanhamento do projeto. Qual delas?"
+        "note": "O pedido cabe em mais de uma coisa: Biblioteca de capacidades ou Conhecimento do projeto. Qual delas?"
       }
     ],
     "result": {
       "outcome": "needsClarification",
-      "headline": "O pedido cabe em mais de uma coisa: Riscos do projeto ou Acompanhamento do projeto. Qual delas?",
+      "headline": "O pedido cabe em mais de uma coisa: Biblioteca de capacidades ou Conhecimento do projeto. Qual delas?",
       "done": [
         "Li o pedido e comparei com as capacidades do Spock."
       ],
       "consulted": [],
       "changes": [],
       "validations": [
-        "Nada foi executado: o Boot prefere perguntar a escolher errado."
+        "Nada foi executado: o Spock prefere perguntar a escolher errado."
       ],
       "problems": [],
       "pending": [],
@@ -80,14 +80,14 @@
       "routeLabel": null,
       "alternatives": [
         {
-          "capabilityId": "management.risks",
-          "name": "Riscos do projeto",
-          "reason": "O motor desta sessão não oferece esta capacidade."
+          "capabilityId": "engineering.catalog",
+          "name": "Biblioteca de capacidades",
+          "reason": "Agentes, skills, regras e hooks que o Harness oferece, e quais estão aplicados."
         },
         {
-          "capabilityId": "management.tracking",
-          "name": "Acompanhamento do projeto",
-          "reason": "O motor desta sessão não oferece esta capacidade."
+          "capabilityId": "engineering.knowledge",
+          "name": "Conhecimento do projeto",
+          "reason": "O que a IA pode ler do projeto e o que foi indexado."
         }
       ]
     },

@@ -1,23 +1,39 @@
 import { useAgentInstalled } from '@/features/agents';
-import { RequestComposer, type AskKind, type ComposerRequest, type ComposerShortcut } from '@/features/ask';
+import {
+  RequestComposer,
+  type AskKind,
+  type AskStarter,
+  type ComposerPrefill,
+  type ComposerRequest,
+  type ComposerShortcut
+} from '@/features/ask';
 import { BootResultCard, createBootApi, RecentBoots, useBoot } from '@/features/boot';
+import { ErrorReportingNotice } from '@/features/error-reporting';
 import { RecentShortcuts, useProjectSelectionContext } from '@/features/project-selection';
 import { isTauriRuntime, type EngineClient } from '@/shared/api';
-import { handoffState } from '@/shared/routing';
+import { handoffState, pathTo } from '@/shared/routing';
 import { InlineNotice } from '@/shared/components';
 import { useEngineStatus } from '@/shared/hooks';
-import { readPreference, writePreference } from '@/shared/utils';
 import { Alert, Button } from '@mariliz/ui-kit';
 import { useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
+import { CapabilityCards } from './capability-cards';
 import { Hero } from './hero';
 import styles from './home-page.module.scss';
 import { JourneyGrid, journeysFor, type Journey } from './journey-grid';
 import { RecentActivity } from './recent-activity';
-import { countDone, SETUP_STEPS, SetupChecklist, useSetupStatus } from './setup-checklist';
+import {
+  countDone,
+  NextStepCard,
+  nextSetupStep,
+  SETUP_STEPS,
+  setSetupGuideVisible,
+  SetupChecklist,
+  useSetupGuidePreference,
+  useSetupStatus
+} from './setup-checklist';
 
-const SETUP_KEY = 'spock.setup';
 // O tipo de atividade que a pessoa marcou de propósito vira a capacidade do Spock direto, sem interpretar o texto.
 const CAPABILITY_BY_KIND: Record<AskKind, string> = {
   request: 'engineering.request',
@@ -26,8 +42,6 @@ const CAPABILITY_BY_KIND: Record<AskKind, string> = {
   idea: 'ideas.idea_to_project'
 };
 const PROJECT_JOURNEY = 'project-overview';
-const HIDDEN = 'hidden';
-const SHOWN = 'shown';
 
 interface HomePageProps {
   client: EngineClient;
@@ -42,15 +56,15 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   const engineReady = isTauriRuntime() && engine.status === 'ready';
   const setup = useSetupStatus(client, selected?.projectId ?? null, engineReady);
   const agentInstalled = useAgentInstalled(client, engineReady);
-  const [setupHidden, setSetupHidden] = useState(() => readPreference(SETUP_KEY) === HIDDEN);
+  const setupGuide = useSetupGuidePreference();
   const bootApi = useMemo(() => (engineReady ? createBootApi(client) : null), [client, engineReady]);
   const boot = useBoot(bootApi);
   const lastProject = useRef<string | null>(null);
+  const [prefill, setPrefill] = useState<ComposerPrefill | null>(null);
 
-  const showSetup = (visible: boolean) => {
-    setSetupHidden(!visible);
-    writePreference(SETUP_KEY, visible ? SHOWN : HIDDEN);
-  };
+  // O cartão só preenche a entrada: enviar continua sendo uma ação da pessoa, na própria entrada.
+  const pickStarter = (starter: AskStarter) =>
+    setPrefill((previous) => ({ nonce: (previous?.nonce ?? 0) + 1, text: starter.example, kind: starter.kind }));
 
   const startJourney = async (journey: Journey) => {
     const project = journey.needsProject ? (selected ?? (await pick())) : selected;
@@ -99,12 +113,18 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   };
 
   const setupPending = countDone(setup) < SETUP_STEPS.length;
+  // Quem pediu o guia (pelo botão Ajuda, por exemplo) o vê mesmo com tudo feito; sem escolha, ele só aparece enquanto falta passo.
+  const setupVisible = setupGuide === 'shown' || (setupGuide !== 'hidden' && setupPending);
+  const nextStep = setupVisible ? nextSetupStep(setup) : null;
 
   return (
     <div className={styles.page}>
-      <Hero />
+      <Hero projectName={selected?.displayName ?? null} />
+      <ErrorReportingNotice />
       {error ? <Alert severity="error" title="Não foi possível abrir o projeto" description={error} /> : null}
+      {nextStep ? <NextStepCard step={nextStep} onPickProject={() => void pickAndConfigure()} /> : null}
       <RequestComposer
+        prefill={prefill}
         findShortcuts={findShortcuts}
         onRequest={boot.available ? prepareRequest : undefined}
         busy={boot.state.status === 'running'}
@@ -115,7 +135,14 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
           {boot.state.label}
         </p>
       ) : null}
-      {boot.state.status === 'failed' ? <InlineNotice tone="danger">{boot.state.message}</InlineNotice> : null}
+      {boot.state.status === 'failed' ? (
+        <InlineNotice tone="danger">
+          <p>{boot.state.message}</p>
+          <p>
+            Tente de novo; se continuar, veja o <Link to={pathTo('settingsDiagnostics')}>Diagnóstico</Link>.
+          </p>
+        </InlineNotice>
+      ) : null}
       {boot.state.status === 'ready' ? (
         <BootResultCard
           record={boot.state.record}
@@ -136,22 +163,23 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
           onOpen={openBoot}
         />
       ) : null}
+      <CapabilityCards onPick={pickStarter} />
       <JourneyGrid
         journeys={journeysFor({ hasProject: selected !== null, hasRecents: recents.length > 0 })}
         onStartJourney={(journey) => void startJourney(journey)}
       />
-      {setupPending && !setupHidden ? (
+      {setupVisible ? (
         <SetupChecklist
           status={setup}
           onPickProject={() => void pickAndConfigure()}
-          onDismiss={() => showSetup(false)}
+          onDismiss={() => setSetupGuideVisible(false)}
         />
       ) : null}
       {engineReady ? <RecentActivity client={client} /> : null}
       <RecentShortcuts />
-      {setupPending && setupHidden ? (
+      {setupPending && setupGuide === 'hidden' ? (
         <p className={styles.restore}>
-          <Button variant="text" color="inherit" size="small" onClick={() => showSetup(true)}>
+          <Button variant="text" color="inherit" size="small" onClick={() => setSetupGuideVisible(true)}>
             Mostrar os primeiros passos
           </Button>
         </p>

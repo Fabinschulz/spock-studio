@@ -16,8 +16,7 @@ public static class LockBuilder
         var desired = Desired(composed);
         var entries = changes
             .Where(change => !HarnessNaming.IsDeclaration(change.Path) && desired.ContainsKey(change.Path))
-            .Select(change => EntryFor(change, desired[change.Path], existing))
-            .OfType<ManagedLockFile.ManagedFileEntry>();
+            .SelectMany(change => EntriesFor(change, desired[change.Path], existing));
         return Write(composed, entries, specification);
     }
 
@@ -26,8 +25,7 @@ public static class LockBuilder
         var desired = Desired(composed);
         var written = outcomes
             .Where(pair => !HarnessNaming.IsDeclaration(pair.Key) && desired.ContainsKey(pair.Key))
-            .Select(pair => EntryFromOutcome(pair.Key, desired[pair.Key], pair.Value, existing))
-            .OfType<ManagedLockFile.ManagedFileEntry>();
+            .SelectMany(pair => EntriesFromOutcome(pair.Key, desired[pair.Key], pair.Value, existing));
 
         // O que a aplicação já gerenciava e esta execução não tocou (remoção não aprovada) continua registrado.
         var untouched = (existing?.ManagedFiles ?? []).Where(prior => !desired.ContainsKey(prior.Path) && !outcomes.ContainsKey(prior.Path));
@@ -84,6 +82,43 @@ public static class LockBuilder
         }
         return lockFile.ToYaml();
     }
+
+    // Um arquivo com mais de um trecho do Spock registra um por trecho, cada um com o hash do trecho e o componente dele.
+    private static IEnumerable<ManagedLockFile.ManagedFileEntry> EntriesFor(FileChange change, DesiredFile desired, ManagedLockFile? existing)
+    {
+        if (desired.Parts is { Count: > 1 } parts)
+        {
+            return change.Action switch
+            {
+                ChangeAction.Preserve when change.Origin == DecisionOrigins.Existing =>
+                    [Entry(change.Path, desired.ComponentId, "kept", change.BeforeHash ?? "")],
+                ChangeAction.Create or ChangeAction.Update or ChangeAction.Preserve => PartEntries(change.Path, desired, parts),
+                ChangeAction.Conflict => existing?.ManagedFiles.Where(e => e.Path == change.Path) ?? [],
+                _ => []
+            };
+        }
+        return EntryFor(change, desired, existing) is { } single ? [single] : [];
+    }
+
+    private static IEnumerable<ManagedLockFile.ManagedFileEntry> EntriesFromOutcome(string path, DesiredFile desired, FileOutcome outcome, ManagedLockFile? existing)
+    {
+        if (desired.Parts is { Count: > 1 } parts)
+        {
+            return outcome.Kind switch
+            {
+                OutcomeKind.Written or OutcomeKind.Preserved => PartEntries(path, desired, parts),
+                OutcomeKind.Kept => [Entry(path, desired.ComponentId, "kept", outcome.Hash ?? "")],
+                OutcomeKind.NotApplied => existing?.ManagedFiles.Where(e => e.Path == path) ?? [],
+                _ => []
+            };
+        }
+        return EntryFromOutcome(path, desired, outcome, existing) is { } single ? [single] : [];
+    }
+
+    private static IEnumerable<ManagedLockFile.ManagedFileEntry> PartEntries(string path, DesiredFile desired, IReadOnlyList<RegionPart> parts) =>
+        parts.Select(part => ManagedRegion.Extract(desired.Mode, part.Region, desired.Content) is { } region
+            ? new ManagedLockFile.ManagedFileEntry { Path = path, Component = part.ComponentId, Mode = desired.Mode, Region = part.Region, Sha256 = ManagedRegion.Hash(region) }
+            : null).OfType<ManagedLockFile.ManagedFileEntry>();
 
     private static ManagedLockFile.ManagedFileEntry? EntryFor(FileChange change, DesiredFile desired, ManagedLockFile? existing) =>
         change.Action switch

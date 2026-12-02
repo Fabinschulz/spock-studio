@@ -24,8 +24,34 @@ Engenharia e Gestão leem o mesmo projeto selecionado (`features/project-selecti
 projeto. `management` só consome o que `integrations` expõe pelo `index.ts` e não chama métodos de engenharia. Uma tela
 que depende do projeto é remontada com `key={projectId}`: dado de um projeto não aparece em outro.
 
+A Central "Para revisar" (`features/review-center`, área Histórico) só reúne o que espera uma decisão: cada linha leva à
+tela dona da decisão (a execução, o passo do plano de modernização, o plano de infraestrutura) e nada é decidido nela.
+As execuções esperando aprovação são uma leitura global e barata; o plano de modernização e a infraestrutura são por
+projeto e só são lidos ao abrir a tela e quando a pessoa pede, nunca em ciclo (a conferência do plano relê o código). O
+contador do menu e da barra de status (`ReviewAttention`) reaproveita a leitura de `useRunActivity`, sem um segundo ciclo, e
+por isso conta só as execuções; a tela conta tudo.
+
+A tela "Uso de modelos" (`features/usage`, área Histórico, depois de "Para revisar") lê `run.usage` e mostra tokens por
+projeto e por modelo num período (7, 30, 90 dias ou tudo; padrão 30). É só leitura do diário, sem contador no menu, e só
+tem tokens: o motor não tem preço, `costUsd` é sempre nulo e a tela não mostra valor em dinheiro. O teto por finalidade
+continua em Conexões › Modelos de IA, para onde a tela aponta. O contrato está em
+[uso-de-modelo-por-projeto.md](uso-de-modelo-por-projeto.md).
+
 A entrada de pedidos (`features/ask`) só encaminha: o texto segue no estado da navegação (`shared/routing/handoff.ts`)
 até a tela que trata aquele tipo de pedido.
+
+O envio de erros (`features/error-reporting`, [ADR-0012](adr/0012-envio-de-relatorios-de-erro.md)) vem ligado por padrão e
+a pessoa o desliga quando quiser, com um aviso na primeira abertura; sem como guardar a escolha dela, ele não liga. O domínio
+(`scrub`, `reporter`) não importa o SDK: quem o importa é só `service/sentry-port.ts`, por carregamento sob demanda, e só
+enquanto o envio está ligado. O destino vem de `VITE_SENTRY_DSN`, definido no build de distribuição e nunca no repositório.
+Toda saída passa por `scrubEvent` antes de sair do computador. A interface é a fonte da escolha: na abertura e a cada mudança
+ela a entrega ao host (`service/host-consent.ts`, comando `set_error_reporting`), que a guarda para a abertura seguinte e a
+repassa ao motor; falhar em falar com o host nunca muda a escolha nem quebra a tela.
+
+O host (`approval_notice.rs`) manda uma notificação do sistema quando o motor anuncia que uma execução passou a aguardar a
+aprovação (`run.state` com `awaiting_approval`) e a janela principal está sem foco ou minimizada, uma vez por pausa. O texto é
+fixo e genérico ("Uma execução está esperando a sua aprovação."): nada do projeto, do pedido nem de arquivo vai para a central
+de notificações. Não há som próprio, e a UI não tem permissão sobre o plugin, que só o host usa.
 
 ## Camadas
 

@@ -56,7 +56,8 @@ public class BootCatalogTests
         [
             ProtocolMethods.Apply, ProtocolMethods.Revert, ProtocolMethods.WorkflowStart, ProtocolMethods.WorkflowResume, ProtocolMethods.SecurityFix,
             ProtocolMethods.IdeaSave, ProtocolMethods.IacApply, ProtocolMethods.IacStateUnlock, ProtocolMethods.IacBootstrapSave, ProtocolMethods.IacGenerateSave,
-            ProtocolMethods.DecisionRecord, ProtocolMethods.CloudCreate, ProtocolMethods.ModelSave
+            ProtocolMethods.DecisionRecord, ProtocolMethods.CloudCreate, ProtocolMethods.ModelSave,
+            ProtocolMethods.PermissionRuleAdd, ProtocolMethods.PermissionRuleRevoke
         ];
 
         var offenders = CapabilityCatalog.All.Where(capability => capability.Mode == ExecutionMode.Direct && capability.Methods.Intersect(writers).Any())

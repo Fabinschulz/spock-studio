@@ -13,15 +13,18 @@ import { chooseOption } from '@/test/choose-option';
 import reportFixture from '@contracts/fixtures/management/report.json';
 
 import { ReportPage } from './report-page';
+import { ProjectSelectionProvider } from '@/features/project-selection';
 
 const loja: SelectedProject = { projectId: 'p-aaaaaaaaaaaa', displayName: 'Loja', displayPath: '~\\Loja' };
 
 const renderPage = (client: EngineClient, project: SelectedProject | null = loja) =>
   render(
     <AppProviders>
-      <MemoryRouter>
-        <ReportPage client={client} project={project} />
-      </MemoryRouter>
+      <ProjectSelectionProvider picker={{ pick: vi.fn() }}>
+        <MemoryRouter>
+          <ReportPage client={client} project={project} />
+        </MemoryRouter>
+      </ProjectSelectionProvider>
     </AppProviders>
   );
 
@@ -60,7 +63,7 @@ describe('Relatório', () => {
     const engine = fakeIntegrationEngine();
     renderPage(engine.client, null);
 
-    expect(screen.getByText(/Nenhum projeto selecionado/)).toBeInTheDocument();
+    expect(screen.getByText(/Nenhum projeto aberto/)).toBeInTheDocument();
     expect(engine.calls).toEqual([]);
   });
 
@@ -78,7 +81,7 @@ describe('Relatório', () => {
     );
   });
 
-  it('segue a ordem das abas do Acompanhamento, com os mesmos nomes', async () => {
+  it('segue a ordem das abas do Andamento, com os mesmos nomes', async () => {
     const engine = fakeIntegrationEngine();
     renderPage(engine.client);
     await screen.findByRole('heading', { name: 'Decisões do período' });
@@ -86,7 +89,7 @@ describe('Relatório', () => {
     expect(sectionTitles()).toEqual(SECTION_ORDER);
   });
 
-  it('sem dado, a seção continua no lugar e diz o que falta, como o Acompanhamento', async () => {
+  it('sem dado, a seção continua no lugar e diz o que falta, como o Andamento', async () => {
     renderPage(
       withReport({
         ...parsedReport,

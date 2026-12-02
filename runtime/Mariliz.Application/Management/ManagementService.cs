@@ -2,12 +2,19 @@ using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
+using Mariliz.Application.Quality;
 using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Management;
 
 // Só lê o que já foi sincronizado: não chama provedor, não grava nada e não usa modelo de linguagem.
-public sealed class ManagementService(WorkspaceAuthorizer workspace, IntegrationHub hub, IClock clock, IRiskHistoryStore? riskHistory = null)
+/// <param name="includeSource">Quem consome decide quais fontes entram. A IDE passa um filtro pela política (<see cref="IdeLevel.None"/>
+/// fica de fora); a tela da pessoa não filtra.</param>
+/// <param name="reviews">Leitura das revisões da Qualidade, só para a regra de entrega com pendência. Sem ela a regra não é avaliada.</param>
+/// <param name="revealItems">De quais fontes a chave e o título do item podem sair. A IDE só os recebe nos níveis que a política libera
+/// (<see cref="IdeLevel.Items"/> em diante); nulo é a tela da pessoa, que vê tudo.</param>
+public sealed class ManagementService(WorkspaceAuthorizer workspace, IntegrationHub hub, IClock clock, IRiskHistoryStore? riskHistory = null,
+    Func<ProjectIntegration, bool>? includeSource = null, IReviewReader? reviews = null, Func<ProjectIntegration, bool>? revealItems = null)
 {
     public const int DefaultWeeks = 8;
     public const int MinWeeks = 2;
@@ -46,7 +53,7 @@ public sealed class ManagementService(WorkspaceAuthorizer workspace, Integration
             source.Integration.Provider,
             source.Integration.Scope.ResourceName,
             PortfolioSignals.LastFinished(source.Data)?.Status,
-            source.Data.Items.Count == 0 ? null : source.Data.Items.Values.Max(item => item.SyncedAt),
+            source.Data.LastCompleteAt,
             PortfolioSignals.LastFinished(source.Data)?.Status == SyncStatus.Succeeded)).ToList();
 
         var kinds = ItemsByKind(sources)
@@ -93,7 +100,18 @@ public sealed class ManagementService(WorkspaceAuthorizer workspace, Integration
         var now = clock.UtcNow;
         var sources = Sources(projectId);
         var byKind = ItemsByKind(sources);
-        return new ProjectRisks(projectId, now, Complete(sources), byKind.Count > 0, RiskRules.Evaluate(byKind, now), RiskRules.All);
+        return new ProjectRisks(projectId, now, Complete(sources), byKind.Count > 0, EvaluateRisks(projectId, sources, byKind, now),
+            reviews is null ? RiskRules.WithoutQuality : RiskRules.All);
+    }
+
+    private List<ProjectRisk> EvaluateRisks(string projectId, IReadOnlyList<(ProjectIntegration Integration, SyncedData Data, ConnectionStatus Connection)> sources,
+        IReadOnlyList<KeyValuePair<string, List<WorkItem>>> byKind, DateTimeOffset now)
+    {
+        var delivery = reviews is null || sources.Count == 0 ? null : DeliveryPendingRule.Evaluate(reviews.List(projectId), reviews.LoadDecisions(projectId),
+            sources.Select(source => source.Integration.Id).ToHashSet(StringComparer.Ordinal),
+            integrationId => revealItems is null || sources.Any(source => source.Integration.Id == integrationId && revealItems(source.Integration)),
+            RiskRules.MaxItems);
+        return RiskRules.Evaluate(byKind, now, delivery);
     }
 
     // Só registra com todas as fontes completas: uma leitura parcial faria um risco parecer resolvido quando só faltou chegar.
@@ -106,7 +124,7 @@ public sealed class ManagementService(WorkspaceAuthorizer workspace, Integration
         if (byKind.Count == 0) return false;
 
         var now = clock.UtcNow;
-        var current = RiskHistoryBuilder.Entries(RiskRules.Evaluate(byKind, now));
+        var current = RiskHistoryBuilder.Entries(EvaluateRisks(projectId, sources, byKind, now));
         lock (riskHistory)
         {
             var existing = riskHistory.Load(projectId);
@@ -139,12 +157,7 @@ public sealed class ManagementService(WorkspaceAuthorizer workspace, Integration
                 group.Value.Any(item => item.DueDate is not null) ? group.Value.Count(item => DeliveryRules.IsOverdue(item, now)) : null))
             .ToList();
 
-        var readAt = sources
-            .Where(source => source.Data.Items.Count > 0)
-            .Select(source => source.Data.Items.Values.Max(item => item.SyncedAt))
-            .Order()
-            .Select(at => (DateTimeOffset?)at)
-            .FirstOrDefault();
+        var readAt = sources.Select(source => source.Data.AsOf).Where(at => at is not null).Order().FirstOrDefault();
 
         return new PortfolioProject(project.ProjectId, project.DisplayName, project.DisplayPath, sources.Count, kinds, readAt,
             PortfolioSignals.For(sources, kinds, readAt, now));
@@ -154,6 +167,7 @@ public sealed class ManagementService(WorkspaceAuthorizer workspace, Integration
     {
         var connections = hub.Connections.List().ToDictionary(c => c.Id, c => c.Status, StringComparer.Ordinal);
         return hub.Projects.List(projectId)
+            .Where(integration => includeSource?.Invoke(integration) ?? true)
             .Select(integration => (integration, hub.Projects.Data(integration),
                 connections.GetValueOrDefault(integration.ConnectionId, ConnectionStatus.Disconnected)))
             .ToList();
