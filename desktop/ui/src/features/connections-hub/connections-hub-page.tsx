@@ -1,9 +1,11 @@
 import { errorMessage, type EngineClient } from '@/shared/api';
 import { EmptyState, ErrorState, InlineNotice, LoadingState, Page, PageSection } from '@/shared/components';
 import { useReturnFocus } from '@/shared/hooks';
+import { pathTo } from '@/shared/routing';
 import { cn } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useId, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
 
 import styles from './connections-hub-page.module.scss';
 import { HubCard } from './components/hub-card';
@@ -16,6 +18,7 @@ import { useConnectionsHub } from './hooks/use-connections-hub';
 import { createHubApi } from './service/hub-api';
 
 export function ConnectionsHubPage({ client }: { client: EngineClient }) {
+  const navigate = useNavigate();
   const api = useMemo(() => createHubApi(client), [client]);
   const { hub, now, entries, unavailable, busy, progress, checking, message, recheck, recheckAll } =
     useConnectionsHub(api);
@@ -81,8 +84,15 @@ export function ConnectionsHubPage({ client }: { client: EngineClient }) {
 
               <div className={styles.list}>
                 {entries.length === 0 ? (
-                  <EmptyState>
-                    Nenhuma conexão para mostrar. Abra Serviços, Nuvem ou Modelos de IA para conectar.
+                  <EmptyState
+                    action={
+                      <Button type="button" variant="contained" onClick={() => navigate(pathTo('integrations'))}>
+                        Conectar um serviço
+                      </Button>
+                    }
+                  >
+                    Nenhuma conexão para mostrar. Conecte um serviço, a nuvem ou um modelo de IA para começar a
+                    acompanhar.
                   </EmptyState>
                 ) : groups.length === 0 ? (
                   <EmptyState
