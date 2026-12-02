@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildCommands, type Command } from './commands';
 import { searchCommands, suggestCommands } from './search-commands';
 
-const command = (id: string, label: string, hint = 'Engenharia', keywords = ''): Command => ({
+const command = (id: string, label: string, hint = 'Trabalho', keywords = ''): Command => ({
   id,
   group: 'Telas',
   label,

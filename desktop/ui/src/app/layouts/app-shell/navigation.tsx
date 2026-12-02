@@ -15,7 +15,6 @@ import {
   GlobeIcon,
   GridIcon,
   Home01Icon,
-  IdeaIcon,
   InfoIcon,
   IntersectingArrowsIcon,
   LibraryIcon,
@@ -25,7 +24,6 @@ import {
   SettingIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
-  SignalIcon,
   UserNetworkIcon
 } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
@@ -62,7 +60,12 @@ export interface NavItem {
   tabs?: readonly NavTab[];
 }
 
-export type AreaId = 'home' | 'engineering' | 'management' | 'activity' | 'connections' | 'settings';
+/**
+ * Destinos da barra principal. Cinco áreas de trabalho + Configurações no pé.
+ * `work` / `review` / `more` substituem a divisão antiga por Engenharia · Gestão · Histórico,
+ * para a barra mostrar intenção (trabalhar, conectar, revisar) e o restante sob Mais.
+ */
+export type AreaId = 'home' | 'work' | 'connections' | 'review' | 'more' | 'settings';
 
 /** Uma área do aplicativo: um destino na barra e, ao lado, as telas dela. O Início não tem telas próprias. */
 export interface NavArea {
@@ -89,9 +92,9 @@ const HOME: NavArea = {
   items: []
 };
 
-const ENGINEERING: NavArea = {
-  id: 'engineering',
-  label: 'Engenharia',
+const WORK: NavArea = {
+  id: 'work',
+  label: 'Trabalho',
   icon: <MonitorIcon fontSize="small" />,
   to: pathTo('project'),
   description: 'O projeto aberto: regras e assistentes, pedidos, conhecimento, segurança e infraestrutura.',
@@ -103,7 +106,7 @@ const ENGINEERING: NavArea = {
       label: 'Resumo do projeto',
       needsProject: true,
       summary: 'Resumo do que há no projeto aberto',
-      keywords: 'visão geral',
+      keywords: 'visão geral engenharia',
       icon: <BriefcaseIcon fontSize="small" />,
       description: 'O que o Spock Studio encontrou no projeto aberto.',
       to: pathTo('project'),
@@ -115,7 +118,7 @@ const ENGINEERING: NavArea = {
       needsProject: true,
       summary: 'Prepare e confira as regras da IA',
       technical: 'Harness',
-      keywords: 'padrões do projeto',
+      keywords: 'padrões do projeto engenharia',
       icon: <ShieldCheckIcon fontSize="small" />,
       description: 'Prepare, confira e amplie as regras, verificações e assistentes de IA do projeto.',
       to: pathTo('projectHarness'),
@@ -180,7 +183,7 @@ const ENGINEERING: NavArea = {
       description: 'Revisa o que mudou no git, só leitura, com evidências e o que não pôde ser verificado.',
       to: pathTo('quality')
     },
-    // A infraestrutura é do projeto (os .tf dele, a nuvem dele), não do computador: fica com a Engenharia.
+    // A infraestrutura é do projeto (os .tf dele, a nuvem dele), não do computador: fica com o Trabalho.
     {
       id: 'infrastructure',
       label: 'Infraestrutura',
@@ -193,99 +196,32 @@ const ENGINEERING: NavArea = {
   ]
 };
 
-const MANAGEMENT: NavArea = {
-  id: 'management',
-  label: 'Gestão',
-  icon: <ChartPieIcon fontSize="small" />,
-  to: pathTo('management'),
-  description: 'Prazos, riscos e entregas, sem precisar abrir código.',
-  needsProjectNotice: 'Abra um projeto para liberar Andamento e Relatório.',
-  items: [
-    {
-      id: 'portfolio',
-      label: 'Portfólio',
-      summary: 'Todos os projetos, lado a lado',
-      icon: <GridIcon fontSize="small" />,
-      description: 'Prazos, riscos e entregas de todos os projetos, lado a lado.',
-      to: pathTo('portfolio')
-    },
-    {
-      id: 'management',
-      label: 'Andamento',
-      needsProject: true,
-      keywords: 'acompanhamento',
-      summary: 'Andamento do projeto aberto',
-      icon: <ChartBarIcon fontSize="small" />,
-      description: 'O andamento do projeto aberto: atividades, riscos, marcos e decisões.',
-      to: pathTo('management'),
-      end: true
-    },
-    {
-      id: 'assistant',
-      label: 'Assistente',
-      summary: 'Pergunte sobre prazos e riscos',
-      icon: <ChatIcon fontSize="small" />,
-      description: 'Pergunte sobre andamento, riscos e previsão, de um projeto ou de vários.',
-      to: pathTo('assistant')
-    },
-    {
-      id: 'report',
-      label: 'Relatório',
-      needsProject: true,
-      summary: 'Resumo pronto para compartilhar',
-      icon: <ReportIcon fontSize="small" />,
-      description: 'O resumo do projeto pronto para compartilhar.',
-      to: pathTo('report')
-    }
-  ]
-};
-
-const ACTIVITY: NavArea = {
-  id: 'activity',
-  label: 'Histórico',
-  icon: <SignalIcon fontSize="small" />,
-  to: pathTo('runs'),
-  description: 'O que o Spock Studio executou e o que aconteceu em cada projeto.',
+/** O que espera a pessoa: aprovações primeiro; o histórico completo de execuções ao lado. */
+const REVIEW: NavArea = {
+  id: 'review',
+  label: 'Revisar',
+  icon: <CheckRectangleIcon fontSize="small" />,
+  to: pathTo('review'),
+  description: 'O que espera a sua decisão e o que o Spock Studio executou.',
   alsoOwns: [EXECUTION_PREFIX],
   items: [
     {
-      id: 'runs',
-      label: 'Execuções',
-      summary: 'O que rodou e o que espera você',
-      icon: <PlayIcon fontSize="small" />,
-      description: 'Tudo o que foi executado, o que está andando e o que espera a sua aprovação.',
-      to: pathTo('runs')
-    },
-    {
       id: 'review',
       label: 'Para revisar',
-      keywords: 'aprovar aprovação pendências decisões esperando fila',
+      keywords: 'aprovar aprovação pendências decisões esperando fila histórico atividade',
       summary: 'O que espera a sua decisão',
       icon: <CheckRectangleIcon fontSize="small" />,
       description: 'Execuções, passos do plano de modernização e planos de infraestrutura que esperam a sua decisão.',
       to: pathTo('review')
     },
     {
-      id: 'usage',
-      label: 'Uso de modelos',
-      keywords: 'tokens custo gasto consumo modelo projeto',
-      summary: 'Tokens por projeto e por modelo',
-      icon: <ChartBarIcon fontSize="small" />,
-      description: 'Quanto de modelo de IA cada projeto e cada modelo consumiu, em tokens, num período.',
-      to: pathTo('usage')
-    },
-    {
-      id: 'history',
-      label: 'Histórico do projeto',
-      keywords: 'atividade',
-      summary: 'A linha do tempo e a auditoria',
-      icon: <CalendarIcon fontSize="small" />,
-      description: 'A linha do tempo do projeto e a trilha de auditoria.',
-      to: pathTo('timeline'),
-      tabs: [
-        { id: 'timeline', label: 'Linha do tempo', to: pathTo('timeline') },
-        { id: 'audit', label: 'Auditoria', to: pathTo('audit') }
-      ]
+      id: 'runs',
+      label: 'Execuções',
+      summary: 'O que rodou e o que espera você',
+      keywords: 'histórico atividade',
+      icon: <PlayIcon fontSize="small" />,
+      description: 'Tudo o que foi executado, o que está andando e o que espera a sua aprovação.',
+      to: pathTo('runs')
     }
   ]
 };
@@ -333,6 +269,7 @@ const CONNECTIONS: NavArea = {
       icon: <LibraryIcon fontSize="small" />,
       description: 'O provedor e o modelo de IA que respondem aos pedidos.',
       technical: 'Minha IA provedores chave de API',
+      keywords: 'configurações preferências',
       to: pathTo('connectionsModels')
     },
     {
@@ -347,23 +284,92 @@ const CONNECTIONS: NavArea = {
   ]
 };
 
+/**
+ * Gestão, linha do tempo e uso de modelos: úteis, mas não competem com Trabalho / Revisar / Conexões
+ * na barra de primeiro nível.
+ */
+const MORE: NavArea = {
+  id: 'more',
+  label: 'Mais',
+  icon: <ChartPieIcon fontSize="small" />,
+  to: pathTo('portfolio'),
+  description: 'Gestão do portfólio, linha do tempo e uso de modelos.',
+  needsProjectNotice: 'Abra um projeto para liberar Andamento, Relatório e o histórico do projeto.',
+  items: [
+    {
+      id: 'portfolio',
+      label: 'Portfólio',
+      summary: 'Todos os projetos, lado a lado',
+      keywords: 'gestão',
+      icon: <GridIcon fontSize="small" />,
+      description: 'Prazos, riscos e entregas de todos os projetos, lado a lado.',
+      to: pathTo('portfolio')
+    },
+    {
+      id: 'management',
+      label: 'Andamento',
+      needsProject: true,
+      keywords: 'acompanhamento gestão',
+      summary: 'Andamento do projeto aberto',
+      icon: <ChartBarIcon fontSize="small" />,
+      description: 'O andamento do projeto aberto: atividades, riscos, marcos e decisões.',
+      to: pathTo('management'),
+      end: true
+    },
+    {
+      id: 'assistant',
+      label: 'Assistente',
+      summary: 'Pergunte sobre prazos e riscos',
+      keywords: 'gestão',
+      icon: <ChatIcon fontSize="small" />,
+      description: 'Pergunte sobre andamento, riscos e previsão, de um projeto ou de vários.',
+      to: pathTo('assistant')
+    },
+    {
+      id: 'report',
+      label: 'Relatório',
+      needsProject: true,
+      summary: 'Resumo pronto para compartilhar',
+      keywords: 'gestão',
+      icon: <ReportIcon fontSize="small" />,
+      description: 'O resumo do projeto pronto para compartilhar.',
+      to: pathTo('report')
+    },
+    {
+      id: 'usage',
+      label: 'Uso de modelos',
+      keywords: 'tokens custo gasto consumo modelo projeto histórico',
+      summary: 'Tokens por projeto e por modelo',
+      icon: <ChartBarIcon fontSize="small" />,
+      description: 'Quanto de modelo de IA cada projeto e cada modelo consumiu, em tokens, num período.',
+      to: pathTo('usage')
+    },
+    {
+      id: 'history',
+      label: 'Histórico do projeto',
+      keywords: 'atividade linha do tempo auditoria',
+      summary: 'A linha do tempo e a auditoria',
+      needsProject: true,
+      icon: <CalendarIcon fontSize="small" />,
+      description: 'A linha do tempo do projeto e a trilha de auditoria.',
+      to: pathTo('timeline'),
+      tabs: [
+        { id: 'timeline', label: 'Linha do tempo', to: pathTo('timeline') },
+        { id: 'audit', label: 'Auditoria', to: pathTo('audit') }
+      ]
+    }
+  ]
+};
+
+/** Preferências do aplicativo. Modelos de IA ficam só em Conexões — uma entrada, um lugar. */
 const SETTINGS: NavArea = {
   id: 'settings',
   label: 'Configurações',
   icon: <SettingIcon fontSize="small" />,
-  to: pathTo('settingsAi'),
+  to: pathTo('settingsDiagnostics'),
   description: 'Preferências do aplicativo neste computador.',
-  alsoOwns: [paths.settings],
+  alsoOwns: [paths.settings, paths.settingsAi],
   items: [
-    {
-      id: 'settings-ai',
-      label: 'Modelos de IA',
-      summary: 'A IA que responde aos pedidos',
-      icon: <IdeaIcon fontSize="small" />,
-      description: 'O provedor e o modelo de IA que respondem aos pedidos.',
-      technical: 'Minha IA provedores chave de API',
-      to: pathTo('settingsAi')
-    },
     {
       id: 'settings-diagnostics',
       label: 'Diagnóstico',
@@ -384,7 +390,7 @@ const SETTINGS: NavArea = {
 };
 
 /** Na ordem da barra. As Configurações ficam no pé dela: são preferência do aplicativo, não tela de trabalho. */
-export const WORK_AREAS: readonly NavArea[] = [HOME, ENGINEERING, MANAGEMENT, ACTIVITY, CONNECTIONS];
+export const WORK_AREAS: readonly NavArea[] = [HOME, WORK, CONNECTIONS, REVIEW, MORE];
 export const SETTINGS_AREA = SETTINGS;
 export const AREAS: readonly NavArea[] = [...WORK_AREAS, SETTINGS];
 
@@ -412,9 +418,13 @@ export function areaOf(pathname: string): NavArea | null {
   return best?.area ?? null;
 }
 
-/** Sem projeto aberto, o Andamento não tem o que mostrar; o Portfólio cobre todos os projetos e sempre tem. */
+/**
+ * Sem projeto aberto, Andamento e Relatório não têm o que mostrar: o Portfólio cobre todos os projetos.
+ * A área Mais já abre no Portfólio; este helper mantém o destino estável se a área voltar a apontar para Andamento.
+ */
 export function areaDestination(area: NavArea, hasProject: boolean): string {
-  return area.id === 'management' && !hasProject ? paths.portfolio : area.to;
+  if (area.id === 'more' && !hasProject) return paths.portfolio;
+  return area.to;
 }
 
 /** A aba da tela aberta, com a área e o item que a contêm; `null` quando a tela não divide item com outras. */

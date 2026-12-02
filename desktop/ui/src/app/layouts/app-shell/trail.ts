@@ -9,10 +9,10 @@ const areaCrumb = (area: NavArea): Crumb => ({ label: area.label, to: area.to })
 
 // A execução abre-se a partir de uma lista e não está no menu, então a trilha dela passa pela lista.
 function executionTrail(): Crumb[] {
-  const activity = AREAS.find((area) => area.id === 'activity');
-  const runs = activity?.items.find((item) => item.to === paths.runs);
+  const review = AREAS.find((area) => area.id === 'review');
+  const runs = review?.items.find((item) => item.to === paths.runs);
   return [
-    ...(activity ? [areaCrumb(activity)] : []),
+    ...(review ? [areaCrumb(review)] : []),
     { label: runs?.label ?? '', to: paths.runs },
     { label: 'Execução' }
   ];

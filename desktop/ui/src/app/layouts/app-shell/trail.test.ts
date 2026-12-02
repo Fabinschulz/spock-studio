@@ -9,40 +9,41 @@ describe('trailOf', () => {
 
   it('uma tela do menu mostra a área, que leva à tela inicial dela, e o nome da tela', () => {
     expect(trailOf('/projeto/conhecimento')).toEqual([
-      { label: 'Engenharia', to: '/projeto' },
+      { label: 'Trabalho', to: '/projeto' },
       { label: 'Conhecimento' }
     ]);
-    expect(trailOf('/gestao/relatorio')).toEqual([{ label: 'Gestão', to: '/gestao' }, { label: 'Relatório' }]);
+    expect(trailOf('/gestao/relatorio')).toEqual([{ label: 'Mais', to: '/portfolio' }, { label: 'Relatório' }]);
   });
 
   it('uma aba mostra o item do menu que a contém e o nome da aba', () => {
     expect(trailOf('/projeto/catalogo')).toEqual([
-      { label: 'Engenharia', to: '/projeto' },
+      { label: 'Trabalho', to: '/projeto' },
       { label: 'Regras e assistentes', to: '/projeto/harness' },
       { label: 'Biblioteca de capacidades' }
     ]);
     expect(trailOf('/auditoria')).toEqual([
-      { label: 'Histórico', to: '/execucoes' },
+      { label: 'Mais', to: '/portfolio' },
       { label: 'Histórico do projeto', to: '/linha-do-tempo' },
       { label: 'Auditoria' }
     ]);
   });
 
-  it('Histórico e Conexões são áreas com tela própria', () => {
-    expect(trailOf('/execucoes')).toEqual([{ label: 'Histórico', to: '/execucoes' }, { label: 'Execuções' }]);
+  it('Revisar e Conexões são áreas com tela própria', () => {
+    expect(trailOf('/execucoes')).toEqual([{ label: 'Revisar', to: '/para-revisar' }, { label: 'Execuções' }]);
+    expect(trailOf('/para-revisar')).toEqual([{ label: 'Revisar', to: '/para-revisar' }, { label: 'Para revisar' }]);
     expect(trailOf('/cloud')).toEqual([{ label: 'Conexões', to: '/conexoes' }, { label: 'Nuvem' }]);
   });
 
-  it('as Configurações têm trilha própria, que leva à primeira seção', () => {
+  it('as Configurações têm trilha própria, que leva ao Diagnóstico', () => {
     expect(trailOf('/configuracoes/diagnostico')).toEqual([
-      { label: 'Configurações', to: '/configuracoes/ia' },
+      { label: 'Configurações', to: '/configuracoes/diagnostico' },
       { label: 'Diagnóstico' }
     ]);
   });
 
   it('a execução passa pela lista de execuções', () => {
     expect(trailOf('/execucao/run-1')).toEqual([
-      { label: 'Histórico', to: '/execucoes' },
+      { label: 'Revisar', to: '/para-revisar' },
       { label: 'Execuções', to: '/execucoes' },
       { label: 'Execução' }
     ]);
