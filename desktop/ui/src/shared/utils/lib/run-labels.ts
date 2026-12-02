@@ -28,6 +28,14 @@ export function actionStatusLabel(status: string): string {
   return ACTION_STATUS_LABEL[status] ?? status;
 }
 
+/** Quem decidiu a ação: o motor grava `person` ou `rule` (com o identificador da regra); nulo enquanto ninguém decidiu. */
+export function approvalOriginLabel(approvedBy: string | null, ruleId: string | null): string | null {
+  if (approvedBy === 'person') return 'aprovada por você';
+  if (approvedBy === 'rule')
+    return ruleId ? `aprovada pela regra "sempre permitir" ${ruleId}` : 'aprovada por uma regra "sempre permitir"';
+  return null;
+}
+
 // O motor grava o resultado da verificação com o nome do enum (Passed, NotRun...): a comparação ignora maiúsculas.
 const EVAL_STATUS_LABEL: Record<string, string> = {
   passed: 'aprovada',

@@ -70,6 +70,44 @@ const renderPage = (client: EngineClient) =>
 const RULE = 'Sempre permitir este tipo de ação neste projeto';
 const ACTION = /Registrar a decisão de arquitetura/;
 
+describe('Execução · aprovada por regra', () => {
+  const grantedRun: WorkflowSnapshot = {
+    ...pausedWith([action({ alwaysAllowable: true })]),
+    // O motor não publica run.state = awaiting_approval quando a regra aprova: a execução segue como rodando.
+    state: 'running',
+    lastSeq: 3,
+    events: [
+      ...pausedWith([]).events.slice(0, 1),
+      {
+        seq: 3,
+        type: 'approval.auto_granted',
+        data: {
+          approvalId: 'apr-0123456789ab',
+          executionId: 'ex-0123456789ab',
+          ruleIds: ['rul-0123456789ab'],
+          actionIds: ['act-decisao-impacto'],
+          at: '2026-12-01T09:00:00.0000000+00:00'
+        }
+      }
+    ]
+  };
+
+  it('mostra na linha do tempo qual regra aprovou e não fica esperando a pessoa', async () => {
+    const { client, methods } = clientFor(grantedRun);
+    const { container } = renderPage(client);
+
+    expect(
+      await screen.findByText('Aprovada pela regra "sempre permitir" rul-0123456789ab, sem esperar por você')
+    ).toBeInTheDocument();
+    expect(screen.getByText('Aprovação').closest('li')).toHaveTextContent('Aprovada pela regra "sempre permitir"');
+    expect(screen.queryByRole('button', { name: /Aprovar/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Ações propostas' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(methods()).toEqual(['run.snapshot']);
+    await expectNoA11yViolations(container);
+  });
+});
+
 describe('Execução · sempre permitir', () => {
   it('só oferece a opção quando toda ação da pausa é cobrível por regra, e desligada', async () => {
     const { client } = clientFor(pausedWith([action({ alwaysAllowable: true })]));

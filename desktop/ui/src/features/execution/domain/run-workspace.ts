@@ -85,12 +85,22 @@ export function deriveStages(events: readonly TimelineEvent[], state: string): S
     });
   }
 
-  if (events.some((event) => event.type === 'approval.required')) {
+  // A pausa mais recente decide: uma aprovada por regra nunca esperou a pessoa, mesmo que a execução já tenha pausado antes.
+  const approval = events.findLast(
+    (event) => event.type === 'approval.required' || event.type === 'approval.auto_granted'
+  );
+  if (approval) {
+    const byRule = approval.type === 'approval.auto_granted';
+    const waiting = !byRule && state === 'awaiting_approval';
     stages.push({
       id: 'approval',
       label: 'Aprovação',
-      glyph: state === 'awaiting_approval' ? 'running' : 'done',
-      detail: state === 'awaiting_approval' ? 'Esperando a sua decisão' : 'Decisão registrada'
+      glyph: waiting ? 'running' : 'done',
+      detail: byRule
+        ? 'Aprovada pela regra "sempre permitir"'
+        : waiting
+          ? 'Esperando a sua decisão'
+          : 'Decisão registrada'
     });
   }
 
