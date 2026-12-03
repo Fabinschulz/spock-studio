@@ -1,7 +1,6 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import {
-  Disclosure,
   EmptyState,
   FilterChip,
   FilterChipRow,
@@ -16,6 +15,7 @@ import {
 import { useAsyncResource } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import type { CatalogEntry, HarnessCatalog } from '@/shared/schema';
+import { Button, Drawer } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 
@@ -74,6 +74,7 @@ function CatalogView({ client, project }: { client: EngineClient; project: Selec
 function CatalogBody({ catalog, projectOpen }: { catalog: HarnessCatalog; projectOpen: boolean }) {
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<string | 'all'>('all');
+  const [opened, setOpened] = useState<CatalogEntry | null>(null);
   const kindCounts = useMemo(() => countCatalogByKind(catalog.entries, query), [catalog.entries, query]);
   const filtered = useMemo(() => filterCatalogEntries(catalog.entries, query, kind), [catalog.entries, query, kind]);
 
@@ -140,12 +141,14 @@ function CatalogBody({ catalog, projectOpen }: { catalog: HarnessCatalog; projec
           <PageSection key={group.kind} title={group.title}>
             <ul className={styles.rows} aria-label={group.title}>
               {group.entries.map((entry) => (
-                <EntryCard key={entry.sheet.id} entry={entry} />
+                <EntryCard key={entry.sheet.id} entry={entry} onOpen={() => setOpened(entry)} />
               ))}
             </ul>
           </PageSection>
         ))
       )}
+
+      <CatalogEntryDrawer entry={opened} onClose={() => setOpened(null)} />
     </>
   );
 }
@@ -173,7 +176,7 @@ function Presence({ entry }: { entry: CatalogEntry }) {
   return null;
 }
 
-function EntryCard({ entry }: { entry: CatalogEntry }) {
+function EntryCard({ entry, onOpen }: { entry: CatalogEntry; onOpen: () => void }) {
   const { sheet } = entry;
   return (
     <li>
@@ -185,55 +188,84 @@ function EntryCard({ entry }: { entry: CatalogEntry }) {
           </span>
         </div>
         <p className={styles.catalogBlurb}>{sheet.whatItDoes}</p>
-        <Disclosure summary="Quando age, o que lê, o que pode alterar e de onde veio">
-          <dl className={styles.sheet}>
-            <dt>Quando age</dt>
-            <dd>{sheet.whenItActs}</dd>
-            <dt>O que lê</dt>
+        <div className={styles.catalogActions}>
+          <Button type="button" variant="outlined" size="small" onClick={onOpen}>
+            Ver detalhes
+          </Button>
+        </div>
+      </SurfaceCard>
+    </li>
+  );
+}
+
+function CatalogEntryDrawer({ entry, onClose }: { entry: CatalogEntry | null; onClose: () => void }) {
+  return (
+    <Drawer
+      anchor="right"
+      open={entry !== null}
+      onClose={onClose}
+      title={entry?.sheet.title}
+      description={entry?.sheet.whatItDoes}
+      closeLabel="Fechar o detalhe"
+    >
+      {entry ? <EntryDetail key={entry.sheet.id} entry={entry} /> : null}
+    </Drawer>
+  );
+}
+
+function EntryDetail({ entry }: { entry: CatalogEntry }) {
+  const { sheet } = entry;
+  return (
+    <div className={styles.entryDetail}>
+      <div className={styles.entryPresence}>
+        <Presence entry={entry} />
+      </div>
+      <dl className={styles.sheet}>
+        <dt>Quando age</dt>
+        <dd>{sheet.whenItActs}</dd>
+        <dt>O que lê</dt>
+        <dd>
+          <ul className={styles.plainList}>
+            {sheet.reads.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </dd>
+        <dt>O que pode alterar</dt>
+        <dd>
+          <ul className={styles.plainList}>
+            {sheet.canChange.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </dd>
+        {sheet.tools.length > 0 ? (
+          <>
+            <dt>Ferramentas</dt>
             <dd>
               <ul className={styles.plainList}>
-                {sheet.reads.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </dd>
-            <dt>O que pode alterar</dt>
-            <dd>
-              <ul className={styles.plainList}>
-                {sheet.canChange.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </dd>
-            {sheet.tools.length > 0 ? (
-              <>
-                <dt>Ferramentas</dt>
-                <dd>
-                  <ul className={styles.plainList}>
-                    {sheet.tools.map((tool) => (
-                      <li key={tool.name}>
-                        <span className={styles.mono}>{tool.name}</span>: {tool.plain}
-                      </li>
-                    ))}
-                  </ul>
-                </dd>
-              </>
-            ) : null}
-            <dt>De onde veio</dt>
-            <dd>{sheet.origin}</dd>
-            <dt>Onde fica no projeto</dt>
-            <dd>
-              <ul className={styles.plainList}>
-                {sheet.files.map((file) => (
-                  <li key={file} className={styles.mono}>
-                    {file}
+                {sheet.tools.map((tool) => (
+                  <li key={tool.name}>
+                    <span className={styles.mono}>{tool.name}</span>: {tool.plain}
                   </li>
                 ))}
               </ul>
             </dd>
-          </dl>
-        </Disclosure>
-      </SurfaceCard>
-    </li>
+          </>
+        ) : null}
+        <dt>De onde veio</dt>
+        <dd>{sheet.origin}</dd>
+        <dt>Onde fica no projeto</dt>
+        <dd>
+          <ul className={styles.plainList}>
+            {sheet.files.map((file) => (
+              <li key={file} className={styles.mono}>
+                {file}
+              </li>
+            ))}
+          </ul>
+        </dd>
+      </dl>
+    </div>
   );
 }

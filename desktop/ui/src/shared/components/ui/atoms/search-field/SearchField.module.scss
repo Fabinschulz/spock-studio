@@ -12,6 +12,7 @@
   border-radius: var(--radius-md);
   transition: border-color var(--duration-fast) var(--ease);
 
+  // Um único sinal de foco: a moldura do wrap. O input interno não leva outline (ver também _base.scss).
   &:focus-within {
     border-color: var(--color-focus);
   }
@@ -45,6 +46,11 @@
   background: transparent;
   border: 0;
   outline: none;
+
+  &:focus,
+  &:focus-visible {
+    outline: none;
+  }
 
   &::placeholder {
     color: var(--color-text-subtle);

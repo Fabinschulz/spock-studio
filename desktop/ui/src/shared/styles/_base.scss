@@ -1,6 +1,8 @@
 @use 'abstracts' as *;
 
-:focus-visible {
+// Campos com borda própria (SearchField, MUI OutlinedInput/Autocomplete) já mostram o foco na moldura;
+// o anel global neles vira borda dupla (anel interno + contorno externo).
+:focus-visible:not(:is(input, textarea, select, .MuiInputBase-input, [contenteditable='true'])) {
   @include focus-ring;
 }
 
