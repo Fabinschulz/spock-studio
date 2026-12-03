@@ -103,7 +103,7 @@ public sealed class RunHandle
     public void Complete(string state, JsonObject result)
     {
         lock (_gate) { State = state; Result = result; }
-        Publish("run.completed", new JsonObject { ["state"] = state });
+        Publish("run.completed", new JsonObject { ["state"] = state, ["kind"] = Kind });
     }
 
     // firstSeq diz onde a memória começa, para quem precisar buscar o resto no histórico.

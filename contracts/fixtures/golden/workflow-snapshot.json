@@ -140,7 +140,8 @@
       "type": "run.completed",
       "at": "2026-11-24T14:44:50.794Z",
       "data": {
-        "state": "completed_with_limitations"
+        "state": "completed_with_limitations",
+        "kind": "workflow"
       }
     },
     {
