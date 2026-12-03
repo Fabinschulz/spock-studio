@@ -1,6 +1,5 @@
 import type { Discovery } from '@/shared/schema';
-import { Checkbox } from '@mariliz/ui-kit';
-import { RefreshGlyph } from '../../components/glyphs';
+import { Checkbox, ReloadIcon } from '@mariliz/ui-kit';
 import styles from '../../components/panels.module.scss';
 
 interface SpecificationFooterProps {
@@ -25,7 +24,7 @@ export function SpecificationFooter({
       {state === 'installed' ? (
         <div className={styles.subCard}>
           <span className={styles.subCardIcon} aria-hidden="true">
-            <RefreshGlyph />
+            <ReloadIcon fontSize="small" />
           </span>
           <div className={styles.subCardBody}>
             <Checkbox

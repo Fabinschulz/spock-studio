@@ -1,6 +1,6 @@
 import { paths } from '@/shared/routing';
+import { Button } from '@mariliz/ui-kit';
 import { useId } from 'react';
-import { Link } from 'react-router';
 
 import styles from './home-quick-actions.module.scss';
 
@@ -18,19 +18,19 @@ export function HomeQuickActions() {
       </h2>
       <ul className={styles.list} role="list">
         <li>
-          <Link to={paths.connectionsModels} className={styles.action}>
+          <Button variant="outlined" color="inherit" href={paths.connectionsModels}>
             Preparar minha IA
-          </Link>
+          </Button>
         </li>
         <li>
-          <Link to={paths.integrations} className={styles.action}>
+          <Button variant="outlined" color="inherit" href={paths.integrations}>
             Conectar ferramentas
-          </Link>
+          </Button>
         </li>
         <li>
-          <Link to={paths.review} className={styles.action}>
+          <Button variant="outlined" color="inherit" href={paths.review}>
             Ver o que revisar
-          </Link>
+          </Button>
         </li>
       </ul>
     </nav>

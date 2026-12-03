@@ -1,5 +1,5 @@
-import { CatalogCard, Glyph, StatusChip, type GlyphName } from '@/shared/components';
-import { Link } from 'react-router';
+import { CatalogCard, StatusChip } from '@/shared/components';
+import { Button, CloudIcon, CpuIcon, PlugIcon } from '@mariliz/ui-kit';
 
 import { KIND_LABEL, type HubEntry, type HubKind } from '../domain/hub-entry';
 import styles from '../connections-hub-page.module.scss';
@@ -12,16 +12,18 @@ interface HubCardProps {
   onSelect: () => void;
 }
 
-const KIND_GLYPH: Record<HubKind, GlyphName> = {
-  service: 'plug',
-  cloud: 'layers',
-  model: 'cpu'
+const KIND_ICON: Record<HubKind, typeof PlugIcon> = {
+  service: PlugIcon,
+  cloud: CloudIcon,
+  model: CpuIcon
 };
 
 export function HubCard({ entry, selected, detailId, buttonRef, onSelect }: HubCardProps) {
+  const KindIcon = KIND_ICON[entry.kind];
+
   return (
     <CatalogCard
-      icon={<Glyph name={KIND_GLYPH[entry.kind]} size={18} />}
+      icon={<KindIcon sx={{ fontSize: 18 }} />}
       title={entry.name}
       description={`${KIND_LABEL[entry.kind]} · ${entry.detail}`}
       badge={<StatusChip tone={entry.tone}>{entry.statusLabel}</StatusChip>}
@@ -32,9 +34,9 @@ export function HubCard({ entry, selected, detailId, buttonRef, onSelect }: HubC
       aria-expanded={selected}
       aria-controls={selected ? detailId : undefined}
       action={
-        <Link className={styles.cardAction} to={entry.manageTo}>
+        <Button variant="outlined" color="inherit" size="small" href={entry.manageTo}>
           {entry.health === 'available' ? 'Conectar' : 'Gerenciar'}
-        </Link>
+        </Button>
       }
     >
       {entry.failure ? <span className={styles.cardError}>{entry.failure.message}</span> : null}

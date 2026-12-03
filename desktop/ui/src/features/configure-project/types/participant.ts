@@ -1,4 +1,4 @@
-import type { GlyphState } from '@/shared/components/ui';
+import type { StatusGlyphState } from '@/shared/components/ui';
 import type { ConfigurationPlan, HarnessNames } from '@/shared/schema';
 import type { JourneyResults, JourneyStepId, Loadable } from './journey';
 import type { RunView } from './run';
@@ -6,7 +6,7 @@ import type { RunView } from './run';
 export interface Participant {
   id: string;
   name: string;
-  glyph: GlyphState;
+  glyph: StatusGlyphState;
   state: string;
   activity?: string | null;
   note?: string;

@@ -11,7 +11,7 @@ import { PageHeader } from './molecules/page-header';
 import { PrimaryActionFooter } from './molecules/primary-action-footer';
 import { SectionCard } from './molecules/section-card';
 import { WizardSteps } from './molecules/wizard-steps';
-import { InlineNotice } from './atoms/inline-notice';
+import { InlineNotice } from './molecules';
 
 const steps = [
   { id: 'a', label: 'Projeto' },

@@ -1,7 +1,7 @@
 import { errorMessage } from '@/shared/api';
 import type { Resource } from '@/shared/hooks';
 import type { ReactNode } from 'react';
-import { ErrorState, LoadingState } from '../page-state';
+import { ErrorState, LoadingState } from '@mariliz/ui-kit';
 
 interface ResourceViewProps<T> {
   resource: Resource<T>;

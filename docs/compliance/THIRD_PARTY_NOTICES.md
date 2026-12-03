@@ -236,7 +236,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### @mariliz/ui-kit 0.10.1
+### @mariliz/ui-kit 0.11.0
 
 Arquivo `LICENSE`:
 

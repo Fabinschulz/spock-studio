@@ -64,29 +64,3 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
-
-// O botão e o link têm a mesma cara: quem os escolhe é o destino, não o visual.
-.action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.5rem;
-  padding: 0 var(--space-4);
-  font: inherit;
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-on-primary);
-  text-decoration: none;
-  cursor: pointer;
-  background: var(--color-primary);
-  border: 0;
-  border-radius: var(--radius-md, 8px);
-
-  &:hover {
-    background: var(--color-primary-hover);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
-  }
-}
