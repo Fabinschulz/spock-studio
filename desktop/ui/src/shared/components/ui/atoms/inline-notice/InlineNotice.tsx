@@ -21,7 +21,7 @@ export function InlineNotice({ tone = 'info', title, children, className }: Inli
  const role = tone === 'danger' ? 'alert' : tone === 'success' ? 'status' : 'note';
 
  return (
- <aside className={cn(styles.notice, styles[tone], className)} role={role}>
+ <div className={cn(styles.notice, styles[tone], className)} role={role}>
  <span className={styles.icon} aria-hidden="true">
  <InfoGlyph size={16} />
  </span>
@@ -29,6 +29,6 @@ export function InlineNotice({ tone = 'info', title, children, className }: Inli
  {title ? <p className={styles.title}>{title}</p> : null}
  <div className={styles.text}>{children}</div>
  </div>
- </aside>
+ </div>
  );
 }
