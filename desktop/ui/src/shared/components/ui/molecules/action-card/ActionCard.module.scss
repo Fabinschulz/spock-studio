@@ -23,6 +23,16 @@ button.card {
   }
 }
 
+// Atalho de uma linha: só o ícone e o título; a descrição fica no leitor de tela e na dica.
+button.compact {
+  min-height: var(--target-min);
+  padding-block: var(--space-2);
+
+  .description {
+    @include visually-hidden;
+  }
+}
+
 .icon {
   display: flex;
   flex: none;
