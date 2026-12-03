@@ -29,7 +29,9 @@ import styles from './runs-page.module.scss';
 const ALL = 'all';
 const SEARCH_ID = 'runs-search';
 
-function formatRunsMeta(summary: { total: number; running: number; awaitingApproval: number } | null): string | undefined {
+function formatRunsMeta(
+  summary: { total: number; running: number; awaitingApproval: number } | null
+): string | undefined {
   if (!summary) return undefined;
   const parts = [
     `${summary.total} ${summary.total === 1 ? 'execução' : 'execuções'}`,
@@ -88,11 +90,7 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
         >
           {project ? (
             <FilterChipRow aria-label="Filtrar por projeto">
-              <FilterChip
-                label="Todos os projetos"
-                selected={!onlyProject}
-                onClick={() => setOnlyProject(false)}
-              />
+              <FilterChip label="Todos os projetos" selected={!onlyProject} onClick={() => setOnlyProject(false)} />
               <FilterChip
                 label={`Só ${project.displayName}`}
                 selected={onlyProject}

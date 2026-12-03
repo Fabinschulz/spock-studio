@@ -192,8 +192,8 @@ export function ProviderRow({
             }}
             onCancel={() => setRemoving(false)}
           >
-            O que usa {provider.name} (o Assistente, a pergunta ao portfólio e o modelo nos pedidos de engenharia, quando
-            ele é o escolhido) para de funcionar até você salvar outra chave.
+            O que usa {provider.name} (o Assistente, a pergunta ao portfólio e o modelo nos pedidos de engenharia,
+            quando ele é o escolhido) para de funcionar até você salvar outra chave.
           </ConfirmAction>
         ) : null}
         <ActionFeedback feedback={feedback} target={`provider:${provider.id}`} />

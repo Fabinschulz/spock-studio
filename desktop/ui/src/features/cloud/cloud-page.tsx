@@ -60,7 +60,10 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
 
       {hub.value ? (
         <>
-          <PageSection title="Provedores" description="Escolha um provedor e adicione a conexão com o mecanismo oficial.">
+          <PageSection
+            title="Provedores"
+            description="Escolha um provedor e adicione a conexão com o mecanismo oficial."
+          >
             {adding ? (
               <CloudConnectionForm
                 key={adding.provider}

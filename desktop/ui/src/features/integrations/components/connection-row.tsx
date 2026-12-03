@@ -115,7 +115,8 @@ export function ConnectionRow({
             }}
             onCancel={() => setMode('idle')}
           >
-            A credencial será apagada deste computador. O que já foi sincronizado continua disponível, sem novas leituras.
+            A credencial será apagada deste computador. O que já foi sincronizado continua disponível, sem novas
+            leituras.
           </ConfirmAction>
         ) : null}
 
