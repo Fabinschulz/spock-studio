@@ -1,13 +1,6 @@
 import { ActionCard, FolderIcon } from '@/shared/components/ui';
 import { cn } from '@/shared/utils';
-import {
-  BoardIcon,
-  BriefcaseIcon,
-  ChartBarIcon,
-  GridIcon,
-  ListViewRectangleIcon,
-  UserConnectionsIcon
-} from '@mariliz/ui-kit';
+import { BoardIcon, BriefcaseIcon, ChartBarIcon, GridIcon, ListViewRectangleIcon } from '@mariliz/ui-kit';
 import { useId, type ReactNode } from 'react';
 import styles from './journey-grid.module.scss';
 import type { Journey, JourneyId } from './journeys';
@@ -18,8 +11,7 @@ const icons: Record<JourneyId, ReactNode> = {
   'configure-project': <ListViewRectangleIcon />,
   'follow-delivery': <ChartBarIcon />,
   'follow-projects': <GridIcon />,
-  idea: <BoardIcon />,
-  'connect-tools': <UserConnectionsIcon />
+  idea: <BoardIcon />
 };
 
 interface JourneyGridProps {

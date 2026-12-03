@@ -21,7 +21,9 @@ interface ProjectFeedProps {
  * mesma linha do tempo da tela, sem os filtros nem a paginação, que continuam lá.
  */
 export function ProjectFeed({ client, project }: ProjectFeedProps) {
-  if (!project) return <EmptyState>Abra um projeto para ver o que aconteceu nele.</EmptyState>;
+  if (!project) {
+    return <EmptyState title="Nenhum projeto aberto">Abra um projeto para ver o que aconteceu nele.</EmptyState>;
+  }
   // A chave remonta a lista ao trocar de projeto: nada de um projeto aparece, nem por um instante, no outro.
   return <Events key={project.projectId} client={client} project={project} />;
 }
@@ -32,7 +34,11 @@ function Events({ client, project }: { client: EngineClient; project: SelectedPr
   if (state.status === 'loading') return <LoadingState>Lendo a linha do tempo…</LoadingState>;
   if (state.status === 'error') return <ErrorState onRetry={reload}>{state.message}</ErrorState>;
   if (state.events.length === 0)
-    return <EmptyState>Ainda não aconteceu nada em {project.displayName} que a linha do tempo conte.</EmptyState>;
+    return (
+      <EmptyState title="Ainda sem acontecimentos">
+        Nada em {project.displayName} entrou na linha do tempo ainda. Pedidos, sincronizações e decisões aparecem aqui.
+      </EmptyState>
+    );
 
   const shown = state.events.slice(0, MAX_EVENTS);
   const hasMore = state.events.length > shown.length || state.next !== null;

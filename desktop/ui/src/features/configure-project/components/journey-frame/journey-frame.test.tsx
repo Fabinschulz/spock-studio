@@ -128,12 +128,11 @@ describe('JourneyFrame · painel de contexto', () => {
     expect(screen.getByRole('complementary', { name: 'Contexto da configuração' })).toBeInTheDocument();
   });
 
-  it('nasce aberto quando cabe ao lado do conteúdo, e então não toma o foco', () => {
+  it('nasce fechado mesmo quando cabe ao lado do conteúdo', () => {
     renderFrame({}, 1100);
 
-    const panel = screen.getByRole('complementary', { name: 'Contexto da configuração' });
-    expect(panel).not.toHaveFocus();
-    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.queryByRole('complementary', { name: 'Contexto da configuração' })).not.toBeInTheDocument();
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('nasce fechado quando cobriria o conteúdo, mesmo numa janela larga', () => {
@@ -144,11 +143,13 @@ describe('JourneyFrame · painel de contexto', () => {
     expect(toggle()).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('quando cabe ao lado, a pessoa ainda pode fechá-lo', async () => {
+  it('quando cabe ao lado, a pessoa pode abrir e fechar o painel', async () => {
     renderFrame({}, 1100);
 
     await userEvent.click(toggle());
+    expect(screen.getByRole('complementary', { name: 'Contexto da configuração' })).toBeInTheDocument();
 
+    await userEvent.click(toggle());
     expect(screen.queryByRole('complementary', { name: 'Contexto da configuração' })).not.toBeInTheDocument();
   });
 

@@ -164,6 +164,18 @@ describe('Estados de página', () => {
     expect(screen.getByRole('button', { name: 'Vincular' })).toBeInTheDocument();
   });
 
+  it('vazio com título separa o que falta do detalhe', () => {
+    renderInApp(
+      <EmptyState title="Nenhuma execução ainda" action={<button type="button">Iniciar um pedido</button>}>
+        Peça uma mudança para ver o acompanhamento aqui.
+      </EmptyState>
+    );
+
+    expect(screen.getByRole('heading', { level: 3, name: 'Nenhuma execução ainda' })).toBeInTheDocument();
+    expect(screen.getByText(/Peça uma mudança/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Iniciar um pedido' })).toBeInTheDocument();
+  });
+
   it('vazio não é alerta nem carregando', () => {
     renderInApp(<EmptyState>Nenhum item ainda.</EmptyState>);
 

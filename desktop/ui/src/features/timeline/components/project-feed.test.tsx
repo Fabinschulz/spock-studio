@@ -40,6 +40,7 @@ describe('Atividade · o que aconteceu no projeto', () => {
     const { client, request } = clientWith(() => full);
     render(feed(client, null));
 
+    expect(screen.getByRole('heading', { name: 'Nenhum projeto aberto' })).toBeInTheDocument();
     expect(screen.getByText('Abra um projeto para ver o que aconteceu nele.')).toBeInTheDocument();
     expect(request).not.toHaveBeenCalled();
   });
@@ -77,7 +78,8 @@ describe('Atividade · o que aconteceu no projeto', () => {
   it('projeto em que nada aconteceu diz isso, com o nome dele', async () => {
     render(feed(clientWith(() => ({ ...full, events: [], nextBefore: null })).client, loja));
 
-    expect(await screen.findByText(/Ainda não aconteceu nada em Loja/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Ainda sem acontecimentos' })).toBeInTheDocument();
+    expect(screen.getByText(/Nada em Loja entrou na linha do tempo/)).toBeInTheDocument();
   });
 
   it('se o motor recusa, mostra o motivo e permite ler de novo', async () => {

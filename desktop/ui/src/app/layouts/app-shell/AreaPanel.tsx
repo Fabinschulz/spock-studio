@@ -10,6 +10,9 @@ import { itemHolds, type NavArea, type NavItem } from './navigation';
 
 export const AREA_PANEL_ID = 'painel-da-area';
 
+/** Em Mais, perguntar e custo não competem com Portfólio/Andamento no primeiro nível do painel. */
+const MORE_ASK_IDS = new Set(['assistant', 'usage']);
+
 interface AreaPanelProps {
   area: NavArea;
   /** O aviso de cada item que tem um, pelo id: o Execuções e o Para revisar. */
@@ -57,7 +60,7 @@ export function AreaPanel({ area, badges, overlay, onDismiss }: AreaPanelProps) 
           </Button>
         </div>
       ) : null}
-      <NavList items={ready} />
+      {area.id === 'more' ? <MoreLists items={ready} pathname={pathname} /> : <NavList items={ready} />}
       {waiting.length > 0 ? (
         <Disclosure
           key={waiting.some((item) => itemHolds(item, pathname)) ? 'aberta' : 'recolhida'}
@@ -69,6 +72,28 @@ export function AreaPanel({ area, badges, overlay, onDismiss }: AreaPanelProps) 
         </Disclosure>
       ) : null}
     </nav>
+  );
+}
+
+function MoreLists({ items, pathname }: { items: readonly NavItem[]; pathname: string }) {
+  const ask = items.filter((item) => MORE_ASK_IDS.has(item.id));
+  const main = items.filter((item) => !MORE_ASK_IDS.has(item.id));
+  const askOpen = ask.some((item) => itemHolds(item, pathname));
+
+  return (
+    <>
+      <NavList items={main} />
+      {ask.length > 0 ? (
+        <Disclosure
+          key={askOpen ? 'ask-aberta' : 'ask-recolhida'}
+          className={styles.panelLater}
+          summary="Perguntar e acompanhar custo"
+          defaultOpen={askOpen}
+        >
+          <NavList items={ask} />
+        </Disclosure>
+      ) : null}
+    </>
   );
 }
 

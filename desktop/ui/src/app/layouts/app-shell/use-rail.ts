@@ -11,11 +11,12 @@ const NARROW_WINDOW = '(max-width: 863.98px)';
 const COMPACT_WINDOW = '(max-width: 599.98px)';
 
 /**
- * O painel da área fica recolhido por escolha da pessoa, lembrada na próxima abertura. Na janela estreita ele começa
- * recolhido e, aberto, fica por cima do conteúdo só na tela em que foi pedido: trocar de tela o fecha.
+ * O painel da área começa recolhido no primeiro uso (menos chrome); a escolha expandir/recolher vale na próxima
+ * abertura. Na janela estreita ele também começa recolhido e, aberto, fica por cima do conteúdo só na tela em que foi
+ * pedido: trocar de tela o fecha.
  */
 export function useRail(pathname: string) {
-  const [chosenCollapsed, setChosenCollapsed] = useState(() => readPreference(STORAGE_KEY) === COLLAPSED);
+  const [chosenCollapsed, setChosenCollapsed] = useState(() => readPreference(STORAGE_KEY) !== EXPANDED);
   const [peekAt, setPeekAt] = useState<string | null>(null);
   const narrow = useMediaQuery(NARROW_WINDOW);
   const compact = useMediaQuery(COMPACT_WINDOW);

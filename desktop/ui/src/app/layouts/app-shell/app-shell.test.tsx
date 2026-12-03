@@ -81,6 +81,8 @@ const COMPACT = '(max-width: 599.98px)';
 
 beforeEach(() => {
   window.localStorage.clear();
+  // A maior parte dos testes do shell exercita o painel da área; o padrão de produto é recolhido.
+  window.localStorage.setItem('spock.rail', 'expanded');
   invoke.mockReset();
   listen.mockReset().mockResolvedValue(() => undefined);
 });
@@ -281,13 +283,13 @@ describe('AppShell · áreas', () => {
 
   it('Mais, Revisar, Conexões e Configurações têm cada uma o seu painel', () => {
     const cases: [string, string, string[]][] = [
-      // Sem projeto: só o que não depende de pasta. Em /linha-do-tempo a seção "Depois…" abre e lista o resto.
-      ['/portfolio', 'Mais', ['Portfólio', 'Assistente', 'Uso de modelos']],
+      // Sem projeto: Portfólio à vista; Assistente e Uso ficam em "Perguntar e acompanhar custo".
+      ['/portfolio', 'Mais', ['Portfólio']],
       [
         '/linha-do-tempo',
         'Mais',
-        // Prontos primeiro; a seção "Depois de abrir um projeto" abre porque a tela atual precisa de pasta.
-        ['Portfólio', 'Assistente', 'Uso de modelos', 'Andamento', 'Relatório', 'Histórico do projeto']
+        // "Depois de abrir um projeto" abre porque a tela atual precisa de pasta.
+        ['Portfólio', 'Andamento', 'Relatório', 'Histórico do projeto']
       ],
       ['/para-revisar', 'Revisar', ['Para revisar', 'Execuções']],
       ['/cloud', 'Conexões', ['Visão geral', 'Serviços', 'Nuvem', 'Modelos de IA', 'Agentes de IA']],
@@ -299,6 +301,10 @@ describe('AppShell · áreas', () => {
       expect(within(areas()).getByRole('link', { name })).toHaveAttribute('aria-current');
       unmount();
     }
+
+    const { unmount } = renderShell('/portfolio');
+    expect(within(areaPanel('Mais')).getByText('Perguntar e acompanhar custo')).toBeInTheDocument();
+    unmount();
   });
 
   it('um item com abas fica marcado em qualquer uma delas, e a página mostra as abas', () => {
@@ -366,10 +372,9 @@ describe('AppShell · áreas', () => {
   it('nenhum item à vista repete o ícone de outro', () => {
     renderShell('/projeto');
 
-    const icons = [
-      ...within(areas()).getAllByRole('link'),
-      ...within(areaPanel('Trabalho')).getAllByRole('link')
-    ].map((link) => link.querySelector('svg')?.innerHTML);
+    const icons = [...within(areas()).getAllByRole('link'), ...within(areaPanel('Trabalho')).getAllByRole('link')].map(
+      (link) => link.querySelector('svg')?.innerHTML
+    );
     expect(icons.every(Boolean)).toBe(true);
     expect(new Set(icons).size).toBe(icons.length);
   });
@@ -738,11 +743,24 @@ describe('AppShell · atividade', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/para-revisar');
   });
 
-  it('sem nada aprovado a esperar, a barra de status não mostra o aviso', async () => {
+  it('a barra de status avisa o que está em andamento e leva a Execuções', async () => {
+    host({ running: 2, awaitingApproval: 0 });
+    renderShell('/projeto');
+
+    const link = await within(screen.getByRole('contentinfo')).findByRole('link', {
+      name: '2 execuções em andamento'
+    });
+
+    expect(link).toHaveAttribute('href', '/execucoes');
+    await userEvent.click(link);
+    expect(screen.getByTestId('where')).toHaveTextContent('/execucoes');
+  });
+
+  it('sem nada aprovado a esperar, a barra de status não mostra o aviso de revisão', async () => {
     host({ running: 1, awaitingApproval: 0 });
     renderShell('/projeto');
 
-    await waitFor(() => expect(invoke).toHaveBeenCalledWith('engine_request', expect.anything()));
+    await within(screen.getByRole('contentinfo')).findByRole('link', { name: '1 execução em andamento' });
     expect(within(screen.getByRole('contentinfo')).queryByRole('link', { name: /espera|esperam/ })).toBeNull();
   });
 
@@ -984,6 +1002,15 @@ describe('AppShell · conexões na barra de status', () => {
 });
 
 describe('AppShell · menu recolhível', () => {
+  it('no primeiro uso o painel da área começa recolhido; a barra de áreas continua no lugar', () => {
+    window.localStorage.removeItem('spock.rail');
+    renderShell('/projeto');
+
+    expect(queryAreaPanel('Trabalho')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mostrar menu' })).toHaveAttribute('aria-expanded', 'false');
+    expect(within(areas()).getByRole('link', { name: 'Trabalho' })).toHaveAttribute('href', '/projeto');
+  });
+
   it('recolhe e expande o painel da área; a barra de áreas continua no lugar', async () => {
     renderShell('/projeto');
     const button = screen.getByRole('button', { name: 'Esconder menu' });

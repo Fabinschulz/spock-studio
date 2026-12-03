@@ -43,10 +43,7 @@ export function SpecificationSection({
   const version = versionText(specification);
 
   return (
-    <section aria-labelledby="specification-title" className={rows.section}>
-      <h3 id="specification-title" className={rows.title}>
-        Estrutura de especificação
-      </h3>
+    <Disclosure summary="Estrutura de especificação (opcional agora)" className={rows.section}>
       <p className={rows.note}>
         Organiza as especificações do projeto em um ciclo guiado (especificar, desenhar, planejar, executar e validar),
         com foco em qualidade, rastreabilidade e entrega contínua.
@@ -75,7 +72,7 @@ export function SpecificationSection({
         onUpdateSpecification={onUpdateSpecification}
         onReinstall={onReinstall}
       />
-    </section>
+    </Disclosure>
   );
 }
 

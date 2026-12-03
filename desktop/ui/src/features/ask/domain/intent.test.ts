@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { askNotice, looksLikeRequest, rankAskOptions, suggestAskKind } from './intent';
+import { askNextStep, askNotice, looksLikeRequest, rankAskOptions, suggestAskKind } from './intent';
 
 describe('entrada de pedidos · para onde o texto vai', () => {
   it.each([
@@ -76,5 +76,17 @@ describe('entrada de pedidos · o que o caminho escolhido precisa', () => {
 
     expect(askNotice('request', missing)).toBeNull();
     expect(askNotice('idea', missing)).toBeNull();
+  });
+});
+
+describe('entrada de pedidos · prévia do próximo passo', () => {
+  it('com preparo no Início, diz que o plano aparece antes de abrir a tela', () => {
+    expect(askNextStep('request', { preparesOnHome: true })).toMatch(
+      /Prepara neste Início \(pedido de engenharia\).*plano.*próximo passo/i
+    );
+  });
+
+  it('sem preparo no Início, aponta a tela de destino', () => {
+    expect(askNextStep('assistant', { preparesOnHome: false })).toMatch(/^Abre Pergunta sobre o andamento:/);
   });
 });

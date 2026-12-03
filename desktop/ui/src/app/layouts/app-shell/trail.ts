@@ -11,11 +11,7 @@ const areaCrumb = (area: NavArea): Crumb => ({ label: area.label, to: area.to })
 function executionTrail(): Crumb[] {
   const review = AREAS.find((area) => area.id === 'review');
   const runs = review?.items.find((item) => item.to === paths.runs);
-  return [
-    ...(review ? [areaCrumb(review)] : []),
-    { label: runs?.label ?? '', to: paths.runs },
-    { label: 'Execução' }
-  ];
+  return [...(review ? [areaCrumb(review)] : []), { label: runs?.label ?? '', to: paths.runs }, { label: 'Execução' }];
 }
 
 export function tabSetOf(pathname: string): PageTabSet | null {
