@@ -166,6 +166,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "settings.notifications.set",
     "settings.locale.get",
     "settings.locale.set",
+    "settings.updates.check",
 ];
 
 pub mod error_code {

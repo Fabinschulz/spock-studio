@@ -53,5 +53,16 @@ export const en: MessageTree = {
   notifications: {
     title: 'Notifications',
     description: 'Choose which operating-system notices Spock Studio may show on this computer.'
+  },
+  updates: {
+    title: 'Updates',
+    description: 'Installed version and a manual check of the release channel. Signed auto-update comes later.',
+    current: 'Installed version',
+    check: 'Check for updates',
+    checking: 'Checking the channel…',
+    none: 'No newer release on this channel.',
+    newer: 'A newer version is available.',
+    integrity:
+      'Verify the SHA256SUMS.txt published with the installer before replacing the current version. Without code signing there is no automatic update yet.'
   }
 };

@@ -175,7 +175,8 @@ export const ENGINE_METHODS = [
   'settings.notifications.get',
   'settings.notifications.set',
   'settings.locale.get',
-  'settings.locale.set'
+  'settings.locale.set',
+  'settings.updates.check'
 ] as const;
 
 export type EngineMethod = (typeof ENGINE_METHODS)[number];
