@@ -410,6 +410,14 @@ const SETTINGS: NavArea = {
       to: pathTo('settingsNotifications')
     },
     {
+      id: 'settings-language',
+      label: 'Idioma',
+      summary: 'Interface e agentes',
+      icon: <InfoIcon fontSize="small" />,
+      description: 'Idioma da interface e preferência separada para respostas dos agentes.',
+      to: pathTo('settingsLanguage')
+    },
+    {
       id: 'settings-about',
       label: 'Sobre',
       summary: 'Versão e licenças',

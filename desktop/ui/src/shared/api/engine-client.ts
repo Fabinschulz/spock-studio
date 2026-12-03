@@ -173,7 +173,9 @@ export const ENGINE_METHODS = [
   'routine.steps.catalog',
   'routine.fromTemplate',
   'settings.notifications.get',
-  'settings.notifications.set'
+  'settings.notifications.set',
+  'settings.locale.get',
+  'settings.locale.set'
 ] as const;
 
 export type EngineMethod = (typeof ENGINE_METHODS)[number];

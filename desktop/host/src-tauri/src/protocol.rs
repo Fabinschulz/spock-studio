@@ -164,6 +164,8 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "routine.fromTemplate",
     "settings.notifications.get",
     "settings.notifications.set",
+    "settings.locale.get",
+    "settings.locale.set",
 ];
 
 pub mod error_code {

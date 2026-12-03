@@ -127,6 +127,7 @@ var routines = new RoutineService(
     engine.Clock);
 var routineScheduler = new RoutineScheduler(routines, routineStore, engine.Workspace, engine.Clock);
 var notificationPrefs = new FileNotificationPreferenceStore(engine.DataRoot);
+var localePrefs = new FileLocalePreferenceStore(engine.DataRoot);
 integrations.Sync.Finished += (integration, execution) =>
 {
     if (execution.Status is SyncStatus.Succeeded or SyncStatus.Partial)
@@ -173,6 +174,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     permissions: new PermissionRuleService(engine.Workspace, permissionRules, engine.Clock, workflows, integrations.Audit),
     routines: routines,
     notifications: notificationPrefs,
+    locales: localePrefs,
     errors: errorReporter);
 var previousRelay = relay.Target;
 relay.Target = (runId, seq, type, data, at) =>

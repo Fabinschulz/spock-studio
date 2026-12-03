@@ -87,6 +87,7 @@ describe('áreas · a que área uma tela pertence', () => {
     expect(settings.items.map((item) => item.id)).toEqual([
       'settings-diagnostics',
       'settings-notifications',
+      'settings-language',
       'settings-about'
     ]);
     expect(settings.to).toBe(paths.settingsDiagnostics);

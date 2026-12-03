@@ -45,6 +45,7 @@ export const routes: RouteObject[] = [
           { path: paths.settingsAi, element: <Navigate to={paths.connectionsModels} replace /> },
           { path: paths.settingsDiagnostics, element: page(() => import('./routes/settings-diagnostics')) },
           { path: paths.settingsNotifications, element: page(() => import('./routes/settings-notifications')) },
+          { path: paths.settingsLanguage, element: page(() => import('./routes/settings-language')) },
           { path: paths.settingsAbout, element: page(() => import('./routes/settings-about')) },
           {
             element: <HostOnly />,

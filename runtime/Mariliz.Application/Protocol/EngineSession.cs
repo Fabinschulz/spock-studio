@@ -92,6 +92,7 @@ public sealed class EngineSession
         PermissionRuleService? permissions = null,
         RoutineService? routines = null,
         Mariliz.Application.Settings.INotificationPreferenceStore? notifications = null,
+        Mariliz.Application.Settings.ILocalePreferenceStore? locales = null,
         IErrorReporter? errors = null)
     {
         _engineVersion = engineVersion;
@@ -132,7 +133,7 @@ public sealed class EngineSession
             databases is null ? null : new DatabaseRequestHandler(databases),
             permissions is null ? null : new PermissionRequestHandler(permissions),
             routines is null ? null : new RoutineRequestHandler(routines),
-            notifications is null ? null : new SettingsRequestHandler(notifications)
+            notifications is null || locales is null ? null : new SettingsRequestHandler(notifications, locales)
         ];
         var present = handlers.OfType<IRequestHandler>().ToArray();
         _routes = Routes(present);
