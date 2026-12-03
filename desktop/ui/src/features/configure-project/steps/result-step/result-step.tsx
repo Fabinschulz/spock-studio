@@ -4,7 +4,14 @@ import { useState } from 'react';
 import type { HarnessNames } from '@/shared/schema';
 import { runOutcomeLabel } from '@/shared/utils';
 
-import { ConfirmAction, EvidenceDisclosure, InlineNotice, PrimaryActionFooter, Term } from '@/shared/components/ui';
+import {
+  ConfirmAction,
+  Disclosure,
+  EvidenceDisclosure,
+  InlineNotice,
+  PrimaryActionFooter,
+  Term
+} from '@/shared/components/ui';
 
 import styles from '../../components/panels.module.scss';
 import { PlanError } from '../../components/plan-error';
@@ -110,27 +117,25 @@ export function ResultStep({
       {apply?.files ? <FilesSummary files={apply.files} /> : null}
 
       {apply?.pending && apply.pending.length > 0 ? (
-        <div className={styles.card}>
-          <h3 className={styles.cardTitle}>Pendências e itens mantidos</h3>
+        <Disclosure summary={`Pendências e itens mantidos (${apply.pending.length})`}>
           <ul className={styles.list}>
             {apply.pending.map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
-        </div>
+        </Disclosure>
       ) : null}
 
       {validation ? <ValidationList report={validation} /> : null}
 
       {apply?.limitations && apply.limitations.length > 0 ? (
-        <>
-          <h3 className={styles.sectionTitle}>Limitações do plano</h3>
+        <Disclosure summary={`Limitações do plano (${apply.limitations.length})`}>
           {apply.limitations.map((limitation) => (
             <InlineNotice key={limitation.code + limitation.message} tone="warning">
               {limitation.message}
             </InlineNotice>
           ))}
-        </>
+        </Disclosure>
       ) : null}
 
       {apply?.risks && apply.risks.length > 0 ? (

@@ -1,7 +1,6 @@
 @use '@/shared/styles/abstracts' as *;
 
-$bar-width: 5.75rem;
-$bar-compact: 3.5rem;
+$bar-width: 3.5rem;
 $panel-width: 13.5rem;
 
 // A barra de título ocupa a linha de cima inteira; depois vêm a barra de áreas | painel da área | conteúdo | painel de
@@ -95,7 +94,7 @@ button.skip {
   list-style: none;
 }
 
-// Ícone sobre o nome: a área se reconhece sem depender de dica, e o alvo de clique é a largura toda da barra.
+// Só o ícone à vista: o nome continua acessível e aparece como dica ao lado; o alvo de clique é a largura toda da barra.
 .area,
 button.area {
   position: relative;
@@ -105,7 +104,7 @@ button.area {
   justify-content: center;
   gap: 2px;
   width: 100%;
-  min-height: 3.25rem;
+  min-height: 2.75rem;
   padding: var(--space-1) 2px;
   border: 0;
   border-radius: var(--radius-sm);
@@ -160,10 +159,14 @@ button.area {
   font-size: 1.25rem;
 }
 
+.areaLabel {
+  @include visually-hidden;
+}
+
 .areaBadge {
   position: absolute;
   top: 4px;
-  right: 14px;
+  right: 4px;
 }
 
 .panel {
@@ -628,21 +631,5 @@ button.statusButtonActive {
     grid-column: 3;
     justify-self: end;
     box-shadow: var(--shadow-raised);
-  }
-}
-
-// Janela muito estreita ou muito zoom: a barra fica só com os ícones; o nome continua sendo o nome acessível e aparece
-// como dica ao lado.
-@media (max-width: 599.98px) {
-  .bar {
-    width: $bar-compact;
-  }
-
-  .areaLabel {
-    @include visually-hidden;
-  }
-
-  .areaBadge {
-    right: 4px;
   }
 }
