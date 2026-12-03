@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Spock Studio 0.1.0 - Spock Studio para Windows x64 (instalador NSIS)",
-  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-windows-x64--instalador-nsis--152fc09a-bcaf-4b37-a2ec-eadc78445f66",
+  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-windows-x64--instalador-nsis--bd5d80f7-eef7-46ba-b8f8-930ec1ba1d92",
   "creationInfo": {
-    "created": "2026-12-01T19:51:29Z",
+    "created": "2026-12-03T20:21:32Z",
     "creators": [
       "Tool: spock-compliance-generator-1.0.0"
     ],
@@ -7387,27 +7387,27 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-Package-npm--mariliz-ui-kit-0.10.1",
+      "SPDXID": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
       "name": "@mariliz/ui-kit",
-      "versionInfo": "0.10.1",
+      "versionInfo": "0.11.0",
       "downloadLocation": "https://github.com/Fabinschulz/mariliz-ui-kit#readme",
       "filesAnalyzed": false,
       "licenseDeclared": "MIT",
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: Biblioteca de componentes própria (publicada no npm). Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@mariliz+ui-kit@0.10.1_07e3bcddc8350d37f0f3e1f1b544f6d2/node_modules/@mariliz/ui-kit.",
+      "comment": "Uso: Biblioteca de componentes própria (publicada no npm). Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@mariliz+ui-kit@0.11.0_07e3bcddc8350d37f0f3e1f1b544f6d2/node_modules/@mariliz/ui-kit.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40mariliz/ui-kit@0.10.1"
+          "referenceLocator": "pkg:npm/%40mariliz/ui-kit@0.11.0"
         }
       ],
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "65fcfe3b54e53d9c6e9aad8d7b1ebc67da409a3695c07acea766a074551fd6aa080cc717ef07269e9097bc23d5c07609a469798b1137070f03b6b2add95d4b58"
+          "checksumValue": "5a857bc6eb077694e0cc34fa0d24c976976750147ce3f475bd6f2be35ab658b62014cc6d80dd19369bc0932d78d1d9c38d04ced0c6d63a2b996871b39fb8b1d1"
         }
       ]
     },
@@ -10790,7 +10790,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langgraph-checkpoint-sqlite. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/aiosqlite-0.22.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langgraph-checkpoint-sqlite. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/aiosqlite-0.22.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -10809,7 +10809,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de pydantic. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/annotated_types-0.8.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de pydantic. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/annotated_types-0.8.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -10828,7 +10828,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de httpx2. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/anyio-4.16.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de httpx2. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/anyio-4.16.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -10847,7 +10847,7 @@
       "licenseConcluded": "MPL-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de httpcore. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MPL-2.0). Risco: MÉDIO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/certifi-2026.10.23.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de httpcore. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MPL-2.0). Risco: MÉDIO. Evidência: intelligence/requirements.lock | intelligence/packages/certifi-2026.10.23.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -10866,7 +10866,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de requests. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/charset_normalizer-3.5.2.dist-info. lock fixa 172 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de requests. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/charset_normalizer-3.5.2.dist-info. lock fixa 172 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -10885,7 +10885,7 @@
       "licenseConcluded": "Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/distro-1.9.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/distro-1.9.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -10904,7 +10904,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de httpcore2. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/h11-0.16.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de httpcore2. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/h11-0.16.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -10923,7 +10923,7 @@
       "licenseConcluded": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de httpx. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/httpcore-1.0.9.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de httpx. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/httpcore-1.0.9.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -10942,7 +10942,7 @@
       "licenseConcluded": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de httpx2. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/httpcore2-2.16.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos; marcador: sys_platform != 'emscripten'",
+      "comment": "Uso: transitiva de httpx2. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/httpcore2-2.16.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos; marcador: sys_platform != 'emscripten'",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -10961,7 +10961,7 @@
       "licenseConcluded": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/httpx-0.28.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/httpx-0.28.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -10980,7 +10980,7 @@
       "licenseConcluded": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/httpx2-2.16.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/httpx2-2.16.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -10999,7 +10999,7 @@
       "licenseConcluded": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de anyio. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/idna-3.20.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de anyio. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/idna-3.20.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11018,7 +11018,7 @@
       "licenseConcluded": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/jsonpatch-1.41.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/jsonpatch-1.41.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11037,7 +11037,7 @@
       "licenseConcluded": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de jsonpatch. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/jsonpointer-3.8.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de jsonpatch. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/jsonpointer-3.8.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11056,7 +11056,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langgraph-checkpoint. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langchain_core-1.7.4.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langgraph-checkpoint. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/langchain_core-1.7.4.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11075,7 +11075,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langchain_protocol-0.0.20.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/langchain_protocol-0.0.20.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11094,7 +11094,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: Orquestração dos agentes e workflows (grafo). Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langgraph-1.2.19.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: Orquestração dos agentes e workflows (grafo). Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/langgraph-1.2.19.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11113,7 +11113,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langgraph-checkpoint-sqlite. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langgraph_checkpoint-4.3.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langgraph-checkpoint-sqlite. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/langgraph_checkpoint-4.3.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11132,7 +11132,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: Checkpoints dos grafos em SQLite. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langgraph_checkpoint_sqlite-3.1.3.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: Checkpoints dos grafos em SQLite. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/langgraph_checkpoint_sqlite-3.1.3.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11151,7 +11151,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langgraph. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langgraph_prebuilt-1.1.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langgraph. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/langgraph_prebuilt-1.1.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11170,7 +11170,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langgraph. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langgraph_sdk-0.4.11.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langgraph. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/langgraph_sdk-0.4.11.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11189,7 +11189,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langsmith-0.14.17.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/langsmith-0.14.17.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11208,7 +11208,7 @@
       "licenseConcluded": "MPL-2.0 AND (Apache-2.0 OR MIT)",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langgraph-sdk. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT, MPL-2.0). Risco: MÉDIO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/orjson-3.13.0.dist-info. lock fixa 59 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langgraph-sdk. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT, MPL-2.0). Risco: MÉDIO. Evidência: intelligence/requirements.lock | intelligence/packages/orjson-3.13.0.dist-info. lock fixa 59 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11227,7 +11227,7 @@
       "licenseConcluded": "Apache-2.0 OR MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langgraph-checkpoint. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/ormsgpack-1.13.0.dist-info. lock fixa 49 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langgraph-checkpoint. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/ormsgpack-1.13.0.dist-info. lock fixa 49 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11246,7 +11246,7 @@
       "licenseConcluded": "Apache-2.0 OR BSD-2-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0, BSD-2-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/packaging-26.3.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0, BSD-2-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/packaging-26.3.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11265,7 +11265,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/pydantic-2.14.2.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/pydantic-2.14.2.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11284,7 +11284,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de pydantic. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/pydantic_core-2.50.2.dist-info. lock fixa 141 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de pydantic. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/pydantic_core-2.50.2.dist-info. lock fixa 141 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11303,7 +11303,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/pyyaml-6.0.3.dist-info. lock fixa 73 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/pyyaml-6.0.3.dist-info. lock fixa 73 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11322,7 +11322,7 @@
       "licenseConcluded": "Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/requests-2.34.2.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/requests-2.34.2.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11341,7 +11341,7 @@
       "licenseConcluded": "Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/requests_toolbelt-1.0.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/requests_toolbelt-1.0.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11360,7 +11360,7 @@
       "licenseConcluded": "MIT OR Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/sniffio-1.3.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0, MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/sniffio-1.3.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11379,7 +11379,7 @@
       "licenseConcluded": "NOASSERTION",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langgraph-checkpoint-sqlite. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: SEM ARQUIVO. Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/sqlite_vec-0.1.9.dist-info. lock fixa 5 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langgraph-checkpoint-sqlite. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: SEM ARQUIVO. Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/sqlite_vec-0.1.9.dist-info. lock fixa 5 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11398,7 +11398,7 @@
       "licenseConcluded": "Apache-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/tenacity-9.2.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (Apache-2.0). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/tenacity-9.2.1.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11417,7 +11417,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de httpcore2. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/truststore-0.10.5.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos; marcador: sys_platform != 'emscripten'",
+      "comment": "Uso: transitiva de httpcore2. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/truststore-0.10.5.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos; marcador: sys_platform != 'emscripten'",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11436,7 +11436,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de pydantic. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/typing_inspection-0.4.4.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de pydantic. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/typing_inspection-0.4.4.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11455,7 +11455,7 @@
       "licenseConcluded": "PSF-2.0",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de anyio. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (PSF-2.0). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/typing_extensions-4.16.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de anyio. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (PSF-2.0). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/typing_extensions-4.16.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11474,7 +11474,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de requests. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/urllib3-2.8.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de requests. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/urllib3-2.8.0.dist-info. lock fixa 2 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11493,7 +11493,7 @@
       "licenseConcluded": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/uuid_utils-0.19.0.dist-info. lock fixa 53 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langchain-core. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/uuid_utils-0.19.0.dist-info. lock fixa 53 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11512,7 +11512,7 @@
       "licenseConcluded": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langgraph-sdk. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/websockets-17.4.dist-info. lock fixa 154 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langgraph-sdk. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/websockets-17.4.dist-info. lock fixa 154 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11531,7 +11531,7 @@
       "licenseConcluded": "BSD-2-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langgraph. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-2-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/xxhash-4.0.2.dist-info. lock fixa 224 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langgraph. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-2-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/xxhash-4.0.2.dist-info. lock fixa 224 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -11550,7 +11550,7 @@
       "licenseConcluded": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/zstandard-0.25.0.dist-info. lock fixa 99 hash(es) sha256 de artefatos permitidos",
+      "comment": "Uso: transitiva de langsmith. Ambiente: execução. Distribuição: redistribuído (bytecode em resources/intelligence/packages). Conferência do arquivo de licença: CONFERE (BSD-3-Clause). Risco: BAIXO. Evidência: intelligence/requirements.lock | intelligence/packages/zstandard-0.25.0.dist-info. lock fixa 99 hash(es) sha256 de artefatos permitidos",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -15448,60 +15448,60 @@
     {
       "spdxElementId": "SPDXRef-Package-spock-studio",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm--mariliz-ui-kit-0.10.1"
+      "relatedSpdxElement": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.10.1",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm--emotion-cache-11.14.0"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.10.1",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm--emotion-react-11.14.0"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.10.1",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm--emotion-styled-11.14.1"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.10.1",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm--mui-material-9.5.0"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.10.1",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm--mui-x-data-grid-9.16.0"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.10.1",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-clsx-2.1.1"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.10.1",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-react-code-input-3.10.1"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.10.1",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-react-dom-19.3.1"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.10.1",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-react-hook-form-7.91.0"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.10.1",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-react-19.3.1"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.10.1",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-tslib-2.8.1"
     },
