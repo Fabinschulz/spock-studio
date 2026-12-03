@@ -173,10 +173,7 @@ impl Engine {
 
     /// Cópia em memória das preferências de aviso: o motor é a fonte; o host só consulta depois do handshake.
     async fn load_notification_prefs(&self, app: &AppHandle) {
-        match self
-            .request("settings.notifications.get", json!({}))
-            .await
-        {
+        match self.request("settings.notifications.get", json!({})).await {
             Ok(prefs) => approval_notice::apply_prefs(app, &prefs),
             Err(error) => self.0.diagnostics.host(&format!(
                 "não foi possível ler as preferências de notificação: {} ({})",
