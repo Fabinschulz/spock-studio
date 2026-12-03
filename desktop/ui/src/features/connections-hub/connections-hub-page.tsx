@@ -10,10 +10,17 @@ import { useNavigate } from 'react-router';
 import styles from './connections-hub-page.module.scss';
 import { HubCard } from './components/hub-card';
 import { HubDetail } from './components/hub-detail';
-import { HubSummary } from './components/hub-summary';
+import { HubRecheckAction } from './components/hub-recheck-action';
 import { HubToolbar } from './components/hub-toolbar';
 import { KIND_LABEL_PLURAL, recheckable } from './domain/hub-entry';
-import { applyFilters, groupEntries, NO_FILTERS } from './domain/hub-filter';
+import {
+  applyFilters,
+  countByStatus,
+  formatHubMeta,
+  GROUP_BLURB,
+  groupEntries,
+  NO_FILTERS
+} from './domain/hub-filter';
 import { useConnectionsHub } from './hooks/use-connections-hub';
 import { createHubApi } from './service/hub-api';
 
@@ -29,14 +36,21 @@ export function ConnectionsHubPage({ client }: { client: EngineClient }) {
 
   const visible = applyFilters(entries, filters);
   const groups = groupEntries(visible);
+  const statusCounts = countByStatus(entries);
   // Uma conexão que sumiu da leitura (removida em outra tela) fecha o detalhe sozinha.
   const selected = entries.find((entry) => entry.id === selectedId) ?? null;
+  const canRecheck = recheckable(entries).length > 0;
 
   return (
     <Page
       title="Visão geral"
-      description="Tudo o que o Spock Studio pode usar: ferramentas, nuvem e modelos de IA, e se cada uma está funcionando."
+      meta={hub.value ? formatHubMeta(entries.length, statusCounts.attention) : undefined}
       details="A conferência lê do provedor e registra o resultado; ela não altera nada do lado dele. As credenciais ficam protegidas neste computador e não aparecem aqui."
+      actions={
+        hub.value && canRecheck ? (
+          <HubRecheckAction busy={busy} progress={progress} onRecheckAll={() => void recheckAll()} />
+        ) : null
+      }
       width="wide"
     >
       {!hub.settled ? <LoadingState>Lendo as conexões…</LoadingState> : null}
@@ -57,14 +71,6 @@ export function ConnectionsHubPage({ client }: { client: EngineClient }) {
           ) : null}
           {message ? <InlineNotice tone="warning">{message}</InlineNotice> : null}
 
-          <HubSummary
-            entries={entries}
-            now={now}
-            busy={busy}
-            progress={progress}
-            canRecheck={recheckable(entries).length > 0}
-            onRecheckAll={() => void recheckAll()}
-          />
           <HubToolbar entries={entries} filters={filters} onChange={setFilters} />
 
           <div className={styles.container}>
@@ -121,7 +127,6 @@ export function ConnectionsHubPage({ client }: { client: EngineClient }) {
                           <HubCard
                             key={entry.id}
                             entry={entry}
-                            now={now}
                             selected={entry.id === selected?.id}
                             detailId={detailId}
                             buttonRef={triggerRef(entry.id)}
@@ -141,7 +146,7 @@ export function ConnectionsHubPage({ client }: { client: EngineClient }) {
                       );
                     }
                     return (
-                      <PageSection key={group.id} title={title}>
+                      <PageSection key={group.id} title={title} description={GROUP_BLURB[group.id]}>
                         {cards}
                       </PageSection>
                     );

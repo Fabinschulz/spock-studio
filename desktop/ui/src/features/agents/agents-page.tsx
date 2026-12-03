@@ -22,8 +22,6 @@ import { useCallback, useMemo, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 
 import styles from './agents-page.module.scss';
-import { IdeConnectionSection } from './components/ide-connection-section';
-import { IdeDiagnosticsSection } from './components/ide-diagnostics-section';
 import { useAgentRun, type AgentRun } from './hooks/use-agent-run';
 import { createAgentApi, type AgentApi } from './service/agent-api';
 
@@ -39,10 +37,12 @@ export function AgentsPage({ client, project }: { client: EngineClient; project:
   const api = useMemo(() => createAgentApi(client), [client]);
   if (!project) {
     return (
-      <Page title="Agentes de IA">
+      <Page title="Pedir" description="Escolha uma ferramenta de IA deste computador para ler o projeto e responder.">
         <NoProjectState />
-        <IdeConnectionSection api={api} />
-        <IdeDiagnosticsSection api={api} project={null} />
+        <p className={styles.hint}>
+          Para ligar o Spock na Cursor, Claude Code ou outra IDE, use{' '}
+          <Link to={pathTo('agentsIde')}>Usar na IDE</Link>.
+        </p>
       </Page>
     );
   }
@@ -64,12 +64,13 @@ function ProjectAgents({ api, project }: { api: AgentApi; project: SelectedProje
 
   return (
     <Page
-      title="Agentes de IA"
+      title="Pedir"
       description={`Peça a uma ferramenta de IA deste computador que leia ${project.displayName} e responda.`}
       details={
         <>
           Ela trabalha só para leitura: não muda arquivos nem roda comandos. Mudanças no projeto passam pelo{' '}
-          <Term id="harness" />, com plano e aprovação.
+          <Term id="harness" />, com plano e aprovação. Para o Spock dentro da IDE, use a aba{' '}
+          <Link to={pathTo('agentsIde')}>Usar na IDE</Link>.
         </>
       }
     >
@@ -108,8 +109,6 @@ function ProjectAgents({ api, project }: { api: AgentApi; project: SelectedProje
       </form>
 
       <RunView run={run} />
-      <IdeConnectionSection api={api} project={project} />
-      <IdeDiagnosticsSection api={api} project={project} />
     </Page>
   );
 }
