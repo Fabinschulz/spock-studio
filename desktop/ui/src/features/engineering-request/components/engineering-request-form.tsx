@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Alert, Button, CheckboxFormField, FormProvider, TextFormField, useFormContext } from '@mariliz/ui-kit';
+import { Button, CheckboxFormField, FormProvider, TextFormField, useFormContext } from '@mariliz/ui-kit';
 
 import { Disclosure, InlineNotice, Term } from '@/shared/components';
 import { pathTo, readHandoff } from '@/shared/routing';
@@ -131,7 +131,11 @@ export function EngineeringRequestForm({
         <ModelOption configured={modelConfigured} />
       </div>
 
-      {error ? <Alert severity="error" title="Não foi possível iniciar" description={error} /> : null}
+      {error ? (
+        <InlineNotice tone="danger" title="Não foi possível iniciar">
+          {error}
+        </InlineNotice>
+      ) : null}
 
       <FormActions busy={busy} reviewing={reviewing} onReview={onReview} />
     </FormProvider>
