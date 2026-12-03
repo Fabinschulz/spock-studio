@@ -151,7 +151,7 @@ export function RequestComposer({
       </fieldset>
 
       {notice ? (
-        <div id={noticeId}>
+        <div id={noticeId} className={styles.notice}>
           <InlineNotice tone="warning">
             {notice.text}
             {notice.action ? (

@@ -105,13 +105,14 @@ describe('Conexões cloud', () => {
     });
   });
 
-  it('lê um recurso permitido e mostra a tabela com as colunas da leitura', async () => {
+  it('lê um recurso permitido e mostra a tabela no drawer, com as colunas da leitura', async () => {
     const engine = fakeEngine();
     renderPage(engine.client);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Ver Regiões' }));
 
-    const table = await screen.findByRole('table', { name: 'Regiões' });
+    const panel = await screen.findByRole('dialog');
+    const table = within(panel).getByRole('table', { name: 'Regiões' });
     expect(within(table).getByRole('columnheader', { name: 'Habilitação' })).toBeInTheDocument();
     expect(engine.calls.find((call) => call.method === 'cloud.read')?.params).toMatchObject({
       connectionId: aws.id,
