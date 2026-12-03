@@ -2,11 +2,11 @@ import type { EngineClient } from '@/shared/api';
 import { useAsyncResource } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import type { KnowledgeExternalSource, KnowledgeMemory, ProjectKnowledge } from '@/shared/schema';
-import { Button } from '@mariliz/ui-kit';
-import { useCallback } from 'react';
+import { Button, Drawer } from '@mariliz/ui-kit';
+import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 
-import { PageSection, Disclosure, ResourceView, StatusChip } from '@/shared/components';
+import { PageSection, ResourceView, StatusChip, SurfaceCard } from '@/shared/components';
 import styles from '../project-page.module.scss';
 import { readKnowledge } from '../service/project-api';
 
@@ -34,6 +34,7 @@ export function KnowledgeSection({ client, projectId }: { client: EngineClient; 
   return (
     <PageSection
       title="Conhecimento do projeto"
+      description="O que os agentes podem ler. Listas ficam abertas; o detalhe de política abre no painel."
       action={
         knowledge.status !== 'loading' ? (
           <Button type="button" variant="outlined" size="small" onClick={knowledge.reload}>
@@ -54,8 +55,41 @@ export function KnowledgeSection({ client, projectId }: { client: EngineClient; 
 }
 
 function KnowledgeContent({ knowledge }: { knowledge: ProjectKnowledge }) {
+  const authorized = knowledge.external.filter((source) => source.authorized).length;
+
   return (
     <>
+      <ul className={styles.metrics} aria-label="Resumo do conhecimento">
+        <MetricCard
+          label="Arquivos"
+          value={knowledge.allowed}
+          hint={knowledge.allowed === 0 ? 'Nenhum permitido' : 'Podem alimentar o contexto'}
+        />
+        <MetricCard
+          label="No índice"
+          value={knowledge.indexState === 'read' ? knowledge.indexed : '—'}
+          hint={
+            knowledge.indexState === 'read'
+              ? `${knowledge.outdated} desatualizado(s) · ${knowledge.pending} pendente(s)`
+              : 'Índice não consultado'
+          }
+        />
+        <MetricCard
+          label="Fontes externas"
+          value={knowledge.external.length}
+          hint={
+            knowledge.external.length === 0
+              ? 'Nenhuma vinculada'
+              : `${authorized} autorizada(s) como contexto`
+          }
+        />
+        <MetricCard
+          label="Decisões"
+          value={knowledge.memory.documents}
+          hint={knowledge.memory.documents === 0 ? 'Nenhuma registrada' : 'Memória do projeto'}
+        />
+      </ul>
+
       <p className={styles.meta}>
         {knowledge.allowed === 1
           ? '1 arquivo pode alimentar o contexto dos agentes.'
@@ -108,11 +142,15 @@ function KnowledgeContent({ knowledge }: { knowledge: ProjectKnowledge }) {
 
       <DecisionMemorySection memory={knowledge.memory} />
 
-      <Disclosure
-        className={styles.history}
-        summary={`Arquivos que entram (${knowledge.files.length < knowledge.allowed ? `${knowledge.files.length} de ` : ''}${knowledge.allowed})`}
-      >
-        <ul>
+      <h3 className={styles.subsection}>
+        Arquivos que entram (
+        {knowledge.files.length < knowledge.allowed ? `${knowledge.files.length} de ` : ''}
+        {knowledge.allowed})
+      </h3>
+      {knowledge.files.length === 0 ? (
+        <p className={styles.meta}>Nenhum arquivo listado ainda.</p>
+      ) : (
+        <ul className={styles.plainList} aria-label="Arquivos que entram">
           {knowledge.files.map((file) => (
             <li key={file.path}>
               <span className={styles.mono}>{file.path}</span>{' '}
@@ -122,16 +160,17 @@ function KnowledgeContent({ knowledge }: { knowledge: ProjectKnowledge }) {
             </li>
           ))}
         </ul>
-      </Disclosure>
+      )}
     </>
   );
 }
 
 /**
- * Nascem fechados: sincronizar não autoriza alimentar o conhecimento, e a decisão é de cada vínculo, na central de
- * integrações.
+ * Sincronizar não autoriza alimentar o conhecimento: a decisão é de cada vínculo, na central de integrações.
  */
 function ExternalSources({ sources }: { sources: KnowledgeExternalSource[] }) {
+  const [open, setOpen] = useState(false);
+
   return (
     <>
       <h3 className={styles.subsection}>Fontes externas (itens sincronizados)</h3>
@@ -161,7 +200,19 @@ function ExternalSources({ sources }: { sources: KnowledgeExternalSource[] }) {
               </li>
             ))}
           </ul>
-          <Disclosure className={styles.history} summary="O que passa a ser enviado quando uma fonte é autorizada">
+          <div className={styles.rowActions}>
+            <Button type="button" variant="outlined" size="small" onClick={() => setOpen(true)}>
+              O que passa a ser enviado quando uma fonte é autorizada
+            </Button>
+          </div>
+          <Drawer
+            anchor="right"
+            open={open}
+            onClose={() => setOpen(false)}
+            title="Fontes externas autorizadas"
+            description="O que entra no índice e o que nunca vai ao provedor."
+            closeLabel="Fechar o detalhe"
+          >
             <ul className={styles.plainList}>
               <li>
                 De cada item vão a chave, o título, o tipo, a situação, os rótulos, as datas, o item pai, os marcos e os
@@ -179,7 +230,7 @@ function ExternalSources({ sources }: { sources: KnowledgeExternalSource[] }) {
               </li>
               <li>Retirar a autorização apaga os itens do índice na próxima execução, que deixa de enviá-los.</li>
             </ul>
-          </Disclosure>
+          </Drawer>
         </>
       )}
     </>
@@ -188,6 +239,8 @@ function ExternalSources({ sources }: { sources: KnowledgeExternalSource[] }) {
 
 /** É texto que você escreveu, então não depende da política de uma integração. */
 function DecisionMemorySection({ memory }: { memory: KnowledgeMemory }) {
+  const [open, setOpen] = useState(false);
+
   return (
     <>
       <h3 className={styles.subsection}>Decisões registradas (memória do projeto)</h3>
@@ -207,7 +260,19 @@ function DecisionMemorySection({ memory }: { memory: KnowledgeMemory }) {
           .
         </p>
       )}
-      <Disclosure className={styles.history} summary="O que vai de cada decisão e o que não vai">
+      <div className={styles.rowActions}>
+        <Button type="button" variant="outlined" size="small" onClick={() => setOpen(true)}>
+          O que vai de cada decisão e o que não vai
+        </Button>
+      </div>
+      <Drawer
+        anchor="right"
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Decisões como memória"
+        description="O que o índice guarda de cada decisão registrada."
+        closeLabel="Fechar o detalhe"
+      >
         <ul className={styles.plainList}>
           <li>Vão o título, a data, o que foi decidido, o motivo e quantas execuções ligam à decisão.</li>
           <li>
@@ -223,8 +288,20 @@ function DecisionMemorySection({ memory }: { memory: KnowledgeMemory }) {
             o caminho é não registrá-la.
           </li>
         </ul>
-      </Disclosure>
+      </Drawer>
     </>
+  );
+}
+
+function MetricCard({ label, value, hint }: { label: string; value: string | number; hint: string }) {
+  return (
+    <li>
+      <SurfaceCard className={styles.metricCard}>
+        <p className={styles.metricLabel}>{label}</p>
+        <p className={styles.metricValue}>{value}</p>
+        <p className={styles.metricHint}>{hint}</p>
+      </SurfaceCard>
+    </li>
   );
 }
 
