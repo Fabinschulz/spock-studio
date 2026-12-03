@@ -1,7 +1,7 @@
 import { useAction, useReloadable } from '@/shared/hooks';
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage } from '@/shared/api';
-import { ConfirmGate, ErrorState, LoadingState, PageSection } from '@/shared/components';
+import { ConfirmGate, ErrorState, InlineNotice, LoadingState, PageSection } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { CloudConnection, CloudLink, CloudProvider } from '@/shared/schema';
 import { Button, Checkbox } from '@mariliz/ui-kit';
@@ -66,11 +66,7 @@ function ProjectLinks({
         Uma conexão ativa não libera nada sozinha. Aqui você escolhe o que este projeto pode ler e se agentes de IA
         (pelo servidor MCP do Spock) podem pedir essas leituras.
       </p>
-      {action.error ? (
-        <p className={styles.error} role="alert">
-          {action.error}
-        </p>
-      ) : null}
+      {action.error ? <InlineNotice tone="danger">{action.error}</InlineNotice> : null}
       <ul className={styles.rows}>
         {list.value.map((link) => (
           <LinkRow

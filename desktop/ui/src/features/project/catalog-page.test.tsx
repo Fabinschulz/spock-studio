@@ -320,7 +320,7 @@ describe('Catálogo do Harness', () => {
       none.unmount();
 
       renderPage(clientWith(parsed, { ...parsedMcp, readable: false, servers: [] }).client);
-      expect(await screen.findByRole('alert')).toHaveTextContent('não é um JSON válido');
+      expect(await screen.findByRole('note')).toHaveTextContent('não é um JSON válido');
     });
 
     it('se só o inventário falha, o catálogo continua na tela com o motivo ao lado', async () => {

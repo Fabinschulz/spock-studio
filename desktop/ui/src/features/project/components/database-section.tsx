@@ -403,11 +403,7 @@ function DatabaseBody({ client, projectId, overview, onChanged }: BodyProps) {
             helperText={`Vazio usa 500. O máximo é ${MAX_ROWS_CEILING}.`}
             slotProps={{ htmlInput: { inputMode: 'numeric' } }}
           />
-          {problem ? (
-            <p className={styles.warning} role="alert">
-              {problem}
-            </p>
-          ) : null}
+          {problem ? <InlineNotice tone="danger">{problem}</InlineNotice> : null}
           <div className={styles.rowActions}>
             <Button type="submit" variant="contained" disabled={(sqlite ? disabled : networkDisabled) || !complete}>
               {running?.name === 'save' ? 'Salvando…' : 'Salvar neste computador'}

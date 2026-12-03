@@ -1,6 +1,6 @@
 import { componentRequestState, type ComponentRequestItem } from '@/features/configure-project';
 import type { EngineClient } from '@/shared/api';
-import { StatusChip, PageSection, ResourceView } from '@/shared/components';
+import { InlineNotice, StatusChip, PageSection, ResourceView } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import type { HarnessStatus } from '@/shared/schema';
@@ -64,10 +64,10 @@ function HarnessContent({ harness }: { harness: HarnessStatus }) {
   }
   if (!harness.lockReadable) {
     return (
-      <p className={styles.warning} role="alert">
+      <InlineNotice tone="warning">
         O lock do Harness existe, mas não pôde ser lido. O próximo plano em{' '}
         <Link to={pathTo('configure')}>Configurar</Link> o recria.
-      </p>
+      </InlineNotice>
     );
   }
 
