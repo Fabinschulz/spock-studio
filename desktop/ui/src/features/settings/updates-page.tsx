@@ -6,6 +6,7 @@ import { Button } from '@mariliz/ui-kit';
 import { useMemo, useState } from 'react';
 
 import { createUpdatesApi, type UpdateCheck } from './service/updates-api';
+import styles from './updates-page.module.scss';
 
 export function UpdatesPage() {
   const { t } = useLocale();
@@ -30,12 +31,14 @@ export function UpdatesPage() {
     <Page title={t('updates.title')} description={t('updates.description')}>
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
       <PageSection title={t('updates.current')}>
-        <p>
+        <p className={styles.version}>
           {app.name} v{app.version}
         </p>
-        <Button type="button" disabled={busy} onClick={() => void check()}>
-          {busy ? t('updates.checking') : t('updates.check')}
-        </Button>
+        <div className={styles.actions}>
+          <Button type="button" disabled={busy} onClick={() => void check()}>
+            {busy ? t('updates.checking') : t('updates.check')}
+          </Button>
+        </div>
       </PageSection>
 
       {result ? (
@@ -54,11 +57,11 @@ export function UpdatesPage() {
               </a>
             </p>
           ) : null}
-          {result.notes ? <pre style={{ whiteSpace: 'pre-wrap' }}>{result.notes}</pre> : null}
+          {result.notes ? <pre className={styles.notes}>{result.notes}</pre> : null}
         </PageSection>
       ) : null}
 
-      <PageSection title="Integridade">
+      <PageSection title={t('updates.integrityTitle')}>
         <InlineNotice tone="info">{t('updates.integrity')}</InlineNotice>
       </PageSection>
     </Page>
