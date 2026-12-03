@@ -1,5 +1,5 @@
 import { CatalogCard, Glyph, StatusChip, type GlyphName } from '@/shared/components';
-import { Link } from 'react-router';
+import { Button } from '@mariliz/ui-kit';
 
 import { KIND_LABEL, type HubEntry, type HubKind } from '../domain/hub-entry';
 import styles from '../connections-hub-page.module.scss';
@@ -32,9 +32,9 @@ export function HubCard({ entry, selected, detailId, buttonRef, onSelect }: HubC
       aria-expanded={selected}
       aria-controls={selected ? detailId : undefined}
       action={
-        <Link className={styles.cardAction} to={entry.manageTo}>
+        <Button variant="outlined" color="inherit" size="small" href={entry.manageTo}>
           {entry.health === 'available' ? 'Conectar' : 'Gerenciar'}
-        </Link>
+        </Button>
       }
     >
       {entry.failure ? <span className={styles.cardError}>{entry.failure.message}</span> : null}

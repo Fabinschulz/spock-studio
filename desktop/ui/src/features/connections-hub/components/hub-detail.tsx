@@ -2,7 +2,6 @@ import { Disclosure, InlineNotice, StatusChip } from '@/shared/components';
 import { useCopyToClipboard } from '@/shared/hooks';
 import { Button } from '@mariliz/ui-kit';
 import { useEffect, useRef } from 'react';
-import { Link } from 'react-router';
 
 import { explainFailure, formatEntryReport } from '../domain/failure-explanation';
 import { agoText, KIND_LABEL, KIND_LABEL_PLURAL, type HubEntry } from '../domain/hub-entry';
@@ -118,9 +117,9 @@ export function HubDetail({ id, entry, now, busy, checking, onRecheck, onClose }
             Copiar relatório
           </Button>
         ) : null}
-        <Link className={styles.manage} to={entry.manageTo}>
+        <Button variant="outlined" href={entry.manageTo}>
           {manageLabel(entry)}
-        </Link>
+        </Button>
       </div>
       <p className={styles.meta} role="status">
         {state === 'copied' ? 'Relatório copiado. Não inclui credencial nem caminho de projeto.' : null}

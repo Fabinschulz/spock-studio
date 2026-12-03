@@ -1,7 +1,6 @@
 import { SurfaceCard } from '@/shared/components';
 import { Button } from '@mariliz/ui-kit';
 import { useId } from 'react';
-import { Link } from 'react-router';
 
 import styles from './next-step-card.module.scss';
 import { SETUP_STEPS, type SetupStep } from './steps';
@@ -35,13 +34,13 @@ export function NextStepCard({ step, onPickProject, onDismiss, onShowAll }: Next
       </div>
       <div className={styles.footer}>
         {step.id === 'project' ? (
-          <button type="button" className={styles.action} onClick={onPickProject}>
+          <Button type="button" variant="contained" onClick={onPickProject}>
             {step.action}
-          </button>
+          </Button>
         ) : (
-          <Link to={step.to} className={styles.action}>
+          <Button variant="contained" href={step.to}>
             {step.action}
-          </Link>
+          </Button>
         )}
         <div className={styles.meta}>
           {onShowAll ? (
