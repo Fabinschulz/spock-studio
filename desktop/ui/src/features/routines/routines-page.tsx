@@ -8,7 +8,8 @@ import {
   Page,
   PageSection,
   ResourceView,
-  StatusChip
+  StatusChip,
+  SurfaceCard
 } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import { executionPath } from '@/shared/routing';
@@ -103,29 +104,31 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
             >
               <ul className={styles.cardList}>
                 {value.templates.map((template) => (
-                  <li key={template.id} className={styles.card}>
-                    <div>
-                      <strong>{template.name}</strong>
-                      <p>{template.description}</p>
-                      <span className={styles.meta}>
-                        {template.steps.length} etapa{template.steps.length === 1 ? '' : 's'}
-                      </span>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="outlined"
-                      color="inherit"
-                      disabled={busy}
-                      onClick={() =>
-                        void run(async () => {
-                          const routine = await api.fromTemplate(project.projectId, template.id);
-                          setDraft(toDraft(routine));
-                          setMessage(`${routine.name} está pronta para revisar e executar.`);
-                        }, 'Não foi possível usar o modelo.')
-                      }
-                    >
-                      Usar modelo
-                    </Button>
+                  <li key={template.id} className={styles.cardItem}>
+                    <SurfaceCard className={styles.card}>
+                      <div className={styles.cardBody}>
+                        <strong>{template.name}</strong>
+                        <p>{template.description}</p>
+                        <span className={styles.meta}>
+                          {template.steps.length} etapa{template.steps.length === 1 ? '' : 's'}
+                        </span>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outlined"
+                        color="inherit"
+                        disabled={busy}
+                        onClick={() =>
+                          void run(async () => {
+                            const routine = await api.fromTemplate(project.projectId, template.id);
+                            setDraft(toDraft(routine));
+                            setMessage(`${routine.name} está pronta para revisar e executar.`);
+                          }, 'Não foi possível usar o modelo.')
+                        }
+                      >
+                        Usar modelo
+                      </Button>
+                    </SurfaceCard>
                   </li>
                 ))}
               </ul>
@@ -285,108 +288,110 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
               ) : (
                 <ul className={styles.cardList}>
                   {value.routines.map((routine) => (
-                    <li key={routine.id} className={styles.card}>
-                      <div>
-                        <div className={styles.cardTitle}>
-                          <strong>{routine.name}</strong>
-                          <StatusChip tone={routine.enabled ? 'success' : 'neutral'}>
-                            {routine.enabled ? 'Ativa' : 'Pausada'}
-                          </StatusChip>
+                    <li key={routine.id} className={styles.cardItem}>
+                      <SurfaceCard className={styles.card}>
+                        <div className={styles.cardBody}>
+                          <div className={styles.cardTitle}>
+                            <strong>{routine.name}</strong>
+                            <StatusChip tone={routine.enabled ? 'success' : 'neutral'}>
+                              {routine.enabled ? 'Ativa' : 'Pausada'}
+                            </StatusChip>
+                          </div>
+                          {routine.description ? <p>{routine.description}</p> : null}
+                          <span className={styles.meta}>
+                            {routine.steps.length} etapa{routine.steps.length === 1 ? '' : 's'} · versão{' '}
+                            {routine.version} · {triggerLabel(routine)}
+                          </span>
                         </div>
-                        {routine.description ? <p>{routine.description}</p> : null}
-                        <span className={styles.meta}>
-                          {routine.steps.length} etapa{routine.steps.length === 1 ? '' : 's'} · versão {routine.version}{' '}
-                          · {triggerLabel(routine)}
-                        </span>
-                      </div>
-                      <div className={styles.cardActions}>
-                        <Button
-                          type="button"
-                          disabled={busy || !routine.enabled}
-                          onClick={() =>
-                            void run(async () => {
-                              const runId = await api.run(project.projectId, routine.id);
-                              setLastRunId(runId);
-                              setMessage(`Rotina “${routine.name}” em execução.`);
-                            }, 'Não foi possível executar a rotina.')
-                          }
-                        >
-                          {t('routines.run')}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outlined"
-                          color="inherit"
-                          disabled={busy}
-                          onClick={() => setDraft(toDraft(routine))}
-                        >
-                          {t('routines.edit')}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outlined"
-                          color="inherit"
-                          disabled={busy}
-                          onClick={() =>
-                            void run(async () => {
-                              await api.setEnabled(project.projectId, routine.id, !routine.enabled);
-                              setMessage(routine.enabled ? 'Rotina pausada.' : 'Rotina ativada.');
-                            }, 'Não foi possível alterar a rotina.')
-                          }
-                        >
-                          {routine.enabled ? t('routines.pause') : t('routines.activate')}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outlined"
-                          color="inherit"
-                          disabled={busy}
-                          onClick={() =>
-                            void run(async () => {
-                              const copy = await api.duplicate(project.projectId, routine.id);
-                              setMessage(`Cópia salva: ${copy.name}.`);
-                            }, 'Não foi possível duplicar a rotina.')
-                          }
-                        >
-                          {t('routines.duplicate')}
-                        </Button>
-                        {removingId === routine.id ? (
-                          <ConfirmAction
-                            label={`Excluir ${routine.name}`}
-                            confirmLabel="Excluir rotina"
-                            busy={busy}
-                            onConfirm={() =>
-                              void run(async () => {
-                                await api.remove(project.projectId, routine.id);
-                                setRemovingId(null);
-                                if (draft.id === routine.id) {
-                                  setDraft({
-                                    name: '',
-                                    description: '',
-                                    enabled: true,
-                                    trigger: 'manual',
-                                    steps: []
-                                  });
-                                }
-                                setMessage('Rotina excluída.');
-                              }, 'Não foi possível excluir a rotina.')
-                            }
-                            onCancel={() => setRemovingId(null)}
-                          >
-                            Excluir a rotina “{routine.name}”? Esta ação não desfaz execuções já registradas.
-                          </ConfirmAction>
-                        ) : (
+                        <div className={styles.cardActions}>
                           <Button
                             type="button"
-                            variant="text"
+                            disabled={busy || !routine.enabled}
+                            onClick={() =>
+                              void run(async () => {
+                                const runId = await api.run(project.projectId, routine.id);
+                                setLastRunId(runId);
+                                setMessage(`Rotina “${routine.name}” em execução.`);
+                              }, 'Não foi possível executar a rotina.')
+                            }
+                          >
+                            {t('routines.run')}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outlined"
                             color="inherit"
                             disabled={busy}
-                            onClick={() => setRemovingId(routine.id)}
+                            onClick={() => setDraft(toDraft(routine))}
                           >
-                            {t('routines.remove')}
+                            {t('routines.edit')}
                           </Button>
-                        )}
-                      </div>
+                          <Button
+                            type="button"
+                            variant="outlined"
+                            color="inherit"
+                            disabled={busy}
+                            onClick={() =>
+                              void run(async () => {
+                                await api.setEnabled(project.projectId, routine.id, !routine.enabled);
+                                setMessage(routine.enabled ? 'Rotina pausada.' : 'Rotina ativada.');
+                              }, 'Não foi possível alterar a rotina.')
+                            }
+                          >
+                            {routine.enabled ? t('routines.pause') : t('routines.activate')}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outlined"
+                            color="inherit"
+                            disabled={busy}
+                            onClick={() =>
+                              void run(async () => {
+                                const copy = await api.duplicate(project.projectId, routine.id);
+                                setMessage(`Cópia salva: ${copy.name}.`);
+                              }, 'Não foi possível duplicar a rotina.')
+                            }
+                          >
+                            {t('routines.duplicate')}
+                          </Button>
+                          {removingId === routine.id ? (
+                            <ConfirmAction
+                              label={`Excluir ${routine.name}`}
+                              confirmLabel="Excluir rotina"
+                              busy={busy}
+                              onConfirm={() =>
+                                void run(async () => {
+                                  await api.remove(project.projectId, routine.id);
+                                  setRemovingId(null);
+                                  if (draft.id === routine.id) {
+                                    setDraft({
+                                      name: '',
+                                      description: '',
+                                      enabled: true,
+                                      trigger: 'manual',
+                                      steps: []
+                                    });
+                                  }
+                                  setMessage('Rotina excluída.');
+                                }, 'Não foi possível excluir a rotina.')
+                              }
+                              onCancel={() => setRemovingId(null)}
+                            >
+                              Excluir a rotina “{routine.name}”? Esta ação não desfaz execuções já registradas.
+                            </ConfirmAction>
+                          ) : (
+                            <Button
+                              type="button"
+                              variant="text"
+                              color="inherit"
+                              disabled={busy}
+                              onClick={() => setRemovingId(routine.id)}
+                            >
+                              {t('routines.remove')}
+                            </Button>
+                          )}
+                        </div>
+                      </SurfaceCard>
                     </li>
                   ))}
                 </ul>
