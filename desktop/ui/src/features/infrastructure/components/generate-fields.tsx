@@ -8,10 +8,20 @@ import type { TextFieldSpec } from '../domain/provider-fields';
 import type { GenerateFlow } from '../hooks/use-generate-flow';
 
 /** Um campo de texto do desenho: lê e escreve a chave dele no formulário. */
-export function FormText({ flow, field }: { flow: GenerateFlow; field: TextFieldSpec }) {
+export function FormText({
+  flow,
+  field,
+  className
+}: {
+  flow: GenerateFlow;
+  field: TextFieldSpec;
+  className?: string;
+}) {
   return (
     <TextField
+      className={className}
       label={field.label}
+      fullWidth
       value={flow.state.form[field.key]}
       disabled={flow.busy}
       helperText={field.hint}
