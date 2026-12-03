@@ -1,12 +1,13 @@
 import { Disclosure, PageSection, StatusChip, Term } from '@/shared/components';
+import { useLocale } from '@/shared/i18n';
 import type { AiTool } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { Link } from 'react-router';
 
-import { CHECK_STATE, type DiagnosticCheck } from '../domain/diagnostic-checks';
+import { CHECK_STATE, type CheckState, type DiagnosticCheck } from '../domain/diagnostic-checks';
 import { AiToolList } from './ai-tool-list';
-import { RestartEngine } from './restart-engine';
 import styles from './diagnostic-checks-section.module.scss';
+import { RestartEngine } from './restart-engine';
 
 interface DiagnosticChecksSectionProps {
   checks: readonly DiagnosticCheck[];
@@ -16,13 +17,15 @@ interface DiagnosticChecksSectionProps {
 }
 
 export function DiagnosticChecksSection({ checks, tools, onRecheck }: DiagnosticChecksSectionProps) {
+  const { t } = useLocale();
+
   return (
     <PageSection
-      title="Verificações"
-      description="O que o Spock Studio confere neste computador e o que fazer quando algo não está certo."
+      title={t('diagnostics.checksTitle')}
+      description={t('diagnostics.checksDescription')}
       action={
         <Button variant="outlined" onClick={onRecheck}>
-          Verificar de novo
+          {t('diagnostics.recheck')}
         </Button>
       }
     >
@@ -35,16 +38,14 @@ export function DiagnosticChecksSection({ checks, tools, onRecheck }: Diagnostic
                 <span className={styles.title}>
                   {check.term ? <Term id={check.term}>{check.title}</Term> : check.title}
                 </span>
-                <StatusChip tone={state.tone}>{state.label}</StatusChip>
+                <StatusChip tone={state.tone}>{checkStateLabel(check.state, t)}</StatusChip>
               </p>
               <p className={styles.summary}>{check.summary}</p>
               {check.action ? <Link to={check.action.to}>{check.action.label}</Link> : null}
               {check.id === 'engine' ? <RestartEngine /> : null}
               {check.id === 'aiTools' && tools && tools.length > 0 ? (
-                <Disclosure summary="Ver cada ferramenta">
-                  <p className={styles.summary}>
-                    O Spock procura estas ferramentas de linha de comando. Ele não confere o login de nenhuma delas.
-                  </p>
+                <Disclosure summary={t('diagnostics.toolsDisclosure')}>
+                  <p className={styles.summary}>{t('diagnostics.toolsHint')}</p>
                   <AiToolList tools={tools} />
                 </Disclosure>
               ) : null}
@@ -54,4 +55,8 @@ export function DiagnosticChecksSection({ checks, tools, onRecheck }: Diagnostic
       </ul>
     </PageSection>
   );
+}
+
+function checkStateLabel(state: CheckState, t: (key: string) => string): string {
+  return t(`diagnostics.checkState.${state}`);
 }
