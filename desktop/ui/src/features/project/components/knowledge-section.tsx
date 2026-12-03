@@ -67,7 +67,7 @@ function KnowledgeContent({ knowledge }: { knowledge: ProjectKnowledge }) {
         />
         <MetricCard
           label="No índice"
-          value={knowledge.indexState === 'read' ? knowledge.indexed : '—'}
+          value={knowledge.indexState === 'read' ? knowledge.indexed : 'Sem dados'}
           hint={
             knowledge.indexState === 'read'
               ? `${knowledge.outdated} desatualizado(s) · ${knowledge.pending} pendente(s)`

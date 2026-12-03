@@ -135,7 +135,7 @@ function OverviewMetrics({ discovery, runs }: { discovery: Discovery; runs: numb
 
 function MoreSection() {
   return (
-    <PageSection title="Mais sobre o projeto" description="Telas dedicadas — o resumo aponta; o detalhe mora nelas.">
+    <PageSection title="Mais sobre o projeto" description="Telas dedicadas: o resumo aponta; o detalhe mora nelas.">
       <ul className={styles.moreGrid} aria-label="Mais sobre o projeto">
         {MORE_LINKS.map((link) => (
           <li key={link.to}>
