@@ -2,7 +2,8 @@ import { ErrorReportingSection } from '@/features/error-reporting';
 import type { EngineClient } from '@/shared/api';
 import { Disclosure, Page, PageSection } from '@/shared/components';
 import { app } from '@/shared/config/app';
-import { useAsyncResource, useCopyToClipboard, useEngineStatus, type CopyState } from '@/shared/hooks';
+import { useAsyncResource, useCopyToClipboard, useEngineStatus } from '@/shared/hooks';
+import { useLocale } from '@/shared/i18n';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo } from 'react';
 
@@ -16,16 +17,10 @@ import { createAiToolsApi } from './service/ai-tools-api';
 import { readDiagnosticLog } from './service/diagnostic-log-api';
 import { createModelApi } from './service/model-api';
 
-// Fica ao lado do botão: quem clica olha para ali.
-const COPY_FEEDBACK: Record<CopyState, string> = {
-  idle: '',
-  copied: 'Informações copiadas.',
-  failed: 'Não foi possível copiar. Selecione o texto da tela e copie à mão.'
-};
-
 const NOT_READY = () => Promise.reject(new Error('O motor não está pronto.'));
 
 export function DiagnosticsPage({ client }: { client: EngineClient }) {
+  const { t } = useLocale();
   const engine = useEngineStatus();
   const { state, copy } = useCopyToClipboard({ resetAfterMs: 4000 });
   const modelApi = useMemo(() => createModelApi(client), [client]);
@@ -56,11 +51,11 @@ export function DiagnosticsPage({ client }: { client: EngineClient }) {
     log.reload();
   };
 
+  const copyFeedback =
+    state === 'copied' ? t('diagnostics.copied') : state === 'failed' ? t('diagnostics.copyFailed') : '';
+
   return (
-    <Page
-      title="Diagnóstico"
-      description="Se o Spock Studio está pronto neste computador e, quando algo não está, o que fazer. Para o suporte, copie as informações."
-    >
+    <Page title={t('diagnostics.title')} description={t('diagnostics.description')}>
       <DiagnosticChecksSection
         checks={checks}
         tools={tools.status === 'ready' ? tools.value : null}
@@ -68,15 +63,15 @@ export function DiagnosticsPage({ client }: { client: EngineClient }) {
       />
 
       <PageSection
-        title="Para o suporte"
-        description="O texto copiado traz as verificações, a versão e o registro recente. Não inclui chave, caminho de projeto nem conteúdo do que você faz."
+        title={t('diagnostics.supportTitle')}
+        description={t('diagnostics.supportDescription')}
         action={
           <div className={styles.copy}>
             <p className={styles.hint} role="status">
-              {COPY_FEEDBACK[state]}
+              {copyFeedback}
             </p>
             <Button variant="outlined" onClick={() => void copy(report())}>
-              Copiar informações
+              {t('diagnostics.copy')}
             </Button>
           </div>
         }

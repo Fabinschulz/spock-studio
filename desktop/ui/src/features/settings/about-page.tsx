@@ -1,6 +1,7 @@
 import { EmptyState, Page, PageSection, ResourceView } from '@/shared/components';
 import { app } from '@/shared/config/app';
 import { useAsyncResource, useEngineStatus } from '@/shared/hooks';
+import { useLocale } from '@/shared/i18n';
 import { useCallback } from 'react';
 
 import styles from './about-page.module.scss';
@@ -9,43 +10,37 @@ import { readThirdPartyNotices, type ThirdPartyNotices } from './service/notices
 export const PRODUCT_MEANING = 'System of Programming, Organization, Code and Knowledge';
 
 export function AboutPage() {
+  const { t } = useLocale();
   const engine = useEngineStatus();
   const read = useCallback(
     async (): Promise<ThirdPartyNotices | null> => (engine.hosted ? readThirdPartyNotices() : null),
     [engine.hosted]
   );
   const notices = useAsyncResource(read);
+  const tagline = `${app.tagline.charAt(0).toLowerCase()}${app.tagline.slice(1)}`;
 
   return (
-    <Page title="Sobre" description={`${app.name}: ${app.tagline.charAt(0).toLowerCase()}${app.tagline.slice(1)}.`}>
-      <PageSection title="Aplicativo">
-        <p>
-          {app.name} v{app.version}. SPOCK quer dizer {PRODUCT_MEANING}.
-        </p>
+    <Page title={t('about.title')} description={t('about.description', { name: app.name, tagline })}>
+      <PageSection title={t('about.appSection')}>
+        <p>{t('about.appBody', { name: app.name, version: app.version, meaning: PRODUCT_MEANING })}</p>
       </PageSection>
 
-      <PageSection
-        title="Avisos de terceiros"
-        description="Este aplicativo inclui software de terceiros. Os textos de licença abaixo são reproduzidos sem alteração."
-      >
-        <ResourceView
-          resource={notices}
-          loading="Lendo os avisos…"
-          fallbackError="Não foi possível ler os avisos de terceiros desta instalação."
-        >
+      <PageSection title={t('about.noticesTitle')} description={t('about.noticesDescription')}>
+        <ResourceView resource={notices} loading={t('about.loading')} fallbackError={t('about.loadError')}>
           {(value) =>
             value === null ? (
-              <EmptyState>Os avisos de terceiros aparecem no aplicativo instalado.</EmptyState>
+              <EmptyState>{t('about.emptyHost')}</EmptyState>
             ) : (
               <>
                 <p className={styles.summary}>
-                  {value.components} componentes de terceiros.
-                  {value.complete ? '' : ' Alguns textos de licença ainda estão sendo reunidos.'} Os textos longos ficam
-                  na pasta notices/licenses, dentro da pasta em que o aplicativo foi instalado.
+                  {t(value.complete ? 'about.summaryComplete' : 'about.summaryPartial', {
+                    count: value.components
+                  })}
+                  {t('about.summaryWhere')}
                 </p>
                 {/* Bloco rolável: precisa de foco para quem navega só pelo teclado. */}
                 {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-                <pre className={styles.notices} tabIndex={0} aria-label="Textos de licença de terceiros">
+                <pre className={styles.notices} tabIndex={0} aria-label={t('about.noticesAria')}>
                   {value.text}
                 </pre>
               </>
