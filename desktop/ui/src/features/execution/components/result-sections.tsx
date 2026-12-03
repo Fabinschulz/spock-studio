@@ -58,8 +58,8 @@ export function ImpactSection({ impact }: { impact: NonNullable<Result['impact']
 export function UsageSection({ usage }: { usage: NonNullable<Result['usage']> }) {
   return (
     <p>
-      {usage.modelCalls} chamada(s) · {usage.inputTokens} tokens de entrada · {usage.outputTokens} de saída. Contado pelo
-      motor.
+      {usage.modelCalls} chamada(s) · {usage.inputTokens} tokens de entrada · {usage.outputTokens} de saída. Contado
+      pelo motor.
     </p>
   );
 }

@@ -24,7 +24,8 @@ function renderAt(path: string) {
 
 describe('rotas', () => {
   it.each([
-    ['configurações', paths.settings],
+    ['modelos de IA', paths.connectionsModels],
+    ['atalho antigo dos modelos de IA', paths.settingsAi],
     ['infraestrutura', paths.infrastructure],
     ['para revisar', paths.review],
     ['uso de modelos', paths.usage],
