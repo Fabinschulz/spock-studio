@@ -1,0 +1,61 @@
+import { z } from 'zod';
+
+export const routineStepSchema = z.object({
+  id: z.string(),
+  capabilityId: z.string(),
+  input: z.record(z.string(), z.unknown()).default({})
+});
+
+export const routineSchema = z.object({
+  id: z.string(),
+  projectId: z.string(),
+  name: z.string(),
+  description: z.string(),
+  trigger: z.literal('manual'),
+  enabled: z.boolean(),
+  version: z.number().int().positive(),
+  steps: z.array(routineStepSchema),
+  createdAt: z.string(),
+  updatedAt: z.string()
+});
+
+export const routineListSchema = z.object({
+  routines: z.array(routineSchema)
+});
+
+export const routineGetSchema = z.object({
+  routine: routineSchema
+});
+
+export const routineDeletedSchema = z.object({
+  deleted: z.literal(true)
+});
+
+export const routineTemplateSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  steps: z.array(routineStepSchema)
+});
+
+export const routineTemplatesSchema = z.object({
+  templates: z.array(routineTemplateSchema)
+});
+
+export const routineStepOptionSchema = z.object({
+  capabilityId: z.string(),
+  name: z.string(),
+  description: z.string(),
+  domain: z.string(),
+  method: z.string(),
+  operation: z.string()
+});
+
+export const routineStepCatalogSchema = z.object({
+  steps: z.array(routineStepOptionSchema)
+});
+
+export type Routine = z.infer<typeof routineSchema>;
+export type RoutineStep = z.infer<typeof routineStepSchema>;
+export type RoutineTemplate = z.infer<typeof routineTemplateSchema>;
+export type RoutineStepOption = z.infer<typeof routineStepOptionSchema>;

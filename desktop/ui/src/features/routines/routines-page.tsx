@@ -1,0 +1,346 @@
+import type { SelectedProject } from '@/features/project-selection';
+import { NoProjectState } from '@/features/project-selection';
+import type { EngineClient } from '@/shared/api';
+import {
+  ConfirmAction,
+  EmptyState,
+  InlineNotice,
+  Page,
+  PageSection,
+  ResourceView,
+  StatusChip
+} from '@/shared/components';
+import { useAsyncResource } from '@/shared/hooks';
+import { executionPath } from '@/shared/routing';
+import type { Routine, RoutineStepOption, RoutineTemplate } from '@/shared/schema';
+import { Button, SelectField, TextField } from '@mariliz/ui-kit';
+import { useCallback, useMemo, useState } from 'react';
+import { Link } from 'react-router';
+
+import styles from './routines-page.module.scss';
+import { createRoutineApi, type RoutineApi, type RoutineDraftInput } from './service/routine-api';
+
+type Hub = {
+  routines: Routine[];
+  templates: RoutineTemplate[];
+  steps: RoutineStepOption[];
+};
+
+export function RoutinesPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
+  const api = useMemo(() => createRoutineApi(client), [client]);
+  if (!project) {
+    return (
+      <Page title="Rotinas">
+        <NoProjectState />
+      </Page>
+    );
+  }
+  return <ProjectRoutines key={project.projectId} api={api} project={project} />;
+}
+
+function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedProject }) {
+  const load = useCallback(async (): Promise<Hub> => {
+    const [routines, templates, steps] = await Promise.all([
+      api.list(project.projectId),
+      api.templates(),
+      api.stepCatalog()
+    ]);
+    return { routines, templates, steps };
+  }, [api, project.projectId]);
+  const hub = useAsyncResource(load);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [draft, setDraft] = useState<RoutineDraftInput>({ name: '', description: '', enabled: true, steps: [] });
+  const [lastRunId, setLastRunId] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
+
+  const reload = hub.reload ?? (() => undefined);
+
+  const run = async (action: () => Promise<void>, failure: string) => {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await action();
+      reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : failure);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Page
+      title="Rotinas"
+      description={`Monte sequências reutilizáveis de leituras do projeto ${project.displayName}, salve e execute sob demanda.`}
+      details="Nesta entrega as rotinas só executam capacidades de leitura ou preparação. Alterações no projeto continuam nas telas próprias, com aprovação."
+    >
+      {message ? <InlineNotice tone="success">{message}</InlineNotice> : null}
+      {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
+      {lastRunId ? (
+        <InlineNotice tone="info">
+          Execução iniciada. <Link to={executionPath(lastRunId)}>Abrir o acompanhamento</Link>
+        </InlineNotice>
+      ) : null}
+
+      <ResourceView resource={hub} loading="Lendo as rotinas…" fallbackError="Não foi possível ler as rotinas.">
+        {(value) => (
+          <>
+            <PageSection title="1. Escolha um modelo" description="Comece por um modelo pronto ou monte os passos abaixo.">
+              <ul className={styles.cardList}>
+                {value.templates.map((template) => (
+                  <li key={template.id} className={styles.card}>
+                    <div>
+                      <strong>{template.name}</strong>
+                      <p>{template.description}</p>
+                      <span className={styles.meta}>
+                        {template.steps.length} etapa{template.steps.length === 1 ? '' : 's'}
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outlined"
+                      color="inherit"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          const routine = await api.fromTemplate(project.projectId, template.id);
+                          setDraft(toDraft(routine));
+                          setMessage(`${routine.name} está pronta para revisar e executar.`);
+                        }, 'Não foi possível usar o modelo.')
+                      }
+                    >
+                      Usar modelo
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </PageSection>
+
+            <PageSection
+              title="2. Prepare e salve"
+              description="Dê um nome, escolha os passos e salve para reutilizar. O gatilho desta entrega é só a execução manual."
+            >
+              <form
+                className={styles.editor}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void run(async () => {
+                    const saved = await api.save(project.projectId, draft);
+                    setDraft(toDraft(saved));
+                    setMessage('Rotina salva.');
+                  }, 'Não foi possível salvar a rotina.');
+                }}
+              >
+                <TextField
+                  label="Nome da rotina"
+                  value={draft.name}
+                  onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))}
+                  required
+                />
+                <TextField
+                  label="Descrição"
+                  value={draft.description ?? ''}
+                  onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))}
+                />
+                <p className={styles.meta}>Gatilho: execução manual</p>
+                <div className={styles.steps}>
+                  {draft.steps.map((step, index) => (
+                    <div key={`${step.capabilityId}-${index}`} className={styles.stepRow}>
+                      <SelectField
+                        label={`Passo ${index + 1}`}
+                        value={step.capabilityId}
+                        onChange={(event) =>
+                          setDraft((current) => ({
+                            ...current,
+                            steps: current.steps.map((item, itemIndex) =>
+                              itemIndex === index ? { ...item, capabilityId: String(event.target.value) } : item
+                            )
+                          }))
+                        }
+                        options={value.steps.map((option) => ({
+                          value: option.capabilityId,
+                          label: option.name
+                        }))}
+                      />
+                      <Button
+                        type="button"
+                        variant="text"
+                        color="inherit"
+                        disabled={busy}
+                        onClick={() =>
+                          setDraft((current) => ({
+                            ...current,
+                            steps: current.steps.filter((_, itemIndex) => itemIndex !== index)
+                          }))
+                        }
+                      >
+                        Remover
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+                <div className={styles.actions}>
+                  <Button
+                    type="button"
+                    variant="outlined"
+                    color="inherit"
+                    disabled={busy || value.steps.length === 0}
+                    onClick={() =>
+                      setDraft((current) => ({
+                        ...current,
+                        steps: [...current.steps, { capabilityId: value.steps[0]!.capabilityId }]
+                      }))
+                    }
+                  >
+                    Adicionar passo
+                  </Button>
+                  <Button type="submit" disabled={busy || !draft.name.trim() || draft.steps.length === 0}>
+                    Salvar rotina
+                  </Button>
+                  {draft.id ? (
+                    <Button
+                      type="button"
+                      variant="text"
+                      color="inherit"
+                      disabled={busy}
+                      onClick={() => setDraft({ name: '', description: '', enabled: true, steps: [] })}
+                    >
+                      Nova rotina
+                    </Button>
+                  ) : null}
+                </div>
+              </form>
+            </PageSection>
+
+            <PageSection title="3. Execute e acompanhe" description="As rotinas salvas deste projeto.">
+              {value.routines.length === 0 ? (
+                <EmptyState title="Nenhuma rotina ainda">
+                  Use um modelo acima ou salve a primeira sequência de passos.
+                </EmptyState>
+              ) : (
+                <ul className={styles.cardList}>
+                  {value.routines.map((routine) => (
+                    <li key={routine.id} className={styles.card}>
+                      <div>
+                        <div className={styles.cardTitle}>
+                          <strong>{routine.name}</strong>
+                          <StatusChip tone={routine.enabled ? 'success' : 'neutral'}>
+                            {routine.enabled ? 'Ativa' : 'Pausada'}
+                          </StatusChip>
+                        </div>
+                        {routine.description ? <p>{routine.description}</p> : null}
+                        <span className={styles.meta}>
+                          {routine.steps.length} etapa{routine.steps.length === 1 ? '' : 's'} · versão {routine.version} ·
+                          manual
+                        </span>
+                      </div>
+                      <div className={styles.cardActions}>
+                        <Button
+                          type="button"
+                          disabled={busy || !routine.enabled}
+                          onClick={() =>
+                            void run(async () => {
+                              const runId = await api.run(project.projectId, routine.id);
+                              setLastRunId(runId);
+                              setMessage(`Rotina “${routine.name}” em execução.`);
+                            }, 'Não foi possível executar a rotina.')
+                          }
+                        >
+                          Executar
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outlined"
+                          color="inherit"
+                          disabled={busy}
+                          onClick={() => setDraft(toDraft(routine))}
+                        >
+                          Editar
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outlined"
+                          color="inherit"
+                          disabled={busy}
+                          onClick={() =>
+                            void run(async () => {
+                              await api.setEnabled(project.projectId, routine.id, !routine.enabled);
+                              setMessage(routine.enabled ? 'Rotina pausada.' : 'Rotina ativada.');
+                            }, 'Não foi possível alterar a rotina.')
+                          }
+                        >
+                          {routine.enabled ? 'Pausar' : 'Ativar'}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outlined"
+                          color="inherit"
+                          disabled={busy}
+                          onClick={() =>
+                            void run(async () => {
+                              const copy = await api.duplicate(project.projectId, routine.id);
+                              setMessage(`Cópia salva: ${copy.name}.`);
+                            }, 'Não foi possível duplicar a rotina.')
+                          }
+                        >
+                          Duplicar
+                        </Button>
+                        {removingId === routine.id ? (
+                          <ConfirmAction
+                            label={`Excluir ${routine.name}`}
+                            confirmLabel="Excluir rotina"
+                            busy={busy}
+                            onConfirm={() =>
+                              void run(async () => {
+                                await api.remove(project.projectId, routine.id);
+                                setRemovingId(null);
+                                if (draft.id === routine.id) {
+                                  setDraft({ name: '', description: '', enabled: true, steps: [] });
+                                }
+                                setMessage('Rotina excluída.');
+                              }, 'Não foi possível excluir a rotina.')
+                            }
+                            onCancel={() => setRemovingId(null)}
+                          >
+                            Excluir a rotina “{routine.name}”? Esta ação não desfaz execuções já registradas.
+                          </ConfirmAction>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="text"
+                            color="inherit"
+                            disabled={busy}
+                            onClick={() => setRemovingId(routine.id)}
+                          >
+                            Excluir
+                          </Button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </PageSection>
+          </>
+        )}
+      </ResourceView>
+    </Page>
+  );
+}
+
+function toDraft(routine: Routine): RoutineDraftInput {
+  return {
+    id: routine.id,
+    name: routine.name,
+    description: routine.description,
+    enabled: routine.enabled,
+    steps: routine.steps.map((step) => ({
+      id: step.id,
+      capabilityId: step.capabilityId,
+      input: step.input
+    }))
+  };
+}

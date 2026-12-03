@@ -222,6 +222,15 @@ const REVIEW: NavArea = {
       icon: <PlayIcon fontSize="small" />,
       description: 'Tudo o que foi executado, o que está andando e o que espera a sua aprovação.',
       to: pathTo('runs')
+    },
+    {
+      id: 'routines',
+      label: 'Rotinas',
+      summary: 'Sequências reutilizáveis de leituras',
+      keywords: 'automação automatizar passos modelos tarefas',
+      icon: <AssignmentIcon fontSize="small" />,
+      description: 'Monte, salve e execute sequências de leituras do projeto sob demanda.',
+      to: pathTo('routines')
     }
   ]
 };

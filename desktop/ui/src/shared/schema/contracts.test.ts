@@ -37,6 +37,7 @@ import ideaPlanFixture from '@contracts/fixtures/idea/plan.json';
 import investigationFixture from '@contracts/fixtures/management/investigation.json';
 import portfolioAnswerFixture from '@contracts/fixtures/management/portfolio-answer.json';
 import portfolioEvidenceFixture from '@contracts/fixtures/management/portfolio-evidence.json';
+import routineListFixture from '@contracts/fixtures/routines/list.json';
 import securityPlanFixture from '@contracts/fixtures/security/plan.json';
 import securityScanFixture from '@contracts/fixtures/security/scan.json';
 import timelineFixture from '@contracts/fixtures/timeline/timeline.json';
@@ -151,6 +152,7 @@ import {
   bootListSchema,
   bootResponseSchema,
   contextReviewSchema,
+  routineListSchema,
   securityPlanSchema,
   securityReportSchema,
   ideaDraftSchema,
@@ -1376,6 +1378,20 @@ describe('contrato do Boot (fixtures do motor)', () => {
     ]);
 
     expect(text).not.toMatch(/AppData|Users\\|mariliz-proj/);
+  });
+});
+
+describe('contrato das rotinas (fixture do motor)', () => {
+  it('lista as rotinas salvas com passos e gatilho manual', () => {
+    const parsed = routineListSchema.parse(routineListFixture);
+
+    expect(parsed.routines).toHaveLength(1);
+    expect(parsed.routines[0]).toMatchObject({
+      name: 'Linha do tempo',
+      trigger: 'manual',
+      enabled: true,
+      steps: [{ capabilityId: 'platform.timeline' }]
+    });
   });
 });
 

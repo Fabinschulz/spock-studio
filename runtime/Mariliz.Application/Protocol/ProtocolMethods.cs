@@ -153,6 +153,17 @@ public static class ProtocolMethods
     public const string PermissionRuleAdd = "permission.rule.add";
     public const string PermissionRuleRevoke = "permission.rule.revoke";
 
+    public const string RoutineList = "routine.list";
+    public const string RoutineGet = "routine.get";
+    public const string RoutineSave = "routine.save";
+    public const string RoutineDelete = "routine.delete";
+    public const string RoutineDuplicate = "routine.duplicate";
+    public const string RoutineSetEnabled = "routine.setEnabled";
+    public const string RoutineRun = "routine.run";
+    public const string RoutineTemplates = "routine.templates";
+    public const string RoutineStepCatalog = "routine.steps.catalog";
+    public const string RoutineFromTemplate = "routine.fromTemplate";
+
     public static readonly IReadOnlyList<string> Configure =
         [Discover, ProjectArchitecture, Plan, Apply, Validate, Revert, Runs];
 
@@ -238,6 +249,9 @@ public static class ProtocolMethods
     public static readonly IReadOnlyList<string> Permission = [PermissionRuleList, PermissionRuleAdd, PermissionRuleRevoke];
 
     public static readonly IReadOnlyList<string> Quality = [QualityReviewStart, QualityReviewList, QualityReviewDetail, QualityGatesList, QualityReviewBrief, QualityFindingDecide, QualityDeliveryDecide, QualityItemList, QualityItemCriteria];
+
+    public static readonly IReadOnlyList<string> Routine =
+        [RoutineList, RoutineGet, RoutineSave, RoutineDelete, RoutineDuplicate, RoutineSetEnabled, RoutineRun, RoutineTemplates, RoutineStepCatalog, RoutineFromTemplate];
 
     public static readonly IReadOnlyList<string> Engineering = [EngineeringProfile, EngineeringAnalyze, EngineeringKnowledge, EngineeringHarness, EngineeringRevisions, EngineeringCatalog, EngineeringMcp, EngineeringPolicy];
 }
