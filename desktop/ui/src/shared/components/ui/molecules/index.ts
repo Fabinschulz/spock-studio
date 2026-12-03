@@ -1,14 +1,29 @@
+// Moléculas da biblioteca: um só lugar de onde importá-las.
+export {
+  DiffView,
+  Disclosure,
+  EmptyState,
+  ErrorState,
+  InlineNotice,
+  LoadingState,
+  SuccessState,
+  type DiffViewProps,
+  type DisclosureProps,
+  type EmptyStateProps,
+  type ErrorStateProps,
+  type InlineNoticeProps,
+  type LoadingStateProps,
+  type SuccessStateProps
+} from '@mariliz/ui-kit';
+
 export * from './action-card';
 export * from './catalog-card';
 export * from './confirm-action';
-export * from './diff-view';
-export * from './disclosure';
 export * from './evidence-disclosure';
 export * from './filter-toolbar';
 export * from './page';
 export * from './page-header';
 export * from './page-section';
-export * from './page-state';
 export * from './page-tabs';
 export * from './primary-action-footer';
 export * from './resource-view';

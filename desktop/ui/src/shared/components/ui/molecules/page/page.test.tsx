@@ -8,9 +8,8 @@ import type { Resource } from '@/shared/hooks';
 import { expectNoA11yViolations } from '@/test/a11y';
 
 import { AppProviders } from '../../../providers';
-import { Disclosure } from '../disclosure';
 import { PageTrailProvider } from '../page-header';
-import { EmptyState, ErrorState, LoadingState, SuccessState } from '../page-state';
+import { Disclosure, EmptyState, ErrorState, LoadingState, SuccessState } from '@mariliz/ui-kit';
 import { PageSection } from '../page-section';
 import { ResourceView } from '../resource-view';
 import { Page } from './Page';

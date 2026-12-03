@@ -1,16 +1,8 @@
 import type { SelectedProject } from '@/features/project-selection';
-import {
-  CatalogCard,
-  Glyph,
-  InlineNotice,
-  PageSection,
-  ResourceView,
-  SurfaceCard,
-  WizardSteps
-} from '@/shared/components';
+import { CatalogCard, InlineNotice, PageSection, ResourceView, SurfaceCard, WizardSteps } from '@/shared/components';
 import { useAsyncResource, useCopyToClipboard } from '@/shared/hooks';
 import type { IdeConnection } from '@/shared/schema';
-import { Button } from '@mariliz/ui-kit';
+import { Button, DoneIcon } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 
 import {
@@ -116,7 +108,7 @@ function Setup({
           onSelect={(id) => setStep(id as IdeGuideStepId)}
         />
         <p className={styles.trust}>
-          <Glyph name="check" size={14} />
+          <DoneIcon sx={{ fontSize: 14 }} />
           Local e sob seu controle: a IDE só lê o projeto aberto no Spock.
         </p>
       </aside>

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Disclosure } from '../disclosure';
+import { Disclosure } from '@mariliz/ui-kit';
 import styles from './EvidenceDisclosure.module.scss';
 
 interface EvidenceDisclosureProps {

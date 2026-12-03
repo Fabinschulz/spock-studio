@@ -1,10 +1,10 @@
-import type { NoticeTone } from '@/shared/components/ui';
+import type { Tone } from '@/shared/components/ui';
 import type { RunResult } from '@/shared/schema';
 import { HARNESS_ENGINEER_NOT_INVOKED } from './harness-engineer-prompt';
 
 type Outcome = RunResult['outcome'];
 
-export const outcomeTone: Record<Outcome, NoticeTone> = {
+export const outcomeTone: Record<Outcome, Tone> = {
   completed: 'success',
   completed_with_limitations: 'warning',
   cancelled: 'info',

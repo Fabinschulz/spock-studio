@@ -1,5 +1,4 @@
-import { CheckGlyph, FolderIcon, InfoGlyph, LockGlyph } from '@/shared/components/ui';
-import { Button, CopyIcon } from '@mariliz/ui-kit';
+import { Button, CopyIcon, DoneIcon, FolderIcon, InfoIcon, SecureLockIcon } from '@mariliz/ui-kit';
 import { useCopyToClipboard } from '@/shared/hooks';
 import { useId } from 'react';
 import type { SelectedProject } from '../domain/types';
@@ -33,7 +32,7 @@ export function ProjectPicker({ selected, onPick, busy, unavailableReason }: Pro
             <span className={styles.title}>Selecionar pasta do projeto</span>
             <span className={styles.note}>{unavailableReason ?? 'Os arquivos permanecem no computador.'}</span>
           </span>
-          <Button variant="contained" onClick={onPick} disabled={inactive} startIcon={<FolderIcon size={18} />}>
+          <Button variant="contained" onClick={onPick} disabled={inactive} startIcon={<FolderIcon />}>
             {busy ? 'Abrindo…' : 'Selecionar pasta'}
           </Button>
         </div>
@@ -41,7 +40,7 @@ export function ProjectPicker({ selected, onPick, busy, unavailableReason }: Pro
         {selected ? (
           <div className={styles.selected}>
             <span className={styles.check} aria-hidden="true">
-              <CheckGlyph size={20} />
+              <DoneIcon fontSize="small" />
             </span>
             <span className={styles.text}>
               <span className={styles.title}>{selected.displayName}</span>
@@ -103,7 +102,7 @@ export function ProjectPicker({ selected, onPick, busy, unavailableReason }: Pro
                 Trocar
               </Button>
               <span className={styles.lockNote}>
-                <LockGlyph />
+                <SecureLockIcon sx={{ fontSize: 16 }} />
                 Arquivos permanecem no computador
               </span>
             </span>
@@ -112,7 +111,7 @@ export function ProjectPicker({ selected, onPick, busy, unavailableReason }: Pro
       </div>
 
       <p className={styles.info}>
-        <InfoGlyph />
+        <InfoIcon sx={{ fontSize: 16 }} />
         <span>
           Você pode trocar a pasta a qualquer momento. A análise inicial é somente de leitura e não altera seus
           arquivos.
