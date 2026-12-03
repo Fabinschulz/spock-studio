@@ -402,6 +402,30 @@ const SETTINGS: NavArea = {
       to: pathTo('settingsDiagnostics')
     },
     {
+      id: 'settings-notifications',
+      label: 'Notificações',
+      summary: 'Avisos do sistema operacional',
+      icon: <InfoIcon fontSize="small" />,
+      description: 'Aprovação pendente, falha de rotina e sincronização.',
+      to: pathTo('settingsNotifications')
+    },
+    {
+      id: 'settings-language',
+      label: 'Idioma',
+      summary: 'Interface e agentes',
+      icon: <InfoIcon fontSize="small" />,
+      description: 'Idioma da interface e preferência separada para respostas dos agentes.',
+      to: pathTo('settingsLanguage')
+    },
+    {
+      id: 'settings-updates',
+      label: 'Atualizações',
+      summary: 'Versão e canal de release',
+      icon: <InfoIcon fontSize="small" />,
+      description: 'Versão instalada e checagem manual de novas releases.',
+      to: pathTo('settingsUpdates')
+    },
+    {
       id: 'settings-about',
       label: 'Sobre',
       summary: 'Versão e licenças',

@@ -290,9 +290,13 @@ describe('AppShell · áreas', () => {
         // "Depois de abrir um projeto" abre porque a tela atual precisa de pasta.
         ['Portfólio', 'Andamento', 'Relatório', 'Histórico do projeto']
       ],
-      ['/para-revisar', 'Revisar', ['Para revisar', 'Execuções']],
+      ['/para-revisar', 'Revisar', ['Para revisar', 'Execuções', 'Rotinas']],
       ['/cloud', 'Conexões', ['Visão geral', 'Serviços', 'Nuvem', 'Modelos de IA', 'Agentes de IA']],
-      ['/configuracoes/diagnostico', 'Configurações', ['Diagnóstico', 'Sobre']]
+      [
+        '/configuracoes/diagnostico',
+        'Configurações',
+        ['Diagnóstico', 'Notificações', 'Idioma', 'Atualizações', 'Sobre']
+      ]
     ];
     for (const [route, name, items] of cases) {
       const { unmount } = renderShell(route);

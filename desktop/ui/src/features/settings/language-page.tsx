@@ -1,0 +1,73 @@
+import { tauriEngineClient } from '@/shared/api';
+import { InlineNotice, Page, PageSection } from '@/shared/components';
+import { UI_LOCALES, useLocale, type UiLocale } from '@/shared/i18n';
+import { Button } from '@mariliz/ui-kit';
+import { useMemo, useState } from 'react';
+
+import { createLocaleApi } from './service/locale-api';
+
+export function LanguagePage() {
+  const { locale, agentsLocale, setLocale, setAgentsLocale, t } = useLocale();
+  const api = useMemo(() => createLocaleApi(tauriEngineClient), []);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const persist = async (nextUi: UiLocale, nextAgents: UiLocale) => {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await api.set({ uiLocale: nextUi, agentsLocale: nextAgents });
+      setLocale(nextUi);
+      setAgentsLocale(nextAgents);
+      setMessage(t('language.saved'));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('language.saved'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Page title={t('language.title')} description={t('language.description')}>
+      <InlineNotice tone="info">{t('language.partialNotice')}</InlineNotice>
+      {message ? <InlineNotice tone="success">{message}</InlineNotice> : null}
+      {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
+
+      <PageSection title={t('language.uiLabel')}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+          {UI_LOCALES.map((option) => (
+            <Button
+              key={option}
+              type="button"
+              variant={locale === option ? 'contained' : 'outlined'}
+              color="inherit"
+              disabled={busy}
+              onClick={() => void persist(option, agentsLocale)}
+            >
+              {t(option === 'pt-BR' ? 'language.ptBR' : 'language.en')}
+            </Button>
+          ))}
+        </div>
+      </PageSection>
+
+      <PageSection title={t('language.agentsLabel')} description={t('language.agentsHint')}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+          {UI_LOCALES.map((option) => (
+            <Button
+              key={option}
+              type="button"
+              variant={agentsLocale === option ? 'contained' : 'outlined'}
+              color="inherit"
+              disabled={busy}
+              onClick={() => void persist(locale, option)}
+            >
+              {t(option === 'pt-BR' ? 'language.ptBR' : 'language.en')}
+            </Button>
+          ))}
+        </div>
+      </PageSection>
+    </Page>
+  );
+}

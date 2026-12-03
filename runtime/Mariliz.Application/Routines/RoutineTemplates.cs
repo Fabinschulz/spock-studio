@@ -33,6 +33,22 @@ public static class RoutineTemplates
             [
                 Step("platform.timeline"),
                 Step("platform.runs")
+            ]),
+        new(
+            "tpl-audit-and-timeline",
+            "Auditoria e linha do tempo",
+            "Consulta a trilha de auditoria e o que aconteceu recentemente no projeto.",
+            [
+                Step("platform.audit"),
+                Step("platform.timeline")
+            ]),
+        new(
+            "tpl-risks-report",
+            "Riscos e relatório",
+            "Lê os riscos atuais e gera o relatório determinístico do projeto.",
+            [
+                Step("management.risks"),
+                Step("management.report")
             ])
     ];
 

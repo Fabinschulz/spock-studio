@@ -12,6 +12,7 @@ import {
 } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import { executionPath } from '@/shared/routing';
+import { useLocale } from '@/shared/i18n';
 import type { Routine, RoutineStepOption, RoutineTemplate } from '@/shared/schema';
 import { Button, SelectField, TextField } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState } from 'react';
@@ -28,9 +29,10 @@ type Hub = {
 
 export function RoutinesPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
   const api = useMemo(() => createRoutineApi(client), [client]);
+  const { t } = useLocale();
   if (!project) {
     return (
-      <Page title="Rotinas">
+      <Page title={t('routines.title')}>
         <NoProjectState />
       </Page>
     );
@@ -39,6 +41,7 @@ export function RoutinesPage({ client, project }: { client: EngineClient; projec
 }
 
 function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedProject }) {
+  const { t } = useLocale();
   const load = useCallback(async (): Promise<Hub> => {
     const [routines, templates, steps] = await Promise.all([
       api.list(project.projectId),
@@ -51,7 +54,13 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [draft, setDraft] = useState<RoutineDraftInput>({ name: '', description: '', enabled: true, steps: [] });
+  const [draft, setDraft] = useState<RoutineDraftInput>({
+    name: '',
+    description: '',
+    enabled: true,
+    trigger: 'manual',
+    steps: []
+  });
   const [lastRunId, setLastRunId] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
 
@@ -73,9 +82,9 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
 
   return (
     <Page
-      title="Rotinas"
-      description={`Monte sequências reutilizáveis de leituras do projeto ${project.displayName}, salve e execute sob demanda.`}
-      details="Nesta entrega as rotinas só executam capacidades de leitura ou preparação. Alterações no projeto continuam nas telas próprias, com aprovação."
+      title={t('routines.title')}
+      description={t('routines.description', { name: project.displayName })}
+      details={t('routines.details')}
     >
       {message ? <InlineNotice tone="success">{message}</InlineNotice> : null}
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
@@ -88,7 +97,10 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
       <ResourceView resource={hub} loading="Lendo as rotinas…" fallbackError="Não foi possível ler as rotinas.">
         {(value) => (
           <>
-            <PageSection title="1. Escolha um modelo" description="Comece por um modelo pronto ou monte os passos abaixo.">
+            <PageSection
+              title={t('routines.sectionTemplates')}
+              description="Comece por um modelo pronto ou monte os passos abaixo."
+            >
               <ul className={styles.cardList}>
                 {value.templates.map((template) => (
                   <li key={template.id} className={styles.card}>
@@ -120,8 +132,8 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
             </PageSection>
 
             <PageSection
-              title="2. Prepare e salve"
-              description="Dê um nome, escolha os passos e salve para reutilizar. O gatilho desta entrega é só a execução manual."
+              title={t('routines.sectionEditor')}
+              description="Dê um nome, escolha o gatilho e os passos. Intervalo e eventos só disparam com o aplicativo aberto."
             >
               <form
                 className={styles.editor}
@@ -145,7 +157,57 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
                   value={draft.description ?? ''}
                   onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))}
                 />
-                <p className={styles.meta}>Gatilho: execução manual</p>
+                <SelectField
+                  label="Gatilho"
+                  value={draft.trigger ?? 'manual'}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      trigger: String(event.target.value) as RoutineDraftInput['trigger'],
+                      intervalHours: String(event.target.value) === 'interval' ? (current.intervalHours ?? 24) : null,
+                      eventKind: String(event.target.value) === 'event' ? (current.eventKind ?? 'sync.finished') : null
+                    }))
+                  }
+                  options={[
+                    { value: 'manual', label: t('routines.triggerManual') },
+                    { value: 'interval', label: t('routines.triggerInterval') },
+                    { value: 'event', label: t('routines.triggerEvent') }
+                  ]}
+                />
+                {draft.trigger === 'interval' ? (
+                  <SelectField
+                    label="Intervalo"
+                    value={String(draft.intervalHours ?? 24)}
+                    onChange={(event) =>
+                      setDraft((current) => ({ ...current, intervalHours: Number(event.target.value) }))
+                    }
+                    options={[
+                      { value: '1', label: '1 hora' },
+                      { value: '6', label: '6 horas' },
+                      { value: '12', label: '12 horas' },
+                      { value: '24', label: '24 horas' },
+                      { value: '168', label: '7 dias' }
+                    ]}
+                  />
+                ) : null}
+                {draft.trigger === 'event' ? (
+                  <SelectField
+                    label="Evento"
+                    value={draft.eventKind ?? 'sync.finished'}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        eventKind: String(event.target.value) as NonNullable<RoutineDraftInput['eventKind']>
+                      }))
+                    }
+                    options={[
+                      { value: 'sync.finished', label: 'Sincronização concluída' },
+                      { value: 'iac.drift.found', label: 'Desvio de infraestrutura encontrado' },
+                      { value: 'run.failed', label: 'Execução falhou' }
+                    ]}
+                  />
+                ) : null}
+                <p className={styles.meta}>{t('routines.keepOpen')}</p>
                 <div className={styles.steps}>
                   {draft.steps.map((step, index) => (
                     <div key={`${step.capabilityId}-${index}`} className={styles.stepRow}>
@@ -198,7 +260,7 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
                     Adicionar passo
                   </Button>
                   <Button type="submit" disabled={busy || !draft.name.trim() || draft.steps.length === 0}>
-                    Salvar rotina
+                    {t('routines.save')}
                   </Button>
                   {draft.id ? (
                     <Button
@@ -206,7 +268,9 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
                       variant="text"
                       color="inherit"
                       disabled={busy}
-                      onClick={() => setDraft({ name: '', description: '', enabled: true, steps: [] })}
+                      onClick={() =>
+                        setDraft({ name: '', description: '', enabled: true, trigger: 'manual', steps: [] })
+                      }
                     >
                       Nova rotina
                     </Button>
@@ -215,11 +279,9 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
               </form>
             </PageSection>
 
-            <PageSection title="3. Execute e acompanhe" description="As rotinas salvas deste projeto.">
+            <PageSection title={t('routines.sectionRun')} description="As rotinas salvas deste projeto.">
               {value.routines.length === 0 ? (
-                <EmptyState title="Nenhuma rotina ainda">
-                  Use um modelo acima ou salve a primeira sequência de passos.
-                </EmptyState>
+                <EmptyState title={t('routines.empty')}>{t('routines.emptyHint')}</EmptyState>
               ) : (
                 <ul className={styles.cardList}>
                   {value.routines.map((routine) => (
@@ -233,8 +295,8 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
                         </div>
                         {routine.description ? <p>{routine.description}</p> : null}
                         <span className={styles.meta}>
-                          {routine.steps.length} etapa{routine.steps.length === 1 ? '' : 's'} · versão {routine.version} ·
-                          manual
+                          {routine.steps.length} etapa{routine.steps.length === 1 ? '' : 's'} · versão {routine.version}{' '}
+                          · {triggerLabel(routine)}
                         </span>
                       </div>
                       <div className={styles.cardActions}>
@@ -249,7 +311,7 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
                             }, 'Não foi possível executar a rotina.')
                           }
                         >
-                          Executar
+                          {t('routines.run')}
                         </Button>
                         <Button
                           type="button"
@@ -258,7 +320,7 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
                           disabled={busy}
                           onClick={() => setDraft(toDraft(routine))}
                         >
-                          Editar
+                          {t('routines.edit')}
                         </Button>
                         <Button
                           type="button"
@@ -272,7 +334,7 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
                             }, 'Não foi possível alterar a rotina.')
                           }
                         >
-                          {routine.enabled ? 'Pausar' : 'Ativar'}
+                          {routine.enabled ? t('routines.pause') : t('routines.activate')}
                         </Button>
                         <Button
                           type="button"
@@ -286,7 +348,7 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
                             }, 'Não foi possível duplicar a rotina.')
                           }
                         >
-                          Duplicar
+                          {t('routines.duplicate')}
                         </Button>
                         {removingId === routine.id ? (
                           <ConfirmAction
@@ -298,7 +360,13 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
                                 await api.remove(project.projectId, routine.id);
                                 setRemovingId(null);
                                 if (draft.id === routine.id) {
-                                  setDraft({ name: '', description: '', enabled: true, steps: [] });
+                                  setDraft({
+                                    name: '',
+                                    description: '',
+                                    enabled: true,
+                                    trigger: 'manual',
+                                    steps: []
+                                  });
                                 }
                                 setMessage('Rotina excluída.');
                               }, 'Não foi possível excluir a rotina.')
@@ -315,7 +383,7 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
                             disabled={busy}
                             onClick={() => setRemovingId(routine.id)}
                           >
-                            Excluir
+                            {t('routines.remove')}
                           </Button>
                         )}
                       </div>
@@ -337,10 +405,24 @@ function toDraft(routine: Routine): RoutineDraftInput {
     name: routine.name,
     description: routine.description,
     enabled: routine.enabled,
+    trigger: routine.trigger,
+    intervalHours: routine.intervalHours ?? null,
+    eventKind: routine.eventKind ?? null,
     steps: routine.steps.map((step) => ({
       id: step.id,
       capabilityId: step.capabilityId,
       input: step.input
     }))
   };
+}
+
+function triggerLabel(routine: Routine): string {
+  if (routine.trigger === 'interval') return `a cada ${routine.intervalHours ?? '?'} h`;
+  if (routine.trigger === 'event') {
+    if (routine.eventKind === 'sync.finished') return 'após sincronizar';
+    if (routine.eventKind === 'iac.drift.found') return 'quando há desvio';
+    if (routine.eventKind === 'run.failed') return 'quando uma execução falha';
+    return 'por evento';
+  }
+  return 'manual';
 }

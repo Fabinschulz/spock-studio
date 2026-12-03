@@ -162,6 +162,11 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "routine.templates",
     "routine.steps.catalog",
     "routine.fromTemplate",
+    "settings.notifications.get",
+    "settings.notifications.set",
+    "settings.locale.get",
+    "settings.locale.set",
+    "settings.updates.check",
 ];
 
 pub mod error_code {
