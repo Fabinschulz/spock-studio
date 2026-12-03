@@ -164,6 +164,12 @@ public static class ProtocolMethods
     public const string RoutineStepCatalog = "routine.steps.catalog";
     public const string RoutineFromTemplate = "routine.fromTemplate";
 
+    public const string SettingsNotificationsGet = "settings.notifications.get";
+    public const string SettingsNotificationsSet = "settings.notifications.set";
+    public const string SettingsLocaleGet = "settings.locale.get";
+    public const string SettingsLocaleSet = "settings.locale.set";
+    public const string SettingsUpdatesCheck = "settings.updates.check";
+
     public static readonly IReadOnlyList<string> Configure =
         [Discover, ProjectArchitecture, Plan, Apply, Validate, Revert, Runs];
 
@@ -252,6 +258,9 @@ public static class ProtocolMethods
 
     public static readonly IReadOnlyList<string> Routine =
         [RoutineList, RoutineGet, RoutineSave, RoutineDelete, RoutineDuplicate, RoutineSetEnabled, RoutineRun, RoutineTemplates, RoutineStepCatalog, RoutineFromTemplate];
+
+    public static readonly IReadOnlyList<string> Settings =
+        [SettingsNotificationsGet, SettingsNotificationsSet, SettingsLocaleGet, SettingsLocaleSet, SettingsUpdatesCheck];
 
     public static readonly IReadOnlyList<string> Engineering = [EngineeringProfile, EngineeringAnalyze, EngineeringKnowledge, EngineeringHarness, EngineeringRevisions, EngineeringCatalog, EngineeringMcp, EngineeringPolicy];
 }

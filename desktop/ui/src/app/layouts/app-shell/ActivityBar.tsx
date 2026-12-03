@@ -1,4 +1,5 @@
 import { useProjectSelectionContext } from '@/features/project-selection';
+import { shellLabel, useLocale } from '@/shared/i18n';
 import { CountBadge, Tooltip } from '@mariliz/ui-kit';
 import { Link, useLocation } from 'react-router';
 import styles from './AppShell.module.scss';
@@ -33,10 +34,12 @@ export function ActivityBar({ current, activity }: ActivityBarProps) {
 function AreaLink({ area, active, activity }: { area: NavArea; active: boolean; activity?: NavItem['activity'] }) {
   const { selected } = useProjectSelectionContext();
   const { pathname } = useLocation();
+  const { t } = useLocale();
+  const label = shellLabel(area.id, area.label, t);
   const to = areaDestination(area, selected !== null);
 
   return (
-    <Tooltip title={area.label} placement="right">
+    <Tooltip title={label} placement="right">
       <Link
         to={to}
         className={styles.area}
@@ -46,7 +49,7 @@ function AreaLink({ area, active, activity }: { area: NavArea; active: boolean; 
         <span className={styles.areaIcon} aria-hidden="true">
           {area.icon}
         </span>
-        <span className={styles.areaLabel}>{area.label}</span>
+        <span className={styles.areaLabel}>{label}</span>
         {activity ? (
           <CountBadge className={styles.areaBadge} count={activity.text} label={activity.label} tone={activity.tone} />
         ) : null}

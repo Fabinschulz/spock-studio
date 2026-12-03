@@ -171,7 +171,12 @@ export const ENGINE_METHODS = [
   'routine.run',
   'routine.templates',
   'routine.steps.catalog',
-  'routine.fromTemplate'
+  'routine.fromTemplate',
+  'settings.notifications.get',
+  'settings.notifications.set',
+  'settings.locale.get',
+  'settings.locale.set',
+  'settings.updates.check'
 ] as const;
 
 export type EngineMethod = (typeof ENGINE_METHODS)[number];
