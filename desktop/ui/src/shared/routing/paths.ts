@@ -19,6 +19,7 @@ export const paths = {
   assistant: '/gestao/assistente',
   report: '/gestao/relatorio',
   runs: '/execucoes',
+  routines: '/rotinas',
   review: '/para-revisar',
   usage: '/uso-de-modelos',
   timeline: '/linha-do-tempo',

@@ -34,6 +34,7 @@ describe('áreas · a que área uma tela pertence', () => {
     [paths.audit, 'more'],
     [paths.timeline, 'more'],
     [paths.runs, 'review'],
+    [paths.routines, 'review'],
     [paths.review, 'review'],
     [executionPath('run-000000000000'), 'review'],
     [paths.connections, 'connections'],
@@ -98,7 +99,7 @@ describe('aviso do que espera revisão', () => {
   it('a Central fica na área Revisar, antes das Execuções', () => {
     const ids = AREAS.find((area) => area.id === 'review')!.items.map((item) => item.id);
 
-    expect(ids).toEqual(['review', 'runs']);
+    expect(ids).toEqual(['review', 'runs', 'routines']);
   });
 
   it('o uso de modelos fica em Mais, sem contador', () => {

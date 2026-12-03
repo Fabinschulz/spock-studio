@@ -114,6 +114,13 @@ var boot = new BootService(engine.Workspace, bootRegistry, new IntentRecognizer(
     new BootFactsProbe(engine.Workspace, models, integrations, cloud, harnessStatus, profileStore), new BootPlanner(bootRegistry), bootStore, engine.Clock,
     integrations.Audit, contextEngine,
     new ModelIntentStage(models, bootRegistry));
+var routines = new Mariliz.Application.Routines.RoutineService(
+    engine.Workspace,
+    bootRegistry,
+    new Mariliz.Infrastructure.Routines.FileRoutineStore(engine.DataRoot),
+    engine.Tracker,
+    engine.Store,
+    engine.Clock);
 var reviewStore = new FileReviewStore(engine.DataRoot);
 var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, configure: engine.Configure, relay: relay,
     tracker: engine.Tracker, workflows: workflows, models: models, runs: runs, integrations: integrations,
@@ -152,6 +159,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     ideDiagnostics: new IdeDiagnosticsService(engine.Workspace, integrations.AuditReader, engine.Clock, harnessStatus.Inspect,
         projectId => contextEngine.Compose(projectId, ContextIntents.Bootstrap, ContextEngine.MinBudget).ContextVersion),
     permissions: new PermissionRuleService(engine.Workspace, permissionRules, engine.Clock, workflows, integrations.Audit),
+    routines: routines,
     errors: errorReporter);
 // Verificação de drift agendada: uma volta por minuto enquanto o motor vive; falha de uma volta não derruba o laço.
 _ = Task.Run(async () =>

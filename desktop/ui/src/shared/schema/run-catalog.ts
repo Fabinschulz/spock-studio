@@ -13,7 +13,8 @@ export const RUN_KINDS = [
   'idea',
   'infrastructure',
   'assistant',
-  'investigation'
+  'investigation',
+  'routine'
 ] as const;
 
 /** Os estados de uma execução, os mesmos de `RunStates` no motor. */
