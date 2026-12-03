@@ -1,7 +1,9 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { EmptyState, Page } from '@/shared/components';
+import { pathTo } from '@/shared/routing';
 import { Button } from '@mariliz/ui-kit';
+import { useNavigate } from 'react-router';
 
 import { ReviewGroup } from './components/review-group';
 import { reviewTotalLabel, summarize } from './domain/review-summary';
@@ -16,6 +18,7 @@ const MODERNIZATION_NOTE =
  * os projetos; o plano de modernização e a infraestrutura são do projeto aberto.
  */
 export function ReviewCenterPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
+  const navigate = useNavigate();
   const { sources, reloadAll } = useReviewCenter(client, project);
   const shown = project ? [sources.runs, sources.modernization, sources.infrastructure] : [sources.runs];
   const summary = summarize(shown.map((source) => source.state));
@@ -38,25 +41,30 @@ export function ReviewCenterPage({ client, project }: { client: EngineClient; pr
       ) : null}
 
       {summary.clear ? (
-        <>
-          <EmptyState>Nada esperando você.</EmptyState>
-          <p className={styles.hint}>
-            {project
-              ? `O Spock conferiu as execuções de todos os projetos e, em ${project.displayName}, o plano de modernização e a infraestrutura.`
-              : 'O Spock conferiu as execuções de todos os projetos.'}
-          </p>
-        </>
+        <EmptyState
+          action={
+            <div className={styles.emptyActions}>
+              <Button type="button" variant="contained" onClick={() => navigate(pathTo('engineeringRequest'))}>
+                Fazer um pedido
+              </Button>
+              <Button type="button" variant="outlined" onClick={() => navigate(pathTo('home'))}>
+                Ir ao Início
+              </Button>
+            </div>
+          }
+        >
+          Nada esperando você.{' '}
+          {project
+            ? `O Spock conferiu as execuções de todos os projetos e, em ${project.displayName}, o plano de modernização e a infraestrutura.`
+            : 'O Spock conferiu as execuções de todos os projetos.'}
+        </EmptyState>
       ) : (
         <>
           <ReviewGroup source="runs" view={sources.runs} />
           {project ? (
             <>
               <ReviewGroup source="modernization" view={sources.modernization} description={MODERNIZATION_NOTE} />
-              <ReviewGroup
-                source="infrastructure"
-                view={sources.infrastructure}
-                description={`Planos de ${project.displayName} que o motor ainda aceita aplicar, lidos ao abrir esta tela.`}
-              />
+              <ReviewGroup source="infrastructure" view={sources.infrastructure} />
             </>
           ) : null}
         </>

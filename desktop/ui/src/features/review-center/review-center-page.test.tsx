@@ -67,19 +67,22 @@ describe('Para revisar', () => {
     expect(screen.queryByRole('button', { name: /aprovar|recusar|aplicar/i })).not.toBeInTheDocument();
   });
 
-  it('o texto do plano diz que ele é lido ao abrir a tela', async () => {
+  it('o texto do plano fica recolhido e diz que ele é lido ao abrir a tela', async () => {
     const { client } = fakeReviewEngine();
     renderPage(client);
 
-    expect(await screen.findByText(/lê o plano ao abrir esta tela/)).toBeInTheDocument();
+    expect(await screen.findByText('Como esta leitura funciona')).toBeInTheDocument();
+    expect(screen.getByText(/lê o plano ao abrir esta tela/)).toBeInTheDocument();
   });
 
-  it('sem nada esperando, diz que está em dia e o que conferiu', async () => {
+  it('sem nada esperando, diz que está em dia, o que conferiu e o próximo passo', async () => {
     const { client } = fakeReviewEngine(nothing);
     renderPage(client);
 
-    expect(await screen.findByText('Nada esperando você.')).toBeInTheDocument();
+    expect(await screen.findByText(/Nada esperando você/)).toBeInTheDocument();
     expect(screen.getByText(/o plano de modernização e a infraestrutura/)).toHaveTextContent('Loja');
+    expect(screen.getByRole('button', { name: 'Fazer um pedido' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ir ao Início' })).toBeInTheDocument();
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
@@ -88,7 +91,7 @@ describe('Para revisar', () => {
     renderPage(client);
 
     expect(screen.getByText(/Lendo execuções esperando você/)).toBeInTheDocument();
-    expect(screen.queryByText('Nada esperando você.')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Nada esperando você/)).not.toBeInTheDocument();
     await screen.findByRole('list', { name: 'Execuções esperando você' });
   });
 
@@ -105,14 +108,15 @@ describe('Para revisar', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('O plano está ilegível.');
     expect(await screen.findByRole('list', { name: 'Execuções esperando você' })).toBeInTheDocument();
-    expect(screen.queryByText('Nada esperando você.')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Nada esperando você/)).not.toBeInTheDocument();
 
     fail = false;
     await userEvent.click(within(alert).getByRole('button', { name: 'Tentar de novo' }));
 
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
-    expect(screen.getByText('Plano de modernização')).toBeInTheDocument();
-    expect(screen.getByText('Nada esperando aqui.')).toBeInTheDocument();
+    // Grupo vazio some: o caminho principal fica no que ainda espera decisão.
+    expect(screen.queryByText('Plano de modernização')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nada esperando aqui.')).not.toBeInTheDocument();
     expect(methods(calls).filter((method) => method === 'run.list')).toHaveLength(1);
   });
 
@@ -148,7 +152,7 @@ describe('Para revisar', () => {
     full.unmount();
 
     const empty = renderPage(fakeReviewEngine(nothing).client);
-    await screen.findByText('Nada esperando você.');
+    await screen.findByText(/Nada esperando você/);
     await expectNoA11yViolations(empty.container);
   });
 });

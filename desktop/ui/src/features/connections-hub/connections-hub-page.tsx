@@ -1,5 +1,5 @@
 import { errorMessage, type EngineClient } from '@/shared/api';
-import { EmptyState, ErrorState, InlineNotice, LoadingState, Page, PageSection } from '@/shared/components';
+import { Disclosure, EmptyState, ErrorState, InlineNotice, LoadingState, Page, PageSection } from '@/shared/components';
 import { useReturnFocus } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import { cn } from '@/shared/utils';
@@ -113,8 +113,9 @@ export function ConnectionsHubPage({ client }: { client: EngineClient }) {
                     Nenhuma conexão combina com a busca e os filtros escolhidos.
                   </EmptyState>
                 ) : (
-                  groups.map((group) => (
-                    <PageSection key={group.id} title={`${group.title} (${group.entries.length})`}>
+                  groups.map((group) => {
+                    const title = `${group.title} (${group.entries.length})`;
+                    const cards = (
                       <ul className={styles.cards}>
                         {group.entries.map((entry) => (
                           <HubCard
@@ -128,8 +129,23 @@ export function ConnectionsHubPage({ client }: { client: EngineClient }) {
                           />
                         ))}
                       </ul>
-                    </PageSection>
-                  ))
+                    );
+                    // Com atenção à vista, o resto fica recolhido: o caminho principal é o que precisa de ação.
+                    const collapseSecondary =
+                      group.id !== 'attention' && groups.some((entry) => entry.id === 'attention');
+                    if (collapseSecondary) {
+                      return (
+                        <Disclosure key={group.id} summary={title}>
+                          {cards}
+                        </Disclosure>
+                      );
+                    }
+                    return (
+                      <PageSection key={group.id} title={title}>
+                        {cards}
+                      </PageSection>
+                    );
+                  })
                 )}
               </div>
             </div>
