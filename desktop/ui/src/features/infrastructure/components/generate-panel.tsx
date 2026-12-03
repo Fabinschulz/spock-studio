@@ -1,7 +1,7 @@
 import { createCloudApi } from '@/features/cloud';
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { Radio, ResourceView, StatusChip } from '@/shared/components';
+import { Radio, ResourceView, StatusChip, InlineNotice } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { CloudConnection, IacProviderOptions } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
@@ -82,11 +82,7 @@ function GenerateFlowView({
         por serviço (contêiner com HTTPS, banco sem senha, filas com fila de mensagens mortas, alarmes). A IA só escolhe
         componentes e tamanhos; os arquivos saem de modelos fixos e você revisa o diff antes de gravar.
       </p>
-      {flow.error ? (
-        <p className={styles.error} role="alert">
-          {flow.error}
-        </p>
-      ) : null}
+      {flow.error ? <InlineNotice tone="danger">{flow.error}</InlineNotice> : null}
 
       <fieldset className={styles.choices}>
         <legend>Nuvem</legend>

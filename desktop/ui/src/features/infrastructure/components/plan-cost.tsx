@@ -1,6 +1,6 @@
 import { formatEngineDate } from '@/shared/utils';
 import { useAction } from '@/shared/hooks';
-import { StatusChip } from '@/shared/components';
+import { StatusChip, InlineNotice } from '@/shared/components';
 import type { CloudConnection, IacOperation, IacPlanCost } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
@@ -51,11 +51,7 @@ export function PlanCost({ api, projectId, plan, connection }: PlanCostProps) {
         >
           Estimar o custo do plano
         </Button>
-        {action.error ? (
-          <p className={styles.error} role="alert">
-            {action.error}
-          </p>
-        ) : null}
+        {action.error ? <InlineNotice tone="danger">{action.error}</InlineNotice> : null}
       </div>
     );
 

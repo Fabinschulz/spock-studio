@@ -5,13 +5,16 @@ import runListFixture from '@contracts/fixtures/runs/run-list.json';
 import { EngineError, type EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
 import type { RunItem } from '@/shared/schema';
-import { chooseOption } from '@/test/choose-option';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
 import { RunsPage } from './runs-page';
+
+const clickChip = async (group: string, name: string | RegExp) => {
+  await userEvent.click(within(screen.getByRole('group', { name: group })).getByRole('button', { name }));
+};
 
 const project = { projectId: 'p-000000000001', displayName: 'Loja', displayPath: '~\\Loja' };
 
@@ -71,7 +74,7 @@ describe('Execuções', () => {
     expect(rows[2]).toHaveTextContent('Configuração aplicada');
     expect(rows[2]).toHaveTextContent('alterações aplicadas');
     expect(rows[0]).toHaveTextContent('app');
-    expect(screen.getByText('1 aguardando aprovação')).toBeTruthy();
+    expect(screen.getByText('3 execuções · 1 aguardando aprovação')).toBeTruthy();
   });
 
   it('pede a primeira página sem projeto e sem filtros', async () => {
@@ -87,10 +90,10 @@ describe('Execuções', () => {
     renderPage(client);
     await screen.findByRole('list', { name: 'Execuções' });
 
-    await chooseOption('Tipo', 'Pedido de engenharia');
+    await clickChip('Filtrar por tipo', 'Pedido de engenharia');
     await waitFor(() => expect(listCalls(calls).at(-1)?.params).toMatchObject({ kinds: ['workflow'] }));
 
-    await chooseOption('Estado', 'Falhou');
+    await clickChip('Filtrar por estado', 'Falhou');
     await waitFor(() =>
       expect(listCalls(calls).at(-1)?.params).toMatchObject({ kinds: ['workflow'], states: ['failed'] })
     );
@@ -104,7 +107,7 @@ describe('Execuções', () => {
     renderPage(client);
     await screen.findByRole('list', { name: 'Execuções' });
 
-    await chooseOption('Tipo', 'Validação');
+    await clickChip('Filtrar por tipo', 'Validação');
 
     expect(await screen.findByText('Nenhuma execução combina com esses filtros.')).toBeTruthy();
   });
@@ -124,7 +127,7 @@ describe('Execuções', () => {
     const { unmount } = renderPage(withProject.client);
     await screen.findByRole('list', { name: 'Execuções' });
 
-    await chooseOption('Projeto', /^Só /);
+    await clickChip('Filtrar por projeto', /^Só /);
     await waitFor(() =>
       expect(listCalls(withProject.calls).at(-1)?.params).toMatchObject({ projectId: project.projectId })
     );
@@ -133,7 +136,7 @@ describe('Execuções', () => {
 
     renderPage(engine().client, null);
     await screen.findByRole('list', { name: 'Execuções' });
-    expect(screen.queryByLabelText('Projeto')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Só / })).toBeNull();
   });
 
   it('carrega mais com o cursor e esconde o botão quando acabou', async () => {
@@ -157,7 +160,7 @@ describe('Execuções', () => {
     renderPage(client);
     await userEvent.click(await screen.findByRole('button', { name: 'Carregar mais' }));
 
-    await chooseOption('Tipo', 'Configuração aplicada');
+    await clickChip('Filtrar por tipo', 'Configuração aplicada');
 
     await waitFor(() => expect(listCalls(calls).at(-1)?.params).not.toHaveProperty('cursor'));
     expect(listCalls(calls).at(-1)?.params).toMatchObject({ kinds: ['apply'] });
@@ -417,7 +420,7 @@ describe('Execuções · detalhe', () => {
     renderPage(client);
     await screen.findByRole('list', { name: 'Execuções' });
 
-    await chooseOption('Tipo', 'Pergunta ao assistente');
+    await clickChip('Filtrar por tipo', 'Pergunta ao assistente');
 
     await waitFor(() => expect(listCalls(calls).at(-1)?.params).toMatchObject({ kinds: ['assistant'] }));
   });

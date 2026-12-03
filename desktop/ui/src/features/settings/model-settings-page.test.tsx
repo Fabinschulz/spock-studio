@@ -181,11 +181,17 @@ const connectBlock = async () => (await screen.findByRole('group', { name: 'Qual
 
 async function connectWith(name: string, key = testKey) {
   const block = await connectBlock();
-  await userEvent.click(within(block).getByRole('radio', { name }));
+  await userEvent.click(within(block).getByRole('button', { name }));
   await userEvent.type(within(block).getByLabelText(`Chave de API (${name})`), key);
   await userEvent.click(within(block).getByRole('button', { name: `Conferir e guardar a chave de ${name}` }));
   return block;
 }
+
+const providerNames = (block: HTMLElement) =>
+  within(block)
+    .getAllByRole('button')
+    .map((button) => button.getAttribute('aria-label'))
+    .filter((label): label is string => label != null && !label.includes('Conferir'));
 const modelCalls = (api: Fake) =>
   api.requests.map((request) => request.method).filter((method) => method.startsWith('model.'));
 
@@ -199,17 +205,13 @@ describe('Modelos de IA · provedores', () => {
     const { container } = renderPage(client(none));
 
     expect(await screen.findByText('Nenhum modelo conectado')).toBeInTheDocument();
-    expect(screen.getByText(/as leituras e verificações locais continuam funcionando/)).toBeInTheDocument();
+    expect(screen.getByText(/Leituras e verificações locais seguem funcionando/)).toBeInTheDocument();
     const block = await connectBlock();
-    expect(
-      within(block)
-        .getAllByRole('radio')
-        .map((radio) => radio.getAttribute('value'))
-    ).toEqual(['openai', 'anthropic', 'google']);
+    expect(providerNames(block)).toEqual(['OpenAI', 'Anthropic', 'Google Gemini']);
     expect(within(block).getAllByLabelText(/^Chave de API/)).toHaveLength(1);
     expect(within(block).getByText(/platform\.openai\.com/)).toBeInTheDocument();
 
-    await userEvent.click(within(block).getByRole('radio', { name: 'Anthropic' }));
+    await userEvent.click(within(block).getByRole('button', { name: 'Anthropic' }));
     expect(within(block).getByLabelText('Chave de API (Anthropic)')).toBeInTheDocument();
     expect(within(block).getByText(/console\.anthropic\.com/)).toBeInTheDocument();
     expect(within(block).getByText('Cole a chave para continuar.')).toBeInTheDocument();
@@ -287,12 +289,12 @@ describe('Modelos de IA · provedores', () => {
     expect(await connectBlock()).toBeInTheDocument();
   });
 
-  it('diz que cada chave é de um provedor, que é conferida antes de ser guardada e que a atual fica se ele recusar', async () => {
+  it('diz que cada chave é de um provedor e que é conferida antes de ser guardada', async () => {
     renderPage(client(connected));
 
     expect(await screen.findByText(/não mexe nas dos outros/)).toBeInTheDocument();
     expect(screen.getByText(/conferida com o provedor antes de ser guardada/)).toBeInTheDocument();
-    expect(screen.getByText(/se ele recusar, a atual continua valendo/)).toBeInTheDocument();
+    expect(screen.getByText(/O provedor padrão vale para tudo/)).toBeInTheDocument();
   });
 
   it('mostra o modelo padrão do provedor, quando foi conferida e que o provedor aceitou', async () => {
@@ -301,8 +303,8 @@ describe('Modelos de IA · provedores', () => {
     const openai = await rowOf('OpenAI');
 
     expect(within(openai).getByText('Conectado')).toBeInTheDocument();
-    expect(within(openai).getByText(/Modelo padrão deste provedor:/)).toHaveTextContent('gpt-4o-mini');
-    expect(within(openai).getByText(/Conferida .*/)).toBeInTheDocument();
+    expect(within(openai).getByText(/Modelo padrão:/)).toHaveTextContent('gpt-4o-mini');
+    expect(within(openai).getByText(/conferida .*/i)).toBeInTheDocument();
   });
 
   it('uma chave que nunca foi conferida diz isso, sem fingir que funciona', async () => {
@@ -311,7 +313,7 @@ describe('Modelos de IA · provedores', () => {
     const openai = await rowOf('OpenAI');
 
     expect(within(openai).getByText('Ainda não conferida')).toBeInTheDocument();
-    expect(within(openai).getByText(/Nunca foi conferida com o provedor/)).toBeInTheDocument();
+    expect(within(openai).getByText(/nunca conferida com o provedor/i)).toBeInTheDocument();
     expect(within(openai).queryByText('Conectado')).not.toBeInTheDocument();
   });
 
@@ -363,7 +365,7 @@ describe('Modelos de IA · provedores', () => {
     renderPage(client(connected));
 
     await userEvent.click(await screen.findByText('Conectar outro provedor'));
-    expect(within(await connectBlock()).getAllByRole('radio')).toHaveLength(2);
+    expect(providerNames(await connectBlock())).toEqual(['Anthropic', 'Google Gemini']);
     await connectWith('Anthropic');
 
     expect(await screen.findByText('Chave de Anthropic guardada: o provedor a aceitou.')).toBeInTheDocument();
@@ -373,10 +375,11 @@ describe('Modelos de IA · provedores', () => {
     expect(within(await rowOf('OpenAI')).getByText('Padrão')).toBeInTheDocument();
   });
 
-  it('com chave, o botão de guardar vira "Trocar chave"', async () => {
+  it('com chave, trocar a chave fica recolhido e o botão diz Trocar chave', async () => {
     renderPage(client(connected));
 
     const openai = await rowOf('OpenAI');
+    await userEvent.click(within(openai).getByText('Trocar a chave de OpenAI'));
 
     expect(within(openai).getByRole('button', { name: 'Trocar a chave de OpenAI' })).toHaveTextContent('Trocar chave');
     expect(screen.queryByRole('heading', { level: 3, name: 'Anthropic' })).not.toBeInTheDocument();
@@ -421,7 +424,7 @@ describe('Modelos de IA · provedores', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remover chave' }));
 
     expect(await screen.findByText('Nenhum modelo conectado')).toBeInTheDocument();
-    expect(within(await connectBlock()).getAllByRole('radio')).toHaveLength(3);
+    expect(providerNames(await connectBlock())).toEqual(['OpenAI', 'Anthropic', 'Google Gemini']);
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   });
 });
@@ -473,11 +476,13 @@ describe('Modelos de IA · modelo por finalidade', () => {
     expect(await selectOf('Juiz')).toHaveTextContent('GPT-4o mini (OpenAI, padrão)');
   });
 
-  it('diz que a escolha é da pessoa e onde fica o teto de tokens', async () => {
+  it('diz que cada tarefa pode usar um modelo e onde fica o teto de tokens', async () => {
     renderPage(client(connected));
 
-    expect(await screen.findByText(/nenhum agente escolhe o modelo: a escolha é sua/)).toBeInTheDocument();
-    expect(screen.getByText(/O limite de gasto de cada execução fica na seção seguinte/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Cada tarefa pode usar um modelo de qualquer provedor com chave/)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/O limite de gasto fica na seção seguinte/)).toBeInTheDocument();
   });
 
   it('sem chave, a seção diz que a escolha aparece ali depois de conectar', async () => {

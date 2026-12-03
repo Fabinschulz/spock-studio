@@ -1,4 +1,4 @@
-import { StatusGlyph } from '@/shared/components';
+import { StatusGlyph, SurfaceCard } from '@/shared/components';
 import { Button, LoadingBar } from '@mariliz/ui-kit';
 import { useId } from 'react';
 import { Link } from 'react-router';
@@ -19,7 +19,7 @@ export function SetupChecklist({ status, onPickProject, onDismiss }: SetupCheckl
   const done = countDone(status);
 
   return (
-    <section className={styles.section} aria-labelledby={titleId}>
+    <SurfaceCard as="section" className={styles.section} aria-labelledby={titleId}>
       <div className={styles.header}>
         <h2 id={titleId} className={styles.title}>
           Primeiros passos
@@ -48,7 +48,7 @@ export function SetupChecklist({ status, onPickProject, onDismiss }: SetupCheckl
           </li>
         ))}
       </ol>
-    </section>
+    </SurfaceCard>
   );
 }
 

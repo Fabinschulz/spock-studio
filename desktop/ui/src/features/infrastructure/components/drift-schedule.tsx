@@ -1,6 +1,6 @@
 import { formatEngineDate } from '@/shared/utils';
 import { useAction } from '@/shared/hooks';
-import { Radio, StatusChip } from '@/shared/components';
+import { Radio, StatusChip, InlineNotice } from '@/shared/components';
 import type { IacDriftScheduleView } from '@/shared/schema';
 import { Button, Checkbox } from '@mariliz/ui-kit';
 import { useState } from 'react';
@@ -88,11 +88,7 @@ export function DriftSchedule({ api, projectId, view, target, disabled, onSaved 
           Salvar agendamento
         </Button>
       </div>
-      {action.error ? (
-        <p className={styles.error} role="alert">
-          {action.error}
-        </p>
-      ) : null}
+      {action.error ? <InlineNotice tone="danger">{action.error}</InlineNotice> : null}
       {action.notice ? <p className={styles.hint}>{action.notice.text}</p> : null}
     </fieldset>
   );

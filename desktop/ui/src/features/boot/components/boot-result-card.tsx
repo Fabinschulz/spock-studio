@@ -1,4 +1,4 @@
-import { Disclosure, InlineNotice } from '@/shared/components';
+import { Disclosure, InlineNotice, SurfaceCard } from '@/shared/components';
 import type { BootRecord, BootStep } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 
@@ -25,7 +25,7 @@ function List({ title, items, empty }: { title: string; items: readonly string[]
   if (items.length === 0 && !empty) return null;
   return (
     <section className={styles.section}>
-      <h3 className={styles.sectionTitle}>{title}</h3>
+      <p className={styles.sectionTitle}>{title}</p>
       {items.length === 0 ? (
         <p className={styles.muted}>{empty}</p>
       ) : (
@@ -63,7 +63,7 @@ export function BootResultCard({ record, onOpen, onChoose, onDismiss }: BootResu
     result.pending.length;
 
   return (
-    <section className={styles.card} aria-label="Resultado do preparo do pedido" aria-live="polite">
+    <SurfaceCard as="section" className={styles.card} aria-label="Resultado do preparo do pedido" aria-live="polite">
       <header className={styles.header}>
         <span className={styles.badge} data-outcome={result.outcome}>
           {OUTCOME_LABEL[result.outcome]}
@@ -74,9 +74,9 @@ export function BootResultCard({ record, onOpen, onChoose, onDismiss }: BootResu
 
       {result.alternatives.length > 0 ? (
         <section className={styles.section}>
-          <h3 className={styles.sectionTitle}>
+          <p className={styles.sectionTitle}>
             {result.outcome === 'needsClarification' ? 'Qual delas?' : 'Você pode ir por aqui'}
-          </h3>
+          </p>
           <ul className={styles.options}>
             {result.alternatives.map((alternative) => (
               <li key={alternative.capabilityId}>
@@ -92,7 +92,7 @@ export function BootResultCard({ record, onOpen, onChoose, onDismiss }: BootResu
 
       {result.problems.length > 0 ? (
         <section className={styles.section}>
-          <h3 className={styles.sectionTitle}>Problemas e limitações</h3>
+          <p className={styles.sectionTitle}>Problemas e limitações</p>
           <InlineNotice tone={result.outcome === 'failed' ? 'danger' : 'warning'}>
             <ul className={styles.list}>
               {result.problems.map((problem, index) => (
@@ -141,6 +141,6 @@ export function BootResultCard({ record, onOpen, onChoose, onDismiss }: BootResu
           </ol>
         </Disclosure>
       ) : null}
-    </section>
+    </SurfaceCard>
   );
 }

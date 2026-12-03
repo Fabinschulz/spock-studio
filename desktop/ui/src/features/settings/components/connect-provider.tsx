@@ -1,9 +1,9 @@
-import { Radio } from '@/shared/components';
+import { CatalogCard } from '@/shared/components';
 import type { ProviderConnection } from '@/shared/schema';
 import { Button, TextField } from '@mariliz/ui-kit';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 
-import { keySource, readKey } from '../domain/provider-labels';
+import { keySource, providerBlurb, readKey } from '../domain/provider-labels';
 import type { Feedback } from '../hooks/use-model-settings';
 import { useRefocus } from '../hooks/use-refocus';
 import { ActionFeedback } from './action-feedback';
@@ -17,9 +17,8 @@ interface ConnectProviderProps {
   onConnect: (provider: ProviderConnection, key: string) => Promise<boolean>;
 }
 
-/** Um provedor por vez: escolher, colar a chave e deixar o provedor conferir antes de guardar. */
+/** Um provedor por vez: cartão → chave → conferência com o provedor antes de guardar. */
 export function ConnectProvider({ providers, busy, feedback, onConnect }: ConnectProviderProps) {
-  const groupName = useId();
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [text, setText] = useState('');
   const { target: field, after } = useRefocus<HTMLInputElement>(busy);
@@ -33,19 +32,26 @@ export function ConnectProvider({ providers, busy, feedback, onConnect }: Connec
 
   return (
     <div className={styles.connect}>
-      <fieldset className={styles.choice} disabled={busy}>
-        <legend>Qual provedor você usa?</legend>
-        {providers.map((provider) => (
-          <Radio
-            key={provider.id}
-            name={groupName}
-            value={provider.id}
-            checked={provider.id === chosen.id}
-            onChange={() => setChosenId(provider.id)}
-            label={provider.name}
-          />
-        ))}
-      </fieldset>
+      <div className={styles.choice} role="group" aria-label="Qual provedor você usa?">
+        <p className={styles.legend} id="connect-provider-legend">
+          Qual provedor você usa?
+        </p>
+        <ul className={styles.grid} role="list" aria-labelledby="connect-provider-legend">
+          {providers.map((provider) => (
+            <CatalogCard
+              key={provider.id}
+              title={provider.name}
+              description={providerBlurb(provider.id)}
+              selected={provider.id === chosen.id}
+              onSelect={() => {
+                if (!busy) setChosenId(provider.id);
+              }}
+              selectLabel={provider.name}
+              badge={provider.id === chosen.id ? <span className={styles.selectedMark}>Selecionado</span> : undefined}
+            />
+          ))}
+        </ul>
+      </div>
       <p className={styles.hint}>
         {keySource(chosen.id)} A chave é como uma senha da sua conta, e o provedor pode cobrar pelo uso.
       </p>

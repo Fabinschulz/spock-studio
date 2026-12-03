@@ -1,6 +1,6 @@
 import { formatEngineDate } from '@/shared/utils';
 import { errorMessage } from '@/shared/api';
-import { StatusChip } from '@/shared/components';
+import { EmptyState, InlineNotice, LoadingState, StatusChip } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { SyncExecution } from '@/shared/schema';
 
@@ -10,10 +10,15 @@ import styles from '../integrations-page.module.scss';
 export function SyncHistory({ load }: { load: () => Promise<SyncExecution[]> }) {
   const history = useAsyncResource(load);
 
-  if (history.status === 'loading') return <p role="status">Lendo o histórico…</p>;
+  if (history.status === 'loading') return <LoadingState>Lendo o histórico…</LoadingState>;
   if (history.status === 'error')
-    return <p role="alert">{errorMessage(history.error, 'Não foi possível ler o histórico.')}</p>;
-  if (history.value.length === 0) return <p>Nenhuma sincronização ainda.</p>;
+    return (
+      <InlineNotice tone="danger">{errorMessage(history.error, 'Não foi possível ler o histórico.')}</InlineNotice>
+    );
+  if (history.value.length === 0)
+    return (
+      <EmptyState title="Nenhuma sincronização ainda">Rode uma sincronização para ver o histórico aqui.</EmptyState>
+    );
 
   return (
     <ul className={styles.history}>

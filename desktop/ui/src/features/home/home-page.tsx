@@ -12,9 +12,9 @@ import { ErrorReportingNotice } from '@/features/error-reporting';
 import { RecentShortcuts, useProjectSelectionContext } from '@/features/project-selection';
 import { isTauriRuntime, type EngineClient } from '@/shared/api';
 import { handoffState, pathTo } from '@/shared/routing';
-import { InlineNotice } from '@/shared/components';
+import { InlineNotice, LoadingState } from '@/shared/components';
 import { useEngineStatus } from '@/shared/hooks';
-import { Alert, Button } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
@@ -132,11 +132,18 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   // Lista completa: sob pedido explícito, ou quando a pessoa pediu o guia pelo Ajuda.
   const showFullChecklist = setupVisible && (checklistOpen || setupGuide === 'shown');
 
+  const heroMeta =
+    setupVisible && setupPending ? `${countDone(setup)} de ${SETUP_STEPS.length} primeiros passos` : null;
+
   return (
     <div className={styles.page}>
-      <Hero projectName={selected?.displayName ?? null} />
+      <Hero projectName={selected?.displayName ?? null} meta={heroMeta} />
       <ErrorReportingNotice />
-      {error ? <Alert severity="error" title="Não foi possível abrir o projeto" description={error} /> : null}
+      {error ? (
+        <InlineNotice tone="danger" title="Não foi possível abrir o projeto">
+          {error}
+        </InlineNotice>
+      ) : null}
       {nextStep && !showFullChecklist ? (
         <NextStepCard
           step={nextStep}
@@ -152,11 +159,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
         busy={boot.state.status === 'running'}
         readiness={{ modelConfigured: setup.model, agentInstalled }}
       />
-      {boot.state.status === 'running' ? (
-        <p role="status" className={styles.restore}>
-          {boot.state.label}
-        </p>
-      ) : null}
+      {boot.state.status === 'running' ? <LoadingState>{boot.state.label}</LoadingState> : null}
       {boot.state.status === 'failed' ? (
         <InlineNotice tone="danger">
           <p>{boot.state.message}</p>

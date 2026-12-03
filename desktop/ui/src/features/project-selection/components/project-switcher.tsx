@@ -1,4 +1,4 @@
-import { FolderIcon } from '@/shared/components/ui';
+import { FolderIcon, InlineNotice } from '@/shared/components/ui';
 import { pathTo } from '@/shared/routing';
 import { cn, formatRecentDate } from '@/shared/utils';
 import { Button, DownIcon } from '@mariliz/ui-kit';
@@ -136,11 +136,7 @@ export function ProjectSwitcher() {
             </>
           ) : null}
 
-          {error ? (
-            <p role="alert" className={styles.error}>
-              {error}
-            </p>
-          ) : null}
+          {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
 
           <div className={styles.actions}>
             <Button

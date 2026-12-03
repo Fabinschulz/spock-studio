@@ -117,7 +117,7 @@ function Setup({
         />
         <p className={styles.trust}>
           <Glyph name="check" size={14} />
-          Local e sob seu controle — a IDE só lê o projeto aberto no Spock.
+          Local e sob seu controle: a IDE só lê o projeto aberto no Spock.
         </p>
       </aside>
 
@@ -128,7 +128,12 @@ function Setup({
           </h3>
           <ul className={styles.ideGrid} role="list">
             {setups.map((item) => (
-              <IdePickCard key={item.id} setup={item} selected={item.id === chosen} onSelect={() => selectIde(item.id)} />
+              <IdePickCard
+                key={item.id}
+                setup={item}
+                selected={item.id === chosen}
+                onSelect={() => selectIde(item.id)}
+              />
             ))}
           </ul>
         </section>
@@ -140,8 +145,8 @@ function Setup({
           <p className={styles.how}>{setup.how}</p>
           {launcher && setup.id === 'claude-code' && (
             <p className={styles.how}>
-              Com o Harness do Spock aplicado neste projeto, o .mcp.json dele já liga o servidor “spock” no Claude Code e
-              este passo não é necessário.
+              Com o Harness do Spock aplicado neste projeto, o .mcp.json dele já liga o servidor “spock” no Claude Code
+              e este passo não é necessário.
             </p>
           )}
           <SurfaceCard className={styles.snippetCard}>
@@ -203,15 +208,7 @@ function Setup({
   );
 }
 
-function IdePickCard({
-  setup,
-  selected,
-  onSelect
-}: {
-  setup: IdeSetup;
-  selected: boolean;
-  onSelect: () => void;
-}) {
+function IdePickCard({ setup, selected, onSelect }: { setup: IdeSetup; selected: boolean; onSelect: () => void }) {
   return (
     <CatalogCard
       title={setup.name}

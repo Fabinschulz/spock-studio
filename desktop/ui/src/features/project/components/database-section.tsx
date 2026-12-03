@@ -1,6 +1,14 @@
 import type { EngineClient } from '@/shared/api';
-import { PageSection, ResourceView, StatusChip } from '@/shared/components';
-import { ConfirmAction, InlineNotice } from '@/shared/components/ui';
+import {
+  ConfirmAction,
+  Disclosure,
+  EmptyState,
+  InlineNotice,
+  PageSection,
+  ResourceView,
+  StatusChip,
+  SurfaceCard
+} from '@/shared/components';
 import { runningOn, useAction, useAsyncResource } from '@/shared/hooks';
 import { paths } from '@/shared/routing/paths';
 import type { DatabaseOverview, DatabaseView } from '@/shared/schema';
@@ -8,6 +16,7 @@ import { Button, Checkbox, SelectField, TextField } from '@mariliz/ui-kit';
 import { useCallback, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 
+import { formatDatabasesMeta } from '../domain/catalog-filter';
 import styles from '../project-page.module.scss';
 import {
   checkDatabase,
@@ -16,6 +25,7 @@ import {
   saveDatabase,
   type DatabaseInput
 } from '../service/database-api';
+import rowStyles from './database-row.module.scss';
 
 const ENGINES: readonly { label: string; value: string; port?: number }[] = [
   { label: 'PostgreSQL', value: 'postgres', port: 5432 },
@@ -92,7 +102,7 @@ export function DatabaseSection({ client, projectId }: { client: EngineClient; p
 
   return (
     <>
-      <InlineNotice tone="info" title="A credencial fica só neste computador">
+      <Disclosure summary="Como o Spock trata o banco">
         <ul className={styles.plainList} aria-label="Como o Spock trata o banco">
           <li>
             A senha vai para o cofre do sistema. Ela não é gravada no projeto, no Git nem em arquivo, e o Spock não a
@@ -107,11 +117,11 @@ export function DatabaseSection({ client, projectId }: { client: EngineClient; p
             dele.
           </li>
           <li>
-            A IDE só faz consultas (leitura), com limite de linhas por resposta. Nunca grava no banco. Para garantir,
-            use um usuário do banco que só tenha permissão de leitura.
+            A IDE só faz consultas (leitura), com limite de linhas por resposta. Nunca grava no banco. Prefira um
+            usuário só de leitura.
           </li>
         </ul>
-      </InlineNotice>
+      </Disclosure>
       <ResourceView
         resource={overview}
         loading="Lendo os bancos configurados…"
@@ -255,9 +265,9 @@ function DatabaseBody({ client, projectId, overview, onChanged }: BodyProps) {
         </InlineNotice>
       ) : null}
 
-      <PageSection title="Bancos deste projeto">
+      <PageSection title="Bancos deste projeto" description={formatDatabasesMeta(overview.databases.length)}>
         {overview.databases.length === 0 ? (
-          <p className={styles.meta}>Nenhum banco configurado. Preencha o formulário abaixo para ligar o primeiro.</p>
+          <EmptyState title="Nenhum banco configurado">Preencha o formulário abaixo para ligar o primeiro.</EmptyState>
         ) : (
           <ul className={styles.rows} aria-label="Bancos configurados">
             {overview.databases.map((database) => (
@@ -393,11 +403,7 @@ function DatabaseBody({ client, projectId, overview, onChanged }: BodyProps) {
             helperText={`Vazio usa 500. O máximo é ${MAX_ROWS_CEILING}.`}
             slotProps={{ htmlInput: { inputMode: 'numeric' } }}
           />
-          {problem ? (
-            <p className={styles.warning} role="alert">
-              {problem}
-            </p>
-          ) : null}
+          {problem ? <InlineNotice tone="danger">{problem}</InlineNotice> : null}
           <div className={styles.rowActions}>
             <Button type="submit" variant="contained" disabled={(sqlite ? disabled : networkDisabled) || !complete}>
               {running?.name === 'save' ? 'Salvando…' : 'Salvar neste computador'}
@@ -434,63 +440,59 @@ interface RowProps {
 
 function DatabaseRow({ database, busy, running, onCheck, onEdit, onRemove }: RowProps) {
   const network = database.engine !== 'sqlite';
+  const connection = database.local
+    ? `${database.local.user}@${database.local.host}${database.local.port ? `:${database.local.port}` : ''}/${database.local.database}`
+    : database.path;
+
   return (
-    <li className={styles.row}>
-      <div>
-        <div className={styles.rowTitle}>
-          {database.id} · {engineLabel(database.engine)}
-        </div>
-        {database.local ? (
-          <div className={styles.meta}>
-            <span className={styles.mono}>
-              {database.local.user}@{database.local.host}
-              {database.local.port ? `:${database.local.port}` : ''}/{database.local.database}
-            </span>
+    <li>
+      <SurfaceCard className={rowStyles.card}>
+        <div className={rowStyles.header}>
+          <div className={rowStyles.titles}>
+            <h3 className={rowStyles.name}>
+              {database.id} · {engineLabel(database.engine)}
+            </h3>
+            {connection ? <p className={rowStyles.blurb}>{connection}</p> : null}
           </div>
-        ) : null}
-        {!network && database.path ? (
-          <div className={styles.meta}>
-            <span className={styles.mono}>{database.path}</span>
-          </div>
-        ) : null}
-        <div className={styles.rowChips}>
-          <StatusChip tone={database.declared ? 'success' : 'warning'}>
-            {database.declared ? 'Declarado no projeto' : 'Falta declarar no projeto'}
-          </StatusChip>
-          {network ? (
-            <StatusChip tone={database.passwordStored ? 'success' : 'warning'}>
-              {database.passwordStored ? 'Senha no cofre' : 'Sem senha neste computador'}
+          <div className={rowStyles.badges}>
+            <StatusChip tone={database.declared ? 'success' : 'warning'}>
+              {database.declared ? 'Declarado no projeto' : 'Falta declarar no projeto'}
             </StatusChip>
-          ) : null}
-          {database.fileExists === false ? <StatusChip tone="warning">Arquivo não encontrado</StatusChip> : null}
-          <StatusChip tone={database.configured ? 'success' : 'neutral'}>
-            {database.configured ? 'Pronto para a IDE' : 'Não configurado aqui'}
-          </StatusChip>
+            {network ? (
+              <StatusChip tone={database.passwordStored ? 'success' : 'warning'}>
+                {database.passwordStored ? 'Senha no cofre' : 'Sem senha neste computador'}
+              </StatusChip>
+            ) : null}
+            {database.fileExists === false ? <StatusChip tone="warning">Arquivo não encontrado</StatusChip> : null}
+            <StatusChip tone={database.configured ? 'success' : 'neutral'}>
+              {database.configured ? 'Pronto para a IDE' : 'Não configurado aqui'}
+            </StatusChip>
+          </div>
         </div>
-      </div>
-      <div className={styles.rowActions}>
-        {network ? (
-          database.local ? (
+        <div className={rowStyles.actions}>
+          {network ? (
+            database.local ? (
+              <Button variant="outlined" size="small" disabled={busy} onClick={onCheck}>
+                {running === 'check' ? 'Conferindo…' : 'Conferir endereço'}
+              </Button>
+            ) : null
+          ) : database.path ? (
             <Button variant="outlined" size="small" disabled={busy} onClick={onCheck}>
-              {running === 'check' ? 'Conferindo…' : 'Conferir endereço'}
+              {running === 'check' ? 'Conferindo…' : 'Conferir arquivo'}
             </Button>
-          ) : null
-        ) : database.path ? (
-          <Button variant="outlined" size="small" disabled={busy} onClick={onCheck}>
-            {running === 'check' ? 'Conferindo…' : 'Conferir arquivo'}
-          </Button>
-        ) : null}
-        {network || database.savedHere ? (
-          <Button variant="outlined" size="small" disabled={busy} onClick={onEdit}>
-            {database.savedHere ? 'Editar' : 'Configurar aqui'}
-          </Button>
-        ) : null}
-        {database.savedHere ? (
-          <Button variant="outlined" color="inherit" size="small" disabled={busy} onClick={onRemove}>
-            Remover
-          </Button>
-        ) : null}
-      </div>
+          ) : null}
+          {network || database.savedHere ? (
+            <Button variant="outlined" size="small" disabled={busy} onClick={onEdit}>
+              {database.savedHere ? 'Editar' : 'Configurar aqui'}
+            </Button>
+          ) : null}
+          {database.savedHere ? (
+            <Button variant="outlined" size="small" disabled={busy} onClick={onRemove}>
+              Remover
+            </Button>
+          ) : null}
+        </div>
+      </SurfaceCard>
     </li>
   );
 }

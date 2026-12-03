@@ -1,4 +1,4 @@
-import { InlineNotice } from '@/shared/components';
+import { EmptyState, InlineNotice } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -6,19 +6,15 @@ import { Link } from 'react-router';
 import type { AskError } from '../hooks/use-ask';
 
 function KeySettingsLink() {
-  return (
-    <>
-      Configure a chave em <Link to={pathTo('connectionsModels')}>Conexões › Modelos de IA</Link>.
-    </>
-  );
+  return <Link to={pathTo('connectionsModels')}>Configurar em Modelos de IA</Link>;
 }
 
 /** `children` diz o que o modelo faria nesta tela; o caminho para a chave é sempre o mesmo. */
 export function ModelKeyNotice({ children }: { children: ReactNode }) {
   return (
-    <InlineNotice tone="warning" title="Nenhuma chave de modelo configurada">
-      {children} <KeySettingsLink />
-    </InlineNotice>
+    <EmptyState title="Nenhuma chave de modelo configurada" action={<KeySettingsLink />}>
+      {children}
+    </EmptyState>
   );
 }
 
@@ -30,7 +26,7 @@ export function AskErrorNotice({ error }: { error: AskError }) {
       {error.needsKey ? (
         <>
           {' '}
-          <KeySettingsLink />
+          Configure a chave em <Link to={pathTo('connectionsModels')}>Conexões › Modelos de IA</Link>.
         </>
       ) : null}
     </InlineNotice>

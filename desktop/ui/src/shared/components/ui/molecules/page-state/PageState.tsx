@@ -55,9 +55,10 @@ interface EmptyStateProps {
  * ação são opcionais; a ação é o próximo passo, separada do texto.
  */
 export function EmptyState({ children, title, action }: EmptyStateProps) {
+  // Título tipográfico, não heading: empty states ficam entre h1 e h2 e não devem furar a ordem.
   const body = title ? (
     <>
-      <h3 className={styles.emptyTitle}>{title}</h3>
+      <p className={styles.emptyTitle}>{title}</p>
       <p className={styles.empty}>{children}</p>
     </>
   ) : (

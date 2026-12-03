@@ -1,7 +1,7 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { NoProjectState } from '@/features/project-selection';
-import { InlineNotice, Page, PageSection, ResourceView } from '@/shared/components';
+import { EmptyState, Page, PageSection, ResourceView } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { SecurityReport } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
@@ -77,10 +77,10 @@ function Findings({ report, canFix, onReview }: { report: SecurityReport; canFix
         {report.truncated ? ' O projeto passou do limite de arquivos lidos; parte dele ficou de fora.' : ''}
       </p>
       {report.findings.length === 0 ? (
-        <InlineNotice tone="success" title="Nenhum problema encontrado">
+        <EmptyState title="Nenhum problema encontrado">
           O Spock procura os formatos de credencial e as configurações que conhece; isso não substitui uma revisão de
           segurança completa.
-        </InlineNotice>
+        </EmptyState>
       ) : null}
       {fixable.length > 0 ? (
         <PageSection

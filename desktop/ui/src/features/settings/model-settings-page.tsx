@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { Disclosure, ErrorState, InlineNotice, LoadingState, Page, PageSection, Term } from '@/shared/components';
+import { Disclosure, EmptyState, ErrorState, LoadingState, Page, PageSection, Term } from '@/shared/components';
 import type { ProviderConnection } from '@/shared/schema';
 import { useMemo, useState } from 'react';
 
@@ -8,6 +8,7 @@ import { ConnectProvider } from './components/connect-provider';
 import { ProviderRow } from './components/provider-row';
 import { RestartEngine } from './components/restart-engine';
 import { PurposesSection } from './components/purposes-section';
+import { formatProvidersMeta } from './domain/provider-labels';
 import { useModelSettings } from './hooks/use-model-settings';
 import styles from './model-settings-page.module.scss';
 import { createModelApi } from './service/model-api';
@@ -20,6 +21,7 @@ export function ModelSettingsPage({ client }: { client: EngineClient }) {
 
   const connected = connection?.providers.filter((provider) => provider.configured) ?? [];
   const missing = connection?.providers.filter((provider) => !provider.configured) ?? [];
+  const total = connection?.providers.length ?? 0;
 
   const connect = async (provider: ProviderConnection, key: string) => {
     const done = await save(provider.id, provider.name, key);
@@ -32,21 +34,28 @@ export function ModelSettingsPage({ client }: { client: EngineClient }) {
   return (
     <Page
       title="Modelos de IA"
+      meta={connection ? formatProvidersMeta(connected.length, total) : undefined}
       description={
         <>
-          O <Term id="provider">provedor</Term> e o <Term id="model">modelo de IA</Term> que respondem aos pedidos, e
-          quanto cada execução pode gastar.
+          O <Term id="provider">provedor</Term> e o <Term id="model">modelo</Term> que respondem aos pedidos.
+        </>
+      }
+      details={
+        <>
+          A <Term id="apiKey" /> fica só neste computador, fora do projeto. Guardar a chave de um provedor não mexe nas
+          dos outros; ela é conferida com o provedor antes de ser guardada. O provedor padrão vale para tudo em que você
+          não escolheu outro modelo. O limite de gasto por execução fica na seção de tetos.
         </>
       }
     >
       {connection && connected.length === 0 ? (
-        <InlineNotice tone="info" title="Nenhum modelo conectado">
-          Sem ele, as leituras e verificações locais continuam funcionando. Com ele, o Spock Studio explica análises,
-          responde perguntas e planeja pedidos. Basta um provedor.
-        </InlineNotice>
+        <EmptyState title="Nenhum modelo conectado">
+          Leituras e verificações locais seguem funcionando. Com um provedor, o Spock explica análises, responde e
+          planeja pedidos.
+        </EmptyState>
       ) : null}
 
-      <PageSection title="Provedores" description="Cada provedor tem a sua chave, guardada só neste computador.">
+      <PageSection title="Provedores" description="Cada um tem a sua chave, guardada só neste computador.">
         {connection ? (
           <>
             {connected.length > 0 ? (
@@ -71,14 +80,6 @@ export function ModelSettingsPage({ client }: { client: EngineClient }) {
             {connected.length > 0 && missing.length > 0 ? (
               <Disclosure summary="Conectar outro provedor">{connectBlock}</Disclosure>
             ) : null}
-            <Disclosure summary="Onde a chave fica e como ela é conferida">
-              <p className={styles.note}>
-                A <Term id="apiKey" /> fica só neste computador, fora do projeto. Ela nunca aparece no índice do
-                projeto, nos registros das execuções nem no diagnóstico. Guardar a chave de um provedor não mexe nas dos
-                outros, e ela é conferida com o provedor antes de ser guardada: se ele recusar, a atual continua
-                valendo. O provedor padrão vale para tudo em que você não escolheu outro modelo.
-              </p>
-            </Disclosure>
           </>
         ) : loadError ? (
           <>

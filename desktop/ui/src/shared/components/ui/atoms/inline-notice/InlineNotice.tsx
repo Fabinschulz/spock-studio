@@ -1,9 +1,10 @@
-import { Alert } from '@mariliz/ui-kit';
+import { cn } from '@/shared/utils';
 import type { ReactNode } from 'react';
 
-export type NoticeTone = 'info' | 'warning' | 'danger' | 'success';
+import { InfoGlyph } from '../icons';
+import styles from './InlineNotice.module.scss';
 
-const severities = { info: 'info', warning: 'warning', danger: 'error', success: 'success' } as const;
+export type NoticeTone = 'info' | 'warning' | 'danger' | 'success';
 
 interface InlineNoticeProps {
   tone?: NoticeTone;
@@ -12,11 +13,22 @@ interface InlineNoticeProps {
   className?: string;
 }
 
-/** Só o erro interrompe o leitor de tela (`role="alert"`): o `Alert` do MUI anuncia todos por padrão. */
+/**
+ * Callout com borda fina + fundo do tom, sem o bloco preenchido do Alert do MUI.
+ * Só `danger` interrompe o leitor (`role="alert"`); info/aviso/sucesso usam `note`/`status`.
+ */
 export function InlineNotice({ tone = 'info', title, children, className }: InlineNoticeProps) {
+  const role = tone === 'danger' ? 'alert' : tone === 'success' ? 'status' : 'note';
+
   return (
-    <Alert severity={severities[tone]} title={title} className={className} role={tone === 'danger' ? 'alert' : 'note'}>
-      {children}
-    </Alert>
+    <div className={cn(styles.notice, styles[tone], className)} role={role}>
+      <span className={styles.icon} aria-hidden="true">
+        <InfoGlyph size={16} />
+      </span>
+      <div className={styles.body}>
+        {title ? <p className={styles.title}>{title}</p> : null}
+        <div className={styles.text}>{children}</div>
+      </div>
+    </div>
   );
 }
