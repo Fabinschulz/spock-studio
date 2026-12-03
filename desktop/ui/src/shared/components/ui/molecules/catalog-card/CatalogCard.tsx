@@ -9,7 +9,7 @@ export interface CatalogCardProps {
   title: ReactNode;
   description?: ReactNode;
   badge?: ReactNode;
-  /** CTA fora da área de seleção — evita controle aninhado. */
+  /** CTA fora da área de seleção; evita controle aninhado. */
   action?: ReactNode;
   children?: ReactNode;
   selected?: boolean;

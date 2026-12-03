@@ -29,7 +29,10 @@ interface ProjectIntegrationsSectionProps {
 
 export function ProjectIntegrationsSection({ project, ...rest }: ProjectIntegrationsSectionProps) {
   return (
-    <PageSection title={project ? `Neste projeto: ${project.displayName}` : 'Neste projeto'}>
+    <PageSection
+      title={project ? `Neste projeto: ${project.displayName}` : 'Neste projeto'}
+      description="O que este projeto pode ler de cada conexão. Fora do recorte marcado, nada é consultado."
+    >
       {project ? (
         // A chave remonta a lista ao trocar de projeto: nenhum vínculo de um projeto aparece, nem por um instante, em outro.
         <ProjectIntegrations key={project.projectId} project={project} {...rest} />
@@ -103,10 +106,6 @@ function ProjectIntegrations({
 
   return (
     <>
-      <p className={styles.sectionLead}>
-        O que este projeto pode ler de cada conexão. Fora do recurso e dos tipos marcados aqui, nada é consultado.
-      </p>
-
       {integrations.length === 0 ? <p>Nenhuma conexão vinculada a este projeto.</p> : null}
       <ul className={styles.rows}>
         {integrations.map((integration) => (

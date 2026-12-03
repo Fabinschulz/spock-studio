@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { PageSection, ResourceView, StatusChip } from '@/shared/components';
+import { InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { McpInventory, McpServer } from '@/shared/schema';
 import { useCallback } from 'react';
@@ -46,10 +46,10 @@ function McpBody({ inventory }: { inventory: McpInventory }) {
     return <p className={styles.meta}>Este projeto não tem .mcp.json: nenhum servidor MCP declarado.</p>;
   if (!inventory.readable)
     return (
-      <p className={styles.warning} role="alert">
+      <InlineNotice tone="warning">
         O .mcp.json existe, mas não é um JSON válido, então os servidores não puderam ser listados. Corrija o arquivo e
         leia de novo.
-      </p>
+      </InlineNotice>
     );
   if (inventory.servers.length === 0) return <p className={styles.meta}>O .mcp.json não declara nenhum servidor.</p>;
 

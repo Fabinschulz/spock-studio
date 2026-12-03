@@ -1,3 +1,4 @@
+import { InlineNotice } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { CloudConnection, IacGeneratePlan } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
@@ -74,11 +75,7 @@ export function GenerateReview({ flow, plan, connection, linked }: GenerateRevie
           ) : null}
         </>
       )}
-      {flow.error ? (
-        <p className={styles.error} role="alert">
-          {flow.error}
-        </p>
-      ) : null}
+      {flow.error ? <InlineNotice tone="danger">{flow.error}</InlineNotice> : null}
       <SaveReviewedFiles
         what="os arquivos de infraestrutura"
         busy={busy}

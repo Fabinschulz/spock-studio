@@ -1,0 +1,66 @@
+@use '@/shared/styles/abstracts' as *;
+
+.notice {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--notice-border, var(--color-border));
+  border-radius: var(--radius-md, 8px);
+  background: var(--notice-bg, var(--tone-neutral-bg));
+  color: var(--color-text);
+}
+
+.icon {
+  flex: none;
+  margin-top: 0.1rem;
+  color: var(--notice-fg, var(--tone-neutral-fg));
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold, 600);
+  line-height: var(--line-height-tight);
+  color: var(--color-text);
+}
+
+.text {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-body, 1.45);
+}
+
+.info {
+  --notice-fg: var(--tone-info-fg);
+  --notice-bg: var(--tone-info-bg);
+  --notice-border: color-mix(in srgb, var(--tone-info-fg) 35%, transparent);
+}
+
+.warning {
+  --notice-fg: var(--tone-warning-fg);
+  --notice-bg: var(--tone-warning-bg);
+  --notice-border: color-mix(in srgb, var(--tone-warning-fg) 40%, transparent);
+}
+
+.danger {
+  --notice-fg: var(--tone-danger-fg);
+  --notice-bg: var(--tone-danger-bg);
+  --notice-border: color-mix(in srgb, var(--tone-danger-fg) 40%, transparent);
+}
+
+.success {
+  --notice-fg: var(--tone-success-fg);
+  --notice-bg: var(--tone-success-bg);
+  --notice-border: color-mix(in srgb, var(--tone-success-fg) 35%, transparent);
+}

@@ -27,9 +27,7 @@ export function BudgetsSection({ connection, busy, feedback, onSave }: BudgetsSe
       title="Limite de gasto por execução"
       description={
         <>
-          Quanto uma execução pode gastar do modelo, em <Term id="token" />, somando o que vai e o que volta. Se o teto
-          acabar, o resto roda pelas regras do Spock Studio, sem o modelo. Um teto maior deixa o modelo ver e escrever
-          mais, e custa mais.
+          Teto de <Term id="token">tokens</Term> por execução (ida e volta). Se acabar, o resto segue sem o modelo.
         </>
       }
     >

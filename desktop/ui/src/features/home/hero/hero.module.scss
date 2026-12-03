@@ -63,6 +63,21 @@
   color: var(--color-text);
 }
 
+.meta {
+  color: var(--color-text-muted);
+}
+
+.details {
+  margin-top: var(--space-1);
+  max-width: 54ch;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+
+  p {
+    margin: 0;
+  }
+}
+
 .title {
   font-size: clamp(var(--font-size-display), 2.4vw + 1rem, 2.5rem);
   line-height: var(--line-height-display);

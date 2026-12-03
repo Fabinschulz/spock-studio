@@ -3,7 +3,7 @@ import type { Connection, ConnectionReach, IntegrationCatalog } from '@/shared/s
 import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
-import { EmptyState, ErrorState, PageSection, SuccessState } from '@/shared/components';
+import { CatalogCard, EmptyState, ErrorState, PageSection, SuccessState } from '@/shared/components';
 import styles from '../integrations-page.module.scss';
 import type { IntegrationApi } from '../service/integration-api';
 import { guideFor } from '../domain/connector-guide';
@@ -29,10 +29,7 @@ export function ConnectionsSection({ api, catalog, connections, reach, onChanged
   const rowOwnsNotice = notice?.target !== undefined && connections.some((entry) => entry.id === notice.target);
 
   return (
-    <PageSection
-      title="Conexões"
-      description="Uma conexão é a credencial de uma conta numa ferramenta. Ela sozinha não dá acesso a dado nenhum: cada projeto escolhe o que pode ler."
-    >
+    <PageSection title="Conexões" description="Credencial de uma conta. O acesso aos dados fica no vínculo do projeto.">
       {connections.length === 0 ? (
         <EmptyState>
           Você ainda não conectou nenhuma ferramenta. Escolha uma abaixo: o Spock Studio explica como pegar a
@@ -101,18 +98,22 @@ export function ConnectionsSection({ api, catalog, connections, reach, onChanged
       ) : (
         <ul className={styles.cards} aria-label="Ferramentas que você pode conectar">
           {catalog.connectors.map((connector) => (
-            <li key={connector.provider} className={styles.card}>
-              <strong>{connector.name}</strong>
-              <span className={styles.hint}>{guideFor(connector.provider)?.summary ?? 'Conecte esta ferramenta.'}</span>
-              <Button
-                ref={triggerRef(connector.provider)}
-                type="button"
-                variant="outlined"
-                disabled={busy || !catalog.vaultAvailable}
-                onClick={() => setAdding(connector.provider)}
-              >
-                Conectar {connector.name}
-              </Button>
+            <li key={connector.provider}>
+              <CatalogCard
+                title={connector.name}
+                description={guideFor(connector.provider)?.summary ?? 'Conecte esta ferramenta.'}
+                action={
+                  <Button
+                    ref={triggerRef(connector.provider)}
+                    type="button"
+                    variant="outlined"
+                    disabled={busy || !catalog.vaultAvailable}
+                    onClick={() => setAdding(connector.provider)}
+                  >
+                    Conectar {connector.name}
+                  </Button>
+                }
+              />
             </li>
           ))}
         </ul>

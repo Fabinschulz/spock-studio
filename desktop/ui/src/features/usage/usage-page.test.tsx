@@ -6,12 +6,15 @@ import { describe, expect, it } from 'vitest';
 import { EngineError, type EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
-import { chooseOption } from '@/test/choose-option';
 import { emptyUsage, fakeUsageEngine } from '@/test/fake-usage-engine';
 
 import { UsagePage } from './usage-page';
 
 const project = { projectId: 'p-000000000001', displayName: 'Loja', displayPath: '~\\Loja' };
+
+const clickChip = async (group: string, name: string | RegExp) => {
+  await userEvent.click(within(screen.getByRole('group', { name: group })).getByRole('button', { name }));
+};
 
 const renderPage = (client: EngineClient, selected: typeof project | null = project) =>
   render(
@@ -64,7 +67,8 @@ describe('Uso de modelos', () => {
 
     expect(calls).toHaveLength(1);
     expect(Object.keys(calls[0]!.params).sort()).toEqual(['from', 'to']);
-    expect(screen.getByRole('combobox', { name: 'Período' })).toHaveTextContent('Últimos 30 dias');
+    expect(screen.getByRole('button', { name: 'Últimos 30 dias' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(screen.getByRole('group', { name: 'Filtrar por período' })).getAllByRole('button')).toHaveLength(4);
   });
 
   it('trocar o período lê de novo com as novas datas, e "Tudo" não manda data', async () => {
@@ -72,13 +76,13 @@ describe('Uso de modelos', () => {
     renderPage(client);
     await projectTable();
 
-    await chooseOption('Período', 'Últimos 7 dias');
+    await clickChip('Filtrar por período', 'Últimos 7 dias');
     await projectTable();
     const from = new Date(String(calls[1]!.params.from)).getTime();
     const to = new Date(String(calls[1]!.params.to)).getTime();
     expect(Math.round((to - from) / 86_400_000)).toBe(7);
 
-    await chooseOption('Período', 'Tudo');
+    await clickChip('Filtrar por período', 'Tudo');
     await projectTable();
     expect(calls[2]!.params).toEqual({});
     expect(screen.getByText(/em todo o histórico/)).toBeInTheDocument();
@@ -90,13 +94,13 @@ describe('Uso de modelos', () => {
     await projectTable();
     expect(calls[0]!.params).not.toHaveProperty('projectId');
 
-    await chooseOption('Projeto', 'Só Loja');
+    await clickChip('Filtrar por projeto', 'Só Loja');
     await projectTable();
 
     expect(calls[1]!.params).toMatchObject({ projectId: project.projectId });
     expect(screen.getByText(/^Loja · tokens consumidos/)).toBeInTheDocument();
 
-    await chooseOption('Projeto', 'Todos os projetos');
+    await clickChip('Filtrar por projeto', 'Todos os projetos');
     await projectTable();
     expect(calls[2]!.params).not.toHaveProperty('projectId');
   });
@@ -105,7 +109,7 @@ describe('Uso de modelos', () => {
     renderPage(fakeUsageEngine().client, null);
     await projectTable();
 
-    expect(screen.queryByRole('combobox', { name: 'Projeto' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Filtrar por projeto' })).not.toBeInTheDocument();
   });
 
   it('avisa das execuções antigas sem modelo e explica por que a soma dos projetos pode passar do total', async () => {

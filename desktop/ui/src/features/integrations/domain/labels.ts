@@ -48,6 +48,13 @@ export function itemsSummary(integration: ProjectIntegration, connector: Connect
   return kindCounts(integration, connector).join(' · ');
 }
 
+/** Meta do cabeçalho: quantas conexões existem e quantas estão ativas. */
+export function formatConnectionsMeta(connections: readonly { status: ConnectionStatus }[]): string {
+  if (connections.length === 0) return 'Nenhuma conexão';
+  const active = connections.filter((entry) => entry.status === 'connected').length;
+  return `${active}/${connections.length} ativas`;
+}
+
 /** O rótulo é o do conector, sem tentar flexionar um nome que vem de fora. */
 export function kindCounts(integration: ProjectIntegration, connector: Connector | undefined): string[] {
   return Object.entries(integration.items.byKind).map(([kind, count]) => `${dataKindLabel(connector, kind)}: ${count}`);

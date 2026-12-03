@@ -55,7 +55,7 @@ describe('Catálogo do Harness', () => {
     renderPage(clientWith(parsed).client);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Biblioteca de capacidades' })).toBeInTheDocument();
-    expect(screen.getByText(/o que cada componente do Harness faz no projeto/)).toBeInTheDocument();
+    expect(screen.getByText(/o que o Harness faz neste projeto/)).toBeInTheDocument();
   });
 
   it('pede o catálogo do projeto aberto e o do geral quando não há projeto', async () => {
@@ -78,7 +78,7 @@ describe('Catálogo do Harness', () => {
     renderPage(general.client, null);
     await screen.findByRole('heading', { name: 'Agente verificador' });
     expect(general.request).toHaveBeenCalledWith('engineering.catalog', {}, expect.anything());
-    expect(screen.getByText(/Nenhum projeto aberto: este é o catálogo geral/)).toBeInTheDocument();
+    expect(screen.getByText(/Nenhum projeto aberto/)).toBeInTheDocument();
   });
 
   it('agrupa os componentes por tipo, na ordem do produto', async () => {
@@ -320,7 +320,7 @@ describe('Catálogo do Harness', () => {
       none.unmount();
 
       renderPage(clientWith(parsed, { ...parsedMcp, readable: false, servers: [] }).client);
-      expect(await screen.findByRole('alert')).toHaveTextContent('não é um JSON válido');
+      expect(await screen.findByRole('note')).toHaveTextContent('não é um JSON válido');
     });
 
     it('se só o inventário falha, o catálogo continua na tela com o motivo ao lado', async () => {

@@ -9,7 +9,7 @@ import { createAgentApi } from './service/agent-api';
 
 /**
  * Aba "Usar na IDE": configurar o MCP (orientação) e acompanhar o diagnóstico.
- * Pedir a um agente local fica na aba irmã — mesmo item de menu, trabalhos distintos.
+ * Pedir a um agente local fica na aba irmã: mesmo item de menu, trabalhos distintos.
  */
 export function AgentsIdePage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
   const api = useMemo(() => createAgentApi(client), [client]);

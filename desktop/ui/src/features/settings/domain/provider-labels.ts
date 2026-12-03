@@ -74,3 +74,20 @@ const KEY_SOURCE: Record<string, string> = {
 export function keySource(provider: string): string {
   return KEY_SOURCE[provider] ?? 'Crie a chave na área de chaves de API do site do provedor.';
 }
+
+/** Uma linha no cartão de escolha (Minha IA). */
+const PROVIDER_BLURB: Record<string, string> = {
+  openai: 'GPT e modelos da OpenAI',
+  anthropic: 'Claude, API Anthropic',
+  google: 'Gemini, Google AI Studio'
+};
+
+export function providerBlurb(provider: string): string {
+  return PROVIDER_BLURB[provider] ?? 'Modelos via chave de API';
+}
+
+/** Meta do cabeçalho: quantos provedores já têm chave. */
+export function formatProvidersMeta(connected: number, total: number): string {
+  if (total === 0) return 'Nenhum provedor';
+  return `${connected}/${total} conectados`;
+}

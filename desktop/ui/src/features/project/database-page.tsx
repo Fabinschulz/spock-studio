@@ -15,7 +15,8 @@ export function DatabasePage({ client, project }: { client: EngineClient; projec
       {(selected) => (
         <Page
           title="Banco de dados"
-          description={`${selected.displayName} · ligue um banco às IDEs, só para consulta, sem gravar a credencial no projeto.`}
+          description={`${selected.displayName}: ligue um banco às IDEs, só leitura.`}
+          details="A senha fica no cofre deste computador. O projeto e o Git recebem só a declaração, sem credencial. A IDE só consulta, com limite de linhas."
         >
           <DatabaseSection client={client} projectId={selected.projectId} />
         </Page>

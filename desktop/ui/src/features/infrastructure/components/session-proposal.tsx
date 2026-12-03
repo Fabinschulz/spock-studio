@@ -1,3 +1,4 @@
+import { InlineNotice } from '@/shared/components';
 import { useCopyToClipboard, useReloadable } from '@/shared/hooks';
 import type { IacBlueprint } from '@/shared/schema';
 import { Button, TextField } from '@mariliz/ui-kit';
@@ -55,11 +56,7 @@ export function SessionProposal({ api, projectId, busy, onUse }: SessionProposal
           Ler a proposta de novo
         </Button>
       </div>
-      {proposal.error ? (
-        <p className={styles.error} role="alert">
-          Não foi possível ler a proposta do agente.
-        </p>
-      ) : null}
+      {proposal.error ? <InlineNotice tone="danger">Não foi possível ler a proposta do agente.</InlineNotice> : null}
       {current ? (
         <div aria-label="Proposta do agente">
           <p className={styles.hint}>
