@@ -3,7 +3,7 @@
 .composer {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-stack);
   padding: var(--space-5);
   border: var(--border-width) solid var(--color-border-field);
   border-radius: calc(var(--radius-md) + 4px);
@@ -25,11 +25,18 @@
 .kinds {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
+  gap: var(--space-2) var(--space-4);
   min-width: 0;
   margin: 0;
-  padding: 0;
-  border: 0;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+
+.notice {
+  // Aviso é um bloco próprio: não cola no campo nem nas opções.
+  margin: 0;
 }
 
 .legend {
