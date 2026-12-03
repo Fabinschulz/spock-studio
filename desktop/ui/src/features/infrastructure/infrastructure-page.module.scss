@@ -89,6 +89,17 @@
   grid-column: 1 / -1;
 }
 
+// As seções de cada aba não são filhas diretas da Page, então o espaçamento entre elas é daqui.
+.tabPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
 .workspaceTabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -216,15 +227,11 @@ ul.facts {
 
 .lifecycle {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
-
-  @media (max-width: 64rem) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 
   @media (max-width: 40rem) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
