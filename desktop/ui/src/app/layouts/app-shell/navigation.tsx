@@ -1,30 +1,31 @@
 import { awaitingRunsLabel } from '@/features/review-center';
 import { executionPattern, isWithin, pathTo, paths } from '@/shared/routing';
 import {
-  AppsIcon,
+  AgentTeamIcon,
   AssignmentIcon,
   BookOpenIcon,
   BriefcaseIcon,
-  BroadCastIcon,
   CalendarIcon,
   ChartBarIcon,
   ChartPieIcon,
-  ChatIcon,
   CheckCircleIcon,
   CheckRectangleIcon,
-  GlobeIcon,
+  CloudIcon,
+  CpuIcon,
   GridIcon,
   Home01Icon,
   InfoIcon,
   IntersectingArrowsIcon,
-  LibraryIcon,
   MonitorIcon,
   PlayIcon,
+  PlugIcon,
   ReportIcon,
+  RobotIcon,
+  ServerIcon,
   SettingIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
-  UserNetworkIcon
+  WorkflowIcon
 } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 
@@ -189,7 +190,7 @@ const WORK: NavArea = {
       label: 'Infraestrutura',
       summary: 'Arquivos de infraestrutura do projeto',
       technical: 'IaC OpenTofu Terraform',
-      icon: <GlobeIcon fontSize="small" />,
+      icon: <ServerIcon fontSize="small" />,
       description: 'Os arquivos de infraestrutura do projeto: validar, planejar e aplicar.',
       to: pathTo('infrastructure')
     }
@@ -228,7 +229,7 @@ const REVIEW: NavArea = {
       label: 'Rotinas',
       summary: 'Sequências reutilizáveis de leituras',
       keywords: 'automação automatizar passos modelos tarefas',
-      icon: <AssignmentIcon fontSize="small" />,
+      icon: <WorkflowIcon fontSize="small" />,
       description: 'Monte, salve e execute sequências de leituras do projeto sob demanda.',
       to: pathTo('routines')
     }
@@ -257,7 +258,7 @@ const CONNECTIONS: NavArea = {
       label: 'Serviços',
       keywords: 'github jira ferramentas',
       summary: 'Ferramentas, como GitHub e Jira',
-      icon: <AppsIcon fontSize="small" />,
+      icon: <PlugIcon fontSize="small" />,
       description: 'Conecte as ferramentas da equipe, como GitHub e Jira, e decida o que cada projeto pode ler.',
       technical: 'Integrações GitHub Jira',
       to: pathTo('integrations')
@@ -266,7 +267,7 @@ const CONNECTIONS: NavArea = {
       id: 'cloud',
       label: 'Nuvem',
       summary: 'Contas de nuvem para consulta',
-      icon: <BroadCastIcon fontSize="small" />,
+      icon: <CloudIcon fontSize="small" />,
       description: 'Contas de nuvem que o projeto pode consultar.',
       technical: 'Conexões cloud AWS Azure Google',
       to: pathTo('cloud')
@@ -275,7 +276,7 @@ const CONNECTIONS: NavArea = {
       id: 'models',
       label: 'Modelos de IA',
       summary: 'A IA que responde aos pedidos',
-      icon: <LibraryIcon fontSize="small" />,
+      icon: <CpuIcon fontSize="small" />,
       description: 'O provedor e o modelo de IA que respondem aos pedidos.',
       technical: 'Minha IA provedores chave de API',
       keywords: 'configurações preferências',
@@ -285,7 +286,7 @@ const CONNECTIONS: NavArea = {
       id: 'agents',
       label: 'Agentes de IA',
       summary: 'Ferramentas de IA deste computador',
-      icon: <UserNetworkIcon fontSize="small" />,
+      icon: <AgentTeamIcon fontSize="small" />,
       description: 'Peça a uma ferramenta de IA instalada neste computador ou ligue o Spock na sua IDE.',
       keywords: 'assistentes especializados MCP IDE',
       to: pathTo('agents'),
@@ -344,7 +345,7 @@ const MORE: NavArea = {
       label: 'Assistente',
       summary: 'Pergunte sobre prazos e riscos',
       keywords: 'gestão',
-      icon: <ChatIcon fontSize="small" />,
+      icon: <RobotIcon fontSize="small" />,
       description: 'Pergunte sobre andamento, riscos e previsão, de um projeto ou de vários.',
       to: pathTo('assistant')
     },

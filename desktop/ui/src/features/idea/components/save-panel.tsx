@@ -71,7 +71,7 @@ export function SavePanel({ plan, saved, reverted, busy, onReview, onSave, onCan
           <h3 className={styles.changeTitle}>
             {change.path} · {change.op === 'create' ? 'arquivo novo' : 'alterado'}
           </h3>
-          <DiffView diff={change.diff} label={change.path} />
+          <DiffView diff={change.diff} label={`Diferenças em ${change.path}`} />
         </div>
       ))}
       {confirming === 'save' ? (

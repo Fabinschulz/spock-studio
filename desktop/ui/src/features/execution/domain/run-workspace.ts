@@ -1,4 +1,4 @@
-import type { GlyphState } from '@/shared/components/ui';
+import type { StatusGlyphState } from '@/shared/components/ui';
 import { isTerminalState, type TimelineEvent } from '@/shared/schema';
 
 /**
@@ -10,7 +10,7 @@ import { isTerminalState, type TimelineEvent } from '@/shared/schema';
 export type StageView = {
   id: string;
   label: string;
-  glyph: GlyphState;
+  glyph: StatusGlyphState;
   /** Frase curta sobre o que aconteceu nesta etapa; `null` quando os eventos não dizem mais que o próprio estado. */
   detail: string | null;
 };
@@ -31,7 +31,7 @@ function ofType(events: readonly TimelineEvent[], type: string): TimelineEvent[]
 }
 
 /** Estado de uma etapa que começou e ainda não terminou: se a execução já acabou, ela parou aí. */
-function unfinished(state: string): GlyphState {
+function unfinished(state: string): StatusGlyphState {
   if (state === 'failed') return 'failed';
   return isTerminalState(state) ? 'skipped' : 'running';
 }
@@ -122,7 +122,7 @@ const EVAL_OUTCOME: Record<string, string> = {
   blocked: 'Bloqueada'
 };
 
-const OUTCOME_GLYPH: Record<string, GlyphState> = {
+const OUTCOME_GLYPH: Record<string, StatusGlyphState> = {
   completed: 'done',
   completed_with_limitations: 'warning',
   failed: 'failed',

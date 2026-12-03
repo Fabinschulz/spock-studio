@@ -15,7 +15,7 @@ export function ReviewedChanges({ changes }: { changes: ReviewedChange[] }) {
       <p className={styles.hint}>
         {change.path} · {change.op === 'create' ? 'arquivo novo' : 'alterado'}
       </p>
-      <DiffView diff={change.diff} label={change.path} />
+      <DiffView diff={change.diff} label={`Diferenças em ${change.path}`} />
     </div>
   ));
 }
