@@ -12,6 +12,7 @@ import { PrimaryActionFooter } from './molecules/primary-action-footer';
 import { SectionCard } from './molecules/section-card';
 import { WizardSteps } from './molecules/wizard-steps';
 import { InlineNotice } from './molecules';
+import { ThinkingIndicator } from './atoms/thinking-indicator';
 
 const steps = [
   { id: 'a', label: 'Projeto' },
@@ -209,5 +210,19 @@ describe('acessibilidade estrutural (axe)', () => {
     );
 
     await expectNoA11yViolations(container);
+  });
+});
+
+describe('ThinkingIndicator', () => {
+  it('anuncia a fase com rótulo honesto e papel de status', () => {
+    render(<ThinkingIndicator phase="thinking" />);
+    const status = screen.getByRole('status');
+    expect(status).toHaveAttribute('data-phase', 'thinking');
+    expect(status).toHaveTextContent('Pensando');
+  });
+
+  it('aceita rótulo customizado para a etapa atual do agente', () => {
+    render(<ThinkingIndicator phase="working" label="Em Planejamento" density="compact" />);
+    expect(screen.getByRole('status')).toHaveTextContent('Em Planejamento');
   });
 });
