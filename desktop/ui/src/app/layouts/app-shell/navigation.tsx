@@ -361,7 +361,7 @@ const MORE: NavArea = {
   ]
 };
 
-/** Preferências do aplicativo. Modelos de IA ficam só em Conexões — uma entrada, um lugar. */
+/** Preferências do aplicativo. Modelos de IA ficam só em Conexões: uma entrada, um lugar. */
 const SETTINGS: NavArea = {
   id: 'settings',
   label: 'Configurações',

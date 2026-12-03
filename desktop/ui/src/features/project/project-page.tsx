@@ -66,10 +66,7 @@ function MoreSection() {
       <li className={styles.row}>
         <span>
           <Link to={pathTo('projectHarness')}>Regras e assistentes</Link>
-          <span className={styles.meta}>
-            {' '}
-            · o Harness aplicado no projeto, conferido contra o disco, e as revisões
-          </span>
+          <span className={styles.meta}> · o Harness aplicado no projeto, conferido contra o disco, e as revisões</span>
         </span>
       </li>
       <li className={styles.row}>
@@ -139,7 +136,7 @@ function RunsSection({ runs }: { runs: RunSummary[] }) {
             </Button>
           }
         >
-          Peça uma mudança ou configure o projeto — o acompanhamento aparece aqui.
+          Peça uma mudança ou configure o projeto: o acompanhamento aparece aqui.
         </EmptyState>
       ) : (
         <ul className={styles.rows} aria-label="Execuções">

@@ -8,7 +8,7 @@ export function NoData({ title, children }: { title: string; children: string })
   const navigate = useNavigate();
 
   return (
-    <Disclosure summary={`${title} — ainda sem dados`}>
+    <Disclosure summary={`${title}: ainda sem dados`}>
       <EmptyState
         action={
           <Button type="button" variant="contained" onClick={() => navigate(pathTo('integrations'))}>
