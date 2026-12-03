@@ -114,6 +114,10 @@
   --space-4: 1rem;
   --space-5: 1.5rem;
   --space-6: 2rem;
+  // Ritmo vertical semântico: blocos numa seção, listas de cards, formulários.
+  --space-stack-tight: var(--space-3);
+  --space-stack: var(--space-4);
+  --space-stack-loose: var(--space-5);
   --radius-sm: 6px; // controles
   --radius-md: 10px; // campos, avisos
   --radius-pill: 999px;
