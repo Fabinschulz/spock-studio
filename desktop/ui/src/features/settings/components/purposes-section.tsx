@@ -23,7 +23,7 @@ export function PurposesSection({ connection, busy, feedback, onChoose }: Purpos
   return (
     <PageSection
       title="Modelo por finalidade"
-      description="Cada tarefa pode usar um modelo diferente, de qualquer provedor com chave. Um modelo maior costuma responder melhor, custa mais e demora mais. O limite de gasto de cada execução fica na seção seguinte, e nenhum agente escolhe o modelo: a escolha é sua."
+      description="Cada tarefa pode usar um modelo de qualquer provedor com chave. O limite de gasto fica na seção seguinte."
     >
       {connection.configured ? (
         <ul className={styles.purposes}>
