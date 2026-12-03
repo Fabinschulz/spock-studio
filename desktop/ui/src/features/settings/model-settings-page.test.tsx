@@ -191,7 +191,7 @@ const providerNames = (block: HTMLElement) =>
   within(block)
     .getAllByRole('button')
     .map((button) => button.getAttribute('aria-label'))
-    .filter((label): label is string => Boolean(label) && !label.includes('Conferir'));
+    .filter((label): label is string => label != null && !label.includes('Conferir'));
 const modelCalls = (api: Fake) =>
   api.requests.map((request) => request.method).filter((method) => method.startsWith('model.'));
 
@@ -479,7 +479,9 @@ describe('Modelos de IA · modelo por finalidade', () => {
   it('diz que cada tarefa pode usar um modelo e onde fica o teto de tokens', async () => {
     renderPage(client(connected));
 
-    expect(await screen.findByText(/Cada tarefa pode usar um modelo de qualquer provedor com chave/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Cada tarefa pode usar um modelo de qualquer provedor com chave/)
+    ).toBeInTheDocument();
     expect(screen.getByText(/O limite de gasto fica na seção seguinte/)).toBeInTheDocument();
   });
 

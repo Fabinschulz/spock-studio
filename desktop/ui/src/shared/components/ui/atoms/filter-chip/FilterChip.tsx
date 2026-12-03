@@ -11,16 +11,8 @@ export interface FilterChipProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
 }
 
 /** Chip de filtro em cápsula. Ativo = contraste invertido; inativo = contorno. */
-export function FilterChip({
-  label,
-  count,
-  selected = false,
-  className,
-  type = 'button',
-  ...rest
-}: FilterChipProps) {
-  const accessibleName =
-    count !== undefined && typeof label === 'string' ? `${label} (${count})` : undefined;
+export function FilterChip({ label, count, selected = false, className, type = 'button', ...rest }: FilterChipProps) {
+  const accessibleName = count !== undefined && typeof label === 'string' ? `${label} (${count})` : undefined;
 
   return (
     <button

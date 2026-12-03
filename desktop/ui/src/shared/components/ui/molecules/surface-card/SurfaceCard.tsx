@@ -11,13 +11,7 @@ export interface SurfaceCardProps extends HTMLAttributes<HTMLElement> {
 }
 
 /** Superfície com borda e raio do tema: base de cards de catálogo e configuração. */
-export function SurfaceCard({
-  children,
-  tone = 'raised',
-  as: Tag = 'article',
-  className,
-  ...rest
-}: SurfaceCardProps) {
+export function SurfaceCard({ children, tone = 'raised', as: Tag = 'article', className, ...rest }: SurfaceCardProps) {
   return (
     <Tag className={cn(styles.card, tone === 'flush' && styles.flush, className)} {...rest}>
       {children}

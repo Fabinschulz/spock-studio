@@ -40,8 +40,7 @@ export function AgentsPage({ client, project }: { client: EngineClient; project:
       <Page title="Pedir" description="Escolha uma ferramenta de IA deste computador para ler o projeto e responder.">
         <NoProjectState />
         <p className={styles.hint}>
-          Para ligar o Spock na Cursor, Claude Code ou outra IDE, use{' '}
-          <Link to={pathTo('agentsIde')}>Usar na IDE</Link>.
+          Para ligar o Spock na Cursor, Claude Code ou outra IDE, use <Link to={pathTo('agentsIde')}>Usar na IDE</Link>.
         </p>
       </Page>
     );

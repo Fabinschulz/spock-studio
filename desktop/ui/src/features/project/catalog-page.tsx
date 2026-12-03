@@ -21,11 +21,7 @@ import { Link } from 'react-router';
 
 import { McpSection } from './components/mcp-section';
 import { PolicySection } from './components/policy-section';
-import {
-  countCatalogByKind,
-  filterCatalogEntries,
-  formatCatalogMeta
-} from './domain/catalog-filter';
+import { countCatalogByKind, filterCatalogEntries, formatCatalogMeta } from './domain/catalog-filter';
 import { HARNESS_STATE } from './domain/harness-state';
 import styles from './project-page.module.scss';
 import { readCatalog } from './service/project-api';
@@ -56,7 +52,9 @@ function CatalogView({ client, project }: { client: EngineClient; project: Selec
   return (
     <Page
       title="Biblioteca de capacidades"
-      meta={catalog.value ? formatCatalogMeta(catalog.value.entries.length, catalog.value.applied) : undefined}
+      meta={
+        catalog.status === 'ready' ? formatCatalogMeta(catalog.value.entries.length, catalog.value.applied) : undefined
+      }
       description={
         project
           ? `${project.displayName}: o que o Harness faz neste projeto.`
@@ -77,10 +75,7 @@ function CatalogBody({ catalog, projectOpen }: { catalog: HarnessCatalog; projec
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<string | 'all'>('all');
   const kindCounts = useMemo(() => countCatalogByKind(catalog.entries, query), [catalog.entries, query]);
-  const filtered = useMemo(
-    () => filterCatalogEntries(catalog.entries, query, kind),
-    [catalog.entries, query, kind]
-  );
+  const filtered = useMemo(() => filterCatalogEntries(catalog.entries, query, kind), [catalog.entries, query, kind]);
 
   const known = new Set(GROUPS.map((group) => group.kind));
   const groups = [
