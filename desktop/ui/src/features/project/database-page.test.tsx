@@ -107,9 +107,8 @@ describe('Banco de dados do projeto', () => {
     expect(notice).toHaveTextContent('não é gravada no projeto, no Git nem em arquivo');
     expect(notice).toHaveTextContent('só faz consultas (leitura)');
     expect(notice).toHaveTextContent('Nunca grava no banco');
-    expect(
-      screen.getByText('Nenhum banco configurado. Preencha o formulário abaixo para ligar o primeiro.')
-    ).toBeVisible();
+    expect(screen.getByText('Nenhum banco configurado')).toBeVisible();
+    expect(screen.getByText('Preencha o formulário abaixo para ligar o primeiro.')).toBeVisible();
     await expectNoA11yViolations(container);
   });
 
