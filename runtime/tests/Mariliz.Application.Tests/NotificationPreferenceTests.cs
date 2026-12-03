@@ -1,3 +1,6 @@
+using System.Net;
+using System.Net.Http;
+using System.Text;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Settings;
 using Mariliz.Application.Tests.Support;
@@ -27,7 +30,7 @@ public sealed class NotificationPreferenceTests : IDisposable
     {
         var store = new FileNotificationPreferenceStore(_project.DataDir);
         var locales = new FileLocalePreferenceStore(_project.DataDir);
-        var session = new EngineSession("test", notifications: store, locales: locales);
+        var session = new EngineSession("test", notifications: store, locales: locales, updates: new UpdateChecker(new NotFoundHandler()));
         var hello = session.Handle("""{"v":1,"kind":"request","id":"0","method":"engine.hello","params":{"protocol":[1],"hostVersion":"t"}}""").Response;
         Assert.Contains("settings.notifications.get", hello["result"]!["capabilities"]!.AsArray().Select(node => node!.GetValue<string>()));
         Assert.Contains("settings.locale.get", hello["result"]!["capabilities"]!.AsArray().Select(node => node!.GetValue<string>()));
@@ -42,5 +45,19 @@ public sealed class NotificationPreferenceTests : IDisposable
         Assert.Null(locale["error"]);
         Assert.Equal("en", locale["result"]!["uiLocale"]!.GetValue<string>());
         Assert.Equal("pt-BR", locale["result"]!["agentsLocale"]!.GetValue<string>());
+
+        var updates = session.Handle("""{"v":1,"kind":"request","id":"3","method":"settings.updates.check","params":{}}""").Response;
+        Assert.Null(updates["error"]);
+        Assert.Equal("test", updates["result"]!["currentVersion"]!.GetValue<string>());
+        Assert.False(updates["result"]!["newerAvailable"]!.GetValue<bool>());
+    }
+
+    private sealed class NotFoundHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)
+            {
+                Content = new StringContent("{}", Encoding.UTF8, "application/json")
+            });
     }
 }
