@@ -84,4 +84,10 @@ describe('readKey e keySource', () => {
     expect(formatProvidersMeta(2, 3)).toBe('2/3 conectados');
     expect(formatProvidersMeta(0, 0)).toBe('Nenhum provedor');
   });
+
+  it('nenhum blurb de provedor usa travessão', () => {
+    for (const id of ['openai', 'anthropic', 'google', 'outro']) {
+      expect(providerBlurb(id)).not.toMatch(/[\u2013\u2014]/);
+    }
+  });
 });
