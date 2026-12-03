@@ -40,14 +40,16 @@ export function OverviewMetrics({ runtime, connected, connectionsTotal, projectN
         <SurfaceCard className={styles.metricCard}>
           <p className={styles.metricLabel}>Projeto</p>
           <p className={styles.metricValue}>{projectName ?? 'Nenhum aberto'}</p>
-          <p className={styles.hint}>{projectName ? 'Requisitos e versão fixa abaixo' : 'Abra um projeto na tela inicial'}</p>
+          <p className={styles.hint}>
+            {projectName ? 'Requisitos e versão fixa abaixo' : 'Abra um projeto na tela inicial'}
+          </p>
         </SurfaceCard>
       </li>
       <li>
         <SurfaceCard className={styles.metricCard}>
           <p className={styles.metricLabel}>Conexões cloud</p>
           <p className={styles.metricValue}>
-            {connectionsTotal === null ? '—' : `${connected}/${connectionsTotal}`}
+            {connectionsTotal === null ? 'Sem dados' : `${connected}/${connectionsTotal}`}
           </p>
           <p className={styles.hint}>Ligadas / cadastradas</p>
         </SurfaceCard>
