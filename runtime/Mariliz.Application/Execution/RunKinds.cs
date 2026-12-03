@@ -13,6 +13,8 @@ public static class RunKinds
     public const string Idea = "idea";
     // Arquivos de infraestrutura gravados com aprovação (bootstrap do state); validar, planejar e aplicar têm histórico próprio.
     public const string Infrastructure = "infrastructure";
+    // Sequência de capacidades Direct (leitura ou preparação) salva como rotina do projeto.
+    public const string Routine = "routine";
 
     // Só execuções que gravam no projeto pelo diário podem ser desfeitas; o workflow grava só o arquivo novo da ação aprovada.
     public static bool IsRevertible(string kind) => kind is Apply or Security or Idea or Workflow or Infrastructure;

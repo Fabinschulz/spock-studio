@@ -40,6 +40,7 @@ describe('trailOf', () => {
 
   it('Revisar e Conexões são áreas com tela própria', () => {
     expect(trailOf('/execucoes')).toEqual([{ label: 'Revisar', to: '/para-revisar' }, { label: 'Execuções' }]);
+    expect(trailOf('/rotinas')).toEqual([{ label: 'Revisar', to: '/para-revisar' }, { label: 'Rotinas' }]);
     expect(trailOf('/para-revisar')).toEqual([{ label: 'Revisar', to: '/para-revisar' }, { label: 'Para revisar' }]);
     expect(trailOf('/cloud')).toEqual([{ label: 'Conexões', to: '/conexoes' }, { label: 'Nuvem' }]);
   });

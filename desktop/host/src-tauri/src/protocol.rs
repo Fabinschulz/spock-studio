@@ -152,6 +152,16 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "permission.rule.list",
     "permission.rule.add",
     "permission.rule.revoke",
+    "routine.list",
+    "routine.get",
+    "routine.save",
+    "routine.delete",
+    "routine.duplicate",
+    "routine.setEnabled",
+    "routine.run",
+    "routine.templates",
+    "routine.steps.catalog",
+    "routine.fromTemplate",
 ];
 
 pub mod error_code {
