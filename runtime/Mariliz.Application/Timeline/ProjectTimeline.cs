@@ -183,6 +183,7 @@ public sealed class ProjectTimelineService(
         RunKinds.Security => "Correção de segurança",
         RunKinds.Idea => "Da ideia ao projeto",
         RunKinds.Infrastructure => "Arquivos de infraestrutura",
+        RunKinds.Routine => "Rotina",
         _ => "Execução"
     };
 

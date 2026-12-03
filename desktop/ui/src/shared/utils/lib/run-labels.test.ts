@@ -9,6 +9,7 @@ describe('rótulos das execuções', () => {
     expect(runKindLabel('workflow')).toBe('Pedido de engenharia');
     expect(runKindLabel('assistant')).toBe('Pergunta ao assistente');
     expect(runKindLabel('investigation')).toBe('Investigação de gestão');
+    expect(runKindLabel('routine')).toBe('Rotina');
   });
 
   it('a verificação aparece em português, venha o status do motor com que caixa vier', () => {

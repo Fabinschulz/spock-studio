@@ -169,6 +169,10 @@ public static class CapabilityCatalog
             BootDomains.Platform, ProtocolMethods.RunList, "/execucoes", OperationClass.Read, CapabilityNeeds.None,
             "A lista de execuções recentes.", ["Ver o que está rodando ou pendente"],
             [T("execucoes", 5), T("execucao", 4), T("atividade recente", 5), T("aguardando aprovacao", 5), T("pendente de aprovacao", 5)]),
+        Handoff("platform.routines", "Rotinas", "Monte sequências reutilizáveis de leituras e preparações do projeto, salve e execute sob demanda.",
+            BootDomains.Platform, [ProtocolMethods.RoutineList, ProtocolMethods.RoutineRun, ProtocolMethods.RoutineSave], "/rotinas", OperationClass.Read, CapabilityNeeds.Project,
+            "A lista de rotinas e o resultado da execução pedida.", ["Automatizar leituras do projeto", "Reutilizar uma sequência de passos"],
+            [T("rotina", 6), T("rotinas", 6), T("automatizar", 5), T("automacao", 5), T("tarefa agendada", 4)]),
 
         // Infraestrutura
         Direct("infrastructure.status", "Ferramenta de infraestrutura", "Se o OpenTofu ou o Terraform está instalado, em que versão e qual o projeto usa.",

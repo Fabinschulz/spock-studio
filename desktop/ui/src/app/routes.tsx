@@ -66,6 +66,7 @@ export const routes: RouteObject[] = [
               { path: paths.report, element: page(() => import('./routes/report')) },
               { path: paths.management, element: page(() => import('./routes/management')) },
               { path: paths.runs, element: page(() => import('./routes/runs')) },
+              { path: paths.routines, element: page(() => import('./routes/routines')) },
               { path: paths.review, element: page(() => import('./routes/review')) },
               { path: paths.usage, element: page(() => import('./routes/usage')) },
               { path: paths.connections, element: page(() => import('./routes/connections')) },

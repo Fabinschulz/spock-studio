@@ -23,6 +23,7 @@ using Mariliz.Application.Models;
 using Mariliz.Application.Permissions;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Reporting;
+using Mariliz.Application.Routines;
 using Mariliz.Application.Timeline;
 using Mariliz.Application.Workflows;
 using Mariliz.Application.Workspace;
@@ -89,6 +90,7 @@ public sealed class EngineSession
         DatabaseConnectionService? databases = null,
         IdeDiagnosticsService? ideDiagnostics = null,
         PermissionRuleService? permissions = null,
+        RoutineService? routines = null,
         IErrorReporter? errors = null)
     {
         _engineVersion = engineVersion;
@@ -127,11 +129,14 @@ public sealed class EngineSession
             boot is null ? null : new BootRequestHandler(boot),
             quality is null || qualityDecisions is null ? null : new QualityRequestHandler(quality, qualityDecisions, integrations is null || workspace is null ? null : new ReviewItemService(workspace, integrations)),
             databases is null ? null : new DatabaseRequestHandler(databases),
-            permissions is null ? null : new PermissionRequestHandler(permissions)
+            permissions is null ? null : new PermissionRequestHandler(permissions),
+            routines is null ? null : new RoutineRequestHandler(routines)
         ];
         var present = handlers.OfType<IRequestHandler>().ToArray();
         _routes = Routes(present);
         boot?.BindEngine(new HashSet<string>(_routes.Keys, StringComparer.Ordinal), DispatchForBootAsync);
+        // As rotinas reutilizam o mesmo despacho de leituras Direct do Boot.
+        routines?.BindEngine(DispatchForBootAsync);
         _capabilities =
         [
             .. capabilities ?? [],

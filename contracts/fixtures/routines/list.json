@@ -1,0 +1,22 @@
+{
+  "routines": [
+    {
+      "id": "rtn-aaaaaaaaaaaa",
+      "projectId": "p-test",
+      "name": "Linha do tempo",
+      "description": "Atividade",
+      "trigger": "manual",
+      "enabled": true,
+      "version": 1,
+      "steps": [
+        {
+          "id": "step-bbbbbbbbbb",
+          "capabilityId": "platform.timeline",
+          "input": {}
+        }
+      ],
+      "createdAt": "2026-12-03T16:00:00+00:00",
+      "updatedAt": "2026-12-03T16:00:00+00:00"
+    }
+  ]
+}
