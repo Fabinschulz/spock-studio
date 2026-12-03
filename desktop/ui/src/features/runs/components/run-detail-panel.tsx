@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, ResourceView, StatusChip } from '@/shared/components';
+import { Disclosure, InlineNotice, ResourceView, StatusChip } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import { executionPath } from '@/shared/routing';
 import type { RunDetail, RunItem } from '@/shared/schema';
@@ -116,11 +116,11 @@ function Body({ client, run, detail }: { client: EngineClient; run: RunItem; det
           <dd>{summary.leftOut.length > 0 ? summary.leftOut.join(' ') : 'Nada ficou de fora.'}</dd>
         </dl>
       </DetailBlock>
-      <DetailBlock title="Itens de trabalho">
+      <Disclosure summary="Itens de trabalho">
         <RunLinks client={client} run={run} initial={detail.links} />
-      </DetailBlock>
+      </Disclosure>
       {detail.steps.length > 0 ? (
-        <DetailBlock title="Passos">
+        <Disclosure summary={`Passos (${detail.steps.length})`}>
           <ul className={styles.plain}>
             {detail.steps.map((step) => (
               <li key={step.id}>
@@ -130,10 +130,10 @@ function Body({ client, run, detail }: { client: EngineClient; run: RunItem; det
               </li>
             ))}
           </ul>
-        </DetailBlock>
+        </Disclosure>
       ) : null}
       {detail.operations.length > 0 ? (
-        <DetailBlock title="O que mudou">
+        <Disclosure summary={`O que mudou (${detail.operations.length})`}>
           <ul className={styles.plain}>
             {detail.operations.map((operation) => (
               <li key={`${operation.op}:${operation.path}`}>
@@ -146,10 +146,10 @@ function Body({ client, run, detail }: { client: EngineClient; run: RunItem; det
               </li>
             ))}
           </ul>
-        </DetailBlock>
+        </Disclosure>
       ) : null}
       {detail.evals.length > 0 ? (
-        <DetailBlock title="Verificações">
+        <Disclosure summary={`Verificações (${detail.evals.length})`}>
           <ul className={styles.plain}>
             {detail.evals.map((evaluation) => (
               <li key={evaluation.id}>
@@ -162,10 +162,10 @@ function Body({ client, run, detail }: { client: EngineClient; run: RunItem; det
               </li>
             ))}
           </ul>
-        </DetailBlock>
+        </Disclosure>
       ) : null}
       {detail.actions.length > 0 ? (
-        <DetailBlock title="Ações propostas por agentes">
+        <Disclosure summary={`Ações propostas por agentes (${detail.actions.length})`}>
           <ul className={styles.plain}>
             {detail.actions.map((action) => {
               const origin = approvalOriginLabel(action.approvedBy, action.ruleId);
@@ -181,33 +181,33 @@ function Body({ client, run, detail }: { client: EngineClient; run: RunItem; det
               );
             })}
           </ul>
-        </DetailBlock>
+        </Disclosure>
       ) : null}
       {detail.notApplied.length > 0 ? (
-        <DetailBlock title="Ficou de fora">
+        <Disclosure summary={`Ficou de fora (${detail.notApplied.length})`} defaultOpen>
           <ul className={styles.plain}>
             {detail.notApplied.map((text) => (
               <li key={text}>{text}</li>
             ))}
           </ul>
-        </DetailBlock>
+        </Disclosure>
       ) : null}
       {detail.pending.length > 0 ? (
-        <DetailBlock title="Pendente">
+        <Disclosure summary={`Pendente (${detail.pending.length})`} defaultOpen>
           <ul className={styles.plain}>
             {detail.pending.map((text) => (
               <li key={text}>{text}</li>
             ))}
           </ul>
-        </DetailBlock>
+        </Disclosure>
       ) : null}
       {detail.model ? (
-        <DetailBlock title="Modelo">
+        <Disclosure summary="Modelo">
           <p className={styles.meta}>
             {detail.model.calls} {detail.model.calls === 1 ? 'chamada' : 'chamadas'} ·{' '}
             {detail.model.inputTokens + detail.model.outputTokens} tokens
           </p>
-        </DetailBlock>
+        </Disclosure>
       ) : null}
       {nothing ? <p className={styles.meta}>Esta execução não registrou passos nem arquivos.</p> : null}
       <p className={styles.meta}>
