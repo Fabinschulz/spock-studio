@@ -2,6 +2,7 @@ import catalogFixture from '@contracts/fixtures/engineering/catalog.json';
 import mcpFixture from '@contracts/fixtures/engineering/mcp.json';
 import policyFixture from '@contracts/fixtures/engineering/policy.json';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -49,6 +50,12 @@ const renderPage = (client: EngineClient, selected: typeof project | null = proj
   );
 
 const card = async (title: string) => (await screen.findByRole('heading', { name: title })).closest('li')!;
+
+async function openDetails(title: string) {
+  const row = await card(title);
+  await userEvent.click(within(row).getByRole('button', { name: 'Ver detalhes' }));
+  return screen.findByRole('dialog');
+}
 
 describe('Catálogo do Harness', () => {
   it('o título é o nome da aba, e a descrição diz que o catálogo é do Harness', async () => {
@@ -100,36 +107,41 @@ describe('Catálogo do Harness', () => {
     ]);
   });
 
-  it('cada componente diz o que faz, e os detalhes trazem quando age, o que lê, o que altera e de onde veio', async () => {
+  it('cada componente diz o que faz, e os detalhes no drawer trazem quando age, o que lê, o que altera e de onde veio', async () => {
     renderPage(clientWith(parsed).client);
 
     const reviewer = await card('Agente revisor de código');
-
     expect(reviewer).toHaveTextContent('Revisa uma mudança de código');
-    expect(within(reviewer).getByText('Quando age').nextElementSibling).toHaveTextContent(
+    expect(within(reviewer).queryByText('Quando age')).toBeNull();
+
+    const detail = await openDetails('Agente revisor de código');
+    expect(within(detail).getByText('Quando age').nextElementSibling).toHaveTextContent(
       'Quando você pede uma revisão'
     );
-    expect(within(reviewer).getByText('O que lê').nextElementSibling).toHaveTextContent('A mudança a revisar');
-    expect(within(reviewer).getByText('O que pode alterar').nextElementSibling).toHaveTextContent(
+    expect(within(detail).getByText('O que lê').nextElementSibling).toHaveTextContent('A mudança a revisar');
+    expect(within(detail).getByText('O que pode alterar').nextElementSibling).toHaveTextContent(
       'Nada. Só lê o projeto'
     );
-    expect(within(reviewer).getByText('De onde veio').nextElementSibling).toHaveTextContent(
+    expect(within(detail).getByText('De onde veio').nextElementSibling).toHaveTextContent(
       'Adaptado do exemplo de referência'
     );
-    expect(within(reviewer).getByText('Onde fica no projeto').nextElementSibling).toHaveTextContent(
+    expect(within(detail).getByText('Onde fica no projeto').nextElementSibling).toHaveTextContent(
       '.claude/agents/spock-code-reviewer.md'
     );
   });
 
-  it('mostra as ferramentas do agente, cada uma com o que quer dizer', async () => {
+  it('mostra as ferramentas do agente no drawer, cada uma com o que quer dizer', async () => {
     renderPage(clientWith(parsed).client);
 
-    const reviewer = await card('Agente revisor de código');
-    const tools = within(reviewer).getByText('Ferramentas').nextElementSibling!;
+    const detail = await openDetails('Agente revisor de código');
+    const tools = within(detail).getByText('Ferramentas').nextElementSibling!;
 
     expect(tools).toHaveTextContent('Read: ler arquivos');
     expect(tools).toHaveTextContent('Bash: rodar comandos no terminal');
-    expect(within(await card('Regras gerais')).queryByText('Ferramentas')).toBeNull();
+
+    await userEvent.click(within(detail).getByRole('button', { name: 'Fechar o detalhe' }));
+    const rules = await openDetails('Regras gerais');
+    expect(within(rules).queryByText('Ferramentas')).toBeNull();
   });
 
   it('diz se cada componente está aplicado, dispensado ou não aplicado, e o estado dos arquivos', async () => {

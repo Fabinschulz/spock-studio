@@ -307,102 +307,128 @@ function DatabaseBody({ client, projectId, overview, onChanged }: BodyProps) {
         description="Para PostgreSQL, MySQL, MariaDB e SQL Server (por rede) e SQLite (um arquivo dentro do projeto)."
       >
         <form className={styles.form} aria-label="Credenciais do banco" onSubmit={submit}>
-          <TextField
-            label="Nome do banco neste projeto"
-            fullWidth
-            value={form.id}
-            disabled={disabled || editing}
-            onChange={(event) => update({ id: event.target.value })}
-            helperText="Letras minúsculas, números e hífen, como em loja ou relatorios."
-            slotProps={{ htmlInput: { spellCheck: false } }}
-          />
-          <SelectField
-            label="Tipo de banco"
-            fullWidth
-            value={form.engine}
-            disabled={disabled}
-            onChange={(event) => update({ engine: String(event.target.value) })}
-            options={ENGINES.map((item) => ({ label: item.label, value: item.value }))}
-          />
-          {sqlite ? (
-            <TextField
-              label="Arquivo do banco (SQLite)"
-              fullWidth
-              value={form.path}
-              disabled={disabled}
-              onChange={(event) => update({ path: event.target.value })}
-              helperText="Caminho dentro do projeto, como db/dev.sqlite. Não tem senha. Se o arquivo ainda não existir, o Spock salva e avisa, e deixa o banco de fora da IDE até ele existir."
-              slotProps={{ htmlInput: { spellCheck: false } }}
-            />
-          ) : (
-            <>
+          <SurfaceCard className={styles.formSection}>
+            <h3 className={styles.formSectionTitle}>Identificação</h3>
+            <div className={styles.formGrid}>
               <TextField
-                label="Endereço (host)"
+                label="Nome do banco neste projeto"
                 fullWidth
-                value={form.host}
-                disabled={networkDisabled}
-                onChange={(event) => update({ host: event.target.value })}
-                helperText="Só o nome ou o IP, sem porta. Exemplo: localhost."
+                value={form.id}
+                disabled={disabled || editing}
+                onChange={(event) => update({ id: event.target.value })}
+                helperText="Letras minúsculas, números e hífen, como em loja ou relatorios."
                 slotProps={{ htmlInput: { spellCheck: false } }}
               />
-              <TextField
-                label="Porta"
+              <SelectField
+                label="Tipo de banco"
                 fullWidth
-                value={form.port}
-                disabled={networkDisabled}
-                onChange={(event) => update({ port: event.target.value })}
-                helperText={`Vazio usa a padrão do ${engineLabel(form.engine)}${defaultPort ? ` (${defaultPort})` : ''}.`}
+                value={form.engine}
+                disabled={disabled}
+                onChange={(event) => update({ engine: String(event.target.value) })}
+                options={ENGINES.map((item) => ({ label: item.label, value: item.value }))}
+              />
+            </div>
+          </SurfaceCard>
+
+          {sqlite ? (
+            <SurfaceCard className={styles.formSection}>
+              <h3 className={styles.formSectionTitle}>Arquivo</h3>
+              <div className={styles.formGrid}>
+                <TextField
+                  className={styles.formSpan}
+                  label="Arquivo do banco (SQLite)"
+                  fullWidth
+                  value={form.path}
+                  disabled={disabled}
+                  onChange={(event) => update({ path: event.target.value })}
+                  helperText="Caminho dentro do projeto, como db/dev.sqlite. Não tem senha. Se o arquivo ainda não existir, o Spock salva e avisa, e deixa o banco de fora da IDE até ele existir."
+                  slotProps={{ htmlInput: { spellCheck: false } }}
+                />
+              </div>
+            </SurfaceCard>
+          ) : (
+            <SurfaceCard className={styles.formSection}>
+              <h3 className={styles.formSectionTitle}>Conexão</h3>
+              <div className={styles.formGrid}>
+                <TextField
+                  label="Endereço (host)"
+                  fullWidth
+                  value={form.host}
+                  disabled={networkDisabled}
+                  onChange={(event) => update({ host: event.target.value })}
+                  helperText="Só o nome ou o IP, sem porta. Exemplo: localhost."
+                  slotProps={{ htmlInput: { spellCheck: false } }}
+                />
+                <TextField
+                  label="Porta"
+                  fullWidth
+                  value={form.port}
+                  disabled={networkDisabled}
+                  onChange={(event) => update({ port: event.target.value })}
+                  helperText={`Vazio usa a padrão do ${engineLabel(form.engine)}${defaultPort ? ` (${defaultPort})` : ''}.`}
+                  slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+                />
+                <TextField
+                  label="Nome do banco de dados"
+                  fullWidth
+                  value={form.database}
+                  disabled={networkDisabled}
+                  onChange={(event) => update({ database: event.target.value })}
+                  slotProps={{ htmlInput: { spellCheck: false } }}
+                />
+                <TextField
+                  label="Usuário"
+                  fullWidth
+                  value={form.user}
+                  disabled={networkDisabled}
+                  onChange={(event) => update({ user: event.target.value })}
+                  helperText="Prefira um usuário só de leitura: é a garantia mais forte de que nada será gravado."
+                  slotProps={{ htmlInput: { spellCheck: false, autoComplete: 'off' } }}
+                />
+                <TextField
+                  className={styles.formSpan}
+                  label="Senha"
+                  type="password"
+                  autoComplete="off"
+                  fullWidth
+                  value={form.password}
+                  disabled={networkDisabled}
+                  onChange={(event) => update({ password: event.target.value })}
+                  helperText={
+                    editing
+                      ? 'Digite a senha de novo: ela nunca volta para esta tela.'
+                      : 'Vai direto para o cofre do sistema. Não é gravada no projeto nem no Git.'
+                  }
+                  slotProps={{ htmlInput: { spellCheck: false } }}
+                />
+                <div className={styles.formSpan}>
+                  <Checkbox
+                    label="Exigir conexão segura (SSL)"
+                    checked={form.ssl}
+                    disabled={networkDisabled}
+                    onChange={(_, checked) => update({ ssl: checked })}
+                  />
+                </div>
+              </div>
+            </SurfaceCard>
+          )}
+
+          <SurfaceCard className={styles.formSection}>
+            <h3 className={styles.formSectionTitle}>Consulta</h3>
+            <div className={styles.formGrid}>
+              <TextField
+                className={styles.formSpan}
+                label="Limite de linhas por consulta"
+                fullWidth
+                value={form.maxRows}
+                disabled={disabled}
+                onChange={(event) => update({ maxRows: event.target.value })}
+                helperText={`Vazio usa 500. O máximo é ${MAX_ROWS_CEILING}.`}
                 slotProps={{ htmlInput: { inputMode: 'numeric' } }}
               />
-              <TextField
-                label="Nome do banco de dados"
-                fullWidth
-                value={form.database}
-                disabled={networkDisabled}
-                onChange={(event) => update({ database: event.target.value })}
-                slotProps={{ htmlInput: { spellCheck: false } }}
-              />
-              <TextField
-                label="Usuário"
-                fullWidth
-                value={form.user}
-                disabled={networkDisabled}
-                onChange={(event) => update({ user: event.target.value })}
-                helperText="Prefira um usuário só de leitura: é a garantia mais forte de que nada será gravado."
-                slotProps={{ htmlInput: { spellCheck: false, autoComplete: 'off' } }}
-              />
-              <TextField
-                label="Senha"
-                type="password"
-                autoComplete="off"
-                fullWidth
-                value={form.password}
-                disabled={networkDisabled}
-                onChange={(event) => update({ password: event.target.value })}
-                helperText={
-                  editing
-                    ? 'Digite a senha de novo: ela nunca volta para esta tela.'
-                    : 'Vai direto para o cofre do sistema. Não é gravada no projeto nem no Git.'
-                }
-                slotProps={{ htmlInput: { spellCheck: false } }}
-              />
-              <Checkbox
-                label="Exigir conexão segura (SSL)"
-                checked={form.ssl}
-                disabled={networkDisabled}
-                onChange={(_, checked) => update({ ssl: checked })}
-              />
-            </>
-          )}
-          <TextField
-            label="Limite de linhas por consulta"
-            fullWidth
-            value={form.maxRows}
-            disabled={disabled}
-            onChange={(event) => update({ maxRows: event.target.value })}
-            helperText={`Vazio usa 500. O máximo é ${MAX_ROWS_CEILING}.`}
-            slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-          />
+            </div>
+          </SurfaceCard>
+
           {problem ? <InlineNotice tone="danger">{problem}</InlineNotice> : null}
           <div className={styles.rowActions}>
             <Button type="submit" variant="contained" disabled={(sqlite ? disabled : networkDisabled) || !complete}>

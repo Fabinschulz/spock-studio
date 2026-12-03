@@ -51,6 +51,20 @@ export const components: ThemeOptions['components'] = {
       })
     }
   },
+  // O TextField/Autocomplete do ui-kit usa OutlinedInput: a notchedOutline já é o foco.
+  // Sem isto, o outline global do input competia com a borda do campo (anel duplo).
+  MuiOutlinedInput: {
+    styleOverrides: {
+      input: {
+        '&:focus, &:focus-visible': { outline: 'none' }
+      },
+      root: {
+        '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+          borderColor: 'var(--color-focus)'
+        }
+      }
+    }
+  },
   MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
   MuiDialog: { styleOverrides: { paper: overlaySurface } },
   MuiPopover: { styleOverrides: { paper: overlaySurface } },
