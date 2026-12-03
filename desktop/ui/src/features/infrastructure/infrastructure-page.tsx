@@ -19,9 +19,11 @@ import { Link } from 'react-router';
 import { GeneratePanel } from './components/generate-panel';
 import { IacOperations } from './components/iac-operations';
 import { LifecycleStrip } from './components/lifecycle-strip';
+import { OverviewMetrics } from './components/overview-metrics';
 import { StatePanel } from './components/state-panel';
 import { ProjectRuntime } from './components/project-runtime';
 import { RuntimePanel } from './components/runtime-panel';
+import { WorkspaceTabs, type InfrastructureWorkspace } from './components/workspace-tabs';
 import styles from './infrastructure-page.module.scss';
 import { ENGINE_NAME } from './domain/labels';
 import { linkedConnections } from './domain/linked-connections';
@@ -44,6 +46,7 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
   const hub = useReloadable(load);
   const action = useAction(hub.reload);
   const [offer, setOffer] = useState<IacRuntimeOffer | null>(null);
+  const [workspace, setWorkspace] = useState<InfrastructureWorkspace>('overview');
 
   const requestOffer = (engine?: IacEngine) =>
     void action.run(
@@ -75,7 +78,7 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
       title="Infraestrutura"
       meta={hub.value ? `${connected} ${connected === 1 ? 'conexão' : 'conexões'} cloud ligadas` : undefined}
       description="Valide, planeje e aplique os arquivos de infraestrutura do projeto, com OpenTofu ou Terraform."
-      details="O OpenTofu é gratuito e o padrão. O Spock separa o que só analisa do que prepara e do que executa: conectar uma conta não autoriza criar recursos, gerar arquivos não autoriza executá-los e um plano não autoriza sua aplicação."
+      details="O OpenTofu é gratuito e o padrão. Conectar uma conta não autoriza criar recursos; gerar arquivos não autoriza executá-los; um plano não autoriza a aplicação."
     >
       {!hub.settled ? <LoadingState>Procurando OpenTofu e Terraform nesta máquina…</LoadingState> : null}
       {hub.settled && hub.value === null ? (
@@ -86,95 +89,135 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
 
       {hub.value ? (
         <>
-          <PageSection title="Ciclo de uma mudança">
-            <LifecycleStrip />
-          </PageSection>
+          <WorkspaceTabs value={workspace} onChange={setWorkspace} projectOpen={project !== null} />
 
-          <PageSection title="OpenTofu e Terraform">
-            {action.error ? <InlineNotice tone="danger">{action.error}</InlineNotice> : null}
-            {action.notice ? <SuccessState>{action.notice.text}</SuccessState> : null}
-            <RuntimePanel
-              status={hub.value.runtime}
-              offer={offer}
-              busy={action.busy}
-              onRequestOffer={requestOffer}
-              onDiscardOffer={() => setOffer(null)}
-              onInstall={install}
-              onDecline={() =>
-                void action.run(() => api.decline(), 'Não foi possível registrar a recusa.', {
-                  success: () =>
-                    'Combinado: nada será instalado. A gestão de infraestrutura fica indisponível até você pedir.'
-                })
-              }
-              onAdopt={(engine, version) =>
-                void action.run(() => api.adopt(engine, version), 'Não foi possível usar a instalação desta máquina.', {
-                  success: () => `O Spock vai usar o ${ENGINE_NAME[engine]} ${version} desta máquina.`
-                })
-              }
-              onRemove={(engine, version) =>
-                void action.run(() => api.remove(engine, version), 'A versão não foi removida.', {
-                  success: () => `${ENGINE_NAME[engine]} ${version} removido da pasta do Spock.`
-                })
-              }
-            />
-          </PageSection>
+          <div
+            id="infra-panel-overview"
+            role="tabpanel"
+            aria-labelledby="infra-tab-overview"
+            hidden={workspace !== 'overview'}
+          >
+            <PageSection title="Resumo">
+              <OverviewMetrics
+                runtime={hub.value.runtime}
+                connected={connected}
+                connectionsTotal={hub.value.connections?.length ?? null}
+                projectName={project?.displayName ?? null}
+              />
+            </PageSection>
 
-          <PageSection title="Projeto">
+            <PageSection title="Ciclo de uma mudança">
+              <LifecycleStrip />
+            </PageSection>
+
+            <PageSection title="OpenTofu e Terraform">
+              {action.error ? <InlineNotice tone="danger">{action.error}</InlineNotice> : null}
+              {action.notice ? <SuccessState>{action.notice.text}</SuccessState> : null}
+              <RuntimePanel
+                status={hub.value.runtime}
+                offer={offer}
+                busy={action.busy}
+                onRequestOffer={requestOffer}
+                onDiscardOffer={() => setOffer(null)}
+                onInstall={install}
+                onDecline={() =>
+                  void action.run(() => api.decline(), 'Não foi possível registrar a recusa.', {
+                    success: () =>
+                      'Combinado: nada será instalado. A gestão de infraestrutura fica indisponível até você pedir.'
+                  })
+                }
+                onAdopt={(engine, version) =>
+                  void action.run(() => api.adopt(engine, version), 'Não foi possível usar a instalação desta máquina.', {
+                    success: () => `O Spock vai usar o ${ENGINE_NAME[engine]} ${version} desta máquina.`
+                  })
+                }
+                onRemove={(engine, version) =>
+                  void action.run(() => api.remove(engine, version), 'A versão não foi removida.', {
+                    success: () => `${ENGINE_NAME[engine]} ${version} removido da pasta do Spock.`
+                  })
+                }
+              />
+            </PageSection>
+
+            <PageSection title="Projeto">
+              {project ? (
+                <ProjectRuntime project={project} status={hub.value.runtime} busy={action.busy} onPin={pin} />
+              ) : (
+                <EmptyState title="Nenhum projeto aberto">
+                  Abra um projeto na <Link to={pathTo('home')}>tela inicial</Link> para ver o que os arquivos .tf exigem e
+                  qual versão ele usa.
+                </EmptyState>
+              )}
+            </PageSection>
+
+            <PageSection title="Provedores">
+              <p className={styles.meta}>
+                {hub.value.connections === null
+                  ? 'Não foi possível ler as conexões cloud.'
+                  : `${hub.value.connections.length} ${hub.value.connections.length === 1 ? 'conexão' : 'conexões'} cloud, ${connected} ${connected === 1 ? 'conectada' : 'conectadas'}. `}
+                As conexões identificam contas e leem recursos; o OpenTofu (ou o Terraform) declara e muda a
+                infraestrutura. Uma não substitui a outra. <Link to={pathTo('cloud')}>Abrir Conexões › Nuvem</Link>
+              </p>
+            </PageSection>
+          </div>
+
+          <div
+            id="infra-panel-design"
+            role="tabpanel"
+            aria-labelledby="infra-tab-design"
+            hidden={workspace !== 'design'}
+          >
             {project ? (
-              <ProjectRuntime project={project} status={hub.value.runtime} busy={action.busy} onPin={pin} />
+              <PageSection title="Gerar infraestrutura">
+                <GeneratePanel
+                  key={`generate-${project.projectId}`}
+                  client={client}
+                  api={api}
+                  project={project}
+                  linked={hub.value.linked}
+                />
+              </PageSection>
             ) : (
-              <EmptyState title="Nenhum projeto aberto">
-                Abra um projeto na <Link to={pathTo('home')}>tela inicial</Link> para ver o que os arquivos .tf exigem e
-                qual versão ele usa.
+              <EmptyState title="Abra um projeto">
+                O desenho dos arquivos .tf precisa de um projeto aberto na <Link to={pathTo('home')}>tela inicial</Link>.
               </EmptyState>
             )}
-          </PageSection>
+          </div>
 
-          {project ? (
-            <PageSection title="Gerar infraestrutura">
-              <GeneratePanel
-                key={`generate-${project.projectId}`}
-                client={client}
-                api={api}
-                project={project}
-                linked={hub.value.linked}
-              />
-            </PageSection>
-          ) : null}
+          <div
+            id="infra-panel-operate"
+            role="tabpanel"
+            aria-labelledby="infra-tab-operate"
+            hidden={workspace !== 'operate'}
+          >
+            {project ? (
+              <>
+                <PageSection title="State">
+                  <StatePanel
+                    key={`state-${project.projectId}`}
+                    api={api}
+                    project={project}
+                    linked={hub.value.linked}
+                    ready={hub.value.runtime.project?.selected != null}
+                  />
+                </PageSection>
 
-          {project ? (
-            <PageSection title="State">
-              <StatePanel
-                key={`state-${project.projectId}`}
-                api={api}
-                project={project}
-                linked={hub.value.linked}
-                ready={hub.value.runtime.project?.selected != null}
-              />
-            </PageSection>
-          ) : null}
-
-          {project ? (
-            <PageSection title="Validar e planejar">
-              <IacOperations
-                key={project.projectId}
-                api={api}
-                project={project}
-                linked={hub.value.linked}
-                ready={hub.value.runtime.project?.selected != null}
-              />
-            </PageSection>
-          ) : null}
-
-          <PageSection title="Provedores">
-            <p className={styles.meta}>
-              {hub.value.connections === null
-                ? 'Não foi possível ler as conexões cloud.'
-                : `${hub.value.connections.length} ${hub.value.connections.length === 1 ? 'conexão' : 'conexões'} cloud, ${connected} ${connected === 1 ? 'conectada' : 'conectadas'}. `}
-              As conexões identificam contas e leem recursos; o OpenTofu (ou o Terraform) declara e muda a
-              infraestrutura. Uma não substitui a outra. <Link to={pathTo('cloud')}>Abrir Conexões › Nuvem</Link>
-            </p>
-          </PageSection>
+                <PageSection title="Validar e planejar">
+                  <IacOperations
+                    key={project.projectId}
+                    api={api}
+                    project={project}
+                    linked={hub.value.linked}
+                    ready={hub.value.runtime.project?.selected != null}
+                  />
+                </PageSection>
+              </>
+            ) : (
+              <EmptyState title="Abra um projeto">
+                Validar, planejar e aplicar precisam de um projeto aberto na <Link to={pathTo('home')}>tela inicial</Link>.
+              </EmptyState>
+            )}
+          </div>
         </>
       ) : null}
     </Page>

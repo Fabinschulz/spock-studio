@@ -73,21 +73,23 @@ export function AccountSection({ flow, connection, linked }: AccountSectionProps
           </fieldset>
         )
       ) : null}
-      <FormText
-        flow={flow}
-        field={{
-          key: 'project',
-          label: 'Nome do projeto',
-          hint: 'Minúsculas, dígitos e hífen, até 18 caracteres (ex.: loja-api).'
-        }}
-      />
-      <FormText flow={flow} field={{ key: 'region', label: 'Região', hint: `Ex.: ${options.regionExample}.` }} />
-      {fields.account.map((field) => (
-        <FormText key={field.key} flow={flow} field={field} />
-      ))}
-      {form.withDatabase
-        ? fields.databaseNetwork.map((field) => <FormText key={field.key} flow={flow} field={field} />)
-        : null}
+      <div className={styles.formGrid}>
+        <FormText
+          flow={flow}
+          field={{
+            key: 'project',
+            label: 'Nome do projeto',
+            hint: 'Minúsculas, dígitos e hífen, até 18 caracteres (ex.: loja-api).'
+          }}
+        />
+        <FormText flow={flow} field={{ key: 'region', label: 'Região', hint: `Ex.: ${options.regionExample}.` }} />
+        {fields.account.map((field) => (
+          <FormText key={field.key} flow={flow} field={field} />
+        ))}
+        {form.withDatabase
+          ? fields.databaseNetwork.map((field) => <FormText key={field.key} flow={flow} field={field} />)
+          : null}
+      </div>
     </section>
   );
 }

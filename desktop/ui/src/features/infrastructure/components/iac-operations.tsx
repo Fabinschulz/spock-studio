@@ -170,53 +170,59 @@ export function IacOperations({ api, project, linked: read, ready }: IacOperatio
         </p>
       ) : null}
 
-      <fieldset className={styles.choices}>
-        <legend>Pasta do plano</legend>
-        {layout.folders.map((option) => (
-          <Radio
-            key={option}
-            name="iac-folder"
-            value={option}
-            checked={chosenFolder === option}
+      <section className={styles.consent} aria-label="Alvo do plano">
+        <div className={styles.formGrid}>
+          <fieldset className={`${styles.choices} ${styles.formSpan}`}>
+            <legend>Pasta do plano</legend>
+            {layout.folders.map((option) => (
+              <Radio
+                key={option}
+                name="iac-folder"
+                value={option}
+                checked={chosenFolder === option}
+                disabled={action.busy}
+                onChange={() => setFolder(option)}
+                label={option || 'raiz do projeto'}
+              />
+            ))}
+          </fieldset>
+          <TextField
+            label="Ambiente (workspace)"
+            fullWidth
+            value={workspace}
             disabled={action.busy}
-            onChange={() => setFolder(option)}
-            label={option || 'raiz do projeto'}
+            onChange={(event) => setWorkspace(event.target.value)}
+            helperText="Vazio usa o workspace default. O Spock só seleciona workspaces que já existem."
+            slotProps={{ htmlInput: { spellCheck: false } }}
           />
-        ))}
-      </fieldset>
-      <TextField
-        label="Ambiente (workspace)"
-        value={workspace}
-        disabled={action.busy}
-        onChange={(event) => setWorkspace(event.target.value)}
-        helperText="Vazio usa o workspace default. O Spock só seleciona workspaces que já existem."
-        slotProps={{ htmlInput: { spellCheck: false } }}
-      />
-      {read === null ? <p className={styles.hint}>{LINKED_UNREADABLE}</p> : null}
-      {linked.length > 0 ? (
-        <fieldset className={styles.choices}>
-          <legend>Credenciais do plano</legend>
-          <Radio
-            name="iac-connection"
-            value=""
-            checked={connectionId === ''}
-            disabled={action.busy}
-            onChange={() => setConnectionId('')}
-            label="As da máquina, como o projeto configura"
-          />
-          {linked.map((connection) => (
-            <Radio
-              key={connection.id}
-              name="iac-connection"
-              value={connection.id}
-              checked={connectionId === connection.id}
-              disabled={action.busy}
-              onChange={() => setConnectionId(connection.id)}
-              label={`Conexão ${connection.name} (${connection.provider})`}
-            />
-          ))}
-        </fieldset>
-      ) : null}
+          {linked.length > 0 ? (
+            <fieldset className={styles.choices}>
+              <legend>Credenciais do plano</legend>
+              <Radio
+                name="iac-connection"
+                value=""
+                checked={connectionId === ''}
+                disabled={action.busy}
+                onChange={() => setConnectionId('')}
+                label="As da máquina, como o projeto configura"
+              />
+              {linked.map((connection) => (
+                <Radio
+                  key={connection.id}
+                  name="iac-connection"
+                  value={connection.id}
+                  checked={connectionId === connection.id}
+                  disabled={action.busy}
+                  onChange={() => setConnectionId(connection.id)}
+                  label={`Conexão ${connection.name} (${connection.provider})`}
+                />
+              ))}
+            </fieldset>
+          ) : (
+            <p className={styles.hint}>{read === null ? LINKED_UNREADABLE : 'Sem conexão vinculada: usa as da máquina.'}</p>
+          )}
+        </div>
+      </section>
 
       <div className={styles.actions}>
         <Button type="button" variant="outlined" disabled={!ready || action.busy} onClick={validate}>
@@ -255,7 +261,7 @@ export function IacOperations({ api, project, linked: read, ready }: IacOperatio
           approval={
             approval ? (
               <PlanApproval
-                key={current.id}
+                key={`approval-${current.id}`}
                 plan={current}
                 summary={approval.summary}
                 requirements={approval.requirements}
@@ -270,7 +276,7 @@ export function IacOperations({ api, project, linked: read, ready }: IacOperatio
             current.billables &&
             current.billables.length > 0 ? (
               <PlanCost
-                key={current.id}
+                key={`cost-${current.id}`}
                 api={api}
                 projectId={projectId}
                 plan={current}

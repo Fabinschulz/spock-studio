@@ -150,6 +150,10 @@ function renderPage(client: EngineClient, project: typeof demo | null = demo) {
   );
 }
 
+async function openWorkspace(name: 'Visão geral' | 'Desenhar' | 'Operar') {
+  await userEvent.click(await screen.findByRole('tab', { name }));
+}
+
 const methods = (calls: { method: string }[]) => calls.map((call) => call.method);
 
 describe('Infraestrutura', () => {
@@ -251,15 +255,16 @@ describe('Infraestrutura', () => {
 
     expect(await screen.findByRole('list', { name: 'Ciclo de uma mudança de infraestrutura' })).toBeInTheDocument();
     expect(screen.getAllByText('Só analisa')).toHaveLength(6);
-    expect(screen.getAllByText('Disponível')).toHaveLength(8);
     expect(screen.queryByText('Próxima entrega')).not.toBeInTheDocument();
     expect(screen.getAllByText('Muda a nuvem')).toHaveLength(1);
     expect(screen.getByText('Prepara a mudança')).toBeInTheDocument();
+    expect(screen.getByText('O que cada etapa faz')).toBeInTheDocument();
   });
 
   it('validar e planejar mostram o resultado e passam pasta, ambiente e conexão escolhidos', async () => {
     const engine = fakeEngine(ready);
     renderPage(engine.client);
+    await openWorkspace('Operar');
 
     expect(await screen.findByText(/não mudam a nuvem, o state nem o projeto/)).toBeInTheDocument();
     const plan = operationsFixture.operations[0]!;
@@ -291,6 +296,7 @@ describe('Infraestrutura', () => {
   it('verificar drift passa pasta e ambiente e mostra o que mudou por fora, sem valores', async () => {
     const engine = fakeEngine(ready);
     renderPage(engine.client);
+    await openWorkspace('Operar');
 
     await userEvent.type(await screen.findByLabelText(/Ambiente/), 'dev');
     await userEvent.click(screen.getByRole('button', { name: 'Verificar drift' }));
@@ -314,6 +320,7 @@ describe('Infraestrutura', () => {
   it('o custo do plano compara antes e depois por recurso, pela conexão AWS do projeto', async () => {
     const engine = fakeEngine(ready);
     renderPage(engine.client);
+    await openWorkspace('Operar');
 
     await userEvent.click(await screen.findByRole('button', { name: 'Estimar o custo do plano' }));
 
@@ -333,6 +340,7 @@ describe('Infraestrutura', () => {
   it('a verificação automática de drift mostra o estado e salva com a pasta, o ambiente e o intervalo escolhidos', async () => {
     const engine = fakeEngine(ready);
     renderPage(engine.client);
+    await openWorkspace('Operar');
 
     const schedule = await screen.findByRole('group', { name: 'Verificação automática de drift' });
     expect(schedule).toHaveTextContent('Ligada');
@@ -355,6 +363,7 @@ describe('Infraestrutura', () => {
   it('no Azure o desenho pede subscription, esconde a IA e vai ao motor com a nuvem escolhida', async () => {
     const engine = fakeEngine(ready);
     renderPage(engine.client);
+    await openWorkspace('Desenhar');
 
     const panel = await screen.findByRole('group', { name: 'Desenho da infraestrutura' });
     await userEvent.click(within(panel).getByRole('radio', { name: 'Azure' }));
@@ -383,6 +392,7 @@ describe('Infraestrutura', () => {
 
   it('sem ferramenta pronta, validar e planejar ficam desligados', async () => {
     renderPage(fakeEngine().client);
+    await openWorkspace('Operar');
 
     expect(
       await screen.findByText('Instale ou escolha a ferramenta acima para validar e planejar.')
@@ -394,6 +404,7 @@ describe('Infraestrutura', () => {
   it('aprovar exige confirmar a destruição e passa o planId mostrado', async () => {
     const engine = fakeEngine(ready);
     renderPage(engine.client);
+    await openWorkspace('Operar');
     const plan = operationsFixture.operations[0]!;
 
     const approval = await screen.findByLabelText(`Aprovar o plano ${plan.planId}`);
@@ -435,6 +446,7 @@ describe('Infraestrutura', () => {
       }
     });
     renderPage(engine.client);
+    await openWorkspace('Operar');
 
     const approval = await screen.findByLabelText(`Aprovar o plano ${plan!.planId}`);
     const button = within(approval).getByRole('button', { name: 'Aprovar e aplicar' });
@@ -448,6 +460,7 @@ describe('Infraestrutura', () => {
     renderPage(
       fakeEngine(ready, { 'iac.operations': { operations: [{ ...plan, applyRequirements: null }, ...rest] } }).client
     );
+    await openWorkspace('Operar');
 
     await screen.findAllByRole('button', { name: /^Plano de / });
     expect(screen.queryByRole('button', { name: 'Aprovar e aplicar' })).not.toBeInTheDocument();
@@ -455,6 +468,7 @@ describe('Infraestrutura', () => {
 
   it('aplicação mostra a verificação, o state e os outputs; plano já aplicado não pode ser aprovado de novo', async () => {
     renderPage(fakeEngine(ready).client);
+    await openWorkspace('Operar');
     const apply = operationsFixture.operations[1]!;
     const applied = operationsFixture.operations[2]!;
 
@@ -472,6 +486,7 @@ describe('Infraestrutura', () => {
   it('state mostra onde vive cada raiz e consulta só endereços', async () => {
     const engine = fakeEngine(ready);
     renderPage(engine.client);
+    await openWorkspace('Operar');
 
     const roots = await screen.findByLabelText('Raízes e onde vive o state');
     expect(within(roots).getByText('Remoto')).toBeInTheDocument();
@@ -492,6 +507,7 @@ describe('Infraestrutura', () => {
   it('bootstrap mostra os arquivos e o bloco backend antes de gravar e grava só com o planId revisado', async () => {
     const engine = fakeEngine(ready);
     renderPage(engine.client);
+    await openWorkspace('Operar');
 
     const form = await screen.findByLabelText('Bootstrap do state');
     await userEvent.click(within(form).getByRole('radio', { name: 'AWS (S3)' }));
@@ -520,6 +536,7 @@ describe('Infraestrutura', () => {
   it('a IA propõe o desenho, os fatos da conta vêm da conexão e só o diff revisado é gravado', async () => {
     const engine = fakeEngine(ready);
     renderPage(engine.client);
+    await openWorkspace('Desenhar');
 
     const panel = await screen.findByRole('group', { name: 'Desenho da infraestrutura' });
     await userEvent.click(
@@ -583,6 +600,7 @@ describe('Infraestrutura', () => {
   it('sem chave de IA, o desenho que o agente da sessão gravou entra no formulário e segue a mesma revisão', async () => {
     const engine = fakeEngine(ready, { 'iac.architect.proposal': proposalFixture });
     renderPage(engine.client);
+    await openWorkspace('Desenhar');
 
     const panel = await screen.findByRole('group', { name: 'Desenho da infraestrutura' });
     const session = within(panel).getByRole('region', { name: 'Desenho do agente da sessão' });
@@ -613,9 +631,11 @@ describe('Infraestrutura · conexões vinculadas (UI-18)', () => {
     const engine = fakeEngine(ready);
     renderPage(engine.client);
 
+    await openWorkspace('Operar');
     expect(await screen.findByRole('button', { name: 'Validar' })).toBeInTheDocument();
-    expect(await screen.findByRole('region', { name: 'Conta e rede' })).toBeInTheDocument();
     expect(await screen.findByLabelText('Raízes e onde vive o state')).toBeInTheDocument();
+    await openWorkspace('Desenhar');
+    expect(await screen.findByRole('region', { name: 'Conta e rede' })).toBeInTheDocument();
 
     expect(methods(engine.calls).filter((method) => method === 'cloud.links')).toHaveLength(1);
     expect(methods(engine.calls).filter((method) => method === 'cloud.list')).toHaveLength(1);
@@ -624,6 +644,7 @@ describe('Infraestrutura · conexões vinculadas (UI-18)', () => {
   it('vínculos que não puderam ser lidos não viram "nada vinculado"', async () => {
     const engine = fakeEngine(ready, { 'cloud.links': undefined });
     renderPage(engine.client);
+    await openWorkspace('Desenhar');
 
     expect((await screen.findAllByText(LINKED_UNREADABLE)).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Vincule uma conexão/)).not.toBeInTheDocument();
