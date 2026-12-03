@@ -1,4 +1,4 @@
-import { LanguagePage } from '@/features/settings/language-page';
+import { LanguagePage } from '@/features/settings';
 
 export default function SettingsLanguage() {
   return <LanguagePage />;

@@ -69,6 +69,6 @@ public sealed partial class HostProtocolTests
     [GeneratedRegex(@"pub const FRONTEND_METHODS: &\[&str\] = &\[(.*?)\];", RegexOptions.Singleline)]
     private static partial Regex FrontendBlock();
 
-    [GeneratedRegex("\"([a-z][a-z0-9._]*)\"")]
+    [GeneratedRegex("\"([a-z][a-zA-Z0-9._]*)\"")]
     private static partial Regex Quoted();
 }

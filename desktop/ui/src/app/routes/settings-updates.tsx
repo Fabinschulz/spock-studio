@@ -1,4 +1,4 @@
-import { UpdatesPage } from '@/features/settings/updates-page';
+import { UpdatesPage } from '@/features/settings';
 
 export default function SettingsUpdates() {
   return <UpdatesPage />;

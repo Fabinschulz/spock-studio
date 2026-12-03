@@ -923,6 +923,34 @@
       "requiredLevel": 0
     },
     {
+      "id": "platform.routines",
+      "name": "Rotinas",
+      "description": "Sequências reutilizáveis de leituras e preparações.",
+      "domain": "platform",
+      "goals": [
+        "Automatizar leituras",
+        "Reutilizar sequência"
+      ],
+      "operation": "read",
+      "mode": "handoff",
+      "route": "/rotinas",
+      "agents": [],
+      "skills": [],
+      "workflows": [],
+      "composes": [],
+      "expectedResult": "Lista de rotinas e resultado da execução.",
+      "preconditions": [],
+      "parameters": [],
+      "needs": [
+        "Project"
+      ],
+      "availability": "unavailable",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
+      "verdict": "denied",
+      "needsApproval": false,
+      "requiredLevel": 0
+    },
+    {
       "id": "infrastructure.status",
       "name": "Ferramenta de infraestrutura",
       "description": "Se o OpenTofu ou o Terraform está instalado, em que versão e qual o projeto usa.",

@@ -1,6 +1,9 @@
 export { AboutPage } from './about-page';
 export { OutputLog } from './components/output-log';
 export { DiagnosticsPage } from './diagnostics-page';
+export { LanguagePage } from './language-page';
 export { ModelSettingsPage } from './model-settings-page';
+export { NotificationsPage } from './notifications-page';
+export { UpdatesPage } from './updates-page';
 export { createModelApi } from './service/model-api';
 export { describeProviderState } from './domain/provider-labels';
