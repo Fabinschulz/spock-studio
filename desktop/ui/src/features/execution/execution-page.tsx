@@ -133,7 +133,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           />
           <MetricCard
             label="Modelo"
-            value={result?.usage ? result.usage.modelCalls : '—'}
+            value={result?.usage ? result.usage.modelCalls : 'Sem dados'}
             hint={result?.usage ? `${result.usage.inputTokens + result.usage.outputTokens} tokens` : 'Sem uso contado'}
           />
         </ul>
