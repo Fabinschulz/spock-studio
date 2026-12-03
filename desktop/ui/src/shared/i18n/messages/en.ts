@@ -3,10 +3,10 @@ import type { MessageTree } from '../types';
 export const en: MessageTree = {
   shell: {
     home: 'Home',
+    project: 'Project',
     work: 'Work',
+    management: 'Management',
     connections: 'Connections',
-    review: 'Review',
-    more: 'More',
     settings: 'Settings',
     routines: 'Routines',
     runs: 'Runs',

@@ -20,7 +20,7 @@ describe('buildCommands', () => {
       id: 'screen:harness',
       group: 'Telas',
       label: 'Regras e assistentes',
-      hint: 'Trabalho',
+      hint: 'Projeto',
       description: 'Prepare, confira e amplie as regras, verificações e assistentes de IA do projeto.',
       keywords: 'Harness padrões do projeto engenharia',
       action: { kind: 'go', to: '/projeto/harness' }
@@ -39,7 +39,7 @@ describe('buildCommands', () => {
   it('as abas e as telas fora do menu também são achadas', () => {
     const byId = new Map(buildCommands([]).map((command) => [command.id, command]));
 
-    expect(byId.get('screen:catalog')?.hint).toBe('Trabalho, Regras e assistentes');
+    expect(byId.get('screen:catalog')?.hint).toBe('Projeto, Regras e assistentes');
     expect(byId.get('screen:architecture')?.action).toEqual({ kind: 'go', to: '/projeto/arquitetura' });
     expect(byId.get('screen:idea')?.action).toEqual({ kind: 'go', to: '/ideia' });
   });
