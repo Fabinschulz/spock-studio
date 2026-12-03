@@ -37,7 +37,7 @@ export function FileChangeRow({ change, approved, resolution, onToggle, onResolv
 
       {change.diff ? (
         <Disclosure summary="Ver diferenças">
-          <DiffView diff={change.diff} label={change.path} />
+          <DiffView diff={change.diff} label={`Diferenças em ${change.path}`} />
         </Disclosure>
       ) : null}
     </li>

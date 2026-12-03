@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:9942c49b-8b01-4b00-90d6-59157f812c3c",
+  "serialNumber": "urn:uuid:f0542bd9-78e0-4757-a8bd-500ad95a32c7",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-01T19:51:29Z",
+    "timestamp": "2026-12-03T20:21:32Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -22404,15 +22404,15 @@
     },
     {
       "type": "library",
-      "bom-ref": "npm--mariliz-ui-kit-0.10.1",
+      "bom-ref": "npm--mariliz-ui-kit-0.11.0",
       "name": "@mariliz/ui-kit",
-      "version": "0.10.1",
-      "purl": "pkg:npm/%40mariliz/ui-kit@0.10.1",
+      "version": "0.11.0",
+      "purl": "pkg:npm/%40mariliz/ui-kit@0.11.0",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "65fcfe3b54e53d9c6e9aad8d7b1ebc67da409a3695c07acea766a074551fd6aa080cc717ef07269e9097bc23d5c07609a469798b1137070f03b6b2add95d4b58"
+          "content": "5a857bc6eb077694e0cc34fa0d24c976976750147ce3f475bd6f2be35ab658b62014cc6d80dd19369bc0932d78d1d9c38d04ced0c6d63a2b996871b39fb8b1d1"
         }
       ],
       "licenses": [
@@ -22461,7 +22461,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "pnpm-lock.yaml | node_modules/.pnpm/@mariliz+ui-kit@0.10.1_07e3bcddc8350d37f0f3e1f1b544f6d2/node_modules/@mariliz/ui-kit"
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/@mariliz+ui-kit@0.11.0_07e3bcddc8350d37f0f3e1f1b544f6d2/node_modules/@mariliz/ui-kit"
         },
         {
           "name": "spock:usage",
@@ -30919,7 +30919,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/aiosqlite-0.22.1.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/aiosqlite-0.22.1.dist-info"
         },
         {
           "name": "spock:note",
@@ -30980,7 +30980,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/annotated_types-0.8.0.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/annotated_types-0.8.0.dist-info"
         },
         {
           "name": "spock:note",
@@ -31041,7 +31041,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/anyio-4.16.0.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/anyio-4.16.0.dist-info"
         },
         {
           "name": "spock:note",
@@ -31102,7 +31102,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/certifi-2026.10.23.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/certifi-2026.10.23.dist-info"
         },
         {
           "name": "spock:note",
@@ -31157,7 +31157,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/charset_normalizer-3.5.2.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/charset_normalizer-3.5.2.dist-info"
         },
         {
           "name": "spock:note",
@@ -31218,7 +31218,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/distro-1.9.0.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/distro-1.9.0.dist-info"
         },
         {
           "name": "spock:note",
@@ -31279,7 +31279,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/h11-0.16.0.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/h11-0.16.0.dist-info"
         },
         {
           "name": "spock:note",
@@ -31340,7 +31340,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/httpcore-1.0.9.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/httpcore-1.0.9.dist-info"
         },
         {
           "name": "spock:note",
@@ -31401,7 +31401,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/httpcore2-2.16.0.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/httpcore2-2.16.0.dist-info"
         },
         {
           "name": "spock:note",
@@ -31462,7 +31462,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/httpx-0.28.1.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/httpx-0.28.1.dist-info"
         },
         {
           "name": "spock:note",
@@ -31523,7 +31523,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/httpx2-2.16.0.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/httpx2-2.16.0.dist-info"
         },
         {
           "name": "spock:note",
@@ -31584,7 +31584,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/idna-3.20.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/idna-3.20.dist-info"
         },
         {
           "name": "spock:note",
@@ -31645,7 +31645,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/jsonpatch-1.41.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/jsonpatch-1.41.dist-info"
         },
         {
           "name": "spock:note",
@@ -31706,7 +31706,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/jsonpointer-3.8.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/jsonpointer-3.8.dist-info"
         },
         {
           "name": "spock:note",
@@ -31767,7 +31767,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langchain_core-1.7.4.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/langchain_core-1.7.4.dist-info"
         },
         {
           "name": "spock:note",
@@ -31828,7 +31828,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langchain_protocol-0.0.20.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/langchain_protocol-0.0.20.dist-info"
         },
         {
           "name": "spock:note",
@@ -31889,7 +31889,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langgraph-1.2.19.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/langgraph-1.2.19.dist-info"
         },
         {
           "name": "spock:usage",
@@ -31954,7 +31954,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langgraph_checkpoint-4.3.1.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/langgraph_checkpoint-4.3.1.dist-info"
         },
         {
           "name": "spock:note",
@@ -32015,7 +32015,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langgraph_checkpoint_sqlite-3.1.3.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/langgraph_checkpoint_sqlite-3.1.3.dist-info"
         },
         {
           "name": "spock:usage",
@@ -32080,7 +32080,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langgraph_prebuilt-1.1.1.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/langgraph_prebuilt-1.1.1.dist-info"
         },
         {
           "name": "spock:note",
@@ -32141,7 +32141,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langgraph_sdk-0.4.11.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/langgraph_sdk-0.4.11.dist-info"
         },
         {
           "name": "spock:note",
@@ -32202,7 +32202,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/langsmith-0.14.17.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/langsmith-0.14.17.dist-info"
         },
         {
           "name": "spock:note",
@@ -32263,7 +32263,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/orjson-3.13.0.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/orjson-3.13.0.dist-info"
         },
         {
           "name": "spock:note",
@@ -32324,7 +32324,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/ormsgpack-1.13.0.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/ormsgpack-1.13.0.dist-info"
         },
         {
           "name": "spock:note",
@@ -32385,7 +32385,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/packaging-26.3.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/packaging-26.3.dist-info"
         },
         {
           "name": "spock:note",
@@ -32446,7 +32446,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/pydantic-2.14.2.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/pydantic-2.14.2.dist-info"
         },
         {
           "name": "spock:note",
@@ -32507,7 +32507,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/pydantic_core-2.50.2.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/pydantic_core-2.50.2.dist-info"
         },
         {
           "name": "spock:note",
@@ -32568,7 +32568,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/pyyaml-6.0.3.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/pyyaml-6.0.3.dist-info"
         },
         {
           "name": "spock:note",
@@ -32629,7 +32629,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/requests-2.34.2.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/requests-2.34.2.dist-info"
         },
         {
           "name": "spock:note",
@@ -32690,7 +32690,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/requests_toolbelt-1.0.0.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/requests_toolbelt-1.0.0.dist-info"
         },
         {
           "name": "spock:note",
@@ -32751,7 +32751,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/sniffio-1.3.1.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/sniffio-1.3.1.dist-info"
         },
         {
           "name": "spock:note",
@@ -32808,7 +32808,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/sqlite_vec-0.1.9.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/sqlite_vec-0.1.9.dist-info"
         },
         {
           "name": "spock:note",
@@ -32869,7 +32869,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/tenacity-9.2.1.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/tenacity-9.2.1.dist-info"
         },
         {
           "name": "spock:note",
@@ -32930,7 +32930,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/truststore-0.10.5.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/truststore-0.10.5.dist-info"
         },
         {
           "name": "spock:note",
@@ -32991,7 +32991,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/typing_inspection-0.4.4.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/typing_inspection-0.4.4.dist-info"
         },
         {
           "name": "spock:note",
@@ -33052,7 +33052,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/typing_extensions-4.16.0.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/typing_extensions-4.16.0.dist-info"
         },
         {
           "name": "spock:note",
@@ -33107,7 +33107,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/urllib3-2.8.0.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/urllib3-2.8.0.dist-info"
         },
         {
           "name": "spock:note",
@@ -33168,7 +33168,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/uuid_utils-0.19.0.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/uuid_utils-0.19.0.dist-info"
         },
         {
           "name": "spock:note",
@@ -33229,7 +33229,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/websockets-17.4.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/websockets-17.4.dist-info"
         },
         {
           "name": "spock:note",
@@ -33290,7 +33290,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/xxhash-4.0.2.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/xxhash-4.0.2.dist-info"
         },
         {
           "name": "spock:note",
@@ -33351,7 +33351,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "intelligence/requirements.lock | ~/Desktop/MyApps/frontend/mariliz-ai-engineering/intelligence/packages/zstandard-0.25.0.dist-info"
+          "value": "intelligence/requirements.lock | intelligence/packages/zstandard-0.25.0.dist-info"
         },
         {
           "name": "spock:note",
@@ -33442,7 +33442,7 @@
         "npm--emotion-react-11.14.0",
         "npm--emotion-styled-11.14.1",
         "npm--hookform-resolvers-7.0.0",
-        "npm--mariliz-ui-kit-0.10.1",
+        "npm--mariliz-ui-kit-0.11.0",
         "npm--mui-material-9.5.0",
         "npm--sentry-react-10.78.0",
         "npm--tauri-apps-api-2.12.5",
@@ -36181,7 +36181,7 @@
       ]
     },
     {
-      "ref": "npm--mariliz-ui-kit-0.10.1",
+      "ref": "npm--mariliz-ui-kit-0.11.0",
       "dependsOn": [
         "npm--emotion-cache-11.14.0",
         "npm--emotion-react-11.14.0",

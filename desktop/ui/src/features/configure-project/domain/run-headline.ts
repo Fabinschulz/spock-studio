@@ -1,9 +1,9 @@
-import type { GlyphState } from '@/shared/components/ui';
+import type { StatusGlyphState } from '@/shared/components/ui';
 import { stepStatusGlyphs } from '../constants/step-status-glyphs';
 import type { RunView } from '../types/run';
 import { runningStep, stepProgress } from './run-progress';
 
-export const glyphOfStatus = (status: string): GlyphState => stepStatusGlyphs[status] ?? 'warning';
+export const glyphOfStatus = (status: string): StatusGlyphState => stepStatusGlyphs[status] ?? 'warning';
 
 export function runHeadline(run: RunView): string {
   const running = runningStep(run);

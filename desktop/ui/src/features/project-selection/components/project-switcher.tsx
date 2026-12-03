@@ -1,7 +1,7 @@
-import { FolderIcon, InlineNotice } from '@/shared/components/ui';
+import { InlineNotice } from '@/shared/components/ui';
 import { pathTo } from '@/shared/routing';
 import { cn, formatRecentDate } from '@/shared/utils';
-import { Button, DownIcon } from '@mariliz/ui-kit';
+import { Button, DownIcon, FolderIcon } from '@mariliz/ui-kit';
 import { useEffect, useId, useRef } from 'react';
 import { useNavigate } from 'react-router';
 import { useProjectSelectionContext } from '../context/project-selection-context';
@@ -94,7 +94,7 @@ export function ProjectSwitcher() {
         onClick={() => setOpen(!open)}
       >
         <span className={styles.triggerIcon} aria-hidden="true">
-          <FolderIcon size={18} />
+          <FolderIcon sx={{ fontSize: 18 }} />
         </span>
         <span className={styles.triggerName}>{triggerName}</span>
         <span className={styles.caret} aria-hidden="true">

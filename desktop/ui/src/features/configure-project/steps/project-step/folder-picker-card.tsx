@@ -1,9 +1,8 @@
-import { Button } from '@mariliz/ui-kit';
+import { Button, FolderIcon, TerminalIcon } from '@mariliz/ui-kit';
 
 import { RecentProjects, useProjectSelectionContext } from '@/features/project-selection';
-import { FolderIcon, InlineNotice, SectionCard } from '@/shared/components/ui';
+import { InlineNotice, SectionCard } from '@/shared/components/ui';
 
-import { TerminalGlyph } from '../../components/glyphs';
 import styles from '../../components/panels.module.scss';
 
 export interface PickedProject {
@@ -21,7 +20,7 @@ export function FolderPickerCard() {
   const inactive = busy || unavailableReason !== undefined;
 
   return (
-    <SectionCard title="Selecionar pasta do projeto" icon={<TerminalGlyph />}>
+    <SectionCard title="Selecionar pasta do projeto" icon={<TerminalIcon fontSize="small" />}>
       <p className={styles.muted}>{unavailableReason ?? 'Escolha o diretório do seu projeto no computador.'}</p>
 
       {error ? (

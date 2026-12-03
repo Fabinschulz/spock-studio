@@ -1,5 +1,5 @@
+import { DoneIcon } from '@mariliz/ui-kit';
 import { cn } from '@/shared/utils';
-import { CheckGlyph } from '../../atoms/icons';
 import styles from './WizardSteps.module.scss';
 
 export interface WizardStep {
@@ -71,7 +71,7 @@ export function WizardSteps({
                 ) : problem === 'blocked' ? (
                   '×'
                 ) : state === 'done' ? (
-                  <CheckGlyph />
+                  <DoneIcon sx={{ fontSize: 14 }} />
                 ) : (
                   index + 1
                 )}

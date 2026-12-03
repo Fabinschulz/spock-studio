@@ -158,7 +158,7 @@ export function StatePanel({ api, project, linked, ready }: StatePanelProps) {
           <p className={styles.rowTitle}>Revisar o bootstrap em {plan.folder}</p>
           <ReviewedChanges changes={plan.changes} />
           <p className={styles.rowTitle}>Bloco backend para a raiz principal (depois que o bucket existir)</p>
-          <DiffView diff={plan.backendBlock} label="bloco backend" />
+          <DiffView diff={plan.backendBlock} label="Diferenças em bloco backend" />
           <ul className={styles.impacts}>
             {plan.notes.map((note) => (
               <li key={note}>{note}</li>

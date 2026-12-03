@@ -1,5 +1,5 @@
-import { Glyph, PageTabs, TrailNav, usePageTabs, usePageTrail, WizardSteps } from '@/shared/components/ui';
-import { Button } from '@mariliz/ui-kit';
+import { PageTabs, TrailNav, usePageTabs, usePageTrail, WizardSteps } from '@/shared/components/ui';
+import { Button, LayoutRightLineIcon } from '@mariliz/ui-kit';
 import { useEffect, useRef } from 'react';
 import { journeySteps } from '../../constants/journey-steps';
 import { usePanelOpen } from '../../hooks/use-panel-open';
@@ -64,7 +64,7 @@ export function JourneyFrame({ step, issue, skipped, panel, live = false, onSele
                 toggle();
               }}
             >
-              <Glyph name="panel-right" size={17} />
+              <LayoutRightLineIcon sx={{ fontSize: 17 }} />
               {live && !open ? <span className={styles.pip} aria-hidden="true" /> : null}
             </Button>
           ) : null}
