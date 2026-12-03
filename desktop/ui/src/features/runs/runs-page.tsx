@@ -1,10 +1,21 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { EmptyState, ErrorState, LoadingState, Page, PageSection, StatusChip } from '@/shared/components';
+import {
+  EmptyState,
+  ErrorState,
+  FilterChip,
+  FilterChipRow,
+  FilterToolbar,
+  LoadingState,
+  Page,
+  PageSection,
+  SearchField,
+  StatusChip
+} from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { RunItem } from '@/shared/schema';
 import { formatEngineDate, runEffectLabel, runKindLabel } from '@/shared/utils';
-import { Button, SelectField, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -14,10 +25,19 @@ import { matchesRun } from './domain/run-failure';
 import { useRunList } from './hooks/use-run-list';
 import styles from './runs-page.module.scss';
 
-/** "Sem filtro". Não pode ser texto vazio: num Select, o valor vazio deixa o rótulo por cima do texto. */
+/** "Sem filtro". */
 const ALL = 'all';
+const SEARCH_ID = 'runs-search';
 
-const FILTER_SX = { minWidth: '12rem' };
+function formatRunsMeta(summary: { total: number; running: number; awaitingApproval: number } | null): string | undefined {
+  if (!summary) return undefined;
+  const parts = [
+    `${summary.total} ${summary.total === 1 ? 'execução' : 'execuções'}`,
+    summary.running > 0 ? `${summary.running} em andamento` : null,
+    summary.awaitingApproval > 0 ? `${summary.awaitingApproval} aguardando aprovação` : null
+  ].filter((part): part is string => part !== null);
+  return parts.join(' · ');
+}
 
 /** É leitura: abrir uma execução nunca dispara, reverte nem valida nada. */
 export function RunsPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
@@ -46,71 +66,68 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
     <Page
       width="wide"
       title="Execuções"
+      meta={list.status === 'ready' ? formatRunsMeta(list.summary) : undefined}
       description={
         scoped
-          ? `${project.displayName} · tudo o que o Spock Studio executou neste projeto.`
+          ? `${project.displayName}: tudo o que o Spock Studio executou neste projeto.`
           : 'Tudo o que o Spock Studio executou nos projetos que você autorizou.'
       }
     >
       <PageSection title="Histórico">
-        <div className={styles.filters} role="group" aria-label="Filtros">
-          <TextField
-            label="Buscar nas execuções"
-            type="search"
-            size="small"
-            className={styles.search}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Tipo, estado ou motivo"
-          />
-          {project ? (
-            <SelectField
-              label="Projeto"
-              size="small"
-              fullWidth={false}
-              sx={FILTER_SX}
-              value={onlyProject ? 'one' : 'all'}
-              onChange={(event) => setOnlyProject(event.target.value === 'one')}
-              options={[
-                { label: 'Todos os projetos', value: 'all' },
-                { label: `Só ${project.displayName}`, value: 'one' }
-              ]}
+        <FilterToolbar
+          search={
+            <SearchField
+              id={SEARCH_ID}
+              label="Buscar nas execuções"
+              placeholder="Tipo, estado ou motivo"
+              density="compact"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
             />
+          }
+        >
+          {project ? (
+            <FilterChipRow aria-label="Filtrar por projeto">
+              <FilterChip
+                label="Todos os projetos"
+                selected={!onlyProject}
+                onClick={() => setOnlyProject(false)}
+              />
+              <FilterChip
+                label={`Só ${project.displayName}`}
+                selected={onlyProject}
+                onClick={() => setOnlyProject(true)}
+              />
+            </FilterChipRow>
           ) : null}
-          <SelectField
-            label="Tipo"
-            size="small"
-            fullWidth={false}
-            sx={FILTER_SX}
-            value={kind}
-            onChange={(event) => setKind(String(event.target.value))}
-            options={[{ label: 'Todos os tipos', value: ALL }, ...KIND_OPTIONS]}
-          />
-          <SelectField
-            label="Estado"
-            size="small"
-            fullWidth={false}
-            sx={FILTER_SX}
-            value={state}
-            onChange={(event) => setState(String(event.target.value))}
-            options={[{ label: 'Todos os estados', value: ALL }, ...STATE_OPTIONS]}
-          />
-        </div>
+          <FilterChipRow aria-label="Filtrar por tipo">
+            <FilterChip label="Todos os tipos" selected={kind === ALL} onClick={() => setKind(ALL)} />
+            {KIND_OPTIONS.map((option) => (
+              <FilterChip
+                key={option.value}
+                label={option.label}
+                selected={kind === option.value}
+                onClick={() => setKind(option.value)}
+              />
+            ))}
+          </FilterChipRow>
+          <FilterChipRow aria-label="Filtrar por estado">
+            <FilterChip label="Todos os estados" selected={state === ALL} onClick={() => setState(ALL)} />
+            {STATE_OPTIONS.map((option) => (
+              <FilterChip
+                key={option.value}
+                label={option.label}
+                selected={state === option.value}
+                onClick={() => setState(option.value)}
+              />
+            ))}
+          </FilterChipRow>
+        </FilterToolbar>
 
         {list.status === 'loading' ? <LoadingState>Lendo as execuções…</LoadingState> : null}
         {list.status === 'error' ? <ErrorState onRetry={reload}>{list.message}</ErrorState> : null}
         {list.status === 'ready' ? (
           <>
-            {list.summary.running > 0 || list.summary.awaitingApproval > 0 ? (
-              <p className={styles.meta}>
-                {[
-                  list.summary.running > 0 ? `${list.summary.running} em andamento` : null,
-                  list.summary.awaitingApproval > 0 ? `${list.summary.awaitingApproval} aguardando aprovação` : null
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
-            ) : null}
             {search.trim() !== '' && list.runs.length > 0 ? (
               <p className={styles.meta} role="status">
                 {shown.length} de {list.runs.length} execuções carregadas combinam com a busca
