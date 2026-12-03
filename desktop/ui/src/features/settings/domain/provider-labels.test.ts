@@ -6,7 +6,9 @@ import { modelConnectionSchema } from '@/shared/schema';
 import {
   defaultModelOf,
   describeProviderState,
+  formatProvidersMeta,
   protectionText,
+  providerBlurb,
   purposeModelOptions,
   keySource,
   readKey
@@ -73,5 +75,13 @@ describe('readKey e keySource', () => {
   it('diz onde conseguir a chave de cada provedor, e um texto geral para os outros', () => {
     expect(keySource('anthropic')).toMatch(/console\.anthropic\.com/);
     expect(keySource('outro')).toBe('Crie a chave na área de chaves de API do site do provedor.');
+  });
+
+  it('o blurb do cartão e a meta do cabeçalho são curtos e estáveis', () => {
+    expect(providerBlurb('openai')).toMatch(/OpenAI/);
+    expect(providerBlurb('desconhecido')).toBe('Modelos via chave de API');
+    expect(formatProvidersMeta(0, 3)).toBe('0/3 conectados');
+    expect(formatProvidersMeta(2, 3)).toBe('2/3 conectados');
+    expect(formatProvidersMeta(0, 0)).toBe('Nenhum provedor');
   });
 });
