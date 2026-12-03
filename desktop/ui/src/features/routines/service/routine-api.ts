@@ -16,6 +16,9 @@ export type RoutineDraftInput = {
   name: string;
   description?: string;
   enabled?: boolean;
+  trigger?: 'manual' | 'interval' | 'event';
+  intervalHours?: number | null;
+  eventKind?: 'sync.finished' | 'iac.drift.found' | 'run.failed' | null;
   steps: Array<{ id?: string; capabilityId: string; input?: Record<string, unknown> }>;
 };
 

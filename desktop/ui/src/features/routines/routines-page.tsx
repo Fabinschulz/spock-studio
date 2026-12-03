@@ -51,7 +51,13 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [draft, setDraft] = useState<RoutineDraftInput>({ name: '', description: '', enabled: true, steps: [] });
+  const [draft, setDraft] = useState<RoutineDraftInput>({
+    name: '',
+    description: '',
+    enabled: true,
+    trigger: 'manual',
+    steps: []
+  });
   const [lastRunId, setLastRunId] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
 
@@ -121,7 +127,7 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
 
             <PageSection
               title="2. Prepare e salve"
-              description="Dê um nome, escolha os passos e salve para reutilizar. O gatilho desta entrega é só a execução manual."
+              description="Dê um nome, escolha o gatilho e os passos. Intervalo e eventos só disparam com o aplicativo aberto."
             >
               <form
                 className={styles.editor}
@@ -145,7 +151,63 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
                   value={draft.description ?? ''}
                   onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))}
                 />
-                <p className={styles.meta}>Gatilho: execução manual</p>
+                <SelectField
+                  label="Gatilho"
+                  value={draft.trigger ?? 'manual'}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      trigger: String(event.target.value) as RoutineDraftInput['trigger'],
+                      intervalHours:
+                        String(event.target.value) === 'interval' ? (current.intervalHours ?? 24) : null,
+                      eventKind:
+                        String(event.target.value) === 'event'
+                          ? (current.eventKind ?? 'sync.finished')
+                          : null
+                    }))
+                  }
+                  options={[
+                    { value: 'manual', label: 'Execução manual' },
+                    { value: 'interval', label: 'Intervalo (app aberto)' },
+                    { value: 'event', label: 'Evento interno (app aberto)' }
+                  ]}
+                />
+                {draft.trigger === 'interval' ? (
+                  <SelectField
+                    label="Intervalo"
+                    value={String(draft.intervalHours ?? 24)}
+                    onChange={(event) =>
+                      setDraft((current) => ({ ...current, intervalHours: Number(event.target.value) }))
+                    }
+                    options={[
+                      { value: '1', label: '1 hora' },
+                      { value: '6', label: '6 horas' },
+                      { value: '12', label: '12 horas' },
+                      { value: '24', label: '24 horas' },
+                      { value: '168', label: '7 dias' }
+                    ]}
+                  />
+                ) : null}
+                {draft.trigger === 'event' ? (
+                  <SelectField
+                    label="Evento"
+                    value={draft.eventKind ?? 'sync.finished'}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        eventKind: String(event.target.value) as NonNullable<RoutineDraftInput['eventKind']>
+                      }))
+                    }
+                    options={[
+                      { value: 'sync.finished', label: 'Sincronização concluída' },
+                      { value: 'iac.drift.found', label: 'Desvio de infraestrutura encontrado' },
+                      { value: 'run.failed', label: 'Execução falhou' }
+                    ]}
+                  />
+                ) : null}
+                <p className={styles.meta}>
+                  Com o aplicativo fechado, intervalos e eventos não disparam. A execução manual continua disponível.
+                </p>
                 <div className={styles.steps}>
                   {draft.steps.map((step, index) => (
                     <div key={`${step.capabilityId}-${index}`} className={styles.stepRow}>
@@ -206,7 +268,9 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
                       variant="text"
                       color="inherit"
                       disabled={busy}
-                      onClick={() => setDraft({ name: '', description: '', enabled: true, steps: [] })}
+                      onClick={() =>
+                        setDraft({ name: '', description: '', enabled: true, trigger: 'manual', steps: [] })
+                      }
                     >
                       Nova rotina
                     </Button>
@@ -233,8 +297,8 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
                         </div>
                         {routine.description ? <p>{routine.description}</p> : null}
                         <span className={styles.meta}>
-                          {routine.steps.length} etapa{routine.steps.length === 1 ? '' : 's'} · versão {routine.version} ·
-                          manual
+                          {routine.steps.length} etapa{routine.steps.length === 1 ? '' : 's'} · versão {routine.version} ·{' '}
+                          {triggerLabel(routine)}
                         </span>
                       </div>
                       <div className={styles.cardActions}>
@@ -298,7 +362,13 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
                                 await api.remove(project.projectId, routine.id);
                                 setRemovingId(null);
                                 if (draft.id === routine.id) {
-                                  setDraft({ name: '', description: '', enabled: true, steps: [] });
+                                  setDraft({
+                                    name: '',
+                                    description: '',
+                                    enabled: true,
+                                    trigger: 'manual',
+                                    steps: []
+                                  });
                                 }
                                 setMessage('Rotina excluída.');
                               }, 'Não foi possível excluir a rotina.')
@@ -337,10 +407,24 @@ function toDraft(routine: Routine): RoutineDraftInput {
     name: routine.name,
     description: routine.description,
     enabled: routine.enabled,
+    trigger: routine.trigger,
+    intervalHours: routine.intervalHours ?? null,
+    eventKind: routine.eventKind ?? null,
     steps: routine.steps.map((step) => ({
       id: step.id,
       capabilityId: step.capabilityId,
       input: step.input
     }))
   };
+}
+
+function triggerLabel(routine: Routine): string {
+  if (routine.trigger === 'interval') return `a cada ${routine.intervalHours ?? '?'} h`;
+  if (routine.trigger === 'event') {
+    if (routine.eventKind === 'sync.finished') return 'após sincronizar';
+    if (routine.eventKind === 'iac.drift.found') return 'quando há desvio';
+    if (routine.eventKind === 'run.failed') return 'quando uma execução falha';
+    return 'por evento';
+  }
+  return 'manual';
 }

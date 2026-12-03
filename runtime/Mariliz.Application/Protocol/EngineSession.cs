@@ -91,6 +91,7 @@ public sealed class EngineSession
         IdeDiagnosticsService? ideDiagnostics = null,
         PermissionRuleService? permissions = null,
         RoutineService? routines = null,
+        Mariliz.Application.Settings.INotificationPreferenceStore? notifications = null,
         IErrorReporter? errors = null)
     {
         _engineVersion = engineVersion;
@@ -130,7 +131,8 @@ public sealed class EngineSession
             quality is null || qualityDecisions is null ? null : new QualityRequestHandler(quality, qualityDecisions, integrations is null || workspace is null ? null : new ReviewItemService(workspace, integrations)),
             databases is null ? null : new DatabaseRequestHandler(databases),
             permissions is null ? null : new PermissionRequestHandler(permissions),
-            routines is null ? null : new RoutineRequestHandler(routines)
+            routines is null ? null : new RoutineRequestHandler(routines),
+            notifications is null ? null : new SettingsRequestHandler(notifications)
         ];
         var present = handlers.OfType<IRequestHandler>().ToArray();
         _routes = Routes(present);

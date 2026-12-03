@@ -71,12 +71,16 @@ internal sealed class RoutineRequestHandler(RoutineService service) : IRequestHa
             }
         }
 
+        int? intervalHours = body["intervalHours"] is JsonValue interval && interval.TryGetValue<int>(out var hours) ? hours : null;
         return new RoutineDraft(
             Text(body, "id"),
             Text(body, "name"),
             Text(body, "description"),
             body["enabled"] is JsonValue flag && flag.TryGetValue<bool>(out var enabled) ? enabled : null,
-            steps);
+            steps,
+            Text(body, "trigger"),
+            intervalHours,
+            Text(body, "eventKind"));
     }
 
     private static string? Text(JsonObject body, string name) =>

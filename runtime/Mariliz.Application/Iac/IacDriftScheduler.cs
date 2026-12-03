@@ -40,6 +40,9 @@ public sealed class IacDriftScheduler(IacOperationService operations, IIacDriftS
     public const string Requester = "schedule";
     public static readonly IReadOnlyList<int> Intervals = [6, 12, 24, 168];
 
+    /// <summary>Aviso opcional quando a verificação agendada encontra desvio (HasChanges).</summary>
+    public Action<string>? OnDriftFound { get; set; }
+
     public IacDriftScheduleView Get(string projectId)
     {
         RequireRoot(projectId);
@@ -84,6 +87,7 @@ public sealed class IacDriftScheduler(IacOperationService operations, IIacDriftS
                 var operation = await operations.DriftAsync(new IacPlanRequest(schedule.ProjectId, schedule.Folder, schedule.Workspace, schedule.ConnectionId),
                     Requester, ct);
                 store.Save(schedule with { LastRunAt = started, LastOperationId = operation.Id, LastError = operation.Error is null ? null : "A verificação falhou." });
+                if (operation.HasChanges == true) OnDriftFound?.Invoke(schedule.ProjectId);
                 ran++;
             }
             catch (EngineException ex) when (ex.Code == IacErrors.OperationRunningCode)

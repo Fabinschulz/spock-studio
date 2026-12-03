@@ -24,6 +24,7 @@ using Mariliz.Application.Quality.Git;
 using Mariliz.Runtime;
 using Mariliz.Application.Timeline;
 using Mariliz.Application.Workflows;
+using Mariliz.Application.Routines;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Cloud;
 using Mariliz.Infrastructure.Engineering;
@@ -31,6 +32,8 @@ using Mariliz.Infrastructure.Integrations;
 using Mariliz.Infrastructure.Iac;
 using Mariliz.Infrastructure.Permissions;
 using Mariliz.Infrastructure.Reporting;
+using Mariliz.Infrastructure.Routines;
+using Mariliz.Infrastructure.Settings;
 
 // stdout é exclusivo do protocolo; qualquer diagnóstico vai para stderr.
 using var cts = LocalEngine.ConfigureConsole();
@@ -114,13 +117,22 @@ var boot = new BootService(engine.Workspace, bootRegistry, new IntentRecognizer(
     new BootFactsProbe(engine.Workspace, models, integrations, cloud, harnessStatus, profileStore), new BootPlanner(bootRegistry), bootStore, engine.Clock,
     integrations.Audit, contextEngine,
     new ModelIntentStage(models, bootRegistry));
-var routines = new Mariliz.Application.Routines.RoutineService(
+var routineStore = new FileRoutineStore(engine.DataRoot);
+var routines = new RoutineService(
     engine.Workspace,
     bootRegistry,
-    new Mariliz.Infrastructure.Routines.FileRoutineStore(engine.DataRoot),
+    routineStore,
     engine.Tracker,
     engine.Store,
     engine.Clock);
+var routineScheduler = new RoutineScheduler(routines, routineStore, engine.Workspace, engine.Clock);
+var notificationPrefs = new FileNotificationPreferenceStore(engine.DataRoot);
+integrations.Sync.Finished += (integration, execution) =>
+{
+    if (execution.Status is SyncStatus.Succeeded or SyncStatus.Partial)
+        routineScheduler.HandleEvent(integration.ProjectId, RoutineEventKinds.SyncFinished);
+};
+iacSchedules.OnDriftFound = projectId => routineScheduler.HandleEvent(projectId, RoutineEventKinds.DriftFound);
 var reviewStore = new FileReviewStore(engine.DataRoot);
 var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, configure: engine.Configure, relay: relay,
     tracker: engine.Tracker, workflows: workflows, models: models, runs: runs, integrations: integrations,
@@ -160,8 +172,22 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
         projectId => contextEngine.Compose(projectId, ContextIntents.Bootstrap, ContextEngine.MinBudget).ContextVersion),
     permissions: new PermissionRuleService(engine.Workspace, permissionRules, engine.Clock, workflows, integrations.Audit),
     routines: routines,
+    notifications: notificationPrefs,
     errors: errorReporter);
-// Verificação de drift agendada: uma volta por minuto enquanto o motor vive; falha de uma volta não derruba o laço.
+var previousRelay = relay.Target;
+relay.Target = (runId, seq, type, data, at) =>
+{
+    previousRelay?.Invoke(runId, seq, type, data, at);
+    if (type == "run.completed"
+        && data["state"] is System.Text.Json.Nodes.JsonValue stateNode
+        && stateNode.TryGetValue<string>(out var state)
+        && state == RunStates.Failed
+        && engine.Tracker.Find(runId) is { } failed)
+    {
+        routineScheduler.HandleEvent(failed.ProjectId, RoutineEventKinds.RunFailed);
+    }
+};
+// Drift e rotinas agendadas: uma volta por minuto enquanto o motor vive; falha de uma volta não derruba o laço.
 _ = Task.Run(async () =>
 {
     using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
@@ -176,6 +202,14 @@ _ = Task.Run(async () =>
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 Console.Error.WriteLine("Drift agendado: " + ex.GetType().Name);
+            }
+            try
+            {
+                routineScheduler.RunDue();
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Console.Error.WriteLine("Rotina agendada: " + ex.GetType().Name);
             }
         }
     }
