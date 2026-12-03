@@ -18,7 +18,10 @@ export function ComponentsSection({ flow }: { flow: GenerateFlow }) {
         </div>
         {form.withService ? (
           <>
-            <FormText flow={flow} field={{ key: 'serviceName', label: 'Nome do serviço', hint: 'Até 10 caracteres.' }} />
+            <FormText
+              flow={flow}
+              field={{ key: 'serviceName', label: 'Nome do serviço', hint: 'Até 10 caracteres.' }}
+            />
             <FormText flow={flow} field={{ key: 'port', label: 'Porta do contêiner' }} />
             <FormText
               className={styles.formSpan}
