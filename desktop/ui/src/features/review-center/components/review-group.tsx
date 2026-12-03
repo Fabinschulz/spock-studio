@@ -1,4 +1,4 @@
-import { ErrorState, LoadingState, PageSection } from '@/shared/components';
+import { Disclosure, ErrorState, LoadingState, PageSection } from '@/shared/components';
 import { Link } from 'react-router';
 
 import type { ReviewItem, ReviewSource } from '../domain/review-item';
@@ -13,18 +13,20 @@ interface ReviewGroupProps {
   description?: string;
 }
 
-/** Uma origem de pendências com o que ela tem, ou o que deu errado ao ler. */
+/** Uma origem de pendências com o que ela tem, ou o que deu errado ao ler. Grupo vazio some: o caminho principal é o que espera decisão. */
 export function ReviewGroup({ source, view, description }: ReviewGroupProps) {
   const title = GROUP_TITLE[source];
   const { state } = view;
 
+  if (state.status === 'ready' && state.items.length === 0) return null;
+
   return (
-    <PageSection title={title} description={description}>
+    <PageSection title={title}>
+      {description && state.status === 'ready' && state.items.length > 0 ? (
+        <Disclosure summary="Como esta leitura funciona">{description}</Disclosure>
+      ) : null}
       {state.status === 'loading' ? <LoadingState>Lendo {title.toLowerCase()}…</LoadingState> : null}
       {state.status === 'error' ? <ErrorState onRetry={view.reload}>{state.message}</ErrorState> : null}
-      {state.status === 'ready' && state.items.length === 0 ? (
-        <p className={styles.none}>Nada esperando aqui.</p>
-      ) : null}
       {state.status === 'ready' && state.items.length > 0 ? (
         <ul className={styles.list} role="list" aria-label={title}>
           {state.items.map((item) => (
