@@ -56,7 +56,11 @@ function CatalogView({ client, project }: { client: EngineClient; project: Selec
   return (
     <Page
       title="Biblioteca de capacidades"
-      meta={catalog.value ? formatCatalogMeta(catalog.value.entries.length, catalog.value.applied) : undefined}
+      meta={
+        catalog.status === 'ready'
+          ? formatCatalogMeta(catalog.value.entries.length, catalog.value.applied)
+          : undefined
+      }
       description={
         project
           ? `${project.displayName}: o que o Harness faz neste projeto.`

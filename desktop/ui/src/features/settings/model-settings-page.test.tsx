@@ -191,7 +191,7 @@ const providerNames = (block: HTMLElement) =>
   within(block)
     .getAllByRole('button')
     .map((button) => button.getAttribute('aria-label'))
-    .filter((label): label is string => Boolean(label) && !label.includes('Conferir'));
+    .filter((label): label is string => label != null && !label.includes('Conferir'));
 const modelCalls = (api: Fake) =>
   api.requests.map((request) => request.method).filter((method) => method.startsWith('model.'));
 
