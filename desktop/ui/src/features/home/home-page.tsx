@@ -14,7 +14,7 @@ import { isTauriRuntime, type EngineClient } from '@/shared/api';
 import { handoffState, pathTo } from '@/shared/routing';
 import { InlineNotice } from '@/shared/components';
 import { useEngineStatus } from '@/shared/hooks';
-import { Alert, Button } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
@@ -136,7 +136,11 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     <div className={styles.page}>
       <Hero projectName={selected?.displayName ?? null} />
       <ErrorReportingNotice />
-      {error ? <Alert severity="error" title="Não foi possível abrir o projeto" description={error} /> : null}
+      {error ? (
+        <InlineNotice tone="danger" title="Não foi possível abrir o projeto">
+          {error}
+        </InlineNotice>
+      ) : null}
       {nextStep && !showFullChecklist ? (
         <NextStepCard
           step={nextStep}

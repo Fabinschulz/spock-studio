@@ -1,3 +1,17 @@
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+
+  > li {
+    margin: 0;
+    min-width: 0;
+  }
+}
+
 .rows {
   margin: 0 0 var(--space-3);
   padding: 0;

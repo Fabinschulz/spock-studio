@@ -1,7 +1,16 @@
 import { runningOn, useAction, useReloadable, useReturnFocus } from '@/shared/hooks';
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage, type EngineClient } from '@/shared/api';
-import { ErrorState, LoadingState, Page, PageSection, SuccessState } from '@/shared/components';
+import {
+  CatalogCard,
+  EmptyState,
+  ErrorState,
+  InlineNotice,
+  LoadingState,
+  Page,
+  PageSection,
+  SuccessState
+} from '@/shared/components';
 import type { CloudProvider, CloudRead } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState } from 'react';
@@ -10,7 +19,7 @@ import styles from './cloud-page.module.scss';
 import { CloudConnectionForm } from './components/cloud-connection-form';
 import { CloudConnectionRow } from './components/cloud-connection-row';
 import { CloudProjectLinks } from './components/cloud-project-links';
-import { CLOUD_STATUS } from './domain/labels';
+import { CLOUD_STATUS, formatCloudMeta, providerBlurb } from './domain/labels';
 import { createCloudApi } from './service/cloud-api';
 
 export function CloudPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
@@ -38,8 +47,9 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
   return (
     <Page
       title="Nuvem"
-      description="Conecte sua conta AWS, Azure ou Google Cloud para o Spock Studio consultar o que o projeto usa."
-      details="A conexão usa os mecanismos oficiais de cada provedor. Você decide, projeto a projeto, o que pode ser lido e se agentes de IA podem pedir essas leituras. É só leitura: nada é criado, alterado ou apagado nas contas."
+      meta={hub.value ? formatCloudMeta(hub.value.connections) : undefined}
+      description="AWS, Azure ou Google Cloud: o Spock consulta o que o projeto usa."
+      details="Usa os mecanismos oficiais de cada provedor. Você decide, projeto a projeto, o que pode ser lido. Só leitura: nada é criado, alterado ou apagado nas contas."
     >
       {!hub.settled ? <LoadingState>Lendo as conexões cloud…</LoadingState> : null}
       {hub.settled && hub.value === null ? (
@@ -50,58 +60,57 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
 
       {hub.value ? (
         <>
-          <PageSection title="Provedores disponíveis">
-            <ul className={styles.rows}>
-              {hub.value.providers.map((provider) => (
-                <li key={provider.provider} className={styles.row}>
-                  <div className={styles.rowHead}>
-                    <span className={styles.rowTitle}>{provider.name}</span>
-                    <span className={styles.meta}>
-                      {provider.mechanisms.length} {provider.mechanisms.length === 1 ? 'mecanismo' : 'mecanismos'} ·{' '}
-                      {provider.capabilities.length} leituras
-                    </span>
-                  </div>
-                  <p className={styles.meta}>{provider.mechanisms.map((mechanism) => mechanism.label).join(' · ')}</p>
-                  {adding?.provider === provider.provider ? (
-                    <CloudConnectionForm
-                      provider={provider}
-                      busy={action.busy}
-                      onCancel={() => setAdding(null)}
-                      onSubmit={(input) =>
-                        void action
-                          .run(() => api.create(input), 'Não foi possível criar a conexão.', {
-                            success: (connection) => `Conexão gravada: ${CLOUD_STATUS[connection.status].label}.`
-                          })
-                          .then((ok) => ok && setAdding(null))
+          <PageSection title="Provedores" description="Escolha um provedor e adicione a conexão com o mecanismo oficial.">
+            {adding ? (
+              <CloudConnectionForm
+                key={adding.provider}
+                provider={adding}
+                busy={action.busy}
+                onCancel={() => setAdding(null)}
+                onSubmit={(input) =>
+                  void action
+                    .run(() => api.create(input), 'Não foi possível criar a conexão.', {
+                      success: (connection) => `Conexão gravada: ${CLOUD_STATUS[connection.status].label}.`
+                    })
+                    .then((ok) => ok && setAdding(null))
+                }
+              />
+            ) : (
+              <ul className={styles.cards} aria-label="Provedores cloud disponíveis">
+                {hub.value.providers.map((provider) => (
+                  <li key={provider.provider}>
+                    <CatalogCard
+                      title={provider.name}
+                      description={providerBlurb(provider)}
+                      action={
+                        <Button
+                          ref={triggerRef(provider.provider)}
+                          type="button"
+                          variant="outlined"
+                          disabled={action.busy}
+                          onClick={() => setAdding(provider)}
+                        >
+                          Adicionar conexão {provider.name}
+                        </Button>
                       }
                     />
-                  ) : (
-                    <div className={styles.actions}>
-                      <Button
-                        ref={triggerRef(provider.provider)}
-                        type="button"
-                        variant="outlined"
-                        disabled={action.busy}
-                        onClick={() => setAdding(provider)}
-                      >
-                        Adicionar conexão {provider.name}
-                      </Button>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
+                  </li>
+                ))}
+              </ul>
+            )}
           </PageSection>
 
-          <PageSection title="Conexões">
+          <PageSection title="Conexões" description="Contas já ligadas e o que cada identidade pode ler.">
             {action.error ? (
-              <p className={styles.error} role="alert">
+              <InlineNotice tone="danger" title="Não foi possível concluir">
                 {action.error}
-              </p>
+              </InlineNotice>
             ) : null}
             {action.notice ? <SuccessState>{action.notice.text}</SuccessState> : null}
             {hub.value.connections.length === 0 ? (
-              <p className={styles.meta}>Nenhuma conexão cloud configurada.</p>
+              <EmptyState title="Nenhuma conexão cloud">
+                Adicione um provedor acima. A credencial fica no mecanismo oficial, fora do Spock.
+              </EmptyState>
             ) : (
               <ul className={styles.rows}>
                 {hub.value.connections.map((connection) => (
