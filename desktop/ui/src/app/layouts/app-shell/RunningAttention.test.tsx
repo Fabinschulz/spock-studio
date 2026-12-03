@@ -37,19 +37,21 @@ describe('RunningAttention', () => {
   });
 
   it('sem nenhuma não aparece: a barra não ganha um "tudo parado" permanente', () => {
-    const { container } = renderItem(0);
+    renderItem(0);
 
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
-    expect(container.querySelector('svg')).not.toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
-  it('o ícone é decorativo e o foco chega ao link pelo teclado', async () => {
+  it('o orb e os pontos são decorativos e o foco chega ao link pelo teclado', async () => {
     const { container } = renderItem(2);
 
     await userEvent.tab();
 
     expect(screen.getByRole('link')).toHaveFocus();
-    expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    const decorative = container.querySelectorAll('[aria-hidden="true"]');
+    expect(decorative.length).toBeGreaterThan(0);
+    decorative.forEach((node) => expect(node.textContent).toBe(''));
   });
 
   it('não tem violações estruturais de acessibilidade', async () => {

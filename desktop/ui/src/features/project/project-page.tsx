@@ -1,14 +1,6 @@
 import { type SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  Page,
-  PageSection,
-  StatusChip,
-  SurfaceCard
-} from '@/shared/components';
+import { EmptyState, ErrorState, LoadingState, Page, PageSection, StatusChip, SurfaceCard } from '@/shared/components';
 import { executionPath, pathTo } from '@/shared/routing';
 import type { Discovery, RunSummary } from '@/shared/schema';
 import { formatRecentDateTime, runKindLabel } from '@/shared/utils';
@@ -143,7 +135,7 @@ function OverviewMetrics({ discovery, runs }: { discovery: Discovery; runs: numb
 
 function MoreSection() {
   return (
-    <PageSection title="Mais sobre o projeto" description="Telas dedicadas — o resumo aponta; o detalhe mora nelas.">
+    <PageSection title="Mais sobre o projeto" description="Telas dedicadas: o resumo aponta; o detalhe mora nelas.">
       <ul className={styles.moreGrid} aria-label="Mais sobre o projeto">
         {MORE_LINKS.map((link) => (
           <li key={link.to}>

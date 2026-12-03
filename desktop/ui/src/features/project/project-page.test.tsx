@@ -142,9 +142,7 @@ describe('Projeto · visão geral', () => {
     );
 
     const profile = (await screen.findByRole('heading', { name: 'Perfil tecnológico' })).closest('section')!;
-    expect(await within(profile).findByRole('list', { name: 'Tecnologias em destaque' })).toHaveTextContent(
-      'Next.js'
-    );
+    expect(await within(profile).findByRole('list', { name: 'Tecnologias em destaque' })).toHaveTextContent('Next.js');
     const detail = await openProfileDetails(profile);
     const technologies = within(detail).getByRole('list', { name: 'Tecnologias' });
     expect(technologies).toHaveTextContent('Next.js');
@@ -196,9 +194,7 @@ describe('Projeto · visão geral', () => {
     renderPage(client);
 
     const profile = (await screen.findByRole('heading', { name: 'Perfil tecnológico' })).closest('section')!;
-    expect(await within(profile).findByRole('list', { name: 'Tecnologias em destaque' })).toHaveTextContent(
-      'Next.js'
-    );
+    expect(await within(profile).findByRole('list', { name: 'Tecnologias em destaque' })).toHaveTextContent('Next.js');
     expect(client.request).toHaveBeenCalledWith(
       'engineering.analyze',
       { projectId: project.projectId },

@@ -17,3 +17,4 @@ export * from './container';
 export * from './logo';
 export * from './search-field';
 export * from './term';
+export * from './thinking-indicator';

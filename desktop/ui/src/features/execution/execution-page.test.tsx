@@ -102,6 +102,7 @@ describe('Execução', () => {
 
     expect(await screen.findByRole('heading', { name: 'Execução' })).toBeInTheDocument();
     expect(screen.getByText('Aguardando aprovação')).toBeInTheDocument();
+    expect(screen.getByTestId('execution-presence')).toHaveTextContent('Aguardando a sua aprovação');
     expect(screen.getByText('Arquitetura concluiu')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Aprovar' })).toBeEnabled();
     await expectNoA11yViolations(container);

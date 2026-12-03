@@ -52,7 +52,10 @@ export function RevisionsSection({ client, projectId }: { client: EngineClient; 
   const [showAll, setShowAll] = useState(false);
 
   return (
-    <PageSection title="Revisões do Harness" description="Histórico das aplicações. Arquivos de cada revisão abrem no painel.">
+    <PageSection
+      title="Revisões do Harness"
+      description="Histórico das aplicações. Arquivos de cada revisão abrem no painel."
+    >
       <ResourceView resource={revisions} loading="Lendo as revisões…" fallbackError="Não foi possível ler as revisões.">
         {(data) => <RevisionList data={data} showAll={showAll} onShowAll={() => setShowAll(true)} />}
       </ResourceView>
