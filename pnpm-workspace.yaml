@@ -11,4 +11,4 @@ allowBuilds:
 # a exceção vale só para a versão em uso e pode sair quando ela deixar de ser recente. Trocar a versão muda os avisos de
 # terceiros do instalador: rode `python docs/compliance/tools/generate_sbom.py` no mesmo PR, ou o CI de licenças falha.
 minimumReleaseAgeExclude:
-  - '@mariliz/ui-kit@0.10.1'
+  - '@mariliz/ui-kit@0.11.0'
