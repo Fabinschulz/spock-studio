@@ -38,8 +38,8 @@ describe('Conexões · visão geral', () => {
     const summaries = [...document.querySelectorAll('summary')].map((node) => node.textContent);
     expect(summaries).toEqual(expect.arrayContaining(['Conectadas (4)', 'Disponíveis para conectar (3)']));
     expect(screen.queryByRole('heading', { level: 2, name: 'Conectadas (4)' })).not.toBeInTheDocument();
-    expect(screen.getByText('6 conexões')).toBeInTheDocument();
-    expect(screen.getByText('2 precisam de atenção')).toBeInTheDocument();
+    expect(screen.getByText(/9 disponíveis/)).toBeInTheDocument();
+    expect(screen.getByText(/2 precisam de atenção/)).toBeInTheDocument();
   });
 
   it('abrir uma conexão com falha explica o que houve e o que fazer, e guarda o técnico para o suporte', async () => {

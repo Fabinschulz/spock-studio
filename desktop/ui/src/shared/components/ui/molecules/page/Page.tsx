@@ -6,6 +6,8 @@ import styles from './Page.module.scss';
 
 interface PageProps {
   title: ReactNode;
+  /** Contagem ou estado curto ao lado do título (ex.: "63 disponíveis"). */
+  meta?: ReactNode;
   /** Uma frase de contexto sob o título. A explicação longa vai para uma seção, não para aqui. */
   description?: ReactNode;
   /** O que a tela faz por dentro e o que ela garante: fica recolhido, para a frase de contexto continuar curta. */
@@ -21,7 +23,16 @@ interface PageProps {
   children?: ReactNode;
 }
 
-export function Page({ title, description, details, breadcrumb, actions, width = 'text', children }: PageProps) {
+export function Page({
+  title,
+  meta,
+  description,
+  details,
+  breadcrumb,
+  actions,
+  width = 'text',
+  children
+}: PageProps) {
   const trail = usePageTrail();
   const tabs = usePageTabs();
 
@@ -29,6 +40,7 @@ export function Page({ title, description, details, breadcrumb, actions, width =
     <div className={cn(styles.page, width === 'wide' && styles.wide)}>
       <PageHeader
         title={title}
+        meta={meta}
         description={description}
         details={details}
         breadcrumb={breadcrumb ?? trail}

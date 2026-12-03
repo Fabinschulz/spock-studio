@@ -24,6 +24,7 @@ describe('áreas · a que área uma tela pertence', () => {
     [paths.projectDatabase, 'work'],
     [paths.configure, 'work'],
     [paths.agents, 'connections'],
+    [paths.agentsIde, 'connections'],
     [paths.idea, 'work'],
     [paths.portfolio, 'more'],
     [paths.management, 'more'],

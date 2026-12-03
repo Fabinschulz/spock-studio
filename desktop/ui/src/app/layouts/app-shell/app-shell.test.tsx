@@ -333,15 +333,17 @@ describe('AppShell · áreas', () => {
     expect(within(areas()).getByRole('link', { name: 'Trabalho' })).toHaveAttribute('aria-current', 'true');
   });
 
-  it('Agentes de IA é um item de Conexões, e Pedidos já não divide a tela com ele', () => {
-    renderShell('/agentes', <Page title="Agentes de IA" />);
+  it('Agentes de IA é um item de Conexões e divide Pedir / Usar na IDE', () => {
+    renderShell('/agentes', <Page title="Pedir" />);
 
     expect(within(areas()).getByRole('link', { name: 'Conexões' })).toHaveAttribute('aria-current', 'true');
     expect(within(areaPanel('Conexões')).getByRole('link', { name: 'Agentes de IA' })).toHaveAttribute(
       'aria-current',
       'page'
     );
-    expect(screen.queryByRole('navigation', { name: /^Seções de/ })).not.toBeInTheDocument();
+    const sections = screen.getByRole('navigation', { name: 'Seções de Agentes de IA' });
+    expect(within(sections).getByRole('link', { name: 'Pedir' })).toHaveAttribute('aria-current', 'page');
+    expect(within(sections).getByRole('link', { name: 'Usar na IDE' })).toHaveAttribute('href', '/agentes/ide');
   });
 
   it('a Visão geral das conexões só fica marcada na própria tela, não nas telas abaixo do mesmo prefixo', () => {

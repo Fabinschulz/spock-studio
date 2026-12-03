@@ -1,8 +1,10 @@
 export * from './action-card';
+export * from './catalog-card';
 export * from './confirm-action';
 export * from './diff-view';
 export * from './disclosure';
 export * from './evidence-disclosure';
+export * from './filter-toolbar';
 export * from './page';
 export * from './page-header';
 export * from './page-section';
@@ -11,4 +13,5 @@ export * from './page-tabs';
 export * from './primary-action-footer';
 export * from './resource-view';
 export * from './section-card';
+export * from './surface-card';
 export * from './wizard-steps';

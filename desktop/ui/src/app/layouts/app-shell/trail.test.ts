@@ -26,6 +26,16 @@ describe('trailOf', () => {
       { label: 'Histórico do projeto', to: '/linha-do-tempo' },
       { label: 'Auditoria' }
     ]);
+    expect(trailOf('/agentes')).toEqual([
+      { label: 'Conexões', to: '/conexoes' },
+      { label: 'Agentes de IA', to: '/agentes' },
+      { label: 'Pedir' }
+    ]);
+    expect(trailOf('/agentes/ide')).toEqual([
+      { label: 'Conexões', to: '/conexoes' },
+      { label: 'Agentes de IA', to: '/agentes' },
+      { label: 'Usar na IDE' }
+    ]);
   });
 
   it('Revisar e Conexões são áreas com tela própria', () => {

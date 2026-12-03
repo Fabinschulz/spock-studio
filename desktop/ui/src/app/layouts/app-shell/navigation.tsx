@@ -277,9 +277,23 @@ const CONNECTIONS: NavArea = {
       label: 'Agentes de IA',
       summary: 'Ferramentas de IA deste computador',
       icon: <UserNetworkIcon fontSize="small" />,
-      description: 'Peça a uma ferramenta de IA instalada neste computador que leia o projeto e responda.',
-      keywords: 'assistentes especializados',
-      to: pathTo('agents')
+      description: 'Peça a uma ferramenta de IA instalada neste computador ou ligue o Spock na sua IDE.',
+      keywords: 'assistentes especializados MCP IDE',
+      to: pathTo('agents'),
+      tabs: [
+        {
+          id: 'agents-ask',
+          label: 'Pedir',
+          to: pathTo('agents'),
+          keywords: 'agente local perguntar ferramenta CLI'
+        },
+        {
+          id: 'agents-ide',
+          label: 'Usar na IDE',
+          to: pathTo('agentsIde'),
+          keywords: 'MCP Cursor Claude Codex Gemini configurar diagnóstico'
+        }
+      ]
     }
   ]
 };
