@@ -53,5 +53,16 @@ export const ptBR: MessageTree = {
   notifications: {
     title: 'Notificações',
     description: 'Escolha quais avisos do sistema operacional o Spock Studio pode mostrar neste computador.'
+  },
+  updates: {
+    title: 'Atualizações',
+    description: 'Versão instalada e checagem manual do canal de releases. A instalação automática assinada vem depois.',
+    current: 'Versão instalada',
+    check: 'Procurar atualização',
+    checking: 'Consultando o canal…',
+    none: 'Nenhuma release mais nova neste canal.',
+    newer: 'Há uma versão mais nova disponível.',
+    integrity:
+      'Confira o SHA256SUMS.txt publicado com o instalador antes de substituir a versão atual. Sem assinatura de código ainda não há atualização automática.'
   }
 };

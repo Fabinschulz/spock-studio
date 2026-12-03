@@ -3,13 +3,15 @@ using Mariliz.Application.Settings;
 
 namespace Mariliz.Application.Protocol;
 
-internal sealed class SettingsRequestHandler(INotificationPreferenceStore notifications, ILocalePreferenceStore locales) : IRequestHandler
+internal sealed class SettingsRequestHandler(
+    INotificationPreferenceStore notifications,
+    ILocalePreferenceStore locales,
+    UpdateChecker updates,
+    string currentVersion) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.Settings;
 
-    public Task<JsonObject> HandleAsync(string method, RequestParams p, CancellationToken ct) => Task.FromResult(Handle(method, p));
-
-    public JsonObject Handle(string method, RequestParams p) => method switch
+    public async Task<JsonObject> HandleAsync(string method, RequestParams p, CancellationToken ct) => method switch
     {
         ProtocolMethods.SettingsNotificationsGet => Notifications(notifications.Get()),
         ProtocolMethods.SettingsNotificationsSet => Notifications(notifications.Save(new NotificationPreferences(
@@ -20,6 +22,7 @@ internal sealed class SettingsRequestHandler(INotificationPreferenceStore notifi
         ProtocolMethods.SettingsLocaleSet => Locale(locales.Save(new LocalePreferences(
             p.Has("uiLocale") ? p.Str("uiLocale") : locales.Get().UiLocale,
             p.Has("agentsLocale") ? p.Str("agentsLocale") : locales.Get().AgentsLocale))),
+        ProtocolMethods.SettingsUpdatesCheck => UpdateView(await updates.CheckAsync(currentVersion, ct)),
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
 
@@ -34,5 +37,17 @@ internal sealed class SettingsRequestHandler(INotificationPreferenceStore notifi
     {
         ["uiLocale"] = preferences.UiLocale,
         ["agentsLocale"] = preferences.AgentsLocale
+    };
+
+    private static JsonObject UpdateView(UpdateCheckResult result) => new()
+    {
+        ["currentVersion"] = result.CurrentVersion,
+        ["latestVersion"] = result.LatestVersion,
+        ["newerAvailable"] = result.NewerAvailable,
+        ["releaseUrl"] = result.ReleaseUrl,
+        ["releaseName"] = result.ReleaseName,
+        ["notes"] = result.Notes,
+        ["checkedAt"] = result.CheckedAt,
+        ["error"] = result.Error
     };
 }
