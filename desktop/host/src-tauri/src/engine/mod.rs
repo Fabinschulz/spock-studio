@@ -166,8 +166,23 @@ impl Engine {
             self.0.diagnostics.host(&format!(
                 "motor pronto (protocolo {PROTOCOL_VERSION}, versão {version})"
             ));
+            self.load_notification_prefs(app).await;
         }
         Ok(())
+    }
+
+    /// Cópia em memória das preferências de aviso: o motor é a fonte; o host só consulta depois do handshake.
+    async fn load_notification_prefs(&self, app: &AppHandle) {
+        match self
+            .request("settings.notifications.get", json!({}))
+            .await
+        {
+            Ok(prefs) => approval_notice::apply_prefs(app, &prefs),
+            Err(error) => self.0.diagnostics.host(&format!(
+                "não foi possível ler as preferências de notificação: {} ({})",
+                error.message, error.code
+            )),
+        }
     }
 
     fn pump(
