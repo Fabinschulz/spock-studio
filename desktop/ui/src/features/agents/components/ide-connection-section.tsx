@@ -117,7 +117,7 @@ function Setup({
         />
         <p className={styles.trust}>
           <Glyph name="check" size={14} />
-          Local e sob seu controle — a IDE só lê o projeto aberto no Spock.
+          Local e sob seu controle: a IDE só lê o projeto aberto no Spock.
         </p>
       </aside>
 

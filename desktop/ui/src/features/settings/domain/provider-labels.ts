@@ -78,8 +78,8 @@ export function keySource(provider: string): string {
 /** Uma linha no cartão de escolha (Minha IA). */
 const PROVIDER_BLURB: Record<string, string> = {
  openai: 'GPT e modelos da OpenAI',
- anthropic: 'Claude — API Anthropic',
- google: 'Gemini — Google AI Studio'
+ anthropic: 'Claude, API Anthropic',
+ google: 'Gemini, Google AI Studio'
 };
 
 export function providerBlurb(provider: string): string {

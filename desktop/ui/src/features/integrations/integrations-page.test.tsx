@@ -57,7 +57,7 @@ describe('Integrações · conexões', () => {
     const row = (await screen.findByText('GitHub da equipe')).closest('li')!;
     expect(within(row).getByText(/GitHub · octo/)).toBeInTheDocument();
     expect(within(row).getByText('Conectada')).toBeInTheDocument();
-    expect(within(row).getByText(/Escopos informados: repo, read:org/)).toBeInTheDocument();
+    expect(within(row).getByText(/Escopos: repo, read:org/)).toBeInTheDocument();
     expect(screen.queryByRole('form', { name: 'Nova conexão com GitHub' })).not.toBeInTheDocument();
     expect(container.innerHTML).not.toContain(token);
     expect(screen.getByText('GitHub da equipe conectada como octo.')).toBeInTheDocument();

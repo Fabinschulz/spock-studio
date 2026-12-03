@@ -6,6 +6,7 @@ import { useCallback, useMemo } from 'react';
 
 import { ConnectionsSection } from './components/connections-section';
 import { ProjectIntegrationsSection } from './components/project-integrations-section';
+import { formatConnectionsMeta } from './domain/labels';
 import styles from './integrations-page.module.scss';
 import { createIntegrationApi } from './service/integration-api';
 
@@ -25,8 +26,9 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
   return (
     <Page
       title="Serviços"
-      description="Conecte as ferramentas da equipe, como GitHub e Jira, e decida o que o Spock Studio pode ler em cada projeto."
-      details="As credenciais ficam protegidas neste computador e não aparecem em nenhuma tela."
+      meta={hub.value ? formatConnectionsMeta(hub.value.connections) : undefined}
+      description="Ferramentas da equipe (GitHub, Jira) e o que cada projeto pode ler."
+      details="As credenciais ficam só neste computador, no cofre do sistema, e não aparecem em nenhuma tela."
     >
       {!hub.settled ? <LoadingState>Lendo as integrações…</LoadingState> : null}
       {hub.settled && hub.value === null ? (
