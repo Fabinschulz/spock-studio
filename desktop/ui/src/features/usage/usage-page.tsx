@@ -39,8 +39,8 @@ export function UsagePage({ client, project }: { client: EngineClient; project: 
             infraestrutura com IA e a revisão de código.
           </p>
           <p>
-            A medida é em tokens: o Spock Studio não tem o preço dos modelos e não calcula valor em dinheiro. O limite de
-            tokens de cada execução fica em <Link to={pathTo('connectionsModels')}>Conexões › Modelos de IA</Link>.
+            A medida é em tokens: o Spock Studio não tem o preço dos modelos e não calcula valor em dinheiro. O limite
+            de tokens de cada execução fica em <Link to={pathTo('connectionsModels')}>Conexões › Modelos de IA</Link>.
           </p>
         </>
       }
@@ -58,11 +58,7 @@ export function UsagePage({ client, project }: { client: EngineClient; project: 
         </FilterChipRow>
         {project ? (
           <FilterChipRow aria-label="Filtrar por projeto">
-            <FilterChip
-              label="Todos os projetos"
-              selected={!onlyProject}
-              onClick={() => setOnlyProject(false)}
-            />
+            <FilterChip label="Todos os projetos" selected={!onlyProject} onClick={() => setOnlyProject(false)} />
             <FilterChip
               label={`Só ${project.displayName}`}
               selected={onlyProject}

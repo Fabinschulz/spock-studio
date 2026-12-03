@@ -23,16 +23,7 @@ interface PageProps {
   children?: ReactNode;
 }
 
-export function Page({
-  title,
-  meta,
-  description,
-  details,
-  breadcrumb,
-  actions,
-  width = 'text',
-  children
-}: PageProps) {
+export function Page({ title, meta, description, details, breadcrumb, actions, width = 'text', children }: PageProps) {
   const trail = usePageTrail();
   const tabs = usePageTabs();
 

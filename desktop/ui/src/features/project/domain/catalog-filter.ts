@@ -27,10 +27,7 @@ export function filterCatalogEntries(
   });
 }
 
-export function countCatalogByKind(
-  entries: readonly CatalogEntry[],
-  query: string
-): Record<string, number> {
+export function countCatalogByKind(entries: readonly CatalogEntry[], query: string): Record<string, number> {
   const filtered = filterCatalogEntries(entries, query, 'all');
   const counts: Record<string, number> = { all: filtered.length };
   for (const entry of filtered) {

@@ -29,10 +29,7 @@ export function ConnectionsSection({ api, catalog, connections, reach, onChanged
   const rowOwnsNotice = notice?.target !== undefined && connections.some((entry) => entry.id === notice.target);
 
   return (
-    <PageSection
-      title="Conexões"
-      description="Credencial de uma conta. O acesso aos dados fica no vínculo do projeto."
-    >
+    <PageSection title="Conexões" description="Credencial de uma conta. O acesso aos dados fica no vínculo do projeto.">
       {connections.length === 0 ? (
         <EmptyState>
           Você ainda não conectou nenhuma ferramenta. Escolha uma abaixo: o Spock Studio explica como pegar a

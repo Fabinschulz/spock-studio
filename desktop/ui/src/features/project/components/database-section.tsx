@@ -117,8 +117,8 @@ export function DatabaseSection({ client, projectId }: { client: EngineClient; p
             dele.
           </li>
           <li>
-            A IDE só faz consultas (leitura), com limite de linhas por resposta. Nunca grava no banco. Prefira um usuário
-            só de leitura.
+            A IDE só faz consultas (leitura), com limite de linhas por resposta. Nunca grava no banco. Prefira um
+            usuário só de leitura.
           </li>
         </ul>
       </Disclosure>
@@ -265,14 +265,9 @@ function DatabaseBody({ client, projectId, overview, onChanged }: BodyProps) {
         </InlineNotice>
       ) : null}
 
-      <PageSection
-        title="Bancos deste projeto"
-        description={formatDatabasesMeta(overview.databases.length)}
-      >
+      <PageSection title="Bancos deste projeto" description={formatDatabasesMeta(overview.databases.length)}>
         {overview.databases.length === 0 ? (
-          <EmptyState title="Nenhum banco configurado">
-            Preencha o formulário abaixo para ligar o primeiro.
-          </EmptyState>
+          <EmptyState title="Nenhum banco configurado">Preencha o formulário abaixo para ligar o primeiro.</EmptyState>
         ) : (
           <ul className={styles.rows} aria-label="Bancos configurados">
             {overview.databases.map((database) => (
