@@ -26,14 +26,21 @@ public sealed class NotificationPreferenceTests : IDisposable
     public void Protocolo_anuncia_e_atualiza()
     {
         var store = new FileNotificationPreferenceStore(_project.DataDir);
-        var session = new EngineSession("test", notifications: store);
+        var locales = new FileLocalePreferenceStore(_project.DataDir);
+        var session = new EngineSession("test", notifications: store, locales: locales);
         var hello = session.Handle("""{"v":1,"kind":"request","id":"0","method":"engine.hello","params":{"protocol":[1],"hostVersion":"t"}}""").Response;
         Assert.Contains("settings.notifications.get", hello["result"]!["capabilities"]!.AsArray().Select(node => node!.GetValue<string>()));
+        Assert.Contains("settings.locale.get", hello["result"]!["capabilities"]!.AsArray().Select(node => node!.GetValue<string>()));
 
         var updated = session.Handle("""{"v":1,"kind":"request","id":"1","method":"settings.notifications.set","params":{"approval":false,"syncFinished":true}}""").Response;
         Assert.Null(updated["error"]);
         Assert.False(updated["result"]!["approval"]!.GetValue<bool>());
         Assert.True(updated["result"]!["syncFinished"]!.GetValue<bool>());
         Assert.True(updated["result"]!["routineFailed"]!.GetValue<bool>());
+
+        var locale = session.Handle("""{"v":1,"kind":"request","id":"2","method":"settings.locale.set","params":{"uiLocale":"en","agentsLocale":"pt-BR"}}""").Response;
+        Assert.Null(locale["error"]);
+        Assert.Equal("en", locale["result"]!["uiLocale"]!.GetValue<string>());
+        Assert.Equal("pt-BR", locale["result"]!["agentsLocale"]!.GetValue<string>());
     }
 }

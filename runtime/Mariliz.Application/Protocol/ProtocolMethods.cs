@@ -166,6 +166,8 @@ public static class ProtocolMethods
 
     public const string SettingsNotificationsGet = "settings.notifications.get";
     public const string SettingsNotificationsSet = "settings.notifications.set";
+    public const string SettingsLocaleGet = "settings.locale.get";
+    public const string SettingsLocaleSet = "settings.locale.set";
 
     public static readonly IReadOnlyList<string> Configure =
         [Discover, ProjectArchitecture, Plan, Apply, Validate, Revert, Runs];
@@ -256,7 +258,8 @@ public static class ProtocolMethods
     public static readonly IReadOnlyList<string> Routine =
         [RoutineList, RoutineGet, RoutineSave, RoutineDelete, RoutineDuplicate, RoutineSetEnabled, RoutineRun, RoutineTemplates, RoutineStepCatalog, RoutineFromTemplate];
 
-    public static readonly IReadOnlyList<string> Settings = [SettingsNotificationsGet, SettingsNotificationsSet];
+    public static readonly IReadOnlyList<string> Settings =
+        [SettingsNotificationsGet, SettingsNotificationsSet, SettingsLocaleGet, SettingsLocaleSet];
 
     public static readonly IReadOnlyList<string> Engineering = [EngineeringProfile, EngineeringAnalyze, EngineeringKnowledge, EngineeringHarness, EngineeringRevisions, EngineeringCatalog, EngineeringMcp, EngineeringPolicy];
 }

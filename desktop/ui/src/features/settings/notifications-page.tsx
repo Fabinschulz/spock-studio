@@ -1,6 +1,7 @@
 import { tauriEngineClient } from '@/shared/api';
 import { InlineNotice, Page, PageSection, ResourceView } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
+import { useLocale } from '@/shared/i18n';
 import type { NotificationPreferences } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState } from 'react';
@@ -8,6 +9,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { createNotificationsApi } from './service/notifications-api';
 
 export function NotificationsPage() {
+  const { t } = useLocale();
   const api = useMemo(() => createNotificationsApi(tauriEngineClient), []);
   const load = useCallback(() => api.get(), [api]);
   const resource = useAsyncResource(load);
@@ -31,10 +33,7 @@ export function NotificationsPage() {
   };
 
   return (
-    <Page
-      title="Notificações"
-      description="Escolha quais avisos do sistema operacional o Spock Studio pode mostrar neste computador."
-    >
+    <Page title={t('notifications.title')} description={t('notifications.description')}>
       {message ? <InlineNotice tone="success">{message}</InlineNotice> : null}
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
       <ResourceView resource={resource} loading="Lendo as preferências…" fallbackError="Não foi possível ler as preferências.">

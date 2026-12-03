@@ -50,6 +50,10 @@ describe('trailOf', () => {
       { label: 'Configurações', to: '/configuracoes/diagnostico' },
       { label: 'Notificações' }
     ]);
+    expect(trailOf('/configuracoes/idioma')).toEqual([
+      { label: 'Configurações', to: '/configuracoes/diagnostico' },
+      { label: 'Idioma' }
+    ]);
     expect(trailOf('/configuracoes/diagnostico')).toEqual([
       { label: 'Configurações', to: '/configuracoes/diagnostico' },
       { label: 'Diagnóstico' }
