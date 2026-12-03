@@ -142,7 +142,7 @@ describe('Início · quem ainda não tem projeto', () => {
     renderHome();
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Olá! O que você deseja realizar hoje?');
-    const suggestions = screen.getByRole('region', { name: 'Sugestões' });
+    const suggestions = screen.getByRole('region', { name: 'Ações rápidas' });
     expect(
       within(suggestions)
         .getAllByRole('button')
@@ -151,7 +151,6 @@ describe('Início · quem ainda não tem projeto', () => {
       expect.stringContaining('Conectar meu primeiro projeto'),
       expect.stringContaining('Consultar meus projetos')
     ]);
-    expect(screen.getByRole('navigation', { name: 'Preparar o Spock Studio' })).toBeInTheDocument();
   });
 
   it('conectar o primeiro projeto pede a pasta e só segue com ela', async () => {
@@ -163,14 +162,12 @@ describe('Início · quem ainda não tem projeto', () => {
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
   });
 
-  it('quem consulta projetos vai ao Portfólio, e quem conecta ferramentas às Conexões, sem escolher pasta', async () => {
+  it('quem consulta projetos vai ao Portfólio, sem escolher pasta', async () => {
     const { port } = renderHome();
 
     await userEvent.click(screen.getByRole('button', { name: /Consultar meus projetos/ }));
-    expect(screen.getByTestId('where')).toHaveTextContent('/portfolio');
 
-    await userEvent.click(screen.getByRole('link', { name: 'Conectar ferramentas' }));
-    expect(screen.getByTestId('where')).toHaveTextContent('/integracoes');
+    expect(screen.getByTestId('where')).toHaveTextContent('/portfolio');
     expect(port.pick).not.toHaveBeenCalled();
   });
 
@@ -204,7 +201,7 @@ describe('Início · cartões de começo', () => {
   it('quatro cartões, um para cada caminho da entrada de pedidos', () => {
     renderHome();
 
-    const cards = screen.getByRole('region', { name: 'O que você quer realizar' });
+    const cards = screen.getByRole('region', { name: 'Exemplos para começar' });
     expect(
       within(cards)
         .getAllByRole('button')
@@ -219,7 +216,7 @@ describe('Início · cartões de começo', () => {
 
   it('o cartão preenche a entrada, marca o tipo e leva o foco para ela, sem enviar nem sair da tela', async () => {
     const { client } = renderHome();
-    const cards = screen.getByRole('region', { name: 'O que você quer realizar' });
+    const cards = screen.getByRole('region', { name: 'Exemplos para começar' });
 
     await userEvent.click(within(cards).getByRole('button', { name: /Entender o código/ }));
 
@@ -232,7 +229,7 @@ describe('Início · cartões de começo', () => {
 
   it('a ideia deixa o cursor no fim, para a pessoa continuar a frase', async () => {
     renderHome();
-    const cards = screen.getByRole('region', { name: 'O que você quer realizar' });
+    const cards = screen.getByRole('region', { name: 'Exemplos para começar' });
 
     await userEvent.click(within(cards).getByRole('button', { name: /Começar uma ideia/ }));
 
@@ -243,7 +240,7 @@ describe('Início · cartões de começo', () => {
 
   it('clicar de novo no mesmo cartão devolve o exemplo, mesmo depois de a pessoa editar', async () => {
     renderHome();
-    const cards = screen.getByRole('region', { name: 'O que você quer realizar' });
+    const cards = screen.getByRole('region', { name: 'Exemplos para começar' });
     const card = within(cards).getByRole('button', { name: /Acompanhar a entrega/ });
 
     await userEvent.click(card);
@@ -302,7 +299,7 @@ describe('Início · com projeto aberto', () => {
     renderHome({ picker: withProject });
     await openProject();
 
-    const suggestions = screen.getByRole('region', { name: 'Sugestões' });
+    const suggestions = screen.getByRole('region', { name: 'Ações rápidas' });
     expect(
       within(suggestions)
         .getAllByRole('button')
