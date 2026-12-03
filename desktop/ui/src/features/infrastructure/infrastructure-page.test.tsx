@@ -151,7 +151,8 @@ function renderPage(client: EngineClient, project: typeof demo | null = demo) {
 }
 
 async function openWorkspace(name: 'Visão geral' | 'Desenhar' | 'Operar') {
-  await userEvent.click(await screen.findByRole('tab', { name }));
+  // O nome da aba é o rótulo visível seguido da dica, para o nome acessível conter o que se vê.
+  await userEvent.click(await screen.findByRole('tab', { name: new RegExp(`^${name}`) }));
 }
 
 const methods = (calls: { method: string }[]) => calls.map((call) => call.method);
