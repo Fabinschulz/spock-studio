@@ -5,6 +5,7 @@ import revisionsFixture from '@contracts/fixtures/engineering/revisions.json';
 import profileFixture from '@contracts/fixtures/engineering/profile.json';
 
 import type { EngineClient } from '@/shared/api';
+import { AppProviders } from '@/shared/components';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
@@ -95,13 +96,21 @@ const renderPage = (
   Screen: typeof ProjectPage = ProjectPage
 ) =>
   render(
-    <ProjectSelectionProvider picker={{ pick: vi.fn() }}>
-      <MemoryRouter>
-        <Screen client={client} project={selected} />
-        <LocationProbe />
-      </MemoryRouter>
-    </ProjectSelectionProvider>
+    <AppProviders>
+      <ProjectSelectionProvider picker={{ pick: vi.fn() }}>
+        <MemoryRouter>
+          <Screen client={client} project={selected} />
+          <LocationProbe />
+        </MemoryRouter>
+      </ProjectSelectionProvider>
+    </AppProviders>
   );
+
+async function openProfileDetails(profile: HTMLElement) {
+  const open = await within(profile).findByRole('button', { name: 'Ver detalhes do perfil' });
+  await userEvent.click(open);
+  return screen.findByRole('dialog');
+}
 
 describe('Projeto · visão geral', () => {
   it('mostra o inventário, a stack e as execuções reais do projeto', async () => {
@@ -119,13 +128,6 @@ describe('Projeto · visão geral', () => {
 
     expect(await screen.findByText('revisor')).toBeTruthy();
     expect(screen.getByText(/não gerenciado/)).toBeTruthy();
-    const profile = (await screen.findByRole('heading', { name: 'Perfil tecnológico' })).closest('section')!;
-    const technologies = await within(profile).findByRole('list', { name: 'Tecnologias' });
-    expect(technologies).toHaveTextContent('Next.js');
-    expect(technologies).toHaveTextContent('Framework web');
-    expect(within(profile).getByRole('list', { name: 'Ferramentas' })).toHaveTextContent('pnpm --dir web run test');
-    expect(within(profile).getByText(/Regra da stack JavaScript e TypeScript/)).toBeTruthy();
-    expect(within(profile).getByText(/Nenhuma ferramenta externa vinculada/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Configuração aplicada' })).toHaveAttribute(
       'href',
       '/execucao/run-aaaaaaaaaaaa'
@@ -138,6 +140,18 @@ describe('Projeto · visão geral', () => {
       { projectId: project.projectId },
       expect.anything()
     );
+
+    const profile = (await screen.findByRole('heading', { name: 'Perfil tecnológico' })).closest('section')!;
+    expect(await within(profile).findByRole('list', { name: 'Tecnologias em destaque' })).toHaveTextContent(
+      'Next.js'
+    );
+    const detail = await openProfileDetails(profile);
+    const technologies = within(detail).getByRole('list', { name: 'Tecnologias' });
+    expect(technologies).toHaveTextContent('Next.js');
+    expect(technologies).toHaveTextContent('Framework web');
+    expect(within(detail).getByRole('list', { name: 'Ferramentas' })).toHaveTextContent('pnpm --dir web run test');
+    expect(within(detail).getByText(/Regra da stack JavaScript e TypeScript/)).toBeTruthy();
+    expect(within(detail).getByText(/Nenhuma ferramenta externa vinculada/)).toBeTruthy();
   });
 
   it('mostra a situação de suporte de cada versão sem propor atualização', async () => {
@@ -152,11 +166,14 @@ describe('Projeto · visão geral', () => {
     };
     renderPage(clientWith([], true, knowledgeFixture, { ...profileFixture.compatibility, modules: [legacy] }));
 
-    const versions = await screen.findByRole('list', { name: 'Versões e suporte' });
+    const profile = (await screen.findByRole('heading', { name: 'Perfil tecnológico' })).closest('section')!;
+    await within(profile).findByRole('list', { name: 'Tecnologias em destaque' });
+    const detail = await openProfileDetails(profile);
+    const versions = within(detail).getByRole('list', { name: 'Versões e suporte' });
     expect(versions).toHaveTextContent('.NET net6.0');
     expect(versions).toHaveTextContent('Legado sem suporte');
     expect(versions).toHaveTextContent('Fim do suporte oficial em 2024-11-12.');
-    expect(screen.getByText(/Os agentes trabalham nas versões do projeto/)).toBeTruthy();
+    expect(within(detail).getByText(/Os agentes trabalham nas versões do projeto/)).toBeTruthy();
   });
 
   it('sem execuções, diz isso em vez de mostrar uma lista vazia', async () => {
@@ -179,7 +196,9 @@ describe('Projeto · visão geral', () => {
     renderPage(client);
 
     const profile = (await screen.findByRole('heading', { name: 'Perfil tecnológico' })).closest('section')!;
-    expect(await within(profile).findByRole('list', { name: 'Tecnologias' })).toHaveTextContent('Next.js');
+    expect(await within(profile).findByRole('list', { name: 'Tecnologias em destaque' })).toHaveTextContent(
+      'Next.js'
+    );
     expect(client.request).toHaveBeenCalledWith(
       'engineering.analyze',
       { projectId: project.projectId },
@@ -187,9 +206,10 @@ describe('Projeto · visão geral', () => {
     );
 
     await userEvent.click(within(profile).getByRole('button', { name: 'Atualizar perfil' }));
-    await userEvent.click(await within(profile).findByText(/Histórico de mudanças \(2\)/));
-    expect(within(profile).getByText('Next.js mudou de 16.0.1 para 16.1.0.')).toBeTruthy();
-    expect(within(profile).getByText('Perfil criado com 2 tecnologias.')).toBeTruthy();
+    const detail = await openProfileDetails(profile);
+    expect(within(detail).getByRole('list', { name: 'Tecnologias' })).toHaveTextContent('Next.js');
+    expect(within(detail).getByText('Next.js mudou de 16.0.1 para 16.1.0.')).toBeTruthy();
+    expect(within(detail).getByText('Perfil criado com 2 tecnologias.')).toBeTruthy();
   });
 
   it('não repete o Harness, as revisões nem o conhecimento: cada um tem a sua tela, e a visão geral aponta para elas', async () => {

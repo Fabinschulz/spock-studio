@@ -1,6 +1,14 @@
 import { type SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { Disclosure, EmptyState, ErrorState, LoadingState, Page } from '@/shared/components';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  Page,
+  PageSection,
+  StatusChip,
+  SurfaceCard
+} from '@/shared/components';
 import { executionPath, pathTo } from '@/shared/routing';
 import type { Discovery, RunSummary } from '@/shared/schema';
 import { formatRecentDateTime, runKindLabel } from '@/shared/utils';
@@ -14,13 +22,36 @@ import { useProjectOverview } from './hooks/use-project-overview';
 import { ProjectPageFrame } from './project-page-frame';
 import styles from './project-page.module.scss';
 
-const INVENTORY_ROWS: readonly [string, keyof Discovery['inventory']][] = [
-  ['Agentes (assistentes de IA)', 'agents'],
-  ['Skills (instruções prontas)', 'skills'],
-  ['Regras', 'rules'],
-  ['Hooks (checagens automáticas)', 'hooks'],
-  ['Servidores MCP (conexões com ferramentas)', 'mcpServers'],
-  ['Evals (testes automáticos)', 'evals']
+const INVENTORY_ROWS: readonly [string, keyof Discovery['inventory'], string][] = [
+  ['Agentes', 'agents', 'Assistentes de IA'],
+  ['Skills', 'skills', 'Instruções prontas'],
+  ['Regras', 'rules', 'Regras do projeto'],
+  ['Hooks', 'hooks', 'Checagens automáticas'],
+  ['MCP', 'mcpServers', 'Conexões com ferramentas'],
+  ['Evals', 'evals', 'Testes automáticos']
+];
+
+const MORE_LINKS: readonly { to: string; title: string; blurb: string }[] = [
+  {
+    to: pathTo('projectHarness'),
+    title: 'Regras e assistentes',
+    blurb: 'Harness aplicado, conferido no disco, e revisões.'
+  },
+  {
+    to: pathTo('projectKnowledge'),
+    title: 'Conhecimento',
+    blurb: 'O que os agentes podem ler e o que fica de fora.'
+  },
+  {
+    to: pathTo('projectArchitecture'),
+    title: 'Arquitetura',
+    blurb: 'O que o código é hoje e a avaliação do agente.'
+  },
+  {
+    to: pathTo('projectDatabase'),
+    title: 'Banco de dados',
+    blurb: 'Consulta nas IDEs, com a senha só neste computador.'
+  }
 ];
 
 /** O Harness aplicado e o conhecimento têm tela própria, para esta não virar um relatório sem fim. */
@@ -36,89 +67,128 @@ function ProjectOverview({ client, project }: { client: EngineClient; project: S
   const overview = useProjectOverview(client, project.projectId);
 
   return (
-    <Page title={project.displayName} description={<span className={styles.path}>{project.displayPath}</span>}>
+    <Page
+      title={project.displayName}
+      description={<span className={styles.path}>{project.displayPath}</span>}
+      width="wide"
+    >
       {overview.status === 'loading' ? <LoadingState>Lendo o projeto…</LoadingState> : null}
       {overview.status === 'error' ? <ErrorState onRetry={overview.retry}>{overview.message}</ErrorState> : null}
       {overview.status === 'ready' ? (
         <>
+          <OverviewMetrics discovery={overview.discovery} runs={overview.runs.length} />
           <ProfileSection client={client} projectId={project.projectId} />
-          <Disclosure summary="O que já existe">
-            <InventorySection discovery={overview.discovery} />
-          </Disclosure>
-          <Disclosure summary={`Execuções${overview.runs.length > 0 ? ` (${overview.runs.length})` : ''}`}>
+          <InventorySection discovery={overview.discovery} />
+          <PageSection title="Execuções" description="Pedidos e configurações recentes deste projeto.">
             <RunsSection runs={overview.runs} />
-          </Disclosure>
-          <Disclosure summary="Aprovações automáticas">
-            <PermissionRulesSection client={client} projectId={project.projectId} />
-          </Disclosure>
+          </PageSection>
+          <PermissionRulesSection client={client} projectId={project.projectId} />
         </>
       ) : null}
-      <Disclosure summary="Mais sobre o projeto">
-        <MoreSection />
-      </Disclosure>
+      <MoreSection />
     </Page>
+  );
+}
+
+function OverviewMetrics({ discovery, runs }: { discovery: Discovery; runs: number }) {
+  const managed = INVENTORY_ROWS.reduce(
+    (total, [, key]) => total + discovery.inventory[key].filter((item) => item.managed).length,
+    0
+  );
+  const total = INVENTORY_ROWS.reduce((sum, [, key]) => sum + discovery.inventory[key].length, 0);
+
+  return (
+    <ul className={styles.metrics} aria-label="Resumo rápido">
+      <li>
+        <SurfaceCard className={styles.metricCard}>
+          <p className={styles.metricLabel}>Capacidades</p>
+          <p className={styles.metricValue}>{total}</p>
+          <p className={styles.metricHint}>{managed} gerenciadas pelo Spock</p>
+        </SurfaceCard>
+      </li>
+      <li>
+        <SurfaceCard className={styles.metricCard}>
+          <p className={styles.metricLabel}>Execuções</p>
+          <p className={styles.metricValue}>{runs}</p>
+          <p className={styles.metricHint}>{runs === 0 ? 'Nenhuma ainda' : 'Na lista abaixo'}</p>
+        </SurfaceCard>
+      </li>
+      <li>
+        <SurfaceCard className={styles.metricCard}>
+          <p className={styles.metricLabel}>Git</p>
+          <p className={styles.metricValue}>{discovery.git.isRepository ? 'Repositório' : 'Sem git'}</p>
+          <p className={styles.metricHint}>
+            {discovery.git.isRepository
+              ? discovery.git.hasUncommittedChanges
+                ? 'Há mudanças locais'
+                : 'Working tree limpa'
+              : 'Pasta sem repositório'}
+          </p>
+        </SurfaceCard>
+      </li>
+      <li>
+        <SurfaceCard className={styles.metricCard}>
+          <p className={styles.metricLabel}>Stacks</p>
+          <p className={styles.metricValue}>{discovery.stacks.length}</p>
+          <p className={styles.metricHint}>
+            {discovery.stacks.length === 0
+              ? 'Nenhuma detectada'
+              : discovery.stacks.map((stack) => stack.name).join(', ')}
+          </p>
+        </SurfaceCard>
+      </li>
+    </ul>
   );
 }
 
 function MoreSection() {
   return (
-    <ul className={styles.rows} aria-label="Mais sobre o projeto">
-      <li className={styles.row}>
-        <span>
-          <Link to={pathTo('projectHarness')}>Regras e assistentes</Link>
-          <span className={styles.meta}> · o Harness aplicado no projeto, conferido contra o disco, e as revisões</span>
-        </span>
-      </li>
-      <li className={styles.row}>
-        <span>
-          <Link to={pathTo('projectKnowledge')}>Conhecimento</Link>
-          <span className={styles.meta}> · o que os agentes podem ler do projeto e o que fica de fora</span>
-        </span>
-      </li>
-      <li className={styles.row}>
-        <span>
-          <Link to={pathTo('projectArchitecture')}>Arquitetura</Link>
-          <span className={styles.meta}>
-            {' '}
-            · o que o código é hoje e a avaliação do seu agente contra as referências
-          </span>
-        </span>
-      </li>
-      <li className={styles.row}>
-        <span>
-          <Link to={pathTo('projectDatabase')}>Banco de dados</Link>
-          <span className={styles.meta}>
-            {' '}
-            · ligue um banco às IDEs, só para consulta, com a senha só neste computador
-          </span>
-        </span>
-      </li>
-    </ul>
+    <PageSection title="Mais sobre o projeto" description="Telas dedicadas — o resumo aponta; o detalhe mora nelas.">
+      <ul className={styles.moreGrid} aria-label="Mais sobre o projeto">
+        {MORE_LINKS.map((link) => (
+          <li key={link.to}>
+            <SurfaceCard className={styles.moreCard}>
+              <h3 className={styles.moreTitle}>
+                <Link to={link.to}>{link.title}</Link>
+              </h3>
+              <p className={styles.moreBlurb}>{link.blurb}</p>
+            </SurfaceCard>
+          </li>
+        ))}
+      </ul>
+    </PageSection>
   );
 }
 
 function InventorySection({ discovery }: { discovery: Discovery }) {
   return (
-    <ul className={styles.rows} aria-label="O que já existe">
-      {INVENTORY_ROWS.map(([label, key]) => {
-        const items = discovery.inventory[key];
-        const unmanaged = items.some((item) => !item.managed);
-        return (
-          <li key={key} className={styles.row}>
-            <span>
-              <span className={styles.rowTitle}>{label}</span>
-              {items.length > 0 ? (
-                <span className={styles.meta}> {items.map((item) => item.name).join(', ')}</span>
-              ) : null}
-            </span>
-            <span className={styles.end}>
-              {items.length > 0 ? items.length : 'nenhum'}
-              {unmanaged ? ' · não gerenciado' : ''}
-            </span>
-          </li>
-        );
-      })}
-    </ul>
+    <PageSection title="O que já existe" description="Inventário do Harness e das ferramentas neste projeto.">
+      <ul className={styles.inventoryGrid} aria-label="O que já existe">
+        {INVENTORY_ROWS.map(([label, key, hint]) => {
+          const items = discovery.inventory[key];
+          const unmanaged = items.some((item) => !item.managed);
+          return (
+            <li key={key}>
+              <SurfaceCard className={styles.inventoryCard}>
+                <div className={styles.inventoryHead}>
+                  <h3 className={styles.inventoryTitle}>{label}</h3>
+                  <StatusChip tone={items.length === 0 ? 'neutral' : unmanaged ? 'warning' : 'success'}>
+                    {items.length > 0 ? items.length : 'nenhum'}
+                    {unmanaged ? ' · não gerenciado' : ''}
+                  </StatusChip>
+                </div>
+                <p className={styles.inventoryHint}>{hint}</p>
+                {items.length > 0 ? (
+                  <p className={styles.inventoryNames}>{items.map((item) => item.name).join(', ')}</p>
+                ) : (
+                  <p className={styles.inventoryNames}>Nada neste tipo.</p>
+                )}
+              </SurfaceCard>
+            </li>
+          );
+        })}
+      </ul>
+    </PageSection>
   );
 }
 
