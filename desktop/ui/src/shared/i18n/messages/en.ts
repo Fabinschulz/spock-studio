@@ -51,7 +51,21 @@ export const en: MessageTree = {
   },
   notifications: {
     title: 'Notifications',
-    description: 'Choose which operating-system notices Spock Studio may show on this computer.'
+    description: 'Choose which operating-system notices Spock Studio may show on this computer.',
+    loading: 'Reading preferences…',
+    loadError: 'Could not read preferences.',
+    saved: 'Preferences saved.',
+    saveError: 'Could not save preferences.',
+    sectionTitle: 'System notices',
+    sectionHint: 'Copy is intentionally generic: nothing from the project leaves for the notification center.',
+    approval: 'Pending approval',
+    approvalHint: 'When a run waits for your decision and the window is not in view.',
+    routineFailed: 'Routine failure',
+    routineFailedHint: 'When a routine ends in failure.',
+    syncFinished: 'Sync finished',
+    syncFinishedHint: 'When an integration sync finishes successfully or partially.',
+    on: 'On',
+    off: 'Off'
   },
   updates: {
     title: 'Updates',
@@ -61,6 +75,7 @@ export const en: MessageTree = {
     checking: 'Checking the channel…',
     none: 'No newer release on this channel.',
     newer: 'A newer version is available.',
+    integrityTitle: 'Integrity',
     integrity:
       'Verify the SHA256SUMS.txt published with the installer before replacing the current version. Without code signing there is no automatic update yet.'
   }
