@@ -24,7 +24,7 @@ export function CapabilityCards({ onPick }: CapabilityCardsProps) {
   return (
     <section className={styles.section} aria-labelledby={titleId}>
       <h2 id={titleId} className={styles.title}>
-        O que você pode pedir
+        O que você quer realizar
       </h2>
       <ul className={styles.grid} role="list">
         {ASK_STARTERS.map((starter) => (

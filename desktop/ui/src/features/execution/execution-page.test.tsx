@@ -187,7 +187,7 @@ describe('Execução', () => {
     act(() => emit(event(4, 'run.completed', { state: 'completed_with_limitations' })));
     expect(await screen.findByText('trecho visível')).toBeInTheDocument();
     expect(screen.getByText('Concluído com limitações')).toBeInTheDocument();
-    expect(screen.getByText('O que aconteceu').closest('section')?.querySelectorAll('li')).toHaveLength(4);
+    expect(screen.getByRole('list', { name: 'O que aconteceu' }).querySelectorAll('li')).toHaveLength(4);
   });
 
   it('liga a escuta antes do primeiro retrato e avisa quando a escuta falha', async () => {
@@ -239,7 +239,7 @@ describe('Execução', () => {
       </AppProviders>
     );
 
-    expect(await screen.findByRole('heading', { name: 'Uso do modelo' })).toBeInTheDocument();
+    expect(await screen.findByText('Uso do modelo')).toBeInTheDocument();
     expect(screen.getByText(/2 chamada\(s\) · 900 tokens de entrada · 300 de saída/)).toBeInTheDocument();
     unmount();
 
@@ -249,7 +249,7 @@ describe('Execução', () => {
       </AppProviders>
     );
     expect(await screen.findByText('Concluído com limitações')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Uso do modelo' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Uso do modelo')).not.toBeInTheDocument();
   });
 
   it('mostra a opinião do juiz por modelo como registro, com notas, justificativa e o modelo, sem decidir o resultado', async () => {
@@ -278,7 +278,7 @@ describe('Execução', () => {
       </AppProviders>
     );
 
-    expect(await screen.findByRole('heading', { name: 'Avaliação por modelo' })).toBeInTheDocument();
+    expect(await screen.findByText('Avaliação por modelo')).toBeInTheDocument();
     expect(screen.getByText(/Ela não decide o resultado da execução/)).toBeInTheDocument();
     expect(screen.getByText('Algum critério ficou abaixo da nota mínima.')).toBeInTheDocument();
     expect(screen.getByText('Qualidade do plano: 2 de 5 (abaixo do mínimo)')).toBeInTheDocument();
@@ -310,7 +310,7 @@ describe('Execução', () => {
 
     expect(await screen.findByText('Avaliando o resultado com o juiz por modelo')).toBeInTheDocument();
     expect(screen.getByText('O juiz por modelo não rodou')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Avaliação por modelo' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Avaliação por modelo')).not.toBeInTheDocument();
   });
 
   const proposing: WorkflowSnapshot = {
@@ -471,7 +471,7 @@ describe('Execução', () => {
       </AppProviders>
     );
 
-    expect(await screen.findByRole('heading', { name: 'Etapas' })).toBeInTheDocument();
+    expect(await screen.findByText(/^Etapas \(/)).toBeInTheDocument();
     expect(screen.getByText('Contexto do projeto').closest('li')).toHaveTextContent('1 trecho(s) recuperado(s)');
     expect(screen.getByText('Planejamento').closest('li')).toHaveTextContent('Em andamento · Agente, versão 1');
     const evidence = screen.getByText('docs/nota.md').closest('li')!;
@@ -561,7 +561,7 @@ describe('Execução', () => {
     );
 
     expect(await screen.findByRole('checkbox', { name: /Registrar a decisão de arquitetura/ })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Etapas' })).toBeInTheDocument();
+    expect(screen.getByText(/^Etapas \(/)).toBeInTheDocument();
     expect(screen.getByText('Aprovação').closest('li')).toHaveTextContent('Esperando a sua decisão');
     await expectNoA11yViolations(container);
   });

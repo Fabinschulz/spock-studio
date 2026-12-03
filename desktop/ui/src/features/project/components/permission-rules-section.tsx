@@ -44,9 +44,8 @@ export function PermissionRulesSection({ client, projectId }: { client: EngineCl
       >
         {(value) =>
           value.length === 0 ? (
-            <EmptyState>
-              Nenhuma regra neste projeto. Para criar uma, marque “Sempre permitir este tipo de ação neste projeto” ao
-              aprovar uma ação proposta.
+            <EmptyState title="Nenhuma regra ainda">
+              Para criar uma, marque “Sempre permitir este tipo de ação neste projeto” ao aprovar uma ação proposta.
             </EmptyState>
           ) : (
             <ul className={styles.rows} aria-label="Regras sempre permitir">

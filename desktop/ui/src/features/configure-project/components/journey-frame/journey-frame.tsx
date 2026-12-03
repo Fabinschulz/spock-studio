@@ -18,8 +18,8 @@ export function JourneyFrame({ step, issue, skipped, panel, live = false, onSele
   const focusPanelWhenShown = useRef(false);
 
   // Abrir o painel pelo botão leva o foco para ele: em janelas estreitas ele cobre o conteúdo, e o painel só tem texto,
-  // então sem isto o foco ficaria no botão, fora dele, e o Esc não teria a quem se dirigir. O painel que já nasce aberto
-  // (janela larga) não toma o foco: ele fica ao lado do conteúdo, não por cima.
+  // então sem isto o foco ficaria no botão, fora dele, e o Esc não teria a quem se dirigir. O painel começa fechado; só
+  // abre quando a pessoa pede.
   useEffect(() => {
     if (!showPanel || !focusPanelWhenShown.current) return;
     focusPanelWhenShown.current = false;

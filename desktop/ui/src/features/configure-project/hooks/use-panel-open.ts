@@ -32,13 +32,13 @@ function useFitsBeside(): boolean {
 }
 
 /**
- * Sem escolha da pessoa, o painel segue o espaço: aberto quando cabe ao lado do conteúdo, fechado quando o cobriria. A
- * escolha dela vale enquanto o espaço não muda de faixa; ao mudar, o painel volta a seguir o espaço.
+ * Começa fechado: o contexto só ocupa espaço quando a pessoa o pede. A escolha dela vale enquanto o espaço não muda de
+ * faixa (ao lado vs. por cima); ao mudar, o painel volta a começar fechado.
  */
 export function usePanelOpen() {
   const fits = useFitsBeside();
   const [choice, setChoice] = useState<{ open: boolean; fits: boolean } | null>(null);
-  const open = choice !== null && choice.fits === fits ? choice.open : fits;
+  const open = choice !== null && choice.fits === fits ? choice.open : false;
 
   const toggle = useCallback(() => setChoice({ open: !open, fits }), [open, fits]);
   const close = useCallback(() => setChoice({ open: false, fits }), [fits]);

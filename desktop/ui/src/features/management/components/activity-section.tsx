@@ -2,7 +2,8 @@ import { Disclosure, EmptyState, PageSection } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { ProjectIntegration } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import { Link } from 'react-router';
+import { Button } from '@mariliz/ui-kit';
+import { useNavigate } from 'react-router';
 
 import { summarizeActivity } from '../domain/activity-summary';
 import styles from '../management.module.scss';
@@ -10,14 +11,20 @@ import { Figure, Figures } from './figures';
 
 /** Só conta o que foi sincronizado: fonte sem sincronização não entra como zero atividade. */
 export function ActivitySection({ integrations }: { integrations: ProjectIntegration[] }) {
+  const navigate = useNavigate();
   const summary = summarizeActivity(integrations);
 
   return (
     <PageSection title="Atividades">
       {summary.total === 0 ? (
-        <EmptyState>
-          Não há dados de atividades: as fontes vinculadas ainda não trouxeram nenhum item. Sincronize em{' '}
-          <Link to={pathTo('integrations')}>Conexões › Serviços</Link>.
+        <EmptyState
+          action={
+            <Button type="button" variant="contained" onClick={() => navigate(pathTo('integrations'))}>
+              Sincronizar em Conexões
+            </Button>
+          }
+        >
+          Não há dados de atividades: as fontes vinculadas ainda não trouxeram nenhum item.
         </EmptyState>
       ) : (
         <>

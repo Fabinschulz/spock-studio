@@ -41,8 +41,8 @@ function List({ title, items, empty }: { title: string; items: readonly string[]
 }
 
 /**
- * O que o Spock entendeu, conferiu e fez com o pedido. Texto vindo do motor: a interface não escreve conclusão, só mostra o
- * que cada etapa deixou registrado, com as etapas à vista para quem quiser conferir.
+ * O que o Spock entendeu e o próximo passo ficam à vista; o detalhe do que foi lido e conferido fica recolhido até a
+ * pessoa pedir: o cartão responde primeiro à pergunta "e agora?".
  */
 export function BootResultCard({ record, onOpen, onChoose, onDismiss }: BootResultCardProps) {
   const result = record.result;
@@ -55,6 +55,13 @@ export function BootResultCard({ record, onOpen, onChoose, onDismiss }: BootResu
   }
 
   const showChanges = result.outcome === 'answered' || result.outcome === 'prepared' || result.outcome === 'handoff';
+  const detailCount =
+    result.done.length +
+    result.consulted.length +
+    (showChanges ? Math.max(result.changes.length, 1) : 0) +
+    result.validations.length +
+    result.pending.length;
+
   return (
     <section className={styles.card} aria-label="Resultado do preparo do pedido" aria-live="polite">
       <header className={styles.header}>
@@ -83,12 +90,6 @@ export function BootResultCard({ record, onOpen, onChoose, onDismiss }: BootResu
         </section>
       ) : null}
 
-      <List title="O que foi feito" items={result.done} />
-      <List title="O que foi consultado" items={result.consulted} />
-      {showChanges ? (
-        <List title="Alterações" items={result.changes} empty="Nenhuma alteração foi feita no projeto." />
-      ) : null}
-      <List title="O que foi conferido" items={result.validations} />
       {result.problems.length > 0 ? (
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>Problemas e limitações</h3>
@@ -101,7 +102,6 @@ export function BootResultCard({ record, onOpen, onChoose, onDismiss }: BootResu
           </InlineNotice>
         </section>
       ) : null}
-      <List title="Pendente" items={result.pending} />
 
       <footer className={styles.footer}>
         {result.nextStep ? <p className={styles.next}>Próximo passo: {result.nextStep}</p> : null}
@@ -116,6 +116,18 @@ export function BootResultCard({ record, onOpen, onChoose, onDismiss }: BootResu
           </Button>
         </div>
       </footer>
+
+      {detailCount > 0 ? (
+        <Disclosure summary="Ver o que foi conferido e alterado">
+          <List title="O que foi feito" items={result.done} />
+          <List title="O que foi consultado" items={result.consulted} />
+          {showChanges ? (
+            <List title="Alterações" items={result.changes} empty="Nenhuma alteração foi feita no projeto." />
+          ) : null}
+          <List title="O que foi conferido" items={result.validations} />
+          <List title="Pendente" items={result.pending} />
+        </Disclosure>
+      ) : null}
 
       {record.steps.length > 0 ? (
         <Disclosure summary={`Ver as etapas (${record.steps.length})`}>

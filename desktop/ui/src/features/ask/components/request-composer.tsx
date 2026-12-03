@@ -5,7 +5,15 @@ import { ArrowRightIcon, Button, TextField } from '@mariliz/ui-kit';
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 
-import { ASK_KINDS, ASK_OPTIONS, askNotice, suggestAskKind, type AskKind, type AskReadiness } from '../domain/intent';
+import {
+  ASK_KINDS,
+  ASK_OPTIONS,
+  askNextStep,
+  askNotice,
+  suggestAskKind,
+  type AskKind,
+  type AskReadiness
+} from '../domain/intent';
 import styles from './request-composer.module.scss';
 
 const MIN_TEXT = 3;
@@ -154,6 +162,13 @@ export function RequestComposer({
             ) : null}
           </InlineNotice>
         </div>
+      ) : null}
+
+      {trimmed.length >= MIN_TEXT ? (
+        <p className={styles.preview} role="status" aria-label="Prévia ao continuar" aria-live="polite">
+          <span className={styles.previewLabel}>Ao continuar</span>
+          {askNextStep(kind, { preparesOnHome: onRequest !== undefined })}
+        </p>
       ) : null}
 
       <div className={styles.footer}>

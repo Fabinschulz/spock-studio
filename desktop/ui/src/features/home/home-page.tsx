@@ -20,6 +20,7 @@ import { Link, useNavigate } from 'react-router';
 
 import { CapabilityCards } from './capability-cards';
 import { Hero } from './hero';
+import { HomeQuickActions } from './home-quick-actions';
 import styles from './home-page.module.scss';
 import { JourneyGrid, journeysFor, type Journey } from './journey-grid';
 import { RecentActivity } from './recent-activity';
@@ -61,6 +62,8 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   const boot = useBoot(bootApi);
   const lastProject = useRef<string | null>(null);
   const [prefill, setPrefill] = useState<ComposerPrefill | null>(null);
+  // A lista completa só abre sob pedido: o cartão do próximo passo já basta na maioria das visitas.
+  const [checklistOpen, setChecklistOpen] = useState(false);
 
   // O cartão só preenche a entrada: enviar continua sendo uma ação da pessoa, na própria entrada.
   const pickStarter = (starter: AskStarter) =>
@@ -112,17 +115,36 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
     if (await pick()) navigate(SETUP_STEPS[0]!.to);
   };
 
+  const dismissSetup = () => {
+    setChecklistOpen(false);
+    setSetupGuideVisible(false);
+  };
+
+  const showSetup = () => {
+    setChecklistOpen(true);
+    setSetupGuideVisible(true);
+  };
+
   const setupPending = countDone(setup) < SETUP_STEPS.length;
   // Quem pediu o guia (pelo botão Ajuda, por exemplo) o vê mesmo com tudo feito; sem escolha, ele só aparece enquanto falta passo.
   const setupVisible = setupGuide === 'shown' || (setupGuide !== 'hidden' && setupPending);
   const nextStep = setupVisible ? nextSetupStep(setup) : null;
+  // Lista completa: sob pedido explícito, ou quando a pessoa pediu o guia pelo Ajuda.
+  const showFullChecklist = setupVisible && (checklistOpen || setupGuide === 'shown');
 
   return (
     <div className={styles.page}>
       <Hero projectName={selected?.displayName ?? null} />
       <ErrorReportingNotice />
       {error ? <Alert severity="error" title="Não foi possível abrir o projeto" description={error} /> : null}
-      {nextStep ? <NextStepCard step={nextStep} onPickProject={() => void pickAndConfigure()} /> : null}
+      {nextStep && !showFullChecklist ? (
+        <NextStepCard
+          step={nextStep}
+          onPickProject={() => void pickAndConfigure()}
+          onDismiss={dismissSetup}
+          onShowAll={() => setChecklistOpen(true)}
+        />
+      ) : null}
       <RequestComposer
         prefill={prefill}
         findShortcuts={findShortcuts}
@@ -164,22 +186,19 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
         />
       ) : null}
       <CapabilityCards onPick={pickStarter} />
+      <HomeQuickActions />
       <JourneyGrid
         journeys={journeysFor({ hasProject: selected !== null, hasRecents: recents.length > 0 })}
         onStartJourney={(journey) => void startJourney(journey)}
       />
-      {setupVisible ? (
-        <SetupChecklist
-          status={setup}
-          onPickProject={() => void pickAndConfigure()}
-          onDismiss={() => setSetupGuideVisible(false)}
-        />
+      {showFullChecklist ? (
+        <SetupChecklist status={setup} onPickProject={() => void pickAndConfigure()} onDismiss={dismissSetup} />
       ) : null}
       {engineReady ? <RecentActivity client={client} /> : null}
       <RecentShortcuts />
       {setupPending && setupGuide === 'hidden' ? (
         <p className={styles.restore}>
-          <Button variant="text" color="inherit" size="small" onClick={() => setSetupGuideVisible(true)}>
+          <Button variant="text" color="inherit" size="small" onClick={showSetup}>
             Mostrar os primeiros passos
           </Button>
         </p>

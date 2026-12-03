@@ -107,15 +107,16 @@ describe('Pedido de engenharia', () => {
     expect(await screen.findByTestId('exec')).toBeInTheDocument();
   });
 
-  it('sem modelo configurado a opção fica desligada e leva às Configurações', async () => {
+  it('sem modelo configurado a opção fica desligada e leva a Conexões › Modelos', async () => {
     const client = clientFor('run-eng-2', { configured: false });
     renderPage(client);
 
     const option = await screen.findByRole('checkbox', { name: /Usar o modelo de IA/ });
-    expect(await screen.findByText(/Nenhum modelo está configurado/)).toBeInTheDocument();
+    expect(await screen.findByText('Sem modelo de IA configurado')).toBeInTheDocument();
     expect(option).toBeDisabled();
     expect(option).not.toBeChecked();
-    expect(screen.getByRole('button', { name: 'Salvar a chave em Configurações' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Configurar modelo' })).toBeInTheDocument();
+    expect(screen.getByText('O que sai do computador ao usar o modelo')).toBeInTheDocument();
   });
 
   it('se o motor não responde sobre o modelo, a opção também não é oferecida', async () => {
@@ -123,7 +124,7 @@ describe('Pedido de engenharia', () => {
     renderPage(client);
 
     const option = await screen.findByRole('checkbox', { name: /Usar o modelo de IA/ });
-    expect(await screen.findByText(/Nenhum modelo está configurado/)).toBeInTheDocument();
+    expect(await screen.findByText('Sem modelo de IA configurado')).toBeInTheDocument();
     expect(option).toBeDisabled();
   });
 
@@ -134,10 +135,9 @@ describe('Pedido de engenharia', () => {
     const option = await screen.findByRole('checkbox', { name: /Usar o modelo de IA/ });
     await waitFor(() => expect(option).toBeEnabled());
     expect(option).not.toBeChecked();
-    expect(option).toHaveAccessibleDescription(
-      /enviados ao provedor do modelo configurado em Conexões › Modelos de IA.*teto de tokens por execução.*Sem marcar, nada sai do seu computador/
-    );
-    expect(screen.queryByText(/Nenhum modelo está configurado/)).not.toBeInTheDocument();
+    expect(option).toHaveAccessibleDescription(/Opcional\. Exige modelo em Conexões › Modelos de IA/);
+    expect(screen.getByText('O que sai do computador ao usar o modelo')).toBeInTheDocument();
+    expect(screen.queryByText('Sem modelo de IA configurado')).not.toBeInTheDocument();
 
     await userEvent.type(screen.getByPlaceholderText(/descrever impacto/i), 'avaliar o módulo de cobrança');
     await userEvent.click(option);
@@ -223,7 +223,7 @@ describe('Pedido de engenharia', () => {
     );
 
     expect(await screen.findByRole('heading', { name: 'Pedido de engenharia' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Selecionar pasta' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Abrir um projeto' })).toBeInTheDocument();
     expect(client.calls).toHaveLength(0);
   });
 });

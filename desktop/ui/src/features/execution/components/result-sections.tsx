@@ -23,15 +23,13 @@ export function FailureNotice({ error }: { error: NonNullable<Result['error']> }
 
 export function Timeline({ items }: { items: readonly { seq: number; text: string }[] }) {
   return (
-    <PageSection title="O que aconteceu">
-      <ol className={styles.list} aria-live="polite">
-        {items.map((item) => (
-          <li key={item.seq} className={styles.row}>
-            {item.text}
-          </li>
-        ))}
-      </ol>
-    </PageSection>
+    <ol className={styles.list} aria-label="O que aconteceu" aria-live="polite">
+      {items.map((item) => (
+        <li key={item.seq} className={styles.row}>
+          {item.text}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -59,24 +57,20 @@ export function ImpactSection({ impact }: { impact: NonNullable<Result['impact']
 
 export function UsageSection({ usage }: { usage: NonNullable<Result['usage']> }) {
   return (
-    <PageSection title="Uso do modelo">
-      <p>
-        {usage.modelCalls} chamada(s) · {usage.inputTokens} tokens de entrada · {usage.outputTokens} de saída. Contado
-        pelo motor.
-      </p>
-    </PageSection>
+    <p>
+      {usage.modelCalls} chamada(s) · {usage.inputTokens} tokens de entrada · {usage.outputTokens} de saída. Contado
+      pelo motor.
+    </p>
   );
 }
 
 export function LimitationsSection({ limitations }: { limitations: Result['limitations'] }) {
   return (
-    <PageSection title="Limitações">
-      <ul className={styles.list}>
-        {limitations.map((item) => (
-          <li key={item.code}>{item.message}</li>
-        ))}
-      </ul>
-    </PageSection>
+    <ul className={styles.list} aria-label="Limitações">
+      {limitations.map((item) => (
+        <li key={item.code}>{item.message}</li>
+      ))}
+    </ul>
   );
 }
 

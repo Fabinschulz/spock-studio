@@ -12,14 +12,18 @@
 .model {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
-.note {
+.privacy {
   margin: 0;
-  padding-left: 2.5rem;
-  color: var(--color-text-muted, inherit);
   font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  color: var(--color-text-muted);
+}
+
+.noticeBody {
+  margin: 0 0 var(--space-2);
 }
 
 .actions {

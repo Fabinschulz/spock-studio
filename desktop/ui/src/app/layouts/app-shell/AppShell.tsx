@@ -119,8 +119,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   useScrollToTop(pathname, { focus: true, container: main });
 
   const runNotice = describeRunActivity(runActivity);
-  // A mesma leitura do indicador de execuções: a Central "Para revisar" não ganha um segundo ciclo de leitura.
+  // A mesma leitura do indicador de execuções: a Central "Para revisar" e a faixa de andamento não ganham outro ciclo.
   const reviewCount = runActivity?.awaitingApproval ?? 0;
+  const runningCount = runActivity?.running ?? 0;
 
   return (
     <div className={styles.shell}>
@@ -216,6 +217,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         panel={panel}
         connectionsAttention={connectionsAttention}
         reviewCount={reviewCount}
+        runningCount={runningCount}
         onPanelTab={togglePanelTab}
         onShortcuts={showSheet}
       />
