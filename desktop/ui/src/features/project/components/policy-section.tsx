@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { PageSection, ResourceView } from '@/shared/components';
+import { Disclosure, PageSection, ResourceView } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { AgentPolicy } from '@/shared/schema';
 import { useCallback } from 'react';
@@ -43,28 +43,32 @@ function PolicyBody({ policy }: { policy: AgentPolicy }) {
     .map((group) => ({ ...group, rules: policy.rules.filter((rule) => rule.decision === group.decision) }))
     .filter((group) => group.rules.length > 0);
 
+  const ruleCount = policy.rules.length;
+
   return (
     <>
       <p className={styles.meta}>
         O hook <span className={styles.mono}>{policy.script}</span> confere o que o Claude Code vai fazer, antes de
         acontecer: {listed(policy.watches)}. Ele só lê: não grava nada, não usa a rede e não chama outro agente.
       </p>
-      {groups.map((group) => (
-        <div key={group.decision}>
-          <h3 className={styles.subsection}>{group.title}</h3>
-          <ul className={styles.plainList} aria-label={group.title}>
-            {group.rules.map((rule) => (
-              <li key={rule.plain}>{rule.plain}</li>
-            ))}
-          </ul>
-        </div>
-      ))}
-      <h3 className={styles.subsection}>O que isso não garante</h3>
-      <ul className={styles.plainList} aria-label="Limites da política">
-        {policy.limits.map((limit) => (
-          <li key={limit}>{limit}</li>
+      <Disclosure summary={`Ver regras e limites (${ruleCount})`}>
+        {groups.map((group) => (
+          <div key={group.decision}>
+            <h3 className={styles.subsection}>{group.title}</h3>
+            <ul className={styles.plainList} aria-label={group.title}>
+              {group.rules.map((rule) => (
+                <li key={rule.plain}>{rule.plain}</li>
+              ))}
+            </ul>
+          </div>
         ))}
-      </ul>
+        <h3 className={styles.subsection}>O que isso não garante</h3>
+        <ul className={styles.plainList} aria-label="Limites da política">
+          {policy.limits.map((limit) => (
+            <li key={limit}>{limit}</li>
+          ))}
+        </ul>
+      </Disclosure>
     </>
   );
 }

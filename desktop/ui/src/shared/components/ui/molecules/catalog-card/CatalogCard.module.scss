@@ -9,9 +9,14 @@
   min-width: 0;
   height: 100%;
   padding: var(--space-4);
-  background: var(--color-surface);
-  border: var(--border-width) solid var(--color-border);
+  background: linear-gradient(
+    105deg,
+    color-mix(in srgb, var(--color-primary) 7%, var(--color-surface)) 0,
+    var(--color-surface) 3.5rem
+  );
+  border: var(--border-width) solid color-mix(in srgb, var(--color-primary) 16%, var(--color-border));
   border-radius: var(--radius-md);
+  box-shadow: inset 3px 0 0 var(--color-primary);
   transition:
     background-color var(--duration-fast) var(--ease),
     border-color var(--duration-fast) var(--ease);
