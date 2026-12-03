@@ -109,85 +109,96 @@ function ProfileContent({
   profile: TechnologyProfile;
   compatibility: Compatibility | null;
 }) {
+  const techCount = profile.technologies.length;
+  const empty = techCount === 0;
+  const summary =
+    techCount === 0
+      ? 'Detalhes do perfil'
+      : techCount === 1
+        ? 'Detalhes do perfil (1 tecnologia)'
+        : `Detalhes do perfil (${techCount} tecnologias)`;
+
   return (
     <>
       <p className={styles.meta}>
         Analisado {formatEngineDate(profile.analyzedAt)}. A análise lê os arquivos de configuração do projeto e não
         altera nenhum.
       </p>
+      {empty ? <p>A análise não identificou nenhuma tecnologia.</p> : null}
 
-      {profile.technologies.length === 0 ? <p>A análise não identificou nenhuma tecnologia.</p> : null}
-      <ul className={styles.rows} aria-label="Tecnologias">
-        {profile.technologies.map((technology) => (
-          <li key={technology.id} className={styles.row}>
-            <span>
-              <span className={styles.rowTitle}>{technology.name}</span>
-              <span className={styles.meta}>
-                {' '}
-                · {technology.category} ·{' '}
-                {technology.versions.length > 0 ? technology.versions.join(', ') : 'versão não declarada'} · em{' '}
-                {technology.roots.join(', ')}
-              </span>
-            </span>
-            <span className={styles.end}>{CONFIDENCE_LABEL[technology.confidence]}</span>
-          </li>
-        ))}
-      </ul>
-
-      {compatibility && compatibility.modules.length > 0 ? <VersionsList compatibility={compatibility} /> : null}
-
-      {profile.tooling.length > 0 ? (
-        <ul className={styles.rows} aria-label="Ferramentas">
-          {/* Dois módulos do projeto podem declarar a mesma ferramenta: a posição desempata a chave. */}
-          {profile.tooling.map((tool, index) => (
-            <li key={`${tool.kind}:${tool.name}:${index}`} className={styles.row}>
+      <Disclosure summary={summary} defaultOpen={empty}>
+        <ul className={styles.rows} aria-label="Tecnologias">
+          {profile.technologies.map((technology) => (
+            <li key={technology.id} className={styles.row}>
               <span>
-                <span className={styles.rowTitle}>{toolKindLabel(tool.kind)}</span>{' '}
-                {tool.command ? (
-                  <span className={styles.mono}>{tool.command}</span>
-                ) : (
-                  <span className={styles.meta}>{tool.name}</span>
-                )}
+                <span className={styles.rowTitle}>{technology.name}</span>
+                <span className={styles.meta}>
+                  {' '}
+                  · {technology.category} ·{' '}
+                  {technology.versions.length > 0 ? technology.versions.join(', ') : 'versão não declarada'} · em{' '}
+                  {technology.roots.join(', ')}
+                </span>
               </span>
+              <span className={styles.end}>{CONFIDENCE_LABEL[technology.confidence]}</span>
             </li>
           ))}
         </ul>
-      ) : null}
 
-      <h3 className={styles.subsection}>Conexões</h3>
-      {profile.connections.length === 0 ? (
-        <p className={styles.meta}>
-          Nenhuma ferramenta externa vinculada. Vincule repositório e gestão em{' '}
-          <Link to={pathTo('integrations')}>Conexões › Serviços</Link>.
-        </p>
-      ) : (
+        {compatibility && compatibility.modules.length > 0 ? <VersionsList compatibility={compatibility} /> : null}
+
+        {profile.tooling.length > 0 ? (
+          <ul className={styles.rows} aria-label="Ferramentas">
+            {/* Dois módulos do projeto podem declarar a mesma ferramenta: a posição desempata a chave. */}
+            {profile.tooling.map((tool, index) => (
+              <li key={`${tool.kind}:${tool.name}:${index}`} className={styles.row}>
+                <span>
+                  <span className={styles.rowTitle}>{toolKindLabel(tool.kind)}</span>{' '}
+                  {tool.command ? (
+                    <span className={styles.mono}>{tool.command}</span>
+                  ) : (
+                    <span className={styles.meta}>{tool.name}</span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        <h3 className={styles.subsection}>Conexões</h3>
+        {profile.connections.length === 0 ? (
+          <p className={styles.meta}>
+            Nenhuma ferramenta externa vinculada. Vincule repositório e gestão em{' '}
+            <Link to={pathTo('integrations')}>Conexões › Serviços</Link>.
+          </p>
+        ) : (
+          <ul className={styles.plainList}>
+            {profile.connections.map((connection) => (
+              <li key={`${connection.role}:${connection.resource}`}>
+                <span className={styles.rowTitle}>{connection.role}:</span> {connection.resource}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <h3 className={styles.subsection}>Como o Harness atende este perfil</h3>
         <ul className={styles.plainList}>
-          {profile.connections.map((connection) => (
-            <li key={`${connection.role}:${connection.resource}`}>
-              <span className={styles.rowTitle}>{connection.role}:</span> {connection.resource}
+          {profile.harness.map((guidance) => (
+            <li key={guidance.technology}>
+              <span className={styles.rowTitle}>{guidance.technology}:</span>{' '}
+              <span className={guidance.covered ? undefined : styles.warning}>{guidance.detail}</span>
             </li>
           ))}
         </ul>
-      )}
 
-      <h3 className={styles.subsection}>Como o Harness atende este perfil</h3>
-      <ul className={styles.plainList}>
-        {profile.harness.map((guidance) => (
-          <li key={guidance.technology}>
-            <span className={styles.rowTitle}>{guidance.technology}:</span>{' '}
-            <span className={guidance.covered ? undefined : styles.warning}>{guidance.detail}</span>
-          </li>
-        ))}
-      </ul>
-
-      <Disclosure className={styles.history} summary={<>Histórico de mudanças ({profile.history.length})</>}>
-        <ul>
-          {profile.history.slice(0, HISTORY_SHOWN).map((change, index) => (
-            <li key={`${change.at}:${index}`}>
-              <span className={styles.meta}>{formatEngineDate(change.at)}:</span> {changeText(change)}
-            </li>
-          ))}
-        </ul>
+        <Disclosure className={styles.history} summary={<>Histórico de mudanças ({profile.history.length})</>}>
+          <ul>
+            {profile.history.slice(0, HISTORY_SHOWN).map((change, index) => (
+              <li key={`${change.at}:${index}`}>
+                <span className={styles.meta}>{formatEngineDate(change.at)}:</span> {changeText(change)}
+              </li>
+            ))}
+          </ul>
+        </Disclosure>
       </Disclosure>
     </>
   );
