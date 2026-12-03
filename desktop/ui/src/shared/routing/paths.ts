@@ -33,6 +33,7 @@ export const paths = {
   settings: '/configuracoes',
   settingsAi: '/configuracoes/ia',
   settingsDiagnostics: '/configuracoes/diagnostico',
+  settingsNotifications: '/configuracoes/notificacoes',
   settingsAbout: '/configuracoes/sobre'
 } as const;
 

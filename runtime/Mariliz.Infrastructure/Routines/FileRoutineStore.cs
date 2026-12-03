@@ -16,6 +16,20 @@ public sealed class FileRoutineStore(string dataRoot) : IRoutineStore
             return ReadFile(PathOf(projectId)).OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase).ThenBy(item => item.Id, StringComparer.Ordinal).ToList();
     }
 
+    public IReadOnlyList<RoutineDefinition> All()
+    {
+        lock (_gate)
+        {
+            var folder = Path.Combine(dataRoot, "routines");
+            if (!Directory.Exists(folder)) return [];
+            return Directory.EnumerateFiles(folder, "*.json")
+                .SelectMany(ReadFile)
+                .OrderBy(item => item.ProjectId, StringComparer.Ordinal)
+                .ThenBy(item => item.Id, StringComparer.Ordinal)
+                .ToList();
+        }
+    }
+
     public RoutineDefinition? Find(string projectId, string routineId)
     {
         lock (_gate) return ReadFile(PathOf(projectId)).FirstOrDefault(item => item.Id == routineId);
@@ -64,6 +78,8 @@ public sealed class FileRoutineStore(string dataRoot) : IRoutineStore
         Name = source.Name,
         Description = source.Description,
         Trigger = source.Trigger,
+        IntervalHours = source.IntervalHours,
+        EventKind = source.EventKind,
         Enabled = source.Enabled,
         Version = source.Version,
         Steps = source.Steps.Select(step => new RoutineStep
@@ -73,7 +89,8 @@ public sealed class FileRoutineStore(string dataRoot) : IRoutineStore
             Input = step.Input.DeepClone()!.AsObject()
         }).ToList(),
         CreatedAt = source.CreatedAt,
-        UpdatedAt = source.UpdatedAt
+        UpdatedAt = source.UpdatedAt,
+        LastTriggeredAt = source.LastTriggeredAt
     };
 
     private sealed record Stored(IReadOnlyList<RoutineDefinition> Routines);

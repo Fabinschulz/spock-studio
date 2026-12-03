@@ -1,0 +1,39 @@
+using Mariliz.Application.Protocol;
+using Mariliz.Application.Settings;
+using Mariliz.Application.Tests.Support;
+using Mariliz.Infrastructure.Settings;
+
+namespace Mariliz.Application.Tests;
+
+public sealed class NotificationPreferenceTests : IDisposable
+{
+    private readonly TempProject _project = new();
+
+    public void Dispose() => _project.Dispose();
+
+    [Fact]
+    public void Salva_e_le_preferencias()
+    {
+        var store = new FileNotificationPreferenceStore(_project.DataDir);
+        Assert.True(store.Get().Approval);
+
+        var saved = store.Save(new NotificationPreferences(Approval: false, RoutineFailed: true, SyncFinished: true));
+        Assert.False(saved.Approval);
+        Assert.True(store.Get().SyncFinished);
+    }
+
+    [Fact]
+    public void Protocolo_anuncia_e_atualiza()
+    {
+        var store = new FileNotificationPreferenceStore(_project.DataDir);
+        var session = new EngineSession("test", notifications: store);
+        var hello = session.Handle("""{"v":1,"kind":"request","id":"0","method":"engine.hello","params":{"protocol":[1],"hostVersion":"t"}}""").Response;
+        Assert.Contains("settings.notifications.get", hello["result"]!["capabilities"]!.AsArray().Select(node => node!.GetValue<string>()));
+
+        var updated = session.Handle("""{"v":1,"kind":"request","id":"1","method":"settings.notifications.set","params":{"approval":false,"syncFinished":true}}""").Response;
+        Assert.Null(updated["error"]);
+        Assert.False(updated["result"]!["approval"]!.GetValue<bool>());
+        Assert.True(updated["result"]!["syncFinished"]!.GetValue<bool>());
+        Assert.True(updated["result"]!["routineFailed"]!.GetValue<bool>());
+    }
+}

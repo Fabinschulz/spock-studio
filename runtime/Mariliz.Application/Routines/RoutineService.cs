@@ -74,6 +74,7 @@ public sealed class RoutineService(
         if (steps.Count == 0) throw RoutineErrors.Invalid("A rotina precisa de ao menos um passo.");
         if (steps.Count > MaxSteps) throw RoutineErrors.Invalid($"A rotina aceita no máximo {MaxSteps} passos.");
 
+        var trigger = NormalizeTrigger(draft.Trigger, draft.IntervalHours, draft.EventKind);
         RoutineDefinition routine;
         if (string.IsNullOrWhiteSpace(draft.Id))
         {
@@ -86,7 +87,9 @@ public sealed class RoutineService(
                 ProjectId = projectId,
                 Name = name,
                 Description = description,
-                Trigger = RoutineTriggers.Manual,
+                Trigger = trigger.Trigger,
+                IntervalHours = trigger.IntervalHours,
+                EventKind = trigger.EventKind,
                 Enabled = draft.Enabled ?? true,
                 Version = 1,
                 Steps = steps,
@@ -104,7 +107,9 @@ public sealed class RoutineService(
             routine.Steps = steps;
             routine.Version = existing.Version + 1;
             routine.UpdatedAt = clock.UtcNow;
-            routine.Trigger = RoutineTriggers.Manual;
+            routine.Trigger = trigger.Trigger;
+            routine.IntervalHours = trigger.IntervalHours;
+            routine.EventKind = trigger.EventKind;
         }
 
         store.Save(routine);
@@ -119,7 +124,10 @@ public sealed class RoutineService(
             Truncate($"{source.Name} (cópia)", MaxName),
             source.Description,
             true,
-            source.Steps.Select(step => new RoutineStepDraft(null, step.CapabilityId, step.Input)).ToList()));
+            source.Steps.Select(step => new RoutineStepDraft(null, step.CapabilityId, step.Input)).ToList(),
+            source.Trigger,
+            source.IntervalHours,
+            source.EventKind));
     }
 
     public RoutineDefinition SetEnabled(string projectId, string routineId, bool enabled)
@@ -151,13 +159,14 @@ public sealed class RoutineService(
             template.Steps.Select(step => new RoutineStepDraft(null, step.CapabilityId, step.Input)).ToList()));
     }
 
-    public RunHandle Start(string projectId, string routineId)
+    public RunHandle Start(string projectId, string routineId, string? triggerOrigin = null)
     {
         var routine = Get(projectId, routineId);
         if (!routine.Enabled) throw RoutineErrors.Disabled();
         if (_dispatch is null) throw new EngineException("ROUTINE_NOT_BOUND", "As rotinas não estão ligadas ao motor.");
         if (!tracker.TryStart(projectId, RunKinds.Routine, out var run) || run is null) throw EngineErrors.RunInProgress();
 
+        var origin = string.IsNullOrWhiteSpace(triggerOrigin) ? RoutineTriggers.Manual : triggerOrigin.Trim();
         var journal = new RunJournal
         {
             RunId = run.RunId,
@@ -218,18 +227,18 @@ public sealed class RoutineService(
                             ["error"] = detail
                         });
                         Finish(journal, RunStates.Failed, detail);
-                        run.Complete(RunStates.Failed, Result(routine, journal, stepResults, detail));
+                        run.Complete(RunStates.Failed, Result(routine, journal, stepResults, detail, origin));
                         return;
                     }
                 }
 
                 Finish(journal, RunStates.Completed, null);
-                run.Complete(RunStates.Completed, Result(routine, journal, stepResults, null));
+                run.Complete(RunStates.Completed, Result(routine, journal, stepResults, null, origin));
             }
             catch (OperationCanceledException)
             {
                 Finish(journal, RunStates.Cancelled, null);
-                run.Complete(RunStates.Cancelled, Result(routine, journal, stepResults, null));
+                run.Complete(RunStates.Cancelled, Result(routine, journal, stepResults, null, origin));
             }
         });
 
@@ -244,18 +253,39 @@ public sealed class RoutineService(
         runs.SaveJournal(journal);
     }
 
-    private static JsonObject Result(RoutineDefinition routine, RunJournal journal, JsonArray steps, string? error) => new()
+    private static JsonObject Result(RoutineDefinition routine, RunJournal journal, JsonArray steps, string? error, string triggerOrigin) => new()
     {
         ["runId"] = journal.RunId,
         ["kind"] = RunKinds.Routine,
         ["routineId"] = routine.Id,
         ["routineName"] = routine.Name,
         ["routineVersion"] = routine.Version,
-        ["trigger"] = routine.Trigger,
+        ["trigger"] = triggerOrigin,
         ["outcome"] = journal.State,
         ["error"] = error,
         ["steps"] = steps.DeepClone()
     };
+
+    private static (string Trigger, int? IntervalHours, string? EventKind) NormalizeTrigger(string? trigger, int? intervalHours, string? eventKind)
+    {
+        var kind = string.IsNullOrWhiteSpace(trigger) ? RoutineTriggers.Manual : trigger.Trim();
+        if (!RoutineTriggers.All.Contains(kind))
+            throw RoutineErrors.Invalid("Gatilho desconhecido. Use manual, interval ou event.");
+
+        return kind switch
+        {
+            RoutineTriggers.Manual => (kind, null, null),
+            RoutineTriggers.Interval =>
+                intervalHours is int hours && RoutineScheduler.Intervals.Contains(hours)
+                    ? (kind, hours, null)
+                    : throw RoutineErrors.Invalid($"Intervalo inválido. Use {string.Join(", ", RoutineScheduler.Intervals)} horas."),
+            RoutineTriggers.Event =>
+                !string.IsNullOrWhiteSpace(eventKind) && RoutineEventKinds.All.Contains(eventKind.Trim())
+                    ? (kind, null, eventKind.Trim())
+                    : throw RoutineErrors.Invalid("Evento interno desconhecido."),
+            _ => throw RoutineErrors.Invalid("Gatilho desconhecido.")
+        };
+    }
 
     private void RequireProject(string projectId) => workspace.RequireRoot(projectId);
 
@@ -310,7 +340,15 @@ public sealed class RoutineService(
     private static string Truncate(string value, int max) => value.Length <= max ? value : value[..max].TrimEnd();
 }
 
-public sealed record RoutineDraft(string? Id, string? Name, string? Description, bool? Enabled, IReadOnlyList<RoutineStepDraft>? Steps);
+public sealed record RoutineDraft(
+    string? Id,
+    string? Name,
+    string? Description,
+    bool? Enabled,
+    IReadOnlyList<RoutineStepDraft>? Steps,
+    string? Trigger = null,
+    int? IntervalHours = null,
+    string? EventKind = null);
 
 public sealed record RoutineStepDraft(string? Id, string? CapabilityId, JsonObject? Input);
 

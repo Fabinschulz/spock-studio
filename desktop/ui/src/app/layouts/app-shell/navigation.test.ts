@@ -84,7 +84,11 @@ describe('áreas · a que área uma tela pertence', () => {
 
   it('Modelos de IA não se repetem em Configurações: ficam só em Conexões', () => {
     const settings = AREAS.find((area) => area.id === 'settings')!;
-    expect(settings.items.map((item) => item.id)).toEqual(['settings-diagnostics', 'settings-about']);
+    expect(settings.items.map((item) => item.id)).toEqual([
+      'settings-diagnostics',
+      'settings-notifications',
+      'settings-about'
+    ]);
     expect(settings.to).toBe(paths.settingsDiagnostics);
   });
 });
