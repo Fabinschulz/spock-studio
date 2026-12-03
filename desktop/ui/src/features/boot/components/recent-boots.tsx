@@ -1,4 +1,4 @@
-import { InlineNotice, StatusChip } from '@/shared/components';
+import { InlineNotice, LoadingState, StatusChip } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import { formatEngineDate } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
@@ -57,7 +57,7 @@ export function RecentBoots({ api, projectId, busy, refreshKey, onResume, onOpen
       <h2 id={titleId} className={styles.title}>
         Pedidos recentes
       </h2>
-      {feed.status === 'loading' ? <p className={styles.muted}>Buscando os últimos pedidos…</p> : null}
+      {feed.status === 'loading' ? <LoadingState>Buscando os últimos pedidos…</LoadingState> : null}
       {feed.status === 'error' ? (
         <InlineNotice tone="danger">
           <p className={styles.muted}>O Spock não conseguiu buscar os últimos pedidos.</p>
