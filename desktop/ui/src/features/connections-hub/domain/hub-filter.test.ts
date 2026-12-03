@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import type { HubEntry } from './hub-entry';
-import { applyFilters, applyScope, bucketOf, countByKind, countByStatus, groupEntries, NO_FILTERS } from './hub-filter';
+import {
+  applyFilters,
+  applyScope,
+  bucketOf,
+  countByKind,
+  countByStatus,
+  formatHubMeta,
+  groupEntries,
+  NO_FILTERS
+} from './hub-filter';
 
 const entry = (id: string, overrides: Partial<HubEntry> = {}): HubEntry => ({
   id,
@@ -68,5 +77,12 @@ describe('hub · filtros', () => {
       ['available', 1]
     ]);
     expect(groupEntries(entries.filter((e) => e.health === 'ok')).map((group) => group.id)).toEqual(['connected']);
+  });
+
+  it('a meta do cabeçalho junta total e atenção sem parágrafo', () => {
+    expect(formatHubMeta(1, 0)).toBe('1 disponível');
+    expect(formatHubMeta(9, 0)).toBe('9 disponíveis');
+    expect(formatHubMeta(9, 1)).toBe('9 disponíveis · 1 precisa de atenção');
+    expect(formatHubMeta(9, 2)).toBe('9 disponíveis · 2 precisam de atenção');
   });
 });

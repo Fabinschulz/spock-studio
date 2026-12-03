@@ -1,0 +1,71 @@
+@use '@/shared/styles/abstracts' as *;
+
+.wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border-field);
+  border-radius: var(--radius-md);
+  transition: border-color var(--duration-fast) var(--ease);
+
+  &:focus-within {
+    border-color: var(--color-focus);
+  }
+}
+
+.compact {
+  min-height: var(--control-height);
+  padding-inline: 0.75rem;
+  border-radius: var(--radius-sm);
+
+  .input {
+    font-size: var(--font-size-sm);
+  }
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--color-text-subtle);
+  margin-inline-end: var(--space-2);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  font-size: var(--font-size-base);
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  outline: none;
+
+  &::placeholder {
+    color: var(--color-text-subtle);
+  }
+
+  &::-webkit-search-decoration,
+  &::-webkit-search-cancel-button {
+    appearance: none;
+  }
+}
+
+.shortcut {
+  flex: none;
+  margin-inline-start: var(--space-2);
+  padding: 0.125rem 0.4rem;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.2;
+  color: var(--color-text-subtle);
+  background: var(--color-surface-raised);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: 4px;
+}

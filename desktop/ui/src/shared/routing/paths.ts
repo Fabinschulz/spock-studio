@@ -9,6 +9,8 @@ export const paths = {
   configure: '/configurar',
   engineeringRequest: '/pedido',
   agents: '/agentes',
+  /** Ligar o Spock na IDE/CLI (MCP); aba irmã de Pedir em Agentes de IA. */
+  agentsIde: '/agentes/ide',
   security: '/seguranca',
   quality: '/qualidade',
   idea: '/ideia',

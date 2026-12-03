@@ -2,9 +2,11 @@
 export { CountBadge, Radio, StatusChip, Tooltip, type RadioProps, type Tone } from '@mariliz/ui-kit';
 
 export * from './container';
+export * from './filter-chip';
 export * from './icons';
 export * from './inline-notice';
 export * from './logo';
+export * from './search-field';
 export * from './term';
 
 export * from './glyph';
