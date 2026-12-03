@@ -1,0 +1,150 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.headTitle {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.headMeta {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.segments {
+  display: flex;
+  gap: 3px;
+}
+
+.segment {
+  flex: 1;
+  height: 3px;
+  border-radius: 3px;
+  background-color: var(--color-border);
+  transition: background-color 0.35s ease;
+
+  &[data-status='completed'],
+  &[data-status='running'] {
+    background-color: var(--color-primary);
+  }
+
+  &[data-status='running'] {
+    animation: ledger-breathe 1.6s ease-in-out infinite;
+  }
+
+  &[data-status='failed'] {
+    background-color: var(--tone-danger-fg);
+  }
+}
+
+.ledger {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: var(--space-3);
+  min-height: 3rem;
+}
+
+.rowRunning {
+  .body {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md, 8px);
+    background: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface));
+    border: var(--border-width, 1px) solid color-mix(in srgb, var(--color-primary) 24%, var(--color-border));
+  }
+}
+
+.rowFailed .stageName {
+  color: var(--tone-danger-fg);
+}
+
+.rail {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.railLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--color-border);
+}
+
+.railLineDone {
+  background: color-mix(in srgb, var(--color-primary) 55%, var(--color-border));
+}
+
+.row:first-child .railLine {
+  top: 1rem;
+}
+
+.row:last-child .railLine {
+  bottom: calc(100% - 1.25rem);
+}
+
+.railMark {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 0.35rem;
+  background: var(--color-background);
+}
+
+.body {
+  min-width: 0;
+  padding-block: var(--space-1);
+}
+
+.rowHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.stageName {
+  margin: 0;
+  font-weight: 500;
+}
+
+.meta {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+@keyframes ledger-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segment[data-status='running'] {
+    animation: none;
+  }
+}
