@@ -24,7 +24,7 @@ import {
   Timeline,
   UsageSection
 } from './components/result-sections';
-import { StageList } from './components/stage-list';
+import { AgentLedger, type LedgerPhase } from './components/agent-ledger';
 import { UndoActions } from './components/undo-actions';
 import { STATE_TONE } from './domain/labels';
 import { describeEvent, pendingApproval } from './domain/run-timeline';
@@ -90,6 +90,8 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const showLimitations = Boolean(result && result.limitations.length > 0);
   const showObservability =
     stages.length > 0 || timeline.length > 0 || showEvidence || showEvaluation || showUsage || showLimitations;
+  const ledgerPhase: LedgerPhase =
+    livePhase === 'waiting' ? 'waiting' : livePhase === 'working' ? 'working' : stages.length > 0 ? 'done' : 'idle';
 
   return (
     <Page title="Execução" width="wide">
@@ -169,7 +171,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
 
       {stages.length > 0 ? (
         <PageSection title={`Etapas (${stages.length})`}>
-          <StageList stages={stages} outcome={stateLabel} />
+          <AgentLedger stages={stages} outcome={stateLabel} phase={ledgerPhase} />
         </PageSection>
       ) : null}
 
