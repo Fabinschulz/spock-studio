@@ -36,7 +36,11 @@ export function NotificationsPage() {
     <Page title={t('notifications.title')} description={t('notifications.description')}>
       {message ? <InlineNotice tone="success">{message}</InlineNotice> : null}
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
-      <ResourceView resource={resource} loading="Lendo as preferências…" fallbackError="Não foi possível ler as preferências.">
+      <ResourceView
+        resource={resource}
+        loading="Lendo as preferências…"
+        fallbackError="Não foi possível ler as preferências."
+      >
         {(value) => (
           <PageSection
             title="Avisos do sistema"

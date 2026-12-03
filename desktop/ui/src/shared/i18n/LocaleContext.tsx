@@ -1,12 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
 import { catalogs, format, lookup } from './catalog';
-import {
-  readAgentsLocale,
-  readUiLocale,
-  writeAgentsLocale,
-  writeUiLocale
-} from './locale-store';
+import { readAgentsLocale, readUiLocale, writeAgentsLocale, writeUiLocale } from './locale-store';
 import type { UiLocale } from './types';
 
 type LocaleApi = {

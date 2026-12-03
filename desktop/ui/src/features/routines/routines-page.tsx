@@ -97,7 +97,10 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
       <ResourceView resource={hub} loading="Lendo as rotinas…" fallbackError="Não foi possível ler as rotinas.">
         {(value) => (
           <>
-            <PageSection title={t('routines.sectionTemplates')} description="Comece por um modelo pronto ou monte os passos abaixo.">
+            <PageSection
+              title={t('routines.sectionTemplates')}
+              description="Comece por um modelo pronto ou monte os passos abaixo."
+            >
               <ul className={styles.cardList}>
                 {value.templates.map((template) => (
                   <li key={template.id} className={styles.card}>
@@ -161,12 +164,8 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
                     setDraft((current) => ({
                       ...current,
                       trigger: String(event.target.value) as RoutineDraftInput['trigger'],
-                      intervalHours:
-                        String(event.target.value) === 'interval' ? (current.intervalHours ?? 24) : null,
-                      eventKind:
-                        String(event.target.value) === 'event'
-                          ? (current.eventKind ?? 'sync.finished')
-                          : null
+                      intervalHours: String(event.target.value) === 'interval' ? (current.intervalHours ?? 24) : null,
+                      eventKind: String(event.target.value) === 'event' ? (current.eventKind ?? 'sync.finished') : null
                     }))
                   }
                   options={[
@@ -296,8 +295,8 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
                         </div>
                         {routine.description ? <p>{routine.description}</p> : null}
                         <span className={styles.meta}>
-                          {routine.steps.length} etapa{routine.steps.length === 1 ? '' : 's'} · versão {routine.version} ·{' '}
-                          {triggerLabel(routine)}
+                          {routine.steps.length} etapa{routine.steps.length === 1 ? '' : 's'} · versão {routine.version}{' '}
+                          · {triggerLabel(routine)}
                         </span>
                       </div>
                       <div className={styles.cardActions}>

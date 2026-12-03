@@ -21,8 +21,7 @@ export const en: MessageTree = {
     description: 'Choose the interface language on this computer.',
     uiLabel: 'Interface language',
     agentsLabel: 'Language for agent replies',
-    agentsHint:
-      'Separate from the interface: changing the UI language does not by itself change agent reply language.',
+    agentsHint: 'Separate from the interface: changing the UI language does not by itself change agent reply language.',
     partialNotice: 'Translation is still partial. Screens without coverage stay in Portuguese.',
     saved: 'Language preference saved.',
     ptBR: 'Portuguese (Brazil)',

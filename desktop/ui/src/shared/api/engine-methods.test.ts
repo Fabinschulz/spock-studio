@@ -10,7 +10,7 @@ describe('ENGINE_METHODS × FRONTEND_METHODS do host', () => {
   it('pede exatamente os métodos que o host deixa passar', () => {
     const host = readFileSync(resolve(process.cwd(), '../host/src-tauri/src/protocol.rs'), 'utf8');
     const block = /FRONTEND_METHODS: &\[&str\] = &\[([^\]]*)\]/.exec(host)?.[1] ?? '';
-    const allowed = [...block.matchAll(/"([a-z.]+)"/g)].map((match) => match[1]);
+    const allowed = [...block.matchAll(/"([a-z][a-zA-Z0-9._]*)"/g)].map((match) => match[1]);
 
     expect(allowed.length).toBeGreaterThan(0);
     expect([...ENGINE_METHODS].sort()).toEqual([...allowed].sort());
