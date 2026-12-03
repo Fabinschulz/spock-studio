@@ -43,7 +43,10 @@ describe('Gestão · assistente sobre o projeto', () => {
     renderPage(engine.client);
 
     expect(await screen.findByText('Nenhuma chave de modelo configurada')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Conexões › Modelos de IA' })).toHaveAttribute('href', '/conexoes/modelos');
+    expect(screen.getByRole('link', { name: 'Configurar em Modelos de IA' })).toHaveAttribute(
+      'href',
+      '/conexoes/modelos'
+    );
     const direct = within(mode()).getByRole('radio', { name: 'Resposta direta' });
     expect(direct).toBeDisabled();
     expect(direct).toHaveAccessibleDescription('Precisa de uma chave de modelo, e nenhuma está configurada.');
