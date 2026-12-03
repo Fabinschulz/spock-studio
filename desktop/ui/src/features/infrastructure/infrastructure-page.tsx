@@ -127,9 +127,13 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
                   })
                 }
                 onAdopt={(engine, version) =>
-                  void action.run(() => api.adopt(engine, version), 'Não foi possível usar a instalação desta máquina.', {
-                    success: () => `O Spock vai usar o ${ENGINE_NAME[engine]} ${version} desta máquina.`
-                  })
+                  void action.run(
+                    () => api.adopt(engine, version),
+                    'Não foi possível usar a instalação desta máquina.',
+                    {
+                      success: () => `O Spock vai usar o ${ENGINE_NAME[engine]} ${version} desta máquina.`
+                    }
+                  )
                 }
                 onRemove={(engine, version) =>
                   void action.run(() => api.remove(engine, version), 'A versão não foi removida.', {
@@ -144,8 +148,8 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
                 <ProjectRuntime project={project} status={hub.value.runtime} busy={action.busy} onPin={pin} />
               ) : (
                 <EmptyState title="Nenhum projeto aberto">
-                  Abra um projeto na <Link to={pathTo('home')}>tela inicial</Link> para ver o que os arquivos .tf exigem e
-                  qual versão ele usa.
+                  Abra um projeto na <Link to={pathTo('home')}>tela inicial</Link> para ver o que os arquivos .tf exigem
+                  e qual versão ele usa.
                 </EmptyState>
               )}
             </PageSection>
@@ -179,7 +183,8 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
               </PageSection>
             ) : (
               <EmptyState title="Abra um projeto">
-                O desenho dos arquivos .tf precisa de um projeto aberto na <Link to={pathTo('home')}>tela inicial</Link>.
+                O desenho dos arquivos .tf precisa de um projeto aberto na <Link to={pathTo('home')}>tela inicial</Link>
+                .
               </EmptyState>
             )}
           </div>
@@ -214,7 +219,8 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
               </>
             ) : (
               <EmptyState title="Abra um projeto">
-                Validar, planejar e aplicar precisam de um projeto aberto na <Link to={pathTo('home')}>tela inicial</Link>.
+                Validar, planejar e aplicar precisam de um projeto aberto na{' '}
+                <Link to={pathTo('home')}>tela inicial</Link>.
               </EmptyState>
             )}
           </div>

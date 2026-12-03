@@ -115,9 +115,7 @@ describe('Catálogo do Harness', () => {
     expect(within(reviewer).queryByText('Quando age')).toBeNull();
 
     const detail = await openDetails('Agente revisor de código');
-    expect(within(detail).getByText('Quando age').nextElementSibling).toHaveTextContent(
-      'Quando você pede uma revisão'
-    );
+    expect(within(detail).getByText('Quando age').nextElementSibling).toHaveTextContent('Quando você pede uma revisão');
     expect(within(detail).getByText('O que lê').nextElementSibling).toHaveTextContent('A mudança a revisar');
     expect(within(detail).getByText('O que pode alterar').nextElementSibling).toHaveTextContent(
       'Nada. Só lê o projeto'
