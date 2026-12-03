@@ -41,20 +41,57 @@
   overflow-wrap: anywhere;
 }
 
-.inventoryGrid,
-.moreGrid {
+.inventoryGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inventoryCard {
+  height: 100%;
+  gap: var(--space-2);
+}
+
+.moreLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.inventoryCard,
-.moreCard {
-  height: 100%;
-  gap: var(--space-2);
+.nextStep {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4);
+  border: var(--border-width-divider) solid color-mix(in srgb, var(--color-primary) 35%, var(--color-divider));
+  border-radius: var(--radius-lg);
+  background-color: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface));
+}
+
+.nextStepText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.nextStepTitle {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.nextStepHint {
+  margin: 0;
+  color: var(--color-text-muted);
 }
 
 .inventoryHead {
@@ -65,15 +102,13 @@
   gap: var(--space-2);
 }
 
-.inventoryTitle,
-.moreTitle {
+.inventoryTitle {
   margin: 0;
   font-size: 1rem;
   font-weight: 600;
 }
 
-.inventoryHint,
-.moreBlurb {
+.inventoryHint {
   margin: 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
