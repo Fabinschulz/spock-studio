@@ -236,7 +236,10 @@ mod tests {
     fn com_a_janela_a_vista_a_pausa_ja_conta_como_vista() {
         let notice = ApprovalNotice::default();
         assert_eq!(notice.decide(&state("r1", "awaiting_approval"), true), None);
-        assert_eq!(notice.decide(&state("r1", "awaiting_approval"), false), None);
+        assert_eq!(
+            notice.decide(&state("r1", "awaiting_approval"), false),
+            None
+        );
     }
 
     #[test]
@@ -246,7 +249,10 @@ mod tests {
             approval: false,
             ..NotificationPrefs::default()
         });
-        assert_eq!(notice.decide(&state("r1", "awaiting_approval"), false), None);
+        assert_eq!(
+            notice.decide(&state("r1", "awaiting_approval"), false),
+            None
+        );
     }
 
     #[test]
@@ -254,8 +260,7 @@ mod tests {
         let notice = ApprovalNotice::default();
         assert_eq!(notice.decide(&state("r1", "running"), false), None);
         assert_eq!(notice.decide(&state("r1", "completed"), false), None);
-        let approval_required =
-            json!({ "kind": "event", "runId": "r1", "type": "approval.required", "seq": 4, "data": {} });
+        let approval_required = json!({ "kind": "event", "runId": "r1", "type": "approval.required", "seq": 4, "data": {} });
         assert_eq!(notice.decide(&approval_required, false), None);
         assert_eq!(
             notice.decide(&json!({ "runId": "r1", "type": "run.state" }), false),
@@ -277,7 +282,10 @@ mod tests {
             notice.decide(&state("r1", "awaiting_approval"), false),
             Some(BODY_APPROVAL)
         );
-        assert_eq!(notice.decide(&state("r1", "awaiting_approval"), false), None);
+        assert_eq!(
+            notice.decide(&state("r1", "awaiting_approval"), false),
+            None
+        );
     }
 
     #[test]
@@ -365,7 +373,10 @@ mod tests {
             notice.decide(&sync_finished("s1", "succeeded"), false),
             Some(BODY_SYNC_FINISHED)
         );
-        assert_eq!(notice.decide(&sync_finished("s1", "succeeded"), false), None);
+        assert_eq!(
+            notice.decide(&sync_finished("s1", "succeeded"), false),
+            None
+        );
         assert_eq!(
             notice.decide(&sync_finished("s2", "partial"), false),
             Some(BODY_SYNC_FINISHED)
@@ -376,6 +387,9 @@ mod tests {
     #[test]
     fn sincronizacao_fica_desligada_por_padrao() {
         let notice = ApprovalNotice::default();
-        assert_eq!(notice.decide(&sync_finished("s1", "succeeded"), false), None);
+        assert_eq!(
+            notice.decide(&sync_finished("s1", "succeeded"), false),
+            None
+        );
     }
 }
