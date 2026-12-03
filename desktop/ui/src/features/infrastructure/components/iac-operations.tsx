@@ -219,7 +219,9 @@ export function IacOperations({ api, project, linked: read, ready }: IacOperatio
               ))}
             </fieldset>
           ) : (
-            <p className={styles.hint}>{read === null ? LINKED_UNREADABLE : 'Sem conexão vinculada: usa as da máquina.'}</p>
+            <p className={styles.hint}>
+              {read === null ? LINKED_UNREADABLE : 'Sem conexão vinculada: usa as da máquina.'}
+            </p>
           )}
         </div>
       </section>
