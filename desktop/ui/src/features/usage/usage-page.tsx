@@ -1,17 +1,18 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { Page, ResourceView } from '@/shared/components';
+import { FilterChip, FilterChipRow, FilterToolbar, Page, ResourceView } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
-import { SelectField } from '@mariliz/ui-kit';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { UsageReport } from './components/usage-report';
 import { DEFAULT_PERIOD, PERIODS, periodPhrase, type PeriodId } from './domain/usage-period';
 import { useUsage } from './hooks/use-usage';
-import styles from './usage-page.module.scss';
 
-const FILTER_SX = { minWidth: '12rem' };
+function formatUsageMeta(period: PeriodId, scoped: boolean, projectName: string | null): string {
+  const label = PERIODS.find((option) => option.value === period)?.label ?? period;
+  return scoped && projectName ? `${projectName} · ${label}` : label;
+}
 
 /** É leitura do diário de execuções: abrir esta tela nunca chama um modelo. Só tokens, sem valor em dinheiro. */
 export function UsagePage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
@@ -25,37 +26,51 @@ export function UsagePage({ client, project }: { client: EngineClient; project: 
     <Page
       width="wide"
       title="Uso de modelos"
+      meta={formatUsageMeta(period, scoped, project?.displayName ?? null)}
       description={
         scoped
           ? `${project.displayName} · tokens consumidos pelos modelos de IA ${periodPhrase(period)}.`
           : `Tokens consumidos pelos modelos de IA, por projeto e por modelo, ${periodPhrase(period)}.`
       }
+      details={
+        <>
+          <p>
+            Conta o que o diário de execuções registrou. Não entram o entendimento do pedido no Início, o desenho de
+            infraestrutura com IA e a revisão de código.
+          </p>
+          <p>
+            A medida é em tokens: o Spock Studio não tem o preço dos modelos e não calcula valor em dinheiro. O limite de
+            tokens de cada execução fica em <Link to={pathTo('connectionsModels')}>Conexões › Modelos de IA</Link>.
+          </p>
+        </>
+      }
     >
-      <div className={styles.filters} role="group" aria-label="Filtros">
-        <SelectField
-          label="Período"
-          size="small"
-          fullWidth={false}
-          sx={FILTER_SX}
-          value={period}
-          onChange={(event) => setPeriod(event.target.value as PeriodId)}
-          options={[...PERIODS]}
-        />
+      <FilterToolbar>
+        <FilterChipRow aria-label="Filtrar por período">
+          {PERIODS.map((option) => (
+            <FilterChip
+              key={option.value}
+              label={option.label}
+              selected={period === option.value}
+              onClick={() => setPeriod(option.value)}
+            />
+          ))}
+        </FilterChipRow>
         {project ? (
-          <SelectField
-            label="Projeto"
-            size="small"
-            fullWidth={false}
-            sx={FILTER_SX}
-            value={onlyProject ? 'one' : 'all'}
-            onChange={(event) => setOnlyProject(event.target.value === 'one')}
-            options={[
-              { label: 'Todos os projetos', value: 'all' },
-              { label: `Só ${project.displayName}`, value: 'one' }
-            ]}
-          />
+          <FilterChipRow aria-label="Filtrar por projeto">
+            <FilterChip
+              label="Todos os projetos"
+              selected={!onlyProject}
+              onClick={() => setOnlyProject(false)}
+            />
+            <FilterChip
+              label={`Só ${project.displayName}`}
+              selected={onlyProject}
+              onClick={() => setOnlyProject(true)}
+            />
+          </FilterChipRow>
         ) : null}
-      </div>
+      </FilterToolbar>
 
       <ResourceView
         resource={usage}
@@ -64,17 +79,6 @@ export function UsagePage({ client, project }: { client: EngineClient; project: 
       >
         {(value) => <UsageReport usage={value} />}
       </ResourceView>
-
-      <div className={styles.notes}>
-        <p>
-          Conta o que o diário de execuções registrou. Não entram o entendimento do pedido no Início, o desenho de
-          infraestrutura com IA e a revisão de código.
-        </p>
-        <p>
-          A medida é em tokens: o Spock Studio não tem o preço dos modelos e não calcula valor em dinheiro. O limite de
-          tokens de cada execução fica em <Link to={pathTo('connectionsModels')}>Conexões › Modelos de IA</Link>.
-        </p>
-      </div>
     </Page>
   );
 }
