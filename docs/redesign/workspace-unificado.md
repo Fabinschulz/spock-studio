@@ -37,7 +37,7 @@ O que já estava bom e foi mantido: tokens e tema escuro, a paleta de comandos (
 
 ### A — Navegação: barra de áreas e painel da área
 
-O seletor de ambiente do topo e o menu que mudava com ele viraram uma coisa só. A barra mostra as áreas, sempre as mesmas, com ícone **e nome** à vista; o painel ao lado lista as telas da área aberta.
+O seletor de ambiente do topo e o menu que mudava com ele viraram uma coisa só. A barra mostra as áreas, sempre as mesmas, só com **ícone** à vista (o nome continua acessível e aparece como dica); o painel ao lado lista as telas da área aberta.
 
 | Área | Telas (abas entre parênteses) |
 | --- | --- |
@@ -50,7 +50,7 @@ O seletor de ambiente do topo e o menu que mudava com ele viraram uma coisa só.
 
 - A área atual vem da rota (`areaOf`), não de uma preferência guardada: não existe mais "ambiente lembrado".
 - O painel recolhe e expande (botão no pé da barra, Ctrl B), e a escolha vale para a próxima abertura.
-- Abaixo de 864 px o painel começa recolhido e, aberto, fica por cima do conteúdo; Esc ou trocar de tela o fecha. Abaixo de 600 px a barra fica só com os ícones: o nome continua sendo o nome acessível e aparece como dica.
+- Abaixo de 864 px o painel começa recolhido e, aberto, fica por cima do conteúdo; Esc ou trocar de tela o fecha. A barra de áreas é só ícones em qualquer largura.
 - Trabalho, Conexões e Revisar ficam a um clique; Gestão e o histórico longo do projeto ficam em Mais. Sem projeto aberto, Mais abre no Portfólio.
 - **Conexões abre na Visão geral** (`features/connections-hub`): serviços, nuvem e modelos de IA num só catálogo, com busca, filtros por estado e por tipo (cada chip conta o que a escolha deixaria), grupos por urgência (precisam de atenção, conectadas, disponíveis) e um painel de detalhe ao lado, que vira bloco acima da lista quando a largura não comporta. O estado de cada conexão vem das três leituras que já existiam; uma conexão que responde mas não é conferida há sete dias aparece como "Conferir de novo", sem estar com erro. "Conferir agora" e "Conferir todas" só leem do provedor. Uma falha traz o que houve e o que fazer, com o código e a mensagem do motor recolhidos, e um relatório copiável que não inclui credencial nem caminho de projeto. Credencial, vínculo com projeto e remoção continuam nas telas de cada tipo; nenhum método novo no motor. Modelos de IA não se repetem em Configurações.
 
