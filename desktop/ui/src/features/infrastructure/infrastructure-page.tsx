@@ -76,7 +76,9 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
   return (
     <Page
       title="Infraestrutura"
-      meta={hub.value ? `${connected} ${connected === 1 ? 'conexão' : 'conexões'} cloud ligadas` : undefined}
+      meta={
+        hub.value ? `${connected} ${connected === 1 ? 'conexão cloud ligada' : 'conexões cloud ligadas'}` : undefined
+      }
       description="Valide, planeje e aplique os arquivos de infraestrutura do projeto, com OpenTofu ou Terraform."
       details="O OpenTofu é gratuito e o padrão. Conectar uma conta não autoriza criar recursos; gerar arquivos não autoriza executá-los; um plano não autoriza a aplicação."
     >
@@ -94,6 +96,7 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
           <div
             id="infra-panel-overview"
             role="tabpanel"
+            className={styles.tabPanel}
             aria-labelledby="infra-tab-overview"
             hidden={workspace !== 'overview'}
           >
@@ -168,6 +171,7 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
           <div
             id="infra-panel-design"
             role="tabpanel"
+            className={styles.tabPanel}
             aria-labelledby="infra-tab-design"
             hidden={workspace !== 'design'}
           >
@@ -192,6 +196,7 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
           <div
             id="infra-panel-operate"
             role="tabpanel"
+            className={styles.tabPanel}
             aria-labelledby="infra-tab-operate"
             hidden={workspace !== 'operate'}
           >
