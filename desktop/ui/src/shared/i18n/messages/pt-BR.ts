@@ -51,7 +51,21 @@ export const ptBR: MessageTree = {
   },
   notifications: {
     title: 'Notificações',
-    description: 'Escolha quais avisos do sistema operacional o Spock Studio pode mostrar neste computador.'
+    description: 'Escolha quais avisos do sistema operacional o Spock Studio pode mostrar neste computador.',
+    loading: 'Lendo as preferências…',
+    loadError: 'Não foi possível ler as preferências.',
+    saved: 'Preferências salvas.',
+    saveError: 'Não foi possível salvar as preferências.',
+    sectionTitle: 'Avisos do sistema',
+    sectionHint: 'Os textos são genéricos de propósito: nada do projeto sai para a central de notificações.',
+    approval: 'Aprovação pendente',
+    approvalHint: 'Quando uma execução espera a sua decisão e a janela não está à vista.',
+    routineFailed: 'Falha de rotina',
+    routineFailedHint: 'Quando uma rotina termina com falha.',
+    syncFinished: 'Sincronização concluída',
+    syncFinishedHint: 'Quando uma sincronização de integração termina com sucesso ou parcialmente.',
+    on: 'Ativado',
+    off: 'Desativado'
   },
   updates: {
     title: 'Atualizações',
@@ -62,6 +76,7 @@ export const ptBR: MessageTree = {
     checking: 'Consultando o canal…',
     none: 'Nenhuma release mais nova neste canal.',
     newer: 'Há uma versão mais nova disponível.',
+    integrityTitle: 'Integridade',
     integrity:
       'Confira o SHA256SUMS.txt publicado com o instalador antes de substituir a versão atual. Sem assinatura de código ainda não há atualização automática.'
   }
