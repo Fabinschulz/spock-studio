@@ -1,12 +1,13 @@
 import { formatEngineDate } from '@/shared/utils';
 import { ConfirmGate, Disclosure, StatusChip, SurfaceCard } from '@/shared/components';
 import type { CloudConnection, CloudProvider, CloudRead } from '@/shared/schema';
-import { Button } from '@mariliz/ui-kit';
+import { Button, Drawer } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
+import styles from '../cloud-page.module.scss';
 import { CLOUD_STATUS, PERMISSION_STATE, capabilityTitle, identityText, permissionSummary } from '../domain/labels';
 import { CloudReadTable } from './cloud-read-table';
-import styles from './cloud-connection-row.module.scss';
+import rowStyles from './cloud-connection-row.module.scss';
 
 interface CloudConnectionRowProps {
   connection: CloudConnection;
@@ -35,25 +36,26 @@ export function CloudConnectionRow({
   const mechanism = provider?.mechanisms.find((option) => option.id === connection.settings.mechanism);
   const allowed = connection.permissions.filter((permission) => permission.state === 'allowed');
   const providerLabel = provider?.name ?? connection.provider;
+  const readTitle = read ? capabilityTitle(provider, read.capability) : undefined;
 
   return (
     <li>
-      <SurfaceCard className={styles.connection}>
-        <div className={styles.header}>
-          <div className={styles.titles}>
-            <h3 className={styles.name}>{connection.name}</h3>
-            <p className={styles.blurb}>
+      <SurfaceCard className={rowStyles.connection}>
+        <div className={rowStyles.header}>
+          <div className={rowStyles.titles}>
+            <h3 className={rowStyles.name}>{connection.name}</h3>
+            <p className={rowStyles.blurb}>
               {providerLabel} · {mechanism?.label ?? connection.settings.mechanism}
             </p>
           </div>
-          <div className={styles.badges}>
+          <div className={rowStyles.badges}>
             <StatusChip tone={status.tone}>{status.label}</StatusChip>
           </div>
         </div>
 
-        <div className={styles.details}>
-          <p className={styles.hint}>{identityText(connection)}</p>
-          <p className={styles.hint}>
+        <div className={rowStyles.details}>
+          <p className={rowStyles.hint}>{identityText(connection)}</p>
+          <p className={rowStyles.hint}>
             {connection.settings.values.region ? `Região: ${connection.settings.values.region} · ` : ''}
             {permissionSummary(connection)}
             {` · conferida ${formatEngineDate(connection.checkedAt)}`}
@@ -61,11 +63,11 @@ export function CloudConnectionRow({
               ? ' · nenhum projeto vinculado'
               : ` · ${connection.projects} ${connection.projects === 1 ? 'projeto' : 'projetos'}`}
           </p>
-          {connection.lastError ? <p className={styles.error}>{connection.lastError.message}</p> : null}
+          {connection.lastError ? <p className={rowStyles.error}>{connection.lastError.message}</p> : null}
         </div>
 
         <Disclosure summary={`Permissões de ${connection.name}`}>
-          <ul className={styles.permissions} aria-label={`Permissões de ${connection.name}`}>
+          <ul className={rowStyles.permissions} aria-label={`Permissões de ${connection.name}`}>
             {connection.permissions.map((permission) => (
               <li key={permission.capability} style={{ display: 'contents' }}>
                 <span>{capabilityTitle(provider, permission.capability)}</span>
@@ -78,12 +80,13 @@ export function CloudConnectionRow({
         </Disclosure>
 
         {allowed.length > 0 ? (
-          <div className={styles.actions} aria-label={`Explorar ${connection.name}`}>
+          <div className={rowStyles.actions} aria-label={`Explorar ${connection.name}`}>
             {allowed.map((permission) => (
               <Button
                 key={permission.capability}
                 type="button"
-                variant="text"
+                variant="outlined"
+                size="small"
                 disabled={busy}
                 onClick={async () => setRead(await onRead(permission.capability))}
               >
@@ -92,7 +95,6 @@ export function CloudConnectionRow({
             ))}
           </div>
         ) : null}
-        {read ? <CloudReadTable read={read} provider={provider} /> : null}
 
         <ConfirmGate
           label={`Remover ${connection.name}`}
@@ -102,7 +104,7 @@ export function CloudConnectionRow({
           onConfirm={onRemove}
         >
           {(ask) => (
-            <div className={styles.actions}>
+            <div className={rowStyles.actions}>
               <Button type="button" variant="outlined" disabled={busy} onClick={onValidate}>
                 {running === 'validate' ? 'Validando…' : 'Validar'}
               </Button>
@@ -118,6 +120,25 @@ export function CloudConnectionRow({
           )}
         </ConfirmGate>
       </SurfaceCard>
+
+      <Drawer
+        anchor="right"
+        open={read !== null}
+        onClose={() => setRead(null)}
+        title={readTitle}
+        description={
+          read
+            ? `${connection.name}${read.region ? ` · ${read.region}` : ''} · ${read.rows.length} ${read.rows.length === 1 ? 'item' : 'itens'}${read.truncated ? ' (havia mais)' : ''}`
+            : undefined
+        }
+        closeLabel="Fechar a leitura"
+      >
+        {read ? (
+          <div className={styles.readDrawer}>
+            <CloudReadTable read={read} provider={provider} />
+          </div>
+        ) : null}
+      </Drawer>
     </li>
   );
 }
