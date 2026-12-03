@@ -8,20 +8,13 @@ interface ActivityBarProps {
   current: AreaId | null;
   /** Vai na área Revisar: o que espera a pessoa aparece de qualquer tela. */
   activity?: NavItem['activity'];
-  /** Janela estreita: os nomes saem da tela e viram dica ao lado, sem deixar de ser o nome acessível. */
-  compact: boolean;
 }
 
-/** As áreas do aplicativo. Cada uma leva à tela inicial dela; as telas da área aparecem no painel ao lado. */
-export function ActivityBar({ current, activity, compact }: ActivityBarProps) {
+/** As áreas do aplicativo, só com ícone à vista. O nome fica acessível e aparece como dica; as telas da área aberta ficam no painel ao lado. */
+export function ActivityBar({ current, activity }: ActivityBarProps) {
   const entry = (area: NavArea) => (
     <li key={area.id}>
-      <AreaLink
-        area={area}
-        active={area.id === current}
-        compact={compact}
-        activity={area.id === 'review' ? activity : undefined}
-      />
+      <AreaLink area={area} active={area.id === current} activity={area.id === 'review' ? activity : undefined} />
     </li>
   );
 
@@ -37,23 +30,13 @@ export function ActivityBar({ current, activity, compact }: ActivityBarProps) {
   );
 }
 
-function AreaLink({
-  area,
-  active,
-  compact,
-  activity
-}: {
-  area: NavArea;
-  active: boolean;
-  compact: boolean;
-  activity?: NavItem['activity'];
-}) {
+function AreaLink({ area, active, activity }: { area: NavArea; active: boolean; activity?: NavItem['activity'] }) {
   const { selected } = useProjectSelectionContext();
   const { pathname } = useLocation();
   const to = areaDestination(area, selected !== null);
 
   return (
-    <Tooltip title={area.label} placement="right" disabled={!compact}>
+    <Tooltip title={area.label} placement="right">
       <Link
         to={to}
         className={styles.area}
