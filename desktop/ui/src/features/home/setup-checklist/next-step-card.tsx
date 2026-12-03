@@ -1,3 +1,4 @@
+import { SurfaceCard } from '@/shared/components';
 import { Button } from '@mariliz/ui-kit';
 import { useId } from 'react';
 import { Link } from 'react-router';
@@ -21,7 +22,7 @@ export function NextStepCard({ step, onPickProject, onDismiss, onShowAll }: Next
   const position = SETUP_STEPS.findIndex((entry) => entry.id === step.id) + 1;
 
   return (
-    <section className={styles.card} aria-labelledby={titleId}>
+    <SurfaceCard as="section" className={styles.card} aria-labelledby={titleId}>
       <div className={styles.text}>
         <p className={styles.eyebrow}>
           Seu próximo passo · {position} de {SETUP_STEPS.length}
@@ -51,6 +52,6 @@ export function NextStepCard({ step, onPickProject, onDismiss, onShowAll }: Next
           {step.action}
         </Link>
       )}
-    </section>
+    </SurfaceCard>
   );
 }
