@@ -2,7 +2,15 @@ import { useAction, useReloadable } from '@/shared/hooks';
 import { createCloudApi } from '@/features/cloud';
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage, type EngineClient } from '@/shared/api';
-import { ErrorState, LoadingState, Page, PageSection, SuccessState } from '@/shared/components';
+import {
+  EmptyState,
+  ErrorState,
+  InlineNotice,
+  LoadingState,
+  Page,
+  PageSection,
+  SuccessState
+} from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { IacEngine, IacRuntimeOffer, IacRuntimeSource } from '@/shared/schema';
 import { useCallback, useMemo, useState } from 'react';
@@ -65,6 +73,7 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
   return (
     <Page
       title="Infraestrutura"
+      meta={hub.value ? `${connected} ${connected === 1 ? 'conexão' : 'conexões'} cloud ligadas` : undefined}
       description="Valide, planeje e aplique os arquivos de infraestrutura do projeto, com OpenTofu ou Terraform."
       details="O OpenTofu é gratuito e o padrão. O Spock separa o que só analisa do que prepara e do que executa: conectar uma conta não autoriza criar recursos, gerar arquivos não autoriza executá-los e um plano não autoriza sua aplicação."
     >
@@ -82,11 +91,7 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
           </PageSection>
 
           <PageSection title="OpenTofu e Terraform">
-            {action.error ? (
-              <p className={styles.error} role="alert">
-                {action.error}
-              </p>
-            ) : null}
+            {action.error ? <InlineNotice tone="danger">{action.error}</InlineNotice> : null}
             {action.notice ? <SuccessState>{action.notice.text}</SuccessState> : null}
             <RuntimePanel
               status={hub.value.runtime}
@@ -118,9 +123,10 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
             {project ? (
               <ProjectRuntime project={project} status={hub.value.runtime} busy={action.busy} onPin={pin} />
             ) : (
-              <p className={styles.meta}>
-                Selecione um projeto para ver o que os arquivos .tf exigem e qual versão ele usa.
-              </p>
+              <EmptyState title="Nenhum projeto aberto">
+                Abra um projeto na <Link to={pathTo('home')}>tela inicial</Link> para ver o que os arquivos .tf exigem e
+                qual versão ele usa.
+              </EmptyState>
             )}
           </PageSection>
 

@@ -1,7 +1,15 @@
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage, type EngineClient } from '@/shared/api';
 import { NoProjectState } from '@/features/project-selection';
-import { InlineNotice, Page, PageSection, ResourceView, StatusChip } from '@/shared/components';
+import {
+  EmptyState,
+  InlineNotice,
+  LoadingState,
+  Page,
+  PageSection,
+  ResourceView,
+  StatusChip
+} from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { CorrectionBrief, ReviewFinding, ReviewSummary, ReviewVerdict, ReviewView } from '@/shared/schema';
 import { Button, TextField, type Tone } from '@mariliz/ui-kit';
@@ -137,9 +145,15 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
       );
   };
 
+  const historyMeta =
+    history.status === 'ready'
+      ? `${history.value.length} ${history.value.length === 1 ? 'revisão' : 'revisões'}`
+      : undefined;
+
   return (
     <Page
       title="Revisão de código"
+      meta={historyMeta}
       description={`Revise o que mudou em ${project.displayName} e veja os defeitos encontrados, cada um com a sua evidência.`}
       details="A revisão simples não altera nenhum arquivo nem roda comandos do projeto; o modelo de IA e as verificações do projeto só entram se você marcar. Cada achado mostra a evidência e o quanto o Spock consegue provar; o que não foi verificado aparece como limitação."
       actions={
@@ -162,7 +176,9 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
         disabled={busy}
       />
       {gatesNeedApproval ? (
-        <p className={styles.note}>Marque a autorização para rodar as verificações escolhidas, ou desmarque-as.</p>
+        <InlineNotice tone="warning">
+          Marque a autorização para rodar as verificações escolhidas, ou desmarque-as.
+        </InlineNotice>
       ) : null}
 
       <form className={styles.branchForm} aria-label="Revisar uma branch" onSubmit={submitBranch}>
@@ -193,11 +209,7 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
         </Button>
       </form>
 
-      {run.status === 'running' ? (
-        <p role="status" className={styles.note}>
-          {run.what}
-        </p>
-      ) : null}
+      {run.status === 'running' ? <LoadingState>{run.what}</LoadingState> : null}
       {run.status === 'failed' ? (
         <InlineNotice tone="danger" title="Não foi possível concluir">
           {run.message}
@@ -253,7 +265,13 @@ function History({
   disabled: boolean;
   onOpen: (id: string) => void;
 }) {
-  if (list.length === 0) return <p className={styles.note}>Nenhuma revisão feita neste projeto ainda.</p>;
+  if (list.length === 0) {
+    return (
+      <EmptyState title="Nenhuma revisão ainda">
+        Faça a primeira revisão das alterações locais neste projeto.
+      </EmptyState>
+    );
+  }
   return (
     <ul className={styles.history}>
       {list.map((item) => (

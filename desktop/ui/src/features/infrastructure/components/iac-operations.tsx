@@ -2,7 +2,15 @@ import { formatEngineDate } from '@/shared/utils';
 import { useAction, useReloadable } from '@/shared/hooks';
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage } from '@/shared/api';
-import { ConfirmGate, ErrorState, LoadingState, Radio, StatusChip, SuccessState } from '@/shared/components';
+import {
+  ConfirmGate,
+  ErrorState,
+  LoadingState,
+  Radio,
+  StatusChip,
+  SuccessState,
+  InlineNotice
+} from '@/shared/components';
 import type { CloudConnection, IacDriftedResource, IacOperation } from '@/shared/schema';
 import { Button, TextField } from '@mariliz/ui-kit';
 import { Fragment, useCallback, useState, type ReactNode } from 'react';
@@ -233,11 +241,7 @@ export function IacOperations({ api, project, linked: read, ready }: IacOperatio
       ) : null}
       {!ready ? <p className={styles.hint}>Instale ou escolha a ferramenta acima para validar e planejar.</p> : null}
       {action.busy ? <LoadingState>Rodando… o init pode baixar providers na primeira vez.</LoadingState> : null}
-      {action.error ? (
-        <p className={styles.error} role="alert">
-          {action.error}
-        </p>
-      ) : null}
+      {action.error ? <InlineNotice tone="danger">{action.error}</InlineNotice> : null}
       {action.notice ? <SuccessState>{action.notice.text}</SuccessState> : null}
 
       {current ? (
