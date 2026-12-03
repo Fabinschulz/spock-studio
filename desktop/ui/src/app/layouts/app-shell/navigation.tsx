@@ -402,6 +402,14 @@ const SETTINGS: NavArea = {
       to: pathTo('settingsDiagnostics')
     },
     {
+      id: 'settings-notifications',
+      label: 'Notificações',
+      summary: 'Avisos do sistema operacional',
+      icon: <InfoIcon fontSize="small" />,
+      description: 'Aprovação pendente, falha de rotina e sincronização.',
+      to: pathTo('settingsNotifications')
+    },
+    {
       id: 'settings-about',
       label: 'Sobre',
       summary: 'Versão e licenças',

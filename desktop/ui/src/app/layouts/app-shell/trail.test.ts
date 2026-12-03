@@ -46,6 +46,10 @@ describe('trailOf', () => {
   });
 
   it('as Configurações têm trilha própria, que leva ao Diagnóstico', () => {
+    expect(trailOf('/configuracoes/notificacoes')).toEqual([
+      { label: 'Configurações', to: '/configuracoes/diagnostico' },
+      { label: 'Notificações' }
+    ]);
     expect(trailOf('/configuracoes/diagnostico')).toEqual([
       { label: 'Configurações', to: '/configuracoes/diagnostico' },
       { label: 'Diagnóstico' }
