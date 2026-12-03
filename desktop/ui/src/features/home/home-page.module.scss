@@ -3,9 +3,35 @@
   flex-direction: column;
   gap: var(--space-6);
   width: 100%;
-  max-width: var(--page-width);
+  max-width: var(--page-width-wide);
   margin-inline: auto;
   padding-bottom: var(--space-6);
+}
+
+// Faixa de boas-vindas: saudação respira; o próximo passo fica ao lado em telas largas.
+.welcome {
+  display: grid;
+  gap: var(--space-5);
+  align-items: stretch;
+
+  @media (min-width: 56rem) {
+    grid-template-columns: minmax(0, 1.55fr) minmax(17.5rem, 0.9fr);
+  }
+}
+
+// Pedido e Boot: coluna confortável, sem esmagar o campo no meio da página larga.
+.focus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 48rem;
+}
+
+.explore {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
 }
 
 // As seções entram em sequência, de cima para baixo, para o olhar acompanhar; quem pede menos movimento não vê nada.
