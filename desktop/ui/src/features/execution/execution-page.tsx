@@ -1,5 +1,12 @@
 import type { EngineClient } from '@/shared/api';
-import { Disclosure, ErrorState, LoadingState, Page, StatusChip } from '@/shared/components/ui';
+import {
+  ErrorState,
+  LoadingState,
+  Page,
+  PageSection,
+  StatusChip,
+  SurfaceCard
+} from '@/shared/components/ui';
 import { pathTo } from '@/shared/routing';
 import { runStateLabel } from '@/shared/utils';
 import { Link } from 'react-router';
@@ -24,6 +31,7 @@ import { deriveEvidence, deriveStages } from './domain/run-workspace';
 import { useApproval } from './hooks/use-approval';
 import { useRunFollow } from './hooks/use-run-follow';
 import { useUndo } from './hooks/use-undo';
+import styles from './execution-page.module.scss';
 
 export { workflowSnapshotSchema, type WorkflowSnapshot } from '@/shared/schema';
 
@@ -69,14 +77,48 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const evidence = deriveEvidence(view.events, result);
   const showEvidence = result !== null || evidence.length > 0;
   const hasActions = pending !== null && pending.actions.length > 0;
+  const showEvaluation = Boolean(result?.evaluation?.judgment);
+  const showUsage = Boolean(result?.usage);
+  const showLimitations = Boolean(result && result.limitations.length > 0);
+  const showObservability =
+    stages.length > 0 || timeline.length > 0 || showEvidence || showEvaluation || showUsage || showLimitations;
 
   return (
-    <Page title="Execução">
+    <Page title="Execução" width="wide">
       <p role="status">
         Estado: <StatusChip tone={STATE_TONE[snapshot.state] ?? 'neutral'}>{stateLabel}</StatusChip>
       </p>
       {result?.summary ? <p>{result.summary}</p> : null}
       {error ? <ErrorState onRetry={retry}>{error}</ErrorState> : null}
+
+      {showObservability ? (
+        <ul className={styles.metrics} aria-label="Resumo da execução">
+          <MetricCard
+            label="Etapas"
+            value={stages.length}
+            hint={stages.length === 0 ? 'Nenhuma ainda' : 'No acompanhamento'}
+          />
+          <MetricCard
+            label="Linha do tempo"
+            value={timeline.length}
+            hint={timeline.length === 0 ? 'Sem eventos' : 'O que aconteceu'}
+          />
+          <MetricCard
+            label="Evidências"
+            value={evidence.length}
+            hint={evidence.length === 0 ? 'Nenhuma' : 'Trechos e arquivos'}
+          />
+          <MetricCard
+            label="Modelo"
+            value={result?.usage ? result.usage.modelCalls : '—'}
+            hint={
+              result?.usage
+                ? `${result.usage.inputTokens + result.usage.outputTokens} tokens`
+                : 'Sem uso contado'
+            }
+          />
+        </ul>
+      ) : null}
 
       {result?.error ? <FailureNotice error={result.error} /> : null}
 
@@ -107,19 +149,19 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
       ) : null}
 
       {stages.length > 0 ? (
-        <Disclosure summary={`Etapas (${stages.length})`}>
+        <PageSection title={`Etapas (${stages.length})`}>
           <StageList stages={stages} outcome={stateLabel} />
-        </Disclosure>
+        </PageSection>
       ) : null}
 
       {timeline.length > 0 ? (
-        <Disclosure summary="O que aconteceu">
+        <PageSection title="O que aconteceu">
           <Timeline items={timeline} />
-        </Disclosure>
+        </PageSection>
       ) : null}
 
       {showEvidence ? (
-        <Disclosure summary="Evidências">
+        <PageSection title="Evidências">
           {evidence.length > 0 ? (
             <>
               {result === null ? <p>O texto de cada trecho aparece quando a execução termina.</p> : null}
@@ -128,24 +170,36 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           ) : (
             <p>Nenhuma evidência nesta execução.</p>
           )}
-        </Disclosure>
+        </PageSection>
       ) : null}
 
-      {result?.evaluation?.judgment ? (
-        <Disclosure summary="Avaliação por modelo">
-          <EvaluationSection evaluation={result.evaluation} />
-        </Disclosure>
+      {showEvaluation ? (
+        <PageSection title="Avaliação por modelo">
+          <EvaluationSection evaluation={result!.evaluation!} />
+        </PageSection>
       ) : null}
-      {result?.usage ? (
-        <Disclosure summary="Uso do modelo">
-          <UsageSection usage={result.usage} />
-        </Disclosure>
+      {showUsage ? (
+        <PageSection title="Uso do modelo">
+          <UsageSection usage={result!.usage!} />
+        </PageSection>
       ) : null}
-      {result && result.limitations.length > 0 ? (
-        <Disclosure summary="Limitações">
-          <LimitationsSection limitations={result.limitations} />
-        </Disclosure>
+      {showLimitations ? (
+        <PageSection title="Limitações">
+          <LimitationsSection limitations={result!.limitations} />
+        </PageSection>
       ) : null}
     </Page>
+  );
+}
+
+function MetricCard({ label, value, hint }: { label: string; value: string | number; hint: string }) {
+  return (
+    <li>
+      <SurfaceCard className={styles.metricCard}>
+        <p className={styles.metricLabel}>{label}</p>
+        <p className={styles.metricValue}>{value}</p>
+        <p className={styles.metricHint}>{hint}</p>
+      </SurfaceCard>
+    </li>
   );
 }

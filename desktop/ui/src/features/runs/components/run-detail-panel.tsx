@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { Disclosure, InlineNotice, ResourceView, StatusChip } from '@/shared/components';
+import { InlineNotice, ResourceView, StatusChip, SurfaceCard } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import { executionPath } from '@/shared/routing';
 import type { RunDetail, RunItem } from '@/shared/schema';
@@ -92,9 +92,29 @@ function Body({ client, run, detail }: { client: EngineClient; run: RunItem; det
 
   const summary = deliverySummary(detail);
   const failed = failedStep(detail);
+  const tokens = detail.model ? detail.model.inputTokens + detail.model.outputTokens : 0;
 
   return (
     <>
+      <ul className={styles.metrics} aria-label="Resumo da execução">
+        <MetricCard label="Passos" value={detail.steps.length} hint={detail.steps.length === 0 ? 'Nenhum' : 'Registrados'} />
+        <MetricCard
+          label="Mudanças"
+          value={detail.operations.length}
+          hint={detail.operations.length === 0 ? 'Nenhuma' : 'Arquivos'}
+        />
+        <MetricCard
+          label="Verificações"
+          value={detail.evals.length}
+          hint={detail.evals.length === 0 ? 'Nenhuma' : 'Evals'}
+        />
+        <MetricCard
+          label="Modelo"
+          value={detail.model ? tokens : '—'}
+          hint={detail.model ? `${detail.model.calls} ${detail.model.calls === 1 ? 'chamada' : 'chamadas'}` : 'Sem uso'}
+        />
+      </ul>
+
       {failed ? (
         <DetailBlock title="Onde falhou">
           <p>
@@ -116,11 +136,13 @@ function Body({ client, run, detail }: { client: EngineClient; run: RunItem; det
           <dd>{summary.leftOut.length > 0 ? summary.leftOut.join(' ') : 'Nada ficou de fora.'}</dd>
         </dl>
       </DetailBlock>
-      <Disclosure summary="Itens de trabalho">
+
+      <DetailBlock title="Itens de trabalho">
         <RunLinks client={client} run={run} initial={detail.links} />
-      </Disclosure>
+      </DetailBlock>
+
       {detail.steps.length > 0 ? (
-        <Disclosure summary={`Passos (${detail.steps.length})`}>
+        <DetailBlock title={`Passos (${detail.steps.length})`}>
           <ul className={styles.plain}>
             {detail.steps.map((step) => (
               <li key={step.id}>
@@ -130,10 +152,10 @@ function Body({ client, run, detail }: { client: EngineClient; run: RunItem; det
               </li>
             ))}
           </ul>
-        </Disclosure>
+        </DetailBlock>
       ) : null}
       {detail.operations.length > 0 ? (
-        <Disclosure summary={`O que mudou (${detail.operations.length})`}>
+        <DetailBlock title={`O que mudou (${detail.operations.length})`}>
           <ul className={styles.plain}>
             {detail.operations.map((operation) => (
               <li key={`${operation.op}:${operation.path}`}>
@@ -146,10 +168,10 @@ function Body({ client, run, detail }: { client: EngineClient; run: RunItem; det
               </li>
             ))}
           </ul>
-        </Disclosure>
+        </DetailBlock>
       ) : null}
       {detail.evals.length > 0 ? (
-        <Disclosure summary={`Verificações (${detail.evals.length})`}>
+        <DetailBlock title={`Verificações (${detail.evals.length})`}>
           <ul className={styles.plain}>
             {detail.evals.map((evaluation) => (
               <li key={evaluation.id}>
@@ -162,10 +184,10 @@ function Body({ client, run, detail }: { client: EngineClient; run: RunItem; det
               </li>
             ))}
           </ul>
-        </Disclosure>
+        </DetailBlock>
       ) : null}
       {detail.actions.length > 0 ? (
-        <Disclosure summary={`Ações propostas por agentes (${detail.actions.length})`}>
+        <DetailBlock title={`Ações propostas por agentes (${detail.actions.length})`}>
           <ul className={styles.plain}>
             {detail.actions.map((action) => {
               const origin = approvalOriginLabel(action.approvedBy, action.ruleId);
@@ -181,34 +203,27 @@ function Body({ client, run, detail }: { client: EngineClient; run: RunItem; det
               );
             })}
           </ul>
-        </Disclosure>
+        </DetailBlock>
       ) : null}
       {detail.notApplied.length > 0 ? (
-        <Disclosure summary={`Ficou de fora (${detail.notApplied.length})`} defaultOpen>
+        <DetailBlock title={`Ficou de fora (${detail.notApplied.length})`}>
           <ul className={styles.plain}>
             {detail.notApplied.map((text) => (
               <li key={text}>{text}</li>
             ))}
           </ul>
-        </Disclosure>
+        </DetailBlock>
       ) : null}
       {detail.pending.length > 0 ? (
-        <Disclosure summary={`Pendente (${detail.pending.length})`} defaultOpen>
+        <DetailBlock title={`Pendente (${detail.pending.length})`}>
           <ul className={styles.plain}>
             {detail.pending.map((text) => (
               <li key={text}>{text}</li>
             ))}
           </ul>
-        </Disclosure>
+        </DetailBlock>
       ) : null}
-      {detail.model ? (
-        <Disclosure summary="Modelo">
-          <p className={styles.meta}>
-            {detail.model.calls} {detail.model.calls === 1 ? 'chamada' : 'chamadas'} ·{' '}
-            {detail.model.inputTokens + detail.model.outputTokens} tokens
-          </p>
-        </Disclosure>
-      ) : null}
+
       {nothing ? <p className={styles.meta}>Esta execução não registrou passos nem arquivos.</p> : null}
       <p className={styles.meta}>
         {detail.eventCount === 0
@@ -216,6 +231,18 @@ function Body({ client, run, detail }: { client: EngineClient; run: RunItem; det
           : `${detail.eventCount} ${detail.eventCount === 1 ? 'evento registrado' : 'eventos registrados'}.`}
       </p>
     </>
+  );
+}
+
+function MetricCard({ label, value, hint }: { label: string; value: string | number; hint: string }) {
+  return (
+    <li>
+      <SurfaceCard className={styles.metricCard}>
+        <p className={styles.metricLabel}>{label}</p>
+        <p className={styles.metricValue}>{value}</p>
+        <p className={styles.metricHint}>{hint}</p>
+      </SurfaceCard>
+    </li>
   );
 }
 
