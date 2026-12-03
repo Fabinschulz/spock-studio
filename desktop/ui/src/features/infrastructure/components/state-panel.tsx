@@ -1,7 +1,7 @@
 import { useAction, useReloadable } from '@/shared/hooks';
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage } from '@/shared/api';
-import { DiffView, ErrorState, LoadingState, Radio, StatusChip } from '@/shared/components';
+import { DiffView, ErrorState, LoadingState, Radio, StatusChip, InlineNotice } from '@/shared/components';
 import type { CloudConnection, IacBootstrapPlan, IacStateRead, IacStateRoot } from '@/shared/schema';
 import { Button, Checkbox, TextField } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
@@ -125,11 +125,7 @@ export function StatePanel({ api, project, linked, ready }: StatePanelProps) {
               </div>
               {read?.folder === root.folder ? (
                 <div aria-label={`State de ${root.folder || 'raiz'}`}>
-                  {read.error ? (
-                    <p className={styles.error} role="alert">
-                      {read.error}
-                    </p>
-                  ) : null}
+                  {read.error ? <InlineNotice tone="danger">{read.error}</InlineNotice> : null}
                   <p className={styles.hint}>
                     Workspaces: {read.workspaces.join(', ') || 'nenhum'} · {read.addresses.length} recurso(s) no{' '}
                     {read.workspace ?? 'default'}
@@ -147,11 +143,7 @@ export function StatePanel({ api, project, linked, ready }: StatePanelProps) {
           ))}
         </ul>
       )}
-      {action.error ? (
-        <p className={styles.error} role="alert">
-          {action.error}
-        </p>
-      ) : null}
+      {action.error ? <InlineNotice tone="danger">{action.error}</InlineNotice> : null}
 
       {recommendation ? <p>{recommendation.reason}</p> : null}
 
