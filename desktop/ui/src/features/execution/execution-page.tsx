@@ -5,7 +5,8 @@ import {
   Page,
   PageSection,
   StatusChip,
-  SurfaceCard
+  SurfaceCard,
+  ThinkingIndicator
 } from '@/shared/components/ui';
 import { pathTo } from '@/shared/routing';
 import { runStateLabel } from '@/shared/utils';
@@ -77,6 +78,13 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const evidence = deriveEvidence(view.events, result);
   const showEvidence = result !== null || evidence.length > 0;
   const hasActions = pending !== null && pending.actions.length > 0;
+  const activeStage = stages.find((stage) => stage.glyph === 'running') ?? null;
+  const livePhase =
+    snapshot.state === 'awaiting_approval'
+      ? ('waiting' as const)
+      : snapshot.state === 'running'
+        ? ('working' as const)
+        : null;
   const showEvaluation = Boolean(result?.evaluation?.judgment);
   const showUsage = Boolean(result?.usage);
   const showLimitations = Boolean(result && result.limitations.length > 0);
@@ -88,6 +96,21 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
       <p role="status">
         Estado: <StatusChip tone={STATE_TONE[snapshot.state] ?? 'neutral'}>{stateLabel}</StatusChip>
       </p>
+      {livePhase ? (
+        <div className={styles.presence} data-testid="execution-presence">
+          <ThinkingIndicator
+            phase={livePhase}
+            label={
+              livePhase === 'waiting'
+                ? 'Aguardando a sua aprovação'
+                : activeStage
+                  ? `Em ${activeStage.label}`
+                  : 'Agente a trabalhar nesta execução'
+            }
+          />
+          {activeStage?.detail ? <p className={styles.presenceDetail}>{activeStage.detail}</p> : null}
+        </div>
+      ) : null}
       {result?.summary ? <p>{result.summary}</p> : null}
       {error ? <ErrorState onRetry={retry}>{error}</ErrorState> : null}
 
@@ -110,12 +133,8 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           />
           <MetricCard
             label="Modelo"
-            value={result?.usage ? result.usage.modelCalls : '—'}
-            hint={
-              result?.usage
-                ? `${result.usage.inputTokens + result.usage.outputTokens} tokens`
-                : 'Sem uso contado'
-            }
+            value={result?.usage ? result.usage.modelCalls : 'Sem dados'}
+            hint={result?.usage ? `${result.usage.inputTokens + result.usage.outputTokens} tokens` : 'Sem uso contado'}
           />
         </ul>
       ) : null}

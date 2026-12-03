@@ -1,3 +1,4 @@
+import { ThinkingIndicator } from '@/shared/components';
 import { app } from '@/shared/config/app';
 import type { AiRuntimeStatus, EngineStatus as Status } from '@/shared/hooks';
 import { cn } from '@/shared/utils';
@@ -14,6 +15,8 @@ import { shortcutLabel } from './shortcuts/shortcuts';
 interface StatusBarProps {
   engine: { status: Status; hosted: boolean; aiRuntime?: AiRuntimeStatus };
   panel: { open: boolean; tab: PanelTab };
+  /** Pedidos ao motor em andamento (HTTP): presença sem bloquear a tela. */
+  engineWorking?: boolean;
   /** Quantas conexões precisam de atenção; 0 não mostra nada. */
   connectionsAttention: number;
   /** Quantas execuções esperam aprovação; 0 não mostra nada. */
@@ -28,15 +31,21 @@ interface StatusBarProps {
 export function StatusBar({
   engine,
   panel,
+  engineWorking = false,
   connectionsAttention,
   reviewCount,
   runningCount,
   onPanelTab,
   onShortcuts
 }: StatusBarProps) {
+  const showEnginePulse = engineWorking && runningCount < 1;
+
   return (
     <footer className={styles.statusbar}>
-      <EngineStatus {...engine} />
+      <div className={styles.statusLead}>
+        <EngineStatus {...engine} />
+        {showEnginePulse ? <ThinkingIndicator density="compact" phase="thinking" label="Motor a trabalhar" /> : null}
+      </div>
       <div className={styles.statusActions}>
         <ReviewAttention count={reviewCount} />
         <RunningAttention count={runningCount} />

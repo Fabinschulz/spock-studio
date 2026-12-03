@@ -67,7 +67,7 @@ function KnowledgeContent({ knowledge }: { knowledge: ProjectKnowledge }) {
         />
         <MetricCard
           label="No índice"
-          value={knowledge.indexState === 'read' ? knowledge.indexed : '—'}
+          value={knowledge.indexState === 'read' ? knowledge.indexed : 'Sem dados'}
           hint={
             knowledge.indexState === 'read'
               ? `${knowledge.outdated} desatualizado(s) · ${knowledge.pending} pendente(s)`
@@ -77,11 +77,7 @@ function KnowledgeContent({ knowledge }: { knowledge: ProjectKnowledge }) {
         <MetricCard
           label="Fontes externas"
           value={knowledge.external.length}
-          hint={
-            knowledge.external.length === 0
-              ? 'Nenhuma vinculada'
-              : `${authorized} autorizada(s) como contexto`
-          }
+          hint={knowledge.external.length === 0 ? 'Nenhuma vinculada' : `${authorized} autorizada(s) como contexto`}
         />
         <MetricCard
           label="Decisões"
@@ -143,8 +139,7 @@ function KnowledgeContent({ knowledge }: { knowledge: ProjectKnowledge }) {
       <DecisionMemorySection memory={knowledge.memory} />
 
       <h3 className={styles.subsection}>
-        Arquivos que entram (
-        {knowledge.files.length < knowledge.allowed ? `${knowledge.files.length} de ` : ''}
+        Arquivos que entram ({knowledge.files.length < knowledge.allowed ? `${knowledge.files.length} de ` : ''}
         {knowledge.allowed})
       </h3>
       {knowledge.files.length === 0 ? (

@@ -215,6 +215,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <StatusBar
         engine={engine}
         panel={panel}
+        engineWorking={working}
         connectionsAttention={connectionsAttention}
         reviewCount={reviewCount}
         runningCount={runningCount}
