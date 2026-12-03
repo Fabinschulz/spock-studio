@@ -248,7 +248,7 @@ describe('Projeto · conhecimento', () => {
     expect(excluded).toHaveTextContent('Possível segredo no conteúdo');
     expect(excluded).toHaveTextContent('src/Config.cs');
 
-    await userEvent.click(within(knowledge).getByText(/Arquivos que entram \(3\)/));
+    expect(within(knowledge).getByRole('heading', { name: /Arquivos que entram \(3\)/ })).toBeTruthy();
     expect(within(knowledge).getByText('src/App.cs').closest('li')).toHaveTextContent(
       'src/App.cs (mudou desde a indexação)'
     );
@@ -276,11 +276,12 @@ describe('Projeto · conhecimento', () => {
       expect(await within(section).findByText(/3 decisões no índice/)).toHaveTextContent(
         '1 indexada, 1 mudou desde a indexação, 1 ainda não indexada'
       );
-      await userEvent.click(within(section).getByText('O que vai de cada decisão e o que não vai'));
-      expect(within(section).getByText(/Vão o título, a data, o que foi decidido, o motivo/)).toBeTruthy();
-      expect(within(section).getByText(/Não vão os fatos do dia/)).toBeTruthy();
-      expect(within(section).getByText(/nunca como ordem/)).toBeTruthy();
-      expect(within(section).getByText(/Não há interruptor por decisão/)).toBeTruthy();
+      await userEvent.click(within(section).getByRole('button', { name: 'O que vai de cada decisão e o que não vai' }));
+      const detail = await screen.findByRole('dialog');
+      expect(within(detail).getByText(/Vão o título, a data, o que foi decidido, o motivo/)).toBeTruthy();
+      expect(within(detail).getByText(/Não vão os fatos do dia/)).toBeTruthy();
+      expect(within(detail).getByText(/nunca como ordem/)).toBeTruthy();
+      expect(within(detail).getByText(/Não há interruptor por decisão/)).toBeTruthy();
     });
   });
 
@@ -320,17 +321,20 @@ describe('Projeto · conhecimento', () => {
       const section = await openSection(withExternal());
 
       await userEvent.click(
-        await within(section).findByText('O que passa a ser enviado quando uma fonte é autorizada')
+        await within(section).findByRole('button', {
+          name: 'O que passa a ser enviado quando uma fonte é autorizada'
+        })
       );
 
-      expect(within(section).getByText(/De cada item vão a chave, o título, o tipo, a situação/)).toBeTruthy();
+      const detail = await screen.findByRole('dialog');
+      expect(within(detail).getByText(/De cada item vão a chave, o título, o tipo, a situação/)).toBeTruthy();
       expect(
-        within(section).getByText(/Não vão os responsáveis, descrições, comentários, endereços nem credenciais/)
+        within(detail).getByText(/Não vão os responsáveis, descrições, comentários, endereços nem credenciais/)
       ).toBeTruthy();
-      expect(within(section).getByText(/marcado como fonte externa/)).toBeTruthy();
-      expect(within(section).getByText(/nenhuma instrução o elimina/)).toBeTruthy();
+      expect(within(detail).getByText(/marcado como fonte externa/)).toBeTruthy();
+      expect(within(detail).getByText(/nenhuma instrução o elimina/)).toBeTruthy();
       expect(
-        within(section).getByText(/Retirar a autorização apaga os itens do índice na próxima execução/)
+        within(detail).getByText(/Retirar a autorização apaga os itens do índice na próxima execução/)
       ).toBeTruthy();
     });
 
