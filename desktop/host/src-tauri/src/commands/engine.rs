@@ -7,11 +7,17 @@ use crate::status::{compose_status, Status};
 
 #[tauri::command]
 pub async fn engine_request(
+    app: AppHandle,
     engine: State<'_, Engine>,
     envelope: Value,
 ) -> Result<Value, HostError> {
     let (method, params) = validate_frontend_request(&envelope)?;
-    engine.request(&method, params).await
+    let result = engine.request(&method, params).await?;
+    // A UI grava no motor; o host espelha para os avisos do sistema não usarem preferência velha.
+    if method == "settings.notifications.set" {
+        crate::approval_notice::apply_prefs(&app, &result);
+    }
+    Ok(result)
 }
 
 #[tauri::command]
