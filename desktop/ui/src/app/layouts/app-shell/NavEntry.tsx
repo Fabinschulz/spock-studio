@@ -1,5 +1,5 @@
 import { cn } from '@/shared/utils';
-import { Button, CountBadge } from '@mariliz/ui-kit';
+import { Button, CountBadge, Tooltip } from '@mariliz/ui-kit';
 import { useId } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import styles from './AppShell.module.scss';
@@ -34,7 +34,7 @@ export function NavEntry({ item, className }: { item: NavItem; className?: strin
       </>
     );
     // Um item com abas fica marcado em qualquer uma delas; o NavLink só reconheceria a própria rota.
-    return item.tabs ? (
+    const link = item.tabs ? (
       <Link
         to={item.to}
         className={cn(styles.item, className)}
@@ -47,6 +47,14 @@ export function NavEntry({ item, className }: { item: NavItem; className?: strin
       <NavLink to={item.to} end={item.end} className={cn(styles.item, className)} aria-describedby={describedBy}>
         {content}
       </NavLink>
+    );
+    // O menu mostra só o nome: o que se faz na tela aparece como dica, sem poluir a lista.
+    return item.summary ? (
+      <Tooltip title={item.summary} placement="right">
+        {link}
+      </Tooltip>
+    ) : (
+      link
     );
   }
 
