@@ -66,32 +66,6 @@
   overflow-wrap: anywhere;
 }
 
-.cardAction {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--target-min);
-  padding: 0.25rem 0.75rem;
-  color: var(--color-text);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  text-decoration: none;
-  border: var(--border-width) solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  transition:
-    background-color var(--duration-fast) var(--ease),
-    border-color var(--duration-fast) var(--ease);
-
-  @include hover {
-    background: var(--color-surface-raised);
-    border-color: rgb(255 255 255 / 0.28);
-  }
-
-  &:focus-visible {
-    @include focus-ring(2px);
-  }
-}
-
 .detail {
   display: flex;
   flex-direction: column;
@@ -158,10 +132,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-}
-
-.manage {
-  padding-inline: var(--space-2);
 }
 
 .meta {

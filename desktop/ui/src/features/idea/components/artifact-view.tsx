@@ -1,4 +1,4 @@
-import { Disclosure, StatusChip } from '@/shared/components';
+import { Disclosure, FilterChip, StatusChip } from '@/shared/components';
 import {
   ideaArchitectureView,
   ideaBacklogView,
@@ -50,13 +50,20 @@ function Specification({ artifact }: { artifact: IdeaArtifact }) {
       <Block title="Requisitos" hint={`${spec.requirements.length} no total`}>
         {present.length > 1 ? (
           <div className={styles.filters} role="group" aria-label="Filtrar requisitos por prioridade">
-            <FilterButton active={filter === 'all'} onClick={() => setFilter('all')}>
-              Todos ({spec.requirements.length})
-            </FilterButton>
+            <FilterChip
+              label="Todos"
+              count={spec.requirements.length}
+              selected={filter === 'all'}
+              onClick={() => setFilter('all')}
+            />
             {present.map((priority) => (
-              <FilterButton key={priority} active={filter === priority} onClick={() => setFilter(priority)}>
-                {PRIORITY[priority].label} ({count(priority)})
-              </FilterButton>
+              <FilterChip
+                key={priority}
+                label={PRIORITY[priority].label}
+                count={count(priority)}
+                selected={filter === priority}
+                onClick={() => setFilter(priority)}
+              />
             ))}
           </div>
         ) : null}
@@ -303,13 +310,5 @@ function Tags({ label, items }: { label: string; items: string[] }) {
     <span className={styles.hint}>
       {label} {items.join(', ')}
     </span>
-  );
-}
-
-function FilterButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" className={styles.filter} aria-pressed={active} onClick={onClick}>
-      {children}
-    </button>
   );
 }
