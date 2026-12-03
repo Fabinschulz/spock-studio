@@ -1,17 +1,24 @@
 .card {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
   justify-content: space-between;
   gap: var(--space-4);
-  border-left: 3px solid var(--color-primary);
+  height: 100%;
+  min-width: 0;
+  border-color: color-mix(in srgb, var(--color-primary) 28%, var(--color-border));
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--color-primary) 10%, var(--color-surface)) 0%,
+    var(--color-surface) 55%
+  );
+  box-shadow: inset 3px 0 0 var(--color-primary);
 }
 
 .text {
   display: flex;
-  flex: 1 1 20rem;
+  flex: 1;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
 
   p,
@@ -29,24 +36,40 @@
 }
 
 .title {
-  font-size: var(--font-size-lg, 1.125rem);
+  font-size: clamp(1.05rem, 0.4vw + 1rem, 1.25rem);
+  line-height: var(--line-height-heading);
+  text-wrap: balance;
 }
 
 .description {
   color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
 }
 
 .meta {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  margin-top: var(--space-1);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
 // O botão e o link têm a mesma cara: quem os escolhe é o destino, não o visual.
 .action {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 2.5rem;
   padding: 0 var(--space-4);
   font: inherit;

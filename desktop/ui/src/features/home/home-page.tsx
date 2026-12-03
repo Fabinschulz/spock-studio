@@ -137,68 +137,78 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
 
   return (
     <div className={styles.page}>
-      <Hero projectName={selected?.displayName ?? null} meta={heroMeta} />
+      <div className={styles.welcome}>
+        <Hero projectName={selected?.displayName ?? null} meta={heroMeta} />
+        {nextStep && !showFullChecklist ? (
+          <NextStepCard
+            step={nextStep}
+            onPickProject={() => void pickAndConfigure()}
+            onDismiss={dismissSetup}
+            onShowAll={() => setChecklistOpen(true)}
+          />
+        ) : null}
+      </div>
+
       <ErrorReportingNotice />
       {error ? (
         <InlineNotice tone="danger" title="Não foi possível abrir o projeto">
           {error}
         </InlineNotice>
       ) : null}
-      {nextStep && !showFullChecklist ? (
-        <NextStepCard
-          step={nextStep}
-          onPickProject={() => void pickAndConfigure()}
-          onDismiss={dismissSetup}
-          onShowAll={() => setChecklistOpen(true)}
-        />
-      ) : null}
-      <RequestComposer
-        prefill={prefill}
-        findShortcuts={findShortcuts}
-        onRequest={boot.available ? prepareRequest : undefined}
-        busy={boot.state.status === 'running'}
-        readiness={{ modelConfigured: setup.model, agentInstalled }}
-      />
-      {boot.state.status === 'running' ? <LoadingState>{boot.state.label}</LoadingState> : null}
-      {boot.state.status === 'failed' ? (
-        <InlineNotice tone="danger">
-          <p>{boot.state.message}</p>
-          <p>
-            Tente de novo; se continuar, veja o <Link to={pathTo('settingsDiagnostics')}>Diagnóstico</Link>.
-          </p>
-        </InlineNotice>
-      ) : null}
-      {boot.state.status === 'ready' ? (
-        <BootResultCard
-          record={boot.state.record}
-          onOpen={(route) =>
-            navigate(route, { state: handoffState(boot.state.status === 'ready' ? boot.state.text : '') })
-          }
-          onChoose={chooseCapability}
-          onDismiss={boot.dismiss}
-        />
-      ) : null}
-      {bootApi && selected ? (
-        <RecentBoots
-          api={bootApi}
-          projectId={selected.projectId}
+
+      <div className={styles.focus}>
+        <RequestComposer
+          prefill={prefill}
+          findShortcuts={findShortcuts}
+          onRequest={boot.available ? prepareRequest : undefined}
           busy={boot.state.status === 'running'}
-          refreshKey={boot.state.status === 'ready' ? boot.state.record.id : null}
-          onResume={resumeBoot}
-          onOpen={openBoot}
+          readiness={{ modelConfigured: setup.model, agentInstalled }}
         />
-      ) : null}
-      <CapabilityCards onPick={pickStarter} />
-      <HomeQuickActions />
-      <JourneyGrid
-        journeys={journeysFor({ hasProject: selected !== null, hasRecents: recents.length > 0 })}
-        onStartJourney={(journey) => void startJourney(journey)}
-      />
-      {showFullChecklist ? (
-        <SetupChecklist status={setup} onPickProject={() => void pickAndConfigure()} onDismiss={dismissSetup} />
-      ) : null}
-      {engineReady ? <RecentActivity client={client} /> : null}
-      <RecentShortcuts />
+        {boot.state.status === 'running' ? <LoadingState>{boot.state.label}</LoadingState> : null}
+        {boot.state.status === 'failed' ? (
+          <InlineNotice tone="danger">
+            <p>{boot.state.message}</p>
+            <p>
+              Tente de novo; se continuar, veja o <Link to={pathTo('settingsDiagnostics')}>Diagnóstico</Link>.
+            </p>
+          </InlineNotice>
+        ) : null}
+        {boot.state.status === 'ready' ? (
+          <BootResultCard
+            record={boot.state.record}
+            onOpen={(route) =>
+              navigate(route, { state: handoffState(boot.state.status === 'ready' ? boot.state.text : '') })
+            }
+            onChoose={chooseCapability}
+            onDismiss={boot.dismiss}
+          />
+        ) : null}
+        {bootApi && selected ? (
+          <RecentBoots
+            api={bootApi}
+            projectId={selected.projectId}
+            busy={boot.state.status === 'running'}
+            refreshKey={boot.state.status === 'ready' ? boot.state.record.id : null}
+            onResume={resumeBoot}
+            onOpen={openBoot}
+          />
+        ) : null}
+      </div>
+
+      <div className={styles.explore}>
+        <CapabilityCards onPick={pickStarter} />
+        <HomeQuickActions />
+        <JourneyGrid
+          journeys={journeysFor({ hasProject: selected !== null, hasRecents: recents.length > 0 })}
+          onStartJourney={(journey) => void startJourney(journey)}
+        />
+        {showFullChecklist ? (
+          <SetupChecklist status={setup} onPickProject={() => void pickAndConfigure()} onDismiss={dismissSetup} />
+        ) : null}
+        {engineReady ? <RecentActivity client={client} /> : null}
+        <RecentShortcuts />
+      </div>
+
       {setupPending && setupGuide === 'hidden' ? (
         <p className={styles.restore}>
           <Button variant="text" color="inherit" size="small" onClick={showSetup}>

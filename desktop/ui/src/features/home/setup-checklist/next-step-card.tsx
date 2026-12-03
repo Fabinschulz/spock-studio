@@ -32,6 +32,17 @@ export function NextStepCard({ step, onPickProject, onDismiss, onShowAll }: Next
           {step.title}
         </h2>
         <p className={styles.description}>{step.description}</p>
+      </div>
+      <div className={styles.footer}>
+        {step.id === 'project' ? (
+          <button type="button" className={styles.action} onClick={onPickProject}>
+            {step.action}
+          </button>
+        ) : (
+          <Link to={step.to} className={styles.action}>
+            {step.action}
+          </Link>
+        )}
         <div className={styles.meta}>
           {onShowAll ? (
             <Button variant="text" color="inherit" size="small" onClick={onShowAll}>
@@ -43,15 +54,6 @@ export function NextStepCard({ step, onPickProject, onDismiss, onShowAll }: Next
           </Button>
         </div>
       </div>
-      {step.id === 'project' ? (
-        <button type="button" className={styles.action} onClick={onPickProject}>
-          {step.action}
-        </button>
-      ) : (
-        <Link to={step.to} className={styles.action}>
-          {step.action}
-        </Link>
-      )}
     </SurfaceCard>
   );
 }
