@@ -10,7 +10,7 @@ export interface SurfaceCardProps extends HTMLAttributes<HTMLElement> {
   as?: 'article' | 'section' | 'div';
 }
 
-/** Superfície com borda e raio do tema — base de cards de catálogo e configuração. */
+/** Superfície com borda e raio do tema: base de cards de catálogo e configuração. */
 export function SurfaceCard({
   children,
   tone = 'raised',

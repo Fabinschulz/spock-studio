@@ -42,7 +42,7 @@ export function ideSetups(command: string, args: readonly string[], serverName: 
  {
  id: 'claude-code',
  name: 'Claude Code',
- blurb: 'CLI — registro no usuário',
+ blurb: 'CLI, registro no usuário',
  how: 'Rode no terminal. Fica registrado no seu usuário e o servidor lê só este projeto.',
  snippet: `claude mcp add --scope user ${serverName} -- ${launch}`,
  verifyPrompt: 'Liste as ferramentas MCP do Spock disponíveis neste projeto.'
@@ -50,7 +50,7 @@ export function ideSetups(command: string, args: readonly string[], serverName: 
  {
  id: 'codex',
  name: 'Codex CLI',
- blurb: 'CLI — registro no usuário',
+ blurb: 'CLI, registro no usuário',
  how: 'Rode no terminal. Fica registrado no seu usuário e o servidor lê só este projeto.',
  snippet: `codex mcp add ${serverName} -- ${launch}`,
  verifyPrompt: 'Liste as ferramentas MCP do Spock disponíveis neste projeto.'
@@ -66,7 +66,7 @@ export function ideSetups(command: string, args: readonly string[], serverName: 
  {
  id: 'gemini',
  name: 'Gemini CLI',
- blurb: 'CLI — registro no usuário',
+ blurb: 'CLI, registro no usuário',
  how: 'Rode no terminal. Fica registrado no seu usuário e o servidor lê só este projeto.',
  snippet: `gemini mcp add --scope user ${serverName} ${launch}`,
  verifyPrompt: 'Liste as ferramentas MCP do Spock disponíveis neste projeto.'

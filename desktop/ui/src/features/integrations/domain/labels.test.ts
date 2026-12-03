@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { githubConnection, syncedIntegration } from '@/test/fake-integration-engine';
 
-import { impactText, itemsSummary, kindCounts, syncCounts } from './labels';
+import { formatConnectionsMeta, impactText, itemsSummary, kindCounts, syncCounts } from './labels';
 
 const sync = syncedIntegration.lastSync!;
 const github = {
@@ -45,5 +45,11 @@ describe('rótulos da central de integrações', () => {
     const empty = { total: 0, byKind: {}, byStatusCategory: {}, lastSyncedAt: null };
     expect(itemsSummary({ ...syncedIntegration, items: empty, lastSync: null }, github)).toBe('Ainda não sincronizada');
     expect(itemsSummary({ ...syncedIntegration, items: empty }, github)).toBe('Nenhum item no recorte');
+  });
+
+  it('a meta do cabeçalho conta conexões ativas de forma curta', () => {
+    expect(formatConnectionsMeta([])).toBe('Nenhuma conexão');
+    expect(formatConnectionsMeta([{ status: 'connected' }, { status: 'error' }])).toBe('1/2 ativas');
+    expect(formatConnectionsMeta([{ status: 'connected' }, { status: 'connected' }])).toBe('2/2 ativas');
   });
 });
