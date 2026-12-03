@@ -1,41 +1,43 @@
-import { StatusChip } from '@/shared/components';
-import { cn } from '@/shared/utils';
+import { CatalogCard, Glyph, StatusChip, type GlyphName } from '@/shared/components';
+import { Link } from 'react-router';
 
-import { agoText, KIND_LABEL, type HubEntry } from '../domain/hub-entry';
+import { KIND_LABEL, type HubEntry, type HubKind } from '../domain/hub-entry';
 import styles from '../connections-hub-page.module.scss';
 
 interface HubCardProps {
   entry: HubEntry;
-  now: Date;
   selected: boolean;
   detailId: string;
   buttonRef: (element: HTMLElement | null) => void;
   onSelect: () => void;
 }
 
-export function HubCard({ entry, now, selected, detailId, buttonRef, onSelect }: HubCardProps) {
+const KIND_GLYPH: Record<HubKind, GlyphName> = {
+  service: 'plug',
+  cloud: 'layers',
+  model: 'cpu'
+};
+
+export function HubCard({ entry, selected, detailId, buttonRef, onSelect }: HubCardProps) {
   return (
-    <li>
-      <button
-        ref={buttonRef}
-        type="button"
-        className={cn(styles.card, selected && styles.selected)}
-        aria-expanded={selected}
-        aria-controls={selected ? detailId : undefined}
-        onClick={onSelect}
-      >
-        <span className={styles.cardHead}>
-          <span className={styles.cardName}>{entry.name}</span>
-          <StatusChip tone={entry.tone}>{entry.statusLabel}</StatusChip>
-        </span>
-        <span className={styles.meta}>
-          {KIND_LABEL[entry.kind]} · {entry.detail}
-        </span>
-        {entry.health !== 'available' ? (
-          <span className={styles.meta}>Conferida {agoText(entry.checkedAt, now)}</span>
-        ) : null}
-        {entry.failure ? <span className={styles.cardError}>{entry.failure.message}</span> : null}
-      </button>
-    </li>
+    <CatalogCard
+      icon={<Glyph name={KIND_GLYPH[entry.kind]} size={18} />}
+      title={entry.name}
+      description={`${KIND_LABEL[entry.kind]} · ${entry.detail}`}
+      badge={<StatusChip tone={entry.tone}>{entry.statusLabel}</StatusChip>}
+      selected={selected}
+      buttonRef={buttonRef}
+      onSelect={onSelect}
+      selectLabel={entry.name}
+      aria-expanded={selected}
+      aria-controls={selected ? detailId : undefined}
+      action={
+        <Link className={styles.cardAction} to={entry.manageTo}>
+          {entry.health === 'available' ? 'Conectar' : 'Gerenciar'}
+        </Link>
+      }
+    >
+      {entry.failure ? <span className={styles.cardError}>{entry.failure.message}</span> : null}
+    </CatalogCard>
   );
 }

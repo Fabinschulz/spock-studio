@@ -57,6 +57,7 @@ export const routes: RouteObject[] = [
               { path: paths.timeline, element: page(() => import('./routes/timeline')) },
               { path: paths.audit, element: page(() => import('./routes/audit')) },
               { path: paths.agents, element: page(() => import('./routes/agents')) },
+              { path: paths.agentsIde, element: page(() => import('./routes/agents-ide')) },
               { path: paths.idea, element: page(() => import('./routes/idea')) },
               { path: paths.security, element: page(() => import('./routes/security')) },
               { path: paths.quality, element: page(() => import('./routes/quality')) },
