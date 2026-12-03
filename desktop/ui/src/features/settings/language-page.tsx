@@ -4,6 +4,7 @@ import { UI_LOCALES, useLocale, type UiLocale } from '@/shared/i18n';
 import { Button } from '@mariliz/ui-kit';
 import { useMemo, useState } from 'react';
 
+import styles from './language-page.module.scss';
 import { createLocaleApi } from './service/locale-api';
 
 export function LanguagePage() {
@@ -36,7 +37,7 @@ export function LanguagePage() {
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
 
       <PageSection title={t('language.uiLabel')}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <div className={styles.choiceRow}>
           {UI_LOCALES.map((option) => (
             <Button
               key={option}
@@ -53,7 +54,7 @@ export function LanguagePage() {
       </PageSection>
 
       <PageSection title={t('language.agentsLabel')} description={t('language.agentsHint')}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <div className={styles.choiceRow}>
           {UI_LOCALES.map((option) => (
             <Button
               key={option}
