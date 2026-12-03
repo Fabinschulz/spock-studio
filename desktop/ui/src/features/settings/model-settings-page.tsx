@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { Disclosure, ErrorState, InlineNotice, LoadingState, Page, PageSection, Term } from '@/shared/components';
+import { Disclosure, EmptyState, ErrorState, LoadingState, Page, PageSection, Term } from '@/shared/components';
 import type { ProviderConnection } from '@/shared/schema';
 import { useMemo, useState } from 'react';
 
@@ -49,10 +49,10 @@ export function ModelSettingsPage({ client }: { client: EngineClient }) {
       }
     >
       {connection && connected.length === 0 ? (
-        <InlineNotice tone="info" title="Nenhum modelo conectado">
+        <EmptyState title="Nenhum modelo conectado">
           Leituras e verificações locais seguem funcionando. Com um provedor, o Spock explica análises, responde e
           planeja pedidos.
-        </InlineNotice>
+        </EmptyState>
       ) : null}
 
       <PageSection title="Provedores" description="Cada um tem a sua chave, guardada só neste computador.">

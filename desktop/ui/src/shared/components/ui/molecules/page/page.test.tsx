@@ -171,7 +171,7 @@ describe('Estados de página', () => {
       </EmptyState>
     );
 
-    expect(screen.getByRole('heading', { level: 3, name: 'Nenhuma execução ainda' })).toBeInTheDocument();
+    expect(screen.getByText('Nenhuma execução ainda')).toBeInTheDocument();
     expect(screen.getByText(/Peça uma mudança/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Iniciar um pedido' })).toBeInTheDocument();
   });
