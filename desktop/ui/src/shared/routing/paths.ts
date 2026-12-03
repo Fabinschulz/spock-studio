@@ -35,6 +35,7 @@ export const paths = {
   settingsDiagnostics: '/configuracoes/diagnostico',
   settingsNotifications: '/configuracoes/notificacoes',
   settingsLanguage: '/configuracoes/idioma',
+  settingsUpdates: '/configuracoes/atualizacoes',
   settingsAbout: '/configuracoes/sobre'
 } as const;
 

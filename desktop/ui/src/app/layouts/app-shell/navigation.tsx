@@ -418,6 +418,14 @@ const SETTINGS: NavArea = {
       to: pathTo('settingsLanguage')
     },
     {
+      id: 'settings-updates',
+      label: 'Atualizações',
+      summary: 'Versão e canal de release',
+      icon: <InfoIcon fontSize="small" />,
+      description: 'Versão instalada e checagem manual de novas releases.',
+      to: pathTo('settingsUpdates')
+    },
+    {
       id: 'settings-about',
       label: 'Sobre',
       summary: 'Versão e licenças',

@@ -128,6 +128,7 @@ var routines = new RoutineService(
 var routineScheduler = new RoutineScheduler(routines, routineStore, engine.Workspace, engine.Clock);
 var notificationPrefs = new FileNotificationPreferenceStore(engine.DataRoot);
 var localePrefs = new FileLocalePreferenceStore(engine.DataRoot);
+var updateChecker = new Mariliz.Application.Settings.UpdateChecker(clock: engine.Clock);
 integrations.Sync.Finished += (integration, execution) =>
 {
     if (execution.Status is SyncStatus.Succeeded or SyncStatus.Partial)
@@ -175,6 +176,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     routines: routines,
     notifications: notificationPrefs,
     locales: localePrefs,
+    updates: updateChecker,
     errors: errorReporter);
 var previousRelay = relay.Target;
 relay.Target = (runId, seq, type, data, at) =>
