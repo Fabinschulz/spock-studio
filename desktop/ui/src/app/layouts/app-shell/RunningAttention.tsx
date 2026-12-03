@@ -16,16 +16,8 @@ function runningLabel(count: number): string {
 export function RunningAttention({ count }: { count: number }) {
   if (count < 1) return null;
   return (
-    <Link
-      to={pathTo('runs')}
-      className={cn(styles.statusButton, styles.statusAttention, styles.statusPresence)}
-      aria-label={runningLabel(count)}
-    >
-      <ThinkingIndicator
-        density="compact"
-        phase="working"
-        label={count === 1 ? 'Agente em execução' : `${count} agentes em execução`}
-      />
+    <Link to={pathTo('runs')} className={cn(styles.statusButton, styles.statusAttention, styles.statusPresence)}>
+      <ThinkingIndicator density="compact" phase="working" label={runningLabel(count)} />
     </Link>
   );
 }

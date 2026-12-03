@@ -1,5 +1,1 @@
-export {
-  ThinkingIndicator,
-  type ThinkingIndicatorProps,
-  type ThinkingPhase
-} from './ThinkingIndicator';
+export { ThinkingIndicator, type ThinkingIndicatorProps, type ThinkingPhase } from './ThinkingIndicator';

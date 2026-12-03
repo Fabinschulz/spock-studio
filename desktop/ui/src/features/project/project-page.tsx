@@ -1,14 +1,6 @@
 import { type SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  Page,
-  PageSection,
-  StatusChip,
-  SurfaceCard
-} from '@/shared/components';
+import { EmptyState, ErrorState, LoadingState, Page, PageSection, StatusChip, SurfaceCard } from '@/shared/components';
 import { executionPath, pathTo } from '@/shared/routing';
 import type { Discovery, RunSummary } from '@/shared/schema';
 import { formatRecentDateTime, runKindLabel } from '@/shared/utils';

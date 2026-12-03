@@ -44,9 +44,7 @@ export function StatusBar({
     <footer className={styles.statusbar}>
       <div className={styles.statusLead}>
         <EngineStatus {...engine} />
-        {showEnginePulse ? (
-          <ThinkingIndicator density="compact" phase="thinking" label="Motor a trabalhar" />
-        ) : null}
+        {showEnginePulse ? <ThinkingIndicator density="compact" phase="thinking" label="Motor a trabalhar" /> : null}
       </div>
       <div className={styles.statusActions}>
         <ReviewAttention count={reviewCount} />
