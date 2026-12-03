@@ -4,11 +4,19 @@
   gap: var(--space-3);
   min-width: 0;
   padding: var(--space-4);
-  background: var(--color-surface);
-  border: var(--border-width) solid var(--color-border);
+  // Superfície neutra com assinatura Spock: filete e véu teal, sem pintar o card inteiro.
+  background: linear-gradient(
+    105deg,
+    color-mix(in srgb, var(--color-primary) 7%, var(--color-surface)) 0,
+    var(--color-surface) 3.5rem
+  );
+  border: var(--border-width) solid color-mix(in srgb, var(--color-primary) 16%, var(--color-border));
   border-radius: var(--radius-md);
+  box-shadow: inset 3px 0 0 var(--color-primary);
 }
 
 .flush {
   background: transparent;
+  border-color: var(--color-border);
+  box-shadow: none;
 }
