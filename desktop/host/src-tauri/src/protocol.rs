@@ -166,6 +166,8 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "settings.notifications.set",
     "settings.locale.get",
     "settings.locale.set",
+    "settings.updates.get",
+    "settings.updates.set",
     "settings.updates.check",
 ];
 

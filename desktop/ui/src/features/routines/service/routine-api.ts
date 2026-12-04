@@ -18,8 +18,14 @@ export type RoutineDraftInput = {
   enabled?: boolean;
   trigger?: 'manual' | 'interval' | 'event';
   intervalHours?: number | null;
-  eventKind?: 'sync.finished' | 'iac.drift.found' | 'run.failed' | null;
-  steps: Array<{ id?: string; capabilityId: string; input?: Record<string, unknown> }>;
+  eventKind?: 'sync.finished' | 'iac.drift.found' | 'run.failed' | 'run.completed' | null;
+  steps: Array<{
+    id?: string;
+    capabilityId: string;
+    input?: Record<string, unknown>;
+    onFailure?: 'stop' | 'continue' | 'retry';
+    retryLimit?: number;
+  }>;
 };
 
 export interface RoutineApi {

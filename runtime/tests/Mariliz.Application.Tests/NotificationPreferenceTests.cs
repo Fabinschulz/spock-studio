@@ -30,10 +30,13 @@ public sealed class NotificationPreferenceTests : IDisposable
     {
         var store = new FileNotificationPreferenceStore(_project.DataDir);
         var locales = new FileLocalePreferenceStore(_project.DataDir);
-        var session = new EngineSession("test", notifications: store, locales: locales, updates: new UpdateChecker(new NotFoundHandler()));
+        var updatePrefs = new FileUpdatePreferenceStore(_project.DataDir);
+        var session = new EngineSession("test", notifications: store, locales: locales, updatePrefs: updatePrefs,
+            updates: new UpdateChecker(new NotFoundHandler()));
         var hello = session.Handle("""{"v":1,"kind":"request","id":"0","method":"engine.hello","params":{"protocol":[1],"hostVersion":"t"}}""").Response;
         Assert.Contains("settings.notifications.get", hello["result"]!["capabilities"]!.AsArray().Select(node => node!.GetValue<string>()));
         Assert.Contains("settings.locale.get", hello["result"]!["capabilities"]!.AsArray().Select(node => node!.GetValue<string>()));
+        Assert.Contains("settings.updates.get", hello["result"]!["capabilities"]!.AsArray().Select(node => node!.GetValue<string>()));
 
         var updated = session.Handle("""{"v":1,"kind":"request","id":"1","method":"settings.notifications.set","params":{"approval":false,"syncFinished":true}}""").Response;
         Assert.Null(updated["error"]);
@@ -46,7 +49,12 @@ public sealed class NotificationPreferenceTests : IDisposable
         Assert.Equal("en", locale["result"]!["uiLocale"]!.GetValue<string>());
         Assert.Equal("pt-BR", locale["result"]!["agentsLocale"]!.GetValue<string>());
 
-        var updates = session.Handle("""{"v":1,"kind":"request","id":"3","method":"settings.updates.check","params":{}}""").Response;
+        var prefs = session.Handle("""{"v":1,"kind":"request","id":"3","method":"settings.updates.set","params":{"autoCheck":false,"intervalHours":12}}""").Response;
+        Assert.Null(prefs["error"]);
+        Assert.False(prefs["result"]!["autoCheck"]!.GetValue<bool>());
+        Assert.Equal(12, prefs["result"]!["intervalHours"]!.GetValue<int>());
+
+        var updates = session.Handle("""{"v":1,"kind":"request","id":"4","method":"settings.updates.check","params":{}}""").Response;
         Assert.Null(updates["error"]);
         Assert.Equal("test", updates["result"]!["currentVersion"]!.GetValue<string>());
         Assert.False(updates["result"]!["newerAvailable"]!.GetValue<bool>());

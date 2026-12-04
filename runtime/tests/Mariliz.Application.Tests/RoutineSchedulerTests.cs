@@ -69,5 +69,20 @@ public sealed class RoutineSchedulerTests : IDisposable
         var run = _tracker.Find(_runs.ListJournals(_projectId).Single().RunId)!;
         await run.Completion!;
         Assert.Equal(RoutineTriggers.Event, run.Result!["trigger"]!.GetValue<string>());
+        Assert.Equal(RoutineEventKinds.SyncFinished, run.Result!["triggerDetail"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Evento_run_completed_dispara_rotina()
+    {
+        _service.Save(_projectId, new RoutineDraft(null, "Após conclusão", null, true,
+        [
+            new RoutineStepDraft(null, "management.report", null)
+        ], RoutineTriggers.Event, null, RoutineEventKinds.RunCompleted));
+
+        Assert.Equal(1, _scheduler.HandleEvent(_projectId, RoutineEventKinds.RunCompleted));
+        var run = _tracker.Find(_runs.ListJournals(_projectId).Single().RunId)!;
+        await run.Completion!;
+        Assert.Equal(RoutineEventKinds.RunCompleted, run.Result!["triggerDetail"]!.GetValue<string>());
     }
 }
