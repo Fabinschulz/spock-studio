@@ -70,13 +70,14 @@ function KindForecast({ forecast, label }: { forecast: DeliveryForecast; label: 
                 key={scenario.id}
                 label={scenario.label}
                 value={formatDay(scenario.by)}
-                note={`${formatWeeks(scenario.weeks)}; ${scenario.percentile}% de chance de terminar até esta data, se o ritmo das últimas semanas se mantiver`}
+                note={`${formatWeeks(scenario.weeks)}; ${scenario.percentile}% de chance de terminar até esta data`}
               />
             ))}
           </Figures>
           <p className={styles.muted}>
             Base: {forecast.historyWeeks} semanas de histórico, com {forecast.weeklyThroughput.join(', ')} entregas por
-            semana; {forecast.trials.toLocaleString('pt-BR')} <Term id="simulation" />.
+            semana; {forecast.trials.toLocaleString('pt-BR')} <Term id="simulation" />. As datas valem se o ritmo das
+            últimas semanas se mantiver.
           </p>
           {forecast.confidenceReasons.length > 0 ? (
             <ul className={styles.notes} aria-label={`Por que a confiança não é alta (${label})`}>
