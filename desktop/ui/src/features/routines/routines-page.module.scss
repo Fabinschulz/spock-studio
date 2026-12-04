@@ -10,6 +10,19 @@
   min-width: 0;
 }
 
+// Seis modelos em uma coluna passavam de 700 px antes do formulário; em grade, se escolhe de relance.
+.templateGrid {
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+}
+
+.templateCard {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  height: 100%;
+  gap: var(--space-3);
+}
+
 .card {
   flex-direction: row;
   flex-wrap: wrap;
