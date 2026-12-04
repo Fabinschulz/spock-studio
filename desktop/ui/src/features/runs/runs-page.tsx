@@ -15,7 +15,7 @@ import {
 import { pathTo } from '@/shared/routing';
 import type { RunItem } from '@/shared/schema';
 import { formatEngineDate, runEffectLabel, runKindLabel } from '@/shared/utils';
-import { Button } from '@mariliz/ui-kit';
+import { Button, SelectField } from '@mariliz/ui-kit';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -28,6 +28,8 @@ import styles from './runs-page.module.scss';
 /** "Sem filtro". */
 const ALL = 'all';
 const SEARCH_ID = 'runs-search';
+const KIND_CHOICES = [{ label: 'Todos os tipos', value: ALL }, ...KIND_OPTIONS];
+const STATE_CHOICES = [{ label: 'Todos os estados', value: ALL }, ...STATE_OPTIONS];
 
 function formatRunsMeta(
   summary: { total: number; running: number; awaitingApproval: number } | null
@@ -98,28 +100,25 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
               />
             </FilterChipRow>
           ) : null}
-          <FilterChipRow aria-label="Filtrar por tipo">
-            <FilterChip label="Todos os tipos" selected={kind === ALL} onClick={() => setKind(ALL)} />
-            {KIND_OPTIONS.map((option) => (
-              <FilterChip
-                key={option.value}
-                label={option.label}
-                selected={kind === option.value}
-                onClick={() => setKind(option.value)}
-              />
-            ))}
-          </FilterChipRow>
-          <FilterChipRow aria-label="Filtrar por estado">
-            <FilterChip label="Todos os estados" selected={state === ALL} onClick={() => setState(ALL)} />
-            {STATE_OPTIONS.map((option) => (
-              <FilterChip
-                key={option.value}
-                label={option.label}
-                selected={state === option.value}
-                onClick={() => setState(option.value)}
-              />
-            ))}
-          </FilterChipRow>
+          {/* Onze tipos e nove estados em chips ocupavam quatro fileiras; uma lista por filtro cabe em uma. */}
+          <div className={styles.filters}>
+            <SelectField
+              label="Tipo"
+              size="small"
+              fullWidth={false}
+              value={kind}
+              onChange={(event) => setKind(String(event.target.value))}
+              options={KIND_CHOICES}
+            />
+            <SelectField
+              label="Estado"
+              size="small"
+              fullWidth={false}
+              value={state}
+              onChange={(event) => setState(String(event.target.value))}
+              options={STATE_CHOICES}
+            />
+          </div>
         </FilterToolbar>
 
         {list.status === 'loading' ? <LoadingState>Lendo as execuções…</LoadingState> : null}

@@ -2,7 +2,7 @@ import { createIntegrationApi, type IntegrationApi } from '@/features/integratio
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { NoProjectState } from '@/features/project-selection';
-import { EmptyState, Page, PageSection, ResourceView } from '@/shared/components';
+import { Disclosure, EmptyState, Page, PageSection, ResourceView } from '@/shared/components';
 import { useAsyncResource, useCopyToClipboard, type CopyState } from '@/shared/hooks';
 import type { Connector, ProjectReport } from '@/shared/schema';
 import { formatEngineDate, formatRecentDate } from '@/shared/utils';
@@ -125,7 +125,9 @@ function ReportBody({
       <RiskChangesSection report={report} />
       <DecisionsInPeriod report={report} />
       <RunsInPeriod report={report} />
-      <p className={styles.muted}>{report.basis}</p>
+      <Disclosure summary="De onde vêm estes números">
+        <p className={styles.muted}>{report.basis}</p>
+      </Disclosure>
     </>
   );
 }
