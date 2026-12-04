@@ -15,7 +15,7 @@ internal static partial class InvestigationWire
 
     public static JsonObject Request(string investigationId, string executionId, string projectId, string question, EvidencePack pack) => new()
     {
-        ["schema"] = "ai.investigation.start.v2",
+        ["schema"] = "ai.investigation.start.v3",
         ["investigationId"] = investigationId,
         ["executionId"] = executionId,
         ["projectId"] = projectId,
@@ -36,14 +36,14 @@ internal static partial class InvestigationWire
         ["limits"] = new JsonObject { ["maxIterations"] = 12, ["maxMilliseconds"] = InvestigationService.RuntimeBudgetMilliseconds, ["maxTokens"] = 0 }
     };
 
+    // Só o caminho e o hash: o texto o runtime lê do índice do projeto, e só devolve trecho de documento desta lista com o mesmo hash.
     public static JsonObject MemoryRequest(string root, IReadOnlyList<MemoryDocument> documents) => new()
     {
         ["root"] = root,
         ["documents"] = new JsonArray(documents.Select(document => (JsonNode)new JsonObject
         {
             ["path"] = document.Path,
-            ["hash"] = document.Hash,
-            ["text"] = document.Text
+            ["hash"] = document.Hash
         }).ToArray())
     };
 

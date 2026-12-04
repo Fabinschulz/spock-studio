@@ -1,12 +1,12 @@
 {
-  "schema": "ai.investigation.start.v2",
+  "schema": "ai.investigation.start.v3",
   "investigationId": "inv-aaaaaaaaaaaa",
   "executionId": "ex-bbbbbbbbbbbb",
   "projectId": "p-cccccccccccc",
   "question": "Por que a vazão caiu?",
   "facts": [
     {
-      "id": "id com espaco",
+      "id": "today",
       "group": "contexto",
       "text": "Hoje é 2026-11-10. Período dos indicadores: últimas 8 semanas."
     },
@@ -159,5 +159,6 @@
   "broker": {
     "url": "http://127.0.0.1:49152/v1/model",
     "token": "ttttttttttttttttttttttttttttttttttttttttttt"
-  }
+  },
+  "projectPath": "C:/projeto"
 }

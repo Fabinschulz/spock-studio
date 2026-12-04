@@ -105,6 +105,28 @@ public class BootSummariesTests
     }
 
     [Fact]
+    public void A_atualizacao_do_indice_diz_o_que_mudou_o_que_ficou_por_indexar_e_nao_inventa_sem_o_campo()
+    {
+        static CapabilitySummary Describe(string outcome, int updated, int removed, int pending) =>
+            CapabilitySummaries.Describe("engineering.knowledge_refresh", new JsonObject
+            {
+                ["outcome"] = outcome, ["documents"] = 12, ["updated"] = updated, ["removed"] = removed, ["pending"] = pending
+            });
+
+        var same = Describe("upToDate", 0, 0, 0);
+        var updated = Describe("updated", 3, 1, 0);
+        var partial = Describe("partial", 5, 0, 2);
+        var fromFixture = CapabilitySummaries.Describe("engineering.knowledge_refresh", (JsonObject)ContractFiles.ReadFixture("engineering", "knowledge-refresh.json")!);
+
+        Assert.Equal(("O índice de busca já estava em dia com o projeto.", "12 documentos no índice."), (same.Headline, Assert.Single(same.Evidence)));
+        Assert.Equal("Índice de busca atualizado com o que mudou no projeto.", updated.Headline);
+        Assert.Equal(["12 documentos no índice.", "3 fontes regravadas.", "1 fonte retirada do índice."], updated.Evidence);
+        Assert.Equal("Índice de busca atualizado em parte: 2 fontes ficaram por indexar.", partial.Headline);
+        Assert.Equal("Índice de busca atualizado com o que mudou no projeto.", fromFixture.Headline);
+        Assert.StartsWith("Sem dado", CapabilitySummaries.Describe("engineering.knowledge_refresh", new JsonObject()).Headline);
+    }
+
+    [Fact]
     public void Valor_ausente_dentro_de_um_item_aparece_como_sem_dado()
     {
         var tracking = CapabilitySummaries.Describe("management.tracking", new JsonObject { ["kinds"] = new JsonArray(new JsonObject { ["kind"] = "issues" }) });

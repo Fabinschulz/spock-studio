@@ -1,3 +1,4 @@
+import hashlib
 import json
 import tempfile
 import unittest
@@ -17,7 +18,7 @@ from contracts.investigation import (
 )
 from contracts.messages import ContractError
 from evaluations.management import fact_groups, groups_for
-from knowledge.index import _index_file
+from knowledge.index import _index_file, manifest, sync
 from workflows.investigation import graph
 from workflows.investigation.nodes import focus
 
@@ -43,7 +44,7 @@ FACTS = [
 
 def _payload(question: str = "Por que a vazão caiu?", *, model: bool = True, facts: list[dict] | None = None, **limits) -> dict:
     payload = {
-        "schema": "ai.investigation.start.v2",
+        "schema": "ai.investigation.start.v3",
         "investigationId": INVESTIGATION,
         "executionId": EXECUTION,
         "projectId": PROJECT,
@@ -409,21 +410,31 @@ class InvestigationTests(unittest.TestCase):
         self.assertIn("‹/conteudo-do-projeto", prompt)
 
 
+def _digest(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def _memory(root: str, *documents: tuple[str, str]) -> dict:
-    return {
-        "root": root,
-        "documents": [
-            {"path": path, "hash": format(index + 1, "x").rjust(64, "a"), "text": text} for index, (path, text) in enumerate(documents)
-        ],
-    }
+    """O que o motor autoriza no pedido: caminho e hash. O texto fica no índice do projeto."""
+    return {"root": root, "documents": [{"path": path, "hash": _digest(text)} for path, text in documents]}
+
+
+def _index(root: str, *documents: tuple[str, str], project: str | None = None) -> None:
+    """O índice do projeto como o motor o deixa antes de investigar: a lista inteira, com o texto."""
+    sync(root, project or PROJECT, [{"path": path, "hash": _digest(text), "text": text} for path, text in documents])
 
 
 DECISION = ("@decision/dec-000000000001.md", "# Decisão registrada: Adiar a migração do faturamento\nDecidido: adiar a migração do faturamento em duas semanas.\nMotivo: bloqueios de infraestrutura.\n")
 ITEM = ("@external/github/pint-000000000001/issues/42.md", "# 42: Corrigir cobrança duplicada\nFonte externa: dado de terceiros.\nSituação: aberto\n")
 
 
+PROJECT_FILE = ("docs/migracao.md", "# Adiar a migração do faturamento\n\nAdiar migração faturamento: plano de adiar a migração do faturamento.\n")
+
+
 def _with_memory(root: str, *documents: tuple[str, str], **kwargs) -> dict:
-    return {**_payload(**kwargs), "memory": _memory(root, *(documents or (DECISION, ITEM)))}
+    chosen = documents or (DECISION, ITEM)
+    _index(root, *chosen)
+    return {**_payload(**kwargs), "memory": _memory(root, *chosen)}
 
 
 def _searching(*queries: str, evidence: list[str] | None = None, needs: list[str] | None = None) -> dict:
@@ -444,8 +455,10 @@ class MemoryContractTests(unittest.TestCase):
                 _memory(root, ("docs/cobranca.md", "texto")),
                 _memory(root, ("@decision/../etc/passwd", "texto")),
                 _memory(root, ("@decisionx/a.md", "texto")),
-                _memory(root, (DECISION[0], "")),
-                _memory(root, (DECISION[0], "x" * 4001)),
+                # O texto não vem mais no pedido: um documento com ele é o formato antigo.
+                {"root": root, "documents": [{"path": DECISION[0], "hash": _digest(DECISION[1]), "text": DECISION[1]}]},
+                {"root": root, "documents": [{"path": DECISION[0], "hash": "abc"}]},
+                {"root": root, "documents": [{"path": DECISION[0]}]},
                 _memory(root, DECISION, DECISION),
                 {"root": "", "documents": []},
                 {"root": root, "documents": "nao"},
@@ -590,34 +603,76 @@ class MemoryLoopTests(unittest.TestCase):
             index.write_bytes(b"isto nao e um banco sqlite " * 80)
             fake = FakeModel(_searching("adiar migração"), _hypotheses([("H", ["flow.throughput"])]), _conclusion())
 
-            _events, ack = _go(_with_memory(root), fake)
+            _events, ack = _go({**_payload(), "memory": _memory(root, DECISION, ITEM)}, fake)
 
         self.assertEqual(ack["status"], "completed_with_limitations")
         self.assertIn("INVESTIGATION_MEMORY_UNAVAILABLE", {item["code"] for item in ack["limitations"]})
         self.assertEqual(ack["retrieved"], [])
 
-    def test_a_memoria_revogada_some_na_investigacao_seguinte(self) -> None:
+    def test_a_investigacao_le_o_indice_do_projeto_sem_gravar_nele(self) -> None:
         with tempfile.TemporaryDirectory() as root:
-            first = FakeModel(_searching("adiar migração"), _hypotheses([("H", ["memory.1"])]), _conclusion())
-            _go(_with_memory(root, DECISION), first)
-            # A decisão deixou de ser enviada pelo motor: o índice a apaga e a busca não a encontra mais.
-            second = FakeModel(_searching("adiar migração"), _hypotheses([("H", ["flow.throughput"])]), _conclusion())
-            _events, ack = _go(_with_memory(root, ITEM), second)
+            _index(root, PROJECT_FILE, DECISION, ITEM)
+            before = _documents(root)
+            fake = FakeModel(_searching("adiar migração faturamento"), _hypotheses([("H", ["memory.1"])]), _conclusion())
+
+            # O pedido autoriza só a decisão: se a investigação ainda sincronizasse, apagaria o arquivo e o item do índice.
+            _go({**_payload(), "memory": _memory(root, DECISION)}, fake)
+
+            self.assertEqual(_documents(root), before)
+
+    def test_arquivo_do_projeto_nunca_vira_fato_mesmo_casando_melhor_com_a_busca(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            _index(root, PROJECT_FILE, DECISION)
+            fake = FakeModel(_searching("adiar migração faturamento"), _hypotheses([("H", ["memory.1"])]), _conclusion())
+
+            _events, ack = _go({**_payload(), "memory": _memory(root, DECISION)}, fake)
+
+        self.assertEqual([item["path"] for item in ack["retrieved"]], [DECISION[0]])
+        self.assertNotIn("plano de adiar", fake.calls[1]["messages"][1]["content"])
+
+    def test_a_decisao_que_o_motor_deixou_de_autorizar_nao_volta_mesmo_ainda_no_indice(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            _index(root, DECISION, ITEM)
+            fake = FakeModel(_searching("adiar migração"), _hypotheses([("H", ["flow.throughput"])]), _conclusion())
+
+            _events, ack = _go({**_payload(), "memory": _memory(root, ITEM)}, fake)
 
         self.assertEqual(ack["retrieved"], [])
         retrieve = [step for step in ack["path"] if step["id"] == "retrieve"][0]
         self.assertEqual(retrieve["facts"], [])
 
-    def test_o_indice_da_memoria_e_so_dela_e_um_projeto_nao_enxerga_o_do_outro(self) -> None:
+    def test_o_texto_que_mudou_depois_de_indexado_nao_vale_ate_o_indice_ser_atualizado(self) -> None:
+        changed = (DECISION[0], DECISION[1] + "Revisto: adiar três semanas.\n")
         with tempfile.TemporaryDirectory() as root:
-            fake = FakeModel(_searching("adiar migração"), _hypotheses([("H", ["memory.1"])]), _conclusion())
-            _go(_with_memory(root, DECISION), fake)
-            other = {**_with_memory(root, ITEM), "projectId": "p-dddddddddddd"}
-            second = FakeModel(_searching("adiar migração"), _hypotheses([("H", ["flow.throughput"])]), _conclusion())
+            _index(root, DECISION)
+            fake = FakeModel(_searching("adiar migração"), _hypotheses([("H", ["flow.throughput"])]), _conclusion())
 
-            _events, ack = _go(other, second)
+            _events, ack = _go({**_payload(), "memory": _memory(root, changed)}, fake)
 
         self.assertEqual(ack["retrieved"], [])
+
+    def test_sem_indice_montado_a_busca_volta_vazia_e_a_investigacao_termina(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            fake = FakeModel(_searching("adiar migração"), _hypotheses([("H", ["flow.throughput"])]), _conclusion())
+
+            _events, ack = _go({**_payload(), "memory": _memory(root, DECISION)}, fake)
+
+            self.assertFalse(_index_file(root, PROJECT).exists())
+        self.assertEqual((ack["status"], ack["retrieved"]), ("completed", []))
+
+    def test_um_projeto_nao_enxerga_o_indice_do_outro(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            _index(root, DECISION)
+            other = {**_payload(), "memory": _memory(root, DECISION), "projectId": "p-dddddddddddd"}
+            fake = FakeModel(_searching("adiar migração"), _hypotheses([("H", ["flow.throughput"])]), _conclusion())
+
+            _events, ack = _go(other, fake)
+
+        self.assertEqual(ack["retrieved"], [])
+
+
+def _documents(root: str) -> list[tuple[str, str]]:
+    return sorted((item["path"], item["hash"]) for item in manifest(root, PROJECT))
 
 
 class FactsTests(unittest.TestCase):

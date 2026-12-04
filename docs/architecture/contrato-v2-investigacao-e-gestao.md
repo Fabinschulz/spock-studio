@@ -7,6 +7,7 @@ Em todos os três casos, outra camada repetia uma regra do motor .NET, e renomea
 
 - O catálogo dos grupos de fatos fica no motor (`Management/Assistant/FactGroups.cs`): nome, papéis (`base`: entra sempre; `default`: por onde começar quando a pergunta não indica nada; `sign`: sinal de atenção listado sem modelo) e as palavras da pergunta que apontam para cada grupo.
 - O pedido à inteligência passa a ser `ai.investigation.start.v2`, com `groups` obrigatório (um descritor por grupo presente nos fatos). O v1 deixou de existir: motor e inteligência saem juntos no mesmo instalador, e um campo opcional manteria a lista escrita à mão como plano B.
+- Em dezembro de 2026 o pedido passou a `ai.investigation.start.v3` pelo mesmo motivo: `memory.documents` leva só caminho e hash, porque a investigação busca no índice do projeto em vez de receber o texto e manter um índice próprio ([Project Brain](../project-brain/README.md), PB-1b). O v2 deixou de existir.
 - A inteligência não tem mais nenhum nome de grupo no código: `focus` e a resposta sem modelo leem os papéis do pedido. Grupo de fato sem descritor ou papel desconhecido é recusado (`CONTRACT_INVALID`).
 - `contracts/fixtures/management/fact-groups.json` é a cópia do catálogo que os testes e a avaliação da inteligência leem. `FactGroupsContractTests` garante que é igual ao catálogo do motor.
 - Comportamento preservado: a ordem do catálogo é a ordem em que o laço olhava os grupos antes. Os testes de foco e o dataset de avaliação passam sem mudança de expectativa.

@@ -125,15 +125,35 @@ da mesma função (`Workflows/KnowledgeFeed.cs`). A tela mostra a última confer
 o que ficou pendente e o que perdeu o fim), e `search_project` devolve em cada trecho a data de indexação e a
 classificação.
 
+**O que a segunda parte (PB-1b) mudou (dezembro de 2026).**
+
+- **Um índice por projeto.** A investigação de gestão deixou de manter o índice dela. Antes de investigar, o motor deixa o
+  índice do projeto em dia (a mesma atualização, com tempo curto) e manda no pedido só o caminho e o hash das decisões e dos
+  itens externos que aquela investigação pode ler (`ai.investigation.start.v3`; o texto não viaja mais). A busca roda no
+  índice do projeto com recorte por prefixo no SQL (`@decision/` e `@external/`), e só passa o trecho de um documento que
+  está na lista do pedido, com o mesmo hash. Arquivo do projeto continua sem chegar à investigação, agora por três
+  barreiras: o contrato só aceita os dois prefixos, a busca filtra por eles, e o motor só transforma em fato o caminho que
+  ele mesmo mandou. Se a atualização falhar ou não couber no tempo, a investigação segue com o índice que existe e diz isso
+  nas limitações; sem índice nenhum, segue sem a memória e também diz. A pasta `investigation-index` é apagada na
+  inicialização do aplicativo.
+- **O estado do índice no `bootstrap`.** Um item na seção "Conexões e frescor" diz se o índice de busca nunca foi montado,
+  está incompleto, foi conferido há mais de 24 horas ou está em dia, com a data da conferência. É a leitura do registro que
+  a atualização grava ao lado do índice, então o hook de sessão continua barato. O estado não entra na versão do pacote,
+  como o frescor das integrações.
+- **Conferência periódica.** "Atualizar o índice do projeto" virou uma capacidade do Boot (`engineering.knowledge_refresh`,
+  preparação: grava só na pasta de dados) e há um modelo de rotina, "Índice de busca em dia", que a pessoa liga com o
+  gatilho de intervalo. Não há agendador novo: é o `RoutineScheduler` que já existia. Pelo MCP o Boot não executa
+  preparação, então a IDE não atualiza o índice por este caminho.
+
 Continua valendo do diagnóstico acima: quem usa só a IDE, com o aplicativo fechado, lê o índice da última conferência
-(DD-PB-8); o índice da investigação segue separado; os limites de 24.000 caracteres e de 2.000 arquivos não mudaram
-(PB-2); não há observador de arquivos nem conferência periódica.
+(DD-PB-8), e agora o `bootstrap` avisa quando ela é antiga; os limites de 24.000 caracteres e de 2.000 arquivos não
+mudaram (PB-2); não há observador de arquivos; a rotina só dispara com o aplicativo aberto e depois que a pessoa a criou.
 
 ### 3.3 Duplicações a desfazer
 
 | O quê | Onde | Proposta |
 | --- | --- | --- |
-| Dois índices por projeto | O do conhecimento (`<dados>/projects/<id>/knowledge/index.sqlite`) e o da investigação (`<dados>/investigation-index/projects/<id>/knowledge/index.sqlite`, criado em `Runtime/Program.cs`), com as decisões e os itens externos indexados nos dois. A lista de fontes também é montada duas vezes (`WorkflowContextBuilder` e `Management/Investigation/InvestigationMemory.cs`) | Um índice por projeto; a investigação consulta com o recorte por prefixo (PB-1) |
+| Dois índices por projeto (desfeita na PB-1b) | Havia o do conhecimento (`<dados>/projects/<id>/knowledge/index.sqlite`) e o da investigação (`<dados>/investigation-index/...`), com as decisões e os itens externos indexados nos dois | Feito: um índice por projeto; a investigação consulta com o recorte por prefixo e a lista do que pode ler. `InvestigationMemory` ainda monta essa lista, que é uma autorização por pedido, não uma segunda lista de fontes do índice |
 | Dois montadores de contexto | O `ContextEngine` no .NET, com orçamento, proveniência e política por destino, e os agentes do fluxo no Python, que buscam direto no índice com cinco trechos e sem orçamento (`workflows/engineering/preview.py`, `agents/prompts.py`) | O fluxo passa a receber o pacote composto (PB-5) |
 | Quatro lugares para "decisão" | `<dados>/projects/<id>/decisions/*.json` (gestão), `.spock/decisions/*.md` no projeto (o fluxo, depois de aprovado), `reviews/decisions.json` (Qualidade) e as aprovações da modernização | Continuam onde estão; o envelope da seção 4.3 dá a todos o mesmo id, estado e âncoras (PB-6) |
 | Metadados de ciclo de vida por tipo | `indexed_at` no índice, `RecordedAt` na decisão, `syncedAt` na integração, data da análise na referência | Um envelope (seção 4.3) |
@@ -420,17 +440,17 @@ Uma etapa por PR, cada uma com medição antes e depois. A ordem só muda com de
 PB-1 e PB-2 não dependem de decisão e valem sozinhas. PB-3 e PB-4 são independentes entre si.
 
 **Estado da PB-1.** Entregue na primeira parte: a atualização fora do fluxo, a função única de fontes, a última
-conferência na tela Conhecimento e a data de indexação e a classificação em `search_project`. Os dois primeiros aceites
-estão cobertos por teste com o índice em dublê (`KnowledgeRefreshTests`) e a rota por teste no Python (`test_refresh.py`);
-falta a rodada no aplicativo com um projeto real. Fica para a segunda parte (PB-1b):
+conferência na tela Conhecimento e a data de indexação e a classificação em `search_project`. Entregue na segunda parte
+(PB-1b): um índice por projeto, o estado do índice no `bootstrap` e a conferência periódica como rotina (seção 3.2). Os dois
+primeiros aceites estão cobertos por teste com o índice em dublê (`KnowledgeRefreshTests`) e com o Python de verdade
+(`ProjectInvestigationTests`, `test_refresh.py`, `test_investigation.py`). Falta:
 
-- Um índice só. A investigação ainda grava o dela, só com decisões e itens externos. Juntar exige `sync` com recorte por
-  prefixo (para a investigação não apagar os arquivos do projeto), filtro por prefixo na busca e mudança no contrato
-  `ai.investigation.start.v2`.
-- O estado do índice no `bootstrap`. O `bootstrap` hoje não lê fonte nenhuma, para o hook de sessão continuar barato; a
-  última conferência entra como um item só, lido do registro que a atualização grava ao lado do índice.
-- A conferência periódica como rotina do `RoutineScheduler`, para o projeto que fica aberto o dia inteiro.
-- O terceiro aceite (a IDE sozinha receber trechos atuais), que depende da DD-PB-8.
+- O terceiro aceite (a IDE sozinha receber trechos atuais), que depende da DD-PB-8. Até a resposta, o processo que a IDE
+  inicia só lê o índice e o `bootstrap` diz a idade dele.
+- A rodada no aplicativo com um projeto real: a tela Conhecimento, uma investigação que cite uma decisão e a rotina com
+  intervalo.
+- A rotina de conferência nasce de um modelo que a pessoa precisa criar e ligar. Criá-la sozinha em todo projeto é uma
+  escolha de produto que não foi feita aqui.
 
 O que este plano absorve de outros roadmaps, para não haver dois itens para o mesmo trabalho:
 
@@ -450,7 +470,7 @@ O que este plano absorve de outros roadmaps, para não haver dois itens para o m
 | --- | --- | --- |
 | Cada projeto com contexto e memória persistentes | Sim | — |
 | Compreender a estrutura e os relacionamentos | Parcial: estrutura sim, relações não | PB-3 |
-| Alterações refletidas incrementalmente | Parcial: ao abrir o projeto no aplicativo, no botão da tela e quando um fluxo roda; não com o aplicativo fechado | PB-1b (DD-PB-8), PB-2 |
+| Alterações refletidas incrementalmente | Parcial: ao abrir o projeto no aplicativo, no botão da tela, antes de uma investigação, na rotina de intervalo e quando um fluxo roda; não com o aplicativo fechado | DD-PB-8, PB-2 |
 | Histórico de desenvolvimento contextualizando decisões | Não | PB-4 |
 | Recuperar o que importa sem analisar o projeto de novo | Sim para a busca; a análise de arquitetura relê tudo | PB-3 |
 | Context Engineering seleciona o relevante por solicitação | Sim por intenção e foco; não por tipo de pergunta | PB-5 |

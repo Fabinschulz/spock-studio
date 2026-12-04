@@ -25,7 +25,8 @@ public sealed partial class ContextEngine(
     IntegrationHub? integrations = null,
     CloudHub? cloud = null,
     ReleaseCatalog? releases = null,
-    ContextSources? sources = null)
+    ContextSources? sources = null,
+    IKnowledgeRefreshStore? index = null)
 {
     public const int DefaultBootstrapBudget = 1500;
     public const int MinBudget = 200;
@@ -34,6 +35,10 @@ public sealed partial class ContextEngine(
     // Prazos de frescor do estudo (§5): dados de gestão 24 h; perfil 7 dias.
     public static readonly TimeSpan IntegrationFreshFor = TimeSpan.FromHours(24);
     public static readonly TimeSpan ProfileFreshFor = TimeSpan.FromDays(7);
+
+    // O índice só é conferido com o aplicativo aberto: depois de um dia sem conferência, o que search_project devolve pode ser de antes
+    // das últimas mudanças, e o agente precisa saber disso antes de confiar na busca.
+    public static readonly TimeSpan IndexFreshFor = TimeSpan.FromHours(24);
 
     private static readonly (string Id, string Title)[] BootstrapSections =
     [
@@ -134,6 +139,7 @@ public sealed partial class ContextEngine(
             candidates.AddRange(versions);
             candidates.AddRange(Policies(links, cloudLinks, closedForIde));
             candidates.AddRange(Connections(links, cloudLinks, closedForIde, now));
+            candidates.AddRange(KnowledgeIndex(projectId, now));
             candidates.AddRange(Harness(status, naming));
             candidates.AddRange(Warnings(stableId, stored, now, naming));
             sections = BootstrapSections;
@@ -230,6 +236,32 @@ public sealed partial class ContextEngine(
                 $"{connection.Name} ({link.Provider}): {Describe(connection.Status)}, verificada em {Stamp(connection.CheckedAt)}; as leituras são feitas na hora.",
                 $"cloud:{link.Provider}", link.Id, ContextClassifications.Integration, connection.CheckedAt, freshness);
         }
+    }
+
+    // Uma leitura de arquivo pequeno (o registro da última conferência): o hook de sessão chama o bootstrap a cada abertura.
+    private IEnumerable<ContextItem> KnowledgeIndex(string projectId, DateTimeOffset now)
+    {
+        if (index is null) yield break;
+        const string name = "Índice de busca do projeto (search_project)";
+        var last = index.Read(projectId)?.Last;
+        if (last is null)
+        {
+            yield return new ContextItem("connections", $"{name}: ainda não montado. A busca não devolve trechos até o Spock abrir o projeto.",
+                "spock", "knowledge-index", ContextClassifications.Calculated, null, ContextFreshness.Unknown);
+            yield break;
+        }
+        var documents = $"{last.Documents} {(last.Documents == 1 ? "documento" : "documentos")}";
+        if (last.Pending > 0)
+            yield return new ContextItem("connections",
+                $"{name}: incompleto. Conferido em {Stamp(last.RefreshedAt)}, com {documents} e {last.Pending} {(last.Pending == 1 ? "fonte" : "fontes")} ainda por indexar.",
+                "spock", "knowledge-index", ContextClassifications.Calculated, last.RefreshedAt, ContextFreshness.Stale);
+        else if (now - last.RefreshedAt > IndexFreshFor)
+            yield return new ContextItem("connections",
+                $"{name}: conferido em {Stamp(last.RefreshedAt)}, há mais de 24 h, com {documents}. O que mudou depois disso pode não aparecer na busca.",
+                "spock", "knowledge-index", ContextClassifications.Calculated, last.RefreshedAt, ContextFreshness.Stale);
+        else
+            yield return new ContextItem("connections", $"{name}: em dia, conferido em {Stamp(last.RefreshedAt)}, com {documents}.",
+                "spock", "knowledge-index", ContextClassifications.Calculated, last.RefreshedAt, ContextFreshness.Fresh);
     }
 
     private static IEnumerable<ContextItem> Harness(HarnessStatus status, HarnessNaming naming)

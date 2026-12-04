@@ -371,6 +371,20 @@ public sealed class McpBootTests : IDisposable
         Assert.Null(new FileTechnologyProfileStore(_project.DataDir).Read(projectId));
     }
 
+    // O processo que a IDE inicia só lê o índice que o aplicativo gravou: atualizar por aqui depende de decisão do dono (DD-PB-8).
+    [Fact]
+    public void Atualizar_o_indice_nao_e_executado_por_MCP_e_vira_a_tela()
+    {
+        var projectId = Authorize();
+
+        var result = Call(Server(), Args(capabilityId: "engineering.knowledge_refresh"));
+
+        var boot = Boot(result);
+        Assert.Equal(("handoff", "/projeto/conhecimento"), (boot["result"]!["outcome"]!.GetValue<string>(), boot["result"]!["route"]!.GetValue<string>()));
+        Assert.Empty(StepsOf(boot, "capability"));
+        Assert.False(Directory.Exists(Path.Combine(_project.DataDir, "projects", projectId, "knowledge")));
+    }
+
     [Fact]
     public void Pedido_ambiguo_devolve_as_opcoes_para_repetir_com_capabilityId()
     {

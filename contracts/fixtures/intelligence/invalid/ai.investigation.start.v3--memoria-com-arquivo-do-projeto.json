@@ -1,5 +1,5 @@
 {
-  "schema": "ai.investigation.start.v2",
+  "schema": "ai.investigation.start.v3",
   "investigationId": "inv-aaaaaaaaaaaa",
   "executionId": "ex-bbbbbbbbbbbb",
   "projectId": "p-cccccccccccc",
@@ -161,17 +161,15 @@
     "token": "ttttttttttttttttttttttttttttttttttttttttttt"
   },
   "memory": {
-    "root": "C:/dados/investigation-index",
+    "root": "C:/dados",
     "documents": [
       {
-        "path": "@decision/dec-000000000001.md",
-        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
-        "text": "# Decisão registrada: Adiar a migração do faturamento\nDecidido: adiar a migração do faturamento em duas semanas.\nMotivo: bloqueios de infraestrutura.\n"
+        "path": "docs/cobranca.md",
+        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1"
       },
       {
         "path": "@external/github/pint-000000000001/issues/42.md",
-        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2",
-        "text": "# 42: Corrigir cobrança duplicada\nFonte externa: dado de terceiros.\nSituação: aberto\n"
+        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2"
       }
     ]
   }

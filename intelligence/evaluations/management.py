@@ -178,7 +178,7 @@ def score_dataset(document: dict[str, Any], acks: dict[str, dict]) -> dict[str, 
 
 def request_for(document: dict[str, Any], case: dict, with_model: bool) -> dict:
     payload: dict[str, Any] = {
-        "schema": "ai.investigation.start.v2",
+        "schema": "ai.investigation.start.v3",
         "investigationId": "inv-eeeeeeeeeeee",
         "executionId": "ex-eeeeeeeeeeee",
         "projectId": "p-eeeeeeeeeeee",

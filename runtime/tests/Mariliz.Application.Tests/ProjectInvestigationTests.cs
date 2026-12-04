@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Management;
@@ -10,7 +11,9 @@ using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Timeline;
+using Mariliz.Application.Workflows;
 using Mariliz.Infrastructure;
+using Mariliz.Infrastructure.Engineering;
 using Mariliz.Infrastructure.Integrations;
 
 namespace Mariliz.Application.Tests;
@@ -78,7 +81,8 @@ public class ProjectInvestigationTests
         public EngineSession Session { get; }
         public ProjectIntegration Integration { get; private set; } = null!;
 
-        public Setup(bool modelConfigured = true, bool withRuntime = true, IInvestigationRuntime? runtime = null, string? indexRoot = null, IModelAccess? modelAccess = null)
+        public Setup(bool modelConfigured = true, bool withRuntime = true, IInvestigationRuntime? runtime = null, string? indexRoot = null, IModelAccess? modelAccess = null,
+            (IAiRuntime Runtime, IKnowledgeIndexRuntime Index)? knowledge = null, TimeSpan? refreshBudget = null)
         {
             Harness.Clock.UtcNow = Now;
             Models = new FakeModelAccess(modelConfigured);
@@ -89,8 +93,17 @@ public class ProjectInvestigationTests
             var decisionStore = new FileDecisionStore(Harness.DataDir);
             Decisions = new DecisionService(Harness.Workspace, decisionStore, Store,
                 id => new EvidencePack(id, "loja", Harness.Clock.UtcNow, [new EvidenceFact("today", "contexto", "Hoje é 2026-11-10.")], []), Harness.Audit, Harness.Clock);
+            var memory = new DecisionMemory(Harness.Workspace, decisionStore);
+            // Com o índice ligado, a investigação o atualiza antes de buscar, com a mesma lista de fontes do aplicativo.
+            var refresh = knowledge is { } wired && indexRoot is not null
+                ? new KnowledgeRefreshService(Harness.Workspace, new KnowledgeFeed(new LocalProjectFilesFactory(), Harness.Hub.ExternalKnowledge, memory),
+                    wired.Runtime, wired.Index, new FileKnowledgeRefreshStore(indexRoot), indexRoot, Harness.Clock)
+                : null;
             Service = new InvestigationService(assistant, Harness.Hub, Harness.Workspace, runtime ?? Runtime, Harness.Clock, Store, modelAccess ?? Models, timeline,
-                new DecisionMemory(Harness.Workspace, decisionStore), indexRoot);
+                memory, indexRoot, refresh)
+            {
+                RefreshBudget = refreshBudget ?? InvestigationService.MemoryRefreshBudget
+            };
             Session = new EngineSession("test", integrations: Harness.Hub, management: management, assistant: assistant,
                 investigation: withRuntime ? Service : null);
         }
@@ -263,7 +276,7 @@ public class ProjectInvestigationTests
         await s.Service.InvestigateAsync(s.Harness.ProjectId, "  " + Question + "  ", CancellationToken.None);
 
         var seen = s.Runtime.Seen!;
-        Assert.Equal("ai.investigation.start.v2", seen["schema"]!.GetValue<string>());
+        Assert.Equal("ai.investigation.start.v3", seen["schema"]!.GetValue<string>());
         Assert.Matches(@"^inv-[0-9a-f]{12}$", seen["investigationId"]!.GetValue<string>());
         Assert.Matches(@"^ex-[0-9a-f]{12}$", seen["executionId"]!.GetValue<string>());
         Assert.Equal(Question, seen["question"]!.GetValue<string>());
@@ -535,7 +548,7 @@ public class ProjectInvestigationTests
         new(items.Select(item => (JsonNode)new JsonObject { ["id"] = item.Id, ["path"] = item.Path, ["chunkId"] = item.Path + "#h:x" }).ToArray());
 
     [Fact]
-    public async Task O_pedido_leva_a_memoria_so_com_decisoes_e_itens_autorizados_e_num_indice_a_parte()
+    public async Task O_pedido_leva_so_o_caminho_e_o_hash_das_decisoes_e_itens_autorizados_e_aponta_para_o_indice_do_projeto()
     {
         var index = Path.Combine(Path.GetTempPath(), "inv-memory-" + Guid.NewGuid().ToString("N")[..8]);
         try
@@ -550,12 +563,14 @@ public class ProjectInvestigationTests
 
             var memory = s.Runtime.Seen!["memory"]!;
             Assert.Equal(index, memory["root"]!.GetValue<string>());
-            var paths = memory["documents"]!.AsArray().Select(item => item!["path"]!.GetValue<string>()).ToList();
-            Assert.Equal([$"@decision/{decision.Id}.md"], paths);
-            Assert.Contains("Decidido: Adiar o marco da migração.", memory["documents"]![0]!["text"]!.GetValue<string>());
-            // Arquivo do projeto nunca vai pela memória, e o índice é outro que o de engenharia.
-            Assert.DoesNotContain("Texto de um arquivo do projeto", memory.ToJsonString(), StringComparison.Ordinal);
-            Assert.True(Directory.Exists(index));
+            var document = Assert.Single(memory["documents"]!.AsArray())!.AsObject();
+            Assert.Equal(["hash", "path"], document.Select(property => property.Key).Order(StringComparer.Ordinal));
+            Assert.Equal($"@decision/{decision.Id}.md", document["path"]!.GetValue<string>());
+            Assert.Matches("^[0-9a-f]{64}$", document["hash"]!.GetValue<string>());
+            // O texto fica no índice do projeto: nem o da decisão nem o de arquivo viaja no pedido.
+            Assert.DoesNotContain("Adiar o marco da migração", memory.ToJsonString(), StringComparison.Ordinal);
+            Assert.DoesNotContain("Texto de um arquivo do projeto", s.Runtime.Seen.ToJsonString(), StringComparison.Ordinal);
+            Assert.True(ContractFiles.IsValid(ContractFiles.Schema("intelligence", "ai.investigation.start.v3.schema.json"), s.Runtime.Seen));
         }
         finally
         {
@@ -583,6 +598,122 @@ public class ProjectInvestigationTests
             Assert.Null(empty.Runtime.Seen!["memory"]);
             Assert.Null(noIndex.Runtime.Seen!["memory"]);
             Assert.False(Directory.Exists(index));
+        }
+        finally
+        {
+            if (Directory.Exists(index)) Directory.Delete(index, true);
+        }
+    }
+
+    [Fact]
+    public async Task Antes_de_investigar_o_indice_do_projeto_fica_em_dia_e_e_o_unico_que_existe()
+    {
+        var index = Path.Combine(Path.GetTempPath(), "inv-memory-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            var fake = new FakeKnowledgeIndex(index);
+            using var s = new Setup(indexRoot: index, knowledge: (fake, fake));
+            await s.SeedAsync();
+            s.Harness.Project.Write("docs/cobranca.md", "# Cobrança\n\nTexto de um arquivo do projeto.\n");
+            var decision = s.RecordDecision("Adiar o marco", "Adiar o marco da migração.", "Bloqueios.");
+            string[] indexedWhenAsked = [];
+            s.Runtime.Reply = request =>
+            {
+                indexedWhenAsked = [.. fake.Documents.Keys];
+                return Ack(request);
+            };
+
+            var result = await s.Service.InvestigateAsync(s.Harness.ProjectId, Question, CancellationToken.None);
+
+            // O mesmo índice da busca de engenharia: arquivos e decisões juntos, atualizados antes de o runtime ser chamado.
+            Assert.Contains($"@decision/{decision.Id}.md", indexedWhenAsked);
+            Assert.Contains("docs/cobranca.md", indexedWhenAsked);
+            Assert.Equal(index, s.Runtime.Seen!["memory"]!["root"]!.GetValue<string>());
+            Assert.DoesNotContain(result.Limitations, item => item.Code.StartsWith("INVESTIGATION_MEMORY", StringComparison.Ordinal));
+            Assert.Equal(["projects"], Directory.GetDirectories(index).Select(Path.GetFileName));
+        }
+        finally
+        {
+            if (Directory.Exists(index)) Directory.Delete(index, true);
+        }
+    }
+
+    [Fact]
+    public async Task Sem_indice_e_sem_conseguir_monta_lo_a_investigacao_responde_sem_a_memoria_e_diz_isso()
+    {
+        var index = Path.Combine(Path.GetTempPath(), "inv-memory-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            var fake = new FakeKnowledgeIndex(index) { BeforeSync = _ => throw EngineErrors.AiRuntimeUnavailable("O runtime de IA não está disponível nesta máquina.") };
+            using var s = new Setup(indexRoot: index, knowledge: (fake, fake));
+            await s.SeedAsync();
+            s.RecordDecision("Adiar o marco", "Adiar o marco da migração.", "Bloqueios.");
+            s.Runtime.Reply = request => Ack(request);
+
+            var result = await s.Service.InvestigateAsync(s.Harness.ProjectId, Question, CancellationToken.None);
+
+            Assert.Null(s.Runtime.Seen!["memory"]);
+            Assert.Equal("INVESTIGATION_MEMORY_UNAVAILABLE", Assert.Single(result.Limitations).Code);
+        }
+        finally
+        {
+            if (Directory.Exists(index)) Directory.Delete(index, true);
+        }
+    }
+
+    [Fact]
+    public async Task Com_o_indice_montado_e_a_atualizacao_falhando_a_investigacao_busca_no_que_existe_e_avisa_que_pode_estar_atrasado()
+    {
+        var index = Path.Combine(Path.GetTempPath(), "inv-memory-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            var fake = new FakeKnowledgeIndex(index);
+            using var s = new Setup(indexRoot: index, knowledge: (fake, fake));
+            await s.SeedAsync();
+            s.RecordDecision("Adiar o marco", "Adiar o marco da migração.", "Bloqueios.");
+            s.Runtime.Reply = request => Ack(request);
+            var first = await s.Service.InvestigateAsync(s.Harness.ProjectId, Question, CancellationToken.None);
+
+            var later = s.RecordDecision("Cortar escopo", "Cortar o relatório do marco.");
+            fake.BeforeSync = _ => throw EngineErrors.AiRuntimeUnavailable("O runtime de IA não está disponível nesta máquina.");
+            var second = await s.Service.InvestigateAsync(s.Harness.ProjectId, Question, CancellationToken.None);
+
+            Assert.Empty(first.Limitations);
+            // A decisão nova vai na lista do que pode ser lido; o runtime só a devolve depois que o índice a tiver, com o mesmo hash.
+            Assert.Contains($"@decision/{later.Id}.md", s.Runtime.Seen!["memory"]!["documents"]!.AsArray().Select(item => item!["path"]!.GetValue<string>()));
+            Assert.DoesNotContain($"@decision/{later.Id}.md", fake.Documents.Keys);
+            Assert.Equal("INVESTIGATION_MEMORY_OUTDATED", Assert.Single(second.Limitations).Code);
+        }
+        finally
+        {
+            if (Directory.Exists(index)) Directory.Delete(index, true);
+        }
+    }
+
+    [Fact]
+    public async Task A_atualizacao_do_indice_tem_tempo_curto_e_nao_segura_a_investigacao()
+    {
+        var index = Path.Combine(Path.GetTempPath(), "inv-memory-" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            var fake = new FakeKnowledgeIndex(index) { BeforeSync = ct => Task.Delay(Timeout.Infinite, ct) };
+            using var s = new Setup(indexRoot: index, knowledge: (fake, fake), refreshBudget: TimeSpan.FromMilliseconds(100));
+            await s.SeedAsync();
+            s.RecordDecision("Adiar o marco", "Adiar o marco da migração.", "Bloqueios.");
+            s.Runtime.Reply = request => Ack(request);
+
+            var result = await s.Service.InvestigateAsync(s.Harness.ProjectId, Question, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30));
+
+            Assert.Equal(1, s.Runtime.Calls);
+            Assert.Equal("INVESTIGATION_MEMORY_UNAVAILABLE", Assert.Single(result.Limitations).Code);
+
+            // Quem pediu a investigação cancelou: isso não é o tempo curto da atualização, e a investigação para.
+            using var cancelled = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+            using var patient = new Setup(indexRoot: index, knowledge: (fake, fake));
+            await patient.SeedAsync();
+            patient.RecordDecision("Adiar", "Adiar.");
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => patient.Service.InvestigateAsync(patient.Harness.ProjectId, Question, cancelled.Token));
+            Assert.Equal(0, patient.Runtime.Calls);
         }
         finally
         {
@@ -796,8 +927,10 @@ public class ProjectInvestigationTests
                     ["unavailable"] = new JsonArray()
                 }.ToJsonString());
             var access = new LocalModelAccess(new ModelBroker(new ModelGateway(new ConfiguredSettings(), new NoopTransport(), chat: provider)));
-            using var s = new Setup(runtime: python, indexRoot: index, modelAccess: access);
+            // O Python de verdade nos dois papéis: monta o índice do projeto (arquivos e decisão) e depois busca nele.
+            using var s = new Setup(runtime: python, indexRoot: index, modelAccess: access, knowledge: (python, python));
             await s.SeedAsync();
+            s.Harness.Project.Write("docs/migracao.md", "# Adiar a migração do faturamento\n\nPlano de adiar a migração do faturamento: arquivo do projeto.\n");
             s.RecordDecision("Adiar a migração do faturamento", "Adiar a migração do faturamento em duas semanas.", "Bloqueios de infraestrutura.");
 
             var result = await s.Service.InvestigateAsync(s.Harness.ProjectId, "Por que a vazão caiu depois da migração?", CancellationToken.None);
@@ -810,6 +943,9 @@ public class ProjectInvestigationTests
             Assert.Empty(result.Answer.Rejected);
             Assert.Equal(3, provider.Seen.Count);
             Assert.Contains("[memory.1]", provider.Seen[1]);
+            // O arquivo do projeto está no mesmo índice e casa com a busca, mas a investigação só lê decisões e itens autorizados.
+            Assert.DoesNotContain("arquivo do projeto", provider.Seen[1], StringComparison.Ordinal);
+            Assert.Empty(result.Limitations);
             Assert.DoesNotContain("memory.1", provider.Seen[0].Split("<conteudo-do-projeto>")[1]);
             // A consulta é texto do modelo: não vai para o diário.
             var journal = s.Store.LoadJournal(s.Harness.ProjectId, result.RunId)!;

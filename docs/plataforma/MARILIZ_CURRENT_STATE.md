@@ -199,7 +199,8 @@ credencial que o SDK de cada um já encontra na máquina.
     `models/<provedor>/` (o `model.json` com a chave só existe onde não há cofre);
   - `projects/<id>/`: `runs/<runId>/` (diário, eventos, vínculos, backup), `evals/`, `risk-history.json`,
     `decisions/`, `knowledge/index.sqlite`, `execution/checkpoint.sqlite`;
-  - `investigation-index/`, `integrations/` (conexões, segredos cifrados, dados sincronizados),
+  - `integrations/` (conexões, segredos cifrados, dados sincronizados; o `investigation-index/` deixou de existir em
+    dezembro de 2026, quando a investigação passou a buscar no índice do projeto),
     `cloud/connections.json`;
   - infraestrutura: `tools/<ferramenta>/` (instalações verificadas), `iac/terraform.json` (ferramenta e versão por
     projeto), `iac/plugin-cache/`, e `projects/<id>/iac/` com `operations.json` e a pasta de cada operação (cópia da
