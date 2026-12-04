@@ -1,6 +1,6 @@
 @use '@/shared/styles/abstracts' as *;
 
-$bar-width: 3.5rem;
+$bar-width: 5.5rem;
 $panel-width: 13.5rem;
 
 // A barra de título ocupa a linha de cima inteira; depois vêm a barra de áreas | painel da área | conteúdo | painel de
@@ -38,7 +38,7 @@ button.skip {
   gap: var(--space-3);
   width: $bar-width;
   min-height: 0;
-  padding: var(--space-3) var(--space-1);
+  padding: var(--space-3) 2px;
   border-right: var(--border-width-divider) solid var(--color-divider);
   background-color: var(--color-sidebar);
 }
@@ -94,7 +94,7 @@ button.skip {
   list-style: none;
 }
 
-// Só o ícone à vista: o nome continua acessível e aparece como dica ao lado; o alvo de clique é a largura toda da barra.
+// Ícone e nome à vista, um sobre o outro: quem chega não precisa adivinhar o que cada ícone abre.
 .area,
 button.area {
   position: relative;
@@ -104,8 +104,8 @@ button.area {
   justify-content: center;
   gap: 2px;
   width: 100%;
-  min-height: 2.75rem;
-  padding: var(--space-1) 2px;
+  min-height: 3.25rem;
+  padding: var(--space-2) 2px;
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
@@ -160,7 +160,9 @@ button.area {
 }
 
 .areaLabel {
-  @include visually-hidden;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .areaBadge {
@@ -199,12 +201,29 @@ button.area {
   }
 }
 
+.panelHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-1) var(--space-3) var(--space-2);
+  min-width: 0;
+}
+
 .panelTitle {
   margin: 0;
-  padding: var(--space-1) var(--space-3) var(--space-2);
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
   color: var(--color-text);
+}
+
+// O projeto a que as telas do painel se referem; o nome inteiro está na dica quando é cortado.
+.panelScope {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .panelNotice {
@@ -337,7 +356,6 @@ button.item {
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  padding: var(--space-2) 0;
 }
 
 .itemText {
@@ -349,20 +367,9 @@ button.item {
   min-width: 0;
 }
 
+// O resumo vai ao leitor de tela como descrição e aos demais como dica; no menu fica só o nome.
 .itemSummary {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: var(--font-size-xs);
-  line-height: var(--line-height-navigation);
-  font-weight: var(--font-weight-regular);
-  color: var(--color-text-subtle);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-.item[aria-current='page'] .itemSummary {
-  color: var(--color-text-menu);
+  @include visually-hidden;
 }
 
 .itemLabel {
@@ -503,6 +510,7 @@ button.search {
   flex: 1;
   justify-content: flex-start;
   gap: var(--space-2);
+  min-width: 9rem;
   max-width: 28rem;
   margin-inline: auto;
   border-color: var(--color-border-field);
@@ -542,6 +550,11 @@ button.activityToggle {
   font-family: inherit;
   font-size: var(--font-size-xs);
   color: var(--color-text-subtle);
+
+  // Em janela estreita o atalho não cabe dentro do campo e invadiria o botão vizinho.
+  @media (max-width: 50rem) {
+    display: none;
+  }
 }
 
 .version {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { executionPath, paths } from '@/shared/routing';
 
-import { areaDestination, areaOf, AREAS, describeReviewCount, describeRunActivity } from './navigation';
+import { areaOf, AREAS, describeReviewCount, describeRunActivity } from './navigation';
 
 describe('resumo dos itens do menu', () => {
   const items = AREAS.flatMap((area) => area.items);
@@ -18,25 +18,30 @@ describe('resumo dos itens do menu', () => {
 describe('áreas · a que área uma tela pertence', () => {
   it.each([
     [paths.home, 'home'],
-    [paths.project, 'work'],
-    [paths.projectHarness, 'work'],
-    [paths.projectArchitecture, 'work'],
-    [paths.projectDatabase, 'work'],
-    [paths.configure, 'work'],
+    [paths.project, 'project'],
+    [paths.projectHarness, 'project'],
+    [paths.projectArchitecture, 'project'],
+    [paths.projectDatabase, 'project'],
+    [paths.configure, 'project'],
+    [paths.projectKnowledge, 'project'],
+    [paths.security, 'project'],
+    [paths.quality, 'project'],
+    [paths.infrastructure, 'project'],
     [paths.agents, 'connections'],
     [paths.agentsIde, 'connections'],
-    [paths.idea, 'work'],
-    [paths.portfolio, 'more'],
-    [paths.management, 'more'],
-    [paths.assistant, 'more'],
-    [paths.report, 'more'],
-    [paths.usage, 'more'],
-    [paths.audit, 'more'],
-    [paths.timeline, 'more'],
-    [paths.runs, 'review'],
-    [paths.routines, 'review'],
-    [paths.review, 'review'],
-    [executionPath('run-000000000000'), 'review'],
+    [paths.idea, 'project'],
+    [paths.audit, 'project'],
+    [paths.timeline, 'project'],
+    [paths.engineeringRequest, 'work'],
+    [paths.runs, 'work'],
+    [paths.routines, 'work'],
+    [paths.review, 'work'],
+    [executionPath('run-000000000000'), 'work'],
+    [paths.portfolio, 'management'],
+    [paths.management, 'management'],
+    [paths.assistant, 'management'],
+    [paths.report, 'management'],
+    [paths.usage, 'management'],
     [paths.connections, 'connections'],
     [paths.integrations, 'connections'],
     [paths.cloud, 'connections'],
@@ -57,23 +62,26 @@ describe('áreas · a que área uma tela pertence', () => {
     for (const area of AREAS) expect(areaOf(area.to)?.id).toBe(area.id);
   });
 
-  it('a barra tem Início, Trabalho, Conexões, Revisar e Mais, com Configurações no pé', () => {
-    expect(AREAS.map((area) => area.id)).toEqual(['home', 'work', 'connections', 'review', 'more', 'settings']);
+  it('a barra tem Início, Projeto, Trabalho, Gestão e Conexões, com Configurações no pé', () => {
+    expect(AREAS.map((area) => area.id)).toEqual(['home', 'project', 'work', 'management', 'connections', 'settings']);
     expect(AREAS.map((area) => area.label)).toEqual([
       'Início',
+      'Projeto',
       'Trabalho',
+      'Gestão',
       'Conexões',
-      'Revisar',
-      'Mais',
       'Configurações'
     ]);
   });
 
-  it('sem projeto aberto a área Mais abre no Portfólio', () => {
-    const more = AREAS.find((area) => area.id === 'more')!;
+  it('só Projeto é do projeto aberto: as demais áreas valem para o computador inteiro', () => {
+    expect(AREAS.filter((area) => area.projectScoped).map((area) => area.id)).toEqual(['project']);
+  });
 
-    expect(areaDestination(more, false)).toBe(paths.portfolio);
-    expect(areaDestination(more, true)).toBe(paths.portfolio);
+  it('a Gestão abre no Portfólio, que funciona sem projeto aberto', () => {
+    const management = AREAS.find((area) => area.id === 'management')!;
+
+    expect(management.to).toBe(paths.portfolio);
   });
 
   it('nenhuma tela repete o id de outra: a busca usa o id como chave', () => {
@@ -102,14 +110,15 @@ describe('aviso do que espera revisão', () => {
     expect(describeReviewCount(4)).toEqual({ text: '4', label: '4 execuções esperam você', tone: 'warning' });
   });
 
-  it('a Central fica na área Revisar, antes das Execuções', () => {
-    const ids = AREAS.find((area) => area.id === 'review')!.items.map((item) => item.id);
+  it('o pedido abre o Trabalho, e a Central fica antes das Execuções', () => {
+    const work = AREAS.find((area) => area.id === 'work')!;
 
-    expect(ids).toEqual(['review', 'runs', 'routines']);
+    expect(work.items.map((item) => item.id)).toEqual(['requests', 'review', 'runs', 'routines']);
+    expect(work.to).toBe(paths.engineeringRequest);
   });
 
-  it('o uso de modelos fica em Mais, sem contador', () => {
-    const items = AREAS.find((area) => area.id === 'more')!.items;
+  it('o uso de modelos fica em Gestão, sem contador', () => {
+    const items = AREAS.find((area) => area.id === 'management')!.items;
     const usage = items.find((item) => item.id === 'usage')!;
     expect(usage).toMatchObject({ label: 'Uso de modelos', to: paths.usage });
     expect(usage).not.toHaveProperty('activity');

@@ -8,21 +8,18 @@ describe('trailOf', () => {
   });
 
   it('uma tela do menu mostra a área, que leva à tela inicial dela, e o nome da tela', () => {
-    expect(trailOf('/projeto/conhecimento')).toEqual([
-      { label: 'Trabalho', to: '/projeto' },
-      { label: 'Conhecimento' }
-    ]);
-    expect(trailOf('/gestao/relatorio')).toEqual([{ label: 'Mais', to: '/portfolio' }, { label: 'Relatório' }]);
+    expect(trailOf('/projeto/conhecimento')).toEqual([{ label: 'Projeto', to: '/projeto' }, { label: 'Conhecimento' }]);
+    expect(trailOf('/gestao/relatorio')).toEqual([{ label: 'Gestão', to: '/portfolio' }, { label: 'Relatório' }]);
   });
 
   it('uma aba mostra o item do menu que a contém e o nome da aba', () => {
     expect(trailOf('/projeto/catalogo')).toEqual([
-      { label: 'Trabalho', to: '/projeto' },
+      { label: 'Projeto', to: '/projeto' },
       { label: 'Regras e assistentes', to: '/projeto/harness' },
       { label: 'Biblioteca de capacidades' }
     ]);
     expect(trailOf('/auditoria')).toEqual([
-      { label: 'Mais', to: '/portfolio' },
+      { label: 'Projeto', to: '/projeto' },
       { label: 'Histórico do projeto', to: '/linha-do-tempo' },
       { label: 'Auditoria' }
     ]);
@@ -38,10 +35,11 @@ describe('trailOf', () => {
     ]);
   });
 
-  it('Revisar e Conexões são áreas com tela própria', () => {
-    expect(trailOf('/execucoes')).toEqual([{ label: 'Revisar', to: '/para-revisar' }, { label: 'Execuções' }]);
-    expect(trailOf('/rotinas')).toEqual([{ label: 'Revisar', to: '/para-revisar' }, { label: 'Rotinas' }]);
-    expect(trailOf('/para-revisar')).toEqual([{ label: 'Revisar', to: '/para-revisar' }, { label: 'Para revisar' }]);
+  it('Trabalho e Conexões são áreas com tela própria', () => {
+    expect(trailOf('/pedido')).toEqual([{ label: 'Trabalho', to: '/pedido' }, { label: 'Pedidos' }]);
+    expect(trailOf('/execucoes')).toEqual([{ label: 'Trabalho', to: '/pedido' }, { label: 'Execuções' }]);
+    expect(trailOf('/rotinas')).toEqual([{ label: 'Trabalho', to: '/pedido' }, { label: 'Rotinas' }]);
+    expect(trailOf('/para-revisar')).toEqual([{ label: 'Trabalho', to: '/pedido' }, { label: 'Para revisar' }]);
     expect(trailOf('/cloud')).toEqual([{ label: 'Conexões', to: '/conexoes' }, { label: 'Nuvem' }]);
   });
 
@@ -62,7 +60,7 @@ describe('trailOf', () => {
 
   it('a execução passa pela lista de execuções', () => {
     expect(trailOf('/execucao/run-1')).toEqual([
-      { label: 'Revisar', to: '/para-revisar' },
+      { label: 'Trabalho', to: '/pedido' },
       { label: 'Execuções', to: '/execucoes' },
       { label: 'Execução' }
     ]);

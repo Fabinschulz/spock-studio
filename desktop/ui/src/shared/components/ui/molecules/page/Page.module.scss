@@ -1,11 +1,11 @@
-// A coluna fica no centro da área de trabalho: com a janela maximizada, não sobra um vazio de um lado só.
+// A coluna encosta na margem esquerda da área de trabalho, qualquer que seja a largura dela: o título e as abas ficam no
+// mesmo lugar ao trocar de tela, em vez de saltar entre uma coluna de leitura centrada e uma tabela larga.
 .page {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
   width: 100%;
   max-width: var(--page-width);
-  margin-inline: auto;
 }
 
 .wide {
