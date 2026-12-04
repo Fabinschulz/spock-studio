@@ -51,7 +51,7 @@ public static class PromptBriefComposer
         if (!search.Indexed)
             lines.Add("O índice do projeto ainda não foi montado; sem evidências até o Spock indexar (revisão de contexto ou execução de engenharia).");
         else if (search.Found == 0)
-            lines.Add("Nada no índice casou com o pedido; o brief não inventa escopo — refine com nomes de classes, arquivos ou termos do domínio.");
+            lines.Add("Nada no índice casou com o pedido; o brief não inventa escopo: refine com nomes de classes, arquivos ou termos do domínio.");
         if (search.Withheld > 0)
             lines.Add($"{search.Withheld} trecho(s) casaram e ficaram de fora (regras de conhecimento, arquivo ausente ou fonte externa).");
         if (search.Found > shown)
@@ -63,7 +63,7 @@ public static class PromptBriefComposer
     {
         var lines = new List<string>
         {
-            $"# Brief do pedido — {projectName}",
+            $"# Brief do pedido: {projectName}",
             "",
             "## Pedido original (inalterado)",
             original,
