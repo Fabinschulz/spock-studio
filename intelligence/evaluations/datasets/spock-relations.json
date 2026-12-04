@@ -1,0 +1,482 @@
+{
+  "schema": "rag.relations.v1",
+  "description": "Relações entre arquivos do repositório do Spock (C#, TypeScript e Python) conferidas à mão, lendo cada arquivo, para medir o detector determinístico de relações: expect tem de aparecer, reject não pode aparecer e complete diz que a lista de expect é a lista inteira.",
+  "cases": [
+    {
+      "id": "cs-uses-mesmo-namespace",
+      "file": "runtime/Mariliz.Application/Permissions/Interfaces/IPermissionRuleStore.cs",
+      "direction": "uses",
+      "expect": ["runtime/Mariliz.Application/Permissions/PermissionRule.cs"],
+      "reject": ["runtime/Mariliz.Infrastructure/Permissions/FilePermissionRuleStore.cs"],
+      "complete": true,
+      "note": "Tipo do mesmo namespace usado sem using, com a pasta (Permissions/Interfaces) diferente do namespace (Mariliz.Application.Permissions); quem implementa a interface é a direção contrária."
+    },
+    {
+      "id": "cs-uses-using-outro-namespace",
+      "file": "runtime/Mariliz.Application/Permissions/RuleMatcher.cs",
+      "direction": "uses",
+      "expect": [
+        "runtime/Mariliz.Application/Execution/JournalAction.cs",
+        "runtime/Mariliz.Core/Policy/PathGuard.cs",
+        "runtime/Mariliz.Core/Policy/ManagedScope.cs",
+        "runtime/Mariliz.Application/Permissions/RuleMatch.cs",
+        "runtime/Mariliz.Application/Permissions/PermissionRule.cs",
+        "runtime/Mariliz.Application/Permissions/PermissionPolicy.cs"
+      ],
+      "reject": ["runtime/Mariliz.Application/Workflows/ActionGovernance.cs"],
+      "complete": true,
+      "note": "Mistura tipos trazidos por using (Execution e Core.Policy, este em outro projeto) com tipos do próprio namespace; ActionGovernance só chega por meio de PermissionPolicy e não é citado no arquivo."
+    },
+    {
+      "id": "cs-usedby-comentario-nao-conta",
+      "file": "runtime/Mariliz.Application/Permissions/PermissionPolicy.cs",
+      "direction": "usedBy",
+      "expect": [
+        "runtime/Mariliz.Application/Permissions/RuleMatcher.cs",
+        "runtime/Mariliz.Application/Permissions/PermissionRuleService.cs",
+        "runtime/Mariliz.Application/Audit/ProjectAudit.cs",
+        "runtime/tests/Mariliz.Application.Tests/RuleMatcherTests.cs",
+        "runtime/tests/Mariliz.Application.Tests/PermissionRuleStoreTests.cs",
+        "runtime/tests/Mariliz.Application.Tests/PermissionRuleProtocolTests.cs",
+        "runtime/tests/Mariliz.Application.Tests/AlwaysAllowGateTests.cs",
+        "runtime/tests/Mariliz.Application.Tests/ActionGovernanceEndToEndTests.cs"
+      ],
+      "reject": [
+        "runtime/Mariliz.Application/Permissions/PermissionRule.cs",
+        "docs/architecture/adr/0013-regras-sempre-permitir.md"
+      ],
+      "complete": true,
+      "note": "PermissionRule.cs cita PermissionPolicy só num comentário de documentação (/// <param>) e o ADR só em texto; os oito esperados usam o tipo no código, por mesmo namespace ou por using."
+    },
+    {
+      "id": "cs-tests-convencao-de-nome",
+      "file": "runtime/Mariliz.Application/Permissions/RuleMatcher.cs",
+      "direction": "tests",
+      "expect": ["runtime/tests/Mariliz.Application.Tests/RuleMatcherTests.cs"],
+      "reject": [
+        "runtime/tests/Mariliz.Application.Tests/PermissionRuleStoreTests.cs",
+        "runtime/tests/Mariliz.Application.Tests/AlwaysAllowGateTests.cs"
+      ],
+      "complete": true,
+      "note": "FooTests.cs para Foo.cs, e o teste também usa o tipo; os rejeitados são testes da mesma área que usam PermissionPolicy e PermissionRule mas nunca citam RuleMatcher."
+    },
+    {
+      "id": "cs-tests-por-dependencia-sem-convencao",
+      "file": "runtime/Mariliz.Infrastructure/Permissions/FilePermissionRuleStore.cs",
+      "direction": "tests",
+      "expect": [
+        "runtime/tests/Mariliz.Application.Tests/PermissionRuleStoreTests.cs",
+        "runtime/tests/Mariliz.Application.Tests/PermissionRuleProtocolTests.cs",
+        "runtime/tests/Mariliz.Application.Tests/AlwaysAllowGateTests.cs",
+        "runtime/tests/Mariliz.Application.Tests/ActionGovernanceEndToEndTests.cs"
+      ],
+      "reject": [
+        "runtime/tests/Mariliz.Application.Tests/RuleMatcherTests.cs",
+        "runtime/Mariliz.Runtime/Program.cs"
+      ],
+      "complete": true,
+      "note": "Não existe FilePermissionRuleStoreTests.cs: os quatro testes chegam pelo using Mariliz.Infrastructure.Permissions e pelo uso do tipo; Program.cs usa o tipo mas não é teste."
+    },
+    {
+      "id": "cs-uses-homonimo-stored",
+      "file": "runtime/Mariliz.Infrastructure/Settings/FileLocalePreferenceStore.cs",
+      "direction": "uses",
+      "expect": [
+        "runtime/Mariliz.Application/Settings/LocalePreferences.cs",
+        "runtime/Mariliz.Infrastructure/Integrations/AtomicFile.cs"
+      ],
+      "reject": [
+        "runtime/Mariliz.Infrastructure/Settings/FileNotificationPreferenceStore.cs",
+        "runtime/Mariliz.Infrastructure/Settings/FileUpdatePreferenceStore.cs",
+        "runtime/Mariliz.Application/Settings/NotificationPreferences.cs"
+      ],
+      "complete": true,
+      "note": "O record privado Stored existe em três arquivos do mesmo namespace (e em mais dois de outros): cada um usa o seu, aninhado; o using de Mariliz.Application.Settings também não liga o arquivo a tipos que ele não cita."
+    },
+    {
+      "id": "cs-usedby-homonimo-match",
+      "file": "runtime/Mariliz.Application/Mcp/WorkItemLookup.cs",
+      "direction": "usedBy",
+      "expect": [
+        "runtime/Mariliz.Application/Mcp/WorkItemContextTool.cs",
+        "runtime/Mariliz.Application/Context/ContextEngine.Focus.cs"
+      ],
+      "reject": [
+        "runtime/Mariliz.Application/Mcp/PullRequestStatusTool.cs",
+        "runtime/Mariliz.Application/Engineering/AgentPolicy.cs",
+        "docs/engineering-intelligence-hub/ROADMAP.md"
+      ],
+      "complete": true,
+      "note": "WorkItemLookup declara o record aninhado Match; PullRequestStatusTool (mesmo namespace) tem o seu Match privado e AgentPolicy usa o Match de System.Text.RegularExpressions, nenhum dos dois cita WorkItemLookup."
+    },
+    {
+      "id": "cs-usedby-namespace-pai",
+      "file": "runtime/Mariliz.Application/BuildInfo.cs",
+      "direction": "usedBy",
+      "expect": [
+        "runtime/Mariliz.Application/Harness/LockBuilder.cs",
+        "runtime/Mariliz.Application/Engineering/HarnessRevisionService.cs",
+        "runtime/Mariliz.Cli/Program.cs",
+        "runtime/Mariliz.Runtime/Program.cs",
+        "runtime/Mariliz.Runtime/McpEntry.cs",
+        "runtime/Mariliz.Runtime/ErrorReportingEntry.cs"
+      ],
+      "complete": true,
+      "note": "BuildInfo fica no namespace raiz Mariliz.Application: os dois arquivos da Application chegam por namespace pai, sem using, e os quatro dos hosts por using Mariliz.Application (dois deles se chamam Program.cs)."
+    },
+    {
+      "id": "cs-uses-tipo-em-arquivo-de-outro-nome",
+      "file": "runtime/Mariliz.Application/Engineering/AgentPolicy.cs",
+      "direction": "uses",
+      "expect": [
+        "runtime/Mariliz.Application/Harness/Catalog.cs",
+        "runtime/Mariliz.Application/Harness/AssetLoader.cs",
+        "runtime/Mariliz.Application/Harness/SettingsMerger.cs",
+        "runtime/Mariliz.Application/Engineering/HarnessCatalog.cs"
+      ],
+      "reject": [
+        "runtime/Mariliz.Application/Assets/catalog/policy.json",
+        "runtime/Mariliz.Application/Mcp/WorkItemLookup.cs"
+      ],
+      "note": "HarnessCatalogService é declarado em HarnessCatalog.cs (nome do arquivo diferente do tipo); policy.json aparece só numa string e num comentário, e o Match usado aqui é o das expressões regulares."
+    },
+    {
+      "id": "cs-knowngap-nome-totalmente-qualificado",
+      "file": "runtime/Mariliz.Application/Engineering/AgentPolicy.cs",
+      "direction": "uses",
+      "expect": ["runtime/Mariliz.Core/Policy/HarnessNaming.cs"],
+      "note": "A linha 61 escreve Mariliz.Core.Policy.HarnessNaming.Spock.HookScript por extenso, e o arquivo não tem using Mariliz.Core.Policy.",
+      "knownGap": "A relação é real, mas o namespace do tipo não é o do arquivo, nem pai dele, nem está num using: só o nome totalmente qualificado no corpo do código leva até HarnessNaming.cs."
+    },
+    {
+      "id": "cs-knowngap-using-static",
+      "file": "runtime/Mariliz.Application/Iac/IacPlanReader.cs",
+      "direction": "uses",
+      "expect": ["runtime/Mariliz.Application/JsonRead.cs"],
+      "note": "O arquivo chama Text(...) sem prefixo; JsonRead só aparece em using static Mariliz.Application.JsonRead, e o namespace do tipo é pai de Mariliz.Application.Iac.",
+      "knownGap": "O nome do tipo existe apenas na linha de using static: um detector que procura o tipo no corpo, ou que lê as linhas de using só como namespaces, não vê a relação."
+    },
+    {
+      "id": "ts-uses-relativo-e-alias",
+      "file": "desktop/ui/src/features/timeline/hooks/use-timeline.ts",
+      "direction": "uses",
+      "expect": [
+        "desktop/ui/src/features/timeline/service/timeline-api.ts",
+        "desktop/ui/src/shared/api/index.ts",
+        "desktop/ui/src/shared/hooks/index.ts",
+        "desktop/ui/src/shared/schema/index.ts"
+      ],
+      "reject": ["desktop/ui/src/features/timeline/index.ts"],
+      "complete": true,
+      "note": "Um import relativo com ../ e três pelo alias @/ que caem no index.ts da pasta, dois deles import type; react é pacote e não conta."
+    },
+    {
+      "id": "ts-usedby-hook",
+      "file": "desktop/ui/src/features/timeline/hooks/use-timeline.ts",
+      "direction": "usedBy",
+      "expect": [
+        "desktop/ui/src/features/timeline/timeline-page.tsx",
+        "desktop/ui/src/features/timeline/components/project-feed.tsx"
+      ],
+      "reject": [
+        "desktop/ui/src/features/timeline/timeline-page.test.tsx",
+        "desktop/ui/src/features/timeline/components/project-feed.test.tsx",
+        "desktop/ui/src/features/timeline/index.ts"
+      ],
+      "complete": true,
+      "note": "Hook importado por dois arquivos, um com ./hooks e outro com ../hooks; os testes importam o componente, não o hook, e o index.ts da feature não o reexporta."
+    },
+    {
+      "id": "ts-usedby-barrel-da-pasta",
+      "file": "desktop/ui/src/features/timeline/index.ts",
+      "direction": "usedBy",
+      "expect": [
+        "desktop/ui/src/app/routes/timeline.tsx",
+        "desktop/ui/src/app/layouts/app-shell/AppShell.tsx"
+      ],
+      "reject": [
+        "desktop/ui/src/shared/schema/index.ts",
+        "desktop/ui/src/features/timeline/timeline-page.test.tsx"
+      ],
+      "complete": true,
+      "note": "Quem importa a pasta '@/features/timeline' depende do index.ts dela; shared/schema/index.ts faz export * from './timeline', que é shared/schema/timeline.ts, e o teste importa './timeline-page' direto."
+    },
+    {
+      "id": "ts-uses-export-from",
+      "file": "desktop/ui/src/shared/routing/index.ts",
+      "direction": "uses",
+      "expect": [
+        "desktop/ui/src/shared/routing/handoff.ts",
+        "desktop/ui/src/shared/routing/paths.ts"
+      ],
+      "reject": [
+        "desktop/ui/src/shared/routing/handoff.test.ts",
+        "desktop/ui/src/shared/routing/paths.test.ts"
+      ],
+      "complete": true,
+      "note": "O arquivo só tem export * from: cada um resolve para o .ts de produção, nunca para o .test.ts de mesmo prefixo."
+    },
+    {
+      "id": "ts-usedby-arquivo-ou-pasta-de-mesmo-nome",
+      "file": "desktop/ui/src/features/home/hero/hero.tsx",
+      "direction": "usedBy",
+      "expect": ["desktop/ui/src/features/home/hero/index.ts"],
+      "reject": ["desktop/ui/src/features/home/home-page.tsx"],
+      "complete": true,
+      "note": "O mesmo texto './hero' resolve para hero.tsx dentro da pasta hero e para hero/index.ts em home-page.tsx, que fica um nível acima e portanto depende do barrel, não do componente."
+    },
+    {
+      "id": "ts-tests-componente",
+      "file": "desktop/ui/src/shared/components/ui/atoms/term/Term.tsx",
+      "direction": "tests",
+      "expect": ["desktop/ui/src/shared/components/ui/atoms/term/term.test.tsx"],
+      "complete": true,
+      "note": "O teste importa './Term'; o nome do teste (term.test.tsx) difere do componente (Term.tsx) só na caixa, então a convenção de nome sozinha não basta num sistema que diferencia maiúsculas."
+    },
+    {
+      "id": "ts-tests-homonimo-run-labels",
+      "file": "desktop/ui/src/shared/utils/lib/run-labels.ts",
+      "direction": "tests",
+      "expect": ["desktop/ui/src/shared/utils/lib/run-labels.test.ts"],
+      "reject": ["desktop/ui/src/features/project/domain/run-labels.test.ts"],
+      "complete": true,
+      "note": "Existem três run-labels.ts de produção e dois run-labels.test.ts: cada teste importa './run-labels' da própria pasta, e a convenção de nome não vale porque o nome não é único."
+    },
+    {
+      "id": "ts-usedby-homonimo-run-labels",
+      "file": "desktop/ui/src/features/runs/domain/run-labels.ts",
+      "direction": "usedBy",
+      "expect": [
+        "desktop/ui/src/features/runs/index.ts",
+        "desktop/ui/src/features/runs/runs-page.tsx",
+        "desktop/ui/src/features/runs/domain/run-failure.ts",
+        "desktop/ui/src/features/runs/components/activity-list.tsx",
+        "desktop/ui/src/features/runs/components/run-detail-panel.tsx"
+      ],
+      "reject": [
+        "desktop/ui/src/features/project/project-page.tsx",
+        "desktop/ui/src/shared/utils/lib/index.ts",
+        "desktop/ui/src/features/project/domain/run-labels.test.ts",
+        "desktop/ui/src/shared/utils/lib/run-labels.test.ts"
+      ],
+      "complete": true,
+      "note": "Cinco importadores, todos dentro de features/runs (um deles por export ... from); os rejeitados importam um run-labels de outra pasta."
+    },
+    {
+      "id": "ts-usedby-homonimo-finding-list",
+      "file": "desktop/ui/src/features/security/components/finding-list.tsx",
+      "direction": "usedBy",
+      "expect": ["desktop/ui/src/features/security/security-page.tsx"],
+      "reject": [
+        "desktop/ui/src/features/quality/quality-page.tsx",
+        "desktop/ui/src/features/quality/components/finding-list.tsx"
+      ],
+      "complete": true,
+      "note": "features/quality tem outro finding-list.tsx que exporta um FindingList de mesmo nome; quality-page.tsx escreve o mesmo './components/finding-list', mas ele resolve dentro de quality."
+    },
+    {
+      "id": "ts-usedby-servico-com-import-dinamico",
+      "file": "desktop/ui/src/features/error-reporting/service/reporting.ts",
+      "direction": "usedBy",
+      "expect": [
+        "desktop/ui/src/features/error-reporting/index.ts",
+        "desktop/ui/src/features/error-reporting/components/error-reporting-notice.tsx",
+        "desktop/ui/src/features/error-reporting/components/error-reporting-section.tsx",
+        "desktop/ui/src/features/error-reporting/service/reporting.test.ts"
+      ],
+      "reject": [
+        "desktop/ui/src/features/error-reporting/domain/reporter.ts",
+        "desktop/ui/src/features/error-reporting/service/host-consent.ts"
+      ],
+      "complete": true,
+      "note": "O teste só chega por await import('./reporting') dentro de uma função; reporter.ts e host-consent.ts são importados por reporting.ts (direção contrária), e host-consent ainda tem a string 'set_error_reporting'."
+    },
+    {
+      "id": "ts-uses-import-dinamico-de-rota",
+      "file": "desktop/ui/src/app/routes.tsx",
+      "direction": "uses",
+      "expect": [
+        "desktop/ui/src/app/routes/home.tsx",
+        "desktop/ui/src/app/routes/timeline.tsx",
+        "desktop/ui/src/app/routes/security.tsx",
+        "desktop/ui/src/app/routes/execution.tsx",
+        "desktop/ui/src/app/layouts/window-layout.tsx",
+        "desktop/ui/src/shared/components/index.ts",
+        "desktop/ui/src/shared/routing/index.ts"
+      ],
+      "reject": [
+        "desktop/ui/src/features/timeline/index.ts",
+        "desktop/ui/src/features/timeline/timeline-page.tsx",
+        "desktop/ui/src/app/routes.test.tsx"
+      ],
+      "note": "As telas entram por import('./routes/<nome>'), que resolve para app/routes/<nome>.tsx ao lado de app/routes.tsx; a feature de mesmo nome só é importada pelo arquivo da rota."
+    },
+    {
+      "id": "ts-usedby-string-nao-e-import",
+      "file": "desktop/ui/src/shared/routing/handoff.ts",
+      "direction": "usedBy",
+      "expect": [
+        "desktop/ui/src/shared/routing/index.ts",
+        "desktop/ui/src/shared/routing/handoff.test.ts"
+      ],
+      "reject": [
+        "desktop/ui/src/features/home/home-page.test.tsx",
+        "desktop/ui/src/shared/schema/boot.ts"
+      ],
+      "complete": true,
+      "note": "Os rejeitados escrevem 'handoff' como texto (id de teste e valor de enum do zod), sem importar o módulo."
+    },
+    {
+      "id": "ts-knowngap-alias-contracts",
+      "file": "desktop/ui/src/features/timeline/timeline-page.test.tsx",
+      "direction": "uses",
+      "expect": ["contracts/fixtures/timeline/timeline.json"],
+      "note": "A primeira linha é import timelineFixture from '@contracts/fixtures/timeline/timeline.json'.",
+      "knownGap": "O alias @contracts está no tsconfig.json e no vite.config.ts de desktop/ui e aponta para contracts/ na raiz do repositório, fora de desktop/ui/src; além disso o alvo é um .json, não um módulo de código."
+    },
+    {
+      "id": "py-uses-import-absoluto",
+      "file": "intelligence/agents/architecture.py",
+      "direction": "uses",
+      "expect": [
+        "intelligence/agents/prompts.py",
+        "intelligence/agents/runner.py",
+        "intelligence/contracts/engineering.py"
+      ],
+      "reject": [
+        "intelligence/workflows/engineering/__init__.py",
+        "intelligence/evaluations/datasets/architecture.json"
+      ],
+      "complete": true,
+      "note": "Imports absolutos a partir da raiz intelligence; contracts.engineering é o módulo contracts/engineering.py, não o pacote workflows/engineering, e architecture.json só tem o mesmo nome."
+    },
+    {
+      "id": "py-uses-from-pacote-import-modulos",
+      "file": "intelligence/workflows/engineering/preview.py",
+      "direction": "uses",
+      "expect": [
+        "intelligence/agents/architecture.py",
+        "intelligence/agents/planning.py",
+        "intelligence/agents/prompts.py",
+        "intelligence/contracts/messages.py",
+        "intelligence/knowledge/retrieval.py",
+        "intelligence/knowledge/index.py"
+      ],
+      "reject": ["intelligence/tests/test_preview.py"],
+      "complete": true,
+      "note": "from agents import architecture, planning, prompts traz três módulos numa linha só, e from knowledge import retrieval mais um; o teste é a direção contrária."
+    },
+    {
+      "id": "py-tests-modulo",
+      "file": "intelligence/knowledge/lookup.py",
+      "direction": "tests",
+      "expect": [
+        "intelligence/tests/test_lookup.py",
+        "intelligence/tests/test_refresh.py"
+      ],
+      "reject": ["intelligence/tests/test_server.py"],
+      "complete": true,
+      "note": "test_lookup.py chega pela convenção e pelo import; test_refresh.py só pelo from knowledge.lookup import lookup; test_server.py importa server, que por sua vez importa lookup."
+    },
+    {
+      "id": "py-usedby-completo-com-import-dentro-de-funcao",
+      "file": "intelligence/memory/execution.py",
+      "direction": "usedBy",
+      "expect": [
+        "intelligence/workflows/engineering/graph.py",
+        "intelligence/tests/test_memory.py",
+        "intelligence/tests/test_budget.py",
+        "intelligence/tests/test_graph.py"
+      ],
+      "reject": ["intelligence/tests/test_memory_isolation.py"],
+      "complete": true,
+      "note": "test_graph.py só importa memory.execution dentro de um método de teste; test_memory_isolation.py tem memory no nome mas importa knowledge.index e workflows.engineering.graph."
+    },
+    {
+      "id": "py-usedby-homonimo-de-pacote-de-terceiro",
+      "file": "intelligence/workflows/engineering/checkpoint.py",
+      "direction": "usedBy",
+      "expect": ["intelligence/workflows/engineering/graph.py"],
+      "reject": [
+        "intelligence/memory/execution.py",
+        "intelligence/tests/test_memory.py"
+      ],
+      "complete": true,
+      "note": "memory/execution.py importa langgraph.checkpoint.sqlite, que é pacote de terceiro, e test_memory.py importa o nome checkpoint_file de memory.execution; nenhum dos dois importa o módulo checkpoint do repositório."
+    },
+    {
+      "id": "py-uses-homonimos-graph-e-nodes",
+      "file": "intelligence/workflows/investigation/graph.py",
+      "direction": "uses",
+      "expect": [
+        "intelligence/agents/model_client.py",
+        "intelligence/agents/runner.py",
+        "intelligence/contracts/investigation.py",
+        "intelligence/contracts/messages.py",
+        "intelligence/infrastructure/events.py",
+        "intelligence/workflows/engineering/state.py",
+        "intelligence/workflows/investigation/nodes.py"
+      ],
+      "reject": [
+        "intelligence/workflows/engineering/nodes.py",
+        "intelligence/workflows/engineering/graph.py",
+        "intelligence/agents/investigation.py"
+      ],
+      "complete": true,
+      "note": "from workflows.investigation import nodes é o nodes.py da investigação, não o da engenharia; from langgraph.graph é pacote de terceiro e não o graph.py vizinho; contracts.investigation não é agents/investigation.py."
+    },
+    {
+      "id": "py-knowngap-import-pela-pasta-de-testes",
+      "file": "intelligence/tests/test_actions.py",
+      "direction": "uses",
+      "expect": [
+        "intelligence/tests/_paths.py",
+        "intelligence/tests/support_files.py",
+        "intelligence/tests/support_model.py",
+        "intelligence/tests/test_graph.py"
+      ],
+      "note": "O teste escreve import _paths, from support_files import ..., from support_model import ... e from test_graph import ..., módulos irmãos em intelligence/tests.",
+      "knownGap": "Esses imports resolvem pela própria pasta de testes, que entra no sys.path quando o teste roda, e não pela raiz intelligence: pela regra seriam tests._paths, tests.support_files e assim por diante."
+    },
+    {
+      "id": "fronteira-caminho-em-string-e-em-json",
+      "file": "intelligence/server.py",
+      "direction": "usedBy",
+      "expect": ["intelligence/tests/test_server.py"],
+      "reject": [
+        "intelligence/tests/test_model_client.py",
+        "intelligence/tests/test_parent_watch.py",
+        "runtime/Mariliz.Infrastructure/AiRuntimeLocator.cs",
+        "scripts/package-intelligence.py",
+        "intelligence/evaluations/datasets/spock-questions.json"
+      ],
+      "complete": true,
+      "note": "Só test_server.py faz import server; test_model_client.py importa http.server da biblioteca padrão, e os outros citam server.py como caminho em string (Python, C#) ou como dado num JSON."
+    },
+    {
+      "id": "fronteira-documentacao-cita-o-tipo",
+      "file": "runtime/Mariliz.Application/Permissions/RuleMatcher.cs",
+      "direction": "usedBy",
+      "expect": [
+        "runtime/Mariliz.Application/Workflows/ActionGovernance.cs",
+        "runtime/Mariliz.Application/Workflows/RuleApproval.cs",
+        "runtime/tests/Mariliz.Application.Tests/RuleMatcherTests.cs"
+      ],
+      "reject": [
+        "docs/architecture/adr/0013-regras-sempre-permitir.md",
+        "docs/architecture/backend-architecture.md"
+      ],
+      "complete": true,
+      "note": "Os dois .md descrevem RuleMatcher em prosa; documentação que cita um tipo ou um caminho não é relação de código."
+    },
+    {
+      "id": "fronteira-arquivo-lido-por-caminho",
+      "file": "desktop/ui/src/features/error-reporting/service/csp.test.ts",
+      "direction": "uses",
+      "expect": [],
+      "reject": ["desktop/host/src-tauri/tauri.conf.json"],
+      "complete": true,
+      "note": "O teste lê tauri.conf.json com readFileSync e um caminho em string; os imports são só de node: e vitest, não existe csp.ts, então o arquivo não depende de nenhum outro do repositório."
+    }
+  ]
+}

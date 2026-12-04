@@ -27,7 +27,7 @@ public sealed class KnowledgeRefreshService(
 {
     // O formato do índice no Python (SCHEMA_VERSION em intelligence/knowledge/index.py). Entra no resumo das fontes: quando o formato
     // muda, o Python recria as tabelas na próxima gravação, e o resumo antigo não pode dispensar essa gravação.
-    public const int IndexSchema = 4;
+    public const int IndexSchema = 5;
 
     // Cada rodada leva até KnowledgeSources.MaxTextChars de texto. Quem segura uma atualização longa é o tempo (BackgroundBudget); as
     // rodadas só impedem um laço sem fim. Um projeto que não cabe termina parcial e continua na seguinte, de onde o índice parou.
