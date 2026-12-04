@@ -54,11 +54,11 @@ export function useModelSettings(api: ModelApi) {
   );
 
   const save = useCallback(
-    (provider: string, name: string, key: string) =>
+    (provider: string, name: string, key: string, gateway?: string) =>
       run(
         `provider:${provider}`,
         async () => {
-          await api.save(provider, key);
+          await api.save(provider, key, gateway);
           return api.connection();
         },
         'Não foi possível guardar a chave.',

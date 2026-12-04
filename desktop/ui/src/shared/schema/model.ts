@@ -14,6 +14,13 @@ export const modelOptionSchema = z.object({ id: z.string(), name: z.string() });
  * sistema) ou file (arquivo neste computador); nulo sem chave. `model` é o modelo de toda finalidade em que a pessoa não
  * escolheu outro, quando este é o provedor padrão. Nunca traz a chave.
  */
+export const compatibleGatewayOptionSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  defaultModel: z.string(),
+  models: z.array(modelOptionSchema)
+});
+
 export const providerConnectionSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -24,7 +31,10 @@ export const providerConnectionSchema = z.object({
   checkedAt: z.string().nullable(),
   lastError: modelCheckErrorSchema.nullable(),
   model: z.string(),
-  models: z.array(modelOptionSchema)
+  models: z.array(modelOptionSchema),
+  /** Destino allowlisted do provedor OpenAI-compatible; ausente nos demais. */
+  gateway: z.string().optional(),
+  gateways: z.array(compatibleGatewayOptionSchema).optional()
 });
 
 /** O modelo de uma finalidade hoje: o escolhido ou, sem escolha, o padrão do provedor padrão (`isDefault`). */

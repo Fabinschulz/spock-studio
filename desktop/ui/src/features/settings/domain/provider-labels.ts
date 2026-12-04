@@ -68,7 +68,9 @@ export function readKey(text: string): KeyInput {
 const KEY_SOURCE: Record<string, string> = {
   openai: 'Crie a chave em platform.openai.com, na área API keys da sua conta.',
   anthropic: 'Crie a chave em console.anthropic.com, na área API Keys da sua conta.',
-  google: 'Crie a chave no Google AI Studio (aistudio.google.com), em Get API key.'
+  google: 'Crie a chave no Google AI Studio (aistudio.google.com), em Get API key.',
+  compatible:
+    'Use a chave do destino escolhido (OpenRouter, Groq ou DeepSeek). O Spock só fala com esses hosts da lista — sem URL livre.'
 };
 
 export function keySource(provider: string): string {
@@ -79,7 +81,8 @@ export function keySource(provider: string): string {
 const PROVIDER_BLURB: Record<string, string> = {
   openai: 'GPT e modelos da OpenAI',
   anthropic: 'Claude, API Anthropic',
-  google: 'Gemini, Google AI Studio'
+  google: 'Gemini, Google AI Studio',
+  compatible: 'OpenRouter, Groq ou DeepSeek (API OpenAI)'
 };
 
 export function providerBlurb(provider: string): string {
