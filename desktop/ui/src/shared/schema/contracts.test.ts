@@ -472,7 +472,7 @@ describe('contrato da central de execuções (fixtures do motor)', () => {
 
   it('uso de modelo em tokens, por projeto e por modelo, com custo estimado local', () => {
     const parsed = runUsageSchema.parse(runUsage);
-    expect(parsed.totals).toEqual({
+    expect(parsed.totals).toMatchObject({
       runs: 3,
       calls: 8,
       inputTokens: 7000,

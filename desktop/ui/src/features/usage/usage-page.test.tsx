@@ -40,6 +40,8 @@ describe('Uso de modelos', () => {
     expect(within(totals).getByText('Tokens de entrada').nextSibling).toHaveTextContent('7.000');
     expect(within(totals).getByText('Tokens de saída').nextSibling).toHaveTextContent('1.350');
     expect(within(totals).getByText('Custo estimado (USD)').nextSibling).toHaveTextContent(/US\$\s*0,0021/);
+    expect(within(totals).getByText('Latência total').nextSibling).toBeTruthy();
+    expect(within(totals).getByText('Execuções com erro').nextSibling).toHaveTextContent('0');
 
     const byProject = within(await projectTable())
       .getAllByRole('row')
