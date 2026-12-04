@@ -109,7 +109,7 @@ public sealed class McpErrorsAndAuditTests : IDisposable
         var (action, detail) = Assert.Single(_audit.Entries);
         Assert.Equal("ide.denied", action);
         var json = JsonNode.Parse(detail)!.AsObject();
-        Assert.Equal(["code", "tool", "projectId", "client"], json.Select(pair => pair.Key));
+        Assert.Equal(["code", "tool", "durationMs", "projectId", "client"], json.Select(pair => pair.Key));
         Assert.Equal((code, "t_recusa", "p-resolvido", "claude-code"),
             (json["code"]!.GetValue<string>(), json["tool"]!.GetValue<string>(), json["projectId"]!.GetValue<string>(), json["client"]!.GetValue<string>()));
     }
@@ -125,7 +125,7 @@ public sealed class McpErrorsAndAuditTests : IDisposable
         Assert.Equal("ide.denied", action);
         var json = JsonNode.Parse(detail)!.AsObject();
         // Sem projeto resolvido e sem a pasta da IDE: o evento não tem projectId e não repete o que foi pedido.
-        Assert.Equal(["code", "tool", "client"], json.Select(pair => pair.Key));
+        Assert.Equal(["code", "tool", "durationMs", "client"], json.Select(pair => pair.Key));
         Assert.Equal("PROJECT_NOT_FOUND", json["code"]!.GetValue<string>());
         Assert.DoesNotContain("secreto", detail, StringComparison.Ordinal);
         Assert.DoesNotContain(_project.Root, detail, StringComparison.Ordinal);

@@ -260,7 +260,7 @@ public sealed class ModelGateway(
     }
 
     // Falhas transitórias do provedor: outro com chave tenta na sequência. Auth, limite de taxa e resposta inválida não
-    // mudam de provedor — a falha é da chave, do pedido ou do contrato, não de disponibilidade.
+    // mudam de provedor: a falha é da chave, do pedido ou do contrato, não de disponibilidade.
     private static readonly HashSet<string> FailoverCodes = new(StringComparer.Ordinal)
     {
         "MODEL_TIMEOUT", "MODEL_UNAVAILABLE", "MODEL_OVERLOADED"
