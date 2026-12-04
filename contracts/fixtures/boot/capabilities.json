@@ -170,6 +170,33 @@
       "requiredLevel": 0
     },
     {
+      "id": "engineering.knowledge_refresh",
+      "name": "Atualizar o índice do projeto",
+      "description": "Regrava no índice de busca só o que mudou no projeto. Confere arquivos, decisões e fontes autorizadas e grava só na pasta de dados do Spock.",
+      "domain": "engineering",
+      "goals": [
+        "Deixar a busca do projeto em dia"
+      ],
+      "operation": "preparation",
+      "mode": "direct",
+      "route": "/projeto/conhecimento",
+      "agents": [],
+      "skills": [],
+      "workflows": [],
+      "composes": [],
+      "expectedResult": "O índice de busca em dia com o projeto.",
+      "preconditions": [],
+      "parameters": [],
+      "needs": [
+        "Project"
+      ],
+      "availability": "available",
+      "reason": null,
+      "verdict": "allowed",
+      "needsApproval": false,
+      "requiredLevel": 1
+    },
+    {
       "id": "engineering.mcp_inventory",
       "name": "Servidores MCP do projeto",
       "description": "Os servidores MCP configurados no projeto, sem os valores das credenciais.",

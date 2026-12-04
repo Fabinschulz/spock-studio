@@ -243,6 +243,24 @@ class RagTests(unittest.TestCase):
         self.assertEqual(retrieval.identifiers("o que BillingService.Charge faz com calcular_juros e useInvoices"),
                          ["BillingService.Charge", "calcular_juros", "useInvoices"])
 
+    def test_busca_restrita_a_prefixos_ignora_o_resto_do_indice_mesmo_quando_ele_casa_melhor(self) -> None:
+        decision = "@decision/dec-000000000001.md"
+        query = "adiar migracao faturamento MigracaoFaturamento"
+        with tempfile.TemporaryDirectory() as root:
+            rag.sync(root, PROJECT_A, [
+                {"path": "src/Migracao.cs", "hash": "a" * 64, "text": "public sealed class MigracaoFaturamento { void Adiar() {} }\n"},
+                {"path": "docs/migracao.md", "hash": "b" * 64, "text": "# Adiar a migracao do faturamento\n\nAdiar migracao faturamento, adiar migracao.\n"},
+                {"path": decision, "hash": "d" * 64, "text": "# Decisão registrada: Adiar\n\nDecidido: adiar a migracao do faturamento.\n"},
+            ])
+            everything = retrieval.search(root, PROJECT_A, query)
+            scoped = retrieval.search(root, PROJECT_A, query, path_prefixes=("@decision/", "@external/"))
+            nothing = retrieval.search(root, PROJECT_A, query, path_prefixes=())
+            # O prefixo é comparado como texto: os curingas do LIKE não valem aqui.
+            literal = retrieval.search(root, PROJECT_A, query, path_prefixes=("%", "_ocs/"))
+        self.assertEqual({hit["filePath"] for hit in everything}, {"src/Migracao.cs", "docs/migracao.md", decision})
+        self.assertEqual([hit["filePath"] for hit in scoped], [decision])
+        self.assertEqual((nothing, literal), ([], []))
+
     def test_uma_busca_nao_abre_uma_conexao_por_trecho_candidato(self) -> None:
         documents = [
             {"path": f"docs/nota{n}.md", "hash": f"{n:x}" * 64 if n < 16 else "f" * 64, "text": f"cobranca do cliente numero {n} fica registrada aqui"}

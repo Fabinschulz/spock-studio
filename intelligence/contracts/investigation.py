@@ -31,7 +31,8 @@ MAX_QUERY = 120
 MAX_SEARCHES_PER_ROUND = 2
 MAX_SEARCHES = 4
 MAX_MEMORY_DOCUMENTS = 1200
-MAX_MEMORY_TEXT = 4000
+# Os mesmos prefixos de ``_MEMORY_PATH``: a busca da investigação no índice do projeto só olha documentos que começam por eles.
+MEMORY_PREFIXES = ("@decision/", "@external/")
 
 SECTIONS = ("observed", "calculations", "inferences", "recommendations")
 INVESTIGATION_SCHEMA = "ai.investigation.ack.v1"
@@ -65,6 +66,11 @@ class Memory:
     root: str
     documents: list[dict]
 
+    @property
+    def allowed(self) -> dict[str, str]:
+        """Caminho -> hash do que o motor autorizou nesta investigação."""
+        return {item["path"]: item["hash"] for item in self.documents}
+
 
 @dataclass(frozen=True)
 class InvestigationRequest:
@@ -89,7 +95,7 @@ class InvestigationRequest:
 
 def parse_investigation(payload: object) -> InvestigationRequest:
     body = _object(payload, "mensagem")
-    if body.get("schema") != "ai.investigation.start.v2":
+    if body.get("schema") != "ai.investigation.start.v3":
         raise ContractError("schema")
     policy = _object(body.get("policy"), "policy")
     limits = _object(body.get("limits"), "limits")
@@ -143,8 +149,8 @@ def parse_groups(value: object, facts: list[Fact] | None = None) -> tuple[FactGr
 
 def _memory(value: object) -> Memory | None:
     """
-    Só entram decisões registradas e itens externos autorizados pelo motor, num índice à parte do de engenharia: arquivo do
-    projeto nunca passa por aqui.
+    A lista do que a investigação pode ler do índice do projeto: decisões registradas e itens externos autorizados pelo motor,
+    cada um com o hash do texto. O texto fica no índice, que o motor mantém; arquivo do projeto nunca passa por aqui.
     """
     if value is None:
         return None
@@ -159,13 +165,15 @@ def _memory(value: object) -> Memory | None:
     for item in documents:
         if not isinstance(item, dict):
             raise ContractError("memory")
-        path, digest, text = item.get("path"), item.get("hash"), item.get("text")
+        if set(item) - {"path", "hash"}:
+            raise ContractError("memory")
+        path, digest = item.get("path"), item.get("hash")
         if not isinstance(path, str) or not _MEMORY_PATH.match(path) or ".." in path.split("/") or path in seen:
             raise ContractError("memory")
-        if not isinstance(digest, str) or not _HASH.match(digest) or not isinstance(text, str) or not 0 < len(text) <= MAX_MEMORY_TEXT:
+        if not isinstance(digest, str) or not _HASH.match(digest):
             raise ContractError("memory")
         seen.add(path)
-        accepted.append({"path": path, "hash": digest, "text": text})
+        accepted.append({"path": path, "hash": digest})
     return Memory(root, accepted)
 
 

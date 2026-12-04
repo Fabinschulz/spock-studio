@@ -14,7 +14,7 @@ public static class FactGroupRoles
 
 public sealed record FactGroup(string Name, IReadOnlyList<string> Roles, IReadOnlyList<string> Keywords);
 
-// O runtime de IA não conhece nomes de grupo: recebe estes descritores no pedido (ai.investigation.start.v2). As palavras-chave vão sem acento e em minúsculas, como a pergunta é comparada.
+// O runtime de IA não conhece nomes de grupo: recebe estes descritores no pedido (ai.investigation.start.v3). As palavras-chave vão sem acento e em minúsculas, como a pergunta é comparada.
 public static class FactGroups
 {
     public const string Context = "contexto";

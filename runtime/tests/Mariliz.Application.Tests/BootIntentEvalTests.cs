@@ -29,6 +29,7 @@ public class BootIntentEvalTests(ITestOutputHelper output)
         new("Analisar o projeto", "engineering.project_overview"),
         new("Quais tecnologias o projeto usa?", "engineering.project_overview"),
         new("Reanalisar o projeto, mudei as dependências", "engineering.analyze_project"),
+        new("Atualizar o índice de busca do projeto", "engineering.knowledge_refresh"),
         new("Como está o Harness?", "engineering.harness_status"),
         new("Quero ver o catálogo de skills", "engineering.catalog"),
         new("Mostre as revisões do Harness", "engineering.harness_revisions"),

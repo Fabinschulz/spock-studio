@@ -1,5 +1,5 @@
 {
-  "schema": "ai.investigation.start.v2",
+  "schema": "ai.investigation.start.v3",
   "investigationId": "inv-aaaaaaaaaaaa",
   "executionId": "ex-bbbbbbbbbbbb",
   "projectId": "p-cccccccccccc",
@@ -159,5 +159,18 @@
   "broker": {
     "url": "http://127.0.0.1:49152/v1/model",
     "token": "ttttttttttttttttttttttttttttttttttttttttttt"
+  },
+  "memory": {
+    "root": "C:/dados",
+    "documents": [
+      {
+        "path": "@decision/dec-000000000001.md",
+        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1"
+      },
+      {
+        "path": "@external/github/pint-000000000001/issues/42.md",
+        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2"
+      }
+    ]
   }
 }

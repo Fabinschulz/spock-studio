@@ -38,6 +38,12 @@ public static class CapabilityCatalog
             BootDomains.Engineering, ProtocolMethods.EngineeringKnowledge, "/projeto/conhecimento", OperationClass.Read, CapabilityNeeds.Project,
             "O estado do índice de conhecimento.", ["Saber o que a IA enxerga do projeto"],
             [T("conhecimento", 4), T("indice", 3), T("rag", 4), T("ia ler", 5), T("ia le", 5), T("contexto do projeto", 3)]),
+        // Preparação, como a análise: só grava na pasta de dados do Spock. Por MCP o Boot não a executa (só leitura e análise), então a IDE
+        // não atualiza o índice por este caminho.
+        Direct("engineering.knowledge_refresh", "Atualizar o índice do projeto", "Regrava no índice de busca só o que mudou no projeto. Confere arquivos, decisões e fontes autorizadas e grava só na pasta de dados do Spock.",
+            BootDomains.Engineering, ProtocolMethods.EngineeringKnowledgeRefresh, "/projeto/conhecimento", OperationClass.Preparation, CapabilityNeeds.Project,
+            "O índice de busca em dia com o projeto.", ["Deixar a busca do projeto em dia"],
+            [T("atualizar indice", 7), T("reindex*", 7), T("refazer indice", 7), T("conferir indice", 7), T("indice desatualizado", 6), T("indice em dia", 6)]),
         Direct("engineering.mcp_inventory", "Servidores MCP do projeto", "Os servidores MCP configurados no projeto, sem os valores das credenciais.",
             BootDomains.Engineering, ProtocolMethods.EngineeringMcp, "/projeto/harness", OperationClass.Read, CapabilityNeeds.Project,
             "O inventário de MCP.", ["Saber quais MCPs o projeto usa"],

@@ -10,68 +10,15 @@ using Mariliz.Infrastructure.Engineering;
 
 namespace Mariliz.Application.Tests;
 
-// O índice é um dublê em memória com a mesma regra do Python: grava o que mudou e veio com texto, conta como pendente o que mudou
-// sem texto e apaga o que não veio na lista.
+// O índice é um dublê em memória (FakeKnowledgeIndex) com a mesma regra do Python.
 public class KnowledgeRefreshTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 4, 9, 0, 0, TimeSpan.Zero);
 
-    private sealed class FakeIndex(string dataDir) : IAiRuntime, IKnowledgeIndexRuntime
-    {
-        public Dictionary<string, string> Documents { get; } = new(StringComparer.Ordinal);
-        public List<JsonObject> Requests { get; } = [];
-        public HashSet<string> Refused { get; } = new(StringComparer.Ordinal);
-        public int ManifestCalls { get; private set; }
-
-        public string Probe() => "stopped";
-        public Task EnsureReadyAsync(CancellationToken ct) => Task.CompletedTask;
-
-        public Task<IReadOnlyDictionary<string, string>> IndexedHashesAsync(string projectId, string indexRoot, CancellationToken ct)
-        {
-            ManifestCalls++;
-            return Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>(Documents, StringComparer.Ordinal));
-        }
-
-        public Task<JsonObject> SyncKnowledgeAsync(JsonObject request, CancellationToken ct)
-        {
-            Requests.Add((JsonObject)request.DeepClone());
-            var (updated, unchanged, pending) = (0, 0, 0);
-            var seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var item in request["sources"]!.AsArray())
-            {
-                var (path, hash) = (item!["path"]!.GetValue<string>(), item["hash"]!.GetValue<string>());
-                seen.Add(path);
-                if (Documents.TryGetValue(path, out var previous) && previous == hash) unchanged++;
-                else if (item["text"] is null || Refused.Contains(path)) pending++;
-                else
-                {
-                    Documents[path] = hash;
-                    updated++;
-                }
-            }
-            var gone = Documents.Keys.Where(path => !seen.Contains(path)).ToList();
-            foreach (var path in gone) Documents.Remove(path);
-
-            var folder = Path.Combine(dataDir, "projects", request["projectId"]!.GetValue<string>(), "knowledge");
-            Directory.CreateDirectory(folder);
-            File.WriteAllText(Path.Combine(folder, "index.sqlite"), "");
-            return Task.FromResult(new JsonObject
-            {
-                ["schema"] = "ai.knowledge.sync.ack.v1", ["updated"] = updated, ["unchanged"] = unchanged, ["removed"] = gone.Count, ["pending"] = pending,
-                ["documents"] = Documents.Count, ["chunks"] = Documents.Count * 2, ["truncated"] = 0, ["valid"] = true
-            });
-        }
-
-        public Task<WorkflowAck> StartAsync(JsonObject request, Action<JsonObject> onEvent, CancellationToken ct) => throw new NotSupportedException();
-        public Task<WorkflowAck> ResumeAsync(JsonObject request, Action<JsonObject> onEvent, CancellationToken ct) => throw new NotSupportedException();
-        public Task CancelAsync(string runId, string? projectId = null, string? executionRoot = null) => Task.CompletedTask;
-        public Task ShutdownAsync() => Task.CompletedTask;
-    }
-
     private sealed class Setup : IDisposable
     {
         public TempProject Project { get; } = new();
-        public FakeIndex Index { get; }
+        public FakeKnowledgeIndex Index { get; }
         public string ProjectId { get; }
         public KnowledgeRefreshService Service { get; }
         public EngineSession Session { get; }
@@ -80,7 +27,7 @@ public class KnowledgeRefreshTests
         {
             Project.Write("README.md", "Guia do projeto: como calcular o frete do carrinho.");
             Project.Write("src/Frete.cs", "public class Frete { public decimal Calcular() => 10m; }");
-            Index = new FakeIndex(Project.DataDir);
+            Index = new FakeKnowledgeIndex(Project.DataDir);
 
             var engine = LocalEngine.Create(Project.DataDir, (_, _, _, _, _) => { }, rememberWorkspaces: false);
             ProjectId = engine.Workspace.Authorize(Project.Root).Project!.ProjectId;
@@ -225,6 +172,46 @@ public class KnowledgeRefreshTests
 
         Assert.NotNull(response["error"]);
         Assert.Empty(s.Index.Requests);
+    }
+
+    // A mesma resposta que a tela e o resumo do Boot leem.
+    [Fact]
+    public void A_resposta_do_protocolo_segue_a_fixture_do_contrato()
+    {
+        using var s = new Setup();
+
+        var result = s.Call(ProtocolMethods.EngineeringKnowledgeRefresh)["result"]!;
+
+        var text = result.ToJsonString(new System.Text.Json.JsonSerializerOptions
+        {
+            WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+        }).Replace(s.ProjectId, "p-000000000001").ReplaceLineEndings("\n");
+        var path = ContractFiles.Path_("fixtures", "engineering", "knowledge-refresh.json");
+        if (Environment.GetEnvironmentVariable("MARILIZ_UPDATE_GOLDEN") == "1" || !File.Exists(path))
+        {
+            File.WriteAllText(path, text + "\n");
+            return;
+        }
+        Assert.True(text == File.ReadAllText(path).ReplaceLineEndings("\n").TrimEnd(),
+            "knowledge.refresh: a resposta mudou. Se foi deliberado, regenere com MARILIZ_UPDATE_GOLDEN=1 e ajuste o Zod da interface.");
+    }
+
+    [Fact]
+    public void O_indice_antigo_da_investigacao_e_apagado_e_a_falta_dele_nao_e_erro()
+    {
+        using var project = new TempProject();
+        var old = Path.Combine(project.DataDir, "investigation-index", "projects", "p-aaaaaaaaaaaa", "knowledge");
+        Directory.CreateDirectory(old);
+        File.WriteAllText(Path.Combine(old, "index.sqlite"), "");
+        var kept = Path.Combine(project.DataDir, "projects", "p-aaaaaaaaaaaa", "knowledge");
+        Directory.CreateDirectory(kept);
+        File.WriteAllText(Path.Combine(kept, "index.sqlite"), "");
+
+        LegacyData.RemoveInvestigationIndex(project.DataDir);
+        LegacyData.RemoveInvestigationIndex(project.DataDir);
+
+        Assert.False(Directory.Exists(Path.Combine(project.DataDir, "investigation-index")));
+        Assert.True(File.Exists(Path.Combine(kept, "index.sqlite")));
     }
 
     // De ponta a ponta com o Python do aplicativo: o que a atualização grava é o que a busca lê, sem fluxo nenhum no meio.

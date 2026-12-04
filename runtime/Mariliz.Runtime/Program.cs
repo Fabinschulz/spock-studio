@@ -98,18 +98,20 @@ var profiles = new TechnologyProfileService(engine.Configure, integrations, engi
 var harnessRevisions = new HarnessRevisionService(engine.Workspace, engine.Files, engine.Store);
 var timeline = new ProjectTimelineService(engine.Workspace, engine.Clock, engine.Store, harnessRevisions, profiles, decisions, management, integrations);
 var audit = new ProjectAuditService(engine.Workspace, engine.Clock, engine.Store, integrations.AuditReader, integrations);
+var knowledgeRefreshStore = new FileKnowledgeRefreshStore(engine.DataRoot);
+// A mesma lista de fontes do fluxo (WorkflowContextBuilder): quem sincroniza apaga do índice o que não veio na lista.
+var knowledgeRefresh = new KnowledgeRefreshService(engine.Workspace, new KnowledgeFeed(engine.Files, integrations.ExternalKnowledge, decisionMemory),
+    aiRuntime, aiRuntime, knowledgeRefreshStore, engine.DataRoot, engine.Clock);
+// A investigação busca no índice do projeto; o índice que ela mantinha à parte é reconstruível e deixou de ser lido.
+LegacyData.RemoveInvestigationIndex(engine.DataRoot);
 var investigation = new InvestigationService(assistant, integrations, engine.Workspace, aiRuntime, engine.Clock, engine.Store, modelAccess, timeline,
-    decisionMemory, Path.Combine(engine.DataRoot, "investigation-index"));
+    decisionMemory, engine.DataRoot, knowledgeRefresh);
 var portfolioAssistant = new PortfolioAssistant(assistant, engine.Workspace, models, integrations, engine.Clock, localePrefs);
 // Credenciais da cloud ficam onde o SDK de cada provedor as procura; a trilha é a mesma das integrações.
 var cloud = LocalCloudHub.Create(engine.DataRoot, engine.Workspace, engine.Clock, integrations.Audit);
 var iacRuntimes = composition.IacRuntimes(engine.Workspace);
-var knowledgeRefreshStore = new FileKnowledgeRefreshStore(engine.DataRoot);
 var knowledge = new ProjectKnowledgeService(engine.Workspace, engine.Files, aiRuntime, engine.DataRoot, engine.Clock, integrations.ExternalKnowledge, decisionMemory,
     knowledgeRefreshStore);
-// A mesma lista de fontes do fluxo (WorkflowContextBuilder): quem sincroniza apaga do índice o que não veio na lista.
-var knowledgeRefresh = new KnowledgeRefreshService(engine.Workspace, new KnowledgeFeed(engine.Files, integrations.ExternalKnowledge, decisionMemory),
-    aiRuntime, aiRuntime, knowledgeRefreshStore, engine.DataRoot, engine.Clock);
 var iacOperations = composition.IacOperations(iacRuntimes, engine.Workspace, cloud);
 var iacSchedules = new IacDriftScheduler(iacOperations, new FileIacDriftScheduleStore(engine.DataRoot), engine.Workspace, engine.Clock, integrations.Audit);
 var harnessStatus = new HarnessStatusService(engine.Workspace, engine.Files, engine.Clock);
@@ -120,7 +122,7 @@ if (BootService.MarkInterrupted(bootStore, engine.Clock, Console.Error.WriteLine
 // Passando de 200 registros por escopo saem os mais antigos que já terminaram; o interrompido que ninguém recuperou fica.
 BootRetention.Apply(bootStore);
 var bootRegistry = new CapabilityRegistry();
-var contextEngine = new ContextEngine(engine.Workspace, harnessStatus, profileStore, tokenizers, engine.Clock, integrations, cloud);
+var contextEngine = new ContextEngine(engine.Workspace, harnessStatus, profileStore, tokenizers, engine.Clock, integrations, cloud, index: knowledgeRefreshStore);
 var boot = new BootService(engine.Workspace, bootRegistry, new IntentRecognizer(bootRegistry),
     new BootFactsProbe(engine.Workspace, models, integrations, cloud, harnessStatus, profileStore), new BootPlanner(bootRegistry), bootStore, engine.Clock,
     integrations.Audit, contextEngine,

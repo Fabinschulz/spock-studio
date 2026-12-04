@@ -26,6 +26,7 @@ def search(
     technologies: list[str] | tuple[str, ...] | None = None,
     *,
     expand_query: bool = True,
+    path_prefixes: tuple[str, ...] | None = None,
 ) -> list[dict]:
     """
     ``technologies`` são as stacks do projeto: um documento marcado com outras stacks (uma seção Angular da pasta Organização,
@@ -33,13 +34,16 @@ def search(
 
     Com ``expand_query`` (padrão), a consulta em português ganha sinônimos em inglês do glossário antes do FTS e dos
     símbolos: o mesmo caminho usado pelo workflow, pela investigação e pelo MCP.
+
+    ``path_prefixes`` restringe a busca a documentos cujo caminho começa por um dos prefixos: a investigação de gestão lê o
+    índice do projeto, mas só as decisões e os itens externos, nunca arquivo.
     """
     expanded = expand(query) if expand_query else None
     lookup = expanded.text if expanded is not None else query
-    lexical = index.lexical(index_root, project_id, lookup, _CANDIDATES)
+    lexical = index.lexical(index_root, project_id, lookup, _CANDIDATES, path_prefixes)
     # Radicais curtos demais ('model', 'token') casam centenas de símbolos e afogam o RRF; só os específicos.
     stems = [stem for stem in (expanded.added if expanded is not None else ()) if len(stem) >= 6] or None
-    symbols = index.symbols(index_root, project_id, identifiers(lookup), _CANDIDATES, stems=stems)
+    symbols = index.symbols(index_root, project_id, identifiers(lookup), _CANDIDATES, stems=stems, prefixes=path_prefixes)
     fused: dict[str, dict] = {}
     for source, hits in (("lexical", lexical), ("symbol", symbols)):
         for rank, hit in enumerate(hits, start=1):
