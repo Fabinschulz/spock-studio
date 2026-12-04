@@ -76,7 +76,7 @@ describe('Agentes de IA · Usar na IDE', () => {
     expect(within(drawer).getByText('Resumo do projeto')).toBeInTheDocument();
     await userEvent.click(within(drawer).getByRole('button', { name: 'Fechar o detalhe' }));
 
-    await userEvent.click(await within(section).findByRole('button', { name: 'Cursor' }));
+    await userEvent.click(await within(section).findByRole('button', { name: /^Cursor/ }));
     const cursor = within(section).getByLabelText('Configuração para Cursor');
     expect(JSON.parse(cursor.textContent ?? '')).toEqual({
       mcpServers: { [scopedServerName(loja)]: { command: ENGINE, args: ['mcp', '--project', loja.projectId] } }

@@ -6,5 +6,7 @@ export const ROUTES = {
   gestao: '/gestao', assistente: '/gestao/assistente', relatorio: '/gestao/relatorio', execucoes: '/execucoes',
   linhadotempo: '/linha-do-tempo', auditoria: '/auditoria', integracoes: '/integracoes', cloud: '/cloud',
   infra: '/infraestrutura', modelos: '/conexoes/modelos', ia: '/configuracoes/ia',
-  diagnostico: '/configuracoes/diagnostico', sobre: '/configuracoes/sobre'
+  diagnostico: '/configuracoes/diagnostico', notificacoes: '/configuracoes/notificacoes', idioma: '/configuracoes/idioma',
+  atualizacoes: '/configuracoes/atualizacoes', sobre: '/configuracoes/sobre', conexoes: '/conexoes', agentesIde: '/agentes/ide',
+  revisar: '/para-revisar', rotinas: '/rotinas', uso: '/uso-de-modelos'
 };

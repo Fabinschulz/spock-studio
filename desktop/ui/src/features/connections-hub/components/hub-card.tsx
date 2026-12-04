@@ -30,7 +30,6 @@ export function HubCard({ entry, selected, detailId, buttonRef, onSelect }: HubC
       selected={selected}
       buttonRef={buttonRef}
       onSelect={onSelect}
-      selectLabel={entry.name}
       aria-expanded={selected}
       aria-controls={selected ? detailId : undefined}
       action={
