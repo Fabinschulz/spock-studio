@@ -16,7 +16,8 @@ public sealed class ModelGateway(
     IClock? clock = null,
     IModelPreferences? preferences = null,
     IModelBudgetStore? budgets = null,
-    TimeSpan? chatTimeout = null)
+    TimeSpan? chatTimeout = null,
+    IModelCompatibleGatewayStore? compatibleGateways = null)
 {
     public const int MaxChatTokens = 8192;
     public const int MaxChatText = 64000;
@@ -38,7 +39,7 @@ public sealed class ModelGateway(
     {
         var configured = settings.Providers();
         var fallback = Default(configured);
-        var providers = ModelProviders.All.Select(provider => ProviderState(provider, configured.Contains(provider.Id), provider == fallback)).ToList();
+        var providers = ModelProviders.All.Select(provider => ProviderState(Active(provider), configured.Contains(provider.Id), provider.Id == fallback?.Id)).ToList();
         return new ModelConnection(configured.Count > 0, fallback?.Id ?? "", providers, fallback is null ? [] : Purposes(configured, fallback), Budgets());
     }
 
@@ -75,15 +76,33 @@ public sealed class ModelGateway(
     {
         var check = configured ? checks?.Read(provider.Id) : null;
         var status = !configured ? "none" : check?.Status ?? "untested";
+        var compatible = ModelProviders.IsCompatible(provider.Id);
         return new ProviderConnection(provider.Id, provider.Name, configured, isDefault, status, configured ? settings.Protection(provider.Id) : null,
-            check?.CheckedAt, check?.Error, provider.DefaultModel, provider.Models);
+            check?.CheckedAt, check?.Error, provider.DefaultModel, provider.Models,
+            compatible ? SelectedGateway().Id : null,
+            compatible ? ModelCompatibleGateways.Options() : null);
     }
 
     // Formato conferido, uma pergunta curta ao provedor e só então o cofre: se o provedor recusar (ou não responder), nada é gravado e a chave que já valia continua valendo.
-    public async Task<ModelConnection> ConnectAsync(string provider, string key, CancellationToken ct)
+    // Para OpenAI-compatible, o gateway é id da allowlist (nunca URL).
+    public async Task<ModelConnection> ConnectAsync(string provider, string key, CancellationToken ct, string? gateway = null)
     {
         settings.Validate(provider, key);
-        await ProbeAsync(Find(provider), key, ct);
+        var target = Find(provider);
+        if (ModelProviders.IsCompatible(target.Id))
+        {
+            var chosen = ModelCompatibleGateways.Find(gateway)
+                ?? throw new EngineException("MODEL_GATEWAY_DENIED", "Escolha um destino OpenAI-compatible da lista permitida.");
+            compatibleGateways?.Write(chosen.Id);
+            target = ModelProviders.WithGateway(chosen);
+            DropIncompatibleCompatibleChoices(chosen);
+        }
+        else if (gateway is { Length: > 0 })
+        {
+            throw new EngineException("MODEL_GATEWAY_DENIED", "Só o provedor OpenAI-compatible aceita destino da allowlist.");
+        }
+
+        await ProbeAsync(target, key, ct);
 
         settings.Save(provider, key);
         checks?.Write(provider, new ModelCheck("connected", Now, null));
@@ -97,6 +116,7 @@ public sealed class ModelGateway(
         settings.Remove(provider);
         checks?.Clear(provider);
         DropChoicesOf(provider);
+        if (ModelProviders.IsCompatible(provider)) compatibleGateways?.Clear();
         return Connection();
     }
 
@@ -116,8 +136,14 @@ public sealed class ModelGateway(
         var configured = settings.Providers();
         if (configured.Count == 0) throw new EngineException("MODEL_NOT_CONFIGURED", "Nenhuma chave está configurada.");
 
-        if (model is not null && (ModelProviders.ByModel(model) is not { } owner || !configured.Contains(owner.Id)))
-            throw new EngineException("MODEL_CHOICE_DENIED", "Esse modelo não está disponível: o provedor dele não tem chave.");
+        if (model is not null)
+        {
+            if (ModelProviders.ByModel(model) is not { } owner || !configured.Contains(owner.Id))
+                throw new EngineException("MODEL_CHOICE_DENIED", "Esse modelo não está disponível: o provedor dele não tem chave.");
+            // Compatible: o modelo precisa ser do gateway allowlisted ativo, não de outro da allowlist.
+            if (ModelProviders.IsCompatible(owner.Id) && SelectedGateway().Models.All(option => option.Id != model))
+                throw new EngineException("MODEL_CHOICE_DENIED", "Esse modelo não está disponível neste destino OpenAI-compatible.");
+        }
 
         // Escolher o próprio modelo padrão é voltar ao padrão: a finalidade segue o provedor padrão se ele mudar.
         preferences?.Write(purpose, model == Default(configured)?.DefaultModel ? null : model);
@@ -127,7 +153,7 @@ public sealed class ModelGateway(
     // Uma recusa não é exceção: fica registrada na conexão, que é o que a pessoa consulta. Sem provedor, testa o padrão.
     public async Task<ModelConnection> TestAsync(string? provider, CancellationToken ct)
     {
-        var target = provider is null ? Default(settings.Providers()) ?? throw NotConfigured(null) : Find(provider);
+        var target = provider is null ? Default(settings.Providers()) ?? throw NotConfigured(null) : Active(Find(provider));
         if (!settings.TryGetKey(target.Id, out var key)) throw NotConfigured(target.Id);
 
         try
@@ -149,8 +175,14 @@ public sealed class ModelGateway(
         if (configured.Count == 0) return null;
         var stored = settings.Status().Provider;
         var chosen = configured.Contains(stored) ? stored : configured[0];
-        return ModelProviders.Find(chosen);
+        return Active(ModelProviders.Find(chosen)!);
     }
+
+    private ModelProvider Active(ModelProvider provider) =>
+        ModelProviders.IsCompatible(provider.Id) ? ModelProviders.WithGateway(SelectedGateway()) : provider;
+
+    private CompatibleGateway SelectedGateway() =>
+        ModelCompatibleGateways.Find(compatibleGateways?.Read()) ?? ModelCompatibleGateways.Default;
 
     private static ModelProvider Find(string provider) =>
         ModelProviders.Find(provider) ?? throw new EngineException("MODEL_PROVIDER_DENIED", "O provedor não está disponível.");
@@ -163,9 +195,14 @@ public sealed class ModelGateway(
     {
         var chosen = preferences?.Read();
         if (chosen is not null && chosen.TryGetValue(purpose, out var model) && ModelProviders.ByModel(model) is { } owner && configured.Contains(owner.Id))
-            return (owner, model, true);
+        {
+            var active = Active(owner);
+            if (ModelProviders.IsCompatible(owner.Id) && active.Models.All(option => option.Id != model))
+                return Default(configured) is { } fallback ? (fallback, fallback.DefaultModel, false) : null;
+            return (active, model, true);
+        }
 
-        return Default(configured) is { } fallback ? (fallback, fallback.DefaultModel, false) : null;
+        return Default(configured) is { } next ? (next, next.DefaultModel, false) : null;
     }
 
     private List<ModelPurposeState> Purposes(IReadOnlyList<string> configured, ModelProvider fallback) =>
@@ -179,6 +216,17 @@ public sealed class ModelGateway(
     {
         if (preferences is null) return;
         var dropped = preferences.Read().Where(choice => ModelProviders.ByModel(choice.Value)?.Id == provider).Select(choice => choice.Key).ToList();
+        foreach (var purpose in dropped) preferences.Write(purpose, null);
+    }
+
+    private void DropIncompatibleCompatibleChoices(CompatibleGateway gateway)
+    {
+        if (preferences is null) return;
+        var allowed = gateway.Models.Select(option => option.Id).ToHashSet(StringComparer.Ordinal);
+        var dropped = preferences.Read()
+            .Where(choice => ModelProviders.ByModel(choice.Value)?.Id == ModelProviders.Compatible.Id && !allowed.Contains(choice.Value))
+            .Select(choice => choice.Key)
+            .ToList();
         foreach (var purpose in dropped) preferences.Write(purpose, null);
     }
 
@@ -210,14 +258,48 @@ public sealed class ModelGateway(
         }
     }
 
+    // Falhas transitórias do provedor: outro com chave tenta na sequência. Auth, limite de taxa e resposta inválida não
+    // mudam de provedor — a falha é da chave, do pedido ou do contrato, não de disponibilidade.
+    private static readonly HashSet<string> FailoverCodes = new(StringComparer.Ordinal)
+    {
+        "MODEL_TIMEOUT", "MODEL_UNAVAILABLE", "MODEL_OVERLOADED"
+    };
+
     // As mensagens saem sem a chave nem formato de segredo, e a resposta volta pela mesma redação. Quem cobra o orçamento é o chamador.
+    // Com mais de um provedor configurado, uma falha transitória do escolhido passa ao próximo (Model Hub: reserva).
     public async Task<ChatCompletion> ChatAsync(ChatRequest request, CancellationToken ct, string purpose = ModelPurposes.Workflow)
     {
-        var choice = Resolve(purpose, settings.Providers());
-        if (chat is null || choice is null || !settings.TryGetKey(choice.Value.Provider.Id, out var key))
-            throw new EngineException("MODEL_NOT_CONFIGURED", "Nenhum modelo está configurado.");
+        if (chat is null) throw new EngineException("MODEL_NOT_CONFIGURED", "Nenhum modelo está configurado.");
 
-        var (provider, model, _) = choice.Value;
+        var candidates = Candidates(purpose).ToList();
+        if (candidates.Count == 0) throw new EngineException("MODEL_NOT_CONFIGURED", "Nenhum modelo está configurado.");
+
+        EngineException? last = null;
+        string? requestedProvider = null;
+        foreach (var (provider, model) in candidates)
+        {
+            if (!settings.TryGetKey(provider.Id, out var key)) continue;
+            requestedProvider ??= provider.Id;
+            try
+            {
+                var completion = await ChatOnceAsync(provider, model, key, request, ct);
+                return completion with
+                {
+                    Provider = provider.Id,
+                    FallbackFrom = requestedProvider == provider.Id ? null : requestedProvider
+                };
+            }
+            catch (EngineException ex) when (FailoverCodes.Contains(ex.Code) && candidates.Count > 1)
+            {
+                last = ex;
+            }
+        }
+
+        throw last ?? new EngineException("MODEL_NOT_CONFIGURED", "Nenhum modelo está configurado.");
+    }
+
+    private async Task<ChatCompletion> ChatOnceAsync(ModelProvider provider, string model, string key, ChatRequest request, CancellationToken ct)
+    {
         var messages = request.Messages.Select(m => m with { Content = Redact(m.Content, key) }).ToList();
         var bounded = request with { Messages = messages, MaxTokens = Math.Clamp(request.MaxTokens, 1, MaxChatTokens) };
 
@@ -226,7 +308,7 @@ public sealed class ModelGateway(
         ChatTransportResult result;
         try
         {
-            result = await chat.SendChatAsync(provider.Endpoint, key, model, bounded, budget.Token);
+            result = await chat!.SendChatAsync(provider.Endpoint, key, model, bounded, budget.Token);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
@@ -235,7 +317,42 @@ public sealed class ModelGateway(
 
         var text = Redact(result.Text, key);
         if (text.Length > MaxChatText) text = text[..MaxChatText];
-        return new ChatCompletion(text, model, result.ModelVersion, Math.Max(0, result.InputTokens), Math.Max(0, result.OutputTokens), HashOf(messages));
+        var input = Math.Max(0, result.InputTokens);
+        var output = Math.Max(0, result.OutputTokens);
+        return new ChatCompletion(text, model, result.ModelVersion, input, output, HashOf(messages), provider.Id,
+            CostUsd: ModelPrices.EstimateUsd(model, input, output));
+    }
+
+    // Ordem: o da finalidade (ou o padrão), depois os demais configurados na ordem do catálogo, cada um com o modelo
+    // escolhido para a finalidade nele ou o padrão do provedor.
+    private IEnumerable<(ModelProvider Provider, string Model)> Candidates(string purpose)
+    {
+        var configured = settings.Providers();
+        if (configured.Count == 0) yield break;
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        if (Resolve(purpose, configured) is { } primary)
+        {
+            seen.Add(primary.Provider.Id);
+            yield return (primary.Provider, primary.Model);
+        }
+
+        foreach (var id in ModelProviders.All.Select(provider => provider.Id).Where(configured.Contains))
+        {
+            if (!seen.Add(id)) continue;
+            var provider = Active(ModelProviders.Find(id)!);
+            yield return (provider, ModelFor(purpose, provider, configured));
+        }
+    }
+
+    private string ModelFor(string purpose, ModelProvider provider, IReadOnlyList<string> configured)
+    {
+        var chosen = preferences?.Read();
+        if (chosen is not null && chosen.TryGetValue(purpose, out var model)
+            && ModelProviders.ByModel(model) is { } owner && owner.Id == provider.Id && configured.Contains(owner.Id)
+            && provider.Models.Any(option => option.Id == model))
+            return model;
+        return provider.DefaultModel;
     }
 
     private static string HashOf(IReadOnlyList<ChatMessage> messages)

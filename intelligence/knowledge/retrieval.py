@@ -4,6 +4,7 @@ import re
 
 from knowledge import index
 from knowledge.chunking import is_test_path
+from knowledge.query_expand import expand
 
 RRF_K = 60
 _CANDIDATES = 50
@@ -17,13 +18,28 @@ _WORD = re.compile(r"[A-Za-z_$][\w$.\-]*[\w$]|[A-Za-z]")
 _REQUIREMENT = re.compile(r"^[A-Z]{2,5}-\d{1,4}$")
 
 
-def search(index_root: str, project_id: str, query: str, limit: int = 5, technologies: list[str] | tuple[str, ...] | None = None) -> list[dict]:
+def search(
+    index_root: str,
+    project_id: str,
+    query: str,
+    limit: int = 5,
+    technologies: list[str] | tuple[str, ...] | None = None,
+    *,
+    expand_query: bool = True,
+) -> list[dict]:
     """
     ``technologies`` são as stacks do projeto: um documento marcado com outras stacks (uma seção Angular da pasta Organização,
     num projeto React) fica de fora. Documento sem marca vale para todos; sem stacks, nada é filtrado.
+
+    Com ``expand_query`` (padrão), a consulta em português ganha sinônimos em inglês do glossário antes do FTS e dos
+    símbolos — o mesmo caminho usado pelo workflow, pela investigação e pelo MCP.
     """
-    lexical = index.lexical(index_root, project_id, query, _CANDIDATES)
-    symbols = index.symbols(index_root, project_id, identifiers(query), _CANDIDATES)
+    expanded = expand(query) if expand_query else None
+    lookup = expanded.text if expanded is not None else query
+    lexical = index.lexical(index_root, project_id, lookup, _CANDIDATES)
+    # Radicais curtos demais ('model', 'token') casam centenas de símbolos e afogam o RRF; só os específicos.
+    stems = [stem for stem in (expanded.added if expanded is not None else ()) if len(stem) >= 6] or None
+    symbols = index.symbols(index_root, project_id, identifiers(lookup), _CANDIDATES, stems=stems)
     fused: dict[str, dict] = {}
     for source, hits in (("lexical", lexical), ("symbol", symbols)):
         for rank, hit in enumerate(hits, start=1):
@@ -32,7 +48,7 @@ def search(index_root: str, project_id: str, query: str, limit: int = 5, technol
             entry["sources"].add(source)
             if source == "lexical":
                 entry["hit"] = hit
-    terms = index.query_terms(query)
+    terms = index.query_terms(lookup)
     bodies = index.chunk_bodies(index_root, project_id, list(fused))
     about_tests = any(term.startswith(_ASKS_FOR_TESTS) for term in terms)
     for chunk_id, entry in fused.items():

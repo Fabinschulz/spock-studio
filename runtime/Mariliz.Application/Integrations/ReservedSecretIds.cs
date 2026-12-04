@@ -13,7 +13,8 @@ public static class ReservedSecretIds
     {
         [ModelProviders.OpenAi.Id] = "conn-0000000000a1",
         [ModelProviders.Anthropic.Id] = "conn-0000000000a2",
-        [ModelProviders.Google.Id] = "conn-0000000000a3"
+        [ModelProviders.Google.Id] = "conn-0000000000a3",
+        [ModelProviders.Compatible.Id] = "conn-0000000000a4"
     };
 
     public static string ModelKeyOf(string provider) => ModelKeys[provider];

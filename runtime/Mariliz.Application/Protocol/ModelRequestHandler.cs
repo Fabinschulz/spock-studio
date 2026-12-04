@@ -26,7 +26,11 @@ internal sealed class ModelRequestHandler(ModelGateway models) : IRequestHandler
 
     private async Task<JsonObject> Save(string method, JsonObject? parameters, CancellationToken ct)
     {
-        await models.ConnectAsync(RequiredString(method, parameters, "provider"), RequiredString(method, parameters, "key"), ct);
+        await models.ConnectAsync(
+            RequiredString(method, parameters, "provider"),
+            RequiredString(method, parameters, "key"),
+            ct,
+            JsonRead.Text(parameters, "gateway"));
         return StatusJson(models.Status());
     }
 

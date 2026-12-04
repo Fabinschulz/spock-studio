@@ -19,6 +19,7 @@ public class MultiProviderModelTests
     {
         public List<(Uri Endpoint, string Key, string? Model)> Seen { get; } = [];
         public HashSet<Uri> Refusing { get; } = [];
+        public Dictionary<Uri, string> ChatFailures { get; } = [];
 
         public Task<ModelTransportResult> SendAsync(Uri endpoint, string key, string prompt, int maxTokens, CancellationToken ct)
         {
@@ -30,6 +31,8 @@ public class MultiProviderModelTests
         public Task<ChatTransportResult> SendChatAsync(Uri endpoint, string key, string model, ChatRequest request, CancellationToken ct)
         {
             Seen.Add((endpoint, key, model));
+            if (ChatFailures.TryGetValue(endpoint, out var code))
+                throw new EngineException(code, "falha de teste");
             return Task.FromResult(new ChatTransportResult("resposta", "versao", 3, 4));
         }
     }
@@ -67,8 +70,8 @@ public class MultiProviderModelTests
         var connection = s.Gateway.Connection();
 
         Assert.Equal(("openai", true), (connection.Provider, connection.Configured));
-        Assert.Equal(["connected", "connected", "none"], connection.Providers.Select(provider => provider.Status));
-        Assert.Equal([true, false, false], connection.Providers.Select(provider => provider.IsDefault));
+        Assert.Equal(["connected", "connected", "none", "none"], connection.Providers.Select(provider => provider.Status));
+        Assert.Equal([true, false, false, false], connection.Providers.Select(provider => provider.IsDefault));
     }
 
     [Fact]
@@ -119,6 +122,66 @@ public class MultiProviderModelTests
         var error = Assert.Throws<EngineException>(() => s.Gateway.SetPurposeModel(ModelPurposes.Judge, "gemini-2.5-pro"));
 
         Assert.Equal("MODEL_CHOICE_DENIED", error.Code);
+    }
+
+    [Theory]
+    [InlineData("MODEL_TIMEOUT")]
+    [InlineData("MODEL_UNAVAILABLE")]
+    [InlineData("MODEL_OVERLOADED")]
+    public async Task Falha_transitoria_do_provedor_escolhido_passa_ao_proximo_configurado(string code)
+    {
+        using var s = new Setup();
+        await s.Connect(("openai", OpenAiKey), ("anthropic", AnthropicKey));
+        s.Gateway.SetPurposeModel(ModelPurposes.Workflow, "gpt-4o");
+        s.Transport.ChatFailures[ModelProviders.OpenAi.Endpoint] = code;
+        s.Transport.Seen.Clear();
+
+        var reply = await s.Gateway.ChatAsync(Chat, CancellationToken.None, ModelPurposes.Workflow);
+
+        Assert.Equal(2, s.Transport.Seen.Count);
+        Assert.Equal((ModelProviders.OpenAi.Endpoint, OpenAiKey, "gpt-4o"), s.Transport.Seen[0]);
+        Assert.Equal((ModelProviders.Anthropic.Endpoint, AnthropicKey, ModelProviders.Anthropic.DefaultModel), s.Transport.Seen[1]);
+        Assert.Equal((ModelProviders.Anthropic.DefaultModel, "anthropic", "openai"), (reply.Model, reply.Provider, reply.FallbackFrom));
+    }
+
+    [Fact]
+    public async Task Recusa_de_chave_nao_faz_reserva_para_outro_provedor()
+    {
+        using var s = new Setup();
+        await s.Connect(("openai", OpenAiKey), ("anthropic", AnthropicKey));
+        s.Transport.ChatFailures[ModelProviders.OpenAi.Endpoint] = "MODEL_AUTH_FAILED";
+        s.Transport.Seen.Clear();
+
+        var error = await Assert.ThrowsAsync<EngineException>(() => s.Gateway.ChatAsync(Chat, CancellationToken.None));
+
+        Assert.Equal("MODEL_AUTH_FAILED", error.Code);
+        Assert.Equal(ModelProviders.OpenAi.Endpoint, Assert.Single(s.Transport.Seen).Endpoint);
+    }
+
+    [Fact]
+    public async Task Sem_outro_provedor_a_falha_transitoria_volta_como_estava()
+    {
+        using var s = new Setup();
+        await s.Connect(("openai", OpenAiKey));
+        s.Transport.ChatFailures[ModelProviders.OpenAi.Endpoint] = "MODEL_TIMEOUT";
+
+        var error = await Assert.ThrowsAsync<EngineException>(() => s.Gateway.ChatAsync(Chat, CancellationToken.None));
+
+        Assert.Equal("MODEL_TIMEOUT", error.Code);
+        Assert.Null(error.InnerException);
+    }
+
+    [Fact]
+    public async Task Sucesso_no_provedor_pedido_nao_marca_reserva()
+    {
+        using var s = new Setup();
+        await s.Connect(("openai", OpenAiKey), ("anthropic", AnthropicKey));
+        s.Transport.Seen.Clear();
+
+        var reply = await s.Gateway.ChatAsync(Chat, CancellationToken.None);
+
+        Assert.Equal(("openai", null), (reply.Provider, reply.FallbackFrom));
+        Assert.Equal(ModelProviders.OpenAi.Endpoint, Assert.Single(s.Transport.Seen).Endpoint);
     }
 
     [Fact]
@@ -208,7 +271,7 @@ public class MultiProviderModelTests
 
         var restarted = s.New().Connection();
 
-        Assert.Equal(["connected", "connected", "none"], restarted.Providers.Select(provider => provider.Status));
+        Assert.Equal(["connected", "connected", "none", "none"], restarted.Providers.Select(provider => provider.Status));
         Assert.Equal("anthropic", restarted.Provider);
         Assert.Equal("gpt-4o", restarted.Purposes.Single(item => item.Id == ModelPurposes.Judge).Model);
     }

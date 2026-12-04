@@ -34,7 +34,9 @@
           "asOf",
           "complete",
           "description",
-          "descriptionNote"
+          "descriptionNote",
+          "acceptanceCriteria",
+          "acceptanceCriteriaNote"
         ],
         "properties": {
           "key": {
@@ -191,6 +193,50 @@
               "null"
             ],
             "description": "Por que não há descrição, quando não há."
+          },
+          "acceptanceCriteria": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Critérios de aceite extraídos da descrição; nulos quando a política não libera, não há descrição ou nada foi reconhecido.",
+            "required": [
+              "items",
+              "method",
+              "truncated",
+              "untrusted"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Cada critério, na ordem em que aparecem na descrição."
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "section",
+                  "gherkin"
+                ],
+                "description": "Como foram achados: seção titulada ou cenários Gherkin."
+              },
+              "truncated": {
+                "type": "boolean"
+              },
+              "untrusted": {
+                "const": true
+              }
+            },
+            "additionalProperties": false
+          },
+          "acceptanceCriteriaNote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Por que não há critérios estruturados, quando não há."
           }
         },
         "additionalProperties": false

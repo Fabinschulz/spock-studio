@@ -73,7 +73,7 @@ public class ModelConnectionTests
 
         Assert.Equal((false, ""), (connection.Configured, connection.Provider));
         Assert.All(connection.Providers, provider => Assert.Equal(("none", false, null), (provider.Status, provider.Configured, provider.Protection)));
-        Assert.Equal(["openai", "anthropic", "google"], connection.Providers.Select(provider => provider.Id));
+        Assert.Equal(["openai", "anthropic", "google", "compatible"], connection.Providers.Select(provider => provider.Id));
         var error = await Assert.ThrowsAsync<EngineException>(() => s.Gateway.TestAsync(null, CancellationToken.None));
         Assert.Equal("MODEL_NOT_CONFIGURED", error.Code);
         Assert.Equal(0, s.Transport.Calls);

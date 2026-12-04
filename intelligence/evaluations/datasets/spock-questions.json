@@ -3,9 +3,11 @@
   "description": "Perguntas reais sobre o repositório do Spock. Um acerto é qualquer arquivo de produção da lista entre os 5 primeiros. As cinco primeiras são as da validação real de 2026-11-14. Roda com python intelligence/evaluations/project_recall.py; não é teste de CI porque o repositório muda a cada commit.",
   "measurements": [
     {"at": "2026-11-15", "retrieval": "BM25 + símbolos com RRF, 20 candidatos, sem peso por tipo de arquivo", "recallAt5": 0.0833, "mrr": 0.0833, "testShareAt5": 0.6833},
-    {"at": "2026-11-15", "retrieval": "teste com peso 0,5 (fora quando a pergunta fala de teste), até 2 trechos por arquivo, 50 candidatos, plural como prefixo do singular", "recallAt5": 0.3333, "mrr": 0.225, "testShareAt5": 0.0}
+    {"at": "2026-11-15", "retrieval": "teste com peso 0,5 (fora quando a pergunta fala de teste), até 2 trechos por arquivo, 50 candidatos, plural como prefixo do singular", "recallAt5": 0.3333, "mrr": 0.225, "testShareAt5": 0.0},
+    {"at": "2026-12-04", "retrieval": "baseline: stopwords PT + FTS híbrido, sem glossário (teto 2.000 arquivos)", "recallAt5": 0.25, "mrr": 0.0972, "testShareAt5": 0.0333},
+    {"at": "2026-12-04", "retrieval": "glossário pt↔en + stems de símbolo ≥6 + stopwords; mesmo índice de 2.000 arquivos", "recallAt5": 0.75, "mrr": 0.4653, "testShareAt5": 0.0, "deltaRecallAt5": 0.5, "deltaMrr": 0.3681}
   ],
-  "limits": "O que falta é vocabulário: a pergunta em português e o código em inglês (ForecastCalculator para previsão, RevertService para reversão). Isso pede busca semântica, não peso.",
+  "limits": "Com glossário, Recall@5 passou a 0,75 (meta 0,6). Ainda falham perguntas cujo arquivo fica fora do teto de 2.000 (ex.: .rs do host) ou com vocabulário pouco coberto (chunking puro, sync Jira). Embeddings só se um novo dataset mostrar ganho além deste lexical.",
   "cases": [
     {
       "id": "motor-conversa-com-o-runtime-python",

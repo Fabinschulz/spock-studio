@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Management;
+using Mariliz.Application.Quality;
 
 namespace Mariliz.Application.Mcp;
 
@@ -43,6 +44,30 @@ internal static class WorkItemLookup
             clipped = true;
         }
         return (new JsonObject { ["text"] = text, ["untrusted"] = true, ["truncated"] = clipped }, null);
+    }
+
+    /// <summary>
+    /// Critérios de aceite lidos da descrição (mesma regra da Qualidade), só no nível Full. Não inventa: se o texto não tiver
+    /// seção ou Gherkin reconhecível, devolve nulo com o motivo.
+    /// </summary>
+    public static (JsonObject? Criteria, string? Note) AcceptanceCriteria(ProjectIntegration integration, WorkItem item)
+    {
+        if (integration.Policy.Ide < IdeLevel.Full)
+            return (null, "A política deste vínculo libera à IDE os metadados do item, não a descrição nem os critérios (nível 'items').");
+        if (item.Description is null)
+            return (null, "Sem descrição sincronizada não há critérios para extrair.");
+
+        var found = ItemCriteriaReader.Read(item.Description);
+        if (found.Items.Count == 0)
+            return (null, "Nenhum critério de aceite reconhecível na descrição (seção 'Critérios de aceite' / 'Acceptance Criteria' ou cenários Dado/Quando/Então).");
+
+        return (new JsonObject
+        {
+            ["items"] = new JsonArray(found.Items.Select(criterion => (JsonNode)criterion).ToArray()),
+            ["method"] = found.Method,
+            ["truncated"] = found.Truncated,
+            ["untrusted"] = true
+        }, null);
     }
 
     public static string Category(string category) => category switch

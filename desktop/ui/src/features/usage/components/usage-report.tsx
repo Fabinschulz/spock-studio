@@ -15,7 +15,7 @@ export function UsageReport({ usage }: { usage: RunUsage }) {
   return (
     <>
       <PageSection title="Totais">
-        <UsageTotals totals={usage.totals} />
+        <UsageTotals totals={usage.totals} costUsd={usage.costUsd} />
         {unrecorded ? <InlineNotice tone="info">{unrecorded}</InlineNotice> : null}
       </PageSection>
       <PageSection title="Por projeto" description={sharedRunsNote(usage.byProject) ?? undefined}>

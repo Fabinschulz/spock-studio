@@ -9,7 +9,7 @@ using Mariliz.Infrastructure;
 
 namespace Mariliz.Application.Tests;
 
-// run.usage: tokens por projeto e por modelo, lidos só do diário. Dinheiro não existe (D4).
+// run.usage: tokens por projeto e por modelo, lidos só do diário. costUsd é estimativa local (ModelPrices).
 public class RunUsageTests : IDisposable
 {
     private static readonly DateTimeOffset Base = new(2026, 11, 12, 9, 0, 0, TimeSpan.Zero);
@@ -102,10 +102,11 @@ public class RunUsageTests : IDisposable
         Assert.Equal("anthropic", sonnet["provider"]!.GetValue<string>());
         Assert.Equal(["judge"], sonnet["purposes"]!.AsArray().Select(item => item!.GetValue<string>()));
 
-        // O que mais gastou vem primeiro, e o custo em dinheiro é nulo e explícito.
+        // O que mais gastou vem primeiro; costUsd soma a estimativa local dos modelos com preço.
         Assert.Equal([Mini, Sonnet], byModel.Select(item => item!["model"]!.GetValue<string>()));
-        Assert.True(result.ContainsKey("costUsd"));
-        Assert.Null(result["costUsd"]);
+        var expectedCost = ModelPrices.EstimateUsd(Mini, 800, 240) + ModelPrices.EstimateUsd(Sonnet, 300, 50);
+        Assert.Equal(expectedCost, result["costUsd"]!.GetValue<double>());
+        Assert.Equal(ModelPrices.EstimateUsd(Mini, 800, 240), mini["costUsd"]!.GetValue<double>());
 
         var project = result["byProject"]!.AsArray().Single()!;
         Assert.Equal(One, project["projectId"]!.GetValue<string>());
