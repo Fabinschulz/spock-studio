@@ -1,21 +1,20 @@
-import { useProjectSelectionContext } from '@/features/project-selection';
 import { shellLabel, useLocale } from '@/shared/i18n';
 import { CountBadge, Tooltip } from '@mariliz/ui-kit';
 import { Link, useLocation } from 'react-router';
 import styles from './AppShell.module.scss';
-import { areaDestination, SETTINGS_AREA, WORK_AREAS, type AreaId, type NavArea, type NavItem } from './navigation';
+import { SETTINGS_AREA, WORK_AREAS, type AreaId, type NavArea, type NavItem } from './navigation';
 
 interface ActivityBarProps {
   current: AreaId | null;
-  /** Vai na área Revisar: o que espera a pessoa aparece de qualquer tela. */
+  /** Vai em Trabalho: o que espera a pessoa aparece de qualquer tela. */
   activity?: NavItem['activity'];
 }
 
-/** As áreas do aplicativo, só com ícone à vista. O nome fica acessível e aparece como dica; as telas da área aberta ficam no painel ao lado. */
+/** As áreas do aplicativo, com ícone e nome à vista; as telas da área aberta ficam no painel ao lado. */
 export function ActivityBar({ current, activity }: ActivityBarProps) {
   const entry = (area: NavArea) => (
     <li key={area.id}>
-      <AreaLink area={area} active={area.id === current} activity={area.id === 'review' ? activity : undefined} />
+      <AreaLink area={area} active={area.id === current} activity={area.id === 'work' ? activity : undefined} />
     </li>
   );
 
@@ -32,19 +31,17 @@ export function ActivityBar({ current, activity }: ActivityBarProps) {
 }
 
 function AreaLink({ area, active, activity }: { area: NavArea; active: boolean; activity?: NavItem['activity'] }) {
-  const { selected } = useProjectSelectionContext();
   const { pathname } = useLocation();
   const { t } = useLocale();
   const label = shellLabel(area.id, area.label, t);
-  const to = areaDestination(area, selected !== null);
 
   return (
-    <Tooltip title={label} placement="right">
+    <Tooltip title={area.description} placement="right">
       <Link
-        to={to}
+        to={area.to}
         className={styles.area}
         // Dentro da área mas noutra tela dela, o link marca o conjunto, não a página.
-        aria-current={active ? (pathname === to ? 'page' : 'true') : undefined}
+        aria-current={active ? (pathname === area.to ? 'page' : 'true') : undefined}
       >
         <span className={styles.areaIcon} aria-hidden="true">
           {area.icon}

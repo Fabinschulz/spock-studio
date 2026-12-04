@@ -10,9 +10,6 @@ import { itemHolds, type NavArea, type NavItem } from './navigation';
 
 export const AREA_PANEL_ID = 'painel-da-area';
 
-/** Em Mais, perguntar e custo não competem com Portfólio/Andamento no primeiro nível do painel. */
-const MORE_ASK_IDS = new Set(['assistant', 'usage']);
-
 interface AreaPanelProps {
   area: NavArea;
   /** O aviso de cada item que tem um, pelo id: o Execuções e o Para revisar. */
@@ -48,9 +45,17 @@ export function AreaPanel({ area, badges, overlay, onDismiss }: AreaPanelProps) 
       className={cn(styles.panel, overlay && styles.panelOverlay)}
       onKeyDown={onKeyDown}
     >
-      <p id={labelId} className={styles.panelTitle}>
-        {area.label}
-      </p>
+      <div className={styles.panelHeader}>
+        <p id={labelId} className={styles.panelTitle}>
+          {area.label}
+        </p>
+        {/* O que é do projeto diz de qual: assim se distingue do que vale para o computador todo. */}
+        {area.projectScoped && selected ? (
+          <p className={styles.panelScope} title={selected.displayName}>
+            {selected.displayName}
+          </p>
+        ) : null}
+      </div>
       {/* Enquanto o último projeto é reaberto, o aviso espera: senão aparece e some para quem já tem projeto. */}
       {area.needsProjectNotice && !selected && !restoring ? (
         <div className={styles.panelNotice}>
@@ -60,7 +65,7 @@ export function AreaPanel({ area, badges, overlay, onDismiss }: AreaPanelProps) 
           </Button>
         </div>
       ) : null}
-      {area.id === 'more' ? <MoreLists items={ready} pathname={pathname} /> : <NavList items={ready} />}
+      <NavList items={ready} />
       {waiting.length > 0 ? (
         <Disclosure
           key={waiting.some((item) => itemHolds(item, pathname)) ? 'aberta' : 'recolhida'}
@@ -72,28 +77,6 @@ export function AreaPanel({ area, badges, overlay, onDismiss }: AreaPanelProps) 
         </Disclosure>
       ) : null}
     </nav>
-  );
-}
-
-function MoreLists({ items, pathname }: { items: readonly NavItem[]; pathname: string }) {
-  const ask = items.filter((item) => MORE_ASK_IDS.has(item.id));
-  const main = items.filter((item) => !MORE_ASK_IDS.has(item.id));
-  const askOpen = ask.some((item) => itemHolds(item, pathname));
-
-  return (
-    <>
-      <NavList items={main} />
-      {ask.length > 0 ? (
-        <Disclosure
-          key={askOpen ? 'ask-aberta' : 'ask-recolhida'}
-          className={styles.panelLater}
-          summary="Perguntar e acompanhar custo"
-          defaultOpen={askOpen}
-        >
-          <NavList items={ask} />
-        </Disclosure>
-      ) : null}
-    </>
   );
 }
 
