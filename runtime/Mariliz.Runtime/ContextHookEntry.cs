@@ -86,7 +86,7 @@ internal static class ContextHookEntry
             return "Spock: esta pasta não está aberta no Spock Studio. Abra-a no aplicativo para a IDE receber o contexto do projeto.\n";
         }
 
-        var package = scope.Compose(project, new TiktokenTokenizers(), budget);
+        var package = scope.Compose(project, new TiktokenTokenizers(), budget, new ContextDestination(ContextChannels.SessionHook, ide));
         var detail = new JsonObject
         {
             ["projectId"] = project.ProjectId,
@@ -113,8 +113,9 @@ internal static class ContextHookEntry
             return "";
         }
 
-        // Todos os itens entram (orçamento máximo): o aviso olha a versão e o frescor, não o texto do pacote.
-        var package = scope.Compose(project, new CharacterTokenizers(), ContextEngine.MaxBudget);
+        // Todos os itens entram (orçamento máximo): o aviso olha a versão e o frescor, não o texto do pacote. Nada é entregue à IDE, então
+        // não é entrega para o registro.
+        var package = scope.Compose(project, new CharacterTokenizers(), ContextEngine.MaxBudget, ContextDestination.None);
         var store = new FileIdeSessionStore(scope.DataRoot);
         var result = PromptSignalRules.Evaluate(package, input.Prompt, store.Read(project.ProjectId, session));
         store.Write(project.ProjectId, session, result.State);
@@ -157,11 +158,11 @@ internal static class ContextHookEntry
             return new Scope(dataRoot, clock, workspace, project, new FileAuditLog(dataRoot, clock));
         }
 
-        public ContextPackage Compose(AuthorizedProject project, ITokenizers tokenizers, int? budget)
+        public ContextPackage Compose(AuthorizedProject project, ITokenizers tokenizers, int? budget, ContextDestination destination)
         {
             using var transport = new HttpsConnectorTransport();
             return ContextComposition.Engine(Workspace, DataRoot, Clock, Audit, transport, tokenizers)
-                .Compose(project.ProjectId, ContextIntents.Bootstrap, budget);
+                .Compose(project.ProjectId, ContextIntents.Bootstrap, budget, destination: destination);
         }
     }
 

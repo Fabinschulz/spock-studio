@@ -2,6 +2,7 @@ using Mariliz.Core.Policy;
 using Mariliz.Application.Cloud;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Integrations;
+using Mariliz.Application.Management;
 
 namespace Mariliz.Application.Context;
 
@@ -111,16 +112,25 @@ public sealed partial class ContextEngine
         int ClosedForIde,
         IReadOnlyList<CloudProjectLink> CloudLinks,
         string? StableId,
+        IReadOnlyList<DecisionEntry>? Decisions,
+        ReadFailures Failures,
         FocusResolution? Focus = null,
         ContextConsumer Consumer = ContextConsumer.Ide);
 
+    // Uma leitura que falhou agora (arquivo travado por outro processo) vira limitação no pacote, e o pacote não pode ser guardado para o
+    // próximo pedido: a falha é do momento, não do projeto.
+    private sealed class ReadFailures
+    {
+        public bool Any { get; private set; }
+
+        public void Note() => Any = true;
+    }
+
     /// <param name="Items">Em ordem de prioridade: se o orçamento apertar, saem os do fim.</param>
-    /// <param name="VersionParts">O que é declarado ou aprovado e não está na versão-base do pacote.</param>
     private sealed record IntentComposition(
         (string Id, string Title)[] Sections,
         IReadOnlyList<ContextItem> Items,
-        IReadOnlyList<string> Limitations,
-        IReadOnlyList<string> VersionParts);
+        IReadOnlyList<string> Limitations);
 
     private static ContextItem Item(string section, string text, string source, string reference, string classification, DateTimeOffset? observedAt,
         string freshness) => new(section, text, source, reference, classification, observedAt, freshness);

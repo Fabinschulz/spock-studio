@@ -23,25 +23,29 @@ public sealed partial class ContextEngine
 
     /// <param name="Focus">Em ordem de prioridade: o que o foco é e, no item, o que a fonte diz dele.</param>
     /// <param name="Evidence">Os trechos do índice, o mais relevante primeiro.</param>
-    /// <param name="VersionPart">O pedido entra na versão: dois focos diferentes são dois pacotes diferentes, mesmo que o projeto não tenha mudado.</param>
+    /// <param name="Complete">Falso quando a busca no índice falhou agora: o pacote sai sem evidência e não é reaproveitado.</param>
     private sealed record FocusResolution(ContextFocusInfo Info, IReadOnlyList<ContextItem> Focus, IReadOnlyList<ContextItem> Evidence,
-        IReadOnlyList<string> Limitations, string VersionPart, IReadOnlyList<ContextItem>? History = null);
+        IReadOnlyList<string> Limitations, bool Complete = true, IReadOnlyList<ContextItem>? History = null);
+
+    // O pedido entra na versão: dois focos diferentes são dois pacotes diferentes, mesmo que o projeto não tenha mudado.
+    private static string FocusKey(ContextFocusInput.Parsed focus) => focus.IsItem ? $"f|item|{focus.Value}" : $"f|path|{focus.Value}";
 
     /// <summary>
     /// O mesmo pacote de <see cref="Compose"/>, com o foco: o <paramref name="focus"/> (um caminho do projeto ou a chave de um item) traz a evidência do índice e,
     /// no item, o contexto dele. Só <c>development</c> e <c>investigation</c> aceitam foco; foco inválido é recusado antes de qualquer leitura.
     /// </summary>
     public async Task<ContextPackage> ComposeAsync(string projectId, string intent, int? budgetTokens, string? focus, CancellationToken ct = default,
-        ContextConsumer consumer = ContextConsumer.Ide)
+        ContextConsumer consumer = ContextConsumer.Ide, ContextDestination? destination = null)
     {
-        if (focus is null) return Compose(projectId, intent, budgetTokens, consumer);
-        Check(projectId, intent, budgetTokens);
+        if (focus is null) return Compose(projectId, intent, budgetTokens, consumer, destination);
+        var budget = Check(projectId, intent, budgetTokens);
         if (intent is not (ContextIntents.Development or ContextIntents.Investigation))
             throw new EngineException("INVALID_ARGUMENT", $"'focus' só vale nas intenções {ContextIntents.Development} e {ContextIntents.Investigation}.");
 
         var parsed = ContextFocusInput.Parse(focus, workspace.RequireRoot(projectId));
-        var resolved = await ResolveFocusAsync(projectId, intent, parsed, ct);
-        return Build(projectId, intent, budgetTokens, resolved, consumer);
+        // A versão sai do pedido antes da busca: com o pacote em memória e nada mudado, o índice nem é consultado.
+        var reading = Read(new PackageRequest(projectId, intent, budget, consumer, destination ?? ContextDestination.Unspecified, parsed));
+        return Reused(reading) ?? Delivered(reading, await ResolveFocusAsync(projectId, intent, parsed, ct));
     }
 
     private async Task<FocusResolution> ResolveFocusAsync(string projectId, string intent, ContextFocusInput.Parsed focus, CancellationToken ct)
@@ -72,20 +76,19 @@ public sealed partial class ContextEngine
             limitations.Add("Esta montagem do motor não abre o projeto: o caminho do foco não foi conferido e pode não existir.");
 
         var info = new ContextFocusInfo(kind, Cleaned(path, ContextFocusInput.MaxLength));
-        var version = $"f|path|{path}";
         if (!exists)
         {
             limitations.Add($"O caminho {Quoted(path, 160)} não existe no projeto: não há evidência a trazer sobre ele.");
-            return new FocusResolution(info, [], [], limitations, version);
+            return new FocusResolution(info, [], [], limitations);
         }
 
         var label = kind switch { ContextFocusKinds.File => "arquivo", ContextFocusKinds.Folder => "pasta", _ => "caminho" };
         var statement = Item("focus", $"Foco do pedido: {label} {Quoted(path, ContextFocusInput.MaxLength)}.", "spock", info.Value, ContextClassifications.Declared, now,
             ContextFreshness.Fresh);
-        var (evidence, found) = await EvidenceAsync(projectId, PathQuery(path, kind), limit, stacks, path, ct);
+        var (evidence, found, complete) = await EvidenceAsync(projectId, PathQuery(path, kind), limit, stacks, path, ct);
         // "Por que mudou" só faz sentido para um arquivo: uma pasta tem commits demais para citar.
-        var (history, historyLimits) = kind == ContextFocusKinds.File ? await HistoryAsync(projectId, path, now, ct) : ([], []);
-        return new FocusResolution(info, [statement], evidence, [.. limitations, .. found, .. historyLimits], version, history);
+        var (history, historyLimits, historyComplete) = kind == ContextFocusKinds.File ? await HistoryAsync(projectId, path, now, ct) : ([], [], true);
+        return new FocusResolution(info, [statement], evidence, [.. limitations, .. found, .. historyLimits], complete && historyComplete, history);
     }
 
     // Os termos do nome do foco: o do arquivo sem extensão, e a pasta dele quando o nome sozinho não diz nada (index.ts, Program.cs).
@@ -107,7 +110,6 @@ public sealed partial class ContextEngine
     {
         var limitations = new List<string>();
         var info = new ContextFocusInfo(ContextFocusKinds.Item, Cleaned(key, 60));
-        var version = $"f|item|{key}";
         var statement = Item("focus", $"Foco do pedido: item {Quoted(key, 60)}.", "spock", info.Value, ContextClassifications.Declared, now, ContextFreshness.Fresh);
         var focus = new List<ContextItem> { statement };
         var titles = new List<string>();
@@ -138,13 +140,13 @@ public sealed partial class ContextEngine
         if (terms.Count == 0)
         {
             limitations.Add($"Sem o item sincronizado, {Quoted(key, 60)} não dá o que buscar no índice: não há evidência por busca.");
-            return new FocusResolution(info, focus, [], limitations, version);
+            return new FocusResolution(info, focus, [], limitations);
         }
 
         var query = string.Join(' ', terms);
-        var (evidence, found) = await EvidenceAsync(projectId, query.Length > ContextFocusInput.MaxLength ? query[..ContextFocusInput.MaxLength] : query, limit, stacks,
-            null, ct);
-        return new FocusResolution(info, focus, evidence, [.. limitations, .. found], version);
+        var (evidence, found, complete) = await EvidenceAsync(projectId, query.Length > ContextFocusInput.MaxLength ? query[..ContextFocusInput.MaxLength] : query, limit,
+            stacks, null, ct);
+        return new FocusResolution(info, focus, evidence, [.. limitations, .. found], complete);
     }
 
     // Os metadados a partir do nível Items e a descrição só no Full, pela mesma regra da ferramenta. Tudo o que vem da fonte sai como dado.
@@ -200,15 +202,15 @@ public sealed partial class ContextEngine
 
     // ---------- evidência ----------
 
-    private async Task<(List<ContextItem> Items, List<string> Limitations)> EvidenceAsync(string projectId, string query, int limit, IReadOnlyList<string> stacks,
-        string? focusPath, CancellationToken ct)
+    private async Task<(List<ContextItem> Items, List<string> Limitations, bool Complete)> EvidenceAsync(string projectId, string query, int limit,
+        IReadOnlyList<string> stacks, string? focusPath, CancellationToken ct)
     {
         var items = new List<ContextItem>();
         var limitations = new List<string>();
         if (sources?.Search is not { } search)
         {
             limitations.Add("A busca no índice não está disponível nesta montagem do motor: o foco não traz evidência.");
-            return (items, limitations);
+            return (items, limitations, true);
         }
 
         IndexSearchResult found;
@@ -219,7 +221,7 @@ public sealed partial class ContextEngine
         catch (Exception ex) when (ex is EngineException or IOException or HttpRequestException)
         {
             limitations.Add($"Não foi possível consultar o índice agora ({(ex is EngineException engine ? engine.Code : ex.GetType().Name)}): o foco não traz evidência.");
-            return (items, limitations);
+            return (items, limitations, false);
         }
 
         if (!found.Indexed)
@@ -237,7 +239,7 @@ public sealed partial class ContextEngine
             if (found.Withheld > 0)
                 limitations.Add($"{found.Withheld} {(found.Withheld == 1 ? "trecho ficou" : "trechos ficaram")} de fora: o arquivo saiu das regras de conhecimento, não existe mais ou vem de uma fonte externa.");
         }
-        return (items, limitations);
+        return (items, limitations, true);
     }
 
     private static ContextItem EvidenceItem(IndexedHit hit, string? focusPath)

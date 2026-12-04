@@ -193,7 +193,7 @@ public sealed class CliRunner(
             : null;
         // CLI humana: consumidor App (vê vínculos fechados à IDE). MCP/hooks continuam no padrão Ide.
         var package = await engine.ComposeAsync(projectId, args.Single("--intent") ?? ContextIntents.Bootstrap, budget, args.Single("--focus"), ct,
-            ContextConsumer.App);
+            ContextConsumer.App, new ContextDestination(ContextChannels.Cli));
         if (_json) { WriteJson(JournalJson.Node(package)); return ExitOk; }
         stdout.Write(package.Text);
         stderr.WriteLine($"{package.UsedTokens} de {package.BudgetTokens} tokens · {package.Items.Count} itens · {package.Omitted.Count} de fora · {package.ContextVersion}");
