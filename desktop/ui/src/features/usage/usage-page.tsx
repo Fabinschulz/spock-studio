@@ -39,8 +39,8 @@ export function UsagePage({ client, project }: { client: EngineClient; project: 
             infraestrutura com IA e a revisão de código.
           </p>
           <p>
-            A medida principal é em tokens. O valor em dólares, quando aparece, é uma estimativa local (tabela do Spock),
-            não a fatura do provedor. O limite de tokens de cada execução fica em{' '}
+            A medida principal é em tokens. O valor em dólares, quando aparece, é uma estimativa local (tabela do
+            Spock), não a fatura do provedor. O limite de tokens de cada execução fica em{' '}
             <Link to={pathTo('connectionsModels')}>Conexões › Modelos de IA</Link>.
           </p>
         </>

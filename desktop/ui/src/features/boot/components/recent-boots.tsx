@@ -80,9 +80,8 @@ export function RecentBoots({ api, projectId, busy, refreshKey, onResume, onOpen
             const content = (
               <>
                 <span className={styles.rowText}>
-                  <span className={styles.rowTitle}>{title}</span>
-                  <span className={styles.rowMeta}>{meta}</span>
-                </span>
+                  <span className={styles.rowTitle}>{title}</span> <span className={styles.rowMeta}>{meta}</span>
+                </span>{' '}
                 <StatusChip tone={listedTone(item)}>{listedLabel(item)}</StatusChip>
               </>
             );
