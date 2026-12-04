@@ -223,7 +223,6 @@ function IdePickCard({ setup, selected, onSelect }: { setup: IdeSetup; selected:
       description={setup.blurb}
       selected={selected}
       onSelect={onSelect}
-      selectLabel={setup.name}
       badge={selected ? <span className={styles.selectedMark}>Selecionada</span> : undefined}
     />
   );

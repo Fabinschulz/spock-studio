@@ -181,7 +181,7 @@ const connectBlock = async () => (await screen.findByRole('group', { name: 'Qual
 
 async function connectWith(name: string, key = testKey) {
   const block = await connectBlock();
-  await userEvent.click(within(block).getByRole('button', { name }));
+  await userEvent.click(within(block).getByRole('button', { name: new RegExp(`^${name}`) }));
   await userEvent.type(within(block).getByLabelText(`Chave de API (${name})`), key);
   await userEvent.click(within(block).getByRole('button', { name: `Conferir e guardar a chave de ${name}` }));
   return block;
@@ -190,8 +190,8 @@ async function connectWith(name: string, key = testKey) {
 const providerNames = (block: HTMLElement) =>
   within(block)
     .getAllByRole('button')
-    .map((button) => button.getAttribute('aria-label'))
-    .filter((label): label is string => label != null && !label.includes('Conferir'));
+    .filter((button) => !button.textContent?.includes('Conferir'))
+    .map((button) => /^(OpenAI|Anthropic|Google Gemini)/.exec(button.textContent ?? '')?.[1]);
 const modelCalls = (api: Fake) =>
   api.requests.map((request) => request.method).filter((method) => method.startsWith('model.'));
 
@@ -211,7 +211,7 @@ describe('Modelos de IA · provedores', () => {
     expect(within(block).getAllByLabelText(/^Chave de API/)).toHaveLength(1);
     expect(within(block).getByText(/platform\.openai\.com/)).toBeInTheDocument();
 
-    await userEvent.click(within(block).getByRole('button', { name: 'Anthropic' }));
+    await userEvent.click(within(block).getByRole('button', { name: /^Anthropic/ }));
     expect(within(block).getByLabelText('Chave de API (Anthropic)')).toBeInTheDocument();
     expect(within(block).getByText(/console\.anthropic\.com/)).toBeInTheDocument();
     expect(within(block).getByText('Cole a chave para continuar.')).toBeInTheDocument();
