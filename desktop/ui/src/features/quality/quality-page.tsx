@@ -2,6 +2,7 @@ import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage, type EngineClient } from '@/shared/api';
 import { NoProjectState } from '@/features/project-selection';
 import {
+  Disclosure,
   EmptyState,
   InlineNotice,
   LoadingState,
@@ -167,47 +168,53 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
         </Button>
       }
     >
-      <ReviewOptionsForm
-        api={api}
-        projectId={project.projectId}
-        info={info}
-        request={request}
-        onChange={setRequest}
-        disabled={busy}
-      />
+      <Disclosure summary="Opções da revisão: modelo de IA, dependências e verificações do projeto">
+        <ReviewOptionsForm
+          api={api}
+          projectId={project.projectId}
+          info={info}
+          request={request}
+          onChange={setRequest}
+          disabled={busy}
+        />
+      </Disclosure>
       {gatesNeedApproval ? (
         <InlineNotice tone="warning">
           Marque a autorização para rodar as verificações escolhidas, ou desmarque-as.
         </InlineNotice>
       ) : null}
 
-      <form className={styles.branchForm} aria-label="Revisar uma branch" onSubmit={submitBranch}>
-        <TextField
-          label="Comparar com a base"
-          size="small"
-          value={base}
-          disabled={busy}
-          onChange={(event) => setBase(event.target.value)}
-          helperText="Uma branch, tag ou commit. O Spock não adivinha a base. As verificações do projeto não rodam numa branch."
-        />
-        <Button type="submit" variant="outlined" color="inherit" disabled={busy || !base.trim()}>
-          {doing === REVIEWING.branch ? doing : 'Revisar a branch'}
-        </Button>
-      </form>
+      <Disclosure summary="Revisar uma branch ou um commit, em vez das alterações locais">
+        <div className={styles.otherReviews}>
+          <form className={styles.branchForm} aria-label="Revisar uma branch" onSubmit={submitBranch}>
+            <TextField
+              label="Comparar com a base"
+              size="small"
+              value={base}
+              disabled={busy}
+              onChange={(event) => setBase(event.target.value)}
+              helperText="Uma branch, tag ou commit. O Spock não adivinha a base. As verificações do projeto não rodam numa branch."
+            />
+            <Button type="submit" variant="outlined" color="inherit" disabled={busy || !base.trim()}>
+              {doing === REVIEWING.branch ? doing : 'Revisar a branch'}
+            </Button>
+          </form>
 
-      <form className={styles.branchForm} aria-label="Revisar um commit" onSubmit={submitCommit}>
-        <TextField
-          label="Revisar o commit"
-          size="small"
-          value={commit}
-          disabled={busy}
-          onChange={(event) => setCommit(event.target.value)}
-          helperText="Um hash ou uma referência (como HEAD~1). Compara com o commit anterior dele; o primeiro commit do repositório não tem anterior. As verificações do projeto não rodam num commit."
-        />
-        <Button type="submit" variant="outlined" color="inherit" disabled={busy || !commit.trim()}>
-          {doing === REVIEWING.commit ? doing : 'Revisar o commit'}
-        </Button>
-      </form>
+          <form className={styles.branchForm} aria-label="Revisar um commit" onSubmit={submitCommit}>
+            <TextField
+              label="Revisar o commit"
+              size="small"
+              value={commit}
+              disabled={busy}
+              onChange={(event) => setCommit(event.target.value)}
+              helperText="Um hash ou uma referência (como HEAD~1). Compara com o commit anterior dele; o primeiro commit do repositório não tem anterior. As verificações do projeto não rodam num commit."
+            />
+            <Button type="submit" variant="outlined" color="inherit" disabled={busy || !commit.trim()}>
+              {doing === REVIEWING.commit ? doing : 'Revisar o commit'}
+            </Button>
+          </form>
+        </div>
+      </Disclosure>
 
       {run.status === 'running' ? <LoadingState>{run.what}</LoadingState> : null}
       {run.status === 'failed' ? (

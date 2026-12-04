@@ -19,6 +19,7 @@ export {
 export * from './action-card';
 export * from './catalog-card';
 export * from './confirm-action';
+export * from './details-drawer';
 export * from './evidence-disclosure';
 export * from './filter-toolbar';
 export * from './page';

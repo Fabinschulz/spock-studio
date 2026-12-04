@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
+import { DetailsDrawer, InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
 import { useAction, useAsyncResource, useCopyToClipboard } from '@/shared/hooks';
 import type { ModernizationStep, ProjectModernization } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
@@ -17,6 +17,12 @@ const STATUS: Record<StepState['status'], { label: string; tone: 'success' | 'da
   rejected: { label: 'Recusado', tone: 'danger' },
   changed: { label: 'Mudou depois da decisão', tone: 'warning' }
 };
+
+const PLAN_CHECKS = [
+  'O plano caracteriza o comportamento de hoje antes de mudar qualquer coisa.',
+  'Nenhuma reescrita aparece sem custo, risco e plano de convivência.',
+  'Cada salto de versão segue o caminho de LTS em LTS, com a página oficial de mudanças incompatíveis.'
+];
 
 /** Pedido pronto para colar no agente que tem o MCP do Spock; o roteiro completo vem da ferramenta. */
 export const modernizationAgentPrompt = [
@@ -47,10 +53,7 @@ export function ModernizationSection({ client, projectId }: { client: EngineClie
     >
       <p className={styles.meta}>
         Depois da avaliação, ou para sair de uma versão atrás da recomendada, peça ao seu agente um plano de passos
-        pequenos que se desfazem. O Spock confere que o plano caracteriza o comportamento de hoje antes de mudar, que
-        nenhuma reescrita aparece sem custo, risco e plano de convivência, e que cada salto de versão segue o caminho de
-        LTS em LTS com a página oficial de mudanças incompatíveis. Você aprova cada passo aqui; o agente só executa o
-        que estiver aprovado.
+        pequenos que se desfazem. Você aprova cada passo aqui; o agente só executa o que estiver aprovado.
       </p>
       <TextField
         label="Pedido para o agente"
@@ -61,9 +64,18 @@ export function ModernizationSection({ client, projectId }: { client: EngineClie
         onFocus={(event) => event.target.select()}
         slotProps={{ input: { readOnly: true } }}
       />
-      <Button type="button" variant="outlined" color="inherit" onClick={() => void copy(modernizationAgentPrompt)}>
-        {copyState === 'copied' ? 'Copiado' : 'Copiar pedido'}
-      </Button>
+      <div className={styles.rowActions}>
+        <Button type="button" variant="outlined" color="inherit" onClick={() => void copy(modernizationAgentPrompt)}>
+          {copyState === 'copied' ? 'Copiado' : 'Copiar pedido'}
+        </Button>
+        <DetailsDrawer trigger="O que o Spock confere no plano" title="O que o Spock confere no plano">
+          <ul className={styles.plainList}>
+            {PLAN_CHECKS.map((check) => (
+              <li key={check}>{check}</li>
+            ))}
+          </ul>
+        </DetailsDrawer>
+      </div>
       <ResourceView
         resource={modernization}
         loading="Lendo o plano de modernização…"

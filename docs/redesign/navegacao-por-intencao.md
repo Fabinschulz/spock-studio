@@ -1,0 +1,121 @@
+# Spock Studio: navegação por intenção
+
+Segunda rodada sobre o [workspace unificado](workspace-unificado.md). Aquele documento definiu as quatro regiões
+(barra de áreas, painel da área, área de trabalho e painel de atividade); este registra o que mudou na barra, no
+painel, no Início e em quatro telas, e por quê. Nada aqui altera contrato com o motor: é só a interface.
+
+## 1. Diagnóstico
+
+Medido no app real, a 1440 px, com um projeto aberto.
+
+| Achado | Efeito |
+| --- | --- |
+| A barra de áreas tinha só ícones; o nome aparecia em dica | A pessoa precisava passar o mouse para saber onde estava |
+| Telas do projeto, do trabalho e da gestão misturadas em "Configurar", "Revisão" e "Mais" | Telas relacionadas longe umas das outras, e um grupo "Mais" sem assunto |
+| O painel da área não dizia de qual projeto era o contexto | Dúvida sobre onde o pedido seria aplicado |
+| As páginas ficavam centralizadas, com o conteúdo deslocando de uma tela para outra | O título mudava de lugar ao navegar |
+| O Início tinha seis blocos e passava de 1.400 px de rolagem | O pedido, que é a ação principal, ficava abaixo da dobra |
+| Resumo do projeto mostrava números sem dizer o que fazer com eles | A próxima ação era descoberta pela pessoa |
+| Infraestrutura: seções coladas, chip que passava do cartão, "1 conexão cloud ligadas" | Aparência de tela quebrada |
+
+## 2. Nova navegação
+
+As áreas são orientadas a dados em `app/layouts/app-shell/navigation.tsx`; a barra, o painel, a trilha, a paleta
+de comandos e a ajuda leem dele, então uma tela nova entra em um lugar só.
+
+| Área | Para que serve | Telas |
+| --- | --- | --- |
+| Início | Dizer o que fazer agora | Pedido, ações rápidas, projetos recentes |
+| Projeto | Tudo que descreve o projeto aberto | Resumo, Regras e assistentes, Conhecimento, Segurança, Revisão de código, Infraestrutura, Histórico |
+| Trabalho | O que está em andamento | Pedidos, Para revisar, Execuções, Rotinas |
+| Gestão | Visão de portfólio e consumo | Portfólio, Andamento, Assistente, Relatório, Uso |
+| Conexões | Contas, serviços, nuvem e modelos | Visão geral, Serviços, Nuvem, Modelos de IA, Agentes de IA |
+| Configurações | Preferências do aplicativo | Fica ao pé da barra, fora do trabalho |
+
+Decisões de desenho:
+
+- **O nome fica visível sob o ícone.** A barra passou a 5,5 rem para caber "Configurações" sem cortar. A descrição
+  da área continua na dica, que descreve sem renomear.
+- **As áreas que dependem de projeto avisam.** Com nenhum projeto aberto, o painel de Projeto diz "Abra um projeto
+  para liberar as outras telas". Com projeto, o cabeçalho do painel mostra o nome dele.
+- **O selo de pendências foi para Trabalho.** É onde a pessoa age sobre o que está pendente.
+- **Não existe menu para o que não existe.** Quando uma área não tem tela, ela não aparece. O grupo "Mais" foi
+  removido por não ter assunto.
+- **Conteúdo alinhado à esquerda.** `--page-width` é 60 rem e a página não centraliza: o título fica no mesmo lugar
+  em toda tela.
+
+## 3. Início
+
+O Início responde a uma pergunta: "o que você deseja realizar hoje?". A tela cabe em cerca de 850 px.
+
+- Saudação com o projeto aberto e o progresso dos primeiros passos, em fichas curtas.
+- O campo de pedido é o centro. Ele usa o Universal Boot que já existia (`features/boot` e `RequestComposer`):
+  nenhum mecanismo paralelo foi criado.
+- Ações rápidas e capacidades em cartões compactos (`ActionCard` com `compact`), com a descrição na dica e no
+  `aria-describedby`, sem repetir no nome acessível.
+- A explicação de como o Início funciona fica recolhida.
+
+## 4. Telas
+
+| Tela | O que mudou |
+| --- | --- |
+| Resumo do projeto | Uma sugestão de próximo passo no topo (preparar o projeto; depois, o primeiro pedido), regra em `domain/next-step.ts` com teste. Inventário recolhido. Atalhos viram uma linha de links. Rolagem de 1.408 para 1.154 px |
+| Pedido de engenharia | Espaçamento próprio entre o objetivo e o aviso. Aviso de modelo ausente em uma frase. Opções de impacto e aprovação recolhidas. A opção de usar o modelo continua visível, junto do texto do que sai do computador, por ser a única que envolve consentimento |
+| Infraestrutura | Seções com espaçamento. Ciclo em quatro colunas. Plural correto no cabeçalho |
+| Conhecimento | Título e conteúdo de cada bloco andam juntos (antes o espaço da seção afastava o título do parágrafo). Regras, o que ficou de fora e os arquivos que entram ficam em um detalhe recolhido; fontes externas e decisões, que levam a outras telas, ficam à vista. De 996 px para uma tela |
+| Revisão de código | As opções (modelo de IA, dependências, verificações do projeto) e os formulários de branch e de commit ficam recolhidos; tudo que envia dado para fora segue desmarcado por padrão e o botão principal revisa só as alterações locais. De 1.065 px para uma tela |
+
+| Preparação para IA (jornada Configurar) | Cabeçalho igual ao das outras abas de Regras e assistentes: título visível "Preparar o projeto para a IA", uma frase de contexto e o painel de contexto como ação. Antes o título era só para leitor de tela e as abas mudavam de posição ao trocar de aba |
+| Biblioteca de capacidades | Cartões em grade (de 7.031 para 4.084 px) |
+| Agentes › Usar na IDE | O catálogo de ferramentas da IDE, que ocupava a tela ao lado de "Copiar pedido", abre em um painel lateral |
+| Arquitetura | O plano de modernização mantém uma frase; as três conferências do Spock ficam no painel lateral |
+
+Segurança já cabia em uma tela e não mudou.
+
+Texto de apoio longo vai para o painel lateral (`DetailsDrawer`), não para o meio da tela: o botão diz o que há dentro, e
+a decisão da tela continua à vista.
+
+Divulgação progressiva, em todas: o que é decisão fica à vista, o que é detalhe fica atrás de um controle que diz o
+que há dentro.
+
+## 5. Componentes
+
+Nenhum componente novo de biblioteca. Mudanças em compartilhados:
+
+- `DetailsDrawer` (novo, em `molecules`): botão que abre um painel lateral para texto de apoio longo.
+- `JourneyFrame`: usa o `PageHeader`.
+- `ActionCard`: propriedade `compact`.
+- `Page` e `JourneyFrame`: sem centralização.
+- `NavEntry`: dica com o resumo do item.
+
+Específico de feature: `OverviewNextStepBanner` e `overviewNextStep` em `features/project`.
+
+## 6. O que não mudou
+
+Contrato com o motor, rotas, consentimento e aprovação. Nada passou a executar sem a confirmação da pessoa, e o
+pedido continua gravando só o que ela aprovar. O acento teal dos cartões é a assinatura visual do Spock e foi mantido.
+
+## 7. Validação
+
+- Suíte da interface inteira: 177 arquivos e 1.625 testes passam, e o ESLint não acusa nada.
+- Conferência no app real pela porta de depuração, a 1440 px, antes e depois de cada tela.
+- `scripts/a11y-cdp/audit.mjs` (axe com contraste real, ordem de foco e estouro horizontal) sem violação em Início,
+  Resumo do projeto, Pedido de engenharia, Regras e assistentes, Conhecimento, Segurança e Revisão de código. Na Infraestrutura achou `label-content-name-mismatch` nas três abas, que
+  já existia: o nome acessível trazia só o rótulo e a aba mostrava rótulo e dica. Corrigido, e a rodada seguinte
+  ficou limpa.
+- Largura: onze telas (Início, as do Projeto, Pedido, Execuções, Portfólio e Modelos de IA) medidas a 900 e a 800 px
+  no app real, sem estouro horizontal nem texto cortado em botão, título ou link. A 800 px o painel da área recolhe e
+  o conteúdo ocupa a largura toda. O defeito achado foi na barra do topo: o campo de busca encolhia até o ícone e o
+  atalho Ctrl K ficava por cima do botão Ajuda. Corrigido com largura mínima no campo e o atalho escondido abaixo de
+  50 rem; sem sobreposição a 900, 800 e 720 px.
+- Fora do que foi alterado, a mesma regra aparece nos três botões de provedor de Conexões › Modelos de IA
+  (`aria-label` sem o texto visível). Não foi tocado aqui.
+- `tsc` acusa um erro em `agent-ledger.test.tsx` (argumento possivelmente indefinido) que vem do código da execução,
+  não destas mudanças.
+
+## 8. Pendências
+
+- Corrigir o nome acessível dos botões de provedor em Conexões › Modelos de IA.
+- Chips de filtro da Biblioteca de capacidades: o axe acusa `label-content-name-mismatch` (o nome não inclui a
+  contagem). Vem do `FilterChip` do `@mariliz/ui-kit`.
+- Ondas seguintes: Gestão e Trabalho; Conexões e Configurações; fluxos de ponta a ponta e relatório final.
