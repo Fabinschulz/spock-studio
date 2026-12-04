@@ -510,6 +510,7 @@ button.search {
   flex: 1;
   justify-content: flex-start;
   gap: var(--space-2);
+  min-width: 9rem;
   max-width: 28rem;
   margin-inline: auto;
   border-color: var(--color-border-field);
@@ -549,6 +550,11 @@ button.activityToggle {
   font-family: inherit;
   font-size: var(--font-size-xs);
   color: var(--color-text-subtle);
+
+  // Em janela estreita o atalho não cabe dentro do campo e invadiria o botão vizinho.
+  @media (max-width: 50rem) {
+    display: none;
+  }
 }
 
 .version {
