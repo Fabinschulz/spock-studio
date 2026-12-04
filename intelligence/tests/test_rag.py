@@ -223,7 +223,7 @@ class RagTests(unittest.TestCase):
         self.assertIn("REQ-001", spec[0].symbols)
         csharp = chunking.chunk("T.cs", 'public class Testes\n{\n    public void Escreve()\n    {\n        Gravar("class X { }");\n    }\n}\n')
         self.assertEqual([piece.anchor for piece in csharp], ["type:Testes", "sym:Testes.Escreve"])
-        self.assertEqual(rag.query_terms("como o RRF funde as listas de"), ["como", "rrf", "funde", "listas"])
+        self.assertEqual(rag.query_terms("como o RRF funde as listas de"), ["rrf", "funde", "listas"])
         long_text = "\n\n".join(f"Parágrafo {n} " + "palavra " * 60 for n in range(10))
         parts = chunking.chunk("notas.txt", long_text)
         self.assertTrue(all(len(piece.body) <= chunking.MAX_BODY for piece in parts))

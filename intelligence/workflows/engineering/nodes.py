@@ -54,7 +54,7 @@ def rag_research(state: dict, segment: Segment) -> dict:
     if not root or segment.sources is None:
         limit(state, "RAG_NOT_READY", _RAG_NOT_READY)
         return state
-    segment.emitter.emit("context.retrieval.started", {"strategy": ["lexical", "symbol"]})
+    segment.emitter.emit("context.retrieval.started", {"strategy": ["lexical", "symbol", "glossary"]})
     try:
         stats = sync(root, state["project_id"], segment.sources)
         hits = retrieval.search(root, state["project_id"], state["goal"], technologies=state["stacks"])
