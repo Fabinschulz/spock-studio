@@ -1,12 +1,7 @@
 import { z } from 'zod';
 
 export const routineTriggerSchema = z.enum(['manual', 'interval', 'event']);
-export const routineEventKindSchema = z.enum([
-  'sync.finished',
-  'iac.drift.found',
-  'run.failed',
-  'run.completed'
-]);
+export const routineEventKindSchema = z.enum(['sync.finished', 'iac.drift.found', 'run.failed', 'run.completed']);
 export const routineFailurePolicySchema = z.enum(['stop', 'continue', 'retry']);
 
 export const routineStepSchema = z.object({

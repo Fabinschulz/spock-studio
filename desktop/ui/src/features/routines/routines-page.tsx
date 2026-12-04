@@ -59,11 +59,7 @@ function ProjectRoutines({
       api.list(project.projectId),
       api.templates(),
       api.stepCatalog(),
-      client.request(
-        'run.list',
-        { projectId: project.projectId, kinds: ['routine'], limit: 50 },
-        runListSchema
-      )
+      client.request('run.list', { projectId: project.projectId, kinds: ['routine'], limit: 50 }, runListSchema)
     ]);
     const origins: Record<string, number> = {};
     let completed = 0;
@@ -275,8 +271,7 @@ function ProjectRoutines({
                                     onFailure: String(event.target.value) as NonNullable<
                                       RoutineDraftInput['steps'][number]['onFailure']
                                     >,
-                                    retryLimit:
-                                      String(event.target.value) === 'retry' ? (item.retryLimit ?? 1) : 0
+                                    retryLimit: String(event.target.value) === 'retry' ? (item.retryLimit ?? 1) : 0
                                   }
                                 : item
                             )

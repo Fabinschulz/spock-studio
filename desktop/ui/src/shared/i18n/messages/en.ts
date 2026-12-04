@@ -57,8 +57,7 @@ export const en: MessageTree = {
     onFailureStop: 'Stop the routine',
     onFailureContinue: 'Continue to the next step',
     onFailureRetry: 'Retry (up to 2 times)',
-    bindingHint:
-      'In a step’s parameters, use ${steps.<step-id>.field} to reuse the output of a previous step.',
+    bindingHint: 'In a step’s parameters, use ${steps.<step-id>.field} to reuse the output of a previous step.',
     statsRuns: '{count} routine runs',
     statsSuccess: '{count} completed',
     statsFailed: '{count} failed',

@@ -150,9 +150,6 @@ Nenhum botão novo ficou sem comportamento e nada passou a executar sem a aprova
 - Chips de filtro com contagem (Biblioteca de capacidades e Conexões › Visão geral): o axe acusa
   `label-content-name-mismatch`, porque o `FilterChip` do `@mariliz/ui-kit` nomeia "Rótulo (N)" e mostra "Rótulo N".
   Só se corrige no pacote.
-- `shared/i18n/messages/en.ts` e `pt-BR.ts` não passam no `prettier --check` na master. Não foram reformatados aqui para
-  não gerar conflito com quem edita as mensagens.
-- O teste `RunCatalogTests.Fixtures_de_contrato_da_lista_e_do_detalhe` (motor .NET) falha na master, fora da interface.
 - Andamento e Relatório (Gestão) só foram vistos sem dados: o projeto de teste não tinha ferramenta vinculada.
 - No Início, a prévia "Ao continuar" repete a frase de apoio do campo. Enxugar mexe no texto lido por leitor de tela e
   nos testes; fica para uma rodada própria.
