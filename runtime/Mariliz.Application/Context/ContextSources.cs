@@ -10,7 +10,7 @@ namespace Mariliz.Application.Context;
 /// De onde as intenções além do bootstrap leem o que já foi apurado. Cada fonte é opcional: sem ela, a intenção responde com a
 /// limitação dita, nunca com um pacote que finge ter dado. O bootstrap não usa nenhuma, e por isso o hook de sessão não paga por elas.
 /// </summary>
-/// <param name="Management">A gestão já filtrada para a IDE: fonte fechada nem entra nos números. Montada só quando a intenção a pede.</param>
+/// <param name="Management">Gestão por consumidor (F4): <see cref="ContextConsumer.Ide"/> omite fonte fechada; <see cref="ContextConsumer.App"/> vê tudo. Montada só quando a intenção a pede.</param>
 /// <param name="Decisions">As decisões que a equipe registrou.</param>
 /// <param name="Reviews">As revisões da Qualidade e as decisões da pessoa sobre elas, só para leitura.</param>
 /// <param name="IacLayout">As pastas de infraestrutura como código do projeto.</param>
@@ -20,7 +20,7 @@ namespace Mariliz.Application.Context;
 /// <param name="Timeline">As revisões do Harness e as execuções do projeto, as mais recentes primeiro (já limitadas por quem monta). Só estes dois tipos:
 /// os de integração e de risco não passam pela política de cada vínculo para a IDE.</param>
 public sealed record ContextSources(
-    Func<ManagementService>? Management = null,
+    Func<ContextConsumer, ManagementService>? Management = null,
     IDecisionStore? Decisions = null,
     IReviewReader? Reviews = null,
     Func<string, IacProjectLayout>? IacLayout = null,

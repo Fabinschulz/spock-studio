@@ -31,16 +31,17 @@ public sealed partial class ContextEngine
     /// O mesmo pacote de <see cref="Compose"/>, com o foco: o <paramref name="focus"/> (um caminho do projeto ou a chave de um item) traz a evidência do índice e,
     /// no item, o contexto dele. Só <c>development</c> e <c>investigation</c> aceitam foco; foco inválido é recusado antes de qualquer leitura.
     /// </summary>
-    public async Task<ContextPackage> ComposeAsync(string projectId, string intent, int? budgetTokens, string? focus, CancellationToken ct = default)
+    public async Task<ContextPackage> ComposeAsync(string projectId, string intent, int? budgetTokens, string? focus, CancellationToken ct = default,
+        ContextConsumer consumer = ContextConsumer.Ide)
     {
-        if (focus is null) return Compose(projectId, intent, budgetTokens);
+        if (focus is null) return Compose(projectId, intent, budgetTokens, consumer);
         Check(projectId, intent, budgetTokens);
         if (intent is not (ContextIntents.Development or ContextIntents.Investigation))
             throw new EngineException("INVALID_ARGUMENT", $"'focus' só vale nas intenções {ContextIntents.Development} e {ContextIntents.Investigation}.");
 
         var parsed = ContextFocusInput.Parse(focus, workspace.RequireRoot(projectId));
         var resolved = await ResolveFocusAsync(projectId, intent, parsed, ct);
-        return Build(projectId, intent, budgetTokens, resolved);
+        return Build(projectId, intent, budgetTokens, resolved, consumer);
     }
 
     private async Task<FocusResolution> ResolveFocusAsync(string projectId, string intent, ContextFocusInput.Parsed focus, CancellationToken ct)
