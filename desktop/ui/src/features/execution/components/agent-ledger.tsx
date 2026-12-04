@@ -35,9 +35,7 @@ export function AgentLedger({ stages, outcome, phase }: AgentLedgerProps) {
   return (
     <div className={styles.root} data-phase={phase}>
       <div className={styles.head}>
-        <p className={styles.headTitle}>
-          {live ? 'O que o agente está fazendo' : 'O que o agente fez'}
-        </p>
+        <p className={styles.headTitle}>{live ? 'O que o agente está fazendo' : 'O que o agente fez'}</p>
         <p className={styles.headMeta}>
           {doneCount} de {stages.length} {stages.length === 1 ? 'etapa' : 'etapas'}
         </p>
