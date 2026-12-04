@@ -14,6 +14,8 @@ continuam no histórico do git.
 | [modos-de-modelo/](modos-de-modelo/DESENHO.md) | Desenho dos modos Chave, CLI e Sessão | — |
 | [ai-engineering-platform/](ai-engineering-platform/README.md) | Estudo e roadmap vigente da plataforma de engenharia com IA | — |
 | [engineering-intelligence-hub/](engineering-intelligence-hub/README.md) | Estudo do hub de inteligência, com decisões em aberto | — |
+| [auditoria-estrategica/](auditoria-estrategica/SPOCK_AI_ENGINEERING_STRATEGIC_AUDIT_2026-12.md) | Auditoria estratégica de dezembro de 2026 e o registro de cada entrega que saiu dela | — |
+| [project-brain/](project-brain/README.md) | Proposta do cérebro por projeto e da inteligência compartilhada: diagnóstico, arquitetura, plano PB-0 a PB-8 e decisões em aberto | — |
 | [plataforma/](plataforma/) | Guias de nuvem e de infraestrutura como código; propostas e roadmap do ciclo em andamento | — |
 | [redesign/](redesign/workspace-unificado.md) | Workspace unificado: navegação, Início, entrada de pedidos e atividade | — |
 | [distribuicao.md](distribuicao.md) | O que cada sistema exige para distribuir | — |

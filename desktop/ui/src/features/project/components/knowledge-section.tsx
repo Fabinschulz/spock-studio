@@ -1,14 +1,23 @@
 import type { EngineClient } from '@/shared/api';
-import { useAsyncResource } from '@/shared/hooks';
+import { useAction, useAsyncResource } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
-import type { KnowledgeExternalSource, KnowledgeMemory, ProjectKnowledge } from '@/shared/schema';
+import type { KnowledgeExternalSource, KnowledgeMemory, KnowledgeRefresh, ProjectKnowledge } from '@/shared/schema';
+import { formatEngineDate } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
-import { DetailsDrawer, Disclosure, PageSection, ResourceView, StatusChip, SurfaceCard } from '@/shared/components';
+import {
+  DetailsDrawer,
+  Disclosure,
+  InlineNotice,
+  PageSection,
+  ResourceView,
+  StatusChip,
+  SurfaceCard
+} from '@/shared/components';
 import styles from '../project-page.module.scss';
-import { readKnowledge } from '../service/project-api';
+import { readKnowledge, refreshKnowledge } from '../service/project-api';
 
 const FILE_STATE_LABEL: Record<ProjectKnowledge['files'][number]['state'], string> = {
   indexed: 'indexado',
@@ -19,7 +28,7 @@ const FILE_STATE_LABEL: Record<ProjectKnowledge['files'][number]['state'], strin
 
 const INDEX_STATE_TEXT: Record<Exclude<ProjectKnowledge['indexState'], 'read'>, string> = {
   runtimeStopped:
-    'A inteligência local não está ligada, então o índice não foi consultado. Ela liga na próxima execução de um pedido de engenharia.',
+    'A inteligência local não está ligada, então o índice não foi consultado. Ela liga em "Atualizar agora" ou na próxima execução de um pedido de engenharia.',
   runtimeUnavailable: 'A inteligência local não está disponível nesta instalação; não há índice para consultar.',
   failed: 'A inteligência local não respondeu à consulta do índice. Tente ler de novo.'
 };
@@ -30,6 +39,11 @@ export function KnowledgeSection({ client, projectId }: { client: EngineClient; 
     useCallback(() => readKnowledge(client, projectId), [client, projectId]),
     { keepPrevious: true }
   );
+  const action = useAction(knowledge.reload);
+  const refresh = () =>
+    void action.run(() => refreshKnowledge(client, projectId), 'Não foi possível atualizar o índice do projeto.', {
+      success: refreshNotice
+    });
 
   return (
     <PageSection
@@ -37,12 +51,19 @@ export function KnowledgeSection({ client, projectId }: { client: EngineClient; 
       description="O que os agentes podem ler. Listas ficam abertas; o detalhe de política abre no painel."
       action={
         knowledge.status !== 'loading' ? (
-          <Button type="button" variant="outlined" size="small" onClick={knowledge.reload}>
-            Ler de novo
-          </Button>
+          <span className={styles.rowActions}>
+            <Button type="button" variant="outlined" size="small" disabled={action.busy} onClick={knowledge.reload}>
+              Ler de novo
+            </Button>
+            <Button type="button" variant="outlined" size="small" disabled={action.busy} onClick={refresh}>
+              {action.busy ? 'Atualizando o índice…' : 'Atualizar agora'}
+            </Button>
+          </span>
         ) : null
       }
     >
+      {action.error ? <InlineNotice tone="danger">{action.error}</InlineNotice> : null}
+      {action.notice ? <InlineNotice tone="info">{action.notice.text}</InlineNotice> : null}
       <ResourceView
         resource={knowledge}
         loading="Lendo as fontes de conhecimento…"
@@ -91,6 +112,10 @@ function KnowledgeContent({ knowledge }: { knowledge: ProjectKnowledge }) {
           ? '1 arquivo pode alimentar o contexto dos agentes.'
           : `${knowledge.allowed} arquivos podem alimentar o contexto dos agentes.`}{' '}
         {knowledge.indexState === 'read' ? indexSummary(knowledge) : INDEX_STATE_TEXT[knowledge.indexState]}
+      </p>
+
+      <p className={knowledge.lastRefresh && knowledge.lastRefresh.pending > 0 ? styles.warning : styles.meta}>
+        {lastRefreshText(knowledge.lastRefresh ?? null)}
       </p>
 
       <ExternalSources sources={knowledge.external} />
@@ -332,6 +357,34 @@ function externalDetail(source: KnowledgeExternalSource): string {
 
 function count(value: number, one: string, many: string): string {
   return `${value} ${value === 1 ? one : many}`;
+}
+
+/** O que a pessoa vê depois de pedir a atualização: o resultado, não só "deu certo". */
+function refreshNotice(result: KnowledgeRefresh): string {
+  if (result.outcome === 'upToDate')
+    return `O índice já estava em dia: ${count(result.documents, 'documento', 'documentos')}.`;
+  const changes = `${count(result.updated, 'documento gravado', 'documentos gravados')}, ${count(result.removed, 'removido', 'removidos')}`;
+  return result.outcome === 'partial'
+    ? `Índice atualizado em parte (${changes}): ${count(result.pending, 'fonte mudada ficou', 'fontes mudadas ficaram')} de fora. Atualize de novo; se continuar, o índice recusou o documento.`
+    : `Índice atualizado: ${changes}.`;
+}
+
+function lastRefreshText(last: KnowledgeRefresh | null): string {
+  if (last === null) {
+    return 'O índice deste projeto ainda não foi montado nesta máquina. Ele é conferido quando o projeto é aberto; "Atualizar agora" faz na hora.';
+  }
+  const parts = [
+    `Última conferência do índice: ${formatEngineDate(last.refreshedAt)}. ${count(last.documents, 'documento', 'documentos')} em ${count(last.chunks, 'trecho', 'trechos')}.`
+  ];
+  if (last.pending > 0) {
+    parts.push(`${count(last.pending, 'fonte mudada ainda está', 'fontes mudadas ainda estão')} fora do índice.`);
+  }
+  if (last.truncated > 0) {
+    parts.push(
+      `${count(last.truncated, 'documento perdeu', 'documentos perderam')} o fim por passar do teto de trechos por arquivo.`
+    );
+  }
+  return parts.join(' ');
 }
 
 function indexSummary(knowledge: ProjectKnowledge): string {

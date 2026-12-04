@@ -38,6 +38,8 @@
           "startLine",
           "heading",
           "stale",
+          "indexedAt",
+          "classification",
           "body"
         ],
         "properties": {
@@ -60,6 +62,23 @@
           "stale": {
             "type": "boolean",
             "description": "O arquivo mudou depois da indexação: confira no disco antes de confiar."
+          },
+          "indexedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quando o Spock indexou o trecho (ISO 8601); nulo se o índice não disse. Um trecho antigo vale menos que o arquivo no disco."
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "discovered",
+              "approved",
+              "reference",
+              "calculated"
+            ],
+            "description": "Como pesar o trecho: discovered (arquivo do projeto), approved (decisão registrada), reference (padrão da Organização, vindo de outros projetos) ou calculated (análise de arquitetura feita pelo motor)."
           },
           "body": {
             "type": "string",

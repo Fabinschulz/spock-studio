@@ -30,13 +30,19 @@ public class ProjectKnowledgeTests
         public Task ShutdownAsync() => Task.CompletedTask;
     }
 
+    private sealed class FixedRefresh(KnowledgeRefresh last) : IKnowledgeRefreshStore
+    {
+        public KnowledgeRefreshState? Read(string projectId) => new("resumo", last with { ProjectId = projectId });
+        public void Write(string projectId, KnowledgeRefreshState state) => throw new InvalidOperationException("A visão não grava a atualização.");
+    }
+
     private sealed class Setup : IDisposable
     {
         public TempProject Project { get; } = new();
         public string ProjectId { get; }
         public EngineSession Session { get; }
 
-        public Setup(FakeRuntime runtime)
+        public Setup(FakeRuntime runtime, IKnowledgeRefreshStore? refreshes = null)
         {
             Project.Write("README.md", "Guia do projeto, longo o bastante para entrar no índice.");
             Project.Write("src/App.cs", "public class App { public static void Main() { } }");
@@ -52,7 +58,7 @@ public class ProjectKnowledgeTests
 
             var engine = LocalEngine.Create(Project.DataDir, (_, _, _, _, _) => { }, rememberWorkspaces: false);
             ProjectId = engine.Workspace.Authorize(Project.Root).Project!.ProjectId;
-            var knowledge = new ProjectKnowledgeService(engine.Workspace, engine.Files, runtime, Project.DataDir, new FakeClock { UtcNow = Now });
+            var knowledge = new ProjectKnowledgeService(engine.Workspace, engine.Files, runtime, Project.DataDir, new FakeClock { UtcNow = Now }, refreshes: refreshes);
             var profiles = new TechnologyProfileService(engine.Configure, null!, engine.Workspace, null!, new FakeClock());
             Session = new EngineSession("test", profiles: profiles, knowledge: knowledge);
         }
@@ -139,7 +145,7 @@ public class ProjectKnowledgeTests
             ["README.md"] = Hash("Guia do projeto, longo o bastante para entrar no índice."),
             ["src/App.cs"] = "hash-antigo"
         });
-        using var s = new Setup(runtime);
+        using var s = new Setup(runtime, new FixedRefresh(new KnowledgeRefresh("", KnowledgeRefreshOutcomes.Updated, Now.AddHours(-2), 3, 2, 1, 0, 3, 7, 0, true)));
 
         var text = s.Inspect().ToJsonString(new System.Text.Json.JsonSerializerOptions
         {

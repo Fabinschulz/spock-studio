@@ -83,6 +83,7 @@ limite de gasto, ou uma pessoa na frente da tela:
 | Distribuição | Certificado de assinatura no Windows; macOS fora da primeira versão (exige assinatura, notarização e conta Apple) | [distribuicao.md](distribuicao.md) |
 | Workspace unificado | D1 tema claro, D2 jornadas com Playwright no repositório e no CI, D3 área Projetos e organização, D4 painel de atividade aberto por padrão | [workspace-unificado.md §10](redesign/workspace-unificado.md) |
 | Reabertura do último projeto | Enquanto o host reabre o último projeto, o painel já não mostra o aviso "Abra um projeto" (#335, `restoring` em `use-project-selection.ts`). O seletor do topo ("Nenhum projeto aberto"), o grupo "Depois de abrir um projeto" e o estado sem projeto das telas ainda aparecem e somem nesse intervalo. Decidir se os três também esperam: quem não tem projeto para reabrir passaria a ver o estado vazio com um pequeno atraso | `AreaPanel.tsx`, `project-switcher.tsx`, `no-project-state.tsx` |
+| Project Brain | DD-PB-1 a DD-PB-8: vocabulário, conhecimento proposto e aprovado (revê "memória aprendida: fora"), conhecimento promovido entre projetos, leitura do histórico do git sem autor, onde mora o conhecimento aprovado, proposta pela IDE, vetor só com ganho medido, atualização do índice pelo processo da IDE com o aplicativo fechado | [project-brain §8](project-brain/README.md) |
 | Auditoria SRP | NET-S09 e RS-17, registradas no fim da auditoria | — |
 | Relatórios de erro | Se entra um identificador de organização opcional, definido pelo administrador e declarado no aviso, para auditar por licença (hoje o relatório não diz quem o enviou); se o travamento sem exceção (o app ou o motor que para de responder) também passa a ser registrado (adiado pelo dono em 2026-12-02) | [ADR-0012](architecture/adr/0012-envio-de-relatorios-de-erro.md), [transparencia-de-dados.md](transparencia-de-dados.md) |
 
@@ -407,3 +408,27 @@ seções acima e em [quality](quality/README.md).
 - **Escrita em GitHub e Jira (BP-14):** sem essa decisão a Q6 não começa.
 - **DD-2 (identidade e organização):** destrava as camadas de cima das regras (Q4).
 - **Chave oficial com limite de gasto:** para remedir os evals e a revisão por modelo (seção 2).
+
+## 9. Project Brain e Spock Intelligence (PB-0 a PB-8)
+
+Proposta de 2026-12-04, em [project-brain](project-brain/README.md): diagnóstico do que o Spock já tem de cérebro por projeto,
+o desenho em dois níveis (o conhecimento de cada projeto e o que vale para mais de um) e o plano. Nada foi implementado. Uma
+etapa por PR, cada uma medida antes e depois; a ordem só muda com dependência técnica comprovada.
+
+| Etapa | O que entrega | Situação | Depende de |
+| --- | --- | --- | --- |
+| PB-0 Decisões e vocabulário | DD-PB-1 a DD-PB-7 respondidas e a ADR | Aguarda o dono | Dono |
+| PB-1 Atualização própria e estado do cérebro | Primeira parte: o índice conferido ao abrir o projeto e no botão "Atualizar agora" (`engineering.knowledge.refresh`, rota `v1/knowledge/sync`), uma função só para a lista de fontes, a última conferência na tela Conhecimento, data de indexação e classificação em `search_project`. Falta (PB-1b): um índice por projeto, sem o da investigação à parte; o estado do índice no `bootstrap`; conferência periódica como rotina; a IDE sozinha receber trechos atuais; a rodada no aplicativo com um projeto real | Primeira parte implementada, ainda sem PR | PB-1b: DD-PB-8 para a IDE |
+| PB-2 Incremental robusto | Caminho rápido pelo git, arquivo inteiro (sem o corte de 24.000 caracteres) e segundo plano acima de 2.000 arquivos | Não iniciada | PB-1 |
+| PB-3 Mapa estrutural | Imports, teste e testado, camadas e violações como relações consultáveis; vizinhos na recuperação; foco por módulo | Não iniciada | PB-1; dataset ampliado |
+| PB-4 Histórico de engenharia | Commits lidos de forma incremental, ligados a arquivo, pull request e item; "por que mudou" com a fonte citada | Não iniciada | PB-1; DD-PB-4 |
+| PB-5 Engenharia de contexto | Orçamento pelo destino, estratégia por tipo de pergunta, registro das fontes de cada pacote, o fluxo recebendo o pacote do `ContextEngine` | Não iniciada | PB-3 e PB-4 para os canais novos |
+| PB-6 Ciclo de vida e contribuição | Estado do conhecimento (candidato, válido, superado, invalidado), duplicado e conflito, proposta pelas funcionalidades e pela IDE, aprovação na tela | Não iniciada | DD-PB-2, DD-PB-5 |
+| PB-7 Biblioteca compartilhada | Conhecimento promovido entre projetos, com conferência sem modelo, fechado por padrão e auditado | Não iniciada | PB-6; DD-PB-3 |
+| PB-8 Canal semântico | PoC de vetor local contra a linha de base lexical | Não iniciada | D3 da ADR-0001; dataset de 30 perguntas ou mais |
+
+PB-1 e PB-2 não dependem de decisão. Itens de outras seções que passam a ser feitos aqui, para não haver dois para o mesmo
+trabalho: o arquivo inteiro e o orçamento de indexação (Q1 do hub) e o aviso de corte do W0-1 viram PB-2; o contexto de outros
+arquivos na revisão (Q1 da qualidade), as evals de contexto de código e a análise estrutural (Q5) viram PB-3; o foco por módulo
+e `changes` na gestão (F2) viram PB-3 e PB-4; a primeira fatia do grafo de dependências (BP-14) usa as tabelas da PB-3; o
+contexto multirrepositório (Q5) e o repositório da organização (M2) viram PB-7 e a camada seguinte.
