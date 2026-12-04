@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using Mariliz.Application.Audit;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Management;
+using Mariliz.Application.Ports;
 using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Mcp;
@@ -14,8 +15,10 @@ namespace Mariliz.Application.Mcp;
 // logins, nomes de arquivo e nomes de check só no Full. Título, branches, logins e nomes são texto de terceiros e saem marcados.
 // O JSON segue contracts/schemas/mcp/spock_pull_request_status.output.schema.json; um teste confere.
 public sealed class PullRequestStatusTool(Func<WorkspaceAuthorizer> workspaces, Func<WorkspaceAuthorizer, IntegrationHub> hubs,
-    string workingDirectory, IReadOnlySet<string> scope, IAuditLog? audit = null)
+    string workingDirectory, IReadOnlySet<string> scope, IAuditLog? audit = null, IClock? clock = null)
 {
+    private readonly IClock _clock = clock ?? new SystemClock();
+
     public const string Name = "spock_pull_request_status";
     public const int MaxMatches = 3;
     public const int MaxNumberChars = 12;
@@ -218,6 +221,16 @@ public sealed class PullRequestStatusTool(Func<WorkspaceAuthorizer> workspaces, 
         };
         if (matches.Count > shown.Count) limitations.Add($"{matches.Count - shown.Count} outros pull requests com o mesmo número ficaram de fora.");
 
+        // Aviso, não erro: sync incompleta ou asOf velho (mesma regra do Context Engine / work item).
+        string? warning = null;
+        var now = _clock.UtcNow;
+        var stale = shown.FirstOrDefault(match => McpSourceFreshness.IsStale(match.Data, now));
+        if (stale is not null)
+        {
+            warning = McpErrorCodes.SourceStale;
+            limitations.Add(McpSourceFreshness.Limitation(stale.Data, now));
+        }
+
         var entries = shown.Select(match => (Match: match, Json: Entry(match))).ToList();
         var structured = new JsonObject
         {
@@ -226,7 +239,7 @@ public sealed class PullRequestStatusTool(Func<WorkspaceAuthorizer> workspaces, 
             ["limitations"] = new JsonArray(limitations.Select(item => (JsonNode)item).ToArray())
         };
         Audit(project.ProjectId, shown.Count, call.Client);
-        return new McpReply(Describe(entries, limitations), structured);
+        return new McpReply(Describe(entries, limitations), structured, warning);
     }
 
     private static string NumberOf(JsonObject arguments)
