@@ -29,7 +29,8 @@ public sealed partial class ProjectContextTools(
     string? indexRoot = null,
     IAuditLog? audit = null,
     Func<WorkspaceAuthorizer, ManagementService>? management = null,
-    Func<WorkspaceAuthorizer, ContextEngine>? context = null)
+    Func<WorkspaceAuthorizer, ContextEngine>? context = null,
+    IdeIndexRefresh? upkeep = null)
 {
     public const int DefaultBriefingChars = 6000;
     public const int MinChars = 1000;
@@ -102,7 +103,8 @@ public sealed partial class ProjectContextTools(
     public static readonly McpToolInfo Search = new(
         "search_project", "Busca no índice do projeto",
         "Trechos do código, da documentação e das decisões do projeto que falam do assunto, do mais ao menos relevante, com arquivo e linha. " +
-        "Use nomes de classes, métodos, ids de requisito ou termos do domínio. Mostra o que o Spock indexou da última vez e avisa quando o arquivo mudou depois.",
+        "Use nomes de classes, métodos, ids de requisito ou termos do domínio. O Spock confere o índice antes de buscar (na primeira busca da sessão e, depois, " +
+        "a cada 10 minutos) e avisa quando o arquivo mudou depois da indexação.",
         new JsonObject
         {
             ["type"] = "object",
@@ -301,6 +303,7 @@ public sealed partial class ProjectContextTools(
         if (search is null || indexRoot is null) throw new McpToolException("A busca no índice não está disponível nesta instalação do Spock.", McpErrorCodes.Unavailable);
 
         var found = await new ProjectIndexSearch(files, decisions, search, indexRoot).SearchAsync(workspace, project.ProjectId, query, limit, ProjectStacks(project.ProjectId), call.Ct);
+        var state = upkeep?.State(project.ProjectId) ?? IdeIndexState.NotChecked;
         JsonObject Structured(IReadOnlyList<JsonNode> shown, int hidden, bool cut) => new()
         {
             ["projectId"] = project.ProjectId, ["name"] = project.DisplayName, ["query"] = query, ["indexed"] = found.Indexed,
@@ -309,8 +312,8 @@ public sealed partial class ProjectContextTools(
         if (found.Found == 0)
         {
             return new McpReply(found.Indexed
-                ? $"Nada no índice de {project.DisplayName} casa com '{query}'. Tente nomes de classes, métodos, ids de requisito ou termos do domínio."
-                : $"O índice de {project.DisplayName} ainda não foi montado. O Spock monta o índice quando o projeto é aberto no aplicativo; em Conhecimento, 'Atualizar agora' faz na hora.",
+                ? $"Nada no índice de {project.DisplayName} casa com '{query}'. Tente nomes de classes, métodos, ids de requisito ou termos do domínio.{IndexNote(state)}"
+                : NotIndexed(project.DisplayName, state),
                 Structured([], 0, false));
         }
 
@@ -333,12 +336,31 @@ public sealed partial class ProjectContextTools(
         var header = $"{Count(blocks.Count, "trecho", "trechos")} do índice de {project.DisplayName} para '{query}', do mais ao menos relevante.";
         if (found.Withheld > 0)
             header += $" {Count(found.Withheld, "trecho ficou", "trechos ficaram")} de fora: o arquivo saiu das regras de conhecimento, não existe mais ou vem de uma fonte externa.";
+        header += IndexNote(state);
         Audit(project.ProjectId, Search.Name, call.Client, blocks.Count, found.Delivered.Select(hit => hit.Path).ToList());
         // O JSON leva os trechos que o texto entrega inteiros (o cabeçalho conta como o primeiro bloco), não mais que isso.
         var (kept, truncated) = McpText.Split(blocks.Prepend(header), MaxChars);
         return new McpReply(McpText.Fit(blocks.Prepend(header), MaxChars, "Peça um 'limit' menor ou uma busca mais específica."),
             Structured(results.Take(Math.Max(0, kept.Count - 1)).ToList(), found.Withheld, truncated));
     }
+
+    // O que cada trecho tem de velho já sai no próprio trecho; isto é o que a busca não tem como mostrar: o que ainda não entrou no índice.
+    private static string IndexNote(IdeIndexState state) => state switch
+    {
+        IdeIndexState.Running => " A atualização do índice ainda não terminou: o que mudou há pouco pode não aparecer. Repita a busca em instantes.",
+        IdeIndexState.Failed => " O índice não pôde ser conferido agora: o que mudou desde a última conferência pode não aparecer.",
+        IdeIndexState.Partial => " O índice está incompleto: parte das fontes do projeto ainda não foi indexada.",
+        _ => ""
+    };
+
+    private static string NotIndexed(string name, IdeIndexState state) => state switch
+    {
+        IdeIndexState.Running =>
+            $"O índice de {name} está sendo montado agora, a pedido desta busca. Num projeto grande leva alguns minutos: repita a busca em instantes.",
+        IdeIndexState.Failed =>
+            $"O Spock não conseguiu montar o índice de {name} agora e tenta de novo numa próxima busca. No aplicativo, em Conhecimento, 'Atualizar agora' monta o índice.",
+        _ => $"O índice de {name} ainda não foi montado. O Spock monta o índice quando o projeto é aberto no aplicativo; em Conhecimento, 'Atualizar agora' faz na hora."
+    };
 
     private static string Classification(IndexedHitKind kind) => kind switch
     {

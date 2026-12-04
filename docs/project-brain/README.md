@@ -145,9 +145,29 @@ classificação.
   gatilho de intervalo. Não há agendador novo: é o `RoutineScheduler` que já existia. Pelo MCP o Boot não executa
   preparação, então a IDE não atualiza o índice por este caminho.
 
-Continua valendo do diagnóstico acima: quem usa só a IDE, com o aplicativo fechado, lê o índice da última conferência
-(DD-PB-8), e agora o `bootstrap` avisa quando ela é antiga; os limites de 24.000 caracteres e de 2.000 arquivos não
-mudaram (PB-2); não há observador de arquivos; a rotina só dispara com o aplicativo aberto e depois que a pessoa a criou.
+**O que a terceira parte mudou (DD-PB-8, dezembro de 2026).** O dono liberou a atualização do índice pelo processo que a
+IDE inicia. Antes de buscar, esse processo confere o índice do projeto com a mesma atualização do aplicativo: a mesma
+lista de fontes (`KnowledgeFeed`), as mesmas regras de conhecimento, o mesmo registro ao lado do índice
+(`Mcp/IdeIndexRefresh.cs`, ligado em `Runtime/McpEntry.cs`). Vale para `search_project`, para o brief do pedido e para a
+evidência por foco do Context Engine, porque os três buscam pelo mesmo ponto.
+
+- **Quando confere.** Na primeira busca da sessão e, depois, quando a última conferência daquele processo tem mais de
+  10 minutos. O processo da IDE vive enquanto a janela está aberta, às vezes por dias: conferir só na primeira busca
+  deixaria o índice velho de novo. Projeto que não mudou não sobe o Python nem grava no índice.
+- **Não segura a busca.** A busca espera até 20 segundos. Passado disso, a atualização continua em segundo plano e a busca
+  responde com o índice que existe, dizendo que a atualização não terminou. Se a atualização falha (por exemplo, o
+  aplicativo ou outra janela gravando o mesmo índice na mesma hora), a busca responde do mesmo jeito, diz que o índice
+  não pôde ser conferido, e a próxima tentativa só acontece depois de um minuto.
+- **Auditoria.** Cada conferência grava `ide.index_refreshed` com o projeto, o resultado e as contagens, sem caminho nem
+  texto. A trilha do projeto mostra "Índice de busca conferido antes de uma busca da IDE".
+- **O que continua fora.** O processo da IDE não grava mais nada do conhecimento do projeto. O Boot pelo MCP continua sem
+  executar preparação. O `bootstrap` e o hook de sessão continuam só lendo o registro, para a abertura da sessão ficar
+  barata: quem atualiza é a busca.
+
+Continua valendo do diagnóstico acima: os limites de 24.000 caracteres e de 2.000 arquivos não mudaram (PB-2); não há
+observador de arquivos; a rotina só dispara com o aplicativo aberto e depois que a pessoa a criou. Dois processos gravando
+o mesmo índice ao mesmo tempo não se coordenam: mandam a mesma lista, então o resultado é o mesmo, mas um deles pode
+falhar por disputa e tentar de novo depois.
 
 ### 3.3 Duplicações a desfazer
 
@@ -443,10 +463,13 @@ PB-1 e PB-2 não dependem de decisão e valem sozinhas. PB-3 e PB-4 são indepen
 conferência na tela Conhecimento e a data de indexação e a classificação em `search_project`. Entregue na segunda parte
 (PB-1b): um índice por projeto, o estado do índice no `bootstrap` e a conferência periódica como rotina (seção 3.2). Os dois
 primeiros aceites estão cobertos por teste com o índice em dublê (`KnowledgeRefreshTests`) e com o Python de verdade
-(`ProjectInvestigationTests`, `test_refresh.py`, `test_investigation.py`). Falta:
+(`ProjectInvestigationTests`, `test_refresh.py`, `test_investigation.py`). O terceiro aceite (a IDE sozinha receber
+trechos atuais) fechou com a DD-PB-8 e está coberto por `IdeIndexRefreshTests` (as regras, inclusive com o Python de
+verdade) e por `McpIndexRefreshProcessTests` (o processo `mcp` real, pelo stdio, num projeto que o aplicativo nunca
+indexou). Falta:
 
-- O terceiro aceite (a IDE sozinha receber trechos atuais), que depende da DD-PB-8. Até a resposta, o processo que a IDE
-  inicia só lê o índice e o `bootstrap` diz a idade dele.
+- Uma sessão numa IDE de verdade (Claude Code, Cursor ou Codex) buscando com o aplicativo fechado: os testes falam o
+  protocolo como a IDE fala, mas não são a IDE.
 - A rodada no aplicativo com um projeto real: a tela Conhecimento, uma investigação que cite uma decisão e a rotina com
   intervalo.
 - A rotina de conferência nasce de um modelo que a pessoa precisa criar e ligar. Criá-la sozinha em todo projeto é uma
@@ -470,7 +493,7 @@ O que este plano absorve de outros roadmaps, para não haver dois itens para o m
 | --- | --- | --- |
 | Cada projeto com contexto e memória persistentes | Sim | — |
 | Compreender a estrutura e os relacionamentos | Parcial: estrutura sim, relações não | PB-3 |
-| Alterações refletidas incrementalmente | Parcial: ao abrir o projeto no aplicativo, no botão da tela, antes de uma investigação, na rotina de intervalo e quando um fluxo roda; não com o aplicativo fechado | DD-PB-8, PB-2 |
+| Alterações refletidas incrementalmente | Parcial: ao abrir o projeto no aplicativo, no botão da tela, antes de uma investigação, na rotina de intervalo, quando um fluxo roda e, com o aplicativo fechado, antes de uma busca da IDE; sem observador de arquivos | PB-2 |
 | Histórico de desenvolvimento contextualizando decisões | Não | PB-4 |
 | Recuperar o que importa sem analisar o projeto de novo | Sim para a busca; a análise de arquitetura relê tudo | PB-3 |
 | Context Engineering seleciona o relevante por solicitação | Sim por intenção e foco; não por tipo de pergunta | PB-5 |
@@ -490,7 +513,7 @@ O que este plano absorve de outros roadmaps, para não haver dois itens para o m
 | DD-PB-5 | Onde mora o conhecimento aprovado: no repositório (`.spock/`, versionado, viaja com o clone, aplicado por plano) ou na pasta de dados (privado, por máquina) | No repositório para o técnico sem dado externo, como o fluxo já faz com `.spock/decisions/`; na pasta de dados para o que cita item de integração |
 | DD-PB-6 | Agentes de IDE propondo conhecimento por MCP | Sim, só candidato, com auditoria |
 | DD-PB-7 | Manter a D3: vetor só com ganho medido | Sim |
-| DD-PB-8 | O processo iniciado pela IDE (servidor MCP) pode atualizar o índice com o aplicativo fechado? Hoje ele só lê o que o aplicativo gravou (`Runtime/McpEntry.cs`) | Sim, só a mesma atualização do aplicativo (mesma lista de fontes e mesmas regras de conhecimento), antes da primeira busca da sessão e registrada na auditoria. Sem isso, o terceiro aceite da PB-1 não fecha |
+| DD-PB-8 | O processo iniciado pela IDE (servidor MCP) pode atualizar o índice com o aplicativo fechado? Hoje ele só lê o que o aplicativo gravou (`Runtime/McpEntry.cs`) | Sim, só a mesma atualização do aplicativo (mesma lista de fontes e mesmas regras de conhecimento), antes da primeira busca da sessão e registrada na auditoria. Sem isso, o terceiro aceite da PB-1 não fecha. **Respondida em 2026-12-04: liberada.** Implementada como recomendado, com um acréscimo: a conferência se repete quando a última tem mais de 10 minutos (seção 3.2) |
 
 ## 9. Riscos
 

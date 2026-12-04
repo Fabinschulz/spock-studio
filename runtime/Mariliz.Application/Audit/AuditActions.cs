@@ -31,6 +31,7 @@ public static class AuditActions
     public const string IdePrompt = "ide.prompt";
     public const string IdeBoot = "ide.boot";
     public const string IdeDenied = "ide.denied";
+    public const string IdeIndexRefreshed = "ide.index_refreshed";
     public const string RunLinked = "run.linked";
     public const string RunUnlinked = "run.unlinked";
     public const string ProfileRefreshed = "engineering.profile_refreshed";
