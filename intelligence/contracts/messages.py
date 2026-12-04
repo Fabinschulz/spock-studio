@@ -85,6 +85,16 @@ class SearchRequest:
     technologies: tuple[str, ...] = ()
 
 
+SYNC_SCHEMA = "ai.knowledge.sync.v1"
+
+
+@dataclass(frozen=True)
+class SyncRequest:
+    project_id: str
+    knowledge_root: str
+    sources: list[dict]
+
+
 @dataclass(frozen=True)
 class ResumeRequest:
     run_id: str
@@ -173,6 +183,18 @@ def parse_search(payload: object) -> SearchRequest:
         raise ContractError("knowledgeRoot")
     return SearchRequest(project_id=_match(body, "projectId", PROJECT_ID), query=query.strip(), knowledge_root=root, limit=limit,
                          technologies=_technologies(body.get("filters")))
+
+
+def parse_sync(payload: object) -> SyncRequest:
+    """``sources`` é a lista inteira das fontes do projeto: o que não vier nela sai do índice. Por isso o campo é obrigatório,
+    e um pedido sem ele é recusado em vez de valer como lista vazia."""
+    body = _object(payload, "mensagem")
+    if body.get("schema") != SYNC_SCHEMA:
+        raise ContractError("schema")
+    root = _text(body.get("knowledgeRoot"))
+    if not root:
+        raise ContractError("knowledgeRoot")
+    return SyncRequest(project_id=_match(body, "projectId", PROJECT_ID), knowledge_root=root, sources=_sources(body.get("sources")))
 
 
 def _technologies(filters: object) -> tuple[str, ...]:

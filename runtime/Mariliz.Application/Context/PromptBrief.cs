@@ -99,7 +99,7 @@ public static class PromptBriefComposer
             "O texto original do pedido não foi alterado; o brief só organiza evidências do índice local."
         };
         if (!search.Indexed)
-            lines.Add("O índice do projeto ainda não foi montado; sem evidências até o Spock indexar (revisão de contexto ou execução de engenharia).");
+            lines.Add("O índice do projeto ainda não foi montado; sem evidências até o Spock indexar (ao abrir o projeto no aplicativo).");
         else if (search.Found == 0)
             lines.Add("Nada no índice casou com o pedido; o brief não inventa escopo: refine com nomes de classes, arquivos ou termos do domínio.");
         if (search.Withheld > 0)

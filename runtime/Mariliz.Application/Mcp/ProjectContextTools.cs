@@ -310,7 +310,7 @@ public sealed partial class ProjectContextTools(
         {
             return new McpReply(found.Indexed
                 ? $"Nada no índice de {project.DisplayName} casa com '{query}'. Tente nomes de classes, métodos, ids de requisito ou termos do domínio."
-                : $"O índice de {project.DisplayName} ainda não foi montado. O Spock monta o índice ao revisar o contexto ou rodar uma execução de engenharia.",
+                : $"O índice de {project.DisplayName} ainda não foi montado. O Spock monta o índice quando o projeto é aberto no aplicativo; em Conhecimento, 'Atualizar agora' faz na hora.",
                 Structured([], 0, false));
         }
 
@@ -321,7 +321,8 @@ public sealed partial class ProjectContextTools(
             blocks.Add(Render(hit));
             results.Add(new JsonObject
             {
-                ["path"] = hit.Path, ["startLine"] = hit.StartLine, ["heading"] = hit.Heading.Length > 0 ? hit.Heading : null, ["stale"] = hit.Stale, ["body"] = hit.Body.TrimEnd()
+                ["path"] = hit.Path, ["startLine"] = hit.StartLine, ["heading"] = hit.Heading.Length > 0 ? hit.Heading : null, ["stale"] = hit.Stale,
+                ["indexedAt"] = hit.IndexedAt?.ToString("O"), ["classification"] = Classification(hit.Kind), ["body"] = hit.Body.TrimEnd()
             });
         }
 
@@ -338,6 +339,14 @@ public sealed partial class ProjectContextTools(
         return new McpReply(McpText.Fit(blocks.Prepend(header), MaxChars, "Peça um 'limit' menor ou uma busca mais específica."),
             Structured(results.Take(Math.Max(0, kept.Count - 1)).ToList(), found.Withheld, truncated));
     }
+
+    private static string Classification(IndexedHitKind kind) => kind switch
+    {
+        IndexedHitKind.Decision => ContextClassifications.Approved,
+        IndexedHitKind.Reference => ContextClassifications.Reference,
+        IndexedHitKind.Analysis => ContextClassifications.Calculated,
+        _ => ContextClassifications.Discovered
+    };
 
     private static string Render(IndexedHit hit)
     {

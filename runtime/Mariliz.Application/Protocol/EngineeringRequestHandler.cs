@@ -8,6 +8,7 @@ namespace Mariliz.Application.Protocol;
 internal sealed class EngineeringRequestHandler(
     TechnologyProfileService profiles,
     ProjectKnowledgeService? knowledge,
+    KnowledgeRefreshService? knowledgeRefresh,
     HarnessStatusService? harness,
     HarnessRevisionService? revisions,
     McpInventoryService? mcp) : IRequestHandler
@@ -19,6 +20,7 @@ internal sealed class EngineeringRequestHandler(
         ProtocolMethods.EngineeringProfile => Profile(profiles.Get(p.Str("projectId"))),
         ProtocolMethods.EngineeringAnalyze => Profile(await profiles.RefreshAsync(p.Str("projectId"), ct)),
         ProtocolMethods.EngineeringKnowledge => IntegrationJson.Node(await Knowledge().InspectAsync(p.Str("projectId"), ct))!.AsObject(),
+        ProtocolMethods.EngineeringKnowledgeRefresh => IntegrationJson.Node(await KnowledgeRefresh().RefreshAsync(p.Str("projectId"), ct))!.AsObject(),
         ProtocolMethods.EngineeringHarness => IntegrationJson.Node(Harness().Inspect(p.Str("projectId")))!.AsObject(),
         ProtocolMethods.EngineeringCatalog => IntegrationJson.Node(new HarnessCatalogService(harness).Read(p.OptionalStr("projectId")))!.AsObject(),
         ProtocolMethods.EngineeringPolicy => IntegrationJson.Node(AgentPolicyService.Read())!.AsObject(),
@@ -35,6 +37,9 @@ internal sealed class EngineeringRequestHandler(
 
     private ProjectKnowledgeService Knowledge() =>
         knowledge ?? throw new EngineException("KNOWLEDGE_UNAVAILABLE", "A visão de conhecimento não está disponível nesta sessão do motor.");
+
+    private KnowledgeRefreshService KnowledgeRefresh() =>
+        knowledgeRefresh ?? throw new EngineException("KNOWLEDGE_UNAVAILABLE", "A atualização do índice não está disponível nesta sessão do motor.");
 
     private HarnessStatusService Harness() =>
         harness ?? throw new EngineException("HARNESS_STATUS_UNAVAILABLE", "O estado do Harness não está disponível nesta sessão do motor.");

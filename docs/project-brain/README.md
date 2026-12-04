@@ -1,0 +1,493 @@
+# Project Brain e Spock Intelligence
+
+> **Data:** 2026-12-04. **Base:** `master` `d6845c16` (#439). **Estado:** proposta; nada aqui foi implementado, e nada deve
+> ser sem decisão do dono (seção 8).
+>
+> Resposta a dois pedidos do dono: os princípios de arquitetura e evolução do produto (identidade, independência de modelo,
+> um cérebro por projeto, inteligência compartilhada) e a evolução do Project Brain (compreensão contínua, histórico de
+> engenharia, indexação incremental, engenharia de contexto, recuperação híbrida, ciclo de vida do conhecimento e
+> compartilhamento entre projetos). O segundo pede, antes de qualquer código, um diagnóstico das lacunas, uma proposta
+> de arquitetura e um plano incremental, sem criar uma segunda infraestrutura de memória. É o que este documento entrega.
+>
+> Parte do estado conferido na [auditoria estratégica](../auditoria-estrategica/SPOCK_AI_ENGINEERING_STRATEGIC_AUDIT_2026-12.md)
+> e do [Context Engine](../engineering-intelligence-hub/CONTEXT_ENGINE.md), e conferiu de novo no código o que sustenta cada
+> lacuna (os arquivos estão citados). Nenhum teste, build, modelo ou IDE foi executado.
+
+## 1. Veredito
+
+O Spock já tem a maior parte de um cérebro por projeto. Falta o nome, falta o contrato e faltam cinco peças.
+
+O que existe: um índice por projeto fora do repositório, incremental por hash, sem depender de modelo; recuperação
+lexical e por símbolo com fusão; um único montador de contexto com sete intenções, proveniência, frescor e orçamento;
+decisões imutáveis como memória; análise de arquitetura determinística; itens e pull requests sincronizados; o mesmo
+contexto servido à tela, aos fluxos e a qualquer IDE por MCP; três provedores de modelo com troca sem perda.
+
+O que os dois pedidos acrescentam de verdade:
+
+1. **Ciclo de vida do conhecimento.** Hoje cada tipo de conhecimento guarda os próprios metadados, e nada marca um
+   conhecimento como superado, em conflito ou invalidado.
+2. **Relações.** O índice sabe o que cada arquivo diz, não o que depende de quê. Não há mapa de módulos, dependências,
+   testes e chamadores.
+3. **Histórico de engenharia como conhecimento.** Commits não são lidos; item, pull request, arquivo e decisão não se
+   ligam; "por que isto mudou" não tem resposta.
+4. **Caminho de volta.** Revisão, juízes, investigação e o agente da IDE consomem contexto e não devolvem nada. Só a
+   decisão registrada por uma pessoa vira memória.
+5. **Conhecimento entre projetos.** Só existe o catálogo da pasta [Organização](../organizacao/README.md), escrito à mão
+   e embutido no produto. Um projeto não aprende com outro.
+
+E há uma lacuna que nenhum dos pedidos nomeia, mas que vem antes das cinco: **o índice só é atualizado como efeito
+colateral de um fluxo**. Quem usa o Spock só pela IDE consulta um índice que ninguém atualiza (seção 3.2).
+
+O que **não** adotar ao pé da letra: banco de grafos, embeddings como base da recuperação, compartilhamento automático
+e memória que o modelo grava sozinho. Os motivos estão na seção 2.
+
+## 2. Leitura dos dois pedidos
+
+O que cada ideia vira no Spock. "Já é" significa que o pedido descreve o que o código faz hoje.
+
+| Ideia do pedido | Posição | Como entra |
+| --- | --- | --- |
+| O Spock é um ecossistema de engenharia, não um chat, IDE ou gerador | Já é | Tese da [evolução de produto §13.2](../plataforma/SPOCK_PRODUCT_EVOLUTION.md); vira o princípio 16 (seção 5) |
+| Independência de modelo e de ferramenta | Já é, com pontas | Três provedores, endpoint compatível, troca automática, modo Sessão, Harness para três ambientes de IA. O modo CLI só roda leituras; faltam o resto dele (MM-1, MM-3, MM-4) e mais adaptadores (A1 do hub) |
+| Um cérebro por projeto, que sobrevive à troca de modelo | Adotar | É o nome do que já existe, mais as cinco peças. O critério de troca de modelo vira teste (PB-5) |
+| Camada compartilhada que conecta os cérebros | Adaptar | Por promoção explícita e aprovada, nunca por consulta de um projeto ao índice de outro (seção 4.9) |
+| Todas as funcionalidades consomem e contribuem por contrato | Adotar | A leitura já é única (Context Engine). A contribuição é nova, e sempre como candidato (seção 4.8) |
+| Não duplicar memória, índice, recuperação | Já é regra | Princípio 10 do produto. Há uma duplicação a desfazer (seção 3.3) |
+| Compreensão além de indexação textual: relações, responsabilidades, dependências | Adotar | Mapa estrutural determinístico (seção 4.4) |
+| Knowledge Graph | Adaptar | Tabelas de nós e arestas no SQLite do índice, derivadas e reconstruíveis. Sem banco de grafos e sem grafo extraído por modelo |
+| Commits, pull requests, issues e decisões explicando a evolução | Adotar | Atividade lida do git local e das fontes já sincronizadas (seção 4.5) |
+| Não apresentar inferência como decisão confirmada | Já é regra | Classificação `inferred` do Context Engine; passa a valer também para o que entra na memória |
+| Indexação incremental com detecção de mudança | Já é, em parte | Hash por documento existe. Faltam atualização própria, propagação e arquivo inteiro (seção 4.6) |
+| Reconciliação periódica | Adotar | A varredura por hash de hoje vira a reconciliação; o caminho rápido novo usa o git |
+| Camada de engenharia de contexto | Já é | `ContextEngine`. Faltam orçamento pelo destino, estratégia por tipo de pergunta e registro das fontes (seção 4.7) |
+| Recuperação híbrida: semântica, lexical, metadados, relações, memória | Adaptar | Lexical, símbolo, metadado e memória existem. Entram relações e atividade. O canal semântico continua condicionado à medição (D3 da ADR-0001) |
+| RAG e busca vetorial | Adiar | O glossário pt↔en levou o Recall@5 de 0,25 para 0,75 sem embedding ([PoC](../auditoria-estrategica/POC_RAG_QUERY_EXPAND_2026-12.md)). Vetor só com ganho medido sobre isso |
+| Metadados de ciclo de vida por conhecimento | Adotar | Envelope único sobre o que existe (seção 4.3) |
+| Nível de confiança | Adaptar | A classificação de origem mais o estado de validação. Sem nota numérica: um número sem método é estimativa apresentada como fato |
+| Compartilhar padrões, soluções e boas práticas entre projetos | Adotar, fechado por padrão | Seção 4.9. Depende de decisão do dono (DD-PB-3) |
+| Nunca compartilhar código, documento confidencial ou dado de cliente | Adotar como regra dura | Conferência determinística antes da promoção; dado de integração nunca é promovível |
+| Substituir o modelo sem reconstruir nem perder inteligência | Já é | O índice não usa modelo. Se o canal semântico entrar, o lexical continua sendo a base e o vetor é reconstruível |
+| Minimizar reindexação, tokens e contexto irrelevante | Adotar com medida | Cada etapa tem um número para comparar antes e depois (seção 6) |
+| Memória que aprende sozinha | Não adotar | Decisão vigente ("memória aprendida: fora"). O que entra é candidato proposto e aprovado (DD-PB-2) |
+| Nome "Project Brain" na tela | Adaptar | Fica como nome de arquitetura. Na tela continua "Conhecimento": linguagem de tarefa na frente (princípio 7) |
+
+## 3. Diagnóstico
+
+### 3.1 O que existe, por capacidade pedida
+
+| Capacidade | Estado | Evidência no código | Lacuna |
+| --- | --- | --- | --- |
+| Memória e contexto próprios por projeto | Existe | Índice em `<dados>/projects/<id>/knowledge/index.sqlite` (`intelligence/knowledge/index.py`); decisões por projeto (`Management/DecisionMemory.cs`) | Sem visão única do que o projeto sabe |
+| Compreensão do código | Parcial | Trechos por linguagem e tabela `symbols` (`knowledge/chunking.py`, `index.py`); módulo deduzido da pasta | Só declarações. Sem imports, chamadores, testes de quê |
+| Arquitetura | Existe | `Analysis/DotnetArchitecture.cs` (referências entre projetos, com camadas) e `FrontendArchitecture.cs` (imports entre features), publicadas como `@analysis/` | Só .NET e React; o grafo é refeito a cada análise e não fica guardado nem consultável |
+| Dependências e bibliotecas | Parcial | Perfil do projeto e `VersionPolicy` | Não se ligam aos arquivos que as usam |
+| APIs, banco, modelos de dados | Parcial | Conexão de banco local; nada sobre esquema | Fora do índice (I3 do hub) |
+| Regras de negócio e requisitos | Parcial | Documentos do repositório; critérios de aceite do item (`Quality/ItemCriteria.cs`) | Não há registro próprio |
+| Decisões | Existe | `@decision/`, imutáveis, com o retrato dos fatos | Só as registradas à mão; sem "substitui a decisão X" |
+| Issues, backlog, pull requests | Existe | Sincronização GitHub e Jira; `@external/` sob política | Não se ligam a arquivos |
+| Commits e alterações de código | Não existe | O git só é lido para o diff da revisão (`Quality/Git/`) | Seção 4.5 |
+| Indexação incremental | Parcial | `index.sync`: hash por documento, versão por documento, remoção do que sumiu | Seção 3.2 |
+| Reconciliação | Não existe como capacidade | — | Seção 3.2 |
+| Engenharia de contexto | Existe | `Context/ContextEngine*.cs`: sete intenções, `ContextItem` com origem, referência, classificação, data e frescor, `omitted[]` | Orçamento fixo por intenção; fontes usadas não ficam registradas |
+| Recuperação híbrida | Parcial | `knowledge/retrieval.py`: FTS5 com BM25, símbolos, fusão RRF, glossário, filtro por stack, peso menor para teste, teto por arquivo | Sem relações, sem atividade, sem estratégia por tipo de pergunta |
+| Ciclo de vida | Parcial | Classificação e frescor no contexto; `indexed_at` e versão no índice; trecho velho marcado na busca da IDE (`Context/ProjectIndexSearch.cs`) | Sem id estável, estado de validação, substituição ou conflito |
+| Compartilhamento entre projetos | Mínimo | `@reference/` da pasta Organização, embutida no motor (`Workflows/OrganizationReferences.cs`), filtrada pela stack | Mão única, igual para toda instalação |
+| Independência de modelo | Existe | Índice sem modelo; `ModelGateway` com três provedores e troca; contexto igual para tela e IDE (`Context/ContextConsumer.cs`) | Modo CLI completo; modelos locais |
+| Contribuição das funcionalidades | Não existe | O servidor MCP é só leitura; cada área grava o seu (`decision.record`, decisões da revisão, `record-decision` do fluxo) | Seção 4.8 |
+
+### 3.2 A lacuna que vem primeiro
+
+O índice só é atualizado de carona: quando um fluxo de engenharia começa ou a prévia do pedido é aberta, o motor lista
+os arquivos, compara os hashes e manda os textos novos junto com o pedido (`Workflows/WorkflowContextBuilder.cs`,
+`intelligence/workflows/engineering/preview.py`). O serviço de inteligência não tem rota de atualização: só `manifest`,
+`search`, `context/preview`, `workflows` e `investigations` (`intelligence/server.py`). Não há observador de arquivos,
+leitura do git nem reindexação periódica.
+
+Consequências:
+
+- Quem usa só a IDE (`search_project`, o foco do Context Engine) lê o índice da última vez que um fluxo ou uma prévia
+  rodou no aplicativo. Os trechos saem marcados como velhos, o que é correto, mas ninguém os renova. Num projeto que nunca rodou
+  um fluxo, a busca responde que não há índice.
+- A atualização concorre com o orçamento da execução: num projeto grande ela fica em várias rodadas (`pending`).
+- Um arquivo passa de 24.000 caracteres e só o começo é indexado; o projeto passa de 2.000 arquivos e o resto fica de
+  fora (`Workflows/KnowledgeSources.cs`). O limite de arquivos é dito na tela; o corte do arquivo ainda não (W0-1). Não há como passar de nenhum dos dois.
+- Nada do que deriva de um arquivo sabe que ele mudou: a análise de arquitetura é recalculada a cada leitura, e uma
+  decisão que cita um arquivo que deixou de existir continua valendo sem aviso.
+
+Um cérebro que só pensa quando alguém pede um fluxo não é contínuo. A PB-1 resolve isto antes de qualquer peça nova.
+
+**O que a primeira parte da PB-1 já mudou (dezembro de 2026).** O serviço de inteligência ganhou a rota
+`v1/knowledge/sync` (contrato `ai.knowledge.sync.v1`) e o motor o método `engineering.knowledge.refresh`
+(`Engineering/KnowledgeRefreshService.cs`). O aplicativo confere o índice quando o projeto é aberto e no botão "Atualizar
+agora" da tela Conhecimento, em rodadas, até não sobrar fonte pendente. Com o projeto igual ao da última conferência, um
+resumo das fontes dispensa abrir o índice e o processo Python não sobe. A lista de fontes do fluxo e a da atualização saem
+da mesma função (`Workflows/KnowledgeFeed.cs`). A tela mostra a última conferência (quando, quantos documentos e trechos,
+o que ficou pendente e o que perdeu o fim), e `search_project` devolve em cada trecho a data de indexação e a
+classificação.
+
+Continua valendo do diagnóstico acima: quem usa só a IDE, com o aplicativo fechado, lê o índice da última conferência
+(DD-PB-8); o índice da investigação segue separado; os limites de 24.000 caracteres e de 2.000 arquivos não mudaram
+(PB-2); não há observador de arquivos nem conferência periódica.
+
+### 3.3 Duplicações a desfazer
+
+| O quê | Onde | Proposta |
+| --- | --- | --- |
+| Dois índices por projeto | O do conhecimento (`<dados>/projects/<id>/knowledge/index.sqlite`) e o da investigação (`<dados>/investigation-index/projects/<id>/knowledge/index.sqlite`, criado em `Runtime/Program.cs`), com as decisões e os itens externos indexados nos dois. A lista de fontes também é montada duas vezes (`WorkflowContextBuilder` e `Management/Investigation/InvestigationMemory.cs`) | Um índice por projeto; a investigação consulta com o recorte por prefixo (PB-1) |
+| Dois montadores de contexto | O `ContextEngine` no .NET, com orçamento, proveniência e política por destino, e os agentes do fluxo no Python, que buscam direto no índice com cinco trechos e sem orçamento (`workflows/engineering/preview.py`, `agents/prompts.py`) | O fluxo passa a receber o pacote composto (PB-5) |
+| Quatro lugares para "decisão" | `<dados>/projects/<id>/decisions/*.json` (gestão), `.spock/decisions/*.md` no projeto (o fluxo, depois de aprovado), `reviews/decisions.json` (Qualidade) e as aprovações da modernização | Continuam onde estão; o envelope da seção 4.3 dá a todos o mesmo id, estado e âncoras (PB-6) |
+| Metadados de ciclo de vida por tipo | `indexed_at` no índice, `RecordedAt` na decisão, `syncedAt` na integração, data da análise na referência | Um envelope (seção 4.3) |
+| Vocabulário | "conhecimento", "memória", "contexto", "inteligência" usados para a mesma coisa em telas e documentos | Glossário da seção 4.1 |
+
+O mecanismo de busca é um só: toda recuperação passa por `retrieval.search`. A checagem de frescor das fontes também
+usa uma regra só, embora chamada de dois lugares.
+
+## 4. Proposta de arquitetura
+
+### 4.1 Dois níveis, uma infraestrutura
+
+```text
+                       Tela · fluxos · assistentes · Qualidade · IDE por MCP · executor externo
+                                              │ lê                  ▲ propõe
+                                              ▼                     │
+                 ┌────────────────────── Context Engine ────────────┴─────────────┐
+                 │   intenção · foco · destino · orçamento · estratégia · registro │
+                 └───────┬───────────────────────────────────────────────┬────────┘
+                         │                                               │
+        ┌────────────────▼─────────────────┐              ┌──────────────▼───────────────┐
+        │  Project Brain (um por projeto)   │   promoção   │  Spock Intelligence           │
+        │                                   │  aprovada ─► │  (compartilhado)              │
+        │  Registro durável                 │              │                               │
+        │   decisões · conhecimento aprovado│ ◄─ referência│  catálogo do produto          │
+        │  Índice derivado (reconstruível)  │   por stack  │  biblioteca local promovida   │
+        │   trechos · símbolos · mapa ·     │              │  (depois) repositório da      │
+        │   atividade · fontes externas     │              │   organização                 │
+        └───────────────────────────────────┘              └───────────────────────────────┘
+                         ▲
+        arquivos · git · integrações · análise · execuções · revisões
+```
+
+| Termo | O que é | No código hoje |
+| --- | --- | --- |
+| **Project Brain** | Tudo o que o Spock sabe de um projeto e como mantém isso atual | Índice, decisões, perfil, análise, itens sincronizados, linha do tempo |
+| **Registro durável** | O que uma pessoa decidiu ou aprovou. Não se reconstrói | `IDecisionStore`; ganha o conhecimento aprovado |
+| **Índice derivado** | Projeção pesquisável de tudo. Apagar e reconstruir não perde nada | `index.sqlite` por projeto |
+| **Context Engine** | A única porta de leitura | `Context/ContextEngine*.cs` |
+| **Contribuição** | A única porta de escrita de conhecimento | Não existe |
+| **Spock Intelligence** | O que vale para mais de um projeto | `@reference/` |
+
+Regra que sustenta o desenho: **o que é derivado mora no índice e se reconstrói; o que foi decidido ou aprovado mora no
+registro durável e é projetado no índice.** O índice já declara isso de si ("é reconstruível: se o esquema mudar, ele é
+apagado"). Por isso nenhum conhecimento que dependa de aprovação pode existir só nele.
+
+### 4.2 O Project Brain, peça por peça
+
+| Peça | Reaproveita | Acrescenta |
+| --- | --- | --- |
+| Fontes | Arquivos, `@decision/`, `@external/`, `@reference/`, `@analysis/` | `@activity/` (commits), `@knowledge/` (conhecimento aprovado), `@shared/` (promovido de outro projeto) |
+| Índice | `documents`, `chunks`, `chunks_fts`, `symbols` | Tabelas do mapa e da atividade; data de criação separada da de atualização |
+| Atualização | `index.sync` por hash | Rota própria, caminho rápido pelo git, reconciliação, propagação de "velho" |
+| Leitura | `ContextEngine`, `retrieval.search` | Canais de relação e de atividade; estratégia por tipo de pergunta |
+| Escrita | `record-decision` | Contribuição como candidato; aprovação; substituição |
+| Estado | Tela Conhecimento (`Engineering/ProjectKnowledgeService.cs`) | Estado do cérebro: fontes, contagens, frescor, pendências, candidatos |
+
+### 4.3 Registro de conhecimento e ciclo de vida
+
+Um envelope para todo conhecimento, lido do que já existe sempre que der:
+
+| Campo pedido | De onde vem | Novo? |
+| --- | --- | --- |
+| Identificador | `chunkId` para arquivo, id da decisão, `REF-*` | Id estável para o conhecimento aprovado |
+| Projeto de origem | O índice é por projeto | Não |
+| Fonte original | `source` e `ref` do `ContextItem`, com hash | Não |
+| Criação e atualização | `indexed_at`, `RecordedAt`, `syncedAt` | `createdAt` no índice |
+| Versão relacionada | Contador por documento | Commit do git em que foi lido |
+| Tipo | `kind` do trecho e o prefixo | Tipos do conhecimento aprovado: padrão, problema conhecido, regra de negócio, convenção |
+| Confiança | Classificação: `discovered`, `declared`, `approved`, `integration`, `calculated`, `inferred`, `reference` | Não. Sem nota numérica |
+| Estado de validação | — | `candidate`, `valid`, `superseded`, `invalidated` |
+| Atualidade | `freshness`: `fresh`, `stale`, `unknown` | Passa a valer para o que deriva de um arquivo |
+| Relações | — | `anchors[]` (arquivos, símbolos, itens) e `supersedes` |
+| Permissões | Política por destino do vínculo; `ContextConsumer` | `shareable`, que nasce falso |
+| Histórico | Decisão imutável | Substituição encadeada; nada é apagado |
+
+Regras:
+
+- **Velho nunca passa por atual.** `superseded` e `invalidated` saem da recuperação comum e só aparecem quando a
+  pergunta é sobre o histórico, sempre com o estado dito.
+- **Âncora quebrada vira aviso, não exclusão.** Se um arquivo ancorado muda, o conhecimento fica `stale`; se some, a
+  tela pede revisão. Nada é invalidado sem uma pessoa.
+- **Duplicado e conflito são detectados sem modelo**: mesma âncora e mesmo tipo com texto diferente é conflito
+  candidato; texto normalizado igual é duplicado. A tela mostra os dois lados; a pessoa escolhe qual substitui qual.
+
+### 4.4 Mapa estrutural
+
+Nós e arestas em tabelas do mesmo SQLite do índice. Derivado, por documento, reconstruível: ao reindexar um arquivo,
+apagam-se as arestas que saem dele e extraem-se as novas.
+
+| Aresta | De onde sai | Custo |
+| --- | --- | --- |
+| arquivo → módulo | Já existe (`documents.module`) | Zero |
+| arquivo → arquivo ou pacote (`imports`) | Extração por linguagem no mesmo passo do chunking, que já reconhece declarações | Baixo |
+| teste → arquivo testado (`tests`) | Import do teste e convenção de nome (`is_test_path` já existe) | Baixo |
+| módulo → camada; violação de direção | `ArchitectureAnalyzer` | Zero: é ligar a saída |
+| pacote → versão e restrição | Perfil e `VersionPolicy` | Zero |
+| execução → item | `RunLink` | Zero |
+| pull request → arquivos; item → pull request | Detalhe do pull request já sincronizado; "Closes #n" e chave do item no nome da branch | Baixo |
+| commit → arquivos | Seção 4.5 | Baixo |
+| símbolo → chamador (`calls`) | Análise sintática de verdade | Alto: só se a medição pedir (Q5 da qualidade) |
+
+Para que serve, em ordem de valor:
+
+1. **Recuperação por relação.** Depois da fusão, os vizinhos de um salto dos melhores trechos (quem importa, o teste
+   correspondente) entram como candidatos de peso menor. Fecha a pendência da revisão de código, que hoje só enxerga o
+   próprio arquivo ([ROADMAP §8, Q1](../ROADMAP.md)).
+2. **Foco por módulo** no Context Engine, pendência do F2.
+3. **Propagação de "velho"**: mudou um arquivo, o que se ancora nele ou nos vizinhos diretos é marcado.
+4. **Impacto**: "o que depende disto" respondido pela intenção `development` com foco, sem ferramenta nova.
+
+O grafo de dependências entre itens de trabalho (BP-14 do Boot) usa as mesmas tabelas, com `BlockedBy` como aresta.
+
+Fora: grafo extraído por modelo, entidades de negócio inferidas e banco de grafos. Uma relação só entra se um detector
+determinístico a provar; o que um modelo sugerir é candidato da seção 4.8.
+
+### 4.5 Histórico de engenharia
+
+| Fonte | Como entra | Classificação |
+| --- | --- | --- |
+| Commits do repositório local | `git log` a partir do último commit lido, na atualização do índice. Assunto, corpo cortado, data e arquivos tocados. Documento `@activity/<sha>` e arestas commit → arquivo | `discovered` |
+| Pull requests e issues | Já sincronizados; passam a ter arestas para arquivos e itens | `integration`, sob a política do vínculo |
+| Decisões | Já existem; ganham âncoras | `approved` |
+| Execuções e revisões do Spock | Linha do tempo e Qualidade; ganham âncoras nos arquivos do diff | `calculated` |
+| Releases | Tags do git e versões do provedor | `discovered` / `integration` |
+
+Regras:
+
+- **"Por que mudou" é citação, não conclusão.** A resposta junta a mensagem do commit, a descrição do pull request, o
+  item e a decisão, cada um com a referência. Se nada explica, a resposta diz que o histórico não registra o motivo. Um
+  resumo escrito por modelo sai como `inferred` e nunca vira decisão.
+- **Autor não é indexado.** Nenhum indicador por pessoa é decisão vigente; o commit entra sem nome nem e-mail
+  (DD-PB-4).
+- **A mensagem do commit passa pelo detector de segredos**, como as decisões.
+- **O Context Engine continua sem rodar git ao compor.** A leitura acontece na atualização do índice; a composição
+  consulta o que foi indexado.
+
+### 4.6 Atualização incremental e reconciliação
+
+| Mecanismo | Hoje | Proposta |
+| --- | --- | --- |
+| Quando atualiza | Só ao iniciar fluxo ou investigação | Capacidade própria (`knowledge.refresh`), chamada ao abrir o projeto, depois de aplicar um plano, antes de compor contexto se o `HEAD` ou a árvore mudaram, pelo hook de início de sessão da IDE e por rotina |
+| Detecção | Hash de todos os arquivos a cada vez | Caminho rápido: `git status` e `git diff --name-only <último>..HEAD` escolhem os candidatos. Sem git, o caminho de hoje |
+| Reconciliação | — | A varredura completa por hash, ao abrir o projeto e por intervalo (`RoutineScheduler` já agenda). Pega o que mudou com o aplicativo fechado e o que o caminho rápido perdeu |
+| Dependentes | — | Pelo mapa: arestas refeitas só do arquivo mudado; o que se ancora nele fica `stale` |
+| Arquivo grande | Só os primeiros 24.000 caracteres | O arquivo inteiro em trechos com âncora |
+| Projeto grande | 2.000 arquivos; o resto fora | Atualização em segundo plano, com orçamento separado do da execução e progresso na tela |
+| Observador de arquivos | — | Não. Custo contínuo e só funciona com o aplicativo aberto; os gatilhos acima cobrem os momentos em que o contexto é usado |
+
+### 4.7 Engenharia de contexto e recuperação híbrida
+
+O `ContextEngine` continua sendo o único montador. Quatro acréscimos:
+
+1. **Orçamento pelo destino.** Hoje é fixo por intenção (1.500 a 8.000 tokens). Passa a considerar quem consome: a IDE
+   informa o seu; para os fluxos internos, o teto vem da finalidade do modelo no Model Hub.
+2. **Estratégia por tipo de pergunta**, sem modelo, a partir dos sinais que `Context/PromptSignals.cs` já extrai:
+
+   | A pergunta é sobre | Canais que pesam |
+   | --- | --- |
+   | Um identificador | Símbolo, depois lexical |
+   | "Onde fica", "como funciona" | Lexical com glossário, vizinhos pelo mapa |
+   | "Por que", "quando mudou" | Atividade, decisões |
+   | "O que quebra", "quem usa" | Mapa |
+   | Regra ou padrão | Regras do projeto, conhecimento aprovado, referências |
+   | Andamento, prazo, risco | Fatos calculados da gestão; nenhum trecho de código |
+
+3. **Registro do contexto entregue.** Para cada pacote composto: intenção, foco, destino, `contextVersion`, tokens e a
+   lista de fontes (origem, referência, hash, classificação, frescor), sem o texto. Hoje o pacote traz as fontes, mas a
+   auditoria guarda só quem leu e quando. Com o registro dá para responder "com base em quê esta resposta foi dada" e
+   medir o quanto do contexto entregue foi usado.
+4. **Cache por versão.** Pacote reaproveitado enquanto `contextVersion`, a geração do índice e o foco forem os mesmos;
+   a invalidação por `contextVersion` já existe nos resources do MCP.
+
+Canais da recuperação, todos na mesma fusão RRF:
+
+| Canal | Estado |
+| --- | --- |
+| Lexical (FTS5, BM25, glossário pt↔en) | Existe |
+| Símbolo | Existe |
+| Metadado (stack, tipo, módulo, prefixo) | Parcial: stack existe; os outros entram como filtro |
+| Relação (vizinhos pelo mapa) | PB-3 |
+| Atividade | PB-4 |
+| Memória (decisões e conhecimento aprovado) | Decisões existem; aprovado na PB-6 |
+| Semântico (vetor) | Condicionado: PB-8 |
+
+Sobre o canal semântico: a decisão D3 da ADR-0001 continua valendo. Se a medição o justificar, as regras são: modelo de
+embedding local de preferência (nenhum texto sai da máquina); cada vetor guarda o modelo e a dimensão; trocar o modelo
+reconstrói os vetores em segundo plano enquanto o lexical responde. Assim o critério "trocar de modelo sem perder
+inteligência" continua verdadeiro com ou sem vetor.
+
+### 4.8 Contribuição
+
+Uma porta só para qualquer funcionalidade devolver conhecimento:
+
+```text
+propor (candidate)  ──►  conferência determinística  ──►  aprovação da pessoa  ──►  registro durável  ──►  índice
+        │                 âncora existe · sem segredo ·                                  │
+        │                 não é duplicado · tipo válido                                  └─► pode ser promovido (4.9)
+        └─ quem propõe: revisão de código, juízes, verificação de entrega, investigação, fluxo de engenharia,
+           agente da IDE por uma ferramenta MCP que só cria candidato
+```
+
+- **Candidato não é contexto.** Não chega à IDE nem aos fluxos; aparece só na tela de revisão. É o que separa isto de
+  memória aprendida.
+- **Quem propõe fica registrado** (qual funcionalidade, qual execução, qual modelo), e a classificação de um candidato
+  vindo de modelo é `inferred` até a aprovação.
+- **A ferramenta MCP não escreve no projeto** e não muda política: grava o candidato na pasta de dados e audita.
+- **Texto de terceiros não vira candidato sozinho.** O que veio de `@external/` só é proposto com a política do vínculo
+  permitindo, e nunca é promovível.
+- **Aprovar é uma ação da pessoa na tela**, com o texto final editável e a origem à vista. Regra "sempre permitir" não
+  se aplica aqui.
+
+Exemplos do que passa a ser possível: a revisão que aponta o mesmo defeito três vezes propõe um "problema conhecido"
+ancorado no módulo; a investigação que acha a causa de uma queda de vazão propõe o registro; o agente da IDE que
+descobre uma convenção não escrita a propõe em vez de a esquecer no fim da sessão.
+
+### 4.9 Spock Intelligence
+
+Três camadas, da que existe para a que depende de decisão:
+
+| Camada | Conteúdo | Quem escreve | Estado |
+| --- | --- | --- | --- |
+| Catálogo do produto | Pasta Organização, ids `REF-*` | A equipe do Spock, a cada versão | Existe |
+| Biblioteca local | Conhecimento promovido dos projetos da própria pessoa, na pasta de dados, fora de qualquer projeto | A pessoa, por promoção | PB-7 |
+| Repositório da organização | A mesma biblioteca em um repositório Git da equipe, lido como fonte versionada | A equipe, por plano e aprovação | Depois; é o Modelo C do hub (DD-1) |
+
+Como um conhecimento sai de um projeto:
+
+1. Parte de um registro **aprovado** do projeto. Candidato, dado de integração e trecho de código não são promovíveis.
+2. A pessoa escreve a versão geral: o que é, o problema que resolve, quando usar, quando evitar. É o formato que a
+   pasta Organização já exige ("conhecimento, não cópia").
+3. O motor confere, sem modelo: detector de segredos; nenhum nome próprio do projeto de origem (nome, remoto, pacotes,
+   namespaces, hosts e chaves de item, tirados do perfil); nenhum bloco de código acima de um limite curto; stack
+   declarada.
+4. A pessoa aprova o texto final. O registro guarda de qual projeto veio; os outros projetos veem só "de outro projeto
+   seu", sem o nome.
+
+Como um projeto consome:
+
+- Entra no índice como `@shared/`, pelo mesmo caminho de `@reference/`: filtrado pela stack, classificado como
+  `reference`, "argumento de engenharia, nunca convenção do projeto".
+- **Fechado por padrão**: cada projeto liga o consumo; a promoção é sempre explícita. Um projeto nunca consulta o índice
+  de outro.
+- Cada leitura de conhecimento compartilhado é auditada; despromover remove de todos na atualização seguinte.
+
+O que isto não é: busca entre projetos, índice global, sincronização entre máquinas ou identidade. Identidade e papéis
+continuam esperando a DD-2.
+
+### 4.10 Independência de modelo e de ferramenta
+
+| Critério | Hoje | Como provar |
+| --- | --- | --- |
+| Trocar de provedor não muda o que o projeto sabe | Verdadeiro: índice e registros não usam modelo | Teste: mesma pergunta, dois provedores, mesmo pacote de contexto e mesmo `contextVersion` |
+| Qualquer ambiente de IA lê o mesmo contexto | Verdadeiro por MCP; Harness para três ambientes | Homologação C5 do hub, ainda aberta |
+| Qualquer ambiente contribui | Não existe | Ferramenta MCP de proposta (PB-6) |
+| Sem chave também funciona | Modo Sessão | Já feito para arquitetura, modernização e desenho |
+
+## 5. Princípios que se somam aos quinze do produto
+
+| # | Princípio | Por quê |
+| --- | --- | --- |
+| 16 | O conhecimento é do projeto, não do modelo nem da ferramenta. Nada do que o Spock sabe depende de um provedor para ser lido. | É o que permite trocar de modelo e de IDE sem recomeçar |
+| 17 | Derivado se reconstrói; aprovado se preserva. O índice pode ser apagado a qualquer momento sem perda. | Evita a segunda memória e o estado que ninguém sabe refazer |
+| 18 | Uma porta para ler e uma para escrever. Nenhuma funcionalidade monta contexto ou grava conhecimento por fora. | Sem isso cada módulo vira um cérebro próprio |
+| 19 | Conhecimento tem estado. Superado e invalidado continuam no histórico e nunca respondem como atuais. | Informação antiga confundida com a atual é pior que a falta dela |
+| 20 | Entre projetos, só o que foi promovido por uma pessoa. Compartilhar a infraestrutura não é compartilhar os dados. | É a fronteira que o segundo pedido exige e a que protege o cliente |
+
+## 6. Plano incremental
+
+Uma etapa por PR, cada uma com medição antes e depois. A ordem só muda com dependência técnica comprovada.
+
+| Etapa | Entrega | Reaproveita | Aceite | Depende de |
+| --- | --- | --- | --- | --- |
+| **PB-0** Decisões e vocabulário | As decisões da seção 8 respondidas; ADR do Project Brain; glossário da seção 4.1 nos documentos | — | ADR aceita ou rejeitada | Dono |
+| **PB-1** Atualização própria e estado do cérebro | `knowledge.refresh` fora do fluxo; um índice por projeto e uma função de fontes (a investigação deixa o índice próprio); estado (fontes por tipo, contagens, frescor, pendentes, cortados, última reconciliação) na tela Conhecimento e no `bootstrap`; `search_project` devolvendo data de indexação e classificação | `index.sync`, `ProjectKnowledgeService`, `RoutineScheduler` | Projeto que nunca rodou fluxo tem índice depois de aberto; mudança feita com o aplicativo fechado é achada; uma IDE que só usa o MCP recebe trechos atuais | — |
+| **PB-2** Incremental robusto | Caminho rápido pelo git; arquivo inteiro; segundo plano com orçamento próprio acima de 2.000 arquivos | `KnowledgeSources`, `Quality/Git` | Mudar 1 arquivo num projeto de 2.000 toca 1 documento, com o tempo medido; pergunta cuja resposta está no fim de um arquivo longo é achada; Recall@5 não piora | PB-1 |
+| **PB-3** Mapa estrutural | Tabelas de nós e arestas; imports e teste → testado; saída do `ArchitectureAnalyzer` como arestas; canal de relação na fusão; foco por módulo; propagação de "velho" | `chunking.py`, `ArchitectureAnalyzer`, `ContextEngine.Focus` | Avaliações de contexto de código (Q5: Recall@K, MRR, contaminação) com e sem o canal; caso da revisão em que o defeito está no chamador | PB-1; dataset ampliado |
+| **PB-4** Histórico de engenharia | Commits incrementais como `@activity/`; arestas commit, pull request e item para arquivos; "por que mudou" nas intenções `development` e `investigation` | `GitRepositoryReader`, sincronização, `RunLink` | Num repositório git de teste, "por que este arquivo mudou" volta com commit e item citados; sem autor no índice; leitura só do que é novo | PB-1; DD-PB-4 |
+| **PB-5** Engenharia de contexto | Orçamento pelo destino; estratégia por tipo de pergunta; registro do contexto entregue; cache por versão; o fluxo de engenharia recebendo o pacote do `ContextEngine` em vez de buscar por conta própria; teste de troca de provedor | `ContextEngine`, `PromptSignals`, auditoria, Model Hub | Mesmo recall com menos tokens no dataset; registro responde quais fontes entraram em cada pacote; dois provedores, mesmo pacote | PB-3 e PB-4 para os canais novos |
+| **PB-6** Ciclo de vida e contribuição | Envelope da seção 4.3; estados; substituição; duplicado e conflito; proposta de candidato pelas funcionalidades e por MCP; tela de revisão | `IDecisionStore`, detector de segredos, tela Conhecimento | Candidato nunca aparece em contexto; superado não responde como atual; texto hostil numa proposta não vira instrução; âncora removida gera aviso | DD-PB-2, DD-PB-5 |
+| **PB-7** Biblioteca compartilhada | Promoção com conferência; `@shared/` filtrado por stack; consumo ligado por projeto; auditoria; despromoção | Caminho de `@reference/` | Padrão promovido aparece só em projeto da mesma stack que ligou o consumo; a conferência barra segredo, nome do projeto e bloco de código; despromover remove de todos | PB-6; DD-PB-3 |
+| **PB-8** Canal semântico | PoC com vetor local contra a linha de base lexical | `sqlite-vec` já empacotado | Só entra com ganho medido em dataset de 30 perguntas ou mais, em dois ou três projetos | D3; dataset; revisão de licença do modelo |
+
+PB-1 e PB-2 não dependem de decisão e valem sozinhas. PB-3 e PB-4 são independentes entre si.
+
+**Estado da PB-1.** Entregue na primeira parte: a atualização fora do fluxo, a função única de fontes, a última
+conferência na tela Conhecimento e a data de indexação e a classificação em `search_project`. Os dois primeiros aceites
+estão cobertos por teste com o índice em dublê (`KnowledgeRefreshTests`) e a rota por teste no Python (`test_refresh.py`);
+falta a rodada no aplicativo com um projeto real. Fica para a segunda parte (PB-1b):
+
+- Um índice só. A investigação ainda grava o dela, só com decisões e itens externos. Juntar exige `sync` com recorte por
+  prefixo (para a investigação não apagar os arquivos do projeto), filtro por prefixo na busca e mudança no contrato
+  `ai.investigation.start.v2`.
+- O estado do índice no `bootstrap`. O `bootstrap` hoje não lê fonte nenhuma, para o hook de sessão continuar barato; a
+  última conferência entra como um item só, lido do registro que a atualização grava ao lado do índice.
+- A conferência periódica como rotina do `RoutineScheduler`, para o projeto que fica aberto o dia inteiro.
+- O terceiro aceite (a IDE sozinha receber trechos atuais), que depende da DD-PB-8.
+
+O que este plano absorve de outros roadmaps, para não haver dois itens para o mesmo trabalho:
+
+| Item existente | Passa a ser |
+| --- | --- |
+| Q1 do hub (arquivo inteiro, orçamento de indexação) e o aviso de corte do W0-1 | PB-2 |
+| "Contexto de outros arquivos na revisão" (Q1 da qualidade) e Q5 (evals de contexto, análise estrutural) | PB-3 |
+| Foco por módulo e `changes` na gestão (F2) | PB-3 e PB-4 |
+| Grafo de dependências lido (primeira fatia do BP-14) | Mesmas tabelas da PB-3 |
+| "Memória estratificada com classes de confiança" (H1 da auditoria estratégica) | PB-6 |
+| Contexto multirrepositório (Q5) e repositório da organização (M2) | PB-7 e a camada seguinte |
+| PoC de embeddings (auditoria estratégica) | PB-8 |
+
+## 7. Critérios de aceite do pedido
+
+| Critério | Hoje | Fecha em |
+| --- | --- | --- |
+| Cada projeto com contexto e memória persistentes | Sim | — |
+| Compreender a estrutura e os relacionamentos | Parcial: estrutura sim, relações não | PB-3 |
+| Alterações refletidas incrementalmente | Parcial: ao abrir o projeto no aplicativo, no botão da tela e quando um fluxo roda; não com o aplicativo fechado | PB-1b (DD-PB-8), PB-2 |
+| Histórico de desenvolvimento contextualizando decisões | Não | PB-4 |
+| Recuperar o que importa sem analisar o projeto de novo | Sim para a busca; a análise de arquitetura relê tudo | PB-3 |
+| Context Engineering seleciona o relevante por solicitação | Sim por intenção e foco; não por tipo de pergunta | PB-5 |
+| Modelos diferentes usam o mesmo conhecimento | Sim | Teste na PB-5 |
+| Projetos compartilham conhecimento autorizado | Só o catálogo do produto | PB-7 |
+| Informação privada isolada | Sim: índice por projeto, MCP com vínculo obrigatório | Mantido; teste negativo na PB-7 |
+| Proveniência, versionamento e ciclo de vida | Proveniência sim; versão parcial; ciclo de vida não | PB-6 |
+
+## 8. Decisões do dono
+
+| Id | Decisão | Recomendação |
+| --- | --- | --- |
+| DD-PB-1 | Adotar "Project Brain" e "Spock Intelligence" como vocabulário de arquitetura, mantendo "Conhecimento" na tela | Sim |
+| DD-PB-2 | Rever "memória aprendida: fora" para permitir conhecimento **proposto e aprovado**, nunca gravado sozinho | Sim, com candidato fora do contexto |
+| DD-PB-3 | Permitir conhecimento promovido entre projetos da mesma máquina, fechado por padrão | Sim. É a decisão de escopo entre projetos que a Q5 espera |
+| DD-PB-4 | Ler o histórico do git local para o índice, sem autor | Sim |
+| DD-PB-5 | Onde mora o conhecimento aprovado: no repositório (`.spock/`, versionado, viaja com o clone, aplicado por plano) ou na pasta de dados (privado, por máquina) | No repositório para o técnico sem dado externo, como o fluxo já faz com `.spock/decisions/`; na pasta de dados para o que cita item de integração |
+| DD-PB-6 | Agentes de IDE propondo conhecimento por MCP | Sim, só candidato, com auditoria |
+| DD-PB-7 | Manter a D3: vetor só com ganho medido | Sim |
+| DD-PB-8 | O processo iniciado pela IDE (servidor MCP) pode atualizar o índice com o aplicativo fechado? Hoje ele só lê o que o aplicativo gravou (`Runtime/McpEntry.cs`) | Sim, só a mesma atualização do aplicativo (mesma lista de fontes e mesmas regras de conhecimento), antes da primeira busca da sessão e registrada na auditoria. Sem isso, o terceiro aceite da PB-1 não fecha |
+
+## 9. Riscos
+
+| Risco | Efeito | Como reduzir |
+| --- | --- | --- |
+| Virar uma segunda memória | Dois lugares para a mesma coisa | Princípios 17 e 18; a seção 3.3 antes de qualquer peça nova |
+| Mapa errado apresentado como certo | Contexto com relação que não existe | Só aresta provada por detector; linguagem sem extrator não tem aresta, e a limitação é dita |
+| Vazamento entre projetos | Dado de um cliente no projeto de outro | Promoção manual, conferência determinística, consumo fechado, teste negativo, auditoria |
+| Proposta como canal de injeção | Texto hostil virando conhecimento do projeto | Candidato fora do contexto; aprovação humana; texto delimitado; teste com proposta hostil |
+| Fila de candidatos que ninguém revisa | Ruído na tela, valor zero | Teto por origem, expiração e deduplicação antes de mostrar |
+| Histórico do git expor segredo antigo | Segredo no índice | Detector de segredos na mensagem; o diff não é indexado |
+| Atualização pesada em projeto grande | Aplicativo lento ao abrir | Segundo plano, orçamento próprio, caminho rápido pelo git, tempo medido na PB-2 |
+| Canal novo piorar a recuperação | Mais contexto, menos acerto | Toda etapa mede contra a linha de base (0,75 de Recall@5 no dataset atual) |
+| Ampliar antes de validar | Mais código sem prova | PB-1 e PB-2 primeiro; as pendências de validação real do [ROADMAP](../ROADMAP.md) continuam na frente do que usa modelo |
+
+## 10. O que continua fora
+
+Banco de grafos; grafo ou entidades extraídos por modelo; memória gravada sem aprovação; busca de um projeto no índice
+de outro; índice global; sincronização do conhecimento entre máquinas por serviço do Spock; identidade e papéis (DD-2);
+nota numérica de confiança; observador de arquivos; indicador por pessoa a partir do git.

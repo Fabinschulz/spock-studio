@@ -1,4 +1,3 @@
-using Mariliz.Application.Analysis;
 using System.Text.Json.Nodes;
 using Mariliz.Application.Discovery;
 using Mariliz.Application.Execution;
@@ -32,15 +31,13 @@ public sealed class WorkflowContextBuilder : IWorkflowContext
     private readonly IAiRuntime _runtime;
     private readonly IProjectFilesFactory _files;
     private readonly ProjectDiscoverer _discoverer;
-    private readonly ExternalKnowledge? _external;
-    private readonly DecisionMemory? _memory;
+    private readonly KnowledgeFeed _feed;
 
     public WorkflowContextBuilder(
         WorkspaceAuthorizer workspace, IAiRuntime runtime, IProjectFilesFactory files, IProcessRunner runner, string dataRoot,
         ExternalKnowledge? external = null, DecisionMemory? memory = null)
     {
-        _external = external;
-        _memory = memory;
+        _feed = new KnowledgeFeed(files, external, memory);
         _workspace = workspace;
         _runtime = runtime;
         _files = files;
@@ -99,9 +96,7 @@ public sealed class WorkflowContextBuilder : IWorkflowContext
         }
 
         var sources = new JsonArray();
-        var files = _files.Open(root);
-        var memory = (_memory?.Documents(projectId) ?? []).Concat(OrganizationReferences.Documents).Concat(ArchitectureAnalysisDocuments.For(files));
-        foreach (var source in KnowledgeSources.Select(files, indexed, _external?.Documents(projectId), memory))
+        foreach (var source in _feed.Select(projectId, root, indexed))
         {
             var item = new JsonObject { ["path"] = source.Path, ["hash"] = source.Hash };
             if (source.Text is not null) item["text"] = source.Text;

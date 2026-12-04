@@ -16,7 +16,8 @@ public sealed class ProjectKnowledgeService(
     string indexRoot,
     IClock clock,
     ExternalKnowledge? external = null,
-    DecisionMemory? memory = null)
+    DecisionMemory? memory = null,
+    IKnowledgeRefreshStore? refreshes = null)
 {
     // Os totais contam todos.
     public const int MaxListed = 300;
@@ -80,7 +81,8 @@ public sealed class ProjectKnowledgeService(
             // @reference/ e @analysis/ são documentos do motor, não arquivos do projeto: um índice novo os traz e eles não são órfãos.
             indexed is null ? 0 : indexed.Keys.Count(path => !sourcePaths.Contains(path) && !EngineDocument(path)),
             ExternalSources(projectId, externalDocuments, State),
-            new KnowledgeMemory(memoryDocuments.Count, memoryStates.Count(item => item == "indexed"), memoryStates.Count(item => item == "pending"), memoryStates.Count(item => item == "outdated")));
+            new KnowledgeMemory(memoryDocuments.Count, memoryStates.Count(item => item == "indexed"), memoryStates.Count(item => item == "pending"), memoryStates.Count(item => item == "outdated")),
+            refreshes?.Read(projectId)?.Last);
     }
 
     private IReadOnlyList<KnowledgeExternalSource> ExternalSources(

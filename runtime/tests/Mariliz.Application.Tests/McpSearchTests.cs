@@ -16,6 +16,7 @@ namespace Mariliz.Application.Tests;
 public sealed class McpSearchTests : IDisposable
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 14, 12, 0, 0, TimeSpan.Zero);
+    private const string IndexedAt = "2026-11-14T09:00:00+00:00";
     private const string Frete = "public class Frete\n{\n    // calculo de frete do carrinho\n}\n";
     private readonly TempProject _project = TempProject.Dotnet();
     private readonly MemoryAudit _audit = new();
@@ -42,7 +43,7 @@ public sealed class McpSearchTests : IDisposable
     }
 
     private static JsonObject Hit(string path, string hash, string body, int line = 1, string heading = "") =>
-        new() { ["filePath"] = path, ["hash"] = hash, ["heading"] = heading, ["startLine"] = line, ["kind"] = "code", ["body"] = body };
+        new() { ["filePath"] = path, ["hash"] = hash, ["heading"] = heading, ["startLine"] = line, ["kind"] = "code", ["body"] = body, ["indexedAt"] = IndexedAt };
 
     [Fact]
     public void Entrega_o_trecho_com_arquivo_e_linha_e_a_trilha_guarda_o_caminho_sem_o_pedido()
@@ -90,6 +91,9 @@ public sealed class McpSearchTests : IDisposable
         Assert.Equal(3, hit["startLine"]!.GetValue<int>());
         Assert.Equal("Frete", hit["heading"]!.GetValue<string>());
         Assert.True(hit["stale"]!.GetValue<bool>());
+        // Quem recebe o trecho sabe de quando ele é e que veio do projeto, não de uma decisão aprovada nem de outro projeto.
+        Assert.Equal(DateTimeOffset.Parse(IndexedAt), hit["indexedAt"]!.GetValue<DateTimeOffset>());
+        Assert.Equal("discovered", hit["classification"]!.GetValue<string>());
         Assert.Contains("calculo de frete", hit["body"]!.GetValue<string>());
         Assert.Equal(1, structured["withheld"]!.GetValue<int>());
         Assert.True(structured["indexed"]!.GetValue<bool>());
