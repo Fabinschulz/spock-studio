@@ -50,7 +50,8 @@ internal sealed class InvestigationMemory(DecisionMemory? memory, IntegrationHub
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
         budget.CancelAfter(refreshBudget);
         // Fora desta thread: listar as fontes lê os arquivos do projeto sem ponto de cancelamento, e o tempo curto precisa valer também aí.
-        var work = Task.Run(() => refresh.RefreshAsync(projectId, budget.Token), CancellationToken.None);
+        // Pelo caminho rápido: a investigação tem pouco tempo, e a conferência completa já roda quando o projeto abre.
+        var work = Task.Run(() => refresh.RefreshAsync(projectId, budget.Token, KnowledgeRefreshMode.Fast), CancellationToken.None);
         // Largada pelo tempo ou pelo cancelamento, a atualização para no próximo ponto de cancelamento e ninguém mais lê a falha dela.
         _ = work.ContinueWith(static abandoned => _ = abandoned.Exception, TaskContinuationOptions.OnlyOnFaulted);
         try

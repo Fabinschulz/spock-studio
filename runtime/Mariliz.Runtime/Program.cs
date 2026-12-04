@@ -101,7 +101,7 @@ var audit = new ProjectAuditService(engine.Workspace, engine.Clock, engine.Store
 var knowledgeRefreshStore = new FileKnowledgeRefreshStore(engine.DataRoot);
 // A mesma lista de fontes do fluxo (WorkflowContextBuilder): quem sincroniza apaga do índice o que não veio na lista.
 var knowledgeRefresh = new KnowledgeRefreshService(engine.Workspace, new KnowledgeFeed(engine.Files, integrations.ExternalKnowledge, decisionMemory),
-    aiRuntime, aiRuntime, knowledgeRefreshStore, engine.DataRoot, engine.Clock);
+    aiRuntime, aiRuntime, knowledgeRefreshStore, engine.DataRoot, engine.Clock, knowledgeRefreshStore, new GitTrackedReader(engine.Runner));
 // A investigação busca no índice do projeto; o índice que ela mantinha à parte é reconstruível e deixou de ser lido.
 LegacyData.RemoveInvestigationIndex(engine.DataRoot);
 var investigation = new InvestigationService(assistant, integrations, engine.Workspace, aiRuntime, engine.Clock, engine.Store, modelAccess, timeline,

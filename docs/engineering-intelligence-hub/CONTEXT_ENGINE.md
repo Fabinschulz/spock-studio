@@ -147,7 +147,7 @@ Manter FTS5 + BM25 + símbolos + RRF. Nada justifica trocar de tecnologia antes 
 | Problema medido | Proposta | Como provar |
 | --- | --- | --- |
 | Recall@5 0,25 em perguntas reais em português contra código em inglês | Dicionário pt↔en de termos de domínio gerado do próprio projeto (identificadores, títulos de docs, glossário) aplicado na consulta; reformulação (`rewrite-query`, propósito já existe) também no fluxo de engenharia | Recall@5, MRR e NDCG@10 no `spock-questions.json` ampliado |
-| Arquivos acima de 24.000 caracteres indexados só no começo | Indexar o arquivo inteiro em trechos com âncora; marcar corte quando houver | Pergunta cuja resposta está no fim de arquivo longo |
+| Arquivos acima de 24.000 caracteres indexados só no começo (resolvido na PB-2 do [Project Brain](../project-brain/README.md): arquivo inteiro até 400.000 caracteres, com aviso do que foi cortado) | Indexar o arquivo inteiro em trechos com âncora; marcar corte quando houver | Pergunta cuja resposta está no fim de arquivo longo |
 | Projeto grande indexa em várias rodadas (C-08) | Orçamento de indexação separado do de execução; "Indexar tudo" em segundo plano; limite de arquivos em `mariliz.yaml` | Projeto de 2.400 arquivos pesquisável depois de uma ação |
 | `indexed_at` não volta na busca | Devolver `indexedAt` e `classification` por trecho (o runtime já devolve `indexedAt`, e o `focus` usa; `search_project` ainda não repassa à IDE) | Teste de contrato |
 | Busca conceitual fraca | Embeddings (`sqlite-vec` já empacotado) **só** depois de as medidas acima estabilizarem e se o ganho medido justificar o tamanho e a latência (D3) | Mesmo dataset, mesma métrica, antes e depois |

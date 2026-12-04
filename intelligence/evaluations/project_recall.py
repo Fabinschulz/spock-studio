@@ -3,7 +3,7 @@
 O conjunto sintético (``recall.py``) prova que a busca acha o que deve num corpus pequeno; este mede o que a validação real
 mostrou que falta: num projeto grande, nomes de testes em português casam com as palavras da pergunta e empurram o
 arquivo de produção para fora do topo. As fontes seguem as regras do motor (``KnowledgeSources``): arquivos do git,
-mesmas extensões e pastas bloqueadas, texto cortado em 24.000 caracteres e no máximo 2.000 arquivos, os ``.md`` antes.
+mesmas extensões e pastas bloqueadas, o arquivo inteiro até 400.000 caracteres e no máximo 2.000 arquivos, os ``.md`` antes.
 
 Uso: ``python intelligence/evaluations/project_recall.py [raiz do repositório]``.
 """
@@ -29,7 +29,7 @@ _DATASET = Path(__file__).resolve().parent / "datasets" / "spock-questions.json"
 _PROJECT = "p-5b0c4a7e1d2f"
 _LIMIT = 5
 _MAX_FILES = 2_000
-_MAX_CHARS = 24_000
+_MAX_CHARS = rag.MAX_TEXT_CHARS
 _BLOCKED_EXTENSIONS = {
     ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".svg", ".exe", ".dll", ".pdb", ".so", ".dylib", ".zip", ".gz", ".tar",
     ".woff", ".woff2", ".ttf", ".pdf", ".bin", ".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".map", ".lock", ".sqlite",

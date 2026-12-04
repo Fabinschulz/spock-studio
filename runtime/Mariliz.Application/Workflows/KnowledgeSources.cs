@@ -11,7 +11,9 @@ namespace Mariliz.Application.Workflows;
 internal static class KnowledgeSources
 {
     public const int MaxFiles = 2_000;
-    public const int MaxChars = 24_000;
+    // O arquivo entra inteiro. O teto só segura o arquivo fora do comum (dado gerado, log versionado): acima dele entra o começo, e a
+    // tela de conhecimento diz quais foram cortados.
+    public const int MaxChars = 400_000;
     public const int MaxTextChars = 1_500_000;
 
     private static readonly HashSet<string> BlockedExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -45,7 +47,45 @@ internal static class KnowledgeSources
         Secret
     }
 
-    public sealed record Evaluated(string Path, Exclusion Reason, string? Text, string? Hash);
+    /// <param name="Cut">O arquivo passa de <see cref="MaxChars"/>: o texto e o hash são só do começo.</param>
+    public sealed record Evaluated(string Path, Exclusion Reason, string? Text, string? Hash, bool Cut = false);
+
+    /// <summary>O que uma leitura anterior já sabe dos arquivos do projeto, para a seguinte não reler o que não mudou.</summary>
+    /// <param name="Hashes">Arquivos aceitos naquela leitura, com o hash.</param>
+    /// <param name="Withheld">Arquivos que as regras de caminho aceitam e o conteúdo tirou (vazio, binário ou possível segredo).</param>
+    /// <param name="Unchanged">Verdadeiro quando o conteúdo do caminho é o mesmo daquela leitura. Na dúvida, falso: o arquivo é relido.</param>
+    /// <param name="Analysis">Os documentos da análise de arquitetura daquela leitura. Só valem se nenhum arquivo mudou.</param>
+    public sealed record Known(
+        IReadOnlyDictionary<string, string> Hashes,
+        IReadOnlySet<string> Withheld,
+        Func<string, bool> Unchanged,
+        IReadOnlyList<Source>? Analysis = null);
+
+    public sealed record FileScan(IReadOnlyDictionary<string, string> Hashes, IReadOnlySet<string> Withheld)
+    {
+        public bool SameAs(Known known) =>
+            Hashes.Count == known.Hashes.Count && Withheld.SetEquals(known.Withheld)
+            && Hashes.All(file => known.Hashes.TryGetValue(file.Key, out var hash) && hash == file.Value);
+    }
+
+    // A lista de uma rodada: o texto só vai para o que o índice ainda não tem, até o orçamento da rodada.
+    public sealed class Batch(IReadOnlyDictionary<string, string> indexed)
+    {
+        private readonly List<Source> _sources = [];
+        private int _budget = MaxTextChars;
+
+        public IReadOnlyList<Source> Sources => _sources;
+
+        public bool Missing(string path, string hash) => !indexed.TryGetValue(path, out var previous) || previous != hash;
+
+        public bool Add(string path, string hash, string? text)
+        {
+            var send = text is not null && Missing(path, hash) && text.Length <= _budget;
+            if (send) _budget -= text!.Length;
+            _sources.Add(new Source(path, hash, send ? text : null));
+            return send;
+        }
+    }
 
     public static (IReadOnlyList<string> Include, IReadOnlyList<string> Exclude) DeclaredRules(IProjectFiles files)
     {
@@ -56,25 +96,59 @@ internal static class KnowledgeSources
     public static IReadOnlyList<Source> Select(IProjectFiles files, IReadOnlyDictionary<string, string> indexed, IEnumerable<ExternalDocument>? external = null,
         IEnumerable<MemoryDocument>? memory = null)
     {
-        var selected = new List<Source>();
-        var budget = MaxTextChars;
+        var batch = new Batch(indexed);
+        AddFiles(batch, files);
+        foreach (var document in external ?? []) batch.Add(document.Path, document.Hash, document.Text);
+        foreach (var document in memory ?? []) batch.Add(document.Path, document.Hash, document.Text);
+        return batch.Sources;
+    }
 
-        void Add(string path, string hash, string text)
+    /// <summary>
+    /// Põe os arquivos do projeto na lista. Com <paramref name="known"/>, o arquivo que não mudou entra pelo hash que já se conhece,
+    /// sem ser lido; o texto dele só é lido se o índice ainda não tem essa versão.
+    /// </summary>
+    public static FileScan AddFiles(Batch batch, IProjectFiles files, Known? known = null)
+    {
+        var hashes = new Dictionary<string, string>(StringComparer.Ordinal);
+        var withheld = new HashSet<string>(StringComparer.Ordinal);
+        // Um texto relido que não coube encerra as releituras da rodada: os seguintes seriam lidos só para ficar de fora também.
+        var reading = true;
+        foreach (var (path, reason) in Paths(files))
         {
-            var changed = !indexed.TryGetValue(path, out var previous) || previous != hash;
-            var send = changed && text.Length <= budget;
-            if (send) budget -= text.Length;
-            selected.Add(new Source(path, hash, send ? text : null));
-        }
+            if (reason != Exclusion.None) continue;
+            if (known is not null && known.Unchanged(path))
+            {
+                if (known.Withheld.Contains(path))
+                {
+                    withheld.Add(path);
+                    continue;
+                }
+                if (known.Hashes.TryGetValue(path, out var hash) && (!reading || !batch.Missing(path, hash)))
+                {
+                    hashes[path] = hash;
+                    batch.Add(path, hash, null);
+                    continue;
+                }
+            }
 
-        foreach (var file in Evaluate(files).Where(file => file.Reason == Exclusion.None)) Add(file.Path, file.Hash!, file.Text!);
-        foreach (var document in external ?? []) Add(document.Path, document.Hash, document.Text);
-        foreach (var document in memory ?? []) Add(document.Path, document.Hash, document.Text);
-        return selected;
+            var file = ByContent(files, path);
+            if (file.Reason != Exclusion.None)
+            {
+                withheld.Add(path);
+                continue;
+            }
+            hashes[path] = file.Hash!;
+            if (!batch.Add(path, file.Hash!, file.Text) && batch.Missing(path, file.Hash!) && known is not null) reading = false;
+        }
+        return new FileScan(hashes, withheld);
     }
 
     // Na ordem em que o índice recebe (documentação primeiro). Só lê o texto do que passou pelas regras de caminho.
-    public static IEnumerable<Evaluated> Evaluate(IProjectFiles files)
+    public static IEnumerable<Evaluated> Evaluate(IProjectFiles files) =>
+        Paths(files).Select(item => item.Reason == Exclusion.None ? ByContent(files, item.Path) : new Evaluated(item.Path, item.Reason, null, null));
+
+    // O que as regras de caminho e o limite de arquivos decidem, sem abrir arquivo nenhum além dos dois que trazem as regras.
+    private static IEnumerable<(string Path, Exclusion Reason)> Paths(IProjectFiles files)
     {
         var rules = Rules.Read(files);
         var allowed = 0;
@@ -83,16 +157,16 @@ internal static class KnowledgeSources
             var byPath = ByPath(path, rules);
             if (byPath != Exclusion.None)
             {
-                yield return new Evaluated(path, byPath, null, null);
+                yield return (path, byPath);
                 continue;
             }
             if (allowed >= MaxFiles)
             {
-                yield return new Evaluated(path, Exclusion.OverLimit, null, null);
+                yield return (path, Exclusion.OverLimit);
                 continue;
             }
             allowed++;
-            yield return ByContent(files, path);
+            yield return (path, Exclusion.None);
         }
     }
 
@@ -119,19 +193,25 @@ internal static class KnowledgeSources
     {
         var text = files.ReadText(path);
         if (string.IsNullOrWhiteSpace(text) || text.Contains('\0')) return new Evaluated(path, Exclusion.Empty, null, null);
-        if (text.Length > MaxChars) text = text[..MaxChars];
+        var cut = text.Length > MaxChars;
+        // O corte não pode partir um par substituto: a metade solta viraria outro caractere ao gravar.
+        if (cut) text = text[..(char.IsHighSurrogate(text[MaxChars - 1]) ? MaxChars - 1 : MaxChars)];
         if (SecretScanner.ContainsSecret(text)) return new Evaluated(path, Exclusion.Secret, null, null);
-        return new Evaluated(path, Exclusion.None, text, Hashing.Sha256(text));
+        return new Evaluated(path, Exclusion.None, text, Hashing.Sha256(text), cut);
     }
+
+    // Documentos que o motor monta (decisões, fontes externas, referências, análise): nunca são arquivos do projeto.
+    public static bool EngineDocument(string path) =>
+        path.StartsWith(ExternalKnowledge.Prefix, StringComparison.Ordinal) || path.StartsWith(DecisionMemory.Prefix, StringComparison.Ordinal)
+        || path.StartsWith(OrganizationReferences.Prefix, StringComparison.Ordinal)
+        || path.StartsWith(Analysis.ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal);
 
     private static Exclusion ByPath(string path, Rules rules)
     {
         var (ignored, include, exclude) = (rules.Ignored, rules.Include, rules.Exclude);
         if (string.IsNullOrWhiteSpace(path) || path.Contains('\\') || path.Split('/').Contains("..")) return Exclusion.Blocked;
         // O prefixo das fontes externas é só do motor: um arquivo do projeto com esse nome não se passa por dado de terceiros.
-        if (path.StartsWith(ExternalKnowledge.Prefix, StringComparison.Ordinal) || path.StartsWith(DecisionMemory.Prefix, StringComparison.Ordinal)
-            || path.StartsWith(OrganizationReferences.Prefix, StringComparison.Ordinal)
-            || path.StartsWith(Analysis.ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal)) return Exclusion.Blocked;
+        if (EngineDocument(path)) return Exclusion.Blocked;
         var name = path.Split('/')[^1];
         if (BlockedNames.Contains(name) || BlockedExtensions.Contains(System.IO.Path.GetExtension(name)) || BlockedPatterns.Matches(path))
             return Exclusion.Blocked;
