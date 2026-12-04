@@ -255,11 +255,16 @@ public sealed partial class McpServer(string version, IReadOnlyList<McpTool> too
         string text;
         JsonObject? structured = null;
         string? errorCode = null;
+        string? warningCode = null;
         var call = new McpCall(Arguments(parameters!), client, ct);
         var clock = Stopwatch.StartNew();
         try
         {
-            if (tool.Reply is { } reply) (text, structured) = await reply(call);
+            if (tool.Reply is { } reply)
+            {
+                var answered = await reply(call);
+                (text, structured, warningCode) = (answered.Text, answered.Structured, answered.WarningCode);
+            }
             else text = await tool.Call(call);
         }
         catch (McpToolException ex)
@@ -290,10 +295,12 @@ public sealed partial class McpServer(string version, IReadOnlyList<McpTool> too
             IsError = errorCode is not null
         };
         if (errorCode is not null) result.Meta = new JsonObject { [ErrorCodeMeta] = errorCode };
+        else if (warningCode is not null) result.Meta = new JsonObject { [WarningCodeMeta] = warningCode };
         return result;
     }
 
     public const string ErrorCodeMeta = "spock/errorCode";
+    public const string WarningCodeMeta = "spock/warningCode";
 
     // Sem o conteúdo entregue: só quem perguntou, qual ferramenta, de qual projeto, se foi atendida e quanto durou.
     private void RecordCall(string tool, McpCall call, string? errorCode, long durationMs)

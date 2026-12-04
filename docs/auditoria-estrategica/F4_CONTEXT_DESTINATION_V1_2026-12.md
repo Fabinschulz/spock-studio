@@ -31,4 +31,4 @@
 
 ## Próximo
 
-`SOURCE_STALE` em tools MCP, ou Prompt Intelligence com modelo sob política explícita por consumidor.
+~~`SOURCE_STALE` em tools MCP~~ **Feito** — [MCP_SOURCE_STALE_2026-12.md](MCP_SOURCE_STALE_2026-12.md). Em seguida: estender o aviso a PR/bootstrap, ou PI com modelo sob política.
