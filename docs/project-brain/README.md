@@ -672,6 +672,8 @@ O que este plano absorve de outros roadmaps, para não haver dois itens para o m
 | DD-PB-7 | Manter a D3: vetor só com ganho medido | Sim |
 | DD-PB-8 | O processo iniciado pela IDE (servidor MCP) pode atualizar o índice com o aplicativo fechado? Hoje ele só lê o que o aplicativo gravou (`Runtime/McpEntry.cs`) | Sim, só a mesma atualização do aplicativo (mesma lista de fontes e mesmas regras de conhecimento), antes da primeira busca da sessão e registrada na auditoria. Sem isso, o terceiro aceite da PB-1 não fecha. **Respondida em 2026-12-04: liberada.** Implementada como recomendado, com um acréscimo: a conferência se repete quando a última tem mais de 10 minutos (seção 3.2) |
 
+**Decididas pelo dono em 2026-12-04:** DD-PB-2, DD-PB-3, DD-PB-4, DD-PB-5 e DD-PB-6, todas como recomendado na tabela (candidato fora do contexto; promoção entre projetos fechada por padrão; histórico do git sem autor; `.spock/` para o técnico sem dado externo e pasta de dados para o que cita item de integração; IDE propondo só candidato, com auditoria). Isso libera a PB-4 e a PB-6; a PB-7 ainda depende da PB-6.
+
 ## 9. Riscos
 
 | Risco | Efeito | Como reduzir |
