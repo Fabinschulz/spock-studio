@@ -36,9 +36,9 @@ describe('Conexões · visão geral', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Precisam de atenção (2)' })).toBeInTheDocument();
     // Com atenção à vista, conectadas e disponíveis ficam recolhidas (summary, não heading).
     const summaries = [...document.querySelectorAll('summary')].map((node) => node.textContent);
-    expect(summaries).toEqual(expect.arrayContaining(['Conectadas (4)', 'Disponíveis para conectar (3)']));
+    expect(summaries).toEqual(expect.arrayContaining(['Conectadas (4)', 'Disponíveis para conectar (4)']));
     expect(screen.queryByRole('heading', { level: 2, name: 'Conectadas (4)' })).not.toBeInTheDocument();
-    expect(screen.getByText(/9 disponíveis/)).toBeInTheDocument();
+    expect(screen.getByText(/10 disponíveis/)).toBeInTheDocument();
     expect(screen.getByText(/2 precisam de atenção/)).toBeInTheDocument();
   });
 
@@ -113,7 +113,7 @@ describe('Conexões · visão geral', () => {
 
     await userEvent.click(clear);
     expect(await screen.findByRole('heading', { level: 2, name: 'Precisam de atenção (2)' })).toBeInTheDocument();
-    expect(screen.getByText('Disponíveis para conectar (3)').closest('summary')).toBeTruthy();
+    expect(screen.getByText('Disponíveis para conectar (4)').closest('summary')).toBeTruthy();
   });
 
   it('uma fonte que o motor não respondeu é dita, e o resto continua inteiro', async () => {

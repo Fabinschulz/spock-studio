@@ -5,7 +5,7 @@ using Mariliz.Infrastructure.Integrations;
 
 namespace Mariliz.Infrastructure;
 
-// Só o id do gateway allowlisted — nunca uma URL. Arquivo ilegível = sem escolha (volta ao padrão do catálogo).
+// Só o id do gateway allowlisted, nunca uma URL. Arquivo ilegível = sem escolha (volta ao padrão do catálogo).
 public sealed class FileCompatibleGatewayStore(string dataRoot) : IModelCompatibleGatewayStore
 {
     private readonly object _gate = new();
