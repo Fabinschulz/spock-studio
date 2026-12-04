@@ -227,15 +227,12 @@ ul.facts {
 
 .lifecycle {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  // Cada etapa precisa de largura para o rótulo mais longo ("Prepara a mudança") caber dentro do chip.
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
-
-  @media (max-width: 40rem) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 .stage {

@@ -69,9 +69,14 @@ describe('Agentes de IA · Usar na IDE', () => {
     expect(snippet).toHaveTextContent(
       `claude mcp add --scope user ${scopedServerName(loja)} -- "${ENGINE}" mcp --project ${loja.projectId}`
     );
-    expect(within(section).getByText('Resumo do projeto')).toBeInTheDocument();
+    // O catálogo das ferramentas é longo: fica num painel lateral, aberto pelo botão.
+    expect(within(section).queryByText('Resumo do projeto')).not.toBeInTheDocument();
+    await userEvent.click(within(section).getByRole('button', { name: 'Ver as ferramentas e o que cada uma faz' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Ferramentas que a IDE passa a enxergar' });
+    expect(within(drawer).getByText('Resumo do projeto')).toBeInTheDocument();
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Fechar o detalhe' }));
 
-    await userEvent.click(within(section).getByRole('button', { name: 'Cursor' }));
+    await userEvent.click(await within(section).findByRole('button', { name: 'Cursor' }));
     const cursor = within(section).getByLabelText('Configuração para Cursor');
     expect(JSON.parse(cursor.textContent ?? '')).toEqual({
       mcpServers: { [scopedServerName(loja)]: { command: ENGINE, args: ['mcp', '--project', loja.projectId] } }
