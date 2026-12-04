@@ -105,6 +105,24 @@ public sealed class IdeLevelTests : IDisposable
         Assert.NotEqual(open.ContextVersion, closed.ContextVersion);
     }
 
+    // F4 v1: o mesmo vínculo fechado à IDE continua visível no consumidor App (tela/CLI).
+    [Fact]
+    public async Task Consumidor_app_ve_a_fonte_fechada_para_a_ide()
+    {
+        var integration = await _h.LinkGitHubAsync();
+        Seed(integration);
+        _h.Hub.Projects.Configure(_h.ProjectId, integration.Id, null, null, IdeLevel.None);
+
+        var forIde = Engine().Compose(_h.ProjectId, ContextIntents.Bootstrap, consumer: ContextConsumer.Ide);
+        var forApp = Engine().Compose(_h.ProjectId, ContextIntents.Bootstrap, consumer: ContextConsumer.App);
+
+        Assert.DoesNotContain(FakeGitHub.Repository, forIde.Text);
+        Assert.Contains(FakeGitHub.Repository, forApp.Text);
+        Assert.Contains(forApp.Items, item => item.Section == "connections" && item.Ref == integration.Id);
+        Assert.DoesNotContain("contexto fechado para a IDE", forApp.Text);
+        Assert.Equal(forIde.ContextVersion, forApp.ContextVersion);
+    }
+
     [Fact]
     public async Task Pacote_com_fonte_aberta_diz_que_a_ide_recebe_so_numeros_e_nunca_traz_titulos()
     {

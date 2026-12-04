@@ -109,7 +109,8 @@ public sealed partial class ContextEngine
         int ClosedForIde,
         IReadOnlyList<CloudProjectLink> CloudLinks,
         string? StableId,
-        FocusResolution? Focus = null);
+        FocusResolution? Focus = null,
+        ContextConsumer Consumer = ContextConsumer.Ide);
 
     /// <param name="Items">Em ordem de prioridade: se o orçamento apertar, saem os do fim.</param>
     /// <param name="VersionParts">O que é declarado ou aprovado e não está na versão-base do pacote.</param>

@@ -191,7 +191,9 @@ public sealed class CliRunner(
         int? budget = args.Single("--budget") is { } value
             ? int.TryParse(value, out var tokens) ? tokens : throw new CliUsageException("--budget precisa ser um número de tokens.")
             : null;
-        var package = await engine.ComposeAsync(projectId, args.Single("--intent") ?? ContextIntents.Bootstrap, budget, args.Single("--focus"), ct);
+        // CLI humana: consumidor App (vê vínculos fechados à IDE). MCP/hooks continuam no padrão Ide.
+        var package = await engine.ComposeAsync(projectId, args.Single("--intent") ?? ContextIntents.Bootstrap, budget, args.Single("--focus"), ct,
+            ContextConsumer.App);
         if (_json) { WriteJson(JournalJson.Node(package)); return ExitOk; }
         stdout.Write(package.Text);
         stderr.WriteLine($"{package.UsedTokens} de {package.BudgetTokens} tokens · {package.Items.Count} itens · {package.Omitted.Count} de fora · {package.ContextVersion}");

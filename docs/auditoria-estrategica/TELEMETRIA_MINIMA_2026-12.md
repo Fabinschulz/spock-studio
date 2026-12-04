@@ -30,4 +30,5 @@
 ## Próximo
 
 ~~MCP resources + `contextVersion`~~ **Feito** — [MCP_CONTEXT_RESOURCES_2026-12.md](MCP_CONTEXT_RESOURCES_2026-12.md).  
-~~Prompt Intelligence v1~~ **Feito** — [PROMPT_INTELLIGENCE_V1_2026-12.md](PROMPT_INTELLIGENCE_V1_2026-12.md). Em seguida: PoC embeddings se o dataset lexical pedir, ou Agent Runtime.
+~~Prompt Intelligence v1~~ **Feito** — [PROMPT_INTELLIGENCE_V1_2026-12.md](PROMPT_INTELLIGENCE_V1_2026-12.md).  
+~~F4 ContextConsumer~~ **Feito** — [F4_CONTEXT_DESTINATION_V1_2026-12.md](F4_CONTEXT_DESTINATION_V1_2026-12.md). Em seguida: PI com modelo sob política, ou `SOURCE_STALE` em MCP.
