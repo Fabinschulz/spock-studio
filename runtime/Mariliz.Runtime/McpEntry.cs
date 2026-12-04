@@ -55,6 +55,8 @@ internal static class McpEntry
             authorizer => composition.IacState(authorizer, cloud: null, new LocalProjectFilesFactory(), new FileRunStore(dataRoot), new RunTracker()),
             new LocalProjectFilesFactory());
         var tokenizers = new TiktokenTokenizers();
+        ContextEngine ContextFactory(WorkspaceAuthorizer workspace) =>
+            ContextComposition.Engine(workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition, runtime);
         var tools = new ProjectContextTools(
             workspaces,
             new LocalProjectFilesFactory(),
@@ -67,7 +69,9 @@ internal static class McpEntry
             dataRoot,
             audit,
             workspace => composition.Management(workspace, LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport), forIde: true),
-            workspace => ContextComposition.Engine(workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition, runtime));
+            ContextFactory);
+        // O mesmo pacote do bootstrap, anexável por URI; a invalidação usa o contextVersion (notifications/resources/list_changed).
+        var contextResources = new McpContextResources(workspaces, ContextFactory, workingDirectory, options.Scope);
         // O Boot da IDE: só leitura e nível 0, montado por chamada (BootComposition).
         var bootTool = new BootTool(workspaces,
             (workspace, projectId) => BootComposition.Create(projectId, workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition),
@@ -96,7 +100,8 @@ internal static class McpEntry
             await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. assessment.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. reviewChanges.Tools(), .. delivery.Tools(), .. iac.Tools(), .. gitChanges.Tools(), .. pullRequests.Tools()], audit,
                 () => new McpProjectResolver(workspaces(), workingDirectory, options.Scope).Current()?.ProjectId,
                 // As leituras de nuvem dependem do que o projeto liberou: a lista é relida a cada tools/list e a IDE é avisada da mudança.
-                liveTools: cloud.Tools)
+                liveTools: cloud.Tools,
+                resources: contextResources)
                 .RunStdioAsync(ct);
         }
         catch (OperationCanceledException)
