@@ -22,7 +22,7 @@ public sealed partial class ContextIntentsTests
 {
     private const string OrderFile = "src/Orders/OrderService.cs";
     private const string OrderCode = "public class OrderService\n{\n    public Order Create() => new();\n}\n";
-    private const string ItemDescription = "Cobrar o frete por região.\nCritério: o frete aparece antes do pagamento.";
+    private const string ItemDescription = "Cobrar o frete por região.\n\nCritérios de aceite\n- O frete aparece antes do pagamento\n- O valor respeita a região";
 
     // O índice que o Python do aplicativo monta, trocado por respostas prontas: o que importa aqui é o que o engine faz com elas.
     private sealed class FakeIndex(params JsonObject[] hits) : IKnowledgeSearchRuntime
@@ -372,7 +372,7 @@ public sealed partial class ContextIntentsTests
 
         Assert.Equal(new ContextFocusInfo(ContextFocusKinds.Item, "APP-123"), package.Focus);
         var focus = In(package, "focus");
-        Assert.Equal(3, focus.Count);
+        Assert.Equal(4, focus.Count);
         var metadata = focus[1];
         Assert.Equal(("jira", "APP-123", ContextClassifications.Integration, ContextFreshness.Fresh), (metadata.Source, metadata.Ref, metadata.Classification, metadata.Freshness));
         Assert.Equal(_h.Clock.UtcNow.AddHours(-2), metadata.ObservedAt);
@@ -387,6 +387,11 @@ public sealed partial class ContextIntentsTests
         var description = focus[2];
         Assert.Contains($"<<<\n{delivered}\n>>>", description.Text);
         Assert.Equal(($"APP-123#description", ContextClassifications.Integration), (description.Ref, description.Classification));
+        var criteria = focus[3];
+        Assert.Equal(("APP-123#acceptanceCriteria", ContextClassifications.Integration), (criteria.Ref, criteria.Classification));
+        Assert.Contains("O frete aparece antes do pagamento", criteria.Text);
+        Assert.Equal(["O frete aparece antes do pagamento", "O valor respeita a região"],
+            reply.Structured!["items"]![0]!["acceptanceCriteria"]!["items"]!.AsArray().Select(node => node!.GetValue<string>()));
 
         Assert.Equal("APP-123 Cobrar frete por região", index.Request!["query"]!.GetValue<string>());
         Assert.Equal("docs/frete.md:1 (Frete): \"# Frete Cobrança por região.\"", Assert.Single(Evidence(package)).Text);
