@@ -444,4 +444,5 @@ Em relação a copilots genéricos (IDE chat, wrappers de LLM):
 8. ~~MCP resources + `contextVersion`~~ **Feito em 2026-12-04** — [MCP_CONTEXT_RESOURCES_2026-12.md](MCP_CONTEXT_RESOURCES_2026-12.md).  
 9. ~~Prompt Intelligence v1 (brief+evidência, sem modelo)~~ **Feito em 2026-12-04** — [PROMPT_INTELLIGENCE_V1_2026-12.md](PROMPT_INTELLIGENCE_V1_2026-12.md).  
 10. ~~F4 política por destino v1 (`ContextConsumer`)~~ **Feito em 2026-12-04** — [F4_CONTEXT_DESTINATION_V1_2026-12.md](F4_CONTEXT_DESTINATION_V1_2026-12.md).  
-11. Prompt Intelligence com modelo sob política por consumidor; `SOURCE_STALE` em MCP; embeddings só se o lexical regredir; Agent Runtime depois.
+11. ~~`SOURCE_STALE` em MCP (aviso)~~ **Feito em 2026-12-04** — [MCP_SOURCE_STALE_2026-12.md](MCP_SOURCE_STALE_2026-12.md) (`spock_work_item_context`).  
+12. Estender `SOURCE_STALE` a PR/bootstrap; Prompt Intelligence com modelo sob política; embeddings só se o lexical regredir; Agent Runtime depois.
