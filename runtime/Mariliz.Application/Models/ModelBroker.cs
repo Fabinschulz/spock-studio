@@ -17,7 +17,15 @@ public sealed record ModelUsage(int Calls, int InputTokens, int OutputTokens, do
     public static readonly ModelUsage None = new(0, 0, 0, 0);
 }
 
-public sealed record ModelCallRecord(string AgentId, string Purpose, string Model, string ModelVersion, string PromptHash, int InputTokens, int OutputTokens);
+public sealed record ModelCallRecord(
+    string AgentId,
+    string Purpose,
+    string Model,
+    string ModelVersion,
+    string PromptHash,
+    int InputTokens,
+    int OutputTokens,
+    double CostUsd = 0);
 
 public interface IModelAccess
 {
@@ -33,7 +41,7 @@ public interface IModelAccess
     IReadOnlyList<ModelCallRecord> Calls(string executionId);
 }
 
-// O orçamento de tokens é cobrado antes e depois de cada chamada. Sem custo em dinheiro: o teto da D4 é de tokens.
+// O orçamento de tokens é cobrado antes e depois de cada chamada. O teto continua em tokens; costUsd é estimativa local (ModelPrices), não fatura.
 public sealed partial class ModelBroker(ModelGateway gateway)
 {
     public const string Schema = "ai.model.request.v1";
@@ -118,7 +126,8 @@ public sealed partial class ModelBroker(ModelGateway gateway)
             throw;
         }
 
-        grant.Settle(chat.MaxTokens, new ModelCallRecord(agentId, purpose, completion.Model, completion.ModelVersion, completion.PromptHash, completion.InputTokens, completion.OutputTokens));
+        grant.Settle(chat.MaxTokens, new ModelCallRecord(agentId, purpose, completion.Model, completion.ModelVersion, completion.PromptHash,
+            completion.InputTokens, completion.OutputTokens, completion.CostUsd));
         return new BrokerReply(200, new JsonObject
         {
             ["schema"] = "ai.model.response.v1",
@@ -128,7 +137,7 @@ public sealed partial class ModelBroker(ModelGateway gateway)
             ["modelVersion"] = completion.ModelVersion,
             ["inputTokens"] = completion.InputTokens,
             ["outputTokens"] = completion.OutputTokens,
-            ["costUsd"] = 0.0
+            ["costUsd"] = completion.CostUsd
         });
     }
 
@@ -192,6 +201,7 @@ public sealed partial class ModelBroker(ModelGateway gateway)
         private int _reserved;
         private int _input;
         private int _output;
+        private double _costUsd;
         private readonly List<ModelCallRecord> _records = [];
 
         public string ExecutionId { get; } = executionId;
@@ -219,13 +229,14 @@ public sealed partial class ModelBroker(ModelGateway gateway)
                 _reserved -= maxTokens;
                 _input += record.InputTokens;
                 _output += record.OutputTokens;
+                _costUsd += record.CostUsd;
                 _records.Add(record);
             }
         }
 
         public ModelUsage Usage()
         {
-            lock (_gate) return new ModelUsage(_records.Count, _input, _output, 0);
+            lock (_gate) return new ModelUsage(_records.Count, _input, _output, Math.Round(_costUsd, 6, MidpointRounding.AwayFromZero));
         }
 
         public IReadOnlyList<ModelCallRecord> Records()

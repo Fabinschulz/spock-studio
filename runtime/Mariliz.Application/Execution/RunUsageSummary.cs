@@ -4,7 +4,7 @@ using Mariliz.Application.Workspace;
 namespace Mariliz.Application.Execution;
 
 // Só lê o diário, e só o que ele guarda: Boot (segundo estágio), desenho de IaC com IA e revisão de código não gravam uso ali e ficam fora desta soma.
-// Em tokens, nunca em dinheiro (D4): sem tabela de preços, o custo em dólar é nulo, e dizer isso é parte do resultado.
+// Tokens sempre; costUsd é estimativa local (ModelPrices) a partir do modelo gravado — não é fatura do provedor.
 public sealed class RunUsageSummary(IRunStore store)
 {
     // Quem escolhe os projetos é o chamador (autorizados, como em run.list). O período filtra pelo início da execução, nos dois extremos incluídos.
@@ -55,7 +55,7 @@ public sealed class RunUsageSummary(IRunStore store)
                     ["byModel"] = row.Tally.ByModel()
                 }).ToArray()),
             ["byModel"] = total.ByModel(),
-            ["costUsd"] = null
+            ["costUsd"] = Math.Round(total.CostUsd, 6, MidpointRounding.AwayFromZero)
         };
     }
 

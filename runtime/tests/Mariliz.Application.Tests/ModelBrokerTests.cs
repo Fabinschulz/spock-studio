@@ -133,7 +133,7 @@ public class ModelBrokerTests
         Assert.Equal("gpt-4o-mini-2024-07-18", reply.Body["modelVersion"]!.GetValue<string>());
         Assert.Equal(812, reply.Body["inputTokens"]!.GetValue<int>());
         Assert.Equal(120, reply.Body["outputTokens"]!.GetValue<int>());
-        Assert.Equal(0, reply.Body["costUsd"]!.GetValue<double>());
+        Assert.Equal(ModelPrices.EstimateUsd(ModelProviders.OpenAi.DefaultModel, 812, 120), reply.Body["costUsd"]!.GetValue<double>());
         Assert.True(ContractFiles.IsValid(ContractFiles.Schema("intelligence", "ai.model.response.v1.schema.json"), reply.Body));
     }
 
@@ -224,7 +224,8 @@ public class ModelBrokerTests
 
         var usage = broker.Close(ExecutionId);
 
-        Assert.Equal(new ModelUsage(2, 100, 50, 0), usage);
+        var expectedCost = ModelPrices.EstimateUsd(ModelProviders.OpenAi.DefaultModel, 50, 25) * 2;
+        Assert.Equal(new ModelUsage(2, 100, 50, expectedCost), usage);
         Assert.Equal(usage, broker.Close(ExecutionId));
         Assert.Equal(401, (await broker.HandleAsync(token, Request(), default)).HttpStatus);
         Assert.Equal(ModelUsage.None, broker.Close("ex-000000000000"));

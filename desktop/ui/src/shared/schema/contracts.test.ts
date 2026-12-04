@@ -470,7 +470,7 @@ describe('contrato da central de execuções (fixtures do motor)', () => {
     ]);
   });
 
-  it('uso de modelo em tokens, por projeto e por modelo, com o custo em dinheiro explicitamente nulo', () => {
+  it('uso de modelo em tokens, por projeto e por modelo, com custo estimado local', () => {
     const parsed = runUsageSchema.parse(runUsage);
     expect(parsed.totals).toEqual({
       runs: 3,
@@ -479,7 +479,7 @@ describe('contrato da central de execuções (fixtures do motor)', () => {
       outputTokens: 1350,
       runsWithoutBreakdown: 1
     });
-    expect(parsed.costUsd).toBeNull();
+    expect(parsed.costUsd).toBe(0.002145);
     expect(parsed.byProject.map((project) => project.projectId)).toEqual(['p-000000000002', 'p-000000000001']);
     expect(parsed.byProject[0]).toMatchObject({ runs: 2, sharedRuns: 1 });
     expect(parsed.byModel[0]).toMatchObject({
@@ -719,7 +719,7 @@ describe('contrato da conexão do modelo (fixtures do motor)', () => {
   it('um provedor sem chave diz "none" e não traz proteção nem conferência', () => {
     const parsed = modelConnectionSchema.parse(modelConnection);
     const without = parsed.providers.filter((provider) => !provider.configured);
-    expect(without.map((provider) => provider.id)).toEqual(['anthropic', 'google']);
+    expect(without.map((provider) => provider.id)).toEqual(['anthropic', 'google', 'compatible']);
     expect(without.every((provider) => provider.status === 'none' && provider.protection === null)).toBe(true);
     expect(without.every((provider) => !provider.isDefault && provider.checkedAt === null)).toBe(true);
   });
