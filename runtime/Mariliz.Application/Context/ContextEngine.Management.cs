@@ -39,7 +39,7 @@ public sealed partial class ContextEngine
         ProjectMilestones milestones;
         try
         {
-            var service = sources!.Management!();
+            var service = sources!.Management!(s.Consumer);
             metrics = service.Metrics(s.ProjectId, null);
             risks = service.Risks(s.ProjectId);
             milestones = service.Milestones(s.ProjectId);
@@ -98,7 +98,11 @@ public sealed partial class ContextEngine
     {
         var withItems = shown.Where(risk => risk.Items.Count > 0).ToList();
         if (withItems.Count == 0) return;
-        if (!s.Links.All(link => link.Policy.Ide >= IdeLevel.Items))
+        // No App, Ide.None entra no pacote mas não decide o nível de título; só as fontes abertas à IDE.
+        var titleGate = s.Consumer == ContextConsumer.App
+            ? s.Links.Where(link => link.Policy.Ide != IdeLevel.None).ToList()
+            : s.Links;
+        if (titleGate.Count == 0 || !titleGate.All(link => link.Policy.Ide >= IdeLevel.Items))
         {
             limitations.Add("Os títulos dos itens de cada risco só saem quando todas as fontes liberam o nível 'items' à IDE; aqui só os números.");
             return;

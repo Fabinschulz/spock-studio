@@ -55,7 +55,8 @@ public sealed partial class ContextEngine(
         ("warnings", "Avisos")
     ];
 
-    public ContextPackage Compose(string projectId, string intent, int? budgetTokens = null) => Build(projectId, intent, budgetTokens, null);
+    public ContextPackage Compose(string projectId, string intent, int? budgetTokens = null, ContextConsumer consumer = ContextConsumer.Ide) =>
+        Build(projectId, intent, budgetTokens, null, consumer);
 
     // A autorização vem antes de tudo, e o orçamento e a intenção antes de qualquer leitura (o foco, em ComposeAsync, também).
     private int Check(string projectId, string intent, int? budgetTokens)
@@ -70,7 +71,7 @@ public sealed partial class ContextEngine(
         return budget;
     }
 
-    private ContextPackage Build(string projectId, string intent, int? budgetTokens, FocusResolution? focus)
+    private ContextPackage Build(string projectId, string intent, int? budgetTokens, FocusResolution? focus, ContextConsumer consumer)
     {
         var budget = Check(projectId, intent, budgetTokens);
 
@@ -80,9 +81,11 @@ public sealed partial class ContextEngine(
         var naming = workspace.NamingOf(projectId);
         var status = harness.Inspect(projectId);
         var allLinks = integrations?.Projects.List(projectId) ?? [];
-        // Fonte fechada para a IDE não aparece nem pelo nome: o pacote só diz quantas ficaram de fora.
-        var links = allLinks.Where(link => link.Policy.Ide != IdeLevel.None).ToList();
-        var closedForIde = allLinks.Count - links.Count;
+        // F4: a IDE não vê fonte com IdeLevel.None nem pelo nome; a tela (App) vê o vínculo e a política.
+        var links = consumer == ContextConsumer.Ide
+            ? allLinks.Where(link => link.Policy.Ide != IdeLevel.None).ToList()
+            : allLinks;
+        var closedForIde = consumer == ContextConsumer.Ide ? allLinks.Count - links.Count : 0;
         var cloudLinks = cloud?.Projects.List(projectId) ?? [];
         var limitations = new List<string>();
         var candidates = new List<ContextItem>();
@@ -109,7 +112,7 @@ public sealed partial class ContextEngine(
         }
         else if (intent is not ContextIntents.Bootstrap)
         {
-            var scope = new IntentScope(projectId, now, naming, status, stored, versions, allLinks, links, closedForIde, cloudLinks, stableId, focus);
+            var scope = new IntentScope(projectId, now, naming, status, stored, versions, allLinks, links, closedForIde, cloudLinks, stableId, focus, consumer);
             var composed = intent switch
             {
                 ContextIntents.Development => Development(scope),

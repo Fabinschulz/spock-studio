@@ -329,7 +329,7 @@ Horizontes: **H0** fundação (0–6 sem) · **H1** inteligência (6–14 sem) �
 
 | Item | Sucesso |
 | --- | --- |
-| Intelligence Core API estável + política por destino | Mesmo pacote para UI, workflow e MCP |
+| Intelligence Core API estável + política por destino | **Parcial v1** (`F4_CONTEXT_DESTINATION_V1_2026-12.md`): `ContextConsumer` Ide/App; YAML multi-destino ainda aberto |
 | PoC embeddings `sqlite-vec` com A/B no dataset real | Só adota se ganho ≥ meta |
 | Memória estratificada (sessão / tarefa / projeto / arquitetural / operacional) com classes de confiança | Hipótese ≠ decisão |
 | Model Hub: fallback + endpoint OpenAI-compatible allowlisted + custo estimado | **Feito** (`MODEL_HUB_V1_2026-12.md`, `MODEL_HUB_COMPATIBLE_2026-12.md`, `MODEL_HUB_COST_2026-12.md`) |
@@ -443,4 +443,5 @@ Em relação a copilots genéricos (IDE chat, wrappers de LLM):
 7. ~~Telemetria mínima~~ **Feito em 2026-12-04** — [TELEMETRIA_MINIMA_2026-12.md](TELEMETRIA_MINIMA_2026-12.md).  
 8. ~~MCP resources + `contextVersion`~~ **Feito em 2026-12-04** — [MCP_CONTEXT_RESOURCES_2026-12.md](MCP_CONTEXT_RESOURCES_2026-12.md).  
 9. ~~Prompt Intelligence v1 (brief+evidência, sem modelo)~~ **Feito em 2026-12-04** — [PROMPT_INTELLIGENCE_V1_2026-12.md](PROMPT_INTELLIGENCE_V1_2026-12.md).  
-10. PoC embeddings se o dataset lexical pedir; Prompt Intelligence com modelo sob política; Agent Runtime depois.
+10. ~~F4 política por destino v1 (`ContextConsumer`)~~ **Feito em 2026-12-04** — [F4_CONTEXT_DESTINATION_V1_2026-12.md](F4_CONTEXT_DESTINATION_V1_2026-12.md).  
+11. Prompt Intelligence com modelo sob política por consumidor; `SOURCE_STALE` em MCP; embeddings só se o lexical regredir; Agent Runtime depois.
