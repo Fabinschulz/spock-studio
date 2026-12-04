@@ -711,8 +711,8 @@ telas novas não foram vistas ao vivo.
   e execuções, sem as mudanças do perfil (o serviço da tela exige o de análise do projeto), sem as sincronizações e os riscos
   (o histórico de risco guarda o que a fonte fechada produziu e não passa pela política do vínculo); (4) a evidência do foco buscar
   pelos termos do nome do foco (aproximação) em vez de um filtro por caminho no índice, que pediria mudar o contrato
-  `ai.knowledge.search.v1`; (5) `search_project` passar a devolver o `indexedAt` que o runtime já manda (a mudança é pequena, mas
-  altera o contrato dessa ferramenta).
+  `ai.knowledge.search.v1`; (5) `search_project` devolver o `indexedAt` que o runtime já manda: feito na PB-1 do
+  [Project Brain](../project-brain/README.md), junto com a classificação de cada trecho; o contrato da ferramenta mudou.
 - **Estabilidade dos testes.** O `LoopbackAiRuntime` ainda tem `PingTimeout` de 5 s e `HttpClient.Timeout` de 10 s, e o
   `AiRuntimeHealthTests` assume cancelamento em menos de 12 s: sob carga extrema podem oscilar (nenhuma falha vista). O prazo de
   subida do Python (20 s no produto) é ampliável pela variável `MARILIZ_AI_STARTUP_SECONDS` (1 a 600 s); a suíte a define como
