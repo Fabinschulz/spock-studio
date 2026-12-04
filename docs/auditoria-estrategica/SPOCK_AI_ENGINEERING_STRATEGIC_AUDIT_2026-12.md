@@ -181,7 +181,7 @@ Legenda: **I** implementado · **P** parcial · **N** inexistente · **X** não 
 | Knowledge | Memória estratificada (sessão/tarefa/org) | P | Decisões + índice; sem camadas formais |
 | Context | Context Engine multi-intenção | I | 7 intenções |
 | Context | Pacote orçado por tokens | I | |
-| Context | Prompt Intelligence automático | P | Boot/capability matching; sem rewrite completo |
+| Context | Prompt Intelligence automático | P | v1: `spock_prompt_brief` + Boot; sem rewrite por modelo |
 | MCP | Spock como servidor | I | Rico |
 | MCP | Spock como cliente | N | Inventário só |
 | MCP | Isolamento por projeto | I | Obrigatório |
@@ -339,7 +339,7 @@ Horizontes: **H0** fundação (0–6 sem) · **H1** inteligência (6–14 sem) �
 
 | Item | Sucesso |
 | --- | --- |
-| Prompt Intelligence (expansão preservando intenção) | Pedido vago → spec com evidências do projeto |
+| Prompt Intelligence (expansão preservando intenção) | **Parcial v1** (`PROMPT_INTELLIGENCE_V1_2026-12.md`): `spock_prompt_brief` sem modelo; falta expansão com LLM sob política |
 | Workflow de implementação assistida (plano → arquivos → testes → review) no Governance Kernel | Sem escrita fora do plano |
 | Code review evidenciado ligado a work item | `spock_delivery_check` ↔ critérios reais |
 | Project Intelligence: blockers, dependências, confiança da previsão | Respostas com limitações explícitas |
@@ -366,7 +366,7 @@ Horizontes: **H0** fundação (0–6 sem) · **H1** inteligência (6–14 sem) �
 
 
 
-6. Prompt Intelligence (M)  
+6. Prompt Intelligence (M) — **v1 entregue** (`PROMPT_INTELLIGENCE_V1_2026-12.md`; modelo sob política ainda aberto)  
 7. Agent tools + governance (A)  
 8. Webhook automation (A)
 
@@ -425,7 +425,7 @@ Em relação a copilots genéricos (IDE chat, wrappers de LLM):
 | 11 Event-driven | Rotinas internas só; sem webhook ALM |
 | 12 DevOps | IaC/cloud leitura excelentes; ops K8s não |
 | 13 Security | Bom núcleo; falta intelligence contínua |
-| 14 Prompt Intelligence | Parcial (Boot/context); não sistema completo |
+| 14 Prompt Intelligence | v1 MCP brief+evidência ([PROMPT_INTELLIGENCE_V1_2026-12.md](PROMPT_INTELLIGENCE_V1_2026-12.md)); sem rewrite por modelo |
 | 15 IDE integration | Um dos maiores ativos |
 | 16 Eval/observability | Evals existem; observabilidade produção fraca |
 | 17 UX plataforma | Workspace caminha para hubs coerentes; evitar modularização cosmética |
@@ -442,4 +442,5 @@ Em relação a copilots genéricos (IDE chat, wrappers de LLM):
 6. ~~Custo estimado~~ **Feito em 2026-12-04** — [MODEL_HUB_COST_2026-12.md](MODEL_HUB_COST_2026-12.md).  
 7. ~~Telemetria mínima~~ **Feito em 2026-12-04** — [TELEMETRIA_MINIMA_2026-12.md](TELEMETRIA_MINIMA_2026-12.md).  
 8. ~~MCP resources + `contextVersion`~~ **Feito em 2026-12-04** — [MCP_CONTEXT_RESOURCES_2026-12.md](MCP_CONTEXT_RESOURCES_2026-12.md).  
-9. Prompt Intelligence (expansão preservando intenção) ou PoC embeddings se o dataset lexical pedir; Agent Runtime depois.
+9. ~~Prompt Intelligence v1 (brief+evidência, sem modelo)~~ **Feito em 2026-12-04** — [PROMPT_INTELLIGENCE_V1_2026-12.md](PROMPT_INTELLIGENCE_V1_2026-12.md).  
+10. PoC embeddings se o dataset lexical pedir; Prompt Intelligence com modelo sob política; Agent Runtime depois.
