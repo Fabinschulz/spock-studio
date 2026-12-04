@@ -17,7 +17,16 @@ const ITEM_KEYS: Record<string, string> = {
   'settings-updates': 'shell.updates'
 };
 
-export function shellLabel(id: string, fallback: string, t: (key: string) => string): string {
-  const key = AREA_KEYS[id] ?? ITEM_KEYS[id];
+type Translate = (key: string) => string;
+
+// Área e item têm tabelas separadas: o primeiro item de uma área leva o mesmo id dela (ex.: "Resumo do projeto" é
+// `project`), e uma busca única o traduziria como o nome da área.
+export function areaLabel(id: string, fallback: string, t: Translate): string {
+  const key = AREA_KEYS[id];
+  return key ? t(key) : fallback;
+}
+
+export function itemLabel(id: string, fallback: string, t: Translate): string {
+  const key = ITEM_KEYS[id];
   return key ? t(key) : fallback;
 }

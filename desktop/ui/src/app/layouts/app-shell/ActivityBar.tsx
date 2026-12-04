@@ -1,4 +1,4 @@
-import { shellLabel, useLocale } from '@/shared/i18n';
+import { areaLabel, useLocale } from '@/shared/i18n';
 import { CountBadge, Tooltip } from '@mariliz/ui-kit';
 import { Link, useLocation } from 'react-router';
 import styles from './AppShell.module.scss';
@@ -33,7 +33,7 @@ export function ActivityBar({ current, activity }: ActivityBarProps) {
 function AreaLink({ area, active, activity }: { area: NavArea; active: boolean; activity?: NavItem['activity'] }) {
   const { pathname } = useLocation();
   const { t } = useLocale();
-  const label = shellLabel(area.id, area.label, t);
+  const label = areaLabel(area.id, area.label, t);
 
   return (
     <Tooltip title={area.description} placement="right">

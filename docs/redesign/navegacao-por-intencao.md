@@ -73,7 +73,11 @@ O Início responde a uma pergunta: "o que você deseja realizar hoje?". A tela c
 | Rotinas | Os seis modelos em grade, com o botão no pé do cartão, antes do formulário (de 1.531 para 1.214 px) |
 | Relatório | A nota de onde vêm os números fica em um bloco recolhido, no lugar de um parágrafo no fim da tela |
 
-Segurança já cabia em uma tela e não mudou. Para revisar, Portfólio, Andamento, Assistente e Uso de modelos já tinham uma
+| Conexões › Modelos de IA, Visão geral e Agentes na IDE | Os cartões selecionáveis (provedor, conexão, IDE) tinham nome acessível só com o título, mas mostram também selo e descrição (axe `label-content-name-mismatch`). O nome passa a vir do texto visível, no `CatalogCard`, e a propriedade `selectLabel` saiu |
+| Configurações | Diagnóstico, Notificações, Idioma e Atualizações usavam o mesmo ícone de informação; cada item ganhou o seu |
+| Menu da área | O primeiro item de uma área leva o mesmo id dela, e a tradução dos rótulos o mostrava como o nome da área ("Resumo do projeto" saía como "Projeto"). Áreas e itens passaram a ter funções de tradução separadas |
+
+Segurança já cabia em uma tela e não mudou. Notificações, Idioma, Atualizações, Sobre, Nuvem e Serviços já cabiam em uma tela, com o detalhe recolhido. Para revisar, Portfólio, Andamento, Assistente e Uso de modelos já tinham uma
 decisão por vez e o detalhe recolhido: não mudaram.
 
 Texto de apoio longo vai para o painel lateral (`DetailsDrawer`), não para o meio da tela: o botão diz o que há dentro, e
@@ -119,7 +123,9 @@ pedido continua gravando só o que ela aprovar. O acento teal dos cartões é a 
 
 ## 8. Pendências
 
-- Corrigir o nome acessível dos botões de provedor em Conexões › Modelos de IA.
-- Chips de filtro da Biblioteca de capacidades: o axe acusa `label-content-name-mismatch` (o nome não inclui a
-  contagem). Vem do `FilterChip` do `@mariliz/ui-kit`.
-- Ondas seguintes: Gestão e Trabalho; Conexões e Configurações; fluxos de ponta a ponta e relatório final.
+- Chips de filtro com contagem (Biblioteca de capacidades e Conexões › Visão geral): o axe acusa
+  `label-content-name-mismatch`, porque o `FilterChip` do `@mariliz/ui-kit` nomeia "Rótulo (N)" e mostra "Rótulo N".
+  Só se corrige no pacote.
+- `settings/updates-page.tsx` (da master): erro de tipo na linha 64 (`prefs.value` fora da checagem de status) e a regra
+  de lint sobre `setState` dentro de efeito. Não tocado aqui.
+- Fluxos de ponta a ponta (A a E) e relatório final.

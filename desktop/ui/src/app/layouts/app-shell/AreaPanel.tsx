@@ -1,6 +1,6 @@
 import { useProjectSelectionContext } from '@/features/project-selection';
 import { Disclosure } from '@/shared/components';
-import { shellLabel, useLocale } from '@/shared/i18n';
+import { areaLabel, itemLabel, useLocale } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useId, type KeyboardEvent } from 'react';
@@ -28,7 +28,7 @@ export function AreaPanel({ area, badges, overlay, onDismiss }: AreaPanelProps) 
   const { pathname } = useLocation();
   const items = area.items.map((item) => {
     const activity = badges?.[item.id];
-    const labeled = { ...item, label: shellLabel(item.id, item.label, t) };
+    const labeled = { ...item, label: itemLabel(item.id, item.label, t) };
     return activity ? { ...labeled, activity } : labeled;
   });
   // Sem projeto, só o que funciona fica à vista; o resto espera numa seção recolhida, aberta se a tela atual é uma delas.
@@ -50,7 +50,7 @@ export function AreaPanel({ area, badges, overlay, onDismiss }: AreaPanelProps) 
     >
       <div className={styles.panelHeader}>
         <p id={labelId} className={styles.panelTitle}>
-          {shellLabel(area.id, area.label, t)}
+          {areaLabel(area.id, area.label, t)}
         </p>
         {/* O que é do projeto diz de qual: assim se distingue do que vale para o computador todo. */}
         {area.projectScoped && selected ? (
