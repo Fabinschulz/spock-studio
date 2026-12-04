@@ -14,7 +14,6 @@ export interface CatalogCardProps {
   children?: ReactNode;
   selected?: boolean;
   onSelect?: () => void;
-  selectLabel?: string;
   className?: string;
   'aria-expanded'?: boolean;
   'aria-controls'?: string;
@@ -34,7 +33,6 @@ export function CatalogCard({
   children,
   selected = false,
   onSelect,
-  selectLabel,
   className,
   'aria-expanded': ariaExpanded,
   'aria-controls': ariaControls,
@@ -69,11 +67,11 @@ export function CatalogCard({
 
   return (
     <li className={cn(styles.item, selected && styles.selected, className)}>
+      {/* O nome vem do texto visível (título, selo e descrição): WCAG 2.5.3 pede que o nome contenha o que se lê no botão. */}
       <button
         ref={buttonRef}
         type="button"
         className={styles.select}
-        aria-label={selectLabel ?? (typeof title === 'string' ? title : undefined)}
         aria-expanded={ariaExpanded}
         aria-controls={ariaControls}
         onClick={onSelect}

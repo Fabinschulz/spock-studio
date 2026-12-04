@@ -46,7 +46,6 @@ export function ConnectProvider({ providers, busy, feedback, onConnect }: Connec
               onSelect={() => {
                 if (!busy) setChosenId(provider.id);
               }}
-              selectLabel={provider.name}
               badge={provider.id === chosen.id ? <span className={styles.selectedMark}>Selecionado</span> : undefined}
             />
           ))}
