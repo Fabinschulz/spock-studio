@@ -10,7 +10,7 @@ namespace Mariliz.Application.Context;
 
 /// <summary>
 /// Prompt Intelligence App: brief determinístico + expansão por modelo sob <see cref="ContextConsumer.App"/>.
-/// <see cref="ContextConsumer.Ide"/> (MCP) não passa por aqui — permanece na v1 sem modelo.
+/// <see cref="ContextConsumer.Ide"/> (MCP) não passa por aqui: permanece na v1 sem modelo.
 /// </summary>
 public sealed class PromptBriefService(
     WorkspaceAuthorizer workspace,
