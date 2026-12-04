@@ -14,7 +14,7 @@ function formatUsageMeta(period: PeriodId, scoped: boolean, projectName: string 
   return scoped && projectName ? `${projectName} · ${label}` : label;
 }
 
-/** É leitura do diário de execuções: abrir esta tela nunca chama um modelo. Tokens sempre; custo em USD é estimativa local. */
+/** É leitura do diário de execuções: abrir esta tela nunca chama um modelo. Tokens, latência, erros e custo estimado local. */
 export function UsagePage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
   const [period, setPeriod] = useState<PeriodId>(DEFAULT_PERIOD);
   const [onlyProject, setOnlyProject] = useState(false);
@@ -39,9 +39,9 @@ export function UsagePage({ client, project }: { client: EngineClient; project: 
             infraestrutura com IA e a revisão de código.
           </p>
           <p>
-            A medida principal é em tokens. O valor em dólares, quando aparece, é uma estimativa local (tabela do Spock),
-            não a fatura do provedor. O limite de tokens de cada execução fica em{' '}
-            <Link to={pathTo('connectionsModels')}>Conexões › Modelos de IA</Link>.
+            A medida principal é em tokens; latência e execuções com erro vêm do diário (telemetria mínima). O valor em
+            dólares, quando aparece, é estimativa local (tabela do Spock), não a fatura do provedor. O limite de tokens
+            fica em <Link to={pathTo('connectionsModels')}>Conexões › Modelos de IA</Link>.
           </p>
         </>
       }

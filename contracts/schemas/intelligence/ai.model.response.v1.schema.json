@@ -14,6 +14,7 @@
     "inputTokens": { "type": "integer", "minimum": 0 },
     "outputTokens": { "type": "integer", "minimum": 0 },
     "costUsd": { "type": "number", "minimum": 0 },
+    "durationMs": { "type": "integer", "minimum": 0 },
     "error": {
       "type": "object",
       "required": ["code"],

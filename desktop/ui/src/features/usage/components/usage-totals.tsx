@@ -1,6 +1,6 @@
 import type { RunUsage } from '@/shared/schema';
 
-import { formatCount, formatUsd } from '../domain/usage-format';
+import { formatCount, formatDurationMs, formatUsd } from '../domain/usage-format';
 import styles from './usage-totals.module.scss';
 
 /** Número em destaque, rótulo antes dele na ordem do documento: o leitor de tela ouve o que é antes de ouvir quanto. */
@@ -10,7 +10,9 @@ export function UsageTotals({ totals, costUsd }: { totals: RunUsage['totals']; c
     { label: 'Chamadas ao modelo', value: formatCount(totals.calls) },
     { label: 'Tokens de entrada', value: formatCount(totals.inputTokens) },
     { label: 'Tokens de saída', value: formatCount(totals.outputTokens) },
-    { label: 'Custo estimado (USD)', value: formatUsd(costUsd) }
+    { label: 'Custo estimado (USD)', value: formatUsd(costUsd) },
+    { label: 'Latência total', value: formatDurationMs(totals.durationMs ?? 0) },
+    { label: 'Execuções com erro', value: formatCount(totals.failedRuns ?? 0) }
   ];
 
   return (

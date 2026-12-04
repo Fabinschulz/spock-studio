@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /**
  * Espelha `RunUsageSummary` no motor e é conferido contra `contracts/fixtures/runs/run-usage.json`.
- * `costUsd` é estimativa local (tabela do motor), não fatura do provedor; 0 quando não há modelo com preço.
+ * `costUsd` é estimativa local; `durationMs` / `failedRuns` são telemetria mínima.
  */
 
 /** Uso de um modelo. Provedor e modelo nulos são o uso de um diário de antes de o modelo ser gravado. */
@@ -15,7 +15,9 @@ export const modelUsageSchema = z.object({
   inputTokens: z.number(),
   outputTokens: z.number(),
   /** Estimativa local; ausente em fixtures antigas. */
-  costUsd: z.number().nonnegative().optional()
+  costUsd: z.number().nonnegative().optional(),
+  /** Soma das latências das chamadas; 0 ou ausente em diários antigos. */
+  durationMs: z.number().int().nonnegative().optional()
 });
 
 export const projectUsageSchema = z.object({
@@ -27,6 +29,8 @@ export const projectUsageSchema = z.object({
   calls: z.number(),
   inputTokens: z.number(),
   outputTokens: z.number(),
+  durationMs: z.number().int().nonnegative().optional(),
+  failedRuns: z.number().int().nonnegative().optional(),
   byModel: z.array(modelUsageSchema)
 });
 
@@ -37,7 +41,9 @@ export const runUsageSchema = z.object({
     calls: z.number(),
     inputTokens: z.number(),
     outputTokens: z.number(),
-    runsWithoutBreakdown: z.number()
+    runsWithoutBreakdown: z.number(),
+    durationMs: z.number().int().nonnegative().optional(),
+    failedRuns: z.number().int().nonnegative().optional()
   }),
   byProject: z.array(projectUsageSchema),
   byModel: z.array(modelUsageSchema),
