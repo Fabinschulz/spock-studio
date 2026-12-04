@@ -221,7 +221,7 @@ public sealed partial class ContextEngine
         }
 
         if (!found.Indexed)
-            limitations.Add("O índice do projeto ainda não foi montado: o Spock o monta ao revisar o contexto ou rodar uma execução de engenharia. Sem evidência por busca.");
+            limitations.Add("O índice do projeto ainda não foi montado: o Spock o monta quando o projeto é aberto no aplicativo. Sem evidência por busca.");
         else if (found.Found == 0)
             limitations.Add($"Nenhum trecho do índice casa com {Quoted(query, 100)}: a evidência vem de uma busca pelos termos do foco, e o que ela não acha pode existir. Refine com search_project.");
         else

@@ -78,5 +78,18 @@
     "indexed": 0,
     "pending": 0,
     "outdated": 0
+  },
+  "lastRefresh": {
+    "projectId": "p-000000000001",
+    "outcome": "updated",
+    "refreshedAt": "2026-11-11T10:00:00+00:00",
+    "sources": 3,
+    "updated": 2,
+    "removed": 1,
+    "pending": 0,
+    "documents": 3,
+    "chunks": 7,
+    "truncated": 0,
+    "valid": true
   }
 }

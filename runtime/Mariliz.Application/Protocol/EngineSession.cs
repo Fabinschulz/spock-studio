@@ -60,6 +60,7 @@ public sealed class EngineSession
         ManagementAssistant? assistant = null,
         TechnologyProfileService? profiles = null,
         ProjectKnowledgeService? knowledge = null,
+        KnowledgeRefreshService? knowledgeRefresh = null,
         HarnessStatusService? harness = null,
         HarnessRevisionService? revisions = null,
         McpInventoryService? mcp = null,
@@ -130,7 +131,7 @@ public sealed class EngineSession
             cloud is null ? null : new CloudRequestHandler(cloud),
             terraform is null || iacOperations is null || iacState is null || iacGeneration is null ? null
                 : new IacRequestHandler(terraform, iacOperations, iacState, iacGeneration, iacCosts, iacSchedules),
-            profiles is null ? null : new EngineeringRequestHandler(profiles, knowledge, harness, revisions, mcp),
+            profiles is null ? null : new EngineeringRequestHandler(profiles, knowledge, knowledgeRefresh, harness, revisions, mcp),
             boot is null ? null : new BootRequestHandler(boot),
             quality is null || qualityDecisions is null ? null : new QualityRequestHandler(quality, qualityDecisions, integrations is null || workspace is null ? null : new ReviewItemService(workspace, integrations)),
             databases is null ? null : new DatabaseRequestHandler(databases),

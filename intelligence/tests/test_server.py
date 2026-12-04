@@ -100,6 +100,20 @@ class ServerTests(unittest.TestCase):
             self.assertEqual(self.call("/v1/knowledge/search", {**body, "limit": 50}), (400, {"error": "invalid_request"}))
             self.assertEqual(self.call("/v1/knowledge/search", body, token="x" * 32)[0], 401)
 
+    def test_atualizacao_do_indice_responde_json_e_recusa_pedido_sem_fontes(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as root:
+            body = {"schema": "ai.knowledge.sync.v1", "projectId": "p-aaaaaaaaaaaa", "knowledgeRoot": root,
+                    "sources": [{"path": "README.md", "hash": "a" * 64, "text": "# Loja\n\nCalcula o frete.\n"}]}
+            status, result = self.call("/v1/knowledge/sync", body)
+            self.assertEqual(status, 200)
+            self.assertEqual(result["schema"], "ai.knowledge.sync.ack.v1")
+            self.assertEqual((result["updated"], result["documents"], result["pending"]), (1, 1, 0))
+            del body["sources"]
+            self.assertEqual(self.call("/v1/knowledge/sync", body), (400, {"error": "invalid_request"}))
+            self.assertEqual(self.call("/v1/knowledge/sync", {**body, "sources": []}, token="x" * 32)[0], 401)
+
     def test_falha_do_grafo_deixa_rastro_sem_a_mensagem_da_excecao(self) -> None:
         captured = io.StringIO()
         with mock.patch.object(server, "run_cancel", side_effect=RuntimeError("C:/segredo/caminho")):
