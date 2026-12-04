@@ -309,7 +309,7 @@ public sealed partial class CodeReviewService(
                     : $"Harness: {rules.Count} regra(s) presente(s); o texto delas é contexto para os agentes e não é verificado linha a linha pelo motor.");
             }
             if (context is not null)
-                consulted.Add($"Contexto do projeto, versão {context.Compose(projectId, ContextIntents.Bootstrap).ContextVersion}.");
+                consulted.Add($"Contexto do projeto, versão {context.VersionOf(projectId)}.");
         }
         catch (EngineException)
         {

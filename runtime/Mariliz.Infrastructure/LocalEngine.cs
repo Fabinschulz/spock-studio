@@ -55,7 +55,8 @@ public sealed class LocalEngine
         var composition = new EngineComposition(DataRoot, Clock, audit, Runner, IacDistributionPolicy.Unrestricted);
         return new ContextEngine(Workspace, new HarnessStatusService(Workspace, Files, Clock), new FileTechnologyProfileStore(DataRoot), tokenizers, Clock,
             integrations, new CloudHub(new FileCloudStore(DataRoot), new CloudProviderRegistry([]), Workspace, Clock, audit),
-            sources: composition.ContextSources(Workspace, integrations, _search.Value, Files), index: new FileKnowledgeRefreshStore(DataRoot));
+            sources: composition.ContextSources(Workspace, integrations, _search.Value, Files), index: new FileKnowledgeRefreshStore(DataRoot),
+            deliveries: new FileContextDeliveryStore(DataRoot));
     }
 
     /// <summary>Encerra o Python da busca, se o contexto com foco o iniciou. A CLI chama ao fim do comando.</summary>
