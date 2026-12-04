@@ -217,9 +217,17 @@ internal static class KnowledgeSources
         return new Evaluated(path, Exclusion.None, text, Hashing.Sha256(text), cut);
     }
 
-    // Documentos que o motor monta (decisões, fontes externas, referências, análise): nunca são arquivos do projeto.
+    /// <summary>O nome do arquivo (ou o caminho) está entre os que nunca entram no índice: chave, credencial, binário. Só pelo nome, sem abrir nada.</summary>
+    public static bool BlockedByName(string path)
+    {
+        var name = path.Split('/')[^1];
+        return BlockedNames.Contains(name) || BlockedExtensions.Contains(System.IO.Path.GetExtension(name)) || BlockedPatterns.Matches(path);
+    }
+
+    // Documentos que o motor monta (decisões, fontes externas, referências, análise, commits): nunca são arquivos do projeto.
     public static bool EngineDocument(string path) =>
         path.StartsWith(ExternalKnowledge.Prefix, StringComparison.Ordinal) || path.StartsWith(DecisionMemory.Prefix, StringComparison.Ordinal)
+        || path.StartsWith(ActivityDocuments.Prefix, StringComparison.Ordinal)
         || path.StartsWith(OrganizationReferences.Prefix, StringComparison.Ordinal)
         || path.StartsWith(Analysis.ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal);
 

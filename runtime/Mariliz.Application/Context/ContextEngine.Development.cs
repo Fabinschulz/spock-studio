@@ -22,6 +22,7 @@ public sealed partial class ContextEngine
         {
             items.AddRange(focus.Focus);
             items.AddRange(focus.Evidence);
+            items.AddRange(focus.History ?? []);
             limitations.AddRange(focus.Limitations);
             versionParts.Add(focus.VersionPart);
         }
