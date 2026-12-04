@@ -6,6 +6,7 @@ using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Workspace;
 using Mariliz.Application.Audit;
+using Mariliz.Application.Settings;
 
 namespace Mariliz.Application.Management.Assistant;
 
@@ -25,7 +26,8 @@ public sealed class PortfolioAssistant(
     WorkspaceAuthorizer workspace,
     ModelGateway models,
     IntegrationHub hub,
-    IClock clock)
+    IClock clock,
+    ILocalePreferenceStore? locales = null)
 {
     public const int MaxProjects = 10;
     public const int MaxFactsPerProject = 40;
@@ -118,7 +120,10 @@ public sealed class PortfolioAssistant(
     private async Task<ModelAnswer> AnswerAsync(string question, PortfolioEvidence evidence, CancellationToken ct)
     {
         var request = new ChatRequest(
-            [new ChatMessage("system", Instructions), new ChatMessage("user", $"{Facts(evidence)}\n\nPergunta: {question}")],
+            [
+                new ChatMessage("system", AgentLocale.Apply(Instructions, locales?.Get().AgentsLocale)),
+                new ChatMessage("user", $"{Facts(evidence)}\n\nPergunta: {question}")
+            ],
             MaxAnswerTokens,
             JsonObject: true);
         var completion = await models.ChatAsync(request, ct, ModelPurposes.Assistant);

@@ -18,10 +18,10 @@ _TASK = (
 )
 
 
-def messages(goal: str, stacks: list[str], evidence: list[dict]) -> list[dict]:
+def messages(goal: str, stacks: list[str], evidence: list[dict], locale: str | None = None) -> list[dict]:
     stack_line = ", ".join(stacks) if stacks else "nenhuma detectada"
     user = f"Stacks detectadas: {stack_line}\n\n{prompts.request_block(goal)}\n\n{prompts.project_block(evidence)}"
-    return [prompts.system(_TASK), {"role": "user", "content": user}]
+    return [prompts.system(_TASK, locale), {"role": "user", "content": user}]
 
 
 def assess(model: Model, state: dict, can_spend) -> Outcome:
@@ -35,7 +35,7 @@ def assess(model: Model, state: dict, can_spend) -> Outcome:
         model,
         agent_id=AGENT_ID,
         purpose="architecture",
-        messages=messages(state["goal"], list(state["stacks"]), list(state.get("evidence") or [])),
+        messages=messages(state["goal"], list(state["stacks"]), list(state.get("evidence") or []), state.get("agents_locale")),
         max_tokens=MAX_OUTPUT_TOKENS,
         response_schema=IMPACT_SCHEMA,
         parse=parse,

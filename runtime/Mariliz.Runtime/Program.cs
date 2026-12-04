@@ -75,8 +75,10 @@ var decisionStore = new FileDecisionStore(engine.DataRoot);
 var decisionMemory = new DecisionMemory(engine.Workspace, decisionStore);
 var workflowContext = new WorkflowContextBuilder(engine.Workspace, aiRuntime, engine.Files, engine.Runner, engine.DataRoot, integrations.ExternalKnowledge, decisionMemory);
 var permissionRules = new FilePermissionRuleStore(engine.DataRoot, integrations.Audit);
+var localePrefs = new FileLocalePreferenceStore(engine.DataRoot);
+var updatePrefs = new FileUpdatePreferenceStore(engine.DataRoot);
 var workflows = new WorkflowService(engine.Workspace, aiRuntime, engine.Tracker, engine.Clock, engine.Store, workflowContext, modelAccess,
-    new FileEvalRecords(engine.DataRoot), new ProjectActionExecutor(engine.Workspace, engine.Files), permissionRules, integrations.Audit);
+    new FileEvalRecords(engine.DataRoot), new ProjectActionExecutor(engine.Workspace, engine.Files), permissionRules, integrations.Audit, localePrefs);
 // Uma execução que a queda anterior deixou "em andamento" não vai terminar: vira falha antes de qualquer pedido.
 if (WorkflowRecovery.MarkInterrupted(engine.Store, engine.Clock, Console.Error.WriteLine) is > 0 and var interrupted)
     await Console.Error.WriteLineAsync($"{interrupted} execução(ões) interrompida(s) pela queda anterior foram marcadas como falha.");
@@ -88,7 +90,7 @@ integrations.Sync.Finished += (integration, run) =>
 };
 var runs = new RunQueries(engine.Tracker, engine.Store,
     new RunCatalog(engine.Store, engine.Workspace, engine.Tracker, new RunLinkService(engine.Store, engine.Store, integrations, engine.Workspace, engine.Clock)));
-var assistant = new ManagementAssistant(management, integrations, engine.Workspace, models, engine.Clock, engine.Store);
+var assistant = new ManagementAssistant(management, integrations, engine.Workspace, models, engine.Clock, engine.Store, localePrefs);
 var decisions = new DecisionService(engine.Workspace, decisionStore, engine.Store, assistant.Evidence, integrations.Audit, engine.Clock);
 var profileStore = new FileTechnologyProfileStore(engine.DataRoot);
 var profiles = new TechnologyProfileService(engine.Configure, integrations, engine.Workspace, profileStore, engine.Clock);
@@ -97,7 +99,7 @@ var timeline = new ProjectTimelineService(engine.Workspace, engine.Clock, engine
 var audit = new ProjectAuditService(engine.Workspace, engine.Clock, engine.Store, integrations.AuditReader, integrations);
 var investigation = new InvestigationService(assistant, integrations, engine.Workspace, aiRuntime, engine.Clock, engine.Store, modelAccess, timeline,
     decisionMemory, Path.Combine(engine.DataRoot, "investigation-index"));
-var portfolioAssistant = new PortfolioAssistant(assistant, engine.Workspace, models, integrations, engine.Clock);
+var portfolioAssistant = new PortfolioAssistant(assistant, engine.Workspace, models, integrations, engine.Clock, localePrefs);
 // Credenciais da cloud ficam onde o SDK de cada provedor as procura; a trilha é a mesma das integrações.
 var cloud = LocalCloudHub.Create(engine.DataRoot, engine.Workspace, engine.Clock, integrations.Audit);
 var iacRuntimes = composition.IacRuntimes(engine.Workspace);
@@ -127,7 +129,6 @@ var routines = new RoutineService(
     engine.Clock);
 var routineScheduler = new RoutineScheduler(routines, routineStore, engine.Workspace, engine.Clock);
 var notificationPrefs = new FileNotificationPreferenceStore(engine.DataRoot);
-var localePrefs = new FileLocalePreferenceStore(engine.DataRoot);
 var updateChecker = new Mariliz.Application.Settings.UpdateChecker(clock: engine.Clock);
 integrations.Sync.Finished += (integration, execution) =>
 {
@@ -176,20 +177,28 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     routines: routines,
     notifications: notificationPrefs,
     locales: localePrefs,
+    updatePrefs: updatePrefs,
     updates: updateChecker,
     errors: errorReporter);
 var previousRelay = relay.Target;
 relay.Target = (runId, seq, type, data, at) =>
 {
     previousRelay?.Invoke(runId, seq, type, data, at);
-    if (type == "run.completed"
-        && data["state"] is System.Text.Json.Nodes.JsonValue stateNode
-        && stateNode.TryGetValue<string>(out var state)
-        && state == RunStates.Failed
-        && engine.Tracker.Find(runId) is { } failed)
+    if (type != "run.completed"
+        || data["state"] is not System.Text.Json.Nodes.JsonValue stateNode
+        || !stateNode.TryGetValue<string>(out var state)
+        || engine.Tracker.Find(runId) is not { } handle)
     {
-        routineScheduler.HandleEvent(failed.ProjectId, RoutineEventKinds.RunFailed);
+        return;
     }
+
+    // Rotinas não re-disparam run.completed/run.failed para evitar laço entre rotinas.
+    if (handle.Kind == RunKinds.Routine) return;
+
+    if (state == RunStates.Failed)
+        routineScheduler.HandleEvent(handle.ProjectId, RoutineEventKinds.RunFailed);
+    else if (state is RunStates.Completed or RunStates.CompletedWithLimitations)
+        routineScheduler.HandleEvent(handle.ProjectId, RoutineEventKinds.RunCompleted);
 };
 // Drift e rotinas agendadas: uma volta por minuto enquanto o motor vive; falha de uma volta não derruba o laço.
 _ = Task.Run(async () =>

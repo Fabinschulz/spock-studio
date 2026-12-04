@@ -156,6 +156,66 @@ public sealed class RoutineServiceTests : IDisposable
         Assert.DoesNotContain(steps, step => step.CapabilityId == "platform.routines");
     }
 
+    [Fact]
+    public async Task Continua_apos_falha_quando_politica_permite()
+    {
+        var calls = 0;
+        var routines = new RoutineService(_workspace, _registry, new FileRoutineStore(_project.DataDir), _tracker, _runs, _clock);
+        routines.BindEngine(async (method, _, _) =>
+        {
+            await Task.Yield();
+            calls++;
+            if (method.Contains("timeline", StringComparison.Ordinal))
+                throw new EngineException("STEP_FAIL", "falhou de propósito");
+            return new JsonObject { ["method"] = method };
+        });
+
+        var saved = routines.Save(ProjectId, new RoutineDraft(null, "Com continue", null, true,
+        [
+            new RoutineStepDraft("step-a", "platform.timeline", null, RoutineFailurePolicies.Continue),
+            new RoutineStepDraft("step-b", "platform.audit", null)
+        ]));
+        var run = routines.Start(ProjectId, saved.Id);
+        await run.Completion!;
+
+        Assert.Equal(RunStates.Completed, run.State);
+        Assert.Equal(2, calls);
+        Assert.Equal(2, _runs.LoadJournal(ProjectId, run.RunId)!.Steps.Count);
+    }
+
+    [Fact]
+    public async Task Encadeia_saida_do_passo_anterior_no_input()
+    {
+        JsonObject? secondInput = null;
+        var routines = new RoutineService(_workspace, _registry, new FileRoutineStore(_project.DataDir), _tracker, _runs, _clock);
+        routines.BindEngine(async (method, parameters, _) =>
+        {
+            await Task.Yield();
+            if (method.Contains("audit", StringComparison.Ordinal))
+            {
+                secondInput = parameters.DeepClone()!.AsObject();
+                return new JsonObject { ["ok"] = true };
+            }
+            return new JsonObject { ["token"] = "abc-123" };
+        });
+
+        var saved = routines.Save(ProjectId, new RoutineDraft(null, "Com binding", null, true,
+        [
+            new RoutineStepDraft("step-a", "platform.timeline", null),
+            new RoutineStepDraft("step-b", "platform.audit", new JsonObject
+            {
+                ["ref"] = "${steps.step-a.token}"
+            })
+        ]));
+        var run = routines.Start(ProjectId, saved.Id);
+        await run.Completion!;
+
+        Assert.Equal(RunStates.Completed, run.State);
+        Assert.Equal("abc-123", secondInput!["ref"]!.GetValue<string>());
+        Assert.Equal("manual", run.Result!["trigger"]!.GetValue<string>());
+        Assert.Equal(saved.Id, _runs.LoadJournal(ProjectId, run.RunId)!.RoutineId);
+    }
+
     private static void WriteFixture(JsonNode node)
     {
         if (Environment.GetEnvironmentVariable("MARILIZ_UPDATE_GOLDEN") != "1") return;
