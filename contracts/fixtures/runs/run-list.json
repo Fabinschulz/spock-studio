@@ -18,7 +18,11 @@
       "operations": 0,
       "pending": 0,
       "notApplied": 0,
-      "tokens": null
+      "tokens": null,
+      "trigger": null,
+      "triggerDetail": null,
+      "routineId": null,
+      "routineName": null
     },
     {
       "runId": "run-2",
@@ -38,7 +42,11 @@
       "operations": 0,
       "pending": 0,
       "notApplied": 0,
-      "tokens": null
+      "tokens": null,
+      "trigger": null,
+      "triggerDetail": null,
+      "routineId": null,
+      "routineName": null
     },
     {
       "runId": "run-1",
@@ -58,7 +66,11 @@
       "operations": 1,
       "pending": 0,
       "notApplied": 0,
-      "tokens": null
+      "tokens": null,
+      "trigger": null,
+      "triggerDetail": null,
+      "routineId": null,
+      "routineName": null
     }
   ],
   "nextCursor": null,

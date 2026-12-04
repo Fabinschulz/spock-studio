@@ -22,7 +22,8 @@ export const ptBR: MessageTree = {
     uiLabel: 'Idioma da interface',
     agentsLabel: 'Idioma das respostas dos agentes',
     agentsHint: 'Separado da interface: mudar o idioma da UI não altera sozinho o idioma das respostas dos agentes.',
-    partialNotice: 'A tradução da interface ainda é parcial. Preferência de idioma dos agentes já é aplicada nas respostas.',
+    partialNotice:
+      'A tradução da interface ainda é parcial. Preferência de idioma dos agentes já é aplicada nas respostas.',
     saved: 'Preferência de idioma salva.',
     ptBR: 'Português (Brasil)',
     en: 'English'
@@ -84,8 +85,7 @@ export const ptBR: MessageTree = {
   },
   updates: {
     title: 'Atualizações',
-    description:
-      'Versão instalada e checagem do canal de releases. A instalação automática assinada vem depois.',
+    description: 'Versão instalada e checagem do canal de releases. A instalação automática assinada vem depois.',
     current: 'Versão instalada',
     check: 'Procurar atualização',
     checking: 'Consultando o canal…',
