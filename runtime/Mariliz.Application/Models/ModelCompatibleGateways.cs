@@ -1,6 +1,6 @@
 namespace Mariliz.Application.Models;
 
-/// <summary>Destino OpenAI-compatible: só entra na allowlist com host e caminho fixos — nunca URL livre.</summary>
+/// <summary>Destino OpenAI-compatible: só entra na allowlist com host e caminho fixos; nunca URL livre.</summary>
 public sealed record CompatibleGateway(string Id, string Name, Uri Endpoint, string DefaultModel, IReadOnlyList<ModelOption> Models);
 
 /// <summary>Opção exposta na conexão para a UI escolher o gateway allowlisted.</summary>

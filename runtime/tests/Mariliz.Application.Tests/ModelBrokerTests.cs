@@ -134,6 +134,7 @@ public class ModelBrokerTests
         Assert.Equal(812, reply.Body["inputTokens"]!.GetValue<int>());
         Assert.Equal(120, reply.Body["outputTokens"]!.GetValue<int>());
         Assert.Equal(ModelPrices.EstimateUsd(ModelProviders.OpenAi.DefaultModel, 812, 120), reply.Body["costUsd"]!.GetValue<double>());
+        Assert.True(reply.Body["durationMs"]!.GetValue<long>() >= 0);
         Assert.True(ContractFiles.IsValid(ContractFiles.Schema("intelligence", "ai.model.response.v1.schema.json"), reply.Body));
     }
 
@@ -196,7 +197,7 @@ public class ModelBrokerTests
 
         Assert.Equal("MODEL_NOT_CONFIGURED", Code(await broker.HandleAsync(token, Request(), default)));
         Assert.Equal(0, chat.Calls);
-        Assert.Equal(ModelUsage.None, broker.Close(ExecutionId));
+        Assert.Equal(new ModelUsage(0, 0, 0, 0, Errors: 1), broker.Close(ExecutionId));
     }
 
     [Fact]

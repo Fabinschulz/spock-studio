@@ -70,7 +70,7 @@ const KEY_SOURCE: Record<string, string> = {
   anthropic: 'Crie a chave em console.anthropic.com, na área API Keys da sua conta.',
   google: 'Crie a chave no Google AI Studio (aistudio.google.com), em Get API key.',
   compatible:
-    'Use a chave do destino escolhido (OpenRouter, Groq ou DeepSeek). O Spock só fala com esses hosts da lista — sem URL livre.'
+    'Use a chave do destino escolhido (OpenRouter, Groq ou DeepSeek). O Spock só fala com esses hosts da lista, sem URL livre.'
 };
 
 export function keySource(provider: string): string {

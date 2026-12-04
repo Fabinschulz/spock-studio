@@ -9,4 +9,7 @@ public sealed class JournalModelLine
     public int Calls { get; set; }
     public int InputTokens { get; set; }
     public int OutputTokens { get; set; }
+
+    // Soma dos DurationMs das chamadas desta linha; 0 em diários de antes da telemetria.
+    public long DurationMs { get; set; }
 }

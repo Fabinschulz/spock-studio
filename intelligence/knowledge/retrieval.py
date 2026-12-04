@@ -32,7 +32,7 @@ def search(
     num projeto React) fica de fora. Documento sem marca vale para todos; sem stacks, nada é filtrado.
 
     Com ``expand_query`` (padrão), a consulta em português ganha sinônimos em inglês do glossário antes do FTS e dos
-    símbolos — o mesmo caminho usado pelo workflow, pela investigação e pelo MCP.
+    símbolos: o mesmo caminho usado pelo workflow, pela investigação e pelo MCP.
     """
     expanded = expand(query) if expand_query else None
     lookup = expanded.text if expanded is not None else query

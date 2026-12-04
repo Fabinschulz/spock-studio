@@ -181,7 +181,7 @@ const connectBlock = async () => (await screen.findByRole('group', { name: 'Qual
 
 async function connectWith(name: string, key = testKey) {
   const block = await connectBlock();
-  await userEvent.click(within(block).getByRole('button', { name: new RegExp(`^${name}`) }));
+  await userEvent.click(within(block).getByRole('button', { name: new RegExp(`^${name}(?!-)`) }));
   await userEvent.type(within(block).getByLabelText(`Chave de API (${name})`), key);
   await userEvent.click(within(block).getByRole('button', { name: `Conferir e guardar a chave de ${name}` }));
   return block;
@@ -191,7 +191,7 @@ const providerNames = (block: HTMLElement) =>
   within(block)
     .getAllByRole('button')
     .filter((button) => !button.textContent?.includes('Conferir'))
-    .map((button) => /^(OpenAI|Anthropic|Google Gemini)/.exec(button.textContent ?? '')?.[1]);
+    .map((button) => /^(OpenAI-compatible|OpenAI|Anthropic|Google Gemini)/.exec(button.textContent ?? '')?.[1]);
 const modelCalls = (api: Fake) =>
   api.requests.map((request) => request.method).filter((method) => method.startsWith('model.'));
 
@@ -207,7 +207,7 @@ describe('Modelos de IA · provedores', () => {
     expect(await screen.findByText('Nenhum modelo conectado')).toBeInTheDocument();
     expect(screen.getByText(/Leituras e verificações locais seguem funcionando/)).toBeInTheDocument();
     const block = await connectBlock();
-    expect(providerNames(block)).toEqual(['OpenAI', 'Anthropic', 'Google Gemini']);
+    expect(providerNames(block)).toEqual(['OpenAI', 'Anthropic', 'Google Gemini', 'OpenAI-compatible']);
     expect(within(block).getAllByLabelText(/^Chave de API/)).toHaveLength(1);
     expect(within(block).getByText(/platform\.openai\.com/)).toBeInTheDocument();
 
@@ -365,7 +365,7 @@ describe('Modelos de IA · provedores', () => {
     renderPage(client(connected));
 
     await userEvent.click(await screen.findByText('Conectar outro provedor'));
-    expect(providerNames(await connectBlock())).toEqual(['Anthropic', 'Google Gemini']);
+    expect(providerNames(await connectBlock())).toEqual(['Anthropic', 'Google Gemini', 'OpenAI-compatible']);
     await connectWith('Anthropic');
 
     expect(await screen.findByText('Chave de Anthropic guardada: o provedor a aceitou.')).toBeInTheDocument();
@@ -424,7 +424,7 @@ describe('Modelos de IA · provedores', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remover chave' }));
 
     expect(await screen.findByText('Nenhum modelo conectado')).toBeInTheDocument();
-    expect(providerNames(await connectBlock())).toEqual(['OpenAI', 'Anthropic', 'Google Gemini']);
+    expect(providerNames(await connectBlock())).toEqual(['OpenAI', 'Anthropic', 'Google Gemini', 'OpenAI-compatible']);
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   });
 });
