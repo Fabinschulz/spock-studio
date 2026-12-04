@@ -93,6 +93,7 @@ export const ENGINE_METHODS = [
   'ide.connection',
   'ide.diagnostics',
   'context.review',
+  'context.promptBrief',
   'security.scan',
   'security.plan',
   'security.fix',

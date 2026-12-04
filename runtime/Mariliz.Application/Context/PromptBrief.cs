@@ -5,6 +5,7 @@ namespace Mariliz.Application.Context;
 
 /// <param name="OriginalText">Pedido da pessoa depois da redação de segredos; nunca reescrito.</param>
 /// <param name="ClarifiedBrief">Organização determinística do pedido + evidências; não substitui o original.</param>
+/// <param name="ModelState">skipped (Ide/v1), unavailable, failed ou used (App com modelo).</param>
 public sealed record PromptBrief(
     string ProjectId,
     string ProjectName,
@@ -13,11 +14,16 @@ public sealed record PromptBrief(
     bool Indexed,
     IReadOnlyList<PromptBriefEvidence> Evidence,
     int Withheld,
-    IReadOnlyList<string> Limitations);
+    IReadOnlyList<string> Limitations,
+    string ModelState = PromptBriefModelResult.Skipped,
+    string? ModelReading = null,
+    IReadOnlyList<PromptBriefClaim>? Claims = null,
+    IReadOnlyList<string>? OpenQuestions = null,
+    string? ModelFailureCode = null);
 
 public sealed record PromptBriefEvidence(string Path, int StartLine, string? Heading, bool Stale, string Excerpt);
 
-// Pedido vago → brief com evidências do índice, sem modelo e sem alterar a intenção original.
+// Pedido vago → brief com evidências do índice; expansão por modelo só via ApplyModel (App).
 public static class PromptBriefComposer
 {
     public const int MaxRequest = 500;
@@ -42,6 +48,50 @@ public static class PromptBriefComposer
             search.Indexed, evidence, search.Withheld, limitations);
     }
 
+    /// <summary>Aplica o estágio de modelo sem tocar em <see cref="PromptBrief.OriginalText"/>.</summary>
+    public static PromptBrief ApplyModel(PromptBrief brief, PromptBriefModelResult model)
+    {
+        var limitations = brief.Limitations.ToList();
+        if (model.State == PromptBriefModelResult.Unavailable)
+        {
+            limitations.Add("Expansão por modelo indisponível nesta sessão (PROMPT_BRIEF_MODEL_UNAVAILABLE).");
+            return brief with
+            {
+                ClarifiedBrief = Brief(brief.OriginalText, brief.ProjectName, brief.Evidence, limitations, null, [], []),
+                Limitations = limitations,
+                ModelState = model.State,
+                ModelFailureCode = model.FailureCode
+            };
+        }
+
+        if (model.State == PromptBriefModelResult.Failed)
+        {
+            limitations.Add($"Expansão por modelo não serviu ({model.FailureCode ?? "MODEL_INVALID_RESPONSE"}); vale o brief determinístico.");
+            return brief with
+            {
+                ClarifiedBrief = Brief(brief.OriginalText, brief.ProjectName, brief.Evidence, limitations, null, [], []),
+                Limitations = limitations,
+                ModelState = model.State,
+                ModelFailureCode = model.FailureCode
+            };
+        }
+
+        if (model.State != PromptBriefModelResult.Used)
+            return brief with { ModelState = model.State };
+
+        limitations.Add("A leitura do modelo só cita evidências já listadas; o pedido original permanece inalterado.");
+        return brief with
+        {
+            ClarifiedBrief = Brief(brief.OriginalText, brief.ProjectName, brief.Evidence, limitations, model.Reading, model.Claims, model.OpenQuestions),
+            Limitations = limitations,
+            ModelState = model.State,
+            ModelReading = model.Reading,
+            Claims = model.Claims,
+            OpenQuestions = model.OpenQuestions,
+            ModelFailureCode = null
+        };
+    }
+
     private static IReadOnlyList<string> Limitations(IndexSearchResult search, int shown)
     {
         var lines = new List<string>
@@ -59,7 +109,14 @@ public static class PromptBriefComposer
         return lines;
     }
 
-    private static string Brief(string original, string projectName, IReadOnlyList<PromptBriefEvidence> evidence, IReadOnlyList<string> limitations)
+    private static string Brief(
+        string original,
+        string projectName,
+        IReadOnlyList<PromptBriefEvidence> evidence,
+        IReadOnlyList<string> limitations,
+        string? reading = null,
+        IReadOnlyList<PromptBriefClaim>? claims = null,
+        IReadOnlyList<string>? openQuestions = null)
     {
         var lines = new List<string>
         {
@@ -81,6 +138,20 @@ public static class PromptBriefComposer
                 lines.Add($"- {title}{stale}");
                 lines.Add($"  {item.Excerpt}");
             }
+        }
+
+        if (reading is { Length: > 0 })
+        {
+            lines.Add("");
+            lines.Add("## Leitura conferida");
+            lines.Add(reading);
+            foreach (var claim in claims ?? [])
+            {
+                var cites = string.Join(", ", claim.EvidenceIndexes.Select(index => $"#{index}"));
+                lines.Add($"- {claim.Text} (evidências {cites})");
+            }
+            foreach (var question in openQuestions ?? [])
+                lines.Add($"- Em aberto: {question}");
         }
 
         lines.Add("");

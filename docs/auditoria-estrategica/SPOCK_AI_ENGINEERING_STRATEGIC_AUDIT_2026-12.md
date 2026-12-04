@@ -181,7 +181,7 @@ Legenda: **I** implementado · **P** parcial · **N** inexistente · **X** não 
 | Knowledge | Memória estratificada (sessão/tarefa/org) | P | Decisões + índice; sem camadas formais |
 | Context | Context Engine multi-intenção | I | 7 intenções |
 | Context | Pacote orçado por tokens | I | |
-| Context | Prompt Intelligence automático | P | v1: `spock_prompt_brief` + Boot; sem rewrite por modelo |
+| Context | Prompt Intelligence automático | P | MCP `spock_prompt_brief` sem modelo; App `context.promptBrief` com LLM; sem rewrite do pedido |
 | MCP | Spock como servidor | I | Rico |
 | MCP | Spock como cliente | N | Inventário só |
 | MCP | Isolamento por projeto | I | Obrigatório |
@@ -339,7 +339,7 @@ Horizontes: **H0** fundação (0–6 sem) · **H1** inteligência (6–14 sem) �
 
 | Item | Sucesso |
 | --- | --- |
-| Prompt Intelligence (expansão preservando intenção) | **Parcial v1** (`PROMPT_INTELLIGENCE_V1_2026-12.md`): `spock_prompt_brief` sem modelo; falta expansão com LLM sob política |
+| Prompt Intelligence (expansão preservando intenção) | **Feito v1 modelo App** (`PROMPT_INTELLIGENCE_V1_2026-12.md` + `PROMPT_INTELLIGENCE_MODEL_V1_2026-12.md`): MCP sem modelo; App `context.promptBrief` com claims fail-closed |
 | Workflow de implementação assistida (plano → arquivos → testes → review) no Governance Kernel | Sem escrita fora do plano |
 | Code review evidenciado ligado a work item | `spock_delivery_check` ↔ critérios reais |
 | Project Intelligence: blockers, dependências, confiança da previsão | Respostas com limitações explícitas |
@@ -366,7 +366,7 @@ Horizontes: **H0** fundação (0–6 sem) · **H1** inteligência (6–14 sem) �
 
 
 
-6. Prompt Intelligence (M) — **v1 entregue** (`PROMPT_INTELLIGENCE_V1_2026-12.md`; modelo sob política ainda aberto)  
+6. Prompt Intelligence (M) — **v1 + modelo App entregues** (`PROMPT_INTELLIGENCE_V1_2026-12.md`, `PROMPT_INTELLIGENCE_MODEL_V1_2026-12.md`)  
 7. Agent tools + governance (A)  
 8. Webhook automation (A)
 
@@ -425,7 +425,7 @@ Em relação a copilots genéricos (IDE chat, wrappers de LLM):
 | 11 Event-driven | Rotinas internas só; sem webhook ALM |
 | 12 DevOps | IaC/cloud leitura excelentes; ops K8s não |
 | 13 Security | Bom núcleo; falta intelligence contínua |
-| 14 Prompt Intelligence | v1 MCP brief+evidência ([PROMPT_INTELLIGENCE_V1_2026-12.md](PROMPT_INTELLIGENCE_V1_2026-12.md)); sem rewrite por modelo |
+| 14 Prompt Intelligence | MCP brief+evidência sem modelo ([PROMPT_INTELLIGENCE_V1_2026-12.md](PROMPT_INTELLIGENCE_V1_2026-12.md)); App expansão LLM ([PROMPT_INTELLIGENCE_MODEL_V1_2026-12.md](PROMPT_INTELLIGENCE_MODEL_V1_2026-12.md)); sem rewrite do pedido |
 | 15 IDE integration | Um dos maiores ativos |
 | 16 Eval/observability | Evals existem; observabilidade produção fraca |
 | 17 UX plataforma | Workspace caminha para hubs coerentes; evitar modularização cosmética |
@@ -446,4 +446,5 @@ Em relação a copilots genéricos (IDE chat, wrappers de LLM):
 10. ~~F4 política por destino v1 (`ContextConsumer`)~~ **Feito em 2026-12-04** — [F4_CONTEXT_DESTINATION_V1_2026-12.md](F4_CONTEXT_DESTINATION_V1_2026-12.md).  
 11. ~~`SOURCE_STALE` em MCP (aviso)~~ **Feito em 2026-12-04** — [MCP_SOURCE_STALE_2026-12.md](MCP_SOURCE_STALE_2026-12.md) (`spock_work_item_context`).  
 12. ~~Estender `SOURCE_STALE` a PR/bootstrap~~ **Feito em 2026-12-04** — [MCP_SOURCE_STALE_EXTEND_2026-12.md](MCP_SOURCE_STALE_EXTEND_2026-12.md).  
-13. Prompt Intelligence com modelo sob política; embeddings só se o lexical regredir; Agent Runtime depois.
+13. ~~Prompt Intelligence com modelo sob política (App)~~ **Feito em 2026-12-04** — [PROMPT_INTELLIGENCE_MODEL_V1_2026-12.md](PROMPT_INTELLIGENCE_MODEL_V1_2026-12.md).  
+14. Embeddings só se o lexical regredir; Agent Runtime depois.

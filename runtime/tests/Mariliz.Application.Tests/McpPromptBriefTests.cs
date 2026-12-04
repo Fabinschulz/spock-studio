@@ -80,6 +80,23 @@ public sealed class McpPromptBriefTests : IDisposable
         Assert.Contains(structured["limitations"]!.AsArray(), item => item!.GetValue<string>().Contains("Nada no índice", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void Saida_mcp_nao_expoe_estado_de_modelo()
+    {
+        Authorize();
+        _project.Write("src/Frete.cs", Frete);
+        var structured = Call(Server(new FakeSearch(Hit("src/Frete.cs", Hashing.Sha256(Frete), Frete, 3, "Frete"))),
+            new JsonObject { ["request"] = "melhorar frete" })["structuredContent"]!.AsObject();
+
+        Assert.False(structured.ContainsKey("modelState"));
+        Assert.False(structured.ContainsKey("modelReading"));
+        Assert.False(structured.ContainsKey("modelFailureCode"));
+        Assert.False(structured.ContainsKey("claims"));
+        Assert.False(structured.ContainsKey("openQuestions"));
+        Assert.True(ContractFiles.IsValid(ContractFiles.Schema("mcp", "spock_prompt_brief.output.schema.json"), structured));
+    }
+
+
     private sealed class FakeSearch(params JsonObject[] hits) : IKnowledgeSearchRuntime
     {
         public bool Indexed { get; init; } = true;
