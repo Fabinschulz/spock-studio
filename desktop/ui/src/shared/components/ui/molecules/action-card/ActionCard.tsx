@@ -1,5 +1,5 @@
 import { cn } from '@/shared/utils';
-import { ArrowRightIcon, Button } from '@mariliz/ui-kit';
+import { ArrowRightIcon, Button, Tooltip } from '@mariliz/ui-kit';
 import { useId, type ReactNode } from 'react';
 import styles from './ActionCard.module.scss';
 
@@ -9,6 +9,8 @@ interface ActionCardProps {
   icon: ReactNode;
   onClick?: () => void;
   variant?: 'primary' | 'default';
+  /** Só o título à vista, para grades de atalhos: a descrição continua no nome acessível por descrição e aparece como dica. */
+  compact?: boolean;
   /** Quando definido o cartão fica indisponível, mas continua focável (aria-disabled) para o leitor de tela anunciar o motivo. */
   unavailableReason?: string;
 }
@@ -19,6 +21,7 @@ export function ActionCard({
   icon,
   onClick,
   variant = 'default',
+  compact = false,
   unavailableReason
 }: ActionCardProps) {
   const id = useId();
@@ -26,12 +29,13 @@ export function ActionCard({
   const reasonId = `${id}-motivo`;
   const unavailable = unavailableReason !== undefined;
 
-  return (
+  const card = (
     <Button
       variant="text"
       color="inherit"
       className={cn(
         styles.card,
+        compact && styles.compact,
         variant === 'primary' && !unavailable && styles.primary,
         unavailable && styles.unavailable
       )}
@@ -52,7 +56,8 @@ export function ActionCard({
             </span>
           ) : null}
         </span>
-        <span id={descriptionId} className={styles.description}>
+        {/* No modo compacto o nome é só o título; a descrição chega como descrição (aria-describedby), que lê mesmo oculta. */}
+        <span id={descriptionId} className={styles.description} aria-hidden={compact || undefined}>
           {description}
         </span>
       </span>
@@ -63,4 +68,6 @@ export function ActionCard({
       )}
     </Button>
   );
+
+  return compact ? <Tooltip title={description}>{card}</Tooltip> : card;
 }

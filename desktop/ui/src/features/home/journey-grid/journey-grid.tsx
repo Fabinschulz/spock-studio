@@ -25,7 +25,7 @@ export function JourneyGrid({ journeys, onStartJourney }: JourneyGridProps) {
   return (
     <section className={styles.section} aria-labelledby={titleId}>
       <h2 id={titleId} className={styles.title}>
-        Sugestões
+        Ações rápidas
       </h2>
       <ul className={styles.grid} role="list">
         {journeys.map((journey) => (
@@ -35,6 +35,7 @@ export function JourneyGrid({ journeys, onStartJourney }: JourneyGridProps) {
               description={journey.description}
               icon={icons[journey.id]}
               variant={journey.primary ? 'primary' : 'default'}
+              compact
               onClick={() => onStartJourney(journey)}
             />
           </li>

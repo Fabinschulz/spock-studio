@@ -1,23 +1,31 @@
+@use '@/shared/styles/abstracts' as *;
+
 .section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-2);
 }
 
 .title {
   margin: 0;
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.01em;
-  color: var(--color-text);
+  color: var(--color-text-muted);
 }
 
 // São quatro: dois por linha quando cabem (nunca três e um), e um só em janela estreita.
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
-  gap: var(--space-3);
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
+
+  li {
+    min-width: 0;
+    border: var(--border-width-divider) solid var(--color-divider);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+  }
 }
