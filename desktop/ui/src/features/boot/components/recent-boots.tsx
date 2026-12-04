@@ -70,15 +70,18 @@ export function RecentBoots({ api, projectId, busy, refreshKey, onResume, onOpen
         <ul className={styles.list} role="list" aria-label="Últimos pedidos do projeto">
           {visible(feed.value.boots).map((item) => {
             const title = item.headline ?? item.objective ?? 'Pedido sem resumo';
+            const meta = [
+              formatEngineDate(item.createdAt),
+              item.recoveredByBootId ? 'recuperado' : null,
+              item.recoversBootId ? 'recupera outro' : null
+            ]
+              .filter(Boolean)
+              .join(' · ');
             const content = (
               <>
                 <span className={styles.rowText}>
                   <span className={styles.rowTitle}>{title}</span>
-                  <span className={styles.rowMeta}>
-                    {formatEngineDate(item.createdAt)}
-                    {item.recoveredByBootId ? ' · recuperado' : ''}
-                    {item.recoversBootId ? ' · recupera outro' : ''}
-                  </span>
+                  <span className={styles.rowMeta}>{meta}</span>
                 </span>
                 <StatusChip tone={listedTone(item)}>{listedLabel(item)}</StatusChip>
               </>
@@ -92,7 +95,7 @@ export function RecentBoots({ api, projectId, busy, refreshKey, onResume, onOpen
                     type="button"
                     className={styles.row}
                     disabled={busy}
-                    aria-label={`Abrir: ${title.replace(/\.$/, '')}. ${listedLabel(item)}`}
+                    aria-label={`Abrir: ${title} ${meta} ${listedLabel(item)}`}
                     onClick={() => void onOpen(item.id)}
                   >
                     {content}

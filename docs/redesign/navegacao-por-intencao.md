@@ -116,16 +116,44 @@ pedido continua gravando só o que ela aprovar. O acento teal dos cartões é a 
   o conteúdo ocupa a largura toda. O defeito achado foi na barra do topo: o campo de busca encolhia até o ícone e o
   atalho Ctrl K ficava por cima do botão Ajuda. Corrigido com largura mínima no campo e o atalho escondido abaixo de
   50 rem; sem sobreposição a 900, 800 e 720 px.
-- Fora do que foi alterado, a mesma regra aparece nos três botões de provedor de Conexões › Modelos de IA
-  (`aria-label` sem o texto visível). Não foi tocado aqui.
-- `tsc` acusa um erro em `agent-ledger.test.tsx` (argumento possivelmente indefinido) que vem do código da execução,
-  não destas mudanças.
+- Auditoria final (axe, foco, estouro horizontal) em 22 telas dos cinco fluxos, no app real: sem violação, exceto os
+  chips de filtro com contagem (Pendências). A rodada achou um caso novo: a linha de "Pedidos recentes" do Início tinha
+  nome acessível sem a data que aparece na tela; o nome agora repete o texto visível.
+- `tsc` limpo, e o erro de tipo de `settings/updates-page.tsx` que deixava o CI vermelho foi corrigido.
 
-## 8. Pendências
+## 8. Fluxos de ponta a ponta
+
+Percorridos no app real, a 1440 px, com um projeto aberto e sem provedor de IA configurado.
+
+| Fluxo | Caminho | Resultado |
+| --- | --- | --- |
+| A. Declarar o objetivo | Início, escrever o pedido, Continuar | O pedido é entendido e o bloqueio aparece no próprio Início: "Falta configurar um provedor de IA", com o botão "Abrir Modelos de IA". O pedido entra em "Pedidos recentes" |
+| B. Entender o projeto | Projeto › Resumo do projeto | Próximo passo no topo, inventário recolhido, atalhos em uma linha |
+| C. Pedir uma mudança | Trabalho › Pedidos, objetivo, Iniciar pedido ou Revisar contexto | Objetivo, modelo (com o consentimento visível) e ações em uma tela. A revisão de contexto depende do runtime de IA, que esta sessão de desenvolvimento não tinha: a tela mostrou a falha no componente de erro padrão |
+| D. Preparar o projeto para a IA | Projeto › Regras e assistentes (Configurar e Estado e revisões) | Mesmo cabeçalho e abas nas duas; o passo a passo começa em "Analisar projeto" |
+| E. Acompanhar o trabalho | Trabalho › Execuções, Para revisar, Rotinas | Histórico com busca, projeto, Tipo e Estado em uma fileira; cada tela cabe em um viewport |
+
+Nenhum botão novo ficou sem comportamento e nada passou a executar sem a aprovação da pessoa.
+
+## 9. Resultado frente aos critérios de aceite
+
+- A Home diz o que fazer (pedido no centro) e cabe em cerca de 850 px; telas de apoio que passavam de uma tela
+  (Conhecimento, Revisão de código, Rotinas, Biblioteca de capacidades) foram reduzidas com divulgação progressiva e
+  grade.
+- Navegação global e contextual vêm de uma única tabela (`navigation.tsx`); os rótulos de área e de item têm funções
+  separadas.
+- Cabeçalho, espaçamento e alinhamento seguem `Page`, `PageHeader` e `PageTabs`; texto longo vai para `DetailsDrawer`.
+- Medições antes e depois estão na seção 4. Capturas de tela ficam fora do repositório.
+
+## 10. Pendências
 
 - Chips de filtro com contagem (Biblioteca de capacidades e Conexões › Visão geral): o axe acusa
   `label-content-name-mismatch`, porque o `FilterChip` do `@mariliz/ui-kit` nomeia "Rótulo (N)" e mostra "Rótulo N".
   Só se corrige no pacote.
-- `settings/updates-page.tsx` (da master): erro de tipo na linha 64 (`prefs.value` fora da checagem de status) e a regra
-  de lint sobre `setState` dentro de efeito. Não tocado aqui.
-- Fluxos de ponta a ponta (A a E) e relatório final.
+- `shared/i18n/messages/en.ts` e `pt-BR.ts` não passam no `prettier --check` na master. Não foram reformatados aqui para
+  não gerar conflito com quem edita as mensagens.
+- O teste `RunCatalogTests.Fixtures_de_contrato_da_lista_e_do_detalhe` (motor .NET) falha na master, fora da interface.
+- Andamento e Relatório (Gestão) só foram vistos sem dados: o projeto de teste não tinha ferramenta vinculada.
+- No Início, a prévia "Ao continuar" repete a frase de apoio do campo. Enxugar mexe no texto lido por leitor de tela e
+  nos testes; fica para uma rodada própria.
+- Revisão de contexto e início de pedido com modelo real não foram exercitados nesta rodada.
