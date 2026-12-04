@@ -111,6 +111,7 @@ public sealed record ChatTransportResult(string Text, string ModelVersion, int I
 /// <param name="Provider">Provedor que atendeu a chamada (pode ser o de reserva após falha transitória).</param>
 /// <param name="FallbackFrom">Provedor pedido originalmente quando a chamada foi atendida por outro após falha transitória; nulo sem reserva.</param>
 /// <param name="CostUsd">Estimativa local (tabela ModelPrices); 0 se o modelo não tem preço cadastrado.</param>
+/// <param name="DurationMs">Tempo da chamada ao transporte (telemetria mínima).</param>
 public sealed record ChatCompletion(
     string Text,
     string Model,
@@ -120,7 +121,8 @@ public sealed record ChatCompletion(
     string PromptHash,
     string? Provider = null,
     string? FallbackFrom = null,
-    double CostUsd = 0);
+    double CostUsd = 0,
+    long DurationMs = 0);
 
 // A implementação recusa destino fora da allowlist.
 public interface IModelChatTransport

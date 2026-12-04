@@ -18,6 +18,8 @@ desktop/host/src-tauri/resources/python/**
 !desktop/host/src-tauri/resources/python/.gitkeep
 intelligence/packages/
 TestResults/
+runtime/publish-runtime/
+
 # Configuração local de build (como o destino do envio de erros): nunca vai para o repositório.
 .env.local
 .env.*.local

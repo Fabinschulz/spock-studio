@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
@@ -259,7 +260,7 @@ public sealed class ModelGateway(
     }
 
     // Falhas transitórias do provedor: outro com chave tenta na sequência. Auth, limite de taxa e resposta inválida não
-    // mudam de provedor — a falha é da chave, do pedido ou do contrato, não de disponibilidade.
+    // mudam de provedor: a falha é da chave, do pedido ou do contrato, não de disponibilidade.
     private static readonly HashSet<string> FailoverCodes = new(StringComparer.Ordinal)
     {
         "MODEL_TIMEOUT", "MODEL_UNAVAILABLE", "MODEL_OVERLOADED"
@@ -306,6 +307,7 @@ public sealed class ModelGateway(
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
         budget.CancelAfter(_chatTimeout);
         ChatTransportResult result;
+        var clock = Stopwatch.StartNew();
         try
         {
             result = await chat!.SendChatAsync(provider.Endpoint, key, model, bounded, budget.Token);
@@ -314,13 +316,17 @@ public sealed class ModelGateway(
         {
             throw new EngineException("MODEL_TIMEOUT", "O modelo não respondeu no prazo.");
         }
+        finally
+        {
+            clock.Stop();
+        }
 
         var text = Redact(result.Text, key);
         if (text.Length > MaxChatText) text = text[..MaxChatText];
         var input = Math.Max(0, result.InputTokens);
         var output = Math.Max(0, result.OutputTokens);
         return new ChatCompletion(text, model, result.ModelVersion, input, output, HashOf(messages), provider.Id,
-            CostUsd: ModelPrices.EstimateUsd(model, input, output));
+            CostUsd: ModelPrices.EstimateUsd(model, input, output), DurationMs: Math.Max(0, clock.ElapsedMilliseconds));
     }
 
     // Ordem: o da finalidade (ou o padrão), depois os demais configurados na ordem do catálogo, cada um com o modelo

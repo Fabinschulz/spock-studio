@@ -319,7 +319,7 @@ Horizontes: **H0** fundação (0–6 sem) · **H1** inteligência (6–14 sem) �
 | Item | Por quê | Dependências | Sucesso |
 | --- | --- | --- | --- |
 | Unificar docs de estado (este audit como canônico) | Evitar decisões em docs mortos | — | Um índice de verdade |
-| Telemetria mínima (latência tool, tokens, erros) | Sem isso Model Hub e RAG mentem | — | Painel Usage confiável |
+| Telemetria mínima (latência tool, tokens, erros) | Sem isso Model Hub e RAG mentem | — | **Feito** (`TELEMETRIA_MINIMA_2026-12.md`): durationMs + failedRuns no Uso; MCP audita latência |
 | Query rewrite + glossário pt/en no RAG | Maior ganho barato | Finalidade já existe | Recall real ≥ 0,5 |
 | Completar campos Jira (description/AC) + frescor sync | Project + Prompt Intelligence | Conector | Item completo na IDE |
 | Rotinas: documentar limites + UI estável | Base da automação | WIP local | Pessoa cria rotina útil |
@@ -359,7 +359,8 @@ Horizontes: **H0** fundação (0–6 sem) · **H1** inteligência (6–14 sem) �
 
 1. Query rewrite / glossário (B)  
 2. Jira rico + política destino (M)  
-3. Telemetria (M)  
+3. Telemetria (M) — **entregue** (`TELEMETRIA_MINIMA_2026-12.md`)  
+
 4. PoC embeddings (M)  
 5. Model Hub routing (M) — **failover + compatible + custo estimado entregues**  
 
@@ -439,4 +440,5 @@ Em relação a copilots genéricos (IDE chat, wrappers de LLM):
 4. ~~Model Hub failover~~ **Feito em 2026-12-04** — [MODEL_HUB_V1_2026-12.md](MODEL_HUB_V1_2026-12.md).  
 5. ~~OpenAI-compatible allowlisted~~ **Feito em 2026-12-04** — [MODEL_HUB_COMPATIBLE_2026-12.md](MODEL_HUB_COMPATIBLE_2026-12.md).  
 6. ~~Custo estimado~~ **Feito em 2026-12-04** — [MODEL_HUB_COST_2026-12.md](MODEL_HUB_COST_2026-12.md).  
-7. Só então decidir embeddings (só se dataset ampliado bater o lexical) e Agent Runtime.
+7. ~~Telemetria mínima~~ **Feito em 2026-12-04** — [TELEMETRIA_MINIMA_2026-12.md](TELEMETRIA_MINIMA_2026-12.md).  
+8. Só então decidir embeddings (só se dataset ampliado bater o lexical) e Agent Runtime; em paralelo MCP `contextVersion` ou Prompt Intelligence.

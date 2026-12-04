@@ -31,7 +31,7 @@ const modelTable = () => screen.findByRole('table', { name: /por modelo/ });
 describe('Uso de modelos', () => {
   it('mostra os totais, o uso por projeto e o uso por modelo, em tokens', async () => {
     const { client } = fakeUsageEngine();
-    const { container } = renderPage(client);
+    renderPage(client);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Uso de modelos' })).toBeInTheDocument();
     const totals = await screen.findByRole('region', { name: 'Totais' });
@@ -40,6 +40,8 @@ describe('Uso de modelos', () => {
     expect(within(totals).getByText('Tokens de entrada').nextSibling).toHaveTextContent('7.000');
     expect(within(totals).getByText('Tokens de saída').nextSibling).toHaveTextContent('1.350');
     expect(within(totals).getByText('Custo estimado (USD)').nextSibling).toHaveTextContent(/US\$\s*0,0021/);
+    expect(within(totals).getByText('Latência total').nextSibling).toBeTruthy();
+    expect(within(totals).getByText('Execuções com erro').nextSibling).toHaveTextContent('0');
 
     const byProject = within(await projectTable())
       .getAllByRole('row')

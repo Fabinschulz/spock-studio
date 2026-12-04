@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -153,6 +154,7 @@ public sealed partial class McpServer(string version, IReadOnlyList<McpTool> too
         JsonObject? structured = null;
         string? errorCode = null;
         var call = new McpCall(Arguments(parameters!), client, ct);
+        var clock = Stopwatch.StartNew();
         try
         {
             if (tool.Reply is { } reply) (text, structured) = await reply(call);
@@ -171,10 +173,14 @@ public sealed partial class McpServer(string version, IReadOnlyList<McpTool> too
         {
             (text, errorCode) = ($"Falha inesperada ao ler o contexto ({ex.GetType().Name}).", McpErrorCodes.Internal);
         }
+        finally
+        {
+            clock.Stop();
+        }
 
         // Uma recusa do Spock vira ide.denied e só ele: o mesmo pedido em dois eventos seria contado duas vezes no diagnóstico.
-        if (errorCode is not null && McpErrorCodes.IsDenial(errorCode)) RecordDenial(tool.Info.Name, call, errorCode);
-        else if (tool.Info.ServerAudits) RecordCall(tool.Info.Name, call, errorCode);
+        if (errorCode is not null && McpErrorCodes.IsDenial(errorCode)) RecordDenial(tool.Info.Name, call, errorCode, clock.ElapsedMilliseconds);
+        else if (tool.Info.ServerAudits) RecordCall(tool.Info.Name, call, errorCode, clock.ElapsedMilliseconds);
         var result = new CallToolResult
         {
             Content = [new TextContentBlock { Text = SecretScanner.RedactLines(errorCode is null ? text : $"[{errorCode}] {text}") }],
@@ -187,22 +193,32 @@ public sealed partial class McpServer(string version, IReadOnlyList<McpTool> too
 
     public const string ErrorCodeMeta = "spock/errorCode";
 
-    // Sem o conteúdo entregue: só quem perguntou, qual ferramenta, de qual projeto e se foi atendida.
-    private void RecordCall(string tool, McpCall call, string? errorCode)
+    // Sem o conteúdo entregue: só quem perguntou, qual ferramenta, de qual projeto, se foi atendida e quanto durou.
+    private void RecordCall(string tool, McpCall call, string? errorCode, long durationMs)
     {
         if (audit is null) return;
-        var detail = new JsonObject { ["tool"] = tool, ["outcome"] = errorCode is null ? "ok" : "refused" };
+        var detail = new JsonObject
+        {
+            ["tool"] = tool,
+            ["outcome"] = errorCode is null ? "ok" : "refused",
+            ["durationMs"] = Math.Max(0, durationMs)
+        };
         if (call.ProjectId is not null) detail["projectId"] = call.ProjectId;
         if (call.Client is not null) detail["client"] = call.Client;
         if (errorCode is not null) detail["errorCode"] = errorCode;
         audit.Record(AuditActions.IdeContextRead, detail);
     }
 
-    // Sem conteúdo: o código, a ferramenta, quem perguntou e o projeto quando se sabe. O que a IDE pediu (nome, caminho, texto) não entra.
-    private void RecordDenial(string tool, McpCall call, string errorCode)
+    // Sem conteúdo: o código, a ferramenta, quem perguntou, o projeto quando se sabe e a latência. O pedido da IDE não entra.
+    private void RecordDenial(string tool, McpCall call, string errorCode, long durationMs)
     {
         if (audit is null) return;
-        var detail = new JsonObject { ["code"] = errorCode, ["tool"] = tool };
+        var detail = new JsonObject
+        {
+            ["code"] = errorCode,
+            ["tool"] = tool,
+            ["durationMs"] = Math.Max(0, durationMs)
+        };
         if ((call.ProjectId ?? CurrentProject()) is { } projectId) detail["projectId"] = projectId;
         if (call.Client is not null) detail["client"] = call.Client;
         audit.Record(AuditActions.IdeDenied, detail);

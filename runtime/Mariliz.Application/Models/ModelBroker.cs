@@ -12,7 +12,7 @@ public sealed record BrokerReply(int HttpStatus, JsonObject Body);
 public sealed record ModelGrant(string Url, string Token, int TokenBudget);
 
 // Como o proxy contou, não como o runtime informou.
-public sealed record ModelUsage(int Calls, int InputTokens, int OutputTokens, double CostUsd)
+public sealed record ModelUsage(int Calls, int InputTokens, int OutputTokens, double CostUsd, int Errors = 0)
 {
     public static readonly ModelUsage None = new(0, 0, 0, 0);
 }
@@ -25,7 +25,8 @@ public sealed record ModelCallRecord(
     string PromptHash,
     int InputTokens,
     int OutputTokens,
-    double CostUsd = 0);
+    double CostUsd = 0,
+    long DurationMs = 0);
 
 public interface IModelAccess
 {
@@ -109,7 +110,12 @@ public sealed partial class ModelBroker(ModelGateway gateway)
         if (!TryParse(request, out var executionId, out var agentId, out var purpose, out var chat)) return new BrokerReply(400, new JsonObject { ["error"] = "invalid_body" });
         if (executionId != grant.ExecutionId) return Error("MODEL_FORBIDDEN");
 
-        if (!grant.TryReserve(chat.MaxTokens)) return Error("MODEL_BUDGET_EXCEEDED");
+        if (!grant.TryReserve(chat.MaxTokens))
+        {
+            grant.RecordError("MODEL_BUDGET_EXCEEDED");
+            return Error("MODEL_BUDGET_EXCEEDED");
+        }
+
         ChatCompletion completion;
         try
         {
@@ -118,7 +124,9 @@ public sealed partial class ModelBroker(ModelGateway gateway)
         catch (EngineException ex)
         {
             grant.Release(chat.MaxTokens);
-            return Error(ex.Code is "MODEL_NOT_CONFIGURED" or "MODEL_TIMEOUT" ? ex.Code : "MODEL_UNAVAILABLE");
+            var code = ex.Code is "MODEL_NOT_CONFIGURED" or "MODEL_TIMEOUT" ? ex.Code : "MODEL_UNAVAILABLE";
+            grant.RecordError(code);
+            return Error(code);
         }
         catch (OperationCanceledException)
         {
@@ -127,7 +135,7 @@ public sealed partial class ModelBroker(ModelGateway gateway)
         }
 
         grant.Settle(chat.MaxTokens, new ModelCallRecord(agentId, purpose, completion.Model, completion.ModelVersion, completion.PromptHash,
-            completion.InputTokens, completion.OutputTokens, completion.CostUsd));
+            completion.InputTokens, completion.OutputTokens, completion.CostUsd, completion.DurationMs));
         return new BrokerReply(200, new JsonObject
         {
             ["schema"] = "ai.model.response.v1",
@@ -137,7 +145,8 @@ public sealed partial class ModelBroker(ModelGateway gateway)
             ["modelVersion"] = completion.ModelVersion,
             ["inputTokens"] = completion.InputTokens,
             ["outputTokens"] = completion.OutputTokens,
-            ["costUsd"] = completion.CostUsd
+            ["costUsd"] = completion.CostUsd,
+            ["durationMs"] = completion.DurationMs
         });
     }
 
@@ -202,6 +211,7 @@ public sealed partial class ModelBroker(ModelGateway gateway)
         private int _input;
         private int _output;
         private double _costUsd;
+        private int _errors;
         private readonly List<ModelCallRecord> _records = [];
 
         public string ExecutionId { get; } = executionId;
@@ -222,6 +232,11 @@ public sealed partial class ModelBroker(ModelGateway gateway)
             lock (_gate) _reserved -= maxTokens;
         }
 
+        public void RecordError(string _)
+        {
+            lock (_gate) _errors++;
+        }
+
         public void Settle(int maxTokens, ModelCallRecord record)
         {
             lock (_gate)
@@ -236,7 +251,7 @@ public sealed partial class ModelBroker(ModelGateway gateway)
 
         public ModelUsage Usage()
         {
-            lock (_gate) return new ModelUsage(_records.Count, _input, _output, Math.Round(_costUsd, 6, MidpointRounding.AwayFromZero));
+            lock (_gate) return new ModelUsage(_records.Count, _input, _output, Math.Round(_costUsd, 6, MidpointRounding.AwayFromZero), _errors);
         }
 
         public IReadOnlyList<ModelCallRecord> Records()
