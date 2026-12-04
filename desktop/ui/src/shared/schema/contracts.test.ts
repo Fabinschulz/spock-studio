@@ -50,6 +50,7 @@ import engineeringKnowledgeExternal from '@contracts/fixtures/engineering/knowle
 import engineeringMcp from '@contracts/fixtures/engineering/mcp.json';
 import engineeringPolicy from '@contracts/fixtures/engineering/policy.json';
 import engineeringKnowledge from '@contracts/fixtures/engineering/knowledge.json';
+import engineeringKnowledgeRefreshStatus from '@contracts/fixtures/engineering/knowledge-refresh-status.json';
 import engineeringKnowledgeRefresh from '@contracts/fixtures/engineering/knowledge-refresh.json';
 import engineeringArchitecture from '@contracts/fixtures/engineering/architecture.json';
 import engineeringModernization from '@contracts/fixtures/engineering/modernization.json';
@@ -166,6 +167,7 @@ import {
   projectArchitectureSchema,
   projectModernizationSchema,
   knowledgeRefreshSchema,
+  knowledgeRefreshStatusSchema,
   projectKnowledgeSchema,
   portfolioAnswerSchema,
   portfolioEvidenceSchema,
@@ -418,6 +420,19 @@ describe('contrato do conhecimento do projeto (fixture do motor)', () => {
     expect(parsed.outcome).toBe('updated');
     expect(parsed.pending).toBe(0);
     expect(parsed.documents).toBe(parsed.sources);
+  });
+
+  it('o andamento da atualização diz a etapa e quanto falta, e a atualização aceita "running"', () => {
+    const parsed = knowledgeRefreshStatusSchema.parse(engineeringKnowledgeRefreshStatus);
+    expect(parsed.progress?.stage).toBe('writing');
+    expect(parsed.progress!.pending).toBeLessThanOrEqual(parsed.progress!.sources);
+    expect(parsed.last).toBeNull();
+    expect(
+      knowledgeRefreshStatusSchema.parse({ ...engineeringKnowledgeRefreshStatus, progress: null }).progress
+    ).toBeNull();
+    expect(
+      knowledgeRefreshSchema.parse({ ...engineeringKnowledgeRefresh, outcome: 'running', pending: 3 }).outcome
+    ).toBe('running');
   });
 });
 

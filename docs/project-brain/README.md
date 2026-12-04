@@ -214,11 +214,72 @@ de arquitetura, refeita porque há arquivo em edição. A conferência completa 
 ela passou a perguntar ao git o estado da pasta, que é o que permite o caminho rápido seguinte. Os tempos não incluem o
 Python (trechos e gravação no SQLite), e a tela não foi vista no aplicativo.
 
-Continua valendo do diagnóstico acima: o limite de 2.000 arquivos não mudou (segunda entrega da PB-2); não há
-observador de arquivos; a rotina só dispara com o aplicativo aberto e depois que a pessoa a criou. Dois processos gravando
-o mesmo índice ao mesmo tempo não se coordenam: mandam a mesma lista, então o resultado é o mesmo, mas um deles pode
-falhar por disputa e tentar de novo depois. O que o caminho rápido não vê: uma mudança que o git também não vê num arquivo
-rastreado (conteúdo trocado com o mesmo tamanho e a mesma data). Fica até a conferência completa seguinte.
+**O que a segunda entrega da PB-2 mudou (dezembro de 2026).** O índice passou a receber até 10.000 arquivos, e a
+atualização de um projeto grande saiu do caminho de quem a pede.
+
+- **Teto de 10.000 arquivos** (`KnowledgeSources.MaxFiles`, era 2.000). O que passa disso continua de fora, dito na tela.
+  Não foi a 20.000 porque a listagem da pasta para em 20.000 entradas sem avisar (`LocalProjectFiles.MaxEnumerated`): com o
+  teto do índice abaixo dela, o corte é sempre o do índice, que a tela conta.
+- **Segundo plano com orçamento próprio** (`KnowledgeRefreshService.StartDetached`). A atualização roda fora do pedido que a
+  disparou, com 30 minutos de orçamento e até 400 rodadas de 1,5 milhão de caracteres (eram 40). Dois pedidos para o mesmo
+  projeto acompanham o mesmo trabalho em vez de abrir outro. Se o orçamento acabar ou o índice falhar no meio, o que já
+  foi gravado fica, o estado diz quantas fontes faltam (`partial`) e a atualização seguinte continua do que o índice tem,
+  sem mandar de novo o texto que já entrou.
+- **Quem pede não fica preso.** `engineering.knowledge.refresh` espera 20 segundos; passado disso responde `running` com o
+  que já entrou e o trabalho continua. A investigação espera o seu prazo e segue com o índice como está, sem cancelar a
+  atualização.
+- **Progresso na tela.** O método novo `engineering.knowledge.refresh.status` devolve a atualização em curso (etapa
+  `reading` ou `writing`, fontes, gravadas, pendentes) e a última terminada, sem abrir arquivo nem índice. A tela
+  Conhecimento consulta a cada 2 segundos enquanto há atualização: "lendo os arquivos do projeto" e depois "5.321 de
+  10.017 fontes no índice", com o botão desligado até terminar.
+- **A execução num projeto grande não lê o projeto.** Acima de 2.000 arquivos que a IA pode ler
+  (`KnowledgeSources.InlineFiles`), o fluxo dispara a atualização em segundo plano pelo caminho rápido, espera até 5
+  segundos e manda ao índice a lista sem texto: tudo o que o índice tem fica na lista, então a execução não apaga nada, e o
+  que a leitura mais recente viu de diferente vai com o hash novo, que o índice conta como pendente (o aviso
+  `INDEX_PENDING` de sempre). Sem índice ainda, a execução diz que ele não está pronto em vez de esperar a primeira
+  indexação. Até 2.000 arquivos nada mudou: a execução continua mandando o texto do que mudou.
+- **Uma gravação por rodada no SQLite.** A medição com o Python de verdade mostrou que a sincronização gravava em disco uma
+  vez por documento: 180 segundos para indexar 10.000 arquivos, com rodada de até 12,7 segundos, acima dos 10 que o motor
+  espera. `index.sync` passou a abrir uma transação só quando há o que gravar, e a rodada virou atômica: se falhar no meio,
+  nada daquela rodada fica e a seguinte refaz. O corpo aceito pelo servidor passou de 4 MB para 16 MB, que cobre a lista de
+  10.000 fontes mais o texto de uma rodada.
+
+Medido num projeto de 10.000 arquivos (42,4 milhões de caracteres). O motor com repositório git de verdade e índice em
+dublê (`KnowledgeRefreshLargeTimingTests`, que só roda com `MARILIZ_MEASURE_LARGE=1`); o Python com SQLite de verdade
+(`intelligence/evaluations/index_scale.py`); uma máquina com Windows, os dois lados medidos em separado:
+
+| Situação | Motor (índice em dublê) | Python (SQLite de verdade) |
+| --- | --- | --- |
+| Primeira atualização, índice vazio | 23,0 s; 29 rodadas; 26.739 leituras de arquivo | 19,2 s (eram 180 s); rodada mais lenta 1,2 s (eram 12,7 s) |
+| Nada mudou | Conferência completa 4,1 s e 17.004 leituras; caminho rápido 0,78 s e 2 leituras | Lista sem texto: 84 ms |
+| Um arquivo mudou, sem commit | Caminho rápido 2,1 s; 7.005 leituras (1 do índice, o resto da análise de arquitetura); 1 texto enviado | Rodada típica 0,2 a 0,3 s |
+| Contexto de uma execução, com um arquivo mudado | 3,6 s, com a espera da atualização dentro; 13 leituras de arquivo pela execução; 10.017 fontes sem texto num pedido de 1,2 MB | `manifest` 10 ms; busca 0,19 s na mediana e 0,30 s no máximo (0,04 s com 2.000 arquivos) |
+| Tela Conhecimento (`engineering.knowledge`) | 2,5 s | — |
+
+O índice de um projeto no teto ocupa cerca de 300 MB em disco (60 MB com 2.000 arquivos). O maior pedido de uma rodada
+medido foi de 3,4 MB.
+
+O que a segunda entrega não resolve:
+
+- A soma dos dois lados não foi medida junta: a primeira indexação no teto deve ficar perto de 40 segundos, e a tela não
+  foi vista no aplicativo.
+- A pasta com mais de 20.000 entradas listadas: a listagem para sem avisar, e a tela conta como "de fora" só o que foi
+  listado.
+- Sem git, cada execução num projeto grande dispara uma leitura completa em segundo plano; a execução espera 5 segundos e
+  segue.
+- A análise de arquitetura continua sendo refeita quando há arquivo em edição: no teto são 7.000 leituras e a maior parte
+  dos 2,1 segundos do caminho rápido.
+- A tela Conhecimento continua lendo todos os arquivos que a IA pode ler para montar o painel, e o botão recarrega o painel
+  mesmo quando a resposta é `running`. O progresso só aparece nessa tela.
+- O motor espera 10 segundos por rodada do índice. A rodada mais lenta medida foi de 1,2 segundo; num disco muito mais
+  lento a rodada falha, o estado fica `partial` e a atualização seguinte continua.
+
+Continua valendo do diagnóstico acima: não há observador de arquivos; a rotina só dispara com o aplicativo aberto e
+depois que a pessoa a criou. Dois processos gravando o mesmo índice ao mesmo tempo não se coordenam: a trava de escrita
+agora dura a rodada (1 a 2 segundos), o outro processo espera até 5 segundos e, se não conseguir, falha e tenta de novo
+depois. Num projeto grande, a lista sem texto de uma execução pode tirar do índice um documento que outro processo
+acabou de gravar; a atualização seguinte o repõe. O que o caminho rápido não vê: uma mudança que o git também não vê num
+arquivo rastreado (conteúdo trocado com o mesmo tamanho e a mesma data). Fica até a conferência completa seguinte.
 
 ### 3.3 Duplicações a desfazer
 
@@ -515,13 +576,16 @@ git (seção 3.2). Os três aceites estão cobertos: "mudar 1 arquivo num projet
 medido" por `KnowledgeRefreshTimingTests` (um texto viaja, um documento é gravado) e pelas regras em
 `KnowledgeRefreshFastPathTests` e `GitTrackedReaderTests`, com o git de verdade; "pergunta cuja resposta está no fim de um
 arquivo longo é achada" por `intelligence/tests/test_whole_file.py`; "Recall@5 não piora" pela medição com
-`evaluations/project_recall.py` (0,75 antes e depois; MRR de 0,4542 para 0,4750). Falta:
+`evaluations/project_recall.py` (0,75 antes e depois; MRR de 0,4542 para 0,4750). Segunda entrega feita: teto de 10.000
+arquivos, atualização em segundo plano com orçamento próprio e progresso na tela Conhecimento (seção 3.2), coberta por
+`KnowledgeRefreshBackgroundTests` e `intelligence/tests/test_sync_transaction.py`, com o tempo do Python de verdade medido
+num projeto de 10.000 arquivos e o Recall@5 igual (0,75; MRR 0,4750). Falta:
 
-- **Acima de 2.000 arquivos.** A atualização em segundo plano, com orçamento próprio e progresso na tela. O limite de
-  arquivos continua em 2.000 e o resto continua de fora, dito na tela.
-- A rodada no aplicativo com um projeto real: o aviso de corte na tela Conhecimento, a primeira atualização refazendo o
-  índice e uma busca da IDE pelo caminho rápido.
-- O tempo com o Python de verdade num projeto grande: a medição usa o índice em dublê.
+- A rodada no aplicativo com um projeto real: o aviso de corte e o progresso na tela Conhecimento, a primeira atualização
+  refazendo o índice e uma busca da IDE pelo caminho rápido.
+- A primeira indexação de um projeto grande medida de ponta a ponta: o motor e o Python foram medidos em separado.
+- O que a seção 3.2 lista como não resolvido pela segunda entrega (a listagem que para em 20.000 entradas, a análise de
+  arquitetura refeita com arquivo em edição, o painel que lê tudo).
 
 **Estado da PB-1.** Entregue na primeira parte: a atualização fora do fluxo, a função única de fontes, a última
 conferência na tela Conhecimento e a data de indexação e a classificação em `search_project`. Entregue na segunda parte
@@ -557,7 +621,7 @@ O que este plano absorve de outros roadmaps, para não haver dois itens para o m
 | --- | --- | --- |
 | Cada projeto com contexto e memória persistentes | Sim | — |
 | Compreender a estrutura e os relacionamentos | Parcial: estrutura sim, relações não | PB-3 |
-| Alterações refletidas incrementalmente | Sim até 2.000 arquivos: ao abrir o projeto no aplicativo, no botão da tela, antes de uma investigação, na rotina de intervalo, quando um fluxo roda e, com o aplicativo fechado, antes de uma busca da IDE; o arquivo entra inteiro e o que não mudou não é relido (caminho rápido pelo git). Sem observador de arquivos, por decisão | PB-2, segunda entrega (acima de 2.000 arquivos) |
+| Alterações refletidas incrementalmente | Sim até 10.000 arquivos (acima de 2.000 em segundo plano, com progresso na tela): ao abrir o projeto no aplicativo, no botão da tela, antes de uma investigação, na rotina de intervalo, quando um fluxo roda e, com o aplicativo fechado, antes de uma busca da IDE; o arquivo entra inteiro e o que não mudou não é relido (caminho rápido pelo git). Sem observador de arquivos, por decisão | Acima de 10.000 arquivos o resto fica de fora, dito na tela |
 | Histórico de desenvolvimento contextualizando decisões | Não | PB-4 |
 | Recuperar o que importa sem analisar o projeto de novo | Sim para a busca; a análise de arquitetura relê tudo | PB-3 |
 | Context Engineering seleciona o relevante por solicitação | Sim por intenção e foco; não por tipo de pergunta | PB-5 |

@@ -122,6 +122,7 @@ public class BootSummariesTests
         Assert.Equal("Índice de busca atualizado com o que mudou no projeto.", updated.Headline);
         Assert.Equal(["12 documentos no índice.", "3 fontes regravadas.", "1 fonte retirada do índice."], updated.Evidence);
         Assert.Equal("Índice de busca atualizado em parte: 2 fontes ficaram por indexar.", partial.Headline);
+        Assert.Equal("A atualização do índice de busca continua em segundo plano: 7 fontes faltam entrar.", Describe("running", 5, 0, 7).Headline);
         Assert.Equal("Índice de busca atualizado com o que mudou no projeto.", fromFixture.Headline);
         Assert.StartsWith("Sem dado", CapabilitySummaries.Describe("engineering.knowledge_refresh", new JsonObject()).Headline);
     }

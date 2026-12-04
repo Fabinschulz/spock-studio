@@ -96,10 +96,13 @@ export const knowledgeMemorySchema = z.object({
   outdated: z.number()
 });
 
-/** A última vez que o motor conferiu as fontes contra o índice. `partial`: sobrou fonte mudada fora do índice. */
+/**
+ * A última vez que o motor conferiu as fontes contra o índice. `partial`: sobrou fonte mudada fora do índice. `running`: a
+ * atualização não terminou no tempo de espera e continua em segundo plano; as contagens são as daquela hora.
+ */
 export const knowledgeRefreshSchema = z.object({
   projectId: z.string(),
-  outcome: z.enum(['upToDate', 'updated', 'partial']),
+  outcome: z.enum(['upToDate', 'updated', 'partial', 'running']),
   refreshedAt: z.string(),
   sources: z.number(),
   updated: z.number(),
@@ -110,6 +113,24 @@ export const knowledgeRefreshSchema = z.object({
   /** Documentos que bateram no teto de trechos e perderam o fim. */
   truncated: z.number(),
   valid: z.boolean()
+});
+
+/**
+ * A atualização em andamento, lida sem reler o projeto. `progress` é nulo quando nada está rodando; em `reading` o motor
+ * ainda lê os arquivos e as contagens vêm em zero. `pending` são as fontes cuja versão atual ainda não está no índice.
+ */
+export const knowledgeRefreshStatusSchema = z.object({
+  projectId: z.string(),
+  progress: z
+    .object({
+      startedAt: z.string(),
+      stage: z.enum(['reading', 'writing']),
+      sources: z.number(),
+      written: z.number(),
+      pending: z.number()
+    })
+    .nullable(),
+  last: knowledgeRefreshSchema.nullable()
 });
 
 /** Só caminhos e tamanhos: o conteúdo não sai do motor. */
@@ -287,6 +308,7 @@ export type KnowledgeMemory = z.infer<typeof knowledgeMemorySchema>;
 export type KnowledgeExternalSource = z.infer<typeof knowledgeExternalSourceSchema>;
 export type ProjectKnowledge = z.infer<typeof projectKnowledgeSchema>;
 export type KnowledgeRefresh = z.infer<typeof knowledgeRefreshSchema>;
+export type KnowledgeRefreshStatus = z.infer<typeof knowledgeRefreshStatusSchema>;
 
 const harnessStateSchema = z.enum(['intact', 'kept', 'modified', 'outOfScope', 'missing']);
 

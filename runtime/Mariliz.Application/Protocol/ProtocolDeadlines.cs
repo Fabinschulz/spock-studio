@@ -26,8 +26,9 @@ public static class ProtocolDeadlines
     // verificações do projeto de 5 min cada. O motor tem prazos próprios para cada uma; este é o teto do pedido.
     public static readonly TimeSpan QualityReview = TimeSpan.FromMinutes(30);
 
-    // A primeira atualização de um projeto grande lê até 2 mil arquivos e manda o texto em rodadas; as seguintes só mandam o que mudou.
-    public static readonly TimeSpan KnowledgeRefresh = TimeSpan.FromMinutes(10);
+    // O pedido espera a atualização por pouco tempo (KnowledgeRefreshService.ForegroundWait) e responde; o trabalho longo continua em
+    // segundo plano, com o orçamento dele. A folga cobre a fila do projeto quando outra atualização está rodando.
+    public static readonly TimeSpan KnowledgeRefresh = TimeSpan.FromMinutes(2);
 
     // Cada etapa da ideia pode pedir duas respostas ao modelo (a segunda corrige o que as checagens recusaram), e cada uma tem o
     // prazo de chat do motor. Com os 120 s padrão do host, uma Arquitetura lenta dava ENGINE_TIMEOUT com o motor ainda trabalhando.

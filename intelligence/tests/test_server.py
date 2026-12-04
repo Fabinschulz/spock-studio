@@ -114,6 +114,24 @@ class ServerTests(unittest.TestCase):
             self.assertEqual(self.call("/v1/knowledge/sync", body), (400, {"error": "invalid_request"}))
             self.assertEqual(self.call("/v1/knowledge/sync", {**body, "sources": []}, token="x" * 32)[0], 401)
 
+    def test_o_pedido_de_um_projeto_de_dez_mil_arquivos_cabe_mesmo_com_o_texto_todo_fora_do_ascii(self) -> None:
+        # O pior caso de uma rodada do motor: a lista inteira e 1,5 milhão de caracteres que viram \uXXXX no JSON (6 bytes cada).
+        sources = [{"path": f"backend/src/App/Modulo{i % 30:02d}/Servicos/Classe{i:05d}.cs", "hash": f"{i:064x}"} for i in range(10_000)]
+        sources.append({"path": "docs/guia.md", "hash": "f" * 64, "text": "ç" * 1_500_000})
+        body = {"schema": "ai.knowledge.sync.v1", "projectId": "p-aaaaaaaaaaaa", "knowledgeRoot": "C:/dados", "sources": sources}
+        size = len(json.dumps(body).encode("utf-8"))
+        self.assertGreater(size, 10_000_000)
+        self.assertLess(size, server.MAX_BODY)
+        received: list[int] = []
+
+        def refresh(request) -> dict:
+            received.append(len(request.sources))
+            return {"schema": "ai.knowledge.sync.ack.v1"}
+
+        with mock.patch.object(server, "refresh", refresh):
+            self.assertEqual(self.call("/v1/knowledge/sync", body), (200, {"schema": "ai.knowledge.sync.ack.v1"}))
+        self.assertEqual(received, [10_001])
+
     def test_falha_do_grafo_deixa_rastro_sem_a_mensagem_da_excecao(self) -> None:
         captured = io.StringIO()
         with mock.patch.object(server, "run_cancel", side_effect=RuntimeError("C:/segredo/caminho")):

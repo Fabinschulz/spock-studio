@@ -20,7 +20,9 @@ internal sealed class EngineeringRequestHandler(
         ProtocolMethods.EngineeringProfile => Profile(profiles.Get(p.Str("projectId"))),
         ProtocolMethods.EngineeringAnalyze => Profile(await profiles.RefreshAsync(p.Str("projectId"), ct)),
         ProtocolMethods.EngineeringKnowledge => IntegrationJson.Node(await Knowledge().InspectAsync(p.Str("projectId"), ct))!.AsObject(),
-        ProtocolMethods.EngineeringKnowledgeRefresh => IntegrationJson.Node(await KnowledgeRefresh().RefreshAsync(p.Str("projectId"), ct))!.AsObject(),
+        // A atualização é do motor, não do pedido: quem espera recebe o resultado se ela terminar logo, ou o estado e "running".
+        ProtocolMethods.EngineeringKnowledgeRefresh => IntegrationJson.Node(await KnowledgeRefresh().RefreshOrContinueAsync(p.Str("projectId"), ct))!.AsObject(),
+        ProtocolMethods.EngineeringKnowledgeRefreshStatus => IntegrationJson.Node(KnowledgeRefresh().Status(p.Str("projectId")))!.AsObject(),
         ProtocolMethods.EngineeringHarness => IntegrationJson.Node(Harness().Inspect(p.Str("projectId")))!.AsObject(),
         ProtocolMethods.EngineeringCatalog => IntegrationJson.Node(new HarnessCatalogService(harness).Read(p.OptionalStr("projectId")))!.AsObject(),
         ProtocolMethods.EngineeringPolicy => IntegrationJson.Node(AgentPolicyService.Read())!.AsObject(),

@@ -81,6 +81,7 @@ def sync(index_root: str, project_id: str, sources: list) -> dict:
             if "text" not in item:
                 pending += 1
                 continue
+            _begin(conn)
             # Um documento que o banco recusa fica de fora sozinho: desfazer o lote inteiro deixaria o projeto sem índice.
             conn.execute("SAVEPOINT documento")
             try:
@@ -99,6 +100,7 @@ def sync(index_root: str, project_id: str, sources: list) -> dict:
         for old in list(known):
             if old in seen:
                 continue
+            _begin(conn)
             _delete(conn, old)
             removed += 1
         documents = conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
@@ -435,6 +437,14 @@ def _ensure(conn: sqlite3.Connection) -> None:
         CREATE INDEX IF NOT EXISTS symbols_path ON symbols(path);
         """
     )
+
+
+def _begin(conn: sqlite3.Connection) -> None:
+    # Fora de uma transação, cada SAVEPOINT abria a sua e o RELEASE gravava em disco: uma gravação por documento, e a rodada de 1,5
+    # milhão de caracteres levava segundos. Com a transação aberta, a sincronização grava uma vez, no fim. Ela só começa quando há o
+    # que gravar: a lista em que nada mudou continua sem pedir a trava de escrita.
+    if not conn.in_transaction:
+        conn.execute("BEGIN IMMEDIATE")
 
 
 def _replace(conn: sqlite3.Connection, project_id: str, item: dict, version: int) -> int:
