@@ -40,7 +40,7 @@
 >
 > | Aspecto | Hoje |
 > | --- | --- |
-> | Ferramentas | 31 fixas (`McpCatalog.Fixed`, incl. `spock_prompt_brief` 2026-12) mais uma por capacidade de nuvem liberada |
+> | Ferramentas | 31 fixas (`McpCatalog.Fixed`, incl. `spock_prompt_brief` 2026-12 sem modelo; expansão LLM só no protocolo App `context.promptBrief`) mais uma por capacidade de nuvem liberada |
 > | Saída estruturada | **Todas as 30 fixas** têm `structuredContent` (sempre com o texto junto), `outputSchema` na própria ferramenta e contrato em `contracts/schemas/mcp/<nome>.output.schema.json`; as leituras de nuvem (`aws_*`, `azure_*`, `gcp_*`) dividem `cloud_read.output.schema.json`. Onde o conteúdo é livre (guias das `*_prepare`, seções de gestão do briefing, linhas das leituras de nuvem) o schema é largo de propósito: campos para os fatos, texto para o resto |
 > | MCP-6 só texto | **Fechado** no código; falta ver como cada IDE usa o JSON (não verificado) |
 > | `listChanged` | `true`: `tools/list` recalcula as leituras de nuvem e o servidor manda `notifications/tools/list_changed` quando elas mudam na sessão (conferência a cada 5 s; ver [ROADMAP.md](ROADMAP.md) §10). Sem IDE real para confirmar a releitura |

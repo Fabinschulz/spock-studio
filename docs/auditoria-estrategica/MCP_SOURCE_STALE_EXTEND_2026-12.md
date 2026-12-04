@@ -26,4 +26,4 @@
 
 ## Próximo
 
-Prompt Intelligence com modelo sob política por consumidor; embeddings só se o lexical regredir; Agent Runtime depois.
+~~Prompt Intelligence com modelo (App)~~ **Feito** — [PROMPT_INTELLIGENCE_MODEL_V1_2026-12.md](PROMPT_INTELLIGENCE_MODEL_V1_2026-12.md). Em seguida: embeddings se o lexical regredir; Agent Runtime.

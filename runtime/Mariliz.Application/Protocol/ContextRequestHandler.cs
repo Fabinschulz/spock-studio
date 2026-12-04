@@ -4,13 +4,23 @@ using Mariliz.Application.Integrations;
 
 namespace Mariliz.Application.Protocol;
 
-internal sealed class ContextRequestHandler(ContextReviewService service) : IRequestHandler
+internal sealed class ContextRequestHandler(ContextReviewService? review = null, PromptBriefService? promptBrief = null) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.Context;
 
     public async Task<JsonObject> HandleAsync(string method, RequestParams p, CancellationToken ct) => method switch
     {
-        ProtocolMethods.ContextReview => IntegrationJson.Node(await service.ReviewAsync(p.Str("projectId"), p.Str("goal"), ct))!.AsObject(),
+        ProtocolMethods.ContextReview when review is not null =>
+            IntegrationJson.Node(await review.ReviewAsync(p.Str("projectId"), p.Str("goal"), ct))!.AsObject(),
+        ProtocolMethods.ContextPromptBrief when promptBrief is not null =>
+            PromptBriefService.ToJson(await promptBrief.ComposeAsync(
+                p.Str("projectId"),
+                p.Str("request"),
+                ContextConsumer.App,
+                p.OptionalInt("limit") ?? PromptBriefComposer.DefaultLimit,
+                ct)),
+        ProtocolMethods.ContextReview or ProtocolMethods.ContextPromptBrief =>
+            throw new InvalidOperationException($"Método {method} sem serviço nesta sessão."),
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
 }
