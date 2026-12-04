@@ -6,6 +6,7 @@ using Mariliz.Core.Policy;
 using Mariliz.Application.Models;
 using Mariliz.Application.Permissions;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Settings;
 using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Workflows;
@@ -22,7 +23,8 @@ public sealed class WorkflowService(
     IEvalRecords? evalRecords = null,
     IActionExecutor? actions = null,
     IPermissionRuleStore? rules = null,
-    IAuditLog? audit = null)
+    IAuditLog? audit = null,
+    ILocalePreferenceStore? locales = null)
 {
     public const string Kind = RunKinds.Workflow;
     public const string WorkflowId = WorkflowRequests.GraphId + ".v" + WorkflowRequests.GraphVersion;
@@ -118,7 +120,8 @@ public sealed class WorkflowService(
                 var grant = useModel ? models!.Open(executionId, ModelPurposes.Workflow) : null;
                 try
                 {
-                    return await runtime.StartAsync(WorkflowRequests.Start(run, executionId, input, projectContext, grant, allowedActions),
+                    return await runtime.StartAsync(
+                        WorkflowRequests.Start(run, executionId, input, projectContext, grant, allowedActions, locales?.Get().AgentsLocale),
                         _events.Relay(run, filter, () => models?.Calls(executionId) ?? []), ct);
                 }
                 finally

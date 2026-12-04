@@ -86,7 +86,9 @@ public sealed class FileRoutineStore(string dataRoot) : IRoutineStore
         {
             Id = step.Id,
             CapabilityId = step.CapabilityId,
-            Input = step.Input.DeepClone()!.AsObject()
+            Input = step.Input.DeepClone()!.AsObject(),
+            OnFailure = step.OnFailure,
+            RetryLimit = step.RetryLimit
         }).ToList(),
         CreatedAt = source.CreatedAt,
         UpdatedAt = source.UpdatedAt,

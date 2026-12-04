@@ -149,6 +149,7 @@ def initial_state(request: StartRequest) -> dict:
         "agents": [],
         "evaluation": None,
         "allowed_actions": list(request.allowed_actions),
+        "agents_locale": request.agents_locale,
         "actions": [],
         "tokens": 0,
         "model_calls": 0,

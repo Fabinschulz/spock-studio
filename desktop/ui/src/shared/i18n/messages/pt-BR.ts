@@ -22,7 +22,7 @@ export const ptBR: MessageTree = {
     uiLabel: 'Idioma da interface',
     agentsLabel: 'Idioma das respostas dos agentes',
     agentsHint: 'Separado da interface: mudar o idioma da UI não altera sozinho o idioma das respostas dos agentes.',
-    partialNotice: 'A tradução ainda é parcial. Telas sem cobertura continuam em português.',
+    partialNotice: 'A tradução da interface ainda é parcial. Preferência de idioma dos agentes já é aplicada nas respostas.',
     saved: 'Preferência de idioma salva.',
     ptBR: 'Português (Brasil)',
     en: 'English'
@@ -36,6 +36,7 @@ export const ptBR: MessageTree = {
     sectionTemplates: '1. Escolha um modelo',
     sectionEditor: '2. Prepare e salve',
     sectionRun: '3. Execute e acompanhe',
+    sectionStats: 'Indicadores recentes',
     empty: 'Nenhuma rotina ainda',
     emptyHint: 'Use um modelo acima ou salve a primeira sequência de passos.',
     save: 'Salvar rotina',
@@ -47,7 +48,21 @@ export const ptBR: MessageTree = {
     remove: 'Excluir',
     triggerManual: 'Execução manual',
     triggerInterval: 'Intervalo (app aberto)',
-    triggerEvent: 'Evento interno (app aberto)'
+    triggerEvent: 'Evento interno (app aberto)',
+    eventSync: 'Sincronização concluída',
+    eventDrift: 'Desvio de infraestrutura encontrado',
+    eventRunFailed: 'Execução falhou',
+    eventRunCompleted: 'Execução concluída',
+    onFailure: 'Se falhar',
+    onFailureStop: 'Parar a rotina',
+    onFailureContinue: 'Seguir para o próximo passo',
+    onFailureRetry: 'Tentar de novo (até 2 vezes)',
+    bindingHint:
+      'Nos parâmetros de um passo, use ${steps.<id-do-passo>.campo} para reutilizar a saída de um passo anterior.',
+    statsRuns: '{count} execuções de rotina',
+    statsSuccess: '{count} concluídas',
+    statsFailed: '{count} com falha',
+    statsOrigin: 'Origem: {origin}'
   },
   notifications: {
     title: 'Notificações',
@@ -70,7 +85,7 @@ export const ptBR: MessageTree = {
   updates: {
     title: 'Atualizações',
     description:
-      'Versão instalada e checagem manual do canal de releases. A instalação automática assinada vem depois.',
+      'Versão instalada e checagem do canal de releases. A instalação automática assinada vem depois.',
     current: 'Versão instalada',
     check: 'Procurar atualização',
     checking: 'Consultando o canal…',
@@ -78,6 +93,15 @@ export const ptBR: MessageTree = {
     newer: 'Há uma versão mais nova disponível.',
     integrityTitle: 'Integridade',
     integrity:
-      'Confira o SHA256SUMS.txt publicado com o instalador antes de substituir a versão atual. Sem assinatura de código ainda não há atualização automática.'
+      'Confira o SHA256SUMS.txt publicado com o instalador antes de substituir a versão atual. Sem assinatura de código ainda não há atualização automática.',
+    autoCheck: 'Verificar automaticamente',
+    autoCheckHint: 'Consulta o canal em segundo plano enquanto o aplicativo está aberto. Não baixa nem instala nada.',
+    interval: 'Intervalo da verificação',
+    lastChecked: 'Última verificação: {at}',
+    saved: 'Preferências de atualização salvas.',
+    hours6: '6 horas',
+    hours12: '12 horas',
+    hours24: '24 horas',
+    hours168: '7 dias'
   }
 };

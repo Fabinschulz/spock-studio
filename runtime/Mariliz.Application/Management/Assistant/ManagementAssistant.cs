@@ -6,6 +6,7 @@ using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Workspace;
 using Mariliz.Application.Audit;
+using Mariliz.Application.Settings;
 
 namespace Mariliz.Application.Management.Assistant;
 
@@ -16,7 +17,8 @@ public sealed class ManagementAssistant(
     WorkspaceAuthorizer workspace,
     ModelGateway models,
     IClock clock,
-    IRunStore? runs = null)
+    IRunStore? runs = null,
+    ILocalePreferenceStore? locales = null)
 {
     public const int MinQuestion = 3;
     public const int MaxQuestion = 500;
@@ -79,7 +81,7 @@ public sealed class ManagementAssistant(
         var facts = string.Join("\n", pack.Facts.Select(fact => $"[{fact.Id}] {fact.Text}"));
         var request = new ChatRequest(
             [
-                new ChatMessage("system", Instructions),
+                new ChatMessage("system", AgentLocale.Apply(Instructions, locales?.Get().AgentsLocale)),
                 new ChatMessage("user", $"Projeto: {pack.ProjectName}\n\nFatos:\n{facts}\n\nPergunta: {cleanQuestion}")
             ],
             MaxAnswerTokens,

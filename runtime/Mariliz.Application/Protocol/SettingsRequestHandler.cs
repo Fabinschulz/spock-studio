@@ -6,6 +6,7 @@ namespace Mariliz.Application.Protocol;
 internal sealed class SettingsRequestHandler(
     INotificationPreferenceStore notifications,
     ILocalePreferenceStore locales,
+    IUpdatePreferenceStore updatePrefs,
     UpdateChecker updates,
     string currentVersion) : IRequestHandler
 {
@@ -22,6 +23,10 @@ internal sealed class SettingsRequestHandler(
         ProtocolMethods.SettingsLocaleSet => Locale(locales.Save(new LocalePreferences(
             p.Has("uiLocale") ? p.Str("uiLocale") : locales.Get().UiLocale,
             p.Has("agentsLocale") ? p.Str("agentsLocale") : locales.Get().AgentsLocale))),
+        ProtocolMethods.SettingsUpdatesGet => Updates(updatePrefs.Get()),
+        ProtocolMethods.SettingsUpdatesSet => Updates(updatePrefs.Save(new UpdatePreferences(
+            p.Has("autoCheck") ? p.Flag("autoCheck") : updatePrefs.Get().AutoCheck,
+            p.OptionalInt("intervalHours") ?? updatePrefs.Get().IntervalHours))),
         ProtocolMethods.SettingsUpdatesCheck => UpdateView(await updates.CheckAsync(currentVersion, ct)),
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
@@ -37,6 +42,13 @@ internal sealed class SettingsRequestHandler(
     {
         ["uiLocale"] = preferences.UiLocale,
         ["agentsLocale"] = preferences.AgentsLocale
+    };
+
+    private static JsonObject Updates(UpdatePreferences preferences) => new()
+    {
+        ["autoCheck"] = preferences.AutoCheck,
+        ["intervalHours"] = preferences.IntervalHours,
+        ["intervals"] = new JsonArray(UpdatePreferenceLimits.Intervals.Select(h => (JsonNode)h).ToArray())
     };
 
     private static JsonObject UpdateView(UpdateCheckResult result) => new()

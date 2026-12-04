@@ -40,9 +40,9 @@ _TASK = (
 )
 
 
-def messages(goal: str, evidence: list[dict], plan: object, impact: object) -> list[dict]:
+def messages(goal: str, evidence: list[dict], plan: object, impact: object, locale: str | None = None) -> list[dict]:
     user = f"{prompts.request_block(goal)}\n\n{prompts.result_block(plan, impact)}\n\n{prompts.project_block(evidence)}"
-    return [prompts.system(_TASK), {"role": "user", "content": user}]
+    return [prompts.system(_TASK, locale), {"role": "user", "content": user}]
 
 
 def judge(model: Model, state: dict, can_spend) -> Outcome:
@@ -56,7 +56,13 @@ def judge(model: Model, state: dict, can_spend) -> Outcome:
         model,
         agent_id=AGENT_ID,
         purpose="judge",
-        messages=messages(state["goal"], list(state.get("evidence") or []), state.get("plan"), state.get("impact")),
+        messages=messages(
+            state["goal"],
+            list(state.get("evidence") or []),
+            state.get("plan"),
+            state.get("impact"),
+            state.get("agents_locale"),
+        ),
         max_tokens=MAX_OUTPUT_TOKENS,
         response_schema=JUDGMENT_SCHEMA,
         parse=parse,
