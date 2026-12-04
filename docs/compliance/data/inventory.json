@@ -11068,7 +11068,7 @@
  },
  {
   "nome": "@mariliz/ui-kit",
-  "versao": "0.11.0",
+  "versao": "0.11.1",
   "tipo": "library",
   "ecossistema": "npm",
   "origem": "https://github.com/Fabinschulz/mariliz-ui-kit#readme",
@@ -11083,8 +11083,8 @@
   "obrigacoes": "aviso de copyright e texto da licença nos avisos de terceiros",
   "risco": "BAIXO",
   "motivo": "Permissiva: manter aviso de copyright e texto da licença",
-  "evidencias": "pnpm-lock.yaml | node_modules/.pnpm/@mariliz+ui-kit@0.11.0_07e3bcddc8350d37f0f3e1f1b544f6d2/node_modules/@mariliz/ui-kit",
-  "hashes": "SHA-512:5a857bc6eb077694e0cc34fa0d24c976976750147ce3f475bd6f2be35ab658b62014cc6d80dd19369bc0932d78d1d9c38d04ced0c6d63a2b996871b39fb8b1d1",
+  "evidencias": "pnpm-lock.yaml | node_modules/.pnpm/@mariliz+ui-kit@0.11.1_07e3bcddc8350d37f0f3e1f1b544f6d2/node_modules/@mariliz/ui-kit",
+  "hashes": "SHA-512:ccd2ff843ed8b95988d756ff740d1beea20f361f687bb2e81d7e3b086f42d5949d26a91b2da4abf576b5aeb124d1db6ba18a317084901e62ce8a3bfc59cabdf5",
   "nota": ""
  },
  {

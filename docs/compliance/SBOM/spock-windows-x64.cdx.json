@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:91740b28-1d2e-4e69-b503-bc3c1accbf47",
+  "serialNumber": "urn:uuid:4e6f32b5-1df6-4e99-9a38-03c46c340a8f",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-03T20:21:32Z",
+    "timestamp": "2026-12-04T13:54:06Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -18744,15 +18744,15 @@
     },
     {
       "type": "library",
-      "bom-ref": "npm--mariliz-ui-kit-0.11.0",
+      "bom-ref": "npm--mariliz-ui-kit-0.11.1",
       "name": "@mariliz/ui-kit",
-      "version": "0.11.0",
-      "purl": "pkg:npm/%40mariliz/ui-kit@0.11.0",
+      "version": "0.11.1",
+      "purl": "pkg:npm/%40mariliz/ui-kit@0.11.1",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "5a857bc6eb077694e0cc34fa0d24c976976750147ce3f475bd6f2be35ab658b62014cc6d80dd19369bc0932d78d1d9c38d04ced0c6d63a2b996871b39fb8b1d1"
+          "content": "ccd2ff843ed8b95988d756ff740d1beea20f361f687bb2e81d7e3b086f42d5949d26a91b2da4abf576b5aeb124d1db6ba18a317084901e62ce8a3bfc59cabdf5"
         }
       ],
       "licenses": [
@@ -18801,7 +18801,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "pnpm-lock.yaml | node_modules/.pnpm/@mariliz+ui-kit@0.11.0_07e3bcddc8350d37f0f3e1f1b544f6d2/node_modules/@mariliz/ui-kit"
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/@mariliz+ui-kit@0.11.1_07e3bcddc8350d37f0f3e1f1b544f6d2/node_modules/@mariliz/ui-kit"
         },
         {
           "name": "spock:usage",
@@ -29792,7 +29792,7 @@
         "npm--emotion-react-11.14.0",
         "npm--emotion-styled-11.14.1",
         "npm--hookform-resolvers-7.0.0",
-        "npm--mariliz-ui-kit-0.11.0",
+        "npm--mariliz-ui-kit-0.11.1",
         "npm--mui-material-9.5.0",
         "npm--sentry-react-10.78.0",
         "npm--tauri-apps-api-2.12.5",
@@ -31966,7 +31966,7 @@
       ]
     },
     {
-      "ref": "npm--mariliz-ui-kit-0.11.0",
+      "ref": "npm--mariliz-ui-kit-0.11.1",
       "dependsOn": [
         "npm--emotion-cache-11.14.0",
         "npm--emotion-react-11.14.0",

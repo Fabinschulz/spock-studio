@@ -79,7 +79,7 @@ O Início responde a uma pergunta: "o que você deseja realizar hoje?". A tela c
 | Início (campo) | Com texto, a prévia "Ao continuar" já diz o que acontece, então a descrição do tipo sai da frase de apoio do campo; sem texto, ela continua lá |
 | Previsão de entrega e Relatório | A ressalva "se o ritmo das últimas semanas se mantiver" aparece uma vez, na linha de base, e não nos três cenários; a nota sobre o texto copiado saiu, porque o botão já diz "Copiar como Markdown" |
 | Pedidos recentes (Início) | Espaço entre título, data e estado no texto visível: sem ele o axe lia tudo colado e reprovava o nome acessível mesmo com a data no `aria-label` |
-| Chips de filtro com contagem | O `FilterChip` do ui-kit nomeava "Rótulo (N)" e mostrava "Rótulo" e "N" sem espaço. O wrapper `FilterChip` em `atoms` passa a mostrar e nomear "Rótulo N" (axe `label-content-name-mismatch` zerado em Biblioteca de capacidades e Conexões) |
+| Chips de filtro com contagem | O `FilterChip` do ui-kit nomeava "Rótulo (N)" e mostrava "Rótulo" e "N" sem espaço. A partir do `@mariliz/ui-kit` 0.11.1 o próprio chip mostra e nomeia "Rótulo N", e o app usa o do pacote (axe `label-content-name-mismatch` zerado em Biblioteca de capacidades e Conexões) |
 | Menu da área | O primeiro item de uma área leva o mesmo id dela, e a tradução dos rótulos o mostrava como o nome da área ("Resumo do projeto" saía como "Projeto"). Áreas e itens passaram a ter funções de tradução separadas |
 
 Segurança já cabia em uma tela e não mudou. Notificações, Idioma, Atualizações, Sobre, Nuvem e Serviços já cabiam em uma tela, com o detalhe recolhido. Para revisar, Portfólio, Andamento, Assistente e Uso de modelos já tinham uma
@@ -152,8 +152,6 @@ Nenhum botão novo ficou sem comportamento e nada passou a executar sem a aprova
 
 ## 10. Pendências
 
-- O `FilterChip` do `@mariliz/ui-kit` segue com o nome "Rótulo (N)" no pacote; o app o contorna com o wrapper de
-  `shared/components/ui/atoms/filter-chip`. Quando o pacote corrigir, o wrapper pode sair.
 - Andamento e Relatório (Gestão) foram vistos no app real com dados sintéticos (`scripts/seed-gestao-sintetica.ps1`),
   sem violação de acessibilidade. O Relatório tem cerca de 3.000 px porque é um documento que se copia inteiro; o
   texto repetido (a ressalva do ritmo em cada cenário da previsão e a nota sobre o Markdown) foi enxuto, mas o
