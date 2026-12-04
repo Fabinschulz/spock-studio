@@ -28,7 +28,7 @@ public sealed class McpContextResourcesTests : IDisposable
 
     private ContextEngine Engine(WorkspaceAuthorizer workspace) =>
         new(workspace, new HarnessStatusService(workspace, new TestFilesFactory(), _clock),
-            new FileTechnologyProfileStore(_project.DataDir), new TiktokenTokenizers(), _clock);
+            new FileTechnologyProfileStore(_project.DataDir), new TiktokenTokenizers(), _clock, deliveries: new FileContextDeliveryStore(_project.DataDir));
 
     private McpContextResources Catalog() =>
         new(Workspace, Engine, _project.Root, McpScope.For(_project.Root));
@@ -77,6 +77,9 @@ public sealed class McpContextResourcesTests : IDisposable
             McpWire.Request(1, "resources/list"))[^1]["result"]!["resources"]!.AsArray();
         Assert.Contains(listed, item => item!["uri"]!.GetValue<string>() == uri);
         Assert.False(string.IsNullOrWhiteSpace(listed.First(item => item!["uri"]!.GetValue<string>() == uri)!["_meta"]?["contextVersion"]?.GetValue<string>()));
+        // PB-5: listar só pergunta a versão; nada foi entregue ainda.
+        var deliveries = new FileContextDeliveryStore(_project.DataDir);
+        Assert.Empty(deliveries.List(projectId));
 
         var read = McpWire.Exchange(server, McpWire.Initialize(client: "cursor"), McpWire.Initialized,
             McpWire.Request(2, "resources/read", new JsonObject { ["uri"] = uri }))[^1]["result"]!;
@@ -90,6 +93,8 @@ public sealed class McpContextResourcesTests : IDisposable
         Assert.Contains(version, entry.Detail);
         Assert.Contains("cursor", entry.Detail);
         Assert.Contains("durationMs", entry.Detail);
+        var delivery = Assert.Single(deliveries.List(projectId));
+        Assert.Equal((new ContextDestination(ContextChannels.McpResource), version), (delivery.Destination, delivery.ContextVersion));
     }
 
     [Fact]

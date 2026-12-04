@@ -67,7 +67,7 @@ public sealed class McpContextResources(
         // Resolve aceita o id da cópia (p-) da URI e as mesmas regras de escopo das ferramentas.
         var project = new McpProjectResolver(workspace, workingDirectory, scope).Resolve(projectId);
         var package = await context(workspace).ComposeAsync(project.ProjectId, ContextIntents.Bootstrap,
-            ContextIntents.DefaultBudget(ContextIntents.Bootstrap), focus: null, ct);
+            ContextIntents.DefaultBudget(ContextIntents.Bootstrap), focus: null, ct, destination: new ContextDestination(ContextChannels.McpResource));
         var body = SecretScanner.RedactLines(package.Text);
         return new McpResourceRead(project.ProjectId, package.ContextVersion, new ReadResourceResult
         {
@@ -98,8 +98,7 @@ public sealed class McpContextResources(
     {
         try
         {
-            // O menor orçamento basta: a versão não depende do conteúdo cortado pelo budget.
-            return context(workspace).Compose(projectId, ContextIntents.Bootstrap, ContextEngine.MinBudget).ContextVersion;
+            return context(workspace).VersionOf(projectId);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or EngineException)
         {

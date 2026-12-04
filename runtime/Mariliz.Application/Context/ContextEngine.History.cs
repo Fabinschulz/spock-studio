@@ -20,14 +20,14 @@ public sealed partial class ContextEngine
     // Uma mensagem de poucas palavras ("fix", "wip", "ajustes") diz que mudou, não por quê.
     private const int MinExplainingWords = 3;
 
-    private async Task<(List<ContextItem> Items, List<string> Limitations)> HistoryAsync(string projectId, string path, DateTimeOffset now, CancellationToken ct)
+    private async Task<(List<ContextItem> Items, List<string> Limitations, bool Complete)> HistoryAsync(string projectId, string path, DateTimeOffset now, CancellationToken ct)
     {
         var items = new List<ContextItem>();
         var limitations = new List<string>();
         if (sources?.Search is not { } search)
         {
             limitations.Add("A busca no índice não está disponível nesta montagem do motor: o histórico do arquivo não foi consultado.");
-            return (items, limitations);
+            return (items, limitations, true);
         }
 
         IndexSearchResult found;
@@ -38,21 +38,22 @@ public sealed partial class ContextEngine
         catch (Exception ex) when (ex is EngineException or IOException or HttpRequestException)
         {
             limitations.Add($"Não foi possível consultar o histórico do arquivo agora ({(ex is EngineException engine ? engine.Code : ex.GetType().Name)}).");
-            return (items, limitations);
+            // Falha de agora: o pacote sem histórico não pode ser reaproveitado como se estivesse completo.
+            return (items, limitations, false);
         }
 
         var commits = found.Delivered.Where(hit => hit.Kind == IndexedHitKind.Activity).Select(Commit.From).OfType<Commit>().ToList();
         if (!found.Indexed)
         {
             limitations.Add("O índice do projeto ainda não foi montado: sem ele o Spock não sabe por que o arquivo mudou.");
-            return (items, limitations);
+            return (items, limitations, true);
         }
         if (commits.Count == 0)
         {
             limitations.Add($"O histórico indexado não tem commit que toque {Quoted(path, 160)}: o histórico não registra o motivo desta mudança. " +
                             "O arquivo pode ser novo e ainda sem commit, o projeto pode não ser um repositório git, ou o commit ser mais antigo que os " +
                             "1.000 mais recentes que o Spock lê.");
-            return (items, limitations);
+            return (items, limitations, true);
         }
 
         var references = new List<string>();
@@ -73,7 +74,7 @@ public sealed partial class ContextEngine
         items.AddRange(DecisionsAbout(projectId, path, references));
         limitations.Add($"Os commits são os {HistoryCommits} mais recentes que tocaram o arquivo, lidos do índice (o Spock não roda git ao montar o contexto): " +
                         "o que mudou depois da última atualização do índice não aparece. O item e o pull request só entram se o vínculo da integração libera os metadados à IDE.");
-        return (items, limitations);
+        return (items, limitations, true);
     }
 
     // O item ou pull request que a mensagem do commit cita, como o Spock o sincronizou. A descrição só vai no nível Full.
