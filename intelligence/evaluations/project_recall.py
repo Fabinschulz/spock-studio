@@ -59,14 +59,14 @@ def project_sources(root: Path) -> list[dict]:
     return sources
 
 
-def run(root: Path, dataset: Path = _DATASET) -> dict[str, Any]:
+def run(root: Path, dataset: Path = _DATASET, *, expand_query: bool = True) -> dict[str, Any]:
     document = json.loads(dataset.read_text(encoding="utf-8"))
     sources = project_sources(root)
     with tempfile.TemporaryDirectory() as index_root:
         stats = rag.sync(index_root, _PROJECT, sources)
         cases = []
         for case in document["cases"]:
-            hits = retrieval.search(index_root, _PROJECT, case["query"], _LIMIT)
+            hits = retrieval.search(index_root, _PROJECT, case["query"], _LIMIT, expand_query=expand_query)
             paths = [hit["filePath"] for hit in hits]
             rank = next((position for position, path in enumerate(paths, start=1) if path in case["expect"]), 0)
             cases.append({
@@ -80,6 +80,7 @@ def run(root: Path, dataset: Path = _DATASET) -> dict[str, Any]:
         "files": len(sources),
         "chunks": stats["chunks"],
         "valid": stats["valid"],
+        "expandQuery": expand_query,
         "recallAt5": round(sum(1 for case in cases if case["rank"]) / count, 4),
         "mrr": round(sum(1 / case["rank"] for case in cases if case["rank"]) / count, 4),
         "testShareAt5": round(sum(case["tests"] for case in cases) / (count * _LIMIT), 4),
@@ -110,11 +111,28 @@ def _rank(path: str) -> int:
     return 4
 
 
-if __name__ == "__main__":
-    repo = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2]
-    report = run(repo)
+def _print_report(label: str, report: dict[str, Any]) -> None:
+    print(f"== {label} ==")
     for case in report["cases"]:
         mark = f"#{case['rank']}" if case["rank"] else "fora"
         print(f"{mark:>5}  testes no topo: {case['tests']}  {case['id']}")
-    summary = {key: report[key] for key in ("files", "chunks", "valid", "recallAt5", "mrr", "testShareAt5")}
+    summary = {key: report[key] for key in ("files", "chunks", "valid", "expandQuery", "recallAt5", "mrr", "testShareAt5")}
     print(json.dumps(summary, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    args = [arg for arg in sys.argv[1:] if not arg.startswith("-")]
+    flags = {arg for arg in sys.argv[1:] if arg.startswith("-")}
+    repo = Path(args[0]) if args else Path(__file__).resolve().parents[2]
+    if "--compare" in flags:
+        baseline = run(repo, expand_query=False)
+        expanded = run(repo, expand_query=True)
+        _print_report("baseline (sem glossário)", baseline)
+        _print_report("com glossário pt↔en", expanded)
+        print(json.dumps({
+            "deltaRecallAt5": round(expanded["recallAt5"] - baseline["recallAt5"], 4),
+            "deltaMrr": round(expanded["mrr"] - baseline["mrr"], 4),
+        }, ensure_ascii=False))
+    else:
+        report = run(repo, expand_query="--no-expand" not in flags)
+        _print_report("project recall", report)

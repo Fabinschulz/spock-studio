@@ -1,15 +1,16 @@
 import type { RunUsage } from '@/shared/schema';
 
-import { formatCount } from '../domain/usage-format';
+import { formatCount, formatUsd } from '../domain/usage-format';
 import styles from './usage-totals.module.scss';
 
 /** Número em destaque, rótulo antes dele na ordem do documento: o leitor de tela ouve o que é antes de ouvir quanto. */
-export function UsageTotals({ totals }: { totals: RunUsage['totals'] }) {
-  const figures = [
-    { label: 'Execuções', value: totals.runs },
-    { label: 'Chamadas ao modelo', value: totals.calls },
-    { label: 'Tokens de entrada', value: totals.inputTokens },
-    { label: 'Tokens de saída', value: totals.outputTokens }
+export function UsageTotals({ totals, costUsd }: { totals: RunUsage['totals']; costUsd: number }) {
+  const figures: { label: string; value: string }[] = [
+    { label: 'Execuções', value: formatCount(totals.runs) },
+    { label: 'Chamadas ao modelo', value: formatCount(totals.calls) },
+    { label: 'Tokens de entrada', value: formatCount(totals.inputTokens) },
+    { label: 'Tokens de saída', value: formatCount(totals.outputTokens) },
+    { label: 'Custo estimado (USD)', value: formatUsd(costUsd) }
   ];
 
   return (
@@ -17,7 +18,7 @@ export function UsageTotals({ totals }: { totals: RunUsage['totals'] }) {
       {figures.map(({ label, value }) => (
         <div key={label} className={styles.figure}>
           <dt>{label}</dt>
-          <dd>{formatCount(value)}</dd>
+          <dd>{value}</dd>
         </div>
       ))}
     </dl>

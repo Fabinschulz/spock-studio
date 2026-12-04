@@ -29,7 +29,7 @@ const projectTable = () => screen.findByRole('table', { name: /por projeto/ });
 const modelTable = () => screen.findByRole('table', { name: /por modelo/ });
 
 describe('Uso de modelos', () => {
-  it('mostra os totais, o uso por projeto e o uso por modelo, em tokens e sem valor em dinheiro', async () => {
+  it('mostra os totais, o uso por projeto e o uso por modelo, em tokens', async () => {
     const { client } = fakeUsageEngine();
     const { container } = renderPage(client);
 
@@ -39,6 +39,7 @@ describe('Uso de modelos', () => {
     expect(within(totals).getByText('Chamadas ao modelo').nextSibling).toHaveTextContent('8');
     expect(within(totals).getByText('Tokens de entrada').nextSibling).toHaveTextContent('7.000');
     expect(within(totals).getByText('Tokens de saída').nextSibling).toHaveTextContent('1.350');
+    expect(within(totals).getByText('Custo estimado (USD)').nextSibling).toHaveTextContent(/US\$\s*0,0021/);
 
     const byProject = within(await projectTable())
       .getAllByRole('row')
@@ -57,7 +58,6 @@ describe('Uso de modelos', () => {
     ]);
     expect(byModel[1]).toHaveTextContent('gpt-4o-mini');
     expect(byModel[1]).toHaveTextContent('OpenAI');
-    expect(container).not.toHaveTextContent(/R\$|US\$|\$/);
   });
 
   it('pede o período dos últimos 30 dias de todos os projetos, e a lista de períodos tem os quatro', async () => {
@@ -154,7 +154,7 @@ describe('Uso de modelos', () => {
             outputTokens: 5
           }
         ],
-        costUsd: null
+        costUsd: 0
       })
     });
     renderPage(client);
@@ -172,12 +172,12 @@ describe('Uso de modelos', () => {
     expect(screen.queryByRole('region', { name: 'Totais' })).not.toBeInTheDocument();
   });
 
-  it('diz o que não entra na conta, que a medida é tokens e leva ao limite por execução', async () => {
+  it('diz o que não entra na conta, que a estimativa de dinheiro é local e leva ao limite por execução', async () => {
     renderPage(fakeUsageEngine().client);
     await projectTable();
 
     expect(screen.getByText(/Não entram o entendimento do pedido/)).toBeInTheDocument();
-    expect(screen.getByText(/não calcula valor em dinheiro/)).toBeInTheDocument();
+    expect(screen.getByText(/estimativa local/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Conexões › Modelos de IA' })).toHaveAttribute('href', '/conexoes/modelos');
   });
 

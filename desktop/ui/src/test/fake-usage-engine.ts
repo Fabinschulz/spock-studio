@@ -8,7 +8,7 @@ export const emptyUsage = {
   totals: { runs: 0, calls: 0, inputTokens: 0, outputTokens: 0, runsWithoutBreakdown: 0 },
   byProject: [],
   byModel: [],
-  costUsd: null
+  costUsd: 0
 };
 
 /** O que o motor responde a `run.usage`: a fixture do contrato, com dois projetos, três modelos e uma execução sem modelo gravado. */

@@ -23,8 +23,8 @@ export function ModelSettingsPage({ client }: { client: EngineClient }) {
   const missing = connection?.providers.filter((provider) => !provider.configured) ?? [];
   const total = connection?.providers.length ?? 0;
 
-  const connect = async (provider: ProviderConnection, key: string) => {
-    const done = await save(provider.id, provider.name, key);
+  const connect = async (provider: ProviderConnection, key: string, gateway?: string) => {
+    const done = await save(provider.id, provider.name, key, gateway);
     if (done) setJustConnected(provider.id);
     return done;
   };

@@ -2,11 +2,13 @@ namespace Mariliz.Application.Models;
 
 public sealed record ModelOption(string Id, string Name);
 
-// O transporte só fala com os endereços desta lista, então uma chave nunca é enviada para um destino que a pessoa ou um agente tenha escolhido.
+// O transporte só fala com os endereços desta lista (e da allowlist OpenAI-compatible), então uma chave nunca é enviada
+// para um destino que a pessoa ou um agente tenha escolhido livremente.
 /// <param name="DefaultModel">O agente nunca o escolhe.</param>
 public sealed record ModelProvider(string Id, string Name, Uri Endpoint, string DefaultModel, IReadOnlyList<ModelOption> Models);
 
-// É a única lista: validação de provedor, destino permitido e modelo saem daqui.
+// É a única lista de provedores: validação, destino permitido e modelo saem daqui. Gateways OpenAI-compatible extras
+// ficam em ModelCompatibleGateways e entram via ByEndpoint / ActiveCompatible.
 public static class ModelProviders
 {
     public const string DevGatewayVariable = "MARILIZ_DEV_MODEL_GATEWAY";
@@ -48,19 +50,47 @@ public static class ModelProviders
     public static readonly ModelProvider Google = new("google", "Google Gemini", new Uri("https://generativelanguage.googleapis.com/v1beta/models"), "gemini-2.5-flash",
         [new ModelOption("gemini-2.5-flash", "Gemini 2.5 Flash"), new ModelOption("gemini-2.5-pro", "Gemini 2.5 Pro")]);
 
-    public static IReadOnlyList<ModelProvider> All { get; } = [OpenAi, Anthropic, Google];
+    // Catálogo fechado de hosts (ModelCompatibleGateways). O Endpoint/DefaultModel/Models do registro são o gateway padrão;
+    // ActiveCompatible troca para o escolhido sem abrir URL livre.
+    public static readonly ModelProvider Compatible = new(
+        "compatible",
+        "OpenAI-compatible",
+        ModelCompatibleGateways.Default.Endpoint,
+        ModelCompatibleGateways.Default.DefaultModel,
+        ModelCompatibleGateways.Default.Models);
+
+    public static IReadOnlyList<ModelProvider> All { get; } = [OpenAi, Anthropic, Google, Compatible];
 
     // Antes de haver escolha só havia a OpenAI.
     public static ModelProvider Default => OpenAi;
 
+    public static bool IsCompatible(string? id) => string.Equals(id, Compatible.Id, StringComparison.Ordinal);
+
     public static ModelProvider? Find(string? id) => All.FirstOrDefault(provider => string.Equals(provider.Id, id, StringComparison.Ordinal));
 
-    // Esquema, servidor e caminho precisam bater.
-    public static ModelProvider? ByEndpoint(Uri endpoint) => All.FirstOrDefault(provider =>
-        string.Equals(endpoint.Scheme, "https", StringComparison.OrdinalIgnoreCase)
-        && string.Equals(endpoint.Host, provider.Endpoint.Host, StringComparison.OrdinalIgnoreCase)
-        && string.Equals(endpoint.AbsolutePath, provider.Endpoint.AbsolutePath, StringComparison.Ordinal));
+    // Esquema, servidor e caminho precisam bater com um provedor fixo ou com um gateway allowlisted.
+    public static ModelProvider? ByEndpoint(Uri endpoint)
+    {
+        var known = All.FirstOrDefault(provider =>
+            !IsCompatible(provider.Id)
+            && string.Equals(endpoint.Scheme, "https", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(endpoint.Host, provider.Endpoint.Host, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(endpoint.AbsolutePath, provider.Endpoint.AbsolutePath, StringComparison.Ordinal));
+        if (known is not null) return known;
+
+        return ModelCompatibleGateways.ByEndpoint(endpoint) is { } gateway
+            ? Compatible with { Endpoint = gateway.Endpoint, DefaultModel = gateway.DefaultModel, Models = gateway.Models }
+            : null;
+    }
 
     // O identificador de um modelo é de um provedor só: é por ele que se sabe com quem falar.
-    public static ModelProvider? ByModel(string? model) => All.FirstOrDefault(provider => provider.Models.Any(option => option.Id == model));
+    public static ModelProvider? ByModel(string? model)
+    {
+        var known = All.FirstOrDefault(provider => !IsCompatible(provider.Id) && provider.Models.Any(option => option.Id == model));
+        if (known is not null) return known;
+        return ModelCompatibleGateways.ByModel(model) is not null ? Compatible : null;
+    }
+
+    public static ModelProvider WithGateway(CompatibleGateway gateway) =>
+        Compatible with { Endpoint = gateway.Endpoint, DefaultModel = gateway.DefaultModel, Models = gateway.Models };
 }

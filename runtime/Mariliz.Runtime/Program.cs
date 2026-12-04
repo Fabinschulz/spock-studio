@@ -62,7 +62,8 @@ using var transport = new HttpsModelTransport();
 // Um só tokenizador no motor: cada instância carrega o vocabulário por conta própria.
 var tokenizers = new TiktokenTokenizers();
 var models = new ModelGateway(engine.Settings, transport, chat: transport, checks: new FileModelCheckStore(engine.DataRoot), clock: engine.Clock,
-    preferences: new FileModelPreferences(engine.DataRoot), budgets: new FileModelBudgets(engine.DataRoot));
+    preferences: new FileModelPreferences(engine.DataRoot), budgets: new FileModelBudgets(engine.DataRoot),
+    compatibleGateways: new FileCompatibleGatewayStore(engine.DataRoot));
 using var modelAccess = new LocalModelAccess(new ModelBroker(models));
 var aiRuntime = new LoopbackAiRuntime();
 // Antes dos workflows: o que um projeto autorizou como contexto entra no índice do workflow.
