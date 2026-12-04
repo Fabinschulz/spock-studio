@@ -72,6 +72,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "engineering.analyze",
     "engineering.knowledge",
     "engineering.knowledge.refresh",
+    "engineering.knowledge.refresh.status",
     "engineering.harness",
     "engineering.revisions",
     "engineering.catalog",

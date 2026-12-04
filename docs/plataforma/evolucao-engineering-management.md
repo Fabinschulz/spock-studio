@@ -343,7 +343,7 @@ Na tela **Engenharia > Projeto**, a seção **Conhecimento do projeto** (`engine
   índice: indexado, mudou desde a indexação ou ainda não indexado. A resposta lista até 300; os totais contam todos.
 - **Fora do conhecimento:** quantos arquivos ficaram de fora por motivo, com exemplos: possível segredo no conteúdo,
   excluído ou fora do include em `mariliz.yaml`, ignorado pelo `.gitignore`, binário ou sensível pelo nome, vazio, ou
-  além do limite de 2.000 arquivos. Pastas de dependência e build nem são percorridas.
+  além do limite de 10.000 arquivos. Pastas de dependência e build nem são percorridas.
 - **Índice:** quantos estão indexados, desatualizados, pendentes e quantos estão no índice sem arquivo correspondente.
 
 Decisões:

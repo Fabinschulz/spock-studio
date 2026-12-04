@@ -29,9 +29,18 @@ public sealed class KnowledgeRefreshService(
     // muda, o Python recria as tabelas na próxima gravação, e o resumo antigo não pode dispensar essa gravação.
     public const int IndexSchema = 4;
 
-    // Cada rodada leva até KnowledgeSources.MaxTextChars de texto. Um projeto que não cabe nas rodadas de uma atualização termina
-    // parcial e continua na seguinte, de onde o índice parou.
-    public const int MaxRounds = 40;
+    // Cada rodada leva até KnowledgeSources.MaxTextChars de texto. Quem segura uma atualização longa é o tempo (BackgroundBudget); as
+    // rodadas só impedem um laço sem fim. Um projeto que não cabe termina parcial e continua na seguinte, de onde o índice parou.
+    public const int MaxRounds = 400;
+
+    /// <summary>
+    /// O orçamento da atualização em segundo plano. É dela, não de quem pediu: a primeira indexação de um projeto grande leva minutos,
+    /// e antes só andava enquanto uma execução ou um pedido da tela esperava por ela.
+    /// </summary>
+    public TimeSpan BackgroundBudget { get; init; } = TimeSpan.FromMinutes(30);
+
+    /// <summary>Quanto um pedido com alguém esperando aguarda antes de responder que a atualização continua em segundo plano.</summary>
+    public TimeSpan ForegroundWait { get; init; } = TimeSpan.FromSeconds(20);
 
     // O caminho rápido confia no git, que não vê tudo (um arquivo marcado para ele não conferir, um relógio que voltou). Passado este
     // tempo sem reler todos os arquivos, o caminho rápido vira a conferência completa.
@@ -46,8 +55,100 @@ public sealed class KnowledgeRefreshService(
     private static readonly IReadOnlyDictionary<string, string> NothingIndexed = new Dictionary<string, string>();
 
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _gates = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, Live> _live = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, IReadOnlyDictionary<string, string>> _latest = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Detached> _detached = new(StringComparer.Ordinal);
+
+    private sealed record Detached(Task<KnowledgeRefresh> Work, KnowledgeRefreshMode Mode);
+
+    // O que a atualização em curso sabe até agora. As contagens do índice são as da última resposta dele.
+    private sealed record Live(DateTimeOffset StartedAt, string Stage, int Sources, int Written, int Pending, int Documents, int Chunks, int Truncated, bool Valid);
 
     public KnowledgeRefresh? Last(string projectId) => store.Read(projectId)?.Last;
+
+    /// <summary>O que está rodando agora e a última atualização terminada. Não lê arquivo do projeto nem abre o índice.</summary>
+    public KnowledgeRefreshStatus Status(string projectId)
+    {
+        workspace.RequireRoot(projectId);
+        var progress = _live.TryGetValue(projectId, out var live)
+            ? new KnowledgeRefreshProgress(live.StartedAt, live.Stage, live.Sources, live.Written, live.Pending)
+            : null;
+        return new KnowledgeRefreshStatus(projectId, progress, Last(projectId));
+    }
+
+    /// <summary>
+    /// Começa a atualização em segundo plano, com o orçamento dela, ou devolve a que já está rodando. Quem chama decide quanto espera;
+    /// desistir de esperar não interrompe o trabalho.
+    /// </summary>
+    public Task<KnowledgeRefresh> StartDetached(string projectId, KnowledgeRefreshMode mode)
+    {
+        workspace.RequireRoot(projectId);
+        lock (_detached)
+        {
+            // A conferência completa em curso responde também por quem pediu o caminho rápido; o contrário não.
+            if (_detached.TryGetValue(projectId, out var current) && !current.Work.IsCompleted
+                && (current.Mode == mode || current.Mode == KnowledgeRefreshMode.Reconcile))
+                return current.Work;
+
+            var budget = new CancellationTokenSource(BackgroundBudget);
+            var work = Task.Run(() => RefreshAsync(projectId, budget.Token, mode), CancellationToken.None);
+            // Ninguém é obrigado a esperar o fim: a falha fica observada aqui.
+            _ = work.ContinueWith(done =>
+            {
+                budget.Dispose();
+                _ = done.Exception;
+            }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            _detached[projectId] = new Detached(work, mode);
+            return work;
+        }
+    }
+
+    /// <summary>
+    /// Para quem tem alguém esperando (a tela, uma rotina): espera a atualização por <see cref="ForegroundWait"/> e, se ela não terminou,
+    /// responde com o estado daquela hora e o resultado <see cref="KnowledgeRefreshOutcomes.Running"/>. O trabalho continua.
+    /// </summary>
+    public async Task<KnowledgeRefresh> RefreshOrContinueAsync(string projectId, CancellationToken ct, KnowledgeRefreshMode mode = KnowledgeRefreshMode.Reconcile)
+    {
+        var work = StartDetached(projectId, mode);
+        try
+        {
+            return await work.WaitAsync(ForegroundWait, ct);
+        }
+        catch (TimeoutException)
+        {
+            return Running(projectId);
+        }
+    }
+
+    /// <summary>
+    /// Para a execução num projeto grande, que não lê o projeto por conta própria: o caminho e o hash de cada fonte na leitura mais
+    /// recente. Espera a atualização pelo caminho rápido até <paramref name="wait"/>; nulo quando este processo ainda não leu o projeto
+    /// e não há registro de leitura que valha.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, string>?> LatestSourcesAsync(string projectId, TimeSpan wait, CancellationToken ct)
+    {
+        try
+        {
+            await StartDetached(projectId, KnowledgeRefreshMode.Fast).WaitAsync(wait, ct);
+        }
+        catch (Exception ex) when (ex is TimeoutException or EngineException or IOException or UnauthorizedAccessException or HttpRequestException
+                                   || (ex is OperationCanceledException && !ct.IsCancellationRequested))
+        {
+            // A execução segue com a leitura mais recente que houver; a atualização, se ainda roda, continua.
+        }
+        return _latest.TryGetValue(projectId, out var latest) ? latest : Previous(projectId, store.Read(projectId))?.Sources;
+    }
+
+    private KnowledgeRefresh Running(string projectId)
+    {
+        var last = Last(projectId);
+        return _live.TryGetValue(projectId, out var live)
+            ? new KnowledgeRefresh(projectId, KnowledgeRefreshOutcomes.Running, clock.UtcNow, live.Sources, live.Written, 0, live.Pending,
+                live.Documents, live.Chunks, live.Truncated, live.Valid)
+            // Entre o fim da espera e esta leitura a atualização pode ter acabado ou ainda estar na fila do projeto.
+            : new KnowledgeRefresh(projectId, KnowledgeRefreshOutcomes.Running, clock.UtcNow, last?.Sources ?? 0, 0, 0, last?.Pending ?? 0,
+                last?.Documents ?? 0, last?.Chunks ?? 0, last?.Truncated ?? 0, last?.Valid ?? true);
+    }
 
     public async Task<KnowledgeRefresh> RefreshAsync(string projectId, CancellationToken ct, KnowledgeRefreshMode mode = KnowledgeRefreshMode.Reconcile)
     {
@@ -61,6 +162,7 @@ public sealed class KnowledgeRefreshService(
         }
         finally
         {
+            _live.TryRemove(projectId, out _);
             gate.Release();
         }
     }
@@ -68,6 +170,9 @@ public sealed class KnowledgeRefreshService(
     private async Task<KnowledgeRefresh> RefreshLockedAsync(string projectId, string root, KnowledgeRefreshMode mode, CancellationToken ct)
     {
         var state = store.Read(projectId);
+        var live = new Live(clock.UtcNow, KnowledgeRefreshStages.Reading, 0, 0, 0,
+            state?.Last.Documents ?? 0, state?.Last.Chunks ?? 0, state?.Last.Truncated ?? 0, state?.Last.Valid ?? true);
+        _live[projectId] = live;
         var previous = Previous(projectId, state);
         // Antes de abrir qualquer arquivo: o que mudar durante a leitura aparece como mudança na próxima atualização.
         var tree = git is null ? null : await git.ReadAsync(root, ct);
@@ -80,6 +185,7 @@ public sealed class KnowledgeRefreshService(
         var indexed = previous?.Sources
             ?? (state is { Last.Pending: > 0 } ? await runtime.IndexedHashesAsync(projectId, indexRoot, ct) : NothingIndexed);
         var selection = feed.Scan(projectId, root, indexed, known);
+        Publish(projectId, selection);
         var digest = Digest(selection.Sources);
         if (state is { Last.Pending: 0 } && state.Digest == digest)
         {
@@ -90,36 +196,75 @@ public sealed class KnowledgeRefreshService(
         }
 
         Directory.CreateDirectory(indexRoot);
-        var (updated, removed, rounds) = (0, 0, 0);
-        JsonObject ack;
-        while (true)
+        live = live with
         {
-            ct.ThrowIfCancellationRequested();
-            ack = await index.SyncKnowledgeAsync(Request(projectId, selection.Sources), ct);
-            if (ack.Text("schema") != SyncAck) throw EngineErrors.AiRuntimeInvalidResponse();
-            rounds++;
-            var written = Number(ack, "updated");
-            updated += written;
-            removed += Number(ack, "removed");
-            // A primeira rodada parte do que o registro diz; a partir da segunda a lista sai do que o índice tem, então uma rodada sem
-            // gravar nada não vai melhorar na próxima.
-            if (Number(ack, "pending") == 0 || rounds >= MaxRounds || (rounds > 1 && written == 0)) break;
-            // As rodadas seguintes partem do que a primeira leu: só abrem o arquivo cujo texto ainda falta no índice.
-            selection = feed.Scan(projectId, root, await runtime.IndexedHashesAsync(projectId, indexRoot, ct),
-                new KnowledgeSources.Known(selection.Files.Hashes, selection.Files.Withheld, _ => true, selection.Analysis));
+            Stage = KnowledgeRefreshStages.Writing,
+            Sources = selection.Sources.Count,
+            Pending = selection.Sources.Count(source => !indexed.TryGetValue(source.Path, out var hash) || hash != source.Hash)
+        };
+        _live[projectId] = live;
+        var (updated, removed, rounds) = (0, 0, 0);
+        JsonObject? ack = null;
+        try
+        {
+            while (true)
+            {
+                ct.ThrowIfCancellationRequested();
+                var answer = await index.SyncKnowledgeAsync(Request(projectId, selection.Sources), ct);
+                if (answer.Text("schema") != SyncAck) throw EngineErrors.AiRuntimeInvalidResponse();
+                var written = Number(answer, "updated");
+                var left = Number(answer, "pending");
+                ack = answer;
+                rounds++;
+                updated += written;
+                removed += Number(answer, "removed");
+                live = live with
+                {
+                    Sources = selection.Sources.Count, Written = updated, Pending = left, Documents = Number(answer, "documents"),
+                    Chunks = Number(answer, "chunks"), Truncated = Number(answer, "truncated"), Valid = answer["valid"]?.GetValue<bool>() is true
+                };
+                _live[projectId] = live;
+                // A primeira rodada parte do que o registro diz; a partir da segunda a lista sai do que o índice tem, então uma rodada
+                // sem gravar nada não vai melhorar na próxima.
+                if (left == 0 || rounds >= MaxRounds || (rounds > 1 && written == 0)) break;
+                // As rodadas seguintes partem do que a primeira leu: só abrem o arquivo cujo texto ainda falta no índice.
+                selection = feed.Scan(projectId, root, await runtime.IndexedHashesAsync(projectId, indexRoot, ct),
+                    new KnowledgeSources.Known(selection.Files.Hashes, selection.Files.Withheld, _ => true, selection.Analysis));
+                Publish(projectId, selection);
+            }
+        }
+        catch (Exception ex) when (ack is not null && ex is OperationCanceledException or EngineException or HttpRequestException or IOException)
+        {
+            // O orçamento acabou ou o índice falhou no meio: o que já foi gravado fica, e o estado diz que falta. A próxima atualização
+            // parte do índice.
+            store.Write(projectId, new KnowledgeRefreshState(Digest(selection.Sources), Result(projectId, selection, ack, updated, removed)));
+            throw;
         }
 
+        var result = Result(projectId, selection, ack!, updated, removed);
+        digest = Digest(selection.Sources);
+        // Com fonte pendente, o registro diria que o índice tem o que não tem. O anterior deixa de valer sozinho: o resumo não bate.
+        if (result.Pending == 0) Remember(projectId, digest, reconciledAt, tree, selection);
+        store.Write(projectId, new KnowledgeRefreshState(digest, result));
+        return result;
+    }
+
+    private KnowledgeRefresh Result(string projectId, KnowledgeSelection selection, JsonObject ack, int updated, int removed)
+    {
         var pending = Number(ack, "pending");
         var outcome = pending > 0 ? KnowledgeRefreshOutcomes.Partial
             : updated + removed > 0 ? KnowledgeRefreshOutcomes.Updated
             : KnowledgeRefreshOutcomes.UpToDate;
-        var result = new KnowledgeRefresh(projectId, outcome, clock.UtcNow, selection.Sources.Count, updated, removed, pending,
+        return new KnowledgeRefresh(projectId, outcome, clock.UtcNow, selection.Sources.Count, updated, removed, pending,
             Number(ack, "documents"), Number(ack, "chunks"), Number(ack, "truncated"), ack["valid"]?.GetValue<bool>() is true);
-        digest = Digest(selection.Sources);
-        // Com fonte pendente, o registro diria que o índice tem o que não tem. O anterior deixa de valer sozinho: o resumo não bate.
-        if (pending == 0) Remember(projectId, digest, reconciledAt, tree, selection);
-        store.Write(projectId, new KnowledgeRefreshState(digest, result));
-        return result;
+    }
+
+    // A leitura mais recente fica na mão para a execução num projeto grande, que não lê o projeto por conta própria.
+    private void Publish(string projectId, KnowledgeSelection selection)
+    {
+        var sources = new Dictionary<string, string>(selection.Sources.Count, StringComparer.Ordinal);
+        foreach (var source in selection.Sources) sources[source.Path] = source.Hash;
+        _latest[projectId] = sources;
     }
 
     // O registro só vale junto do estado que foi gravado com ele, com tudo dentro do índice e lido com as regras de hoje.

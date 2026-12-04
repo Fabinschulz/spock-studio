@@ -47,19 +47,14 @@ internal sealed class InvestigationMemory(DecisionMemory? memory, IntegrationHub
 
         KnowledgeRefresh? state;
         var complete = false;
-        using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        budget.CancelAfter(refreshBudget);
-        // Fora desta thread: listar as fontes lê os arquivos do projeto sem ponto de cancelamento, e o tempo curto precisa valer também aí.
-        // Pelo caminho rápido: a investigação tem pouco tempo, e a conferência completa já roda quando o projeto abre.
-        var work = Task.Run(() => refresh.RefreshAsync(projectId, budget.Token, KnowledgeRefreshMode.Fast), CancellationToken.None);
-        // Largada pelo tempo ou pelo cancelamento, a atualização para no próximo ponto de cancelamento e ninguém mais lê a falha dela.
-        _ = work.ContinueWith(static abandoned => _ = abandoned.Exception, TaskContinuationOptions.OnlyOnFaulted);
         try
         {
-            state = await work.WaitAsync(budget.Token);
+            // Pelo caminho rápido: a investigação tem pouco tempo, e a conferência completa já roda quando o projeto abre. Em segundo
+            // plano: a atualização que não coube na espera continua, e a próxima investigação acha o índice mais perto de em dia.
+            state = await refresh.StartDetached(projectId, KnowledgeRefreshMode.Fast).WaitAsync(refreshBudget, ct);
             complete = state.Pending == 0;
         }
-        catch (Exception ex) when (ex is EngineException or IOException or UnauthorizedAccessException
+        catch (Exception ex) when (ex is EngineException or IOException or UnauthorizedAccessException or TimeoutException
                                    || (ex is OperationCanceledException && !ct.IsCancellationRequested))
         {
             state = refresh.Last(projectId);

@@ -10,7 +10,11 @@ namespace Mariliz.Application.Workflows;
 // O texto só vai quando mudou e cabe no orçamento desta execução: o resto entra nas próximas, então o índice converge sem reenviar o projeto inteiro. A tela de conhecimento usa a mesma avaliação, então o que ela mostra é o que o índice recebe.
 internal static class KnowledgeSources
 {
-    public const int MaxFiles = 2_000;
+    // O teto fica abaixo do da listagem de pastas do motor (20 mil entradas): assim quem corta é o índice, que diz na tela o que ficou
+    // de fora, e não a listagem, que para sem avisar. Acima de InlineFiles quem lê o projeto é só a atualização em segundo plano: a
+    // execução deixa de pagar essa leitura no orçamento dela.
+    public const int MaxFiles = 10_000;
+    public const int InlineFiles = 2_000;
     // O arquivo entra inteiro. O teto só segura o arquivo fora do comum (dado gerado, log versionado): acima dele entra o começo, e a
     // tela de conhecimento diz quais foram cortados.
     public const int MaxChars = 400_000;
@@ -168,6 +172,19 @@ internal static class KnowledgeSources
             allowed++;
             yield return (path, Exclusion.None);
         }
+    }
+
+    /// <summary>
+    /// O projeto tem mais arquivos permitidos pelas regras de caminho do que uma execução lê sozinha. Não abre arquivo além dos dois
+    /// que trazem as regras, e para de contar assim que passa.
+    /// </summary>
+    public static bool Large(IProjectFiles files)
+    {
+        var rules = Rules.Read(files);
+        var allowed = 0;
+        foreach (var path in files.EnumerateFiles(""))
+            if (ByPath(path, rules) == Exclusion.None && ++allowed > InlineFiles) return true;
+        return false;
     }
 
     // Os mesmos critérios só para os caminhos pedidos: conferir um punhado de trechos não relê o projeto inteiro. Não conta o
