@@ -3,9 +3,11 @@
 O conjunto sintético (``recall.py``) prova que a busca acha o que deve num corpus pequeno; este mede o que a validação real
 mostrou que falta: num projeto grande, nomes de testes em português casam com as palavras da pergunta e empurram o
 arquivo de produção para fora do topo. As fontes seguem as regras do motor (``KnowledgeSources``): arquivos do git,
-mesmas extensões e pastas bloqueadas, o arquivo inteiro até 400.000 caracteres e no máximo 2.000 arquivos, os ``.md`` antes.
+mesmas extensões e pastas bloqueadas, o arquivo inteiro até 400.000 caracteres e no máximo 10.000 arquivos, os ``.md`` antes.
 
-Uso: ``python intelligence/evaluations/project_recall.py [raiz do repositório]``.
+Uso: ``python intelligence/evaluations/project_recall.py [raiz do repositório]``. Com ``--compare``, mede com e sem o glossário;
+com ``--compare-relations``, sem o mapa, com o par teste e arquivo testado (o padrão) e com o reforço de vizinhos em dois pesos
+(``--max-files=N`` repete um teto antigo).
 """
 
 from __future__ import annotations
@@ -21,14 +23,14 @@ from typing import Any
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from knowledge import graph, retrieval  # noqa: E402
 from knowledge import index as rag  # noqa: E402
-from knowledge import retrieval  # noqa: E402
 from knowledge.chunking import is_test_path  # noqa: E402
 
 _DATASET = Path(__file__).resolve().parent / "datasets" / "spock-questions.json"
 _PROJECT = "p-5b0c4a7e1d2f"
 _LIMIT = 5
-_MAX_FILES = 2_000
+_MAX_FILES = 10_000
 _MAX_CHARS = rag.MAX_TEXT_CHARS
 _BLOCKED_EXTENSIONS = {
     ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".svg", ".exe", ".dll", ".pdb", ".so", ".dylib", ".zip", ".gz", ".tar",
@@ -40,7 +42,7 @@ _BLOCKED_NAMES = {".gitignore", "package-lock.json", "pnpm-lock.yaml", "yarn.loc
 _BLOCKED_DIRS = {"node_modules", "bin", "obj", "dist", "build", "target", ".git", ".venv", "venv", "__pycache__", ".next"}
 
 
-def project_sources(root: Path) -> list[dict]:
+def project_sources(root: Path, max_files: int = _MAX_FILES) -> list[dict]:
     listed = subprocess.run(["git", "-C", str(root), "ls-files"], capture_output=True, text=True, check=True).stdout.split("\n")
     paths = [path for path in listed if path and _allowed(path)]
     paths.sort(key=lambda path: (_rank(path), path))
@@ -54,25 +56,32 @@ def project_sources(root: Path) -> list[dict]:
             continue
         text = text[:_MAX_CHARS]
         sources.append({"path": path, "hash": hashlib.sha256(text.encode("utf-8")).hexdigest(), "text": text})
-        if len(sources) == _MAX_FILES:
+        if len(sources) == max_files:
             break
     return sources
 
 
-def run(root: Path, dataset: Path = _DATASET, *, expand_query: bool = True) -> dict[str, Any]:
+def run(
+    root: Path, dataset: Path = _DATASET, *, expand_query: bool = True, relations: bool = True,
+    neighbor_boost: float | None = None, max_files: int = _MAX_FILES,
+) -> dict[str, Any]:
     document = json.loads(dataset.read_text(encoding="utf-8"))
-    sources = project_sources(root)
+    sources = project_sources(root, max_files)
     with tempfile.TemporaryDirectory() as index_root:
         stats = rag.sync(index_root, _PROJECT, sources)
+        mapped = graph.stats(index_root, _PROJECT)
         cases = []
         for case in document["cases"]:
-            hits = retrieval.search(index_root, _PROJECT, case["query"], _LIMIT, expand_query=expand_query)
+            hits = retrieval.search(
+                index_root, _PROJECT, case["query"], _LIMIT, expand_query=expand_query, relations=relations, neighbor_boost=neighbor_boost
+            )
             paths = [hit["filePath"] for hit in hits]
             rank = next((position for position, path in enumerate(paths, start=1) if path in case["expect"]), 0)
             cases.append({
                 "id": case["id"],
                 "rank": rank,
                 "tests": sum(1 for path in paths if is_test_path(path)),
+                "related": sum(1 for hit in hits if hit["retriever"] == "relation"),
                 "top": paths,
             })
     count = max(len(cases), 1)
@@ -81,6 +90,9 @@ def run(root: Path, dataset: Path = _DATASET, *, expand_query: bool = True) -> d
         "chunks": stats["chunks"],
         "valid": stats["valid"],
         "expandQuery": expand_query,
+        "relations": relations,
+        "neighborBoost": retrieval.NEIGHBOR_BOOST if neighbor_boost is None else neighbor_boost,
+        "edges": mapped["edges"],
         "recallAt5": round(sum(1 for case in cases if case["rank"]) / count, 4),
         "mrr": round(sum(1 / case["rank"] for case in cases if case["rank"]) / count, 4),
         "testShareAt5": round(sum(case["tests"] for case in cases) / (count * _LIMIT), 4),
@@ -116,7 +128,7 @@ def _print_report(label: str, report: dict[str, Any]) -> None:
     for case in report["cases"]:
         mark = f"#{case['rank']}" if case["rank"] else "fora"
         print(f"{mark:>5}  testes no topo: {case['tests']}  {case['id']}")
-    summary = {key: report[key] for key in ("files", "chunks", "valid", "expandQuery", "recallAt5", "mrr", "testShareAt5")}
+    summary = {key: report[key] for key in ("files", "chunks", "edges", "valid", "expandQuery", "relations", "neighborBoost", "recallAt5", "mrr", "testShareAt5")}
     print(json.dumps(summary, ensure_ascii=False))
 
 
@@ -124,7 +136,19 @@ if __name__ == "__main__":
     args = [arg for arg in sys.argv[1:] if not arg.startswith("-")]
     flags = {arg for arg in sys.argv[1:] if arg.startswith("-")}
     repo = Path(args[0]) if args else Path(__file__).resolve().parents[2]
-    if "--compare" in flags:
+    limit = next((int(flag.split("=", 1)[1]) for flag in flags if flag.startswith("--max-files=")), _MAX_FILES)
+    if "--compare-relations" in flags:
+        plain = run(repo, relations=False, max_files=limit)
+        _print_report("sem o mapa", plain)
+        for label, boost in (("com o par teste e arquivo testado (padrão)", None), ("reforço de vizinhos 0,1", 0.1), ("reforço de vizinhos 0,25", 0.25)):
+            report = run(repo, neighbor_boost=boost, max_files=limit)
+            _print_report(label, report)
+            print(json.dumps({
+                "deltaRecallAt5": round(report["recallAt5"] - plain["recallAt5"], 4),
+                "deltaMrr": round(report["mrr"] - plain["mrr"], 4),
+                "changed": [case["id"] for before, case in zip(plain["cases"], report["cases"], strict=True) if before["top"] != case["top"]],
+            }, ensure_ascii=False))
+    elif "--compare" in flags:
         baseline = run(repo, expand_query=False)
         expanded = run(repo, expand_query=True)
         _print_report("baseline (sem glossário)", baseline)
@@ -134,5 +158,5 @@ if __name__ == "__main__":
             "deltaMrr": round(expanded["mrr"] - baseline["mrr"], 4),
         }, ensure_ascii=False))
     else:
-        report = run(repo, expand_query="--no-expand" not in flags)
+        report = run(repo, expand_query="--no-expand" not in flags, max_files=limit)
         _print_report("project recall", report)

@@ -571,6 +571,35 @@ Uma etapa por PR, cada uma com medição antes e depois. A ordem só muda com de
 
 PB-1 e PB-2 não dependem de decisão e valem sozinhas. PB-3 e PB-4 são independentes entre si.
 
+**Estado da PB-3.** Primeira entrega feita (centrada no Python; o motor ainda não consome o mapa). O índice passou ao
+formato 5 e guarda, por arquivo, o que ele oferece (`provides`), o que procura (`edges`: `imports`, `uses`, `tests`) e os
+namespaces à vista (`scopes`), extraídos por linguagem em `knowledge/structure.py` (Python, TypeScript/JavaScript, C#,
+Java/Kotlin). A ligação entre arquivos é feita na consulta (`knowledge/graph.py`: `related`, `neighbors`, `dependents`,
+`pairs`), porque um arquivo novo pode passar a responder por uma chave que outro já procurava; reindexar um arquivo refaz só
+as linhas dele (`test_structure.py`). A relação só sai quando a regra da linguagem a prova: o nome sozinho não faz par entre
+teste e arquivo (`test_references.py` não testa `references.py`), um namespace precisa estar à vista, um módulo Python
+precisa ter a raiz acima de quem importa. Medido:
+
+| Medição | Resultado |
+|---|---|
+| Mapa contra o gabarito escrito à mão (`evaluations/relations.py`, 34 casos, 4 lacunas conhecidas) | recall 1,0; precisão 1,0; nenhuma armadilha; 2 das 4 lacunas já saem |
+| Recall@5 / MRR, 12 perguntas, teto de 2.000 arquivos: sem o mapa, com o par teste e arquivo testado | 0,75 / 0,475 nos dois |
+| Idem com o reforço de vizinhos em 0,1 / 0,25 / 0,5 | 0,75 / 0,482; 0,667 / 0,465; 0,667 / 0,465 |
+| Projeto inteiro (2.674 arquivos), reforço em 0 / 0,1 / 0,25 / 0,5 | 0,75 / 0,479; 0,75 / 0,465; 0,75 / 0,465; 0,667 / 0,444 |
+| Custo com 2.000 arquivos | sincronização 3,7 s (era 3,2 s); índice 64 MB (era 60); 22.589 relações; busca 45 ms contra 48 ms |
+
+O reforço de vizinhos (`retrieval.NEIGHBOR_BOOST`) ficou desligado: nenhum peso melhorou o Recall@5, e a partir de 0,25 o
+vizinho de um primeiro lugar errado tirou a resposta certa do topo. Só o par teste e arquivo testado entra por padrão, que é
+de um para um. O aceite "com e sem o canal" está medido, mas com 12 perguntas num projeto: a dependência "dataset
+ampliado" continua aberta. Falta:
+
+- A segunda entrega: o contexto da revisão com os chamadores (o caso em que o defeito está no chamador), o foco por módulo,
+  a propagação de "velho", a saída do `ArchitectureAnalyzer` como arestas e a contagem do mapa na tela Conhecimento. Hoje o
+  mapa não tem endpoint do motor nem tela.
+- O que as regras de hoje não provam: nome totalmente qualificado em C# sem `using`, alias do `tsconfig` (`@contracts`),
+  `vi.mock`, `global using` fora do arquivo que o declara; arestas para pacotes (npm, NuGet) não são guardadas; um arquivo
+  usado pelo projeto inteiro mostra só os primeiros 200 dependentes.
+
 **Estado da PB-2.** Primeira entrega feita: arquivo inteiro com aviso de corte, registro da leitura e caminho rápido pelo
 git (seção 3.2). Os três aceites estão cobertos: "mudar 1 arquivo num projeto de 2.000 toca 1 documento, com o tempo
 medido" por `KnowledgeRefreshTimingTests` (um texto viaja, um documento é gravado) e pelas regras em
@@ -620,7 +649,7 @@ O que este plano absorve de outros roadmaps, para não haver dois itens para o m
 | Critério | Hoje | Fecha em |
 | --- | --- | --- |
 | Cada projeto com contexto e memória persistentes | Sim | — |
-| Compreender a estrutura e os relacionamentos | Parcial: estrutura sim, relações não | PB-3 |
+| Compreender a estrutura e os relacionamentos | Parcial: estrutura sim; as relações já estão no índice e medidas, falta o motor e a tela as usarem | PB-3 (segunda entrega) |
 | Alterações refletidas incrementalmente | Sim até 10.000 arquivos (acima de 2.000 em segundo plano, com progresso na tela): ao abrir o projeto no aplicativo, no botão da tela, antes de uma investigação, na rotina de intervalo, quando um fluxo roda e, com o aplicativo fechado, antes de uma busca da IDE; o arquivo entra inteiro e o que não mudou não é relido (caminho rápido pelo git). Sem observador de arquivos, por decisão | Acima de 10.000 arquivos o resto fica de fora, dito na tela |
 | Histórico de desenvolvimento contextualizando decisões | Não | PB-4 |
 | Recuperar o que importa sem analisar o projeto de novo | Sim para a busca; a análise de arquitetura relê tudo | PB-3 |

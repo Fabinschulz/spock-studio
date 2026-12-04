@@ -14,9 +14,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from knowledge.chunking import MAX_CHUNKS, chunk, language_of
+from knowledge.structure import extract
 
 # 4: o arquivo entra inteiro. Um documento indexado com o teto antigo de trechos tem o mesmo hash e não seria refeito sem recriar as tabelas.
-SCHEMA_VERSION = 4
+# 5: o mapa estrutural (provides, edges, scopes) sai do texto na indexação, e um documento já indexado não teria as suas linhas.
+SCHEMA_VERSION = 5
 # O mesmo teto do motor (KnowledgeSources.MaxChars), para quem chama sem passar por ele.
 MAX_TEXT_CHARS = 400_000
 _PROJECT_ID = re.compile(r"^p-[0-9a-f]{12}$")
@@ -217,6 +219,18 @@ def chunk_body(index_root: str, project_id: str, chunk_id: str) -> str | None:
     return row[0] if row else None
 
 
+def leading(index_root: str, project_id: str, path: str) -> dict | None:
+    """O trecho que apresenta o arquivo: a primeira declaração dele, ou o primeiro trecho quando não há declaração."""
+    file = _index_file(index_root, project_id)
+    if not file.exists():
+        return None
+    with _session(file) as conn:
+        row = conn.execute(
+            "SELECT chunk_id FROM chunks WHERE path = ? ORDER BY kind IN ('header', 'paragraph'), start_line, chunk_id LIMIT 1", (path,)
+        ).fetchone()
+        return _hit(conn, row[0], 0.0, None) if row else None
+
+
 def chunk_bodies(index_root: str, project_id: str, chunk_ids: list[str]) -> dict[str, str]:
     """Numa sessão só: a busca precisa de todos os candidatos, e uma conexão por trecho era o N+1."""
     ids = list(dict.fromkeys(chunk_ids))
@@ -395,7 +409,7 @@ def _session(path: Path):
 def _ensure(conn: sqlite3.Connection) -> None:
     version = conn.execute("PRAGMA user_version").fetchone()[0]
     if version != SCHEMA_VERSION:
-        for table in ("documents", "chunks", "chunks_fts", "symbols"):
+        for table in ("documents", "chunks", "chunks_fts", "symbols", "provides", "edges", "scopes"):
             conn.execute(f"DROP TABLE IF EXISTS {table}")
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
     conn.executescript(
@@ -435,6 +449,25 @@ def _ensure(conn: sqlite3.Connection) -> None:
         CREATE INDEX IF NOT EXISTS symbols_name ON symbols(name);
         CREATE INDEX IF NOT EXISTS symbols_tail ON symbols(tail);
         CREATE INDEX IF NOT EXISTS symbols_path ON symbols(path);
+        CREATE TABLE IF NOT EXISTS provides (
+            key TEXT NOT NULL,
+            scope TEXT NOT NULL,
+            path TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS provides_key ON provides(key);
+        CREATE INDEX IF NOT EXISTS provides_path ON provides(path);
+        CREATE TABLE IF NOT EXISTS edges (
+            source TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            target TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS edges_source ON edges(source);
+        CREATE INDEX IF NOT EXISTS edges_target ON edges(target);
+        CREATE TABLE IF NOT EXISTS scopes (
+            path TEXT NOT NULL,
+            namespace TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS scopes_path ON scopes(path);
         """
     )
 
@@ -475,6 +508,11 @@ def _replace(conn: sqlite3.Connection, project_id: str, item: dict, version: int
                 (lowered, lowered.rsplit(".", 1)[-1], chunk_id, item["path"]),
             )
         written += 1
+    # O mapa sai do mesmo texto, no mesmo passo: as linhas são só deste arquivo, e quem liga uma ponta à outra é a consulta.
+    relations = extract(item["path"], text)
+    conn.executemany("INSERT INTO provides(key, scope, path) VALUES (?, ?, ?)", [(key, scope, item["path"]) for key, scope in relations.provides])
+    conn.executemany("INSERT INTO edges(source, kind, target) VALUES (?, ?, ?)", [(item["path"], kind, target) for kind, target in relations.edges])
+    conn.executemany("INSERT INTO scopes(path, namespace) VALUES (?, ?)", [(item["path"], namespace) for namespace in relations.scopes])
     return written
 
 
@@ -511,6 +549,9 @@ def _delete(conn: sqlite3.Connection, path: str) -> None:
     if conn.execute("SELECT 1 FROM chunks WHERE path = ? LIMIT 1", (path,)).fetchone():
         conn.execute("DELETE FROM chunks_fts WHERE chunk_id IN (SELECT chunk_id FROM chunks WHERE path = ?)", (path,))
     conn.execute("DELETE FROM symbols WHERE path = ?", (path,))
+    conn.execute("DELETE FROM provides WHERE path = ?", (path,))
+    conn.execute("DELETE FROM edges WHERE source = ?", (path,))
+    conn.execute("DELETE FROM scopes WHERE path = ?", (path,))
     conn.execute("DELETE FROM chunks WHERE path = ?", (path,))
     conn.execute("DELETE FROM documents WHERE path = ?", (path,))
 
