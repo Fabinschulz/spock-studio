@@ -28,4 +28,5 @@
 
 ## Próximo
 
-~~PR + bootstrap~~ **Feito** — [MCP_SOURCE_STALE_EXTEND_2026-12.md](MCP_SOURCE_STALE_EXTEND_2026-12.md). Em seguida: Prompt Intelligence com modelo sob política.
+~~PR + bootstrap~~ **Feito** — [MCP_SOURCE_STALE_EXTEND_2026-12.md](MCP_SOURCE_STALE_EXTEND_2026-12.md).  
+~~Prompt Intelligence com modelo (App)~~ **Feito** — [PROMPT_INTELLIGENCE_MODEL_V1_2026-12.md](PROMPT_INTELLIGENCE_MODEL_V1_2026-12.md). Em seguida: embeddings se o lexical regredir; Agent Runtime.

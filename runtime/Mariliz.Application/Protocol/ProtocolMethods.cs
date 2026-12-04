@@ -81,6 +81,7 @@ public static class ProtocolMethods
     public const string IdeConnection = "ide.connection";
     public const string IdeDiagnostics = "ide.diagnostics";
     public const string ContextReview = "context.review";
+    public const string ContextPromptBrief = "context.promptBrief";
     public const string SecurityScan = "security.scan";
     public const string SecurityPlan = "security.plan";
     public const string SecurityFix = "security.fix";
@@ -195,7 +196,7 @@ public static class ProtocolMethods
         ModelSave, ModelTest,
         ConnectionCreate, ConnectionTest, ConnectionRotate, ConnectionReach, IntegrationLink,
         ManagementAsk, ManagementInvestigate, ManagementPortfolioAsk,
-        AiToolList, ContextReview,
+        AiToolList, ContextReview, ContextPromptBrief,
         // Os três leem o projeto inteiro antes de responder.
         SecurityScan, SecurityPlan, SecurityFix,
         IdeaDraft,
@@ -235,7 +236,7 @@ public static class ProtocolMethods
 
     public static readonly IReadOnlyList<string> IdeDiagnostic = [IdeDiagnostics];
 
-    public static readonly IReadOnlyList<string> Context = [ContextReview];
+    public static readonly IReadOnlyList<string> Context = [ContextReview, ContextPromptBrief];
 
     public static readonly IReadOnlyList<string> Security = [SecurityScan, SecurityPlan, SecurityFix];
 

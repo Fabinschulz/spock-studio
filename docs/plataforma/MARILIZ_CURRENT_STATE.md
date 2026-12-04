@@ -327,7 +327,7 @@ ambientes com entrada própria, topo sem repetição do estado do motor, jornada
 | --- | --- |
 | Validação real | Nada que escreve com modelo foi rodado com chave real (H0-7); Jira só nos erros; Azure, Google e cofres Unix nunca rodaram; IaC e `.deb` com o `spock` não rodaram em macOS e Linux. |
 | Engenharia | Ações com efeito limitadas ao registro de decisão; regras de stack só para .NET e JS/TS; Harness só para Claude Code; sem autoria de agentes, skills, regras e hooks; MCP de terceiros só inventariado; nenhuma leitura do ciclo de especificação (`.specs`); o resultado de um pedido feito na IDE não é verificado pelo produto (D1 a D3 do hub). |
-| Hub de contexto | ContextEngine com intenções MCP; `ContextConsumer` Ide/App (F4 v1); hooks e resource `contextVersion`; `spock_prompt_brief` v1; `SOURCE_STALE` em work item, PR e bootstrap. Ainda faltam YAML multi-destino e expansão com LLM sob política. |
+| Hub de contexto | ContextEngine com intenções MCP; `ContextConsumer` Ide/App (F4 v1); hooks e resource `contextVersion`; `spock_prompt_brief` v1 sem modelo; App `context.promptBrief` com expansão LLM (claims só sobre evidências); `SOURCE_STALE` em work item, PR e bootstrap. Ainda falta YAML multi-destino. |
 | IA | RAG sem busca semântica (recall@5 0,33); laço do RAG só na investigação; custo em dinheiro zero. |
 | Integrações | Jira sem OAuth; só leitura; sem agendamento de sincronização; sem MCP, banco, Azure DevOps ou GitLab como conexão; agentes LangGraph não leem cloud. |
 | Gestão | Sem mudança de escopo, previsibilidade, dependências, responsáveis e relatórios salvos. |
