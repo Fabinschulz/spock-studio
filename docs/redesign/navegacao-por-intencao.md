@@ -75,6 +75,8 @@ O Início responde a uma pergunta: "o que você deseja realizar hoje?". A tela c
 
 | Conexões › Modelos de IA, Visão geral e Agentes na IDE | Os cartões selecionáveis (provedor, conexão, IDE) tinham nome acessível só com o título, mas mostram também selo e descrição (axe `label-content-name-mismatch`). O nome passa a vir do texto visível, no `CatalogCard`, e a propriedade `selectLabel` saiu |
 | Configurações | Diagnóstico, Notificações, Idioma e Atualizações usavam o mesmo ícone de informação; cada item ganhou o seu |
+| Início | A prévia "Ao continuar" deixou de ser um cartão com borda e virou uma linha, abaixo do campo |
+| Chips de filtro com contagem | O `FilterChip` do ui-kit nomeava "Rótulo (N)" e mostrava "Rótulo" e "N" sem espaço. O wrapper `FilterChip` em `atoms` passa a mostrar e nomear "Rótulo N" (axe `label-content-name-mismatch` zerado em Biblioteca de capacidades e Conexões) |
 | Menu da área | O primeiro item de uma área leva o mesmo id dela, e a tradução dos rótulos o mostrava como o nome da área ("Resumo do projeto" saía como "Projeto"). Áreas e itens passaram a ter funções de tradução separadas |
 
 Segurança já cabia em uma tela e não mudou. Notificações, Idioma, Atualizações, Sobre, Nuvem e Serviços já cabiam em uma tela, com o detalhe recolhido. Para revisar, Portfólio, Andamento, Assistente e Uso de modelos já tinham uma
@@ -147,10 +149,11 @@ Nenhum botão novo ficou sem comportamento e nada passou a executar sem a aprova
 
 ## 10. Pendências
 
-- Chips de filtro com contagem (Biblioteca de capacidades e Conexões › Visão geral): o axe acusa
-  `label-content-name-mismatch`, porque o `FilterChip` do `@mariliz/ui-kit` nomeia "Rótulo (N)" e mostra "Rótulo N".
-  Só se corrige no pacote.
-- Andamento e Relatório (Gestão) só foram vistos sem dados: o projeto de teste não tinha ferramenta vinculada.
-- No Início, a prévia "Ao continuar" repete a frase de apoio do campo. Enxugar mexe no texto lido por leitor de tela e
-  nos testes; fica para uma rodada própria.
+- O `FilterChip` do `@mariliz/ui-kit` segue com o nome "Rótulo (N)" no pacote; o app o contorna com o wrapper de
+  `shared/components/ui/atoms/filter-chip`. Quando o pacote corrigir, o wrapper pode sair.
+- Andamento e Relatório (Gestão) foram vistos no app real com dados sintéticos (`scripts/seed-gestao-sintetica.ps1`),
+  sem violação de acessibilidade. O Relatório tem cerca de 3.000 px por ser um documento que se copia inteiro; a
+  previsão de entrega e o fluxo dividem o espaço com texto de apoio que ainda pode ser recolhido.
+- No Início, a frase de apoio do campo e a prévia "Ao continuar" ainda dizem coisas próximas; as duas são lidas por
+  leitor de tela e há testes sobre elas.
 - Revisão de contexto e início de pedido com modelo real não foram exercitados nesta rodada.

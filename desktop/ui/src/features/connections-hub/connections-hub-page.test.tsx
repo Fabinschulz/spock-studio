@@ -104,7 +104,7 @@ describe('Conexões · visão geral', () => {
     render(page(fakeEngine().client));
     await screen.findByRole('heading', { level: 2, name: 'Precisam de atenção (2)' });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Precisam de atenção (2)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Precisam de atenção 2' }));
     expect(screen.getAllByRole('listitem').filter((item) => within(item).queryByRole('button'))).toHaveLength(2);
 
     await userEvent.type(screen.getByLabelText('Buscar conexões'), 'inexistente');
