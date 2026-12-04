@@ -24,17 +24,43 @@ public sealed class McpContextBootstrapTests : IDisposable
 
     private WorkspaceAuthorizer Workspace() => new(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(_project.DataDir));
 
-    private McpServer Server(bool withContext = true) => new("1.2.3", new ProjectContextTools(
+    private McpServer Server(bool withContext = true, IContextDeliveryStore? deliveries = null, ContextPackageCache? cache = null) => new("1.2.3", new ProjectContextTools(
         Workspace, new TestFilesFactory(), _clock, new FileTechnologyProfileStore(_project.DataDir), new FileDecisionStore(_project.DataDir),
         _project.Root, McpScope.For(_project.Root), audit: _audit,
         context: withContext
             ? workspace => new ContextEngine(workspace, new HarnessStatusService(workspace, new TestFilesFactory(), _clock),
-                new FileTechnologyProfileStore(_project.DataDir), new TiktokenTokenizers(), _clock)
+                new FileTechnologyProfileStore(_project.DataDir), new TiktokenTokenizers(), _clock, deliveries: deliveries, cache: cache)
             : null).Tools());
 
     private static JsonObject Call(McpServer server, JsonObject? arguments = null) =>
         McpWire.Exchange(server, McpWire.Initialize(client: "claude-code"), McpWire.Initialized,
             McpWire.Request(1, "tools/call", new JsonObject { ["name"] = ContextBootstrapTool.Name, ["arguments"] = arguments ?? new JsonObject() }))[^1];
+
+    // PB-5: o servidor MCP monta o motor a cada chamada e guarda um cache para o processo; a entrega fica registrada com a IDE que pediu.
+    [Fact]
+    public void Cada_chamada_fica_no_registro_de_entregas_com_a_ide_que_pediu_e_a_repetida_reaproveita_o_pacote()
+    {
+        _project.Write("spock.yaml", $"schema: 1\nproject:\n  id: {StableId}\n  name: loja\nimplementationModel: mariliz\naiEnvironment: claude-code\n");
+        var projectId = Workspace().Authorize(_project.Root).Project!.ProjectId;
+        var deliveries = new FileContextDeliveryStore(_project.DataDir);
+        var cache = new ContextPackageCache();
+
+        var first = Call(Server(deliveries: deliveries, cache: cache))["result"]!;
+        _clock.UtcNow = _clock.UtcNow.AddSeconds(10);
+        var second = Call(Server(deliveries: deliveries, cache: cache))["result"]!;
+
+        Assert.Equal(first["content"]![0]!["text"]!.GetValue<string>(), second["content"]![0]!["text"]!.GetValue<string>());
+        var records = deliveries.List(projectId);
+        Assert.Equal([true, false], records.Select(record => record.Reused));
+        Assert.All(records, record =>
+        {
+            Assert.Equal(new ContextDestination(ContextChannels.McpTool, "claude-code"), record.Destination);
+            Assert.Equal(first["structuredContent"]!["contextVersion"]!.GetValue<string>(), record.ContextVersion);
+            Assert.Equal(first["structuredContent"]!["items"]!.AsArray().Count, record.Sources.Count);
+        });
+        // A trilha de auditoria continua marcando as duas leituras: o reaproveitamento não esconde quem pediu.
+        Assert.Equal(2, _audit.Entries.Count);
+    }
 
     [Fact]
     public void A_ferramenta_vem_primeiro_com_o_schema_de_saida()

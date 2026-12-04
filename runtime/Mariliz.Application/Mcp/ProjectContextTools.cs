@@ -185,7 +185,8 @@ public sealed partial class ProjectContextTools(
         var focus = McpArguments.Text(call.Arguments, "focus", ContextFocusInput.MaxLength);
         var workspace = workspaces();
         var project = Resolve(workspace, call.Arguments);
-        var package = await context!(workspace).ComposeAsync(project.ProjectId, intent, budget, focus, call.Ct);
+        var package = await context!(workspace).ComposeAsync(project.ProjectId, intent, budget, focus, call.Ct,
+            destination: new ContextDestination(ContextChannels.McpTool, call.Client));
         // A trilha guarda o que foi entregue e em qual versão; o pacote não lê conteúdo de arquivo nem de fonte externa. Do foco, só o tipo
         // (arquivo, pasta ou item): o valor pode ser um caminho que a pessoa não quer ver na trilha.
         Audit(project.ProjectId, ContextBootstrapTool.Name, call.Client, package.Items.Count, [package.ContextVersion], intent, package.Focus?.Kind);

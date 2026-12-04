@@ -185,9 +185,9 @@ public class KnowledgeRefreshBackgroundTests
 
         var fast = s.Service.StartDetached(s.ProjectId, KnowledgeRefreshMode.Fast);
         var sameFast = s.Service.StartDetached(s.ProjectId, KnowledgeRefreshMode.Fast);
+        await hold.Reached.Task.WaitAsync(Soon);
         var full = s.Service.StartDetached(s.ProjectId, KnowledgeRefreshMode.Reconcile);
         var fastAfterFull = s.Service.StartDetached(s.ProjectId, KnowledgeRefreshMode.Fast);
-        await hold.Reached.Task.WaitAsync(Soon);
         hold.Release.SetResult();
         await Task.WhenAll(fast, full).WaitAsync(Soon);
 

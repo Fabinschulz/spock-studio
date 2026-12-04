@@ -6,6 +6,7 @@ using Mariliz.Application.Compatibility;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
+using Mariliz.Application.Management;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Workflows;
 using Mariliz.Application.Workspace;
@@ -15,7 +16,8 @@ namespace Mariliz.Application.Context;
 
 // F2 (CONTEXT_ENGINE.md): para um projeto, uma intenção e um orçamento, devolve um pacote ordenado, compacto e rastreável.
 // Só compõe o que os serviços já sabem; não calcula métrica, não chama fonte externa e não usa modelo para escolher. O bootstrap e a
-// arquitetura ficam neste arquivo; as demais intenções, em ContextEngine.<Intenção>.cs, e o foco, em ContextEngine.Focus.cs.
+// arquitetura ficam neste arquivo; as demais intenções, em ContextEngine.<Intenção>.cs, o foco, em ContextEngine.Focus.cs, e o
+// reaproveitamento e o registro do que foi entregue, em ContextEngine.Reuse.cs.
 public sealed partial class ContextEngine(
     WorkspaceAuthorizer workspace,
     HarnessStatusService harness,
@@ -26,7 +28,9 @@ public sealed partial class ContextEngine(
     CloudHub? cloud = null,
     ReleaseCatalog? releases = null,
     ContextSources? sources = null,
-    IKnowledgeRefreshStore? index = null)
+    IKnowledgeRefreshStore? index = null,
+    IContextDeliveryStore? deliveries = null,
+    ContextPackageCache? cache = null)
 {
     public const int DefaultBootstrapBudget = 1500;
     public const int MinBudget = 200;
@@ -60,8 +64,13 @@ public sealed partial class ContextEngine(
         ("warnings", "Avisos")
     ];
 
-    public ContextPackage Compose(string projectId, string intent, int? budgetTokens = null, ContextConsumer consumer = ContextConsumer.Ide) =>
-        Build(projectId, intent, budgetTokens, null, consumer);
+    /// <param name="destination">Para quem o pacote vai; fica no registro da entrega. Com <see cref="ContextDestination.None"/> a composição não é registrada.</param>
+    public ContextPackage Compose(string projectId, string intent, int? budgetTokens = null, ContextConsumer consumer = ContextConsumer.Ide,
+        ContextDestination? destination = null)
+    {
+        var reading = Read(new PackageRequest(projectId, intent, Check(projectId, intent, budgetTokens), consumer, destination ?? ContextDestination.Unspecified, null));
+        return Reused(reading) ?? Delivered(reading, null);
+    }
 
     // A autorização vem antes de tudo, e o orçamento e a intenção antes de qualquer leitura (o foco, em ComposeAsync, também).
     private int Check(string projectId, string intent, int? budgetTokens)
@@ -76,10 +85,33 @@ public sealed partial class ContextEngine(
         return budget;
     }
 
-    private ContextPackage Build(string projectId, string intent, int? budgetTokens, FocusResolution? focus, ContextConsumer consumer)
-    {
-        var budget = Check(projectId, intent, budgetTokens);
+    /// <summary>O que o pedido lê antes de compor: o bastante para a versão do pacote, sem buscar no índice nem contar tokens.</summary>
+    /// <param name="Decisions">Só nas intenções que as trazem; nulo nas demais e quando a montagem não tem as decisões.</param>
+    /// <param name="Index">O registro da última conferência do índice; nulo sem índice ou sem o registro na montagem.</param>
+    /// <param name="Version">O contextVersion do pacote deste pedido.</param>
+    private sealed record Reading(
+        PackageRequest Request,
+        DateTimeOffset Now,
+        AuthorizedProject Project,
+        string? StableId,
+        HarnessNaming Naming,
+        HarnessStatus Status,
+        IReadOnlyList<ProjectIntegration> AllLinks,
+        IReadOnlyList<ProjectIntegration> Links,
+        int ClosedForIde,
+        IReadOnlyList<CloudProjectLink> CloudLinks,
+        TechnologyProfile? Profile,
+        IReadOnlyList<ContextItem> Versions,
+        IReadOnlyList<DecisionEntry>? Decisions,
+        KnowledgeRefreshState? Index,
+        string Version);
 
+    /// <param name="Complete">Falso quando uma leitura falhou no meio (arquivo travado, índice fora do ar): o pacote sai, mas não é reaproveitado.</param>
+    private sealed record PackageDraft((string Id, string Title)[] Sections, IReadOnlyList<ContextItem> Candidates, IReadOnlyList<string> Limitations, bool Complete);
+
+    private Reading Read(PackageRequest request)
+    {
+        var (projectId, intent) = (request.ProjectId, request.Intent);
         var now = clock.UtcNow;
         var project = workspace.Projects().Single(p => p.ProjectId == projectId);
         var stableId = workspace.StableIdOf(projectId);
@@ -87,37 +119,66 @@ public sealed partial class ContextEngine(
         var status = harness.Inspect(projectId);
         var allLinks = integrations?.Projects.List(projectId) ?? [];
         // F4: a IDE não vê fonte com IdeLevel.None nem pelo nome; a tela (App) vê o vínculo e a política.
-        var links = consumer == ContextConsumer.Ide
+        var links = request.Consumer == ContextConsumer.Ide
             ? allLinks.Where(link => link.Policy.Ide != IdeLevel.None).ToList()
             : allLinks;
-        var closedForIde = consumer == ContextConsumer.Ide ? allLinks.Count - links.Count : 0;
+        var closedForIde = request.Consumer == ContextConsumer.Ide ? allLinks.Count - links.Count : 0;
         var cloudLinks = cloud?.Projects.List(projectId) ?? [];
-        var limitations = new List<string>();
-        var candidates = new List<ContextItem>();
-        candidates.AddRange(Identity(project, stableId, now, naming));
-        (string Id, string Title)[] sections;
-        var stored = profiles.Read(projectId);
-        // Logo depois da identidade: é o que impede o agente de trazer recurso de outra geração para o projeto.
-        var versions = Versions(stored, now).ToList();
+        var profile = profiles.Read(projectId);
+        // Cada intenção as põe logo depois da identidade: é o que impede o agente de trazer recurso de outra geração para o projeto.
+        var versions = Versions(profile, now).ToList();
+        var decisions = intent is (ContextIntents.Development or ContextIntents.Investigation) && sources?.Decisions is { } store
+            ? new DecisionMemory(workspace, store).Entries(projectId)
+            : null;
+
         var version = Version(project, stableId, allLinks, cloudLinks, status);
-        if (versions.Count > 0)
-            version = "ctx-" + Hashing.Sha256(string.Join("\n", [version, .. versions.Select(item => item.Text)]))[..16];
+        if (versions.Count > 0) version = Versioned([version, .. versions.Select(item => item.Text)]);
         if (intent == ContextIntents.Architecture)
         {
-            var profile = stored;
             var stacks = Stacks(profile);
-            var patterns = OrganizationReferences.Patterns.Where(pattern => pattern.AppliesTo(stacks.Select(item => item.Ref).ToHashSet())).ToList();
+            version = Versioned([version, .. stacks.Select(item => item.Ref), .. ArchitecturePatterns(stacks).Select(pattern => pattern.Id)]);
+        }
+        // O nome da intenção entra no hash: dois pacotes diferentes do mesmo projeto não podem ter a mesma versão.
+        else if (intent is not ContextIntents.Bootstrap) version = Versioned([version, intent, .. IntentVersionParts(request.Focus, decisions)]);
+
+        return new Reading(request, now, project, stableId, naming, status, allLinks, links, closedForIde, cloudLinks, profile, versions, decisions,
+            index?.Read(projectId), version);
+    }
+
+    // O que é declarado ou aprovado e não está na versão-base: o foco pedido e as decisões da equipe (uma nova, ou uma que sai, muda o que o
+    // agente deve saber). Sai do pedido e do que já foi lido, antes de compor: é o que deixa a versão decidir o reaproveitamento do pacote.
+    private static IEnumerable<string> IntentVersionParts(ContextFocusInput.Parsed? focus, IReadOnlyList<DecisionEntry>? decisions)
+    {
+        if (focus is not null) yield return FocusKey(focus);
+        if (decisions is { Count: > 0 })
+            yield return "d|" + string.Join(",", decisions.Select(entry => entry.Decision.Id).Order(StringComparer.Ordinal));
+    }
+
+    private static string Versioned(IEnumerable<string> parts) => "ctx-" + Hashing.Sha256(string.Join("\n", parts))[..16];
+
+    private static List<ReferencePattern> ArchitecturePatterns(IReadOnlyList<ContextItem> stacks) =>
+        [.. OrganizationReferences.Patterns.Where(pattern => pattern.AppliesTo(stacks.Select(item => item.Ref).ToHashSet()))];
+
+    private PackageDraft Draft(Reading r, FocusResolution? focus)
+    {
+        var intent = r.Request.Intent;
+        var limitations = new List<string>();
+        var candidates = new List<ContextItem>();
+        candidates.AddRange(Identity(r.Project, r.StableId, r.Now, r.Naming));
+        if (intent == ContextIntents.Architecture)
+        {
+            var stacks = Stacks(r.Profile);
             // O aviso entra antes das referências no orçamento (o texto o mostra no fim): sem perfil, ele explica por que não há filtro.
             candidates.AddRange(stacks);
-            candidates.AddRange(versions);
-            candidates.AddRange(ArchitectureWarnings(profile, now));
-            candidates.AddRange(References(patterns));
-            sections = ArchitectureSections;
-            version = "ctx-" + Hashing.Sha256(string.Join("\n", [version, .. stacks.Select(item => item.Ref), .. patterns.Select(p => p.Id)]))[..16];
+            candidates.AddRange(r.Versions);
+            candidates.AddRange(ArchitectureWarnings(r.Profile, r.Now));
+            candidates.AddRange(References(ArchitecturePatterns(stacks)));
+            return new PackageDraft(ArchitectureSections, candidates, limitations, true);
         }
-        else if (intent is not ContextIntents.Bootstrap)
+        if (intent is not ContextIntents.Bootstrap)
         {
-            var scope = new IntentScope(projectId, now, naming, status, stored, versions, allLinks, links, closedForIde, cloudLinks, stableId, focus, consumer);
+            var scope = new IntentScope(r.Request.ProjectId, r.Now, r.Naming, r.Status, r.Profile, r.Versions, r.AllLinks, r.Links, r.ClosedForIde, r.CloudLinks,
+                r.StableId, r.Decisions, new ReadFailures(), focus, r.Request.Consumer);
             var composed = intent switch
             {
                 ContextIntents.Development => Development(scope),
@@ -128,31 +189,31 @@ public sealed partial class ContextEngine(
             };
             candidates.AddRange(composed.Items);
             limitations.AddRange(composed.Limitations);
-            sections = composed.Sections;
-            // O nome da intenção entra no hash: dois pacotes diferentes do mesmo projeto não podem ter a mesma versão.
-            version = "ctx-" + Hashing.Sha256(string.Join("\n", [version, intent, .. composed.VersionParts]))[..16];
-        }
-        else
-        {
-            if (integrations is null) limitations.Add("As integrações não estão disponíveis nesta sessão do motor: o pacote não fala de Jira, GitHub e afins.");
-            if (cloud is null) limitations.Add("As conexões cloud não estão disponíveis nesta sessão do motor.");
-            candidates.AddRange(versions);
-            candidates.AddRange(Policies(links, cloudLinks, closedForIde));
-            candidates.AddRange(Connections(links, cloudLinks, closedForIde, now));
-            candidates.AddRange(KnowledgeIndex(projectId, now));
-            candidates.AddRange(Harness(status, naming));
-            candidates.AddRange(Warnings(stableId, stored, now, naming));
-            sections = BootstrapSections;
+            return new PackageDraft(composed.Sections, candidates, limitations, !scope.Failures.Any && (focus?.Complete ?? true));
         }
 
+        if (integrations is null) limitations.Add("As integrações não estão disponíveis nesta sessão do motor: o pacote não fala de Jira, GitHub e afins.");
+        if (cloud is null) limitations.Add("As conexões cloud não estão disponíveis nesta sessão do motor.");
+        candidates.AddRange(r.Versions);
+        candidates.AddRange(Policies(r.Links, r.CloudLinks, r.ClosedForIde));
+        candidates.AddRange(Connections(r.Links, r.CloudLinks, r.ClosedForIde, r.Now));
+        candidates.AddRange(KnowledgeIndex(r.Index, r.Now));
+        candidates.AddRange(Harness(r.Status, r.Naming));
+        candidates.AddRange(Warnings(r.StableId, r.Profile, r.Now, r.Naming));
+        return new PackageDraft(BootstrapSections, candidates, limitations, true);
+    }
+
+    private ContextPackage Fit(Reading r, PackageDraft draft, ContextFocusInfo? focus)
+    {
+        var (sections, limitations, budget) = (draft.Sections, draft.Limitations, r.Request.Budget);
         var counter = tokenizers.For(null, null);
-        var title = $"# Contexto do projeto {project.DisplayName} ({intent})";
+        var title = $"# Contexto do projeto {r.Project.DisplayName} ({r.Request.Intent})";
         var kept = new List<ContextItem>();
         var omitted = new List<ContextOmission>();
         // A ordem dos candidatos é a prioridade, e ela é estrita: depois do primeiro que não cabe, nada de prioridade menor entra,
         // mesmo que coubesse no que sobrou. Senão um aviso curto tomava o lugar de uma política que ficou de fora.
         var full = false;
-        foreach (var item in candidates)
+        foreach (var item in draft.Candidates)
         {
             full = full || counter.Count(Render(title, sections, [.. kept, item], limitations)) > budget;
             if (full) omitted.Add(new ContextOmission(item.Section, item.Ref, "Não coube no orçamento de tokens."));
@@ -168,8 +229,8 @@ public sealed partial class ContextEngine(
             text = Render(title, sections, kept, limitations, omitted.Count);
         }
 
-        return new ContextPackage(projectId, stableId, intent, budget, counter.Count(text), counter.Method,
-            version, now, kept, omitted, limitations, text, focus?.Info);
+        return new ContextPackage(r.Request.ProjectId, r.StableId, r.Request.Intent, budget, counter.Count(text), counter.Method,
+            r.Version, r.Now, kept, omitted, limitations, text, focus);
     }
 
     private static IEnumerable<ContextItem> Identity(AuthorizedProject project, string? stableId, DateTimeOffset now, HarnessNaming naming)
@@ -238,12 +299,12 @@ public sealed partial class ContextEngine(
         }
     }
 
-    // Uma leitura de arquivo pequeno (o registro da última conferência): o hook de sessão chama o bootstrap a cada abertura.
-    private IEnumerable<ContextItem> KnowledgeIndex(string projectId, DateTimeOffset now)
+    // O registro da última conferência é um arquivo pequeno, lido uma vez por pedido: o hook de sessão chama o bootstrap a cada abertura.
+    private IEnumerable<ContextItem> KnowledgeIndex(KnowledgeRefreshState? state, DateTimeOffset now)
     {
         if (index is null) yield break;
         const string name = "Índice de busca do projeto (search_project)";
-        var last = index.Read(projectId)?.Last;
+        var last = state?.Last;
         if (last is null)
         {
             yield return new ContextItem("connections", $"{name}: ainda não montado. A primeira busca da sessão monta o índice; num projeto grande, os trechos só aparecem depois de alguns minutos.",
