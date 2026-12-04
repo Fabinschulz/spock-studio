@@ -10,6 +10,20 @@ public sealed class RunJournal
     public string Kind { get; set; } = "";
     public string PlanId { get; set; } = "";
 
+    // Origem do disparo das rotinas: manual | interval | event.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Trigger { get; set; }
+
+    // Detalhe do gatilho (ex.: sync.finished). Nulo em disparo manual.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TriggerDetail { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RoutineId { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RoutineName { get; set; }
+
     // Só o workflow preenche; o diário do harness não.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ExecutionId { get; set; }

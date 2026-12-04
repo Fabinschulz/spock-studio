@@ -47,8 +47,14 @@ def neutralize(text: str) -> str:
     return _TAG.sub(lambda m: "‹" + m.group(1) + m.group(2).lower(), text)
 
 
-def system(task: str) -> dict:
-    return {"role": "system", "content": f"{task}\n\n{_RULES}"}
+def locale_instruction(locale: str | None = None) -> str:
+    if (locale or "").strip().lower() == "en":
+        return "Reply in English. Keep the required output format (JSON or structured fields) unchanged."
+    return "Responda em português do Brasil. Mantenha o formato de saída exigido (JSON ou campos estruturados) inalterado."
+
+
+def system(task: str, locale: str | None = None) -> dict:
+    return {"role": "system", "content": f"{task}\n\n{_RULES}\n\n{locale_instruction(locale)}"}
 
 
 def with_bodies(evidence: list[dict], bodies: dict[str, str]) -> list[dict]:

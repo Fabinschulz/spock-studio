@@ -1,12 +1,20 @@
 import { z } from 'zod';
 
 export const routineTriggerSchema = z.enum(['manual', 'interval', 'event']);
-export const routineEventKindSchema = z.enum(['sync.finished', 'iac.drift.found', 'run.failed']);
+export const routineEventKindSchema = z.enum([
+  'sync.finished',
+  'iac.drift.found',
+  'run.failed',
+  'run.completed'
+]);
+export const routineFailurePolicySchema = z.enum(['stop', 'continue', 'retry']);
 
 export const routineStepSchema = z.object({
   id: z.string(),
   capabilityId: z.string(),
-  input: z.record(z.string(), z.unknown()).default({})
+  input: z.record(z.string(), z.unknown()).default({}),
+  onFailure: routineFailurePolicySchema.default('stop'),
+  retryLimit: z.number().int().min(0).max(2).default(0)
 });
 
 export const routineSchema = z.object({
@@ -67,8 +75,15 @@ export const notificationPreferencesSchema = z.object({
   syncFinished: z.boolean()
 });
 
+export const updatePreferencesSchema = z.object({
+  autoCheck: z.boolean(),
+  intervalHours: z.number().int().positive(),
+  intervals: z.array(z.number().int().positive()).optional()
+});
+
 export type Routine = z.infer<typeof routineSchema>;
 export type RoutineStep = z.infer<typeof routineStepSchema>;
 export type RoutineTemplate = z.infer<typeof routineTemplateSchema>;
 export type RoutineStepOption = z.infer<typeof routineStepOptionSchema>;
 export type NotificationPreferences = z.infer<typeof notificationPreferencesSchema>;
+export type UpdatePreferences = z.infer<typeof updatePreferencesSchema>;

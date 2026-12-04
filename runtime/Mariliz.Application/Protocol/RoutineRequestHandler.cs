@@ -67,7 +67,13 @@ internal sealed class RoutineRequestHandler(RoutineService service) : IRequestHa
             foreach (var item in array)
             {
                 if (item is not JsonObject step) throw new ParamException("'routine.steps' precisa ser uma lista de objetos.");
-                steps.Add(new RoutineStepDraft(Text(step, "id"), Text(step, "capabilityId"), step["input"] as JsonObject));
+                int? retryLimit = step["retryLimit"] is JsonValue retry && retry.TryGetValue<int>(out var retries) ? retries : null;
+                steps.Add(new RoutineStepDraft(
+                    Text(step, "id"),
+                    Text(step, "capabilityId"),
+                    step["input"] as JsonObject,
+                    Text(step, "onFailure"),
+                    retryLimit));
             }
         }
 
