@@ -26,7 +26,7 @@
 > | Saída estruturada | Quatro ferramentas com `structuredContent`, `outputSchema` e contrato em `contracts/schemas/mcp/`: `spock_context_bootstrap`, `spock_architecture_reference`, `spock_version_check`, `spock_boot`. As outras 21 seguem só em texto |
 > | Redação | `SecretScanner` passa também pelo JSON estruturado |
 > | Resources e prompts | Resource `spock://project/{id}/context` com `resources.listChanged` (2026-12); prompts MCP ainda não |
-> | Erros | **Fechado no F3 (30/11, branch `feat/f3-erros-tipados-e-auditoria`):** código estável no texto e em `_meta["spock/errorCode"]` (`McpErrorCodes`). `PROJECT_NOT_BOUND` não existe (sem vínculo o servidor não sobe); `SOURCE_NOT_LINKED` e `SOURCE_STALE` esperam o E1 |
+> | Erros | **Fechado no F3:** `_meta["spock/errorCode"]`. **2026-12:** `SOURCE_STALE` como aviso em `_meta["spock/warningCode"]` no `spock_work_item_context` ([MCP_SOURCE_STALE_2026-12.md](../auditoria-estrategica/MCP_SOURCE_STALE_2026-12.md)); `SOURCE_NOT_LINKED` segue aberto |
 > | MCP-3 `iac_validate` | **Fechado no F3:** `readOnlyHint: false`, `destructiveHint: false` |
 > | MCP-5 auditoria | **Fechado no F3:** o servidor registra as nove que não se auditavam, e `decisions` registra também sem resultado |
 > | MCP-6 só texto | Parcial: quatro estruturadas |
