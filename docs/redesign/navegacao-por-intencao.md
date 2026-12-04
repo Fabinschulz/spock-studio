@@ -65,7 +65,15 @@ O Início responde a uma pergunta: "o que você deseja realizar hoje?". A tela c
 | Conhecimento | Título e conteúdo de cada bloco andam juntos (antes o espaço da seção afastava o título do parágrafo). Regras, o que ficou de fora e os arquivos que entram ficam em um detalhe recolhido; fontes externas e decisões, que levam a outras telas, ficam à vista. De 996 px para uma tela |
 | Revisão de código | As opções (modelo de IA, dependências, verificações do projeto) e os formulários de branch e de commit ficam recolhidos; tudo que envia dado para fora segue desmarcado por padrão e o botão principal revisa só as alterações locais. De 1.065 px para uma tela |
 
-Regras e assistentes e Segurança já cabiam em uma tela e não mudaram.
+| Preparação para IA (jornada Configurar) | Cabeçalho igual ao das outras abas de Regras e assistentes: título visível "Preparar o projeto para a IA", uma frase de contexto e o painel de contexto como ação. Antes o título era só para leitor de tela e as abas mudavam de posição ao trocar de aba |
+| Biblioteca de capacidades | Cartões em grade (de 7.031 para 4.084 px) |
+| Agentes › Usar na IDE | O catálogo de ferramentas da IDE, que ocupava a tela ao lado de "Copiar pedido", abre em um painel lateral |
+| Arquitetura | O plano de modernização mantém uma frase; as três conferências do Spock ficam no painel lateral |
+
+Segurança já cabia em uma tela e não mudou.
+
+Texto de apoio longo vai para o painel lateral (`DetailsDrawer`), não para o meio da tela: o botão diz o que há dentro, e
+a decisão da tela continua à vista.
 
 Divulgação progressiva, em todas: o que é decisão fica à vista, o que é detalhe fica atrás de um controle que diz o
 que há dentro.
@@ -74,6 +82,8 @@ que há dentro.
 
 Nenhum componente novo de biblioteca. Mudanças em compartilhados:
 
+- `DetailsDrawer` (novo, em `molecules`): botão que abre um painel lateral para texto de apoio longo.
+- `JourneyFrame`: usa o `PageHeader`.
 - `ActionCard`: propriedade `compact`.
 - `Page` e `JourneyFrame`: sem centralização.
 - `NavEntry`: dica com o resumo do item.
@@ -106,3 +116,6 @@ pedido continua gravando só o que ela aprovar. O acento teal dos cartões é a 
 ## 8. Pendências
 
 - Corrigir o nome acessível dos botões de provedor em Conexões › Modelos de IA.
+- Chips de filtro da Biblioteca de capacidades: o axe acusa `label-content-name-mismatch` (o nome não inclui a
+  contagem). Vem do `FilterChip` do `@mariliz/ui-kit`.
+- Ondas seguintes: Gestão e Trabalho; Conexões e Configurações; fluxos de ponta a ponta e relatório final.
