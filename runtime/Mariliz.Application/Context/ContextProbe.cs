@@ -14,7 +14,9 @@ public sealed class ContextProbe(WorkspaceAuthorizer workspace, Func<ContextEngi
         return new McpProjectResolver(workspace, Path.GetFullPath(directory), all).Current()?.ProjectId;
     }
 
-    public ContextPackage Bootstrap(string projectId, int? budgetTokens) => engine().Compose(projectId, ContextIntents.Bootstrap, budgetTokens);
+    // A validação compõe para medir, não para entregar: fica fora do registro de entregas.
+    public ContextPackage Bootstrap(string projectId, int? budgetTokens) =>
+        engine().Compose(projectId, ContextIntents.Bootstrap, budgetTokens, destination: ContextDestination.None);
 
     public int CountTokens(string text) => tokenizers.For(null, null).Count(text);
 }

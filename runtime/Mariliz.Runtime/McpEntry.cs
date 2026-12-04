@@ -70,8 +70,10 @@ internal static class McpEntry
             return new KnowledgeRefreshService(workspace, feed, runtime, runtime, refreshStore, dataRoot, clock, refreshStore, new GitTrackedReader(new SystemProcessRunner()))
                 .RefreshAsync(projectId, token, KnowledgeRefreshMode.Fast);
         }, clock, audit, session.Token);
+        // Um cache para o processo inteiro: o motor é remontado a cada chamada, e o pacote composto vale enquanto a versão e o índice forem os mesmos.
+        var packages = new ContextPackageCache();
         ContextEngine ContextFactory(WorkspaceAuthorizer workspace) =>
-            ContextComposition.Engine(workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition, indexed);
+            ContextComposition.Engine(workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition, indexed, packages);
         var tools = new ProjectContextTools(
             workspaces,
             new LocalProjectFilesFactory(),

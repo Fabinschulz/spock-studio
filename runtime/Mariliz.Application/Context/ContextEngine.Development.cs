@@ -15,7 +15,6 @@ public sealed partial class ContextEngine
     {
         var items = new List<ContextItem>();
         var limitations = new List<string>();
-        var versionParts = new List<string>();
 
         items.AddRange(s.Versions);
         if (s.Focus is { } focus)
@@ -23,12 +22,11 @@ public sealed partial class ContextEngine
             items.AddRange(focus.Focus);
             items.AddRange(focus.Evidence);
             limitations.AddRange(focus.Limitations);
-            versionParts.Add(focus.VersionPart);
         }
         items.AddRange(Stacks(s.Profile));
         items.AddRange(Commands(s.Profile, s.Now));
         items.AddRange(Harness(s.Status, s.Naming));
-        DecisionItems(s, items, limitations, versionParts);
+        DecisionItems(s, items, limitations);
         items.AddRange(Warnings(s.StableId, s.Profile, s.Now, s.Naming));
 
         limitations.Add(s.Focus is null
@@ -37,7 +35,7 @@ public sealed partial class ContextEngine
               "com 'focus' (arquivo, pasta ou item) ele traz a evidência do índice e o contexto do item."
             : "Além da evidência do foco, trechos de código e de documentação não entram aqui: busque com search_project. O texto de um padrão está em " +
               "spock_architecture_reference e a tarefa pelo id em spock_work_item_context. Versões, comandos, Harness e decisões valem para o projeto inteiro, não só para o foco.");
-        return new IntentComposition(DevelopmentSections, items, limitations, versionParts);
+        return new IntentComposition(DevelopmentSections, items, limitations);
     }
 
     private static IEnumerable<ContextItem> Commands(TechnologyProfile? profile, DateTimeOffset now)
@@ -49,23 +47,21 @@ public sealed partial class ContextEngine
                 "spock", $"{tool.Kind}:{tool.Name}", ContextClassifications.Discovered, profile.AnalyzedAt, freshness);
     }
 
-    // As decisões entram na versão: uma nova, ou uma que sai, muda o que o agente deve saber.
-    private void DecisionItems(IntentScope s, List<ContextItem> items, List<string> limitations, List<string> versionParts)
+    // As decisões já vêm lidas no recorte: a versão do pacote depende delas (IntentVersionParts) e é calculada antes de compor.
+    private static void DecisionItems(IntentScope s, List<ContextItem> items, List<string> limitations)
     {
-        if (sources?.Decisions is not { } store)
+        if (s.Decisions is not { } entries)
         {
             limitations.Add("As decisões registradas não estão disponíveis nesta montagem do motor.");
             return;
         }
 
-        var entries = new DecisionMemory(workspace, store).Entries(s.ProjectId);
         if (entries.Count == 0)
         {
             limitations.Add("Nenhuma decisão registrada neste projeto.");
             return;
         }
 
-        versionParts.Add("d|" + string.Join(",", entries.Select(entry => entry.Decision.Id).Order(StringComparer.Ordinal)));
         foreach (var entry in entries.Take(DevelopmentDecisions))
         {
             var decision = entry.Decision;
