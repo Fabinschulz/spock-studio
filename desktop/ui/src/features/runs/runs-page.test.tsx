@@ -4,6 +4,7 @@ import runListFixture from '@contracts/fixtures/runs/run-list.json';
 
 import { EngineError, type EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
+import { chooseOption } from '@/test/choose-option';
 import type { RunItem } from '@/shared/schema';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -90,10 +91,10 @@ describe('Execuções', () => {
     renderPage(client);
     await screen.findByRole('list', { name: 'Execuções' });
 
-    await clickChip('Filtrar por tipo', 'Pedido de engenharia');
+    await chooseOption('Tipo', 'Pedido de engenharia');
     await waitFor(() => expect(listCalls(calls).at(-1)?.params).toMatchObject({ kinds: ['workflow'] }));
 
-    await clickChip('Filtrar por estado', 'Falhou');
+    await chooseOption('Estado', 'Falhou');
     await waitFor(() =>
       expect(listCalls(calls).at(-1)?.params).toMatchObject({ kinds: ['workflow'], states: ['failed'] })
     );
@@ -107,7 +108,7 @@ describe('Execuções', () => {
     renderPage(client);
     await screen.findByRole('list', { name: 'Execuções' });
 
-    await clickChip('Filtrar por tipo', 'Validação');
+    await chooseOption('Tipo', 'Validação');
 
     expect(await screen.findByText('Nenhuma execução combina com esses filtros.')).toBeTruthy();
   });
@@ -160,7 +161,7 @@ describe('Execuções', () => {
     renderPage(client);
     await userEvent.click(await screen.findByRole('button', { name: 'Carregar mais' }));
 
-    await clickChip('Filtrar por tipo', 'Configuração aplicada');
+    await chooseOption('Tipo', 'Configuração aplicada');
 
     await waitFor(() => expect(listCalls(calls).at(-1)?.params).not.toHaveProperty('cursor'));
     expect(listCalls(calls).at(-1)?.params).toMatchObject({ kinds: ['apply'] });
@@ -420,7 +421,7 @@ describe('Execuções · detalhe', () => {
     renderPage(client);
     await screen.findByRole('list', { name: 'Execuções' });
 
-    await clickChip('Filtrar por tipo', 'Pergunta ao assistente');
+    await chooseOption('Tipo', 'Pergunta ao assistente');
 
     await waitFor(() => expect(listCalls(calls).at(-1)?.params).toMatchObject({ kinds: ['assistant'] }));
   });

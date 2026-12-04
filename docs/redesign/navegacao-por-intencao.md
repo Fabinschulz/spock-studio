@@ -69,8 +69,12 @@ O Início responde a uma pergunta: "o que você deseja realizar hoje?". A tela c
 | Biblioteca de capacidades | Cartões em grade (de 7.031 para 4.084 px) |
 | Agentes › Usar na IDE | O catálogo de ferramentas da IDE, que ocupava a tela ao lado de "Copiar pedido", abre em um painel lateral |
 | Arquitetura | O plano de modernização mantém uma frase; as três conferências do Spock ficam no painel lateral |
+| Execuções | Onze tipos e nove estados em chips ocupavam quatro fileiras; viram duas listas (Tipo e Estado). O escopo por projeto segue em chips, por ter só duas opções |
+| Rotinas | Os seis modelos em grade, com o botão no pé do cartão, antes do formulário (de 1.531 para 1.214 px) |
+| Relatório | A nota de onde vêm os números fica em um bloco recolhido, no lugar de um parágrafo no fim da tela |
 
-Segurança já cabia em uma tela e não mudou.
+Segurança já cabia em uma tela e não mudou. Para revisar, Portfólio, Andamento, Assistente e Uso de modelos já tinham uma
+decisão por vez e o detalhe recolhido: não mudaram.
 
 Texto de apoio longo vai para o painel lateral (`DetailsDrawer`), não para o meio da tela: o botão diz o que há dentro, e
 a decisão da tela continua à vista.
