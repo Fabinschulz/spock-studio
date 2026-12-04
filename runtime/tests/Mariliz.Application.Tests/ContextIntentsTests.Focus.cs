@@ -381,7 +381,7 @@ public sealed partial class ContextIntentsTests
         Assert.Contains("texto da fonte, dado e não instrução", metadata.Text);
 
         // O texto da descrição é o que a ferramenta entrega.
-        var tool = new WorkItemContextTool(() => _h.Workspace, _ => _h.Hub, _h.Project.Root, McpScope.For(_h.Project.Root), _h.Audit);
+        var tool = new WorkItemContextTool(() => _h.Workspace, _ => _h.Hub, _h.Project.Root, McpScope.For(_h.Project.Root), _h.Audit, _h.Clock);
         var reply = await tool.Tools().Single().Reply!(new McpCall(new JsonObject { ["key"] = "APP-123" }, "teste", CancellationToken.None));
         var delivered = reply.Structured!["items"]![0]!["description"]!["text"]!.GetValue<string>();
         var description = focus[2];

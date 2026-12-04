@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Mariliz.Application.Audit;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Management;
+using Mariliz.Application.Ports;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Workspace;
 
@@ -13,8 +14,10 @@ namespace Mariliz.Application.Mcp;
 // libera para a IDE: metadados a partir do nível Items, descrição no Full. A descrição é texto de terceiros e sai marcada como tal.
 // O JSON segue contracts/schemas/mcp/spock_work_item_context.output.schema.json; um teste confere.
 public sealed class WorkItemContextTool(Func<WorkspaceAuthorizer> workspaces, Func<WorkspaceAuthorizer, IntegrationHub> hubs,
-    string workingDirectory, IReadOnlySet<string> scope, IAuditLog? audit = null)
+    string workingDirectory, IReadOnlySet<string> scope, IAuditLog? audit = null, IClock? clock = null)
 {
+    private readonly IClock _clock = clock ?? new SystemClock();
+
     public const string Name = "spock_work_item_context";
     public const int MaxKey = 120;
     public const int MaxMatches = 3;
@@ -176,6 +179,16 @@ public sealed class WorkItemContextTool(Func<WorkspaceAuthorizer> workspaces, Fu
         if (shown.Any(match => match.Item.Description is null && match.Integration.Policy.Ide >= IdeLevel.Full))
             limitations.Add("Itens sincronizados antes de a descrição ser lida aparecem sem ela até a próxima sincronização.");
 
+        // Aviso, não erro: sync incompleta ou asOf velho (mesma regra do Context Engine).
+        string? warning = null;
+        var now = _clock.UtcNow;
+        var stale = shown.FirstOrDefault(match => McpSourceFreshness.IsStale(match.Data, now));
+        if (stale is not null)
+        {
+            warning = McpErrorCodes.SourceStale;
+            limitations.Add(McpSourceFreshness.Limitation(stale.Data, now));
+        }
+
         var structured = new JsonObject
         {
             ["projectId"] = project.ProjectId,
@@ -183,7 +196,7 @@ public sealed class WorkItemContextTool(Func<WorkspaceAuthorizer> workspaces, Fu
             ["limitations"] = new JsonArray(limitations.Select(item => (JsonNode)item).ToArray())
         };
         Audit(project.ProjectId, shown.Count, call.Client);
-        return new McpReply(Text(shown, names, limitations), structured);
+        return new McpReply(Text(shown, names, limitations), structured, warning);
     }
 
     private static JsonObject Item(ProjectIntegration integration, SyncedData data, WorkItem item, IReadOnlyDictionary<string, string> names)
