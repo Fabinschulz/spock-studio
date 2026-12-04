@@ -55,7 +55,7 @@ public sealed class ModelBudgetTests : IDisposable
     // P0-2: o Python recusa um teto acima do máximo do schema; o teste do Python confere o próprio limite contra o schema.
     [Theory]
     [InlineData("ai.workflow.start.v2", ModelPurposes.Workflow)]
-    [InlineData("ai.investigation.start.v2", ModelPurposes.Assistant)]
+    [InlineData("ai.investigation.start.v3", ModelPurposes.Assistant)]
     public void O_maximo_do_schema_e_o_maior_teto_que_a_pessoa_escolhe(string schema, string purpose)
     {
         var body = JsonNode.Parse(File.ReadAllText(ContractFiles.Path_("schemas", "intelligence", schema + ".schema.json")))!;

@@ -52,6 +52,7 @@ tela" quer dizer que ele só prepara.
 | Revisões do Harness | `engineering.harness_revisions` | leitura | executa | `/projeto/harness` |
 | Catálogo do Harness | `engineering.catalog` | leitura | executa | `/projeto/catalogo` |
 | Conhecimento do projeto | `engineering.knowledge` | leitura | executa | `/projeto/conhecimento` |
+| Atualizar o índice do projeto | `engineering.knowledge_refresh` | preparação | executa | `/projeto/conhecimento` |
 | Servidores MCP do projeto | `engineering.mcp_inventory` | leitura | executa | `/projeto/harness` |
 | Configurar o ambiente de engenharia | `engineering.configure` | alteração interna | abre a tela | `/configurar` |
 | Pedido de engenharia | `engineering.request` | alteração interna | abre a tela | `/pedido` |
@@ -434,10 +435,10 @@ fora do alinhamento e jargão nas mensagens; todos corrigidos. **Não provou** m
    redação cobre os formatos de segredo que o `SecretScanner` conhece; um dado sensível escrito em prosa passa. Nada do
    projeto vai junto, só o texto e a lista de capacidades. Quem não quer isso não configura provedor, ou escolhe para a
    finalidade `boot` um provedor em que confia: sem chave o Boot é só léxico.
-8. **Custo e latência do segundo estágio.** Uma chamada por pedido não resolvido, cerca de 1.300 tokens de entrada (a lista
-    do catálogo cresce com as fichas) e no máximo 120 de saída, com prazo de 20 s; ao estourar, o Boot segue com o léxico.
+8. **Custo e latência do segundo estágio.** Uma chamada por pedido não resolvido, cerca de 1.500 tokens de entrada (a lista
+    do catálogo cresce com as fichas: 1.524 com 48 capacidades) e no máximo 120 de saída, com prazo de 20 s; ao estourar, o Boot segue com o léxico.
     O gasto fica no registro e na auditoria, mas não há teto por período: um uso intenso soma. O número de tokens real
-    depende do tokenizador do provedor; o de 1.300 é a estimativa do `o200k_base`.
+    depende do tokenizador do provedor; o de 1.500 é a estimativa do `o200k_base`.
 9. **O estágio só alcança o que o léxico deixa sem resolver.** No holdout os quatro erros foram de resolução errada, que ele
     não corrige (§4). O ganho esperado é menor do que a manchete "modelo no reconhecimento" sugere, e só a medição ao vivo
     (`BootIntentModelEvalTests`, ver [validação real](../validacao-real.md)) diz se vale mantê-lo.

@@ -39,7 +39,8 @@ public static class ProtocolDeadlines
     {
         var waits = new Dictionary<string, TimeSpan>(StringComparer.Ordinal)
         {
-            [ProtocolMethods.ManagementInvestigate] = InvestigationService.StandardDeadline + InvestigationMargin,
+            // Antes de falar com o runtime, a investigação pode esperar o índice do projeto ficar em dia.
+            [ProtocolMethods.ManagementInvestigate] = InvestigationService.MemoryRefreshBudget + InvestigationService.StandardDeadline + InvestigationMargin,
             [ProtocolMethods.IacArchitectDraft] = ArchitectDraft,
             [ProtocolMethods.IdeaDraft] = IdeaDraft,
             [ProtocolMethods.IacRuntimeInstall] = IacTimeouts.Download + DownloadMargin,

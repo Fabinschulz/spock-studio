@@ -30,7 +30,7 @@ public sealed partial class HostProtocolTests
         Assert.Equal(5400, deadlines[ProtocolMethods.IacApply]!.GetValue<int>());
         Assert.Equal(2700, deadlines[ProtocolMethods.IacPlan]!.GetValue<int>());
         Assert.Equal(
-            (int)(InvestigationService.StandardDeadline + ProtocolDeadlines.InvestigationMargin).TotalSeconds,
+            (int)(InvestigationService.MemoryRefreshBudget + InvestigationService.StandardDeadline + ProtocolDeadlines.InvestigationMargin).TotalSeconds,
             deadlines[ProtocolMethods.ManagementInvestigate]!.GetValue<int>());
         Assert.Equal(660, deadlines[ProtocolMethods.IacRuntimeInstall]!.GetValue<int>());
     }
@@ -38,7 +38,7 @@ public sealed partial class HostProtocolTests
     [Fact]
     public void Cada_espera_anunciada_passa_do_prazo_do_proprio_motor()
     {
-        Assert.True(ProtocolDeadlines.ByMethod[ProtocolMethods.ManagementInvestigate] > InvestigationService.StandardDeadline);
+        Assert.True(ProtocolDeadlines.ByMethod[ProtocolMethods.ManagementInvestigate] > InvestigationService.MemoryRefreshBudget + InvestigationService.StandardDeadline);
         Assert.True(ProtocolDeadlines.ByMethod[ProtocolMethods.IacRuntimeInstall] > IacTimeouts.Download);
         // Duas respostas do modelo, cada uma com o prazo de chat: o host não pode cortar a segunda tentativa da etapa da ideia.
         Assert.True(ProtocolDeadlines.ByMethod[ProtocolMethods.IdeaDraft] > ModelTimeouts.Chat * IdeaArchitectService.MaxAttempts);

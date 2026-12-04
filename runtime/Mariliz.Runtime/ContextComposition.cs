@@ -22,6 +22,7 @@ internal static class ContextComposition
         var integrations = LocalIntegrationHub.Create(dataRoot, workspace, clock, transport);
         return new ContextEngine(workspace, new HarnessStatusService(workspace, new LocalProjectFilesFactory(), clock), new FileTechnologyProfileStore(dataRoot),
             tokenizers, clock, integrations, LocalCloudHub.Create(dataRoot, workspace, clock, audit),
-            sources: composition?.ContextSources(workspace, integrations, search, new LocalProjectFilesFactory()));
+            sources: composition?.ContextSources(workspace, integrations, search, new LocalProjectFilesFactory()),
+            index: new FileKnowledgeRefreshStore(dataRoot));
     }
 }

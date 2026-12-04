@@ -43,7 +43,7 @@ class ContractTests(unittest.TestCase):
             self.assertEqual(schema["$id"], f"https://mariliz.dev/schemas/intelligence/{path.name}", path.name)
 
     def test_teto_de_tokens_do_runtime_e_o_maximo_do_schema(self) -> None:
-        for schema, ceiling in (("ai.workflow.start.v2", messages.MAX_TOKENS), ("ai.investigation.start.v2", investigation.MAX_TOKENS)):
+        for schema, ceiling in (("ai.workflow.start.v2", messages.MAX_TOKENS), ("ai.investigation.start.v3", investigation.MAX_TOKENS)):
             body = _schema(schema)
             limits = body["properties"]["limits"]
             if "$ref" in limits:

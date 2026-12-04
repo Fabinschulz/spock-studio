@@ -50,6 +50,7 @@ import engineeringKnowledgeExternal from '@contracts/fixtures/engineering/knowle
 import engineeringMcp from '@contracts/fixtures/engineering/mcp.json';
 import engineeringPolicy from '@contracts/fixtures/engineering/policy.json';
 import engineeringKnowledge from '@contracts/fixtures/engineering/knowledge.json';
+import engineeringKnowledgeRefresh from '@contracts/fixtures/engineering/knowledge-refresh.json';
 import engineeringArchitecture from '@contracts/fixtures/engineering/architecture.json';
 import engineeringModernization from '@contracts/fixtures/engineering/modernization.json';
 import engineeringRevisions from '@contracts/fixtures/engineering/revisions.json';
@@ -164,6 +165,7 @@ import {
   projectScopeSchema,
   projectArchitectureSchema,
   projectModernizationSchema,
+  knowledgeRefreshSchema,
   projectKnowledgeSchema,
   portfolioAnswerSchema,
   portfolioEvidenceSchema,
@@ -407,6 +409,13 @@ describe('contrato do conhecimento do projeto (fixture do motor)', () => {
     expect(parsed.files.map((file) => file.state)).toEqual(['indexed', 'outdated', 'pending']);
     expect(parsed.excluded[0]?.reason).toBe('secret');
     expect(JSON.stringify(engineeringKnowledge)).not.toContain('AKIA');
+  });
+
+  it('a atualização do índice devolve o resultado e as contagens', () => {
+    const parsed = knowledgeRefreshSchema.parse(engineeringKnowledgeRefresh);
+    expect(parsed.outcome).toBe('updated');
+    expect(parsed.pending).toBe(0);
+    expect(parsed.documents).toBe(parsed.sources);
   });
 });
 
