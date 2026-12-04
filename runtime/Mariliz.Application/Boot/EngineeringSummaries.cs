@@ -74,6 +74,7 @@ internal static class EngineeringSummaries
         var pending = Number(result, "pending") ?? 0;
         var headline = outcome switch
         {
+            "running" => $"A atualização do índice de busca continua em segundo plano: {Plural(pending, "fonte falta", "fontes faltam")} entrar.",
             "partial" => $"Índice de busca atualizado em parte: {Plural(pending, "fonte ficou", "fontes ficaram")} por indexar.",
             "updated" => "Índice de busca atualizado com o que mudou no projeto.",
             _ => "O índice de busca já estava em dia com o projeto."

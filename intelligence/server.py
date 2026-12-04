@@ -34,7 +34,10 @@ from workflows.engineering.graph import run_cancel, run_resume, run_start  # noq
 from workflows.engineering.preview import preview  # noqa: E402
 from workflows.investigation.graph import run_investigation  # noqa: E402
 
-MAX_BODY = 4_000_000
+# O maior pedido é a sincronização do índice de um projeto grande: a lista inteira das fontes (até 10.000 arquivos, mais os documentos
+# que o motor monta) e até 1,5 milhão de caracteres de texto. O motor escreve \uXXXX para o que não é ASCII e para aspas e os sinais
+# < > & ' +, então o texto chega a 6 bytes por caractere (9 MB), e a lista, com caminhos longos, a uns 350 bytes por fonte (3,7 MB).
+MAX_BODY = 16_000_000
 _ACTION_ROUTE = re.compile(r"^/v1/workflows/[^/]+/(resume|cancel)$")
 
 

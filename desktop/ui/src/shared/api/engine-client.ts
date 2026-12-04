@@ -82,6 +82,7 @@ export const ENGINE_METHODS = [
   'engineering.analyze',
   'engineering.knowledge',
   'engineering.knowledge.refresh',
+  'engineering.knowledge.refresh.status',
   'engineering.harness',
   'engineering.revisions',
   'engineering.catalog',
