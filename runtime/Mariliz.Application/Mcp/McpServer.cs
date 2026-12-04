@@ -19,15 +19,17 @@ namespace Mariliz.Application.Mcp;
 /// Nulo quando a pasta não é de projeto do Spock ou o servidor não sabe.</param>
 /// <param name="liveTools">As ferramentas que dependem do que a pessoa liberou no Spock (as leituras de nuvem): são recalculadas a
 /// cada tools/list, e a IDE é avisada (notifications/tools/list_changed) quando a lista muda no meio da sessão.</param>
-/// <param name="watchInterval">De quanto em quanto tempo o servidor confere se a lista viva mudou; só vale com liveTools.</param>
+/// <param name="watchInterval">De quanto em quanto tempo o servidor confere se a lista viva ou os resources mudaram; só vale com liveTools ou resources.</param>
+/// <param name="resources">Pacotes de contexto anexáveis (spock://…/context); a IDE é avisada (notifications/resources/list_changed) quando o contextVersion muda.</param>
 public sealed partial class McpServer(string version, IReadOnlyList<McpTool> tools, IAuditLog? audit = null, Func<string?>? currentProject = null,
-    Func<IReadOnlyList<McpTool>>? liveTools = null, TimeSpan? watchInterval = null)
+    Func<IReadOnlyList<McpTool>>? liveTools = null, TimeSpan? watchInterval = null, IMcpResources? resources = null)
 {
     public const string ServerName = "spock-studio";
     public static readonly TimeSpan DefaultWatchInterval = TimeSpan.FromSeconds(5);
 
-    // Os nomes da lista viva que a IDE recebeu por último; nulo até o primeiro tools/list (antes disso ela não tem lista a trocar).
-    private string? announced;
+    // Assinaturas que a IDE já viu; nulas até o primeiro list (antes disso não há o que invalidar).
+    private string? announcedTools;
+    private string? announcedResources;
     private IReadOnlyList<McpTool> lastLive = [];
     // Tudo o que já foi oferecido nesta sessão: uma leitura que a pessoa tirou depois ainda chega à ferramenta, que a recusa com
     // POLICY_DENIED e deixa o ide.denied, em vez de sumir como se nunca tivesse existido.
@@ -35,8 +37,9 @@ public sealed partial class McpServer(string version, IReadOnlyList<McpTool> too
 
     private const string Instructions =
         "Contexto do Spock Studio sobre os projetos que a pessoa abriu nele: tecnologias, comandos, estado do Harness, decisões registradas " +
-        "e busca no índice de conhecimento. Só leitura. Numa sessão nova, comece por spock_context_bootstrap; para planejar uma mudança, " +
-        "use project_briefing e search_project para achar o código e os documentos " +
+        "e busca no índice de conhecimento. Só leitura. Numa sessão nova, comece por spock_context_bootstrap ou pelo resource " +
+        "spock://project/<projectId>/context (resources/list); a IDE deve reler quando chegar notifications/resources/list_changed. " +
+        "Para planejar uma mudança, use project_briefing e search_project para achar o código e os documentos " +
         "de um assunto; sem 'project', vale o projeto da pasta atual. Para perguntar ao Spock o que ele sabe fazer ou o estado do projeto, " +
         "spock_boot (só leitura: o que altera algo volta como a tela do aplicativo onde a pessoa aprova). Para a descrição e os metadados de uma tarefa do Jira ou do GitHub pelo id, spock_work_item_context (só o que a política do projeto libera para a IDE). Antes de encerrar um turno que alterou arquivo, spock_review_changes revisa as alterações locais (sem modelo e sem comando do projeto). Antes de dizer que a tarefa está pronta, spock_delivery_check lê o estado da entrega que a Qualidade já apurou (só a revisão já gravada, sem rodar outra). Para o que mudou no git (branch, commits, arquivos alterados, worktrees; nunca o conteúdo), spock_git_changes. Para o estado de um pull request que o Spock já sincronizou (arquivos, revisões, checks), spock_pull_request_status. Quando o projeto liberou conexões cloud para agentes, cloud_connections e as " +
         "ferramentas aws_*, azure_* e gcp_* leem a infraestrutura, também só leitura.";
@@ -45,11 +48,17 @@ public sealed partial class McpServer(string version, IReadOnlyList<McpTool> too
     {
         ServerInfo = new Implementation { Name = ServerName, Title = "Spock Studio", Version = version },
         ServerInstructions = Instructions,
-        Capabilities = new ServerCapabilities { Tools = new ToolsCapability { ListChanged = liveTools is not null } },
+        Capabilities = new ServerCapabilities
+        {
+            Tools = new ToolsCapability { ListChanged = liveTools is not null },
+            Resources = resources is null ? null : new ResourcesCapability { ListChanged = true }
+        },
         Handlers = new McpServerHandlers
         {
             ListToolsHandler = (_, _) => ValueTask.FromResult(new ListToolsResult { Tools = [.. ListTools().Select(Describe)] }),
-            CallToolHandler = (request, ct) => CallAsync(request.Params, ClientName(request.Server.ClientInfo?.Name), ct)
+            CallToolHandler = (request, ct) => CallAsync(request.Params, ClientName(request.Server.ClientInfo?.Name), ct),
+            ListResourcesHandler = resources is null ? null : (_, _) => ValueTask.FromResult(new ListResourcesResult { Resources = [.. ListResources()] }),
+            ReadResourceHandler = resources is null ? null : (request, ct) => ReadResourceAsync(request.Params?.Uri, ClientName(request.Server.ClientInfo?.Name), ct)
         }
     };
 
@@ -62,7 +71,7 @@ public sealed partial class McpServer(string version, IReadOnlyList<McpTool> too
         await using var server = Sdk.McpServer.Create(transport, Options());
         // O vigia nasce e morre com a sessão: o token é cancelado e a tarefa esperada antes de o servidor ser descartado.
         using var stopWatching = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        var watching = liveTools is null ? Task.CompletedTask : WatchAsync(server, stopWatching.Token);
+        var watching = liveTools is null && resources is null ? Task.CompletedTask : WatchAsync(server, stopWatching.Token);
         try
         {
             await server.RunAsync(ct);
@@ -78,8 +87,15 @@ public sealed partial class McpServer(string version, IReadOnlyList<McpTool> too
     private IReadOnlyList<McpTool> ListTools()
     {
         var live = Live();
-        Interlocked.Exchange(ref announced, Signature(live));
+        Interlocked.Exchange(ref announcedTools, Signature(live));
         return [.. tools, .. live];
+    }
+
+    private IReadOnlyList<Resource> ListResources()
+    {
+        var listed = SafeResources(() => resources!.List(), []);
+        Interlocked.Exchange(ref announcedResources, SafeResources(() => resources!.Signature(), ""));
+        return listed;
     }
 
     private IReadOnlyList<McpTool> Live()
@@ -108,20 +124,105 @@ public sealed partial class McpServer(string version, IReadOnlyList<McpTool> too
         {
             while (await timer.WaitForNextTickAsync(ct))
             {
-                if (Volatile.Read(ref announced) is null) continue;
-                var signature = Signature(Live());
-                if (Interlocked.Exchange(ref announced, signature) == signature) continue;
-                await server.SendNotificationAsync(NotificationMethods.ToolListChangedNotification, ct);
+                if (liveTools is not null && Volatile.Read(ref announcedTools) is not null)
+                {
+                    var signature = Signature(Live());
+                    if (Interlocked.Exchange(ref announcedTools, signature) != signature)
+                        await server.SendNotificationAsync(NotificationMethods.ToolListChangedNotification, ct);
+                }
+
+                if (resources is not null && Volatile.Read(ref announcedResources) is not null)
+                {
+                    var signature = SafeResources(() => resources.Signature(), Volatile.Read(ref announcedResources) ?? "");
+                    if (Interlocked.Exchange(ref announcedResources, signature) != signature)
+                        await server.SendNotificationAsync(NotificationMethods.ResourceListChangedNotification, ct);
+                }
             }
         }
         catch (OperationCanceledException)
         {
         }
         // O aviso é só uma cortesia à IDE: o canal fechado no meio dele, ou qualquer falha da conferência, não pode derrubar a
-        // sessão nem mascarar o fim dela. A lista segue valendo a cada tools/list.
+        // sessão nem mascarar o fim dela. A lista segue valendo a cada tools/list ou resources/list.
         catch (Exception)
         {
         }
+    }
+
+    private static T SafeResources<T>(Func<T> read, T fallback)
+    {
+        try
+        {
+            return read();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or EngineException or System.Text.Json.JsonException)
+        {
+            return fallback;
+        }
+    }
+
+    private async ValueTask<ReadResourceResult> ReadResourceAsync(string? uri, string? client, CancellationToken ct)
+    {
+        var clock = Stopwatch.StartNew();
+        string? projectId = null;
+        string? errorCode = null;
+        string? contextVersion = null;
+        try
+        {
+            var read = await resources!.ReadAsync(uri, ct);
+            projectId = read.ProjectId;
+            contextVersion = read.ContextVersion;
+            return read.Result;
+        }
+        catch (McpToolException ex)
+        {
+            errorCode = ex.Code;
+            throw new McpProtocolException($"[{ex.Code}] {ex.Message}", McpErrorCode.InvalidParams);
+        }
+        catch (EngineException ex)
+        {
+            errorCode = ex.Code;
+            throw new McpProtocolException($"[{ex.Code}] {ex.Message}", McpErrorCode.InvalidParams);
+        }
+        finally
+        {
+            clock.Stop();
+            if (errorCode is not null && McpErrorCodes.IsDenial(errorCode))
+                RecordResourceDenial(uri, client, projectId, errorCode, clock.ElapsedMilliseconds);
+            else
+                RecordResourceRead(uri, client, projectId, contextVersion, errorCode, clock.ElapsedMilliseconds);
+        }
+    }
+
+    // Sem o corpo do resource: só URI, versão, projeto, cliente, desfecho e latência.
+    private void RecordResourceRead(string? uri, string? client, string? projectId, string? contextVersion, string? errorCode, long durationMs)
+    {
+        if (audit is null) return;
+        var detail = new JsonObject
+        {
+            ["resource"] = uri ?? "",
+            ["outcome"] = errorCode is null ? "ok" : "refused",
+            ["durationMs"] = Math.Max(0, durationMs)
+        };
+        if (projectId is not null) detail["projectId"] = projectId;
+        if (client is not null) detail["client"] = client;
+        if (contextVersion is not null) detail["contextVersion"] = contextVersion;
+        if (errorCode is not null) detail["errorCode"] = errorCode;
+        audit.Record(AuditActions.IdeContextRead, detail);
+    }
+
+    private void RecordResourceDenial(string? uri, string? client, string? projectId, string errorCode, long durationMs)
+    {
+        if (audit is null) return;
+        var detail = new JsonObject
+        {
+            ["code"] = errorCode,
+            ["resource"] = uri ?? "",
+            ["durationMs"] = Math.Max(0, durationMs)
+        };
+        if ((projectId ?? CurrentProject()) is { } known) detail["projectId"] = known;
+        if (client is not null) detail["client"] = client;
+        audit.Record(AuditActions.IdeDenied, detail);
     }
 
     private McpTool? Find(string? name)
