@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 
-from knowledge import index
+from knowledge import graph, index
 from knowledge.chunking import is_test_path
 from knowledge.query_expand import expand
 
@@ -13,6 +13,14 @@ _CANDIDATES = 50
 TEST_WEIGHT = 0.5
 # Mais de dois trechos do mesmo arquivo gastam o contexto com repetição.
 PER_FILE = 2
+# O reforço de vizinhos: quanto de um primeiro lugar de outro canal vale ser vizinho, pelo mapa, de um dos melhores arquivos.
+# Fica desligado: medido no próprio repositório (evaluations/project_recall.py --compare-relations), não melhorou o Recall@5
+# com nenhum peso, e de 0,25 para cima o vizinho de um primeiro lugar errado tirou a resposta certa do topo. O que entra por
+# padrão é só o par da convenção de nome (teste e arquivo testado), que é de um para um. Só os primeiros arquivos puxam
+# vizinhos: um resultado fraco não tem o que emprestar.
+NEIGHBOR_BOOST = 0.0
+RELATION_SEEDS = 3
+_BELOW = 0.999
 _ASKS_FOR_TESTS = ("teste", "test", "fixture", "spec")
 _WORD = re.compile(r"[A-Za-z_$][\w$.\-]*[\w$]|[A-Za-z]")
 _REQUIREMENT = re.compile(r"^[A-Z]{2,5}-\d{1,4}$")
@@ -27,6 +35,8 @@ def search(
     *,
     expand_query: bool = True,
     path_prefixes: tuple[str, ...] | None = None,
+    relations: bool = True,
+    neighbor_boost: float | None = None,
 ) -> list[dict]:
     """
     ``technologies`` são as stacks do projeto: um documento marcado com outras stacks (uma seção Angular da pasta Organização,
@@ -37,6 +47,9 @@ def search(
 
     ``path_prefixes`` restringe a busca a documentos cujo caminho começa por um dos prefixos: a investigação de gestão lê o
     índice do projeto, mas só as decisões e os itens externos, nunca arquivo.
+
+    Com ``relations`` (padrão), o mapa estrutural entra na fusão: ver ``_relate``. Com ``path_prefixes`` ele fica de fora,
+    porque um vizinho traria para a resposta um arquivo que o prefixo excluiu. ``neighbor_boost`` existe para a medição.
     """
     expanded = expand(query) if expand_query else None
     lookup = expanded.text if expanded is not None else query
@@ -60,6 +73,8 @@ def search(
         entry["score"] += _coverage(f"{entry['hit'].get('heading', '')} {body}", terms)
         if not about_tests and is_test_path(entry["hit"].get("filePath", "")):
             entry["score"] *= TEST_WEIGHT
+    if relations and path_prefixes is None and fused:
+        _relate(index_root, project_id, fused, about_tests, NEIGHBOR_BOOST if neighbor_boost is None else neighbor_boost)
     wanted = set(technologies or ())
     ranked = sorted(
         (entry for entry in fused.values() if not wanted or not entry["hit"].get("technologies") or wanted & set(entry["hit"]["technologies"])),
@@ -79,6 +94,55 @@ def search(
         hit["retriever"] = "fused" if len(entry["sources"]) > 1 else next(iter(entry["sources"]))
         results.append(hit)
     return results
+
+
+def _relate(index_root: str, project_id: str, fused: dict[str, dict], about_tests: bool, boost: float) -> None:
+    """
+    Os vizinhos de um salto dos melhores arquivos, pelo mapa estrutural. O par do teste com o arquivo testado (o teste que
+    leva o nome do arquivo e o importa ou usa) entra mesmo sem ter sido achado: a pergunta que casa com o teste traz o
+    arquivo testado, e a pergunta sobre testes traz o teste do arquivo achado.
+    Com ``boost``, um candidato que a consulta já achou e que importa, usa ou testa um dos melhores (ou é importado, usado ou
+    testado por ele) sobe, sem passar de quem o puxou.
+    """
+    best: dict[str, float] = {}
+    for entry in fused.values():
+        path = entry["hit"].get("filePath", "")
+        best[path] = max(best.get(path, 0.0), entry["score"])
+    seeds = sorted(best.items(), key=lambda item: (-item[1], item[0]))[:RELATION_SEEDS]
+    try:
+        depends = graph.related(index_root, project_id, list(best) if boost else [path for path, _ in seeds])
+        pairs = {path: graph.pairs(index_root, project_id, path) for path, _ in seeds} if about_tests else {}
+    except index.KnowledgeError:
+        return
+
+    gains: dict[str, float] = {}
+    injected: dict[str, float] = {}
+    for rank, (seed, score) in enumerate(seeds, start=1):
+        partners = [target for target, kind in depends.get(seed, {}).items() if kind == graph.TESTS] + pairs.get(seed, [])
+        for partner in partners:
+            if partner not in best:
+                injected[partner] = max(injected.get(partner, 0.0), score * _BELOW)
+        if not boost:
+            continue
+        # O teste teve a nota cortada pela metade; o arquivo que ele testa pode passar dele, não da nota que ele teria.
+        ceiling = (score / TEST_WEIGHT if not about_tests and is_test_path(seed) else score) * _BELOW
+        for path in best:
+            if path == seed or not (seed in depends.get(path, {}) or path in depends.get(seed, {})):
+                continue
+            weight = TEST_WEIGHT if not about_tests and is_test_path(path) else 1.0
+            gain = min(best[path] + weight * boost / (RRF_K + rank), ceiling) - best[path]
+            if gain > gains.get(path, 0.0):
+                gains[path] = gain
+
+    for entry in fused.values():
+        gain = gains.get(entry["hit"].get("filePath", ""), 0.0)
+        if gain:
+            entry["score"] += gain
+            entry["sources"].add("relation")
+    for path, score in injected.items():
+        hit = index.leading(index_root, project_id, path)
+        if hit is not None:
+            fused[hit["chunkId"]] = {"hit": hit, "score": score, "sources": {"relation"}}
 
 
 def identifiers(query: str) -> list[str]:
