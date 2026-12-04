@@ -21,7 +21,7 @@ describe('AgentLedger', () => {
     const [context, planning] = within(list).getAllByRole('listitem');
     expect(context).toHaveTextContent('Contexto do projeto');
     expect(planning).toHaveTextContent('Em andamento · Agente, versão 1');
-    expect(within(planning).getByRole('status')).toHaveTextContent('Agora');
+    expect(within(planning!).getByRole('status')).toHaveTextContent('Agora');
   });
 
   it('no fim, fala no passado e mantém o ledger auditável', () => {
