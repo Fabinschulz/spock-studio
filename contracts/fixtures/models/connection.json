@@ -68,6 +68,83 @@
           "name": "Gemini 2.5 Pro"
         }
       ]
+    },
+    {
+      "id": "compatible",
+      "name": "OpenAI-compatible",
+      "configured": false,
+      "isDefault": false,
+      "status": "none",
+      "protection": null,
+      "checkedAt": null,
+      "lastError": null,
+      "model": "openai/gpt-4o-mini",
+      "models": [
+        {
+          "id": "openai/gpt-4o-mini",
+          "name": "GPT-4o mini (via OpenRouter)"
+        },
+        {
+          "id": "openai/gpt-4o",
+          "name": "GPT-4o (via OpenRouter)"
+        },
+        {
+          "id": "anthropic/claude-sonnet-4",
+          "name": "Claude Sonnet 4 (via OpenRouter)"
+        }
+      ],
+      "gateway": "openrouter",
+      "gateways": [
+        {
+          "id": "openrouter",
+          "name": "OpenRouter",
+          "defaultModel": "openai/gpt-4o-mini",
+          "models": [
+            {
+              "id": "openai/gpt-4o-mini",
+              "name": "GPT-4o mini (via OpenRouter)"
+            },
+            {
+              "id": "openai/gpt-4o",
+              "name": "GPT-4o (via OpenRouter)"
+            },
+            {
+              "id": "anthropic/claude-sonnet-4",
+              "name": "Claude Sonnet 4 (via OpenRouter)"
+            }
+          ]
+        },
+        {
+          "id": "groq",
+          "name": "Groq",
+          "defaultModel": "llama-3.3-70b-versatile",
+          "models": [
+            {
+              "id": "llama-3.3-70b-versatile",
+              "name": "Llama 3.3 70B (Groq)"
+            },
+            {
+              "id": "llama-3.1-8b-instant",
+              "name": "Llama 3.1 8B Instant (Groq)"
+            }
+          ]
+        },
+        {
+          "id": "deepseek",
+          "name": "DeepSeek",
+          "defaultModel": "deepseek-chat",
+          "models": [
+            {
+              "id": "deepseek-chat",
+              "name": "DeepSeek Chat"
+            },
+            {
+              "id": "deepseek-reasoner",
+              "name": "DeepSeek Reasoner"
+            }
+          ]
+        }
+      ]
     }
   ],
   "purposes": [

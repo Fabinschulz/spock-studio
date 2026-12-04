@@ -712,7 +712,7 @@ describe('contrato da conexão do modelo (fixtures do motor)', () => {
     });
     expect(openai.model).not.toBe('');
     expect(openai.checkedAt).not.toBeNull();
-    expect(parsed.providers.map((provider) => provider.id)).toEqual(['openai', 'anthropic', 'google']);
+    expect(parsed.providers.map((provider) => provider.id)).toEqual(['openai', 'anthropic', 'google', 'compatible']);
     expect(parsed.providers.every((provider) => provider.model.length > 0)).toBe(true);
   });
 

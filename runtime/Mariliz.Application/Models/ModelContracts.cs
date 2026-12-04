@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Mariliz.Application.Models;
 
 // Configured: há ao menos um provedor com chave. Provider: o padrão, que vale para quem não escolheu outro.
@@ -28,6 +30,8 @@ public interface IModelCheckStore
 
 // Status: none (sem chave), untested (nunca conferida), connected ou error. Nunca inclui a chave.
 /// <param name="Model">O modelo que este provedor usa quando ninguém escolheu outro.</param>
+/// <param name="Gateway">Id do host allowlisted quando o provedor é OpenAI-compatible; nulo nos demais.</param>
+/// <param name="Gateways">Catálogo fechado de hosts OpenAI-compatible; só no provedor compatible.</param>
 public sealed record ProviderConnection(
     string Id,
     string Name,
@@ -38,7 +42,9 @@ public sealed record ProviderConnection(
     DateTimeOffset? CheckedAt,
     ModelCheckError? LastError,
     string Model,
-    IReadOnlyList<ModelOption> Models);
+    IReadOnlyList<ModelOption> Models,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Gateway = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<CompatibleGatewayOption>? Gateways = null);
 
 public sealed record ModelConnection(
     bool Configured,
@@ -102,7 +108,17 @@ public sealed record ChatRequest(IReadOnlyList<ChatMessage> Messages, int MaxTok
 public sealed record ChatTransportResult(string Text, string ModelVersion, int InputTokens, int OutputTokens);
 
 // PromptHash é o SHA-256 das mensagens como saíram, já sem segredos: prova do que o modelo recebeu.
-public sealed record ChatCompletion(string Text, string Model, string ModelVersion, int InputTokens, int OutputTokens, string PromptHash);
+/// <param name="Provider">Provedor que atendeu a chamada (pode ser o de reserva após falha transitória).</param>
+/// <param name="FallbackFrom">Provedor pedido originalmente quando a chamada foi atendida por outro após falha transitória; nulo sem reserva.</param>
+public sealed record ChatCompletion(
+    string Text,
+    string Model,
+    string ModelVersion,
+    int InputTokens,
+    int OutputTokens,
+    string PromptHash,
+    string? Provider = null,
+    string? FallbackFrom = null);
 
 // A implementação recusa destino fora da allowlist.
 public interface IModelChatTransport

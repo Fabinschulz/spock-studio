@@ -20,14 +20,14 @@ public class ModelProvidersTests
     [Fact]
     public void A_lista_tem_os_tres_provedores_com_endereco_https_proprio_e_modelo()
     {
-        Assert.Equal(["openai", "anthropic", "google"], ModelProviders.All.Select(provider => provider.Id));
+        Assert.Equal(["openai", "anthropic", "google", "compatible"], ModelProviders.All.Select(provider => provider.Id));
         Assert.All(ModelProviders.All, provider =>
         {
             Assert.Equal("https", provider.Endpoint.Scheme);
             Assert.NotEmpty(provider.DefaultModel);
             Assert.NotEmpty(provider.Name);
         });
-        Assert.Equal(3, ModelProviders.All.Select(provider => provider.Endpoint.Host).Distinct().Count());
+        Assert.Equal(4, ModelProviders.All.Select(provider => provider.Endpoint.Host).Distinct().Count());
         Assert.Equal("openai", ModelProviders.Default.Id);
     }
 
@@ -43,6 +43,10 @@ public class ModelProvidersTests
     [InlineData("https://generativelanguage.googleapis.com/v1beta/models", "google")]
     [InlineData("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", null)]
     [InlineData("https://generativelanguage.googleapis.com.evil.example/v1beta/models", null)]
+    [InlineData("https://openrouter.ai/api/v1/chat/completions", "compatible")]
+    [InlineData("https://api.groq.com/openai/v1/chat/completions", "compatible")]
+    [InlineData("https://api.deepseek.com/v1/chat/completions", "compatible")]
+    [InlineData("https://openrouter.ai/v1/chat/completions", null)]
     public void O_endereco_so_vale_se_esquema_servidor_e_caminho_batem_com_um_provedor(string endpoint, string? expected)
     {
         Assert.Equal(expected, ModelProviders.ByEndpoint(new Uri(endpoint))?.Id);
@@ -246,7 +250,7 @@ public class ModelProvidersTests
         Assert.Equal(ModelProviders.Anthropic.Endpoint, capture.Seen.Single().Endpoint);
         var anthropic = connection.Of("anthropic");
         Assert.Equal(("anthropic", "Anthropic", ModelProviders.Anthropic.DefaultModel, "connected"), (connection.Provider, anthropic.Name, anthropic.Model, anthropic.Status));
-        Assert.Equal(["openai", "anthropic", "google"], connection.Providers.Select(provider => provider.Id));
+        Assert.Equal(["openai", "anthropic", "google", "compatible"], connection.Providers.Select(provider => provider.Id));
     }
 
     [Fact]
@@ -426,7 +430,7 @@ public class ModelProvidersTests
 
         var result = response["result"]!;
         Assert.Equal("anthropic", result["provider"]!.GetValue<string>());
-        Assert.Equal(["openai", "anthropic", "google"], result["providers"]!.AsArray().Select(item => item!["id"]!.GetValue<string>()));
+        Assert.Equal(["openai", "anthropic", "google", "compatible"], result["providers"]!.AsArray().Select(item => item!["id"]!.GetValue<string>()));
         Assert.DoesNotContain("https://", response.ToJsonString());
         Assert.DoesNotContain(AnthropicKey, response.ToJsonString());
     }
