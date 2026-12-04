@@ -3,10 +3,10 @@ import { useAsyncResource } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import type { KnowledgeExternalSource, KnowledgeMemory, ProjectKnowledge } from '@/shared/schema';
 import { Button, Drawer } from '@mariliz/ui-kit';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
-import { PageSection, ResourceView, StatusChip, SurfaceCard } from '@/shared/components';
+import { Disclosure, PageSection, ResourceView, StatusChip, SurfaceCard } from '@/shared/components';
 import styles from '../project-page.module.scss';
 import { readKnowledge } from '../service/project-api';
 
@@ -93,32 +93,64 @@ function KnowledgeContent({ knowledge }: { knowledge: ProjectKnowledge }) {
         {knowledge.indexState === 'read' ? indexSummary(knowledge) : INDEX_STATE_TEXT[knowledge.indexState]}
       </p>
 
-      <h3 className={styles.subsection}>Regras na declaração do projeto</h3>
-      {knowledge.include.length === 0 && knowledge.exclude.length === 0 ? (
+      <ExternalSources sources={knowledge.external} />
+
+      <DecisionMemorySection memory={knowledge.memory} />
+
+      <Disclosure summary="Detalhe dos arquivos: regras, o que ficou de fora e o que entra">
+        <div className={styles.blocks}>
+          <DeclaredRules include={knowledge.include} exclude={knowledge.exclude} />
+          <ExcludedFiles groups={knowledge.excluded} />
+          <IncludedFiles files={knowledge.files} allowed={knowledge.allowed} />
+        </div>
+      </Disclosure>
+    </>
+  );
+}
+
+/** O título e o que ele introduz andam juntos; o espaço entre blocos é da seção, não do título. */
+function KnowledgeBlock({ title, children }: { title: ReactNode; children: ReactNode }) {
+  return (
+    <div className={styles.block}>
+      <h3 className={styles.blockTitle}>{title}</h3>
+      {children}
+    </div>
+  );
+}
+
+function DeclaredRules({ include, exclude }: { include: string[]; exclude: string[] }) {
+  return (
+    <KnowledgeBlock title="Regras na declaração do projeto">
+      {include.length === 0 && exclude.length === 0 ? (
         <p className={styles.meta}>Nenhuma regra declarada: entra todo arquivo permitido pelas proteções abaixo.</p>
       ) : (
         <ul className={styles.plainList}>
-          {knowledge.include.length > 0 ? (
+          {include.length > 0 ? (
             <li>
               <span className={styles.rowTitle}>Só entram:</span>{' '}
-              <span className={styles.mono}>{knowledge.include.join(', ')}</span>
+              <span className={styles.mono}>{include.join(', ')}</span>
             </li>
           ) : null}
-          {knowledge.exclude.length > 0 ? (
+          {exclude.length > 0 ? (
             <li>
               <span className={styles.rowTitle}>Nunca entram:</span>{' '}
-              <span className={styles.mono}>{knowledge.exclude.join(', ')}</span>
+              <span className={styles.mono}>{exclude.join(', ')}</span>
             </li>
           ) : null}
         </ul>
       )}
+    </KnowledgeBlock>
+  );
+}
 
-      <h3 className={styles.subsection}>Fora do conhecimento</h3>
-      {knowledge.excluded.length === 0 ? (
+function ExcludedFiles({ groups }: { groups: ProjectKnowledge['excluded'] }) {
+  return (
+    <KnowledgeBlock title="Fora do conhecimento">
+      {groups.length === 0 ? (
         <p className={styles.meta}>Nenhum arquivo ficou de fora.</p>
       ) : (
         <ul className={styles.rows} aria-label="Arquivos fora do conhecimento">
-          {knowledge.excluded.map((group) => (
+          {groups.map((group) => (
             <li key={group.reason} className={styles.row}>
               <span>
                 <span className={styles.rowTitle}>{group.label}</span>
@@ -133,20 +165,18 @@ function KnowledgeContent({ knowledge }: { knowledge: ProjectKnowledge }) {
           ))}
         </ul>
       )}
+    </KnowledgeBlock>
+  );
+}
 
-      <ExternalSources sources={knowledge.external} />
-
-      <DecisionMemorySection memory={knowledge.memory} />
-
-      <h3 className={styles.subsection}>
-        Arquivos que entram ({knowledge.files.length < knowledge.allowed ? `${knowledge.files.length} de ` : ''}
-        {knowledge.allowed})
-      </h3>
-      {knowledge.files.length === 0 ? (
+function IncludedFiles({ files, allowed }: { files: ProjectKnowledge['files']; allowed: number }) {
+  return (
+    <KnowledgeBlock title={`Arquivos que entram (${files.length < allowed ? `${files.length} de ` : ''}${allowed})`}>
+      {files.length === 0 ? (
         <p className={styles.meta}>Nenhum arquivo listado ainda.</p>
       ) : (
         <ul className={styles.plainList} aria-label="Arquivos que entram">
-          {knowledge.files.map((file) => (
+          {files.map((file) => (
             <li key={file.path}>
               <span className={styles.mono}>{file.path}</span>{' '}
               <span className={file.state === 'outdated' || file.state === 'pending' ? styles.warning : styles.meta}>
@@ -156,7 +186,7 @@ function KnowledgeContent({ knowledge }: { knowledge: ProjectKnowledge }) {
           ))}
         </ul>
       )}
-    </>
+    </KnowledgeBlock>
   );
 }
 
@@ -167,8 +197,7 @@ function ExternalSources({ sources }: { sources: KnowledgeExternalSource[] }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <>
-      <h3 className={styles.subsection}>Fontes externas (itens sincronizados)</h3>
+    <KnowledgeBlock title="Fontes externas (itens sincronizados)">
       {sources.length === 0 ? (
         <p className={styles.meta}>
           Nenhuma ferramenta vinculada a este projeto. Itens do GitHub ou do Jira só entram aqui se você vincular a
@@ -228,7 +257,7 @@ function ExternalSources({ sources }: { sources: KnowledgeExternalSource[] }) {
           </Drawer>
         </>
       )}
-    </>
+    </KnowledgeBlock>
   );
 }
 
@@ -237,8 +266,7 @@ function DecisionMemorySection({ memory }: { memory: KnowledgeMemory }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <>
-      <h3 className={styles.subsection}>Decisões registradas (memória do projeto)</h3>
+    <KnowledgeBlock title="Decisões registradas (memória do projeto)">
       {memory.documents === 0 ? (
         <p className={styles.meta}>
           Nenhuma decisão registrada neste projeto. As decisões que você registrar em{' '}
@@ -284,7 +312,7 @@ function DecisionMemorySection({ memory }: { memory: KnowledgeMemory }) {
           </li>
         </ul>
       </Drawer>
-    </>
+    </KnowledgeBlock>
   );
 }
 

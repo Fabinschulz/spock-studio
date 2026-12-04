@@ -62,6 +62,10 @@ O Início responde a uma pergunta: "o que você deseja realizar hoje?". A tela c
 | Resumo do projeto | Uma sugestão de próximo passo no topo (preparar o projeto; depois, o primeiro pedido), regra em `domain/next-step.ts` com teste. Inventário recolhido. Atalhos viram uma linha de links. Rolagem de 1.408 para 1.154 px |
 | Pedido de engenharia | Espaçamento próprio entre o objetivo e o aviso. Aviso de modelo ausente em uma frase. Opções de impacto e aprovação recolhidas. A opção de usar o modelo continua visível, junto do texto do que sai do computador, por ser a única que envolve consentimento |
 | Infraestrutura | Seções com espaçamento. Ciclo em quatro colunas. Plural correto no cabeçalho |
+| Conhecimento | Título e conteúdo de cada bloco andam juntos (antes o espaço da seção afastava o título do parágrafo). Regras, o que ficou de fora e os arquivos que entram ficam em um detalhe recolhido; fontes externas e decisões, que levam a outras telas, ficam à vista. De 996 px para uma tela |
+| Revisão de código | As opções (modelo de IA, dependências, verificações do projeto) e os formulários de branch e de commit ficam recolhidos; tudo que envia dado para fora segue desmarcado por padrão e o botão principal revisa só as alterações locais. De 1.065 px para uma tela |
+
+Regras e assistentes e Segurança já cabiam em uma tela e não mudaram.
 
 Divulgação progressiva, em todas: o que é decisão fica à vista, o que é detalhe fica atrás de um controle que diz o
 que há dentro.
@@ -86,9 +90,14 @@ pedido continua gravando só o que ela aprovar. O acento teal dos cartões é a 
 - Suíte da interface inteira: 177 arquivos e 1.625 testes passam, e o ESLint não acusa nada.
 - Conferência no app real pela porta de depuração, a 1440 px, antes e depois de cada tela.
 - `scripts/a11y-cdp/audit.mjs` (axe com contraste real, ordem de foco e estouro horizontal) sem violação em Início,
-  Resumo do projeto e Pedido de engenharia. Na Infraestrutura achou `label-content-name-mismatch` nas três abas, que
+  Resumo do projeto, Pedido de engenharia, Regras e assistentes, Conhecimento, Segurança e Revisão de código. Na Infraestrutura achou `label-content-name-mismatch` nas três abas, que
   já existia: o nome acessível trazia só o rótulo e a aba mostrava rótulo e dica. Corrigido, e a rodada seguinte
   ficou limpa.
+- Largura: onze telas (Início, as do Projeto, Pedido, Execuções, Portfólio e Modelos de IA) medidas a 900 e a 800 px
+  no app real, sem estouro horizontal nem texto cortado em botão, título ou link. A 800 px o painel da área recolhe e
+  o conteúdo ocupa a largura toda. O defeito achado foi na barra do topo: o campo de busca encolhia até o ícone e o
+  atalho Ctrl K ficava por cima do botão Ajuda. Corrigido com largura mínima no campo e o atalho escondido abaixo de
+  50 rem; sem sobreposição a 900, 800 e 720 px.
 - Fora do que foi alterado, a mesma regra aparece nos três botões de provedor de Conexões › Modelos de IA
   (`aria-label` sem o texto visível). Não foi tocado aqui.
 - `tsc` acusa um erro em `agent-ledger.test.tsx` (argumento possivelmente indefinido) que vem do código da execução,
@@ -96,6 +105,4 @@ pedido continua gravando só o que ela aprovar. O acento teal dos cartões é a 
 
 ## 8. Pendências
 
-- Revisar Regras e assistentes, Conhecimento, Segurança e Revisão de código com o mesmo critério do Resumo.
-- Conferir a janela a 900 px e a 800 px de largura em todas as áreas.
 - Corrigir o nome acessível dos botões de provedor em Conexões › Modelos de IA.
