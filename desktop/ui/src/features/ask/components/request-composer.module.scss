@@ -45,18 +45,13 @@
 
 .preview {
   margin: 0;
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background-color: var(--color-surface-raised);
-  border: var(--border-width-divider) solid var(--color-divider);
   font-size: var(--font-size-sm);
   line-height: var(--line-height-normal);
   color: var(--color-text);
 }
 
 .previewLabel {
-  display: block;
-  margin-bottom: var(--space-1);
+  margin-right: var(--space-2);
   font-weight: var(--font-weight-semibold, 600);
   color: var(--color-text-muted);
 }
