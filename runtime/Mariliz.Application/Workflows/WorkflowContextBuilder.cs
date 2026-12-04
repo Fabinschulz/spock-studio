@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Discovery;
+using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Management;
@@ -32,12 +33,19 @@ public sealed class WorkflowContextBuilder : IWorkflowContext
     private readonly IProjectFilesFactory _files;
     private readonly ProjectDiscoverer _discoverer;
     private readonly KnowledgeFeed _feed;
+    private readonly KnowledgeRefreshService? _refresh;
+
+    // Num projeto grande a execução espera a atualização em segundo plano só por este tempo; passado dele, busca no índice como está.
+    public static readonly TimeSpan LargeProjectWait = TimeSpan.FromSeconds(5);
+
+    internal TimeSpan LargeWait { get; init; } = LargeProjectWait;
 
     public WorkflowContextBuilder(
         WorkspaceAuthorizer workspace, IAiRuntime runtime, IProjectFilesFactory files, IProcessRunner runner, string dataRoot,
-        ExternalKnowledge? external = null, DecisionMemory? memory = null)
+        ExternalKnowledge? external = null, DecisionMemory? memory = null, KnowledgeRefreshService? refresh = null)
     {
         _feed = new KnowledgeFeed(files, external, memory);
+        _refresh = refresh;
         _workspace = workspace;
         _runtime = runtime;
         _files = files;
@@ -84,6 +92,10 @@ public sealed class WorkflowContextBuilder : IWorkflowContext
         if (DataRoot.Length == 0) return;
         if (!_workspace.TryGetRoot(projectId, out var root)) return;
 
+        // Antes de ler o índice: o que a atualização gravar durante a espera precisa estar na lista, ou a execução o apagaria.
+        var large = KnowledgeSources.Large(_files.Open(root));
+        var latest = large && _refresh is not null ? await _refresh.LatestSourcesAsync(projectId, LargeWait, ct) : null;
+
         IReadOnlyDictionary<string, string> indexed;
         try
         {
@@ -95,14 +107,38 @@ public sealed class WorkflowContextBuilder : IWorkflowContext
             indexed = new Dictionary<string, string>();
         }
 
-        var sources = new JsonArray();
-        foreach (var source in _feed.Select(projectId, root, indexed))
-        {
-            var item = new JsonObject { ["path"] = source.Path, ["hash"] = source.Hash };
-            if (source.Text is not null) item["text"] = source.Text;
-            sources.Add(item);
-        }
         context["knowledgeRoot"] = DataRoot;
+        var sources = new JsonArray();
+        if (large)
+        {
+            foreach (var (path, hash) in WithoutWriting(indexed, latest)) sources.Add(new JsonObject { ["path"] = path, ["hash"] = hash });
+            // Lista vazia apagaria o que a atualização gravar nesse meio-tempo. Sem lista, a execução diz que o índice não está pronto.
+            if (sources.Count == 0) return;
+        }
+        else
+        {
+            foreach (var source in _feed.Select(projectId, root, indexed))
+            {
+                var item = new JsonObject { ["path"] = source.Path, ["hash"] = source.Hash };
+                if (source.Text is not null) item["text"] = source.Text;
+                sources.Add(item);
+            }
+        }
         context["sources"] = sources;
+    }
+
+    /// <summary>
+    /// A lista de um projeto grande, que a execução manda sem texto: ela não grava nem apaga documento, só confere e busca. Tudo o que
+    /// o índice tem fica na lista, então nada é apagado; o que a leitura mais recente viu de diferente vai com o hash novo e o índice
+    /// conta como pendente, que é o que falta à atualização em segundo plano.
+    /// </summary>
+    internal static IEnumerable<(string Path, string Hash)> WithoutWriting(
+        IReadOnlyDictionary<string, string> indexed, IReadOnlyDictionary<string, string>? latest)
+    {
+        foreach (var (path, hash) in indexed)
+            yield return (path, latest is not null && latest.TryGetValue(path, out var current) ? current : hash);
+        if (latest is null) yield break;
+        foreach (var (path, hash) in latest)
+            if (!indexed.ContainsKey(path)) yield return (path, hash);
     }
 }

@@ -159,7 +159,8 @@ public sealed class KnowledgeRefreshTimingTests(ITestOutputHelper output)
     private static string Ms(TimeSpan elapsed) => $"{elapsed.TotalMilliseconds:N0} ms";
 
     // 900 de C# (com o projeto), 500 de TypeScript, 400 de documentação e 200 de JSON (com o package.json), de 2 a 6 mil caracteres.
-    private static IReadOnlyList<string> Generate(TempProject project)
+    // A escala multiplica cada grupo: a medição do projeto grande usa a mesma mistura.
+    internal static IReadOnlyList<string> Generate(TempProject project, int scale = 1)
     {
         var paths = new List<string>();
         void Add(string path, string content)
@@ -170,10 +171,10 @@ public sealed class KnowledgeRefreshTimingTests(ITestOutputHelper output)
 
         Add("backend/src/App/App.csproj", "<Project Sdk=\"Microsoft.NET.Sdk.Web\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>\n");
         Add("web/package.json", "{\n  \"name\": \"loja-web\",\n  \"version\": \"1.0.0\",\n  \"dependencies\": { \"react\": \"19.0.0\" }\n}\n");
-        for (var i = 0; i < 899; i++) Add($"backend/src/App/Modulo{i % 30:00}/Classe{i:0000}.cs", CSharp(i));
-        for (var i = 0; i < 500; i++) Add($"web/src/feature{i % 20:00}/item{i:0000}.ts", TypeScript(i));
-        for (var i = 0; i < 400; i++) Add($"docs/area{i % 10:00}/guia{i:0000}.md", Markdown(i));
-        for (var i = 0; i < 199; i++) Add($"config/grupo{i % 10:00}/dados{i:0000}.json", Json(i));
+        for (var i = 0; i < 900 * scale - 1; i++) Add($"backend/src/App/Modulo{i % 30:00}/Classe{i:0000}.cs", CSharp(i));
+        for (var i = 0; i < 500 * scale; i++) Add($"web/src/feature{i % 20:00}/item{i:0000}.ts", TypeScript(i));
+        for (var i = 0; i < 400 * scale; i++) Add($"docs/area{i % 10:00}/guia{i:0000}.md", Markdown(i));
+        for (var i = 0; i < 200 * scale - 1; i++) Add($"config/grupo{i % 10:00}/dados{i:0000}.json", Json(i));
         return paths;
     }
 

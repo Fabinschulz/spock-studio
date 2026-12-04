@@ -74,7 +74,12 @@ var integrations = LocalIntegrationHub.Create(engine.DataRoot, engine.Workspace,
 // Antes dos workflows, que montam o contexto com as decisões como memória do índice.
 var decisionStore = new FileDecisionStore(engine.DataRoot);
 var decisionMemory = new DecisionMemory(engine.Workspace, decisionStore);
-var workflowContext = new WorkflowContextBuilder(engine.Workspace, aiRuntime, engine.Files, engine.Runner, engine.DataRoot, integrations.ExternalKnowledge, decisionMemory);
+var knowledgeRefreshStore = new FileKnowledgeRefreshStore(engine.DataRoot);
+// A mesma lista de fontes do fluxo (WorkflowContextBuilder): quem sincroniza apaga do índice o que não veio na lista.
+var knowledgeRefresh = new KnowledgeRefreshService(engine.Workspace, new KnowledgeFeed(engine.Files, integrations.ExternalKnowledge, decisionMemory),
+    aiRuntime, aiRuntime, knowledgeRefreshStore, engine.DataRoot, engine.Clock, knowledgeRefreshStore, new GitTrackedReader(engine.Runner));
+var workflowContext = new WorkflowContextBuilder(engine.Workspace, aiRuntime, engine.Files, engine.Runner, engine.DataRoot, integrations.ExternalKnowledge,
+    decisionMemory, knowledgeRefresh);
 var permissionRules = new FilePermissionRuleStore(engine.DataRoot, integrations.Audit);
 var localePrefs = new FileLocalePreferenceStore(engine.DataRoot);
 var updatePrefs = new FileUpdatePreferenceStore(engine.DataRoot);
@@ -98,10 +103,6 @@ var profiles = new TechnologyProfileService(engine.Configure, integrations, engi
 var harnessRevisions = new HarnessRevisionService(engine.Workspace, engine.Files, engine.Store);
 var timeline = new ProjectTimelineService(engine.Workspace, engine.Clock, engine.Store, harnessRevisions, profiles, decisions, management, integrations);
 var audit = new ProjectAuditService(engine.Workspace, engine.Clock, engine.Store, integrations.AuditReader, integrations);
-var knowledgeRefreshStore = new FileKnowledgeRefreshStore(engine.DataRoot);
-// A mesma lista de fontes do fluxo (WorkflowContextBuilder): quem sincroniza apaga do índice o que não veio na lista.
-var knowledgeRefresh = new KnowledgeRefreshService(engine.Workspace, new KnowledgeFeed(engine.Files, integrations.ExternalKnowledge, decisionMemory),
-    aiRuntime, aiRuntime, knowledgeRefreshStore, engine.DataRoot, engine.Clock, knowledgeRefreshStore, new GitTrackedReader(engine.Runner));
 // A investigação busca no índice do projeto; o índice que ela mantinha à parte é reconstruível e deixou de ser lido.
 LegacyData.RemoveInvestigationIndex(engine.DataRoot);
 var investigation = new InvestigationService(assistant, integrations, engine.Workspace, aiRuntime, engine.Clock, engine.Store, modelAccess, timeline,

@@ -6,10 +6,10 @@ import profileFixture from '@contracts/fixtures/engineering/profile.json';
 
 import { EngineError, type EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { HarnessPage } from './harness-page';
 import { KnowledgePage } from './knowledge-page';
@@ -73,6 +73,8 @@ function clientWith(
       if (method === 'engineering.profile') return schema.parse({ profile: stored, compatibility });
       if (method === 'engineering.knowledge') return schema.parse(knowledge);
       if (method === 'engineering.knowledge.refresh') return schema.parse(knowledgeFixture.lastRefresh);
+      if (method === 'engineering.knowledge.refresh.status')
+        return schema.parse({ projectId: project.projectId, progress: null, last: knowledgeFixture.lastRefresh });
       if (method === 'engineering.harness') return schema.parse(harnessFixture);
       if (method === 'engineering.revisions') return schema.parse(revisionsFixture);
       if (method === 'permission.rule.list') return schema.parse({ rules: [] });
@@ -354,6 +356,115 @@ describe('Projeto · conhecimento', () => {
 
       expect(await within(section).findByText('A inteligência local não está disponível nesta máquina.')).toBeTruthy();
       expect(within(section).getByText(/3 arquivos podem alimentar o contexto dos agentes/)).toBeTruthy();
+    });
+  });
+
+  describe('atualização do índice em segundo plano', () => {
+    const openSection = async (client: EngineClient) => {
+      renderPage(client, project, KnowledgePage);
+      return (await screen.findByRole('heading', { name: 'Conhecimento do projeto' })).closest('section')!;
+    };
+    const progress = (stage: 'reading' | 'writing', sources = 0, written = 0, pending = 0) => ({
+      startedAt: '2026-12-04T09:00:00+00:00',
+      stage,
+      sources,
+      written,
+      pending
+    });
+    /** Cada leitura do andamento devolve a próxima resposta da fila; a última se repete. */
+    const clientWithProgress = (answers: (ReturnType<typeof progress> | null | Error)[], refresh?: unknown) => {
+      const client = clientWith([], true, knowledgeFixture);
+      const request = vi.mocked(client.request).getMockImplementation()!;
+      let read = 0;
+      vi.mocked(client.request).mockImplementation(async (method, params, schema) => {
+        if (method === 'engineering.knowledge.refresh' && refresh !== undefined) return schema.parse(refresh);
+        if (method !== 'engineering.knowledge.refresh.status') return request(method, params, schema);
+        const answer = answers[Math.min(read++, answers.length - 1)]!;
+        if (answer instanceof Error) throw answer;
+        return schema.parse({ projectId: project.projectId, progress: answer, last: null });
+      });
+      return client;
+    };
+    const calls = (client: EngineClient, name: string) =>
+      vi.mocked(client.request).mock.calls.filter(([method]) => method === name).length;
+
+    afterEach(() => vi.useRealTimers());
+
+    it('enquanto o motor lê os arquivos, diz isso e segura o botão de atualizar', async () => {
+      const section = await openSection(clientWithProgress([progress('reading')]));
+
+      const line = await within(section).findByText(
+        'Atualizando o índice em segundo plano: lendo os arquivos do projeto…'
+      );
+      expect(line).toHaveAttribute('role', 'status');
+      expect(within(section).getByRole('button', { name: 'Atualizando o índice…' })).toBeDisabled();
+    });
+
+    it('enquanto grava, conta quantas fontes já estão no índice', async () => {
+      const section = await openSection(clientWithProgress([progress('writing', 20017, 5321, 14696)]));
+
+      expect(
+        await within(section).findByText('Atualizando o índice em segundo plano: 5.321 de 20.017 fontes no índice.')
+      ).toHaveAttribute('role', 'status');
+    });
+
+    it('consulta de novo a cada intervalo e, quando termina, lê o conhecimento de novo', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const client = clientWithProgress([progress('writing', 10, 4, 6), null]);
+      const section = await openSection(client);
+      await within(section).findByText('Atualizando o índice em segundo plano: 4 de 10 fontes no índice.');
+      await within(section).findByText(/Última conferência do índice/);
+      const reads = calls(client, 'engineering.knowledge');
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+
+      await waitFor(() => expect(within(section).queryByText(/Atualizando o índice em segundo plano/)).toBeNull());
+      expect(calls(client, 'engineering.knowledge.refresh.status')).toBe(2);
+      await waitFor(() => expect(calls(client, 'engineering.knowledge')).toBe(reads + 1));
+      expect(within(section).getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(6000);
+      });
+      expect(calls(client, 'engineering.knowledge.refresh.status')).toBe(2);
+    });
+
+    it('"Atualizar agora" que não termina na espera avisa e passa a acompanhar o andamento', async () => {
+      const client = clientWithProgress([null, progress('writing', 20017, 5321, 14696)], {
+        ...knowledgeFixture.lastRefresh,
+        outcome: 'running',
+        sources: 20017,
+        updated: 5321,
+        pending: 14696
+      });
+      const section = await openSection(client);
+      await within(section).findByText(/Última conferência do índice/);
+      expect(within(section).queryByText(/Atualizando o índice em segundo plano/)).toBeNull();
+
+      await userEvent.click(within(section).getByRole('button', { name: 'Atualizar agora' }));
+
+      expect(
+        await within(section).findByText(
+          'A atualização do índice continua em segundo plano: 5.321 documentos gravados até agora e 14.696 fontes ainda por entrar. O andamento aparece nesta tela.'
+        )
+      ).toBeTruthy();
+      expect(
+        await within(section).findByText('Atualizando o índice em segundo plano: 5.321 de 20.017 fontes no índice.')
+      ).toBeTruthy();
+      expect(within(section).getByRole('button', { name: 'Atualizando o índice…' })).toBeDisabled();
+    });
+
+    it('a falha ao ler o andamento não vira erro: a tela segue com o que tem', async () => {
+      const client = clientWithProgress([new EngineError('INTERNAL', 'O motor não respondeu.')]);
+      const section = await openSection(client);
+
+      expect(await within(section).findByText(/Última conferência do índice/)).toBeTruthy();
+      expect(within(section).queryByText('O motor não respondeu.')).toBeNull();
+      expect(within(section).queryByText(/Atualizando o índice em segundo plano/)).toBeNull();
+      expect(within(section).getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
+      expect(calls(client, 'engineering.knowledge.refresh.status')).toBe(1);
     });
   });
 

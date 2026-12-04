@@ -16,6 +16,7 @@ import {
   StatusChip,
   SurfaceCard
 } from '@/shared/components';
+import { useRefreshProgress, type RefreshProgress } from '../hooks/use-refresh-progress';
 import styles from '../project-page.module.scss';
 import { readKnowledge, refreshKnowledge } from '../service/project-api';
 
@@ -40,10 +41,18 @@ export function KnowledgeSection({ client, projectId }: { client: EngineClient; 
     { keepPrevious: true }
   );
   const action = useAction(knowledge.reload);
+  const { progress, follow } = useRefreshProgress(client, projectId, knowledge.reload);
+  const refreshing = action.busy || progress !== null;
   const refresh = () =>
-    void action.run(() => refreshKnowledge(client, projectId), 'Não foi possível atualizar o índice do projeto.', {
-      success: refreshNotice
-    });
+    void action.run(
+      async () => {
+        const result = await refreshKnowledge(client, projectId);
+        if (result.outcome === 'running') follow();
+        return result;
+      },
+      'Não foi possível atualizar o índice do projeto.',
+      { success: refreshNotice }
+    );
 
   return (
     <PageSection
@@ -55,8 +64,8 @@ export function KnowledgeSection({ client, projectId }: { client: EngineClient; 
             <Button type="button" variant="outlined" size="small" disabled={action.busy} onClick={knowledge.reload}>
               Ler de novo
             </Button>
-            <Button type="button" variant="outlined" size="small" disabled={action.busy} onClick={refresh}>
-              {action.busy ? 'Atualizando o índice…' : 'Atualizar agora'}
+            <Button type="button" variant="outlined" size="small" disabled={refreshing} onClick={refresh}>
+              {refreshing ? 'Atualizando o índice…' : 'Atualizar agora'}
             </Button>
           </span>
         ) : null
@@ -64,6 +73,11 @@ export function KnowledgeSection({ client, projectId }: { client: EngineClient; 
     >
       {action.error ? <InlineNotice tone="danger">{action.error}</InlineNotice> : null}
       {action.notice ? <InlineNotice tone="info">{action.notice.text}</InlineNotice> : null}
+      {progress ? (
+        <p role="status" className={styles.meta}>
+          {progressText(progress)}
+        </p>
+      ) : null}
       <ResourceView
         resource={knowledge}
         loading="Lendo as fontes de conhecimento…"
@@ -363,6 +377,9 @@ function count(value: number, one: string, many: string): string {
 
 /** O que a pessoa vê depois de pedir a atualização: o resultado, não só "deu certo". */
 function refreshNotice(result: KnowledgeRefresh): string {
+  if (result.outcome === 'running') {
+    return `A atualização do índice continua em segundo plano: ${large(result.updated, 'documento gravado', 'documentos gravados')} até agora e ${large(result.pending, 'fonte ainda por entrar', 'fontes ainda por entrar')}. O andamento aparece nesta tela.`;
+  }
   if (result.outcome === 'upToDate')
     return `O índice já estava em dia: ${count(result.documents, 'documento', 'documentos')}.`;
   const changes = `${count(result.updated, 'documento gravado', 'documentos gravados')}, ${count(result.removed, 'removido', 'removidos')}`;
@@ -375,8 +392,11 @@ function lastRefreshText(last: KnowledgeRefresh | null): string {
   if (last === null) {
     return 'O índice deste projeto ainda não foi montado nesta máquina. Ele é conferido quando o projeto é aberto; "Atualizar agora" faz na hora.';
   }
+  const size = `${count(last.documents, 'documento', 'documentos')} em ${count(last.chunks, 'trecho', 'trechos')}`;
   const parts = [
-    `Última conferência do índice: ${formatEngineDate(last.refreshedAt)}. ${count(last.documents, 'documento', 'documentos')} em ${count(last.chunks, 'trecho', 'trechos')}.`
+    last.outcome === 'running'
+      ? `A atualização do índice está em andamento. Até agora: ${size}.`
+      : `Última conferência do índice: ${formatEngineDate(last.refreshedAt)}. ${size}.`
   ];
   if (last.pending > 0) {
     parts.push(`${count(last.pending, 'fonte mudada ainda está', 'fontes mudadas ainda estão')} fora do índice.`);
@@ -387,6 +407,17 @@ function lastRefreshText(last: KnowledgeRefresh | null): string {
     );
   }
   return parts.join(' ');
+}
+
+function progressText(progress: RefreshProgress): string {
+  if (progress.stage === 'reading') return 'Atualizando o índice em segundo plano: lendo os arquivos do projeto…';
+  const indexed = Math.max(0, progress.sources - progress.pending);
+  return `Atualizando o índice em segundo plano: ${indexed.toLocaleString('pt-BR')} de ${large(progress.sources, 'fonte', 'fontes')} no índice.`;
+}
+
+/** Projeto grande passa do milhar: o número vai com o separador. */
+function large(value: number, one: string, many: string): string {
+  return `${value.toLocaleString('pt-BR')} ${value === 1 ? one : many}`;
 }
 
 function cutText(cut: ProjectKnowledge['cut']): string {
