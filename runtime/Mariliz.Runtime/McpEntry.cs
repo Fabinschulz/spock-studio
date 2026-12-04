@@ -2,10 +2,12 @@ using Mariliz.Application;
 using Mariliz.Application.Context;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
+using Mariliz.Application.Management;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Quality.Git;
+using Mariliz.Application.Workflows;
 using Mariliz.Application.Workspace;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Cloud;
@@ -14,7 +16,8 @@ using Mariliz.Infrastructure.Integrations;
 
 namespace Mariliz.Runtime;
 
-// Modo iniciado pela IDE: só lê o que o aplicativo já gravou, anota cada leitura na trilha de auditoria e nunca autoriza pasta nova.
+// Modo iniciado pela IDE: lê o que o aplicativo já gravou, anota cada leitura na trilha de auditoria e nunca autoriza pasta nova. Do
+// conhecimento do projeto, a única coisa que grava é o índice de busca, com a mesma atualização do aplicativo, antes de buscar.
 internal static class McpEntry
 {
     public static async Task<int> RunAsync(string[] args, CancellationToken ct)
@@ -55,8 +58,18 @@ internal static class McpEntry
             authorizer => composition.IacState(authorizer, cloud: null, new LocalProjectFilesFactory(), new FileRunStore(dataRoot), new RunTracker()),
             new LocalProjectFilesFactory());
         var tokenizers = new TiktokenTokenizers();
+        // A atualização em curso não segura o encerramento: termina com o processo, antes de o Python dele ser derrubado.
+        using var session = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var refreshStore = new FileKnowledgeRefreshStore(dataRoot);
+        var indexed = new IdeIndexRefresh(runtime, (projectId, token) =>
+        {
+            var workspace = workspaces();
+            var feed = new KnowledgeFeed(new LocalProjectFilesFactory(), LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport).ExternalKnowledge,
+                new DecisionMemory(workspace, new FileDecisionStore(dataRoot)));
+            return new KnowledgeRefreshService(workspace, feed, runtime, runtime, refreshStore, dataRoot, clock).RefreshAsync(projectId, token);
+        }, clock, audit, session.Token);
         ContextEngine ContextFactory(WorkspaceAuthorizer workspace) =>
-            ContextComposition.Engine(workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition, runtime);
+            ContextComposition.Engine(workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition, indexed);
         var tools = new ProjectContextTools(
             workspaces,
             new LocalProjectFilesFactory(),
@@ -65,11 +78,12 @@ internal static class McpEntry
             new FileDecisionStore(dataRoot),
             workingDirectory,
             options.Scope,
-            runtime,
+            indexed,
             dataRoot,
             audit,
             workspace => composition.Management(workspace, LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport), forIde: true),
-            ContextFactory);
+            ContextFactory,
+            indexed);
         // O mesmo pacote do bootstrap, anexável por URI; a invalidação usa o contextVersion (notifications/resources/list_changed).
         var contextResources = new McpContextResources(workspaces, ContextFactory, workingDirectory, options.Scope);
         // O Boot da IDE: só leitura e nível 0, montado por chamada (BootComposition).
@@ -109,6 +123,7 @@ internal static class McpEntry
         }
         finally
         {
+            await session.CancelAsync();
             await runtime.ShutdownAsync();
         }
         return 0;
