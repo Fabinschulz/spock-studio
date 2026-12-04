@@ -332,7 +332,7 @@ Horizontes: **H0** fundação (0–6 sem) · **H1** inteligência (6–14 sem) �
 | Intelligence Core API estável + política por destino | Mesmo pacote para UI, workflow e MCP |
 | PoC embeddings `sqlite-vec` com A/B no dataset real | Só adota se ganho ≥ meta |
 | Memória estratificada (sessão / tarefa / projeto / arquitetural / operacional) com classes de confiança | Hipótese ≠ decisão |
-| Model Hub: fallback + endpoint OpenAI-compatible allowlisted + custo estimado | **Failover + compatible allowlisted feitos** (`MODEL_HUB_V1_2026-12.md`, `MODEL_HUB_COMPATIBLE_2026-12.md`). Resta custo estimado |
+| Model Hub: fallback + endpoint OpenAI-compatible allowlisted + custo estimado | **Feito** (`MODEL_HUB_V1_2026-12.md`, `MODEL_HUB_COMPATIBLE_2026-12.md`, `MODEL_HUB_COST_2026-12.md`) |
 | MCP resources + invalidação por `contextVersion` | IDE sempre com contexto fresco |
 
 ### H2 — Engenharia de IA e gestão
@@ -361,7 +361,8 @@ Horizontes: **H0** fundação (0–6 sem) · **H1** inteligência (6–14 sem) �
 2. Jira rico + política destino (M)  
 3. Telemetria (M)  
 4. PoC embeddings (M)  
-5. Model Hub routing (M) — **failover + compatible allowlisted entregues**; próximo: custo  
+5. Model Hub routing (M) — **failover + compatible + custo estimado entregues**  
+
 
 
 6. Prompt Intelligence (M)  
@@ -415,7 +416,7 @@ Em relação a copilots genéricos (IDE chat, wrappers de LLM):
 | 3 Intelligence Core | Embrionário sólido (`ContextEngine`); falta formalizar como produto único |
 | 4 RAG | Lexical híbrido bom; semântico ausente; memória parcial |
 | 5 Fine-tuning | Não priorizar |
-| 6 Model Hub | Failover + OpenAI-compatible allowlisted ([MODEL_HUB_V1_2026-12.md](MODEL_HUB_V1_2026-12.md), [MODEL_HUB_COMPATIBLE_2026-12.md](MODEL_HUB_COMPATIBLE_2026-12.md)); faltam custo, local |
+| 6 Model Hub | Failover + compatible + custo estimado ([MODEL_HUB_V1_2026-12.md](MODEL_HUB_V1_2026-12.md), [MODEL_HUB_COMPATIBLE_2026-12.md](MODEL_HUB_COMPATIBLE_2026-12.md), [MODEL_HUB_COST_2026-12.md](MODEL_HUB_COST_2026-12.md)); falta local/health |
 | 7 MCP Hub | Excelente como server; ausente como client |
 | 8 Project Intelligence | Forte no calculado; frágil no dado de origem e eventos |
 | 9 AI Engineering | Harness+Quality+análise fortes; implementação autônoma fraca |
@@ -436,5 +437,6 @@ Em relação a copilots genéricos (IDE chat, wrappers de LLM):
 2. ~~Rodar PoC **query rewrite + recall real**~~ **Feito em 2026-12-04** — ver [POC_RAG_QUERY_EXPAND_2026-12.md](POC_RAG_QUERY_EXPAND_2026-12.md): Recall@5 **0,25 → 0,75** com glossário pt↔en; embeddings adiados.  
 3. ~~Enriquecer Jira work item para IDE~~ **Feito em 2026-12-04** — critérios de aceite estruturados em `spock_work_item_context` e no foco do Context Engine ([WORK_ITEM_ACCEPTANCE_CRITERIA_2026-12.md](WORK_ITEM_ACCEPTANCE_CRITERIA_2026-12.md)); sprint/campo customizado e Jira real continuam abertos.  
 4. ~~Model Hub failover~~ **Feito em 2026-12-04** — [MODEL_HUB_V1_2026-12.md](MODEL_HUB_V1_2026-12.md).  
-5. ~~OpenAI-compatible allowlisted~~ **Feito em 2026-12-04** — [MODEL_HUB_COMPATIBLE_2026-12.md](MODEL_HUB_COMPATIBLE_2026-12.md); custo estimado fica no próximo corte.  
-6. Só então decidir embeddings (só se dataset ampliado bater o lexical) e Agent Runtime.
+5. ~~OpenAI-compatible allowlisted~~ **Feito em 2026-12-04** — [MODEL_HUB_COMPATIBLE_2026-12.md](MODEL_HUB_COMPATIBLE_2026-12.md).  
+6. ~~Custo estimado~~ **Feito em 2026-12-04** — [MODEL_HUB_COST_2026-12.md](MODEL_HUB_COST_2026-12.md).  
+7. Só então decidir embeddings (só se dataset ampliado bater o lexical) e Agent Runtime.

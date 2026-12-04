@@ -3,7 +3,7 @@ using Mariliz.Application.Models;
 
 namespace Mariliz.Application.Execution;
 
-// Sem custo em dinheiro (D4). Os totais continuam sendo o que run.list, run.detail e a auditoria leem; Lines é o mesmo uso aberto por finalidade e modelo.
+// Totais em tokens (run.list / detail / auditoria). O custo em dólar é estimado na leitura (RunUsageSummary + ModelPrices), não gravado aqui.
 public sealed class JournalModelUsage
 {
     public int Calls { get; set; }

@@ -110,6 +110,7 @@ public sealed record ChatTransportResult(string Text, string ModelVersion, int I
 // PromptHash é o SHA-256 das mensagens como saíram, já sem segredos: prova do que o modelo recebeu.
 /// <param name="Provider">Provedor que atendeu a chamada (pode ser o de reserva após falha transitória).</param>
 /// <param name="FallbackFrom">Provedor pedido originalmente quando a chamada foi atendida por outro após falha transitória; nulo sem reserva.</param>
+/// <param name="CostUsd">Estimativa local (tabela ModelPrices); 0 se o modelo não tem preço cadastrado.</param>
 public sealed record ChatCompletion(
     string Text,
     string Model,
@@ -118,7 +119,8 @@ public sealed record ChatCompletion(
     int OutputTokens,
     string PromptHash,
     string? Provider = null,
-    string? FallbackFrom = null);
+    string? FallbackFrom = null,
+    double CostUsd = 0);
 
 // A implementação recusa destino fora da allowlist.
 public interface IModelChatTransport

@@ -34,14 +34,14 @@ describe('serviço do uso de modelos', () => {
 
     expect(usage.totals.runs).toBe(usageFixture.totals.runs);
     expect(usage.byProject).toHaveLength(2);
-    expect(usage.costUsd).toBeNull();
+    expect(usage.costUsd).toBe(usageFixture.costUsd);
   });
 
-  it('uma resposta fora do contrato é recusada, e uma com valor em dinheiro também', async () => {
+  it('uma resposta fora do contrato é recusada; estimativa em dinheiro válida passa', async () => {
     const broken = fakeUsageEngine({ 'run.usage': () => ({ totals: 'nada' }) });
     await expect(readUsage(broken.client, { projectId: null, range: {} })).rejects.toThrow();
 
     const withMoney = fakeUsageEngine({ 'run.usage': () => ({ ...usageFixture, costUsd: 1.5 }) });
-    await expect(readUsage(withMoney.client, { projectId: null, range: {} })).rejects.toThrow();
+    await expect(readUsage(withMoney.client, { projectId: null, range: {} })).resolves.toMatchObject({ costUsd: 1.5 });
   });
 });

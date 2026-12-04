@@ -317,7 +317,10 @@ public sealed class ModelGateway(
 
         var text = Redact(result.Text, key);
         if (text.Length > MaxChatText) text = text[..MaxChatText];
-        return new ChatCompletion(text, model, result.ModelVersion, Math.Max(0, result.InputTokens), Math.Max(0, result.OutputTokens), HashOf(messages), provider.Id);
+        var input = Math.Max(0, result.InputTokens);
+        var output = Math.Max(0, result.OutputTokens);
+        return new ChatCompletion(text, model, result.ModelVersion, input, output, HashOf(messages), provider.Id,
+            CostUsd: ModelPrices.EstimateUsd(model, input, output));
     }
 
     // Ordem: o da finalidade (ou o padrão), depois os demais configurados na ordem do catálogo, cada um com o modelo

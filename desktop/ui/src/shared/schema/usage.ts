@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 /**
- * Espelha `RunUsageSummary` no motor e é conferido contra `contracts/fixtures/runs/run-usage.json`. Só tokens: o motor não
- * tem tabela de preços, então `costUsd` é sempre nulo.
+ * Espelha `RunUsageSummary` no motor e é conferido contra `contracts/fixtures/runs/run-usage.json`.
+ * `costUsd` é estimativa local (tabela do motor), não fatura do provedor; 0 quando não há modelo com preço.
  */
 
 /** Uso de um modelo. Provedor e modelo nulos são o uso de um diário de antes de o modelo ser gravado. */
@@ -13,7 +13,9 @@ export const modelUsageSchema = z.object({
   purposes: z.array(z.string()),
   calls: z.number(),
   inputTokens: z.number(),
-  outputTokens: z.number()
+  outputTokens: z.number(),
+  /** Estimativa local; ausente em fixtures antigas. */
+  costUsd: z.number().nonnegative().optional()
 });
 
 export const projectUsageSchema = z.object({
@@ -39,7 +41,8 @@ export const runUsageSchema = z.object({
   }),
   byProject: z.array(projectUsageSchema),
   byModel: z.array(modelUsageSchema),
-  costUsd: z.null()
+  /** Estimativa local somada; 0 se nenhum modelo do período tem preço na tabela. */
+  costUsd: z.number().nonnegative()
 });
 
 export type ModelUsage = z.infer<typeof modelUsageSchema>;
