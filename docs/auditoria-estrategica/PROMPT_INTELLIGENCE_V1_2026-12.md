@@ -31,4 +31,4 @@
 ## Próximo
 
 ~~F4 consumidor Ide/App~~ **Feito** — [F4_CONTEXT_DESTINATION_V1_2026-12.md](F4_CONTEXT_DESTINATION_V1_2026-12.md).  
-~~`SOURCE_STALE`~~ **Feito** — [MCP_SOURCE_STALE_2026-12.md](MCP_SOURCE_STALE_2026-12.md). Em seguida: Prompt Intelligence com modelo sob política por consumidor.
+~~`SOURCE_STALE`~~ **Feito** — [MCP_SOURCE_STALE_2026-12.md](MCP_SOURCE_STALE_2026-12.md) + [extensão PR/bootstrap](MCP_SOURCE_STALE_EXTEND_2026-12.md). Em seguida: Prompt Intelligence com modelo sob política por consumidor.

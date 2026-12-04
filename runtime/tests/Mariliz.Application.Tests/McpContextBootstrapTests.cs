@@ -251,4 +251,32 @@ public sealed class McpContextBootstrapTests : IDisposable
         Assert.True(pretty == File.ReadAllText(path).ReplaceLineEndings("\n").TrimEnd(),
             "spock_context_bootstrap: o schema de saída mudou. Se foi deliberado, regenere com MARILIZ_UPDATE_GOLDEN=1.");
     }
+
+    [Fact]
+    public void Pacote_com_integracao_stale_leva_aviso_source_stale()
+    {
+        var stale = new ContextItem("connections", "GitHub (mais de 24 h)", "github", "link-1",
+            ContextClassifications.Integration, _clock.UtcNow.AddDays(-2), ContextFreshness.Stale);
+        var package = new ContextPackage("p-1", StableId, ContextIntents.Bootstrap, 1500, 10, "tiktoken", "v1",
+            _clock.UtcNow, [stale], [], [], "texto");
+
+        var reply = ContextBootstrapTool.Reply(package);
+
+        Assert.Equal(McpErrorCodes.SourceStale, reply.WarningCode);
+        Assert.Contains("SOURCE_STALE", reply.Structured!["limitations"]!.AsArray().Last()!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Pacote_so_com_profile_stale_nao_leva_aviso_source_stale()
+    {
+        var profile = new ContextItem("identity", "perfil velho", "spock", "profile",
+            ContextClassifications.Calculated, _clock.UtcNow.AddDays(-10), ContextFreshness.Stale);
+        var package = new ContextPackage("p-1", StableId, ContextIntents.Bootstrap, 1500, 10, "tiktoken", "v1",
+            _clock.UtcNow, [profile], [], [], "texto");
+
+        var reply = ContextBootstrapTool.Reply(package);
+
+        Assert.Null(reply.WarningCode);
+        Assert.Empty(reply.Structured!["limitations"]!.AsArray());
+    }
 }

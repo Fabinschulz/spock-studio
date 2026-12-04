@@ -17,7 +17,7 @@ public sealed class PullRequestStatusTests : IDisposable
     public void Dispose() => _h.Dispose();
 
     private McpServer Server() => new("1.2.3",
-        new PullRequestStatusTool(() => _h.Workspace, _ => _h.Hub, _h.Project.Root, McpScope.For(_h.Project.Root), _h.Audit).Tools(), _h.Audit);
+        new PullRequestStatusTool(() => _h.Workspace, _ => _h.Hub, _h.Project.Root, McpScope.For(_h.Project.Root), _h.Audit, _h.Clock).Tools(), _h.Audit);
 
     private static JsonObject Call(McpServer server, JsonNode? number, string? project = null)
     {
@@ -202,6 +202,30 @@ public sealed class PullRequestStatusTests : IDisposable
         Assert.NotNull(pull["asOf"]);
         Assert.Contains("a última sincronização não terminou", TextOf(result));
         Assert.Contains("Lê só o que o Spock já sincronizou", result["structuredContent"]!["limitations"]![0]!.GetValue<string>());
+        Assert.False(result["isError"]!.GetValue<bool>());
+        Assert.Equal(McpErrorCodes.SourceStale, result["_meta"]![McpServer.WarningCodeMeta]!.GetValue<string>());
+        Assert.Contains("SOURCE_STALE", result["structuredContent"]!["limitations"]!.AsArray().Last()!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Fonte_fresca_nao_leva_aviso_source_stale()
+    {
+        var connection = await _h.ConnectGitHubAsync();
+        var integration = await _h.Hub.Projects.LinkAsync(_h.ProjectId, connection.Id, FakeGitHub.Repository,
+            [DataKinds.Issues, DataKinds.PullRequests], CancellationToken.None);
+        var data = new SyncedData();
+        var at = _h.Clock.UtcNow.AddHours(-1);
+        data.Upsert(Pull("45", Detail()), at);
+        data.Record(new SyncExecution("sync-0000000000bb", at, at, SyncStatus.Succeeded, false, 1, 1, 1, 0, 0, null));
+        new FileSyncedDataStore(_h.DataDir).Write(_h.ProjectId, integration.Id, data);
+        _h.Hub.Projects.Configure(_h.ProjectId, integration.Id, null, null, IdeLevel.Items);
+
+        var result = Call(Server(), JsonValue.Create(45));
+
+        Assert.False(result["isError"]!.GetValue<bool>());
+        Assert.True(result["_meta"] is null || result["_meta"]![McpServer.WarningCodeMeta] is null);
+        Assert.DoesNotContain(result["structuredContent"]!["limitations"]!.AsArray(),
+            item => item!.GetValue<string>().Contains("SOURCE_STALE", StringComparison.Ordinal));
     }
 
     [Fact]

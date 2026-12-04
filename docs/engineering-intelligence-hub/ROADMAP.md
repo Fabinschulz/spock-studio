@@ -461,7 +461,7 @@ nada externo:
   `_meta["spock/errorCode"]`: `INVALID_ARGUMENT`, `PROJECT_NOT_FOUND`, `PROJECT_AMBIGUOUS`, `PROJECT_NOT_AUTHORIZED`,
   `POLICY_DENIED`, `UNAVAILABLE`, `INTERNAL_ERROR`. O código do `EngineException` deixou de se perder. Projeto fora do
   escopo e inexistente têm o mesmo código de propósito. `PROJECT_NOT_BOUND` não existe: sem vínculo o servidor nem sobe
-  (saída 2). `SOURCE_NOT_LINKED` segue aberto; `SOURCE_STALE` passou a aviso MCP em 2026-12 ([MCP_SOURCE_STALE_2026-12.md](../auditoria-estrategica/MCP_SOURCE_STALE_2026-12.md)).
+  (saída 2). `SOURCE_NOT_LINKED` segue aberto; `SOURCE_STALE` é aviso MCP em work item, PR e bootstrap ([MCP_SOURCE_STALE_2026-12.md](../auditoria-estrategica/MCP_SOURCE_STALE_2026-12.md)).
 - **Auditoria completa.** As nove ferramentas sem registro (`list_projects`, `cloud_connections` e sete de IaC) passam a
   deixar um `ide.context_read` feito pelo servidor, com ferramenta, projeto, cliente e se foi atendida ou recusada, sem o
   conteúdo; `decisions` registra também quando não acha nada. As que já se auditavam não duplicam.
@@ -525,7 +525,7 @@ nada externo:
   cálculo. O nome do repositório ou do projeto da fonte continua fora do registro do Boot (regra do resumo: texto das
   integrações só na tela); fontes do mesmo provedor se distinguem pela posição.
 - **Fica para depois.** Os números continuam em linhas de texto (o `summary` e a `evidence` do passo), não em campos tipados:
-  o registro do Boot e o schema do `spock_boot` não mudaram. `SOURCE_NOT_LINKED` segue aberto; `SOURCE_STALE` existe como aviso em `spock_work_item_context` (2026-12).
+  o registro do Boot e o schema do `spock_boot` não mudaram. `SOURCE_NOT_LINKED` segue aberto; `SOURCE_STALE` existe como aviso em work item, PR e bootstrap (2026-12).
   `management.report`, `management.decisions` e `management.risk_history` não ganharam proveniência. Previsão, marcos e riscos
   não trazem a lista de fontes: ela está no passo de indicadores. Um catálogo legível pela tela ou por um método do protocolo
   não foi criado.
