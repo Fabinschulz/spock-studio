@@ -93,6 +93,11 @@ pedido continua gravando só o que ela aprovar. O acento teal dos cartões é a 
   Resumo do projeto, Pedido de engenharia, Regras e assistentes, Conhecimento, Segurança e Revisão de código. Na Infraestrutura achou `label-content-name-mismatch` nas três abas, que
   já existia: o nome acessível trazia só o rótulo e a aba mostrava rótulo e dica. Corrigido, e a rodada seguinte
   ficou limpa.
+- Largura: onze telas (Início, as do Projeto, Pedido, Execuções, Portfólio e Modelos de IA) medidas a 900 e a 800 px
+  no app real, sem estouro horizontal nem texto cortado em botão, título ou link. A 800 px o painel da área recolhe e
+  o conteúdo ocupa a largura toda. O defeito achado foi na barra do topo: o campo de busca encolhia até o ícone e o
+  atalho Ctrl K ficava por cima do botão Ajuda. Corrigido com largura mínima no campo e o atalho escondido abaixo de
+  50 rem; sem sobreposição a 900, 800 e 720 px.
 - Fora do que foi alterado, a mesma regra aparece nos três botões de provedor de Conexões › Modelos de IA
   (`aria-label` sem o texto visível). Não foi tocado aqui.
 - `tsc` acusa um erro em `agent-ledger.test.tsx` (argumento possivelmente indefinido) que vem do código da execução,
@@ -100,5 +105,4 @@ pedido continua gravando só o que ela aprovar. O acento teal dos cartões é a 
 
 ## 8. Pendências
 
-- Conferir a janela a 900 px e a 800 px de largura em todas as áreas.
 - Corrigir o nome acessível dos botões de provedor em Conexões › Modelos de IA.
