@@ -202,6 +202,9 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
             case AuditActions.IdeDenied:
                 yield return Entry("", AuditCategories.Access, "Pedido da IDE recusado pelo Spock", IdeDeniedDetail(d));
                 break;
+            case AuditActions.IdeIndexRefreshed:
+                yield return Entry("", AuditCategories.Context, "Índice de busca conferido antes de uma busca da IDE", IdeIndexDetail(d));
+                break;
             case AuditActions.ConnectionCreated:
                 yield return Entry("", AuditCategories.Credential, $"Conexão criada: {Clean(Text(d, "name"))}", $"Provedor: {Clean(Text(d, "provider"))}. Conexão usada por este projeto.");
                 break;
@@ -471,6 +474,23 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
     }
 
     // O texto do pedido nunca é gravado: só o modo, o que foi usado e como terminou.
+    private static string IdeIndexDetail(JsonObject d)
+    {
+        var documents = $"{Count(Count(d, "documents"), "documento", "documentos")} no índice";
+        switch (Text(d, "outcome"))
+        {
+            case Engineering.KnowledgeRefreshOutcomes.UpToDate:
+                return $"Nada mudou desde a última conferência: {documents}.";
+            case Engineering.KnowledgeRefreshOutcomes.Updated:
+                return $"{Count(Count(d, "updated"), "fonte regravada", "fontes regravadas")} e {Count(Count(d, "removed"), "retirada", "retiradas")}: {documents}.";
+            case Engineering.KnowledgeRefreshOutcomes.Partial:
+                return $"Atualizado em parte: {Count(Count(d, "pending"), "fonte ficou", "fontes ficaram")} por indexar; {documents}.";
+            default:
+                var code = Clean(Text(d, "errorCode"));
+                return $"A atualização falhou{(code.Length > 0 ? $" ({code})" : "")}: a busca respondeu com o índice que já existia.";
+        }
+    }
+
     private static string IdeBootDetail(JsonObject d)
     {
         var capabilities = d["capabilities"] is JsonArray list
