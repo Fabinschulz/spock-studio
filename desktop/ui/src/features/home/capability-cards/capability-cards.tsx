@@ -17,14 +17,14 @@ interface CapabilityCardsProps {
   onPick: (starter: AskStarter) => void;
 }
 
-/** O que o Spock Studio faz, em quatro cartões que viram um pedido pronto para editar. Nenhum deles inicia nada. */
+/** O que o Spock Studio faz, em quatro atalhos que viram um pedido pronto para editar. Nenhum deles inicia nada. */
 export function CapabilityCards({ onPick }: CapabilityCardsProps) {
   const titleId = useId();
 
   return (
     <section className={styles.section} aria-labelledby={titleId}>
       <h2 id={titleId} className={styles.title}>
-        O que você quer realizar
+        Exemplos para começar
       </h2>
       <ul className={styles.grid} role="list">
         {ASK_STARTERS.map((starter) => (
@@ -33,6 +33,7 @@ export function CapabilityCards({ onPick }: CapabilityCardsProps) {
               title={starter.title}
               description={starter.description}
               icon={icons[starter.kind]}
+              compact
               onClick={() => onPick(starter)}
             />
           </li>

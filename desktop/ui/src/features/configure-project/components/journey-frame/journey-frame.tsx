@@ -1,4 +1,4 @@
-import { PageTabs, TrailNav, usePageTabs, usePageTrail, WizardSteps } from '@/shared/components/ui';
+import { PageHeader, PageTabs, usePageTabs, usePageTrail, WizardSteps } from '@/shared/components/ui';
 import { Button, LayoutRightLineIcon } from '@mariliz/ui-kit';
 import { useEffect, useRef } from 'react';
 import { journeySteps } from '../../constants/journey-steps';
@@ -44,31 +44,31 @@ export function JourneyFrame({ step, issue, skipped, panel, live = false, onSele
   return (
     <div className={styles.workbench} data-panel={showPanel ? 'open' : 'closed'}>
       <div className={styles.content}>
-        <header className={styles.bar}>
-          <div className={styles.heading}>
-            <TrailNav trail={trail} />
-          </div>
-          {/* O título visível é o da etapa; o da tela fica na trilha, e o h1 o anuncia a quem usa leitor de tela. */}
-          <h1 className="visually-hidden">Configurar projeto</h1>
-          {hasPanel ? (
-            <Button
-              ref={toggleButton}
-              variant="text"
-              color="inherit"
-              className={styles.toggle}
-              aria-expanded={open}
-              aria-controls="painel-contexto"
-              aria-label={open ? 'Recolher o painel de contexto' : 'Abrir o painel de contexto'}
-              onClick={() => {
-                focusPanelWhenShown.current = !open;
-                toggle();
-              }}
-            >
-              <LayoutRightLineIcon sx={{ fontSize: 17 }} />
-              {live && !open ? <span className={styles.pip} aria-hidden="true" /> : null}
-            </Button>
-          ) : null}
-        </header>
+        <PageHeader
+          title="Preparar o projeto para a IA"
+          description="Analise o projeto, escolha o ambiente de IA e aprove o que será aplicado. Nada muda antes da sua aprovação."
+          breadcrumb={trail}
+          actions={
+            hasPanel ? (
+              <Button
+                ref={toggleButton}
+                variant="text"
+                color="inherit"
+                className={styles.toggle}
+                aria-expanded={open}
+                aria-controls="painel-contexto"
+                aria-label={open ? 'Recolher o painel de contexto' : 'Abrir o painel de contexto'}
+                onClick={() => {
+                  focusPanelWhenShown.current = !open;
+                  toggle();
+                }}
+              >
+                <LayoutRightLineIcon sx={{ fontSize: 17 }} />
+                {live && !open ? <span className={styles.pip} aria-hidden="true" /> : null}
+              </Button>
+            ) : null
+          }
+        />
         <PageTabs set={tabs} />
         <WizardSteps
           steps={journeySteps}

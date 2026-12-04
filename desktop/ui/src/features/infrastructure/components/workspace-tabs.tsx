@@ -29,18 +29,15 @@ export function WorkspaceTabs({ value, onChange, projectOpen }: WorkspaceTabsPro
             type="button"
             role="tab"
             id={`infra-tab-${tab.id}`}
-            aria-label={tab.label}
             aria-selected={value === tab.id}
             aria-controls={`infra-panel-${tab.id}`}
+            aria-describedby={`infra-tab-hint-${tab.id}`}
             disabled={disabled}
-            title={tab.hint}
             className={cn(styles.workspaceTab, value === tab.id && styles.workspaceTabActive)}
             onClick={() => onChange(tab.id)}
           >
-            <span className={styles.workspaceTabLabel} aria-hidden="true">
-              {tab.label}
-            </span>
-            <span className={styles.workspaceTabHint} aria-hidden="true">
+            <span className={styles.workspaceTabLabel}>{tab.label}</span>
+            <span id={`infra-tab-hint-${tab.id}`} className={styles.workspaceTabHint}>
               {tab.hint}
             </span>
           </button>

@@ -102,42 +102,52 @@ export function EngineeringRequestForm({
       resolver={zodResolver(engineeringRequestFormSchema)}
       onSubmit={onSubmit}
     >
-      <TextFormField
-        name="goal"
-        label="Objetivo"
-        placeholder="Ex.: descrever impacto de alterar o contrato de autenticação"
-        multiline
-        minRows={4}
-        fullWidth
-        required
-        helperText="O pedido começa quando o objetivo estiver descrito."
-      />
+      <div className={styles.form}>
+        <TextFormField
+          name="goal"
+          label="Objetivo"
+          placeholder="Ex.: descrever impacto de alterar o contrato de autenticação"
+          multiline
+          minRows={4}
+          fullWidth
+          required
+          helperText="O pedido começa quando o objetivo estiver descrito."
+        />
 
-      {modelConfigured === false ? (
-        <InlineNotice tone="info" title="Sem modelo de IA configurado">
-          <p className={styles.noticeBody}>
-            O pedido pode começar assim mesmo; o planejamento automático e a análise com modelo ficam de fora até você
-            salvar uma chave. Sem modelo, a caixa abaixo fica desligada e nada é enviado ao provedor.
-          </p>
-          <Button type="button" variant="contained" size="small" onClick={() => navigate(pathTo('connectionsModels'))}>
-            Configurar modelo
-          </Button>
-        </InlineNotice>
-      ) : null}
+        {modelConfigured === false ? (
+          <InlineNotice tone="info" title="Sem modelo de IA configurado">
+            <p className={styles.noticeBody}>
+              O pedido começa assim mesmo, sem planejamento automático nem análise com modelo, e nada é enviado ao
+              provedor.
+            </p>
+            <Button
+              type="button"
+              variant="contained"
+              size="small"
+              onClick={() => navigate(pathTo('connectionsModels'))}
+            >
+              Configurar modelo
+            </Button>
+          </InlineNotice>
+        ) : null}
 
-      <div className={styles.options}>
-        <CheckboxFormField name="impact" label="Incluir análise de impacto técnico" />
-        <CheckboxFormField name="requiresApproval" label="Pausar para aprovação antes de concluir" />
         <ModelOption configured={modelConfigured} />
+
+        <Disclosure summary="Opções do pedido">
+          <div className={styles.options}>
+            <CheckboxFormField name="impact" label="Incluir análise de impacto técnico" />
+            <CheckboxFormField name="requiresApproval" label="Pausar para aprovação antes de concluir" />
+          </div>
+        </Disclosure>
+
+        {error ? (
+          <InlineNotice tone="danger" title="Não foi possível iniciar">
+            {error}
+          </InlineNotice>
+        ) : null}
+
+        <FormActions busy={busy} reviewing={reviewing} onReview={onReview} />
       </div>
-
-      {error ? (
-        <InlineNotice tone="danger" title="Não foi possível iniciar">
-          {error}
-        </InlineNotice>
-      ) : null}
-
-      <FormActions busy={busy} reviewing={reviewing} onReview={onReview} />
     </FormProvider>
   );
 }

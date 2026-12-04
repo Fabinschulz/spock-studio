@@ -108,6 +108,24 @@ describe('ActionCard', () => {
     expect(screen.getByRole('button')).not.toHaveAttribute('aria-disabled');
   });
 
+  it('compacto: o nome continua sendo só o título, e a descrição segue como descrição acessível', async () => {
+    const onClick = vi.fn();
+    render(
+      <ActionCard
+        title="Analisar o projeto"
+        description="Veja o que foi encontrado."
+        icon={<span />}
+        compact
+        onClick={onClick}
+      />
+    );
+
+    const card = screen.getByRole('button', { name: 'Analisar o projeto' });
+    expect(card).toHaveAccessibleDescription('Veja o que foi encontrado.');
+    await userEvent.click(card);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
   it('atividade indisponível: aria-disabled, motivo dito em texto e nenhuma ação', async () => {
     const onClick = vi.fn();
     render(

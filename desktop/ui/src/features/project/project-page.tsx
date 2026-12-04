@@ -1,14 +1,25 @@
 import { type SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { EmptyState, ErrorState, LoadingState, Page, PageSection, StatusChip, SurfaceCard } from '@/shared/components';
+import {
+  Disclosure,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  Page,
+  PageSection,
+  StatusChip,
+  SurfaceCard
+} from '@/shared/components';
 import { executionPath, pathTo } from '@/shared/routing';
 import type { Discovery, RunSummary } from '@/shared/schema';
 import { formatRecentDateTime, runKindLabel } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { Link, useNavigate } from 'react-router';
 
+import { OverviewNextStepBanner } from './components/overview-next-step';
 import { PermissionRulesSection } from './components/permission-rules-section';
 import { ProfileSection } from './components/profile-section';
+import { overviewNextStep } from './domain/next-step';
 import { runRowText } from './domain/run-labels';
 import { useProjectOverview } from './hooks/use-project-overview';
 import { ProjectPageFrame } from './project-page-frame';
@@ -55,8 +66,17 @@ export function ProjectPage({ client, project }: { client: EngineClient; project
   );
 }
 
+function countManaged(discovery: Discovery): number {
+  return INVENTORY_ROWS.reduce(
+    (total, [, key]) => total + discovery.inventory[key].filter((item) => item.managed).length,
+    0
+  );
+}
+
 function ProjectOverview({ client, project }: { client: EngineClient; project: SelectedProject }) {
   const overview = useProjectOverview(client, project.projectId);
+  const nextStep =
+    overview.status === 'ready' ? overviewNextStep(countManaged(overview.discovery), overview.runs.length) : null;
 
   return (
     <Page
@@ -68,6 +88,7 @@ function ProjectOverview({ client, project }: { client: EngineClient; project: S
       {overview.status === 'error' ? <ErrorState onRetry={overview.retry}>{overview.message}</ErrorState> : null}
       {overview.status === 'ready' ? (
         <>
+          {nextStep ? <OverviewNextStepBanner step={nextStep} /> : null}
           <OverviewMetrics discovery={overview.discovery} runs={overview.runs.length} />
           <ProfileSection client={client} projectId={project.projectId} />
           <InventorySection discovery={overview.discovery} />
@@ -83,10 +104,7 @@ function ProjectOverview({ client, project }: { client: EngineClient; project: S
 }
 
 function OverviewMetrics({ discovery, runs }: { discovery: Discovery; runs: number }) {
-  const managed = INVENTORY_ROWS.reduce(
-    (total, [, key]) => total + discovery.inventory[key].filter((item) => item.managed).length,
-    0
-  );
+  const managed = countManaged(discovery);
   const total = INVENTORY_ROWS.reduce((sum, [, key]) => sum + discovery.inventory[key].length, 0);
 
   return (
@@ -135,16 +153,13 @@ function OverviewMetrics({ discovery, runs }: { discovery: Discovery; runs: numb
 
 function MoreSection() {
   return (
-    <PageSection title="Mais sobre o projeto" description="Telas dedicadas: o resumo aponta; o detalhe mora nelas.">
-      <ul className={styles.moreGrid} aria-label="Mais sobre o projeto">
+    <PageSection title="Mais sobre o projeto">
+      <ul className={styles.moreLinks} aria-label="Mais sobre o projeto">
         {MORE_LINKS.map((link) => (
           <li key={link.to}>
-            <SurfaceCard className={styles.moreCard}>
-              <h3 className={styles.moreTitle}>
-                <Link to={link.to}>{link.title}</Link>
-              </h3>
-              <p className={styles.moreBlurb}>{link.blurb}</p>
-            </SurfaceCard>
+            <Link to={link.to} title={link.blurb}>
+              {link.title}
+            </Link>
           </li>
         ))}
       </ul>
@@ -154,32 +169,34 @@ function MoreSection() {
 
 function InventorySection({ discovery }: { discovery: Discovery }) {
   return (
-    <PageSection title="O que já existe" description="Inventário do Harness e das ferramentas neste projeto.">
-      <ul className={styles.inventoryGrid} aria-label="O que já existe">
-        {INVENTORY_ROWS.map(([label, key, hint]) => {
-          const items = discovery.inventory[key];
-          const unmanaged = items.some((item) => !item.managed);
-          return (
-            <li key={key}>
-              <SurfaceCard className={styles.inventoryCard}>
-                <div className={styles.inventoryHead}>
-                  <h3 className={styles.inventoryTitle}>{label}</h3>
-                  <StatusChip tone={items.length === 0 ? 'neutral' : unmanaged ? 'warning' : 'success'}>
-                    {items.length > 0 ? items.length : 'nenhum'}
-                    {unmanaged ? ' · não gerenciado' : ''}
-                  </StatusChip>
-                </div>
-                <p className={styles.inventoryHint}>{hint}</p>
-                {items.length > 0 ? (
-                  <p className={styles.inventoryNames}>{items.map((item) => item.name).join(', ')}</p>
-                ) : (
-                  <p className={styles.inventoryNames}>Nada neste tipo.</p>
-                )}
-              </SurfaceCard>
-            </li>
-          );
-        })}
-      </ul>
+    <PageSection title="O que já existe">
+      <Disclosure summary="Ver o inventário do Harness e das ferramentas">
+        <ul className={styles.inventoryGrid} aria-label="O que já existe">
+          {INVENTORY_ROWS.map(([label, key, hint]) => {
+            const items = discovery.inventory[key];
+            const unmanaged = items.some((item) => !item.managed);
+            return (
+              <li key={key}>
+                <SurfaceCard className={styles.inventoryCard}>
+                  <div className={styles.inventoryHead}>
+                    <h3 className={styles.inventoryTitle}>{label}</h3>
+                    <StatusChip tone={items.length === 0 ? 'neutral' : unmanaged ? 'warning' : 'success'}>
+                      {items.length > 0 ? items.length : 'nenhum'}
+                      {unmanaged ? ' · não gerenciado' : ''}
+                    </StatusChip>
+                  </div>
+                  <p className={styles.inventoryHint}>{hint}</p>
+                  {items.length > 0 ? (
+                    <p className={styles.inventoryNames}>{items.map((item) => item.name).join(', ')}</p>
+                  ) : (
+                    <p className={styles.inventoryNames}>Nada neste tipo.</p>
+                  )}
+                </SurfaceCard>
+              </li>
+            );
+          })}
+        </ul>
+      </Disclosure>
     </PageSection>
   );
 }

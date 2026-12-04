@@ -31,7 +31,7 @@ export function SpecificationFooter({
               label="Buscar a versão mais recente da estrutura de especificação"
               checked={updateSpecification}
               onChange={(_, value) => onUpdateSpecification(value)}
-              description="O plano já propõe a atualização quando a versão instalada é anterior à mais recente conhecida. Marque para pedir ao instalador oficial a versão mais nova disponível. Usa a rede e só executa se você aprovar o comando."
+              description="O plano já propõe a atualização quando a instalada é antiga. Marque para pedir a mais nova ao instalador oficial: usa a rede e só executa com a sua aprovação."
             />
           </div>
         </div>

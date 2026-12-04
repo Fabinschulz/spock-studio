@@ -1,42 +1,36 @@
+// A coluna principal é o que se faz agora (o pedido e os atalhos); a lateral, o que pede atenção ou ajuda a continuar.
 .page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  width: 100%;
-  max-width: var(--page-width-wide);
-  margin-inline: auto;
-  padding-bottom: var(--space-6);
-}
-
-// Faixa de boas-vindas: saudação respira; o próximo passo fica ao lado em telas largas.
-.welcome {
   display: grid;
   gap: var(--space-5);
-  align-items: stretch;
+  width: 100%;
+  max-width: var(--page-width-wide);
 
-  @media (min-width: 56rem) {
-    grid-template-columns: minmax(0, 1.55fr) minmax(17.5rem, 0.9fr);
+  @media (min-width: 64rem) {
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+    align-items: start;
   }
 }
 
-// Pedido e Boot: coluna confortável, sem esmagar o campo no meio da página larga.
-.focus {
+.main,
+.side {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  width: 100%;
-  max-width: 48rem;
+  min-width: 0;
 }
 
-.explore {
+// Pedido e Boot: o campo ocupa a coluna inteira, para o texto do pedido ter largura de leitura.
+.focus {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-4);
+  width: 100%;
 }
 
 // As seções entram em sequência, de cima para baixo, para o olhar acompanhar; quem pede menos movimento não vê nada.
 @media (prefers-reduced-motion: no-preference) {
-  .page > * {
+  .main > *,
+  .side > * {
     animation: rise var(--duration-slow) var(--ease) backwards;
 
     @for $i from 1 through 6 {

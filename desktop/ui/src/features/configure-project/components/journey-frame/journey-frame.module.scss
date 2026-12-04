@@ -20,21 +20,6 @@ $panel-width: 20rem;
   padding: 0 var(--space-5);
 }
 
-.bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-4);
-  min-width: 0;
-}
-
 .toggle {
   position: relative;
   min-width: 0;
