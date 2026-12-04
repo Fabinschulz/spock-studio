@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Spock Studio 0.1.0 - Inventário consolidado (distribuído, sob demanda, externo e desenvolvimento)",
-  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-invent-rio-consolidado--distribu-do--sob-demanda--externo-e-desenvolvimento--0ad74aed-f0ac-4edc-90fc-8c7de55776fc",
+  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-invent-rio-consolidado--distribu-do--sob-demanda--externo-e-desenvolvimento--c9250d27-f5d0-4b55-9b43-152523b24b69",
   "creationInfo": {
-    "created": "2026-12-03T20:21:32Z",
+    "created": "2026-12-04T13:54:06Z",
     "creators": [
       "Tool: spock-compliance-generator-1.0.0"
     ],
@@ -13070,27 +13070,27 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
+      "SPDXID": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.1",
       "name": "@mariliz/ui-kit",
-      "versionInfo": "0.11.0",
+      "versionInfo": "0.11.1",
       "downloadLocation": "https://github.com/Fabinschulz/mariliz-ui-kit#readme",
       "filesAnalyzed": false,
       "licenseDeclared": "MIT",
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: Biblioteca de componentes própria (publicada no npm). Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@mariliz+ui-kit@0.11.0_07e3bcddc8350d37f0f3e1f1b544f6d2/node_modules/@mariliz/ui-kit.",
+      "comment": "Uso: Biblioteca de componentes própria (publicada no npm). Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@mariliz+ui-kit@0.11.1_07e3bcddc8350d37f0f3e1f1b544f6d2/node_modules/@mariliz/ui-kit.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40mariliz/ui-kit@0.11.0"
+          "referenceLocator": "pkg:npm/%40mariliz/ui-kit@0.11.1"
         }
       ],
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "5a857bc6eb077694e0cc34fa0d24c976976750147ce3f475bd6f2be35ab658b62014cc6d80dd19369bc0932d78d1d9c38d04ced0c6d63a2b996871b39fb8b1d1"
+          "checksumValue": "ccd2ff843ed8b95988d756ff740d1beea20f361f687bb2e81d7e3b086f42d5949d26a91b2da4abf576b5aeb124d1db6ba18a317084901e62ce8a3bfc59cabdf5"
         }
       ]
     },
@@ -33300,60 +33300,60 @@
     {
       "spdxElementId": "SPDXRef-Package-spock-studio",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0"
+      "relatedSpdxElement": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.1"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.1",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm--emotion-cache-11.14.0"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.1",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm--emotion-react-11.14.0"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.1",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm--emotion-styled-11.14.1"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.1",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm--mui-material-9.5.0"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.1",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm--mui-x-data-grid-9.16.0"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.1",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-clsx-2.1.1"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.1",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-react-code-input-3.10.1"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.1",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-react-dom-19.3.1"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.1",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-react-hook-form-7.91.0"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.1",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-react-19.3.1"
     },
     {
-      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.0",
+      "spdxElementId": "SPDXRef-Package-npm--mariliz-ui-kit-0.11.1",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-tslib-2.8.1"
     },
