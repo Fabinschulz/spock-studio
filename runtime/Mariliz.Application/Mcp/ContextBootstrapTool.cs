@@ -118,9 +118,29 @@ public static class ContextBootstrapTool
         },
         OutputSchema: OutputSchema());
 
-    public static McpReply Reply(ContextPackage package) => new(package.Text, Structured(package));
+    public static McpReply Reply(ContextPackage package)
+    {
+        // Aviso SOURCE_STALE só para integração: profile/index stale usam outro frescor e não são "fonte sincronizada".
+        var staleSource = package.Items.Any(item =>
+            item.Classification == ContextClassifications.Integration && item.Freshness == ContextFreshness.Stale);
+        var limitations = package.Limitations;
+        string? warning = null;
+        if (staleSource)
+        {
+            warning = McpErrorCodes.SourceStale;
+            limitations =
+            [
+                .. package.Limitations,
+                "Uma ou mais fontes de integração no pacote estão com frescor stale (SOURCE_STALE)."
+            ];
+        }
 
-    public static JsonObject Structured(ContextPackage package) => new JsonObject
+        return new McpReply(package.Text, Structured(package, limitations), warning);
+    }
+
+    public static JsonObject Structured(ContextPackage package) => Structured(package, package.Limitations);
+
+    private static JsonObject Structured(ContextPackage package, IReadOnlyList<string> limitations) => new JsonObject
     {
         ["projectId"] = package.ProjectId,
         ["stableId"] = package.StableId,
@@ -143,7 +163,7 @@ public static class ContextBootstrapTool
         {
             ["section"] = omission.Section, ["ref"] = omission.Ref, ["reason"] = omission.Reason
         }).ToArray()),
-        ["limitations"] = new JsonArray(package.Limitations.Select(limitation => (JsonNode)limitation).ToArray())
+        ["limitations"] = new JsonArray(limitations.Select(limitation => (JsonNode)limitation).ToArray())
     }.WithFocus(package.Focus);
 
     // Sem foco o JSON é o de sempre: o campo só existe quando houve pedido.

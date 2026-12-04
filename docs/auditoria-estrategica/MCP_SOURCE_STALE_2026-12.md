@@ -23,9 +23,9 @@
 ## Fora deste corte
 
 - `SOURCE_NOT_LINKED`  
-- Aviso em bootstrap / pull request / management (próximo micro-corte)  
-- Resync automático
+- ~~Aviso em bootstrap / pull request~~ **Feito** — [MCP_SOURCE_STALE_EXTEND_2026-12.md](MCP_SOURCE_STALE_EXTEND_2026-12.md)  
+- Management / resync automático
 
 ## Próximo
 
-Estender o aviso a `spock_pull_request_status` e pacotes com `freshness: stale`, ou Prompt Intelligence com modelo sob política.
+~~PR + bootstrap~~ **Feito** — [MCP_SOURCE_STALE_EXTEND_2026-12.md](MCP_SOURCE_STALE_EXTEND_2026-12.md). Em seguida: Prompt Intelligence com modelo sob política.
