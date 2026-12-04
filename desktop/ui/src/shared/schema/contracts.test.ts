@@ -408,6 +408,8 @@ describe('contrato do conhecimento do projeto (fixture do motor)', () => {
     expect(parsed.indexState).toBe('read');
     expect(parsed.files.map((file) => file.state)).toEqual(['indexed', 'outdated', 'pending']);
     expect(parsed.excluded[0]?.reason).toBe('secret');
+    expect(parsed.cut.count).toBe(parsed.cut.examples.length);
+    expect(parsed.cut.maxChars).toBeGreaterThan(0);
     expect(JSON.stringify(engineeringKnowledge)).not.toContain('AKIA');
   });
 

@@ -79,6 +79,11 @@
     "pending": 0,
     "outdated": 0
   },
+  "cut": {
+    "count": 0,
+    "maxChars": 400000,
+    "examples": []
+  },
   "lastRefresh": {
     "projectId": "p-000000000001",
     "outcome": "updated",

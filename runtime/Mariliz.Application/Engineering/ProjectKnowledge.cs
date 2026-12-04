@@ -22,6 +22,9 @@ public sealed record KnowledgeMemory(int Documents, int Indexed, int Pending, in
 
 public sealed record KnowledgeExclusion(string Reason, string Label, int Count, IReadOnlyList<string> Examples);
 
+/// <summary>Arquivos aceitos que passam do teto de caracteres por arquivo: o índice tem só o começo deles.</summary>
+public sealed record KnowledgeCut(int Count, int MaxChars, IReadOnlyList<string> Examples);
+
 // O conteúdo dos arquivos não sai do motor; aqui vão só caminhos e tamanhos.
 public sealed record ProjectKnowledge(
     string ProjectId,
@@ -38,5 +41,6 @@ public sealed record ProjectKnowledge(
     int Orphaned,
     IReadOnlyList<KnowledgeExternalSource> External,
     KnowledgeMemory Memory,
+    KnowledgeCut Cut,
     // Nulo enquanto o índice do projeto nunca foi atualizado nesta máquina.
     KnowledgeRefresh? LastRefresh = null);

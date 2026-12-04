@@ -284,6 +284,43 @@ describe('Projeto · conhecimento', () => {
       expect(line).toHaveTextContent('1 documento perdeu o fim por passar do teto de trechos por arquivo.');
     });
 
+    it('sem arquivo acima do teto de caracteres, não há aviso de corte', async () => {
+      const section = await openSection(clientWith([], true, knowledgeFixture));
+      await within(section).findByText(/Última conferência do índice/);
+
+      expect(within(section).queryByText(/só o começo/)).toBeNull();
+    });
+
+    it('avisa o arquivo que passa do teto de caracteres, com o teto que o motor mandou', async () => {
+      const section = await openSection(
+        clientWith([], true, {
+          ...knowledgeFixture,
+          cut: { count: 1, maxChars: 400000, examples: ['docs/manual.md'] }
+        })
+      );
+
+      expect(
+        await within(section).findByText(
+          '1 arquivo passa de 400.000 caracteres e só o começo dele está na busca: docs/manual.md.'
+        )
+      ).toBeTruthy();
+    });
+
+    it('com mais arquivos cortados que exemplos, diz quantos ficaram sem nome', async () => {
+      const section = await openSection(
+        clientWith([], true, {
+          ...knowledgeFixture,
+          cut: { count: 7, maxChars: 250000, examples: ['a.md', 'b.cs', 'c.ts', 'd.json', 'e.py'] }
+        })
+      );
+
+      expect(
+        await within(section).findByText(
+          '7 arquivos passam de 250.000 caracteres e só o começo deles está na busca: a.md, b.cs, c.ts, d.json, e.py e mais 2.'
+        )
+      ).toBeTruthy();
+    });
+
     it('"Atualizar agora" pede a atualização, conta o resultado e lê a visão de novo', async () => {
       const client = clientWith([], true, knowledgeFixture);
       const section = await openSection(client);

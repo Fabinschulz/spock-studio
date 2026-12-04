@@ -22,6 +22,7 @@ public sealed class ProjectKnowledgeService(
     // Os totais contam todos.
     public const int MaxListed = 300;
     public const int MaxExamples = 8;
+    public const int MaxCutExamples = 5;
 
     private static readonly IReadOnlyList<(KnowledgeSources.Exclusion Reason, string Id, string Label)> Reasons =
     [
@@ -41,7 +42,7 @@ public sealed class ProjectKnowledgeService(
         var (include, exclude) = KnowledgeSources.DeclaredRules(project);
         // Descarta o texto de cada arquivo logo depois de medir.
         var evaluated = KnowledgeSources.Evaluate(project)
-            .Select(file => (file.Path, file.Reason, file.Hash, Chars: file.Text?.Length ?? 0))
+            .Select(file => (file.Path, file.Reason, file.Hash, Chars: file.Text?.Length ?? 0, file.Cut))
             .ToList();
         var allowed = evaluated.Where(file => file.Reason == KnowledgeSources.Exclusion.None).ToList();
 
@@ -54,6 +55,7 @@ public sealed class ProjectKnowledgeService(
         var listed = allowed.Take(MaxListed).Select(file => new KnowledgeFile(file.Path, file.Chars, State(file.Path, file.Hash))).ToList();
 
         var states = allowed.Select(file => State(file.Path, file.Hash)).ToList();
+        var cut = allowed.Where(file => file.Cut).Select(file => file.Path).ToList();
         // Os textos de fontes externas autorizadas também são fonte do índice: não contam como órfãos.
         var externalDocuments = external?.Documents(projectId) ?? [];
         // As decisões registradas também são fonte do índice: contam como memória, não como órfãs.
@@ -82,6 +84,7 @@ public sealed class ProjectKnowledgeService(
             indexed is null ? 0 : indexed.Keys.Count(path => !sourcePaths.Contains(path) && !EngineDocument(path)),
             ExternalSources(projectId, externalDocuments, State),
             new KnowledgeMemory(memoryDocuments.Count, memoryStates.Count(item => item == "indexed"), memoryStates.Count(item => item == "pending"), memoryStates.Count(item => item == "outdated")),
+            new KnowledgeCut(cut.Count, KnowledgeSources.MaxChars, cut.Take(MaxCutExamples).ToList()),
             refreshes?.Read(projectId)?.Last);
     }
 

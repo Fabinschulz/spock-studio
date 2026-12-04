@@ -3,6 +3,7 @@ using Mariliz.Application.Engineering;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Tests.Support;
+using Mariliz.Application.Workflows;
 using Mariliz.Core.Text;
 using Mariliz.Infrastructure;
 
@@ -135,6 +136,28 @@ public class ProjectKnowledgeTests
         Assert.All(knowledge["files"]!.AsArray(), f => Assert.Equal("unknown", f!["state"]!.GetValue<string>()));
         Assert.Equal(0, runtime.ManifestCalls);
         Assert.Equal(3, knowledge["allowed"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public void Diz_quantos_arquivos_passam_do_teto_e_quais_sem_contar_o_que_ficou_de_fora()
+    {
+        using var s = new Setup(new FakeRuntime("stopped"));
+        Assert.Equal(0, s.Inspect()["cut"]!["count"]!.GetValue<int>());
+        Assert.Empty(s.Inspect()["cut"]!["examples"]!.AsArray());
+
+        var over = new string('a', KnowledgeSources.MaxChars + 1);
+        for (var i = 1; i <= ProjectKnowledgeService.MaxCutExamples + 1; i++) s.Project.Write($"docs/manual-{i}.md", over);
+        s.Project.Write("docs/no-teto.md", new string('a', KnowledgeSources.MaxChars));
+        // Passa do teto, mas a declaração do projeto já o tirou: não é arquivo cortado, é arquivo de fora.
+        s.Project.Write("docs/rascunho/gigante.md", over);
+
+        var cut = s.Inspect()["cut"]!;
+
+        Assert.Equal(ProjectKnowledgeService.MaxCutExamples + 1, cut["count"]!.GetValue<int>());
+        Assert.Equal(KnowledgeSources.MaxChars, cut["maxChars"]!.GetValue<int>());
+        var examples = cut["examples"]!.AsArray().Select(x => x!.GetValue<string>()).ToList();
+        Assert.Equal(ProjectKnowledgeService.MaxCutExamples, examples.Count);
+        Assert.All(examples, path => Assert.StartsWith("docs/manual-", path));
     }
 
     [Fact]

@@ -164,10 +164,61 @@ evidência por foco do Context Engine, porque os três buscam pelo mesmo ponto.
   executar preparação. O `bootstrap` e o hook de sessão continuam só lendo o registro, para a abertura da sessão ficar
   barata: quem atualiza é a busca.
 
-Continua valendo do diagnóstico acima: os limites de 24.000 caracteres e de 2.000 arquivos não mudaram (PB-2); não há
+**O que a primeira entrega da PB-2 mudou (dezembro de 2026).** O arquivo entra inteiro no índice e a atualização deixou de
+reler o projeto todo para descobrir que quase nada mudou.
+
+- **Arquivo inteiro.** O corte de 24.000 caracteres saiu do motor e do Python. O teto por arquivo passou a 400.000
+  caracteres (`KnowledgeSources.MaxChars`) e o de trechos por arquivo, de 80 para 8.000 (`MAX_CHUNKS` em
+  `intelligence/knowledge/chunking.py`): medido com arquivos de 400.000 caracteres, o formato comum com mais trechos
+  (declarações de uma linha) fica entre 6.000 e 7.100, e o teto só corta o arquivo fora do comum. Quem passa do teto de
+  caracteres entra pelo começo, e a tela Conhecimento diz quantos são e quais (`cut` em `engineering.knowledge`); é o aviso
+  que faltava do W0-1. O formato do índice passou a 4: na primeira atualização depois desta versão o índice de cada projeto
+  é refeito, porque um documento indexado com o teto antigo de trechos tem o mesmo hash e não seria refeito de outro jeito.
+- **O registro da leitura.** Ao lado do `refresh.json` a atualização grava o `scan.json`: caminho e hash de tudo o que foi
+  para o índice, os arquivos que o conteúdo tirou (vazio, binário ou possível segredo), o commit do HEAD e os arquivos
+  alterados naquela hora (`Engineering/KnowledgeScan.cs`). Só caminhos e hashes, na pasta de dados. O registro só vale junto
+  do estado gravado com ele (o mesmo resumo das fontes), sem fonte pendente e lido com as regras de hoje; fora disso a
+  atualização relê tudo.
+- **O texto só viaja quando mudou.** A primeira rodada mandava texto de tudo o que cabia em 1,5 milhão de caracteres, e o
+  índice descartava pelo hash o que já tinha. Agora a primeira lista parte do registro e leva texto só do que mudou. Se o
+  índice não bate com o registro (um fluxo ou outra janela gravou depois), ele acusa o que falta e a rodada seguinte parte
+  do que ele tem de verdade. As rodadas seguintes de uma mesma atualização partem do que a primeira leu e só abrem o
+  arquivo cujo texto ainda falta, em vez de reler o projeto a cada rodada.
+- **Caminho rápido pelo git** (`Quality/Git/GitTrackedReader.cs`, modo `Fast` de `KnowledgeRefreshService`). O git responde
+  só pelos arquivos que rastreia e confere: um deles não é relido quando está limpo agora, estava limpo na leitura
+  anterior e nenhum commit entre os dois HEADs tocou nele. Todo o resto é relido: o que não é rastreado, o que o git ignora
+  e o índice aceita (o índice só lê o `.gitignore` da raiz), e o que foi marcado para o git não conferir
+  (`assume-unchanged`, `skip-worktree`). Os arquivos continuam sendo listados e as regras de caminho continuam sendo lidas
+  a cada vez, então quem entra, quem sai, a ordem e o limite de arquivos são os mesmos da leitura completa. São três
+  comandos de leitura (`rev-parse`, `ls-files`, `status`) e um quarto (`diff --name-only`) quando o HEAD mudou, sem travar
+  o índice do git. Sem git, fora de repositório, sem commit, com a saída incompleta ou com o commit anterior
+  desconhecido, a atualização relê tudo.
+- **A análise de arquitetura** lê arquivos que o índice nem recebe, então só fica a anterior quando a pasta de trabalho
+  está limpa nas duas leituras, não houve commit entre elas e nenhum arquivo do índice mudou. Com qualquer arquivo em
+  edição ela é refeita.
+- **Reconciliação.** A conferência completa (reler todos os arquivos) continua sendo a de quando o projeto abre, a do botão
+  "Atualizar agora" e a da rotina. O caminho rápido é usado antes de uma investigação e antes de uma busca da IDE, e vira a
+  conferência completa quando a última tem mais de 24 horas: quem usa só a IDE também reconcilia uma vez por dia.
+
+Medido num projeto de 2.000 arquivos (8,5 milhões de caracteres, repositório git de verdade, índice em dublê;
+`KnowledgeRefreshTimingTests`, uma máquina com Windows):
+
+| Situação | Antes da PB-2 | Conferência completa | Caminho rápido |
+| --- | --- | --- | --- |
+| Primeira atualização, índice vazio | 5,6 a 6,0 s; 20.424 leituras de arquivo | 2,9 s; 5.072 leituras | — |
+| Nada mudou | 0,76 a 0,84 s; 3.404 leituras | 0,92 s; 3.404 leituras | 0,24 s; 2 leituras |
+| Um arquivo mudou, sem commit | 1,5 a 1,6 s; 6.808 leituras; 349 textos enviados (1,5 milhão de caracteres) para gravar 1 documento | 0,84 a 0,91 s; 3.404 leituras; 1 texto enviado | 0,51 s; 1.405 leituras (1 do índice e 1.404 da análise de arquitetura); 1 texto enviado |
+
+No caminho rápido com um arquivo mudado, o único arquivo do índice aberto é o que mudou; as outras leituras são da análise
+de arquitetura, refeita porque há arquivo em edição. A conferência completa ficou mais lenta do que era quando nada mudou:
+ela passou a perguntar ao git o estado da pasta, que é o que permite o caminho rápido seguinte. Os tempos não incluem o
+Python (trechos e gravação no SQLite), e a tela não foi vista no aplicativo.
+
+Continua valendo do diagnóstico acima: o limite de 2.000 arquivos não mudou (segunda entrega da PB-2); não há
 observador de arquivos; a rotina só dispara com o aplicativo aberto e depois que a pessoa a criou. Dois processos gravando
 o mesmo índice ao mesmo tempo não se coordenam: mandam a mesma lista, então o resultado é o mesmo, mas um deles pode
-falhar por disputa e tentar de novo depois.
+falhar por disputa e tentar de novo depois. O que o caminho rápido não vê: uma mudança que o git também não vê num arquivo
+rastreado (conteúdo trocado com o mesmo tamanho e a mesma data). Fica até a conferência completa seguinte.
 
 ### 3.3 Duplicações a desfazer
 
@@ -459,6 +510,19 @@ Uma etapa por PR, cada uma com medição antes e depois. A ordem só muda com de
 
 PB-1 e PB-2 não dependem de decisão e valem sozinhas. PB-3 e PB-4 são independentes entre si.
 
+**Estado da PB-2.** Primeira entrega feita: arquivo inteiro com aviso de corte, registro da leitura e caminho rápido pelo
+git (seção 3.2). Os três aceites estão cobertos: "mudar 1 arquivo num projeto de 2.000 toca 1 documento, com o tempo
+medido" por `KnowledgeRefreshTimingTests` (um texto viaja, um documento é gravado) e pelas regras em
+`KnowledgeRefreshFastPathTests` e `GitTrackedReaderTests`, com o git de verdade; "pergunta cuja resposta está no fim de um
+arquivo longo é achada" por `intelligence/tests/test_whole_file.py`; "Recall@5 não piora" pela medição com
+`evaluations/project_recall.py` (0,75 antes e depois; MRR de 0,4542 para 0,4750). Falta:
+
+- **Acima de 2.000 arquivos.** A atualização em segundo plano, com orçamento próprio e progresso na tela. O limite de
+  arquivos continua em 2.000 e o resto continua de fora, dito na tela.
+- A rodada no aplicativo com um projeto real: o aviso de corte na tela Conhecimento, a primeira atualização refazendo o
+  índice e uma busca da IDE pelo caminho rápido.
+- O tempo com o Python de verdade num projeto grande: a medição usa o índice em dublê.
+
 **Estado da PB-1.** Entregue na primeira parte: a atualização fora do fluxo, a função única de fontes, a última
 conferência na tela Conhecimento e a data de indexação e a classificação em `search_project`. Entregue na segunda parte
 (PB-1b): um índice por projeto, o estado do índice no `bootstrap` e a conferência periódica como rotina (seção 3.2). Os dois
@@ -493,7 +557,7 @@ O que este plano absorve de outros roadmaps, para não haver dois itens para o m
 | --- | --- | --- |
 | Cada projeto com contexto e memória persistentes | Sim | — |
 | Compreender a estrutura e os relacionamentos | Parcial: estrutura sim, relações não | PB-3 |
-| Alterações refletidas incrementalmente | Parcial: ao abrir o projeto no aplicativo, no botão da tela, antes de uma investigação, na rotina de intervalo, quando um fluxo roda e, com o aplicativo fechado, antes de uma busca da IDE; sem observador de arquivos | PB-2 |
+| Alterações refletidas incrementalmente | Sim até 2.000 arquivos: ao abrir o projeto no aplicativo, no botão da tela, antes de uma investigação, na rotina de intervalo, quando um fluxo roda e, com o aplicativo fechado, antes de uma busca da IDE; o arquivo entra inteiro e o que não mudou não é relido (caminho rápido pelo git). Sem observador de arquivos, por decisão | PB-2, segunda entrega (acima de 2.000 arquivos) |
 | Histórico de desenvolvimento contextualizando decisões | Não | PB-4 |
 | Recuperar o que importa sem analisar o projeto de novo | Sim para a busca; a análise de arquitetura relê tudo | PB-3 |
 | Context Engineering seleciona o relevante por solicitação | Sim por intenção e foco; não por tipo de pergunta | PB-5 |

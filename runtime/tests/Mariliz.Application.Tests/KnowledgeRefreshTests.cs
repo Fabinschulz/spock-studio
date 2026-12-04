@@ -128,7 +128,7 @@ public class KnowledgeRefreshTests
     public void Projeto_que_nao_cabe_em_uma_rodada_converge_em_varias()
     {
         using var s = new Setup();
-        // 70 arquivos no teto de 24 mil caracteres passam do 1,5 milhão que uma rodada leva.
+        // 70 arquivos de uns 27 mil caracteres passam do 1,5 milhão que uma rodada leva.
         for (var i = 0; i < 70; i++)
             s.Project.Write($"docs/guia-{i:00}.md", string.Concat(Enumerable.Repeat($"Linha de texto comum do guia {i}, sem nada de especial.\n", 480)));
 
