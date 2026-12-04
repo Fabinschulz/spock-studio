@@ -1,0 +1,247 @@
+"""O mapa estrutural do projeto: o que cada arquivo oferece e do que ele depende, tirado do próprio texto, sem modelo.
+
+Cada arquivo gera as suas linhas sozinho (``extract``), sem olhar os outros: ele diz por quais chaves pode ser achado
+(``provides``) e quais chaves procura (``edges``). Quem liga uma ponta à outra é a consulta (``knowledge.graph``), então
+reindexar um arquivo refaz só as linhas dele.
+
+Chaves:
+
+- ``path:<caminho sem extensão>``: import relativo de TypeScript, JavaScript e Python, e o alias ``@/`` da pasta ``src``.
+- ``py:<módulo.pontuado>``: import absoluto de Python. O arquivo oferece todos os sufixos do próprio caminho, porque a raiz
+  dos imports não está escrita em lugar nenhum.
+- ``cs:<Tipo>`` com o namespace no escopo: em C# a dependência é o tipo citado com o namespace dele à vista.
+- ``jvm:<pacote>.<Tipo>``: import de Java e Kotlin.
+- ``name:<nome>``: a convenção de nome que liga o teste ao arquivo testado.
+"""
+
+from __future__ import annotations
+
+import ast
+import posixpath
+import re
+import sys
+from dataclasses import dataclass, field
+
+from knowledge.chunking import is_test_path, language_of
+
+IMPORTS = "imports"
+USES = "uses"
+TESTS = "tests"
+
+# Um arquivo gerado com milhares de nomes não pode encher o mapa sozinho.
+MAX_EDGES = 400
+_PY_SUFFIXES = 6
+_CODE = {"python", "csharp", "typescript", "javascript", "java", "kotlin"}
+_JS_EXTENSIONS = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
+_STDLIB = frozenset(getattr(sys, "stdlib_module_names", ()))
+
+# Texto e comentário saem antes de procurar nomes: "class Pedido" numa string não é dependência. A alternativa de string vem
+# junto para um // dentro de uma URL não virar comentário.
+_C_LIKE = re.compile(
+    r'"""[\s\S]*?"""|@"(?:""|[^"])*"|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|`(?:\\.|[^`\\])*`|//[^\n]*|/\*[\s\S]*?\*/'
+)
+# As strings do arquivo viram um número entre aspas antes de procurar imports: um "import x from './y'" escrito dentro de um
+# texto não é import, e o caminho de verdade é lido da lista pelo número.
+_JS_FROM = re.compile(r'\b(?:import|export)\b[^;"]*?\bfrom\s*"(\d+)"')
+_JS_BARE = re.compile(r'\bimport\s*"(\d+)"')
+_JS_CALL = re.compile(r'\b(?:import|require)\s*\(\s*"(\d+)"\s*\)')
+_CS_NAMESPACE = re.compile(r"^\s*namespace\s+([\w.]+)", re.MULTILINE)
+_CS_USING = re.compile(r"^\s*(?:global\s+)?using\s+(static\s+)?(?:(\w+)\s*=\s*)?([\w.]+)\s*;", re.MULTILINE)
+_CS_TYPE = re.compile(r"\b(?:class|record(?:\s+struct|\s+class)?|interface|struct|enum)\s+([A-Z]\w*)")
+# Os membros de um enum são nomes soltos em maiúscula, iguais a um tipo para quem só lê o texto.
+_CS_ENUM = re.compile(r"\benum\s+\w+[^{;]*\{[^}]*\}")
+# Chamada sem dono na frente é método do próprio arquivo ou herdado; com ``new`` é um tipo sendo criado.
+_CS_CALL = re.compile(r"(?<!new )(?<![\w.])[A-Z]\w*\s*(?:<[^>()]*>)?\s*\(")
+# ``Tipo Nome`` seguido de chave, ponto e vírgula, seta, igual, vírgula ou parêntese declara Nome (propriedade, campo, parâmetro).
+_CS_DECLARED = re.compile(r"(\b[A-Za-z_]\w*|[>\]?])(\s+)[A-Z]\w*(?=\s*(?:\{|;|=>|=(?!=)|,|\)))")
+_CS_NOT_A_TYPE = frozenset({
+    "new", "return", "is", "as", "throw", "case", "in", "out", "ref", "await", "not", "and", "or", "when", "where", "else",
+    "static", "readonly", "public", "private", "protected", "internal", "const", "params", "operator", "implicit", "explicit",
+    "typeof", "nameof", "class", "struct", "record", "interface", "enum", "delegate", "event", "sealed", "abstract", "partial",
+    "virtual", "override", "async", "required", "file", "unsafe", "yield", "goto", "default",
+})
+# Um tipo aparece solto no código; o que vem depois de um ponto é membro de alguém, e o que vem antes de "=" é propriedade.
+_CS_NAME = re.compile(r"(?<![\w.])([A-Z][A-Za-z0-9_]*)\b(?!\s*=(?![=>]))")
+# ``Pasta.Tipo.Membro``: o tipo vem no meio de um nome escrito com parte do namespace. O último pedaço é o membro.
+_CS_CHAIN = re.compile(r"(?<![\w.])[A-Z]\w*(?:\.[A-Z]\w*)+")
+_JVM_PACKAGE = re.compile(r"^\s*package\s+([\w.]+)", re.MULTILINE)
+_JVM_IMPORT = re.compile(r"^\s*import\s+(?:static\s+)?([\w.]+)(?:\s+as\s+\w+)?\s*;?\s*$", re.MULTILINE)
+_JVM_TYPE = re.compile(r"\b(?:class|interface|enum|record|object)\s+([A-Z]\w*)")
+_TEST_AFFIX = re.compile(r"^(?:test_)?(?P<stem>.+?)(?:_test|\.test|\.spec|Tests?|Spec)?$")
+
+
+@dataclass
+class Relations:
+    provides: list[tuple[str, str]] = field(default_factory=list)
+    edges: list[tuple[str, str]] = field(default_factory=list)
+    scopes: list[str] = field(default_factory=list)
+
+
+def extract(path: str, text: str) -> Relations:
+    language = language_of(path)
+    relations = Relations()
+    if language == "json":
+        # Um JSON é importado com a extensão escrita.
+        relations.provides.append((f"path:{path}", ""))
+        return relations
+    if language not in _CODE:
+        return relations
+    if language == "python":
+        _python(path, text, relations)
+    elif language in {"typescript", "javascript"}:
+        _javascript(path, text, relations)
+    elif language == "csharp":
+        _csharp(text, relations)
+    else:
+        _jvm(text, relations)
+    _convention(path, relations)
+    relations.provides = list(dict.fromkeys(relations.provides))
+    relations.edges = list(dict.fromkeys(relations.edges))[:MAX_EDGES]
+    relations.scopes = list(dict.fromkeys(relations.scopes))
+    return relations
+
+
+def test_stem(path: str) -> str:
+    """O nome do arquivo sem a marca de teste, em minúsculas: ``FooTests.cs``, ``foo.test.tsx`` e ``test_foo.py`` dão ``foo``."""
+    name = path.rsplit("/", 1)[-1]
+    name = name.rsplit(".", 1)[0] if "." in name else name
+    match = _TEST_AFFIX.match(name)
+    return (match.group("stem") if match else name).lower()
+
+
+def _convention(path: str, relations: Relations) -> None:
+    if is_test_path(path):
+        relations.edges.append((TESTS, f"name:{test_stem(path)}"))
+    else:
+        relations.provides.append((f"name:{_without_extension(path).rsplit('/', 1)[-1].lower()}", ""))
+
+
+def _without_extension(path: str) -> str:
+    head, _, name = path.rpartition("/")
+    name = name.rsplit(".", 1)[0] if "." in name else name
+    return f"{head}/{name}" if head else name
+
+
+def _python(path: str, text: str, relations: Relations) -> None:
+    plain = _without_extension(path)
+    parts = plain.split("/")
+    package = parts[-1] == "__init__"
+    if package:
+        parts = parts[:-1]
+        relations.provides.append((f"path:{'/'.join(parts)}", ""))
+    else:
+        relations.provides.append((f"path:{plain}", ""))
+    for size in range(1, min(len(parts), _PY_SUFFIXES) + 1):
+        relations.provides.append((f"py:{'.'.join(parts[-size:])}", ""))
+
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError, RecursionError):
+        return
+    folder = posixpath.dirname(path)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                _python_absolute(alias.name, relations)
+        elif isinstance(node, ast.ImportFrom):
+            names = [alias.name for alias in node.names if alias.name != "*"]
+            if node.level:
+                base = folder
+                for _ in range(node.level - 1):
+                    base = posixpath.dirname(base)
+                base = posixpath.join(base, *node.module.split(".")) if node.module else base
+                if node.module:
+                    relations.edges.append((IMPORTS, f"path:{base}"))
+                # ``from . import x`` importa o módulo x; ``from .m import x`` pode importar o módulo m/x ou um nome de m.
+                relations.edges.extend((IMPORTS, f"path:{posixpath.join(base, name)}") for name in names)
+            elif node.module:
+                _python_absolute(node.module, relations)
+                for name in names:
+                    _python_absolute(f"{node.module}.{name}", relations)
+
+
+def _python_absolute(module: str, relations: Relations) -> None:
+    if module.split(".", 1)[0] not in _STDLIB:
+        relations.edges.append((IMPORTS, f"py:{module}"))
+
+
+def _javascript(path: str, text: str, relations: Relations) -> None:
+    plain = _without_extension(path)
+    relations.provides.append((f"path:{plain}", ""))
+    if plain.rsplit("/", 1)[-1] == "index" and "/" in plain:
+        relations.provides.append((f"path:{plain.rsplit('/', 1)[0]}", ""))
+
+    literals: list[str] = []
+
+    def numbered(match: re.Match) -> str:
+        found = match.group(0)
+        if found.startswith("/"):
+            return " "
+        literals.append(found[1:-1])
+        return f'"{len(literals) - 1}"'
+
+    code = _C_LIKE.sub(numbered, text)
+    folder = posixpath.dirname(path)
+    for pattern in (_JS_FROM, _JS_BARE, _JS_CALL):
+        for match in pattern.finditer(code):
+            target = _specifier(folder, literals[int(match.group(1))])
+            if target:
+                relations.edges.append((IMPORTS, f"path:{target}"))
+
+
+def _specifier(folder: str, specifier: str) -> str | None:
+    if specifier.startswith(("./", "../")) or specifier in {".", ".."}:
+        target = posixpath.normpath(posixpath.join(folder, specifier))
+    elif specifier.startswith(("@/", "~/")):
+        # A convenção dos modelos de projeto: o alias aponta para a pasta ``src`` mais próxima. Sem ela, não há como saber.
+        parts = folder.split("/")
+        if "src" not in parts:
+            return None
+        root = "/".join(parts[: len(parts) - parts[::-1].index("src")])
+        target = posixpath.normpath(posixpath.join(root, specifier[2:]))
+    else:
+        return None
+    if target.startswith(".."):
+        return None
+    lowered = target.lower()
+    for extension in _JS_EXTENSIONS:
+        if lowered.endswith(extension):
+            return target[: -len(extension)]
+    return target
+
+
+def _csharp(text: str, relations: Relations) -> None:
+    code = _C_LIKE.sub(lambda match: " " if match.group(0).startswith("/") else '""', text)
+    namespaces = _CS_NAMESPACE.findall(code)
+    for namespace in namespaces:
+        parts = namespace.split(".")
+        relations.scopes.extend(".".join(parts[:size]) for size in range(len(parts), 0, -1))
+    for static, alias, name in _CS_USING.findall(code):
+        if alias:
+            continue
+        if static and "." in name:
+            # ``using static A.B.Tipo`` é uso do tipo: os membros dele passam a ser chamados sem o nome na frente.
+            namespace, _, owner = name.rpartition(".")
+            relations.scopes.append(namespace)
+            relations.edges.append((USES, f"cs:{owner}"))
+        else:
+            relations.scopes.append(name)
+    # Sem namespace escrito, o arquivo está no global, que todo arquivo enxerga.
+    relations.scopes.append("")
+
+    body = _CS_USING.sub(" ", _CS_NAMESPACE.sub(" ", code))
+    declared = set(_CS_TYPE.findall(body))
+    owner = namespaces[0] if namespaces else ""
+    relations.provides.extend((f"cs:{name}", owner) for name in declared)
+    body = _CS_CALL.sub("(", _CS_ENUM.sub(" ", body))
+    body = _CS_DECLARED.sub(lambda match: match.group(0) if match.group(1) in _CS_NOT_A_TYPE else match.group(1) + match.group(2), body)
+    names = _CS_NAME.findall(body) + [part for chain in _CS_CHAIN.findall(body) for part in chain.split(".")[1:-1]]
+    relations.edges.extend((USES, f"cs:{name}") for name in dict.fromkeys(names) if len(name) > 1 and name not in declared)
+
+
+def _jvm(text: str, relations: Relations) -> None:
+    code = _C_LIKE.sub(lambda match: " " if match.group(0).startswith("/") else '""', text)
+    package = _JVM_PACKAGE.search(code)
+    prefix = f"{package.group(1)}." if package else ""
+    relations.provides.extend((f"jvm:{prefix}{name}", "") for name in dict.fromkeys(_JVM_TYPE.findall(code)))
+    relations.edges.extend((IMPORTS, f"jvm:{name}") for name in _JVM_IMPORT.findall(code))
