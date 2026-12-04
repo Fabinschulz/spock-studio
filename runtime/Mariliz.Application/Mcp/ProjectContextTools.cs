@@ -122,7 +122,7 @@ public sealed partial class ProjectContextTools(
         OutputSchema: ProjectContextSchemas.Search());
 
     public static IReadOnlyList<McpToolInfo> Catalog { get; } =
-        [ContextBootstrapTool.Info, ListProjects, Briefing, Decisions, Search, ArchitectureReferenceTool.Info, VersionCheckTool.Info, BootTool.Info];
+        [ContextBootstrapTool.Info, ListProjects, Briefing, Decisions, Search, PromptBriefTool.Info, ArchitectureReferenceTool.Info, VersionCheckTool.Info, BootTool.Info];
 
     // O bootstrap só existe com o Context Engine montado (o modo mcp do motor sempre monta).
     public IReadOnlyList<McpTool> Tools() =>
@@ -132,6 +132,7 @@ public sealed partial class ProjectContextTools(
         McpTool.Structured(Briefing, call => Task.FromResult(RenderBriefing(call))),
         McpTool.Structured(Decisions, call => Task.FromResult(RenderDecisions(call))),
         McpTool.Structured(Search, RenderSearchAsync),
+        McpTool.Structured(PromptBriefTool.Info, RenderPromptBriefAsync),
         McpTool.Structured(ArchitectureReferenceTool.Info, call => Task.FromResult(RenderReference(call))),
         McpTool.Structured(VersionCheckTool.Info, call => Task.FromResult(RenderVersionCheck(call)))
     ];
@@ -270,6 +271,23 @@ public sealed partial class ProjectContextTools(
         if (found.Count == 0)
             return new McpReply(query is null ? $"Nenhuma decisão registrada em {project.DisplayName}." : $"Nenhuma decisão de {project.DisplayName} fala de '{query}'.", structured);
         return new McpReply(McpText.Fit(found, MaxChars, "Use 'query' ou um 'limit' menor para trazer o que falta."), structured);
+    }
+
+    // Prompt Intelligence v1: mesmo índice do search_project; o pedido original volta intacto (só redação de segredos).
+    private async Task<McpReply> RenderPromptBriefAsync(McpCall call)
+    {
+        var request = PromptBriefComposer.NormalizeRequest(McpArguments.Text(call.Arguments, "request", PromptBriefComposer.MaxRequest));
+        var limit = McpArguments.Number(call.Arguments, "limit", PromptBriefComposer.DefaultLimit, 1, PromptBriefComposer.MaxEvidence);
+        var workspace = workspaces();
+        var project = Resolve(workspace, call.Arguments);
+        if (search is null || indexRoot is null)
+            throw new McpToolException("A busca no índice não está disponível nesta instalação do Spock.", McpErrorCodes.Unavailable);
+
+        var found = await new ProjectIndexSearch(files, decisions, search, indexRoot)
+            .SearchAsync(workspace, project.ProjectId, request, limit, ProjectStacks(project.ProjectId), call.Ct);
+        var brief = PromptBriefComposer.Compose(project.ProjectId, project.DisplayName, request, found);
+        Audit(project.ProjectId, PromptBriefTool.Name, call.Client, brief.Evidence.Count, brief.Evidence.Select(item => item.Path).ToList());
+        return PromptBriefTool.Reply(brief);
     }
 
     // A conferência de cada trecho contra as regras de agora, e o que sai e o que não sai, é de ProjectIndexSearch: a evidência por foco do

@@ -31,4 +31,4 @@
 
 ## Próximo
 
-Prompt Intelligence, ou PoC embeddings se o dataset lexical pedir.
+~~Prompt Intelligence~~ **Feito (v1)** — [PROMPT_INTELLIGENCE_V1_2026-12.md](PROMPT_INTELLIGENCE_V1_2026-12.md). Em seguida: PoC embeddings se o dataset lexical pedir, ou Agent Runtime.
