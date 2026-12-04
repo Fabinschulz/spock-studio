@@ -66,7 +66,9 @@ internal static class McpEntry
             var workspace = workspaces();
             var feed = new KnowledgeFeed(new LocalProjectFilesFactory(), LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport).ExternalKnowledge,
                 new DecisionMemory(workspace, new FileDecisionStore(dataRoot)));
-            return new KnowledgeRefreshService(workspace, feed, runtime, runtime, refreshStore, dataRoot, clock).RefreshAsync(projectId, token);
+            // Pelo caminho rápido: a busca espera pouco, e sem o aplicativo ninguém mais confere. Uma vez por dia ele relê tudo.
+            return new KnowledgeRefreshService(workspace, feed, runtime, runtime, refreshStore, dataRoot, clock, refreshStore, new GitTrackedReader(new SystemProcessRunner()))
+                .RefreshAsync(projectId, token, KnowledgeRefreshMode.Fast);
         }, clock, audit, session.Token);
         ContextEngine ContextFactory(WorkspaceAuthorizer workspace) =>
             ContextComposition.Engine(workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition, indexed);

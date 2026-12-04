@@ -11,7 +11,10 @@ import unicodedata
 from dataclasses import dataclass, field
 
 MAX_BODY = 1600
-MAX_CHUNKS = 80
+# O arquivo chega inteiro (até 400.000 caracteres). Medido nesse tamanho, o caso comum com mais trechos é o de declarações de uma
+# linha (constantes em TypeScript, chaves de um JSON plano, membros de expressão em C#): entre 6.000 e 7.100 trechos. O teto fica
+# acima disso e só corta o arquivo patológico, de parágrafos de poucos caracteres, que sem ele passava de 130.000 trechos e 30 MiB.
+MAX_CHUNKS = 8000
 _SLUG = re.compile(r"[^0-9a-zA-Z_.\-]+")
 _IDS = re.compile(r"\b(?:REQ|AC|ADR|NFR|RF|RNF|US)-\d{1,4}\b")
 _HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
@@ -87,11 +90,12 @@ def chunk(path: str, text: str) -> list[Chunk]:
 def _finish(pieces: list[Chunk]) -> list[Chunk]:
     result: list[Chunk] = []
     used: set[str] = set()
+    following: dict[str, int] = {}
     for piece in pieces:
         for part, body in enumerate(_split(piece.body)):
             if not body.strip():
                 continue
-            anchor = _unique(piece.anchor if part == 0 else f"{piece.anchor}~{part + 1}", used)
+            anchor = _unique(piece.anchor if part == 0 else f"{piece.anchor}~{part + 1}", used, following)
             used.add(anchor)
             symbols = list(dict.fromkeys(piece.symbols + _IDS.findall(body)))
             result.append(Chunk(anchor, piece.kind, body, piece.heading, symbols, piece.start_line))
@@ -100,13 +104,15 @@ def _finish(pieces: list[Chunk]) -> list[Chunk]:
     return result
 
 
-def _unique(anchor: str, used: set[str]) -> str:
+def _unique(anchor: str, used: set[str], following: dict[str, int]) -> str:
     """Partes de um trecho longo e nomes repetidos (sobrecargas) usam o mesmo sufixo `~N`: o id é o próximo livre."""
     if anchor not in used:
         return anchor
-    number = 2
+    # A procura segue de onde parou da última vez: recomeçar do 2 a cada repetição era quadrático num arquivo de nomes iguais.
+    number = following.get(anchor, 2)
     while f"{anchor}~{number}" in used:
         number += 1
+    following[anchor] = number + 1
     return f"{anchor}~{number}"
 
 

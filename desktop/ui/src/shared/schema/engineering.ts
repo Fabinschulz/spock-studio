@@ -132,6 +132,8 @@ export const projectKnowledgeSchema = z.object({
   orphaned: z.number(),
   external: z.array(knowledgeExternalSourceSchema),
   memory: knowledgeMemorySchema,
+  /** Arquivos permitidos que passam do teto de caracteres por arquivo: o índice tem só o começo deles. */
+  cut: z.object({ count: z.number(), maxChars: z.number(), examples: z.array(z.string()) }),
   /** Nulo enquanto o índice do projeto nunca foi atualizado nesta máquina. */
   lastRefresh: knowledgeRefreshSchema.nullable().optional()
 });
