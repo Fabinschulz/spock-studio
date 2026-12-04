@@ -54,14 +54,16 @@ export function UpdatesPage() {
     }
   };
 
+  const loadedPrefs = prefs.status === 'ready' ? prefs.value : null;
+
   useEffect(() => {
-    if (autoRan.current || prefs.status !== 'ready' || !prefs.value.autoCheck) return;
+    if (autoRan.current || !loadedPrefs?.autoCheck) return;
     autoRan.current = true;
     const last = lastCheckedAt ? Date.parse(lastCheckedAt) : 0;
-    const due = !last || Date.now() - last >= prefs.value.intervalHours * 3_600_000;
-    if (due) void check();
+    const due = !last || Date.now() - last >= loadedPrefs.intervalHours * 3_600_000;
+    if (due) queueMicrotask(() => void check());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one auto-check when prefs load
-  }, [prefs.status, prefs.value, lastCheckedAt]);
+  }, [loadedPrefs, lastCheckedAt]);
 
   const intervalLabel = (hours: number) => {
     if (hours === 6) return t('updates.hours6');

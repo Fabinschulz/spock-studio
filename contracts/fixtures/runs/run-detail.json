@@ -25,6 +25,10 @@
   "pending": [],
   "notApplied": [],
   "tokens": null,
+  "trigger": null,
+  "triggerDetail": null,
+  "routineId": null,
+  "routineName": null,
   "steps": [
     {
       "id": "apply",
