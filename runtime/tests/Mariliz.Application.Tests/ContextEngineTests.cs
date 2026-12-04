@@ -29,9 +29,10 @@ public sealed class ContextEngineTests : IDisposable
 
     public void Dispose() => _h.Dispose();
 
-    private ContextEngine Engine(bool withSources = true) => new(_h.Workspace, new HarnessStatusService(_h.Workspace, new TestFilesFactory(), _h.Clock),
+    private ContextEngine Engine(bool withSources = true, IKnowledgeRefreshStore? index = null) => new(_h.Workspace,
+        new HarnessStatusService(_h.Workspace, new TestFilesFactory(), _h.Clock),
         new FileTechnologyProfileStore(_h.DataDir), new TiktokenTokenizers(), _h.Clock,
-        withSources ? _h.Hub : null, withSources ? _cloud : null);
+        withSources ? _h.Hub : null, withSources ? _cloud : null, index: index);
 
     // Harness aplicado de verdade, com uma regra editada à mão; GitHub sincronizado há dois dias; uma conta AWS com agentes.
     private async Task<ProjectIntegration> SeedAsync()
@@ -57,6 +58,45 @@ public sealed class ContextEngineTests : IDisposable
             _h.Clock.UtcNow.AddDays(-1), _h.Clock.UtcNow.AddHours(-1), null, "1"));
         store.SaveLink(new CloudProjectLink("l-aws", _h.ProjectId, "c-aws", "aws", ["aws.ec2.vpcs"], true, _h.Clock.UtcNow));
         return integration;
+    }
+
+    private sealed class IndexState(KnowledgeRefresh? last) : IKnowledgeRefreshStore
+    {
+        public KnowledgeRefreshState? Read(string projectId) => last is null ? null : new KnowledgeRefreshState("resumo", last);
+        public void Write(string projectId, KnowledgeRefreshState state) => throw new NotSupportedException();
+    }
+
+    private KnowledgeRefresh Refreshed(double hoursAgo, int pending = 0) =>
+        new(_h.ProjectId, pending > 0 ? "partial" : "upToDate", _h.Clock.UtcNow.AddHours(-hoursAgo), 12, 0, 0, pending, 12 - pending, 40, 0, true);
+
+    // PB-1: quem abre a sessão na IDE sabe se pode confiar no search_project antes de usá-lo.
+    [Fact]
+    public void O_bootstrap_diz_o_estado_do_indice_de_busca_sem_mudar_a_versao_do_pacote()
+    {
+        ContextItem Index(IKnowledgeRefreshStore store) =>
+            Assert.Single(Engine(index: store).Compose(_h.ProjectId, ContextIntents.Bootstrap).Items, item => item.Ref == "knowledge-index");
+
+        var never = Index(new IndexState(null));
+        var fresh = Index(new IndexState(Refreshed(hoursAgo: 2)));
+        var old = Index(new IndexState(Refreshed(hoursAgo: 30)));
+        var partial = Index(new IndexState(Refreshed(hoursAgo: 1, pending: 3)));
+
+        Assert.Equal((ContextFreshness.Unknown, null), (never.Freshness, never.ObservedAt));
+        Assert.Contains("ainda não montado", never.Text);
+        Assert.Equal((ContextFreshness.Fresh, _h.Clock.UtcNow.AddHours(-2)), (fresh.Freshness, fresh.ObservedAt));
+        Assert.Contains("em dia, conferido em 2026-11-10 10:00 UTC, com 12 documentos", fresh.Text);
+        Assert.Equal(ContextFreshness.Stale, old.Freshness);
+        Assert.Contains("há mais de 24 h", old.Text);
+        Assert.Equal(ContextFreshness.Stale, partial.Freshness);
+        Assert.Contains("incompleto", partial.Text);
+        Assert.Contains("3 fontes ainda por indexar", partial.Text);
+        Assert.All([never, fresh, old, partial], item => Assert.Equal(("connections", "spock", ContextClassifications.Calculated), (item.Section, item.Source, item.Classification)));
+
+        // Sem o registro (motor montado sem ele), o pacote não fala do índice; e o estado do índice é frescor, não entra na versão.
+        var without = Engine().Compose(_h.ProjectId, ContextIntents.Bootstrap);
+        Assert.DoesNotContain(without.Items, item => item.Ref == "knowledge-index");
+        Assert.Equal(without.ContextVersion, Engine(index: new IndexState(Refreshed(hoursAgo: 2))).Compose(_h.ProjectId, ContextIntents.Bootstrap).ContextVersion);
+        Assert.DoesNotContain(Engine(index: new IndexState(null)).Compose(_h.ProjectId, ContextIntents.Architecture).Items, item => item.Ref == "knowledge-index");
     }
 
     // Aceite do F2: bootstrap dentro de 1.500 tokens, cada item com origem, classificação, data e frescor.

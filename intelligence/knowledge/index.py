@@ -111,7 +111,8 @@ def sync(index_root: str, project_id: str, sources: list) -> dict:
     }
 
 
-def lexical(index_root: str, project_id: str, query: str, limit: int = 20) -> list[dict]:
+def lexical(index_root: str, project_id: str, query: str, limit: int = 20, prefixes: tuple[str, ...] | None = None) -> list[dict]:
+    """``prefixes`` restringe a busca aos documentos cujo caminho começa por um deles (ver ``_scope``)."""
     tokens = query_terms(query)
     if not tokens:
         return []
@@ -119,24 +120,33 @@ def lexical(index_root: str, project_id: str, query: str, limit: int = 20) -> li
     if not path.exists():
         return []
     match = " OR ".join(_match_term(token) for token in tokens)
+    # O id do trecho começa pelo caminho do documento (``caminho#âncora``).
+    scope, scoped = _scope("f.chunk_id", prefixes)
     with _session(path) as conn:
         try:
             rows = conn.execute(
-                """
+                f"""
                 SELECT f.chunk_id, snippet(chunks_fts, 0, '', '', '…', 12), bm25(chunks_fts, 1.0, 3.0)
                 FROM chunks_fts f
-                WHERE chunks_fts MATCH ? AND f.project_id = ?
+                WHERE chunks_fts MATCH ? AND f.project_id = ?{scope}
                 ORDER BY bm25(chunks_fts, 1.0, 3.0)
                 LIMIT ?
                 """,
-                (match, project_id, limit),
+                (match, project_id, *scoped, limit),
             ).fetchall()
         except sqlite3.OperationalError as ex:
             raise KnowledgeError("consulta inválida") from ex
         return [_hit(conn, chunk_id, round(-float(score), 4), excerpt) for chunk_id, excerpt, score in rows]
 
 
-def symbols(index_root: str, project_id: str, names: list[str], limit: int = 20, stems: list[str] | tuple[str, ...] | None = None) -> list[dict]:
+def symbols(
+    index_root: str,
+    project_id: str,
+    names: list[str],
+    limit: int = 20,
+    stems: list[str] | tuple[str, ...] | None = None,
+    prefixes: tuple[str, ...] | None = None,
+) -> list[dict]:
     """Trechos que declaram exatamente um dos nomes, ou o membro final de um nome qualificado (Charge em X.Charge).
 
     ``stems`` (ex.: ``forecast`` vindo do glossário pt↔en) acha tipos cujo nome contém o radical
@@ -149,6 +159,7 @@ def symbols(index_root: str, project_id: str, names: list[str], limit: int = 20,
     path = _index_file(index_root, project_id)
     if not path.exists():
         return []
+    scope, scoped = _scope("path", prefixes)
     with _session(path) as conn:
         ranked: dict[str, int] = {}
         if wanted:
@@ -157,21 +168,34 @@ def symbols(index_root: str, project_id: str, names: list[str], limit: int = 20,
                 f"""
                 SELECT chunk_id, MIN(CASE WHEN name IN ({marks}) THEN 0 ELSE 1 END) AS exact
                 FROM symbols
-                WHERE name IN ({marks}) OR tail IN ({marks})
+                WHERE (name IN ({marks}) OR tail IN ({marks})){scope}
                 GROUP BY chunk_id
                 """,
-                (*wanted, *wanted, *wanted),
+                (*wanted, *wanted, *wanted, *scoped),
             ):
                 ranked[chunk_id] = min(ranked.get(chunk_id, exact), exact)
         for stem in stem_list:
             pattern = f"%{stem.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')}%"
             for (chunk_id,) in conn.execute(
-                "SELECT DISTINCT chunk_id FROM symbols WHERE name LIKE ? ESCAPE '\\' LIMIT ?",
-                (pattern, limit * 2),
+                f"SELECT DISTINCT chunk_id FROM symbols WHERE name LIKE ? ESCAPE '\\'{scope} LIMIT ?",
+                (pattern, *scoped, limit * 2),
             ):
                 ranked.setdefault(chunk_id, 2)
         ordered = sorted(ranked.items(), key=lambda item: (item[1], item[0]))[:limit]
         return [_hit(conn, chunk_id, 1.0 if exact == 0 else 0.5 if exact == 1 else 0.35, None) for chunk_id, exact in ordered]
+
+
+def _scope(column: str, prefixes: tuple[str, ...] | None) -> tuple[str, list]:
+    """
+    O filtro fica no SQL, antes do limite: num projeto com milhares de trechos de código, filtrar depois deixaria de fora os
+    poucos documentos do prefixo pedido. Sem prefixos, nada é filtrado; com a lista vazia, nada passa.
+    """
+    if prefixes is None:
+        return "", []
+    if not prefixes:
+        return " AND 0", []
+    clause = " OR ".join(f"substr({column}, 1, ?) = ?" for _ in prefixes)
+    return f" AND ({clause})", [value for prefix in prefixes for value in (len(prefix), prefix)]
 
 
 def search(index_root: str, project_id: str, goal: str, limit: int = 5) -> list[dict]:

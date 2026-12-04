@@ -68,6 +68,22 @@ internal static class EngineeringSummaries
         return new CapabilitySummary(allowed == 0 ? "Nenhum arquivo do projeto pode ser lido pela IA." : $"{Plural(allowed, "arquivo", "arquivos")} que a IA pode ler no projeto.", evidence);
     }
 
+    public static CapabilitySummary KnowledgeRefresh(JsonObject result)
+    {
+        if (Text(result, "outcome") is not { } outcome || Number(result, "documents") is not { } documents) return NoData("da atualização do índice");
+        var pending = Number(result, "pending") ?? 0;
+        var headline = outcome switch
+        {
+            "partial" => $"Índice de busca atualizado em parte: {Plural(pending, "fonte ficou", "fontes ficaram")} por indexar.",
+            "updated" => "Índice de busca atualizado com o que mudou no projeto.",
+            _ => "O índice de busca já estava em dia com o projeto."
+        };
+        var evidence = new List<string> { $"{Plural(documents, "documento", "documentos")} no índice." };
+        if (Number(result, "updated") is > 0 and var updated) evidence.Add($"{Plural(updated, "fonte regravada", "fontes regravadas")}.");
+        if (Number(result, "removed") is > 0 and var removed) evidence.Add($"{Plural(removed, "fonte retirada", "fontes retiradas")} do índice.");
+        return new CapabilitySummary(headline, evidence);
+    }
+
     public static CapabilitySummary Mcp(JsonObject result)
     {
         if (Flag(result, "present") is not { } present) return NoData("do inventário de MCP");

@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Management.Assistant;
@@ -38,6 +39,12 @@ public sealed class InvestigationService
     /// </summary>
     public const int RuntimeBudgetMilliseconds = 120_000;
 
+    /// <summary>
+    /// Quanto a investigação espera o índice do projeto ficar em dia antes de começar. Projeto que não mudou responde pelo atalho, sem
+    /// subir o Python; um índice grande ainda por montar não cabe aqui, e a investigação segue com o que existe, dizendo isso.
+    /// </summary>
+    public static readonly TimeSpan MemoryRefreshBudget = TimeSpan.FromSeconds(20);
+
     private readonly ManagementAssistant _assistant;
     private readonly IntegrationHub _hub;
     private readonly WorkspaceAuthorizer _workspace;
@@ -58,7 +65,8 @@ public sealed class InvestigationService
         IModelAccess? models = null,
         ProjectTimelineService? timeline = null,
         DecisionMemory? memory = null,
-        string? indexRoot = null)
+        string? indexRoot = null,
+        KnowledgeRefreshService? knowledgeRefresh = null)
     {
         _assistant = assistant;
         _hub = hub;
@@ -67,7 +75,7 @@ public sealed class InvestigationService
         _clock = clock;
         _models = models;
         _facts = new InvestigationFacts(runs, timeline, clock);
-        _memory = new InvestigationMemory(memory, hub, indexRoot);
+        _memory = new InvestigationMemory(memory, hub, indexRoot, knowledgeRefresh);
         _journal = new InvestigationJournal(runs, workspace, clock);
     }
 
@@ -80,6 +88,8 @@ public sealed class InvestigationService
         TimeSpan.FromMilliseconds(RuntimeBudgetMilliseconds) + ModelTimeouts.Chat + TimeSpan.FromSeconds(15);
 
     internal TimeSpan Deadline { get; init; } = StandardDeadline;
+
+    internal TimeSpan RefreshBudget { get; init; } = MemoryRefreshBudget;
 
     public async Task<ProjectInvestigation> InvestigateAsync(string projectId, string question, CancellationToken ct)
     {
@@ -96,7 +106,8 @@ public sealed class InvestigationService
             var pack = Pack(projectId);
             var request = InvestigationWire.Request(investigationId, executionId, projectId, cleanQuestion, pack);
             var documents = _memory.Documents(projectId);
-            if (_memory.Request(documents) is { } memoryRequest) request["memory"] = memoryRequest;
+            var (memoryRequest, memoryLimitation) = await _memory.OpenAsync(projectId, documents, RefreshBudget, ct);
+            if (memoryRequest is not null) request["memory"] = memoryRequest;
             var grant = _models is { Configured: true } ? _models.Open(executionId, ModelPurposes.Assistant) : null;
             request["policy"]!["modelAllowed"] = grant is not null;
             request["limits"]!["maxTokens"] = grant?.TokenBudget ?? 0;
@@ -123,6 +134,7 @@ public sealed class InvestigationService
             }
 
             var result = Verify(ack, pack, investigationId, grant is not null, usage, calls, documents);
+            if (memoryLimitation is not null) result = result with { Limitations = [.. result.Limitations, memoryLimitation] };
             _hub.Audit.Record(AuditActions.InvestigationAnswered, new JsonObject
             {
                 ["projectId"] = projectId,

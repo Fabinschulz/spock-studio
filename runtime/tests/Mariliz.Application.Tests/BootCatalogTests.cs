@@ -45,8 +45,9 @@ public class BootCatalogTests
 
         Assert.NotEmpty(direct);
         Assert.All(direct, capability => Assert.True(capability.Operation <= OperationClass.Preparation, capability.Id));
-        // A preparação é só a análise, que grava o perfil na pasta de dados do Spock.
-        Assert.Equal(["engineering.analyze_project"], direct.Where(capability => capability.Operation == OperationClass.Preparation).Select(capability => capability.Id));
+        // A preparação é a análise e a atualização do índice: as duas gravam só na pasta de dados do Spock.
+        Assert.Equal(["engineering.analyze_project", "engineering.knowledge_refresh"],
+            direct.Where(capability => capability.Operation == OperationClass.Preparation).Select(capability => capability.Id));
     }
 
     [Fact]

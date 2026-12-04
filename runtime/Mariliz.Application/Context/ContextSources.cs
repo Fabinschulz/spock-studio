@@ -8,7 +8,8 @@ namespace Mariliz.Application.Context;
 
 /// <summary>
 /// De onde as intenções além do bootstrap leem o que já foi apurado. Cada fonte é opcional: sem ela, a intenção responde com a
-/// limitação dita, nunca com um pacote que finge ter dado. O bootstrap não usa nenhuma, e por isso o hook de sessão não paga por elas.
+/// limitação dita, nunca com um pacote que finge ter dado. O bootstrap não usa nenhuma, e por isso o hook de sessão não paga por elas
+/// (o estado do índice, que o bootstrap mostra, entra no ContextEngine à parte: é a leitura de um arquivo pequeno).
 /// </summary>
 /// <param name="Management">Gestão por consumidor (F4): <see cref="ContextConsumer.Ide"/> omite fonte fechada; <see cref="ContextConsumer.App"/> vê tudo. Montada só quando a intenção a pede.</param>
 /// <param name="Decisions">As decisões que a equipe registrou.</param>

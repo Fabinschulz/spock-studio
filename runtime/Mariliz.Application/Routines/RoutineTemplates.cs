@@ -13,6 +13,15 @@ public static class RoutineTemplates
                 Step("engineering.project_overview"),
                 Step("engineering.harness_status")
             ]),
+        // A conferência periódica do índice: com o gatilho de intervalo, a busca do projeto não depende de alguém abrir a tela.
+        new(
+            "tpl-knowledge-refresh",
+            "Índice de busca em dia",
+            "Confere o que mudou no projeto e atualiza o índice de busca; depois lê o estado do índice.",
+            [
+                Step("engineering.knowledge_refresh"),
+                Step("engineering.knowledge")
+            ]),
         new(
             "tpl-project-report",
             "Relatório do projeto",

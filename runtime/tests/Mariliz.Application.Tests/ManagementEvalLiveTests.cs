@@ -56,7 +56,7 @@ public class ManagementEvalLiveTests(ITestOutputHelper output)
                 var facts = scenarios[testCase["scenario"]!.GetValue<string>()]!.DeepClone().AsArray();
                 var request = new JsonObject
                 {
-                    ["schema"] = "ai.investigation.start.v2",
+                    ["schema"] = "ai.investigation.start.v3",
                     ["investigationId"] = "inv-" + Guid.NewGuid().ToString("N")[..12],
                     ["executionId"] = executionId,
                     ["projectId"] = "p-" + Guid.NewGuid().ToString("N")[..12],

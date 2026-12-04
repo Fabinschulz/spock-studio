@@ -82,6 +82,23 @@ public sealed class RoutineServiceTests : IDisposable
         Assert.Equal(2, _service.List(ProjectId).Count);
     }
 
+    // PB-1: a conferência periódica do índice é uma rotina como as outras; o intervalo é o gatilho que a pessoa escolhe.
+    [Fact]
+    public async Task O_modelo_do_indice_em_dia_atualiza_o_indice_e_depois_le_o_estado()
+    {
+        var routine = _service.CreateFromTemplate(ProjectId, "tpl-knowledge-refresh");
+        Assert.Equal(["engineering.knowledge_refresh", "engineering.knowledge"], routine.Steps.Select(step => step.CapabilityId));
+
+        var scheduled = _service.Save(ProjectId, new RoutineDraft(routine.Id, routine.Name, routine.Description, true,
+            [.. routine.Steps.Select(step => new RoutineStepDraft(step.Id, step.CapabilityId, null))], RoutineTriggers.Interval, 24));
+        var run = _service.Start(ProjectId, scheduled.Id);
+        await run.Completion!;
+
+        Assert.Equal((RoutineTriggers.Interval, 24), (scheduled.Trigger, scheduled.IntervalHours));
+        Assert.Equal(RunStates.Completed, run.State);
+        Assert.All(_runs.LoadJournal(ProjectId, run.RunId)!.Steps, step => Assert.Equal(StepStatus.Completed, step.Status));
+    }
+
     [Fact]
     public async Task Executa_os_passos_e_grava_o_diario()
     {

@@ -8,9 +8,9 @@ from typing import Callable
 
 from agents import investigation as agent
 from agents import prompts
-from contracts.investigation import MAX_SEARCHES, Fact, FactGroup, InvestigationRequest
+from contracts.investigation import MAX_SEARCHES, MEMORY_PREFIXES, Fact, FactGroup, InvestigationRequest
 from knowledge import retrieval
-from knowledge.index import KnowledgeError, chunk_bodies, sync
+from knowledge.index import KnowledgeError, chunk_bodies
 from workflows.engineering.budget import model_call
 from workflows.engineering.state import Segment, limit
 
@@ -30,7 +30,6 @@ class Run:
     segment: Segment
     # Os trechos que as buscas trouxeram viram fatos citáveis (``memory.N``); o motor confere cada um contra o documento dele.
     found: dict[str, Fact] = field(default_factory=dict)
-    synced: bool = False
 
     @property
     def facts(self) -> dict[str, Fact]:
@@ -178,11 +177,9 @@ def retrieve(state: dict, run: Run) -> dict:
     retrieved = list(state.get("retrieved") or [])
     if memory is not None and queries:
         try:
-            if not run.synced:
-                sync(memory.root, run.request.project_id, memory.documents)
-                run.synced = True
+            allowed = memory.allowed
             for query in queries:
-                hits = retrieval.search(memory.root, run.request.project_id, query, MAX_HITS)
+                hits = _authorized(retrieval.search(memory.root, run.request.project_id, query, MAX_HITS * 2, path_prefixes=MEMORY_PREFIXES), allowed)
                 bodies = chunk_bodies(memory.root, run.request.project_id, [hit["chunkId"] for hit in hits])
                 for hit in hits:
                     if any(item["chunkId"] == hit["chunkId"] for item in retrieved):
@@ -204,6 +201,14 @@ def retrieve(state: dict, run: Run) -> dict:
         f"{_count(len(queries), 'busca', 'buscas')}; {_count(len(added), 'trecho', 'trechos')}.", round=state["round"], groups=[MEMORY_GROUP], facts=added,
     )
     return state
+
+
+def _authorized(hits: list[dict], allowed: dict[str, str]) -> list[dict]:
+    """
+    O índice é o do projeto, que guarda também arquivos e o que já foi revogado até a próxima atualização: só passa o trecho de
+    um documento que o motor autorizou neste pedido, e com o mesmo hash (um texto que mudou depois de indexado não vale).
+    """
+    return [hit for hit in hits if allowed.get(hit["filePath"]) == hit["hash"]][:MAX_HITS]
 
 
 def _memory_text(hit: dict, body: str | None) -> str:
