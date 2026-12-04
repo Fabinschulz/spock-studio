@@ -136,28 +136,42 @@ def lexical(index_root: str, project_id: str, query: str, limit: int = 20) -> li
         return [_hit(conn, chunk_id, round(-float(score), 4), excerpt) for chunk_id, excerpt, score in rows]
 
 
-def symbols(index_root: str, project_id: str, names: list[str], limit: int = 20) -> list[dict]:
-    """Trechos que declaram exatamente um dos nomes, ou o membro final de um nome qualificado (Charge em X.Charge)."""
+def symbols(index_root: str, project_id: str, names: list[str], limit: int = 20, stems: list[str] | tuple[str, ...] | None = None) -> list[dict]:
+    """Trechos que declaram exatamente um dos nomes, ou o membro final de um nome qualificado (Charge em X.Charge).
+
+    ``stems`` (ex.: ``forecast`` vindo do glossário pt↔en) acha tipos cujo nome contém o radical
+    (``ForecastCalculator``), com pontuação menor que o match exato.
+    """
     wanted = [name.lower() for name in names if name]
-    if not wanted:
+    stem_list = [stem.lower() for stem in (stems or ()) if len(stem) >= 4]
+    if not wanted and not stem_list:
         return []
     path = _index_file(index_root, project_id)
     if not path.exists():
         return []
-    marks = ",".join("?" for _ in wanted)
     with _session(path) as conn:
-        rows = conn.execute(
-            f"""
-            SELECT chunk_id, MIN(CASE WHEN name IN ({marks}) THEN 0 ELSE 1 END) AS exact
-            FROM symbols
-            WHERE name IN ({marks}) OR tail IN ({marks})
-            GROUP BY chunk_id
-            ORDER BY exact, chunk_id
-            LIMIT ?
-            """,
-            (*wanted, *wanted, *wanted, limit),
-        ).fetchall()
-        return [_hit(conn, chunk_id, 1.0 if exact == 0 else 0.5, None) for chunk_id, exact in rows]
+        ranked: dict[str, int] = {}
+        if wanted:
+            marks = ",".join("?" for _ in wanted)
+            for chunk_id, exact in conn.execute(
+                f"""
+                SELECT chunk_id, MIN(CASE WHEN name IN ({marks}) THEN 0 ELSE 1 END) AS exact
+                FROM symbols
+                WHERE name IN ({marks}) OR tail IN ({marks})
+                GROUP BY chunk_id
+                """,
+                (*wanted, *wanted, *wanted),
+            ):
+                ranked[chunk_id] = min(ranked.get(chunk_id, exact), exact)
+        for stem in stem_list:
+            pattern = f"%{stem.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')}%"
+            for (chunk_id,) in conn.execute(
+                "SELECT DISTINCT chunk_id FROM symbols WHERE name LIKE ? ESCAPE '\\' LIMIT ?",
+                (pattern, limit * 2),
+            ):
+                ranked.setdefault(chunk_id, 2)
+        ordered = sorted(ranked.items(), key=lambda item: (item[1], item[0]))[:limit]
+        return [_hit(conn, chunk_id, 1.0 if exact == 0 else 0.5 if exact == 1 else 0.35, None) for chunk_id, exact in ordered]
 
 
 def search(index_root: str, project_id: str, goal: str, limit: int = 5) -> list[dict]:
@@ -190,6 +204,17 @@ def chunk_bodies(index_root: str, project_id: str, chunk_ids: list[str]) -> dict
     return bodies
 
 
+# Stopwords em português (e um pouco de inglês) que inchavam o OR do FTS e empurravam o trecho certo para fora do topo.
+_STOPWORDS = frozenset({
+    "como", "onde", "quais", "qual", "para", "pelo", "pela", "pelos", "pelas", "uma", "uns", "umas",
+    "este", "esta", "estes", "estas", "esse", "essa", "esses", "essas", "isto", "isso", "aqui", "ali",
+    "deste", "desta", "desse", "dessa", "neste", "nesta", "nesse", "nessa", "sobre", "entre", "quando",
+    "quanto", "quanta", "ainda", "depois", "antes", "cada", "todo", "toda", "todos", "todas", "mais",
+    "menos", "muito", "muita", "pouco", "sendo", "serem", "estar", "tambem", "apenas", "assim", "desde",
+    "porque", "that", "with", "from", "this", "have", "been", "were", "what", "when", "where", "which",
+})
+
+
 def query_terms(query: str) -> list[str]:
     tokens: list[str] = []
     for token in _TOKEN.findall(query or ""):
@@ -197,6 +222,8 @@ def query_terms(query: str) -> list[str]:
         if len(token) < 4 and not any(char.isupper() or char.isdigit() for char in token):
             continue
         lowered = token.lower()
+        if lowered in _STOPWORDS:
+            continue
         if lowered not in tokens:
             tokens.append(lowered)
         if len(tokens) == 12:
