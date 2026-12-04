@@ -2,11 +2,11 @@ import type { EngineClient } from '@/shared/api';
 import { useAsyncResource } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import type { KnowledgeExternalSource, KnowledgeMemory, ProjectKnowledge } from '@/shared/schema';
-import { Button, Drawer } from '@mariliz/ui-kit';
-import { useCallback, useState, type ReactNode } from 'react';
+import { Button } from '@mariliz/ui-kit';
+import { useCallback, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
-import { Disclosure, PageSection, ResourceView, StatusChip, SurfaceCard } from '@/shared/components';
+import { DetailsDrawer, Disclosure, PageSection, ResourceView, StatusChip, SurfaceCard } from '@/shared/components';
 import styles from '../project-page.module.scss';
 import { readKnowledge } from '../service/project-api';
 
@@ -194,8 +194,6 @@ function IncludedFiles({ files, allowed }: { files: ProjectKnowledge['files']; a
  * Sincronizar não autoriza alimentar o conhecimento: a decisão é de cada vínculo, na central de integrações.
  */
 function ExternalSources({ sources }: { sources: KnowledgeExternalSource[] }) {
-  const [open, setOpen] = useState(false);
-
   return (
     <KnowledgeBlock title="Fontes externas (itens sincronizados)">
       {sources.length === 0 ? (
@@ -225,36 +223,30 @@ function ExternalSources({ sources }: { sources: KnowledgeExternalSource[] }) {
             ))}
           </ul>
           <div className={styles.rowActions}>
-            <Button type="button" variant="outlined" size="small" onClick={() => setOpen(true)}>
-              O que passa a ser enviado quando uma fonte é autorizada
-            </Button>
+            <DetailsDrawer
+              trigger="O que passa a ser enviado quando uma fonte é autorizada"
+              title="Fontes externas autorizadas"
+              description="O que entra no índice e o que nunca vai ao provedor."
+            >
+              <ul className={styles.plainList}>
+                <li>
+                  De cada item vão a chave, o título, o tipo, a situação, os rótulos, as datas, o item pai, os marcos e
+                  os bloqueios.
+                </li>
+                <li>Não vão os responsáveis, descrições, comentários, endereços nem credenciais.</li>
+                <li>
+                  Quando um agente recupera um trecho, ele chega ao provedor de IA marcado como fonte externa, dentro do
+                  bloco de conteúdo, e o motor tira do texto qualquer linha com formato de segredo antes de enviar. Um
+                  item com possível segredo no título nem entra no índice.
+                </li>
+                <li>
+                  O título é escrito por terceiros: o agente é instruído a tratá-lo só como fato, e isso reduz o risco,
+                  mas nenhuma instrução o elimina.
+                </li>
+                <li>Retirar a autorização apaga os itens do índice na próxima execução, que deixa de enviá-los.</li>
+              </ul>
+            </DetailsDrawer>
           </div>
-          <Drawer
-            anchor="right"
-            open={open}
-            onClose={() => setOpen(false)}
-            title="Fontes externas autorizadas"
-            description="O que entra no índice e o que nunca vai ao provedor."
-            closeLabel="Fechar o detalhe"
-          >
-            <ul className={styles.plainList}>
-              <li>
-                De cada item vão a chave, o título, o tipo, a situação, os rótulos, as datas, o item pai, os marcos e os
-                bloqueios.
-              </li>
-              <li>Não vão os responsáveis, descrições, comentários, endereços nem credenciais.</li>
-              <li>
-                Quando um agente recupera um trecho, ele chega ao provedor de IA marcado como fonte externa, dentro do
-                bloco de conteúdo, e o motor tira do texto qualquer linha com formato de segredo antes de enviar. Um
-                item com possível segredo no título nem entra no índice.
-              </li>
-              <li>
-                O título é escrito por terceiros: o agente é instruído a tratá-lo só como fato, e isso reduz o risco,
-                mas nenhuma instrução o elimina.
-              </li>
-              <li>Retirar a autorização apaga os itens do índice na próxima execução, que deixa de enviá-los.</li>
-            </ul>
-          </Drawer>
         </>
       )}
     </KnowledgeBlock>
@@ -263,8 +255,6 @@ function ExternalSources({ sources }: { sources: KnowledgeExternalSource[] }) {
 
 /** É texto que você escreveu, então não depende da política de uma integração. */
 function DecisionMemorySection({ memory }: { memory: KnowledgeMemory }) {
-  const [open, setOpen] = useState(false);
-
   return (
     <KnowledgeBlock title="Decisões registradas (memória do projeto)">
       {memory.documents === 0 ? (
@@ -284,34 +274,28 @@ function DecisionMemorySection({ memory }: { memory: KnowledgeMemory }) {
         </p>
       )}
       <div className={styles.rowActions}>
-        <Button type="button" variant="outlined" size="small" onClick={() => setOpen(true)}>
-          O que vai de cada decisão e o que não vai
-        </Button>
+        <DetailsDrawer
+          trigger="O que vai de cada decisão e o que não vai"
+          title="Decisões como memória"
+          description="O que o índice guarda de cada decisão registrada."
+        >
+          <ul className={styles.plainList}>
+            <li>Vão o título, a data, o que foi decidido, o motivo e quantas execuções ligam à decisão.</li>
+            <li>
+              Não vão os fatos do dia (podem trazer títulos de itens que a política de integração de hoje talvez não
+              permita) nem credenciais: o motor já tira do texto o que parece segredo ao registrar.
+            </li>
+            <li>
+              Quando um agente recupera uma decisão, ela chega ao provedor de IA marcada como decisão registrada, dentro
+              do bloco de conteúdo, e vale como memória, nunca como ordem.
+            </li>
+            <li>
+              Não há interruptor por decisão: o texto é seu e vive no projeto. Se uma decisão não deve servir de
+              memória, o caminho é não registrá-la.
+            </li>
+          </ul>
+        </DetailsDrawer>
       </div>
-      <Drawer
-        anchor="right"
-        open={open}
-        onClose={() => setOpen(false)}
-        title="Decisões como memória"
-        description="O que o índice guarda de cada decisão registrada."
-        closeLabel="Fechar o detalhe"
-      >
-        <ul className={styles.plainList}>
-          <li>Vão o título, a data, o que foi decidido, o motivo e quantas execuções ligam à decisão.</li>
-          <li>
-            Não vão os fatos do dia (podem trazer títulos de itens que a política de integração de hoje talvez não
-            permita) nem credenciais: o motor já tira do texto o que parece segredo ao registrar.
-          </li>
-          <li>
-            Quando um agente recupera uma decisão, ela chega ao provedor de IA marcada como decisão registrada, dentro
-            do bloco de conteúdo, e vale como memória, nunca como ordem.
-          </li>
-          <li>
-            Não há interruptor por decisão: o texto é seu e vive no projeto. Se uma decisão não deve servir de memória,
-            o caminho é não registrá-la.
-          </li>
-        </ul>
-      </Drawer>
     </KnowledgeBlock>
   );
 }

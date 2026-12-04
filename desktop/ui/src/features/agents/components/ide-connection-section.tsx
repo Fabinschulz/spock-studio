@@ -1,5 +1,13 @@
 import type { SelectedProject } from '@/features/project-selection';
-import { CatalogCard, InlineNotice, PageSection, ResourceView, SurfaceCard, WizardSteps } from '@/shared/components';
+import {
+  CatalogCard,
+  DetailsDrawer,
+  InlineNotice,
+  PageSection,
+  ResourceView,
+  SurfaceCard,
+  WizardSteps
+} from '@/shared/components';
 import { useAsyncResource, useCopyToClipboard } from '@/shared/hooks';
 import type { IdeConnection } from '@/shared/schema';
 import { Button, DoneIcon } from '@mariliz/ui-kit';
@@ -187,13 +195,21 @@ function Setup({
               </Button>
             </div>
           </SurfaceCard>
-          <ul className={styles.tools}>
-            {connection.tools.map((tool) => (
-              <li key={tool.name}>
-                <strong>{tool.title}</strong>: {tool.description}
-              </li>
-            ))}
-          </ul>
+          <div>
+            <DetailsDrawer
+              trigger="Ver as ferramentas e o que cada uma faz"
+              title="Ferramentas que a IDE passa a enxergar"
+              description={`Todas leem só ${project.displayName}.`}
+            >
+              <ul className={styles.tools}>
+                {connection.tools.map((tool) => (
+                  <li key={tool.name}>
+                    <strong>{tool.title}</strong>: {tool.description}
+                  </li>
+                ))}
+              </ul>
+            </DetailsDrawer>
+          </div>
         </section>
       </div>
     </div>

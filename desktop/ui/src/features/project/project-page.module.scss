@@ -254,6 +254,16 @@
   }
 }
 
+// Trinta e tantos cartões em uma coluna passavam de 7.000 px; em grade, o catálogo se compara de relance.
+.catalogGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .catalogSurface {
   height: 100%;
 }

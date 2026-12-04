@@ -139,7 +139,7 @@ function CatalogBody({ catalog, projectOpen }: { catalog: HarnessCatalog; projec
       ) : (
         groups.map((group) => (
           <PageSection key={group.kind} title={group.title}>
-            <ul className={styles.rows} aria-label={group.title}>
+            <ul className={styles.catalogGrid} aria-label={group.title}>
               {group.entries.map((entry) => (
                 <EntryCard key={entry.sheet.id} entry={entry} onOpen={() => setOpened(entry)} />
               ))}
