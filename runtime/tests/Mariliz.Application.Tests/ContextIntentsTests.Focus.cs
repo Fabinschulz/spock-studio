@@ -31,11 +31,14 @@ public sealed partial class ContextIntentsTests
         public Exception? Failure { get; init; }
         public int Calls { get; private set; }
         public JsonObject? Request { get; private set; }
+        public JsonObject? Touching { get; private set; }
 
         public Task<JsonObject> SearchKnowledgeAsync(JsonObject request, CancellationToken ct)
         {
             Calls++;
-            Request = request;
+            // O pedido de histórico (touching) vem à parte: "Request" continua sendo a busca da evidência.
+            if (request["touching"] is null) Request = request;
+            else Touching = request;
             if (Failure is not null) throw Failure;
             return Task.FromResult(new JsonObject
             {

@@ -31,6 +31,10 @@ _TECHNOLOGY_ID = re.compile(r"^[a-z0-9-]{1,40}$")
 _BLOCKED_DIRS = {
     "node_modules", "bin", "obj", ".git", "dist", "build", ".next", "target", ".venv", "venv", "__pycache__",
 }
+# Os commits do histórico do git: documentos próprios, com a sincronização própria (escopo "activity" em ``sync``).
+ACTIVITY_PREFIX = "@activity/"
+TOUCHES = "touches"
+_ACTIVITY_DAY = re.compile(r"^Data: (\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}Z)?)$", re.MULTILINE)
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
 
@@ -64,13 +68,24 @@ def indexed_at(index_root: str, project_id: str, paths: list[str]) -> dict[str, 
     return found
 
 
-def sync(index_root: str, project_id: str, sources: list) -> dict:
+def sync(index_root: str, project_id: str, sources: list, scope: str = "files", remove: tuple[str, ...] = (), keep: int = 0) -> dict:
+    """
+    No escopo ``files`` a lista é a verdade inteira dos documentos que não são commits: o que não vier nela sai. No escopo
+    ``activity`` só os commits entram e só saem os pedidos em ``remove``; ``keep``
+    apara os mais antigos. Cada escopo nunca toca nos documentos do outro: o histórico do git não é lido por quem monta a lista de
+    arquivos, e ela não pode apagá-lo.
+    """
     path = _index_file(index_root, project_id)
     _prepare_for_write(index_root, path)
+    activity = scope == "activity"
     incoming = [_source(item) for item in sources]
-    incoming = [item for item in incoming if item is not None]
+    incoming = [item for item in incoming if item is not None and item["path"].startswith(ACTIVITY_PREFIX) == activity]
     with _session(path) as conn:
-        known = {row[0]: (row[1], row[2]) for row in conn.execute("SELECT path, content_hash, version FROM documents")}
+        known = {
+            row[0]: (row[1], row[2])
+            for row in conn.execute("SELECT path, content_hash, version FROM documents")
+            if row[0].startswith(ACTIVITY_PREFIX) == activity
+        }
         seen: set[str] = set()
         updated = unchanged = pending = 0
         problems: list[str] = []
@@ -99,12 +114,16 @@ def sync(index_root: str, project_id: str, sources: list) -> dict:
                 problems.append(item["path"])
             updated += 1
         removed = 0
+        # No escopo activity só sai o que foi pedido: uma lista de commits é um acréscimo, não a lista inteira.
+        explicit = set(remove)
         for old in list(known):
-            if old in seen:
+            if old in seen or (activity and old not in explicit):
                 continue
             _begin(conn)
             _delete(conn, old)
             removed += 1
+        if activity and keep > 0:
+            removed += _trim_activity(conn, keep)
         documents = conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
         chunks = conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
         orphans = conn.execute("SELECT COUNT(*) FROM documents d WHERE NOT EXISTS (SELECT 1 FROM chunks c WHERE c.path = d.path)").fetchone()[0]
@@ -116,6 +135,28 @@ def sync(index_root: str, project_id: str, sources: list) -> dict:
         "updated": updated, "unchanged": unchanged, "removed": removed, "pending": pending,
         "documents": documents, "chunks": chunks, "truncated": truncated, "valid": not problems and orphans == 0,
     }
+
+
+def _trim_activity(conn: sqlite3.Connection, keep: int) -> int:
+    """Fica com os ``keep`` commits mais recentes (pela data do documento; empate pelo caminho) e apaga o resto."""
+    dated = []
+    for path, body in conn.execute(
+        "SELECT d.path, c.body FROM documents d JOIN chunks c ON c.path = d.path WHERE substr(d.path, 1, ?) = ? ORDER BY c.start_line",
+        (len(ACTIVITY_PREFIX), ACTIVITY_PREFIX),
+    ):
+        found = _ACTIVITY_DAY.search(body)
+        dated.append((found.group(1) if found else "", path))
+    paths = {}
+    for day, path in dated:
+        paths.setdefault(path, day)
+    if len(paths) <= keep:
+        return 0
+    ordered = sorted(paths.items(), key=lambda item: (item[1], item[0]), reverse=True)
+    stale = [path for path, _ in ordered[keep:]]
+    _begin(conn)
+    for path in stale:
+        _delete(conn, path)
+    return len(stale)
 
 
 def lexical(index_root: str, project_id: str, query: str, limit: int = 20, prefixes: tuple[str, ...] | None = None) -> list[dict]:
@@ -198,7 +239,8 @@ def _scope(column: str, prefixes: tuple[str, ...] | None) -> tuple[str, list]:
     poucos documentos do prefixo pedido. Sem prefixos, nada é filtrado; com a lista vazia, nada passa.
     """
     if prefixes is None:
-        return "", []
+        # Os commits só entram numa busca que os pede (``touching``): numa busca comum, a mensagem de um commit tiraria o trecho do arquivo.
+        return f" AND substr({column}, 1, ?) <> ?", [len(ACTIVITY_PREFIX), ACTIVITY_PREFIX]
     if not prefixes:
         return " AND 0", []
     clause = " OR ".join(f"substr({column}, 1, ?) = ?" for _ in prefixes)
@@ -333,6 +375,9 @@ def _source(item: object) -> dict | None:
     text = item.get("text")
     if isinstance(text, str) and text.strip() and "\0" not in text:
         source["text"] = text[:MAX_TEXT_CHARS]
+    touches = item.get("touches")
+    if isinstance(touches, list):
+        source["touches"] = [path for path in touches if isinstance(path, str) and path][:200]
     return source
 
 
@@ -513,6 +558,8 @@ def _replace(conn: sqlite3.Connection, project_id: str, item: dict, version: int
     conn.executemany("INSERT INTO provides(key, scope, path) VALUES (?, ?, ?)", [(key, scope, item["path"]) for key, scope in relations.provides])
     conn.executemany("INSERT INTO edges(source, kind, target) VALUES (?, ?, ?)", [(item["path"], kind, target) for kind, target in relations.edges])
     conn.executemany("INSERT INTO scopes(path, namespace) VALUES (?, ?)", [(item["path"], namespace) for namespace in relations.scopes])
+    # O commit aponta para os arquivos que tocou: o alvo é o caminho cru, que nenhuma chave de ``provides`` usa (todas têm prefixo).
+    conn.executemany("INSERT INTO edges(source, kind, target) VALUES (?, ?, ?)", [(item["path"], TOUCHES, target) for target in item.get("touches", ())])
     return written
 
 

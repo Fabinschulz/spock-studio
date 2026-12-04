@@ -77,7 +77,8 @@ var decisionMemory = new DecisionMemory(engine.Workspace, decisionStore);
 var knowledgeRefreshStore = new FileKnowledgeRefreshStore(engine.DataRoot);
 // A mesma lista de fontes do fluxo (WorkflowContextBuilder): quem sincroniza apaga do índice o que não veio na lista.
 var knowledgeRefresh = new KnowledgeRefreshService(engine.Workspace, new KnowledgeFeed(engine.Files, integrations.ExternalKnowledge, decisionMemory),
-    aiRuntime, aiRuntime, knowledgeRefreshStore, engine.DataRoot, engine.Clock, knowledgeRefreshStore, new GitTrackedReader(engine.Runner));
+    aiRuntime, aiRuntime, knowledgeRefreshStore, engine.DataRoot, engine.Clock, knowledgeRefreshStore, new GitTrackedReader(engine.Runner),
+    new GitHistoryReader(engine.Runner));
 var workflowContext = new WorkflowContextBuilder(engine.Workspace, aiRuntime, engine.Files, engine.Runner, engine.DataRoot, integrations.ExternalKnowledge,
     decisionMemory, knowledgeRefresh);
 var permissionRules = new FilePermissionRuleStore(engine.DataRoot, integrations.Audit);
