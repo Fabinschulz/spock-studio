@@ -4,7 +4,7 @@ import knowledgeFixture from '@contracts/fixtures/engineering/knowledge.json';
 import revisionsFixture from '@contracts/fixtures/engineering/revisions.json';
 import profileFixture from '@contracts/fixtures/engineering/profile.json';
 
-import type { EngineClient } from '@/shared/api';
+import { EngineError, type EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -72,6 +72,7 @@ function clientWith(
       if (method === 'harness.runs') return schema.parse({ runs });
       if (method === 'engineering.profile') return schema.parse({ profile: stored, compatibility });
       if (method === 'engineering.knowledge') return schema.parse(knowledge);
+      if (method === 'engineering.knowledge.refresh') return schema.parse(knowledgeFixture.lastRefresh);
       if (method === 'engineering.harness') return schema.parse(harnessFixture);
       if (method === 'engineering.revisions') return schema.parse(revisionsFixture);
       if (method === 'permission.rule.list') return schema.parse({ rules: [] });
@@ -248,6 +249,75 @@ describe('Projeto · conhecimento', () => {
     expect(within(knowledge).getByText('src/App.cs').closest('li')).toHaveTextContent(
       'src/App.cs (mudou desde a indexação)'
     );
+  });
+
+  describe('atualização do índice', () => {
+    const openSection = async (client: EngineClient) => {
+      renderPage(client, project, KnowledgePage);
+      return (await screen.findByRole('heading', { name: 'Conhecimento do projeto' })).closest('section')!;
+    };
+
+    it('mostra quando o índice foi conferido e o tamanho dele', async () => {
+      const section = await openSection(clientWith([], true, knowledgeFixture));
+
+      expect(
+        await within(section).findByText(/Última conferência do índice: .+ 3 documentos em 7 trechos\./)
+      ).toBeTruthy();
+    });
+
+    it('sem atualização nesta máquina, diz que o índice ainda não foi montado', async () => {
+      const section = await openSection(clientWith([], true, { ...knowledgeFixture, lastRefresh: null }));
+
+      expect(await within(section).findByText(/ainda não foi montado nesta máquina/)).toBeTruthy();
+    });
+
+    it('avisa quando sobrou fonte mudada fora do índice', async () => {
+      const section = await openSection(
+        clientWith([], true, {
+          ...knowledgeFixture,
+          lastRefresh: { ...knowledgeFixture.lastRefresh, outcome: 'partial', pending: 2, truncated: 1 }
+        })
+      );
+
+      const line = await within(section).findByText(/Última conferência do índice/);
+      expect(line).toHaveTextContent('2 fontes mudadas ainda estão fora do índice.');
+      expect(line).toHaveTextContent('1 documento perdeu o fim por passar do teto de trechos por arquivo.');
+    });
+
+    it('"Atualizar agora" pede a atualização, conta o resultado e lê a visão de novo', async () => {
+      const client = clientWith([], true, knowledgeFixture);
+      const section = await openSection(client);
+      await within(section).findByText(/Última conferência do índice/);
+      const reads = () => vi.mocked(client.request).mock.calls.filter(([method]) => method === 'engineering.knowledge');
+      const before = reads().length;
+
+      await userEvent.click(within(section).getByRole('button', { name: 'Atualizar agora' }));
+
+      expect(await within(section).findByText('Índice atualizado: 2 documentos gravados, 1 removido.')).toBeTruthy();
+      expect(client.request).toHaveBeenCalledWith(
+        'engineering.knowledge.refresh',
+        { projectId: project.projectId },
+        expect.anything()
+      );
+      expect(reads().length).toBe(before + 1);
+    });
+
+    it('a falha da atualização aparece com o motivo e a visão continua na tela', async () => {
+      const client = clientWith([], true, knowledgeFixture);
+      const request = vi.mocked(client.request).getMockImplementation()!;
+      vi.mocked(client.request).mockImplementation(async (method, params, schema) => {
+        if (method === 'engineering.knowledge.refresh')
+          throw new EngineError('AI_RUNTIME_UNAVAILABLE', 'A inteligência local não está disponível nesta máquina.');
+        return request(method, params, schema);
+      });
+      const section = await openSection(client);
+      await within(section).findByText(/Última conferência do índice/);
+
+      await userEvent.click(within(section).getByRole('button', { name: 'Atualizar agora' }));
+
+      expect(await within(section).findByText('A inteligência local não está disponível nesta máquina.')).toBeTruthy();
+      expect(within(section).getByText(/3 arquivos podem alimentar o contexto dos agentes/)).toBeTruthy();
+    });
   });
 
   describe('decisões como memória', () => {

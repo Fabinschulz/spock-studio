@@ -96,6 +96,22 @@ export const knowledgeMemorySchema = z.object({
   outdated: z.number()
 });
 
+/** A última vez que o motor conferiu as fontes contra o índice. `partial`: sobrou fonte mudada fora do índice. */
+export const knowledgeRefreshSchema = z.object({
+  projectId: z.string(),
+  outcome: z.enum(['upToDate', 'updated', 'partial']),
+  refreshedAt: z.string(),
+  sources: z.number(),
+  updated: z.number(),
+  removed: z.number(),
+  pending: z.number(),
+  documents: z.number(),
+  chunks: z.number(),
+  /** Documentos que bateram no teto de trechos e perderam o fim. */
+  truncated: z.number(),
+  valid: z.boolean()
+});
+
 /** Só caminhos e tamanhos: o conteúdo não sai do motor. */
 export const projectKnowledgeSchema = z.object({
   projectId: z.string(),
@@ -115,7 +131,9 @@ export const projectKnowledgeSchema = z.object({
   pending: z.number(),
   orphaned: z.number(),
   external: z.array(knowledgeExternalSourceSchema),
-  memory: knowledgeMemorySchema
+  memory: knowledgeMemorySchema,
+  /** Nulo enquanto o índice do projeto nunca foi atualizado nesta máquina. */
+  lastRefresh: knowledgeRefreshSchema.nullable().optional()
 });
 
 const architectureFindingSchema = z.object({
@@ -266,6 +284,7 @@ export type ArchitectureFinding = z.infer<typeof architectureFindingSchema>;
 export type KnowledgeMemory = z.infer<typeof knowledgeMemorySchema>;
 export type KnowledgeExternalSource = z.infer<typeof knowledgeExternalSourceSchema>;
 export type ProjectKnowledge = z.infer<typeof projectKnowledgeSchema>;
+export type KnowledgeRefresh = z.infer<typeof knowledgeRefreshSchema>;
 
 const harnessStateSchema = z.enum(['intact', 'kept', 'modified', 'outOfScope', 'missing']);
 

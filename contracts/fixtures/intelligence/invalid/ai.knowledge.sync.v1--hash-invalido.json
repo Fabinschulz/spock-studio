@@ -1,0 +1,6 @@
+{
+  "schema": "ai.knowledge.sync.v1",
+  "projectId": "p-aaaaaaaaaaaa",
+  "knowledgeRoot": "C:/dados/spock",
+  "sources": [{ "path": "README.md", "hash": "abc", "text": "# Loja" }]
+}

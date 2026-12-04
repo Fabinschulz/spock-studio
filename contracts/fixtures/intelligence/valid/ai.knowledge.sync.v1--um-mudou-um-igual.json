@@ -1,0 +1,9 @@
+{
+  "schema": "ai.knowledge.sync.v1",
+  "projectId": "p-aaaaaaaaaaaa",
+  "knowledgeRoot": "C:/dados/spock",
+  "sources": [
+    { "path": "README.md", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "text": "# Loja\n\nCalcula o frete." },
+    { "path": "src/App.cs", "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }
+  ]
+}

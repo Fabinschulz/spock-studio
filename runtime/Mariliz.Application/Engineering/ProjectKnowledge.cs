@@ -37,4 +37,6 @@ public sealed record ProjectKnowledge(
     int Pending,
     int Orphaned,
     IReadOnlyList<KnowledgeExternalSource> External,
-    KnowledgeMemory Memory);
+    KnowledgeMemory Memory,
+    // Nulo enquanto o índice do projeto nunca foi atualizado nesta máquina.
+    KnowledgeRefresh? LastRefresh = null);

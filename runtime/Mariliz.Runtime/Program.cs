@@ -104,7 +104,12 @@ var portfolioAssistant = new PortfolioAssistant(assistant, engine.Workspace, mod
 // Credenciais da cloud ficam onde o SDK de cada provedor as procura; a trilha é a mesma das integrações.
 var cloud = LocalCloudHub.Create(engine.DataRoot, engine.Workspace, engine.Clock, integrations.Audit);
 var iacRuntimes = composition.IacRuntimes(engine.Workspace);
-var knowledge = new ProjectKnowledgeService(engine.Workspace, engine.Files, aiRuntime, engine.DataRoot, engine.Clock, integrations.ExternalKnowledge, decisionMemory);
+var knowledgeRefreshStore = new FileKnowledgeRefreshStore(engine.DataRoot);
+var knowledge = new ProjectKnowledgeService(engine.Workspace, engine.Files, aiRuntime, engine.DataRoot, engine.Clock, integrations.ExternalKnowledge, decisionMemory,
+    knowledgeRefreshStore);
+// A mesma lista de fontes do fluxo (WorkflowContextBuilder): quem sincroniza apaga do índice o que não veio na lista.
+var knowledgeRefresh = new KnowledgeRefreshService(engine.Workspace, new KnowledgeFeed(engine.Files, integrations.ExternalKnowledge, decisionMemory),
+    aiRuntime, aiRuntime, knowledgeRefreshStore, engine.DataRoot, engine.Clock);
 var iacOperations = composition.IacOperations(iacRuntimes, engine.Workspace, cloud);
 var iacSchedules = new IacDriftScheduler(iacOperations, new FileIacDriftScheduleStore(engine.DataRoot), engine.Workspace, engine.Clock, integrations.Audit);
 var harnessStatus = new HarnessStatusService(engine.Workspace, engine.Files, engine.Clock);
@@ -147,6 +152,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     reports: new ReportService(engine.Workspace, management, decisions, engine.Store, engine.Clock),
     profiles: profiles,
     knowledge: knowledge,
+    knowledgeRefresh: knowledgeRefresh,
     harness: harnessStatus,
     revisions: harnessRevisions,
     mcp: new McpInventoryService(engine.Workspace, engine.Files), timeline: timeline, audit: audit, investigation: investigation, portfolioAssistant: portfolioAssistant,

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/intelligence/ai.knowledge.sync.v1.schema.json",
+  "title": "Motor → atualização do índice de conhecimento do projeto",
+  "description": "Atualiza o índice fora de um fluxo. sources é a lista inteira das fontes do projeto, com o texto só do que mudou desde a última indexação: o que não vier na lista sai do índice, por isso o campo é obrigatório. Não busca e não chama modelo.",
+  "type": "object",
+  "required": ["schema", "projectId", "knowledgeRoot", "sources"],
+  "properties": {
+    "schema": { "const": "ai.knowledge.sync.v1" },
+    "projectId": { "type": "string", "pattern": "^p-[0-9a-f]{12}$" },
+    "knowledgeRoot": { "type": "string", "minLength": 1 },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "hash"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "text": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
