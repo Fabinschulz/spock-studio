@@ -118,6 +118,8 @@ function KnowledgeContent({ knowledge }: { knowledge: ProjectKnowledge }) {
         {lastRefreshText(knowledge.lastRefresh ?? null)}
       </p>
 
+      {knowledge.cut.count > 0 ? <p className={styles.warning}>{cutText(knowledge.cut)}</p> : null}
+
       <ExternalSources sources={knowledge.external} />
 
       <DecisionMemorySection memory={knowledge.memory} />
@@ -385,6 +387,15 @@ function lastRefreshText(last: KnowledgeRefresh | null): string {
     );
   }
   return parts.join(' ');
+}
+
+function cutText(cut: ProjectKnowledge['cut']): string {
+  const limit = cut.maxChars.toLocaleString('pt-BR');
+  const rest = cut.count - cut.examples.length;
+  const listed = cut.examples.length === 0 ? '.' : `: ${cut.examples.join(', ')}${rest > 0 ? ` e mais ${rest}` : ''}.`;
+  return cut.count === 1
+    ? `1 arquivo passa de ${limit} caracteres e só o começo dele está na busca${listed}`
+    : `${cut.count} arquivos passam de ${limit} caracteres e só o começo deles está na busca${listed}`;
 }
 
 function indexSummary(knowledge: ProjectKnowledge): string {

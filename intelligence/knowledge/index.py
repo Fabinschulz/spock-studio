@@ -15,7 +15,10 @@ from pathlib import Path
 
 from knowledge.chunking import MAX_CHUNKS, chunk, language_of
 
-SCHEMA_VERSION = 3
+# 4: o arquivo entra inteiro. Um documento indexado com o teto antigo de trechos tem o mesmo hash e não seria refeito sem recriar as tabelas.
+SCHEMA_VERSION = 4
+# O mesmo teto do motor (KnowledgeSources.MaxChars), para quem chama sem passar por ele.
+MAX_TEXT_CHARS = 400_000
 _PROJECT_ID = re.compile(r"^p-[0-9a-f]{12}$")
 _HASH = re.compile(r"^[0-9a-f]{64}$")
 _TOKEN = re.compile(r"[^\W_]{2,}", re.UNICODE)
@@ -313,7 +316,7 @@ def _source(item: object) -> dict | None:
     source = {"path": path, "hash": digest}
     text = item.get("text")
     if isinstance(text, str) and text.strip() and "\0" not in text:
-        source["text"] = text[:24_000]
+        source["text"] = text[:MAX_TEXT_CHARS]
     return source
 
 
@@ -493,9 +496,10 @@ def _log_skipped(error: BaseException) -> None:
 
 
 def _delete(conn: sqlite3.Connection, path: str) -> None:
-    ids = [row[0] for row in conn.execute("SELECT chunk_id FROM chunks WHERE path = ?", (path,))]
-    for chunk_id in ids:
-        conn.execute("DELETE FROM chunks_fts WHERE chunk_id = ?", (chunk_id,))
+    # O FTS não tem índice por chunk_id: apagar trecho por trecho relia a tabela inteira a cada um, e um arquivo de centenas de trechos
+    # levava segundos para ser trocado. Uma passada só por documento, e nenhuma quando o documento é novo.
+    if conn.execute("SELECT 1 FROM chunks WHERE path = ? LIMIT 1", (path,)).fetchone():
+        conn.execute("DELETE FROM chunks_fts WHERE chunk_id IN (SELECT chunk_id FROM chunks WHERE path = ?)", (path,))
     conn.execute("DELETE FROM symbols WHERE path = ?", (path,))
     conn.execute("DELETE FROM chunks WHERE path = ?", (path,))
     conn.execute("DELETE FROM documents WHERE path = ?", (path,))

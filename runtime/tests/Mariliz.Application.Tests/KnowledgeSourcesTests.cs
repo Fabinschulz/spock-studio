@@ -48,6 +48,46 @@ public class KnowledgeSourcesTests
             Assert.DoesNotContain(blocked, paths);
     }
 
+    // O arquivo entra inteiro: antes, o texto era cortado em 24.000 caracteres e o fim de um arquivo longo não era achado.
+    [Fact]
+    public void Arquivo_longo_entra_inteiro_e_so_o_que_passa_do_teto_e_cortado_e_marcado()
+    {
+        using var project = new TempProject();
+        var line = "Linha comum do manual, sem nada de especial.\n";
+        var manual = string.Concat(Enumerable.Repeat(line, 2_000)) + "A resposta que fica no fim do manual.\n";
+        project.Write("docs/manual.md", manual);
+        project.Write("docs/exato.md", new string('a', KnowledgeSources.MaxChars));
+        project.Write("docs/gigante.md", new string('b', KnowledgeSources.MaxChars + 10));
+        // O par substituto (um emoji) cai bem em cima do teto: cortar no meio deixaria meia letra no fim do texto.
+        project.Write("docs/par.md", new string('c', KnowledgeSources.MaxChars - 1) + "😀 fim");
+        var files = new LocalProjectFiles(project.Root);
+
+        var evaluated = KnowledgeSources.Evaluate(files).ToDictionary(file => file.Path);
+
+        Assert.True(manual.Length > 24_000);
+        Assert.Equal(manual, evaluated["docs/manual.md"].Text);
+        Assert.False(evaluated["docs/manual.md"].Cut);
+        Assert.Equal(KnowledgeSources.MaxChars, evaluated["docs/exato.md"].Text!.Length);
+        Assert.False(evaluated["docs/exato.md"].Cut);
+        Assert.Equal(KnowledgeSources.MaxChars, evaluated["docs/gigante.md"].Text!.Length);
+        Assert.True(evaluated["docs/gigante.md"].Cut);
+        Assert.Equal(KnowledgeSources.MaxChars - 1, evaluated["docs/par.md"].Text!.Length);
+        Assert.True(evaluated["docs/par.md"].Cut);
+        Assert.EndsWith("fim do manual.\n", KnowledgeSources.Select(files, new Dictionary<string, string>()).Single(source => source.Path == "docs/manual.md").Text);
+    }
+
+    // O segredo depois do antigo corte tirava o arquivo da busca só até ali: o resto nem era olhado.
+    [Fact]
+    public void Segredo_no_fim_de_um_arquivo_longo_tira_o_arquivo_inteiro()
+    {
+        using var project = new TempProject();
+        project.Write("docs/manual.md", string.Concat(Enumerable.Repeat("Linha comum do manual, sem nada de especial.\n", 2_000)) + "token ghp_abcdefghijklmnopqrstuvwxyz0123456789\n");
+
+        var evaluated = Assert.Single(KnowledgeSources.Evaluate(new LocalProjectFiles(project.Root)));
+
+        Assert.Equal(KnowledgeSources.Exclusion.Secret, evaluated.Reason);
+    }
+
     [Fact]
     public void Include_restringe_e_mais_de_quarenta_arquivos_entram()
     {
