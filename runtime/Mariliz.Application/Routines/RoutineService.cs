@@ -124,7 +124,7 @@ public sealed class RoutineService(
             Truncate($"{source.Name} (cópia)", MaxName),
             source.Description,
             true,
-            source.Steps.Select(step => new RoutineStepDraft(null, step.CapabilityId, step.Input)).ToList(),
+            source.Steps.Select(step => new RoutineStepDraft(null, step.CapabilityId, step.Input, step.OnFailure, step.RetryLimit)).ToList(),
             source.Trigger,
             source.IntervalHours,
             source.EventKind));
@@ -156,10 +156,10 @@ public sealed class RoutineService(
             template.Name,
             template.Description,
             true,
-            template.Steps.Select(step => new RoutineStepDraft(null, step.CapabilityId, step.Input)).ToList()));
+            template.Steps.Select(step => new RoutineStepDraft(null, step.CapabilityId, step.Input, step.OnFailure, step.RetryLimit)).ToList()));
     }
 
-    public RunHandle Start(string projectId, string routineId, string? triggerOrigin = null)
+    public RunHandle Start(string projectId, string routineId, string? triggerOrigin = null, string? triggerDetail = null)
     {
         var routine = Get(projectId, routineId);
         if (!routine.Enabled) throw RoutineErrors.Disabled();
@@ -167,13 +167,18 @@ public sealed class RoutineService(
         if (!tracker.TryStart(projectId, RunKinds.Routine, out var run) || run is null) throw EngineErrors.RunInProgress();
 
         var origin = string.IsNullOrWhiteSpace(triggerOrigin) ? RoutineTriggers.Manual : triggerOrigin.Trim();
+        var detail = string.IsNullOrWhiteSpace(triggerDetail) ? null : triggerDetail.Trim();
         var journal = new RunJournal
         {
             RunId = run.RunId,
             ProjectId = projectId,
             Kind = RunKinds.Routine,
             State = RunStates.Running,
-            StartedAt = clock.UtcNow
+            StartedAt = clock.UtcNow,
+            Trigger = origin,
+            TriggerDetail = detail,
+            RoutineId = routine.Id,
+            RoutineName = routine.Name
         };
         runs.SaveJournal(journal);
         run.Recorder = evt => runs.AppendEvent(projectId, run.RunId, evt);
@@ -184,6 +189,7 @@ public sealed class RoutineService(
         {
             run.SetState(RunStates.Running, $"Rotina “{routine.Name}”.");
             var stepResults = new JsonArray();
+            var outputs = new Dictionary<string, JsonNode?>(StringComparer.Ordinal);
             try
             {
                 foreach (var step in routine.Steps)
@@ -193,13 +199,39 @@ public sealed class RoutineService(
                     if (!IsAllowedStep(capability))
                         throw RoutineErrors.Invalid($"A capacidade “{capability.Name}” não pode rodar em rotina nesta entrega.");
 
+                    var attempts = 1 + (step.OnFailure == RoutineFailurePolicies.Retry
+                        ? Math.Clamp(step.RetryLimit, 0, RoutineFailurePolicies.MaxRetryLimit)
+                        : 0);
                     var journalStep = recorder.BeginStep(step.Id, capability.Name);
-                    try
+                    Exception? lastError = null;
+                    JsonObject? payload = null;
+
+                    for (var attempt = 1; attempt <= attempts; attempt++)
                     {
-                        var parameters = step.Input.DeepClone()!.AsObject();
-                        parameters["projectId"] = projectId;
-                        var payload = await dispatch(capability.Method!, parameters, run.Cancellation.Token);
+                        try
+                        {
+                            var parameters = RoutineInputBinder.Bind(step.Input, outputs);
+                            parameters["projectId"] = projectId;
+                            payload = await dispatch(capability.Method!, parameters, run.Cancellation.Token);
+                            lastError = null;
+                            break;
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            recorder.CompleteStep(journalStep, StepStatus.Failed, "Cancelado");
+                            throw;
+                        }
+                        catch (Exception ex)
+                        {
+                            lastError = ex;
+                            if (attempt < attempts) continue;
+                        }
+                    }
+
+                    if (lastError is null && payload is not null)
+                    {
                         recorder.CompleteStep(journalStep, StepStatus.Completed, "Concluído");
+                        outputs[step.Id] = payload.DeepClone();
                         stepResults.Add(new JsonObject
                         {
                             ["id"] = step.Id,
@@ -208,37 +240,36 @@ public sealed class RoutineService(
                             ["status"] = StepStatus.Completed,
                             ["result"] = payload.DeepClone()
                         });
+                        continue;
                     }
-                    catch (OperationCanceledException)
+
+                    var failureDetail = lastError is EngineException engine ? engine.Message : "O passo falhou.";
+                    recorder.CompleteStep(journalStep, StepStatus.Failed, failureDetail);
+                    stepResults.Add(new JsonObject
                     {
-                        recorder.CompleteStep(journalStep, StepStatus.Failed, "Cancelado");
-                        throw;
-                    }
-                    catch (Exception ex)
-                    {
-                        var detail = ex is EngineException engine ? engine.Message : "O passo falhou.";
-                        recorder.CompleteStep(journalStep, StepStatus.Failed, detail);
-                        stepResults.Add(new JsonObject
-                        {
-                            ["id"] = step.Id,
-                            ["capabilityId"] = capability.Id,
-                            ["name"] = capability.Name,
-                            ["status"] = StepStatus.Failed,
-                            ["error"] = detail
-                        });
-                        Finish(journal, RunStates.Failed, detail);
-                        run.Complete(RunStates.Failed, Result(routine, journal, stepResults, detail, origin));
-                        return;
-                    }
+                        ["id"] = step.Id,
+                        ["capabilityId"] = capability.Id,
+                        ["name"] = capability.Name,
+                        ["status"] = StepStatus.Failed,
+                        ["error"] = failureDetail,
+                        ["onFailure"] = step.OnFailure
+                    });
+
+                    if (step.OnFailure == RoutineFailurePolicies.Continue)
+                        continue;
+
+                    Finish(journal, RunStates.Failed, failureDetail);
+                    run.Complete(RunStates.Failed, Result(routine, journal, stepResults, failureDetail, origin, detail));
+                    return;
                 }
 
                 Finish(journal, RunStates.Completed, null);
-                run.Complete(RunStates.Completed, Result(routine, journal, stepResults, null, origin));
+                run.Complete(RunStates.Completed, Result(routine, journal, stepResults, null, origin, detail));
             }
             catch (OperationCanceledException)
             {
                 Finish(journal, RunStates.Cancelled, null);
-                run.Complete(RunStates.Cancelled, Result(routine, journal, stepResults, null, origin));
+                run.Complete(RunStates.Cancelled, Result(routine, journal, stepResults, null, origin, detail));
             }
         });
 
@@ -253,7 +284,8 @@ public sealed class RoutineService(
         runs.SaveJournal(journal);
     }
 
-    private static JsonObject Result(RoutineDefinition routine, RunJournal journal, JsonArray steps, string? error, string triggerOrigin) => new()
+    private static JsonObject Result(RoutineDefinition routine, RunJournal journal, JsonArray steps, string? error, string triggerOrigin,
+        string? triggerDetail) => new()
     {
         ["runId"] = journal.RunId,
         ["kind"] = RunKinds.Routine,
@@ -261,6 +293,7 @@ public sealed class RoutineService(
         ["routineName"] = routine.Name,
         ["routineVersion"] = routine.Version,
         ["trigger"] = triggerOrigin,
+        ["triggerDetail"] = triggerDetail,
         ["outcome"] = journal.State,
         ["error"] = error,
         ["steps"] = steps.DeepClone()
@@ -309,11 +342,20 @@ public sealed class RoutineService(
 
             var id = string.IsNullOrWhiteSpace(draft.Id) ? "step-" + Guid.NewGuid().ToString("N")[..10] : draft.Id.Trim();
             if (!seen.Add(id)) throw RoutineErrors.Invalid("Há passos com o mesmo identificador.");
+            var onFailure = string.IsNullOrWhiteSpace(draft.OnFailure) ? RoutineFailurePolicies.Stop : draft.OnFailure.Trim();
+            if (!RoutineFailurePolicies.All.Contains(onFailure))
+                throw RoutineErrors.Invalid("Política de falha desconhecida. Use stop, continue ou retry.");
+            var retryLimit = draft.RetryLimit ?? 0;
+            if (retryLimit is < 0 or > RoutineFailurePolicies.MaxRetryLimit)
+                throw RoutineErrors.Invalid($"retryLimit aceita de 0 a {RoutineFailurePolicies.MaxRetryLimit}.");
+            if (onFailure != RoutineFailurePolicies.Retry) retryLimit = 0;
             steps.Add(new RoutineStep
             {
                 Id = id,
                 CapabilityId = capability.Id,
-                Input = draft.Input?.DeepClone()?.AsObject() ?? new JsonObject()
+                Input = draft.Input?.DeepClone()?.AsObject() ?? new JsonObject(),
+                OnFailure = onFailure,
+                RetryLimit = retryLimit
             });
         }
         return steps;
@@ -350,7 +392,12 @@ public sealed record RoutineDraft(
     int? IntervalHours = null,
     string? EventKind = null);
 
-public sealed record RoutineStepDraft(string? Id, string? CapabilityId, JsonObject? Input);
+public sealed record RoutineStepDraft(
+    string? Id,
+    string? CapabilityId,
+    JsonObject? Input,
+    string? OnFailure = null,
+    int? RetryLimit = null);
 
 public static class RoutineErrors
 {

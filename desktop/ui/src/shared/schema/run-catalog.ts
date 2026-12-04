@@ -51,7 +51,11 @@ export const runItemSchema = z.object({
   operations: z.number(),
   pending: z.number(),
   notApplied: z.number(),
-  tokens: z.number().nullable()
+  tokens: z.number().nullable(),
+  trigger: z.string().nullable().optional(),
+  triggerDetail: z.string().nullable().optional(),
+  routineId: z.string().nullable().optional(),
+  routineName: z.string().nullable().optional()
 });
 
 export const runListSchema = z.object({

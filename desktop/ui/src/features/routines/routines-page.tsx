@@ -16,6 +16,7 @@ import { executionPath } from '@/shared/routing';
 import { useLocale } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 import type { Routine, RoutineStepOption, RoutineTemplate } from '@/shared/schema';
+import { runListSchema } from '@/shared/schema';
 import { Button, SelectField, TextField } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router';
@@ -27,6 +28,7 @@ type Hub = {
   routines: Routine[];
   templates: RoutineTemplate[];
   steps: RoutineStepOption[];
+  stats: { total: number; completed: number; failed: number; origins: Record<string, number> };
 };
 
 export function RoutinesPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
@@ -39,19 +41,46 @@ export function RoutinesPage({ client, project }: { client: EngineClient; projec
       </Page>
     );
   }
-  return <ProjectRoutines key={project.projectId} api={api} project={project} />;
+  return <ProjectRoutines key={project.projectId} api={api} client={client} project={project} />;
 }
 
-function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedProject }) {
+function ProjectRoutines({
+  api,
+  client,
+  project
+}: {
+  api: RoutineApi;
+  client: EngineClient;
+  project: SelectedProject;
+}) {
   const { t } = useLocale();
   const load = useCallback(async (): Promise<Hub> => {
-    const [routines, templates, steps] = await Promise.all([
+    const [routines, templates, steps, runs] = await Promise.all([
       api.list(project.projectId),
       api.templates(),
-      api.stepCatalog()
+      api.stepCatalog(),
+      client.request(
+        'run.list',
+        { projectId: project.projectId, kinds: ['routine'], limit: 50 },
+        runListSchema
+      )
     ]);
-    return { routines, templates, steps };
-  }, [api, project.projectId]);
+    const origins: Record<string, number> = {};
+    let completed = 0;
+    let failed = 0;
+    for (const run of runs.runs) {
+      const origin = run.triggerDetail || run.trigger || 'manual';
+      origins[origin] = (origins[origin] ?? 0) + 1;
+      if (run.state.startsWith('completed')) completed += 1;
+      if (run.state === 'failed') failed += 1;
+    }
+    return {
+      routines,
+      templates,
+      steps,
+      stats: { total: runs.runs.length, completed, failed, origins }
+    };
+  }, [api, client, project.projectId]);
   const hub = useAsyncResource(load);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -205,13 +234,15 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
                       }))
                     }
                     options={[
-                      { value: 'sync.finished', label: 'Sincronização concluída' },
-                      { value: 'iac.drift.found', label: 'Desvio de infraestrutura encontrado' },
-                      { value: 'run.failed', label: 'Execução falhou' }
+                      { value: 'sync.finished', label: t('routines.eventSync') },
+                      { value: 'iac.drift.found', label: t('routines.eventDrift') },
+                      { value: 'run.failed', label: t('routines.eventRunFailed') },
+                      { value: 'run.completed', label: t('routines.eventRunCompleted') }
                     ]}
                   />
                 ) : null}
                 <p className={styles.meta}>{t('routines.keepOpen')}</p>
+                <InlineNotice tone="info">{t('routines.bindingHint')}</InlineNotice>
                 <div className={styles.steps}>
                   {draft.steps.map((step, index) => (
                     <div key={`${step.capabilityId}-${index}`} className={styles.stepRow}>
@@ -230,6 +261,32 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
                           value: option.capabilityId,
                           label: option.name
                         }))}
+                      />
+                      <SelectField
+                        label={t('routines.onFailure')}
+                        value={step.onFailure ?? 'stop'}
+                        onChange={(event) =>
+                          setDraft((current) => ({
+                            ...current,
+                            steps: current.steps.map((item, itemIndex) =>
+                              itemIndex === index
+                                ? {
+                                    ...item,
+                                    onFailure: String(event.target.value) as NonNullable<
+                                      RoutineDraftInput['steps'][number]['onFailure']
+                                    >,
+                                    retryLimit:
+                                      String(event.target.value) === 'retry' ? (item.retryLimit ?? 1) : 0
+                                  }
+                                : item
+                            )
+                          }))
+                        }
+                        options={[
+                          { value: 'stop', label: t('routines.onFailureStop') },
+                          { value: 'continue', label: t('routines.onFailureContinue') },
+                          { value: 'retry', label: t('routines.onFailureRetry') }
+                        ]}
                       />
                       <Button
                         type="button"
@@ -281,6 +338,21 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
                   ) : null}
                 </div>
               </form>
+            </PageSection>
+
+            <PageSection title={t('routines.sectionStats')}>
+              <p className={styles.meta}>
+                {t('routines.statsRuns', { count: String(value.stats.total) })} ·{' '}
+                {t('routines.statsSuccess', { count: String(value.stats.completed) })} ·{' '}
+                {t('routines.statsFailed', { count: String(value.stats.failed) })}
+              </p>
+              {Object.keys(value.stats.origins).length > 0 ? (
+                <ul className={styles.meta}>
+                  {Object.entries(value.stats.origins).map(([origin, count]) => (
+                    <li key={origin}>{t('routines.statsOrigin', { origin: `${origin} (${count})` })}</li>
+                  ))}
+                </ul>
+              ) : null}
             </PageSection>
 
             <PageSection title={t('routines.sectionRun')} description="As rotinas salvas deste projeto.">
@@ -417,7 +489,9 @@ function toDraft(routine: Routine): RoutineDraftInput {
     steps: routine.steps.map((step) => ({
       id: step.id,
       capabilityId: step.capabilityId,
-      input: step.input
+      input: step.input,
+      onFailure: step.onFailure,
+      retryLimit: step.retryLimit
     }))
   };
 }
@@ -428,6 +502,7 @@ function triggerLabel(routine: Routine): string {
     if (routine.eventKind === 'sync.finished') return 'após sincronizar';
     if (routine.eventKind === 'iac.drift.found') return 'quando há desvio';
     if (routine.eventKind === 'run.failed') return 'quando uma execução falha';
+    if (routine.eventKind === 'run.completed') return 'quando uma execução conclui';
     return 'por evento';
   }
   return 'manual';

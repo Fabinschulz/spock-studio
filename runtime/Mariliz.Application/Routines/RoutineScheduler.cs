@@ -36,16 +36,16 @@ public sealed class RoutineScheduler(RoutineService routines, IRoutineStore stor
                      && item.Trigger == RoutineTriggers.Event
                      && item.EventKind == eventKind))
         {
-            if (TryStart(routine, RoutineTriggers.Event)) ran++;
+            if (TryStart(routine, RoutineTriggers.Event, eventKind)) ran++;
         }
         return ran;
     }
 
-    private bool TryStart(RoutineDefinition routine, string triggerOrigin)
+    private bool TryStart(RoutineDefinition routine, string triggerOrigin, string? triggerDetail = null)
     {
         try
         {
-            var run = routines.Start(routine.ProjectId, routine.Id, triggerOrigin);
+            var run = routines.Start(routine.ProjectId, routine.Id, triggerOrigin, triggerDetail);
             MarkTriggered(routine);
             // A execução segue em background no RunHandle; só registramos o disparo.
             _ = run.Completion;
