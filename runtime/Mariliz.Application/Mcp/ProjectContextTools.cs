@@ -30,7 +30,8 @@ public sealed partial class ProjectContextTools(
     IAuditLog? audit = null,
     Func<WorkspaceAuthorizer, ManagementService>? management = null,
     Func<WorkspaceAuthorizer, ContextEngine>? context = null,
-    IdeIndexRefresh? upkeep = null)
+    IdeIndexRefresh? upkeep = null,
+    Registry.IKnowledgeStore? registry = null)
 {
     public const int DefaultBriefingChars = 6000;
     public const int MinChars = 1000;
@@ -286,7 +287,7 @@ public sealed partial class ProjectContextTools(
         if (search is null || indexRoot is null)
             throw new McpToolException("A busca no índice não está disponível nesta instalação do Spock.", McpErrorCodes.Unavailable);
 
-        var found = await new ProjectIndexSearch(files, decisions, search, indexRoot)
+        var found = await new ProjectIndexSearch(files, decisions, search, indexRoot, registry)
             .SearchAsync(workspace, project.ProjectId, request, limit, ProjectStacks(project.ProjectId), call.Ct);
         var brief = PromptBriefComposer.Compose(project.ProjectId, project.DisplayName, request, found);
         Audit(project.ProjectId, PromptBriefTool.Name, call.Client, brief.Evidence.Count, brief.Evidence.Select(item => item.Path).ToList());
@@ -303,7 +304,7 @@ public sealed partial class ProjectContextTools(
         var project = Resolve(workspace, call.Arguments);
         if (search is null || indexRoot is null) throw new McpToolException("A busca no índice não está disponível nesta instalação do Spock.", McpErrorCodes.Unavailable);
 
-        var found = await new ProjectIndexSearch(files, decisions, search, indexRoot).SearchAsync(workspace, project.ProjectId, query, limit, ProjectStacks(project.ProjectId), call.Ct);
+        var found = await new ProjectIndexSearch(files, decisions, search, indexRoot, registry).SearchAsync(workspace, project.ProjectId, query, limit, ProjectStacks(project.ProjectId), call.Ct);
         var state = upkeep?.State(project.ProjectId) ?? IdeIndexState.NotChecked;
         JsonObject Structured(IReadOnlyList<JsonNode> shown, int hidden, bool cut) => new()
         {
@@ -366,6 +367,7 @@ public sealed partial class ProjectContextTools(
     private static string Classification(IndexedHitKind kind) => kind switch
     {
         IndexedHitKind.Decision => ContextClassifications.Approved,
+        IndexedHitKind.Knowledge => ContextClassifications.Approved,
         IndexedHitKind.Reference => ContextClassifications.Reference,
         IndexedHitKind.Analysis => ContextClassifications.Calculated,
         _ => ContextClassifications.Discovered
@@ -374,6 +376,7 @@ public sealed partial class ProjectContextTools(
     private static string Render(IndexedHit hit)
     {
         var title = hit.Kind == IndexedHitKind.Decision ? "## Decisão registrada no Spock"
+            : hit.Kind == IndexedHitKind.Knowledge ? "## Conhecimento aprovado neste projeto"
             : hit.Kind == IndexedHitKind.Reference ? $"## Referência da Organização{(hit.Heading.Length > 0 ? $" · {hit.Heading}" : "")}"
             : hit.Kind == IndexedHitKind.Analysis ? $"## Análise de arquitetura deste projeto{(hit.Heading.Length > 0 ? $" · {hit.Heading}" : "")}"
             : $"## {hit.Path}:{hit.StartLine}{(hit.Heading.Length > 0 ? $" · {hit.Heading}" : "")}";

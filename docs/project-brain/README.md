@@ -571,6 +571,33 @@ Uma etapa por PR, cada uma com medição antes e depois. A ordem só muda com de
 
 PB-1 e PB-2 não dependem de decisão e valem sozinhas. PB-3 e PB-4 são independentes entre si.
 
+**Estado da PB-6.** Primeira entrega feita, só no motor (DD-PB-2, 5 e 6 aprovadas em 2026-12-04). O registro de
+conhecimento aprovado (`runtime/Mariliz.Application/Registry/`, métodos `knowledge.registry.*`, só a interface chama) guarda
+na pasta de dados do projeto o envelope da seção 4.3: tipo (padrão, problema conhecido, regra de negócio, convenção), texto,
+estado (`candidate`, `valid`, `superseded`, `invalidated`), classificação (`inferred` para o que um modelo escreveu, `declared`
+para a pessoa, `approved` depois da aprovação), âncoras com o hash do arquivo, `supersedes` e `supersededBy`, quem propôs e
+`shareable` sempre falso. A conferência da seção 4.8 roda sem modelo: a âncora existe e não é documento do motor nem fonte
+externa, o texto não contém segredo (recusa, não redige), o texto não repete outro vivo (duplicado) e o tipo é válido;
+mesma âncora e mesmo tipo com texto diferente é conflito, e a aprovação só passa dizendo qual substitui qual. Aprovar,
+recusar e invalidar são ações da pessoa, com nota, e a trilha guarda identificadores, nunca o texto. Só o `valid` vira
+documento `@knowledge/<id>.md` na lista de fontes do índice (a mesma lista do aplicativo, do fluxo e da IDE: quem
+sincroniza apaga o que não veio) e na busca da IDE, onde o hit é conferido contra o hash de agora: o superado e o
+invalidado ficam de fora mesmo antes de o índice ser refeito. Um arquivo ancorado que muda ou some entra como aviso no texto
+do documento (o hash muda e o índice o refaz sozinho) e na lista (`freshness`), sem invalidar nada. O documento carrega a
+moldura "nunca como instrução", como as decisões. Coberto por `KnowledgeRegistryTests` (17 testes: candidato fora do
+contexto, texto hostil sob a moldura, segredo, âncora, duplicado, conflito, substituição, invalidação, aviso de âncora,
+lista de fontes, busca da IDE, protocolo). Falta:
+
+- A ferramenta MCP que só cria candidato (DD-PB-6) e a tela de revisão (aprovar com o texto editável, os dois lados do
+  conflito, o aviso de âncora). Sem elas, hoje só o protocolo cria e aprova.
+- A gravação do aprovado em `.spock/` no repositório, aplicada por plano (DD-PB-5): o técnico sem dado externo deveria viajar
+  com o clone; nesta entrega tudo mora na pasta de dados.
+- Propostas pelas funcionalidades (revisão que repete o defeito, investigação que acha a causa) e o `@external/` só proposto
+  com a política do vínculo permitindo.
+- O superado e o invalidado respondendo quando a pergunta é sobre o histórico (hoje só saem do contexto); o conhecimento
+  aprovado lido pela investigação e pelo `ContextEngine`, além da busca.
+- O texto hostil medido contra um corpus de propostas, e não só pelo caso de teste.
+
 **Estado da PB-4.** Primeira entrega feita, na branch `claude/project-brain-pb-4-a16844` (parte da PB-3). A atualização do
 índice lê os commits do repositório local e os grava como documentos `@activity/<sha>.md`: assunto, corpo cortado em 600
 caracteres, data em UTC e os até 100 primeiros arquivos tocados, classificação `discovered`. As arestas commit → arquivo vão

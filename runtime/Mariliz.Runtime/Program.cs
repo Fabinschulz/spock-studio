@@ -20,6 +20,7 @@ using Mariliz.Application.Iac;
 using Mariliz.Application.Ideas;
 using Mariliz.Application.Security;
 using Mariliz.Application.Quality;
+using Mariliz.Application.Registry;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Runtime;
 using Mariliz.Application.Timeline;
@@ -74,13 +75,16 @@ var integrations = LocalIntegrationHub.Create(engine.DataRoot, engine.Workspace,
 // Antes dos workflows, que montam o contexto com as decisões como memória do índice.
 var decisionStore = new FileDecisionStore(engine.DataRoot);
 var decisionMemory = new DecisionMemory(engine.Workspace, decisionStore);
+// O conhecimento aprovado entra na mesma lista de fontes que as decisões: quem sincroniza apaga o que não veio.
+var knowledgeStore = new FileKnowledgeStore(engine.DataRoot);
+var approvedKnowledge = new ApprovedKnowledgeMemory(engine.Workspace, knowledgeStore, engine.Files);
 var knowledgeRefreshStore = new FileKnowledgeRefreshStore(engine.DataRoot);
 // A mesma lista de fontes do fluxo (WorkflowContextBuilder): quem sincroniza apaga do índice o que não veio na lista.
-var knowledgeRefresh = new KnowledgeRefreshService(engine.Workspace, new KnowledgeFeed(engine.Files, integrations.ExternalKnowledge, decisionMemory),
+var knowledgeRefresh = new KnowledgeRefreshService(engine.Workspace, new KnowledgeFeed(engine.Files, integrations.ExternalKnowledge, decisionMemory, approvedKnowledge),
     aiRuntime, aiRuntime, knowledgeRefreshStore, engine.DataRoot, engine.Clock, knowledgeRefreshStore, new GitTrackedReader(engine.Runner),
     new GitHistoryReader(engine.Runner));
 var workflowContext = new WorkflowContextBuilder(engine.Workspace, aiRuntime, engine.Files, engine.Runner, engine.DataRoot, integrations.ExternalKnowledge,
-    decisionMemory, knowledgeRefresh);
+    decisionMemory, knowledgeRefresh, approvedKnowledge);
 var permissionRules = new FilePermissionRuleStore(engine.DataRoot, integrations.Audit);
 var localePrefs = new FileLocalePreferenceStore(engine.DataRoot);
 var updatePrefs = new FileUpdatePreferenceStore(engine.DataRoot);
@@ -99,6 +103,7 @@ var runs = new RunQueries(engine.Tracker, engine.Store,
     new RunCatalog(engine.Store, engine.Workspace, engine.Tracker, new RunLinkService(engine.Store, engine.Store, integrations, engine.Workspace, engine.Clock)));
 var assistant = new ManagementAssistant(management, integrations, engine.Workspace, models, engine.Clock, engine.Store, localePrefs);
 var decisions = new DecisionService(engine.Workspace, decisionStore, engine.Store, assistant.Evidence, integrations.Audit, engine.Clock);
+var knowledgeRegistry = new KnowledgeRegistryService(engine.Workspace, knowledgeStore, engine.Files, integrations.Audit, engine.Clock);
 var profileStore = new FileTechnologyProfileStore(engine.DataRoot);
 var profiles = new TechnologyProfileService(engine.Configure, integrations, engine.Workspace, profileStore, engine.Clock);
 var harnessRevisions = new HarnessRevisionService(engine.Workspace, engine.Files, engine.Store);
@@ -154,6 +159,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     tracker: engine.Tracker, workflows: workflows, models: models, runs: runs, integrations: integrations,
     management: management, assistant: assistant,
     decisions: decisions,
+    knowledgeRegistry: knowledgeRegistry,
     modernization: new ModernizationService(engine.Workspace, engine.Files, engine.Clock, decisions, new FileModernizationApprovalStore(engine.DataRoot)),
     scaffold: new ScaffoldService(engine.Workspace, engine.Files, engine.Clock),
     reports: new ReportService(engine.Workspace, management, decisions, engine.Store, engine.Clock),
@@ -167,7 +173,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     agents: new AgentRunService(ExecutableLocator.FromEnvironment(), engine.Runner, engine.Workspace, engine.Tracker, engine.Store, engine.Clock),
     ide: new IdeConnection(Environment.ProcessPath, () => LauncherLocator.IsInstalled(Environment.ProcessPath)),
     contextReview: new ContextReviewService(engine.Workspace, workflowContext, aiRuntime, tokenizers, models, knowledge),
-    promptBrief: new PromptBriefService(engine.Workspace, engine.Files, decisionStore, aiRuntime, engine.DataRoot, models),
+    promptBrief: new PromptBriefService(engine.Workspace, engine.Files, decisionStore, aiRuntime, engine.DataRoot, models, registry: knowledgeStore),
     security: new SecurityService(engine.Workspace, engine.Files, engine.Store, engine.Clock, engine.Tracker),
     ideas: new IdeaArchitectService(engine.Workspace, models, engine.Files, engine.Store, engine.Clock, engine.Tracker),
     cloud: cloud,
