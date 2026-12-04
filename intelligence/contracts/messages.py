@@ -83,9 +83,15 @@ class SearchRequest:
     knowledge_root: str
     limit: int
     technologies: tuple[str, ...] = ()
+    # Um arquivo do projeto: a busca devolve os commits que o tocaram, em vez de buscar pelo texto da consulta.
+    touching: str = ""
 
 
 SYNC_SCHEMA = "ai.knowledge.sync.v1"
+SYNC_SCOPES = ("files", "activity")
+SYNC_MAX_REMOVE = 2000
+SYNC_MAX_KEEP = 5000
+SYNC_MAX_TOUCHES = 200
 
 
 @dataclass(frozen=True)
@@ -93,6 +99,10 @@ class SyncRequest:
     project_id: str
     knowledge_root: str
     sources: list[dict]
+    # "files": a lista inteira das fontes do projeto (o que não vier nela sai). "activity": só os commits; nada sai sem ser pedido.
+    scope: str = "files"
+    remove: tuple[str, ...] = ()
+    keep: int = 0
 
 
 @dataclass(frozen=True)
@@ -181,8 +191,11 @@ def parse_search(payload: object) -> SearchRequest:
         raise ContractError("limit")
     if not root:
         raise ContractError("knowledgeRoot")
+    touching = body.get("touching", "")
+    if not isinstance(touching, str) or len(touching) > 500 or "\\" in touching or ".." in touching.split("/"):
+        raise ContractError("touching")
     return SearchRequest(project_id=_match(body, "projectId", PROJECT_ID), query=query.strip(), knowledge_root=root, limit=limit,
-                         technologies=_technologies(body.get("filters")))
+                         technologies=_technologies(body.get("filters")), touching=touching)
 
 
 def parse_sync(payload: object) -> SyncRequest:
@@ -194,7 +207,19 @@ def parse_sync(payload: object) -> SyncRequest:
     root = _text(body.get("knowledgeRoot"))
     if not root:
         raise ContractError("knowledgeRoot")
-    return SyncRequest(project_id=_match(body, "projectId", PROJECT_ID), knowledge_root=root, sources=_sources(body.get("sources")))
+    scope = body.get("scope", "files")
+    remove = body.get("remove", [])
+    keep = body.get("keep", 0)
+    if scope not in SYNC_SCOPES:
+        raise ContractError("scope")
+    if not isinstance(remove, list) or len(remove) > SYNC_MAX_REMOVE or not all(isinstance(item, str) for item in remove):
+        raise ContractError("remove")
+    if not isinstance(keep, int) or isinstance(keep, bool) or not 0 <= keep <= SYNC_MAX_KEEP:
+        raise ContractError("keep")
+    if scope == "files" and (remove or keep):
+        raise ContractError("scope")
+    return SyncRequest(project_id=_match(body, "projectId", PROJECT_ID), knowledge_root=root, sources=_sources(body.get("sources")),
+                       scope=scope, remove=tuple(remove), keep=keep)
 
 
 def _technologies(filters: object) -> tuple[str, ...]:
@@ -266,6 +291,10 @@ def _sources(value: object) -> list[dict]:
 def _source_ok(item: object) -> bool:
     if not isinstance(item, dict) or not isinstance(item.get("path"), str) or not isinstance(item.get("hash"), str):
         return False
+    if "touches" in item:
+        touches = item["touches"]
+        if not isinstance(touches, list) or len(touches) > SYNC_MAX_TOUCHES or not all(isinstance(path, str) and 0 < len(path) <= 500 for path in touches):
+            return False
     return bool(_HASH.match(item["hash"])) and ("text" not in item or isinstance(item["text"], str))
 
 

@@ -23,7 +23,8 @@ public sealed class KnowledgeRefreshService(
     string indexRoot,
     IClock clock,
     IKnowledgeScanStore? scans = null,
-    GitTrackedReader? git = null)
+    GitTrackedReader? git = null,
+    GitHistoryReader? history = null)
 {
     // O formato do índice no Python (SCHEMA_VERSION em intelligence/knowledge/index.py). Entra no resumo das fontes: quando o formato
     // muda, o Python recria as tabelas na próxima gravação, e o resumo antigo não pode dispensar essa gravação.
@@ -48,7 +49,12 @@ public sealed class KnowledgeRefreshService(
 
     // Muda quando muda o que a leitura decide pelo conteúdo de um arquivo (o teto por arquivo, o detector de segredos) ou o formato do
     // registro: o que foi lido com a regra antiga não vale como "não mudou".
-    private static readonly string ScanRules = $"1:{IndexSchema}:{KnowledgeSources.MaxChars}";
+    // 2: o registro passou a dizer até que commit o histórico do git está no índice.
+    private static readonly string ScanRules = $"2:{IndexSchema}:{KnowledgeSources.MaxChars}";
+
+    // Quantos commits viajam por pedido ao índice, e quantos documentos um pedido pode mandar apagar.
+    private const int ActivityBatch = 200;
+    private const int ActivityRemoveBatch = 2_000;
 
     private const string SyncSchema = "ai.knowledge.sync.v1";
     private const string SyncAck = "ai.knowledge.sync.ack.v1";
@@ -178,6 +184,7 @@ public sealed class KnowledgeRefreshService(
         var tree = git is null ? null : await git.ReadAsync(root, ct);
         var known = mode == KnowledgeRefreshMode.Fast ? await KnownAsync(root, previous, tree, ct) : null;
         var reconciledAt = known is null ? clock.UtcNow : previous!.ReconciledAt;
+        var activityHead = previous?.ActivityHead;
 
         // A primeira lista sai sem abrir o índice: o registro da leitura anterior diz o que ele tem, e o texto só viaja do que mudou.
         // Assim, um projeto que não mudou não sobe o processo Python. Sem registro, a lista leva texto de tudo o que cabe na rodada; se
@@ -190,7 +197,8 @@ public sealed class KnowledgeRefreshService(
         if (state is { Last.Pending: 0 } && state.Digest == digest)
         {
             var same = state.Last with { Outcome = KnowledgeRefreshOutcomes.UpToDate, RefreshedAt = clock.UtcNow, Updated = 0, Removed = 0 };
-            Remember(projectId, digest, reconciledAt, tree, selection);
+            activityHead = await SyncActivityAsync(projectId, root, tree, activityHead, ct);
+            Remember(projectId, digest, reconciledAt, tree, selection, activityHead);
             store.Write(projectId, state with { Last = same });
             return same;
         }
@@ -244,7 +252,8 @@ public sealed class KnowledgeRefreshService(
         var result = Result(projectId, selection, ack!, updated, removed);
         digest = Digest(selection.Sources);
         // Com fonte pendente, o registro diria que o índice tem o que não tem. O anterior deixa de valer sozinho: o resumo não bate.
-        if (result.Pending == 0) Remember(projectId, digest, reconciledAt, tree, selection);
+        activityHead = await SyncActivityAsync(projectId, root, tree, activityHead, ct);
+        if (result.Pending == 0) Remember(projectId, digest, reconciledAt, tree, selection, activityHead);
         store.Write(projectId, new KnowledgeRefreshState(digest, result));
         return result;
     }
@@ -299,13 +308,70 @@ public sealed class KnowledgeRefreshService(
             quiet ? analysis : null);
     }
 
-    private void Remember(string projectId, string digest, DateTimeOffset reconciledAt, GitTrackedState? tree, KnowledgeSelection selection)
+    // O histórico do git entra no índice por um escopo próprio, só com o que é novo desde o último commit lido: a lista de fontes dos
+    // arquivos não o carrega, e por isso não o apaga. Se o último commit lido deixou de ser ancestral do HEAD (rebase, reset), o
+    // histórico é lido de novo e o que sobrou do antigo sai. Quem lê é esta atualização: o ContextEngine só consulta o índice.
+    private async Task<string?> SyncActivityAsync(string projectId, string root, GitTrackedState? tree, string? done, CancellationToken ct)
+    {
+        if (history is null || tree is null || done == tree.Head) return done;
+        try
+        {
+            var incremental = done is not null && await history.IsAncestorAsync(root, done, tree.Head, ct) is true;
+            if (await history.ReadAsync(root, tree.Head, incremental ? done : null, ct) is not { } read) return done;
+
+            var documents = read.Commits.Select(ActivityDocuments.Render).ToList();
+            var fresh = documents.Select(document => document.Path).ToHashSet(StringComparer.Ordinal);
+            var remove = incremental
+                ? []
+                : (await runtime.IndexedHashesAsync(projectId, indexRoot, ct)).Keys
+                    .Where(path => path.StartsWith(ActivityDocuments.Prefix, StringComparison.Ordinal) && !fresh.Contains(path)).Order(StringComparer.Ordinal).ToList();
+            var requests = Math.Max((documents.Count + ActivityBatch - 1) / ActivityBatch, (remove.Count + ActivityRemoveBatch - 1) / ActivityRemoveBatch);
+            for (var i = 0; i < requests; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+                var answer = await index.SyncKnowledgeAsync(ActivityRequest(projectId,
+                    documents.Skip(i * ActivityBatch).Take(ActivityBatch), remove.Skip(i * ActivityRemoveBatch).Take(ActivityRemoveBatch)), ct);
+                if (answer.Text("schema") != SyncAck) throw EngineErrors.AiRuntimeInvalidResponse();
+            }
+            return tree.Head;
+        }
+        catch (Exception ex) when (ex is EngineException or HttpRequestException or IOException)
+        {
+            // O histórico é um acréscimo: a atualização dos arquivos não falha por ele, e a próxima lê de onde parou.
+            return done;
+        }
+    }
+
+    private JsonObject ActivityRequest(string projectId, IEnumerable<ActivityDocument> documents, IEnumerable<string> remove)
+    {
+        var items = new JsonArray();
+        foreach (var document in documents)
+            items.Add(new JsonObject
+            {
+                ["path"] = document.Path,
+                ["hash"] = document.Hash,
+                ["text"] = document.Text,
+                ["touches"] = new JsonArray([.. document.Touches.Select(file => (JsonNode)JsonValue.Create(file)!)])
+            });
+        return new JsonObject
+        {
+            ["schema"] = SyncSchema,
+            ["projectId"] = projectId,
+            ["knowledgeRoot"] = indexRoot,
+            ["scope"] = "activity",
+            ["keep"] = GitHistoryReader.MaxCommits,
+            ["remove"] = new JsonArray([.. remove.Select(path => (JsonNode)JsonValue.Create(path)!)]),
+            ["sources"] = items
+        };
+    }
+
+    private void Remember(string projectId, string digest, DateTimeOffset reconciledAt, GitTrackedState? tree, KnowledgeSelection selection, string? activityHead)
     {
         if (scans is null) return;
         var sources = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var source in selection.Sources) sources[source.Path] = source.Hash;
         scans.WriteScan(projectId, new KnowledgeScan(ScanRules, digest, reconciledAt, tree?.Head,
-            tree is null ? [] : [.. tree.Dirty.Order(StringComparer.Ordinal)], sources, [.. selection.Files.Withheld.Order(StringComparer.Ordinal)]));
+            tree is null ? [] : [.. tree.Dirty.Order(StringComparer.Ordinal)], sources, [.. selection.Files.Withheld.Order(StringComparer.Ordinal)], activityHead));
     }
 
     private JsonObject Request(string projectId, IReadOnlyList<KnowledgeSources.Source> sources)

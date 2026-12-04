@@ -25,7 +25,7 @@ public sealed partial class ContextEngine
     /// <param name="Evidence">Os trechos do índice, o mais relevante primeiro.</param>
     /// <param name="VersionPart">O pedido entra na versão: dois focos diferentes são dois pacotes diferentes, mesmo que o projeto não tenha mudado.</param>
     private sealed record FocusResolution(ContextFocusInfo Info, IReadOnlyList<ContextItem> Focus, IReadOnlyList<ContextItem> Evidence,
-        IReadOnlyList<string> Limitations, string VersionPart);
+        IReadOnlyList<string> Limitations, string VersionPart, IReadOnlyList<ContextItem>? History = null);
 
     /// <summary>
     /// O mesmo pacote de <see cref="Compose"/>, com o foco: o <paramref name="focus"/> (um caminho do projeto ou a chave de um item) traz a evidência do índice e,
@@ -83,7 +83,9 @@ public sealed partial class ContextEngine
         var statement = Item("focus", $"Foco do pedido: {label} {Quoted(path, ContextFocusInput.MaxLength)}.", "spock", info.Value, ContextClassifications.Declared, now,
             ContextFreshness.Fresh);
         var (evidence, found) = await EvidenceAsync(projectId, PathQuery(path, kind), limit, stacks, path, ct);
-        return new FocusResolution(info, [statement], evidence, [.. limitations, .. found], version);
+        // "Por que mudou" só faz sentido para um arquivo: uma pasta tem commits demais para citar.
+        var (history, historyLimits) = kind == ContextFocusKinds.File ? await HistoryAsync(projectId, path, now, ct) : ([], []);
+        return new FocusResolution(info, [statement], evidence, [.. limitations, .. found, .. historyLimits], version, history);
     }
 
     // Os termos do nome do foco: o do arquivo sem extensão, e a pasta dele quando o nome sozinho não diz nada (index.ts, Program.cs).

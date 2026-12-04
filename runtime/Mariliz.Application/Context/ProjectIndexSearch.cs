@@ -16,7 +16,8 @@ public enum IndexedHitKind
     File,
     Decision,
     Reference,
-    Analysis
+    Analysis,
+    Activity
 }
 
 /// <param name="Path">Arquivo do projeto, ou o nome virtual de uma decisão, de uma referência da Organização ou da análise de arquitetura.</param>
@@ -39,8 +40,9 @@ public sealed class ProjectIndexSearch(IProjectFilesFactory files, IDecisionStor
     private const string SearchAck = "ai.knowledge.search.ack.v1";
 
     /// <param name="stacks">As stacks do perfil: uma referência da Organização marcada para outra stack não chega à IDE. Vazio: nada é filtrado.</param>
+    /// <param name="touching">Um arquivo do projeto: em vez de buscar pelo texto, devolve os commits indexados que o tocaram (o mais recente primeiro). O índice é o único lido; o git não.</param>
     public async Task<IndexSearchResult> SearchAsync(WorkspaceAuthorizer workspace, string projectId, string query, int limit, IReadOnlyList<string> stacks,
-        CancellationToken ct)
+        CancellationToken ct, string? touching = null)
     {
         var root = workspace.RequireRoot(projectId);
         var request = new JsonObject
@@ -51,6 +53,7 @@ public sealed class ProjectIndexSearch(IProjectFilesFactory files, IDecisionStor
             ["knowledgeRoot"] = indexRoot,
             ["limit"] = limit
         };
+        if (touching is not null) request["touching"] = touching;
         if (stacks.Count > 0)
             request["filters"] = new JsonObject { ["technologies"] = new JsonArray(stacks.Select(id => (JsonNode)JsonValue.Create(id)!).ToArray()) };
         var reply = await runtime.SearchKnowledgeAsync(request, ct);
@@ -78,7 +81,9 @@ public sealed class ProjectIndexSearch(IProjectFilesFactory files, IDecisionStor
         foreach (var hit in hits)
         {
             string? hash;
-            if (IsVirtual(hit.Path)) hash = memory.GetValueOrDefault(hit.Path);
+            // Um commit é imutável: vale o que o índice tem, até a próxima atualização ler o git de novo.
+            if (hit.Path.StartsWith(ActivityDocuments.Prefix, StringComparison.Ordinal)) hash = hit.Hash;
+            else if (IsVirtual(hit.Path)) hash = memory.GetValueOrDefault(hit.Path);
             else if (hit.Path.StartsWith(ExternalKnowledge.Prefix, StringComparison.Ordinal)) hash = null;
             else hash = current.GetValueOrDefault(hit.Path);
             if (hash is null)
@@ -93,12 +98,13 @@ public sealed class ProjectIndexSearch(IProjectFilesFactory files, IDecisionStor
 
     public static bool IsVirtual(string path) =>
         path.StartsWith(DecisionMemory.Prefix, StringComparison.Ordinal) || path.StartsWith(OrganizationReferences.Prefix, StringComparison.Ordinal)
-        || path.StartsWith(ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal);
+        || path.StartsWith(ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal) || path.StartsWith(ActivityDocuments.Prefix, StringComparison.Ordinal);
 
     private static IndexedHitKind KindOf(string path) =>
         path.StartsWith(DecisionMemory.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Decision
         : path.StartsWith(OrganizationReferences.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Reference
         : path.StartsWith(ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Analysis
+        : path.StartsWith(ActivityDocuments.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Activity
         : IndexedHitKind.File;
 
     private sealed record Hit(string Path, string Hash, string Heading, int StartLine, string Body, DateTimeOffset? IndexedAt)

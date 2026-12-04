@@ -30,9 +30,12 @@ internal sealed class FakeKnowledgeIndex(string dataDir) : IAiRuntime, IKnowledg
         Requests.Add((JsonObject)request.DeepClone());
         var (updated, unchanged, pending) = (0, 0, 0);
         var seen = new HashSet<string>(StringComparer.Ordinal);
+        // Como o Python: cada escopo só vê os seus documentos. No de commits, só sai o que foi pedido em "remove".
+        var activity = request["scope"]?.GetValue<string>() == "activity";
         foreach (var item in request["sources"]!.AsArray())
         {
             var (path, hash) = (item!["path"]!.GetValue<string>(), item["hash"]!.GetValue<string>());
+            if (path.StartsWith("@activity/", StringComparison.Ordinal) != activity) continue;
             seen.Add(path);
             if (Documents.TryGetValue(path, out var previous) && previous == hash) unchanged++;
             else if (item["text"] is null || Refused.Contains(path)) pending++;
@@ -42,7 +45,9 @@ internal sealed class FakeKnowledgeIndex(string dataDir) : IAiRuntime, IKnowledg
                 updated++;
             }
         }
-        var gone = Documents.Keys.Where(path => !seen.Contains(path)).ToList();
+        var remove = request["remove"]?.AsArray().Select(node => node!.GetValue<string>()).ToHashSet(StringComparer.Ordinal) ?? [];
+        var gone = Documents.Keys.Where(path => path.StartsWith("@activity/", StringComparison.Ordinal) == activity
+            && (activity ? remove.Contains(path) : !seen.Contains(path))).ToList();
         foreach (var path in gone) Documents.Remove(path);
 
         var folder = Path.Combine(dataDir, "projects", request["projectId"]!.GetValue<string>(), "knowledge");
