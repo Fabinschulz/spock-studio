@@ -65,6 +65,18 @@
   word-break: break-all;
 }
 
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  // O rótulo do campo sobe para a borda: sem folga ele encosta nos chips de cima.
+  padding-top: var(--space-2);
+
+  > * {
+    min-width: 14rem;
+  }
+}
+
 .more {
   display: flex;
   justify-content: center;

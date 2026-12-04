@@ -14,6 +14,7 @@ import {
 import { useAsyncResource } from '@/shared/hooks';
 import { executionPath } from '@/shared/routing';
 import { useLocale } from '@/shared/i18n';
+import { cn } from '@/shared/utils';
 import type { Routine, RoutineStepOption, RoutineTemplate } from '@/shared/schema';
 import { Button, SelectField, TextField } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState } from 'react';
@@ -102,10 +103,10 @@ function ProjectRoutines({ api, project }: { api: RoutineApi; project: SelectedP
               title={t('routines.sectionTemplates')}
               description="Comece por um modelo pronto ou monte os passos abaixo."
             >
-              <ul className={styles.cardList}>
+              <ul className={cn(styles.cardList, styles.templateGrid)}>
                 {value.templates.map((template) => (
                   <li key={template.id} className={styles.cardItem}>
-                    <SurfaceCard className={styles.card}>
+                    <SurfaceCard className={cn(styles.card, styles.templateCard)}>
                       <div className={styles.cardBody}>
                         <strong>{template.name}</strong>
                         <p>{template.description}</p>
