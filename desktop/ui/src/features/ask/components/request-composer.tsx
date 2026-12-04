@@ -98,8 +98,9 @@ export function RequestComposer({
   const kind = chosen ?? suggestAskKind(trimmed);
   const option = ASK_OPTIONS[kind];
   const notice = readiness ? askNotice(kind, readiness) : null;
-  const ready = trimmed.length >= MIN_TEXT && !busy && !preparing && !unavailableReason;
-  const shortcuts = trimmed.length >= MIN_TEXT ? (findShortcuts?.(trimmed).slice(0, MAX_SHORTCUTS) ?? []) : [];
+  const hasText = trimmed.length >= MIN_TEXT;
+  const ready = hasText && !busy && !preparing && !unavailableReason;
+  const shortcuts = hasText ? (findShortcuts?.(trimmed).slice(0, MAX_SHORTCUTS) ?? []) : [];
 
   const submit = async (event?: FormEvent) => {
     event?.preventDefault();
@@ -164,7 +165,7 @@ export function RequestComposer({
         </div>
       ) : null}
 
-      {trimmed.length >= MIN_TEXT ? (
+      {hasText ? (
         <p className={styles.preview} role="status" aria-label="Prévia ao continuar" aria-live="polite">
           <span className={styles.previewLabel}>Ao continuar</span>
           {askNextStep(kind, { preparesOnHome: onRequest !== undefined })}
@@ -173,7 +174,8 @@ export function RequestComposer({
 
       <div className={styles.footer}>
         <p id={hintId} className={styles.hint} aria-live="polite">
-          {option.description}{' '}
+          {/* Com texto, a prévia já diz o que acontece; a descrição do tipo só repetiria o assunto. */}
+          {hasText ? null : `${option.description} `}
           {unavailableReason ??
             (selected ? `Projeto: ${selected.displayName}.` : 'Ao continuar, você escolhe a pasta do projeto.')}{' '}
           Enter continua; Shift+Enter quebra a linha.

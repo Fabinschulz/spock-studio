@@ -1,7 +1,12 @@
 import { plural } from '@/shared/utils';
 
 const count = new Intl.NumberFormat('pt-BR');
-const usd = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 4 });
+const usd = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 4
+});
 
 export const formatCount = (value: number): string => count.format(value);
 

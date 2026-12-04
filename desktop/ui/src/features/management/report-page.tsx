@@ -105,8 +105,7 @@ function ReportBody({
     <>
       <div>
         <p className={styles.muted}>
-          Período: de {reportDay(report.periodFrom)} a {reportDay(report.periodTo)}. O texto copiado traz o mesmo
-          conteúdo desta tela, em Markdown.
+          Período: de {reportDay(report.periodFrom)} a {reportDay(report.periodTo)}.
         </p>
         <p className={styles.muted} role="status">
           {copyState === 'copied'
