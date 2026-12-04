@@ -75,7 +75,7 @@ public sealed class EngineComposition : IDisposable
         var decisions = new FileDecisionStore(DataRoot);
         var runs = new FileRunStore(DataRoot);
         return new ContextSources(
-            () => Management(workspace, hub, forIde: true),
+            consumer => Management(workspace, hub, forIde: consumer == ContextConsumer.Ide),
             decisions,
             new FileReviewStore(DataRoot),
             projectId => operations.Value.Layout(projectId),

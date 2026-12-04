@@ -30,4 +30,4 @@
 
 ## Próximo
 
-PoC embeddings (se dataset lexical pedir), ou Agent Runtime / Prompt Intelligence com modelo sob política explícita.
+~~F4 consumidor Ide/App~~ **Feito** — [F4_CONTEXT_DESTINATION_V1_2026-12.md](F4_CONTEXT_DESTINATION_V1_2026-12.md). Em seguida: Prompt Intelligence com modelo sob política por consumidor, ou `SOURCE_STALE` em tools MCP.

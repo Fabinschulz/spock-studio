@@ -99,7 +99,7 @@ limite de gasto, ou uma pessoa na frente da tela:
   licença.
 - **F1, parcial**: aviso de fork, id na tela e recentes pelo id.
 - **F2**: intenções MCP/`ContextEngine` incluem bootstrap, architecture, development, management, infrastructure, investigation e delivery — ver audit 2026-12; política por destino (F4) ainda aberta.
-- **F4 política por destino**: não iniciada; depende da DD-8.
+- **F4 política por destino**: **v1 feita** (`ContextConsumer` Ide/App — `docs/auditoria-estrategica/F4_CONTEXT_DESTINATION_V1_2026-12.md`); YAML multi-destino / DD-8 ainda aberto.
 - **C4** (diagnóstico de IDE): parcial — tela/diagnostics e hooks existem; resources MCP com `contextVersion` feitos (`MCP_CONTEXT_RESOURCES_2026-12.md`).
 - **E1**: parcialmente coberto via `spock_boot` / briefing. **D1–D3**: feitos (`spock_git_changes`, `spock_pull_request_status`, `spock_delivery_check`). **D4**: a análise do
   W2-2 cumpre o papel, mas as ferramentas `project_architecture` e `project_rules` não foram criadas.
