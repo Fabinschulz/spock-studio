@@ -9,6 +9,9 @@
     "schema": { "const": "ai.knowledge.sync.v1" },
     "projectId": { "type": "string", "pattern": "^p-[0-9a-f]{12}$" },
     "knowledgeRoot": { "type": "string", "minLength": 1 },
+    "scope": { "enum": ["files", "activity"], "description": "files (padrão): sources é a lista inteira das fontes que não são commits. activity: só os commits do histórico do git; nada sai sem ser pedido." },
+    "remove": { "type": "array", "maxItems": 2000, "items": { "type": "string", "minLength": 1 }, "description": "Só em activity: documentos a apagar." },
+    "keep": { "type": "integer", "minimum": 0, "maximum": 5000, "description": "Só em activity: quantos commits ficam (os mais recentes); 0 não apara." },
     "sources": {
       "type": "array",
       "items": {
@@ -17,7 +20,8 @@
         "properties": {
           "path": { "type": "string", "minLength": 1 },
           "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-          "text": { "type": "string" }
+          "text": { "type": "string" },
+          "touches": { "type": "array", "maxItems": 200, "items": { "type": "string", "minLength": 1, "maxLength": 500 }, "description": "Só de um commit: os arquivos que ele tocou." }
         },
         "additionalProperties": false
       }

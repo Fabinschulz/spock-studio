@@ -67,7 +67,7 @@ internal static class McpEntry
             var feed = new KnowledgeFeed(new LocalProjectFilesFactory(), LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport).ExternalKnowledge,
                 new DecisionMemory(workspace, new FileDecisionStore(dataRoot)));
             // Pelo caminho rápido: a busca espera pouco, e sem o aplicativo ninguém mais confere. Uma vez por dia ele relê tudo.
-            return new KnowledgeRefreshService(workspace, feed, runtime, runtime, refreshStore, dataRoot, clock, refreshStore, new GitTrackedReader(new SystemProcessRunner()))
+            return new KnowledgeRefreshService(workspace, feed, runtime, runtime, refreshStore, dataRoot, clock, refreshStore, new GitTrackedReader(new SystemProcessRunner()), new GitHistoryReader(new SystemProcessRunner()))
                 .RefreshAsync(projectId, token, KnowledgeRefreshMode.Fast);
         }, clock, audit, session.Token);
         // Um cache para o processo inteiro: o motor é remontado a cada chamada, e o pacote composto vale enquanto a versão e o índice forem os mesmos.

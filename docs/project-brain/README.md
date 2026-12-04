@@ -571,6 +571,42 @@ Uma etapa por PR, cada uma com medição antes e depois. A ordem só muda com de
 
 PB-1 e PB-2 não dependem de decisão e valem sozinhas. PB-3 e PB-4 são independentes entre si.
 
+**Estado da PB-4.** Primeira entrega feita, na branch `claude/project-brain-pb-4-a16844` (parte da PB-3). A atualização do
+índice lê os commits do repositório local e os grava como documentos `@activity/<sha>.md`: assunto, corpo cortado em 600
+caracteres, data em UTC e os até 100 primeiros arquivos tocados, classificação `discovered`. As arestas commit → arquivo vão
+para a tabela `edges` da PB-3 (tipo `touches`), então **o formato do índice continua 5** e a PB-3 não precisa coordenar
+versão de esquema. Os commits entram por um escopo próprio do `sync` (`scope: "activity"`, `remove`, `keep` em
+`ai.knowledge.sync.v1`): a lista de arquivos do fluxo e da atualização não os carrega e, por isso, não os apaga; o escopo dos
+commits só apaga o que pede e guarda os 1.000 mais recentes. A leitura é incremental: `KnowledgeScan.ActivityHead` diz até
+onde o histórico já está no índice, a atualização lê `ÚLTIMO..HEAD` (`GitHistoryReader`) e, se o último não é mais ancestral
+do HEAD (rebase, `reset`, `--amend`), lê de novo e apaga o que deixou de existir. O `ActivityHead` só avança depois de os
+commits estarem gravados; uma falha deixa a próxima atualização continuar de onde parou. A busca comum não enxerga `@activity/`
+(excluído no SQL de `lexical` e `symbols`), então o Recall@5 não muda. "Por que este arquivo mudou" é o campo `touching` do
+`ai.knowledge.search.v1` (`knowledge/activity.py`), que lê só o índice: com o foco em um arquivo, as intenções `development`
+e `investigation` ganham a seção `history` com os 5 commits mais recentes que o tocaram, cada um com a referência (`sha`) e a
+classificação `discovered`; o item e o pull request que a mensagem cita (`APP-123`, `#45`) entram como `integration` quando o
+vínculo libera os metadados à IDE (a descrição só no nível Full); a decisão que cita o arquivo ou a mesma referência entra como
+`approved`. Sem commit que toque o arquivo, ou com mensagens que não dizem o motivo (menos de 3 palavras e sem corpo), o
+pacote diz que o histórico não registra o motivo. Regras de privacidade: o git nunca é perguntado por autor ou committer
+(`%an`, `%ae`, `%cn`, `%ce` não aparecem em `GitHistoryReader`); as linhas de trailer de pessoa (`Signed-off-by`,
+`Co-authored-by` e parentes) e qualquer e-mail saem do corpo; a mensagem passa pelo detector de segredos, e quem acusa fica só com
+data e arquivos; arquivos de nome bloqueado (`.env`, chaves, binários) não viram aresta; o diff não é lido. O `ContextEngine`
+não roda git: lê o índice. Coberto por `intelligence/tests/test_activity.py` (escopos, `keep`, `touches`, busca comum sem
+commit), `ProjectHistoryTests` (git de verdade: leitura, incremental, ancestral, histórico reescrito, segunda atualização sem
+`git log`, o caminho dos arquivos não apaga os commits) e `ContextIntentsTests.History` (a citação com o item, a decisão e a
+referência; "não registra o motivo"; segredo; e um teste de ponta a ponta com o git e o Python de verdade, que confere que nem o
+nome nem o e-mail do autor aparecem no pacote nem no arquivo do índice). Falta:
+
+- Arestas pull request → arquivos: não foram feitas. Hoje o pull request entra só quando a mensagem do commit o cita (`#45`) e
+  o item existe nos dados sincronizados da integração.
+- Execuções e revisões do Spock com âncoras nos arquivos do diff, e releases (tags do git).
+- A leitura é só do repositório local: nada de `fetch`; um commit só entra depois de existir no clone. Commits mais antigos que
+  os 1.000 mais recentes ficam de fora, e uma página de saída maior que o limite do executor corta o fim do histórico em silêncio.
+- A data do commit é a do committer, em UTC; commits do mesmo segundo não têm ordem entre si.
+- A contagem de commits e a última leitura não aparecem na tela Conhecimento (fora do escopo desta entrega); o histórico lido
+  aumenta a contagem de documentos que a tela mostra.
+- A rodada no aplicativo com um projeto real, e medir a primeira leitura num repositório grande (o limite é de 1.000 commits).
+
 **Estado da PB-3.** Primeira entrega feita (centrada no Python; o motor ainda não consome o mapa). O índice passou ao
 formato 5 e guarda, por arquivo, o que ele oferece (`provides`), o que procura (`edges`: `imports`, `uses`, `tests`) e os
 namespaces à vista (`scopes`), extraídos por linguagem em `knowledge/structure.py` (Python, TypeScript/JavaScript, C#,
@@ -688,7 +724,7 @@ O que este plano absorve de outros roadmaps, para não haver dois itens para o m
 | Cada projeto com contexto e memória persistentes | Sim | — |
 | Compreender a estrutura e os relacionamentos | Parcial: estrutura sim; as relações já estão no índice e medidas, falta o motor e a tela as usarem | PB-3 (segunda entrega) |
 | Alterações refletidas incrementalmente | Sim até 10.000 arquivos (acima de 2.000 em segundo plano, com progresso na tela): ao abrir o projeto no aplicativo, no botão da tela, antes de uma investigação, na rotina de intervalo, quando um fluxo roda e, com o aplicativo fechado, antes de uma busca da IDE; o arquivo entra inteiro e o que não mudou não é relido (caminho rápido pelo git). Sem observador de arquivos, por decisão | Acima de 10.000 arquivos o resto fica de fora, dito na tela |
-| Histórico de desenvolvimento contextualizando decisões | Não | PB-4 |
+| Histórico de desenvolvimento contextualizando decisões | Parcial: os commits do clone local entram no índice (sem autor, com segredo barrado) e "por que este arquivo mudou" volta com o commit, o item e a decisão citados; falta o pull request com arquivos, as execuções do Spock e as tags | PB-4 (restante) |
 | Recuperar o que importa sem analisar o projeto de novo | Sim para a busca; a análise de arquitetura relê tudo | PB-3 |
 | Context Engineering seleciona o relevante por solicitação | Sim por intenção e foco; não por tipo de pergunta | PB-5 |
 | Modelos diferentes usam o mesmo conhecimento | Sim | Teste na PB-5 |

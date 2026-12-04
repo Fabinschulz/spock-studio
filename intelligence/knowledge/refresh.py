@@ -11,4 +11,7 @@ SYNC_ACK = "ai.knowledge.sync.ack.v1"
 
 
 def refresh(request: SyncRequest) -> dict:
-    return {"schema": SYNC_ACK, **index.sync(request.knowledge_root, request.project_id, request.sources)}
+    return {
+        "schema": SYNC_ACK,
+        **index.sync(request.knowledge_root, request.project_id, request.sources, request.scope, request.remove, request.keep),
+    }

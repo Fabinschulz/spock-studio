@@ -74,6 +74,7 @@
               "warnings",
               "focus",
               "evidence",
+              "history",
               "stacks",
               "commands",
               "decisions",
