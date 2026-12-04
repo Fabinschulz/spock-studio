@@ -229,6 +229,7 @@ internal static class KnowledgeSources
         path.StartsWith(ExternalKnowledge.Prefix, StringComparison.Ordinal) || path.StartsWith(DecisionMemory.Prefix, StringComparison.Ordinal)
         || path.StartsWith(ActivityDocuments.Prefix, StringComparison.Ordinal)
         || path.StartsWith(OrganizationReferences.Prefix, StringComparison.Ordinal)
+        || path.StartsWith(Registry.ApprovedKnowledgeMemory.Prefix, StringComparison.Ordinal)
         || path.StartsWith(Analysis.ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal);
 
     private static Exclusion ByPath(string path, Rules rules)

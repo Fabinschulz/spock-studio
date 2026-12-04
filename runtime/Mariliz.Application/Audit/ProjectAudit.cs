@@ -186,6 +186,20 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
                 yield return Entry("", AuditCategories.Decision, "Decisão gerencial registrada",
                     $"{Count(Count(d, "facts"), "fato do momento", "fatos do momento")} e {Count(Count(d, "runs"), "execução relacionada", "execuções relacionadas")}." + (Flag(d, "redacted") ? " Houve redação de segredo no texto." : ""));
                 break;
+            case AuditActions.KnowledgeProposed:
+                yield return Entry("", AuditCategories.Decision, "Conhecimento proposto como candidato",
+                    $"Origem: {Clean(Text(d, "source"))}; {Count(Count(d, "conflicts"), "conflito", "conflitos")}. Um candidato não entra no contexto até uma pessoa aprovar.");
+                break;
+            case AuditActions.KnowledgeApproved:
+                yield return Entry("", AuditCategories.Decision, "Conhecimento aprovado por uma pessoa",
+                    "Passa a valer no contexto do projeto." + (Text(d, "supersedes").Length > 0 ? " Substituiu um conhecimento anterior." : "") + (Flag(d, "edited") ? " O texto foi editado na aprovação." : ""));
+                break;
+            case AuditActions.KnowledgeRejected:
+                yield return Entry("", AuditCategories.Decision, "Candidato de conhecimento recusado", "O candidato ficou guardado, fora do contexto.");
+                break;
+            case AuditActions.KnowledgeInvalidated:
+                yield return Entry("", AuditCategories.Decision, "Conhecimento invalidado por uma pessoa", "Saiu do contexto do projeto e continua guardado.");
+                break;
             case AuditActions.IdeContextRead:
                 yield return Entry("", AuditCategories.Context, IdeReadTitle(Text(d, "tool")), IdeReadDetail(d));
                 break;

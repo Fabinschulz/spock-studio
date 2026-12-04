@@ -66,6 +66,12 @@ public static class ProtocolMethods
     public const string ModernizationDecide = "modernization.decide";
     public const string DecisionList = "decision.list";
     public const string DecisionGet = "decision.get";
+    public const string KnowledgeRegistryPropose = "knowledge.registry.propose";
+    public const string KnowledgeRegistryList = "knowledge.registry.list";
+    public const string KnowledgeRegistryGet = "knowledge.registry.get";
+    public const string KnowledgeRegistryApprove = "knowledge.registry.approve";
+    public const string KnowledgeRegistryReject = "knowledge.registry.reject";
+    public const string KnowledgeRegistryInvalidate = "knowledge.registry.invalidate";
     public const string EngineeringProfile = "engineering.profile";
     public const string EngineeringAnalyze = "engineering.analyze";
     public const string EngineeringKnowledge = "engineering.knowledge";
@@ -221,6 +227,10 @@ public static class ProtocolMethods
     };
 
     public static readonly IReadOnlyList<string> Decision = [DecisionRecord, DecisionList, DecisionGet];
+
+    // Só a interface chama: aprovar é a ação da pessoa na tela, e nenhum destes entra no catálogo do Boot nem no MCP.
+    public static readonly IReadOnlyList<string> KnowledgeRegistry =
+        [KnowledgeRegistryPropose, KnowledgeRegistryList, KnowledgeRegistryGet, KnowledgeRegistryApprove, KnowledgeRegistryReject, KnowledgeRegistryInvalidate];
 
     public static readonly IReadOnlyList<string> Modernization = [ModernizationPlan, ModernizationDecide];
 
