@@ -29,4 +29,4 @@
 
 ## Próximo
 
-MCP resources + `contextVersion`, ou Prompt Intelligence.
+~~MCP resources + `contextVersion`~~ **Feito** — [MCP_CONTEXT_RESOURCES_2026-12.md](MCP_CONTEXT_RESOURCES_2026-12.md). Em seguida: Prompt Intelligence, ou PoC embeddings se o dataset lexical pedir.

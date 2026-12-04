@@ -25,7 +25,7 @@
 > | Ferramentas | 25 fixas (`McpEntry.cs:81`) mais uma por capacidade de nuvem liberada. A tabela do §1.1 ganhou as três que faltavam |
 > | Saída estruturada | Quatro ferramentas com `structuredContent`, `outputSchema` e contrato em `contracts/schemas/mcp/`: `spock_context_bootstrap`, `spock_architecture_reference`, `spock_version_check`, `spock_boot`. As outras 21 seguem só em texto |
 > | Redação | `SecretScanner` passa também pelo JSON estruturado |
-> | Resources e prompts | Não existem; a capacidade anunciada é só `tools`, com `listChanged=false` |
+> | Resources e prompts | Resource `spock://project/{id}/context` com `resources.listChanged` (2026-12); prompts MCP ainda não |
 > | Erros | **Fechado no F3 (30/11, branch `feat/f3-erros-tipados-e-auditoria`):** código estável no texto e em `_meta["spock/errorCode"]` (`McpErrorCodes`). `PROJECT_NOT_BOUND` não existe (sem vínculo o servidor não sobe); `SOURCE_NOT_LINKED` e `SOURCE_STALE` esperam o E1 |
 > | MCP-3 `iac_validate` | **Fechado no F3:** `readOnlyHint: false`, `destructiveHint: false` |
 > | MCP-5 auditoria | **Fechado no F3:** o servidor registra as nove que não se auditavam, e `decisions` registra também sem resultado |
@@ -184,14 +184,17 @@ pedir reinício.
 
 ## 4. Resources e prompts
 
-| Tipo | Proposta | Por que | Ressalva |
-| --- | --- | --- | --- |
-| Resource `spock://project/{id}/profile` | Perfil técnico como recurso legível | Clientes que deixam a pessoa anexar recursos (`@` no Claude Code) | Suporte varia por cliente ([IDE_COMPATIBILITY_MATRIX.md](IDE_COMPATIBILITY_MATRIX.md)); ferramenta continua sendo o caminho principal |
-| Resource `spock://project/{id}/rules` | Regras canônicas | Idem | Idem |
-| Prompt `spock-status` | "Como está o projeto?" com as chamadas certas | Vira comando na IDE onde prompts são suportados | Atalho, não requisito |
-| Prompt `spock-delivery-check` | Conferir a entrega atual | Idem | Idem |
+**Atualização 2026-12-04:** o resource de abertura foi implementado — ver [MCP_CONTEXT_RESOURCES_2026-12.md](../auditoria-estrategica/MCP_CONTEXT_RESOURCES_2026-12.md).
 
-Ferramentas continuam sendo o contrato principal porque são o único recurso MCP suportado por todos os clientes avaliados.
+| Tipo | Situação | Por que | Ressalva |
+| --- | --- | --- | --- |
+| Resource `spock://project/{id}/context` | **Feito** | Pacote bootstrap anexável; `_meta.contextVersion` + `notifications/resources/list_changed` | Ferramenta `spock_context_bootstrap` segue como caminho principal tipado |
+| Resource `spock://project/{id}/profile` | Proposta | Perfil técnico como recurso legível | Suporte varia por cliente ([IDE_COMPATIBILITY_MATRIX.md](IDE_COMPATIBILITY_MATRIX.md)) |
+| Resource `spock://project/{id}/rules` | Proposta | Regras canônicas | Idem |
+| Prompt `spock-status` | Proposta | "Como está o projeto?" com as chamadas certas | Atalho, não requisito |
+| Prompt `spock-delivery-check` | Proposta | Conferir a entrega atual | Idem |
+
+Ferramentas continuam sendo o contrato principal; resources cobrem anexos `@` onde o cliente MCP as expõe.
 
 ## 5. Contrato de cada operação
 
