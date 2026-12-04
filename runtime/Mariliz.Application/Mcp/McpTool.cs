@@ -18,7 +18,8 @@ public sealed record McpCall(JsonObject Arguments, string? Client, CancellationT
 
 /// <param name="Structured">A mesma resposta em JSON (structuredContent). O texto vai sempre junto: há cliente que descarta a
 /// resposta que vem só estruturada.</param>
-public sealed record McpReply(string Text, JsonObject? Structured = null);
+/// <param name="WarningCode">Aviso estável (ex.: SOURCE_STALE): a chamada deu certo; o código vai em _meta, sem isError.</param>
+public sealed record McpReply(string Text, JsonObject? Structured = null, string? WarningCode = null);
 
 public sealed record McpTool(McpToolInfo Info, Func<McpCall, Task<string>> Call)
 {
@@ -51,6 +52,8 @@ public static class McpErrorCodes
     public const string Unavailable = "UNAVAILABLE";
     public const string ItemNotFound = "ITEM_NOT_FOUND";
     public const string Internal = "INTERNAL_ERROR";
+    /// <summary>Aviso (não erro): sync incompleta ou asOf acima do frescor. Vai em _meta spock/warningCode.</summary>
+    public const string SourceStale = "SOURCE_STALE";
 
     // As recusas do Spock à IDE (projeto fora do escopo, ambíguo, não autorizado ou política que nega); as demais são erro de uso ou de falha.
     public static bool IsDenial(string code) => code is ProjectNotFound or ProjectAmbiguous or ProjectNotAuthorized or PolicyDenied;

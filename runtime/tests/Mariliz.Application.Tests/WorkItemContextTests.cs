@@ -17,7 +17,7 @@ public sealed class WorkItemContextTests : IDisposable
     public void Dispose() => _h.Dispose();
 
     private McpServer Server() => new("1.2.3",
-        new WorkItemContextTool(() => _h.Workspace, _ => _h.Hub, _h.Project.Root, McpScope.For(_h.Project.Root), _h.Audit).Tools(), _h.Audit);
+        new WorkItemContextTool(() => _h.Workspace, _ => _h.Hub, _h.Project.Root, McpScope.For(_h.Project.Root), _h.Audit, _h.Clock).Tools(), _h.Audit);
 
     private static JsonObject Call(McpServer server, string key, string? project = null)
     {
@@ -161,12 +161,35 @@ public sealed class WorkItemContextTests : IDisposable
     {
         await Seed(IdeLevel.Full, last: SyncStatus.Failed);
 
-        var item = Call(Server(), "APP-123")["structuredContent"]!["items"]![0]!;
+        var result = Call(Server(), "APP-123");
+        var item = result["structuredContent"]!["items"]![0]!;
 
         Assert.False(item["complete"]!.GetValue<bool>());
         // Sem nenhuma sincronização completa, a data é a da leitura mais recente do item, e o aviso de incompleta acompanha.
         Assert.Equal(_h.Clock.UtcNow.AddDays(-1), item["asOf"]!.GetValue<DateTimeOffset>());
-        Assert.Contains("a última sincronização não terminou", TextOf(Call(Server(), "APP-123")));
+        Assert.Contains("a última sincronização não terminou", TextOf(result));
+        Assert.False(result["isError"]!.GetValue<bool>());
+        Assert.Equal(McpErrorCodes.SourceStale, result["_meta"]![McpServer.WarningCodeMeta]!.GetValue<string>());
+        Assert.Contains("SOURCE_STALE", result["structuredContent"]!["limitations"]!.AsArray().Last()!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Fonte_fresca_nao_leva_aviso_source_stale()
+    {
+        var integration = await _h.LinkGitHubAsync();
+        var data = new SyncedData();
+        var at = _h.Clock.UtcNow.AddHours(-1);
+        data.Upsert(Item("APP-123", "Curto"), at);
+        data.Record(new SyncExecution("sync-0000000000bb", at, at, SyncStatus.Succeeded, false, 1, 1, 1, 0, 0, null));
+        new FileSyncedDataStore(_h.DataDir).Write(_h.ProjectId, integration.Id, data);
+        _h.Hub.Projects.Configure(_h.ProjectId, integration.Id, null, null, IdeLevel.Full);
+
+        var result = Call(Server(), "APP-123");
+
+        Assert.False(result["isError"]!.GetValue<bool>());
+        Assert.True(result["_meta"] is null || result["_meta"]![McpServer.WarningCodeMeta] is null);
+        Assert.DoesNotContain(result["structuredContent"]!["limitations"]!.AsArray(),
+            item => item!.GetValue<string>().Contains("SOURCE_STALE", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -85,7 +85,7 @@ internal static class McpEntry
             var scaffold = new ProjectScaffoldTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, clock, audit);
             var theme = new DesignThemeTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
             var workItem = new WorkItemContextTool(workspaces, workspace => LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport),
-                workingDirectory, options.Scope, audit);
+                workingDirectory, options.Scope, audit, clock);
             // A entrega só lê a revisão que a pessoa já rodou na tela Qualidade e as decisões dela: o serviço de decisões entra só para a leitura.
             var reviewStore = new FileReviewStore(dataRoot);
             var reviewChanges = new ReviewChangesTool(workspaces, authorizer => new CodeReviewService(authorizer,
