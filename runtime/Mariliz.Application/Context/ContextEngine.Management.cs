@@ -29,7 +29,7 @@ public sealed partial class ContextEngine
             if (s.ClosedForIde > 0) limitations.Add(ClosedForIdeLimitation(s.ClosedForIde));
             if (s.Links.Count > 0) ReadManagement(s, items, limitations);
         }
-        return new IntentComposition(ManagementSections, items, limitations, []);
+        return new IntentComposition(ManagementSections, items, limitations);
     }
 
     private void ReadManagement(IntentScope s, List<ContextItem> items, List<string> limitations)
@@ -47,6 +47,7 @@ public sealed partial class ContextEngine
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
             limitations.Add("Não foi possível ler os dados de gestão agora.");
+            s.Failures.Note();
             return;
         }
 

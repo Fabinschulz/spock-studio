@@ -30,7 +30,7 @@ public sealed partial class ContextEngine
             limitations.Add("Nenhuma conexão cloud vinculada a este projeto.");
 
         Iac(s, items, limitations);
-        return new IntentComposition(InfrastructureSections, items, limitations, []);
+        return new IntentComposition(InfrastructureSections, items, limitations);
     }
 
     // O que o vínculo declara; o agente só lê o que está na lista, e só se o vínculo liberar agentes.
@@ -68,6 +68,7 @@ public sealed partial class ContextEngine
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
             limitations.Add("Não foi possível ler a infraestrutura como código agora.");
+            s.Failures.Note();
             return;
         }
 

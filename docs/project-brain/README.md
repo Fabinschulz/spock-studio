@@ -616,6 +616,43 @@ num projeto de 10.000 arquivos e o Recall@5 igual (0,75; MRR 0,4750). Falta:
 - O que a seção 3.2 lista como não resolvido pela segunda entrega (a listagem que para em 20.000 entradas, a análise de
   arquitetura refeita com arquivo em edição, o painel que lê tudo).
 
+**Estado da PB-5.** Primeira entrega feita: a metade que não depende da PB-3 nem da PB-4 (itens 3 e 4 da seção 4.7 e o
+teste de troca de provedor).
+
+- **Registro do contexto entregue.** Cada pacote que sai do `ContextEngine` deixa um arquivo em
+  `<dados>/projects/<id>/context-deliveries/`, fora do repositório do projeto, com intenção, foco, destino, consumidor,
+  `contextVersion`, geração do índice, tokens e método da contagem, e uma linha por fonte (seção, origem, referência, resumo
+  SHA-256 do texto do item, classificação, frescor e data), sem o texto. O destino é o canal por onde o pacote saiu
+  (`ide.mcp`, `ide.resource`, `ide.hook`, `cli`, `internal`) e quem pediu dentro dele (o nome que a IDE deu na conversa
+  MCP, não conferido); quem não declara fica como `unspecified`, para a falta aparecer. Ficam as 300 entregas mais novas
+  por projeto, com poda em lote (folga de 30) na gravação e ao subir o motor, no desenho da retenção do Boot. A composição
+  que não sai do motor (o hook por prompt, a validação) e a consulta só da versão não são entregas e não entram.
+- **Cache por versão.** O pacote é reaproveitado para o mesmo pedido (projeto, intenção, orçamento, consumidor e foco)
+  enquanto o `contextVersion` e a geração do índice forem os de quando ele foi composto. O `contextVersion` passou a sair
+  antes da busca e da contagem de tokens, então o pedido repetido não consulta o índice, e quem só quer saber se o
+  contexto mudou (o vigia dos resources do MCP, o diagnóstico da IDE, a revisão) não compõe mais o pacote. O cache é em
+  memória e por processo: o servidor MCP de cada IDE e o motor do aplicativo têm cada um o seu; o hook de sessão, que
+  nasce e morre a cada chamada, não tem. Além do critério do plano há um teto de 2 minutos de idade, porque o frescor
+  das fontes, a sincronização, a última revisão e o estado dos arquivos ficam fora do `contextVersion` de propósito; e o
+  pacote composto com uma leitura que falhou não é guardado.
+- **Troca de provedor.** Um teste conecta dois provedores no Hub de Modelos com dobras (sem chave de verdade, sem rede),
+  troca o padrão e compõe todas as intenções, com e sem foco: texto, JSON, tokens e registro iguais, a contagem nunca
+  pergunta de qual provedor é e compor não chama o modelo. O motor já era neutro; o teste é a trava para continuar sendo.
+
+Coberto por `ContextIntentsTests` (arquivos `Reuse` e `Providers`), `ContextDeliveryStoreTests` e pelos casos novos de
+`McpContextBootstrapTests` e `McpContextResourcesTests`. O aceite "registro responde quais fontes entraram em cada pacote"
+e "dois provedores, mesmo pacote" estão cobertos; "mesmo recall com menos tokens" não se aplica a esta entrega, que não
+muda o que entra no pacote. Falta:
+
+- Orçamento pelo destino, estratégia por tipo de pergunta e o fluxo de engenharia recebendo o pacote do `ContextEngine`.
+  O orçamento e o fluxo não dependem da PB-3 nem da PB-4; os canais de relação e de atividade dependem.
+- Um jeito de a pessoa ler o registro: hoje é o arquivo na pasta de dados e a interface `IContextDeliveryStore`. Não há
+  comando, ferramenta MCP nem tela, e "medir o quanto do contexto entregue foi usado" não foi feito.
+- O cache não é dividido entre processos, e o teto de 2 minutos é uma escolha a rever (mais curto erra menos depois de uma revisão ou sincronização): aumentá-lo pede pôr no
+  `contextVersion` (ou num segundo critério) o que hoje fica fora.
+- A rodada real: uma IDE de verdade pedindo o pacote duas vezes e o registro conferido na pasta de dados. Fora dos testes,
+  nada disso foi visto.
+
 **Estado da PB-1.** Entregue na primeira parte: a atualização fora do fluxo, a função única de fontes, a última
 conferência na tela Conhecimento e a data de indexação e a classificação em `search_project`. Entregue na segunda parte
 (PB-1b): um índice por projeto, o estado do índice no `bootstrap` e a conferência periódica como rotina (seção 3.2). Os dois

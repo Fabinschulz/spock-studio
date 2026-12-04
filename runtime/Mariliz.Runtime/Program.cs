@@ -122,8 +122,11 @@ if (BootService.MarkInterrupted(bootStore, engine.Clock, Console.Error.WriteLine
     await Console.Error.WriteLineAsync($"{bootsInterrupted} Boot(s) interrompido(s) pela queda anterior podem ser recuperados.");
 // Passando de 200 registros por escopo saem os mais antigos que já terminaram; o interrompido que ninguém recuperou fica.
 BootRetention.Apply(bootStore);
+var contextDeliveries = new FileContextDeliveryStore(engine.DataRoot);
+ContextDeliveryRetention.Apply(contextDeliveries);
 var bootRegistry = new CapabilityRegistry();
-var contextEngine = new ContextEngine(engine.Workspace, harnessStatus, profileStore, tokenizers, engine.Clock, integrations, cloud, index: knowledgeRefreshStore);
+var contextEngine = new ContextEngine(engine.Workspace, harnessStatus, profileStore, tokenizers, engine.Clock, integrations, cloud, index: knowledgeRefreshStore,
+    deliveries: contextDeliveries, cache: new ContextPackageCache());
 var boot = new BootService(engine.Workspace, bootRegistry, new IntentRecognizer(bootRegistry),
     new BootFactsProbe(engine.Workspace, models, integrations, cloud, harnessStatus, profileStore), new BootPlanner(bootRegistry), bootStore, engine.Clock,
     integrations.Audit, contextEngine,
@@ -181,9 +184,8 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     qualityDecisions: new ReviewDecisionService(engine.Workspace, reviewStore, engine.Clock, integrations.Audit),
     databases: new DatabaseConnectionService(engine.Workspace, engine.Files, new Mariliz.Infrastructure.Databases.FileDatabaseConnectionStore(engine.DataRoot),
         LocalIntegrationHub.SecretVault(engine.DataRoot), engine.Clock, runner: engine.Runner),
-    // A versão não depende do orçamento: o menor basta para calculá-la.
     ideDiagnostics: new IdeDiagnosticsService(engine.Workspace, integrations.AuditReader, engine.Clock, harnessStatus.Inspect,
-        projectId => contextEngine.Compose(projectId, ContextIntents.Bootstrap, ContextEngine.MinBudget).ContextVersion),
+        projectId => contextEngine.VersionOf(projectId)),
     permissions: new PermissionRuleService(engine.Workspace, permissionRules, engine.Clock, workflows, integrations.Audit),
     routines: routines,
     notifications: notificationPrefs,
