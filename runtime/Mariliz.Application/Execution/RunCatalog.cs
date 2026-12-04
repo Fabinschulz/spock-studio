@@ -212,7 +212,11 @@ public sealed class RunCatalog(IRunStore store, WorkspaceAuthorizer workspace, R
         ["operations"] = journal.Ops.Count,
         ["pending"] = journal.Pending.Count,
         ["notApplied"] = journal.NotApplied.Count,
-        ["tokens"] = journal.ModelUsage is { } usage ? usage.InputTokens + usage.OutputTokens : null
+        ["tokens"] = journal.ModelUsage is { } usage ? usage.InputTokens + usage.OutputTokens : null,
+        ["trigger"] = journal.Trigger,
+        ["triggerDetail"] = journal.TriggerDetail,
+        ["routineId"] = journal.RoutineId,
+        ["routineName"] = journal.RoutineName
     };
 
     // Andando neste processo agora, e não só "running" no diário: depois de uma queda o diário continua assim sem ninguém executando.

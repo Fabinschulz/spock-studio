@@ -22,7 +22,7 @@ export const en: MessageTree = {
     uiLabel: 'Interface language',
     agentsLabel: 'Language for agent replies',
     agentsHint: 'Separate from the interface: changing the UI language does not by itself change agent reply language.',
-    partialNotice: 'Translation is still partial. Screens without coverage stay in Portuguese.',
+    partialNotice: 'Interface translation is still partial. Agent language preference is already applied to replies.',
     saved: 'Language preference saved.',
     ptBR: 'Portuguese (Brazil)',
     en: 'English'
@@ -36,6 +36,7 @@ export const en: MessageTree = {
     sectionTemplates: '1. Choose a template',
     sectionEditor: '2. Prepare and save',
     sectionRun: '3. Run and follow',
+    sectionStats: 'Recent indicators',
     empty: 'No routines yet',
     emptyHint: 'Use a template above or save the first sequence of steps.',
     save: 'Save routine',
@@ -47,7 +48,21 @@ export const en: MessageTree = {
     remove: 'Delete',
     triggerManual: 'Manual run',
     triggerInterval: 'Interval (app open)',
-    triggerEvent: 'Internal event (app open)'
+    triggerEvent: 'Internal event (app open)',
+    eventSync: 'Sync finished',
+    eventDrift: 'Infrastructure drift found',
+    eventRunFailed: 'Run failed',
+    eventRunCompleted: 'Run completed',
+    onFailure: 'On failure',
+    onFailureStop: 'Stop the routine',
+    onFailureContinue: 'Continue to the next step',
+    onFailureRetry: 'Retry (up to 2 times)',
+    bindingHint:
+      'In a step’s parameters, use ${steps.<step-id>.field} to reuse the output of a previous step.',
+    statsRuns: '{count} routine runs',
+    statsSuccess: '{count} completed',
+    statsFailed: '{count} failed',
+    statsOrigin: 'Origin: {origin}'
   },
   notifications: {
     title: 'Notifications',
@@ -69,7 +84,7 @@ export const en: MessageTree = {
   },
   updates: {
     title: 'Updates',
-    description: 'Installed version and a manual check of the release channel. Signed auto-update comes later.',
+    description: 'Installed version and release-channel checks. Signed auto-update comes later.',
     current: 'Installed version',
     check: 'Check for updates',
     checking: 'Checking the channel…',
@@ -77,6 +92,15 @@ export const en: MessageTree = {
     newer: 'A newer version is available.',
     integrityTitle: 'Integrity',
     integrity:
-      'Verify the SHA256SUMS.txt published with the installer before replacing the current version. Without code signing there is no automatic update yet.'
+      'Verify the SHA256SUMS.txt published with the installer before replacing the current version. Without code signing there is no automatic update yet.',
+    autoCheck: 'Check automatically',
+    autoCheckHint: 'Polls the channel in the background while the app is open. Does not download or install anything.',
+    interval: 'Check interval',
+    lastChecked: 'Last checked: {at}',
+    saved: 'Update preferences saved.',
+    hours6: '6 hours',
+    hours12: '12 hours',
+    hours24: '24 hours',
+    hours168: '7 days'
   }
 };

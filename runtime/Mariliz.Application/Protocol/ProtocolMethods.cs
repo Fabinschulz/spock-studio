@@ -168,6 +168,8 @@ public static class ProtocolMethods
     public const string SettingsNotificationsSet = "settings.notifications.set";
     public const string SettingsLocaleGet = "settings.locale.get";
     public const string SettingsLocaleSet = "settings.locale.set";
+    public const string SettingsUpdatesGet = "settings.updates.get";
+    public const string SettingsUpdatesSet = "settings.updates.set";
     public const string SettingsUpdatesCheck = "settings.updates.check";
 
     public static readonly IReadOnlyList<string> Configure =
@@ -260,7 +262,10 @@ public static class ProtocolMethods
         [RoutineList, RoutineGet, RoutineSave, RoutineDelete, RoutineDuplicate, RoutineSetEnabled, RoutineRun, RoutineTemplates, RoutineStepCatalog, RoutineFromTemplate];
 
     public static readonly IReadOnlyList<string> Settings =
-        [SettingsNotificationsGet, SettingsNotificationsSet, SettingsLocaleGet, SettingsLocaleSet, SettingsUpdatesCheck];
+    [
+        SettingsNotificationsGet, SettingsNotificationsSet, SettingsLocaleGet, SettingsLocaleSet,
+        SettingsUpdatesGet, SettingsUpdatesSet, SettingsUpdatesCheck
+    ];
 
     public static readonly IReadOnlyList<string> Engineering = [EngineeringProfile, EngineeringAnalyze, EngineeringKnowledge, EngineeringHarness, EngineeringRevisions, EngineeringCatalog, EngineeringMcp, EngineeringPolicy];
 }

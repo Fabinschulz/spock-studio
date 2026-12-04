@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Models;
+using Mariliz.Application.Settings;
 
 namespace Mariliz.Application.Workflows;
 
@@ -22,7 +23,7 @@ internal static class WorkflowRequests
     public static int ModelMilliseconds => (int)RuntimeBudget.TotalMilliseconds;
 
     public static JsonObject Start(RunHandle run, string executionId, JsonObject input, JsonObject context, ModelGrant? model = null,
-        IReadOnlyList<string>? allowedActions = null)
+        IReadOnlyList<string>? allowedActions = null, string? agentsLocale = null)
     {
         var message = new JsonObject
         {
@@ -45,7 +46,8 @@ internal static class WorkflowRequests
             ["policy"] = new JsonObject
             {
                 ["allowedActions"] = new JsonArray((allowedActions ?? []).Select(kind => (JsonNode)kind).ToArray()),
-                ["modelAllowed"] = model is not null
+                ["modelAllowed"] = model is not null,
+                ["agentsLocale"] = AgentLocale.Normalize(agentsLocale)
             }
         };
         if (model is not null) message["broker"] = new JsonObject { ["url"] = model.Url, ["token"] = model.Token };

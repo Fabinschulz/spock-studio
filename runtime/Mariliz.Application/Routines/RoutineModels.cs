@@ -18,8 +18,20 @@ public static class RoutineEventKinds
     public const string SyncFinished = "sync.finished";
     public const string DriftFound = "iac.drift.found";
     public const string RunFailed = "run.failed";
+    public const string RunCompleted = "run.completed";
 
-    public static readonly IReadOnlyList<string> All = [SyncFinished, DriftFound, RunFailed];
+    public static readonly IReadOnlyList<string> All = [SyncFinished, DriftFound, RunFailed, RunCompleted];
+}
+
+/// <summary>O que fazer quando um passo falha.</summary>
+public static class RoutineFailurePolicies
+{
+    public const string Stop = "stop";
+    public const string Continue = "continue";
+    public const string Retry = "retry";
+
+    public static readonly IReadOnlyList<string> All = [Stop, Continue, Retry];
+    public const int MaxRetryLimit = 2;
 }
 
 /// <summary>Um passo da rotina: capacidade do Boot executável de forma direta e só de leitura ou preparação.</summary>
@@ -28,6 +40,8 @@ public sealed class RoutineStep
     public string Id { get; set; } = "";
     public string CapabilityId { get; set; } = "";
     public JsonObject Input { get; set; } = new();
+    public string OnFailure { get; set; } = RoutineFailurePolicies.Stop;
+    public int RetryLimit { get; set; }
 }
 
 /// <summary>Definição persistida de uma rotina reutilizável do projeto.</summary>

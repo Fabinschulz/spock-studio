@@ -51,6 +51,7 @@ class StartRequest:
     limits: Limits
     allowed_actions: list[str] = field(default_factory=list)
     model_allowed: bool = False
+    agents_locale: str = "pt-BR"
     # Proxy de modelo do motor. Só existe quando o modelo é permitido, e o token só vale para esta execução.
     broker_url: str = field(default="", repr=False)
     broker_token: str = field(default="", repr=False)
@@ -116,6 +117,9 @@ def parse_start(payload: object) -> StartRequest:
     actions = policy.get("allowedActions")
     if not isinstance(actions, list) or not isinstance(policy.get("modelAllowed"), bool):
         raise ContractError("policy")
+    agents_locale = policy.get("agentsLocale", "pt-BR")
+    if agents_locale not in ("pt-BR", "en"):
+        raise ContractError("policy")
     broker_url, broker_token = _broker(body.get("broker"), policy["modelAllowed"])
     return StartRequest(
         workflow_id=_match(body, "workflowId", _WORKFLOW_ID),
@@ -133,6 +137,7 @@ def parse_start(payload: object) -> StartRequest:
         limits=Limits(int(limits["maxIterations"]), int(limits["maxMilliseconds"]), int(limits["maxTokens"]), float(limits["maxCostUsd"])),
         allowed_actions=[item for item in actions if isinstance(item, str)],
         model_allowed=policy["modelAllowed"],
+        agents_locale=agents_locale,
         broker_url=broker_url,
         broker_token=broker_token,
     )

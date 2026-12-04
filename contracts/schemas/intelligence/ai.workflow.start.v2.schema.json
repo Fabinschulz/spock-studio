@@ -53,7 +53,8 @@
       "required": ["allowedActions", "modelAllowed"],
       "properties": {
         "allowedActions": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/actionKind" } },
-        "modelAllowed": { "type": "boolean" }
+        "modelAllowed": { "type": "boolean" },
+        "agentsLocale": { "type": "string", "enum": ["pt-BR", "en"] }
       },
       "additionalProperties": false
     },
