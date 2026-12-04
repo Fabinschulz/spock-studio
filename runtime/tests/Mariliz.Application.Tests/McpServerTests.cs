@@ -66,12 +66,13 @@ public sealed class McpServerTests : IDisposable
     }
 
     // JSON inválido não tem resposta no SDK (o servidor anterior respondia -32700; ADR-0009), mas não derruba a sessão.
+    // Sem IMcpResources, resources/list continua -32601; prompts/list cobre o mesmo caso de método ausente.
     [Fact]
     public void Erros_de_protocolo_seguem_o_json_rpc_e_o_servidor_continua()
     {
         var replies = McpWire.Exchange(Server(), McpWire.Initialize(), McpWire.Initialized,
             "{quebrado",
-            McpWire.Request(2, "resources/list"),
+            McpWire.Request(2, "prompts/list"),
             McpWire.Request(3, "tools/call", new JsonObject { ["name"] = "apagar_tudo" }),
             McpWire.Request(4, "ping"));
 

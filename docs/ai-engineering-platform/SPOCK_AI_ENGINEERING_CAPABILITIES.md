@@ -119,7 +119,7 @@ O desenho proposto está em [SPOCK_ARCHITECTURE_RECOMMENDATIONS.md, R2](SPOCK_AR
 | Segurança | Forte | Escopo, cofre, redação, filtro de segredos em processos filhos, política de edição |
 | Idempotência | Forte no apply e na IaC | `interruptId` e `eventId` determinísticos |
 | Resiliência | Boa nos conectores | Execução em andamento não sobrevive a queda |
-| Observabilidade | Fraca | Sem telemetria técnica |
+| Observabilidade | Parcial | Telemetria mínima local (`durationMs`, tokens, `failedRuns` no Uso; latência MCP) — ver `TELEMETRIA_MINIMA_2026-12.md`; sem OTel/export remoto |
 | Testabilidade | Forte | ~2.700 testes no total; intermitência sem CI |
 | YAGNI / sem abstração desnecessária | Boa | O contrato morto `ai.agent.result.v1` e as finalidades sem agente são capacidade presumida |
 | Contextos indiscriminados | Bom | Contexto por orçamento de tokens; o risco agora é o oposto (contexto curto demais) |

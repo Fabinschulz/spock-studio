@@ -104,8 +104,8 @@ Não existem métodos `eval.*`: as evals rodam por `harness.validate` e pelo wor
 | Política dos agentes | Implementado, só leitura | `engineering.policy` (`Engineering/AgentPolicy.cs`): as regras deny, ask e allow lidas do próprio hook gerenciado. Não é editável pela tela. |
 | Inventário de MCP | Parcial | `engineering.mcp` (`Engineering/McpInventory.cs`): transporte, programa ou host, variáveis citadas e segredo literal, sem devolver valores. Catálogo, instalação, teste e grants: Inexistente. |
 | Execução de agentes por CLI | Implementado, só leitura, não validado | `aitool.list` e `agent.run` (`AiTools/AiToolCatalog.cs`, `AgentRunService.cs`): Claude Code em modo plano, Cursor Agent e Codex em sandbox de leitura, Gemini CLI sem `--yolo`. Pedido de até 8.000 caracteres, 10 minutos, saída ao vivo com segredos redigidos, registro no diário. Nenhuma CLI estava instalada na validação real. Tela `/agentes`. |
-| Servidor MCP do Spock | Implementado, validado por stdio | `Mcp/`: `spock_context_bootstrap` (texto e `structuredContent`, com contrato em `contracts/schemas/mcp/`), `list_projects`, `project_briefing` (tecnologias, comandos, Harness, integrações, indicadores, riscos, marcos, decisões), `decisions` e `search_project` (trechos com caminho e hash; trechos de integração ficam de fora), mais `cloud_connections`, uma ferramenta por leitura cloud liberada e `iac_status`, `iac_validate`, `iac_plan_summary`, `iac_history`, `iac_state`, `iac_drift_summary` e `iac_blueprint_check`. Escopo obrigatório por `--project` ou `--project-dir`; cada leitura vira `ide.context_read` na auditoria, com caminhos e sem conteúdo. Faltam erros tipados, `tools/list_changed` e contrato das demais ferramentas (F3). |
-| Context Engine | Parcial | `Context/ContextEngine.cs` (F2, #125): cada item com origem, classificação, data e frescor, orçamento com `omitted[]` e `contextVersion`. Só a intenção `bootstrap` (143 a 153 tokens medidos em três pastas reais); as outras devolvem `CONTEXT_INTENT_UNKNOWN`. Consumido pelo MCP, pelo hook `SessionStart` e por `mariliz context` na CLI. |
+| Servidor MCP do Spock | Implementado, validado por stdio | SDK oficial (`ADR-0009`): ferramentas fixas + cloud vivas com `tools/list_changed`; erros tipados; `outputSchema`/contratos; resource `spock://project/{id}/context` com `resources/list_changed` e `contextVersion` ([MCP_CONTEXT_RESOURCES_2026-12.md](../auditoria-estrategica/MCP_CONTEXT_RESOURCES_2026-12.md)). Escopo obrigatório; auditoria `ide.context_read`/`ide.denied` sem corpo. Detalhe canônico: audit 2026-12 e [MCP_CAPABILITY_CATALOG.md](../engineering-intelligence-hub/MCP_CAPABILITY_CATALOG.md) (cabeçalho). |
+| Context Engine | Implementado (intenções MCP) | `Context/ContextEngine.cs`: proveniência, frescor, orçamento, `contextVersion`; intenções bootstrap/architecture/development/management/infrastructure/investigation/delivery. Consumido por MCP (tool + resource), hooks de sessão/prompt e CLI. |
 | Proposta do Harness Engineer | Implementado | O agente roda no Claude Code da pessoa e grava `.mariliz/proposal.json`; o motor trata como dado não confiável (`Harness/ProposalReader.cs`). |
 
 Ponto central: o Spock **executa agentes só para leitura**. Mudança no projeto continua passando pelo motor, com plano,
@@ -312,7 +312,7 @@ ambientes com entrada própria, topo sem repetição do estado do motor, jornada
    assistentes com verificação de números e citações.
 4. **Segredos nunca saem do motor:** proxy de modelo com orçamento, redação de segredos, credenciais em cofre, cloud só
    com a credencial que o SDK encontra.
-5. **Local-first real:** sem servidor do Spock, telemetria desligada, isolamento por projeto.
+5. **Local-first real:** sem servidor do Spock, isolamento por projeto; telemetria mínima é só local (latência/tokens/erros no Uso — sem export SaaS).
 6. **Separação Connection, Project Integration, Data Scope e Contextualization Policy**, e a política que nasce fechada
    também para o MCP.
 7. **Contratos versionados com fixtures** e allowlist de métodos em três camadas.
@@ -327,7 +327,7 @@ ambientes com entrada própria, topo sem repetição do estado do motor, jornada
 | --- | --- |
 | Validação real | Nada que escreve com modelo foi rodado com chave real (H0-7); Jira só nos erros; Azure, Google e cofres Unix nunca rodaram; IaC e `.deb` com o `spock` não rodaram em macOS e Linux. |
 | Engenharia | Ações com efeito limitadas ao registro de decisão; regras de stack só para .NET e JS/TS; Harness só para Claude Code; sem autoria de agentes, skills, regras e hooks; MCP de terceiros só inventariado; nenhuma leitura do ciclo de especificação (`.specs`); o resultado de um pedido feito na IDE não é verificado pelo produto (D1 a D3 do hub). |
-| Hub de contexto | ContextEngine só com `bootstrap`; política por destino (F4) inexistente, ainda um booleano por vínculo; sem hook por prompt; sem adaptadores Cursor e Codex (C3); sem diagnóstico de IDE na tela (C4). |
+| Hub de contexto | ContextEngine com as intenções MCP; hooks de sessão/prompt e adaptadores Claude/Cursor/Codex existem; resource MCP com `contextVersion` feito. Ainda faltam política por destino (F4) e Prompt Intelligence completo. |
 | IA | RAG sem busca semântica (recall@5 0,33); laço do RAG só na investigação; custo em dinheiro zero. |
 | Integrações | Jira sem OAuth; só leitura; sem agendamento de sincronização; sem MCP, banco, Azure DevOps ou GitLab como conexão; agentes LangGraph não leem cloud. |
 | Gestão | Sem mudança de escopo, previsibilidade, dependências, responsáveis e relatórios salvos. |

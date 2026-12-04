@@ -94,15 +94,14 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **C-1 / F3 MCP v2, parcial**: erros tipados, `iac_validate` honesto, `tools/list_changed` e o contrato (`outputSchema`)
   de todas as ferramentas fixas estão feitos. Falta o prefixo `spock_` nas ferramentas antigas e conferir tudo com uma IDE
   real (nenhuma foi usada).
-- **C-2 telemetria mínima**: não iniciada. **C-4 revisão do catálogo**: contínua, a cada 6 meses.
+- **C-2 telemetria mínima**: **feita** em 2026-12 (`docs/auditoria-estrategica/TELEMETRIA_MINIMA_2026-12.md`) — `durationMs`, `failedRuns`, erros no Uso; MCP audita latência. **C-4 revisão do catálogo**: contínua, a cada 6 meses.
 - **H0-6**: CI de release com `SpockEdition` obrigatório (`-Edition commercial`), junto com as decisões de identidade e
   licença.
 - **F1, parcial**: aviso de fork, id na tela e recentes pelo id.
-- **F2, parcial**: só existem as intenções `bootstrap` e `architecture`; faltam `development`, `management`,
-  `infrastructure`, `investigation` e `delivery` (o mesmo que a etapa 3 do ciclo 2).
+- **F2**: intenções MCP/`ContextEngine` incluem bootstrap, architecture, development, management, infrastructure, investigation e delivery — ver audit 2026-12; política por destino (F4) ainda aberta.
 - **F4 política por destino**: não iniciada; depende da DD-8.
-- **C4** (diagnóstico de IDE e evals EV-CTX): não iniciado; a `contextVersion` nos arquivos projetados volta com ele.
-- **E1, E3, D1 a D3**: não iniciados (`project_status`, `git_changes`, `delivery_check` não existem). **D4**: a análise do
+- **C4** (diagnóstico de IDE): parcial — tela/diagnostics e hooks existem; resources MCP com `contextVersion` feitos (`MCP_CONTEXT_RESOURCES_2026-12.md`).
+- **E1**: parcialmente coberto via `spock_boot` / briefing. **D1–D3**: feitos (`spock_git_changes`, `spock_pull_request_status`, `spock_delivery_check`). **D4**: a análise do
   W2-2 cumpre o papel, mas as ferramentas `project_architecture` e `project_rules` não foram criadas.
 - **P2/P3 sem início**: Q1, A1, A2, I1, I2, I3, G1, G2, G3, M1, M2, M3, W1 do [hub](engineering-intelligence-hub/ROADMAP.md).
 - **Modo CLI (MM-1, MM-3, MM-4)**: não iniciado.

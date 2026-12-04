@@ -333,7 +333,7 @@ Horizontes: **H0** fundação (0–6 sem) · **H1** inteligência (6–14 sem) �
 | PoC embeddings `sqlite-vec` com A/B no dataset real | Só adota se ganho ≥ meta |
 | Memória estratificada (sessão / tarefa / projeto / arquitetural / operacional) com classes de confiança | Hipótese ≠ decisão |
 | Model Hub: fallback + endpoint OpenAI-compatible allowlisted + custo estimado | **Feito** (`MODEL_HUB_V1_2026-12.md`, `MODEL_HUB_COMPATIBLE_2026-12.md`, `MODEL_HUB_COST_2026-12.md`) |
-| MCP resources + invalidação por `contextVersion` | IDE sempre com contexto fresco |
+| MCP resources + invalidação por `contextVersion` | **Feito** (`MCP_CONTEXT_RESOURCES_2026-12.md`): `spock://project/{id}/context` + `resources/list_changed` |
 
 ### H2 — Engenharia de IA e gestão
 
@@ -441,4 +441,5 @@ Em relação a copilots genéricos (IDE chat, wrappers de LLM):
 5. ~~OpenAI-compatible allowlisted~~ **Feito em 2026-12-04** — [MODEL_HUB_COMPATIBLE_2026-12.md](MODEL_HUB_COMPATIBLE_2026-12.md).  
 6. ~~Custo estimado~~ **Feito em 2026-12-04** — [MODEL_HUB_COST_2026-12.md](MODEL_HUB_COST_2026-12.md).  
 7. ~~Telemetria mínima~~ **Feito em 2026-12-04** — [TELEMETRIA_MINIMA_2026-12.md](TELEMETRIA_MINIMA_2026-12.md).  
-8. Só então decidir embeddings (só se dataset ampliado bater o lexical) e Agent Runtime; em paralelo MCP `contextVersion` ou Prompt Intelligence.
+8. ~~MCP resources + `contextVersion`~~ **Feito em 2026-12-04** — [MCP_CONTEXT_RESOURCES_2026-12.md](MCP_CONTEXT_RESOURCES_2026-12.md).  
+9. Prompt Intelligence (expansão preservando intenção) ou PoC embeddings se o dataset lexical pedir; Agent Runtime depois.
