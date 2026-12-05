@@ -1,16 +1,19 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { startLayout, type Position } from '../../domain/brain/brain-layout';
 import type { BrainIndex } from '../../domain/brain/brain-graph';
-import type { BrainGraph } from '../../domain/brain/brain-model';
+import { BRAIN_CATEGORIES, type BrainCategory, type BrainGraph } from '../../domain/brain/brain-model';
 import {
+  categoryCounts,
   legendCounts,
   LINE_STYLES,
+  NODE_SHAPE,
   NODE_TONES,
   sceneDepths,
   type LineStyle,
   type NodeTone
 } from '../../domain/brain/brain-scene';
+import { CATEGORY_PLURAL } from '../../domain/brain/brain-text';
 import { readPalette } from '../../render/brain-palette';
 import type { BrainRenderer } from '../../render/brain-renderer';
 import styles from './brain.module.scss';
@@ -25,9 +28,14 @@ interface CanvasProps {
   onFailure: (reason: string) => void;
   /** O resumo em texto que o leitor de tela recebe no lugar do desenho. */
   summary: string;
-  /** A gaveta por cima do palco, à direita (o painel do item escolhido). */
-  children?: ReactNode;
+  /** As categorias que o filtro deixa ver (vazio: todas), e como mostrar ou esconder uma pela legenda. */
+  categories?: ReadonlySet<BrainCategory>;
+  onToggleCategory?: (category: BrainCategory) => void;
+  /** Pedido de "ver no mapa": cada pedido novo (`seq`) leva a câmera ao nó, mesmo que seja o mesmo de antes. */
+  focusTarget?: { id: string; seq: number } | null;
 }
+
+const NO_CATEGORIES: ReadonlySet<BrainCategory> = new Set();
 
 /** Quanto de cada quadro o layout pode ocupar: o custo de uma iteração cresce com o mapa (≈9 ms com 950 itens), então a fatia é de tempo, não de iterações. */
 const SLICE_MS = 10;
@@ -77,42 +85,91 @@ function useLayout(graph: BrainGraph) {
 function Legend({
   graph,
   visible,
-  selectedId
+  selectedId,
+  shown,
+  onToggleCategory
 }: {
   graph: BrainGraph;
   visible: ReadonlySet<string>;
   selectedId: string | null;
+  /** As categorias que o filtro deixa ver; vazio quer dizer todas. */
+  shown: ReadonlySet<BrainCategory>;
+  onToggleCategory?: (category: BrainCategory) => void;
 }) {
   const counts = useMemo(() => legendCounts(graph, visible, selectedId), [graph, visible, selectedId]);
+  const perCategory = useMemo(() => categoryCounts(graph), [graph]);
+  const [open, setOpen] = useState(true);
   return (
-    <aside className={styles.legend} aria-label="Legenda do mapa">
-      <p className={styles.legendHead}>
-        {counts.nodes} itens · {counts.edges} ligações
-      </p>
-      <section>
-        <h4 className={styles.legendTitle}>Estado</h4>
-        <ul className={styles.legendList}>
-          {NODE_TONES.filter((tone) => tone !== 'selected' || counts.tones.selected > 0).map((tone) => (
-            <li key={tone}>
-              <span className={`${styles.dot} ${styles[`tone_${tone}`]}`} aria-hidden="true" />
-              <span className={styles.legendLabel}>{TONE_LABEL[tone]}</span>
-              <em>{counts.tones[tone]}</em>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section>
-        <h4 className={styles.legendTitle}>Ligação</h4>
-        <ul className={styles.legendList}>
-          {LINE_STYLES.map((line) => (
-            <li key={line}>
-              <span className={`${styles.stroke} ${styles[`line_${line}`]}`} aria-hidden="true" />
-              <span className={styles.legendLabel}>{LINE_LABEL[line]}</span>
-              <em>{counts.lines[line]}</em>
-            </li>
-          ))}
-        </ul>
-      </section>
+    <aside className={styles.legend} aria-label="Legenda do mapa" data-open={open}>
+      <button
+        type="button"
+        className={styles.legendToggle}
+        aria-expanded={open}
+        aria-controls="brain-legend-body"
+        onClick={() => setOpen(!open)}
+      >
+        <span className={styles.legendHead}>
+          {counts.nodes} itens · {counts.edges} ligações
+        </span>
+        <span className={styles.chevron} aria-hidden="true" />
+        <span className="visually-hidden">{open ? 'Recolher a legenda' : 'Abrir a legenda'}</span>
+      </button>
+      <div id="brain-legend-body" hidden={!open}>
+        {onToggleCategory ? (
+          <section>
+            <h4 className={styles.legendTitle}>Categorias</h4>
+            <ul className={styles.legendList}>
+              {BRAIN_CATEGORIES.filter((category) => category !== 'project' && perCategory.has(category)).map(
+                (category) => {
+                  const on = shown.size === 0 || shown.has(category);
+                  return (
+                    <li key={category}>
+                      <button
+                        type="button"
+                        className={styles.legendCategory}
+                        aria-pressed={on}
+                        title={on ? `Esconder ${CATEGORY_PLURAL[category]}` : `Mostrar ${CATEGORY_PLURAL[category]}`}
+                        onClick={() => onToggleCategory(category)}
+                      >
+                        <span
+                          className={`${styles.glyph} ${styles[`shape_${NODE_SHAPE[category]}`]}`}
+                          aria-hidden="true"
+                        />
+                        <span className={styles.legendLabel}>{CATEGORY_PLURAL[category]}</span>
+                        <em>{perCategory.get(category)}</em>
+                      </button>
+                    </li>
+                  );
+                }
+              )}
+            </ul>
+          </section>
+        ) : null}
+        <section>
+          <h4 className={styles.legendTitle}>Estado</h4>
+          <ul className={styles.legendList}>
+            {NODE_TONES.filter((tone) => tone !== 'selected' || counts.tones.selected > 0).map((tone) => (
+              <li key={tone}>
+                <span className={`${styles.dot} ${styles[`tone_${tone}`]}`} aria-hidden="true" />
+                <span className={styles.legendLabel}>{TONE_LABEL[tone]}</span>
+                <em>{counts.tones[tone]}</em>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section>
+          <h4 className={styles.legendTitle}>Ligação</h4>
+          <ul className={styles.legendList}>
+            {LINE_STYLES.map((line) => (
+              <li key={line}>
+                <span className={`${styles.stroke} ${styles[`line_${line}`]}`} aria-hidden="true" />
+                <span className={styles.legendLabel}>{LINE_LABEL[line]}</span>
+                <em>{counts.lines[line]}</em>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
     </aside>
   );
 }
@@ -129,9 +186,12 @@ export function BrainCanvas({
   reducedMotion,
   onFailure,
   summary,
-  children
+  categories = NO_CATEGORIES,
+  onToggleCategory,
+  focusTarget = null
 }: CanvasProps) {
   const container = useRef<HTMLDivElement>(null);
+  const [labels, setLabels] = useState(true);
   const [renderer, setRenderer] = useState<BrainRenderer | null>(null);
   const positions = useLayout(index.graph);
   const depths = useMemo(() => sceneDepths(index, selectedId), [index, selectedId]);
@@ -179,11 +239,29 @@ export function BrainCanvas({
     renderer?.setAutoRotate(rotating);
   }, [renderer, rotating]);
 
+  useEffect(() => {
+    renderer?.setLabels(labels);
+  }, [renderer, labels]);
+
+  const focusSeq = focusTarget?.seq;
+  const focusId = focusTarget?.id;
+  useEffect(() => {
+    if (renderer && positions && focusId !== undefined) renderer.focus(focusId);
+    // Só um pedido novo leva a câmera: refazer a cena (filtro, seleção) não pode puxá-la de volta.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [renderer, positions, focusSeq]);
+
   const ready = renderer !== null && positions !== null;
   return (
     <div className={styles.stage}>
       <div ref={container} className={styles.canvas} role="img" aria-label={summary} />
-      <Legend graph={index.graph} visible={visible} selectedId={selectedId} />
+      <Legend
+        graph={index.graph}
+        visible={visible}
+        selectedId={selectedId}
+        shown={categories}
+        onToggleCategory={onToggleCategory}
+      />
       {ready ? null : (
         <p role="status" className={styles.stageStatus}>
           {renderer ? 'Calculando o mapa…' : 'Carregando o desenho…'}
@@ -199,6 +277,16 @@ export function BrainCanvas({
         >
           {rotating ? 'Pausar rotação' : 'Retomar rotação'}
         </button>
+        <button
+          type="button"
+          className={styles.rotation}
+          aria-pressed={labels}
+          title="Os rótulos de módulos e arquivos; o item escolhido e o que está sob o cursor sempre têm rótulo"
+          disabled={!renderer}
+          onClick={() => setLabels(!labels)}
+        >
+          {labels ? 'Esconder rótulos' : 'Mostrar rótulos'}
+        </button>
         <div className={styles.zoom} role="group" aria-label="Câmera do mapa">
           <button type="button" aria-label="Aproximar" disabled={!renderer} onClick={() => renderer?.zoom(0.7)}>
             +
@@ -209,7 +297,7 @@ export function BrainCanvas({
           <button
             type="button"
             aria-label="Restaurar a visão"
-            title="Restaurar a visão"
+            title="Ajustar à tela e restaurar a visão (Esc)"
             disabled={!renderer}
             onClick={() => renderer?.resetCamera()}
           >
@@ -245,7 +333,6 @@ export function BrainCanvas({
           <kbd>Esc</kbd>restaura
         </span>
       </p>
-      {children}
     </div>
   );
 }

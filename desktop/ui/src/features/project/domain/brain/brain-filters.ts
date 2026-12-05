@@ -30,6 +30,56 @@ export const isFiltering = (filters: BrainFilters) =>
   filters.onlyGaps ||
   filters.maxDepth !== null;
 
+/**
+ * Os modos de ver o mapa. Cada um é só uma combinação dos filtros que já existem, então não muda o grafo nem inventa relação:
+ * escolher um modo e mexer nos filtros à mão são a mesma coisa.
+ */
+export type BrainViewMode = 'overview' | 'modules' | 'dependencies' | 'files' | 'full';
+
+export const VIEW_MODES: readonly { id: BrainViewMode; label: string; hint: string }[] = [
+  { id: 'overview', label: 'Visão geral', hint: 'Módulos e o que o projeto registrou, sem os arquivos.' },
+  { id: 'modules', label: 'Módulos', hint: 'Só os módulos e as relações entre eles.' },
+  { id: 'dependencies', label: 'Dependências', hint: 'Módulos e arquivos ligados por importação, uso ou teste.' },
+  { id: 'files', label: 'Arquivos', hint: 'Só os arquivos dos módulos abertos.' },
+  { id: 'full', label: 'Rede completa', hint: 'Tudo o que o mapa tem, sem esconder nada.' }
+];
+
+const PRESET_CATEGORIES: Record<BrainViewMode, readonly BrainCategory[]> = {
+  overview: ['module', 'knowledge', 'shared', 'decision', 'external'],
+  modules: ['module'],
+  dependencies: ['module', 'file'],
+  files: ['file'],
+  full: []
+};
+
+const PRESET_RELATIONS: Record<BrainViewMode, readonly BrainRelation[]> = {
+  overview: [],
+  modules: [],
+  dependencies: ['imports', 'uses', 'tests'],
+  files: [],
+  full: []
+};
+
+/** Aplica o modo sobre os filtros atuais: troca só categorias e relações, e deixa módulo, estado e profundidade como estavam. */
+export function applyViewMode(filters: BrainFilters, mode: BrainViewMode): BrainFilters {
+  return {
+    ...filters,
+    categories: new Set(PRESET_CATEGORIES[mode]),
+    relations: new Set(PRESET_RELATIONS[mode])
+  };
+}
+
+const sameSet = <T>(a: ReadonlySet<T>, b: readonly T[]) => a.size === b.length && b.every((item) => a.has(item));
+
+/** O modo que as categorias e relações atuais formam, ou nulo quando a pessoa montou outra combinação à mão. */
+export function currentViewMode(filters: BrainFilters): BrainViewMode | null {
+  return (
+    VIEW_MODES.find(
+      ({ id }) => sameSet(filters.categories, PRESET_CATEGORIES[id]) && sameSet(filters.relations, PRESET_RELATIONS[id])
+    )?.id ?? null
+  );
+}
+
 export interface FilterResult {
   /** Os nós que passam em todos os filtros: é o que o contador conta. */
   matching: ReadonlySet<string>;
