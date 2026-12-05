@@ -1,5 +1,5 @@
 import type { BrainIndex } from './brain-graph';
-import type { BrainEdge, BrainGraph, BrainNode } from './brain-model';
+import type { BrainCategory, BrainEdge, BrainGraph, BrainNode } from './brain-model';
 
 /** Os tetos da cena, de `docs/project-brain/BRAIN_3D.md` §7.4. Ficam aqui, nomeados, para a validação medir e corrigir num lugar só. */
 export const SCENE_LIMITS = { nodes: 1500, edges: 6000 } as const;
@@ -34,6 +34,48 @@ export function sceneDepths(index: BrainIndex, selectedId: string | null): Reado
 
 /** O grafo passa do que a cena desenha bem: quem chama recolhe o módulo aberto há mais tempo. */
 export const overCeiling = (nodes: number, edges: number) => nodes > SCENE_LIMITS.nodes || edges > SCENE_LIMITS.edges;
+
+/**
+ * A forma de um nó diz o que ele é, para a categoria não depender de cor: o que vem do código é redondo, o que uma pessoa
+ * aprovou é losango, o que uma pessoa decidiu é quadrado, o que vem de fora é hexágono.
+ */
+export type NodeShape = 'circle' | 'diamond' | 'square' | 'hexagon';
+
+export const NODE_SHAPE: Record<BrainCategory, NodeShape> = {
+  project: 'circle',
+  module: 'circle',
+  file: 'circle',
+  knowledge: 'diamond',
+  shared: 'diamond',
+  decision: 'square',
+  external: 'hexagon'
+};
+
+/** Quantos nós há de cada categoria no grafo inteiro, sem olhar filtro: a legenda diz o que voltaria ao mostrar a categoria. */
+export function categoryCounts(graph: BrainGraph): Map<BrainCategory, number> {
+  const counts = new Map<BrainCategory, number>();
+  for (const node of graph.nodes) counts.set(node.category, (counts.get(node.category) ?? 0) + 1);
+  return counts;
+}
+
+/**
+ * Mostra ou esconde uma categoria. Conjunto vazio quer dizer "todas", então esconder a primeira vira "todas menos esta", e voltar a
+ * mostrar a última devolve o conjunto vazio. Esconder a única que sobrou não faz nada: a cena não fica sem nenhuma categoria.
+ */
+export function toggleCategory(
+  selected: ReadonlySet<BrainCategory>,
+  category: BrainCategory,
+  available: readonly BrainCategory[]
+): Set<BrainCategory> {
+  const shown = new Set(selected.size === 0 ? available : selected);
+  if (shown.has(category)) {
+    if (shown.size === 1) return new Set(selected);
+    shown.delete(category);
+  } else {
+    shown.add(category);
+  }
+  return available.every((item) => shown.has(item)) ? new Set() : shown;
+}
 
 /** O que a cor de um nó diz: o estado que o Spock conhece dele. A categoria não tem cor; o tamanho vem do grau. */
 export type NodeTone = 'selected' | 'danger' | 'warning' | 'info' | 'neutral';

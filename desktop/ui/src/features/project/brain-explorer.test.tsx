@@ -159,10 +159,88 @@ describe('Mapa do projeto · exploração', () => {
     const { user } = await openMap();
     await openLoja(user);
 
+    await user.click(screen.getByRole('button', { name: /^Filtros/ }));
     await user.click(screen.getByRole('checkbox', { name: 'Só com lacuna' }));
 
     expect(screen.getByRole('treeitem', { name: 'legado' })).toBeVisible();
     expect(screen.queryByRole('treeitem', { name: 'Tabela.cs' })).toBeNull();
+    expect(screen.getByRole('list', { name: 'Filtros em vigor' })).toHaveTextContent('Só com lacuna');
+  });
+
+  it('um modo de visão é só uma combinação de filtros, e o chip do filtro se remove sozinho', async () => {
+    const { user } = await openMap();
+    await openLoja(user);
+
+    await user.click(screen.getByRole('button', { name: 'Módulos' }));
+
+    expect(screen.getByRole('treeitem', { name: 'legado' })).toBeVisible();
+    expect(screen.queryByRole('treeitem', { name: 'Tabela.cs' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Rede completa' }));
+    expect(screen.getByRole('treeitem', { name: 'Tabela.cs' })).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: /^Filtros/ }));
+    await user.click(screen.getByRole('checkbox', { name: 'Só desatualizados' }));
+    await user.click(screen.getByRole('button', { name: 'Remover filtro: Só desatualizados' }));
+    expect(screen.queryByRole('list', { name: 'Filtros em vigor' })).toBeNull();
+    expect(screen.getByRole('treeitem', { name: 'Tabela.cs' })).toBeVisible();
+  });
+
+  it('o alerta de desatualizados filtra o mapa', async () => {
+    const { user } = await openMap();
+    await openLoja(user);
+
+    await user.click(screen.getByRole('button', { name: 'Ver só desatualizados' }));
+
+    expect(screen.getByRole('list', { name: 'Filtros em vigor' })).toHaveTextContent('Só desatualizados');
+    expect(screen.queryByRole('treeitem', { name: 'Tabela.cs' })).toBeNull();
+  });
+
+  it('a tabela mantém a busca e a escolha, ordena por coluna e leva ao painel', async () => {
+    const { user } = await openMap();
+    await openLoja(user);
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar no mapa do projeto' }), 'fechamento');
+
+    await user.click(screen.getByRole('button', { name: 'Tabela' }));
+
+    const table = await screen.findByRole('table', { name: 'Itens do mapa do projeto, como tabela' });
+    expect(within(table).getByRole('button', { name: 'Fechamento.cs' })).toBeVisible();
+    expect(within(table).queryByRole('button', { name: 'Tabela.cs' })).toBeNull();
+
+    await user.clear(screen.getByRole('searchbox', { name: 'Buscar no mapa do projeto' }));
+    await user.click(within(table).getByRole('button', { name: /^Relações/ }));
+    expect(within(table).getByRole('columnheader', { name: /Relações/ })).toHaveAttribute('aria-sort', 'ascending');
+    await user.click(within(table).getByRole('button', { name: 'Fechamento.cs' }));
+
+    expect(await screen.findByRole('region', { name: 'Detalhe de Fechamento.cs' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Lista' }));
+    expect(screen.getByRole('region', { name: 'Detalhe de Fechamento.cs' })).toBeVisible();
+  });
+
+  it('o painel recolhe sem perder a escolha, e "/" leva à busca', async () => {
+    const { user } = await openMap();
+    await user.click(await openLoja(user));
+    await screen.findByRole('region', { name: 'Detalhe de Fechamento.cs' });
+
+    await user.click(screen.getByRole('button', { name: 'Recolher o painel' }));
+    expect(screen.queryByRole('region', { name: 'Detalhe de Fechamento.cs' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: /Mostrar o painel de Fechamento.cs/ }));
+    expect(screen.getByRole('region', { name: 'Detalhe de Fechamento.cs' })).toBeVisible();
+
+    await user.keyboard('/');
+    expect(screen.getByRole('searchbox', { name: 'Buscar no mapa do projeto' })).toHaveFocus();
+  });
+
+  it('"Isolar a vizinhança" mostra só o item e quem se liga a ele', async () => {
+    const { user } = await openMap();
+    await user.click(await openLoja(user));
+    const panel = await screen.findByRole('region', { name: 'Detalhe de Fechamento.cs' });
+
+    await user.click(within(panel).getByRole('button', { name: 'Isolar a vizinhança' }));
+
+    expect(screen.getByRole('list', { name: 'Filtros em vigor' })).toHaveTextContent('Até 1 salto');
+    expect(screen.getByRole('treeitem', { name: 'Tabela.cs' })).toBeVisible();
+    expect(screen.queryByRole('treeitem', { name: 'legado' })).toBeNull();
   });
 
   it('o conhecimento aprovado leva à área dele', async () => {

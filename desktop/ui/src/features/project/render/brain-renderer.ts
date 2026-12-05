@@ -43,6 +43,10 @@ export interface BrainRenderer {
   setAutoRotate(on: boolean): void;
   /** Aproxima (fator abaixo de 1) ou afasta (acima de 1) em torno do centro do palco. */
   zoom(factor: number): void;
+  /** Leva a câmera até o nó, se ele estiver na cena. */
+  focus(id: string): void;
+  /** Liga ou desliga os rótulos de módulos e arquivos; o item sob o cursor e o escolhido sempre têm rótulo. Começa ligado. */
+  setLabels(on: boolean): void;
   /** Solta os ouvintes, o laço de quadros e o canvas. Chamar duas vezes é inofensivo. */
   dispose(): void;
 }

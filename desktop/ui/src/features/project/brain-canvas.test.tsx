@@ -12,6 +12,8 @@ const fake = vi.hoisted(() => ({
   resetCamera: vi.fn(),
   zoom: vi.fn<(factor: number) => void>(),
   rotate: vi.fn<(on: boolean) => void>(),
+  labels: vi.fn<(on: boolean) => void>(),
+  focus: vi.fn<(id: string) => void>(),
   dispose: vi.fn(),
   create: vi.fn<(options: BrainRendererOptions) => unknown>(),
   fail: false
@@ -26,6 +28,8 @@ vi.mock('./render/canvas-renderer', () => ({
       resetCamera: fake.resetCamera,
       zoom: fake.zoom,
       setAutoRotate: fake.rotate,
+      setLabels: fake.labels,
+      focus: fake.focus,
       dispose: fake.dispose
     };
   }
@@ -155,11 +159,61 @@ describe('BrainCanvas', () => {
     await waitFor(() => expect(fake.rotate).toHaveBeenLastCalledWith(true));
   });
 
-  it('a gaveta do item escolhido fica por cima do palco', async () => {
-    render(view({ children: <p>Detalhe do item</p> }));
+  it('a legenda recolhe, e fechada só diz a contagem', async () => {
+    render(view());
+    await waitFor(() => expect(fake.setScene).toHaveBeenCalled());
+    const toggle = screen.getByRole('button', { name: /itens · \d+ ligações/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+    toggle.click();
+
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'));
+    expect(screen.queryByText('Declarada por uma pessoa')).not.toBeVisible();
+  });
+
+  it('as categorias da legenda mostram e escondem, e dizem quantos nós há de cada uma', async () => {
+    const onToggleCategory = vi.fn();
+    render(view({ onToggleCategory }));
     await waitFor(() => expect(fake.setScene).toHaveBeenCalled());
 
-    expect(screen.getByText('Detalhe do item')).toBeVisible();
+    const modules = screen.getByRole('button', { name: /Módulos/ });
+    expect(modules).toHaveAttribute('aria-pressed', 'true');
+    expect(modules).toHaveTextContent(String(graph.nodes.filter((node) => node.category === 'module').length));
+    modules.click();
+
+    expect(onToggleCategory).toHaveBeenCalledWith('module');
+  });
+
+  it('uma categoria fora do filtro aparece apagada na legenda', async () => {
+    render(view({ categories: new Set(['file']), onToggleCategory: vi.fn() }));
+    await waitFor(() => expect(fake.setScene).toHaveBeenCalled());
+
+    expect(screen.getByRole('button', { name: /Módulos/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: /Arquivos/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('os rótulos ligam e desligam no desenho', async () => {
+    render(view());
+    await waitFor(() => expect(fake.labels).toHaveBeenLastCalledWith(true));
+
+    screen.getByRole('button', { name: 'Esconder rótulos' }).click();
+
+    await waitFor(() => expect(fake.labels).toHaveBeenLastCalledWith(false));
+    expect(screen.getByRole('button', { name: 'Mostrar rótulos' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('cada pedido de "ver no mapa" leva a câmera ao nó, até o mesmo de antes; refazer a cena não leva', async () => {
+    const id = nodeIds.file('src/Loja/Pedidos/Fechamento.cs');
+    const { rerender } = render(view({ focusTarget: { id, seq: 1 } }));
+    await waitFor(() => expect(fake.focus).toHaveBeenCalledTimes(1));
+    expect(fake.focus).toHaveBeenCalledWith(id);
+
+    rerender(view({ focusTarget: { id, seq: 1 }, selectedId: id }));
+    await waitFor(() => expect(fake.setScene.mock.calls.at(-1)![0].selectedId).toBe(id));
+    expect(fake.focus).toHaveBeenCalledTimes(1);
+
+    rerender(view({ focusTarget: { id, seq: 2 }, selectedId: id }));
+    await waitFor(() => expect(fake.focus).toHaveBeenCalledTimes(2));
   });
 
   it('passa a preferência de movimento ao renderizador', async () => {

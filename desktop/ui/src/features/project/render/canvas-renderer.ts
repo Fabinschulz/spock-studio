@@ -1,6 +1,6 @@
 import { nodeSize } from '../domain/brain/brain-layout';
 import type { BrainEdge, BrainNode } from '../domain/brain/brain-model';
-import { lineStyle, nodeTone } from '../domain/brain/brain-scene';
+import { lineStyle, NODE_SHAPE, nodeTone, type NodeShape } from '../domain/brain/brain-scene';
 import {
   CAMERA,
   createCamera,
@@ -113,6 +113,7 @@ export const createCanvasRenderer: CreateBrainRenderer = (options: BrainRenderer
   let entryStartedAt: number | null = null;
   let entered = false;
   let autoRotate = false;
+  let showLabels = true;
   let lastTick = 0;
   let drag: { x: number; y: number; rot: number; tilt: number; moved: boolean } | null = null;
   const keys = new Set<string>();
@@ -232,8 +233,29 @@ export const createCanvasRenderer: CreateBrainRenderer = (options: BrainRenderer
     return taken.some((other) => box[0] < other[2] && box[2] > other[0] && box[1] < other[3] && box[3] > other[1]);
   }
 
+  /** O contorno do nó pela forma da categoria; o círculo é o padrão e o mais barato. */
+  function shapePath(shape: NodeShape, x: number, y: number, radius: number) {
+    ctx.beginPath();
+    if (shape === 'circle' || radius < 4) {
+      ctx.arc(x, y, radius, 0, TAU);
+    } else if (shape === 'square') {
+      ctx.roundRect(x - radius * 0.88, y - radius * 0.88, radius * 1.76, radius * 1.76, radius * 0.28);
+    } else {
+      const sides = shape === 'diamond' ? 4 : 6;
+      const reach = shape === 'diamond' ? radius * 1.2 : radius * 1.05;
+      for (let i = 0; i < sides; i += 1) {
+        const angle = (i / sides) * TAU - Math.PI / 2;
+        const px = x + Math.cos(angle) * reach;
+        const py = y + Math.sin(angle) * reach;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    }
+  }
+
   /** Um nó com volume (luz no alto à esquerda) e aro fino; o halo só aparece em quem está em foco. */
-  function drawNode(x: number, y: number, radius: number, color: Rgb, alpha: number, halo: number) {
+  function drawNode(x: number, y: number, radius: number, color: Rgb, alpha: number, halo: number, shape: NodeShape) {
     if (halo > 0) {
       const glow = ctx.createRadialGradient(x, y, radius * 0.6, x, y, radius * 3.4);
       glow.addColorStop(0, rgba(color, 0.28 * alpha * halo));
@@ -243,8 +265,7 @@ export const createCanvasRenderer: CreateBrainRenderer = (options: BrainRenderer
       ctx.fillStyle = glow;
       ctx.fill();
     }
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, TAU);
+    shapePath(shape, x, y, radius);
     if (radius >= 4) {
       const body = ctx.createRadialGradient(x - radius * 0.35, y - radius * 0.4, radius * 0.1, x, y, radius);
       body.addColorStop(0, rgba(lighten(color, 0.4), alpha));
@@ -343,7 +364,15 @@ export const createCanvasRenderer: CreateBrainRenderer = (options: BrainRenderer
       animating ||= scale.moving;
       const radius = pixelRadius(target, index, p) * scale.value * (0.25 + 0.75 * k);
       const alpha = depthFade(p) * focusOf(model, node.id) * (model.visible.has(node.id) ? 1 : VIEW.dimmed);
-      drawNode(p.x, p.y, radius, tone(node, chosen), alpha, chosen ? 1 : node.id === hovered ? 0.6 : 0);
+      drawNode(
+        p.x,
+        p.y,
+        radius,
+        tone(node, chosen),
+        alpha,
+        chosen ? 1 : node.id === hovered ? 0.6 : 0,
+        NODE_SHAPE[node.category]
+      );
       if (chosen || node.id === hovered) {
         ctx.beginPath();
         ctx.arc(p.x, p.y, radius + 4, 0, TAU);
@@ -367,7 +396,7 @@ export const createCanvasRenderer: CreateBrainRenderer = (options: BrainRenderer
       if (item) label(item, true);
     }
     // Depois, do mais perto para o mais longe: o projeto e os módulos sempre, os arquivos só de perto.
-    for (let i = order.length - 1; i >= 0 && labels < VIEW.maxLabels; i -= 1) {
+    for (let i = order.length - 1; showLabels && i >= 0 && labels < VIEW.maxLabels; i -= 1) {
       const item = order[i];
       if (!item || item.node.id === hovered || item.node.id === selected || !model.visible.has(item.node.id)) continue;
       const near =
@@ -553,6 +582,17 @@ export const createCanvasRenderer: CreateBrainRenderer = (options: BrainRenderer
     setAutoRotate(on) {
       autoRotate = on && !disposed;
       lastTick = 0;
+      invalidate();
+    },
+    setLabels(on) {
+      showLabels = on;
+      invalidate();
+    },
+    focus(id) {
+      if (!built || disposed) return;
+      const index = built.ids.indexOf(id);
+      if (index === -1) return;
+      flyTo(camera, pointOf(built, index, 1), VIEW.focusDistance);
       invalidate();
     },
     resetCamera: home,

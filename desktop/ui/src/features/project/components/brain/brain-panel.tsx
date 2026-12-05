@@ -6,6 +6,7 @@ import { Button } from '@mariliz/ui-kit';
 import { ancestorsOf, linksOf, type BrainIndex, type BrainLink } from '../../domain/brain/brain-graph';
 import { impactOf } from '../../domain/brain/brain-impact';
 import type { BrainNode, BrainRelation } from '../../domain/brain/brain-model';
+import { INDEXING_LABEL } from '../../domain/brain/brain-table';
 import {
   CATEGORY_LABEL,
   filesText,
@@ -24,6 +25,10 @@ interface PanelProps {
   onOpenArea: (area: KnowledgeAreaId) => void;
   /** Abrir e recolher um módulo: no mapa desenhado é por aqui, e na lista também. */
   modules: { open: (moduleId: string) => void; close: (moduleId: string) => void; opening: ReadonlySet<string> };
+  /** Leva a câmera até o nó; ausente quando a máquina não desenha o mapa. */
+  onViewInMap?: () => void;
+  /** Mostra só o nó e os vizinhos diretos (o filtro de profundidade em 1), e volta a mostrar tudo. */
+  neighborhood: { isolated: boolean; toggle: () => void };
 }
 
 /** Onde a tela do próprio registro mora, para quem quer editar ou aprovar em vez de só ler. */
@@ -47,7 +52,7 @@ function byKind(links: BrainLink[]): [BrainRelation, BrainLink[]][] {
  * O que o Spock sabe do nó escolhido, e só isso: cada seção some quando não há o que dizer. Relações e impacto vêm do mapa do
  * índice e dizem que só mostram o que o mapa enxerga.
  */
-export function BrainPanel({ index, node, onSelect, onOpenArea, modules }: PanelProps) {
+export function BrainPanel({ index, node, onSelect, onOpenArea, modules, onViewInMap, neighborhood }: PanelProps) {
   const links = linksOf(index, node.id);
   const impact = impactOf(index, node.id);
   const anchoredBy = links.in.filter((link) => link.edge.kind === 'anchors');
@@ -72,9 +77,65 @@ export function BrainPanel({ index, node, onSelect, onOpenArea, modules }: Panel
     <section className={styles.panel} aria-label={`Detalhe de ${node.label}`}>
       <h3 className={styles.panelTitle}>{node.label}</h3>
       <p className={styles.panelCategory}>
-        {CATEGORY_LABEL[node.category]}
-        {trail.length > 0 ? ` · em ${trail.map((ancestor) => ancestor.label).join(' › ')}` : ''}
+        <StatusChip tone="neutral">{CATEGORY_LABEL[node.category]}</StatusChip>
+        {node.outdated ? <StatusChip tone="warning">Desatualizado</StatusChip> : null}
+        {node.gaps.length > 0 ? <StatusChip tone="warning">Com lacuna</StatusChip> : null}
+        {node.file ? <StatusChip tone="neutral">{INDEXING_LABEL[node.file.state]}</StatusChip> : null}
+        {trail.length > 0 ? (
+          <span className={styles.panelTrail}>em {trail.map((ancestor) => ancestor.label).join(' › ')}</span>
+        ) : null}
       </p>
+
+      <div className={styles.actions}>
+        {onViewInMap ? (
+          <Button type="button" variant="outlined" size="small" onClick={onViewInMap}>
+            Ver no mapa
+          </Button>
+        ) : null}
+        {hasRelations || node.category === 'file' || node.category === 'module' ? (
+          <Button
+            type="button"
+            variant="outlined"
+            size="small"
+            aria-pressed={neighborhood.isolated}
+            onClick={neighborhood.toggle}
+          >
+            {neighborhood.isolated ? 'Mostrar o mapa todo' : 'Isolar a vizinhança'}
+          </Button>
+        ) : null}
+        {copyable ? (
+          <Button type="button" variant="outlined" size="small" onClick={() => void clipboard.copy(copyable)}>
+            {clipboard.state === 'copied' ? 'Copiado' : 'Copiar caminho'}
+          </Button>
+        ) : null}
+        {node.category === 'module' && node.module && node.module.members > 0 ? (
+          node.module.loaded ? (
+            <Button
+              type="button"
+              variant="outlined"
+              size="small"
+              onClick={() => modules.close(node.id.slice('module:'.length))}
+            >
+              Recolher o módulo
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="outlined"
+              size="small"
+              disabled={modules.opening.has(node.id.slice('module:'.length))}
+              onClick={() => modules.open(node.id.slice('module:'.length))}
+            >
+              Abrir os arquivos do módulo
+            </Button>
+          )
+        ) : null}
+        {area ? (
+          <Button type="button" variant="outlined" size="small" onClick={() => onOpenArea(area.area)}>
+            {area.label}
+          </Button>
+        ) : null}
+      </div>
 
       {node.outdated ? (
         <p className={styles.warning} role="status">
@@ -239,41 +300,6 @@ export function BrainPanel({ index, node, onSelect, onOpenArea, modules }: Panel
           </ul>
         </div>
       ) : null}
-
-      <div className={styles.actions}>
-        {copyable ? (
-          <Button type="button" variant="outlined" size="small" onClick={() => void clipboard.copy(copyable)}>
-            {clipboard.state === 'copied' ? 'Copiado' : 'Copiar caminho'}
-          </Button>
-        ) : null}
-        {node.category === 'module' && node.module && node.module.members > 0 ? (
-          node.module.loaded ? (
-            <Button
-              type="button"
-              variant="outlined"
-              size="small"
-              onClick={() => modules.close(node.id.slice('module:'.length))}
-            >
-              Recolher o módulo
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="outlined"
-              size="small"
-              disabled={modules.opening.has(node.id.slice('module:'.length))}
-              onClick={() => modules.open(node.id.slice('module:'.length))}
-            >
-              Abrir os arquivos do módulo
-            </Button>
-          )
-        ) : null}
-        {area ? (
-          <Button type="button" variant="outlined" size="small" onClick={() => onOpenArea(area.area)}>
-            {area.label}
-          </Button>
-        ) : null}
-      </div>
     </section>
   );
 }
