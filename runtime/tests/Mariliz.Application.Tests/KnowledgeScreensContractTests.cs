@@ -30,7 +30,8 @@ public class KnowledgeScreensContractTests : IDisposable
         profiles.Set(_harness.OtherProjectId, "dotnet");
         var knowledge = new KnowledgeRegistryService(_harness.Workspace, registry, files, _harness.Audit, _harness.Clock);
         var library = new SharedKnowledgeService(_harness.Workspace, shared, registry, profiles, new ProjectIdentityReader(_harness.Workspace, files), _harness.Audit, _harness.Clock);
-        _session = new EngineSession("test", workspace: _harness.Workspace, integrations: _harness.Hub, knowledgeRegistry: knowledge, sharedKnowledge: library);
+        var repository = new KnowledgeRepositoryService(_harness.Workspace, registry, files, _ => new ProjectIdentity([], []), knowledge, _harness.Audit);
+        _session = new EngineSession("test", workspace: _harness.Workspace, integrations: _harness.Hub, knowledgeRegistry: knowledge, knowledgeRepository: repository, sharedKnowledge: library);
         _frete = Path.Combine(_harness.Project.Root, "src", "Frete.cs");
         _harness.Project.Write("src/Frete.cs", "public class Frete { }");
         _harness.Project.Write("src/Pedido.cs", "public class Pedido { }");
@@ -101,6 +102,26 @@ public class KnowledgeScreensContractTests : IDisposable
     }
 
     [Fact]
+    public void Fixtures_do_conhecimento_no_repositorio_geradas_pelo_motor()
+    {
+        var gravado = Propose("pattern", "Fila de pedidos", "Pedidos entram numa fila antes de calcular o frete.", "src/Fila.cs");
+        Approve(gravado);
+        var plan = Call("knowledge.registry.publish.plan", new JsonObject { ["projectId"] = _harness.ProjectId, ["entryId"] = gravado });
+        Golden("knowledge-registry-publish-plan.json", plan);
+        Call("knowledge.registry.publish", new JsonObject
+        {
+            ["projectId"] = _harness.ProjectId, ["entryId"] = gravado, ["sha256"] = plan["plan"]!["sha256"]!.GetValue<string>()
+        });
+        _harness.Project.Write(".spock/knowledge/kn-bbbbbbbbbbbb.md",
+            "---\nspock-knowledge: 1\nid: kn-bbbbbbbbbbbb\nkind: convention\ntitle: Nomes dos serviços\nanchors:\n  - src/Pedido.cs\n---\n\nServiços terminam em Service.\n");
+        _harness.Project.Write(".spock/knowledge/solto.md", "sem cabeçalho");
+
+        Golden("knowledge-registry-repository.json", Call("knowledge.registry.repository", new JsonObject { ["projectId"] = _harness.ProjectId }));
+        Golden("knowledge-registry-import.json", Call("knowledge.registry.import", new JsonObject { ["projectId"] = _harness.ProjectId }));
+        Assert.Equal(".spock/knowledge", Call("knowledge.registry.repository", new JsonObject { ["projectId"] = _harness.ProjectId })["repository"]!["folder"]!.GetValue<string>());
+    }
+
+    [Fact]
     public void Fixtures_da_biblioteca_compartilhada_geradas_pelo_motor()
     {
         var source = Propose("pattern", "Fila de pedidos", "Pedidos entram numa fila antes de calcular o frete.", "src/Fila.cs");
@@ -164,6 +185,8 @@ public class KnowledgeScreensContractTests : IDisposable
     {
         text = text.Replace(_harness.ProjectId, "p-000000000001").Replace(_harness.OtherProjectId, "p-000000000002")
             .Replace(_harness.Workspace.DisplayNameOf(_harness.ProjectId), "Projeto de exemplo");
+        // O hash do arquivo de repositório leva o id no conteúdo: muda a cada execução.
+        text = Regex.Replace(text, "\"sha256\":\"[0-9a-f]{64}\"", "\"sha256\":\"" + new string('a', 64) + "\"");
         return Regex.Replace(text, "(kn|sk)-[0-9a-f]{12}", match =>
         {
             if (!_stable.TryGetValue(match.Value, out var id))

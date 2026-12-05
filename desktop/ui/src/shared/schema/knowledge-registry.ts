@@ -83,7 +83,54 @@ export const sharedConsumptionSchema = z.object({
   consumption: z.object({ enabled: z.boolean(), stacks: z.array(z.string()), available: z.number() })
 });
 
+/**
+ * Conhecimento no repositório (`.spock/knowledge/`, DD-PB-5). O plano traz o arquivo exato e o hash a que a gravação fica
+ * ligada; `placement`: absent, current ou conflict. `code` dos achados: item-key, secret ou size.
+ */
+export const repositoryFindingSchema = z.object({
+  code: z.string(),
+  message: z.string(),
+  match: z.string().nullable()
+});
+
+export const repositoryPlanSchema = z.object({
+  plan: z.object({
+    entryId: z.string(),
+    path: z.string(),
+    content: z.string(),
+    sha256: z.string(),
+    placement: z.string(),
+    findings: z.array(repositoryFindingSchema)
+  })
+});
+
+export const repositoryUnpublishSchema = z.object({ path: z.string() });
+
+/** `state`: published, changed (editado), outdated (o registro já não vale), new, imported ou invalid. */
+export const repositoryFileSchema = z.object({
+  path: z.string(),
+  state: z.string(),
+  entryId: z.string().nullable(),
+  kind: z.string().nullable(),
+  title: z.string().nullable(),
+  reason: z.string().nullable()
+});
+
+export const repositoryStatusSchema = z.object({
+  repository: z.object({ folder: z.string(), files: z.array(repositoryFileSchema) })
+});
+
+export const repositoryImportSchema = z.object({
+  found: z.number(),
+  proposed: z.array(knowledgeEntrySchema),
+  skipped: z.array(z.object({ path: z.string(), reason: z.string() }))
+});
+
 export type KnowledgeView = z.infer<typeof knowledgeViewSchema>;
+export type RepositoryPlan = z.infer<typeof repositoryPlanSchema>['plan'];
+export type RepositoryFile = z.infer<typeof repositoryStatusSchema>['repository']['files'][number];
+export type RepositoryStatus = z.infer<typeof repositoryStatusSchema>['repository'];
+export type RepositoryImport = z.infer<typeof repositoryImportSchema>;
 export type KnowledgeEntry = z.infer<typeof knowledgeEntrySchema>;
 export type SharedView = z.infer<typeof sharedViewSchema>;
 export type SharedEntry = z.infer<typeof sharedEntrySchema>;

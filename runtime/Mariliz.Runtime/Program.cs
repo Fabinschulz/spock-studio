@@ -109,8 +109,9 @@ var runs = new RunQueries(engine.Tracker, engine.Store,
 var assistant = new ManagementAssistant(management, integrations, engine.Workspace, models, engine.Clock, engine.Store, localePrefs);
 var decisions = new DecisionService(engine.Workspace, decisionStore, engine.Store, assistant.Evidence, integrations.Audit, engine.Clock);
 var knowledgeRegistry = new KnowledgeRegistryService(engine.Workspace, knowledgeStore, engine.Files, integrations.Audit, engine.Clock);
-var sharedKnowledge = new SharedKnowledgeService(engine.Workspace, sharedStore, knowledgeStore, profileStore,
-    new ProjectIdentityReader(engine.Workspace, engine.Files, integrations.ExternalKnowledge), integrations.Audit, engine.Clock);
+var identityReader = new ProjectIdentityReader(engine.Workspace, engine.Files, integrations.ExternalKnowledge);
+var knowledgeRepository = new KnowledgeRepositoryService(engine.Workspace, knowledgeStore, engine.Files, identityReader.Read, knowledgeRegistry, integrations.Audit);
+var sharedKnowledge = new SharedKnowledgeService(engine.Workspace, sharedStore, knowledgeStore, profileStore, identityReader, integrations.Audit, engine.Clock);
 var profiles = new TechnologyProfileService(engine.Configure, integrations, engine.Workspace, profileStore, engine.Clock);
 var harnessRevisions = new HarnessRevisionService(engine.Workspace, engine.Files, engine.Store);
 var timeline = new ProjectTimelineService(engine.Workspace, engine.Clock, engine.Store, harnessRevisions, profiles, decisions, management, integrations);
@@ -166,6 +167,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     management: management, assistant: assistant,
     decisions: decisions,
     knowledgeRegistry: knowledgeRegistry,
+    knowledgeRepository: knowledgeRepository,
     sharedKnowledge: sharedKnowledge,
     modernization: new ModernizationService(engine.Workspace, engine.Files, engine.Clock, decisions, new FileModernizationApprovalStore(engine.DataRoot)),
     scaffold: new ScaffoldService(engine.Workspace, engine.Files, engine.Clock),
@@ -194,7 +196,8 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     boot: boot,
     quality: new CodeReviewService(engine.Workspace, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()), reviewStore, engine.Clock,
         new LocalProjectFilesFactory(), integrations.Audit, harnessStatus, contextEngine, new ModelReviewer(models),
-        new QualityGateRunner(engine.Runner, new QualityGateCatalog(new LocalProjectFilesFactory())), new DependencyScanner(osv)),
+        new QualityGateRunner(engine.Runner, new QualityGateCatalog(new LocalProjectFilesFactory())), new DependencyScanner(osv),
+        new ReviewRepeatProposer(reviewStore, knowledgeStore, knowledgeRegistry)),
     qualityDecisions: new ReviewDecisionService(engine.Workspace, reviewStore, engine.Clock, integrations.Audit),
     databases: new DatabaseConnectionService(engine.Workspace, engine.Files, new Mariliz.Infrastructure.Databases.FileDatabaseConnectionStore(engine.DataRoot),
         LocalIntegrationHub.SecretVault(engine.DataRoot), engine.Clock, runner: engine.Runner),

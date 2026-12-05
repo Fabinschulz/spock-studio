@@ -1,10 +1,11 @@
 using System.Text.Json.Nodes;
+using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Registry;
 
 namespace Mariliz.Application.Protocol;
 
-internal sealed class KnowledgeRegistryRequestHandler(KnowledgeRegistryService service) : IRequestHandler
+internal sealed class KnowledgeRegistryRequestHandler(KnowledgeRegistryService service, KnowledgeRepositoryService? repository = null) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.KnowledgeRegistry;
 
@@ -24,7 +25,25 @@ internal sealed class KnowledgeRegistryRequestHandler(KnowledgeRegistryService s
             p.Str("projectId"), p.Str("entryId"), p.OptionalStr("text"), p.OptionalStr("supersedes"), p.OptionalStr("note"))),
         ProtocolMethods.KnowledgeRegistryReject => Entry(service.Reject(p.Str("projectId"), p.Str("entryId"), p.OptionalStr("note"))),
         ProtocolMethods.KnowledgeRegistryInvalidate => Entry(service.Invalidate(p.Str("projectId"), p.Str("entryId"), p.OptionalStr("note"))),
+        ProtocolMethods.KnowledgeRegistryPublishPlan => new JsonObject { ["plan"] = IntegrationJson.Node(Repository().Plan(p.Str("projectId"), p.Str("entryId"))) },
+        ProtocolMethods.KnowledgeRegistryPublish => new JsonObject
+        {
+            ["plan"] = IntegrationJson.Node(Repository().Publish(p.Str("projectId"), p.Str("entryId"), p.Str("sha256")))
+        },
+        ProtocolMethods.KnowledgeRegistryUnpublish => new JsonObject { ["path"] = Repository().Unpublish(p.Str("projectId"), p.Str("entryId")) },
+        ProtocolMethods.KnowledgeRegistryRepository => new JsonObject { ["repository"] = IntegrationJson.Node(Repository().Status(p.Str("projectId"))) },
+        ProtocolMethods.KnowledgeRegistryImport => Imported(Repository().Import(p.Str("projectId"))),
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
+    };
+
+    private KnowledgeRepositoryService Repository() =>
+        repository ?? throw new EngineException("UNAVAILABLE", "A gravação do conhecimento no repositório não está disponível neste motor.");
+
+    private static JsonObject Imported(KnowledgeImportResult result) => new()
+    {
+        ["found"] = result.Found,
+        ["proposed"] = new JsonArray(result.Proposed.Select(entry => IntegrationJson.Node(entry)).ToArray()),
+        ["skipped"] = IntegrationJson.Node(result.Skipped)
     };
 
     private static JsonObject Entry(KnowledgeEntry entry) => new() { ["entry"] = IntegrationJson.Node(entry) };

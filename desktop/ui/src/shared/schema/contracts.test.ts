@@ -53,7 +53,10 @@ import engineeringKnowledge from '@contracts/fixtures/engineering/knowledge.json
 import engineeringKnowledgeRefreshStatus from '@contracts/fixtures/engineering/knowledge-refresh-status.json';
 import engineeringKnowledgeRefresh from '@contracts/fixtures/engineering/knowledge-refresh.json';
 import knowledgeRegistryEntry from '@contracts/fixtures/engineering/knowledge-registry-entry.json';
+import knowledgeRegistryImport from '@contracts/fixtures/engineering/knowledge-registry-import.json';
 import knowledgeRegistryList from '@contracts/fixtures/engineering/knowledge-registry-list.json';
+import knowledgeRegistryPublishPlan from '@contracts/fixtures/engineering/knowledge-registry-publish-plan.json';
+import knowledgeRegistryRepository from '@contracts/fixtures/engineering/knowledge-registry-repository.json';
 import knowledgeSharedCheck from '@contracts/fixtures/engineering/knowledge-shared-check.json';
 import knowledgeSharedConsumptionClosed from '@contracts/fixtures/engineering/knowledge-shared-consumption-closed.json';
 import knowledgeSharedConsumption from '@contracts/fixtures/engineering/knowledge-shared-consumption.json';
@@ -177,6 +180,9 @@ import {
   knowledgeRefreshStatusSchema,
   knowledgeRegistryEntrySchema,
   knowledgeRegistryListSchema,
+  repositoryImportSchema,
+  repositoryPlanSchema,
+  repositoryStatusSchema,
   sharedCheckSchema,
   sharedConsumptionSchema,
   sharedEntryResultSchema,
@@ -1479,6 +1485,31 @@ describe('registro de conhecimento e biblioteca compartilhada', () => {
     expect(
       knowledgeRegistryEntrySchema.safeParse({ entry: { ...entry, anchors: [{ path: 'src/a.cs' }] } }).success
     ).toBe(false);
+  });
+
+  it('o plano de gravação no repositório traz o arquivo exato e o hash a que a gravação fica ligada', () => {
+    const { plan } = repositoryPlanSchema.parse(knowledgeRegistryPublishPlan);
+    expect(plan.path).toMatch(/^\.spock\/knowledge\/kn-[0-9a-f]{12}\.md$/);
+    expect(plan.placement).toBe('absent');
+    expect(plan.findings).toEqual([]);
+    expect(plan.content).toContain('spock-knowledge: 1');
+    expect(plan.sha256).toHaveLength(64);
+  });
+
+  it('a pasta do repositório distingue o que o Spock gravou, o que veio de um clone e o que não tem o formato', () => {
+    const { repository } = repositoryStatusSchema.parse(knowledgeRegistryRepository);
+    expect(repository.folder).toBe('.spock/knowledge');
+    expect(repository.files.map((file) => file.state)).toEqual(['published', 'new', 'invalid']);
+    expect(repository.files[0]?.entryId).not.toBeNull();
+    expect(repository.files[2]?.reason).not.toBeNull();
+  });
+
+  it('trazer do repositório devolve candidatos, nunca conhecimento válido, e o motivo do que ficou de fora', () => {
+    const result = repositoryImportSchema.parse(knowledgeRegistryImport);
+    expect(result.found).toBe(1);
+    expect(result.proposed.map((entry) => entry.state)).toEqual(['candidate']);
+    expect(result.proposed[0]?.origin.source).toBe('repository');
+    expect(result.skipped).toEqual([]);
   });
 
   it('a conferência da promoção devolve todos os achados de uma vez, com o trecho para destacar', () => {

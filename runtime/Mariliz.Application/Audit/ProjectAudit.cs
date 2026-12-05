@@ -200,6 +200,17 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
             case AuditActions.KnowledgeInvalidated:
                 yield return Entry("", AuditCategories.Decision, "Conhecimento invalidado por uma pessoa", "Saiu do contexto do projeto e continua guardado.");
                 break;
+            case AuditActions.KnowledgePublished:
+                yield return Entry("", AuditCategories.Decision, "Conhecimento gravado no repositório",
+                    "Uma pessoa aprovou a gravação de um arquivo em .spock/knowledge. Ele viaja com o clone e continua sujeito à revisão do repositório.");
+                break;
+            case AuditActions.KnowledgeUnpublished:
+                yield return Entry("", AuditCategories.Decision, "Conhecimento retirado do repositório", "O arquivo foi apagado; o registro do conhecimento continua guardado.");
+                break;
+            case AuditActions.KnowledgeImported:
+                yield return Entry("", AuditCategories.Decision, "Conhecimento do repositório trazido como candidato",
+                    $"{Count(Count(d, "proposed"), "arquivo virou candidato", "arquivos viraram candidatos")}. Um candidato não entra no contexto até uma pessoa aprovar.");
+                break;
             case AuditActions.SharedKnowledgePromoted:
                 yield return Entry("", AuditCategories.Decision, "Conhecimento do projeto promovido à biblioteca",
                     "Passou a valer, como referência, nos outros projetos seus da mesma stack que ligaram o consumo.");
