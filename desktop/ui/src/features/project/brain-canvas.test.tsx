@@ -159,24 +159,31 @@ describe('BrainCanvas', () => {
     await waitFor(() => expect(fake.rotate).toHaveBeenLastCalledWith(true));
   });
 
-  it('a legenda recolhe, e fechada só diz a contagem', async () => {
+  const openLegend = () => screen.getByRole('button', { name: /itens · \d+ ligações/ }).click();
+
+  it('a legenda começa fechada, só com a contagem, e abre e fecha', async () => {
     render(view());
     await waitFor(() => expect(fake.setScene).toHaveBeenCalled());
     const toggle = screen.getByRole('button', { name: /itens · \d+ ligações/ });
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: /Módulos/ })).toBeNull();
 
     toggle.click();
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'true'));
+    expect(screen.getByText('Declarada por uma pessoa')).toBeVisible();
 
+    toggle.click();
     await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'false'));
-    expect(screen.queryByText('Declarada por uma pessoa')).not.toBeVisible();
+    expect(screen.getByText('Declarada por uma pessoa')).not.toBeVisible();
   });
 
   it('as categorias da legenda mostram e escondem, e dizem quantos nós há de cada uma', async () => {
     const onToggleCategory = vi.fn();
     render(view({ onToggleCategory }));
     await waitFor(() => expect(fake.setScene).toHaveBeenCalled());
+    openLegend();
 
-    const modules = screen.getByRole('button', { name: /Módulos/ });
+    const modules = await screen.findByRole('button', { name: /Módulos/ });
     expect(modules).toHaveAttribute('aria-pressed', 'true');
     expect(modules).toHaveTextContent(String(graph.nodes.filter((node) => node.category === 'module').length));
     modules.click();
@@ -187,8 +194,9 @@ describe('BrainCanvas', () => {
   it('uma categoria fora do filtro aparece apagada na legenda', async () => {
     render(view({ categories: new Set(['file']), onToggleCategory: vi.fn() }));
     await waitFor(() => expect(fake.setScene).toHaveBeenCalled());
+    openLegend();
 
-    expect(screen.getByRole('button', { name: /Módulos/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(await screen.findByRole('button', { name: /Módulos/ })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button', { name: /Arquivos/ })).toHaveAttribute('aria-pressed', 'true');
   });
 

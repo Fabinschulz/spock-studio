@@ -169,7 +169,7 @@ export function BrainWorkspace({
   ) : null;
 
   const dock = (main: ReactNode) => (
-    <div className={styles.dock} data-inspector={selected && inspectorOpen ? 'open' : 'closed'}>
+    <div className={styles.dock} data-view={view} data-inspector={selected && inspectorOpen ? 'open' : 'closed'}>
       <div className={styles.dockMain}>{main}</div>
       {selected && inspectorOpen ? (
         <aside className={styles.inspector} aria-label="Painel do item escolhido">

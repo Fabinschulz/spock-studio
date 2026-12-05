@@ -1,6 +1,7 @@
 @use '@/shared/styles/abstracts' as *;
 
 .explorer {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -168,6 +169,12 @@
   border: 0;
 }
 
+// Os seletores precisam de largura própria: sem ela encolhem até cortar o rótulo ("Profundi…").
+.filterSelects > * {
+  flex: 1 1 12rem;
+  min-width: 12rem;
+}
+
 .filterLegend {
   float: left;
   margin-inline-end: var(--space-2);
@@ -228,20 +235,18 @@
   font-size: var(--font-size-sm);
 }
 
-// O conteúdo e o painel do item escolhido lado a lado; o painel recolhe e, em janela estreita, desce para baixo do conteúdo.
+// O conteúdo e o painel do item escolhido. O que decide é a largura do conteúdo (a tela já perdeu duas barras laterais), não a da
+// janela: com espaço, lado a lado; sem espaço, o painel do mapa flutua sobre ele, e o da lista e da tabela desce para baixo.
 .dock {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   align-items: start;
 
-  &[data-inspector='open'] {
-    grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
-  }
-
-  @media (max-width: 63.99rem) {
+  @container (min-width: 58rem) {
     &[data-inspector='open'] {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
     }
   }
 }
@@ -264,6 +269,19 @@
   > section {
     border: 0;
     background: transparent;
+  }
+
+  @container (max-width: 57.99rem) {
+    .dock[data-view='map'] > & {
+      position: absolute;
+      z-index: 3;
+      top: var(--space-3);
+      right: var(--space-3);
+      bottom: var(--space-3);
+      width: min(22rem, calc(100% - var(--space-5)));
+      max-height: none;
+      box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+    }
   }
 }
 
@@ -379,7 +397,7 @@
 
   th,
   td {
-    padding: var(--space-1) var(--space-3);
+    padding: var(--space-1) var(--space-2);
     border-bottom: 1px solid var(--color-border);
     text-align: start;
     vertical-align: middle;
@@ -422,7 +440,7 @@
 }
 
 .nameCell {
-  max-width: 22rem;
+  max-width: 14rem;
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -810,12 +828,12 @@
 
 .rotation {
   position: static;
-  padding: 0 var(--space-3);
-  height: 2.25rem;
+  padding: 0 var(--space-2);
+  height: 2rem;
   border-radius: var(--radius-md);
   color: var(--color-text);
   font: inherit;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
   cursor: pointer;
   transition: background 0.15s;
 
@@ -846,8 +864,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2rem;
+    height: 2rem;
     color: var(--color-text);
     cursor: pointer;
     transition:

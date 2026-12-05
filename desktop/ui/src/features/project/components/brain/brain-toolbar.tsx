@@ -199,7 +199,7 @@ export function BrainToolbar({
               ))}
             </FilterChipRow>
           </fieldset>
-          <div className={styles.filterGroup}>
+          <div className={`${styles.filterGroup} ${styles.filterSelects}`}>
             <SelectField
               label="Módulo"
               size="small"

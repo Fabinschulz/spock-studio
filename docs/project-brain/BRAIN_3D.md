@@ -368,7 +368,7 @@ e o código de referência mostrou que ele **não usa biblioteca**: é um canvas
 
 O que se vê na tela: palco com a **largura toda do layout** e vidro fosco por cima (tokens do produto, nenhuma cor própria): legenda com **contagens do que o
 desenho mostra** (estado do nó e traço da ligação), no canto de baixo o botão de pausar a rotação e os controles de câmera (aproximar, afastar,
-restaurar), uma linha de dicas, e o painel do item escolhido como **gaveta por cima do palco, à direita** (com botão de fechar), para o mapa não perder
+restaurar), uma linha de dicas, e o painel do item escolhido como **painel ao lado do palco** (com botão de fechar; ver §8.4), para o mapa não perder
 largura. Na lista, o painel segue ao lado, como antes.
 A cor de um nó é o estado que o Spock conhece (selecionado, com violação, desatualizado, fonte externa, sem alerta); a categoria não tem cor e o
 tamanho vem do grau, em escala log com teto (um módulo com centenas de relações não cobre os vizinhos). O traço da ligação diz a prova: pasta (fino),
@@ -407,9 +407,36 @@ Limitações que ficam:
 - **O painel do navegador de teste limita os quadros** quando está escondido (1 a 2 por segundo): só vale medir com ele à vista.
 - Um módulo aberto com 300 arquivos vira uma nuvem densa ao lado dos outros e o enquadramento encolhe o resto. Funciona, mas é o primeiro ponto a revisar
   com um projeto real (agrupar por subpasta, ou desenhar o módulo aberto como círculo de arquivos).
-- A legenda só mostra; os filtros continuam na barra acima do mapa. Ligar a legenda aos filtros é da B3D-4.
-- O rótulo de arquivo só aparece de perto. Busca por conteúdo, destaque da busca na cena e expandir por duplo clique ficam para a B3D-4.
+- O rótulo de arquivo só aparece de perto. Busca por conteúdo e expandir por duplo clique ficam para a B3D-4.
 - A cena não relê a paleta quando o tema muda com o mapa aberto: relê no próximo `setScene`.
+
+### 8.4 Redesenho da exploração e conferência no aplicativo
+
+A exploração do mapa foi refeita sem mexer em dado nem regra de negócio. O que mudou:
+
+- **Modos de visão** (`brain-filters.ts`: `VIEW_MODES`, `applyViewMode`, `currentViewMode`): Visão geral, Módulos, Dependências, Arquivos e Rede completa. São
+  atalhos sobre os filtros que já existiam, então o chip do modo e os filtros nunca discordam.
+- **Barra** (`brain-toolbar.tsx`): busca, modos, e um painel de filtros que recolhe; o que vale agora aparece como chips que se removem um a um.
+- **Legenda** (`brain-canvas.tsx`): começa recolhida, mostra forma e contagem por categoria e liga ou desliga a categoria no mapa (`toggleCategory`: conjunto
+  vazio é "tudo", e a última não se esconde). Há botão de rótulos e `focus` na câmera (`render/brain-renderer.ts`).
+- **Três vistas** do mesmo conjunto filtrado: Mapa, Lista e **Tabela** (`brain-table.tsx`, linhas em `domain/brain/brain-table.ts`): ordenação por coluna e
+  25 linhas por página; o que a coluna mostra vem do `BrainGraph`.
+- **Painel do item** acoplado ao lado (em vez de gaveta), com `container queries`: abaixo de 58 rem de largura ele vira sobreposição só no mapa, para o
+  desenho não ficar espremido. Recolhe, fecha, e `/` leva ao campo de busca.
+
+Conferido no aplicativo (Tauri, projeto pessoal em pasta de dados isolada, 249 itens e 411 ligações no mapa): legenda recolhida, painel sobreposto com o
+mapa estreito, modo Dependências, tabela com 227 arquivos (paginação 26–50 de 227 e busca por "autonomy" com 3 resultados) e mapa com o módulo aberto.
+Achados e correções:
+
+- A legenda aberta cobria metade do mapa → começa recolhida.
+- O painel acoplado deixava o desenho com 168 px → sobreposição abaixo de 58 rem.
+- Os seletores do painel de filtros ficavam minúsculos e cortados → largura mínima de 12 rem.
+- Na tabela, um módulo repetia o próprio nome na coluna Módulo → fica vazio.
+- A coluna Índice mostrava "Sem leitura" para todo arquivo: a listagem de estados é paginada e o que fica fora dela não tem estado carregado. O texto agora diz
+  "Não verificado", que não afirma que o arquivo está fora do índice.
+- Em aberto: o Brain fica abaixo da dobra porque os cartões de `StructureMap` repetem os indicadores (já era assim); não mexido.
+
+Medidas de quadros e memória com 10.000 arquivos continuam na B3D-5.
 
 ## 9. Decisões do dono
 
