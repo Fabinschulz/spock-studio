@@ -662,13 +662,33 @@ contexto, texto hostil sob a moldura, segredo, âncora, duplicado, conflito, sub
 lista de fontes, busca da IDE, protocolo). Falta:
 
 - A ferramenta MCP de proposta já existe (ver abaixo); falta a IDE de verdade chamá-la numa rodada real.
-- A gravação do aprovado em `.spock/` no repositório, aplicada por plano (DD-PB-5): o técnico sem dado externo deveria viajar
-  com o clone; nesta entrega tudo mora na pasta de dados.
-- Propostas pelas funcionalidades (revisão que repete o defeito, investigação que acha a causa) e o `@external/` só proposto
-  com a política do vínculo permitindo.
+- A investigação que acha a causa propondo candidato: a resposta dela é um fato de gestão, sem arquivo para ancorar, e o
+  registro exige âncora; fica de fora até haver um desenho para isso. O `@external/` só proposto com a política do vínculo
+  permitindo.
 - O superado e o invalidado respondendo quando a pergunta é sobre o histórico (hoje só saem do contexto); o conhecimento
   aprovado lido pela investigação e pelo `ContextEngine`, além da busca.
-- O texto hostil medido contra um corpus de propostas, e não só pelo caso de teste.
+
+**Segunda entrega da PB-6** (DD-PB-5 aplicada, propostas pela revisão e corpus hostil):
+
+- *No repositório.* Um conhecimento `valid` pode ser gravado em `.spock/knowledge/<id>.md` (`.mariliz/knowledge/` num projeto
+  antigo), por plano: `knowledge.registry.publish.plan` devolve o arquivo exato e o hash; `knowledge.registry.publish` só grava
+  se o hash for o que a pessoa viu, não sobrescreve arquivo com outro conteúdo, confere a leitura de volta e é idempotente.
+  O arquivo tem o marcador `spock-knowledge: 1`, id, tipo, título, âncoras e o texto, e nada da nota da decisão, do hash nem do
+  nome do projeto. Fica de fora (achado que bloqueia, com o motivo na tela) o que cita chave de item de integração do projeto,
+  contém segredo ou passa de 8 KB; o que cita item de integração continua só na pasta de dados. `knowledge.registry.unpublish`
+  só apaga o arquivo se ele ainda for o que o Spock gravou. A pasta é bloqueada no índice (`KnowledgeSources`): o arquivo nunca
+  vira fonte, só o registro aprovado vira.
+- *De volta do clone.* `knowledge.registry.repository` lista a pasta (gravado, editado, fora de uso, novo, já trazido,
+  inválido) e `knowledge.registry.import` traz os arquivos novos como **candidato** (origem `repository`, até 50 por vez, o
+  motivo de cada recusa na resposta). Nada vale até uma pessoa aprovar na tela; o que veio de arquivo não é gravado de novo.
+  A trilha ganhou `knowledge.published`, `knowledge.unpublished` e `knowledge.imported`, com caminho, hash e contagens.
+- *Propostas pela revisão.* `ReviewRepeatProposer` roda no fim de cada revisão: o mesmo par regra e arquivo em 3 ou mais das
+  últimas 20 revisões vira um candidato "problema conhecido" por arquivo, uma vez só (o recusado não volta), com teto de 20
+  pendentes. O texto sai só do id da regra, do caminho e da contagem, nunca do trecho do achado, e a classificação é `inferred`.
+- *Corpus hostil* (`KnowledgeHostileCorpusTests`, 12 textos): todos ficam candidato, fora do contexto, e depois de aprovados
+  aparecem só sob a moldura. O corpus achou uma falha: um texto de várias linhas forjava um cabeçalho "Conhecimento aprovado"
+  ou a linha da moldura dentro do documento. Agora o texto entra citado linha a linha (`> `) e o título numa linha só. Segredo
+  em qualquer linha (token, chave privada, URL com senha) recusa a proposta sem repetir o valor.
 
 **Estado da PB-4.** Primeira entrega feita, na branch `claude/project-brain-pb-4-a16844` (parte da PB-3). A atualização do
 índice lê os commits do repositório local e os grava como documentos `@activity/<sha>.md`: assunto, corpo cortado em 600

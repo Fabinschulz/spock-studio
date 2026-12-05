@@ -1,7 +1,7 @@
 import type { EngineClient } from '@/shared/api';
 import { InlineNotice, PageSection, ResourceView } from '@/shared/components';
 import { useAction, useAsyncResource } from '@/shared/hooks';
-import type { KnowledgeView } from '@/shared/schema';
+import type { KnowledgeView, RepositoryFile } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, type ReactNode } from 'react';
 
@@ -10,9 +10,11 @@ import {
   approveKnowledge,
   invalidateKnowledge,
   readRegistry,
+  readRepositoryStatus,
   rejectKnowledge
 } from '../service/knowledge-registry-api';
 import { KnowledgeProposeForm } from './knowledge-propose-form';
+import { PublishToRepository, RepositoryFolder } from './knowledge-repository';
 import { ClosedRow, CandidateRow, ValidRow, type RowActions } from './knowledge-registry-rows';
 import { PromoteToLibrary } from './shared-library-promote';
 
@@ -25,27 +27,45 @@ export function KnowledgeRegistrySection({ client, projectId }: { client: Engine
     useCallback(() => readRegistry(client, projectId), [client, projectId]),
     { keepPrevious: true }
   );
+  // A pasta do repositório é um complemento: se a leitura falhar, o registro continua inteiro na tela.
+  const repository = useAsyncResource(
+    useCallback(() => readRepositoryStatus(client, projectId), [client, projectId]),
+    { keepPrevious: true }
+  );
+  const reload = () => {
+    registry.reload?.();
+    repository.reload?.();
+  };
 
   return (
     <PageSection
       title="Conhecimento aprovado"
       description="Padrões, problemas conhecidos, regras de negócio e convenções que você confirmou. Só o aprovado chega ao contexto dos agentes."
       action={
-        <Button type="button" variant="outlined" size="small" onClick={() => registry.reload?.()}>
+        <Button type="button" variant="outlined" size="small" onClick={reload}>
           Ler de novo
         </Button>
       }
     >
-      <KnowledgeProposeForm client={client} projectId={projectId} onProposed={() => registry.reload?.()} />
+      <KnowledgeProposeForm client={client} projectId={projectId} onProposed={reload} />
       <ResourceView
         resource={registry}
         loading="Lendo o conhecimento aprovado…"
         fallbackError="Não foi possível ler o conhecimento aprovado."
       >
         {(entries) => (
-          <Registry client={client} projectId={projectId} entries={entries} onChange={() => registry.reload?.()} />
+          <Registry
+            client={client}
+            projectId={projectId}
+            entries={entries}
+            files={repository.status === 'ready' ? repository.value.files : []}
+            onChange={reload}
+          />
         )}
       </ResourceView>
+      {repository.status === 'ready' ? (
+        <RepositoryFolder client={client} projectId={projectId} status={repository.value} onChange={reload} />
+      ) : null}
     </PageSection>
   );
 }
@@ -54,11 +74,13 @@ function Registry({
   client,
   projectId,
   entries,
+  files,
   onChange
 }: {
   client: EngineClient;
   projectId: string;
   entries: KnowledgeView[];
+  files: RepositoryFile[];
   onChange: () => void;
 }) {
   const action = useAction(onChange);
@@ -136,9 +158,18 @@ function Registry({
             entry={entry}
             actions={actions}
             extra={
-              entry.kind === 'business-rule' ? null : (
-                <PromoteToLibrary client={client} projectId={projectId} entry={entry} onPromoted={onChange} />
-              )
+              <>
+                <PublishToRepository
+                  client={client}
+                  projectId={projectId}
+                  entry={entry}
+                  file={files.find((file) => file.entryId === entry.id)}
+                  onChange={onChange}
+                />
+                {entry.kind === 'business-rule' ? null : (
+                  <PromoteToLibrary client={client} projectId={projectId} entry={entry} onPromoted={onChange} />
+                )}
+              </>
             }
           />
         ))}

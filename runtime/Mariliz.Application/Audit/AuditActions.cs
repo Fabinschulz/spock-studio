@@ -30,6 +30,9 @@ public static class AuditActions
     public const string KnowledgeApproved = "knowledge.approved";
     public const string KnowledgeRejected = "knowledge.rejected";
     public const string KnowledgeInvalidated = "knowledge.invalidated";
+    public const string KnowledgePublished = "knowledge.published";
+    public const string KnowledgeUnpublished = "knowledge.unpublished";
+    public const string KnowledgeImported = "knowledge.imported";
     public const string SharedKnowledgePromoted = "knowledge.shared_promoted";
     public const string SharedKnowledgeDemoted = "knowledge.shared_demoted";
     public const string SharedKnowledgeConsumption = "knowledge.shared_consumption";

@@ -1,0 +1,31 @@
+{
+  "repository": {
+    "folder": ".spock/knowledge",
+    "files": [
+      {
+        "path": ".spock/knowledge/kn-000000000001.md",
+        "state": "published",
+        "entryId": "kn-000000000001",
+        "kind": "pattern",
+        "title": "Fila de pedidos",
+        "reason": null
+      },
+      {
+        "path": ".spock/knowledge/kn-000000000002.md",
+        "state": "new",
+        "entryId": null,
+        "kind": "convention",
+        "title": "Nomes dos serviços",
+        "reason": null
+      },
+      {
+        "path": ".spock/knowledge/solto.md",
+        "state": "invalid",
+        "entryId": null,
+        "kind": null,
+        "title": null,
+        "reason": "O arquivo não começa com o cabeçalho do Spock."
+      }
+    ]
+  }
+}
