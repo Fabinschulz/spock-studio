@@ -15,11 +15,13 @@ import {
 import { pathTo } from '@/shared/routing';
 import type { RunItem } from '@/shared/schema';
 import { formatEngineDate, runEffectLabel, runKindLabel } from '@/shared/utils';
-import { Button, SelectField } from '@mariliz/ui-kit';
+import { Button, ReloadCircleIcon, SelectField } from '@mariliz/ui-kit';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { RunDetailPanel } from './components/run-detail-panel';
+import { RunStatsRow } from './components/run-stats-row';
+import { RunsBoardView } from './components/runs-board-view';
 import { displayState, KIND_OPTIONS, STATE_OPTIONS, stateTone } from './domain/run-labels';
 import { matchesRun } from './domain/run-failure';
 import { useRunList } from './hooks/use-run-list';
@@ -31,17 +33,7 @@ const SEARCH_ID = 'runs-search';
 const KIND_CHOICES = [{ label: 'Todos os tipos', value: ALL }, ...KIND_OPTIONS];
 const STATE_CHOICES = [{ label: 'Todos os estados', value: ALL }, ...STATE_OPTIONS];
 
-function formatRunsMeta(
-  summary: { total: number; running: number; awaitingApproval: number } | null
-): string | undefined {
-  if (!summary) return undefined;
-  const parts = [
-    `${summary.total} ${summary.total === 1 ? 'execução' : 'execuções'}`,
-    summary.running > 0 ? `${summary.running} em andamento` : null,
-    summary.awaitingApproval > 0 ? `${summary.awaitingApproval} aguardando aprovação` : null
-  ].filter((part): part is string => part !== null);
-  return parts.join(' · ');
-}
+type RunsView = 'list' | 'board';
 
 /** É leitura: abrir uma execução nunca dispara, reverte nem valida nada. */
 export function RunsPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
@@ -51,6 +43,7 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
   const [state, setState] = useState(ALL);
   const [opened, setOpened] = useState<RunItem | null>(null);
   const [search, setSearch] = useState('');
+  const [view, setView] = useState<RunsView>('list');
 
   const scoped = onlyProject && project !== null;
   const {
@@ -69,27 +62,45 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
   return (
     <Page
       width="wide"
-      title="Execuções"
-      meta={list.status === 'ready' ? formatRunsMeta(list.summary) : undefined}
+      title="Central de execuções"
+      meta="Operações"
       description={
         scoped
-          ? `${project.displayName}: tudo o que o Spock Studio executou neste projeto.`
-          : 'Tudo o que o Spock Studio executou nos projetos que você autorizou.'
+          ? `${project.displayName}: acompanhe chats, agentes, rotinas e pedidos em um único histórico.`
+          : 'Acompanhe pedidos, rotinas, agentes e demais execuções nos projetos autorizados.'
+      }
+      actions={
+        <Button
+          type="button"
+          variant="outlined"
+          color="inherit"
+          size="small"
+          startIcon={<ReloadCircleIcon fontSize="small" />}
+          onClick={() => void reload()}
+          disabled={list.status === 'loading'}
+        >
+          Atualizar
+        </Button>
       }
     >
+      {list.status === 'ready' ? <RunStatsRow summary={list.summary} /> : null}
       <PageSection title="Histórico">
         <FilterToolbar
           search={
             <SearchField
               id={SEARCH_ID}
               label="Buscar nas execuções"
-              placeholder="Tipo, estado ou motivo"
+              placeholder="Nome, motivo, projeto ou estado"
               density="compact"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
           }
         >
+          <FilterChipRow aria-label="Modo de visualização">
+            <FilterChip label="Lista" selected={view === 'list'} onClick={() => setView('list')} />
+            <FilterChip label="Quadro" selected={view === 'board'} onClick={() => setView('board')} />
+          </FilterChipRow>
           {project ? (
             <FilterChipRow aria-label="Filtrar por projeto">
               <FilterChip label="Todos os projetos" selected={!onlyProject} onClick={() => setOnlyProject(false)} />
@@ -147,6 +158,16 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
                     ? 'Nenhuma execução combina com esses filtros.'
                     : 'Nenhuma execução ainda. Peça uma mudança ou configure o projeto: o acompanhamento aparece aqui.'}
               </EmptyState>
+            ) : view === 'board' ? (
+              <>
+                {list.nextCursor !== null ? (
+                  <p className={styles.meta} role="status">
+                    O quadro mostra só as execuções já carregadas. Use Lista ou carregue mais para ver o histórico
+                    completo.
+                  </p>
+                ) : null}
+                <RunsBoardView runs={shown} showProject={!scoped} onOpen={setOpened} />
+              </>
             ) : (
               <ul className={styles.rows} aria-label="Execuções">
                 {shown.map((run) => (

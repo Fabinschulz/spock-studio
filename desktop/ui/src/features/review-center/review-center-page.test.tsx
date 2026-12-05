@@ -22,7 +22,11 @@ const renderPage = (client: EngineClient, selected: typeof project | null = proj
   );
 
 const nothing = {
-  'run.list': () => ({ runs: [], nextCursor: null, summary: { total: 0, running: 0, awaitingApproval: 0 } }),
+  'run.list': () => ({
+    runs: [],
+    nextCursor: null,
+    summary: { total: 0, running: 0, awaitingApproval: 0, completed: 0, failed: 0 }
+  }),
   'modernization.plan': () => ({
     modernization: { assessment: null, plan: null, planPath: '.spock/modernization-plan.json', steps: [], versions: [] }
   }),

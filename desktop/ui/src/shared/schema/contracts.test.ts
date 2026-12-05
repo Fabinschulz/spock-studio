@@ -479,7 +479,7 @@ describe('contrato da central de execuções (fixtures do motor)', () => {
     expect(parsed.runs[0]).toMatchObject({ kind: 'workflow', state: 'awaiting_approval', live: false });
     expect(parsed.runs[1]?.error).toBe('O runtime de IA não respondeu.');
     expect(parsed.runs[2]).toMatchObject({ canRevert: true, operations: 1 });
-    expect(parsed.summary).toEqual({ total: 3, running: 0, awaitingApproval: 1 });
+    expect(parsed.summary).toEqual({ total: 3, running: 0, awaitingApproval: 1, completed: 1, failed: 1 });
     expect(parsed.nextCursor).toBeNull();
   });
 

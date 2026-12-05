@@ -41,7 +41,7 @@ export function AppHeader({ hosted, onSearch, onHelp, activity }: AppHeaderProps
         startIcon={<SearchIcon fontSize="small" />}
         onClick={onSearch}
       >
-        <span className={styles.searchText}>Buscar ou pedir algo</span>
+        <span className={styles.searchText}>Buscar</span>
         <kbd className={styles.shortcut}>{shortcutLabel('palette')}</kbd>
       </Button>
       <Button

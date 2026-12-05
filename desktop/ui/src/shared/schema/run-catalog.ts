@@ -61,7 +61,13 @@ export const runItemSchema = z.object({
 export const runListSchema = z.object({
   runs: z.array(runItemSchema),
   nextCursor: z.string().nullable(),
-  summary: z.object({ total: z.number(), running: z.number(), awaitingApproval: z.number() })
+  summary: z.object({
+    total: z.number(),
+    running: z.number(),
+    awaitingApproval: z.number(),
+    completed: z.number(),
+    failed: z.number()
+  })
 });
 
 /** Contagens do diário, sem interpretação: a interface as transforma em frases. */

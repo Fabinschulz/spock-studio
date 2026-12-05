@@ -77,6 +77,8 @@
   "summary": {
     "total": 3,
     "running": 0,
-    "awaitingApproval": 1
+    "awaitingApproval": 1,
+    "completed": 1,
+    "failed": 1
   }
 }

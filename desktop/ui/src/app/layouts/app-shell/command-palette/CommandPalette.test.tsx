@@ -77,7 +77,11 @@ function engine({ tasks = [], recent = [], tools = [], down = false }: Feed = {}
       if (method === 'aitool.list') return schema.parse({ tools });
       if (method !== 'run.list') throw new Error(`método inesperado: ${method}`);
       const runs = params.states ? tasks : [...tasks, ...recent];
-      return schema.parse({ runs, nextCursor: null, summary: { total: runs.length, running: 0, awaitingApproval: 0 } });
+      return schema.parse({
+        runs,
+        nextCursor: null,
+        summary: { total: runs.length, running: 0, awaitingApproval: 0, completed: 0, failed: 0 }
+      });
     }) as EngineClient['request'],
     onEvent: vi.fn().mockResolvedValue(() => undefined)
   };

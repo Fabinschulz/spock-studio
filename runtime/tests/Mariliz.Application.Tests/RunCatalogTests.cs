@@ -161,6 +161,8 @@ public class RunCatalogTests : IDisposable
         Assert.Equal(4, result["summary"]!["total"]!.GetValue<int>());
         Assert.Equal(2, result["summary"]!["running"]!.GetValue<int>());
         Assert.Equal(1, result["summary"]!["awaitingApproval"]!.GetValue<int>());
+        Assert.Equal(1, result["summary"]!["completed"]!.GetValue<int>());
+        Assert.Equal(0, result["summary"]!["failed"]!.GetValue<int>());
     }
 
     [Fact]
