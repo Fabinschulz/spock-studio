@@ -92,8 +92,19 @@ var releaseDocuments = new ReleaseDocuments(engine.Runner);
 var knowledgeRefresh = new KnowledgeRefreshService(engine.Workspace, new KnowledgeFeed(engine.Files, integrations.ExternalKnowledge, decisionMemory, approvedKnowledge, sharedKnowledgeMemory, workMemory, releaseDocuments),
     aiRuntime, aiRuntime, knowledgeRefreshStore, engine.DataRoot, engine.Clock, knowledgeRefreshStore, new GitTrackedReader(engine.Runner),
     new GitHistoryReader(engine.Runner));
+// O ContextEngine antes dos workflows: o fluxo de engenharia leva o pacote dele ao modelo junto com os trechos que busca.
+// Credenciais da cloud ficam onde o SDK de cada provedor as procura; a trilha é a mesma das integrações.
+var cloud = LocalCloudHub.Create(engine.DataRoot, engine.Workspace, engine.Clock, integrations.Audit);
+var harnessStatus = new HarnessStatusService(engine.Workspace, engine.Files, engine.Clock);
+var contextDeliveries = new FileContextDeliveryStore(engine.DataRoot);
+ContextDeliveryRetention.Apply(contextDeliveries);
+using var composition = new EngineComposition(engine.DataRoot, engine.Clock, integrations.Audit, engine.Runner, BuildEdition.IacPolicy());
+var contextEngine = new ContextEngine(engine.Workspace, harnessStatus, profileStore, tokenizers, engine.Clock, integrations, cloud,
+    sources: composition.ContextSources(engine.Workspace, integrations, aiRuntime, engine.Files), index: knowledgeRefreshStore,
+    deliveries: contextDeliveries, cache: new ContextPackageCache());
 var workflowContext = new WorkflowContextBuilder(engine.Workspace, aiRuntime, engine.Files, engine.Runner, engine.DataRoot, integrations.ExternalKnowledge,
-    decisionMemory, knowledgeRefresh, approvedKnowledge, sharedKnowledgeMemory, workMemory, releaseDocuments);
+    decisionMemory, knowledgeRefresh, approvedKnowledge, sharedKnowledgeMemory, workMemory, releaseDocuments,
+    new ContextPackageFacts(contextEngine, models));
 var permissionRules = new FilePermissionRuleStore(engine.DataRoot, integrations.Audit);
 var localePrefs = new FileLocalePreferenceStore(engine.DataRoot);
 var updatePrefs = new FileUpdatePreferenceStore(engine.DataRoot);
@@ -102,7 +113,6 @@ var workflows = new WorkflowService(engine.Workspace, aiRuntime, engine.Tracker,
 // Uma execução que a queda anterior deixou "em andamento" não vai terminar: vira falha antes de qualquer pedido.
 if (WorkflowRecovery.MarkInterrupted(engine.Store, engine.Clock, Console.Error.WriteLine) is > 0 and var interrupted)
     await Console.Error.WriteLineAsync($"{interrupted} execução(ões) interrompida(s) pela queda anterior foram marcadas como falha.");
-using var composition = new EngineComposition(engine.DataRoot, engine.Clock, integrations.Audit, engine.Runner, BuildEdition.IacPolicy());
 var management = composition.Management(engine.Workspace, integrations);
 integrations.Sync.Finished += (integration, run) =>
 {
@@ -123,27 +133,20 @@ var audit = new ProjectAuditService(engine.Workspace, engine.Clock, engine.Store
 // A investigação busca no índice do projeto; o índice que ela mantinha à parte é reconstruível e deixou de ser lido.
 LegacyData.RemoveInvestigationIndex(engine.DataRoot);
 var investigation = new InvestigationService(assistant, integrations, engine.Workspace, aiRuntime, engine.Clock, engine.Store, modelAccess, timeline,
-    decisionMemory, engine.DataRoot, knowledgeRefresh);
+    decisionMemory, engine.DataRoot, knowledgeRefresh, approvedKnowledge, sharedKnowledgeMemory);
 var portfolioAssistant = new PortfolioAssistant(assistant, engine.Workspace, models, integrations, engine.Clock, localePrefs);
-// Credenciais da cloud ficam onde o SDK de cada provedor as procura; a trilha é a mesma das integrações.
-var cloud = LocalCloudHub.Create(engine.DataRoot, engine.Workspace, engine.Clock, integrations.Audit);
 var iacRuntimes = composition.IacRuntimes(engine.Workspace);
 var knowledge = new ProjectKnowledgeService(engine.Workspace, engine.Files, aiRuntime, engine.DataRoot, engine.Clock, integrations.ExternalKnowledge, decisionMemory,
     knowledgeRefreshStore);
 var iacOperations = composition.IacOperations(iacRuntimes, engine.Workspace, cloud);
 var iacSchedules = new IacDriftScheduler(iacOperations, new FileIacDriftScheduleStore(engine.DataRoot), engine.Workspace, engine.Clock, integrations.Audit);
-var harnessStatus = new HarnessStatusService(engine.Workspace, engine.Files, engine.Clock);
 // Um Boot que a queda anterior deixou em andamento não vai terminar: fica interrompido, à espera de recuperação.
 var bootStore = new FileBootStore(engine.DataRoot);
 if (BootService.MarkInterrupted(bootStore, engine.Clock, Console.Error.WriteLine) is > 0 and var bootsInterrupted)
     await Console.Error.WriteLineAsync($"{bootsInterrupted} Boot(s) interrompido(s) pela queda anterior podem ser recuperados.");
 // Passando de 200 registros por escopo saem os mais antigos que já terminaram; o interrompido que ninguém recuperou fica.
 BootRetention.Apply(bootStore);
-var contextDeliveries = new FileContextDeliveryStore(engine.DataRoot);
-ContextDeliveryRetention.Apply(contextDeliveries);
 var bootRegistry = new CapabilityRegistry();
-var contextEngine = new ContextEngine(engine.Workspace, harnessStatus, profileStore, tokenizers, engine.Clock, integrations, cloud, index: knowledgeRefreshStore,
-    deliveries: contextDeliveries, cache: new ContextPackageCache());
 var boot = new BootService(engine.Workspace, bootRegistry, new IntentRecognizer(bootRegistry),
     new BootFactsProbe(engine.Workspace, models, integrations, cloud, harnessStatus, profileStore), new BootPlanner(bootRegistry), bootStore, engine.Clock,
     integrations.Audit, contextEngine,
@@ -186,6 +189,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     agents: new AgentRunService(ExecutableLocator.FromEnvironment(), engine.Runner, engine.Workspace, engine.Tracker, engine.Store, engine.Clock),
     ide: new IdeConnection(Environment.ProcessPath, () => LauncherLocator.IsInstalled(Environment.ProcessPath)),
     contextReview: new ContextReviewService(engine.Workspace, workflowContext, aiRuntime, tokenizers, models, knowledge),
+    contextDeliveries: new ContextDeliveryReader(engine.Workspace, contextDeliveries),
     promptBrief: new PromptBriefService(engine.Workspace, engine.Files, decisionStore, aiRuntime, engine.DataRoot, models, registry: knowledgeStore, shared: sharedAccess),
     security: new SecurityService(engine.Workspace, engine.Files, engine.Store, engine.Clock, engine.Tracker),
     ideas: new IdeaArchitectService(engine.Workspace, models, engine.Files, engine.Store, engine.Clock, engine.Tracker),

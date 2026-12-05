@@ -105,6 +105,8 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "ide.diagnostics",
     "context.review",
     "context.promptBrief",
+    "context.deliveries.list",
+    "context.deliveries.get",
     "security.scan",
     "security.plan",
     "security.fix",

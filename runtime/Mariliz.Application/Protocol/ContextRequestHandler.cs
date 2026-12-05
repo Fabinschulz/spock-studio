@@ -4,7 +4,8 @@ using Mariliz.Application.Integrations;
 
 namespace Mariliz.Application.Protocol;
 
-internal sealed class ContextRequestHandler(ContextReviewService? review = null, PromptBriefService? promptBrief = null) : IRequestHandler
+internal sealed class ContextRequestHandler(ContextReviewService? review = null, PromptBriefService? promptBrief = null,
+    ContextDeliveryReader? deliveries = null) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.Context;
 
@@ -19,7 +20,16 @@ internal sealed class ContextRequestHandler(ContextReviewService? review = null,
                 ContextConsumer.App,
                 p.OptionalInt("limit") ?? PromptBriefComposer.DefaultLimit,
                 ct)),
-        ProtocolMethods.ContextReview or ProtocolMethods.ContextPromptBrief =>
+        ProtocolMethods.ContextDeliveriesList when deliveries is not null => new JsonObject
+        {
+            ["deliveries"] = new JsonArray(deliveries.List(p.Str("projectId"), p.OptionalInt("limit"))
+                .Select(record => (JsonNode)ContextDeliveryReader.ToJson(record)).ToArray())
+        },
+        ProtocolMethods.ContextDeliveriesGet when deliveries is not null => new JsonObject
+        {
+            ["delivery"] = ContextDeliveryReader.ToJson(deliveries.Get(p.Str("projectId"), p.Str("deliveryId")))
+        },
+        ProtocolMethods.ContextReview or ProtocolMethods.ContextPromptBrief or ProtocolMethods.ContextDeliveriesList or ProtocolMethods.ContextDeliveriesGet =>
             throw new InvalidOperationException($"Método {method} sem serviço nesta sessão."),
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };

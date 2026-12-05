@@ -53,6 +53,8 @@ import engineeringKnowledge from '@contracts/fixtures/engineering/knowledge.json
 import engineeringKnowledgeMap from '@contracts/fixtures/engineering/knowledge-map.json';
 import engineeringKnowledgeRefreshStatus from '@contracts/fixtures/engineering/knowledge-refresh-status.json';
 import engineeringKnowledgeRefresh from '@contracts/fixtures/engineering/knowledge-refresh.json';
+import contextDeliveriesList from '@contracts/fixtures/engineering/context-deliveries-list.json';
+import contextDelivery from '@contracts/fixtures/engineering/context-delivery.json';
 import knowledgeRegistryEntry from '@contracts/fixtures/engineering/knowledge-registry-entry.json';
 import knowledgeRegistryImport from '@contracts/fixtures/engineering/knowledge-registry-import.json';
 import knowledgeRegistryList from '@contracts/fixtures/engineering/knowledge-registry-list.json';
@@ -179,6 +181,8 @@ import {
   projectModernizationSchema,
   knowledgeRefreshSchema,
   knowledgeRefreshStatusSchema,
+  contextDeliveryListSchema,
+  contextDeliveryResultSchema,
   knowledgeRegistryEntrySchema,
   knowledgeRegistryListSchema,
   repositoryImportSchema,
@@ -1114,6 +1118,7 @@ describe('contrato da ligação com a IDE (fixture do motor)', () => {
       'spock_version_check',
       'spock_boot',
       'spock_knowledge_propose',
+      'spock_context_deliveries',
       'spock_architecture_assessment_prepare',
       'spock_architecture_assessment_check',
       'spock_modernization_plan_prepare',
@@ -1477,6 +1482,28 @@ describe('contrato das regras "sempre permitir" (fixtures do motor)', () => {
     expect(parsed.ruleIds).toEqual(['rul-0123456789ab']);
     expect(parsed.actionIds).toEqual(['act-decisao-impacto']);
     expect(approvalAutoGrantedDataSchema.safeParse({ ...autoGrantedFixture, ruleIds: [] }).success).toBe(false);
+  });
+});
+
+describe('registro de entregas de contexto', () => {
+  it('a lista traz canal, foco, classificação e atualidade de cada item, da entrega mais nova para a mais antiga', () => {
+    const { deliveries } = contextDeliveryListSchema.parse(contextDeliveriesList);
+    expect(deliveries.map((delivery) => delivery.channel)).toEqual(['internal', 'ide.mcp', 'ide.hook']);
+    expect(deliveries[1]!.focus).toEqual({ kind: 'folder', value: 'src/Pedidos' });
+    const sources = deliveries.flatMap((delivery) => delivery.sources);
+    expect(new Set(sources.map((source) => source.classification))).toEqual(
+      new Set(['declared', 'discovered', 'approved', 'reference'])
+    );
+    expect(sources.find((source) => source.classification === 'approved')?.freshness).toBe('stale');
+  });
+
+  it('o registro não carrega texto de contexto, só origem e hash', () => {
+    const { delivery } = contextDeliveryResultSchema.parse(contextDelivery);
+    expect(delivery.reused).toBe(true);
+    expect(delivery.sources[0]).not.toHaveProperty('text');
+    expect(
+      contextDeliveryResultSchema.safeParse({ delivery: { ...delivery, sources: [{ section: 'x' }] } }).success
+    ).toBe(false);
   });
 });
 

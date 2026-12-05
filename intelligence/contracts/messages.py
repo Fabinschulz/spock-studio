@@ -55,6 +55,8 @@ class StartRequest:
     # Proxy de modelo do motor. Só existe quando o modelo é permitido, e o token só vale para esta execução.
     broker_url: str = field(default="", repr=False)
     broker_token: str = field(default="", repr=False)
+    # Fatos do pacote do ContextEngine: entram no prompt antes dos trechos recuperados, sempre como conteúdo do projeto.
+    project_facts: list[dict] = field(default_factory=list)
 
 
 PREVIEW_SCHEMA = "ai.context.preview.v1"
@@ -67,6 +69,7 @@ class PreviewRequest:
     stacks: list[str]
     knowledge_root: str
     sources: list[dict]
+    project_facts: list[dict] = field(default_factory=list)
 
 
 SEARCH_SCHEMA = "ai.knowledge.search.v1"
@@ -88,6 +91,8 @@ class SearchRequest:
     # Uma pergunta ao mapa estrutural (``op``: neighbors, depends, summary) em vez da busca por texto. ``paths`` são arquivos do projeto.
     graph_op: str = ""
     graph_paths: tuple[str, ...] = ()
+    # Um arquivo ou pasta do projeto: a busca devolve o que o liga ao resto (o mapa estrutural), em vez de buscar pelo texto da consulta.
+    around: str = ""
 
 
 GRAPH_OPS = ("neighbors", "depends", "summary")
@@ -169,6 +174,7 @@ def parse_start(payload: object) -> StartRequest:
         agents_locale=agents_locale,
         broker_url=broker_url,
         broker_token=broker_token,
+        project_facts=_project_facts(context.get("projectFacts")),
     )
 
 
@@ -186,6 +192,7 @@ def parse_preview(payload: object) -> PreviewRequest:
         stacks=_stacks(context.get("stacks")),
         knowledge_root=knowledge_root,
         sources=_sources(context.get("sources")),
+        project_facts=_project_facts(context.get("projectFacts")),
     )
 
 
@@ -204,8 +211,12 @@ def parse_search(payload: object) -> SearchRequest:
     touching = body.get("touching", "")
     if not isinstance(touching, str) or len(touching) > 500 or "\\" in touching or ".." in touching.split("/"):
         raise ContractError("touching")
+    around = body.get("around", "")
+    if not isinstance(around, str) or len(around) > 500 or "\\" in around or ".." in around.split("/"):
+        raise ContractError("around")
     return SearchRequest(project_id=_match(body, "projectId", PROJECT_ID), query=query.strip(), knowledge_root=root, limit=limit,
-                         technologies=_technologies(body.get("filters")), touching=touching, graph_op=graph_op, graph_paths=graph_paths)
+                         technologies=_technologies(body.get("filters")), touching=touching, graph_op=graph_op, graph_paths=graph_paths,
+                         around=around)
 
 
 def _graph(value: object) -> tuple[str, tuple[str, ...]]:
@@ -305,6 +316,24 @@ def _stacks(value: object) -> list[str]:
     if not isinstance(value, list) or len(value) > 8 or any(not isinstance(item, str) or not _STACK.match(item) for item in value):
         raise ContractError("stacks")
     return list(dict.fromkeys(value))
+
+
+_FACT_ID = re.compile(r"^[A-Za-z0-9._:/#-]{1,120}$")
+MAX_PROJECT_FACTS = 12
+MAX_FACT_TEXT = 1200
+
+
+def _project_facts(value: object) -> list[dict]:
+    """Ausente vale como vazio; presente e fora do formato, o pedido é recusado em vez de ir ao modelo pela metade."""
+    if value is None:
+        return []
+    if not isinstance(value, list) or len(value) > MAX_PROJECT_FACTS:
+        raise ContractError("projectFacts")
+    for item in value:
+        if (not isinstance(item, dict) or set(item) != {"id", "text"} or not isinstance(item["id"], str) or not _FACT_ID.match(item["id"])
+                or not isinstance(item["text"], str) or not 0 < len(item["text"]) <= MAX_FACT_TEXT):
+            raise ContractError("projectFacts")
+    return [dict(item) for item in value]
 
 
 def _sources(value: object) -> list[dict]:

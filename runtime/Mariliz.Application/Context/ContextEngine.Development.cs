@@ -22,8 +22,10 @@ public sealed partial class ContextEngine
             items.AddRange(focus.Focus);
             items.AddRange(focus.Evidence);
             items.AddRange(focus.History ?? []);
+            items.AddRange(focus.Relations ?? []);
             limitations.AddRange(focus.Limitations);
         }
+        KnowledgeItems(s, items, limitations);
         items.AddRange(Stacks(s.Profile));
         items.AddRange(Commands(s.Profile, s.Now));
         items.AddRange(Harness(s.Status, s.Naming));

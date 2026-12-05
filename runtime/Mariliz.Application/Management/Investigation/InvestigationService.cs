@@ -66,7 +66,9 @@ public sealed class InvestigationService
         ProjectTimelineService? timeline = null,
         DecisionMemory? memory = null,
         string? indexRoot = null,
-        KnowledgeRefreshService? knowledgeRefresh = null)
+        KnowledgeRefreshService? knowledgeRefresh = null,
+        Registry.ApprovedKnowledgeMemory? approved = null,
+        Registry.SharedKnowledgeMemory? shared = null)
     {
         _assistant = assistant;
         _hub = hub;
@@ -75,7 +77,7 @@ public sealed class InvestigationService
         _clock = clock;
         _models = models;
         _facts = new InvestigationFacts(runs, timeline, clock);
-        _memory = new InvestigationMemory(memory, hub, indexRoot, knowledgeRefresh);
+        _memory = new InvestigationMemory(memory, hub, indexRoot, knowledgeRefresh, approved, shared);
         _journal = new InvestigationJournal(runs, workspace, clock);
     }
 
@@ -134,6 +136,7 @@ public sealed class InvestigationService
             }
 
             var result = Verify(ack, pack, investigationId, grant is not null, usage, calls, documents);
+            _memory.RecordSharedReads(projectId, ack["retrieved"], documents);
             if (memoryLimitation is not null) result = result with { Limitations = [.. result.Limitations, memoryLimitation] };
             _hub.Audit.Record(AuditActions.InvestigationAnswered, new JsonObject
             {

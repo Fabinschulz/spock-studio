@@ -234,6 +234,38 @@ class GraphTests(unittest.TestCase):
         self.assertEqual({}, self._out("web/src/servico/index.ts"))
         self.assertEqual([], graph.neighbors(self.root, PROJECT, "web/src/servico/frete.ts"))
 
+    def test_o_modulo_mostra_so_o_que_o_liga_ao_resto_com_quantos_arquivos_falam_com_cada_vizinho(self) -> None:
+        found = graph.around(self.root, PROJECT, "src/Loja/Pedidos")
+
+        self.assertEqual(2, found["members"])
+        self.assertFalse(found["truncated"])
+        relations = {(item["path"], item["kind"], item["direction"]): item["via"] for item in found["relations"]}
+        # Recibo usa Fechamento, mas os dois estao dentro do modulo: nao e relacao de fora.
+        self.assertNotIn(("src/Loja/Pedidos/Fechamento.cs", "uses", "out"), relations)
+        self.assertEqual(1, relations[("src/Loja/Frete/Tabela.cs", "uses", "out")])
+        self.assertEqual(1, relations[("tests/Loja.Tests/FechamentoTests.cs", "tests", "in")])
+        # Quem depende vem antes de quem e dependencia, e o teste antes dos outros dependentes.
+        self.assertEqual("in", found["relations"][0]["direction"])
+        self.assertIsNotNone(found["indexedAt"])
+
+    def test_o_arquivo_tambem_e_um_modulo_de_um_so_membro_e_o_nome_parecido_nao_entra(self) -> None:
+        found = graph.around(self.root, PROJECT, "web/src/servico/frete.ts")
+
+        self.assertEqual(1, found["members"])
+        self.assertEqual({"web/src/servico/index.ts", "web/src/servico/frete.test.ts"}, {item["path"] for item in found["relations"]})
+        # "web/src/servico" como pasta nao leva "web/src/servico-extra".
+        rag.sync(self.root, PROJECT, [*self.SOURCES, _source("web/src/servico-extra/x.ts", "export const x = 1;\n")])
+        self.assertEqual(3, graph.around(self.root, PROJECT, "web/src/servico")["members"])
+
+    def test_o_modulo_grande_e_cortado_com_aviso_e_caminho_sem_indice_volta_vazio(self) -> None:
+        many = [_source(f"big/f{n:03}.py", "x = 1\n") for n in range(graph.MAX_MEMBERS + 5)]
+        rag.sync(self.root, PROJECT, [*self.SOURCES, *many])
+        found = graph.around(self.root, PROJECT, "big")
+        self.assertEqual((graph.MAX_MEMBERS, True), (found["members"], found["truncated"]))
+        self.assertEqual({"members": 0, "truncated": False, "relations": [], "indexedAt": None}, graph.around(self.root, PROJECT, "nao/existe"))
+        with tempfile.TemporaryDirectory() as empty:
+            self.assertEqual(0, graph.around(empty, PROJECT, "a")["members"])
+
     def test_projeto_sem_indice_nao_tem_vizinho_nem_cria_arquivo(self) -> None:
         with tempfile.TemporaryDirectory() as empty:
             self.assertEqual([], graph.neighbors(empty, PROJECT, "a.ts"))

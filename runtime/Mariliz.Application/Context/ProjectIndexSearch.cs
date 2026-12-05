@@ -35,6 +35,14 @@ public sealed record IndexedHit(IndexedHitKind Kind, string Path, int StartLine,
 /// <param name="Withheld">Casaram e ficaram de fora: o arquivo saiu das regras de conhecimento, não existe mais ou vem de fonte externa.</param>
 public sealed record IndexSearchResult(bool Indexed, int Found, IReadOnlyList<IndexedHit> Delivered, int Withheld);
 
+/// <param name="Direction"><c>in</c>: o vizinho depende do foco. <c>out</c>: o foco depende do vizinho.</param>
+/// <param name="Via">Quantos arquivos do módulo falam com este vizinho.</param>
+public sealed record IndexedRelation(string Path, string Kind, string Direction, int Via);
+
+/// <param name="Members">Quantos arquivos o foco tem no índice (um arquivo é um módulo de um só).</param>
+/// <param name="Withheld">Vizinhos que ficaram de fora: saíram das regras de conhecimento ou não existem mais.</param>
+public sealed record IndexRelations(bool Indexed, int Members, bool Truncated, IReadOnlyList<IndexedRelation> Relations, int Withheld, DateTimeOffset? IndexedAt);
+
 /// <summary>
 /// A busca no índice do projeto que a IDE enxerga. O índice pode ter texto de quando as regras eram outras: cada trecho é conferido de novo
 /// contra as regras de conhecimento de agora antes de sair. Fontes externas (Jira, GitHub) ficam de fora: a política delas vale para os
@@ -131,6 +139,37 @@ public sealed class ProjectIndexSearch(
             var changed = items.Where(item => current.TryGetValue(item.Path, out var hash) && hash != item.Hash).Select(item => item.Path).Order(StringComparer.Ordinal).ToList();
             return changed.Count == 0 ? hit : hit with { StaleVia = changed };
         })];
+    }
+
+    /// <summary>
+    /// O mapa estrutural em volta de um arquivo ou pasta: quem depende dele e do que ele depende, do lado de fora do módulo. Só lê o índice. Cada
+    /// vizinho é conferido contra as regras de conhecimento de agora (um arquivo que saiu delas, ou que não existe mais, não aparece).
+    /// </summary>
+    public async Task<IndexRelations> RelationsAsync(WorkspaceAuthorizer workspace, string projectId, string path, CancellationToken ct)
+    {
+        var root = workspace.RequireRoot(projectId);
+        var reply = await runtime.SearchKnowledgeAsync(new JsonObject
+        {
+            ["schema"] = SearchSchema,
+            ["projectId"] = projectId,
+            ["query"] = path.Length > 300 ? path[..300] : path,
+            ["knowledgeRoot"] = indexRoot,
+            ["limit"] = 1,
+            ["around"] = path
+        }, ct);
+        if (reply.Text("schema") != SearchAck || reply["relations"] is not JsonArray raw || reply["members"] is not JsonValue members)
+            throw EngineErrors.AiRuntimeInvalidResponse();
+
+        var indexed = reply["indexed"]?.GetValue<bool>() is true;
+        var found = raw.OfType<JsonObject>().Select(item => (Path: item.Text("path"), Kind: item.Text("kind"), Direction: item.Text("direction"),
+            Via: item["via"] is JsonValue via && via.TryGetValue<int>(out var count) ? count : 1)).Where(item => item.Path.Length > 0).ToList();
+        var allowed = KnowledgeSources.EvaluatePaths(files.Open(root), found.Select(item => item.Path))
+            .Where(item => item.Reason == KnowledgeSources.Exclusion.None).Select(item => item.Path).ToHashSet(StringComparer.Ordinal);
+        var relations = found.Where(item => allowed.Contains(item.Path)).Select(item => new IndexedRelation(item.Path, item.Kind, item.Direction, item.Via)).ToList();
+        var stamp = reply.Text("indexedAt");
+        DateTimeOffset? indexedAt = stamp.Length > 0 && DateTimeOffset.TryParse(stamp, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) ? at : null;
+        return new IndexRelations(indexed, members.TryGetValue<int>(out var total) ? total : 0, reply["truncated"]?.GetValue<bool>() is true,
+            relations, found.Count - relations.Count, indexedAt);
     }
 
     public static bool IsVirtual(string path) =>

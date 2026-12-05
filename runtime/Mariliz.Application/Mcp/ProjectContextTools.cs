@@ -185,12 +185,13 @@ public sealed partial class ProjectContextTools(
         var budget = McpArguments.Number(call.Arguments, "budget_tokens", ContextIntents.DefaultBudget(intent), ContextEngine.MinBudget,
             ContextEngine.MaxBudget);
         var focus = McpArguments.Text(call.Arguments, "focus", ContextFocusInput.MaxLength);
+        var question = McpArguments.Text(call.Arguments, "question", ContextQuestions.MaxLength);
         var workspace = workspaces();
         var project = Resolve(workspace, call.Arguments);
         var package = await context!(workspace).ComposeAsync(project.ProjectId, intent, budget, focus, call.Ct,
-            destination: new ContextDestination(ContextChannels.McpTool, call.Client));
+            destination: new ContextDestination(ContextChannels.McpTool, call.Client), question: question);
         // A trilha guarda o que foi entregue e em qual versão; o pacote não lê conteúdo de arquivo nem de fonte externa. Do foco, só o tipo
-        // (arquivo, pasta ou item): o valor pode ser um caminho que a pessoa não quer ver na trilha.
+        // (arquivo, pasta ou item): o valor pode ser um caminho que a pessoa não quer ver na trilha. A pergunta nem o tipo vão para a trilha.
         Audit(project.ProjectId, ContextBootstrapTool.Name, call.Client, package.Items.Count, [package.ContextVersion], intent, package.Focus?.Kind);
         return ContextBootstrapTool.Reply(package);
     }

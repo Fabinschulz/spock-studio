@@ -38,7 +38,7 @@ public sealed class ContextReviewService(
         var text = goal.Trim();
         if (text.Length is 0 or > MaxGoal) throw new ParamException($"O pedido precisa ter de 1 a {MaxGoal} caracteres.");
 
-        var built = await context.BuildAsync(projectId, ct);
+        var built = await context.BuildAsync(projectId, text, ct);
         if (built["knowledgeRoot"] is null)
             throw new EngineException("CONTEXT_UNAVAILABLE", "O índice de conhecimento não está disponível nesta sessão do motor.");
 
@@ -65,18 +65,18 @@ public sealed class ContextReviewService(
             new ContextLeftOut(pieces.Count(piece => !piece.Included), pieces.Count(piece => piece.Truncated), Pending(reply), exclusions));
     }
 
-    private static JsonObject Request(string projectId, string goal, JsonObject built) => new()
+    private static JsonObject Request(string projectId, string goal, JsonObject built)
     {
-        ["schema"] = PreviewSchema,
-        ["projectId"] = projectId,
-        ["goal"] = goal,
-        ["context"] = new JsonObject
+        var context = new JsonObject
         {
             ["stacks"] = built["stacks"]?.DeepClone() ?? new JsonArray(),
             ["knowledgeRoot"] = built["knowledgeRoot"]!.DeepClone(),
             ["sources"] = built["sources"]?.DeepClone() ?? new JsonArray()
-        }
-    };
+        };
+        // A prévia é o pedido de verdade: se o fluxo leva o pacote do ContextEngine ao modelo, a prévia mostra e conta o mesmo.
+        if (built["projectFacts"] is { } facts) context["projectFacts"] = facts.DeepClone();
+        return new JsonObject { ["schema"] = PreviewSchema, ["projectId"] = projectId, ["goal"] = goal, ["context"] = context };
+    }
 
     private ContextModel Model()
     {

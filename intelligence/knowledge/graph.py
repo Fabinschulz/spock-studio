@@ -60,6 +60,52 @@ def pairs(index_root: str, project_id: str, path: str) -> list[str]:
         return sorted(source for source, kind in _incoming(conn, path).items() if kind == TESTS)
 
 
+# Um módulo grande tem arquivos demais para ler um a um: o foco olha os primeiros e diz que cortou.
+MAX_MEMBERS = 200
+MAX_AROUND = 24
+
+
+def around(index_root: str, project_id: str, path: str, limit: int = MAX_AROUND) -> dict:
+    """
+    O que liga um arquivo ou uma pasta (módulo) ao resto do projeto: quem depende dele (``in``) e do que ele depende (``out``), sempre do lado
+    de fora da pasta. Cada vizinho sai uma vez, com quantos arquivos do módulo falam com ele (``via``). Só lê o índice.
+    """
+    file = index._index_file(index_root, project_id)
+    empty = {"members": 0, "truncated": False, "relations": [], "indexedAt": None}
+    if not path or not file.exists():
+        return empty
+    folder = path.rstrip("/") + "/"
+    with index._session(file) as conn:
+        found = [row for row in conn.execute(
+            "SELECT path, indexed_at FROM documents WHERE path = ? OR substr(path, 1, ?) = ? ORDER BY path", (path, len(folder), folder),
+        )]
+        if not found:
+            return empty
+        members = [row[0] for row in found if not row[0].startswith("@")]
+        if not members:
+            return empty
+        truncated = len(members) > MAX_MEMBERS
+        members = members[:MAX_MEMBERS]
+        inside = set(members)
+        merged: dict[tuple[str, str, str], int] = {}
+        for targets in _outgoing(conn, members).values():
+            for target, kind in targets.items():
+                if target not in inside:
+                    key = (target, kind, OUT)
+                    merged[key] = merged.get(key, 0) + 1
+        for member in members:
+            for source, kind in _incoming(conn, member).items():
+                if source not in inside:
+                    key = (source, TESTS if is_test_path(source) and not is_test_path(member) else kind, IN)
+                    merged[key] = merged.get(key, 0) + 1
+    relations = [{"path": target, "kind": kind, "direction": direction, "via": via} for (target, kind, direction), via in merged.items()]
+    relations.sort(key=lambda item: (item["direction"] != IN, item["kind"] != TESTS, -item["via"], item["path"]))
+    return {
+        "members": len(members), "truncated": truncated, "relations": relations[: max(1, limit)],
+        "indexedAt": min(row[1] for row in found if not row[0].startswith("@")),
+    }
+
+
 def stats(index_root: str, project_id: str) -> dict:
     file = index._index_file(index_root, project_id)
     if not file.exists():

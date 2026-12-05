@@ -79,7 +79,7 @@ class Segment:
 
     def __init__(self, emitter: Emitter, clock: Callable[[], float] | None = None, max_iterations: int = MAX_ITERATIONS,
                  max_milliseconds: int = MAX_MILLISECONDS, sources: list | None = None, model: Model | None = None,
-                 max_tokens: int = 0) -> None:
+                 max_tokens: int = 0, project_facts: list[dict] | None = None) -> None:
         self.emitter = emitter
         self.clock = clock or time.monotonic
         self.started = self.clock()
@@ -89,6 +89,8 @@ class Segment:
         self.model = model
         self.max_tokens = max_tokens
         self.bodies: dict[str, str] = {}
+        # O pacote do motor vale para as chamadas desta conversa; a retomada depois da aprovação não chama agente com ele.
+        self.project_facts = list(project_facts or [])
         # Tempo gasto esperando o modelo: o limite de tempo vale para o trabalho do runtime, e a espera pelo modelo tem o prazo do motor.
         self.model_seconds = 0.0
 
@@ -100,7 +102,8 @@ class Segment:
 
     def prompt_state(self, state: dict) -> dict:
         """O que o agente lê: o estado com o corpo de cada trecho no lugar do recorte. O estado e o checkpoint não mudam."""
-        return {**state, "evidence": prompts.with_bodies(list(state.get("evidence") or []), self.bodies)}
+        evidence = prompts.with_bodies(list(state.get("evidence") or []), self.bodies)
+        return {**state, "evidence": [*prompts.facts_as_evidence(self.project_facts), *evidence]}
 
 
     def limits(self) -> dict:

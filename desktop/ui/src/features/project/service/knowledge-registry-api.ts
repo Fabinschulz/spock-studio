@@ -1,5 +1,6 @@
 import type { EngineClient } from '@/shared/api';
 import {
+  contextDeliveryListSchema,
   knowledgeRegistryEntrySchema,
   knowledgeRegistryListSchema,
   repositoryImportSchema,
@@ -10,6 +11,7 @@ import {
   sharedConsumptionSchema,
   sharedEntryResultSchema,
   sharedListSchema,
+  type ContextDelivery,
   type KnowledgeEntry,
   type KnowledgeView,
   type RepositoryImport,
@@ -75,6 +77,16 @@ export async function invalidateKnowledge(
     knowledgeRegistryEntrySchema
   );
   return entry;
+}
+
+/** As últimas entregas de contexto do projeto, da mais nova para a mais antiga; o registro não guarda o texto entregue. */
+export async function readContextDeliveries(client: EngineClient, projectId: string): Promise<ContextDelivery[]> {
+  const { deliveries } = await client.request(
+    'context.deliveries.list',
+    { projectId, limit: 20 },
+    contextDeliveryListSchema
+  );
+  return deliveries;
 }
 
 export async function readSharedLibrary(client: EngineClient): Promise<SharedView[]> {

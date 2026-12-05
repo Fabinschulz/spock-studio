@@ -8,7 +8,8 @@ namespace Mariliz.Application.Management.Investigation;
 // Arquivo do projeto nunca entra; as decisões (mais recentes primeiro) vêm antes dos itens. O texto de cada documento fica no índice
 // do projeto, o mesmo da busca de engenharia: a investigação já teve um índice só dela, com a cópia das mesmas decisões e itens, e as
 // duas cópias podiam discordar. O pedido leva só o caminho e o hash do que esta investigação pode ler do índice.
-internal sealed class InvestigationMemory(DecisionMemory? memory, IntegrationHub hub, string? indexRoot, KnowledgeRefreshService? refresh)
+internal sealed class InvestigationMemory(DecisionMemory? memory, IntegrationHub hub, string? indexRoot, KnowledgeRefreshService? refresh,
+    Registry.ApprovedKnowledgeMemory? approved = null, Registry.SharedKnowledgeMemory? shared = null)
 {
     public const string Unavailable = "INVESTIGATION_MEMORY_UNAVAILABLE";
     public const string Outdated = "INVESTIGATION_MEMORY_OUTDATED";
@@ -21,7 +22,11 @@ internal sealed class InvestigationMemory(DecisionMemory? memory, IntegrationHub
     {
         var documents = new List<MemoryDocument>();
         var chars = 0;
+        // As decisões vêm antes: são o que a equipe registrou como decisão. Depois o conhecimento aprovado (a equipe), o de outros projetos da pessoa
+        // (só com o consumo ligado, e nunca como convenção deste) e, por último, os itens das integrações, escritos por terceiros.
         var candidates = (memory?.Documents(projectId) ?? [])
+            .Concat(approved?.Documents(projectId) ?? [])
+            .Concat(shared?.Documents(projectId) ?? [])
             .Concat((hub.ExternalKnowledge?.Documents(projectId) ?? []).Select(item => new MemoryDocument(item.Path, item.Hash, item.Text)));
         foreach (var document in candidates)
         {
@@ -32,6 +37,15 @@ internal sealed class InvestigationMemory(DecisionMemory? memory, IntegrationHub
             chars += text.Length;
         }
         return documents;
+    }
+
+    // A trilha de leitura do que veio de outro projeto: só os trechos que a investigação trouxe e o motor reconhece como seus.
+    public void RecordSharedReads(string projectId, JsonNode? retrieved, IReadOnlyList<MemoryDocument> documents)
+    {
+        if (shared is null || retrieved is not JsonArray array) return;
+        var known = documents.Select(document => document.Path).ToHashSet(StringComparer.Ordinal);
+        shared.RecordReads(projectId, array.OfType<JsonObject>().Select(item => item["path"]?.GetValue<string>() ?? "")
+            .Where(path => path.StartsWith(Registry.SharedKnowledgeMemory.Prefix, StringComparison.Ordinal) && known.Contains(path)));
     }
 
     /// <summary>

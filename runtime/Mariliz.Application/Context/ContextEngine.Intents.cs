@@ -3,6 +3,7 @@ using Mariliz.Application.Cloud;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Management;
+using Mariliz.Application.Registry;
 
 namespace Mariliz.Application.Context;
 
@@ -17,6 +18,10 @@ public sealed partial class ContextEngine
         ("focus", "Foco do pedido"),
         ("evidence", "Evidência do índice para o foco"),
         ("history", "Histórico do arquivo (commits que o tocaram)"),
+        ("relations", "Relações no mapa do projeto (quem usa e o que usa)"),
+        ("knowledge", "Conhecimento aprovado pela equipe"),
+        ("retired", "Conhecimento que saiu de uso (não vale mais)"),
+        ("shared", "Conhecimento de outros projetos seus (referência)"),
         ("stacks", "Tecnologias do projeto"),
         ("commands", "Comandos do projeto"),
         ("harness", "Harness"),
@@ -64,6 +69,10 @@ public sealed partial class ContextEngine
         ("focus", "Foco do pedido"),
         ("evidence", "Evidência do índice para o foco"),
         ("history", "Histórico do arquivo (commits que o tocaram)"),
+        ("relations", "Relações no mapa do projeto (quem usa e o que usa)"),
+        ("knowledge", "Conhecimento aprovado pela equipe"),
+        ("retired", "Conhecimento que saiu de uso (não vale mais)"),
+        ("shared", "Conhecimento de outros projetos seus (referência)"),
         ("state", "Última revisão da Qualidade"),
         ("pending", "Pendências da revisão"),
         ("changes", "Mudanças recentes no Spock"),
@@ -115,7 +124,10 @@ public sealed partial class ContextEngine
         IReadOnlyList<DecisionEntry>? Decisions,
         ReadFailures Failures,
         FocusResolution? Focus = null,
-        ContextConsumer Consumer = ContextConsumer.Ide);
+        ContextConsumer Consumer = ContextConsumer.Ide,
+        IReadOnlyList<KnowledgeEntry>? Knowledge = null,
+        bool KnowledgeFailed = false,
+        string QuestionKind = QuestionKinds.General);
 
     // Uma leitura que falhou agora (arquivo travado por outro processo) vira limitação no pacote, e o pacote não pode ser guardado para o
     // próximo pedido: a falha é do momento, não do projeto.

@@ -14,6 +14,17 @@ public interface IWorkflowContext
     string DataRoot { get; }
 
     Task<JsonObject> BuildAsync(string projectId, CancellationToken ct);
+
+    /// <summary>O contexto de um pedido com objetivo: além do índice e das stacks, leva o pacote do ContextEngine para aquela pergunta.</summary>
+    Task<JsonObject> BuildAsync(string projectId, string? goal, CancellationToken ct) => BuildAsync(projectId, ct);
+}
+
+/// <summary>Um fato do pacote do ContextEngine a caminho do runtime de IA: o texto já traz a classificação e o enquadramento.</summary>
+public sealed record ProjectFact(string Id, string Text);
+
+public interface IWorkflowProjectFacts
+{
+    Task<IReadOnlyList<ProjectFact>> ForAsync(string projectId, string goal, CancellationToken ct);
 }
 
 // Sem projeto, o runtime recebe só "contexto indisponível" e não consegue pausar para aprovação.
@@ -34,6 +45,7 @@ public sealed class WorkflowContextBuilder : IWorkflowContext
     private readonly ProjectDiscoverer _discoverer;
     private readonly KnowledgeFeed _feed;
     private readonly KnowledgeRefreshService? _refresh;
+    private readonly IWorkflowProjectFacts? _facts;
 
     // Num projeto grande a execução espera a atualização em segundo plano só por este tempo; passado dele, busca no índice como está.
     public static readonly TimeSpan LargeProjectWait = TimeSpan.FromSeconds(5);
@@ -43,8 +55,10 @@ public sealed class WorkflowContextBuilder : IWorkflowContext
     public WorkflowContextBuilder(
         WorkspaceAuthorizer workspace, IAiRuntime runtime, IProjectFilesFactory files, IProcessRunner runner, string dataRoot,
         ExternalKnowledge? external = null, DecisionMemory? memory = null, KnowledgeRefreshService? refresh = null,
-        Registry.ApprovedKnowledgeMemory? registry = null, Registry.SharedKnowledgeMemory? shared = null, SpockWorkMemory? work = null, ReleaseDocuments? releases = null)
+        Registry.ApprovedKnowledgeMemory? registry = null, Registry.SharedKnowledgeMemory? shared = null, SpockWorkMemory? work = null,
+        ReleaseDocuments? releases = null, IWorkflowProjectFacts? facts = null)
     {
+        _facts = facts;
         _feed = new KnowledgeFeed(files, external, memory, registry, shared, work, releases);
         _refresh = refresh;
         _workspace = workspace;
@@ -58,12 +72,24 @@ public sealed class WorkflowContextBuilder : IWorkflowContext
 
     public string DataRoot { get; }
 
-    public async Task<JsonObject> BuildAsync(string projectId, CancellationToken ct)
+    public Task<JsonObject> BuildAsync(string projectId, CancellationToken ct) => BuildAsync(projectId, null, ct);
+
+    public async Task<JsonObject> BuildAsync(string projectId, string? goal, CancellationToken ct)
     {
         var context = await StacksAsync(projectId, ct);
         await AttachKnowledgeAsync(projectId, context, ct);
+        await AttachFactsAsync(projectId, goal, context, ct);
         if (DataRoot.Length > 0) context["executionRoot"] = DataRoot;
         return context;
+    }
+
+    // Só com projeto disponível e objetivo: sem eles não há pergunta para o pacote, e o fluxo segue só com a busca.
+    private async Task AttachFactsAsync(string projectId, string? goal, JsonObject context, CancellationToken ct)
+    {
+        if (_facts is null || string.IsNullOrWhiteSpace(goal) || context["available"]?.GetValue<bool>() is not true) return;
+        var facts = await _facts.ForAsync(projectId, goal, ct);
+        if (facts.Count == 0) return;
+        context["projectFacts"] = new JsonArray(facts.Select(fact => (JsonNode)new JsonObject { ["id"] = fact.Id, ["text"] = fact.Text }).ToArray());
     }
 
     private async Task<JsonObject> StacksAsync(string projectId, CancellationToken ct)
