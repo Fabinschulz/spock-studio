@@ -21,6 +21,9 @@ REFERENCE_PREFIX = "@reference/"
 REFERENCE_NOTE = "referência arquitetural da Organização: argumento de engenharia, não regra nem convenção deste projeto"
 # A análise de arquitetura do motor descreve o código atual deste projeto. A marca de cada trecho basta: uma frase a mais nas
 # regras gerais pesaria em toda chamada, com ou sem análise no contexto.
+# O que a pessoa promoveu de outro projeto dela (biblioteca local) só entra no projeto que ligou o consumo, filtrado pela stack.
+SHARED_PREFIX = "@shared/"
+SHARED_NOTE = "conhecimento promovido de outro projeto da mesma pessoa: referência de engenharia, não regra nem convenção deste projeto"
 ANALYSIS_PREFIX = "@analysis/"
 ANALYSIS_NOTE = "análise determinística do código atual deste projeto: fato com evidência, não regra nem recomendação"
 RESULT_TAG = "resultado-a-avaliar"
@@ -81,6 +84,8 @@ def entries(evidence: list[dict]) -> list[dict]:
             mark = f"({DECISION_NOTE})\n"
         elif chunk_id.startswith(REFERENCE_PREFIX):
             mark = f"({REFERENCE_NOTE})\n"
+        elif chunk_id.startswith(SHARED_PREFIX):
+            mark = f"({SHARED_NOTE})\n"
         elif chunk_id.startswith(ANALYSIS_PREFIX):
             mark = f"({ANALYSIS_NOTE})\n"
         else:
