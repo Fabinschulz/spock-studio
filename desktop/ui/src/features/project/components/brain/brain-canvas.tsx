@@ -98,7 +98,8 @@ function Legend({
 }) {
   const counts = useMemo(() => legendCounts(graph, visible, selectedId), [graph, visible, selectedId]);
   const perCategory = useMemo(() => categoryCounts(graph), [graph]);
-  const [open, setOpen] = useState(true);
+  // Fechada por padrão: aberta ela cobre metade do mapa numa janela de laptop, e a contagem já fica à vista.
+  const [open, setOpen] = useState(false);
   return (
     <aside className={styles.legend} aria-label="Legenda do mapa" data-open={open}>
       <button

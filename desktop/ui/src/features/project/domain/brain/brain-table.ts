@@ -28,14 +28,16 @@ export const INDEXING_LABEL: Record<BrainFileState, string> = {
   indexed: 'No índice',
   outdated: 'Mudou depois de indexado',
   pending: 'Ainda não indexado',
-  unknown: 'Sem leitura'
+  // A listagem de estados é paginada: o arquivo que ficou fora dela não tem estado carregado, o que não quer dizer que não esteja no índice.
+  unknown: 'Não verificado'
 };
 
 const statusOf = (node: BrainNode): BrainRowStatus =>
   node.outdated ? 'outdated' : node.gaps.length > 0 ? 'gap' : 'ok';
 
 function moduleOf(index: BrainIndex, node: BrainNode): string {
-  if (node.category === 'module') return node.label;
+  // Um módulo não está dentro de outro: repetir o nome dele nesta coluna só faria barulho.
+  if (node.category === 'module') return '';
   const parent = node.parentId === null ? null : index.byId.get(node.parentId);
   return parent?.category === 'module' ? parent.label : '';
 }
