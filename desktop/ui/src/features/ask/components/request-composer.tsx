@@ -125,7 +125,7 @@ export function RequestComposer({
     <form className={styles.composer} aria-label="Pedido" onSubmit={(event) => void submit(event)}>
       <TextField
         label="O que você deseja fazer?"
-        placeholder="Ex.: verifique o impacto de trocar o contrato de autenticação"
+        placeholder="Pergunte, descreva um pedido ou peça uma mudança…"
         multiline
         minRows={2}
         maxRows={8}

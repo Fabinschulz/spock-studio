@@ -3,11 +3,13 @@ using Mariliz.Application.Databases;
 using Mariliz.Application.Harness;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Protocol;
+using Mariliz.Application.Ports;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
 using Mariliz.Core.Policy;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Databases;
+using Microsoft.Data.Sqlite;
 
 namespace Mariliz.Application.Tests;
 
@@ -33,8 +35,10 @@ public sealed class DatabaseServiceTests : IDisposable
 
     private WorkspaceAuthorizer Workspace() => new(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(_project.DataDir));
 
-    private DatabaseConnectionService Service(Func<string, int, CancellationToken, Task<bool>>? reachable = null, Mariliz.Application.Ports.IProcessRunner? runner = null) =>
-        new(Workspace(), new TestFilesFactory(), new FileDatabaseConnectionStore(_project.DataDir), _vault, _clock, reachable, runner);
+    private DatabaseConnectionService Service(Func<string, int, CancellationToken, Task<bool>>? reachable = null, Mariliz.Application.Ports.IProcessRunner? runner = null,
+        IDatabaseSqlReader? sqlReader = null) =>
+        new(Workspace(), new TestFilesFactory(), new FileDatabaseConnectionStore(_project.DataDir), _vault, _clock, reachable, runner,
+            sqlReader ?? new DatabaseSqlReader());
 
     private static DatabaseInput Input(string id = "loja", string engine = "postgres", string password = Password) =>
         new(id, engine, false, null, null, "localhost", null, "vendas", "svc_reader", password);
@@ -418,6 +422,32 @@ public sealed class DatabaseServiceTests : IDisposable
         Assert.Contains("\"spock-db\"", _project.Read(Catalog.PathMcpJson));
         Assert.True(service.Overview(journey.ProjectId).Databases.Single().Declared);
         Assert.All((await journey.PlanAsync()).Changes, change => Assert.Equal(Mariliz.Core.Plan.ChangeAction.Preserve, change.Action));
+    }
+
+    [Fact]
+    public async Task Consulta_sqlite_devolve_linhas_e_o_esquema_lista_tabelas()
+    {
+        Directory.CreateDirectory(Path.Combine(_project.Root, "db"));
+        var file = Path.Combine(_project.Root, "db", "dev.sqlite");
+        await using (var connection = new SqliteConnection($"Data Source={file}"))
+        {
+            await connection.OpenAsync();
+            var command = connection.CreateCommand();
+            command.CommandText = "CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL); INSERT INTO items (name) VALUES ('alpha');";
+            await command.ExecuteNonQueryAsync();
+        }
+
+        _project.Write(HarnessNaming.Spock.Declaration,
+            $"schema: 1\nproject:\n  id: {Stable}\n  name: loja\nimplementationModel: mariliz\naiEnvironment: claude-code\ndatabases:\n- id: local\n  engine: sqlite\n  path: db/dev.sqlite\n");
+        Service().Save(_projectId, Sqlite("db/dev.sqlite"));
+
+        var query = await Service().QueryAsync(_projectId, "local", "SELECT name FROM items", CancellationToken.None);
+        Assert.Equal("alpha", Assert.Single(query.Rows).Single());
+
+        var schema = await Service().SchemaAsync(_projectId, "local", CancellationToken.None);
+        var table = Assert.Single(schema.Tables);
+        Assert.Equal("items", table.Name);
+        Assert.Contains(table.Columns, column => column is { Name: "name", PrimaryKey: false });
     }
 
     [Fact]

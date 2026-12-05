@@ -14,7 +14,7 @@ export function UsageReport({ usage }: { usage: RunUsage }) {
 
   return (
     <>
-      <PageSection title="Totais">
+      <PageSection title="Ledger do período" description="Números consolidados do diário de execuções neste intervalo.">
         <UsageTotals totals={usage.totals} costUsd={usage.costUsd} />
         {unrecorded ? <InlineNotice tone="info">{unrecorded}</InlineNotice> : null}
       </PageSection>

@@ -2,10 +2,14 @@ import type { EngineClient } from '@/shared/api';
 import {
   databaseCheckSchema,
   databaseListSchema,
+  databaseQueryResponseSchema,
   databaseSavedSchema,
+  databaseSchemaResponseSchema,
   type DatabaseCheck,
   type DatabaseOverview,
-  type DatabaseSaved
+  type DatabaseQueryResult,
+  type DatabaseSaved,
+  type DatabaseSchemaResult
 } from '@/shared/schema';
 
 /** O que o formulário envia. A senha só existe aqui e no pedido: o motor a leva para o cofre e nunca a devolve. */
@@ -59,4 +63,23 @@ export async function removeDatabase(client: EngineClient, projectId: string, id
 export async function checkDatabase(client: EngineClient, projectId: string, id: string): Promise<DatabaseCheck> {
   const { check } = await client.request('database.check', { projectId, id }, databaseCheckSchema);
   return check;
+}
+
+export async function queryDatabase(
+  client: EngineClient,
+  projectId: string,
+  id: string,
+  sql: string
+): Promise<DatabaseQueryResult> {
+  const { query } = await client.request('database.query', { projectId, id, sql }, databaseQueryResponseSchema);
+  return query;
+}
+
+export async function readDatabaseSchema(
+  client: EngineClient,
+  projectId: string,
+  id: string
+): Promise<DatabaseSchemaResult> {
+  const { schema } = await client.request('database.schema', { projectId, id }, databaseSchemaResponseSchema);
+  return schema;
 }
