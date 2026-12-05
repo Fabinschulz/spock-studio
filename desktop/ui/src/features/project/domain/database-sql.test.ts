@@ -1,12 +1,26 @@
 import { describe, expect, it } from 'vitest';
 
-import { filterTables, foreignKeysOf, neighborsOf, previewSql, rememberQuery, resultToCsv } from './database-sql';
+import {
+  filterTables,
+  foreignKeysOf,
+  indexesOf,
+  neighborsOf,
+  previewSql,
+  rememberQuery,
+  resultToCsv
+} from './database-sql';
 
+const stats = { rowEstimate: null, sizeBytes: null };
 const schema = {
   tables: [
-    { name: 'clientes', columns: [{ name: 'id', type: 'int', nullable: false, primaryKey: true }] },
-    { name: 'pedidos', columns: [{ name: 'cliente_id', type: 'int', nullable: false, primaryKey: false }] },
-    { name: 'itens', columns: [{ name: 'pedido_id', type: 'int', nullable: false, primaryKey: false }] }
+    { name: 'clientes', columns: [{ name: 'id', type: 'int', nullable: false, primaryKey: true }], ...stats },
+    { name: 'pedidos', columns: [{ name: 'cliente_id', type: 'int', nullable: false, primaryKey: false }], ...stats },
+    { name: 'itens', columns: [{ name: 'pedido_id', type: 'int', nullable: false, primaryKey: false }], ...stats }
+  ],
+  indexes: [
+    { table: 'pedidos', name: 'ix_pedidos_cliente', columns: ['cliente_id'], unique: false, primary: false },
+    { table: 'pedidos', name: 'pk_pedidos', columns: ['id'], unique: true, primary: true },
+    { table: 'pedidos', name: 'ix_a', columns: ['x'], unique: false, primary: false }
   ],
   relations: [
     { fromTable: 'pedidos', fromColumn: 'cliente_id', toTable: 'clientes', toColumn: 'id' },
@@ -63,6 +77,18 @@ describe('relações do esquema', () => {
     expect([...neighborsOf(schema, 'pedidos')].sort()).toEqual(['clientes', 'itens']);
     expect([...neighborsOf(schema, 'clientes')]).toEqual(['pedidos']);
     expect(neighborsOf(null, 'x').size).toBe(0);
+  });
+});
+
+describe('indexesOf', () => {
+  it('lista os da tabela, a chave primária primeiro e depois por nome', () => {
+    expect(indexesOf(schema, 'pedidos').map((index) => index.name)).toEqual([
+      'pk_pedidos',
+      'ix_a',
+      'ix_pedidos_cliente'
+    ]);
+    expect(indexesOf(schema, 'clientes')).toEqual([]);
+    expect(indexesOf(null, 'x')).toEqual([]);
   });
 });
 

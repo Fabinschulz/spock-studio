@@ -190,6 +190,7 @@ export const ENGINE_METHODS = [
   'database.check',
   'database.query',
   'database.schema',
+  'database.explain',
   'permission.rule.list',
   'permission.rule.add',
   'permission.rule.revoke',

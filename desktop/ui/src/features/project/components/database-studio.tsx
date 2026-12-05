@@ -6,14 +6,22 @@ import type { DatabaseOverview, DatabaseQueryResult, DatabaseSchemaResult } from
 import { useCallback, useState } from 'react';
 
 import { previewSql, rememberQuery } from '../domain/database-sql';
-import { checkDatabase, queryDatabase, readDatabases, readDatabaseSchema } from '../service/database-api';
+import { useSavedQueries } from '../hooks/use-saved-queries';
+import {
+  checkDatabase,
+  explainDatabase,
+  queryDatabase,
+  readDatabases,
+  readDatabaseSchema
+} from '../service/database-api';
 import { DatabaseDiagramPanel } from './database-diagram-panel';
 import { DatabaseExplorer } from './database-explorer';
 import { DatabaseQueryPanel } from './database-query-panel';
 import { DatabaseSection } from './database-section';
+import { DatabaseStructurePanel } from './database-structure-panel';
 import styles from './database-studio.module.scss';
 
-type StudioPanel = 'query' | 'diagram' | 'config';
+type StudioPanel = 'query' | 'structure' | 'diagram' | 'config';
 
 export function DatabaseStudio({ client, projectId }: { client: EngineClient; projectId: string }) {
   const load = useCallback(() => readDatabases(client, projectId), [client, projectId]);
@@ -33,6 +41,10 @@ export function DatabaseStudio({ client, projectId }: { client: EngineClient; pr
   const [queryBusy, setQueryBusy] = useState(false);
   const [history, setHistory] = useState<string[]>([]);
   const [activeTable, setActiveTable] = useState<string | null>(null);
+  const [plan, setPlan] = useState<DatabaseQueryResult | null>(null);
+  const [planError, setPlanError] = useState<string | null>(null);
+  const [planBusy, setPlanBusy] = useState(false);
+  const savedQueries = useSavedQueries(projectId);
 
   const { busy, error, running, run } = useAction(() => reload());
 
@@ -56,6 +68,20 @@ export function DatabaseStudio({ client, projectId }: { client: EngineClient; pr
       setQueryError(errorMessage(cause, 'Não foi possível executar a consulta.'));
     } finally {
       setQueryBusy(false);
+    }
+  };
+
+  const explainQuery = async () => {
+    if (!activeId) return;
+    setPlanBusy(true);
+    setPlanError(null);
+    try {
+      setPlan(await explainDatabase(client, projectId, activeId, sql));
+    } catch (cause) {
+      setPlan(null);
+      setPlanError(errorMessage(cause, 'Não foi possível obter o plano de execução.'));
+    } finally {
+      setPlanBusy(false);
     }
   };
 
@@ -97,6 +123,8 @@ export function DatabaseStudio({ client, projectId }: { client: EngineClient; pr
         onSelect={(id) => {
           setSelectedId(id);
           setQueryResult(null);
+          setPlan(null);
+          setPlanError(null);
           setActiveTable(null);
         }}
         schema={schema}
@@ -110,6 +138,7 @@ export function DatabaseStudio({ client, projectId }: { client: EngineClient; pr
         <FilterToolbar>
           <FilterChipRow aria-label="Área de trabalho">
             <FilterChip label="Consulta" selected={panel === 'query'} onClick={() => setPanel('query')} />
+            <FilterChip label="Estrutura" selected={panel === 'structure'} onClick={() => setPanel('structure')} />
             <FilterChip label="Diagrama" selected={panel === 'diagram'} onClick={() => setPanel('diagram')} />
             <FilterChip label="Configurar" selected={panel === 'config'} onClick={() => setPanel('config')} />
           </FilterChipRow>
@@ -138,6 +167,13 @@ export function DatabaseStudio({ client, projectId }: { client: EngineClient; pr
             checkError={error}
             runningCheck={runningOn(running, selected?.id ?? '')}
             onRun={() => void runQuery()}
+            plan={plan}
+            planError={planError}
+            planBusy={planBusy}
+            onExplain={() => void explainQuery()}
+            saved={savedQueries.saved}
+            onSave={savedQueries.save}
+            onRemoveSaved={savedQueries.remove}
             onCheck={() =>
               selected &&
               void run(() => checkDatabase(client, projectId, selected.id), 'Não foi possível testar.', {
@@ -146,6 +182,16 @@ export function DatabaseStudio({ client, projectId }: { client: EngineClient; pr
                 success: (checked) => checked.message
               })
             }
+          />
+        ) : null}
+
+        {panel === 'structure' ? (
+          <DatabaseStructurePanel
+            selected={selected}
+            onConfigure={() => setPanel('config')}
+            schema={schema}
+            schemaBusy={schemaBusy}
+            onOpenTable={openTable}
           />
         ) : null}
 

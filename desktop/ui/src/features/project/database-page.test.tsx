@@ -1,9 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { EngineClient } from '@/shared/api';
+import { EngineError, type EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
 
@@ -69,7 +69,9 @@ function clientWith(responses: Record<string, unknown[]>) {
   const request = vi.fn(async (method: string, _params: unknown, schema: { parse(value: unknown): unknown }) => {
     const queue = responses[method];
     if (!queue) throw new Error(`método inesperado: ${method}`);
-    return schema.parse(queue.length > 1 ? queue.shift() : queue[0]);
+    const next = queue.length > 1 ? queue.shift() : queue[0];
+    if (next instanceof Error) throw next;
+    return schema.parse(next);
   });
   return { client: { request, onEvent: vi.fn() } as unknown as EngineClient, request };
 }
@@ -384,18 +386,27 @@ describe('Banco de dados do projeto', () => {
   });
 
   describe('estúdio de consulta', () => {
+    beforeEach(() => localStorage.clear());
+
     const schema = {
       schema: {
         tables: [
-          { name: 'clientes', columns: [{ name: 'id', type: 'int', nullable: false, primaryKey: true }] },
+          {
+            name: 'clientes',
+            columns: [{ name: 'id', type: 'int', nullable: false, primaryKey: true }],
+            rowEstimate: 1200,
+            sizeBytes: 2048
+          },
           {
             name: 'pedidos',
             columns: [
               { name: 'id', type: 'int', nullable: false, primaryKey: true },
               { name: 'cliente_id', type: 'int', nullable: false, primaryKey: false }
-            ]
+            ],
+            rowEstimate: null
           }
         ],
+        indexes: [{ table: 'clientes', name: 'clientes_pkey', columns: ['id'], unique: true, primary: true }],
         relations: [{ fromTable: 'pedidos', fromColumn: 'cliente_id', toTable: 'clientes', toColumn: 'id' }]
       }
     };
@@ -473,9 +484,128 @@ describe('Banco de dados do projeto', () => {
       await screen.findByLabelText('Tabelas de loja');
 
       await user.click(screen.getByRole('button', { name: 'Diagrama' }));
+      await user.click(screen.getByRole('button', { name: 'Cartões' }));
 
       expect(await screen.findByText('FK → clientes.id')).toBeVisible();
       expect(screen.getByText('2 tabelas · 1 relações')).toBeVisible();
+    });
+
+    it('o diagrama abre como mapa, e escolher uma tabela realça as ligações dela', async () => {
+      const user = userEvent.setup();
+      const { client } = clientWith({ 'database.list': [overview([configured])], 'database.schema': [schema] });
+      renderPage(client);
+      await screen.findByLabelText('Tabelas de loja');
+
+      await user.click(screen.getByRole('button', { name: 'Diagrama' }));
+
+      expect(await screen.findByRole('img', { name: 'Mapa do esquema: 2 tabelas e 1 relações' })).toBeVisible();
+      const pick = screen.getByRole('button', { name: 'Realçar as ligações de pedidos' });
+      await user.click(pick);
+      expect(pick).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('a estrutura mostra linhas, tamanho, colunas e índices, e avisa tabela sem índice', async () => {
+      const user = userEvent.setup();
+      const { client } = clientWith({ 'database.list': [overview([configured])], 'database.schema': [schema] });
+      renderPage(client);
+      await screen.findByLabelText('Tabelas de loja');
+
+      await user.click(screen.getByRole('button', { name: 'Estrutura' }));
+
+      expect(await screen.findByText(/~1\.200 linhas · 2 KB · 1 índice/)).toBeVisible();
+      expect(screen.getByText(/linhas desconhecidas · 0 índices/)).toBeVisible();
+      await user.click(screen.getByText(/~1\.200 linhas/));
+      await user.click(screen.getByText(/linhas desconhecidas/));
+      expect(screen.getByLabelText('Índices de clientes')).toHaveTextContent('clientes_pkey (id) · chave primária');
+      expect(screen.getByText(/Sem índices: consultas por qualquer coluna leem a tabela inteira/)).toBeVisible();
+      expect(screen.getByLabelText('Colunas de pedidos')).toHaveTextContent('FK → clientes.id');
+    });
+
+    it('"Ver as primeiras linhas" da estrutura leva à consulta', async () => {
+      const user = userEvent.setup();
+      const { client, request } = clientWith({
+        'database.list': [overview([configured])],
+        'database.schema': [schema],
+        'database.query': [rows]
+      });
+      renderPage(client);
+      await screen.findByLabelText('Tabelas de loja');
+      await user.click(screen.getByRole('button', { name: 'Estrutura' }));
+      await user.click(await screen.findByText(/~1\.200 linhas/));
+      const body = screen.getByLabelText('Colunas de clientes').parentElement as HTMLElement;
+      await user.click(within(body).getByRole('button', { name: 'Ver as primeiras linhas' }));
+
+      expect(request).toHaveBeenCalledWith(
+        'database.query',
+        { projectId: project.projectId, id: 'loja', sql: 'SELECT * FROM "clientes" LIMIT 100' },
+        expect.anything()
+      );
+      expect(await screen.findByText('2 linhas')).toBeVisible();
+    });
+
+    it('"Ver plano" pede o plano ao motor, sem executar a consulta', async () => {
+      const user = userEvent.setup();
+      const { client, request } = clientWith({
+        'database.list': [overview([configured])],
+        'database.schema': [schema],
+        'database.explain': [
+          { query: { columns: ['QUERY PLAN'], rows: [['Seq Scan on clientes']], rowCount: 1, truncated: false } }
+        ]
+      });
+      renderPage(client);
+      await screen.findByLabelText('Tabelas de loja');
+
+      await user.click(screen.getByRole('button', { name: 'Ver plano' }));
+
+      expect(request).toHaveBeenCalledWith(
+        'database.explain',
+        { projectId: project.projectId, id: 'loja', sql: 'SELECT 1' },
+        expect.anything()
+      );
+      expect(request).not.toHaveBeenCalledWith('database.query', expect.anything(), expect.anything());
+      expect(await screen.findByLabelText('Plano de execução')).toHaveTextContent('Seq Scan on clientes');
+    });
+
+    it('mostra o motivo quando o motor não dá o plano', async () => {
+      const user = userEvent.setup();
+      const { client } = clientWith({
+        'database.list': [overview([configured])],
+        'database.schema': [schema],
+        'database.explain': [
+          new EngineError('DATABASE_INVALID', 'O plano de execução ainda não está disponível para SQL Server.')
+        ]
+      });
+      renderPage(client);
+      await screen.findByLabelText('Tabelas de loja');
+
+      await user.click(screen.getByRole('button', { name: 'Ver plano' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('O plano de execução ainda não está disponível');
+    });
+
+    it('guarda a consulta do editor por nome, recarrega e remove', async () => {
+      const user = userEvent.setup();
+      const { client } = clientWith({ 'database.list': [overview([configured])], 'database.schema': [schema] });
+      renderPage(client);
+      const editor = await screen.findByLabelText('SQL (somente leitura)');
+      await screen.findByLabelText('Tabelas de loja');
+
+      await user.click(screen.getByText('Consultas salvas (0)'));
+      expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled();
+      await user.clear(editor);
+      await user.type(editor, 'SELECT 42');
+      await user.type(screen.getByLabelText('Nome da consulta'), 'Resposta');
+      await user.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      expect(await screen.findByText('Consultas salvas (1)')).toBeVisible();
+      expect(localStorage.getItem(`spock.savedQueries.${project.projectId}`)).toContain('SELECT 42');
+
+      await user.clear(editor);
+      await user.click(screen.getByRole('button', { name: 'Resposta' }));
+      expect(editor).toHaveValue('SELECT 42');
+
+      await user.click(screen.getByRole('button', { name: 'Remover Resposta' }));
+      expect(await screen.findByText('Consultas salvas (0)')).toBeVisible();
     });
   });
 });

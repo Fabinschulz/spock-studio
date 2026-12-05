@@ -44,7 +44,7 @@ public sealed class DatabaseSqlReader : IDatabaseSqlReader
     {
         await using var db = Open(connection, password, projectRoot);
         await db.OpenAsync(ct);
-        return connection.Engine switch
+        var schema = connection.Engine switch
         {
             DatabaseEngines.Sqlite => await SqliteSchemaAsync(db, ct),
             DatabaseEngines.Postgres => await PostgresSchemaAsync(db, ct),
@@ -52,6 +52,7 @@ public sealed class DatabaseSqlReader : IDatabaseSqlReader
             DatabaseEngines.SqlServer => await SqlServerSchemaAsync(db, ct),
             _ => throw Unsupported(connection.Engine)
         };
+        return await DatabaseSchemaStats.AddAsync(db, connection.Engine, schema, ct);
     }
 
     private static object? Normalize(object? value) => value switch
@@ -155,7 +156,7 @@ public sealed class DatabaseSqlReader : IDatabaseSqlReader
             }
         }
 
-        return new DatabaseSchemaResult(tables, relations);
+        return new DatabaseSchemaResult(tables, relations, []);
     }
 
     private static async Task<DatabaseSchemaResult> PostgresSchemaAsync(DbConnection db, CancellationToken ct)
@@ -275,7 +276,7 @@ public sealed class DatabaseSqlReader : IDatabaseSqlReader
                 relations.Add(new DatabaseSchemaRelation(reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4)));
         }
 
-        return new DatabaseSchemaResult(tables, relations);
+        return new DatabaseSchemaResult(tables, relations, []);
     }
 
     private static async Task<DatabaseSchemaResult> SchemaFromInformationSchemaAsync(DbConnection db, CancellationToken ct, string tablesSql, string columnsSql,
@@ -307,7 +308,7 @@ public sealed class DatabaseSqlReader : IDatabaseSqlReader
                 relations.Add(new DatabaseSchemaRelation(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3)));
         }
 
-        return new DatabaseSchemaResult(tables, relations);
+        return new DatabaseSchemaResult(tables, relations, []);
     }
 
     private static async Task<IReadOnlyList<string>> ReadStringsAsync(DbConnection db, string sql, CancellationToken ct)

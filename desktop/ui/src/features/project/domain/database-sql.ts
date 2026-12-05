@@ -53,6 +53,13 @@ export function neighborsOf(schema: DatabaseSchemaResult | null, table: string):
   return neighbors;
 }
 
+/** Os índices da tabela, com a chave primária primeiro. */
+export function indexesOf(schema: DatabaseSchemaResult | null, table: string): DatabaseSchemaResult['indexes'] {
+  return (schema?.indexes ?? [])
+    .filter((index) => index.table === table)
+    .sort((a, b) => Number(b.primary) - Number(a.primary) || a.name.localeCompare(b.name));
+}
+
 export function filterTables(tables: readonly SchemaTable[], term: string): SchemaTable[] {
   const needle = term.trim().toLocaleLowerCase('pt-BR');
   return needle ? tables.filter((table) => table.name.toLocaleLowerCase('pt-BR').includes(needle)) : [...tables];
