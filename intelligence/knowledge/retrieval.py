@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 
 from knowledge import graph, index
-from knowledge.chunking import is_test_path
+from knowledge.chunking import is_test_path, language_of
 from knowledge.query_expand import expand
 
 RRF_K = 60
@@ -11,6 +11,17 @@ _CANDIDATES = 50
 # Num projeto grande, nomes de teste em português casam com as palavras da pergunta e empurravam a produção para fora do
 # topo (validação real M1). Peso menor, não exclusão: sem nada melhor, o teste ainda aparece.
 TEST_WEIGHT = 0.5
+# Um arquivo de código que só cita o identificador da pergunta num comentário não o usa nem o declara (no corpus "Shop", o
+# CouponService citava o ShippingCalculator num comentário e ocupava o quinto lugar de quem de fato o usa). Peso menor, não
+# exclusão: quando a pergunta é sobre o que o comentário diz, ele ainda aparece.
+COMMENT_WEIGHT = 0.5
+_CODE_LANGUAGES = {"csharp", "typescript", "javascript", "java", "kotlin", "python"}
+_BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
+_LINE_COMMENT = re.compile(r"//[^\n]*")
+_HASH_COMMENT = re.compile(r"#[^\n]*")
+# Só nome de código (OrderService, orderService, order_service): uma sigla ("MCP") ou uma palavra com inicial maiúscula ("Jira") é
+# assunto, e o arquivo certo costuma falar dela em comentário.
+_CODE_NAME = re.compile(r"^(?=.*[a-z])(?:[A-Za-z]*[a-z][A-Z]\w*|\w+_\w+)$")
 # Mais de dois trechos do mesmo arquivo gastam o contexto com repetição.
 PER_FILE = 2
 # O reforço de vizinhos: quanto de um primeiro lugar de outro canal vale ser vizinho, pelo mapa, de um dos melhores arquivos.
@@ -68,11 +79,14 @@ def search(
     terms = index.query_terms(lookup)
     bodies = index.chunk_bodies(index_root, project_id, list(fused))
     about_tests = any(term.startswith(_ASKS_FOR_TESTS) for term in terms)
+    names = [name for name in identifiers(lookup) if len(name) >= 6 and _CODE_NAME.match(name)]
     for chunk_id, entry in fused.items():
         body = bodies.get(chunk_id, "")
         entry["score"] += _coverage(f"{entry['hit'].get('heading', '')} {body}", terms)
         if not about_tests and is_test_path(entry["hit"].get("filePath", "")):
             entry["score"] *= TEST_WEIGHT
+        if names and "symbol" not in entry["sources"] and _only_in_comments(entry["hit"].get("filePath", ""), body, names):
+            entry["score"] *= COMMENT_WEIGHT
     if relations and path_prefixes is None and fused:
         _relate(index_root, project_id, fused, about_tests, NEIGHBOR_BOOST if neighbor_boost is None else neighbor_boost)
     wanted = set(technologies or ())
@@ -163,6 +177,18 @@ def identifiers(query: str) -> list[str]:
         if looks_like and word not in found:
             found.append(word)
     return found
+
+
+def _only_in_comments(path: str, body: str, names: list[str]) -> bool:
+    """O trecho é código e os identificadores da pergunta que ele traz aparecem só em comentário (e ao menos um aparece)."""
+    if language_of(path) not in _CODE_LANGUAGES:
+        return False
+    present = [name for name in names if name in body]
+    if not present:
+        return False
+    code = _BLOCK_COMMENT.sub(" ", body)
+    code = _HASH_COMMENT.sub("", code) if language_of(path) == "python" else _LINE_COMMENT.sub("", code)
+    return not any(name in code for name in present)
 
 
 def _coverage(text: str, terms: list[str]) -> float:

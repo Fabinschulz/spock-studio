@@ -2,8 +2,8 @@
   "schema": "rag.ide-questions.v1",
   "description": "Perguntas que uma IDE faria sobre um projeto, com o que precisa aparecer na busca ou no pacote (expect) e o que não pode (reject). Projeto shop: sintético, em datasets/ide-project. Projeto spock: o repositório do Spock. Tipos: structure (onde fica, como funciona), impact (o que quebra, quem usa), history (por que, quando mudou), decision (por que foi decidido), convention (regra vigente), release (o que mudou numa versão) e library (conhecimento de outro projeto). As perguntas foram escritas antes de olhar o resultado e não foram ajustadas a ele. Rode com python intelligence/evaluations/ide_questions.py.",
   "baseline": {
-    "shop": {"measuredAt": "2026-12-05", "retrieval": "busca padrão do motor (BM25 + símbolos + mapa, glossário pt-en), limite 5, stacks do projeto", "hit@5": 0.8529, "recall@5": 0.6054, "mrr": 0.643},
-    "package": {"measuredAt": "2026-12-05", "channel": "ide.mcp, orçamento padrão, ordem por pergunta ligada", "recall": 0.723, "hit": 0.8824}
+    "shop": {"measuredAt": "2026-12-05", "retrieval": "busca padrão do motor (BM25 + símbolos + mapa, glossário pt-en), limite 5, stacks do projeto", "hit@5": 0.8529, "recall@5": 0.6054, "mrr": 0.6435},
+    "package": {"measuredAt": "2026-12-05", "channel": "ide.mcp, orçamento padrão, ordem por pergunta ligada", "recall": 0.8015, "hit": 0.9706}
   },
   "cases": [
     {"id": "shop-frete-onde", "project": "shop", "type": "structure", "question": "Onde o frete do pedido é calculado?",

@@ -93,8 +93,15 @@ class SearchRequest:
     graph_paths: tuple[str, ...] = ()
     # Um arquivo ou pasta do projeto: a busca devolve o que o liga ao resto (o mapa estrutural), em vez de buscar pelo texto da consulta.
     around: str = ""
+    # As versões do projeto (tags do git indexadas como ``@release/``) e os commits de cada uma, em vez de buscar pelo texto da consulta.
+    # ``release_match`` vazio: as ``limit`` mais recentes; com um número ("1.2", "v1.1.0"): as versões que ele nomeia.
+    releases: bool = False
+    release_match: str = ""
+    release_commits: int = 5
 
 
+RELEASE_MAX_COMMITS = 10
+RELEASE_MATCH = re.compile(r"^[A-Za-z0-9._+-]{0,40}$")
 GRAPH_OPS = ("neighbors", "depends", "summary")
 GRAPH_MAX_PATHS = 100
 
@@ -214,9 +221,23 @@ def parse_search(payload: object) -> SearchRequest:
     around = body.get("around", "")
     if not isinstance(around, str) or len(around) > 500 or "\\" in around or ".." in around.split("/"):
         raise ContractError("around")
+    releases, release_match, release_commits = _releases(body.get("releases"))
     return SearchRequest(project_id=_match(body, "projectId", PROJECT_ID), query=query.strip(), knowledge_root=root, limit=limit,
                          technologies=_technologies(body.get("filters")), touching=touching, graph_op=graph_op, graph_paths=graph_paths,
-                         around=around)
+                         around=around, releases=releases, release_match=release_match, release_commits=release_commits)
+
+
+def _releases(value: object) -> tuple[bool, str, int]:
+    if value is None:
+        return False, "", SearchRequest.release_commits
+    if not isinstance(value, dict) or set(value) - {"match", "commits"}:
+        raise ContractError("releases")
+    match, commits = value.get("match", ""), value.get("commits", SearchRequest.release_commits)
+    if not isinstance(match, str) or RELEASE_MATCH.match(match) is None:
+        raise ContractError("releases.match")
+    if not isinstance(commits, int) or isinstance(commits, bool) or not 1 <= commits <= RELEASE_MAX_COMMITS:
+        raise ContractError("releases.commits")
+    return True, match, commits
 
 
 def _graph(value: object) -> tuple[str, tuple[str, ...]]:

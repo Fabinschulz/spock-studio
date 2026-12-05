@@ -193,6 +193,50 @@ class RagTests(unittest.TestCase):
         self.assertIn("tests/FreteTests.cs", [hit["filePath"] for hit in producao])
         self.assertEqual(sobre_testes[0]["filePath"], "tests/FreteTests.cs")
 
+    @staticmethod
+    def _frete_sources() -> list[dict]:
+        return [
+            {"path": "src/FreteCalculator.cs", "hash": "a" * 64, "text": "public sealed class FreteCalculator\n{\n    public decimal Calcular() => 0;\n}\n"},
+            {"path": "src/Pedido.cs", "hash": "b" * 64, "text": "public sealed class Pedido(FreteCalculator frete)\n{\n    private readonly List<Item> itens = [];\n    private readonly List<string> avisos = [];\n    private bool pago;\n    private DateTime criadoEm = DateTime.UtcNow;\n\n    public decimal Total() => frete.Calcular() + 10;\n}\n"},
+            {"path": "src/Cupom.cs", "hash": "c" * 64, "text": "// Zera o valor do FreteCalculator.\npublic sealed class Cupom\n{\n    public decimal Desconto() => 0;\n}\n"},
+        ]
+
+    def test_arquivo_que_so_cita_o_nome_num_comentario_fica_atras_de_quem_o_usa(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            rag.sync(root, PROJECT_A, self._frete_sources())
+            with mock.patch.object(retrieval, "COMMENT_WEIGHT", 1.0):
+                sem_peso = [hit["filePath"] for hit in retrieval.search(root, PROJECT_A, "FreteCalculator")]
+            com_peso = [hit["filePath"] for hit in retrieval.search(root, PROJECT_A, "FreteCalculator")]
+        # A premissa: sem o peso, o comentário vence o código que de fato usa o nome (BM25 prefere o trecho curto).
+        self.assertLess(sem_peso.index("src/Cupom.cs"), sem_peso.index("src/Pedido.cs"))
+        self.assertEqual(com_peso[0], "src/FreteCalculator.cs")
+        self.assertLess(com_peso.index("src/Pedido.cs"), com_peso.index("src/Cupom.cs"))
+
+    def test_o_comentario_ainda_aparece_e_so_perde_peso_quando_e_o_unico_que_fala_do_nome(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            rag.sync(root, PROJECT_A, self._frete_sources()[2:])
+            hits = retrieval.search(root, PROJECT_A, "FreteCalculator")
+        self.assertEqual([hit["filePath"] for hit in hits], ["src/Cupom.cs"])
+
+    def test_sigla_e_palavra_comum_em_comentario_nao_perdem_peso(self) -> None:
+        # Validação no próprio Spock: "MCP" e "Jira" na pergunta não são nomes de código, e o arquivo certo os cita em comentário.
+        sources = [
+            {"path": "src/Tools.cs", "hash": "a" * 64, "text": "// Ferramentas do servidor MCP para a IDE.\npublic sealed class Tools\n{\n    public int Count => 3;\n}\n"},
+            {"path": "src/Outro.cs", "hash": "b" * 64, "text": "public sealed class Outro\n{\n    public string Name => \"servidor MCP\";\n}\n"},
+        ]
+        with tempfile.TemporaryDirectory() as root:
+            rag.sync(root, PROJECT_A, sources)
+            with mock.patch.object(retrieval, "COMMENT_WEIGHT", 1.0):
+                sem_peso = [(hit["filePath"], hit["score"]) for hit in retrieval.search(root, PROJECT_A, "Quais ferramentas o servidor MCP expõe")]
+            com_peso = [(hit["filePath"], hit["score"]) for hit in retrieval.search(root, PROJECT_A, "Quais ferramentas o servidor MCP expõe")]
+        self.assertEqual(sem_peso, com_peso)
+
+    def test_so_nome_de_codigo_conta_para_o_peso_do_comentario(self) -> None:
+        for name in ("ShippingCalculator", "orderService", "order_service", "DpapiSecretVault"):
+            self.assertIsNotNone(retrieval._CODE_NAME.match(name), name)
+        for name in ("MCP", "Jira", "REQ-012", "Order.Create", "ab"):
+            self.assertIsNone(retrieval._CODE_NAME.match(name), name)
+
     def test_no_maximo_dois_trechos_do_mesmo_arquivo(self) -> None:
         metodos = "".join(f"    public void Cobrar{n}() {{ /* cobranca mensal da assinatura */ }}\n\n" for n in range(6))
         sources = [

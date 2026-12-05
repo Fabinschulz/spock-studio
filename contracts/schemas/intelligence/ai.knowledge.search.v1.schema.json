@@ -26,6 +26,15 @@
       },
       "additionalProperties": false
     },
+    "releases": {
+      "type": "object",
+      "description": "As versões do projeto (tags do git, indexadas como @release/) e os commits de cada uma, em vez de buscar pelo texto de query (query segue obrigatório e é ignorado). Sem match, as limit versões mais recentes; com match (\"1.2\", \"v1.1.0\"), as versões que ele nomeia, até limit. A resposta traz versionsTotal (quantas o índice tem) e, em cada commit, release (a versão a que pertence).",
+      "properties": {
+        "match": { "type": "string", "pattern": "^[A-Za-z0-9._+-]{0,40}$" },
+        "commits": { "type": "integer", "minimum": 1, "maximum": 10, "description": "Quantos commits por versão, os mais recentes primeiro." }
+      },
+      "additionalProperties": false
+    },
     "around": { "type": "string", "maxLength": 500, "description": "Um arquivo ou pasta do projeto: a busca devolve o que o liga ao resto do projeto (quem depende dele e do que ele depende, pelo mapa estrutural do índice), em vez de buscar pelo texto de query." },
     "filters": {
       "type": "object",

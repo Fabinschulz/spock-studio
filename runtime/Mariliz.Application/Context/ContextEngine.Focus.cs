@@ -74,7 +74,11 @@ public sealed partial class ContextEngine
     private async Task<FocusResolution> ResolveQuestionAsync(string projectId, string question, int limit, IReadOnlyList<string> stacks, CancellationToken ct)
     {
         var found = await EvidenceAsync(projectId, question, limit, stacks, null, ct);
-        return new FocusResolution(null, [], found.Items, found.Limitations, found.Complete, null, null, found.KnowledgeIds, found.Shared);
+        // "O que mudou na última versão" não tem arquivo para focar: a versão e os commits dela vêm do índice, pela própria pergunta.
+        var (releases, releaseLimits, releasesComplete) = ContextQuestions.AsksAboutVersion(question) is { } ask
+            ? await ReleasesAsync(projectId, question, ask, ct)
+            : ([], [], true);
+        return new FocusResolution(null, [], found.Items, [.. found.Limitations, .. releaseLimits], found.Complete && releasesComplete, releases, null, found.KnowledgeIds, found.Shared);
     }
 
     // ---------- arquivo e pasta ----------
