@@ -1,7 +1,13 @@
 import type { EngineClient } from '@/shared/api';
-import { useAction, useAsyncResource } from '@/shared/hooks';
+import { useAction, useAsyncResource, type Resource } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
-import type { KnowledgeExternalSource, KnowledgeMemory, KnowledgeRefresh, ProjectKnowledge } from '@/shared/schema';
+import type {
+  KnowledgeExternalSource,
+  KnowledgeMap,
+  KnowledgeMemory,
+  KnowledgeRefresh,
+  ProjectKnowledge
+} from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, type ReactNode } from 'react';
@@ -18,7 +24,7 @@ import {
 } from '@/shared/components';
 import { useRefreshProgress, type RefreshProgress } from '../hooks/use-refresh-progress';
 import styles from '../project-page.module.scss';
-import { readKnowledge, refreshKnowledge } from '../service/project-api';
+import { readKnowledge, readKnowledgeMap, refreshKnowledge } from '../service/project-api';
 
 const FILE_STATE_LABEL: Record<ProjectKnowledge['files'][number]['state'], string> = {
   indexed: 'indexado',
@@ -40,8 +46,19 @@ export function KnowledgeSection({ client, projectId }: { client: EngineClient; 
     useCallback(() => readKnowledge(client, projectId), [client, projectId]),
     { keepPrevious: true }
   );
-  const action = useAction(knowledge.reload);
-  const { progress, follow } = useRefreshProgress(client, projectId, knowledge.reload);
+  // O mapa é um acréscimo: se a leitura dele falha, a tela segue sem o bloco.
+  const map = useAsyncResource(
+    useCallback(() => readKnowledgeMap(client, projectId), [client, projectId]),
+    { keepPrevious: true }
+  );
+  const { reload: reloadKnowledge } = knowledge;
+  const { reload: reloadMap } = map;
+  const reload = useCallback(() => {
+    reloadKnowledge();
+    reloadMap();
+  }, [reloadKnowledge, reloadMap]);
+  const action = useAction(reload);
+  const { progress, follow } = useRefreshProgress(client, projectId, reload);
   const refreshing = action.busy || progress !== null;
   const refresh = () =>
     void action.run(
@@ -61,7 +78,7 @@ export function KnowledgeSection({ client, projectId }: { client: EngineClient; 
       action={
         knowledge.status !== 'loading' ? (
           <span className={styles.rowActions}>
-            <Button type="button" variant="outlined" size="small" disabled={action.busy} onClick={knowledge.reload}>
+            <Button type="button" variant="outlined" size="small" disabled={action.busy} onClick={reload}>
               Ler de novo
             </Button>
             <Button type="button" variant="outlined" size="small" disabled={refreshing} onClick={refresh}>
@@ -83,13 +100,13 @@ export function KnowledgeSection({ client, projectId }: { client: EngineClient; 
         loading="Lendo as fontes de conhecimento…"
         fallbackError="Não foi possível ler o conhecimento do projeto."
       >
-        {(value) => <KnowledgeContent knowledge={value} />}
+        {(value) => <KnowledgeContent knowledge={value} map={map} />}
       </ResourceView>
     </PageSection>
   );
 }
 
-function KnowledgeContent({ knowledge }: { knowledge: ProjectKnowledge }) {
+function KnowledgeContent({ knowledge, map }: { knowledge: ProjectKnowledge; map: Resource<KnowledgeMap> }) {
   const authorized = knowledge.external.filter((source) => source.authorized).length;
 
   return (
@@ -133,6 +150,8 @@ function KnowledgeContent({ knowledge }: { knowledge: ProjectKnowledge }) {
       </p>
 
       {knowledge.cut.count > 0 ? <p className={styles.warning}>{cutText(knowledge.cut)}</p> : null}
+
+      <StructureMap map={map} />
 
       <ExternalSources sources={knowledge.external} />
 
@@ -227,6 +246,71 @@ function IncludedFiles({ files, allowed }: { files: ProjectKnowledge['files']; a
           ))}
         </ul>
       )}
+    </KnowledgeBlock>
+  );
+}
+
+/** Só contagens: o que liga arquivo a arquivo vive no índice e chega à IDE pela busca, não passa por esta tela. */
+function StructureMap({ map }: { map: Resource<KnowledgeMap> }) {
+  if (map.status !== 'ready') return null;
+  const value = map.value;
+  if (value.state !== 'read') {
+    return (
+      <KnowledgeBlock title="Mapa do projeto">
+        <p className={styles.meta}>
+          {value.state === 'unavailable'
+            ? 'A inteligência local não está ligada, então o mapa não foi consultado. Ele aparece depois de "Atualizar agora".'
+            : 'O projeto ainda não tem índice, então não há mapa. "Atualizar agora" monta o índice e o mapa.'}
+        </p>
+      </KnowledgeBlock>
+    );
+  }
+  const relations = value.relations.imports + value.relations.uses + value.relations.tests;
+  const { history } = value;
+  return (
+    <KnowledgeBlock title="Mapa do projeto (quem usa quem)">
+      <ul className={styles.metrics} aria-label="Resumo do mapa">
+        <MetricCard
+          label="Relações entre arquivos"
+          value={relations}
+          hint={`${value.relations.imports} importam · ${value.relations.uses} usam · ${value.relations.tests} testes`}
+        />
+        <MetricCard
+          label="Commits lidos"
+          value={history.commits}
+          hint={history.head === null ? 'Histórico ainda não lido' : `Até o commit ${history.head}`}
+        />
+        <MetricCard
+          label="Versões (tags)"
+          value={value.releases}
+          hint={value.releases === 0 ? 'Nenhuma tag no git' : 'Cada uma liga aos commits que traz'}
+        />
+        <MetricCard
+          label="Âncoras do Spock"
+          value={value.runs + value.reviews}
+          hint={`${count(value.runs, 'execução', 'execuções')} · ${count(value.reviews, 'revisão', 'revisões')}`}
+        />
+      </ul>
+      <p className={styles.meta}>
+        {history.readAt === null
+          ? 'O histórico do git ainda não foi lido por esta máquina.'
+          : `Última leitura do histórico: ${formatEngineDate(history.readAt)}.`}{' '}
+        {count(history.touches, 'arquivo tocado', 'arquivos tocados')} nos commits ·{' '}
+        {count(value.links.changes, 'arquivo ligado a pull request', 'arquivos ligados a pull requests')} ·{' '}
+        {count(value.links.violates, 'arquivo com violação de arquitetura', 'arquivos com violação de arquitetura')}.
+      </p>
+      {value.unmapped.length > 0 ? (
+        <p className={styles.warning}>
+          O mapa não liga arquivos de {value.unmapped.map((item) => `${item.language} (${item.files})`).join(', ')}:
+          para eles não há quem usa quem. Os arquivos continuam no índice e na busca.
+        </p>
+      ) : null}
+      {value.dependentsCut > 0 ? (
+        <p className={styles.warning}>
+          {count(value.dependentsCut, 'arquivo é usado', 'arquivos são usados')} por mais de {value.dependentsLimit}{' '}
+          outros: o índice mostra só os primeiros {value.dependentsLimit} dependentes de cada um.
+        </p>
+      ) : null}
     </KnowledgeBlock>
   );
 }

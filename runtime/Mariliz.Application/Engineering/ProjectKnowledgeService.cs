@@ -105,7 +105,8 @@ public sealed class ProjectKnowledgeService(
         || path.StartsWith(ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal)
         || path.StartsWith(ActivityDocuments.Prefix, StringComparison.Ordinal)
         || path.StartsWith(Registry.ApprovedKnowledgeMemory.Prefix, StringComparison.Ordinal)
-        || path.StartsWith(Registry.SharedKnowledgeMemory.Prefix, StringComparison.Ordinal);
+        || path.StartsWith(Registry.SharedKnowledgeMemory.Prefix, StringComparison.Ordinal)
+        || Workflows.SpockWorkMemory.IsWork(path);
 
     private async Task<(string State, IReadOnlyDictionary<string, string>? Indexed)> ReadIndexAsync(string projectId, CancellationToken ct)
     {

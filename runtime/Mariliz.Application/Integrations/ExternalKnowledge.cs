@@ -7,7 +7,11 @@ using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Integrations;
 
-public sealed record ExternalDocument(string Path, string Hash, string Text, string IntegrationId);
+/// <param name="Files">Só de um pull request com o detalhe lido na sincronização: os arquivos que ele muda (até <see cref="PullRequestDetail.MaxFiles"/>). Viram arestas pull request para arquivo no índice; o texto do documento não os traz.</param>
+public sealed record ExternalDocument(string Path, string Hash, string Text, string IntegrationId)
+{
+    public IReadOnlyList<string> Files { get; init; } = [];
+}
 
 /// <param name="Withheld">Itens que a política autorizou mas que ficaram de fora: acima do limite ou com possível segredo no texto.</param>
 public sealed record ExternalSource(
@@ -75,7 +79,9 @@ public sealed partial class ExternalKnowledge(IIntegrationStore store, ISyncedDa
                 continue;
             }
 
-            documents.Add(new ExternalDocument(PathOf(integration, stored.Item), Hashing.Sha256(text), text, integration.Id));
+            // Os arquivos do pull request entram no hash: o texto traz só o dia, e um commit novo no mesmo dia trocaria as arestas sem trocar o hash.
+            var files = ChangedFiles(stored.Item);
+            documents.Add(new ExternalDocument(PathOf(integration, stored.Item), files.Count == 0 ? Hashing.Sha256(text) : Hashing.Sha256($"{text}\0changes\0{string.Join('\n', files)}"), text, integration.Id) { Files = files });
             perIntegration[integration.Id] = (items, withheld, count + 1);
             kept++;
         }
@@ -99,6 +105,12 @@ public sealed partial class ExternalKnowledge(IIntegrationStore store, ISyncedDa
 
         return (documents, sources);
     }
+
+    // Só o que a sincronização já leu (nenhuma chamada nova ao provedor) e só caminhos: nada de patch, branch nem login. Nome de arquivo com cara de segredo fica de fora.
+    private static List<string> ChangedFiles(WorkItem item) =>
+        item.Kind != DataKinds.PullRequests || item.PullRequest is null
+            ? []
+            : [.. item.PullRequest.Files.Select(file => file.Path).Where(path => path.Length is > 0 and <= 500 && !SecretScanner.ContainsSecret(path)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 
     // O vínculo é um identificador do motor, não o nome do recurso: o caminho não carrega nome de repositório nem de projeto de ninguém.
     private static string PathOf(ProjectIntegration integration, WorkItem item) =>

@@ -19,7 +19,7 @@ internal sealed record KnowledgeSelection(
 // aqui: duas listas diferentes fariam um apagar o que o outro gravou.
 public sealed class KnowledgeFeed(
     IProjectFilesFactory files, ExternalKnowledge? external = null, DecisionMemory? memory = null, ApprovedKnowledgeMemory? registry = null,
-    SharedKnowledgeMemory? shared = null)
+    SharedKnowledgeMemory? shared = null, SpockWorkMemory? work = null, ReleaseDocuments? releases = null)
 {
     internal IReadOnlyList<KnowledgeSources.Source> Select(string projectId, string root, IReadOnlyDictionary<string, string> indexed) =>
         Scan(projectId, root, indexed).Sources;
@@ -33,17 +33,20 @@ public sealed class KnowledgeFeed(
         var project = files.Open(root);
         var batch = new KnowledgeSources.Batch(indexed);
         var scanned = KnowledgeSources.AddFiles(batch, project, known);
-        foreach (var document in external?.Documents(projectId) ?? []) batch.Add(document.Path, document.Hash, document.Text);
+        foreach (var document in external?.Documents(projectId) ?? []) batch.Add(document.Path, document.Hash, document.Text, KnowledgeSources.Link("changes", document.Files));
         foreach (var document in (memory?.Documents(projectId) ?? []).Concat(registry?.Documents(projectId) ?? []).Concat(shared?.Documents(projectId) ?? [])
                      .Concat(OrganizationReferences.Documents))
             batch.Add(document.Path, document.Hash, document.Text);
+        foreach (var document in work?.Documents(projectId) ?? []) batch.Add(document.Path, document.Hash, document.Text, KnowledgeSources.Link("anchors", document.Files));
+        foreach (var document in releases?.Documents(root) ?? []) batch.Add(document.Path, document.Hash, document.Text, KnowledgeSources.Link("includes", document.Files));
 
         // A análise relê o projeto por conta própria. Fica a anterior quando nenhum arquivo mudou e o índice já tem o texto dela (ou o
         // texto está na mão, de uma rodada desta mesma atualização).
         var analysis = known?.Analysis is { } kept && scanned.SameAs(known) && kept.All(document => document.Text is not null || !batch.Missing(document.Path, document.Hash))
             ? kept
-            : ArchitectureAnalysisDocuments.For(project).Select(document => new KnowledgeSources.Source(document.Path, document.Hash, document.Text)).ToList();
-        foreach (var document in analysis) batch.Add(document.Path, document.Hash, document.Text);
+            : ArchitectureAnalysisDocuments.WithViolations(project)
+                .Select(item => new KnowledgeSources.Source(item.Document.Path, item.Document.Hash, item.Document.Text, KnowledgeSources.Link("violates", item.Violates))).ToList();
+        foreach (var document in analysis) batch.Add(document.Path, document.Hash, document.Text, document.Links);
         return new KnowledgeSelection(batch.Sources, scanned, analysis);
     }
 }

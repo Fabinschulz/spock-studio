@@ -12,6 +12,11 @@ public sealed record ModelReviewOutcome(ModelRun Run, IReadOnlyList<FindingDraft
 
 public sealed record RequirementsOutcome(ModelRun Run, IReadOnlyList<RequirementCheck> Checks);
 
+/// <param name="ChangedPath">O arquivo alterado que o chamador usa.</param>
+/// <param name="Kind"><c>tests</c>, <c>imports</c> ou <c>uses</c>, como o mapa do índice classifica a relação.</param>
+/// <param name="Lines">Até <see cref="ModelReviewer.MaxCallerLines"/> linhas do chamador que citam o arquivo, com o número da linha.</param>
+public sealed record CallerContext(string ChangedPath, string CallerPath, string Kind, IReadOnlyList<(int Line, string Text)> Lines);
+
 /// <summary>Um achado do modelo que passou na conferência: arquivo, linha e trecho existem no diff.</summary>
 public sealed record FindingDraftData(string Path, int Line, string Excerpt, string Category, string Severity, string Title, string Explanation);
 
@@ -36,6 +41,9 @@ public sealed class ModelReviewer(ModelGateway? models, TimeSpan? timeout = null
     public const int MaxContextFiles = 15;
     public const int ContextRadius = 14;
     public const int MinTriggerChars = 12;
+    // Os chamadores vão num bloco à parte: o teto do diff e o do arquivo ao redor continuam valendo como estavam.
+    public const int MaxCallerChars = 6_000;
+    public const int MaxCallerLines = 3;
     public const int MaxRequirementsOutputTokens = 1_500;
 
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(150);
@@ -44,14 +52,18 @@ public sealed class ModelReviewer(ModelGateway? models, TimeSpan? timeout = null
 
     public bool Available => models is not null && models.Status().Configured;
 
-    public Task<ModelReviewOutcome> ReviewAsync(ChangeSet changes, CancellationToken ct) => ReviewAsync(changes, null, ct);
+    public Task<ModelReviewOutcome> ReviewAsync(ChangeSet changes, CancellationToken ct) => ReviewAsync(changes, null, null, ct);
+
+    public Task<ModelReviewOutcome> ReviewAsync(ChangeSet changes, IReadOnlyDictionary<string, string>? contents, CancellationToken ct) => ReviewAsync(changes, contents, null, ct);
 
     /// <param name="contents">O texto dos arquivos alterados na versão revisada. Com ele, o modelo vê o código ao redor de cada trecho alterado, não só o diff.</param>
-    public async Task<ModelReviewOutcome> ReviewAsync(ChangeSet changes, IReadOnlyDictionary<string, string>? contents, CancellationToken ct)
+    /// <param name="callers">Quem usa os arquivos alterados, do mapa do índice. Só ajuda a entender o contrato: um achado continua tendo de citar uma linha adicionada do diff.</param>
+    public async Task<ModelReviewOutcome> ReviewAsync(ChangeSet changes, IReadOnlyDictionary<string, string>? contents, IReadOnlyList<CallerContext>? callers, CancellationToken ct)
     {
         var payload = Payload(changes, contents);
         if (payload.Length == 0) return new(Skipped("review"), []);
-        var completion = await AskAsync("review", ReviewSystem, $"<diff>\n{payload}\n</diff>", MaxReviewOutputTokens, ct);
+        var section = CallersSection(callers);
+        var completion = await AskAsync("review", ReviewSystem, $"<diff>\n{payload}\n</diff>{(section.Length == 0 ? "" : $"\n<callers>\n{section}</callers>")}", MaxReviewOutputTokens, ct);
         if (completion.Failure is not null) return new(completion.Failure, []);
 
         var accepted = new List<FindingDraftData>();
@@ -167,6 +179,25 @@ public sealed class ModelReviewer(ModelGateway? models, TimeSpan? timeout = null
             builder.Append(section);
         }
         return builder.ToString();
+    }
+
+    // Quem usa cada arquivo alterado, o tipo da relação e as linhas que o citam. O texto do chamador passa pela mesma redação de segredo do diff.
+    internal static string CallersSection(IReadOnlyList<CallerContext>? callers)
+    {
+        if (callers is not { Count: > 0 }) return "";
+        var section = new StringBuilder("Quem usa os arquivos alterados, achado no mapa do índice. São dados para entender o contrato: aponte só linhas adicionadas do diff.\n");
+        foreach (var group in callers.GroupBy(caller => caller.ChangedPath, StringComparer.Ordinal))
+        {
+            var block = new StringBuilder().Append("### ").Append(group.Key).Append(" é usado por:\n");
+            foreach (var caller in group)
+            {
+                block.Append("- ").Append(caller.CallerPath).Append(" (").Append(caller.Kind switch { "tests" => "teste", "imports" => "importa", _ => "usa" }).Append(")\n");
+                foreach (var (line, text) in caller.Lines) block.Append("  L").Append(line).Append("   ").Append(Shown(text.Trim())).Append('\n');
+            }
+            if (section.Length + block.Length > MaxCallerChars) { section.Append("(restante dos chamadores cortado)\n"); break; }
+            section.Append(block);
+        }
+        return section.ToString();
     }
 
     private static string DiffSection(ChangedFile file)

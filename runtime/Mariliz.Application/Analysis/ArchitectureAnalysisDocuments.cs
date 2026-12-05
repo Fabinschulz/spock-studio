@@ -16,6 +16,15 @@ public static class ArchitectureAnalysisDocuments
     public static IReadOnlyList<MemoryDocument> For(IProjectFiles files) =>
         Documents(ArchitectureAnalyzer.Analyze("", files, DateTimeOffset.UnixEpoch));
 
+    /// <summary>Os mesmos documentos, com os arquivos que a análise aponta como violação de direção: o índice os guarda como arestas do documento da visão geral.</summary>
+    public static IReadOnlyList<(MemoryDocument Document, IReadOnlyList<string> Violates)> WithViolations(IProjectFiles files)
+    {
+        var report = ArchitectureAnalyzer.Analyze("", files, DateTimeOffset.UnixEpoch);
+        var violating = report.Findings.Where(finding => finding.Severity == ArchitectureSeverities.Warning)
+            .SelectMany(finding => finding.Evidence.Select(item => item.Path)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+        return [.. Documents(report).Select(document => (document, (IReadOnlyList<string>)(document.Path == $"{Prefix}visao-geral.md" ? violating : [])))];
+    }
+
     public static IReadOnlyList<MemoryDocument> Documents(ArchitectureReport report) =>
         Sections(report)
             .Select(section => (section.Slug, Text: $"# Análise de arquitetura · {section.Title}\n{Notice}\n\n{section.Body.TrimEnd()}\n"))

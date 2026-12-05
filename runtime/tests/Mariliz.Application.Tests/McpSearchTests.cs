@@ -259,7 +259,8 @@ public sealed class McpSearchTests : IDisposable
 
         public Task<JsonObject> SearchKnowledgeAsync(JsonObject request, CancellationToken ct)
         {
-            Request = request;
+            // A pergunta do mapa (graph) vai ao mesmo ponto; a que o teste confere é a da busca.
+            if (request["graph"] is null) Request = request;
             return Task.FromResult(new JsonObject
             {
                 ["schema"] = "ai.knowledge.search.ack.v1",

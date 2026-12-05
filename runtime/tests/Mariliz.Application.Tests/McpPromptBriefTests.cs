@@ -104,7 +104,7 @@ public sealed class McpPromptBriefTests : IDisposable
 
         public Task<JsonObject> SearchKnowledgeAsync(JsonObject request, CancellationToken ct)
         {
-            Request = request;
+            if (request["graph"] is null) Request = request;
             return Task.FromResult(new JsonObject
             {
                 ["schema"] = "ai.knowledge.search.ack.v1",

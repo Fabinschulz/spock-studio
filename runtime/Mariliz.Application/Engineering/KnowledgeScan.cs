@@ -24,6 +24,7 @@ public enum KnowledgeRefreshMode
 /// <param name="Sources">Caminho e hash de tudo o que foi para o índice (arquivos e documentos do motor).</param>
 /// <param name="Withheld">Arquivos que as regras de caminho aceitam e o conteúdo tirou (vazio, binário ou possível segredo).</param>
 /// <param name="ActivityHead">O commit até onde o histórico do git já está no índice. Só avança depois de os commits terem sido gravados: se a gravação falhar, a próxima atualização lê de onde parou.</param>
+/// <param name="ActivityReadAt">Quando o histórico chegou a esse commit: a última leitura do git que trouxe commits novos. Nulo antes deste campo.</param>
 public sealed record KnowledgeScan(
     string Rules,
     string Digest,
@@ -32,7 +33,8 @@ public sealed record KnowledgeScan(
     IReadOnlyList<string> Dirty,
     IReadOnlyDictionary<string, string> Sources,
     IReadOnlyList<string> Withheld,
-    string? ActivityHead = null);
+    string? ActivityHead = null,
+    DateTimeOffset? ActivityReadAt = null);
 
 public interface IKnowledgeScanStore
 {

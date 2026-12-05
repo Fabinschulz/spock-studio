@@ -50,6 +50,7 @@ import engineeringKnowledgeExternal from '@contracts/fixtures/engineering/knowle
 import engineeringMcp from '@contracts/fixtures/engineering/mcp.json';
 import engineeringPolicy from '@contracts/fixtures/engineering/policy.json';
 import engineeringKnowledge from '@contracts/fixtures/engineering/knowledge.json';
+import engineeringKnowledgeMap from '@contracts/fixtures/engineering/knowledge-map.json';
 import engineeringKnowledgeRefreshStatus from '@contracts/fixtures/engineering/knowledge-refresh-status.json';
 import engineeringKnowledgeRefresh from '@contracts/fixtures/engineering/knowledge-refresh.json';
 import knowledgeRegistryEntry from '@contracts/fixtures/engineering/knowledge-registry-entry.json';
@@ -188,6 +189,7 @@ import {
   sharedEntryResultSchema,
   sharedListSchema,
   projectKnowledgeSchema,
+  knowledgeMapSchema,
   portfolioAnswerSchema,
   portfolioEvidenceSchema,
   projectAuditTrailSchema,
@@ -420,6 +422,19 @@ describe('contrato do plano de modernização (fixture do motor)', () => {
       'S2:incremental:S1'
     ]);
     expect(steps.map((step) => `${step.stepId}:${step.status}`)).toEqual(['S1:approved', 'S2:pending']);
+  });
+});
+
+describe('contrato do mapa do conhecimento (fixture do motor)', () => {
+  it('relações por tipo, linguagens sem extrator, arestas do motor e o histórico lido', () => {
+    const parsed = knowledgeMapSchema.parse(engineeringKnowledgeMap);
+    expect(parsed.state).toBe('read');
+    expect(parsed.relations).toEqual({ imports: 1, uses: 1, tests: 1 });
+    expect(parsed.unmapped).toEqual([{ language: 'go', files: 1 }]);
+    expect(parsed.dependentsLimit).toBe(200);
+    expect(parsed.links).toMatchObject({ anchors: 2, includes: 2 });
+    expect(parsed.history).toMatchObject({ commits: 2, head: '0123456789' });
+    expect(parsed.history.readAt).not.toBeNull();
   });
 });
 

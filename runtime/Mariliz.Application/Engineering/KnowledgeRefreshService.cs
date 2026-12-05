@@ -370,19 +370,17 @@ public sealed class KnowledgeRefreshService(
         if (scans is null) return;
         var sources = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var source in selection.Sources) sources[source.Path] = source.Hash;
+        // A data da leitura só anda quando o histórico chegou a um commit novo: conferir que nada mudou não é ter lido.
+        var before = scans.ReadScan(projectId);
+        DateTimeOffset? readAt = activityHead is null ? null : before?.ActivityHead == activityHead && before.ActivityReadAt is { } kept ? kept : clock.UtcNow;
         scans.WriteScan(projectId, new KnowledgeScan(ScanRules, digest, reconciledAt, tree?.Head,
-            tree is null ? [] : [.. tree.Dirty.Order(StringComparer.Ordinal)], sources, [.. selection.Files.Withheld.Order(StringComparer.Ordinal)], activityHead));
+            tree is null ? [] : [.. tree.Dirty.Order(StringComparer.Ordinal)], sources, [.. selection.Files.Withheld.Order(StringComparer.Ordinal)], activityHead, readAt));
     }
 
     private JsonObject Request(string projectId, IReadOnlyList<KnowledgeSources.Source> sources)
     {
         var items = new JsonArray();
-        foreach (var source in sources)
-        {
-            var item = new JsonObject { ["path"] = source.Path, ["hash"] = source.Hash };
-            if (source.Text is not null) item["text"] = source.Text;
-            items.Add(item);
-        }
+        foreach (var source in sources) items.Add(source.ToWire());
         return new JsonObject { ["schema"] = SyncSchema, ["projectId"] = projectId, ["knowledgeRoot"] = indexRoot, ["sources"] = items };
     }
 

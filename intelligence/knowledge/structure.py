@@ -32,7 +32,14 @@ TESTS = "tests"
 MAX_EDGES = 400
 _PY_SUFFIXES = 6
 _CODE = {"python", "csharp", "typescript", "javascript", "java", "kotlin"}
-_JS_EXTENSIONS = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
+# Código que o índice guarda como texto puro: nenhum extrator lê as relações dele, então não entra no mapa.
+UNMAPPED_EXTENSIONS = {
+    "go": "go", "rb": "ruby", "php": "php", "rs": "rust", "swift": "swift", "c": "c", "h": "c", "cpp": "c++", "cc": "c++",
+    "hpp": "c++", "scala": "scala", "dart": "dart", "lua": "lua", "sh": "shell", "ps1": "powershell", "sql": "sql",
+    "html": "html", "css": "css", "scss": "scss", "vue": "vue", "svelte": "svelte", "tf": "terraform", "vb": "visual basic",
+    "fs": "f#", "ex": "elixir", "exs": "elixir", "clj": "clojure", "r": "r", "pl": "perl",
+}
+_JS_EXTENSIONS =(".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 _STDLIB = frozenset(getattr(sys, "stdlib_module_names", ()))
 
 # Texto e comentário saem antes de procurar nomes: "class Pedido" numa string não é dependência. A alternativa de string vem

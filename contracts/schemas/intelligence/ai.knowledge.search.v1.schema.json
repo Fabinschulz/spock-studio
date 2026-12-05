@@ -12,6 +12,20 @@
     "knowledgeRoot": { "type": "string", "minLength": 1 },
     "limit": { "type": "integer", "minimum": 1, "maximum": 10 },
     "touching": { "type": "string", "maxLength": 500, "description": "Um arquivo do projeto: a busca devolve os commits indexados que o tocaram, os mais recentes primeiro, em vez de buscar pelo texto de query." },
+    "graph": {
+      "type": "object",
+      "description": "Uma pergunta ao mapa estrutural em vez da busca por texto (query segue obrigatório e é ignorado): neighbors devolve de quem cada arquivo depende e quem depende dele, depends devolve do que cada arquivo depende com o hash indexado de cada dependência, summary devolve as contagens do mapa.",
+      "required": ["op"],
+      "properties": {
+        "op": { "enum": ["neighbors", "depends", "summary"] },
+        "paths": {
+          "type": "array",
+          "maxItems": 100,
+          "items": { "type": "string", "minLength": 1, "maxLength": 500 }
+        }
+      },
+      "additionalProperties": false
+    },
     "filters": {
       "type": "object",
       "properties": {

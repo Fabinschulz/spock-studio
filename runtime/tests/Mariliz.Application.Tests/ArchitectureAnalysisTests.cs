@@ -192,6 +192,34 @@ public sealed class ArchitectureAnalysisTests : IDisposable
     }
 
     [Fact]
+    public void A_violacao_de_camada_vira_aresta_violates_so_na_visao_geral_e_com_o_arquivo_que_a_prova()
+    {
+        Csproj("Svc.Application/Svc.Application.csproj", Reference(@"..\Svc.Infrastructure\Svc.Infrastructure.csproj"));
+        Csproj("Svc.Infrastructure/Svc.Infrastructure.csproj");
+        var files = new TestFilesFactory().Open(_project.Root);
+
+        var documents = ArchitectureAnalysisDocuments.WithViolations(files);
+
+        var overview = Assert.Single(documents, item => item.Document.Path == "@analysis/visao-geral.md");
+        Assert.Equal(["Svc.Application/Svc.Application.csproj"], overview.Violates);
+        Assert.All(documents.Where(item => item.Document.Path != "@analysis/visao-geral.md"), item => Assert.Empty(item.Violates));
+        // As arestas não mudam o documento: o texto e o hash são os mesmos de antes.
+        Assert.Equal(ArchitectureAnalysisDocuments.For(files).Select(document => (document.Path, document.Hash)),
+            documents.Select(item => (item.Document.Path, item.Document.Hash)));
+    }
+
+    [Fact]
+    public void Projeto_sem_violacao_nao_tem_aresta_violates()
+    {
+        Csproj("Svc.Domain/Svc.Domain.csproj");
+        Csproj("Svc.Application/Svc.Application.csproj", Reference(@"..\Svc.Domain\Svc.Domain.csproj"));
+
+        var documents = ArchitectureAnalysisDocuments.WithViolations(new TestFilesFactory().Open(_project.Root));
+
+        Assert.All(documents, item => Assert.Empty(item.Violates));
+    }
+
+    [Fact]
     public void Projeto_sem_dotnet_nem_react_nao_tem_documento_de_analise()
     {
         _project.Write("README.md", "# nada\n");

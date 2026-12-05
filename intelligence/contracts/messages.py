@@ -85,6 +85,13 @@ class SearchRequest:
     technologies: tuple[str, ...] = ()
     # Um arquivo do projeto: a busca devolve os commits que o tocaram, em vez de buscar pelo texto da consulta.
     touching: str = ""
+    # Uma pergunta ao mapa estrutural (``op``: neighbors, depends, summary) em vez da busca por texto. ``paths`` são arquivos do projeto.
+    graph_op: str = ""
+    graph_paths: tuple[str, ...] = ()
+
+
+GRAPH_OPS = ("neighbors", "depends", "summary")
+GRAPH_MAX_PATHS = 100
 
 
 SYNC_SCHEMA = "ai.knowledge.sync.v1"
@@ -92,6 +99,8 @@ SYNC_SCOPES = ("files", "activity")
 SYNC_MAX_REMOVE = 2000
 SYNC_MAX_KEEP = 5000
 SYNC_MAX_TOUCHES = 200
+# Arestas que um documento do motor aponta para outros (arquivos, ou commits): o tipo é do motor, o alvo é o caminho cru.
+LINK_KINDS = ("violates", "changes", "anchors", "includes")
 
 
 @dataclass(frozen=True)
@@ -185,6 +194,7 @@ def parse_search(payload: object) -> SearchRequest:
     if body.get("schema") != SEARCH_SCHEMA:
         raise ContractError("schema")
     query, limit, root = body.get("query"), body.get("limit"), _text(body.get("knowledgeRoot"))
+    graph_op, graph_paths = _graph(body.get("graph"))
     if not isinstance(query, str) or not 0 < len(query.strip()) <= SEARCH_MAX_QUERY:
         raise ContractError("query")
     if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= SEARCH_MAX_LIMIT:
@@ -195,7 +205,22 @@ def parse_search(payload: object) -> SearchRequest:
     if not isinstance(touching, str) or len(touching) > 500 or "\\" in touching or ".." in touching.split("/"):
         raise ContractError("touching")
     return SearchRequest(project_id=_match(body, "projectId", PROJECT_ID), query=query.strip(), knowledge_root=root, limit=limit,
-                         technologies=_technologies(body.get("filters")), touching=touching)
+                         technologies=_technologies(body.get("filters")), touching=touching, graph_op=graph_op, graph_paths=graph_paths)
+
+
+def _graph(value: object) -> tuple[str, tuple[str, ...]]:
+    if value is None:
+        return "", ()
+    body = _object(value, "graph")
+    op, paths = body.get("op"), body.get("paths", [])
+    if op not in GRAPH_OPS:
+        raise ContractError("graph.op")
+    if not isinstance(paths, list) or len(paths) > GRAPH_MAX_PATHS or (op != "summary" and not paths):
+        raise ContractError("graph.paths")
+    for path in paths:
+        if not isinstance(path, str) or not path or len(path) > 500 or "\\" in path or ".." in path.split("/"):
+            raise ContractError("graph.paths")
+    return op, tuple(dict.fromkeys(paths))
 
 
 def parse_sync(payload: object) -> SyncRequest:
@@ -291,10 +316,11 @@ def _sources(value: object) -> list[dict]:
 def _source_ok(item: object) -> bool:
     if not isinstance(item, dict) or not isinstance(item.get("path"), str) or not isinstance(item.get("hash"), str):
         return False
-    if "touches" in item:
-        touches = item["touches"]
-        if not isinstance(touches, list) or len(touches) > SYNC_MAX_TOUCHES or not all(isinstance(path, str) and 0 < len(path) <= 500 for path in touches):
-            return False
+    for name in ("touches", *LINK_KINDS):
+        if name in item:
+            targets = item[name]
+            if not isinstance(targets, list) or len(targets) > SYNC_MAX_TOUCHES or not all(isinstance(path, str) and 0 < len(path) <= 500 for path in targets):
+                return False
     return bool(_HASH.match(item["hash"])) and ("text" not in item or isinstance(item["text"], str))
 
 

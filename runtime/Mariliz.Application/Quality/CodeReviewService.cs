@@ -31,7 +31,8 @@ public sealed partial class CodeReviewService(
     ModelReviewer? modelReviewer = null,
     QualityGateRunner? gateRunner = null,
     DependencyScanner? dependencyScanner = null,
-    Registry.ReviewRepeatProposer? repeats = null)
+    Registry.ReviewRepeatProposer? repeats = null,
+    ProjectStructureMap? structure = null)
 {
     public const int MaxFindings = 200;
     public const int MaxStored = 100;
@@ -102,7 +103,7 @@ public sealed partial class CodeReviewService(
             : ArchitectureDrafts(projectId, files, changes, drafts, limitations);
 
         // Só o que a pessoa pediu: modelo, critérios de aceite e verificações do projeto, cada um com o seu resultado no relatório.
-        var extras = await RunExtrasAsync(root, changes, options, drafts, limitations, ct);
+        var extras = await RunExtrasAsync(projectId, root, changes, options, drafts, limitations, ct);
         var findings = Build(reviewId, projectId, changes, drafts, files, rules, limitations);
 
         var analyzed = changes.Files.Count(file => file.Analyzable);
