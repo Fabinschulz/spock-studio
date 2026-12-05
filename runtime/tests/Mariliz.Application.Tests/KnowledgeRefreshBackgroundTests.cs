@@ -307,6 +307,9 @@ public class KnowledgeRefreshBackgroundTests
         var documents = s.Index.Documents.Count;
         // A atualização em segundo plano leu o projeto, mas ainda não gravou: a execução não espera por ela.
         var hold = s.HoldSync();
+        // Esperar a leitura chegar ao ponto de espera tira a corrida entre a thread da atualização e o prazo curto da execução.
+        var work = s.Service.StartDetached(s.ProjectId, KnowledgeRefreshMode.Fast);
+        await hold.Reached.Task.WaitAsync(Soon);
 
         var context = await s.Context(withRefresh: true, wait: TimeSpan.FromMilliseconds(100)).BuildAsync(s.ProjectId, CancellationToken.None);
 
@@ -319,7 +322,7 @@ public class KnowledgeRefreshBackgroundTests
         Assert.Equal(documents, s.Index.Documents.Count);
 
         hold.Release.SetResult();
-        await s.Service.StartDetached(s.ProjectId, KnowledgeRefreshMode.Fast).WaitAsync(Soon);
+        await work.WaitAsync(Soon);
         Assert.DoesNotContain(removed, s.Index.Documents.Keys);
         Assert.Contains(added, s.Index.Documents.Keys);
         Assert.Equal(sources[changed].Hash, s.Index.Documents[changed]);

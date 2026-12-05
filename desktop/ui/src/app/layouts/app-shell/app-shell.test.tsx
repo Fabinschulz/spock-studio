@@ -110,6 +110,10 @@ describe('AppShell · áreas', () => {
       'Trabalho',
       'Gestão',
       'Conexões',
+      // Os atalhos fixos (DEFAULT_PINNED_SCREENS) vêm antes de Configurações.
+      'Execuções',
+      'Rotinas',
+      'Para revisar',
       'Configurações'
     ]);
     // O nome à vista é o próprio nome do link: nada fica só com ícone.

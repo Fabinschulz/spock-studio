@@ -227,26 +227,26 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
         </div>
 
         <div className={styles.secondary}>
-        {nextStep && !showFullChecklist ? (
-          <NextStepCard
-            step={nextStep}
-            onPickProject={() => void pickAndConfigure()}
-            onDismiss={dismissSetup}
-            onShowAll={() => setChecklistOpen(true)}
-          />
-        ) : null}
-        {showFullChecklist ? (
-          <SetupChecklist status={setup} onPickProject={() => void pickAndConfigure()} onDismiss={dismissSetup} />
-        ) : null}
-        {setupPending && setupGuide === 'hidden' ? (
-          <p className={styles.restore}>
-            <Button variant="text" color="inherit" size="small" onClick={showSetup}>
-              Mostrar os primeiros passos
-            </Button>
-          </p>
-        ) : null}
-        {engineReady ? <RecentActivity client={client} /> : null}
-        <RecentShortcuts />
+          {nextStep && !showFullChecklist ? (
+            <NextStepCard
+              step={nextStep}
+              onPickProject={() => void pickAndConfigure()}
+              onDismiss={dismissSetup}
+              onShowAll={() => setChecklistOpen(true)}
+            />
+          ) : null}
+          {showFullChecklist ? (
+            <SetupChecklist status={setup} onPickProject={() => void pickAndConfigure()} onDismiss={dismissSetup} />
+          ) : null}
+          {setupPending && setupGuide === 'hidden' ? (
+            <p className={styles.restore}>
+              <Button variant="text" color="inherit" size="small" onClick={showSetup}>
+                Mostrar os primeiros passos
+              </Button>
+            </p>
+          ) : null}
+          {engineReady ? <RecentActivity client={client} /> : null}
+          <RecentShortcuts />
         </div>
       </div>
     </div>

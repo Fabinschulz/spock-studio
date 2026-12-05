@@ -12,13 +12,7 @@ import type { ReactNode } from 'react';
 
 /** Telas que a pessoa pode fixar na barra para ir direto ao trabalho do dia. */
 export type PinnedScreenId =
-  | 'runs'
-  | 'routines'
-  | 'review'
-  | 'usage'
-  | 'agentsIde'
-  | 'integrations'
-  | 'connectionsModels';
+  'runs' | 'routines' | 'review' | 'usage' | 'agentsIde' | 'integrations' | 'connectionsModels';
 
 export interface PinnableScreen {
   id: PinnedScreenId;

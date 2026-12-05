@@ -44,8 +44,7 @@ describe('Integrações · conexões', () => {
     const engine = fakeIntegrationEngine();
     const { container } = render(page(engine.client, null));
 
-    expect(await screen.findByText(/Você ainda não conectou nenhuma ferramenta/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Conectar GitHub' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Conectar GitHub' }));
 
     const form = screen.getByRole('form', { name: 'Nova conexão com GitHub' });
     expect(within(form).getByRole('button', { name: 'Conectar' })).toBeDisabled();

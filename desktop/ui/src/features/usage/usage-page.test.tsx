@@ -33,8 +33,8 @@ describe('Uso de modelos', () => {
     const { client } = fakeUsageEngine();
     renderPage(client);
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Uso de modelos' })).toBeInTheDocument();
-    const totals = await screen.findByRole('region', { name: 'Totais' });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Gestão de uso' })).toBeInTheDocument();
+    const totals = await screen.findByRole('list', { name: 'Resumo do período' });
     expect(within(totals).getByText('Execuções').nextSibling).toHaveTextContent('3');
     expect(within(totals).getByText('Chamadas ao modelo').nextSibling).toHaveTextContent('8');
     expect(within(totals).getByText('Tokens de entrada').nextSibling).toHaveTextContent('7.000');
