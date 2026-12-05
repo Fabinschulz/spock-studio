@@ -25,7 +25,7 @@ export function UsagePage({ client, project }: { client: EngineClient; project: 
   return (
     <Page
       width="wide"
-      title="Uso de modelos"
+      title="Gestão de uso"
       meta={formatUsageMeta(period, scoped, project?.displayName ?? null)}
       description={
         scoped

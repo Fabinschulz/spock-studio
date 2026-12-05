@@ -1,5 +1,16 @@
 import type { EngineClient } from '@/shared/api';
-import { Disclosure, EmptyState, ErrorState, LoadingState, Page, PageSection, Term } from '@/shared/components';
+import {
+  Disclosure,
+  EmptyState,
+  ErrorState,
+  FilterChip,
+  FilterChipRow,
+  FilterToolbar,
+  LoadingState,
+  Page,
+  PageSection,
+  Term
+} from '@/shared/components';
 import type { ProviderConnection } from '@/shared/schema';
 import { useMemo, useState } from 'react';
 
@@ -18,6 +29,7 @@ export function ModelSettingsPage({ client }: { client: EngineClient }) {
   const { connection, busy, loadError, reload, feedback, save, test, choose, setBudget, remove, setDefault } =
     useModelSettings(api);
   const [justConnected, setJustConnected] = useState<string | null>(null);
+  const [panel, setPanel] = useState<'providers' | 'purposes' | 'budgets'>('providers');
 
   const connected = connection?.providers.filter((provider) => provider.configured) ?? [];
   const missing = connection?.providers.filter((provider) => !provider.configured) ?? [];
@@ -48,13 +60,22 @@ export function ModelSettingsPage({ client }: { client: EngineClient }) {
         </>
       }
     >
-      {connection && connected.length === 0 ? (
+      <FilterToolbar>
+        <FilterChipRow aria-label="Áreas de modelos">
+          <FilterChip label="Provedores" selected={panel === 'providers'} onClick={() => setPanel('providers')} />
+          <FilterChip label="Finalidades" selected={panel === 'purposes'} onClick={() => setPanel('purposes')} />
+          <FilterChip label="Tetos" selected={panel === 'budgets'} onClick={() => setPanel('budgets')} />
+        </FilterChipRow>
+      </FilterToolbar>
+
+      {connection && connected.length === 0 && panel === 'providers' ? (
         <EmptyState title="Nenhum modelo conectado">
           Leituras e verificações locais seguem funcionando. Com um provedor, o Spock explica análises, responde e
           planeja pedidos.
         </EmptyState>
       ) : null}
 
+      {panel === 'providers' ? (
       <PageSection title="Provedores" description="Cada um tem a sua chave, guardada só neste computador.">
         {connection ? (
           <>
@@ -90,8 +111,9 @@ export function ModelSettingsPage({ client }: { client: EngineClient }) {
           <LoadingState>Lendo a configuração…</LoadingState>
         )}
       </PageSection>
+      ) : null}
 
-      {connection ? (
+      {connection && panel === 'purposes' ? (
         <PurposesSection
           connection={connection}
           busy={busy}
@@ -100,7 +122,7 @@ export function ModelSettingsPage({ client }: { client: EngineClient }) {
         />
       ) : null}
 
-      {connection ? (
+      {connection && panel === 'budgets' ? (
         <BudgetsSection
           connection={connection}
           busy={busy}

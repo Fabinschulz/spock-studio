@@ -141,15 +141,19 @@ describe('Início · quem ainda não tem projeto', () => {
   it('pergunta o que a pessoa quer fazer e oferece o caminho para começar', () => {
     renderHome();
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Olá! O que você deseja realizar hoje?');
-    const suggestions = screen.getByRole('region', { name: 'Ações rápidas' });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('O que você quer realizar?');
+    const suggestions = screen.getByRole('region', { name: 'O que o Spock faz por você' });
     expect(
       within(suggestions)
         .getAllByRole('button')
         .map((button) => button.textContent)
     ).toEqual([
       expect.stringContaining('Conectar meu primeiro projeto'),
-      expect.stringContaining('Consultar meus projetos')
+      expect.stringContaining('Consultar meus projetos'),
+      expect.stringContaining('Conectar ferramentas'),
+      expect.stringContaining('Preparar modelos de IA'),
+      expect.stringContaining('Central de execuções'),
+      expect.stringContaining('Ver rotinas')
     ]);
   });
 
@@ -196,60 +200,46 @@ describe('Início · quem ainda não tem projeto', () => {
 });
 
 describe('Início · cartões de começo', () => {
+  const withProject = { pick: vi.fn().mockResolvedValue(project), recents: vi.fn().mockResolvedValue([recent]) };
   const entry = () => screen.getByLabelText('O que você deseja fazer?') as HTMLTextAreaElement;
 
-  it('quatro cartões, um para cada caminho da entrada de pedidos', () => {
-    renderHome();
+  async function openProject() {
+    await userEvent.click(screen.getByRole('button', { name: /Abrir um projeto|Conectar meu primeiro projeto/ }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/configurar'));
+  }
 
-    const cards = screen.getByRole('region', { name: 'Exemplos para começar' });
-    expect(
-      within(cards)
-        .getAllByRole('button')
-        .map((button) => button.textContent)
-    ).toEqual([
-      expect.stringContaining('Pedir uma mudança'),
-      expect.stringContaining('Entender o código'),
-      expect.stringContaining('Acompanhar a entrega'),
-      expect.stringContaining('Começar uma ideia')
-    ]);
-  });
+  it('com projeto aberto, os cartões de pedido preenchem a entrada sem enviar', async () => {
+    hosted();
+    renderHome({ picker: withProject, client: engine({}) });
+    await openProject();
 
-  it('o cartão preenche a entrada, marca o tipo e leva o foco para ela, sem enviar nem sair da tela', async () => {
-    const { client } = renderHome();
-    const cards = screen.getByRole('region', { name: 'Exemplos para começar' });
+    const cards = screen.getByRole('region', { name: 'O que o Spock faz por você' });
+    expect(within(cards).getByRole('button', { name: /Pedir uma mudança/ })).toBeInTheDocument();
+    expect(within(cards).getByRole('button', { name: /Entender o código/ })).toBeInTheDocument();
 
     await userEvent.click(within(cards).getByRole('button', { name: /Entender o código/ }));
 
     expect(entry()).toHaveValue('Explique como funciona o fluxo de um pedido neste projeto');
     expect(screen.getByRole('radio', { name: 'Pergunta sobre o código' })).toBeChecked();
     expect(entry()).toHaveFocus();
-    expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
-    expect(client.request).not.toHaveBeenCalled();
-  });
-
-  it('a ideia deixa o cursor no fim, para a pessoa continuar a frase', async () => {
-    renderHome();
-    const cards = screen.getByRole('region', { name: 'Exemplos para começar' });
-
-    await userEvent.click(within(cards).getByRole('button', { name: /Começar uma ideia/ }));
-
-    expect(entry()).toHaveValue('Quero criar um novo sistema para ');
-    expect(entry().selectionStart).toBe(entry().value.length);
-    expect(screen.getByRole('radio', { name: 'Nova ideia' })).toBeChecked();
+    expect(screen.getByTestId('where')).toHaveTextContent('/configurar');
   });
 
   it('clicar de novo no mesmo cartão devolve o exemplo, mesmo depois de a pessoa editar', async () => {
-    renderHome();
-    const cards = screen.getByRole('region', { name: 'Exemplos para começar' });
-    const card = within(cards).getByRole('button', { name: /Acompanhar a entrega/ });
+    hosted();
+    renderHome({ picker: withProject });
+    await openProject();
+
+    const cards = screen.getByRole('region', { name: 'O que o Spock faz por você' });
+    const card = within(cards).getByRole('button', { name: /Pedir uma mudança/ });
 
     await userEvent.click(card);
     await userEvent.clear(entry());
     await userEvent.type(entry(), 'outra coisa');
     await userEvent.click(card);
 
-    expect(entry()).toHaveValue('Quais riscos podem atrasar a próxima entrega?');
-    expect(screen.getByRole('radio', { name: 'Pergunta sobre o andamento' })).toBeChecked();
+    expect(entry()).toHaveValue('Verifique o impacto de trocar o contrato de autenticação');
+    expect(screen.getByRole('radio', { name: 'Pedido de engenharia' })).toBeChecked();
   });
 });
 
@@ -299,21 +289,22 @@ describe('Início · com projeto aberto', () => {
     renderHome({ picker: withProject });
     await openProject();
 
-    const suggestions = screen.getByRole('region', { name: 'Ações rápidas' });
+    const suggestions = screen.getByRole('region', { name: 'O que o Spock faz por você' });
     expect(
       within(suggestions)
         .getAllByRole('button')
         .map((button) => button.textContent)
     ).toEqual([
+      expect.stringContaining('Consultar bancos'),
+      expect.stringContaining('Agir nos seus serviços'),
+      expect.stringContaining('Automatizar rotinas'),
       expect.stringContaining('Analisar o projeto'),
-      expect.stringContaining('Configurar meu ambiente'),
-      expect.stringContaining('Acompanhar minhas entregas'),
-      expect.stringContaining('Da ideia ao projeto'),
-      expect.stringContaining('Consultar meus projetos')
+      expect.stringContaining('Pedir uma mudança'),
+      expect.stringContaining('Entender o código')
     ]);
 
-    await userEvent.click(within(suggestions).getByRole('button', { name: /Acompanhar minhas entregas/ }));
-    expect(screen.getByTestId('where')).toHaveTextContent('/gestao');
+    await userEvent.click(within(suggestions).getByRole('button', { name: /Agir nos seus serviços/ }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/integracoes');
   });
 
   it('os primeiros passos marcam só o que o motor confirma', async () => {

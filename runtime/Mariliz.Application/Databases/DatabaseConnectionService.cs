@@ -57,8 +57,10 @@ public sealed class DatabaseConnectionService(
     ISecretVault vault,
     IClock clock,
     Func<string, int, CancellationToken, Task<bool>>? reachable = null,
-    IProcessRunner? runner = null)
+    IProcessRunner? runner = null,
+    IDatabaseSqlReader? sqlReader = null)
 {
+    private const int QueryTimeoutSeconds = 30;
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(3);
 
     /// <summary>O que o spock.yaml deve declarar dos bancos configurados na tela: só o que é do projeto, sem endereço, usuário nem senha.</summary>
@@ -156,6 +158,39 @@ public sealed class DatabaseConnectionService(
     }
 
     /// <summary>Só confere se o endereço responde (ou, no SQLite, se o arquivo existe). Não abre sessão no banco, então não diz se a senha está certa.</summary>
+    public async Task<DatabaseQueryResult> QueryAsync(string projectId, string id, string sql, CancellationToken ct)
+    {
+        if (sqlReader is null) throw DatabaseErrors.Invalid("Consultas pela tela não estão disponíveis nesta versão do motor.");
+        var (connection, password, maxRows, root) = ResolveSqlTarget(projectId, id);
+        var limit = Math.Clamp(maxRows ?? DatabaseDeclaration.DefaultMaxRows, 1, DatabaseDeclaration.MaxRowsCeiling);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(QueryTimeoutSeconds));
+        try
+        {
+            return await sqlReader.QueryAsync(connection, password, root, DatabaseSqlGuard.RequireReadOnly(sql), limit, timeout.Token);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw DatabaseErrors.Invalid("A consulta demorou demais. Reduza o escopo ou o teto de linhas.");
+        }
+    }
+
+    public async Task<DatabaseSchemaResult> SchemaAsync(string projectId, string id, CancellationToken ct)
+    {
+        if (sqlReader is null) throw DatabaseErrors.Invalid("O diagrama do banco não está disponível nesta versão do motor.");
+        var (connection, password, _, root) = ResolveSqlTarget(projectId, id);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(QueryTimeoutSeconds));
+        try
+        {
+            return await sqlReader.SchemaAsync(connection, password, root, timeout.Token);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw DatabaseErrors.Invalid("A leitura do esquema demorou demais.");
+        }
+    }
+
     public async Task<DatabaseCheck> CheckAsync(string projectId, string id, CancellationToken ct)
     {
         var root = RequireRoot(projectId);
@@ -176,6 +211,31 @@ public sealed class DatabaseConnectionService(
         return new DatabaseCheck(id, ok, ok
             ? $"O endereço {local.Host}:{port} respondeu. O Spock não abriu sessão no banco: a senha só é conferida quando a IDE conecta."
             : $"Nada respondeu em {local.Host}:{port}. Confira o endereço e a porta e se o banco está de pé.");
+    }
+
+    private (DatabaseConnection Connection, string? Password, int? MaxRows, string Root) ResolveSqlTarget(string projectId, string id)
+    {
+        var root = RequireRoot(projectId);
+        var stable = workspace.StableIdOf(projectId) ?? throw DatabaseErrors.WithoutStableId();
+        var declared = Declared(root).FirstOrDefault(item => item.Id == id);
+        var local = store.Read(stable).FirstOrDefault(item => item.Id == id);
+        if (declared is null && local is null) throw DatabaseErrors.NotFound();
+
+        var engine = declared?.Engine ?? local!.Engine;
+        var ssl = declared?.Ssl ?? local?.Ssl ?? false;
+        var maxRows = declared?.MaxRows ?? local?.MaxRows;
+        if (!DatabaseEngines.IsNetwork(engine))
+        {
+            var path = declared?.Path ?? local?.Path ?? throw DatabaseErrors.NotFound();
+            if (!files.Open(root).FileExists(path)) throw DatabaseErrors.Invalid($"O arquivo {path} não existe na pasta do projeto.");
+            var connection = local ?? new DatabaseConnection(id, engine, "", null, "", "", false, maxRows, clock.UtcNow, path);
+            return (connection with { Ssl = ssl, MaxRows = maxRows, Path = path }, null, maxRows, root);
+        }
+
+        if (local is null) throw DatabaseErrors.Invalid("Configure o endereço e a senha deste banco antes de consultar.");
+        if (!vault.TryRead(DatabaseSecrets.KeyOf(stable, id), out var password) || password.Length == 0)
+            throw DatabaseErrors.Invalid("A senha deste banco não está no cofre. Salve a conexão de novo com a senha.");
+        return (local with { Ssl = ssl, MaxRows = maxRows }, password, maxRows, root);
     }
 
     private DatabaseView View(IProjectFiles projectFiles, string? stable, string id, string engine, bool ssl, string? path, int? maxRows, bool declared,

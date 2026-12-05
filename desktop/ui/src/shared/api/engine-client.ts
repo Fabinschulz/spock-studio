@@ -180,6 +180,8 @@ export const ENGINE_METHODS = [
   'database.save',
   'database.remove',
   'database.check',
+  'database.query',
+  'database.schema',
   'permission.rule.list',
   'permission.rule.add',
   'permission.rule.revoke',

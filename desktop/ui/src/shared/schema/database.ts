@@ -62,8 +62,44 @@ export const databaseCheckSchema = z.object({
   check: z.object({ id: z.string(), reachable: z.boolean(), message: z.string() })
 });
 
+const databaseQueryResultSchema = z.object({
+  columns: z.array(z.string()),
+  rows: z.array(z.array(z.union([z.string(), z.number(), z.boolean(), z.null()]))),
+  rowCount: z.number(),
+  truncated: z.boolean()
+});
+
+const databaseSchemaColumnSchema = z.object({
+  name: z.string(),
+  type: z.string(),
+  nullable: z.boolean(),
+  primaryKey: z.boolean()
+});
+
+const databaseSchemaResultSchema = z.object({
+  tables: z.array(
+    z.object({
+      name: z.string(),
+      columns: z.array(databaseSchemaColumnSchema)
+    })
+  ),
+  relations: z.array(
+    z.object({
+      fromTable: z.string(),
+      fromColumn: z.string(),
+      toTable: z.string(),
+      toColumn: z.string()
+    })
+  )
+});
+
+export const databaseQueryResponseSchema = z.object({ query: databaseQueryResultSchema });
+export const databaseSchemaResponseSchema = z.object({ schema: databaseSchemaResultSchema });
+
 export type NodeRuntime = z.infer<typeof nodeRuntimeSchema>;
 export type DatabaseView = z.infer<typeof databaseViewSchema>;
 export type DatabaseOverview = z.infer<typeof databaseOverviewSchema>;
 export type DatabaseSaved = z.infer<typeof databaseSavedSchema>;
 export type DatabaseCheck = z.infer<typeof databaseCheckSchema>['check'];
+export type DatabaseQueryResult = z.infer<typeof databaseQueryResultSchema>;
+export type DatabaseSchemaResult = z.infer<typeof databaseSchemaResultSchema>;
