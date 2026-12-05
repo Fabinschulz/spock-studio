@@ -571,6 +571,51 @@ Uma etapa por PR, cada uma com medição antes e depois. A ordem só muda com de
 
 PB-1 e PB-2 não dependem de decisão e valem sozinhas. PB-3 e PB-4 são independentes entre si.
 
+**Estado da PB-7.** Primeira entrega feita, só no motor (DD-PB-3 aprovada em 2026-12-04). A biblioteca local
+(`runtime/Mariliz.Application/Registry/SharedKnowledge*.cs`, métodos `knowledge.shared.*`, só a interface chama) guarda, na
+pasta de dados e fora de qualquer projeto (`shared-library/sk-*.json`), o conhecimento que a pessoa promoveu: tipo, título,
+quatro campos (o que é, o problema que resolve, quando usar, quando evitar), as tecnologias a que vale, de qual projeto e de
+qual registro veio, e o estado (`active` ou `demoted`). Só se promove um registro **válido** do projeto, e nunca uma regra de
+negócio (é do projeto; promover seria copiá-la). A conferência roda sem modelo, em `knowledge.shared.check` (sem gravar, com
+todos os achados de uma vez) e de novo em `knowledge.shared.promote`, que nada grava se ela barrar: segredo (o trecho não é
+repetido na resposta), nome próprio do projeto de origem, chave de item das fontes vinculadas, caminho ou nome dos arquivos
+ancorados, bloco de código acima de 5 linhas ou 300 caracteres (cercado, recuado ou em linha acima de 80), campo em branco ou
+acima do limite, e a stack declarada (conhecida do Spock e usada pelo projeto de origem). Os nomes próprios saem do projeto
+(`ProjectIdentityReader`): o nome e a pasta, o `package.json`, os `.csproj` e `.sln` (inclusive o primeiro segmento do
+namespace), o dono e o repositório do remoto (o host só se não for público, e o usuário e a senha do endereço nunca são
+lidos), os recursos das fontes vinculadas e o prefixo das chaves de item; vale o nome inteiro, sem diferenciar maiúsculas e
+com o separador trocado (`acme-orders` acusa `Acme Orders`); nomes genéricos (`api`, `core`, `src`) e com menos de 3
+caracteres ficam de fora, para a conferência não barrar texto geral.
+
+O consumo é por projeto e **nasce fechado** (`knowledge.shared.consume`, arquivo `shared-consumption.json` na pasta de dados
+do projeto; arquivo ilegível vale como fechado). Com o consumo ligado, os conhecimentos ativos de **outros** projetos cuja
+stack bate com a do perfil entram na lista de fontes do índice como `@shared/<id>.md` (mesma lista do aplicativo, do fluxo e da
+IDE), com `technologies:` no início, para o filtro de stack do índice valer também na busca. Projeto sem perfil analisado não
+recebe nada, e o projeto de onde o conhecimento saiu não o recebe de volta. O documento diz "de outro projeto seu" e nunca o
+nome do projeto de origem; só a tela da pessoa lê esse nome (`sourceProject` em `list` e `get`). Na busca da IDE o hit é
+classificado como `reference` ("argumento de engenharia, nunca convenção do projeto") e conferido contra o que vale hoje:
+despromover ou desligar o consumo retém o trecho mesmo antes de o índice ser refeito, e um `@shared/` forjado no índice de
+um projeto sem consumo não chega a ninguém. Os agentes do Spock leem o `@shared/` com a mesma moldura de referência
+(`prompts.SHARED_NOTE`). Nenhum projeto consulta o índice de outro: o que viaja é o documento promovido, que o projeto indexa
+por conta própria. Cada leitura entregue vira um registro `knowledge.shared_read` na trilha do projeto que perguntou (id do
+conhecimento, sem texto e sem projeto de origem); promover, despromover e ligar ou desligar o consumo também são auditados.
+Despromover não apaga: o conhecimento sai de todos na atualização seguinte do índice, o registro de origem perde o
+`shareable` e o mesmo registro pode ser promovido de novo com outro texto. Junto vai uma correção pequena: a tela Conhecimento
+deixou de contar `@activity/`, `@knowledge/` e `@shared/` como arquivos órfãos do índice. Coberto por `SharedKnowledgeTests`
+(17 testes: a conferência de cada tipo de achado, o que pode ser promovido, o consumo fechado, a stack, o projeto de
+origem, a lista de fontes, a despromoção, a busca com a auditoria de leitura, o `@shared/` forjado, o protocolo e o arquivo) e
+por `SharedTests` em `test_references.py`. Falta:
+
+- A tela: promover (escrever os quatro campos com os achados da conferência ao lado), a lista da biblioteca com a
+  despromoção, e o ligar do consumo na tela Conhecimento do projeto.
+- A promoção de problemas conhecidos e convenções nasce da escolha da pessoa; não há sugestão de "isto parece geral".
+- A conferência é lexical: um nome próprio escrito de outro jeito (sigla, tradução, um apelido que só a equipe usa) passa. A
+  pessoa continua sendo quem aprova o texto final.
+- A biblioteca é da máquina: não sincroniza entre computadores nem vira o repositório da organização (Modelo C do hub).
+- A ferramenta MCP não lê nem escreve a biblioteca (só o `@shared/` que a busca entrega) e a investigação e o
+  `ContextEngine` ainda não leem o `@shared/` fora da busca.
+- A rodada no aplicativo com dois projetos reais da mesma stack: promover num, ligar no outro e ver o trecho chegar à IDE.
+
 **Estado da PB-6.** Primeira entrega feita, só no motor (DD-PB-2, 5 e 6 aprovadas em 2026-12-04). O registro de
 conhecimento aprovado (`runtime/Mariliz.Application/Registry/`, métodos `knowledge.registry.*`, só a interface chama) guarda
 na pasta de dados do projeto o envelope da seção 4.3: tipo (padrão, problema conhecido, regra de negócio, convenção), texto,

@@ -72,6 +72,13 @@ public static class ProtocolMethods
     public const string KnowledgeRegistryApprove = "knowledge.registry.approve";
     public const string KnowledgeRegistryReject = "knowledge.registry.reject";
     public const string KnowledgeRegistryInvalidate = "knowledge.registry.invalidate";
+    public const string KnowledgeSharedCheck = "knowledge.shared.check";
+    public const string KnowledgeSharedPromote = "knowledge.shared.promote";
+    public const string KnowledgeSharedDemote = "knowledge.shared.demote";
+    public const string KnowledgeSharedList = "knowledge.shared.list";
+    public const string KnowledgeSharedGet = "knowledge.shared.get";
+    public const string KnowledgeSharedConsumption = "knowledge.shared.consumption";
+    public const string KnowledgeSharedConsume = "knowledge.shared.consume";
     public const string EngineeringProfile = "engineering.profile";
     public const string EngineeringAnalyze = "engineering.analyze";
     public const string EngineeringKnowledge = "engineering.knowledge";
@@ -231,6 +238,10 @@ public static class ProtocolMethods
     // Só a interface chama: aprovar é a ação da pessoa na tela, e nenhum destes entra no catálogo do Boot nem no MCP.
     public static readonly IReadOnlyList<string> KnowledgeRegistry =
         [KnowledgeRegistryPropose, KnowledgeRegistryList, KnowledgeRegistryGet, KnowledgeRegistryApprove, KnowledgeRegistryReject, KnowledgeRegistryInvalidate];
+
+    // Promover e despromover são ações da pessoa na tela, como aprovar: nenhum destes entra no catálogo do Boot nem no MCP.
+    public static readonly IReadOnlyList<string> KnowledgeShared =
+        [KnowledgeSharedCheck, KnowledgeSharedPromote, KnowledgeSharedDemote, KnowledgeSharedList, KnowledgeSharedGet, KnowledgeSharedConsumption, KnowledgeSharedConsume];
 
     public static readonly IReadOnlyList<string> Modernization = [ModernizationPlan, ModernizationDecide];
 

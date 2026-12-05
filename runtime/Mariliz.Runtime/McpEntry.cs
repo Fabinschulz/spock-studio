@@ -62,11 +62,13 @@ internal static class McpEntry
         // A atualização em curso não segura o encerramento: termina com o processo, antes de o Python dele ser derrubado.
         using var session = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var refreshStore = new FileKnowledgeRefreshStore(dataRoot);
+        var sharedAccess = new SharedKnowledgeAccess(new FileSharedKnowledgeStore(dataRoot), new FileTechnologyProfileStore(dataRoot), audit);
         var indexed = new IdeIndexRefresh(runtime, (projectId, token) =>
         {
             var workspace = workspaces();
             var feed = new KnowledgeFeed(new LocalProjectFilesFactory(), LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport).ExternalKnowledge,
-                new DecisionMemory(workspace, new FileDecisionStore(dataRoot)), new ApprovedKnowledgeMemory(workspace, new FileKnowledgeStore(dataRoot), new LocalProjectFilesFactory()));
+                new DecisionMemory(workspace, new FileDecisionStore(dataRoot)), new ApprovedKnowledgeMemory(workspace, new FileKnowledgeStore(dataRoot), new LocalProjectFilesFactory()),
+                new SharedKnowledgeMemory(workspace, sharedAccess));
             // Pelo caminho rápido: a busca espera pouco, e sem o aplicativo ninguém mais confere. Uma vez por dia ele relê tudo.
             return new KnowledgeRefreshService(workspace, feed, runtime, runtime, refreshStore, dataRoot, clock, refreshStore, new GitTrackedReader(new SystemProcessRunner()), new GitHistoryReader(new SystemProcessRunner()))
                 .RefreshAsync(projectId, token, KnowledgeRefreshMode.Fast);
@@ -89,7 +91,8 @@ internal static class McpEntry
             workspace => composition.Management(workspace, LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport), forIde: true),
             ContextFactory,
             indexed,
-            new FileKnowledgeStore(dataRoot));
+            new FileKnowledgeStore(dataRoot),
+            sharedAccess);
         // O mesmo pacote do bootstrap, anexável por URI; a invalidação usa o contextVersion (notifications/resources/list_changed).
         var contextResources = new McpContextResources(workspaces, ContextFactory, workingDirectory, options.Scope);
         // O Boot da IDE: só leitura e nível 0, montado por chamada (BootComposition).

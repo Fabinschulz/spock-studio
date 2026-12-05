@@ -200,6 +200,22 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
             case AuditActions.KnowledgeInvalidated:
                 yield return Entry("", AuditCategories.Decision, "Conhecimento invalidado por uma pessoa", "Saiu do contexto do projeto e continua guardado.");
                 break;
+            case AuditActions.SharedKnowledgePromoted:
+                yield return Entry("", AuditCategories.Decision, "Conhecimento do projeto promovido à biblioteca",
+                    "Passou a valer, como referência, nos outros projetos seus da mesma stack que ligaram o consumo.");
+                break;
+            case AuditActions.SharedKnowledgeDemoted:
+                yield return Entry("", AuditCategories.Decision, "Conhecimento da biblioteca despromovido",
+                    "Sai do contexto de todos os projetos na próxima atualização do índice e continua guardado.");
+                break;
+            case AuditActions.SharedKnowledgeConsumption:
+                yield return Entry("", AuditCategories.Context, Flag(d, "enabled") ? "Projeto passou a usar a biblioteca compartilhada" : "Projeto deixou de usar a biblioteca compartilhada",
+                    Flag(d, "enabled") ? "Conhecimento promovido de outros projetos seus, da mesma stack, entra como referência." : "O conhecimento compartilhado sai do contexto na próxima atualização do índice.");
+                break;
+            case AuditActions.SharedKnowledgeRead:
+                yield return Entry("", AuditCategories.Context, "Conhecimento compartilhado entregue ao contexto",
+                    "Um conhecimento promovido de outro projeto seu foi lido por uma busca neste projeto, como referência.");
+                break;
             case AuditActions.IdeContextRead:
                 yield return Entry("", AuditCategories.Context, IdeReadTitle(Text(d, "tool")), IdeReadDetail(d));
                 break;

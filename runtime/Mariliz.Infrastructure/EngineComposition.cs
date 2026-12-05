@@ -6,6 +6,7 @@ using Mariliz.Application.Iac;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Management;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Registry;
 using Mariliz.Application.Timeline;
 using Mariliz.Application.Workspace;
 using Mariliz.Infrastructure.Engineering;
@@ -80,7 +81,8 @@ public sealed class EngineComposition : IDisposable
             new FileReviewStore(DataRoot),
             projectId => operations.Value.Layout(projectId),
             projectId => operations.Value.History(projectId),
-            search is null || files is null ? null : new ProjectIndexSearch(files, decisions, search, DataRoot, new FileKnowledgeStore(DataRoot)),
+            search is null || files is null ? null : new ProjectIndexSearch(files, decisions, search, DataRoot, new FileKnowledgeStore(DataRoot),
+                new SharedKnowledgeAccess(new FileSharedKnowledgeStore(DataRoot), new FileTechnologyProfileStore(DataRoot), _audit)),
             files,
             // Só revisões do Harness e execuções: integrações e riscos têm política própria por vínculo, que a linha do tempo não aplica.
             projectId => new ProjectTimelineService(workspace, _clock, runs, files is null ? null : new HarnessRevisionService(workspace, files, runs))

@@ -34,6 +34,14 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class SharedTests(unittest.TestCase):
+    def test_o_conhecimento_de_outro_projeto_chega_ao_agente_como_referencia(self) -> None:
+        block = prompts.project_block([{"chunkId": "@shared/sk-0123456789ab.md#intro", "excerpt": "Use fila para absorver picos."}])
+
+        self.assertIn(f"({prompts.SHARED_NOTE})", block)
+        self.assertNotIn(f"({prompts.REFERENCE_NOTE})", block)
+
+
 class AnalysisTests(unittest.TestCase):
     def test_o_agente_le_a_analise_como_fato_do_projeto_e_nao_como_regra(self) -> None:
         block = prompts.project_block([{"chunkId": "@analysis/visao-geral.md#h:violacoes", "excerpt": "Application depende de Infrastructure."}])
