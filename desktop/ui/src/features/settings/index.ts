@@ -1,6 +1,7 @@
 export { AboutPage } from './about-page';
 export { OutputLog } from './components/output-log';
 export { DiagnosticsPage } from './diagnostics-page';
+export { GeneralPage } from './general-page';
 export { LanguagePage } from './language-page';
 export { ModelSettingsPage } from './model-settings-page';
 export { NotificationsPage } from './notifications-page';

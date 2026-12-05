@@ -93,13 +93,32 @@ describe('áreas · a que área uma tela pertence', () => {
   it('Modelos de IA não se repetem em Configurações: ficam só em Conexões', () => {
     const settings = AREAS.find((area) => area.id === 'settings')!;
     expect(settings.items.map((item) => item.id)).toEqual([
-      'settings-diagnostics',
-      'settings-notifications',
+      'settings-general',
       'settings-language',
+      'settings-notifications',
       'settings-updates',
+      'settings-diagnostics',
       'settings-about'
     ]);
-    expect(settings.to).toBe(paths.settingsDiagnostics);
+    expect(settings.to).toBe(paths.settingsGeneral);
+  });
+
+  it('Configurações se divide em Aplicativo e Suporte, e cada grupo é contínuo', () => {
+    const settings = AREAS.find((area) => area.id === 'settings')!;
+    const groups = settings.items.map((item) => item.group);
+
+    expect(groups).toEqual(['Aplicativo', 'Aplicativo', 'Aplicativo', 'Aplicativo', 'Suporte', 'Suporte']);
+  });
+
+  it('Banco de dados é uma tela do Projeto, e não mais uma aba de Regras e assistentes', () => {
+    const project = AREAS.find((area) => area.id === 'project')!;
+    const harness = project.items.find((item) => item.id === 'harness')!;
+
+    expect(project.items.find((item) => item.id === 'database')).toMatchObject({
+      to: paths.projectDatabase,
+      needsProject: true
+    });
+    expect(harness.tabs?.map((tab) => tab.id)).not.toContain('database');
   });
 });
 

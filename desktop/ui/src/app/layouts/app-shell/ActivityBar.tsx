@@ -2,8 +2,8 @@ import { areaLabel, useLocale } from '@/shared/i18n';
 import { CountBadge, Tooltip } from '@mariliz/ui-kit';
 import { Link, useLocation } from 'react-router';
 import styles from './AppShell.module.scss';
-import { PinnedShortcuts } from './PinnedShortcuts';
 import { SETTINGS_AREA, WORK_AREAS, type AreaId, type NavArea, type NavItem } from './navigation';
+import { ToolsMenu } from './ToolsMenu';
 
 interface ActivityBarProps {
   current: AreaId | null;
@@ -24,10 +24,12 @@ export function ActivityBar({ current, activity }: ActivityBarProps) {
       <ul className={styles.areas} role="list">
         {WORK_AREAS.map(entry)}
       </ul>
-      <PinnedShortcuts />
-      <ul className={styles.areas} role="list">
-        {entry(SETTINGS_AREA)}
-      </ul>
+      <div className={styles.areasFoot}>
+        <ToolsMenu />
+        <ul className={styles.areas} role="list">
+          {entry(SETTINGS_AREA)}
+        </ul>
+      </div>
     </nav>
   );
 }

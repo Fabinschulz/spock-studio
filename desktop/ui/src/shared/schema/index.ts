@@ -14,6 +14,7 @@ export * from './idea';
 export * from './ide';
 export * from './integration';
 export * from './knowledge-registry';
+export * from './local-model';
 export * from './management';
 export * from './model';
 export * from './permission';

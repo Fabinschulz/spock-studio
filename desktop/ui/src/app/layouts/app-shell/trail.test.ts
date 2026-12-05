@@ -43,17 +43,17 @@ describe('trailOf', () => {
     expect(trailOf('/cloud')).toEqual([{ label: 'Conexões', to: '/conexoes' }, { label: 'Nuvem' }]);
   });
 
-  it('as Configurações têm trilha própria, que leva ao Diagnóstico', () => {
+  it('as Configurações têm trilha própria, que leva ao Geral', () => {
     expect(trailOf('/configuracoes/notificacoes')).toEqual([
-      { label: 'Configurações', to: '/configuracoes/diagnostico' },
+      { label: 'Configurações', to: '/configuracoes/geral' },
       { label: 'Notificações' }
     ]);
     expect(trailOf('/configuracoes/idioma')).toEqual([
-      { label: 'Configurações', to: '/configuracoes/diagnostico' },
+      { label: 'Configurações', to: '/configuracoes/geral' },
       { label: 'Idioma' }
     ]);
     expect(trailOf('/configuracoes/diagnostico')).toEqual([
-      { label: 'Configurações', to: '/configuracoes/diagnostico' },
+      { label: 'Configurações', to: '/configuracoes/geral' },
       { label: 'Diagnóstico' }
     ]);
   });

@@ -295,12 +295,12 @@ describe('Início · com projeto aberto', () => {
         .getAllByRole('button')
         .map((button) => button.textContent)
     ).toEqual([
+      expect.stringContaining('Pedir uma mudança'),
+      expect.stringContaining('Entender o código'),
+      expect.stringContaining('Analisar o projeto'),
       expect.stringContaining('Consultar bancos'),
       expect.stringContaining('Agir nos seus serviços'),
-      expect.stringContaining('Automatizar rotinas'),
-      expect.stringContaining('Analisar o projeto'),
-      expect.stringContaining('Pedir uma mudança'),
-      expect.stringContaining('Entender o código')
+      expect.stringContaining('Automatizar rotinas')
     ]);
 
     await userEvent.click(within(suggestions).getByRole('button', { name: /Agir nos seus serviços/ }));

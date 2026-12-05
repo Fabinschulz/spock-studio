@@ -41,8 +41,9 @@ export const routes: RouteObject[] = [
         children: [
           { path: paths.configure, element: page(() => import('./routes/configure')) },
           { path: paths.engineeringRequest, element: page(() => import('./routes/engineering-request')) },
-          { path: paths.settings, element: <Navigate to={paths.settingsDiagnostics} replace /> },
+          { path: paths.settings, element: <Navigate to={paths.settingsGeneral} replace /> },
           { path: paths.settingsAi, element: <Navigate to={paths.connectionsModels} replace /> },
+          { path: paths.settingsGeneral, element: page(() => import('./routes/settings-general')) },
           { path: paths.settingsDiagnostics, element: page(() => import('./routes/settings-diagnostics')) },
           { path: paths.settingsNotifications, element: page(() => import('./routes/settings-notifications')) },
           { path: paths.settingsLanguage, element: page(() => import('./routes/settings-language')) },

@@ -16,6 +16,7 @@ import { useMemo, useState } from 'react';
 
 import { BudgetsSection } from './components/budgets-section';
 import { ConnectProvider } from './components/connect-provider';
+import { LocalModelsSection } from './components/local-models-section';
 import { ProviderRow } from './components/provider-row';
 import { RestartEngine } from './components/restart-engine';
 import { PurposesSection } from './components/purposes-section';
@@ -29,7 +30,7 @@ export function ModelSettingsPage({ client }: { client: EngineClient }) {
   const { connection, busy, loadError, reload, feedback, save, test, choose, setBudget, remove, setDefault } =
     useModelSettings(api);
   const [justConnected, setJustConnected] = useState<string | null>(null);
-  const [panel, setPanel] = useState<'providers' | 'purposes' | 'budgets'>('providers');
+  const [panel, setPanel] = useState<'providers' | 'local' | 'purposes' | 'budgets'>('providers');
 
   const connected = connection?.providers.filter((provider) => provider.configured) ?? [];
   const missing = connection?.providers.filter((provider) => !provider.configured) ?? [];
@@ -63,6 +64,7 @@ export function ModelSettingsPage({ client }: { client: EngineClient }) {
       <FilterToolbar>
         <FilterChipRow aria-label="Áreas de modelos">
           <FilterChip label="Provedores" selected={panel === 'providers'} onClick={() => setPanel('providers')} />
+          <FilterChip label="Modelos locais" selected={panel === 'local'} onClick={() => setPanel('local')} />
           <FilterChip label="Finalidades" selected={panel === 'purposes'} onClick={() => setPanel('purposes')} />
           <FilterChip label="Tetos" selected={panel === 'budgets'} onClick={() => setPanel('budgets')} />
         </FilterChipRow>
@@ -112,6 +114,8 @@ export function ModelSettingsPage({ client }: { client: EngineClient }) {
           )}
         </PageSection>
       ) : null}
+
+      {panel === 'local' ? <LocalModelsSection client={client} /> : null}
 
       {connection && panel === 'purposes' ? (
         <PurposesSection

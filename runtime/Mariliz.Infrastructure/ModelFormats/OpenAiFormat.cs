@@ -8,8 +8,11 @@ internal sealed class OpenAiFormat : IModelFormat
 {
     public Uri Url(ModelProvider provider, string model) => provider.Endpoint;
 
-    public void Authenticate(HttpRequestMessage request, string key) =>
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+    // O modelo local não tem chave: sem ela não há o que mandar, e um "Bearer" vazio seria um cabeçalho inválido.
+    public void Authenticate(HttpRequestMessage request, string key)
+    {
+        if (key.Length > 0) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+    }
 
     public JsonObject Body(string model, IReadOnlyList<ChatMessage> messages, int maxTokens, bool jsonObject)
     {

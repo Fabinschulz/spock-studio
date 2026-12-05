@@ -1,24 +1,19 @@
 import { readPreference, writePreference } from '@/shared/utils';
 import { useCallback, useMemo, useState } from 'react';
 
-import {
-  DEFAULT_PINNED_SCREENS,
-  MAX_PINNED_SCREENS,
-  PINNABLE_BY_ID,
-  type PinnedScreenId,
-  type PinnableScreen
-} from './pinned-screens';
+import { MAX_PINNED_SCREENS, PINNABLE_BY_ID, type PinnedScreenId, type PinnableScreen } from './pinned-screens';
 
 const STORAGE_KEY = 'spock.pinnedScreens';
 
+/** A barra começa limpa: nada vem fixado até a pessoa escolher. */
 function parseStored(raw: string | null): PinnedScreenId[] {
-  if (!raw) return [...DEFAULT_PINNED_SCREENS];
+  if (!raw) return [];
   try {
     const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [...DEFAULT_PINNED_SCREENS];
+    if (!Array.isArray(parsed)) return [];
     return parsed.filter((id): id is PinnedScreenId => typeof id === 'string' && id in PINNABLE_BY_ID);
   } catch {
-    return [...DEFAULT_PINNED_SCREENS];
+    return [];
   }
 }
 

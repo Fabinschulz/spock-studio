@@ -382,4 +382,100 @@ describe('Banco de dados do projeto', () => {
     expect(screen.getByLabelText('Senha')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Salvar neste computador' })).toBeDisabled();
   });
+
+  describe('estúdio de consulta', () => {
+    const schema = {
+      schema: {
+        tables: [
+          { name: 'clientes', columns: [{ name: 'id', type: 'int', nullable: false, primaryKey: true }] },
+          {
+            name: 'pedidos',
+            columns: [
+              { name: 'id', type: 'int', nullable: false, primaryKey: true },
+              { name: 'cliente_id', type: 'int', nullable: false, primaryKey: false }
+            ]
+          }
+        ],
+        relations: [{ fromTable: 'pedidos', fromColumn: 'cliente_id', toTable: 'clientes', toColumn: 'id' }]
+      }
+    };
+    const rows = {
+      query: {
+        columns: ['id', 'nome'],
+        rows: [
+          [1, 'Ana'],
+          [2, null]
+        ],
+        rowCount: 2,
+        truncated: false
+      }
+    };
+
+    it('lista as tabelas sob o banco e um clique abre as primeiras linhas na consulta', async () => {
+      const user = userEvent.setup();
+      const { client, request } = clientWith({
+        'database.list': [overview([configured])],
+        'database.schema': [schema],
+        'database.query': [rows]
+      });
+      renderPage(client);
+
+      const tables = await screen.findByLabelText('Tabelas de loja');
+      await user.click(await within(tables).findByRole('button', { name: /clientes/ }));
+
+      expect(request).toHaveBeenCalledWith(
+        'database.query',
+        { projectId: project.projectId, id: 'loja', sql: 'SELECT * FROM "clientes" LIMIT 100' },
+        expect.anything()
+      );
+      expect(await screen.findByText('2 linhas')).toBeVisible();
+      expect(screen.getByText('nulo')).toBeVisible();
+      expect(screen.getByLabelText('SQL (somente leitura)')).toHaveValue('SELECT * FROM "clientes" LIMIT 100');
+    });
+
+    it('Ctrl + Enter executa e a consulta vai para os recentes', async () => {
+      const user = userEvent.setup();
+      const { client, request } = clientWith({
+        'database.list': [overview([configured])],
+        'database.schema': [schema],
+        'database.query': [rows]
+      });
+      renderPage(client);
+      const editor = await screen.findByLabelText('SQL (somente leitura)');
+      await screen.findByLabelText('Tabelas de loja');
+
+      await user.click(editor);
+      await user.keyboard('{Control>}{Enter}{/Control}');
+
+      expect(request).toHaveBeenCalledWith(
+        'database.query',
+        { projectId: project.projectId, id: 'loja', sql: 'SELECT 1' },
+        expect.anything()
+      );
+      await user.click(await screen.findByText('Consultas recentes (1)'));
+      expect(screen.getByRole('button', { name: 'SELECT 1' })).toBeVisible();
+    });
+
+    it('sem banco nenhum, a consulta convida a cadastrar e o botão abre o formulário', async () => {
+      const user = userEvent.setup();
+      const { client } = clientWith({ 'database.list': [overview()] });
+      renderPage(client);
+
+      await user.click(await screen.findByRole('button', { name: 'Cadastrar um banco' }));
+
+      expect(await screen.findByLabelText('Credenciais do banco')).toBeVisible();
+    });
+
+    it('o diagrama marca a chave estrangeira com o destino', async () => {
+      const user = userEvent.setup();
+      const { client } = clientWith({ 'database.list': [overview([configured])], 'database.schema': [schema] });
+      renderPage(client);
+      await screen.findByLabelText('Tabelas de loja');
+
+      await user.click(screen.getByRole('button', { name: 'Diagrama' }));
+
+      expect(await screen.findByText('FK → clientes.id')).toBeVisible();
+      expect(screen.getByText('2 tabelas · 1 relações')).toBeVisible();
+    });
+  });
 });

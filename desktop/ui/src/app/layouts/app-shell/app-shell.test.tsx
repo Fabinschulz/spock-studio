@@ -110,12 +110,10 @@ describe('AppShell · áreas', () => {
       'Trabalho',
       'Gestão',
       'Conexões',
-      // Os atalhos fixos (DEFAULT_PINNED_SCREENS) vêm antes de Configurações.
-      'Execuções',
-      'Rotinas',
-      'Para revisar',
       'Configurações'
     ]);
+    // Ferramentas é o menu das telas que se fixam; a barra só ganha links quando a pessoa fixa.
+    expect(within(nav).getByRole('button', { name: 'Ferramentas' })).toBeVisible();
     // O nome à vista é o próprio nome do link: nada fica só com ícone.
     for (const link of links) {
       expect(within(link).getByText(link.textContent!)).toBeVisible();
@@ -127,10 +125,7 @@ describe('AppShell · áreas', () => {
     expect(within(nav).getByRole('link', { name: 'Trabalho' })).toHaveAttribute('href', '/pedido');
     expect(within(nav).getByRole('link', { name: 'Gestão' })).toHaveAttribute('href', '/portfolio');
     expect(within(nav).getByRole('link', { name: 'Conexões' })).toHaveAttribute('href', '/conexoes');
-    expect(within(nav).getByRole('link', { name: 'Configurações' })).toHaveAttribute(
-      'href',
-      '/configuracoes/diagnostico'
-    );
+    expect(within(nav).getByRole('link', { name: 'Configurações' })).toHaveAttribute('href', '/configuracoes/geral');
   });
 
   it('no início não há painel de área: a tela é toda da entrada de pedidos', () => {
@@ -149,6 +144,7 @@ describe('AppShell · áreas', () => {
     expect(within(panel).getAllByRole('link').map(labelOf)).toEqual([
       'Resumo do projeto',
       'Regras e assistentes',
+      'Banco de dados',
       'Conhecimento',
       'Segurança',
       'Revisão de código',
@@ -220,7 +216,7 @@ describe('AppShell · áreas', () => {
 
       await act(async () => finish(project));
       expect(notice()).not.toBeInTheDocument();
-      await waitFor(() => expect(within(areaPanel('Projeto')).getAllByRole('link')).toHaveLength(7));
+      await waitFor(() => expect(within(areaPanel('Projeto')).getAllByRole('link')).toHaveLength(8));
     });
 
     it.each([
@@ -260,6 +256,7 @@ describe('AppShell · áreas', () => {
       'Infraestrutura',
       'Resumo do projeto',
       'Regras e assistentes',
+      'Banco de dados',
       'Conhecimento',
       'Segurança',
       'Revisão de código',
@@ -281,7 +278,7 @@ describe('AppShell · áreas', () => {
     await userEvent.click(screen.getByRole('button', { name: 'escolher' }));
 
     const panel = areaPanel('Projeto');
-    await waitFor(() => expect(within(panel).getAllByRole('link')).toHaveLength(7));
+    await waitFor(() => expect(within(panel).getAllByRole('link')).toHaveLength(8));
     expect(within(panel).queryByText('Depois de abrir um projeto')).not.toBeInTheDocument();
   });
 
@@ -329,6 +326,7 @@ describe('AppShell · áreas', () => {
           'Infraestrutura',
           'Resumo do projeto',
           'Regras e assistentes',
+          'Banco de dados',
           'Conhecimento',
           'Segurança',
           'Revisão de código',
@@ -349,7 +347,7 @@ describe('AppShell · áreas', () => {
       [
         '/configuracoes/diagnostico',
         'Configurações',
-        ['Diagnóstico', 'Notificações', 'Idioma', 'Atualizações', 'Sobre']
+        ['Geral', 'Idioma', 'Notificações', 'Atualizações', 'Diagnóstico', 'Sobre', 'Voltar ao Spock']
       ]
     ];
     for (const [route, name, items] of cases) {

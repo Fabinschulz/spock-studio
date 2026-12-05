@@ -1,10 +1,11 @@
 import { useProjectSelectionContext } from '@/features/project-selection';
 import { Disclosure } from '@/shared/components';
 import { areaLabel, itemLabel, useLocale } from '@/shared/i18n';
+import { pathTo } from '@/shared/routing';
 import { cn } from '@/shared/utils';
-import { Button } from '@mariliz/ui-kit';
+import { ArrowLeftIcon, Button } from '@mariliz/ui-kit';
 import { useId, type KeyboardEvent } from 'react';
-import { useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import styles from './AppShell.module.scss';
 import { NavEntry } from './NavEntry';
 import { itemHolds, type NavArea, type NavItem } from './navigation';
@@ -68,7 +69,12 @@ export function AreaPanel({ area, badges, overlay, onDismiss }: AreaPanelProps) 
           </Button>
         </div>
       ) : null}
-      <NavList items={ready} />
+      {groupsOf(ready).map(({ title, items: group }) => (
+        <section key={title ?? 'sem-grupo'} className={styles.panelGroup}>
+          {title ? <p className={styles.panelGroupTitle}>{title}</p> : null}
+          <NavList items={group} label={title} />
+        </section>
+      ))}
       {waiting.length > 0 ? (
         <Disclosure
           key={waiting.some((item) => itemHolds(item, pathname)) ? 'aberta' : 'recolhida'}
@@ -79,13 +85,31 @@ export function AreaPanel({ area, badges, overlay, onDismiss }: AreaPanelProps) 
           <NavList items={waiting} />
         </Disclosure>
       ) : null}
+      {/* Configurações é um lugar à parte: dali se volta ao trabalho com um clique. */}
+      {area.id === 'settings' ? (
+        <Link to={pathTo('home')} className={styles.panelBack}>
+          <ArrowLeftIcon fontSize="small" aria-hidden="true" />
+          <span>Voltar ao Spock</span>
+        </Link>
+      ) : null}
     </nav>
   );
 }
 
-function NavList({ items }: { items: readonly NavItem[] }) {
+/** Itens seguidos do mesmo grupo formam uma seção; sem grupo, a lista é uma só e sem título. */
+function groupsOf(items: readonly NavItem[]): { title?: string; items: NavItem[] }[] {
+  const groups: { title?: string; items: NavItem[] }[] = [];
+  for (const item of items) {
+    const last = groups[groups.length - 1];
+    if (last && last.title === item.group) last.items.push(item);
+    else groups.push({ title: item.group, items: [item] });
+  }
+  return groups;
+}
+
+function NavList({ items, label }: { items: readonly NavItem[]; label?: string }) {
   return (
-    <ul className={styles.nav} role="list">
+    <ul className={styles.nav} role="list" aria-label={label}>
       {items.map((item) => (
         <li key={item.id}>
           <NavEntry item={item} />

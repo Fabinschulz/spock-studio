@@ -1,3 +1,5 @@
+using Mariliz.Application.Models.Local;
+
 namespace Mariliz.Application.Models;
 
 public sealed record ModelOption(string Id, string Name);
@@ -59,7 +61,16 @@ public static class ModelProviders
         ModelCompatibleGateways.Default.DefaultModel,
         ModelCompatibleGateways.Default.Models);
 
+    // Fora de `All` de propósito: não tem chave, então nunca aparece como provedor a conectar nem entra no cofre. Só o ModelGateway o usa,
+    // quando há um modelo local em uso, e o transporte o aceita pelo endereço fixo do motor em loopback (ByEndpoint).
+    public static readonly ModelProvider Local = new("local", "Modelo local", LocalEngines.Ollama.ChatEndpoint, "", []);
+
     public static IReadOnlyList<ModelProvider> All { get; } = [OpenAi, Anthropic, Google, Compatible];
+
+    public static bool IsLocal(string? id) => string.Equals(id, Local.Id, StringComparison.Ordinal);
+
+    public static ModelProvider LocalWith(LocalModelSpec model) =>
+        Local with { DefaultModel = model.Ref, Models = [new ModelOption(model.Ref, model.Name)] };
 
     // Antes de haver escolha só havia a OpenAI.
     public static ModelProvider Default => OpenAi;
@@ -78,9 +89,10 @@ public static class ModelProviders
             && string.Equals(endpoint.AbsolutePath, provider.Endpoint.AbsolutePath, StringComparison.Ordinal));
         if (known is not null) return known;
 
-        return ModelCompatibleGateways.ByEndpoint(endpoint) is { } gateway
-            ? Compatible with { Endpoint = gateway.Endpoint, DefaultModel = gateway.DefaultModel, Models = gateway.Models }
-            : null;
+        if (ModelCompatibleGateways.ByEndpoint(endpoint) is { } gateway)
+            return Compatible with { Endpoint = gateway.Endpoint, DefaultModel = gateway.DefaultModel, Models = gateway.Models };
+
+        return LocalEngines.ByEndpoint(endpoint) is null ? null : Local;
     }
 
     // O identificador de um modelo é de um provedor só: é por ele que se sabe com quem falar.

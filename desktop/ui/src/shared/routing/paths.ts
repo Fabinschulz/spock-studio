@@ -32,6 +32,7 @@ export const paths = {
   connectionsModels: '/conexoes/modelos',
   settings: '/configuracoes',
   settingsAi: '/configuracoes/ia',
+  settingsGeneral: '/configuracoes/geral',
   settingsDiagnostics: '/configuracoes/diagnostico',
   settingsNotifications: '/configuracoes/notificacoes',
   settingsLanguage: '/configuracoes/idioma',

@@ -20,6 +20,7 @@ using Mariliz.Application.Management.Assistant;
 using Mariliz.Application.Management.Investigation;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Models;
+using Mariliz.Application.Models.Local;
 using Mariliz.Application.Permissions;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Reporting;
@@ -102,7 +103,8 @@ public sealed class EngineSession
         Mariliz.Application.Settings.IUpdatePreferenceStore? updatePrefs = null,
         Mariliz.Application.Settings.UpdateChecker? updates = null,
         IErrorReporter? errors = null,
-        ProjectMapService? knowledgeMap = null)
+        ProjectMapService? knowledgeMap = null,
+        LocalModelService? localModels = null)
     {
         _engineVersion = engineVersion;
         _errors = errors ?? NullErrorReporter.Instance;
@@ -119,6 +121,7 @@ public sealed class EngineSession
             _workflows,
             runs is null ? null : new RunRequestHandler(runs),
             models is null ? null : new ModelRequestHandler(models),
+            localModels is null ? null : new LocalModelRequestHandler(localModels),
             _integrations,
             management is null ? null : new ManagementRequestHandler(management, assistant, reports, investigation, portfolioAssistant),
             decisions is null ? null : new DecisionRequestHandler(decisions),

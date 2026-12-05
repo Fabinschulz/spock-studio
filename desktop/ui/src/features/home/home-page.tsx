@@ -19,8 +19,7 @@ import { Button } from '@mariliz/ui-kit';
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
-import { HomeContextLinks } from './home-context-links';
-import { HomeQuickActions } from './home-quick-actions';
+import { HomeExplore, type HomeArea } from './explore';
 import { Hero } from './hero';
 import styles from './home-page.module.scss';
 import { journeysFor, type Journey } from './journey-grid';
@@ -51,9 +50,11 @@ interface HomePageProps {
   client: EngineClient;
   /** Telas que combinam com o texto da entrada de pedidos; quem conhece o menu é a camada de cima. */
   findShortcuts?: (text: string) => readonly ComposerShortcut[];
+  /** As áreas do menu para o diretório "Explorar o Spock"; sem elas o bloco não aparece. */
+  areas?: readonly HomeArea[];
 }
 
-export function HomePage({ client, findShortcuts }: HomePageProps) {
+export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
   const navigate = useNavigate();
   const { selected, recents, pick, error } = useProjectSelectionContext();
   const engine = useEngineStatus();
@@ -180,13 +181,6 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
           </InlineNotice>
         ) : null}
 
-        <SpockCapabilitiesGrid
-          capabilities={capabilitiesFor(capabilityContext)}
-          onActivate={(capability) => void activateCapability(capability)}
-        />
-        <HomeQuickActions />
-        <HomeContextLinks hasProject={selected !== null} />
-
         <div className={styles.composer}>
           <RequestComposer
             prefill={prefill}
@@ -214,6 +208,14 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
               onDismiss={boot.dismiss}
             />
           ) : null}
+        </div>
+
+        <SpockCapabilitiesGrid
+          capabilities={capabilitiesFor(capabilityContext)}
+          onActivate={(capability) => void activateCapability(capability)}
+        />
+
+        <div className={styles.secondary}>
           {bootApi && selected ? (
             <RecentBoots
               api={bootApi}
@@ -224,9 +226,6 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
               onOpen={openBoot}
             />
           ) : null}
-        </div>
-
-        <div className={styles.secondary}>
           {nextStep && !showFullChecklist ? (
             <NextStepCard
               step={nextStep}
@@ -248,6 +247,8 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
           {engineReady ? <RecentActivity client={client} /> : null}
           <RecentShortcuts />
         </div>
+
+        <HomeExplore areas={areas} hasProject={selected !== null} />
       </div>
     </div>
   );
