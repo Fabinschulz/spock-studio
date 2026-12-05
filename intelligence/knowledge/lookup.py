@@ -57,6 +57,8 @@ def _graph(request: SearchRequest) -> dict:
     root, project = request.knowledge_root, request.project_id
     if request.graph_op == "summary":
         return graph.summary(root, project)
+    if request.graph_op == "snapshot":
+        return graph.snapshot(root, project, request.graph_paths[0] if request.graph_paths else None)
     if request.graph_op == "depends":
         return {"depends": graph.depends(root, project, list(request.graph_paths))}
     return {"neighbors": {path: graph.neighbors(root, project, path, NEIGHBORS_PER_PATH) for path in request.graph_paths}}

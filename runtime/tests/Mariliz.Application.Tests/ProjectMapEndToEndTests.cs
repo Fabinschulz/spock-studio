@@ -76,6 +76,18 @@ public class ProjectMapEndToEndTests
                 ["params"] = new JsonObject { ["projectId"] = ProjectId }
             }.ToJsonString()).Response["result"]!.AsObject();
 
+        public JsonObject Graph(string? module = null) => GraphResponse(module)["result"]!.AsObject();
+
+        public JsonObject GraphResponse(string? module = null)
+        {
+            var args = new JsonObject { ["projectId"] = ProjectId };
+            if (module is not null) args["module"] = module;
+            return Session.Handle(new JsonObject
+            {
+                ["v"] = 1, ["kind"] = "request", ["id"] = "t", ["method"] = ProtocolMethods.EngineeringKnowledgeGraph, ["params"] = args
+            }.ToJsonString()).Response;
+        }
+
         public void Dispose()
         {
             Runtime.ShutdownAsync().GetAwaiter().GetResult();
@@ -140,6 +152,61 @@ public class ProjectMapEndToEndTests
         Assert.Equal("upToDate", again.Outcome);
 
         Golden("knowledge-map.json", map, s.ProjectId, head[..10]);
+
+        // O mapa da tela sai do mesmo índice: os módulos, o que liga um ao outro e a evidência de cada um.
+        var overview = s.Graph();
+        Assert.Equal("read", overview["state"]!.GetValue<string>());
+        Assert.Null(overview["module"]);
+        var modules = overview["overview"]!["modules"]!.AsArray().ToDictionary(item => item!["id"]!.GetValue<string>(), item => item!.AsObject());
+        Assert.Equal(["legado", "src/Loja", "tests", "web/src"], modules.Keys.Order());
+        Assert.Equal((2, 1), (modules["src/Loja"]["files"]!.GetValue<int>(), modules["src/Loja"]["internal"]!.GetValue<int>()));
+        Assert.Equal(1, modules["legado"]["unmapped"]!.GetValue<int>());
+        Assert.Equal(2, modules["src/Loja"]["commits"]!.GetValue<int>());
+        Assert.Equal(2, modules["src/Loja"]["anchored"]!.GetValue<int>());
+        var link = Assert.Single(overview["overview"]!["links"]!.AsArray());
+        Assert.Equal(("tests", "src/Loja", "tests", 1), (link!["source"]!.GetValue<string>(), link["target"]!.GetValue<string>(), link["kind"]!.GetValue<string>(), link["count"]!.GetValue<int>()));
+        Golden("knowledge-graph-overview.json", overview, s.ProjectId, head[..10]);
+
+        var detail = s.Graph("src/Loja");
+        Assert.Equal("read", detail["state"]!.GetValue<string>());
+        var module = detail["module"]!.AsObject();
+        Assert.Equal((2, false), (module["members"]!.GetValue<int>(), module["truncated"]!.GetValue<bool>()));
+        Assert.Equal(["src/Loja/Pedidos/Fechamento.cs", "src/Loja/Frete/Tabela.cs"], module["files"]!.AsArray().Select(item => item!["path"]!.GetValue<string>()));
+        Assert.Equal(2, module["files"]![0]!["commits"]!.GetValue<int>());
+        var arriving = Assert.Single(module["external"]!.AsArray());
+        Assert.Equal(("tests", "in"), (arriving!["module"]!.GetValue<string>(), arriving["direction"]!.GetValue<string>()));
+        Golden("knowledge-graph-module.json", detail, s.ProjectId, head[..10]);
+
+        // Nada de pessoa no que a tela lê: o mapa não traz texto de arquivo, autor nem a chave privada que ficou de fora.
+        var graphText = overview.ToJsonString() + detail.ToJsonString();
+        foreach (var personal in new[] { "Fulano", "example.com", "id_rsa_loja" }) Assert.DoesNotContain(personal, graphText);
+    }
+
+    [Fact]
+    public void Sem_a_inteligencia_local_ligada_o_mapa_da_tela_diz_indisponivel_e_nao_liga_o_python()
+    {
+        using var s = new Setup();
+
+        foreach (var graph in new[] { s.Graph(), s.Graph("src") })
+        {
+            Assert.Equal("unavailable", graph["state"]!.GetValue<string>());
+            Assert.Null(graph["overview"]);
+            Assert.Null(graph["module"]);
+        }
+
+        Assert.NotEqual("ready", s.Runtime.Probe());
+    }
+
+    [Fact]
+    public void O_modulo_pedido_e_recusado_quando_sai_do_projeto()
+    {
+        using var s = new Setup();
+
+        foreach (var bad in new[] { "..", "a/../b", "a\\b", new string('x', 501) })
+        {
+            var response = s.GraphResponse(bad);
+            Assert.Equal("INVALID_ARGUMENT", response["error"]!["code"]!.GetValue<string>());
+        }
     }
 
     [Fact]
@@ -158,6 +225,8 @@ public class ProjectMapEndToEndTests
     {
         var text = result.ToJsonString().Replace(projectId, "p-000000000001").Replace(head, "0123456789");
         text = Regex.Replace(text, "\"readAt\":\"[^\"]+\"", "\"readAt\":\"2026-12-04T09:00:00+00:00\"");
+        // O índice grava a hora real da indexação: na fixture ela é fixa, para a comparação não depender do relógio.
+        text = Regex.Replace(text, "\"indexedAt\":\"[^\"]+\"", "\"indexedAt\":\"2026-12-04T09:00:00+00:00\"");
         var pretty = JsonNode.Parse(text)!.ToJsonString(new JsonSerializerOptions
         {
             WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping

@@ -5,6 +5,7 @@ import {
   harnessCatalogSchema,
   harnessRevisionsSchema,
   harnessStatusSchema,
+  knowledgeGraphSchema,
   knowledgeMapSchema,
   knowledgeRefreshSchema,
   knowledgeRefreshStatusSchema,
@@ -19,6 +20,7 @@ import {
   type HarnessCatalog,
   type HarnessRevisions,
   type HarnessStatus,
+  type KnowledgeGraph,
   type KnowledgeMap,
   type KnowledgeRefresh,
   type KnowledgeRefreshStatus,
@@ -52,6 +54,15 @@ export async function refreshProfile(client: EngineClient, projectId: string): P
 /** O índice só é consultado se a inteligência local já estiver ligada. */
 export function readKnowledge(client: EngineClient, projectId: string): Promise<ProjectKnowledge> {
   return client.request('engineering.knowledge', { projectId }, projectKnowledgeSchema);
+}
+
+/** O mapa para a cena: sem `module`, os módulos; com ele, os arquivos do módulo (`.` é a raiz). */
+export function readKnowledgeGraph(client: EngineClient, projectId: string, module?: string): Promise<KnowledgeGraph> {
+  return client.request(
+    'engineering.knowledge.graph',
+    module === undefined ? { projectId } : { projectId, module },
+    knowledgeGraphSchema
+  );
 }
 
 /** Só lê o índice: com a inteligência local desligada, o motor responde `unavailable` sem ligá-la. */

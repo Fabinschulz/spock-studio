@@ -14,7 +14,7 @@ def _source(path: str, text: str, digest: str = "a", **links: list[str]) -> dict
     return {"path": path, "hash": digest * 64, "text": text, **links}
 
 
-class MapQueryTests(unittest.TestCase):
+class _MapIndex(unittest.TestCase):
     SOURCES = [
         _source("src/Loja/Frete/Tabela.cs", "namespace Loja.Frete;\n\npublic class Tabela\n{\n    public int Padrao => 1;\n}\n", "1"),
         _source("src/Loja/Pedidos/Fechamento.cs",
@@ -45,6 +45,8 @@ class MapQueryTests(unittest.TestCase):
         self.assertTrue(reply["indexed"])
         return reply["graph"]
 
+
+class MapQueryTests(_MapIndex):
     def test_o_resumo_conta_arquivos_relacoes_por_tipo_e_linguagens_sem_extrator(self) -> None:
         summary = self._ask("summary")
 
@@ -115,6 +117,117 @@ class MapQueryTests(unittest.TestCase):
                             {"op": "depends", "paths": ["a\\b"]}, {"op": "depends", "paths": [f"a{n}" for n in range(101)]}, "neighbors"):
             with self.assertRaises(ContractError, msg=str(graph_field)):
                 parse_search({**base, "graph": graph_field})
+
+
+class SnapshotTests(_MapIndex):
+    """O mapa para a tela, em dois níveis, sobre os mesmos arquivos das consultas por caminho."""
+
+    def _modules(self) -> dict[str, dict]:
+        return {item["id"]: item for item in self._ask("snapshot")["modules"]}
+
+    def test_a_visao_geral_traz_os_modulos_com_arquivos_linguagens_sem_extrator_e_relacoes_dentro(self) -> None:
+        modules = self._modules()
+
+        self.assertEqual({"src/Loja", "tests", "web/src", "legado", "scripts", "docs"}, set(modules))
+        self.assertEqual((2, 1, 0), (modules["src/Loja"]["files"], modules["src/Loja"]["internal"], modules["src/Loja"]["unmapped"]))
+        self.assertEqual((2, 1), (modules["web/src"]["files"], modules["web/src"]["internal"]))
+        self.assertEqual((2, 2), (modules["legado"]["files"], modules["legado"]["unmapped"]))
+        self.assertEqual((1, 1), (modules["scripts"]["files"], modules["scripts"]["unmapped"]))
+        # Os módulos maiores primeiro, e o desempate pelo nome.
+        self.assertEqual(["legado", "src/Loja", "web/src"], [item["id"] for item in self._ask("snapshot")["modules"]][:3])
+
+    def test_a_relacao_entre_modulos_conta_os_pares_de_arquivos_e_deixa_a_interna_de_fora(self) -> None:
+        graph_ = self._ask("snapshot")
+
+        self.assertEqual([{"source": "tests", "target": "src/Loja", "kind": "tests", "count": 1}], graph_["links"])
+        self.assertEqual(0, graph_["linksCut"])
+
+    def test_a_visao_geral_conta_a_evidencia_por_modulo_sem_contar_documentos_do_motor_como_arquivo(self) -> None:
+        rag.sync(self.root, PROJECT, [
+            *self.SOURCES,
+            _source("@activity/abc.md", "# Commit abc\nData: 2026-01-02\n", "c", touches=["src/Loja/Frete/Tabela.cs", "src/Loja/Pedidos/Fechamento.cs"]),
+            _source("@analysis/visao-geral.md", "# Violacoes\n", "a", violates=["src/Loja/Pedidos/Fechamento.cs"]),
+            _source("@run/ex-1.md", "# Execucao\n", "d", anchors=["web/src/servico/frete.ts"]),
+            _source("@external/github/pr-7.md", "# PR 7\n", "b", changes=["web/src/servico/frete.ts"]),
+        ])
+        rag.sync(self.root, PROJECT, [_source("@activity/abc.md", "# Commit abc\nData: 2026-01-02\n", "c",
+                                              touches=["src/Loja/Frete/Tabela.cs", "src/Loja/Pedidos/Fechamento.cs"])], scope="activity")
+
+        modules = self._modules()
+
+        self.assertEqual((1, 1, 0, 0), tuple(modules["src/Loja"][name] for name in ("commits", "violations", "anchored", "pullRequests")))
+        self.assertEqual((0, 0, 1, 1), tuple(modules["web/src"][name] for name in ("commits", "violations", "anchored", "pullRequests")))
+        self.assertNotIn("@analysis", modules)
+        self.assertEqual(9, sum(item["files"] for item in modules.values()))
+
+    def test_o_modulo_traz_os_arquivos_por_grau_as_relacoes_dentro_e_o_que_chega_de_fora(self) -> None:
+        detail = self._ask("snapshot", "src/Loja")
+
+        self.assertEqual(("src/Loja", 2, False), (detail["module"], detail["members"], detail["truncated"]))
+        self.assertEqual(["src/Loja/Pedidos/Fechamento.cs", "src/Loja/Frete/Tabela.cs"], [item["path"] for item in detail["files"]])
+        self.assertEqual([2, 1], [item["degree"] for item in detail["files"]])
+        self.assertEqual([{"source": "src/Loja/Pedidos/Fechamento.cs", "target": "src/Loja/Frete/Tabela.cs", "kind": "uses"}], detail["links"])
+        self.assertEqual(
+            [{"file": "src/Loja/Pedidos/Fechamento.cs", "module": "tests", "kind": "tests", "direction": "in", "count": 1}],
+            detail["external"],
+        )
+        self.assertFalse(any(item["test"] or item["unmapped"] for item in detail["files"]))
+
+    def test_o_modulo_diz_para_onde_os_arquivos_dele_apontam_fora_dele(self) -> None:
+        detail = self._ask("snapshot", "tests")
+
+        self.assertEqual(
+            [{"file": "tests/Loja.Tests/FechamentoTests.cs", "module": "src/Loja", "kind": "tests", "direction": "out", "count": 1}],
+            detail["external"],
+        )
+        self.assertTrue(detail["files"][0]["test"])
+
+    def test_o_arquivo_traz_a_propria_evidencia_e_a_marca_de_sem_extrator(self) -> None:
+        rag.sync(self.root, PROJECT, [
+            *self.SOURCES,
+            _source("@analysis/visao-geral.md", "# Violacoes\n", "a", violates=["legado/util.go"]),
+        ])
+
+        files = {item["path"]: item for item in self._ask("snapshot", "legado")["files"]}
+
+        self.assertEqual((1, True), (files["legado/util.go"]["violations"], files["legado/util.go"]["unmapped"]))
+        self.assertEqual((0, True), (files["legado/relatorio.go"]["violations"], files["legado/relatorio.go"]["unmapped"]))
+
+    def test_os_arquivos_da_raiz_tem_nome_proprio_e_modulo_desconhecido_volta_vazio(self) -> None:
+        rag.sync(self.root, PROJECT, [*self.SOURCES, _source("setup.py", "x = 1\n", "f")])
+
+        self.assertIn(".", self._modules())
+        self.assertEqual(["setup.py"], [item["path"] for item in self._ask("snapshot", ".")["files"]])
+        empty = self._ask("snapshot", "nao/existe")
+        self.assertEqual((0, [], []), (empty["members"], empty["files"], empty["external"]))
+
+    def test_o_modulo_grande_entrega_so_os_de_maior_grau_e_diz_quantos_tem(self) -> None:
+        many = [_source(f"big/f{n:03}.py", "x = 1\n", f"{n:x}") for n in range(graph.MAX_SNAPSHOT_FILES + 5)]
+        for n, item in enumerate(many):
+            item["hash"] = f"{n:064x}"
+        hub = _source("big/hub.py", "from f001 import x\n", "9")
+        rag.sync(self.root, PROJECT, [*self.SOURCES, *many, hub])
+
+        detail = self._ask("snapshot", "big")
+
+        self.assertEqual((graph.MAX_SNAPSHOT_FILES + 6, True, graph.MAX_SNAPSHOT_FILES), (detail["members"], detail["truncated"], len(detail["files"])))
+        shown = {item["path"] for item in detail["files"]}
+        self.assertTrue({"big/hub.py", "big/f001.py"} <= shown)
+        self.assertTrue(all(link["source"] in shown and link["target"] in shown for link in detail["links"]))
+
+    def test_projeto_sem_indice_nao_tem_mapa_nem_cria_arquivo(self) -> None:
+        with tempfile.TemporaryDirectory() as empty:
+            self.assertEqual({"module": None, "modules": [], "links": [], "linksCut": 0}, graph.snapshot(empty, PROJECT))
+            self.assertEqual(0, graph.snapshot(empty, PROJECT, "src")["members"])
+            self.assertFalse(rag._index_file(empty, PROJECT).exists())
+
+    def test_o_pedido_do_mapa_aceita_zero_ou_um_modulo_e_recusa_mais_que_isso(self) -> None:
+        base = {"schema": "ai.knowledge.search.v1", "projectId": PROJECT, "query": "mapa", "knowledgeRoot": self.root, "limit": 1}
+        self.assertEqual(("snapshot", ()), (parse_search({**base, "graph": {"op": "snapshot"}}).graph_op, parse_search({**base, "graph": {"op": "snapshot"}}).graph_paths))
+        self.assertEqual(("src/Loja",), parse_search({**base, "graph": {"op": "snapshot", "paths": ["src/Loja"]}}).graph_paths)
+        for paths in (["a", "b"], ["../fora"], ["a\\b"]):
+            with self.assertRaises(ContractError, msg=str(paths)):
+                parse_search({**base, "graph": {"op": "snapshot", "paths": paths}})
 
 
 class LinkEdgesTests(unittest.TestCase):
