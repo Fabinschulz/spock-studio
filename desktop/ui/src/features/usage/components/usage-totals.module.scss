@@ -1,25 +1,41 @@
-.figures {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4) var(--space-5);
+.ledger {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
   margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (max-width: 52rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-.figure {
+.card {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  min-height: 4.5rem;
+  padding: var(--space-3);
+}
 
-  dt {
-    color: var(--color-text-muted);
-  }
+.label {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
 
-  dd {
-    order: -1;
-    margin: 0;
-    font-size: 1.75rem;
-    font-weight: 600;
-    line-height: 1.1;
-    font-variant-numeric: tabular-nums;
-  }
+.value {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.danger {
+  color: var(--color-danger-text);
 }

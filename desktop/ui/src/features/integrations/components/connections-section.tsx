@@ -1,9 +1,18 @@
 import { runningOn, useAction, useReturnFocus } from '@/shared/hooks';
 import type { Connection, ConnectionReach, IntegrationCatalog } from '@/shared/schema';
-import { Button } from '@mariliz/ui-kit';
-import { useState } from 'react';
+import { Button, TextField } from '@mariliz/ui-kit';
+import { useMemo, useState } from 'react';
 
-import { CatalogCard, EmptyState, ErrorState, PageSection, SuccessState } from '@/shared/components';
+import {
+  CatalogCard,
+  EmptyState,
+  ErrorState,
+  FilterChip,
+  FilterChipRow,
+  FilterToolbar,
+  PageSection,
+  SuccessState
+} from '@/shared/components';
 import styles from '../integrations-page.module.scss';
 import type { IntegrationApi } from '../service/integration-api';
 import { guideFor } from '../domain/connector-guide';
@@ -19,22 +28,58 @@ interface ConnectionsSectionProps {
   onChanged: () => void;
 }
 
+const CONNECTOR_FOCUS: Record<string, 'codigo' | 'gestao'> = {
+  github: 'codigo',
+  jira: 'gestao'
+};
+
+type CatalogFilter = 'todas' | 'codigo' | 'gestao';
+
 export function ConnectionsSection({ api, catalog, connections, reach, onChanged }: ConnectionsSectionProps) {
   const { busy, error, notice, running, run } = useAction(onChanged);
   const [adding, setAdding] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [catalogFilter, setCatalogFilter] = useState<CatalogFilter>('todas');
   const triggerRef = useReturnFocus(adding);
   const addingConnector = catalog.connectors.find((connector) => connector.provider === adding);
   // A mensagem vai para a linha da conexão que agiu; se a linha já não existe (removida) ou a ação não é de uma linha
   // (conectar), fica na seção.
   const rowOwnsNotice = notice?.target !== undefined && connections.some((entry) => entry.id === notice.target);
 
+  const marketplace = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    return catalog.connectors.filter((connector) => {
+      const focus = CONNECTOR_FOCUS[connector.provider] ?? 'gestao';
+      if (catalogFilter !== 'todas' && focus !== catalogFilter) return false;
+      if (needle.length === 0) return true;
+      return connector.name.toLowerCase().includes(needle) || connector.provider.includes(needle);
+    });
+  }, [catalog.connectors, catalogFilter, search]);
+
   return (
     <PageSection title="Conexões" description="Credencial de uma conta. O acesso aos dados fica no vínculo do projeto.">
+      <FilterToolbar>
+        <TextField
+          label="Buscar ferramenta"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="GitHub, Jira…"
+        />
+        <FilterChipRow aria-label="Categorias">
+          <FilterChip label="Todas" selected={catalogFilter === 'todas'} onClick={() => setCatalogFilter('todas')} />
+          <FilterChip label="Código" selected={catalogFilter === 'codigo'} onClick={() => setCatalogFilter('codigo')} />
+          <FilterChip label="Gestão" selected={catalogFilter === 'gestao'} onClick={() => setCatalogFilter('gestao')} />
+        </FilterChipRow>
+      </FilterToolbar>
       {connections.length === 0 ? (
-        <EmptyState>
-          Você ainda não conectou nenhuma ferramenta. Escolha uma abaixo: o Spock Studio explica como pegar a
-          credencial.
-        </EmptyState>
+        <div className={styles.guide} aria-labelledby="connections-start">
+          <p id="connections-start" className={styles.guideTitle}>
+            Comece por aqui
+          </p>
+          <p className={styles.sectionLead}>
+            Escolha uma ferramenta abaixo. O Spock explica como obter a credencial e guarda tudo só neste computador.
+          </p>
+        </div>
       ) : null}
       <ul className={styles.rows}>
         {connections.map((connection) => (
@@ -97,7 +142,12 @@ export function ConnectionsSection({ api, catalog, connections, reach, onChanged
         />
       ) : (
         <ul className={styles.cards} aria-label="Ferramentas que você pode conectar">
-          {catalog.connectors.map((connector) => (
+          {marketplace.length === 0 ? (
+            <li>
+              <EmptyState>Nenhuma ferramenta corresponde ao filtro.</EmptyState>
+            </li>
+          ) : null}
+          {marketplace.map((connector) => (
             <li key={connector.provider}>
               <CatalogCard
                 title={connector.name}

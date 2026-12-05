@@ -1,5 +1,6 @@
 import { useAgentInstalled } from '@/features/agents';
 import {
+  ASK_STARTERS,
   RequestComposer,
   type AskKind,
   type AskStarter,
@@ -18,10 +19,13 @@ import { Button } from '@mariliz/ui-kit';
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
-import { CapabilityCards } from './capability-cards';
+import { HomeContextLinks } from './home-context-links';
+import { HomeQuickActions } from './home-quick-actions';
 import { Hero } from './hero';
 import styles from './home-page.module.scss';
-import { JourneyGrid, journeysFor, type Journey } from './journey-grid';
+import { journeysFor, type Journey } from './journey-grid';
+import { capabilitiesFor, type SpockCapability } from './spock-capabilities/capabilities';
+import { SpockCapabilitiesGrid } from './spock-capabilities/spock-capabilities-grid';
 import { RecentActivity } from './recent-activity';
 import {
   countDone,
@@ -67,6 +71,36 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
   // O cartão só preenche a entrada: enviar continua sendo uma ação da pessoa, na própria entrada.
   const pickStarter = (starter: AskStarter) =>
     setPrefill((previous) => ({ nonce: (previous?.nonce ?? 0) + 1, text: starter.example, kind: starter.kind }));
+
+  const capabilityContext = {
+    hasProject: selected !== null,
+    hasRecents: recents.length > 0
+  };
+
+  const activateCapability = async (capability: SpockCapability) => {
+    const action = capability.action;
+    if (action.type === 'pickProject') {
+      await pickAndConfigure();
+      return;
+    }
+    if (action.type === 'starter') {
+      const starter = ASK_STARTERS.find((entry) => entry.kind === action.kind);
+      if (starter) pickStarter(starter);
+      return;
+    }
+    if (action.type === 'journey') {
+      const journey = journeysFor(capabilityContext).find((entry) => entry.id === action.id);
+      if (journey) await startJourney(journey);
+      return;
+    }
+    if (action.type === 'navigate') {
+      if (action.needsProject && !selected) {
+        const project = await pick();
+        if (!project) return;
+      }
+      navigate(action.to);
+    }
+  };
 
   const startJourney = async (journey: Journey) => {
     const project = journey.needsProject ? (selected ?? (await pick())) : selected;
@@ -136,7 +170,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
 
   return (
     <div className={styles.page}>
-      <div className={styles.main}>
+      <div className={styles.canvas}>
         <Hero projectName={selected?.displayName ?? null} meta={heroMeta} />
 
         <ErrorReportingNotice />
@@ -146,7 +180,14 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
           </InlineNotice>
         ) : null}
 
-        <div className={styles.focus}>
+        <SpockCapabilitiesGrid
+          capabilities={capabilitiesFor(capabilityContext)}
+          onActivate={(capability) => void activateCapability(capability)}
+        />
+        <HomeQuickActions />
+        <HomeContextLinks hasProject={selected !== null} />
+
+        <div className={styles.composer}>
           <RequestComposer
             prefill={prefill}
             findShortcuts={findShortcuts}
@@ -185,23 +226,7 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
           ) : null}
         </div>
 
-        <CapabilityCards onPick={pickStarter} />
-        <JourneyGrid
-          journeys={journeysFor({ hasProject: selected !== null, hasRecents: recents.length > 0 })}
-          onStartJourney={(journey) => void startJourney(journey)}
-        />
-
-        {setupPending && setupGuide === 'hidden' ? (
-          <p className={styles.restore}>
-            <Button variant="text" color="inherit" size="small" onClick={showSetup}>
-              Mostrar os primeiros passos
-            </Button>
-          </p>
-        ) : null}
-      </div>
-
-      {/* O que pede atenção ou ajuda a decidir o próximo passo: ao lado em janela larga, depois do pedido em janela estreita. */}
-      <div className={styles.side}>
+        <div className={styles.secondary}>
         {nextStep && !showFullChecklist ? (
           <NextStepCard
             step={nextStep}
@@ -213,8 +238,16 @@ export function HomePage({ client, findShortcuts }: HomePageProps) {
         {showFullChecklist ? (
           <SetupChecklist status={setup} onPickProject={() => void pickAndConfigure()} onDismiss={dismissSetup} />
         ) : null}
+        {setupPending && setupGuide === 'hidden' ? (
+          <p className={styles.restore}>
+            <Button variant="text" color="inherit" size="small" onClick={showSetup}>
+              Mostrar os primeiros passos
+            </Button>
+          </p>
+        ) : null}
         {engineReady ? <RecentActivity client={client} /> : null}
         <RecentShortcuts />
+        </div>
       </div>
     </div>
   );

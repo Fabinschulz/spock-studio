@@ -96,40 +96,81 @@ function formFrom(database: DatabaseView): FormState {
  * A senha vai do campo ao motor e dele ao cofre do sistema. Nada disso é gravado no projeto, no Git ou em arquivo, e a
  * tela nunca recebe a senha de volta.
  */
-export function DatabaseSection({ client, projectId }: { client: EngineClient; projectId: string }) {
+function DatabaseSafetyNotes() {
+  return (
+    <Disclosure summary="Como o Spock trata o banco">
+      <ul className={styles.plainList} aria-label="Como o Spock trata o banco">
+        <li>
+          A senha vai para o cofre do sistema. Ela não é gravada no projeto, no Git nem em arquivo, e o Spock não a
+          mostra de volta.
+        </li>
+        <li>
+          O endereço, o banco e o usuário ficam na pasta de dados do Spock. O projeto recebe só a declaração do banco,
+          sem nenhuma credencial.
+        </li>
+        <li>O SQLite é um arquivo dentro do projeto: não tem senha nem passa pelo cofre. O Spock só guarda o caminho dele.</li>
+        <li>
+          A IDE só faz consultas (leitura), com limite de linhas por resposta. Nunca grava no banco. Prefira um usuário só
+          de leitura.
+        </li>
+      </ul>
+    </Disclosure>
+  );
+}
+
+export function DatabaseSection({
+  client,
+  projectId,
+  sharedOverview,
+  onSharedReload
+}: {
+  client: EngineClient;
+  projectId: string;
+  sharedOverview?: DatabaseOverview;
+  onSharedReload?: () => void;
+}) {
+  if (sharedOverview) {
+    return (
+      <>
+        <DatabaseSafetyNotes />
+        <DatabaseBody
+          client={client}
+          projectId={projectId}
+          overview={sharedOverview}
+          onChanged={() => onSharedReload?.()}
+        />
+      </>
+    );
+  }
+
+  return <DatabaseSectionRemote client={client} projectId={projectId} onSharedReload={onSharedReload} />;
+}
+
+function DatabaseSectionRemote({
+  client,
+  projectId,
+  onSharedReload
+}: {
+  client: EngineClient;
+  projectId: string;
+  onSharedReload?: () => void;
+}) {
   const load = useCallback(() => readDatabases(client, projectId), [client, projectId]);
   const overview = useAsyncResource(load, { keepPrevious: true });
+  const onChanged = () => {
+    onSharedReload?.();
+    overview.reload();
+  };
 
   return (
     <>
-      <Disclosure summary="Como o Spock trata o banco">
-        <ul className={styles.plainList} aria-label="Como o Spock trata o banco">
-          <li>
-            A senha vai para o cofre do sistema. Ela não é gravada no projeto, no Git nem em arquivo, e o Spock não a
-            mostra de volta.
-          </li>
-          <li>
-            O endereço, o banco e o usuário ficam na pasta de dados do Spock. O projeto recebe só a declaração do banco,
-            sem nenhuma credencial.
-          </li>
-          <li>
-            O SQLite é um arquivo dentro do projeto: não tem senha nem passa pelo cofre. O Spock só guarda o caminho
-            dele.
-          </li>
-          <li>
-            A IDE só faz consultas (leitura), com limite de linhas por resposta. Nunca grava no banco. Prefira um
-            usuário só de leitura.
-          </li>
-        </ul>
-      </Disclosure>
+      <DatabaseSafetyNotes />
       <ResourceView
         resource={overview}
         loading="Lendo os bancos configurados…"
         fallbackError="Não foi possível ler os bancos deste projeto."
       >
-        {(value) => (
-          <DatabaseBody client={client} projectId={projectId} overview={value} onChanged={() => overview.reload?.()} />
-        )}
+        {(value) => <DatabaseBody client={client} projectId={projectId} overview={value} onChanged={onChanged} />}
       </ResourceView>
     </>
   );

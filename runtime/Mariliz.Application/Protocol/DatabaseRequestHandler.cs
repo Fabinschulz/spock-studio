@@ -18,6 +18,14 @@ internal sealed class DatabaseRequestHandler(DatabaseConnectionService service) 
         {
             ["check"] = IntegrationJson.Node(await service.CheckAsync(p.Str("projectId"), p.Str("id"), ct))
         },
+        ProtocolMethods.DatabaseQuery => new JsonObject
+        {
+            ["query"] = IntegrationJson.Node(await service.QueryAsync(p.Str("projectId"), p.Str("id"), p.Str("sql"), ct))
+        },
+        ProtocolMethods.DatabaseSchema => new JsonObject
+        {
+            ["schema"] = IntegrationJson.Node(await service.SchemaAsync(p.Str("projectId"), p.Str("id"), ct))
+        },
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
 

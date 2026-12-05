@@ -74,6 +74,10 @@ function clientWith(responses: Record<string, unknown[]>) {
   return { client: { request, onEvent: vi.fn() } as unknown as EngineClient, request };
 }
 
+async function openConfigureTab(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('button', { name: 'Configurar' }));
+}
+
 const renderPage = (client: EngineClient) =>
   render(
     <AppProviders>
@@ -99,8 +103,10 @@ async function chooseSqlite(user: ReturnType<typeof userEvent.setup>) {
 
 describe('Banco de dados do projeto', () => {
   it('destaca que a credencial fica só no computador e que a IDE só consulta', async () => {
+    const user = userEvent.setup();
     const { client } = clientWith({ 'database.list': [overview()] });
     const { container } = renderPage(client);
+    await openConfigureTab(user);
 
     const notice = await screen.findByLabelText('Como o Spock trata o banco');
     expect(notice).toHaveTextContent('A senha vai para o cofre do sistema');
@@ -124,6 +130,7 @@ describe('Banco de dados do projeto', () => {
       'database.save': [saved]
     });
     renderPage(client);
+    await openConfigureTab(user);
     await screen.findByLabelText('Credenciais do banco');
 
     expect(screen.getByRole('button', { name: 'Salvar neste computador' })).toBeDisabled();
@@ -156,6 +163,7 @@ describe('Banco de dados do projeto', () => {
     const user = userEvent.setup();
     const { client, request } = clientWith({ 'database.list': [overview()] });
     renderPage(client);
+    await openConfigureTab(user);
     await screen.findByLabelText('Credenciais do banco');
 
     await fillForm(user);
@@ -181,6 +189,7 @@ describe('Banco de dados do projeto', () => {
       ]
     });
     renderPage(client);
+    await openConfigureTab(user);
 
     const row = await screen.findByLabelText('Bancos configurados');
     expect(row).toHaveTextContent('leitor@localhost/loja');
@@ -198,10 +207,12 @@ describe('Banco de dados do projeto', () => {
   });
 
   it('mostra que o Node serve ao DBHub quando há bancos', async () => {
+    const user = userEvent.setup();
     const { client } = clientWith({
       'database.list': [overview([configured], { node: node('ok', '24.1.0') })]
     });
     const { container } = renderPage(client);
+    await openConfigureTab(user);
 
     expect(await screen.findByText('Node 24.1.0, ok')).toBeVisible();
     expect(screen.getByText('Node.js para o DBHub')).toBeVisible();
@@ -210,24 +221,30 @@ describe('Banco de dados do projeto', () => {
   });
 
   it('avisa quando o Node está ausente', async () => {
+    const user = userEvent.setup();
     const { client } = clientWith({ 'database.list': [overview([configured], { node: node('missing', null) })] });
     renderPage(client);
+    await openConfigureTab(user);
 
     expect(await screen.findByText(/Node ausente/)).toBeVisible();
     expect(screen.getByText(/nenhum banco chega à IDE/)).toBeVisible();
   });
 
   it('avisa quando o Node é mais antigo do que o DBHub exige', async () => {
+    const user = userEvent.setup();
     const { client } = clientWith({ 'database.list': [overview([sqliteView], { node: node('tooOld', '20.11.1') })] });
     const { container } = renderPage(client);
+    await openConfigureTab(user);
 
     expect(await screen.findByText(/Node 20\.11\.1: o DBHub exige 22\.5\.0 ou mais novo/)).toBeVisible();
     await expectNoA11yViolations(container);
   });
 
   it('sem banco não mostra o estado do Node', async () => {
+    const user = userEvent.setup();
     const { client } = clientWith({ 'database.list': [overview()] });
     renderPage(client);
+    await openConfigureTab(user);
     await screen.findByLabelText('Credenciais do banco');
 
     expect(screen.queryByText('Node.js para o DBHub')).not.toBeInTheDocument();
@@ -243,6 +260,7 @@ describe('Banco de dados do projeto', () => {
       'database.check': [{ check: { id: 'loja', reachable: true, message: 'O endereço respondeu.' } }]
     });
     renderPage(client);
+    await openConfigureTab(user);
     expect(await screen.findByText(/Node ausente/)).toBeVisible();
     expect(request.mock.calls.filter(([method]) => method === 'database.list')).toHaveLength(1);
 
@@ -259,6 +277,7 @@ describe('Banco de dados do projeto', () => {
       'database.remove': [overview()]
     });
     renderPage(client);
+    await openConfigureTab(user);
     await screen.findByLabelText('Bancos configurados');
 
     await user.click(screen.getByRole('button', { name: 'Remover' }));
@@ -282,6 +301,7 @@ describe('Banco de dados do projeto', () => {
       'database.save': [saved]
     });
     renderPage(client);
+    await openConfigureTab(user);
     await screen.findByLabelText('Credenciais do banco');
 
     await chooseSqlite(user);
@@ -311,6 +331,7 @@ describe('Banco de dados do projeto', () => {
       'database.remove': [overview()]
     });
     renderPage(client);
+    await openConfigureTab(user);
 
     const row = await screen.findByLabelText('Bancos configurados');
     expect(row).toHaveTextContent('db/dev.sqlite');
@@ -339,6 +360,7 @@ describe('Banco de dados do projeto', () => {
       'database.list': [overview([], { vaultAvailable: false, vaultHint: 'Sem cofre.' })]
     });
     renderPage(client);
+    await openConfigureTab(user);
     await screen.findByLabelText('Credenciais do banco');
 
     expect(screen.getByLabelText('Nome do banco neste projeto')).toBeEnabled();
@@ -347,12 +369,14 @@ describe('Banco de dados do projeto', () => {
   });
 
   it('sem cofre no sistema, explica o motivo e não deixa digitar a senha', async () => {
+    const user = userEvent.setup();
     const { client } = clientWith({
       'database.list': [
         overview([], { vaultAvailable: false, vaultHint: 'Instale um serviço de segredos (libsecret).' })
       ]
     });
     renderPage(client);
+    await openConfigureTab(user);
 
     expect(await screen.findByText(/Instale um serviço de segredos/)).toBeVisible();
     expect(screen.getByLabelText('Senha')).toBeDisabled();

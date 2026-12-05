@@ -6,6 +6,10 @@
 
   <ItemGroup>
     <!-- DPAPI: o cofre das credenciais de integração no Windows. -->
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.2" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
+    <PackageReference Include="MySqlConnector" Version="2.4.0" />
+    <PackageReference Include="Npgsql" Version="10.0.0" />
     <PackageReference Include="Microsoft.ML.Tokenizers" Version="3.0.0" />
     <PackageReference Include="Microsoft.ML.Tokenizers.Data.O200kBase" Version="3.0.0" />
     <!-- Envio de relatórios de erro (ADR-0012): só erros, atrás de IErrorReporter; sem as variáveis do host, nunca é iniciado. -->
