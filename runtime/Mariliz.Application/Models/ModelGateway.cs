@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using Mariliz.Application.Execution;
+using Mariliz.Application.Models.Local;
 using Mariliz.Application.Ports;
 using Mariliz.Core.Policy;
 using Mariliz.Core.Text;
@@ -18,7 +19,8 @@ public sealed class ModelGateway(
     IModelPreferences? preferences = null,
     IModelBudgetStore? budgets = null,
     TimeSpan? chatTimeout = null,
-    IModelCompatibleGatewayStore? compatibleGateways = null)
+    IModelCompatibleGatewayStore? compatibleGateways = null,
+    ILocalModelSelection? localModel = null)
 {
     public const int MaxChatTokens = 8192;
     public const int MaxChatText = 64000;
@@ -34,7 +36,12 @@ public sealed class ModelGateway(
 
     private DateTimeOffset Now => clock?.UtcNow ?? DateTimeOffset.UtcNow;
 
-    public ModelStatus Status() => settings.Status();
+    // Um modelo local em uso já é um modelo configurado: sem chave nenhuma, o Assistente e as revisões funcionam com ele.
+    public ModelStatus Status()
+    {
+        var status = settings.Status();
+        return !status.Configured && ActiveLocal() is not null ? new ModelStatus(true, ModelProviders.Local.Id) : status;
+    }
 
     public ModelConnection Connection()
     {
@@ -279,7 +286,7 @@ public sealed class ModelGateway(
         string? requestedProvider = null;
         foreach (var (provider, model) in candidates)
         {
-            if (!settings.TryGetKey(provider.Id, out var key)) continue;
+            if (!TryGetKey(provider, out var key)) continue;
             requestedProvider ??= provider.Id;
             try
             {
@@ -316,6 +323,11 @@ public sealed class ModelGateway(
         {
             throw new EngineException("MODEL_TIMEOUT", "O modelo não respondeu no prazo.");
         }
+        // O código segue o mesmo: é ele que faz a nuvem assumir, quando há chave. Só a mensagem diz o que fazer com o motor local.
+        catch (EngineException ex) when (ModelProviders.IsLocal(provider.Id) && ex.Code == "MODEL_UNAVAILABLE")
+        {
+            throw new EngineException(ex.Code, "O motor local não respondeu. Abra o Ollama e tente de novo.");
+        }
         finally
         {
             clock.Stop();
@@ -330,18 +342,22 @@ public sealed class ModelGateway(
     }
 
     // Ordem: o da finalidade (ou o padrão), depois os demais configurados na ordem do catálogo, cada um com o modelo
-    // escolhido para a finalidade nele ou o padrão do provedor.
+    // escolhido para a finalidade nele ou o padrão do provedor. O modelo local em uso é o padrão no lugar do provedor padrão, mas uma
+    // finalidade em que a pessoa escolheu um modelo de nuvem continua nele; a nuvem fica de reserva para o motor local fora do ar.
     private IEnumerable<(ModelProvider Provider, string Model)> Candidates(string purpose)
     {
         var configured = settings.Providers();
-        if (configured.Count == 0) yield break;
-
+        var primary = Resolve(purpose, configured);
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        if (Resolve(purpose, configured) is { } primary)
+
+        if (ActiveLocal() is { } local && primary is not { Chosen: true })
         {
-            seen.Add(primary.Provider.Id);
-            yield return (primary.Provider, primary.Model);
+            seen.Add(local.Id);
+            yield return (local, local.DefaultModel);
         }
+
+        if (primary is { } first && seen.Add(first.Provider.Id))
+            yield return (first.Provider, first.Model);
 
         foreach (var id in ModelProviders.All.Select(provider => provider.Id).Where(configured.Contains))
         {
@@ -349,6 +365,20 @@ public sealed class ModelGateway(
             var provider = Active(ModelProviders.Find(id)!);
             yield return (provider, ModelFor(purpose, provider, configured));
         }
+    }
+
+    private ModelProvider? ActiveLocal() =>
+        localModel?.Read() is { } chosen && LocalModelCatalog.Find(chosen) is { } spec ? ModelProviders.LocalWith(spec) : null;
+
+    private bool TryGetKey(ModelProvider provider, out string key)
+    {
+        if (ModelProviders.IsLocal(provider.Id))
+        {
+            key = "";
+            return true;
+        }
+
+        return settings.TryGetKey(provider.Id, out key);
     }
 
     private string ModelFor(string purpose, ModelProvider provider, IReadOnlyList<string> configured)

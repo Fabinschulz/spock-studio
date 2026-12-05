@@ -1,4 +1,5 @@
 import {
+  ArrowRightIcon,
   BoardIcon,
   BriefcaseIcon,
   ChartBarIcon,
@@ -37,13 +38,13 @@ interface SpockCapabilitiesGridProps {
 export function SpockCapabilitiesGrid({ capabilities, onActivate }: SpockCapabilitiesGridProps) {
   return (
     <section className={styles.section} aria-label="O que o Spock faz por você">
-      <p className={styles.eyebrow}>O que o Spock faz por você</p>
+      <h2 className={styles.eyebrow}>O que o Spock faz por você</h2>
       <ul className={styles.grid} role="list">
         {capabilities.map((capability) => (
-          <li key={capability.id}>
+          <li key={capability.id} className={styles.cell}>
             <button
               type="button"
-              className={cn(styles.card, styles[capability.tone], capability.primary && styles.primary)}
+              className={cn(styles.card, capability.primary && styles.primary)}
               onClick={() => onActivate(capability)}
             >
               <span className={styles.icon} aria-hidden="true">
@@ -52,6 +53,9 @@ export function SpockCapabilitiesGrid({ capabilities, onActivate }: SpockCapabil
               <span className={styles.body}>
                 <span className={styles.title}>{capability.title}</span>
                 <span className={styles.description}>{capability.description}</span>
+              </span>
+              <span className={styles.arrow} aria-hidden="true">
+                <ArrowRightIcon fontSize="small" />
               </span>
             </button>
           </li>

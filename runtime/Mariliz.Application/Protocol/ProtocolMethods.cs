@@ -34,6 +34,11 @@ public static class ProtocolMethods
     public const string ModelTest = "model.test";
     public const string ModelPurpose = "model.purpose";
     public const string ModelBudget = "model.budget";
+    public const string LocalModelStatus = "localmodel.status";
+    public const string LocalModelPull = "localmodel.pull";
+    public const string LocalModelCancel = "localmodel.cancel";
+    public const string LocalModelRemove = "localmodel.remove";
+    public const string LocalModelActivate = "localmodel.activate";
 
     public const string IntegrationCatalog = "integration.catalog";
     public const string ConnectionList = "connection.list";
@@ -207,6 +212,10 @@ public static class ProtocolMethods
 
     public static readonly IReadOnlyList<string> Model = [ModelStatus, ModelSave, ModelRemove, ModelDefault, ModelConnection, ModelTest, ModelPurpose, ModelBudget];
 
+    // Só a interface chama: instalar e escolher o modelo local é ação da pessoa na tela, e nenhum destes entra no catálogo do Boot nem no MCP.
+    public static readonly IReadOnlyList<string> LocalModel =
+        [LocalModelStatus, LocalModelPull, LocalModelCancel, LocalModelRemove, LocalModelActivate];
+
     public static readonly IReadOnlyList<string> Integrations =
     [
         IntegrationCatalog, ConnectionList, ConnectionCreate, ConnectionTest, ConnectionRotate, ConnectionDisconnect, ConnectionRemove, ConnectionReach,
@@ -219,6 +228,8 @@ public static class ProtocolMethods
     public static readonly IReadOnlySet<string> Slow = new HashSet<string>(StringComparer.Ordinal)
     {
         ModelSave, ModelTest,
+        // Perguntam ao motor local na rede de loopback (no máximo 2 s) antes de responder.
+        LocalModelStatus, LocalModelPull, LocalModelCancel, LocalModelRemove, LocalModelActivate,
         ConnectionCreate, ConnectionTest, ConnectionRotate, ConnectionReach, IntegrationLink,
         ManagementAsk, ManagementInvestigate, ManagementPortfolioAsk,
         AiToolList, ContextReview, ContextPromptBrief,

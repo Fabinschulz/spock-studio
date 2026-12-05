@@ -14,6 +14,7 @@ import {
   CloudIcon,
   CpuIcon,
   DashboardIcon,
+  DatabaseIcon,
   DownloadCircleIcon,
   GlobeIcon,
   GridIcon,
@@ -44,6 +45,8 @@ export interface NavTab {
 
 export interface NavItem {
   id: string;
+  /** O painel abre uma seção com este título quando o grupo muda de um item para o seguinte. */
+  group?: string;
   /** O nome que a pessoa lê: diz para que a tela serve. */
   label: string;
   icon: ReactNode;
@@ -144,14 +147,19 @@ const PROJECT: NavArea = {
           label: 'Biblioteca de capacidades',
           to: pathTo('projectCatalog'),
           keywords: 'catálogo skills hooks agentes MCP assistentes capacidades'
-        },
-        {
-          id: 'database',
-          label: 'Banco de dados',
-          to: pathTo('projectDatabase'),
-          keywords: 'banco credenciais senha cofre consulta SQL postgres mysql dbhub MCP somente leitura'
         }
       ]
+    },
+    {
+      id: 'database',
+      label: 'Banco de dados',
+      needsProject: true,
+      summary: 'Consultas, diagrama e conexões',
+      technical: 'SQL DBA ER',
+      keywords: 'banco credenciais senha cofre consulta SQL postgres mysql dbhub MCP somente leitura esquema tabelas',
+      icon: <DatabaseIcon fontSize="small" />,
+      description: 'Explore o esquema, rode consultas de leitura, veja o diagrama de relações e ligue o banco à IDE.',
+      to: pathTo('projectDatabase')
     },
     {
       id: 'knowledge',
@@ -395,28 +403,23 @@ const SETTINGS: NavArea = {
   id: 'settings',
   label: 'Configurações',
   icon: <SettingIcon fontSize="small" />,
-  to: pathTo('settingsDiagnostics'),
+  to: pathTo('settingsGeneral'),
   description: 'Preferências do aplicativo neste computador.',
   alsoOwns: [paths.settings, paths.settingsAi],
   items: [
     {
-      id: 'settings-diagnostics',
-      label: 'Diagnóstico',
-      summary: 'O estado do app e o registro',
-      icon: <PulseIcon fontSize="small" />,
-      description: 'O estado do motor e o registro para suporte.',
-      to: pathTo('settingsDiagnostics')
-    },
-    {
-      id: 'settings-notifications',
-      label: 'Notificações',
-      summary: 'Avisos do sistema operacional',
-      icon: <NotificationIcon fontSize="small" />,
-      description: 'Aprovação pendente, falha de rotina e sincronização.',
-      to: pathTo('settingsNotifications')
+      id: 'settings-general',
+      group: 'Aplicativo',
+      label: 'Geral',
+      summary: 'Como o app se comporta',
+      keywords: 'iniciar abrir último projeto comportamento',
+      icon: <SettingIcon fontSize="small" />,
+      description: 'Como o Spock Studio se comporta ao abrir neste computador.',
+      to: pathTo('settingsGeneral')
     },
     {
       id: 'settings-language',
+      group: 'Aplicativo',
       label: 'Idioma',
       summary: 'Interface e agentes',
       icon: <GlobeIcon fontSize="small" />,
@@ -424,7 +427,17 @@ const SETTINGS: NavArea = {
       to: pathTo('settingsLanguage')
     },
     {
+      id: 'settings-notifications',
+      group: 'Aplicativo',
+      label: 'Notificações',
+      summary: 'Avisos do sistema operacional',
+      icon: <NotificationIcon fontSize="small" />,
+      description: 'Aprovação pendente, falha de rotina e sincronização.',
+      to: pathTo('settingsNotifications')
+    },
+    {
       id: 'settings-updates',
+      group: 'Aplicativo',
       label: 'Atualizações',
       summary: 'Versão e canal de release',
       icon: <DownloadCircleIcon fontSize="small" />,
@@ -432,7 +445,17 @@ const SETTINGS: NavArea = {
       to: pathTo('settingsUpdates')
     },
     {
+      id: 'settings-diagnostics',
+      group: 'Suporte',
+      label: 'Diagnóstico',
+      summary: 'O estado do app e o registro',
+      icon: <PulseIcon fontSize="small" />,
+      description: 'O estado do motor e o registro para suporte.',
+      to: pathTo('settingsDiagnostics')
+    },
+    {
       id: 'settings-about',
+      group: 'Suporte',
       label: 'Sobre',
       summary: 'Versão e licenças',
       icon: <BookOpenIcon fontSize="small" />,

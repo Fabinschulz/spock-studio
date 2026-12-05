@@ -133,6 +133,23 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **Busca: documentos e assistentes do Harness linha a linha**: avaliados e fora, por falta de destino (não há
   visualizador de documento, e o Catálogo não abre uma entrada). Entram se uma dessas telas passar a existir. Fonte:
   [workspace-unificado.md §4](redesign/workspace-unificado.md).
+- **Modelos locais (Ollama)**: entregue o catálogo fechado de sete modelos (código e uso geral), a recomendação por memória
+  da máquina, o download em segundo plano com andamento e cancelamento, e o modelo em uso respondendo no gateway sem chave
+  (a nuvem assume se o motor local cair). Não há motor empacotado: o Spock usa o Ollama instalado no computador. Falta
+  validar com um Ollama real (a rodada foi feita contra um servidor de mentira), outros motores (LM Studio, servidor da
+  equipe: exigem decisão sobre endereço fora do loopback e chave) e a escolha de modelo local por finalidade.
+- **Menu lateral limpo, Configurações agrupadas e página Geral**: a barra deixou de trazer atalhos fixos; o rodapé tem
+  "Ferramentas" (todas as telas fixáveis, cada uma abre ao clique e se fixa por um interruptor) e Configurações, que
+  agora se divide em Aplicativo e Suporte e tem "Voltar ao Spock". A página Geral entrega só o que já tem dono no
+  código: reabrir o último projeto ao abrir. Estratégia do resto, em ordem de dependência: (1) preferências no host
+  Tauri, em arquivo, para o motor e a tela lerem a mesma fonte; (2) iniciar com o sistema e segundo plano com bandeja,
+  que pedem os plugins `autostart` e de bandeja e uma decisão sobre fechar a janela com execução em andamento;
+  (3) acesso remoto e máquinas pareadas, que pedem desenho de identidade e de rede antes de qualquer tela.
+- **Hub de Banco de dados**: virou tela própria do Projeto (antes era uma aba de Regras e assistentes). O explorador lista
+  as tabelas do banco ativo, com filtro, e um clique abre as primeiras 100 linhas; a consulta executa com Ctrl + Enter,
+  guarda as últimas 15 e copia o resultado como CSV; o diagrama marca chaves estrangeiras e realça as tabelas ligadas.
+  Falta o que exige o motor: índices, planos de execução (`EXPLAIN`), tamanho das tabelas, consultas salvas por projeto,
+  desenho das relações com linhas, e conferir com um banco real (os testes usam o motor simulado).
 - **Medição**: a listagem de execuções lê o diário inteiro de cada uma.
 - **Adiados**: sincronização agendada, MCP de terceiros no plano do Harness, assistente de engenharia, modo de
   diagnóstico, leitura de `.specs`, coluna "conferido pelo Spock", Azure DevOps, mapa de etapas, escrita em GitHub e Jira,

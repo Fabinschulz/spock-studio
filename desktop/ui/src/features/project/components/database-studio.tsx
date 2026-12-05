@@ -1,23 +1,15 @@
 import type { EngineClient } from '@/shared/api';
 import { errorMessage } from '@/shared/api';
-import {
-  EmptyState,
-  ErrorState,
-  FilterChip,
-  FilterChipRow,
-  FilterToolbar,
-  InlineNotice,
-  LoadingState,
-  StatusChip,
-  SurfaceCard
-} from '@/shared/components';
+import { ErrorState, FilterChip, FilterChipRow, FilterToolbar, LoadingState } from '@/shared/components';
 import { runningOn, useAction, useAsyncResource } from '@/shared/hooks';
-import type { DatabaseOverview, DatabaseQueryResult, DatabaseSchemaResult, DatabaseView } from '@/shared/schema';
-import { Button } from '@mariliz/ui-kit';
+import type { DatabaseOverview, DatabaseQueryResult, DatabaseSchemaResult } from '@/shared/schema';
 import { useCallback, useState } from 'react';
 
-import { formatDatabasesMeta } from '../domain/catalog-filter';
+import { previewSql, rememberQuery } from '../domain/database-sql';
 import { checkDatabase, queryDatabase, readDatabases, readDatabaseSchema } from '../service/database-api';
+import { DatabaseDiagramPanel } from './database-diagram-panel';
+import { DatabaseExplorer } from './database-explorer';
+import { DatabaseQueryPanel } from './database-query-panel';
 import { DatabaseSection } from './database-section';
 import styles from './database-studio.module.scss';
 
@@ -39,6 +31,8 @@ export function DatabaseStudio({ client, projectId }: { client: EngineClient; pr
   const [queryResult, setQueryResult] = useState<DatabaseQueryResult | null>(null);
   const [queryError, setQueryError] = useState<string | null>(null);
   const [queryBusy, setQueryBusy] = useState(false);
+  const [history, setHistory] = useState<string[]>([]);
+  const [activeTable, setActiveTable] = useState<string | null>(null);
 
   const { busy, error, running, run } = useAction(() => reload());
 
@@ -50,12 +44,13 @@ export function DatabaseStudio({ client, projectId }: { client: EngineClient; pr
     null;
   const activeId = selected?.id ?? null;
 
-  const runQuery = async () => {
+  const runQuery = async (text = sql) => {
     if (!activeId) return;
     setQueryBusy(true);
     setQueryError(null);
     try {
-      setQueryResult(await queryDatabase(client, projectId, activeId, sql));
+      setQueryResult(await queryDatabase(client, projectId, activeId, text));
+      setHistory((current) => rememberQuery(current, text));
     } catch (cause) {
       setQueryResult(null);
       setQueryError(errorMessage(cause, 'Não foi possível executar a consulta.'));
@@ -64,11 +59,11 @@ export function DatabaseStudio({ client, projectId }: { client: EngineClient; pr
     }
   };
 
-  // O esquema só é lido com o diagrama aberto e o banco pronto; trocar de banco descarta o anterior.
+  // O esquema alimenta o explorador e o diagrama: é lido com o banco pronto, fora da aba de configuração.
   const configured = selected?.configured ?? false;
   const loadSchema = useCallback(
     () =>
-      panel === 'diagram' && configured && activeId
+      panel !== 'config' && configured && activeId
         ? readDatabaseSchema(client, projectId, activeId)
         : Promise.resolve<DatabaseSchemaResult | null>(null),
     [panel, configured, activeId, client, projectId]
@@ -85,36 +80,31 @@ export function DatabaseStudio({ client, projectId }: { client: EngineClient; pr
 
   if (!overview) return null;
 
+  const openTable = (table: string) => {
+    if (!selected) return;
+    const text = previewSql(selected.engine, table);
+    setActiveTable(table);
+    setSql(text);
+    setPanel('query');
+    void runQuery(text);
+  };
+
   return (
     <div className={styles.shell}>
-      <aside className={styles.explorer} aria-label="Bancos do projeto">
-        <p className={styles.explorerMeta}>{formatDatabasesMeta(databases.length)}</p>
-        {databases.length === 0 ? (
-          <EmptyState title="Nenhum banco">Abra Configurar para cadastrar um banco de leitura.</EmptyState>
-        ) : (
-          <ul className={styles.explorerList}>
-            {databases.map((database) => (
-              <li key={database.id}>
-                <button
-                  type="button"
-                  className={styles.explorerItem}
-                  data-selected={database.id === activeId || undefined}
-                  onClick={() => {
-                    setSelectedId(database.id);
-                    setQueryResult(null);
-                  }}
-                >
-                  <span className={styles.explorerTitle}>{database.id}</span>
-                  <span className={styles.explorerSub}>{database.engine}</span>
-                  <StatusChip tone={database.configured ? 'success' : 'warning'}>
-                    {database.configured ? 'Pronto' : 'Incompleto'}
-                  </StatusChip>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </aside>
+      <DatabaseExplorer
+        databases={databases}
+        activeId={activeId}
+        onSelect={(id) => {
+          setSelectedId(id);
+          setQueryResult(null);
+          setActiveTable(null);
+        }}
+        schema={schema}
+        schemaBusy={schemaBusy}
+        schemaError={schemaError}
+        activeTable={activeTable}
+        onOpenTable={openTable}
+      />
 
       <div className={styles.workspace}>
         <FilterToolbar>
@@ -135,10 +125,12 @@ export function DatabaseStudio({ client, projectId }: { client: EngineClient; pr
         ) : null}
 
         {panel === 'query' ? (
-          <WorkspaceQuery
+          <DatabaseQueryPanel
             selected={selected}
+            onConfigure={() => setPanel('config')}
             sql={sql}
             onSql={setSql}
+            history={history}
             queryBusy={queryBusy}
             queryError={queryError}
             queryResult={queryResult}
@@ -158,8 +150,9 @@ export function DatabaseStudio({ client, projectId }: { client: EngineClient; pr
         ) : null}
 
         {panel === 'diagram' ? (
-          <WorkspaceDiagram
+          <DatabaseDiagramPanel
             selected={selected}
+            onConfigure={() => setPanel('config')}
             schema={schema}
             schemaError={schemaError}
             schemaBusy={schemaBusy}
@@ -167,159 +160,6 @@ export function DatabaseStudio({ client, projectId }: { client: EngineClient; pr
           />
         ) : null}
       </div>
-    </div>
-  );
-}
-
-function WorkspaceQuery({
-  selected,
-  sql,
-  onSql,
-  queryBusy,
-  queryError,
-  queryResult,
-  checkBusy,
-  checkError,
-  runningCheck,
-  onRun,
-  onCheck
-}: {
-  selected: DatabaseView | null;
-  sql: string;
-  onSql: (value: string) => void;
-  queryBusy: boolean;
-  queryError: string | null;
-  queryResult: DatabaseQueryResult | null;
-  checkBusy: boolean;
-  checkError: string | null;
-  runningCheck: string | null;
-  onRun: () => void;
-  onCheck: () => void;
-}) {
-  if (!selected) return <EmptyState>Escolha um banco na lista ao lado.</EmptyState>;
-
-  return (
-    <div className={styles.panel}>
-      {!selected.configured ? (
-        <InlineNotice tone="warning">
-          Este banco ainda não está pronto. No SQLite, crie o arquivo; na rede, salve a senha em Configurar.
-        </InlineNotice>
-      ) : null}
-      <label className={styles.sqlLabel}>
-        SQL (somente leitura)
-        <textarea
-          className={styles.sqlInput}
-          value={sql}
-          rows={6}
-          spellCheck={false}
-          onChange={(event) => onSql(event.target.value)}
-        />
-      </label>
-      <div className={styles.toolbar}>
-        <Button type="button" variant="contained" disabled={queryBusy || !selected.configured} onClick={onRun}>
-          {queryBusy ? 'Executando…' : 'Executar'}
-        </Button>
-        <Button type="button" variant="outlined" disabled={checkBusy || !selected} onClick={onCheck}>
-          {runningCheck === 'check' ? 'Testando…' : 'Testar conexão'}
-        </Button>
-      </div>
-      {queryError ? <InlineNotice tone="danger">{queryError}</InlineNotice> : null}
-      {checkError ? <InlineNotice tone="danger">{checkError}</InlineNotice> : null}
-      {queryResult ? <QueryTable result={queryResult} /> : null}
-    </div>
-  );
-}
-
-function QueryTable({ result }: { result: DatabaseQueryResult }) {
-  return (
-    <>
-      <p className={styles.queryMeta} aria-live="polite">
-        {result.rowCount} linha{result.rowCount === 1 ? '' : 's'}
-        {result.truncated ? ' (limite atingido)' : ''}
-      </p>
-      <div className={styles.resultTable}>
-        <table>
-          <thead>
-            <tr>
-              {result.columns.map((column) => (
-                <th key={column}>{column}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {result.rows.map((row, index) => (
-              <tr key={index}>
-                {row.map((cell, cellIndex) => (
-                  <td key={cellIndex}>{cell === null ? 'nulo' : String(cell)}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
-  );
-}
-
-function WorkspaceDiagram({
-  selected,
-  schema,
-  schemaError,
-  schemaBusy,
-  onRefresh
-}: {
-  selected: DatabaseView | null;
-  schema: DatabaseSchemaResult | null;
-  schemaError: string | null;
-  schemaBusy: boolean;
-  onRefresh: () => void;
-}) {
-  if (!selected) return <EmptyState>Escolha um banco na lista ao lado.</EmptyState>;
-  if (!selected.configured) {
-    return <InlineNotice tone="warning">Complete a configuração deste banco para gerar o diagrama.</InlineNotice>;
-  }
-
-  const tables = schema?.tables ?? [];
-
-  return (
-    <div className={styles.panel}>
-      <div className={styles.toolbar}>
-        <Button type="button" variant="contained" disabled={schemaBusy} onClick={onRefresh}>
-          {schemaBusy ? 'Lendo esquema…' : 'Atualizar diagrama'}
-        </Button>
-      </div>
-      {schemaError ? <InlineNotice tone="danger">{schemaError}</InlineNotice> : null}
-      {tables.length === 0 && !schemaBusy ? <EmptyState>Nenhuma tabela encontrada neste banco.</EmptyState> : null}
-      {tables.length > 0 ? (
-        <div className={styles.erGrid}>
-          {tables.map((table) => (
-            <SurfaceCard key={table.name} tone="flush" className={styles.erTable}>
-              <p className={styles.erTableName}>{table.name}</p>
-              <ul className={styles.erColumns}>
-                {table.columns.map((column) => (
-                  <li key={column.name}>
-                    <span className={styles.erColName}>{column.name}</span>
-                    <span className={styles.erColType}>{column.type}</span>
-                    {column.primaryKey ? <span className={styles.erPk}>PK</span> : null}
-                  </li>
-                ))}
-              </ul>
-            </SurfaceCard>
-          ))}
-        </div>
-      ) : null}
-      {schema && schema.relations.length > 0 ? (
-        <section className={styles.relations} aria-label="Relacionamentos">
-          <h3>Relacionamentos</h3>
-          <ul>
-            {schema.relations.map((relation) => (
-              <li key={`${relation.fromTable}.${relation.fromColumn}-${relation.toTable}.${relation.toColumn}`}>
-                {relation.fromTable}.{relation.fromColumn} → {relation.toTable}.{relation.toColumn}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
     </div>
   );
 }

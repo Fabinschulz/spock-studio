@@ -3,6 +3,7 @@ using Mariliz.Application;
 using Mariliz.Application.AiTools;
 using Mariliz.Application.Analysis;
 using Mariliz.Application.Models;
+using Mariliz.Application.Models.Local;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Scaffold;
 using Mariliz.Application.Engineering;
@@ -31,6 +32,7 @@ using Mariliz.Infrastructure.Cloud;
 using Mariliz.Infrastructure.Engineering;
 using Mariliz.Infrastructure.Integrations;
 using Mariliz.Infrastructure.Iac;
+using Mariliz.Infrastructure.Local;
 using Mariliz.Infrastructure.Permissions;
 using Mariliz.Infrastructure.Reporting;
 using Mariliz.Infrastructure.Routines;
@@ -62,9 +64,13 @@ var engine = LocalEngine.Create(FileRunStore.DefaultDataRoot(), relay.Emit, reme
 using var transport = new HttpsModelTransport();
 // Um só tokenizador no motor: cada instância carrega o vocabulário por conta própria.
 var tokenizers = new TiktokenTokenizers();
+// A mesma escolha alimenta a tela de modelos locais e o gateway: o que a pessoa põe em uso é o que responde.
+var localSelection = new FileLocalModelSelection(engine.DataRoot);
 var models = new ModelGateway(engine.Settings, transport, chat: transport, checks: new FileModelCheckStore(engine.DataRoot), clock: engine.Clock,
     preferences: new FileModelPreferences(engine.DataRoot), budgets: new FileModelBudgets(engine.DataRoot),
-    compatibleGateways: new FileCompatibleGatewayStore(engine.DataRoot));
+    compatibleGateways: new FileCompatibleGatewayStore(engine.DataRoot), localModel: localSelection);
+using var ollama = new OllamaEngine();
+var localModels = new LocalModelService(ollama, new SystemHardwareProbe(), localSelection);
 using var modelAccess = new LocalModelAccess(new ModelBroker(models));
 var aiRuntime = new LoopbackAiRuntime();
 // Antes dos workflows: o que um projeto autorizou como contexto entra no índice do workflow.
@@ -169,7 +175,7 @@ integrations.Sync.Finished += (integration, execution) =>
 };
 iacSchedules.OnDriftFound = projectId => routineScheduler.HandleEvent(projectId, RoutineEventKinds.DriftFound);
 var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, configure: engine.Configure, relay: relay,
-    tracker: engine.Tracker, workflows: workflows, models: models, runs: runs, integrations: integrations,
+    tracker: engine.Tracker, workflows: workflows, models: models, localModels: localModels, runs: runs, integrations: integrations,
     management: management, assistant: assistant,
     decisions: decisions,
     knowledgeRegistry: knowledgeRegistry,

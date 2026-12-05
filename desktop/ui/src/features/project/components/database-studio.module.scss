@@ -10,10 +10,14 @@
 }
 
 .explorer {
+  position: sticky;
+  top: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  max-height: calc(100vh - 9rem);
   padding: var(--space-3);
+  overflow-y: auto;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md, 8px);
   background: var(--color-surface-elevated, var(--color-surface));
@@ -151,8 +155,34 @@
 }
 
 .erTableName {
+  display: block;
   margin: 0 0 var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+// Escolher uma tabela realça a escolhida e as ligadas a ela; as outras recuam, sem sumir.
+.erTableFocus {
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+
+.erTableNeighbor {
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.erTableDim {
+  opacity: 0.45;
 }
 
 .erColumns {
@@ -201,4 +231,141 @@
     font-family: var(--font-mono, ui-monospace, monospace);
     font-size: 0.8125rem;
   }
+}
+
+.tables {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.tablesError {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-error);
+}
+
+.tablesFilter {
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--font-size-sm);
+}
+
+.tablesList {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tableItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 1.75rem;
+  padding: 2px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-menu-hover);
+  }
+
+  &[aria-current] {
+    background: var(--color-active);
+    font-weight: 600;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+  }
+}
+
+.tableName {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tableCols {
+  flex: none;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-subtle);
+}
+
+.hint {
+  align-self: center;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.history {
+  font-size: var(--font-size-sm);
+
+  summary {
+    cursor: pointer;
+    color: var(--color-text-muted);
+  }
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.historyItem {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--font-size-xs);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-menu-hover);
+  }
+}
+
+.resultBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.nullCell {
+  color: var(--color-text-subtle);
+  font-style: italic;
 }

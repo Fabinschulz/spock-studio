@@ -3,7 +3,6 @@ import { readPreference, writePreference } from '@/shared/utils';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_PINNED_SCREENS } from './pinned-screens';
 import { usePinnedScreens } from './use-pinned-screens';
 
 vi.mock('@/shared/utils', async (importOriginal) => {
@@ -20,9 +19,15 @@ beforeEach(() => {
 });
 
 describe('usePinnedScreens', () => {
-  it('usa os atalhos padrão quando não há preferência salva', () => {
+  it('não fixa nada quando não há preferência salva', () => {
     const { result } = renderHook(() => usePinnedScreens());
-    expect(result.current.pinnedIds).toEqual([...DEFAULT_PINNED_SCREENS]);
+    expect(result.current.pinnedIds).toEqual([]);
+  });
+
+  it('descarta o que não é mais uma ferramenta conhecida', () => {
+    readPreferenceMock.mockReturnValue(JSON.stringify(['usage', 'tela-que-sumiu']));
+    const { result } = renderHook(() => usePinnedScreens());
+    expect(result.current.pinnedIds).toEqual(['usage']);
   });
 
   it('alterna um atalho e persiste a lista', () => {

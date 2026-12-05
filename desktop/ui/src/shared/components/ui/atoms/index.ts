@@ -2,11 +2,13 @@
 export {
   CountBadge,
   FilterChip,
+  LoadingBar,
   Radio,
   StatusChip,
   StatusGlyph,
   Tooltip,
   type FilterChipProps,
+  type LoadingBarProps,
   type RadioProps,
   type StatusGlyphProps,
   type StatusGlyphState,

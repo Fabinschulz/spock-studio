@@ -6,7 +6,7 @@ import { describeFailure } from '../domain/model-errors';
 import type { ModelApi } from '../service/model-api';
 
 /** De onde veio a ação: o retorno aparece ali, não no topo da página. */
-export type FeedbackTarget = `provider:${string}` | `purpose:${string}` | `budget:${string}`;
+export type FeedbackTarget = `provider:${string}` | `purpose:${string}` | `budget:${string}` | `local:${string}`;
 
 export interface Feedback {
   target: FeedbackTarget;

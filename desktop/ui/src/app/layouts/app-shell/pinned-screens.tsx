@@ -79,7 +79,4 @@ export const PINNABLE_BY_ID = Object.fromEntries(PINNABLE_SCREENS.map((screen) =
   PinnableScreen
 >;
 
-/** Primeira visita: as três telas de operação que mais combinam com o fluxo diário. */
-export const DEFAULT_PINNED_SCREENS: readonly PinnedScreenId[] = ['runs', 'routines', 'review'];
-
 export const MAX_PINNED_SCREENS = 8;
