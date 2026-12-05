@@ -12,6 +12,7 @@ export * from './harness';
 export * from './idea';
 export * from './ide';
 export * from './integration';
+export * from './knowledge-registry';
 export * from './management';
 export * from './model';
 export * from './permission';

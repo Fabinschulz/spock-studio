@@ -1,0 +1,9 @@
+{
+  "consumption": {
+    "enabled": true,
+    "stacks": [
+      "dotnet"
+    ],
+    "available": 1
+  }
+}

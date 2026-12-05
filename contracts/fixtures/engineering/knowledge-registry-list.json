@@ -1,0 +1,209 @@
+{
+  "entries": [
+    {
+      "id": "kn-000000000001",
+      "projectId": "p-000000000001",
+      "kind": "convention",
+      "title": "Arquivo de apoio",
+      "text": "Os apoios ficam num arquivo só.",
+      "state": "valid",
+      "classification": "approved",
+      "anchors": [
+        {
+          "path": "src/Gone.cs",
+          "hash": "229488806d96067e5ba0fc04006800c795984e19f0c0d4720b404082c7a9c176"
+        }
+      ],
+      "supersedes": null,
+      "supersededBy": null,
+      "conflictsWith": [],
+      "origin": {
+        "source": "person",
+        "runId": null,
+        "model": null
+      },
+      "createdAt": "2026-11-10T13:00:00+00:00",
+      "updatedAt": "2026-11-10T13:05:00+00:00",
+      "decidedAt": "2026-11-10T13:05:00+00:00",
+      "decisionNote": null,
+      "shareable": false,
+      "freshness": "anchor_missing"
+    },
+    {
+      "id": "kn-000000000002",
+      "projectId": "p-000000000001",
+      "kind": "known-problem",
+      "title": "Cache do frete",
+      "text": "O cache do frete expira à meia-noite, não com a tabela.",
+      "state": "candidate",
+      "classification": "declared",
+      "anchors": [
+        {
+          "path": "src/Frete.cs",
+          "hash": "4546e58005dae6a61754e066368074ac8acde936c43c89bbe814e460864de8c0"
+        }
+      ],
+      "supersedes": null,
+      "supersededBy": null,
+      "conflictsWith": [
+        "kn-000000000003"
+      ],
+      "origin": {
+        "source": "person",
+        "runId": null,
+        "model": null
+      },
+      "createdAt": "2026-11-10T12:55:00+00:00",
+      "updatedAt": "2026-11-10T12:55:00+00:00",
+      "decidedAt": null,
+      "decisionNote": null,
+      "shareable": false,
+      "freshness": "stale"
+    },
+    {
+      "id": "kn-000000000003",
+      "projectId": "p-000000000001",
+      "kind": "known-problem",
+      "title": "Cache do frete",
+      "text": "O cache do frete expira junto com a tabela.",
+      "state": "valid",
+      "classification": "approved",
+      "anchors": [
+        {
+          "path": "src/Frete.cs",
+          "hash": "4546e58005dae6a61754e066368074ac8acde936c43c89bbe814e460864de8c0"
+        }
+      ],
+      "supersedes": null,
+      "supersededBy": null,
+      "conflictsWith": [],
+      "origin": {
+        "source": "person",
+        "runId": null,
+        "model": null
+      },
+      "createdAt": "2026-11-10T12:45:00+00:00",
+      "updatedAt": "2026-11-10T12:50:00+00:00",
+      "decidedAt": "2026-11-10T12:50:00+00:00",
+      "decisionNote": null,
+      "shareable": false,
+      "freshness": "stale"
+    },
+    {
+      "id": "kn-000000000004",
+      "projectId": "p-000000000001",
+      "kind": "convention",
+      "title": "Sufixos",
+      "text": "Handlers terminam em Handler ou Consumer.",
+      "state": "valid",
+      "classification": "approved",
+      "anchors": [
+        {
+          "path": "src/Pedido.cs",
+          "hash": "77d1f6b1eb94a46dfacb986a8b502636292fa82c9dc41d7f52b5dd8d7949fa69"
+        }
+      ],
+      "supersedes": "kn-000000000005",
+      "supersededBy": null,
+      "conflictsWith": [],
+      "origin": {
+        "source": "person",
+        "runId": null,
+        "model": null
+      },
+      "createdAt": "2026-11-10T12:35:00+00:00",
+      "updatedAt": "2026-11-10T12:40:00+00:00",
+      "decidedAt": "2026-11-10T12:40:00+00:00",
+      "decisionNote": null,
+      "shareable": false,
+      "freshness": "fresh"
+    },
+    {
+      "id": "kn-000000000005",
+      "projectId": "p-000000000001",
+      "kind": "convention",
+      "title": "Sufixos",
+      "text": "Handlers terminam em Handler.",
+      "state": "superseded",
+      "classification": "approved",
+      "anchors": [
+        {
+          "path": "src/Pedido.cs",
+          "hash": "77d1f6b1eb94a46dfacb986a8b502636292fa82c9dc41d7f52b5dd8d7949fa69"
+        }
+      ],
+      "supersedes": null,
+      "supersededBy": "kn-000000000004",
+      "conflictsWith": [],
+      "origin": {
+        "source": "person",
+        "runId": null,
+        "model": null
+      },
+      "createdAt": "2026-11-10T12:25:00+00:00",
+      "updatedAt": "2026-11-10T12:40:00+00:00",
+      "decidedAt": "2026-11-10T12:30:00+00:00",
+      "decisionNote": null,
+      "shareable": false,
+      "freshness": "fresh"
+    },
+    {
+      "id": "kn-000000000006",
+      "projectId": "p-000000000001",
+      "kind": "convention",
+      "title": "Nomes dos serviços",
+      "text": "Serviços terminam em Service.",
+      "state": "invalidated",
+      "classification": "approved",
+      "anchors": [
+        {
+          "path": "src/Pedido.cs",
+          "hash": "77d1f6b1eb94a46dfacb986a8b502636292fa82c9dc41d7f52b5dd8d7949fa69"
+        }
+      ],
+      "supersedes": null,
+      "supersededBy": null,
+      "conflictsWith": [],
+      "origin": {
+        "source": "person",
+        "runId": null,
+        "model": null
+      },
+      "createdAt": "2026-11-10T12:15:00+00:00",
+      "updatedAt": "2026-11-10T12:20:00+00:00",
+      "decidedAt": "2026-11-10T12:20:00+00:00",
+      "decisionNote": "O módulo foi reescrito.",
+      "shareable": false,
+      "freshness": "fresh"
+    },
+    {
+      "id": "kn-000000000007",
+      "projectId": "p-000000000001",
+      "kind": "pattern",
+      "title": "Fila de pedidos",
+      "text": "Pedidos entram numa fila antes de calcular o frete.",
+      "state": "valid",
+      "classification": "approved",
+      "anchors": [
+        {
+          "path": "src/Fila.cs",
+          "hash": "b7018510f444f0667676f84f124a5cfe4a98be917c711e36ca6f59f3bf1d55b5"
+        }
+      ],
+      "supersedes": null,
+      "supersededBy": null,
+      "conflictsWith": [],
+      "origin": {
+        "source": "person",
+        "runId": null,
+        "model": null
+      },
+      "createdAt": "2026-11-10T12:05:00+00:00",
+      "updatedAt": "2026-11-10T12:10:00+00:00",
+      "decidedAt": "2026-11-10T12:10:00+00:00",
+      "decisionNote": "Visto na revisão do módulo de pedidos.",
+      "shareable": false,
+      "freshness": "fresh"
+    }
+  ]
+}

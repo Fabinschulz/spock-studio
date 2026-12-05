@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "code": "project-name",
+      "field": "whatIs",
+      "message": "O texto cita um nome do projeto de origem. Troque por uma descrição geral.",
+      "match": "acme-orders"
+    },
+    {
+      "code": "anchor",
+      "field": "whatIs",
+      "message": "O texto cita um arquivo do projeto de origem. Descreva o que ele faz, sem o nome.",
+      "match": "Fila.cs"
+    },
+    {
+      "code": "stack",
+      "field": "technologies",
+      "message": "O projeto de origem não usa esta tecnologia; analise o projeto ou tire-a da lista.",
+      "match": "python"
+    }
+  ]
+}
