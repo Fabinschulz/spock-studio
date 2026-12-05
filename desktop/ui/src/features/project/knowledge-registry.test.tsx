@@ -1,5 +1,8 @@
 import registryEntry from '@contracts/fixtures/engineering/knowledge-registry-entry.json';
+import repositoryImport from '@contracts/fixtures/engineering/knowledge-registry-import.json';
 import registryList from '@contracts/fixtures/engineering/knowledge-registry-list.json';
+import repositoryPlan from '@contracts/fixtures/engineering/knowledge-registry-publish-plan.json';
+import repositoryStatus from '@contracts/fixtures/engineering/knowledge-registry-repository.json';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -16,7 +19,9 @@ const VALID_SAME_ANCHOR = 'kn-000000000003';
 
 type Calls = { method: string; params: Record<string, unknown> }[];
 
-function clientFor(options: { entries?: unknown[]; failOn?: { method: string; error: Error } } = {}) {
+function clientFor(
+  options: { entries?: unknown[]; files?: unknown[]; failOn?: { method: string; error: Error } } = {}
+) {
   const calls: Calls = [];
   const client: EngineClient = {
     async request(method, params, schema) {
@@ -24,6 +29,15 @@ function clientFor(options: { entries?: unknown[]; failOn?: { method: string; er
       if (options.failOn?.method === method) throw options.failOn.error;
       if (method === 'knowledge.registry.list')
         return schema.parse({ entries: options.entries ?? registryList.entries });
+      if (method === 'knowledge.registry.repository')
+        return schema.parse({
+          repository: { ...repositoryStatus.repository, files: options.files ?? repositoryStatus.repository.files }
+        });
+      if (method === 'knowledge.registry.publish.plan' || method === 'knowledge.registry.publish')
+        return schema.parse(repositoryPlan);
+      if (method === 'knowledge.registry.unpublish')
+        return schema.parse({ path: '.spock/knowledge/kn-000000000007.md' });
+      if (method === 'knowledge.registry.import') return schema.parse(repositoryImport);
       if (method.startsWith('knowledge.registry.')) return schema.parse(registryEntry);
       throw new Error(method);
     },
@@ -55,8 +69,62 @@ describe('Projeto · conhecimento aprovado', () => {
     const closed = screen.getByRole('list', { name: 'Superados e invalidados' });
     expect(within(closed).getByText('Superado')).toBeInTheDocument();
     expect(within(closed).getByText(/O módulo foi reescrito\./)).toBeInTheDocument();
-    expect(calls).toEqual([{ method: 'knowledge.registry.list', params: { projectId: PROJECT } }]);
+    expect(calls).toEqual([
+      { method: 'knowledge.registry.list', params: { projectId: PROJECT } },
+      { method: 'knowledge.registry.repository', params: { projectId: PROJECT } }
+    ]);
     await expectNoA11yViolations(container);
+  });
+
+  it('mostra o arquivo exato antes de gravar no repositório e grava ligado ao hash que a pessoa viu', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor({ files: [] });
+    renderSection(client);
+
+    const valid = await row('Válido Arquivo de apoio');
+    await user.click(within(valid).getByRole('button', { name: 'Gravar Arquivo de apoio no repositório' }));
+    const preview = await screen.findByRole('group', { name: 'Gravar Arquivo de apoio no repositório' });
+    expect(within(preview).getByLabelText('Conteúdo do arquivo')).toHaveTextContent('spock-knowledge: 1');
+    expect(calls.some((call) => call.method === 'knowledge.registry.publish')).toBe(false);
+
+    await user.click(within(preview).getByRole('button', { name: 'Gravar o arquivo' }));
+    await waitFor(() => expect(calls.some((call) => call.method === 'knowledge.registry.publish')).toBe(true));
+    expect(calls.find((call) => call.method === 'knowledge.registry.publish')?.params).toMatchObject({
+      projectId: PROJECT,
+      sha256: 'a'.repeat(64)
+    });
+    expect(await screen.findByText(/Falta commitar o arquivo no git/)).toBeInTheDocument();
+  });
+
+  it('lista a pasta do repositório e traz só os arquivos novos como candidatos, avisando que nada vale ainda', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor();
+    renderSection(client);
+
+    const files = await screen.findByRole('list', { name: 'Arquivos de conhecimento no repositório' });
+    expect(within(files).getByText('Gravado')).toBeInTheDocument();
+    expect(within(files).getByText('Inválido')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Trazer 1 arquivo novo como candidato' }));
+
+    await waitFor(() => expect(calls.some((call) => call.method === 'knowledge.registry.import')).toBe(true));
+    expect(await screen.findByText(/1 candidato novo, esperando a sua decisão/)).toBeInTheDocument();
+  });
+
+  it('um conhecimento já gravado oferece retirar o arquivo, e um editado por outra pessoa não', async () => {
+    const user = userEvent.setup();
+    const published = repositoryStatus.repository.files[0];
+    const { client, calls } = clientFor({
+      files: [{ ...published, entryId: 'kn-000000000007', title: 'Fila de pedidos' }]
+    });
+    renderSection(client);
+
+    const valid = await row('Válido Fila de pedidos');
+    await user.click(await within(valid).findByRole('button', { name: 'Retirar Fila de pedidos do repositório' }));
+    await waitFor(() => expect(calls.some((call) => call.method === 'knowledge.registry.unpublish')).toBe(true));
+    expect(calls.find((call) => call.method === 'knowledge.registry.unpublish')?.params).toEqual({
+      projectId: PROJECT,
+      entryId: 'kn-000000000007'
+    });
   });
 
   it('um candidato em conflito só pode ser aprovado depois de escolher qual texto vale, e manda o texto editado', async () => {

@@ -31,10 +31,13 @@ internal static class KnowledgeSources
         ".gitignore", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "packages.lock.json", "poetry.lock", "Cargo.lock", "composer.lock"
     };
 
+    // O conhecimento que o Spock grava no repositório chega ao contexto só pelo registro (@knowledge/), depois de aprovado: o
+    // arquivo da pasta não entra no índice como se fosse texto do projeto.
     private static readonly IgnorePatterns BlockedPatterns = IgnorePatterns.Parse(
     [
         ".env", ".env.*", "id_rsa*", "id_ed25519*", "id_ecdsa*", "credentials.*", "secrets.*", "*.min.js", "*.min.css",
-        "node_modules/", "bin/", "obj/", "dist/", "build/", "target/", ".git/", ".venv/", "venv/", "__pycache__/", ".next/"
+        "node_modules/", "bin/", "obj/", "dist/", "build/", "target/", ".git/", ".venv/", "venv/", "__pycache__/", ".next/",
+        .. HarnessNaming.All.Select(naming => naming.KnowledgeFolder + "/")
     ]);
 
     public sealed record Source(string Path, string Hash, string? Text);
