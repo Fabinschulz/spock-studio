@@ -588,7 +588,7 @@ describe('AppShell · busca', () => {
   it('o botão do topo abre a paleta, que se fecha com Esc', async () => {
     renderShell();
 
-    await userEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /Buscar ou pedir algo/ }));
+    await userEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /Buscar/ }));
     expect(screen.getByRole('combobox', { name: 'Tela, projeto, comando ou pedido' })).toBeInTheDocument();
 
     await userEvent.keyboard('{Escape}');
@@ -751,7 +751,7 @@ describe('AppShell · atividade', () => {
       return {
         runs: open ? [run('r-1', 'awaiting_approval')] : [run('r-1', 'awaiting_approval'), run('r-2', 'completed')],
         nextCursor: null,
-        summary: { total: 3, ...summary }
+        summary: { total: 3, completed: 0, failed: 0, ...summary }
       };
     });
   };

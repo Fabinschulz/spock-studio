@@ -55,7 +55,9 @@ public sealed class RunCatalog(IRunStore store, WorkspaceAuthorizer workspace, R
             {
                 ["total"] = all.Count,
                 ["running"] = all.Count(entry => entry.Journal.State is RunStates.Running or RunStates.Validating),
-                ["awaitingApproval"] = all.Count(entry => entry.Journal.State == RunStates.AwaitingApproval)
+                ["awaitingApproval"] = all.Count(entry => entry.Journal.State == RunStates.AwaitingApproval),
+                ["completed"] = all.Count(entry => entry.Journal.State is RunStates.Completed or RunStates.CompletedWithLimitations),
+                ["failed"] = all.Count(entry => entry.Journal.State == RunStates.Failed)
             }
         };
     }
