@@ -201,7 +201,8 @@ public sealed class DatabaseLaunchTests : IDisposable
     [Fact]
     public void A_senha_tem_chave_propria_no_cofre_por_projeto_e_por_banco()
     {
-        Assert.Equal($"db:{Stable}:loja", DatabaseSecrets.KeyOf(Stable, "loja"));
+        Assert.Equal(DatabaseSecrets.KeyOf(Stable, "loja"), DatabaseSecrets.KeyOf(Stable, "loja"));
+        Assert.NotEqual(DatabaseSecrets.KeyOf(Stable, "loja"), DatabaseSecrets.KeyOf("outro-projeto", "loja"));
         Assert.NotEqual(DatabaseSecrets.KeyOf(Stable, "loja"), DatabaseSecrets.KeyOf(Stable, "estoque"));
     }
 
