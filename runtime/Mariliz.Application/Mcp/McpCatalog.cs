@@ -7,6 +7,7 @@ public static class McpCatalog
     public static IReadOnlyList<McpToolInfo> Fixed { get; } =
     [
         .. ProjectContextTools.Catalog,
+        KnowledgeProposeTool.Info,
         ArchitectureAssessmentTools.Prepare, ArchitectureAssessmentTools.Check,
         ModernizationPlanTools.Prepare, ModernizationPlanTools.Check,
         ProjectDesignTools.Prepare, ProjectDesignTools.Check,

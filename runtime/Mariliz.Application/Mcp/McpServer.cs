@@ -37,7 +37,7 @@ public sealed partial class McpServer(string version, IReadOnlyList<McpTool> too
 
     private const string Instructions =
         "Contexto do Spock Studio sobre os projetos que a pessoa abriu nele: tecnologias, comandos, estado do Harness, decisões registradas " +
-        "e busca no índice de conhecimento. Só leitura. Numa sessão nova, comece por spock_context_bootstrap ou pelo resource " +
+        "e busca no índice de conhecimento. Só leitura, com uma exceção: spock_knowledge_propose sugere um conhecimento do projeto, que fica como candidato até a pessoa aprovar na tela do Spock e não entra em contexto nenhum antes disso. Numa sessão nova, comece por spock_context_bootstrap ou pelo resource " +
         "spock://project/<projectId>/context (resources/list); a IDE deve reler quando chegar notifications/resources/list_changed. " +
         "Pedido vago: spock_prompt_brief organiza evidências do índice sem alterar o texto original. " +
         "Para planejar uma mudança, use project_briefing e search_project para achar o código e os documentos " +
