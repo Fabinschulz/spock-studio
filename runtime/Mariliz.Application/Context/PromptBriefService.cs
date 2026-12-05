@@ -21,7 +21,8 @@ public sealed class PromptBriefService(
     ModelGateway? models = null,
     Func<string, IReadOnlyList<string>>? stacks = null,
     TimeSpan? modelTimeout = null,
-    Registry.IKnowledgeStore? registry = null)
+    Registry.IKnowledgeStore? registry = null,
+    Registry.SharedKnowledgeAccess? shared = null)
 {
     public async Task<PromptBrief> ComposeAsync(
         string projectId,
@@ -35,7 +36,7 @@ public sealed class PromptBriefService(
         if (search is null || indexRoot is null)
             throw new EngineException("CONTEXT_UNAVAILABLE", "O índice de conhecimento não está disponível nesta sessão do motor.");
 
-        var found = await new ProjectIndexSearch(files, decisions, search, indexRoot, registry)
+        var found = await new ProjectIndexSearch(files, decisions, search, indexRoot, registry, shared)
             .SearchAsync(workspace, projectId, original, limit, stacks?.Invoke(projectId) ?? [], ct);
         var brief = PromptBriefComposer.Compose(projectId, workspace.DisplayNameOf(projectId), original, found);
 
