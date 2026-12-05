@@ -144,8 +144,16 @@ export async function readRepositoryStatus(client: EngineClient, projectId: stri
 }
 
 /** O arquivo exato que iria para o repositório; nada é gravado. */
-export async function planRepositoryFile(client: EngineClient, projectId: string, entryId: string): Promise<RepositoryPlan> {
-  const { plan } = await client.request('knowledge.registry.publish.plan', { projectId, entryId }, repositoryPlanSchema);
+export async function planRepositoryFile(
+  client: EngineClient,
+  projectId: string,
+  entryId: string
+): Promise<RepositoryPlan> {
+  const { plan } = await client.request(
+    'knowledge.registry.publish.plan',
+    { projectId, entryId },
+    repositoryPlanSchema
+  );
   return plan;
 }
 
@@ -164,8 +172,16 @@ export async function publishRepositoryFile(
   return plan;
 }
 
-export async function unpublishRepositoryFile(client: EngineClient, projectId: string, entryId: string): Promise<string> {
-  const { path } = await client.request('knowledge.registry.unpublish', { projectId, entryId }, repositoryUnpublishSchema);
+export async function unpublishRepositoryFile(
+  client: EngineClient,
+  projectId: string,
+  entryId: string
+): Promise<string> {
+  const { path } = await client.request(
+    'knowledge.registry.unpublish',
+    { projectId, entryId },
+    repositoryUnpublishSchema
+  );
   return path;
 }
 
@@ -174,7 +190,7 @@ export async function importRepositoryFiles(client: EngineClient, projectId: str
   return client.request('knowledge.registry.import', { projectId }, repositoryImportSchema);
 }
 
-export type KnowledgeProposal ={ kind: string; title: string; text: string; anchors: string[] };
+export type KnowledgeProposal = { kind: string; title: string; text: string; anchors: string[] };
 
 /** A pessoa registra um candidato; ele só entra no contexto depois de aprovado. */
 export async function proposeKnowledge(
