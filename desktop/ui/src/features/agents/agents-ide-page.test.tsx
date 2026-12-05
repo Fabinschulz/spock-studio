@@ -126,6 +126,7 @@ describe('Agentes de IA · Usar na IDE', () => {
     const engine = fakeEngine();
     const { unmount } = renderPage(engine.client);
 
+    await userEvent.click(screen.getByRole('button', { name: 'Diagnosticar' }));
     const section = await screen.findByRole('region', { name: 'Diagnóstico por IDE' });
     expect(await within(section).findByRole('heading', { name: 'Cursor' })).toBeInTheDocument();
     expect(engine.calls.find((call) => call.method === 'ide.diagnostics')?.params).toEqual({ projectId: 'p-1' });
@@ -133,7 +134,8 @@ describe('Agentes de IA · Usar na IDE', () => {
 
     const semProjeto = fakeEngine();
     renderPage(semProjeto.client, null);
-    const empty = screen.getByRole('region', { name: 'Diagnóstico por IDE' });
+    await userEvent.click(screen.getByRole('button', { name: 'Diagnosticar' }));
+    const empty = await screen.findByRole('region', { name: 'Diagnóstico por IDE' });
     expect(within(empty).getByText('Abra um projeto para ver o diagnóstico')).toBeInTheDocument();
     expect(semProjeto.calls.some((call) => call.method === 'ide.diagnostics')).toBe(false);
   });

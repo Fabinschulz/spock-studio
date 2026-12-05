@@ -429,11 +429,15 @@ describe('Modelos de IA · provedores', () => {
   });
 });
 
+const openPanel = async (name: 'Provedores' | 'Finalidades' | 'Tetos') =>
+  userEvent.click(await screen.findByRole('button', { name }));
+
 describe('Modelos de IA · modelo por finalidade', () => {
   const selectOf = async (label: string) => await screen.findByRole('combobox', { name: label });
 
   it('mostra uma linha por finalidade, com modelos de todo provedor com chave e o padrão marcado', async () => {
     renderPage(client(multi));
+    await openPanel('Finalidades');
 
     const judge = await selectOf('Juiz');
 
@@ -453,6 +457,7 @@ describe('Modelos de IA · modelo por finalidade', () => {
   it('escolher o modelo de outro provedor manda a finalidade e o modelo, avisa e mostra a escolha', async () => {
     const api = client(multi);
     renderPage(api);
+    await openPanel('Finalidades');
 
     await chooseOption(await selectOf('Assistente gerencial'), /^Claude Sonnet 5.5 \(Anthropic\)$/);
 
@@ -468,6 +473,7 @@ describe('Modelos de IA · modelo por finalidade', () => {
   it('escolher o padrão volta a finalidade ao padrão sem mandar modelo', async () => {
     const api = client(multi);
     renderPage(api);
+    await openPanel('Finalidades');
 
     await chooseOption(await selectOf('Juiz'), 'GPT-4o mini (OpenAI, padrão)');
 
@@ -478,6 +484,7 @@ describe('Modelos de IA · modelo por finalidade', () => {
 
   it('diz que cada tarefa pode usar um modelo e onde fica o teto de tokens', async () => {
     renderPage(client(connected));
+    await openPanel('Finalidades');
 
     expect(
       await screen.findByText(/Cada tarefa pode usar um modelo de qualquer provedor com chave/)
@@ -487,6 +494,7 @@ describe('Modelos de IA · modelo por finalidade', () => {
 
   it('sem chave, a seção diz que a escolha aparece ali depois de conectar', async () => {
     renderPage(client(none));
+    await openPanel('Finalidades');
 
     const section = await screen.findByRole('region', { name: 'Modelo por finalidade' });
 
@@ -498,6 +506,7 @@ describe('Modelos de IA · modelo por finalidade', () => {
 
   it('se o motor recusa a escolha, mostra o motivo e mantém o modelo de antes', async () => {
     renderPage(client(multi, { refusePurpose: true }));
+    await openPanel('Finalidades');
 
     await chooseOption(await selectOf('Assistente gerencial'), /^GPT-4o \(OpenAI\)$/);
 
@@ -507,29 +516,36 @@ describe('Modelos de IA · modelo por finalidade', () => {
 
   it('conectar outro provedor acrescenta os modelos dele às opções', async () => {
     renderPage(client(connected));
+    await openPanel('Finalidades');
     expect(await optionsOf(await selectOf('Juiz'))).toEqual(['GPT-4o mini (OpenAI, padrão)', 'GPT-4o (OpenAI)']);
 
+    await openPanel('Provedores');
     await userEvent.click(screen.getByText('Conectar outro provedor'));
     await connectWith('Anthropic');
     await screen.findByText('Chave de Anthropic guardada: o provedor a aceitou.');
+    await openPanel('Finalidades');
 
     expect(await optionsOf(await selectOf('Juiz'))).toContain('Claude Opus 5.5 (Anthropic)');
   });
 
   it('remover o provedor de um modelo escolhido faz a finalidade voltar ao padrão', async () => {
     renderPage(client(multi));
+    await openPanel('Finalidades');
     expect(await selectOf('Juiz')).toHaveTextContent('Claude Opus 5.5 (Anthropic)');
 
+    await openPanel('Provedores');
     await userEvent.click(await screen.findByRole('button', { name: 'Remover a chave de Anthropic' }));
     await userEvent.click(screen.getByRole('button', { name: 'Remover chave' }));
 
     await screen.findByText('Chave de Anthropic removida deste computador.');
+    await openPanel('Finalidades');
     expect(await selectOf('Juiz')).toHaveTextContent('GPT-4o mini (OpenAI, padrão)');
     expect(await optionsOf(await selectOf('Juiz'))).not.toContain('Claude Opus 5.5 (Anthropic)');
   });
 
   it('não tem violações estruturais de acessibilidade com vários provedores', async () => {
     const { container } = renderPage(client(multi));
+    await openPanel('Finalidades');
     await selectOf('Juiz');
 
     await expectNoA11yViolations(container);
@@ -541,6 +557,7 @@ describe('Modelos de IA · teto de tokens por finalidade', () => {
 
   it('aparece mesmo sem chave, com o teto de hoje, a faixa e o padrão', async () => {
     renderPage(client(none));
+    await openPanel('Tetos');
 
     expect(await screen.findByRole('heading', { name: 'Limite de gasto por execução' })).toBeInTheDocument();
     expect(
@@ -556,6 +573,7 @@ describe('Modelos de IA · teto de tokens por finalidade', () => {
   it('salvar manda a finalidade e o número, avisa e oferece voltar ao padrão', async () => {
     const api = client(connected);
     renderPage(api);
+    await openPanel('Tetos');
 
     const field = await fieldOf('Fluxos de engenharia');
     await userEvent.clear(field);
@@ -581,6 +599,7 @@ describe('Modelos de IA · teto de tokens por finalidade', () => {
   it('fora da faixa ou sem ser número, explica e não deixa salvar', async () => {
     const api = client(connected);
     renderPage(api);
+    await openPanel('Tetos');
 
     const field = await fieldOf('Investigação do assistente');
     for (const value of ['4999', '120001', '20.000', 'muito']) {
@@ -594,6 +613,7 @@ describe('Modelos de IA · teto de tokens por finalidade', () => {
 
   it('se o motor recusa, mostra o motivo e o teto continua o de antes', async () => {
     renderPage(client(connected, { refuseBudget: true }));
+    await openPanel('Tetos');
 
     const field = await fieldOf('Fluxos de engenharia');
     await userEvent.clear(field);
@@ -606,6 +626,7 @@ describe('Modelos de IA · teto de tokens por finalidade', () => {
 
   it('não tem violações estruturais de acessibilidade', async () => {
     const { container } = renderPage(client(connected));
+    await openPanel('Tetos');
     await fieldOf('Fluxos de engenharia');
 
     await expectNoA11yViolations(container);
