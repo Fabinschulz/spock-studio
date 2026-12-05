@@ -1,0 +1,59 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: var(--space-3);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-3);
+}
+
+.span {
+  grid-column: 1 / -1;
+}
+
+.problem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+// Os botões ficam sempre à vista: o formulário é longo e quem erra no último campo não deve procurar como salvar.
+.footer {
+  position: sticky;
+  bottom: 0;
+  // Acima dos rótulos flutuantes dos campos (z-index 1), que senão aparecem por baixo da faixa.
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding: var(--space-3) 0;
+  border-top: var(--border-width-divider) solid var(--color-divider);
+  background: var(--color-surface-raised);
+}
+
+.plainList {
+  margin: 0;
+  padding-left: var(--space-4);
+}

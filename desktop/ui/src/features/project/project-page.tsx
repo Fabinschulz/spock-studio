@@ -1,4 +1,4 @@
-import { type SelectedProject } from '@/features/project-selection';
+import { ProjectPageFrame, type SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import {
   Disclosure,
@@ -22,7 +22,6 @@ import { ProfileSection } from './components/profile-section';
 import { overviewNextStep } from './domain/next-step';
 import { runRowText } from './domain/run-labels';
 import { useProjectOverview } from './hooks/use-project-overview';
-import { ProjectPageFrame } from './project-page-frame';
 import styles from './project-page.module.scss';
 
 const INVENTORY_ROWS: readonly [string, keyof Discovery['inventory'], string][] = [

@@ -1,0 +1,150 @@
+@use '@/shared/styles/abstracts' as *;
+
+.explorer {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+
+  & + & {
+    border-top: var(--border-width-divider) solid var(--color-divider);
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.label {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.count {
+  margin-left: var(--space-1);
+  color: var(--color-text-subtle);
+  font-weight: var(--font-weight-regular);
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.error {
+  margin: 0;
+  color: var(--color-error);
+  font-size: var(--font-size-xs);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item,
+.table {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  cursor: pointer;
+
+  @include hover {
+    background: var(--color-menu-hover);
+  }
+
+  &:focus-visible {
+    @include focus-ring(-2px);
+  }
+
+  &[aria-pressed='true'],
+  &[aria-current='true'] {
+    background: var(--color-active);
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
+.item {
+  min-height: calc(var(--target-min) + var(--space-1));
+}
+
+.table {
+  min-height: 1.75rem;
+}
+
+// Pronto é um ponto cheio; incompleto é um anel vazio: a forma diz o estado, a cor só reforça.
+.dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1.5px solid var(--color-text-subtle);
+  border-radius: var(--radius-pill);
+
+  &[data-state='ready'] {
+    border-color: var(--color-success);
+    background: var(--color-success);
+  }
+}
+
+.names {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.engine {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+}
+
+.tableName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.columns {
+  flex: none;
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+}

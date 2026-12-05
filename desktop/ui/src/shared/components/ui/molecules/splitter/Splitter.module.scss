@@ -1,0 +1,43 @@
+@use '@/shared/styles/abstracts' as *;
+
+// Fica sobre a borda do painel que ele redimensiona; o painel precisa de `position: relative`. Com `end`, a alça vai para a
+// borda de baixo ou da direita, a do painel que cresce nesse sentido.
+.splitter {
+  position: absolute;
+  z-index: 2;
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--color-primary-subtle);
+  }
+
+  &:focus-visible {
+    @include focus-ring(-2px);
+  }
+}
+
+.horizontal {
+  top: -3px;
+  right: 0;
+  left: 0;
+  height: 6px;
+  cursor: row-resize;
+}
+
+.vertical {
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  width: 6px;
+  cursor: col-resize;
+}
+
+.horizontal.end {
+  top: auto;
+  bottom: -3px;
+}
+
+.vertical.end {
+  right: -3px;
+  left: auto;
+}

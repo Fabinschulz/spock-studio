@@ -1,0 +1,137 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { AppProviders } from '@/shared/components/providers';
+import { expectNoA11yViolations } from '@/test/a11y';
+
+import { PageTrailProvider } from '../page-header';
+import { Workspace } from './Workspace';
+
+beforeEach(() => window.localStorage.clear());
+
+function renderWorkspace() {
+  return render(
+    <AppProviders>
+      <MemoryRouter>
+        <PageTrailProvider value={[{ label: 'Projeto', to: '/projeto' }, { label: 'Banco de dados' }]}>
+          <Workspace
+            title="Banco de dados"
+            meta="2 conexões"
+            actions={<button type="button">Nova</button>}
+            sidebar={<p>Lista de conexões</p>}
+            sidebarLabel="Conexões"
+            panelKey="teste"
+          >
+            <p>Área central</p>
+          </Workspace>
+        </PageTrailProvider>
+      </MemoryRouter>
+    </AppProviders>
+  );
+}
+
+describe('Workspace', () => {
+  it('mostra o título, a trilha dos níveis acima, as ações, a lista e a área central', () => {
+    renderWorkspace();
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Banco de dados' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Projeto' })).toBeVisible();
+    expect(screen.getByText('2 conexões')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Nova' })).toBeVisible();
+    expect(screen.getByRole('complementary', { name: 'Conexões' })).toHaveTextContent('Lista de conexões');
+    expect(screen.getByText('Área central')).toBeVisible();
+  });
+
+  it('esconde e mostra a lista pelo botão, que diz o estado, e lembra a escolha', async () => {
+    const user = userEvent.setup();
+    const first = renderWorkspace();
+
+    await user.click(screen.getByRole('button', { name: 'Esconder conexões' }));
+    expect(screen.queryByRole('complementary', { name: 'Conexões' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mostrar conexões' })).toHaveAttribute('aria-expanded', 'false');
+    first.unmount();
+
+    renderWorkspace();
+    expect(screen.queryByRole('complementary', { name: 'Conexões' })).not.toBeInTheDocument();
+  });
+
+  it('a largura da lista se ajusta pelo teclado, na divisória', async () => {
+    const user = userEvent.setup();
+    renderWorkspace();
+    const splitter = screen.getByRole('separator', { name: 'Largura de conexões' });
+    const before = Number(splitter.getAttribute('aria-valuenow'));
+
+    splitter.focus();
+    await user.keyboard('{ArrowRight}');
+
+    expect(Number(splitter.getAttribute('aria-valuenow'))).toBeGreaterThan(before);
+  });
+
+  it('sem lista, não há botão nem região lateral', () => {
+    render(
+      <AppProviders>
+        <MemoryRouter>
+          <Workspace title="Sem lista" panelKey="teste-2">
+            <p>Só o centro</p>
+          </Workspace>
+        </MemoryRouter>
+      </AppProviders>
+    );
+
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /mostrar|esconder/i })).not.toBeInTheDocument();
+  });
+
+  describe('em janela estreita', () => {
+    beforeEach(() => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: true,
+        media: query,
+        onchange: null,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        dispatchEvent: () => false
+      }));
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('a lista começa escondida, abre por cima e fecha ao escolher um item ou com o Esc', async () => {
+      const user = userEvent.setup();
+      render(
+        <AppProviders>
+          <MemoryRouter>
+            <Workspace
+              title="Estreita"
+              sidebar={<button type="button">Abrir loja</button>}
+              sidebarLabel="Conexões"
+              panelKey="teste-3"
+            >
+              <p>Área central</p>
+            </Workspace>
+          </MemoryRouter>
+        </AppProviders>
+      );
+      expect(screen.queryByRole('complementary', { name: 'Conexões' })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Mostrar conexões' }));
+      await user.click(
+        within(screen.getByRole('complementary', { name: 'Conexões' })).getByRole('button', { name: 'Abrir loja' })
+      );
+      expect(screen.queryByRole('complementary', { name: 'Conexões' })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Mostrar conexões' }));
+      await user.tab();
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('complementary', { name: 'Conexões' })).not.toBeInTheDocument();
+    });
+  });
+
+  it('não tem violações de acessibilidade', async () => {
+    const { container } = renderWorkspace();
+    await expectNoA11yViolations(container);
+  });
+});

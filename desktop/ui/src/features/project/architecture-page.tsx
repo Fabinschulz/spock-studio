@@ -1,4 +1,4 @@
-import type { SelectedProject } from '@/features/project-selection';
+import { ProjectPageFrame, type SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { Page, PageSection, ResourceView, StatusChip } from '@/shared/components';
 import { useAsyncResource, useCopyToClipboard } from '@/shared/hooks';
@@ -7,7 +7,6 @@ import { Button, TextField } from '@mariliz/ui-kit';
 import { useCallback } from 'react';
 
 import { ModernizationSection } from './modernization-section';
-import { ProjectPageFrame } from './project-page-frame';
 import styles from './project-page.module.scss';
 import { readArchitecture } from './service/project-api';
 

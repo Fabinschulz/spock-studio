@@ -9,3 +9,4 @@ export { NoProjectState } from './components/no-project-state';
 export { ProjectSwitcher } from './components/project-switcher';
 export { RecentProjects } from './components/recent-projects';
 export { RecentShortcuts } from './components/recent-shortcuts';
+export { ProjectPageFrame } from './components/project-page-frame';

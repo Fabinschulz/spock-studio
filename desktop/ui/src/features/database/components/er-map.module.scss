@@ -1,0 +1,73 @@
+@use '@/shared/styles/abstracts' as *;
+
+// O mapa ocupa a área toda e rola por dentro; as cores vêm dos tokens, então acompanha o tema.
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.map {
+  display: block;
+}
+
+.edge {
+  fill: none;
+  stroke: var(--color-text-subtle);
+  stroke-width: 1.5;
+  transition: opacity var(--duration-fast) var(--ease);
+}
+
+.edgeOn {
+  stroke: var(--color-primary);
+  stroke-width: 2.25;
+}
+
+.edgeOff {
+  opacity: 0.12;
+}
+
+.node {
+  transition: opacity var(--duration-fast) var(--ease);
+}
+
+.nodeOff {
+  opacity: 0.3;
+}
+
+.nodeBox {
+  fill: var(--color-surface);
+  stroke: var(--color-border-strong);
+}
+
+.nodeHeader {
+  cursor: pointer;
+
+  &:focus-visible {
+    @include focus-ring(0);
+  }
+}
+
+.nodeHead {
+  fill: var(--color-primary-subtle);
+}
+
+.nodeTitle {
+  fill: var(--color-text);
+  font-size: 13px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.nodeCol {
+  fill: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.nodeType {
+  fill: var(--color-text-muted);
+  font-size: 10.5px;
+}

@@ -4,3 +4,10 @@
   // Espaço no fim: o último bloco da tela não encosta na barra de status quando a página rola até o fim.
   padding: var(--space-5) var(--space-5) var(--space-6);
 }
+
+// Tela de trabalho: ocupa a área inteira e cada região rola por si; o `<main>` do shell não chega a rolar.
+.fill {
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+}

@@ -1,0 +1,144 @@
+@use '@/shared/styles/abstracts' as *;
+
+// A tela ocupa a área de trabalho inteira: o cabeçalho tem altura fixa e o corpo divide o que sobra entre a lista e a região
+// central, que rolam cada uma por si.
+.workspace {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3rem;
+  padding: 0 var(--space-4);
+  border-bottom: var(--border-width-divider) solid var(--color-divider);
+}
+
+button.toggle {
+  flex: none;
+  min-width: var(--target-min);
+  height: var(--target-min);
+  padding: 0;
+  color: var(--color-text-menu);
+}
+
+.heading {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+}
+
+.trail ol {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  list-style: none;
+
+  li + li::before {
+    margin-right: var(--space-2);
+    content: '/';
+    color: var(--color-text-subtle);
+  }
+
+  li:last-child::after {
+    margin-left: var(--space-2);
+    content: '/';
+    color: var(--color-text-subtle);
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    @include hover {
+      color: var(--color-text);
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      @include focus-ring(2px);
+    }
+  }
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+}
+
+.meta {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+// A lista é um painel rebaixado, do mesmo tom das barras do aplicativo: separa por tom e linha fina, sem cartão.
+.sidebar {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-height: 0;
+  border-right: var(--border-width-divider) solid var(--color-divider);
+  background-color: var(--color-surface-sunken);
+  animation: sidebar-in var(--duration-base) var(--ease);
+}
+
+.overlay {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 6;
+  max-width: 85%;
+  box-shadow: var(--shadow-raised);
+}
+
+.sidebarBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden auto;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+}
+
+@keyframes sidebar-in {
+  from {
+    opacity: 0;
+    transform: translateX(-0.5rem);
+  }
+}

@@ -67,6 +67,11 @@ export interface NavItem {
   activity?: { label: string; text: string; tone: 'warning' | 'info' };
   /** O item fica marcado em qualquer uma delas, e a página mostra as abas para ir de uma à outra. */
   tabs?: readonly NavTab[];
+  /**
+   * `workspace` entrega à tela a área de trabalho inteira, sem margem nem rolagem da página: a tela organiza as próprias
+   * regiões (lista, editor, resultado). O padrão é a página, com a coluna de leitura.
+   */
+  layout?: 'page' | 'workspace';
 }
 
 /**
@@ -159,7 +164,8 @@ const PROJECT: NavArea = {
       keywords: 'banco credenciais senha cofre consulta SQL postgres mysql dbhub MCP somente leitura esquema tabelas',
       icon: <DatabaseIcon fontSize="small" />,
       description: 'Explore o esquema, rode consultas de leitura, veja o diagrama de relações e ligue o banco à IDE.',
-      to: pathTo('projectDatabase')
+      to: pathTo('projectDatabase'),
+      layout: 'workspace'
     },
     {
       id: 'knowledge',
@@ -492,6 +498,24 @@ export function areaOf(pathname: string): NavArea | null {
     }
   }
   return best?.area ?? null;
+}
+
+/**
+ * Como a tela aberta ocupa a área de trabalho; uma rota fora do menu é sempre página. Vale o item de prefixo mais
+ * específico: o resumo do projeto está em `/projeto` e não pode falar pela tela de banco, que está sob ele.
+ */
+export function layoutOf(pathname: string): 'page' | 'workspace' {
+  let best: { item: NavItem; length: number } | null = null;
+  for (const area of AREAS) {
+    for (const item of area.items) {
+      for (const prefix of prefixesOfItem(item)) {
+        if (isWithin(pathname, prefix) && (best === null || prefix.length > best.length)) {
+          best = { item, length: prefix.length };
+        }
+      }
+    }
+  }
+  return best?.item.layout ?? 'page';
 }
 
 /** A aba da tela aberta, com a área e o item que a contêm; `null` quando a tela não divide item com outras. */
