@@ -99,9 +99,13 @@ public sealed class ProjectKnowledgeService(
                 states.Count(item => item == "indexed"), states.Count(item => item == "pending"), states.Count(item => item == "outdated"));
         }).ToList();
 
+    // Os commits, o conhecimento aprovado e o compartilhado também são montados pelo motor: a tela não os conta como órfãos.
     private static bool EngineDocument(string path) =>
         path.StartsWith(OrganizationReferences.Prefix, StringComparison.Ordinal)
-        || path.StartsWith(ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal);
+        || path.StartsWith(ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal)
+        || path.StartsWith(ActivityDocuments.Prefix, StringComparison.Ordinal)
+        || path.StartsWith(Registry.ApprovedKnowledgeMemory.Prefix, StringComparison.Ordinal)
+        || path.StartsWith(Registry.SharedKnowledgeMemory.Prefix, StringComparison.Ordinal);
 
     private async Task<(string State, IReadOnlyDictionary<string, string>? Indexed)> ReadIndexAsync(string projectId, CancellationToken ct)
     {

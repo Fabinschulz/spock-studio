@@ -43,9 +43,9 @@ public sealed class WorkflowContextBuilder : IWorkflowContext
     public WorkflowContextBuilder(
         WorkspaceAuthorizer workspace, IAiRuntime runtime, IProjectFilesFactory files, IProcessRunner runner, string dataRoot,
         ExternalKnowledge? external = null, DecisionMemory? memory = null, KnowledgeRefreshService? refresh = null,
-        Registry.ApprovedKnowledgeMemory? registry = null)
+        Registry.ApprovedKnowledgeMemory? registry = null, Registry.SharedKnowledgeMemory? shared = null)
     {
-        _feed = new KnowledgeFeed(files, external, memory, registry);
+        _feed = new KnowledgeFeed(files, external, memory, registry, shared);
         _refresh = refresh;
         _workspace = workspace;
         _runtime = runtime;

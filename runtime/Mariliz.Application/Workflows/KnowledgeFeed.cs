@@ -17,7 +17,9 @@ internal sealed record KnowledgeSelection(
 // A lista inteira do que o índice de um projeto recebe: arquivos, fontes externas autorizadas, decisões, referências da Organização e
 // a análise de arquitetura. Quem sincroniza apaga do índice o que não veio na lista, então fluxo e atualização própria montam a lista
 // aqui: duas listas diferentes fariam um apagar o que o outro gravou.
-public sealed class KnowledgeFeed(IProjectFilesFactory files, ExternalKnowledge? external = null, DecisionMemory? memory = null, ApprovedKnowledgeMemory? registry = null)
+public sealed class KnowledgeFeed(
+    IProjectFilesFactory files, ExternalKnowledge? external = null, DecisionMemory? memory = null, ApprovedKnowledgeMemory? registry = null,
+    SharedKnowledgeMemory? shared = null)
 {
     internal IReadOnlyList<KnowledgeSources.Source> Select(string projectId, string root, IReadOnlyDictionary<string, string> indexed) =>
         Scan(projectId, root, indexed).Sources;
@@ -32,7 +34,8 @@ public sealed class KnowledgeFeed(IProjectFilesFactory files, ExternalKnowledge?
         var batch = new KnowledgeSources.Batch(indexed);
         var scanned = KnowledgeSources.AddFiles(batch, project, known);
         foreach (var document in external?.Documents(projectId) ?? []) batch.Add(document.Path, document.Hash, document.Text);
-        foreach (var document in (memory?.Documents(projectId) ?? []).Concat(registry?.Documents(projectId) ?? []).Concat(OrganizationReferences.Documents))
+        foreach (var document in (memory?.Documents(projectId) ?? []).Concat(registry?.Documents(projectId) ?? []).Concat(shared?.Documents(projectId) ?? [])
+                     .Concat(OrganizationReferences.Documents))
             batch.Add(document.Path, document.Hash, document.Text);
 
         // A análise relê o projeto por conta própria. Fica a anterior quando nenhum arquivo mudou e o índice já tem o texto dela (ou o
