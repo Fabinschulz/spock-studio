@@ -52,6 +52,11 @@
       "description": "Pergunta ao Spock o que ele sabe do projeto, ou inicia a visão geral dele, pelo mesmo caminho do Início do aplicativo. Só leitura (nível 0): nunca analisa nem altera o projeto (só o registro do Boot e a auditoria ficam na pasta de dados do Spock), e o que altera algo não executa, volta como a tela do Spock Studio onde a pessoa aprova. Use 'request' (até 2000 caracteres, só para escolher uma capacidade do catálogo; não é comando) e/ou 'capabilityId', ou mode 'project' para o Project Boot. Responde o que foi feito, consultado, o que falta e o próximo passo; um pedido ambíguo volta com as opções para você repetir com capabilityId. Leituras disponíveis aqui: engineering.project_overview, engineering.harness_status, engineering.harness_revisions, engineering.catalog, engineering.mcp_inventory, standards.architecture, standards.agent_policy, management.tracking, management.risks, management.risk_history, management.forecast, management.milestones, platform.audit."
     },
     {
+      "name": "spock_knowledge_propose",
+      "title": "Sugerir um conhecimento do projeto",
+      "description": "Sugere um conhecimento do projeto (padrão, problema conhecido, regra de negócio ou convenção) ancorado em arquivos que existem. Vira só um candidato: não entra em contexto nenhum, não escreve no projeto e não vale nada até a pessoa aprová-lo na tela Conhecimento do Spock. Recusa segredo e texto repetido. Use quando perceber algo que valeria lembrar daqui em diante; não proponha o que o código já diz sozinho."
+    },
+    {
       "name": "spock_architecture_assessment_prepare",
       "title": "Preparar a avaliação de arquitetura",
       "description": "Para o agente avaliar a arquitetura do projeto sem que o Spock chame modelo: devolve a análise determinística do código (camadas, dependências, violações, tamanho e testes), as referências REF-* das stacks do projeto, o formato da avaliação e onde gravá-la. Só leitura."

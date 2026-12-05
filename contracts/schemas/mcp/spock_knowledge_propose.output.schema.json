@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/spock_knowledge_propose.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "entryId",
+    "kind",
+    "state",
+    "classification",
+    "anchors",
+    "conflictsWith",
+    "pending",
+    "review"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "entryId": {
+      "type": "string",
+      "description": "Id do candidato (kn-)."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "pattern",
+        "known-problem",
+        "business-rule",
+        "convention"
+      ],
+      "description": "O tipo registrado."
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "candidate"
+      ],
+      "description": "Sempre candidate: a pessoa ainda não aprovou."
+    },
+    "classification": {
+      "type": "string",
+      "enum": [
+        "inferred",
+        "declared"
+      ],
+      "description": "inferred: veio de um modelo e continua assim até a pessoa aprovar."
+    },
+    "anchors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Os arquivos ou pastas ancorados."
+    },
+    "conflictsWith": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Ids de conhecimento vivo sobre a mesma âncora, do mesmo tipo e com outro texto; a pessoa decide qual vale."
+    },
+    "pending": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Candidatos sugeridos por agentes que esperam a pessoa neste projeto, contando este."
+    },
+    "review": {
+      "type": "string",
+      "description": "Onde a pessoa revisa: a tela Conhecimento do projeto, seção Conhecimento aprovado."
+    }
+  },
+  "additionalProperties": false
+}
