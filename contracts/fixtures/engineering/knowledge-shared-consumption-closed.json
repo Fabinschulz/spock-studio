@@ -1,0 +1,10 @@
+{
+  "consumption": {
+    "enabled": false,
+    "stacks": [
+      "dotnet",
+      "react"
+    ],
+    "available": 0
+  }
+}

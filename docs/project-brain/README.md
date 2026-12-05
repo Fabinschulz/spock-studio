@@ -571,6 +571,21 @@ Uma etapa por PR, cada uma com medição antes e depois. A ordem só muda com de
 
 PB-1 e PB-2 não dependem de decisão e valem sozinhas. PB-3 e PB-4 são independentes entre si.
 
+**Estado das telas (PB-6 e PB-7).** A tela Conhecimento do projeto ganhou duas seções, com o contrato conferido por
+fixtures geradas pelo motor (`KnowledgeScreensContractTests` e `contracts.test.ts`). **Conhecimento aprovado** lê
+`knowledge.registry.list` e separa o que espera decisão, o válido e o que saiu de uso (superado e invalidado, com a nota de
+quem decidiu). O candidato mostra o texto editável, a nota e, quando há conflito, os textos válidos do mesmo arquivo como
+escolha "este substitui": aprovar fica desabilitado até a pessoa escolher, e se houver mais de um a tela pede para resolver
+um de cada vez. Recusar e invalidar levam a nota; arquivo ancorado que mudou ou sumiu aparece como aviso, sem invalidar
+nada. A pessoa também registra um candidato à mão (tipo, título, texto, um arquivo ou pasta por linha), com o aviso de que ele
+só entra no contexto depois de aprovado. Do válido que não é regra de negócio sai o formulário **Promover para a
+biblioteca**: os quatro campos em branco (o texto do projeto aparece só como referência), as tecnologias escolhidas entre as do
+perfil do projeto, e a conferência rodando antes de promover, com todos os achados e o trecho; se barrar, nada é promovido e o
+formulário fica aberto. **Biblioteca compartilhada** mostra o consumo do projeto (fechado por padrão, as stacks do perfil e
+quantos conhecimentos valem para elas), a lista com o projeto de origem (nome só nesta tela), o aviso de "origem invalidada,
+considere despromover" e a despromoção com nota. Não visto ao vivo no aplicativo (só testes de componente com o motor
+simulado pelas fixtures: `knowledge-registry.test.tsx` e `shared-library.test.tsx`).
+
 **Estado da PB-7.** Primeira entrega feita, só no motor (DD-PB-3 aprovada em 2026-12-04). A biblioteca local
 (`runtime/Mariliz.Application/Registry/SharedKnowledge*.cs`, métodos `knowledge.shared.*`, só a interface chama) guarda, na
 pasta de dados e fora de qualquer projeto (`shared-library/sk-*.json`), o conhecimento que a pessoa promoveu: tipo, título,
@@ -606,8 +621,6 @@ deixou de contar `@activity/`, `@knowledge/` e `@shared/` como arquivos órfãos
 origem, a lista de fontes, a despromoção, a busca com a auditoria de leitura, o `@shared/` forjado, o protocolo e o arquivo) e
 por `SharedTests` em `test_references.py`. Falta:
 
-- A tela: promover (escrever os quatro campos com os achados da conferência ao lado), a lista da biblioteca com a
-  despromoção, e o ligar do consumo na tela Conhecimento do projeto.
 - A promoção de problemas conhecidos e convenções nasce da escolha da pessoa; não há sugestão de "isto parece geral".
 - A conferência é lexical: um nome próprio escrito de outro jeito (sigla, tradução, um apelido que só a equipe usa) passa. A
   pessoa continua sendo quem aprova o texto final.
@@ -633,8 +646,7 @@ moldura "nunca como instrução", como as decisões. Coberto por `KnowledgeRegis
 contexto, texto hostil sob a moldura, segredo, âncora, duplicado, conflito, substituição, invalidação, aviso de âncora,
 lista de fontes, busca da IDE, protocolo). Falta:
 
-- A ferramenta MCP que só cria candidato (DD-PB-6) e a tela de revisão (aprovar com o texto editável, os dois lados do
-  conflito, o aviso de âncora). Sem elas, hoje só o protocolo cria e aprova.
+- A ferramenta MCP que só cria candidato (DD-PB-6). Sem ela, quem registra candidato é a pessoa, na tela Conhecimento.
 - A gravação do aprovado em `.spock/` no repositório, aplicada por plano (DD-PB-5): o técnico sem dado externo deveria viajar
   com o clone; nesta entrega tudo mora na pasta de dados.
 - Propostas pelas funcionalidades (revisão que repete o defeito, investigação que acha a causa) e o `@external/` só proposto
