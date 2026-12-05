@@ -2,12 +2,13 @@
 
 // O mapa ocupa a área toda e rola por dentro; as cores vêm dos tokens, então acompanha o tema.
 .scroll {
+  @include dot-canvas;
+
   flex: 1;
   min-height: 0;
   overflow: auto;
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface-sunken);
 }
 
 .map {

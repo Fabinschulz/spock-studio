@@ -160,10 +160,12 @@ limite de gasto, ou uma pessoa na frente da tela:
   Redesign em área de trabalho (2026-12-05, [banco-de-dados-workspace.md](redesign/banco-de-dados-workspace.md)): lista de
   conexões e tabelas ao lado, abas Consulta, Estrutura e Diagrama, cadastro em painel lateral com validação por campo,
   estado da conexão no cabeçalho; a fundação (`Workspace`, `TabStrip`, `Splitter`, `useResizablePanel`, `layout:
-  'workspace'`) é de `shared` e serve aos próximos módulos. Falta: editor SQL com realce e autocompletar (CodeMirror 6, PR
-  próprio por causa de SBOM e licenças; `sql-editor.tsx` é o ponto de troca), conferir o painel e as abas com leitor de
-  tela, levar o padrão a Conhecimento, Regras e assistentes, Arquitetura e Gestão, e as lacunas que dependem do motor
+  'workspace'`) é de `shared` e serve aos próximos módulos. O editor SQL já tem realce do dialeto e autocompletar pelo esquema (CodeMirror 6, MIT, SBOM e
+  licenças regenerados). Falta: conferir o painel e as abas com leitor de
+  tela, levar o padrão a Regras e assistentes, Arquitetura e Gestão, e as lacunas que dependem do motor
   (túnel SSH, conexão por URL, ambientes, pastas, histórico persistente).
+  Conhecimento já está no padrão (2026-12-05, [conhecimento-workspace.md](redesign/conhecimento-workspace.md)): lista de áreas
+  (índice, curadoria, auditoria) e o painel da escolhida; o `WorkspaceList` é de `shared`.
 - **Medição**: a listagem de execuções lê o diário inteiro de cada uma.
 - **Adiados**: sincronização agendada, MCP de terceiros no plano do Harness, assistente de engenharia, modo de
   diagnóstico, leitura de `.specs`, coluna "conferido pelo Spock", Azure DevOps, mapa de etapas, escrita em GitHub e Jira,

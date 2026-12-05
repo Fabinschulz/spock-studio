@@ -11,7 +11,7 @@ módulos vão reaproveitar.
 - As capturas de "depois" foram feitas com o motor **simulado** (um mock do host Tauri, só para olhar a interface); os
   nomes de banco, tabelas e linhas das imagens são inventados para a conferência e não existem no produto. O comportamento
   contra bancos reais segue como estava: só o SQLite foi exercitado de verdade (ver `docs/ROADMAP.md`).
-- O motor .NET não foi tocado. Tudo o que o pedido listava e o motor não sabe fazer está na seção 7 como lacuna, não como
+- O motor .NET não foi tocado **na primeira entrega**; a segunda (seção 9.1) corrigiu nele a chave da senha no cofre. Tudo o que o pedido listava e o motor não sabe fazer está na seção 7 como lacuna, não como
   botão sem efeito.
 
 ## 1. Diagnóstico
@@ -108,7 +108,7 @@ dependência foi adicionada nesta entrega.**
 
 | Necessidade | Decisão | Motivo e condições |
 | --- | --- | --- |
-| Editor de SQL | **CodeMirror 6** (`@codemirror/lang-sql`) quando entrar; hoje há uma `textarea` atrás de `SqlEditor` | Não escrever editor do zero. CodeMirror é modular (só entra o que se importa), mantido, MIT, acessível por teclado, sem Worker nem carregador especial, funciona em Vite e em WebView do Tauri, e aceita autocompletar a partir do esquema real que a tela já lê. O peso final precisa ser medido ao instalar. Monaco é maior, exige workers e tem tema próprio difícil de ligar aos tokens. **Não entrou agora** porque toda dependência nova passa por SBOM e política de licenças (`docs/compliance`), com CI ainda vermelho nessas frentes, e merece PR próprio; a troca é um arquivo (`sql-editor.tsx`), com a mesma interface (valor, mudança, executar). |
+| Editor de SQL | **CodeMirror 6 — entrou** (`@codemirror/lang-sql`, `state`, `view`, `commands`, `language`, `autocomplete`, `@lezer/highlight`) | Não escrever editor do zero. É modular, mantido, MIT, acessível por teclado, sem Worker e funciona no WebView do Tauri. Monaco é maior, exige workers e tem tema difícil de ligar aos tokens. **Licenças e SBOM:** os 14 pacotes novos (os 7 acima mais `@codemirror/streamparser`, `@lezer/common`, `@lezer/lr`, `@marijn/find-cluster-break`, `crelt`, `style-mod`, `w3c-keyname`) são todos **MIT**, entram no bundle da interface (escopo distribuído, faixa permitida pela política), e o inventário, os SBOMs SPDX e CycloneDX e os avisos do instalador foram regenerados (`generate_sbom.py`: `--check` em dia, nenhum componente saiu, `complete: true`). **Peso:** o editor vai no pedaço da rota do banco (`project-database`, cerca de 420 kB, 139 kB comprimido), que só carrega quando a tela abre; o pedaço principal não cresce. **Como liga ao produto:** o dialeto vem do motor do banco (PostgreSQL, MySQL, MariaDB, SQL Server, SQLite), o autocompletar vem do esquema real que a tela já lê, as cores vêm dos tokens, Ctrl/⌘ + Enter executa e o Tab continua saindo do campo. A troca foi um arquivo (`sql-editor.tsx`), mais o tema (`sql-editor-theme.ts`) e `domain/sql-completion.ts`. |
 | Mapa de relações | SVG próprio (`er-map.tsx`, `er-layout.ts`) | Já existe, testado, sem dependência; um grafo de bibliotecas só se justifica quando houver posicionamento manual e esquemas grandes |
 | Project Brain 3D | **Não implementar agora.** Se vier: grafo 2D de força (`d3-force` ou `sigma`) primeiro; 3D (`three` + `react-three-fiber`) só como opção | O ganho de 3D para navegar relações é discutível, custa bundle (centenas de kB), acessibilidade (sem equivalente em texto) e GPU no WebView. Qualquer visual exige a lista equivalente como caminho principal |
 | Editor visual de agentes | **React Flow (`@xyflow/react`)** se for feito | Maduro, MIT, acessível por teclado em boa parte; o modelo de agentes precisa estar estável antes de a tela existir |
@@ -182,10 +182,68 @@ Capturas em [evidencias/](evidencias/), com o motor simulado.
 | --- | --- |
 | ![lista](evidencias/depois-lista-sobreposta-800.jpg) | ![480](evidencias/depois-480.jpg) |
 
+## 9.1 Segunda rodada: erro ao salvar, formulário, árvore e canvas
+
+Pedido do dono depois de usar a tela com um SQL Server de verdade, com capturas do Kaivor (árvore de conexões e diagrama ER
+sobre fundo pontilhado) e do DBeaver (navegação em árvore).
+
+### O erro "Identificador fora do formato esperado."
+
+Era um defeito real do motor, não da tela. A senha de um banco de rede vai ao cofre do sistema com a chave
+`db:<projeto>:<banco>`, e os cofres de verdade (DPAPI no Windows, Keychain e Secret Service nos outros) só aceitam o formato
+dos identificadores do motor, `conn-` e doze hexadecimais, porque a chave vira nome de arquivo ou argumento de comando. O
+cofre falso dos testes antigos aceitava qualquer texto e escondia o defeito.
+
+`DatabaseSecrets.KeyOf` agora deriva a chave por hash (SHA-256 do projeto e do banco, doze hexadecimais): estável, sem
+caractere que o cofre recuse e sem o id do banco no nome do arquivo. `DatabaseSecretsTests` segura o formato, a estabilidade e,
+no Windows, a ida e volta pelo `DpapiSecretVault` de verdade. **O motor precisa ser recompilado e reiniciado** para a correção
+valer; uma senha já salva com a chave antiga não é encontrada e precisa ser digitada de novo ao editar o banco.
+
+### O painel de conexão
+
+| Antes | Agora |
+| --- | --- |
+| Uma coluna de campos soltos, cada um com ajuda embaixo | Quatro cartões com borda (Conexão, Servidor, Acesso, Segurança e limites), grade de 12 colunas, espaço de 8 px (16 dentro do cartão, 24 entre cartões) |
+| Endereço e porta, usuário e senha, um sob o outro | Nome 7 \| Tipo 5; Endereço 8 \| Porta 4; Usuário 6 \| Senha 6; SSL 7 \| Limite 5 |
+| Ajuda sob cada campo, desalinhando as linhas | Uma dica por cartão; sob o campo só aparece o erro |
+| Salvar fechava o painel sem dizer se o banco respondia | **Testar conexão** (salva a conexão e confere o endereço): grava, confere o endereço e mostra o resultado no painel, que continua aberto; mexer nos campos tira o resultado, que já não vale |
+| O nome tinha de ser digitado já no formato do motor | O nome vira identificador enquanto se digita ("Loja Matriz" vira `loja-matriz`) |
+| `servidor:1433` dava erro no endereço | Colado, separa endereço e porta na hora; digitado, separa ao sair do campo |
+
+A largura do painel (612 px) é do `Drawer` do kit; um container query empilha os campos se a janela o apertar.
+Arquivos: `connection-drawer.tsx` (casca e botões), `connection-fields.tsx` (os cartões), `form-card.tsx`,
+`connection-test-result.tsx`.
+
+### A árvore de conexões
+
+`TreeView` (novo, em `shared`) segue o padrão ARIA de árvore: um só item no Tab, Cima/Baixo/Início/Fim andam, Direita abre ou
+entra, Esquerda fecha ou sobe, Enter e Espaço ativam. O explorador virou a árvore do DBeaver: **conexão → Tabelas → tabela →
+Colunas e Índices**. Um clique na tabela abre as primeiras linhas (como antes); a seta ao lado só abre e fecha. A chave
+primária aparece como selo `PK` com texto para o leitor de tela. Só o banco ativo tem o esquema lido, então abrir outra
+conexão a torna a ativa. A árvore é montada por `domain/explorer-tree.ts`, sem React.
+
+### O fundo pontilhado
+
+Token `--color-canvas`, `--color-canvas-dot` e `--canvas-dot-gap` (20 px) e o mixin `dot-canvas` em `shared/styles`. Entra
+onde há trabalho sobre uma superfície: a área da consulta (o editor e o resultado ficam em cartões com borda por cima) e o
+diagrama (mapa e cartões). A Estrutura, que é texto denso, fica lisa. Em modo de alto contraste os pontos somem.
+
+### Do pedido que não entrou
+
+"Os MCPs com TOML para criar as conexões" não foi feito aqui: o módulo só consulta, e a declaração dos MCPs segue o
+`spock.yaml`. Fica registrado para decisão do dono.
+
+### Capturas
+
+![formulário do painel de conexão](evidencias/depois-conexao-formulario-800.jpg)
+
+Vista num harness temporário com motor simulado, na janela de 800 px do painel de pré-visualização. As capturas de
+"Testar conexão", da árvore e do diagrama sobre pontos não ficam no repositório: mostravam o endereço de um servidor real
+usado na conferência.
+
 ## 10. Pendências e próximos passos
 
-1. **Editor SQL com realce e autocompletar** (CodeMirror 6): um PR próprio, com SBOM e política de licenças, alimentando o
-   autocompletar com o esquema que `readDatabaseSchema` já traz.
+1. ~~Editor SQL com realce e autocompletar~~: entregue (seção 4), com SBOM e licenças regenerados.
 2. **Validar com servidores reais** de Postgres, MySQL/MariaDB e SQL Server (pendência já registrada no roadmap).
 3. **Revisão com leitor de tela** (NVDA) do painel lateral e das abas, que o axe não substitui.
 4. **Os outros módulos** no mesmo padrão, na ordem de ganho: Conhecimento, Regras e assistentes, Arquitetura, Gestão. Cada um
@@ -203,7 +261,9 @@ Rodada em 2026-12-05 em `desktop/ui`, sobre o working tree desta entrega:
 | `tsc --noEmit` | sem erros |
 | `eslint .` | sem avisos nem erros (inclui as fronteiras entre fatias) |
 | `prettier --check src` | tudo formatado |
-| `vitest run` | 196 arquivos, 1794 testes, todos passando |
+| `vitest run` | 201 arquivos, 1842 testes, todos passando (com o editor CodeMirror, o painel de conexão, a árvore e o canvas) |
+| `dotnet test` (banco) | 47 testes passando (`DatabaseSecretsTests` e `DatabaseServiceTests`), incluindo a ida e volta pelo cofre DPAPI de verdade |
 | `vite build` | build de produção concluído (só o aviso de chunk acima de 500 kB, que já existia) |
+| `generate_sbom.py --check` | inventário em dia com os lockfiles; `--policy` sem componente novo em revisão ou proibido |
 
-Não foram rodados nesta entrega: o motor .NET e o host Tauri reais (as capturas usaram o motor simulado) e a suíte do motor.
+Não foram rodados: o host Tauri real e a suíte inteira do motor (só os testes de banco); as capturas usaram o motor simulado. A correção da chave da senha só vale com o motor recompilado.

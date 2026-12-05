@@ -1,0 +1,145 @@
+import deliveriesFixture from '@contracts/fixtures/engineering/context-deliveries-list.json';
+import knowledgeFixture from '@contracts/fixtures/engineering/knowledge.json';
+import knowledgeMapFixture from '@contracts/fixtures/engineering/knowledge-map.json';
+import registryList from '@contracts/fixtures/engineering/knowledge-registry-list.json';
+import repositoryStatus from '@contracts/fixtures/engineering/knowledge-registry-repository.json';
+import sharedConsumption from '@contracts/fixtures/engineering/knowledge-shared-consumption.json';
+import sharedList from '@contracts/fixtures/engineering/knowledge-shared-list.json';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ProjectSelectionProvider } from '@/features/project-selection';
+import type { EngineClient } from '@/shared/api';
+import { AppProviders } from '@/shared/components';
+import { expectNoA11yViolations } from '@/test/a11y';
+
+import { KnowledgePage } from './knowledge-page';
+
+const project = { projectId: 'p-aaaaaaaaaaaa', displayName: 'Loja', displayPath: '~\\Loja' };
+
+function fakeEngine(knowledge: unknown = knowledgeFixture) {
+  const request = vi.fn(async (method: string, _params: unknown, schema: { parse(value: unknown): unknown }) => {
+    switch (method) {
+      case 'engineering.knowledge':
+        return schema.parse(knowledge);
+      case 'engineering.knowledge.map':
+        return schema.parse(knowledgeMapFixture);
+      case 'engineering.knowledge.refresh.status':
+        return schema.parse({ projectId: project.projectId, progress: null, last: knowledgeFixture.lastRefresh });
+      case 'knowledge.registry.list':
+        return schema.parse(registryList);
+      case 'knowledge.registry.repository':
+        return schema.parse(repositoryStatus);
+      case 'knowledge.shared.consumption':
+        return schema.parse(sharedConsumption);
+      case 'knowledge.shared.list':
+        return schema.parse(sharedList);
+      case 'context.deliveries.list':
+        return schema.parse(deliveriesFixture);
+      default:
+        throw new Error(`método inesperado: ${method}`);
+    }
+  });
+  return { client: { request, onEvent: vi.fn() } as unknown as EngineClient, request };
+}
+
+const renderPage = (client: EngineClient) =>
+  render(
+    <AppProviders>
+      <ProjectSelectionProvider picker={{ pick: vi.fn() }}>
+        <MemoryRouter>
+          <KnowledgePage client={client} project={project} />
+        </MemoryRouter>
+      </ProjectSelectionProvider>
+    </AppProviders>
+  );
+
+const areas = () => screen.getByRole('navigation', { name: 'Áreas do conhecimento' });
+
+beforeEach(() => window.localStorage.clear());
+
+describe('Conhecimento · área de trabalho', () => {
+  it('lista as áreas em grupos e abre a do índice, com o nome do projeto no cabeçalho', async () => {
+    renderPage(fakeEngine().client);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Conhecimento' })).toBeVisible();
+    expect(screen.getByText('Loja')).toBeVisible();
+    for (const group of ['Índice do projeto', 'Curadoria', 'Auditoria']) {
+      expect(within(areas()).getByRole('region', { name: group })).toBeVisible();
+    }
+    expect(within(areas()).getByRole('button', { name: /^Arquivos e índice/ })).toHaveAttribute('aria-current', 'true');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Arquivos e índice' })).toBeVisible();
+  });
+
+  it('a lista traz as contagens que o motor leu, e só elas', async () => {
+    renderPage(fakeEngine().client);
+
+    expect(
+      await within(areas()).findByRole('button', { name: /^Arquivos e índice.*3 arquivos · 1 no índice/ })
+    ).toBeVisible();
+    expect(within(areas()).getByRole('button', { name: /^Fontes externas.*0 vinculadas/ })).toBeVisible();
+    expect(within(areas()).getByRole('button', { name: /^Decisões registradas.*0 decisões/ })).toBeVisible();
+    // Estas áreas leem os próprios dados: o item não finge uma contagem.
+    expect(within(areas()).getByRole('button', { name: 'Conhecimento aprovado' })).toBeVisible();
+    expect(within(areas()).getByRole('button', { name: 'Biblioteca compartilhada' })).toBeVisible();
+    expect(within(areas()).getByRole('button', { name: 'Contexto entregue' })).toBeVisible();
+  });
+
+  it('cada item da lista abre o painel dele e marca o item como o atual', async () => {
+    const user = userEvent.setup();
+    renderPage(fakeEngine().client);
+    await screen.findByRole('heading', { level: 2, name: 'Arquivos e índice' });
+
+    for (const [button, heading] of [
+      [/^Mapa do projeto/, 'Mapa do projeto'],
+      [/^Fontes externas/, 'Fontes externas'],
+      [/^Decisões registradas/, 'Decisões registradas'],
+      [/^Conhecimento aprovado/, 'Conhecimento aprovado'],
+      [/^Biblioteca compartilhada/, 'Biblioteca compartilhada'],
+      [/^Contexto entregue/, 'Contexto entregue']
+    ] as const) {
+      await user.click(within(areas()).getByRole('button', { name: button }));
+
+      expect(await screen.findByRole('heading', { level: 2, name: heading })).toBeVisible();
+      expect(within(areas()).getByRole('button', { name: button })).toHaveAttribute('aria-current', 'true');
+      expect(within(areas()).getByRole('button', { name: /^Arquivos e índice/ })).not.toHaveAttribute('aria-current');
+    }
+  });
+
+  it('o índice é lido uma vez e dividido entre as áreas dele', async () => {
+    const user = userEvent.setup();
+    const { client, request } = fakeEngine();
+    renderPage(client);
+    await screen.findByRole('heading', { level: 2, name: 'Arquivos e índice' });
+
+    await user.click(within(areas()).getByRole('button', { name: /^Fontes externas/ }));
+    await user.click(within(areas()).getByRole('button', { name: /^Decisões registradas/ }));
+    await user.click(within(areas()).getByRole('button', { name: /^Mapa do projeto/ }));
+
+    const reads = (name: string) => request.mock.calls.filter(([method]) => method === name).length;
+    expect(reads('engineering.knowledge')).toBe(1);
+    expect(reads('engineering.knowledge.map')).toBe(1);
+  });
+
+  it('"Atualizar agora" continua à mão nas áreas do índice, não nas de curadoria', async () => {
+    const user = userEvent.setup();
+    renderPage(fakeEngine().client);
+    await screen.findByRole('button', { name: 'Atualizar agora' });
+
+    await user.click(within(areas()).getByRole('button', { name: /^Decisões registradas/ }));
+    expect(await screen.findByRole('button', { name: 'Atualizar agora' })).toBeVisible();
+
+    await user.click(within(areas()).getByRole('button', { name: /^Biblioteca compartilhada/ }));
+    await screen.findByRole('heading', { level: 2, name: 'Biblioteca compartilhada' });
+    expect(screen.queryByRole('button', { name: 'Atualizar agora' })).toBeNull();
+  });
+
+  it('não tem violações de acessibilidade', async () => {
+    const { container } = renderPage(fakeEngine().client);
+    await screen.findByText(/3 arquivos podem alimentar o contexto dos agentes/);
+
+    await expectNoA11yViolations(container);
+  });
+});

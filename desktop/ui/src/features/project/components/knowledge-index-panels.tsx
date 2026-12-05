@@ -1,80 +1,43 @@
-import type { EngineClient } from '@/shared/api';
-import { useAction, useAsyncResource, type Resource } from '@/shared/hooks';
+import { DetailsDrawer, InlineNotice, PageSection, ResourceView, StatusChip, SurfaceCard } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
-import type {
-  KnowledgeExternalSource,
-  KnowledgeMap,
-  KnowledgeMemory,
-  KnowledgeRefresh,
-  ProjectKnowledge
-} from '@/shared/schema';
+import type { KnowledgeExternalSource, KnowledgeMap, KnowledgeMemory, ProjectKnowledge } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
-import { useCallback, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import {
-  DetailsDrawer,
-  Disclosure,
-  InlineNotice,
-  PageSection,
-  ResourceView,
-  StatusChip,
-  SurfaceCard
-} from '@/shared/components';
-import { useRefreshProgress, type RefreshProgress } from '../hooks/use-refresh-progress';
+  count,
+  cutText,
+  externalDetail,
+  FILE_STATE_LABEL,
+  indexSummary,
+  INDEX_STATE_TEXT,
+  lastRefreshText,
+  large
+} from '../domain/knowledge-text';
+import type { KnowledgeIndex } from '../hooks/use-knowledge-index';
+import type { RefreshProgress } from '../hooks/use-refresh-progress';
 import styles from '../project-page.module.scss';
-import { readKnowledge, readKnowledgeMap, refreshKnowledge } from '../service/project-api';
 
-const FILE_STATE_LABEL: Record<ProjectKnowledge['files'][number]['state'], string> = {
-  indexed: 'indexado',
-  outdated: 'mudou desde a indexação',
-  pending: 'ainda não indexado',
-  unknown: 'estado do índice não lido'
-};
+interface IndexPanelProps {
+  index: KnowledgeIndex;
+  title: string;
+  description: string;
+  children: (knowledge: ProjectKnowledge) => ReactNode;
+}
 
-const INDEX_STATE_TEXT: Record<Exclude<ProjectKnowledge['indexState'], 'read'>, string> = {
-  runtimeStopped:
-    'A inteligência local não está ligada, então o índice não foi consultado. Ela liga em "Atualizar agora" ou na próxima execução de um pedido de engenharia.',
-  runtimeUnavailable: 'A inteligência local não está disponível nesta instalação; não há índice para consultar.',
-  failed: 'A inteligência local não respondeu à consulta do índice. Tente ler de novo.'
-};
-
-/** Só caminhos e tamanhos: o conteúdo dos arquivos não sai do motor. */
-export function KnowledgeSection({ client, projectId }: { client: EngineClient; projectId: string }) {
-  const knowledge = useAsyncResource(
-    useCallback(() => readKnowledge(client, projectId), [client, projectId]),
-    { keepPrevious: true }
-  );
-  // O mapa é um acréscimo: se a leitura dele falha, a tela segue sem o bloco.
-  const map = useAsyncResource(
-    useCallback(() => readKnowledgeMap(client, projectId), [client, projectId]),
-    { keepPrevious: true }
-  );
-  const { reload: reloadKnowledge } = knowledge;
-  const { reload: reloadMap } = map;
-  const reload = useCallback(() => {
-    reloadKnowledge();
-    reloadMap();
-  }, [reloadKnowledge, reloadMap]);
-  const action = useAction(reload);
-  const { progress, follow } = useRefreshProgress(client, projectId, reload);
-  const refreshing = action.busy || progress !== null;
-  const refresh = () =>
-    void action.run(
-      async () => {
-        const result = await refreshKnowledge(client, projectId);
-        if (result.outcome === 'running') follow();
-        return result;
-      },
-      'Não foi possível atualizar o índice do projeto.',
-      { success: refreshNotice }
-    );
-
+/**
+ * O que as áreas do índice têm em comum: o título, o "Ler de novo" e o "Atualizar agora", o resultado da última ação, o
+ * andamento da atualização em segundo plano e a leitura do conhecimento. Só caminhos e tamanhos: o conteúdo dos arquivos
+ * não sai do motor.
+ */
+function IndexPanel({ index, title, description, children }: IndexPanelProps) {
+  const { knowledge, action, progress, refreshing, reload, refresh } = index;
   return (
     <PageSection
-      title="Conhecimento do projeto"
-      description="O que os agentes podem ler. Listas ficam abertas; o detalhe de política abre no painel."
+      title={title}
+      description={description}
       action={
         knowledge.status !== 'loading' ? (
           <span className={styles.rowActions}>
@@ -100,13 +63,26 @@ export function KnowledgeSection({ client, projectId }: { client: EngineClient; 
         loading="Lendo as fontes de conhecimento…"
         fallbackError="Não foi possível ler o conhecimento do projeto."
       >
-        {(value) => <KnowledgeContent knowledge={value} map={map} />}
+        {children}
       </ResourceView>
     </PageSection>
   );
 }
 
-function KnowledgeContent({ knowledge, map }: { knowledge: ProjectKnowledge; map: Resource<KnowledgeMap> }) {
+/** O que entra, o que fica de fora e em que estado está o índice. */
+export function FilesPanel({ index }: { index: KnowledgeIndex }) {
+  return (
+    <IndexPanel
+      index={index}
+      title="Arquivos e índice"
+      description="O que os agentes podem ler do projeto, o que fica de fora e em que estado está o índice."
+    >
+      {(knowledge) => <FilesContent knowledge={knowledge} />}
+    </IndexPanel>
+  );
+}
+
+function FilesContent({ knowledge }: { knowledge: ProjectKnowledge }) {
   const authorized = knowledge.external.filter((source) => source.authorized).length;
 
   return (
@@ -151,28 +127,65 @@ function KnowledgeContent({ knowledge, map }: { knowledge: ProjectKnowledge; map
 
       {knowledge.cut.count > 0 ? <p className={styles.warning}>{cutText(knowledge.cut)}</p> : null}
 
-      <StructureMap map={map} />
-
-      <ExternalSources sources={knowledge.external} />
-
-      <DecisionMemorySection memory={knowledge.memory} />
-
-      <Disclosure summary="Detalhe dos arquivos: regras, o que ficou de fora e o que entra">
-        <div className={styles.blocks}>
-          <DeclaredRules include={knowledge.include} exclude={knowledge.exclude} />
-          <ExcludedFiles groups={knowledge.excluded} />
-          <IncludedFiles files={knowledge.files} allowed={knowledge.allowed} />
-        </div>
-      </Disclosure>
+      <div className={styles.blocks}>
+        <DeclaredRules include={knowledge.include} exclude={knowledge.exclude} />
+        <ExcludedFiles groups={knowledge.excluded} />
+        <IncludedFiles files={knowledge.files} allowed={knowledge.allowed} />
+      </div>
     </>
   );
 }
 
+/** Só contagens: o que liga arquivo a arquivo vive no índice e chega à IDE pela busca, não passa por esta tela. */
+export function MapPanel({ index }: { index: KnowledgeIndex }) {
+  return (
+    <IndexPanel
+      index={index}
+      title="Mapa do projeto"
+      description="Quem usa quem: as relações entre arquivos, o histórico do git e o que o Spock ancorou."
+    >
+      {() => (
+        <ResourceView
+          resource={index.map}
+          loading="Lendo o mapa do projeto…"
+          fallbackError="Não foi possível ler o mapa do projeto."
+        >
+          {(value) => <StructureMap value={value} />}
+        </ResourceView>
+      )}
+    </IndexPanel>
+  );
+}
+
+export function ExternalPanel({ index }: { index: KnowledgeIndex }) {
+  return (
+    <IndexPanel
+      index={index}
+      title="Fontes externas"
+      description="Itens sincronizados do GitHub ou do Jira. Só entram como contexto os que você autorizou."
+    >
+      {(knowledge) => <ExternalSources sources={knowledge.external} />}
+    </IndexPanel>
+  );
+}
+
+export function DecisionsPanel({ index }: { index: KnowledgeIndex }) {
+  return (
+    <IndexPanel
+      index={index}
+      title="Decisões registradas"
+      description="A memória do projeto: o que você decidiu e registrou, e que os agentes podem consultar."
+    >
+      {(knowledge) => <DecisionMemory memory={knowledge.memory} />}
+    </IndexPanel>
+  );
+}
+
 /** O título e o que ele introduz andam juntos; o espaço entre blocos é da seção, não do título. */
-function KnowledgeBlock({ title, children }: { title: ReactNode; children: ReactNode }) {
+function KnowledgeBlock({ title, children }: { title?: ReactNode; children: ReactNode }) {
   return (
     <div className={styles.block}>
-      <h3 className={styles.blockTitle}>{title}</h3>
+      {title ? <h3 className={styles.blockTitle}>{title}</h3> : null}
       {children}
     </div>
   );
@@ -250,13 +263,10 @@ function IncludedFiles({ files, allowed }: { files: ProjectKnowledge['files']; a
   );
 }
 
-/** Só contagens: o que liga arquivo a arquivo vive no índice e chega à IDE pela busca, não passa por esta tela. */
-function StructureMap({ map }: { map: Resource<KnowledgeMap> }) {
-  if (map.status !== 'ready') return null;
-  const value = map.value;
+function StructureMap({ value }: { value: KnowledgeMap }) {
   if (value.state !== 'read') {
     return (
-      <KnowledgeBlock title="Mapa do projeto">
+      <KnowledgeBlock>
         <p className={styles.meta}>
           {value.state === 'unavailable'
             ? 'A inteligência local não está ligada, então o mapa não foi consultado. Ele aparece depois de "Atualizar agora".'
@@ -268,7 +278,7 @@ function StructureMap({ map }: { map: Resource<KnowledgeMap> }) {
   const relations = value.relations.imports + value.relations.uses + value.relations.tests;
   const { history } = value;
   return (
-    <KnowledgeBlock title="Mapa do projeto (quem usa quem)">
+    <KnowledgeBlock>
       <ul className={styles.metrics} aria-label="Resumo do mapa">
         <MetricCard
           label="Relações entre arquivos"
@@ -320,7 +330,7 @@ function StructureMap({ map }: { map: Resource<KnowledgeMap> }) {
  */
 function ExternalSources({ sources }: { sources: KnowledgeExternalSource[] }) {
   return (
-    <KnowledgeBlock title="Fontes externas (itens sincronizados)">
+    <KnowledgeBlock>
       {sources.length === 0 ? (
         <p className={styles.meta}>
           Nenhuma ferramenta vinculada a este projeto. Itens do GitHub ou do Jira só entram aqui se você vincular a
@@ -379,9 +389,9 @@ function ExternalSources({ sources }: { sources: KnowledgeExternalSource[] }) {
 }
 
 /** É texto que você escreveu, então não depende da política de uma integração. */
-function DecisionMemorySection({ memory }: { memory: KnowledgeMemory }) {
+function DecisionMemory({ memory }: { memory: KnowledgeMemory }) {
   return (
-    <KnowledgeBlock title="Decisões registradas (memória do projeto)">
+    <KnowledgeBlock>
       {memory.documents === 0 ? (
         <p className={styles.meta}>
           Nenhuma decisão registrada neste projeto. As decisões que você registrar em{' '}
@@ -437,92 +447,8 @@ function MetricCard({ label, value, hint }: { label: string; value: string | num
   );
 }
 
-function externalDetail(source: KnowledgeExternalSource): string {
-  if (!source.authorized) {
-    return `${count(source.items, 'item sincronizado', 'itens sincronizados')}, nenhum entra no índice nem vai ao provedor de IA. A decisão é do vínculo, em Integrações.`;
-  }
-  const parts = [
-    `${source.documents} de ${count(source.items, 'item', 'itens')} entram no índice`,
-    count(source.indexed, 'indexado', 'indexados'),
-    count(source.outdated, 'mudou desde a indexação', 'mudaram desde a indexação'),
-    count(source.pending, 'ainda não indexado', 'ainda não indexados')
-  ];
-  if (source.withheld > 0) {
-    parts.push(
-      `${count(source.withheld, 'ficou de fora', 'ficaram de fora')} (acima do limite ou com possível segredo no texto)`
-    );
-  }
-  return `${parts.join(', ')}.`;
-}
-
-function count(value: number, one: string, many: string): string {
-  return `${value} ${value === 1 ? one : many}`;
-}
-
-/** O que a pessoa vê depois de pedir a atualização: o resultado, não só "deu certo". */
-function refreshNotice(result: KnowledgeRefresh): string {
-  if (result.outcome === 'running') {
-    return `A atualização do índice continua em segundo plano: ${large(result.updated, 'documento gravado', 'documentos gravados')} até agora e ${large(result.pending, 'fonte ainda por entrar', 'fontes ainda por entrar')}. O andamento aparece nesta tela.`;
-  }
-  if (result.outcome === 'upToDate')
-    return `O índice já estava em dia: ${count(result.documents, 'documento', 'documentos')}.`;
-  const changes = `${count(result.updated, 'documento gravado', 'documentos gravados')}, ${count(result.removed, 'removido', 'removidos')}`;
-  return result.outcome === 'partial'
-    ? `Índice atualizado em parte (${changes}): ${count(result.pending, 'fonte mudada ficou', 'fontes mudadas ficaram')} de fora. Atualize de novo; se continuar, o índice recusou o documento.`
-    : `Índice atualizado: ${changes}.`;
-}
-
-function lastRefreshText(last: KnowledgeRefresh | null): string {
-  if (last === null) {
-    return 'O índice deste projeto ainda não foi montado nesta máquina. Ele é conferido quando o projeto é aberto; "Atualizar agora" faz na hora.';
-  }
-  const size = `${count(last.documents, 'documento', 'documentos')} em ${count(last.chunks, 'trecho', 'trechos')}`;
-  const parts = [
-    last.outcome === 'running'
-      ? `A atualização do índice está em andamento. Até agora: ${size}.`
-      : `Última conferência do índice: ${formatEngineDate(last.refreshedAt)}. ${size}.`
-  ];
-  if (last.pending > 0) {
-    parts.push(`${count(last.pending, 'fonte mudada ainda está', 'fontes mudadas ainda estão')} fora do índice.`);
-  }
-  if (last.truncated > 0) {
-    parts.push(
-      `${count(last.truncated, 'documento perdeu', 'documentos perderam')} o fim por passar do teto de trechos por arquivo.`
-    );
-  }
-  return parts.join(' ');
-}
-
 function progressText(progress: RefreshProgress): string {
   if (progress.stage === 'reading') return 'Atualizando o índice em segundo plano: lendo os arquivos do projeto…';
   const indexed = Math.max(0, progress.sources - progress.pending);
   return `Atualizando o índice em segundo plano: ${indexed.toLocaleString('pt-BR')} de ${large(progress.sources, 'fonte', 'fontes')} no índice.`;
-}
-
-/** Projeto grande passa do milhar: o número vai com o separador. */
-function large(value: number, one: string, many: string): string {
-  return `${value.toLocaleString('pt-BR')} ${value === 1 ? one : many}`;
-}
-
-function cutText(cut: ProjectKnowledge['cut']): string {
-  const limit = cut.maxChars.toLocaleString('pt-BR');
-  const rest = cut.count - cut.examples.length;
-  const listed = cut.examples.length === 0 ? '.' : `: ${cut.examples.join(', ')}${rest > 0 ? ` e mais ${rest}` : ''}.`;
-  return cut.count === 1
-    ? `1 arquivo passa de ${limit} caracteres e só o começo dele está na busca${listed}`
-    : `${cut.count} arquivos passam de ${limit} caracteres e só o começo deles está na busca${listed}`;
-}
-
-function indexSummary(knowledge: ProjectKnowledge): string {
-  const parts = [
-    count(knowledge.indexed, 'indexado', 'indexados'),
-    count(knowledge.outdated, 'mudou desde a indexação', 'mudaram desde a indexação'),
-    count(knowledge.pending, 'ainda não indexado', 'ainda não indexados')
-  ];
-  if (knowledge.orphaned > 0) {
-    parts.push(
-      count(knowledge.orphaned, 'no índice sem arquivo correspondente', 'no índice sem arquivo correspondente')
-    );
-  }
-  return `No índice: ${parts.join(', ')}.`;
 }

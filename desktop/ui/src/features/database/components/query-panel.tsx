@@ -1,6 +1,6 @@
 import { InlineNotice, LoadingState, TabStrip, tabId, tabPanelId } from '@/shared/components';
 import { useCopyToClipboard } from '@/shared/hooks';
-import type { DatabaseQueryResult, DatabaseView } from '@/shared/schema';
+import type { DatabaseQueryResult, DatabaseSchemaResult, DatabaseView } from '@/shared/schema';
 import { Button, PlayIcon } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
@@ -16,6 +16,8 @@ const STRIP_ID = 'banco-saida';
 
 interface QueryPanelProps {
   database: DatabaseView;
+  /** As tabelas e colunas que o editor oferece ao autocompletar; nulo enquanto o esquema não chegou. */
+  schema: DatabaseSchemaResult | null;
   session: ReturnType<typeof useQuerySession>;
   saved: readonly SavedQuery[];
   onSave: (name: string, sql: string) => void;
@@ -25,7 +27,7 @@ interface QueryPanelProps {
 }
 
 /** Escrever, executar e ler o resultado (ou o plano) da consulta, com as salvas e as recentes ao lado. */
-export function QueryPanel({ database, session, saved, onSave, onRemoveSaved, onConfigure }: QueryPanelProps) {
+export function QueryPanel({ database, schema, session, saved, onSave, onRemoveSaved, onConfigure }: QueryPanelProps) {
   const [libraryOpen, setLibraryOpen] = useState(false);
   const { sql, setSql, result, error, busy, plan, planError, planBusy, history, output, setOutput, run, explain } =
     session;
@@ -44,7 +46,14 @@ export function QueryPanel({ database, session, saved, onSave, onRemoveSaved, on
           </InlineNotice>
         ) : null}
 
-        <SqlEditor value={sql} onChange={setSql} onRun={() => void run()} disabled={!ready} />
+        <SqlEditor
+          value={sql}
+          onChange={setSql}
+          onRun={() => void run()}
+          engine={database.engine}
+          schema={schema}
+          disabled={!ready}
+        />
 
         <div className={styles.toolbar}>
           <Button
@@ -76,29 +85,31 @@ export function QueryPanel({ database, session, saved, onSave, onRemoveSaved, on
           <span className={styles.hint}>Ctrl + Enter executa</span>
         </div>
 
-        <TabStrip
-          id={STRIP_ID}
-          aria-label="Saída da consulta"
-          value={output}
-          onChange={setOutput}
-          tabs={[
-            { id: 'result', label: 'Resultado', badge: result ? result.rowCount : undefined },
-            { id: 'plan', label: 'Plano de execução' }
-          ]}
-          trailing={output === 'result' && result ? <CopyCsv result={result} /> : null}
-        />
-        <div
-          role="tabpanel"
-          id={tabPanelId(STRIP_ID, output)}
-          aria-labelledby={tabId(STRIP_ID, output)}
-          className={styles.output}
-        >
-          {output === 'result' ? (
-            <ResultView busy={busy} error={error} result={result} />
-          ) : (
-            <PlanView busy={planBusy} error={planError} plan={plan} />
-          )}
-        </div>
+        <section className={styles.results} aria-label="Resultado e plano">
+          <TabStrip
+            id={STRIP_ID}
+            aria-label="Saída da consulta"
+            value={output}
+            onChange={setOutput}
+            tabs={[
+              { id: 'result', label: 'Resultado', badge: result ? result.rowCount : undefined },
+              { id: 'plan', label: 'Plano de execução' }
+            ]}
+            trailing={output === 'result' && result ? <CopyCsv result={result} /> : null}
+          />
+          <div
+            role="tabpanel"
+            id={tabPanelId(STRIP_ID, output)}
+            aria-labelledby={tabId(STRIP_ID, output)}
+            className={styles.output}
+          >
+            {output === 'result' ? (
+              <ResultView busy={busy} error={error} result={result} />
+            ) : (
+              <PlanView busy={planBusy} error={planError} plan={plan} />
+            )}
+          </div>
+        </section>
       </div>
 
       {libraryOpen ? (

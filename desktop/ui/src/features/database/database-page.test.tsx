@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EngineError, type EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
+import { editorText, writeInEditor } from '@/test/code-editor';
 
 import { DatabasePage } from './database-page';
 
@@ -93,9 +94,9 @@ const openNewDatabase = async (user: User) => {
 };
 
 async function fillForm(user: User) {
-  await user.type(screen.getByLabelText('Nome do banco neste projeto'), 'loja');
+  await user.type(screen.getByLabelText('Nome da conexão'), 'loja');
   await user.type(screen.getByLabelText('Endereço (host)'), 'db.interno');
-  await user.type(screen.getByLabelText('Nome do banco de dados'), 'loja_prod');
+  await user.type(screen.getByLabelText('Banco de dados'), 'loja_prod');
   await user.type(screen.getByLabelText('Usuário'), 'leitor');
   await user.type(screen.getByLabelText('Senha'), PASSWORD);
 }
@@ -109,7 +110,7 @@ async function chooseSqlite(user: User) {
 const drawerClosed = () =>
   waitFor(() => expect(screen.queryByLabelText('Credenciais do banco')).not.toBeInTheDocument());
 
-const saveButton = () => screen.getByRole('button', { name: /Salvar neste computador|Salvando/ });
+const saveButton = () => screen.getByRole('button', { name: /^Salvar$|Salvando/ });
 
 describe('Banco de dados do projeto', () => {
   beforeEach(() => localStorage.clear());
@@ -183,6 +184,84 @@ describe('Banco de dados do projeto', () => {
       expect(await screen.findByLabelText('Senha')).toHaveValue('');
     });
 
+    it('"Testar conexão" salva, confere o endereço e mostra o resultado no painel, que continua aberto', async () => {
+      const user = userEvent.setup();
+      const saved = { ...overview([configured]), declarationInSync: true, warnings: [] };
+      const { client, request } = clientWith({
+        'database.list': [overview(), overview([configured])],
+        'database.save': [saved],
+        'database.check': [{ check: { id: 'loja', reachable: true, message: 'db.interno:5432 respondeu em 12 ms.' } }],
+        'database.schema': [{ schema: { tables: [], indexes: [], relations: [] } }]
+      });
+      renderPage(client);
+      await openNewDatabase(user);
+
+      await fillForm(user);
+      await user.click(screen.getByRole('button', { name: 'Testar conexão' }));
+
+      expect(await screen.findByText('db.interno:5432 respondeu em 12 ms.')).toBeVisible();
+      expect(within(screen.getByLabelText('Credenciais do banco')).getByText('Respondeu agora')).toBeVisible();
+      expect(request.mock.calls.map(([method]) => method)).toEqual(
+        expect.arrayContaining(['database.save', 'database.check'])
+      );
+      // O painel segue aberto para quem quer corrigir; fechar é escolha da pessoa.
+      expect(screen.getByLabelText('Credenciais do banco')).toBeVisible();
+      await user.click(screen.getByRole('button', { name: 'Concluir' }));
+      await drawerClosed();
+    });
+
+    it('mexer nos campos depois de testar tira o resultado, que já não vale para o que está digitado', async () => {
+      const user = userEvent.setup();
+      const saved = { ...overview([configured]), declarationInSync: true, warnings: [] };
+      const { client } = clientWith({
+        'database.list': [overview(), overview([configured])],
+        'database.save': [saved],
+        'database.check': [
+          { check: { id: 'loja', reachable: false, message: 'Ninguém respondeu em db.interno:5432.' } }
+        ],
+        'database.schema': [{ schema: { tables: [], indexes: [], relations: [] } }]
+      });
+      renderPage(client);
+      await openNewDatabase(user);
+      await fillForm(user);
+      await user.click(screen.getByRole('button', { name: 'Testar conexão' }));
+      const drawer = screen.getByLabelText('Credenciais do banco');
+      expect(await within(drawer).findByText('Não respondeu agora')).toBeVisible();
+
+      await user.type(screen.getByLabelText('Porta'), '1');
+
+      expect(within(drawer).queryByText('Não respondeu agora')).not.toBeInTheDocument();
+    });
+
+    it('o nome da conexão vira um identificador válido enquanto se digita, e host:porta colado se divide', async () => {
+      const user = userEvent.setup();
+      const { client } = clientWith({ 'database.list': [overview()] });
+      renderPage(client);
+      await openNewDatabase(user);
+
+      await user.type(screen.getByLabelText('Nome da conexão'), 'Loja Matriz_01');
+      await user.click(screen.getByLabelText('Endereço (host)'));
+      await user.paste('db.interno:1433');
+
+      expect(screen.getByLabelText('Nome da conexão')).toHaveValue('loja-matriz-01');
+      expect(screen.getByLabelText('Endereço (host)')).toHaveValue('db.interno');
+      expect(screen.getByLabelText('Porta')).toHaveValue('1433');
+    });
+
+    it('host:porta digitado letra a letra só se divide ao sair do campo', async () => {
+      const user = userEvent.setup();
+      const { client } = clientWith({ 'database.list': [overview()] });
+      renderPage(client);
+      await openNewDatabase(user);
+
+      await user.type(screen.getByLabelText('Endereço (host)'), 'db.interno:5433');
+      expect(screen.getByLabelText('Endereço (host)')).toHaveValue('db.interno:5433');
+      await user.tab();
+
+      expect(screen.getByLabelText('Endereço (host)')).toHaveValue('db.interno');
+      expect(screen.getByLabelText('Porta')).toHaveValue('5433');
+    });
+
     it('mostra o erro de cada campo, leva o foco ao primeiro e não chama o motor com dados inválidos', async () => {
       const user = userEvent.setup();
       const { client, request } = clientWith({ 'database.list': [overview()] });
@@ -212,7 +291,7 @@ describe('Banco de dados do projeto', () => {
       expect(screen.getByText('Informe o endereço do servidor.')).toBeVisible();
       expect(screen.getByText('Informe o usuário.')).toBeVisible();
       expect(screen.getByText(/Informe a senha/)).toBeVisible();
-      await waitFor(() => expect(screen.getByLabelText('Nome do banco neste projeto')).toHaveFocus());
+      await waitFor(() => expect(screen.getByLabelText('Nome da conexão')).toHaveFocus());
     });
 
     it('se o motor recusa, o painel continua aberto com o que foi digitado e a mensagem', async () => {
@@ -269,7 +348,7 @@ describe('Banco de dados do projeto', () => {
       await chooseSqlite(user);
       expect(screen.queryByLabelText('Senha')).not.toBeInTheDocument();
       expect(screen.queryByLabelText('Endereço (host)')).not.toBeInTheDocument();
-      await user.type(screen.getByLabelText('Nome do banco neste projeto'), 'local');
+      await user.type(screen.getByLabelText('Nome da conexão'), 'local');
       await user.click(saveButton());
       expect(await screen.findByText(/Informe o arquivo/)).toBeVisible();
 
@@ -295,7 +374,7 @@ describe('Banco de dados do projeto', () => {
       renderPage(client);
       await openNewDatabase(user);
 
-      expect(screen.getByLabelText('Nome do banco neste projeto')).toBeEnabled();
+      expect(screen.getByLabelText('Nome da conexão')).toBeEnabled();
       expect(screen.getByLabelText('Senha')).toBeDisabled();
       await chooseSqlite(user);
       expect(screen.getByLabelText('Arquivo do banco (SQLite)')).toBeEnabled();
@@ -523,7 +602,7 @@ describe('Banco de dados do projeto', () => {
       renderPage(client);
 
       const tables = await screen.findByLabelText('Tabelas de loja');
-      await user.click(await within(tables).findByRole('button', { name: /clientes/ }));
+      await user.click(await within(tables).findByRole('treeitem', { name: /clientes/ }));
 
       expect(request).toHaveBeenCalledWith(
         'database.query',
@@ -532,7 +611,34 @@ describe('Banco de dados do projeto', () => {
       );
       expect(await screen.findByText('2 linhas')).toBeVisible();
       expect(screen.getByText('nulo')).toBeVisible();
-      expect(screen.getByLabelText('SQL (somente leitura)')).toHaveValue('SELECT * FROM "clientes" LIMIT 100');
+      expect(editorText(screen.getByLabelText('SQL (somente leitura)'))).toBe('SELECT * FROM "clientes" LIMIT 100');
+    });
+
+    it('a árvore abre a tabela em colunas e índices, sem rodar consulta', async () => {
+      const user = userEvent.setup();
+      const { client, request } = clientWith({
+        'database.list': [overview([configured])],
+        'database.schema': [schema],
+        'database.query': [rows]
+      });
+      renderPage(client);
+      const tree = await screen.findByRole('tree', { name: 'Conexões do projeto' });
+      const table = await within(tree).findByRole('treeitem', { name: /clientes/ });
+      expect(table).toHaveAttribute('aria-expanded', 'false');
+
+      table.focus();
+      await user.keyboard('{ArrowRight}');
+
+      expect(table).toHaveAttribute('aria-expanded', 'true');
+      const indexes = within(tree).getByRole('treeitem', { name: 'Índices' });
+      expect(within(tree).getByRole('treeitem', { name: 'Colunas' })).toHaveAttribute('aria-expanded', 'false');
+      indexes.focus();
+      await user.keyboard('{ArrowRight}');
+      expect(within(tree).getByRole('group', { name: 'Índices de clientes' })).toBeVisible();
+      expect(within(tree).getByRole('treeitem', { name: 'clientes_pkey' })).toHaveAccessibleDescription(
+        '(id) · chave primária'
+      );
+      expect(request).not.toHaveBeenCalledWith('database.query', expect.anything(), expect.anything());
     });
 
     it('Ctrl + Enter executa e a consulta vai para os recentes', async () => {
@@ -573,7 +679,7 @@ describe('Banco de dados do projeto', () => {
       await user.click(screen.getByRole('button', { name: 'Executar' }));
       expect(await screen.findByText('2 linhas')).toBeVisible();
 
-      await user.click(screen.getByRole('button', { name: /estoque/ }));
+      await user.click(screen.getByRole('treeitem', { name: /estoque/ }));
 
       expect(await screen.findByLabelText('Conexão estoque')).toBeVisible();
       expect(screen.queryByText('2 linhas')).not.toBeInTheDocument();
@@ -700,17 +806,16 @@ describe('Banco de dados do projeto', () => {
       await user.click(screen.getByRole('button', { name: 'Salvas e recentes' }));
       const saved = screen.getByLabelText('Consultas salvas');
       expect(within(saved).getByRole('button', { name: 'Salvar' })).toBeDisabled();
-      await user.clear(editor);
-      await user.type(editor, 'SELECT 42');
+      writeInEditor(editor, 'SELECT 42');
       await user.type(within(saved).getByLabelText('Nome da consulta'), 'Resposta');
       await user.click(within(saved).getByRole('button', { name: 'Salvar' }));
 
       expect(await within(saved).findByText('Salvas (1)')).toBeVisible();
       expect(localStorage.getItem(`spock.savedQueries.${project.projectId}`)).toContain('SELECT 42');
 
-      await user.clear(editor);
+      writeInEditor(editor, '');
       await user.click(within(saved).getByRole('button', { name: 'Resposta' }));
-      expect(editor).toHaveValue('SELECT 42');
+      expect(editorText(editor)).toBe('SELECT 42');
 
       await user.click(within(saved).getByRole('button', { name: 'Remover Resposta' }));
       expect(await within(saved).findByText('Salvas (0)')).toBeVisible();

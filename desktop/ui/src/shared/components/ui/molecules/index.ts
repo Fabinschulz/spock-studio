@@ -32,5 +32,7 @@ export * from './section-card';
 export * from './splitter';
 export * from './surface-card';
 export * from './tab-strip';
+export * from './tree-view';
 export * from './wizard-steps';
 export * from './workspace';
+export * from './workspace-list';

@@ -1,0 +1,134 @@
+@use '@/shared/styles/abstracts' as *;
+
+.tree,
+.group {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tree {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 1px;
+}
+
+// O foco é do item (padrão ARIA da árvore); o anel é desenhado na linha dele, não no item inteiro com os filhos dentro.
+.item {
+  // O anel global de :focus-visible tem especificidade (0,2,0): a classe repetida a supera sem `!important`.
+  &.item:focus-visible {
+    outline: none;
+
+    > .row {
+      @include focus-ring(-2px);
+    }
+  }
+
+  &[aria-selected='true'] > .row {
+    background: var(--color-active);
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 1.75rem;
+  padding-block: var(--space-1);
+  padding-inline-end: var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+
+  @include hover {
+    background: var(--color-menu-hover);
+  }
+}
+
+// A seta é desenhada, não um caractere: acompanha a cor do texto e gira ao abrir. Sem filhos, só guarda o lugar.
+.chevron {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  position: relative;
+
+  &[data-visible='true']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 0.375rem;
+    height: 0.375rem;
+    border-right: 1.5px solid var(--color-text-subtle);
+    border-bottom: 1.5px solid var(--color-text-subtle);
+    transform: translateX(-1px) rotate(-45deg);
+    transition: transform 120ms ease;
+  }
+
+  &[data-open='true']::before {
+    transform: translateY(-1px) rotate(45deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::before {
+      transition: none;
+    }
+  }
+}
+
+// Pronto é um ponto cheio; incompleto é um anel vazio: a forma diz o estado, a cor só reforça.
+.dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1.5px solid var(--color-text-subtle);
+  border-radius: var(--radius-pill);
+
+  &[data-state='ready'] {
+    border-color: var(--color-success);
+    background: var(--color-success);
+  }
+}
+
+.key {
+  flex: none;
+  padding: 0 0.25rem;
+  border: var(--border-width-divider) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-badge);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.25;
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &[data-mono='true'] {
+    font-family: var(--font-mono);
+  }
+}
+
+.detail {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

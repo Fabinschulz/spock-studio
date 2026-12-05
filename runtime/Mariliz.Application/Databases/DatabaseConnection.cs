@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Harness;
 
@@ -25,8 +27,16 @@ public interface IDatabaseConnectionStore
 
 public static class DatabaseSecrets
 {
-    /// <summary>A chave da senha no cofre do sistema.</summary>
-    public static string KeyOf(string projectKey, string databaseId) => $"db:{projectKey}:{databaseId}";
+    /// <summary>
+    /// A chave da senha no cofre do sistema. Os cofres (DPAPI, Keychain, Secret Service) só aceitam o formato dos identificadores do motor,
+    /// <c>conn-</c> e doze hexadecimais, porque a chave vira nome de arquivo ou argumento de comando. Por isso a chave é derivada do
+    /// projeto e do banco por hash: estável, sem caractere que o cofre recuse e sem expor o id do banco no nome do arquivo.
+    /// </summary>
+    public static string KeyOf(string projectKey, string databaseId)
+    {
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"db:{projectKey}:{databaseId}"));
+        return "conn-" + Convert.ToHexStringLower(hash.AsSpan(0, 6));
+    }
 }
 
 public static partial class DatabaseConnectionRules

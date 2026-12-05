@@ -14,7 +14,7 @@ import { useDatabaseActions } from '../hooks/use-database-actions';
 import { useQuerySession } from '../hooks/use-query-session';
 import { useSavedQueries } from '../hooks/use-saved-queries';
 import { readDatabases, readDatabaseSchema } from '../service/database-api';
-import { ConnectionDrawer } from './connection-drawer';
+import { ConnectionDrawer, type SubmitMode } from './connection-drawer';
 import { ConnectionExplorer } from './connection-explorer';
 import { ConnectionHeader } from './connection-header';
 import { ConnectionNotices } from './connection-notices';
@@ -52,6 +52,8 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
   const [drawerOpen, setDrawerOpen] = useState(false);
   // O erro do motor só é do painel quando foi ele que o provocou: um erro velho de outra ação não deve abri-lo.
   const [saveFailed, setSaveFailed] = useState(false);
+  // O banco que acabou de ser salvo e testado pelo painel: o resultado só vale enquanto os campos seguem como foram salvos.
+  const [testedId, setTestedId] = useState<string | null>(null);
 
   const databases = overview?.databases ?? [];
   const selected =
@@ -92,6 +94,7 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
   const openCreate = () => {
     connection.begin(null);
     setSaveFailed(false);
+    setTestedId(null);
     setDrawerOpen(true);
   };
 
@@ -99,6 +102,7 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
     if (!selected) return;
     connection.begin(selected);
     setSaveFailed(false);
+    setTestedId(null);
     setDrawerOpen(true);
   };
 
@@ -107,19 +111,31 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
     connection.clear();
   };
 
-  const submit = async () => {
+  const submit = async (mode: SubmitMode) => {
     const input = connection.submit();
     if (!input) return;
-    if (await actions.save(input)) {
-      // Quem acabou de salvar vê o banco: abre o recém-criado, ou relê o que foi editado.
-      setSelectedId(input.id);
-      setActiveTable(null);
-      session.reset();
-      schemaResource.reload();
-      closeDrawer();
-    } else {
+    if (!(await actions.save(input))) {
       setSaveFailed(true);
+      return;
     }
+    // Quem acabou de salvar vê o banco: abre o recém-criado, ou relê o que foi editado.
+    setSelectedId(input.id);
+    setActiveTable(null);
+    session.reset();
+    schemaResource.reload();
+    if (mode === 'save') {
+      closeDrawer();
+      return;
+    }
+    // O painel fica aberto com o resultado: quem testa quer saber se deu certo, e corrigir ali mesmo se não deu.
+    setTestedId(input.id);
+    await actions.check(input.id);
+    schemaResource.reload();
+  };
+
+  const changeForm = (patch: Partial<typeof connection.form>) => {
+    setTestedId(null);
+    connection.update(patch);
   };
 
   const remove = async () => {
@@ -238,6 +254,7 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
             {tab === 'query' ? (
               <QueryPanel
                 database={selected}
+                schema={schema}
                 session={session}
                 saved={savedQueries.saved}
                 onSave={savedQueries.save}
@@ -280,10 +297,12 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
         errors={connection.errors}
         editing={connection.editing}
         saving={actions.runningSave}
-        error={saveFailed ? actions.error : null}
-        onChange={connection.update}
+        testing={testedId !== null && actions.runningOn(testedId) === 'check'}
+        check={testedId !== null ? (actions.checks[testedId] ?? null) : null}
+        error={saveFailed || testedId !== null ? actions.error : null}
+        onChange={changeForm}
         onTouch={connection.touch}
-        onSubmit={() => void submit()}
+        onSubmit={(mode) => void submit(mode)}
         onClose={closeDrawer}
       />
     </Workspace>

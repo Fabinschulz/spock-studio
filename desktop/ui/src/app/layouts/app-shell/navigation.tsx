@@ -176,7 +176,8 @@ const PROJECT: NavArea = {
       keywords: 'documentos arquivos indexados busca',
       icon: <BookOpenIcon fontSize="small" />,
       description: 'O que os assistentes podem ler do projeto e o que fica de fora.',
-      to: pathTo('projectKnowledge')
+      to: pathTo('projectKnowledge'),
+      layout: 'workspace'
     },
     {
       id: 'security',

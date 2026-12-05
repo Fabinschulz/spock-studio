@@ -364,6 +364,13 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | @babel/traverse | 7.29.10 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @babel/types | 7.29.11 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @base-ui/utils | 0.5.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @codemirror/autocomplete | 6.20.4 | npm | direta | x | x | MIT | CONFERE | BAIXO |
+| @codemirror/commands | 6.11.2 | npm | direta | x | x | MIT | CONFERE | BAIXO |
+| @codemirror/lang-sql | 6.10.0 | npm | direta | x | x | MIT | CONFERE | BAIXO |
+| @codemirror/language | 6.13.1 | npm | direta | x | x | MIT | CONFERE | BAIXO |
+| @codemirror/state | 6.7.6 | npm | direta | x | x | MIT | CONFERE | BAIXO |
+| @codemirror/streamparser | 6.0.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @codemirror/view | 6.44.2 | npm | direta | x | x | MIT | CONFERE | BAIXO |
 | @emotion/babel-plugin | 11.13.5 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @emotion/cache | 11.14.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @emotion/hash | 0.9.2 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
@@ -383,6 +390,10 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | @jridgewell/resolve-uri | 3.1.2 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @jridgewell/sourcemap-codec | 1.6.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @jridgewell/trace-mapping | 0.3.31 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @lezer/common | 1.5.7 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @lezer/highlight | 1.2.5 | npm | direta | x | x | MIT | CONFERE | BAIXO |
+| @lezer/lr | 1.4.13 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @marijn/find-cluster-break | 1.0.4 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @mariliz/ui-kit | 0.11.1 | npm | direta | x | x | MIT | CONFERE | BAIXO |
 | @mui/core-downloads-tracker | 9.5.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @mui/material | 9.5.0 | npm | direta | x | x | MIT | CONFERE | BAIXO |
@@ -419,6 +430,7 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | convert-source-map | 1.9.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | cookie-es | 3.1.1 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | cosmiconfig | 7.1.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| crelt | 1.0.7 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | csstype | 3.2.3 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | debug | 4.4.3 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | dom-helpers | 5.2.1 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
@@ -459,11 +471,13 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | resolve-from | 4.0.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | scheduler | 0.28.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | source-map | 0.5.7 | npm | transitiva | x | x | BSD-3-Clause | CONFERE | BAIXO |
+| style-mod | 4.1.5 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | stylis | 4.2.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | supports-color | 8.1.1 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | supports-preserve-symlinks-flag | 1.0.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | tslib | 2.8.1 | npm | transitiva | x | x | 0BSD | CONFERE | BAIXO |
 | use-sync-external-store | 1.7.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| w3c-keyname | 2.2.8 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | yaml | 1.10.3 | npm | transitiva | x | x | ISC | CONFERE | BAIXO |
 | zod | 4.6.7 | npm | direta | x | x | MIT | CONFERE | BAIXO |
 | AWSSDK.CloudFormation | 4.1.1 | nuget | direta | x | x | Apache-2.0 | SÓ EXPRESSÃO | BAIXO |

@@ -66,6 +66,30 @@ export function defaultPortOf(engine: string): number | undefined {
   return ENGINES.find((item) => item.value === engine)?.port;
 }
 
+/**
+ * O nome do banco enquanto se digita: minúsculas, sem acento, espaço e sublinhado viram hífen, e o que o motor recusaria
+ * (símbolos, começo que não é letra) some. Assim "Loja Matriz" vira "loja-matriz" em vez de um erro depois de salvar.
+ */
+export function slugifyId(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-')
+    .replace(/[^a-z0-9-]/g, '')
+    .replace(/^[^a-z]+/, '')
+    .slice(0, 31);
+}
+
+/**
+ * Quem cola `servidor:1433` no endereço quer dizer endereço e porta. Só separa quando o resto é um nome ou IP simples: um
+ * IPv6 entre colchetes tem dois-pontos que não são porta.
+ */
+export function splitHostPort(text: string): { host: string; port: string } | null {
+  const match = /^([A-Za-z0-9][A-Za-z0-9._-]*):(\d{1,5})$/.exec(text.trim());
+  return match?.[1] && match[2] ? { host: match[1], port: match[2] } : null;
+}
+
 export function formFrom(database: DatabaseView): ConnectionForm {
   return {
     id: database.id,

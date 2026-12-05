@@ -1,20 +1,15 @@
 import { Disclosure, InlineNotice } from '@/shared/components';
-import type { DatabaseOverview } from '@/shared/schema';
-import { Button, Checkbox, Drawer, SelectField, TextField } from '@mariliz/ui-kit';
+import type { DatabaseCheck, DatabaseOverview } from '@/shared/schema';
+import { Button, Drawer } from '@mariliz/ui-kit';
 import { useRef, type FormEvent } from 'react';
 
-import {
-  DEFAULT_MAX_ROWS,
-  defaultPortOf,
-  ENGINES,
-  engineLabel,
-  isNetwork,
-  MAX_ROWS_CEILING,
-  type ConnectionForm,
-  type FieldName,
-  type FormErrors
-} from '../domain/connection-form';
+import { isNetwork, type ConnectionForm, type FieldName, type FormErrors } from '../domain/connection-form';
+import { ConnectionFields } from './connection-fields';
 import styles from './connection-drawer.module.scss';
+import { ConnectionTestResult } from './connection-test-result';
+
+/** `save` só grava; `test` grava e confere o endereço em seguida, sem fechar o painel. */
+export type SubmitMode = 'save' | 'test';
 
 interface ConnectionDrawerProps {
   open: boolean;
@@ -23,11 +18,15 @@ interface ConnectionDrawerProps {
   errors: FormErrors;
   editing: boolean;
   saving: boolean;
+  /** A conferência de depois do "Testar conexão" está rodando. */
+  testing: boolean;
+  /** O resultado dessa conferência, enquanto os campos continuam como foram salvos. */
+  check: DatabaseCheck | null;
   /** O motor recusou ou falhou: o painel continua aberto, com o que a pessoa digitou. */
   error: string | null;
   onChange: (patch: Partial<ConnectionForm>) => void;
   onTouch: (field: FieldName) => void;
-  onSubmit: () => void;
+  onSubmit: (mode: SubmitMode) => void;
   onClose: () => void;
 }
 
@@ -67,6 +66,8 @@ export function ConnectionDrawer({
   errors,
   editing,
   saving,
+  testing,
+  check,
   error,
   onChange,
   onTouch,
@@ -75,173 +76,70 @@ export function ConnectionDrawer({
 }: ConnectionDrawerProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const network = isNetwork(form.engine);
-  const locked = saving || overview.stableId === null;
+  const locked = saving || testing || overview.stableId === null;
   // O SQLite não tem senha: o cofre só faz falta para os campos dos bancos de rede.
   const networkLocked = locked || !overview.vaultAvailable;
-  const defaultPort = defaultPortOf(form.engine);
+  const blocked = network ? networkLocked : locked;
+  const busy = saving || testing;
 
-  const field = (name: FieldName, disabled: boolean) => ({
-    disabled,
-    error: Boolean(errors[name]),
-    onBlur: () => onTouch(name),
-    fullWidth: true as const
-  });
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (saving) return;
-    onSubmit();
+  const submit = (mode: SubmitMode) => {
+    if (busy) return;
+    onSubmit(mode);
     // O erro só aparece depois do envio: o foco vai ao primeiro campo que precisa de atenção.
     requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+  };
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    submit(network ? 'test' : 'save');
   };
 
   return (
     <Drawer
       anchor="right"
       open={open}
-      onClose={saving ? undefined : onClose}
-      title={editing ? `Editar ${form.id}` : 'Novo banco'}
+      onClose={busy ? undefined : onClose}
+      title={editing ? `Editar ${form.id}` : 'Nova conexão'}
       description="PostgreSQL, MySQL, MariaDB e SQL Server (por rede) e SQLite (um arquivo dentro do projeto)."
     >
-      <form ref={formRef} className={styles.form} aria-label="Credenciais do banco" noValidate onSubmit={submit}>
+      <form ref={formRef} className={styles.form} aria-label="Credenciais do banco" noValidate onSubmit={handleSubmit}>
         <SafetyNotes />
 
-        <fieldset className={styles.section}>
-          <legend className={styles.legend}>Identificação</legend>
-          <div className={styles.grid}>
-            <TextField
-              {...field('id', locked || editing)}
-              label="Nome do banco neste projeto"
-              value={form.id}
-              onChange={(event) => onChange({ id: event.target.value })}
-              helperText={errors.id ?? 'Letras minúsculas, números e hífen, como em loja ou relatorios.'}
-              slotProps={{ htmlInput: { spellCheck: false } }}
-            />
-            <SelectField
-              label="Tipo de banco"
-              fullWidth
-              value={form.engine}
-              disabled={locked}
-              onChange={(event) => onChange({ engine: String(event.target.value) })}
-              options={ENGINES.map((item) => ({ label: item.label, value: item.value }))}
-            />
-          </div>
-        </fieldset>
-
-        {network ? (
-          <>
-            <fieldset className={styles.section}>
-              <legend className={styles.legend}>Servidor</legend>
-              <div className={styles.grid}>
-                <TextField
-                  {...field('host', networkLocked)}
-                  label="Endereço (host)"
-                  value={form.host}
-                  onChange={(event) => onChange({ host: event.target.value })}
-                  helperText={errors.host ?? 'Só o nome ou o IP, sem porta. Exemplo: localhost.'}
-                  slotProps={{ htmlInput: { spellCheck: false } }}
-                />
-                <TextField
-                  {...field('port', networkLocked)}
-                  label="Porta"
-                  value={form.port}
-                  onChange={(event) => onChange({ port: event.target.value })}
-                  helperText={
-                    errors.port ??
-                    `Vazio usa a padrão do ${engineLabel(form.engine)}${defaultPort ? ` (${defaultPort})` : ''}.`
-                  }
-                  slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-                />
-                <TextField
-                  {...field('database', networkLocked)}
-                  className={styles.span}
-                  label="Nome do banco de dados"
-                  value={form.database}
-                  onChange={(event) => onChange({ database: event.target.value })}
-                  helperText={errors.database}
-                  slotProps={{ htmlInput: { spellCheck: false } }}
-                />
-              </div>
-            </fieldset>
-
-            <fieldset className={styles.section}>
-              <legend className={styles.legend}>Acesso</legend>
-              <div className={styles.grid}>
-                <TextField
-                  {...field('user', networkLocked)}
-                  className={styles.span}
-                  label="Usuário"
-                  value={form.user}
-                  onChange={(event) => onChange({ user: event.target.value })}
-                  helperText={
-                    errors.user ?? 'Prefira um usuário só de leitura: é a garantia mais forte de que nada será gravado.'
-                  }
-                  slotProps={{ htmlInput: { spellCheck: false, autoComplete: 'off' } }}
-                />
-                <TextField
-                  {...field('password', networkLocked)}
-                  className={styles.span}
-                  label="Senha"
-                  type="password"
-                  autoComplete="off"
-                  value={form.password}
-                  onChange={(event) => onChange({ password: event.target.value })}
-                  helperText={
-                    errors.password ??
-                    (editing
-                      ? 'Digite a senha de novo: ela nunca volta para esta tela.'
-                      : 'Vai direto para o cofre do sistema. Não é gravada no projeto nem no Git.')
-                  }
-                  slotProps={{ htmlInput: { spellCheck: false } }}
-                />
-              </div>
-            </fieldset>
-          </>
-        ) : (
-          <fieldset className={styles.section}>
-            <legend className={styles.legend}>Arquivo</legend>
-            <TextField
-              {...field('path', locked)}
-              label="Arquivo do banco (SQLite)"
-              value={form.path}
-              onChange={(event) => onChange({ path: event.target.value })}
-              helperText={
-                errors.path ??
-                'Caminho dentro do projeto, como db/dev.sqlite. Não tem senha. Se o arquivo ainda não existir, o Spock salva e avisa, e deixa o banco de fora da IDE até ele existir.'
-              }
-              slotProps={{ htmlInput: { spellCheck: false } }}
-            />
-          </fieldset>
-        )}
-
-        <fieldset className={styles.section}>
-          <legend className={styles.legend}>Segurança e limites</legend>
-          {network ? (
-            <Checkbox
-              label="Exigir conexão segura (SSL)"
-              checked={form.ssl}
-              disabled={networkLocked}
-              onChange={(_, checked) => onChange({ ssl: checked })}
-            />
-          ) : null}
-          <TextField
-            {...field('maxRows', locked)}
-            label="Limite de linhas por consulta"
-            value={form.maxRows}
-            onChange={(event) => onChange({ maxRows: event.target.value })}
-            helperText={errors.maxRows ?? `Vazio usa ${DEFAULT_MAX_ROWS}. O máximo é ${MAX_ROWS_CEILING}.`}
-            slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-          />
-        </fieldset>
+        <ConnectionFields
+          form={form}
+          errors={errors}
+          editing={editing}
+          locked={locked}
+          networkLocked={networkLocked}
+          onChange={onChange}
+          onTouch={onTouch}
+        />
 
         {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
+        <ConnectionTestResult check={check} testing={testing} />
 
         <div className={styles.footer}>
-          <Button type="submit" variant="contained" disabled={saving || (network ? networkLocked : locked)}>
-            {saving ? 'Salvando…' : 'Salvar neste computador'}
-          </Button>
-          <Button type="button" variant="outlined" disabled={saving} onClick={onClose}>
-            Cancelar
+          {network ? (
+            <>
+              <Button
+                type="submit"
+                variant="contained"
+                disabled={busy || blocked}
+                title="Salva a conexão neste computador e confere se o endereço responde"
+              >
+                {testing ? 'Testando…' : saving ? 'Salvando…' : 'Testar conexão'}
+              </Button>
+              <Button type="button" variant="outlined" disabled={busy || blocked} onClick={() => submit('save')}>
+                Salvar
+              </Button>
+            </>
+          ) : (
+            <Button type="submit" variant="contained" disabled={busy || blocked}>
+              {saving ? 'Salvando…' : 'Salvar'}
+            </Button>
+          )}
+          <Button type="button" variant="text" disabled={busy} onClick={onClose}>
+            {check ? 'Concluir' : 'Cancelar'}
           </Button>
         </div>
       </form>

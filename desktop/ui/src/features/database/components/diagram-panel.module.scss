@@ -24,13 +24,18 @@
 }
 
 .cards {
+  @include dot-canvas;
+
   display: grid;
   flex: 1;
   grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
   align-content: start;
   gap: var(--space-3);
   min-height: 0;
+  padding: var(--space-3);
   overflow-y: auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
 .card {
