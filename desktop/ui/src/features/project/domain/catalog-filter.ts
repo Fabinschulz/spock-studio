@@ -7,11 +7,6 @@ export function formatCatalogMeta(total: number, applied: boolean | null): strin
   return `${total} no catálogo`;
 }
 
-export function formatDatabasesMeta(count: number): string {
-  if (count === 0) return 'Nenhum banco';
-  return `${count} ${count === 1 ? 'banco' : 'bancos'}`;
-}
-
 /** Busca por título/descrição e filtro opcional por tipo (kind). */
 export function filterCatalogEntries(
   entries: readonly CatalogEntry[],

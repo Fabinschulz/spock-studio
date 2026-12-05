@@ -1,4 +1,4 @@
-import { DatabasePage } from '@/features/project';
+import { DatabasePage } from '@/features/database';
 import { useProjectSelectionContext } from '@/features/project-selection';
 import { tauriEngineClient } from '@/shared/api';
 

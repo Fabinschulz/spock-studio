@@ -29,5 +29,8 @@ export * from './page-tabs';
 export * from './primary-action-footer';
 export * from './resource-view';
 export * from './section-card';
+export * from './splitter';
 export * from './surface-card';
+export * from './tab-strip';
 export * from './wizard-steps';
+export * from './workspace';

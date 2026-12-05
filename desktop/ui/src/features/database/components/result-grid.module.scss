@@ -1,0 +1,50 @@
+@use '@/shared/styles/abstracts' as *;
+
+.wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+
+  th,
+  td {
+    padding: var(--space-1) var(--space-3);
+    border-bottom: var(--border-width-divider) solid var(--color-divider);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-surface-raised);
+    color: var(--color-text-muted);
+    font-weight: var(--font-weight-semibold);
+    white-space: nowrap;
+  }
+
+  td {
+    font-family: var(--font-mono);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  tbody tr {
+    @include hover {
+      background: var(--color-menu-hover);
+    }
+  }
+}
+
+.null {
+  color: var(--color-text-subtle);
+  font-style: italic;
+}

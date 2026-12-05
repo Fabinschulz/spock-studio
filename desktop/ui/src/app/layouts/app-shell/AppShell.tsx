@@ -8,7 +8,7 @@ import { TerminalPanel } from '@/features/terminal';
 import { ProjectFeed } from '@/features/timeline';
 import { tauriEngineClient } from '@/shared/api';
 import { pathTo } from '@/shared/routing';
-import { Container, PageTabsProvider, PageTrailProvider } from '@/shared/components';
+import { Container, PageTabsProvider, PageTrailProvider, Splitter } from '@/shared/components';
 import {
   ContentAreaProvider,
   useEngineBusy,
@@ -27,13 +27,12 @@ import { BOTTOM_PANEL_ID, BottomPanel } from './bottom-panel/BottomPanel';
 import { useBottomPanel, type PanelTab } from './bottom-panel/use-bottom-panel';
 import { CommandPalette } from './command-palette/CommandPalette';
 import { useCommandPalette } from './command-palette/use-command-palette';
-import { areaOf, describeReviewCount, describeRunActivity } from './navigation';
+import { areaOf, describeReviewCount, describeRunActivity, layoutOf } from './navigation';
 import { HelpSheet } from './help/HelpSheet';
 import { ShortcutSheet } from './shortcuts/ShortcutSheet';
 import { useShortcuts } from './shortcuts/use-shortcuts';
 import { StatusBar } from './StatusBar';
 import { tabSetOf, trailOf } from './trail';
-import { Splitter } from './splitter/Splitter';
 import { ACTIVITY_WIDTH, maxActivityWidth, useActivityPanel } from './use-activity-panel';
 import { useRail } from './use-rail';
 
@@ -50,6 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const area = useMemo(() => areaOf(pathname), [pathname]);
   const trail = useMemo(() => trailOf(pathname), [pathname]);
   const tabs = useMemo(() => tabSetOf(pathname), [pathname]);
+  const layout = layoutOf(pathname);
   const palette = useCommandPalette();
   const rail = useRail(pathname);
   const panel = useBottomPanel();
@@ -177,7 +177,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <ContentAreaProvider value={main}>
             <PageTrailProvider value={trail}>
               <PageTabsProvider value={tabs}>
-                <Container>{children}</Container>
+                <Container variant={layout === 'workspace' ? 'fill' : 'page'}>{children}</Container>
               </PageTabsProvider>
             </PageTrailProvider>
           </ContentAreaProvider>

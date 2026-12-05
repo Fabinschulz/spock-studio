@@ -1,10 +1,9 @@
-import type { SelectedProject } from '@/features/project-selection';
+import { ProjectPageFrame, type SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { Page } from '@/shared/components';
 
 import { HarnessSection } from './components/harness-section';
 import { RevisionsSection } from './components/revisions-section';
-import { ProjectPageFrame } from './project-page-frame';
 
 export function HarnessPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
   return (

@@ -1,0 +1,26 @@
+@use '@/shared/styles/abstracts' as *;
+
+.editor {
+  display: block;
+  width: 100%;
+  min-height: 8rem;
+  max-height: 40vh;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border-field);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-base);
+  line-height: 1.55;
+  resize: vertical;
+  tab-size: 2;
+
+  &:focus-visible {
+    @include focus-ring(1px);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}

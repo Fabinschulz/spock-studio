@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { executionPath, paths } from '@/shared/routing';
 
-import { areaOf, AREAS, describeReviewCount, describeRunActivity } from './navigation';
+import { areaOf, AREAS, describeReviewCount, describeRunActivity, layoutOf } from './navigation';
 
 describe('resumo dos itens do menu', () => {
   const items = AREAS.flatMap((area) => area.items);
@@ -158,5 +158,17 @@ describe('aviso de execuções', () => {
       label: '2 em andamento',
       tone: 'info'
     });
+  });
+});
+
+describe('layout · como a tela ocupa a área de trabalho', () => {
+  it('a tela de banco é uma área de trabalho, mesmo estando sob o prefixo do resumo do projeto', () => {
+    expect(layoutOf(paths.projectDatabase)).toBe('workspace');
+  });
+
+  it('as demais telas, e as rotas fora do menu, seguem como página', () => {
+    expect(layoutOf(paths.project)).toBe('page');
+    expect(layoutOf(paths.projectHarness)).toBe('page');
+    expect(layoutOf('/rota-que-nao-existe')).toBe('page');
   });
 });

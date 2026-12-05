@@ -157,6 +157,13 @@ limite de gasto, ou uma pessoa na frente da tela:
   Server contra servidores reais (só o SQLite foi exercitado de verdade; o SQL de índices e estatísticas dos outros
   está escrito, mas não foi executado), levar as consultas salvas para a pasta de dados se um dia precisarem
   acompanhar a pessoa entre máquinas, e posicionar o mapa à mão para esquemas grandes.
+  Redesign em área de trabalho (2026-12-05, [banco-de-dados-workspace.md](redesign/banco-de-dados-workspace.md)): lista de
+  conexões e tabelas ao lado, abas Consulta, Estrutura e Diagrama, cadastro em painel lateral com validação por campo,
+  estado da conexão no cabeçalho; a fundação (`Workspace`, `TabStrip`, `Splitter`, `useResizablePanel`, `layout:
+  'workspace'`) é de `shared` e serve aos próximos módulos. Falta: editor SQL com realce e autocompletar (CodeMirror 6, PR
+  próprio por causa de SBOM e licenças; `sql-editor.tsx` é o ponto de troca), conferir o painel e as abas com leitor de
+  tela, levar o padrão a Conhecimento, Regras e assistentes, Arquitetura e Gestão, e as lacunas que dependem do motor
+  (túnel SSH, conexão por URL, ambientes, pastas, histórico persistente).
 - **Medição**: a listagem de execuções lê o diário inteiro de cada uma.
 - **Adiados**: sincronização agendada, MCP de terceiros no plano do Harness, assistente de engenharia, modo de
   diagnóstico, leitura de `.specs`, coluna "conferido pelo Spock", Azure DevOps, mapa de etapas, escrita em GitHub e Jira,

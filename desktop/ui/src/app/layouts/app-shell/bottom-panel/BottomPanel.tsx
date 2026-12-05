@@ -1,7 +1,7 @@
 import { CloseIcon } from '@mariliz/ui-kit';
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
-import { Splitter } from '../splitter/Splitter';
+import { Splitter } from '@/shared/components';
 import { maxPanelHeight, PANEL_HEIGHT, PANEL_TABS, type PanelTab } from './use-bottom-panel';
 import styles from './BottomPanel.module.scss';
 

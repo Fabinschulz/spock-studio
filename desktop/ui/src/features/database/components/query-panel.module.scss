@@ -1,0 +1,81 @@
+.panel {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.work {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.toolbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.hint {
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.output {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 8rem;
+}
+
+.meta {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.idle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-5);
+  border: var(--border-width) dashed var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+.library {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 18rem;
+  min-height: 0;
+  padding: var(--space-3);
+  border-left: var(--border-width-divider) solid var(--color-divider);
+  background: var(--color-surface-sunken);
+}
+
+// Na área estreita as consultas passam a ficar sob o trabalho, em vez de tomar a largura dele.
+@container (max-width: 44rem) {
+  .panel {
+    flex-direction: column;
+  }
+
+  .library {
+    width: auto;
+    max-height: 40%;
+    border-top: var(--border-width-divider) solid var(--color-divider);
+    border-left: 0;
+  }
+}
