@@ -166,6 +166,9 @@ limite de gasto, ou uma pessoa na frente da tela:
   (túnel SSH, conexão por URL, ambientes, pastas, histórico persistente).
   Conhecimento já está no padrão (2026-12-05, [conhecimento-workspace.md](redesign/conhecimento-workspace.md)): lista de áreas
   (índice, curadoria, auditoria) e o painel da escolhida; o `WorkspaceList` é de `shared`.
+  Regras e assistentes também (2026-12-05, [regras-assistentes-workspace.md](redesign/regras-assistentes-workspace.md)): Harness aplicado,
+  revisões, biblioteca, servidores MCP e política do hook numa lista de áreas; a jornada Configurar segue página (`NavTab.layout`).
+  Falta Arquitetura e Gestão, a revisão com leitor de tela e ver tudo com o motor real.
 - **Medição**: a listagem de execuções lê o diário inteiro de cada uma.
 - **Adiados**: sincronização agendada, MCP de terceiros no plano do Harness, assistente de engenharia, modo de
   diagnóstico, leitura de `.specs`, coluna "conferido pelo Spock", Azure DevOps, mapa de etapas, escrita em GitHub e Jira,
