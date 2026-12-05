@@ -1,0 +1,1993 @@
+{
+  "schema": "rag.ide-replay.v1",
+  "description": "Gerado por evaluations/ide_questions.py --write-replay. As respostas que a busca do Python dá a cada pergunta do projeto sintético; o teste ContextQuestionsEvaluationTests as repete contra o ContextEngine de verdade. test_ide_questions.py falha se isto envelhecer.",
+  "answers": {
+    "shop-frete-onde": {
+      "query": "Onde o frete do pedido é calculado?",
+      "search": [
+        {
+          "filePath": "web/src/api/client.ts",
+          "hash": "a2ccbfc409d3ec52765be9baea282a89a01ddaa355b84624ae0e3b82bea68c9e",
+          "heading": "request",
+          "startLine": 3,
+          "kind": "member",
+          "body": "// Cliente HTTP único da interface. Põe o token em todo pedido e, nas cobranças, o cabeçalho Idempotency-Key.\nasync function request<T>(method: string, path: string, body?: unknown, options: { idempotencyKey?: string } = {}): Promise<T> {\n  const headers: Record<string, string> = { \"Content-Type\": \"application/json\", Authorization: `Bearer ${session.token()}` };\n  if (options.idempotencyKey) headers[\"Idempotency-Key\"] = options.idempotencyKey;\n  const response = await fetch(`/api${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });\n  if (response.status === 401) session.expire();\n  if (!response.ok) throw new Error(await response.text());\n  return response.json() as Promise<T>;\n}",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0003-frete-calculado-no-servidor.md",
+          "hash": "dc17eb354ab9b91ee956493ecb31166ead9c10fa7e97e5c9377a0358f9aaac63",
+          "heading": "ADR-0003: O frete é calculado no servidor",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# ADR-0003: O frete é calculado no servidor\n\nStatus: aceita.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0003-frete-calculado-no-servidor.md",
+          "hash": "dc17eb354ab9b91ee956493ecb31166ead9c10fa7e97e5c9377a0358f9aaac63",
+          "heading": "ADR-0003: O frete é calculado no servidor > Decisão",
+          "startLine": 9,
+          "kind": "section",
+          "body": "ADR-0003: O frete é calculado no servidor > Decisão\n## Decisão\n\nO cálculo mora só em `ShippingCalculator`. A interface pergunta o valor ao servidor e o exibe, sem refazer a conta.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "tests/Orders/OrderServiceTests.cs",
+          "hash": "76c8726fc692dd56c10c540e36fd4a4917d0aa9c84208ccfcfd0587b3f68fd2b",
+          "heading": "OrderServiceTests.Request",
+          "startLine": 38,
+          "kind": "member",
+          "body": "    private static CreateOrderRequest Request(string postalCode) => new(\"cliente-1\", postalCode, [new OrderLine(\"sku-1\", 2, 40m)]);\n}",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Orders/OrderService.cs",
+          "hash": "caa312d3f163d4300b794f78048163ee4accb28f9e36b067f4275bbabc44a419",
+          "heading": "OrderService.Create",
+          "startLine": 12,
+          "kind": "member",
+          "body": "    public Order Create(CreateOrderRequest request)\n    {\n        if (request.Lines.Count == 0) throw new DomainException(\"Pedido sem itens.\");\n        stock.Reserve(request.Lines);\n        var freight = shipping.Quote(request.PostalCode, request.Lines);\n        var order = Order.Open(request.CustomerId, request.Lines, freight);\n        orders.Save(order);\n        notifier.OrderCreated(order);\n        return order;\n    }",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-reserva-estoque": {
+      "query": "Como funciona a reserva de estoque quando o pedido é criado?",
+      "search": [
+        {
+          "filePath": "web/src/api/client.ts",
+          "hash": "a2ccbfc409d3ec52765be9baea282a89a01ddaa355b84624ae0e3b82bea68c9e",
+          "heading": "request",
+          "startLine": 3,
+          "kind": "member",
+          "body": "// Cliente HTTP único da interface. Põe o token em todo pedido e, nas cobranças, o cabeçalho Idempotency-Key.\nasync function request<T>(method: string, path: string, body?: unknown, options: { idempotencyKey?: string } = {}): Promise<T> {\n  const headers: Record<string, string> = { \"Content-Type\": \"application/json\", Authorization: `Bearer ${session.token()}` };\n  if (options.idempotencyKey) headers[\"Idempotency-Key\"] = options.idempotencyKey;\n  const response = await fetch(`/api${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });\n  if (response.status === 401) session.expire();\n  if (!response.ok) throw new Error(await response.text());\n  return response.json() as Promise<T>;\n}",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Inventory/StockReservation.cs",
+          "hash": "607e75e30eb8a030031dce42d701c58986c336567f766eaeabf3e027afcf6fbb",
+          "heading": "StockReservation",
+          "startLine": 6,
+          "kind": "type",
+          "body": "// Reserva o estoque de cada linha do pedido antes de gravá-lo. A reserva expira em 15 minutos se o pedido não for pago.\npublic sealed class StockReservation(InventoryGateway inventory)\n{",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0004-pedido-sincrono.md",
+          "hash": "da3a86dfe74f16fec8965467a3c3ce0a2a7d4c8a2a5b9184de3e89a67fafec93",
+          "heading": "ADR-0004: O pedido é gravado de forma síncrona > Decisão",
+          "startLine": 9,
+          "kind": "section",
+          "body": "ADR-0004: O pedido é gravado de forma síncrona > Decisão\n## Decisão\n\n`OrderService.Create` reserva o estoque, calcula o frete e grava o pedido na mesma requisição. A fila ficou só para os e-mails.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/operacao.md",
+          "hash": "d4717ab217a2b21a3278b986730ba3162e03e077bf09858fc76118ea42d381a6",
+          "heading": "Operação > Estoque preso",
+          "startLine": 8,
+          "kind": "section",
+          "body": "Operação > Estoque preso\n## Estoque preso\n\nReserva sem pagamento expira sozinha em 15 minutos. Se o armazém não liberar, rode a liberação manual por SKU\n(`DELETE stock/{sku}/hold`) e avise o time de armazém.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "tests/Orders/OrderServiceTests.cs",
+          "hash": "76c8726fc692dd56c10c540e36fd4a4917d0aa9c84208ccfcfd0587b3f68fd2b",
+          "heading": "OrderServiceTests.Request",
+          "startLine": 38,
+          "kind": "member",
+          "body": "    private static CreateOrderRequest Request(string postalCode) => new(\"cliente-1\", postalCode, [new OrderLine(\"sku-1\", 2, 40m)]);\n}",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-validacao-token": {
+      "query": "Onde fica a validação do token de autenticação?",
+      "search": [
+        {
+          "filePath": "src/Auth/TokenValidator.cs",
+          "hash": "71fe42474fef9c464f6d35ed34583626769a957a36ea0ca1a670a268202a45f3",
+          "heading": "TokenValidator.Validate",
+          "startLine": 6,
+          "kind": "member",
+          "body": "    public ClaimsPrincipal? Validate(string bearer)\n    {\n        var token = bearer.StartsWith(\"Bearer \", StringComparison.Ordinal) ? bearer[7..] : bearer;\n        try\n        {\n            return new JwtSecurityTokenHandler().ValidateToken(token, parameters, out _);\n        }\n        catch (SecurityTokenException)\n        {\n            return null;\n        }\n    }\n}",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "web/src/auth/session.ts",
+          "hash": "c851d1a31b29be2286d6da4fa915fc73a800b893d22ab302cc151a2a896208c0",
+          "heading": "current",
+          "startLine": 1,
+          "kind": "member",
+          "body": "// Sessão do usuário no navegador: o token fica em memória (nunca em localStorage) e some ao fechar a aba.\nlet current: string | null = null;",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Auth/TokenValidator.cs",
+          "hash": "71fe42474fef9c464f6d35ed34583626769a957a36ea0ca1a670a268202a45f3",
+          "heading": "TokenValidator",
+          "startLine": 3,
+          "kind": "type",
+          "body": "// Valida o token JWT de cada requisição: assinatura, expiração (tolerância de 30 segundos) e a audiência \"shop-api\".\npublic sealed class TokenValidator(TokenValidationParameters parameters)\n{",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "web/src/auth/session.ts",
+          "hash": "c851d1a31b29be2286d6da4fa915fc73a800b893d22ab302cc151a2a896208c0",
+          "heading": "session",
+          "startLine": 4,
+          "kind": "member",
+          "body": "export const session = {\n  token: () => current ?? \"\",\n  start: (token: string) => {\n    current = token;\n  },\n  expire: () => {\n    current = null;\n    window.location.assign(\"/login\");\n  },\n};",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Shipping/ShippingTable.cs",
+          "hash": "8b66be447bf2475ebfbff35a688656ceb6a84b41e94f83a6a7a12b6a2f9a0cb9",
+          "heading": "ShippingTable",
+          "startLine": 5,
+          "kind": "type",
+          "body": "// Tabela de regiões por faixa de CEP. Atualizada pela operação a cada trimestre; o histórico fica no CHANGELOG.\npublic sealed class ShippingTable\n{",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-cobranca-dupla": {
+      "query": "Como o sistema evita cobrar o cliente duas vezes?",
+      "search": [
+        {
+          "filePath": "src/Payments/PaymentService.cs",
+          "hash": "386d69e04d03f93d564fe8631f893908ec024935e9a564ac878540c1a1f79d03",
+          "heading": "PaymentService",
+          "startLine": 6,
+          "kind": "type",
+          "body": "// Cobra um pedido. Toda cobrança exige a chave de idempotência (ADR-0002): repetir a mesma chave devolve o resultado\n// da primeira tentativa em vez de cobrar duas vezes.\npublic sealed class PaymentService(PaymentGatewayClient gateway, IdempotencyStore keys, IOrderRepository orders)\n{",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0001-fila-de-pedidos.md",
+          "hash": "426225e8118d70ea774e23f579229acbd3b38064753f9a45fa1d369a8a6f190c",
+          "heading": "ADR-0001: Pedidos passam por uma fila de mensagens > Consequências",
+          "startLine": 13,
+          "kind": "section",
+          "body": "ADR-0001: Pedidos passam por uma fila de mensagens > Consequências\n## Consequências\n\nO cliente recebia a confirmação antes de o pedido existir de fato, e o estoque podia ser vendido duas vezes. A ADR-0004 desfez isto.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0002-idempotencia-do-pagamento.md",
+          "hash": "d8678676b9698e9ad0bebaeefcaa41ee7065f145bcfbdccd07c9fc932600cbf3",
+          "heading": "ADR-0002: Chave de idempotência em todo pagamento > Contexto",
+          "startLine": 5,
+          "kind": "section",
+          "body": "ADR-0002: Chave de idempotência em todo pagamento > Contexto\n## Contexto\n\nClientes com rede ruim tocavam em \"Pagar\" duas vezes e eram cobrados em dobro. O suporte estornava à mão, todo mês.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0004-pedido-sincrono.md",
+          "hash": "da3a86dfe74f16fec8965467a3c3ce0a2a7d4c8a2a5b9184de3e89a67fafec93",
+          "heading": "ADR-0004: O pedido é gravado de forma síncrona > Contexto",
+          "startLine": 5,
+          "kind": "section",
+          "body": "ADR-0004: O pedido é gravado de forma síncrona > Contexto\n## Contexto\n\nA fila de mensagens da ADR-0001 confirmava pedidos que ainda não existiam e permitia vender o mesmo estoque duas vezes.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/operacao.md",
+          "hash": "d4717ab217a2b21a3278b986730ba3162e03e077bf09858fc76118ea42d381a6",
+          "heading": "Operação > Pagamento fora do ar",
+          "startLine": 3,
+          "kind": "section",
+          "body": "Operação > Pagamento fora do ar\n## Pagamento fora do ar\n\nSe o gateway de pagamento falhar duas vezes seguidas, o circuito abre por 30 segundos e a API responde 503 nas cobranças.\nConfira o painel do gateway antes de reiniciar qualquer coisa. Pedidos abertos não são perdidos: a reserva de estoque dura 15 minutos.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-gateway-tentativas": {
+      "query": "Onde o sistema chama o gateway de pagamento e quantas tentativas faz?",
+      "search": [
+        {
+          "filePath": "docs/convencoes.md",
+          "hash": "b8149883c4151d7d27d4151f9dbd25b5b3e16fd9e996dbeb8f042b86466714eb",
+          "heading": "Convenções > Pagamento",
+          "startLine": 23,
+          "kind": "section",
+          "body": "Convenções > Pagamento\n## Pagamento\n\n- Toda cobrança exige o cabeçalho `Idempotency-Key` (ADR-0002).\n- Chamada ao gateway: timeout de 5 segundos e no máximo 2 tentativas, só em erro de rede.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000009.md",
+          "hash": "df843135ff525bd83a4e33053fe1f0b776d6c9d89fbf0d3fb9c84f5081222bcd",
+          "heading": "Conhecimento aprovado (padrão): Chamadas ao gateway de pagamento",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (padrão): Chamadas ao gateway de pagamento\n> Timeout de 5 segundos e no máximo 2 tentativas, só em erro de rede. Recusa de cartão não se repete.\nAncorado em: src/Payments/PaymentGatewayClient.cs\nAprovado em: 2026-09-18\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Inventory/InventoryGateway.cs",
+          "hash": "762f764fb10447368061944ffaa6d9520a4ae99ebf9256bd967db07b7f8c295c",
+          "heading": "InventoryGateway",
+          "startLine": 3,
+          "kind": "type",
+          "body": "// Fronteira com o sistema de armazém. Outros módulos nunca falam com o armazém direto: passam por aqui.\npublic sealed class InventoryGateway(HttpClient warehouse)\n{",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/arquitetura.md",
+          "hash": "090b0fcab0517dcf62c931f164456411fc607d5eacdda41ce1fc258d59e34dfe",
+          "heading": "Arquitetura > Módulos e quem fala com quem",
+          "startLine": 5,
+          "kind": "section",
+          "body": "Arquitetura > Módulos e quem fala com quem\n## Módulos e quem fala com quem\n\n- **Orders** orquestra a criação do pedido: chama Inventory para reservar o estoque, Shipping para o frete e Notifications para o e-mail.\n- **Payments** cobra um pedido já criado e fala com o gateway de pagamento externo; só ele conhece o gateway.\n- **Inventory** é a única fronteira com o sistema de armazém.\n- **Shipping** calcula o frete a partir de uma tabela por região do CEP.\n- **Coupons** calcula descontos e depende de Shipping apenas para o cupom de frete grátis.\n- **Auth** valida o token de cada requisição antes de qualquer módulo ser chamado.\n- **Infra** guarda o que é comum: `DomainException` e `LogRedactor`.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000011.md",
+          "hash": "39dd2093acd106db9ae4deb6dbb40935a842144a1c61bc51e03e05578cace57f",
+          "heading": "Conhecimento aprovado (padrão): Chamadas ao gateway (antigo)",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (padrão): Chamadas ao gateway (antigo)\n> Timeout de 10 segundos e até 3 tentativas em qualquer falha do gateway de pagamento.\nAncorado em: src/Payments/PaymentGatewayClient.cs\nAprovado em: 2026-09-18\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-mascara-log": {
+      "query": "Onde se mascara CPF e e-mail antes de gravar no log?",
+      "search": [
+        {
+          "filePath": "src/Infra/LogRedactor.cs",
+          "hash": "6b1032b9b9fbd91b1d28f3f4b3b779a9f14938f34644b6b31ae38f3876ebb54e",
+          "heading": "LogRedactor.Cpf",
+          "startLine": 8,
+          "kind": "member",
+          "body": "    [GeneratedRegex(@\"\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}\")]\n    private static partial Regex Cpf();",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Infra/LogRedactor.cs",
+          "hash": "6b1032b9b9fbd91b1d28f3f4b3b779a9f14938f34644b6b31ae38f3876ebb54e",
+          "heading": "LogRedactor",
+          "startLine": 3,
+          "kind": "type",
+          "body": "// Mascara CPF, e-mail e cartão antes de qualquer linha chegar ao log. Todo código que registra dado de cliente passa por aqui.\npublic sealed partial class LogRedactor\n{",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "CHANGELOG.md",
+          "hash": "1ae6050099103225a0e321e01b30e681ba7d8ca6b35b5d67e7f8759dfb2c2c85",
+          "heading": "Histórico de versões > 1.2.0",
+          "startLine": 3,
+          "kind": "section",
+          "body": "Histórico de versões > 1.2.0\n## 1.2.0\n\n- Frete grátis por região: cada região tem o seu valor mínimo (ver a tabela em `ShippingTable`).\n- A cobrança repete no máximo 2 vezes e só em erro de rede; o circuito abre por 30 segundos depois de 2 falhas seguidas.\n- O log mascara CPF, e-mail e cartão.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/convencoes.md",
+          "hash": "b8149883c4151d7d27d4151f9dbd25b5b3e16fd9e996dbeb8f042b86466714eb",
+          "heading": "Convenções > Logs",
+          "startLine": 14,
+          "kind": "section",
+          "body": "Convenções > Logs\n## Logs\n\n- Nunca registre CPF, e-mail ou número de cartão. Passe o texto por `LogRedactor.Mask` antes de logar.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Orders/OrderEvents.cs",
+          "hash": "2ee6c3645cc59b325ee010e7d6843fc8cb2ab1b7b9c7175afbd086060b08a908",
+          "heading": "OrderCreated",
+          "startLine": 3,
+          "kind": "type",
+          "body": "// Eventos de domínio publicados depois de gravar o pedido. Consumidos pelo painel de vendas e pelo envio de e-mail.\npublic sealed record OrderCreated(string OrderId, string CustomerId, decimal Total, DateTime AtUtc);",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-checkout-frete": {
+      "query": "Como a tela de checkout mostra o valor do frete?",
+      "search": [
+        {
+          "filePath": "web/src/checkout/CheckoutPage.tsx",
+          "hash": "64c34a63a9bf3156b41ca18cdca95eeef53c2695881ed7f2623320de46cb147b",
+          "heading": "CheckoutPage",
+          "startLine": 5,
+          "kind": "member",
+          "body": "// Página de fechamento da compra: endereço, frete, pagamento. O valor do frete vem pronto do servidor; esta tela só o mostra.\nexport function CheckoutPage({ cart }: { cart: Cart }) {\n  const [postalCode, setPostalCode] = useState(\"\");\n  const freight = useShipping(postalCode, cart);\n  const [paying, setPaying] = useState(false);\n\n  async function pay(cardToken: string) {\n    setPaying(true);\n    try {\n      await api.post(\"/payments\", { orderId: cart.orderId, cardToken }, { idempotencyKey: cart.orderId });\n    } finally {\n      setPaying(false);\n    }\n  }\n\n  return (\n    <form>\n      <input value={postalCode} onChange={(event) => setPostalCode(event.target.value)} placeholder=\"CEP\" />\n      <p>Frete: {freight.data?.value ?? \"informe o CEP\"}</p>\n      <button disabled={paying} onClick={() => pay(\"tok\")}>Pagar</button>\n    </form>\n  );\n}",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@decision/dec-000000000003.md",
+          "hash": "bff833b82f9345232703e54ab46b7b269247f8246b4c12b3885bd5056e5839df",
+          "heading": "Decisão registrada: Calcular o frete só no servidor",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Decisão registrada: Calcular o frete só no servidor\nDecidido: O cálculo do frete mora em ShippingCalculator e a interface só exibe o valor.\nMotivo: A cópia da tabela no navegador envelhecia e o cliente via um valor e pagava outro.\nData: 2026-08-30\nExecuções relacionadas: nenhuma.\nRegistro de uma decisão do projeto, escrito por uma pessoa da equipe: diz o que foi decidido e por quê, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0003-frete-calculado-no-servidor.md",
+          "hash": "dc17eb354ab9b91ee956493ecb31166ead9c10fa7e97e5c9377a0358f9aaac63",
+          "heading": "ADR-0003: O frete é calculado no servidor > Decisão",
+          "startLine": 9,
+          "kind": "section",
+          "body": "ADR-0003: O frete é calculado no servidor > Decisão\n## Decisão\n\nO cálculo mora só em `ShippingCalculator`. A interface pergunta o valor ao servidor e o exibe, sem refazer a conta.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0003-frete-calculado-no-servidor.md",
+          "hash": "dc17eb354ab9b91ee956493ecb31166ead9c10fa7e97e5c9377a0358f9aaac63",
+          "heading": "ADR-0003: O frete é calculado no servidor > Contexto",
+          "startLine": 5,
+          "kind": "section",
+          "body": "ADR-0003: O frete é calculado no servidor > Contexto\n## Contexto\n\nA primeira interface calculava o frete no navegador, com uma cópia da tabela. A cópia envelhecia e o cliente via um valor e pagava outro.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000006.md",
+          "hash": "3627c7f87e02c6b6ff227d644cad2e4879a1130f274561c4d232d70110110437",
+          "heading": "Conhecimento aprovado (padrão): Frete só no servidor",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (padrão): Frete só no servidor\n> O frete é calculado apenas em ShippingCalculator. A interface pergunta o valor ao servidor e não refaz a conta.\nAncorado em: src/Shipping/ShippingCalculator.cs\nAprovado em: 2026-09-04\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-tabela-regioes": {
+      "query": "Em que classe fica a tabela de regiões do frete?",
+      "search": [
+        {
+          "filePath": "src/Shipping/ShippingTable.cs",
+          "hash": "8b66be447bf2475ebfbff35a688656ceb6a84b41e94f83a6a7a12b6a2f9a0cb9",
+          "heading": "ShippingTable",
+          "startLine": 5,
+          "kind": "type",
+          "body": "// Tabela de regiões por faixa de CEP. Atualizada pela operação a cada trimestre; o histórico fica no CHANGELOG.\npublic sealed class ShippingTable\n{",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0003-frete-calculado-no-servidor.md",
+          "hash": "dc17eb354ab9b91ee956493ecb31166ead9c10fa7e97e5c9377a0358f9aaac63",
+          "heading": "ADR-0003: O frete é calculado no servidor > Consequências",
+          "startLine": 13,
+          "kind": "section",
+          "body": "ADR-0003: O frete é calculado no servidor > Consequências\n## Consequências\n\nMudar a tabela de regiões não exige publicar a interface de novo. O preço mostrado e o cobrado vêm da mesma regra.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/operacao.md",
+          "hash": "d4717ab217a2b21a3278b986730ba3162e03e077bf09858fc76118ea42d381a6",
+          "heading": "Operação > Atualizar a tabela de frete",
+          "startLine": 13,
+          "kind": "section",
+          "body": "Operação > Atualizar a tabela de frete\n## Atualizar a tabela de frete\n\nA tabela por região está em `ShippingTable`. A operação revisa os valores a cada trimestre; toda mudança entra no CHANGELOG e passa\npelos testes de `ShippingCalculatorTests`.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Shipping/ShippingCalculator.cs",
+          "hash": "a37b088f33589cf9ec545118affab7b8206707a9fc86c769303a3e66e4eb8b29",
+          "heading": "ShippingCalculator",
+          "startLine": 5,
+          "kind": "type",
+          "body": "// O frete é calculado aqui, no servidor (ADR-0003). A interface só exibe o valor que esta classe devolve.\n// Regra: tabela por região do CEP, peso cobrado pelo maior entre o real e o cubado, frete grátis acima do mínimo da região.\npublic sealed class ShippingCalculator(ShippingTable table)\n{",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/convencoes.md",
+          "hash": "b8149883c4151d7d27d4151f9dbd25b5b3e16fd9e996dbeb8f042b86466714eb",
+          "heading": "Convenções > Nomes",
+          "startLine": 3,
+          "kind": "section",
+          "body": "Convenções > Nomes\n## Nomes\n\n- Serviços terminam em `Service` e ficam em `src/<Modulo>/`. Antes da versão 1.1 usávamos o sufixo `Manager`; não use mais.\n- Um arquivo por classe pública, com o nome da classe.\n- Testes: um arquivo por classe testada, em `tests/<Modulo>/`, com o nome `Metodo_cenario_resultado`.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-impacto-order-service": {
+      "query": "OrderService",
+      "search": [
+        {
+          "filePath": "src/Orders/OrderService.cs",
+          "hash": "caa312d3f163d4300b794f78048163ee4accb28f9e36b067f4275bbabc44a419",
+          "heading": "OrderService",
+          "startLine": 8,
+          "kind": "type",
+          "body": "// Cria o pedido: confere o estoque, soma o frete e só então grava. Nada aqui fala com o gateway de pagamento;\n// o pagamento é cobrado pelo PaymentService depois que o pedido existe.\npublic sealed class OrderService(IOrderRepository orders, StockReservation stock, ShippingCalculator shipping, EmailNotifier notifier)\n{",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Orders/OrderService.cs",
+          "hash": "caa312d3f163d4300b794f78048163ee4accb28f9e36b067f4275bbabc44a419",
+          "heading": "OrderService.Cancel",
+          "startLine": 23,
+          "kind": "member",
+          "body": "    public void Cancel(string orderId)\n    {\n        var order = orders.Get(orderId) ?? throw new DomainException(\"Pedido não encontrado.\");\n        order.Cancel();\n        stock.Release(order.Lines);\n        orders.Save(order);\n    }\n}",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0004-pedido-sincrono.md",
+          "hash": "da3a86dfe74f16fec8965467a3c3ce0a2a7d4c8a2a5b9184de3e89a67fafec93",
+          "heading": "ADR-0004: O pedido é gravado de forma síncrona > Decisão",
+          "startLine": 9,
+          "kind": "section",
+          "body": "ADR-0004: O pedido é gravado de forma síncrona > Decisão\n## Decisão\n\n`OrderService.Create` reserva o estoque, calcula o frete e grava o pedido na mesma requisição. A fila ficou só para os e-mails.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000010.md",
+          "hash": "0bc79b5e455dd2c3e45a45f80ad04c4d22d8f378c83de6f6d58299ead0e0bb94",
+          "heading": "Conhecimento aprovado (convenção): Nomes dos serviços (antigo)",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (convenção): Nomes dos serviços (antigo)\n> Serviços terminam em Manager e ficam em src/<Modulo>/.\nAncorado em: src/Orders/OrderService.cs\nAprovado em: 2026-08-12\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000001.md",
+          "hash": "0cd901e55c2952ef012cbaf7b5dafc889f87cb16fea18874254ff7fc3957379c",
+          "heading": "Conhecimento aprovado (convenção): Nomes dos serviços",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (convenção): Nomes dos serviços\n> Serviços terminam em Service e ficam em src/<Modulo>/. O sufixo Manager não se usa mais.\nAncorado em: src/Orders/OrderService.cs\nAprovado em: 2026-08-12\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ],
+      "touching": [
+        {
+          "filePath": "@activity/7449183bbb6931dc0a951f23eb98d62ac14b74f7.md",
+          "hash": "d0ae4fd43a391d14ff8a7f006f6475a0b73c828e89dbaf451aafbfb6a5027329",
+          "heading": "",
+          "startLine": 1,
+          "kind": "commit",
+          "body": "# Commit 7449183bbb: Volta a gravar o pedido de forma síncrona\nData: 2026-08-05\n> A fila confirmava pedidos que ainda não existiam e vendia o mesmo estoque duas vezes. Substitui a ADR-0001 pela ADR-0004.\nArquivos tocados (4):\n- src/Orders/OrderService.cs\n- src/Orders/OrderEvents.cs\n- docs/adr/0001-fila-de-pedidos.md\n- docs/adr/0004-pedido-sincrono.md\nRegistro do histórico do git do projeto, sem autor: diz o que a mensagem do commit afirma, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@activity/1372e080725942d759fd8af56b8adc62fc4b830a.md",
+          "hash": "437d02f13ac5f9993e722a02d5ba46ee1ee318dc75ef5527a0bfe6a64a1bba17",
+          "heading": "",
+          "startLine": 1,
+          "kind": "commit",
+          "body": "# Commit 1372e08072: Reserva o estoque por 15 minutos ao criar o pedido\nData: 2026-07-14\n> A reserva expira se o pedido não for pago.\nArquivos tocados (3):\n- src/Inventory/StockReservation.cs\n- src/Inventory/InventoryGateway.cs\n- src/Orders/OrderService.cs\nRegistro do histórico do git do projeto, sem autor: diz o que a mensagem do commit afirma, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@activity/d7d9436f1d7ee346ada10cc9a0a49c0f96af994a.md",
+          "hash": "117c615f62f0c8e63817a43dbcd82266378e4b29d725c211e548430c2bdbc293",
+          "heading": "",
+          "startLine": 1,
+          "kind": "commit",
+          "body": "# Commit d7d9436f1d: Publica os pedidos numa fila de mensagens\nData: 2026-05-28\n> Atende a ADR-0001: o pedido é gravado por um consumidor assíncrono para absorver picos.\nArquivos tocados (3):\n- src/Orders/OrderService.cs\n- src/Orders/OrderEvents.cs\n- docs/adr/0001-fila-de-pedidos.md\nRegistro do histórico do git do projeto, sem autor: diz o que a mensagem do commit afirma, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@activity/674a89abd46be43d289b93ae054b98555de61319.md",
+          "hash": "fd524c67549440400f504722cb8a438a0ba311ca52cceda76649d94e43bed4d2",
+          "heading": "",
+          "startLine": 1,
+          "kind": "commit",
+          "body": "# Commit 674a89abd4: Cobra frete fixo por pedido\nData: 2026-05-20\n> Valor único de 15 reais para qualquer destino, até a tabela por região ficar pronta.\nArquivos tocados (2):\n- src/Shipping/ShippingCalculator.cs\n- src/Orders/OrderService.cs\nRegistro do histórico do git do projeto, sem autor: diz o que a mensagem do commit afirma, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@activity/4f4f9a39f688098c881e589f6098e2029ce9085c.md",
+          "hash": "25f074a7ac835c125ab65be59bd4da2de0573f4f8e9fbfc6b6e56b7182fa34f0",
+          "heading": "",
+          "startLine": 1,
+          "kind": "commit",
+          "body": "# Commit 4f4f9a39f6: Cria a estrutura inicial da loja\nData: 2026-05-04\n> Módulos de pedidos, catálogo e pagamento.\nArquivos tocados (4):\n- README.md\n- src/Orders/OrderService.cs\n- src/Orders/Order.cs\n- src/Payments/PaymentService.cs\nRegistro do histórico do git do projeto, sem autor: diz o que a mensagem do commit afirma, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ],
+      "around": {
+        "members": 1,
+        "truncated": false,
+        "relations": [
+          {
+            "path": "tests/Orders/OrderServiceTests.cs",
+            "kind": "tests",
+            "direction": "in",
+            "via": 1
+          },
+          {
+            "path": "src/Infra/DomainException.cs",
+            "kind": "uses",
+            "direction": "out",
+            "via": 1
+          },
+          {
+            "path": "src/Inventory/StockReservation.cs",
+            "kind": "uses",
+            "direction": "out",
+            "via": 1
+          },
+          {
+            "path": "src/Notifications/EmailNotifier.cs",
+            "kind": "uses",
+            "direction": "out",
+            "via": 1
+          },
+          {
+            "path": "src/Orders/Order.cs",
+            "kind": "uses",
+            "direction": "out",
+            "via": 1
+          },
+          {
+            "path": "src/Orders/OrderRepository.cs",
+            "kind": "uses",
+            "direction": "out",
+            "via": 1
+          },
+          {
+            "path": "src/Shipping/ShippingCalculator.cs",
+            "kind": "uses",
+            "direction": "out",
+            "via": 1
+          }
+        ],
+        "indexedAt": "2026-12-01T00:00:00+00:00"
+      }
+    },
+    "shop-quem-usa-frete": {
+      "query": "ShippingCalculator",
+      "search": [
+        {
+          "filePath": "src/Shipping/ShippingCalculator.cs",
+          "hash": "a37b088f33589cf9ec545118affab7b8206707a9fc86c769303a3e66e4eb8b29",
+          "heading": "ShippingCalculator",
+          "startLine": 5,
+          "kind": "type",
+          "body": "// O frete é calculado aqui, no servidor (ADR-0003). A interface só exibe o valor que esta classe devolve.\n// Regra: tabela por região do CEP, peso cobrado pelo maior entre o real e o cubado, frete grátis acima do mínimo da região.\npublic sealed class ShippingCalculator(ShippingTable table)\n{",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Shipping/ShippingCalculator.cs",
+          "hash": "a37b088f33589cf9ec545118affab7b8206707a9fc86c769303a3e66e4eb8b29",
+          "heading": "ShippingCalculator.Quote",
+          "startLine": 9,
+          "kind": "member",
+          "body": "    public decimal Quote(string postalCode, IReadOnlyList<OrderLine> lines)\n    {\n        var region = table.RegionOf(postalCode);\n        var weight = lines.Sum(line => line.Quantity * 0.8m);\n        var subtotal = lines.Sum(line => line.Price * line.Quantity);\n        if (subtotal >= region.FreeAbove) return 0m;\n        return Math.Round(region.Base + weight * region.PerKilo, 2);\n    }\n}",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000006.md",
+          "hash": "3627c7f87e02c6b6ff227d644cad2e4879a1130f274561c4d232d70110110437",
+          "heading": "Conhecimento aprovado (padrão): Frete só no servidor",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (padrão): Frete só no servidor\n> O frete é calculado apenas em ShippingCalculator. A interface pergunta o valor ao servidor e não refaz a conta.\nAncorado em: src/Shipping/ShippingCalculator.cs\nAprovado em: 2026-09-04\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0003-frete-calculado-no-servidor.md",
+          "hash": "dc17eb354ab9b91ee956493ecb31166ead9c10fa7e97e5c9377a0358f9aaac63",
+          "heading": "ADR-0003: O frete é calculado no servidor > Decisão",
+          "startLine": 9,
+          "kind": "section",
+          "body": "ADR-0003: O frete é calculado no servidor > Decisão\n## Decisão\n\nO cálculo mora só em `ShippingCalculator`. A interface pergunta o valor ao servidor e o exibe, sem refazer a conta.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Coupons/CouponService.cs",
+          "hash": "c47b3c8d830aa96e2c7adcd1e0fbed9a3cffdc198ce668d8d3017666fce20070",
+          "heading": "CouponService",
+          "startLine": 5,
+          "kind": "type",
+          "body": "// Aplica cupom de desconto. Cupons não acumulam: vale o de maior desconto. Cupom de frete grátis zera o valor que o\n// ShippingCalculator devolveu, mas não mexe na tabela de frete.\npublic sealed class CouponService(ICouponStore coupons)\n{",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ],
+      "touching": [
+        {
+          "filePath": "@activity/a684416b5207151723c319faf24e00ad349a7253.md",
+          "hash": "445f881e5e53f4ee2ba3fce7b42e3f567c9e4a36507aa24e211988d6aad5aea8",
+          "heading": "",
+          "startLine": 1,
+          "kind": "commit",
+          "body": "# Commit a684416b52: Calcula o frete por região do CEP\nData: 2026-09-02\n> O frete passa a ser calculado só no servidor (ADR-0003). A interface apenas exibe o valor.\nArquivos tocados (5):\n- src/Shipping/ShippingCalculator.cs\n- src/Shipping/ShippingTable.cs\n- web/src/checkout/useShipping.ts\n- docs/adr/0003-frete-calculado-no-servidor.md\n- tests/Shipping/ShippingCalculatorTests.cs\nRegistro do histórico do git do projeto, sem autor: diz o que a mensagem do commit afirma, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@activity/674a89abd46be43d289b93ae054b98555de61319.md",
+          "hash": "fd524c67549440400f504722cb8a438a0ba311ca52cceda76649d94e43bed4d2",
+          "heading": "",
+          "startLine": 1,
+          "kind": "commit",
+          "body": "# Commit 674a89abd4: Cobra frete fixo por pedido\nData: 2026-05-20\n> Valor único de 15 reais para qualquer destino, até a tabela por região ficar pronta.\nArquivos tocados (2):\n- src/Shipping/ShippingCalculator.cs\n- src/Orders/OrderService.cs\nRegistro do histórico do git do projeto, sem autor: diz o que a mensagem do commit afirma, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ],
+      "around": {
+        "members": 1,
+        "truncated": false,
+        "relations": [
+          {
+            "path": "tests/Shipping/ShippingCalculatorTests.cs",
+            "kind": "tests",
+            "direction": "in",
+            "via": 1
+          },
+          {
+            "path": "src/Orders/OrderService.cs",
+            "kind": "uses",
+            "direction": "in",
+            "via": 1
+          },
+          {
+            "path": "src/Orders/Order.cs",
+            "kind": "uses",
+            "direction": "out",
+            "via": 1
+          },
+          {
+            "path": "src/Shipping/ShippingTable.cs",
+            "kind": "uses",
+            "direction": "out",
+            "via": 1
+          }
+        ],
+        "indexedAt": "2026-12-01T00:00:00+00:00"
+      }
+    },
+    "shop-quem-usa-idempotencia": {
+      "query": "IdempotencyStore",
+      "search": [
+        {
+          "filePath": "src/Payments/IdempotencyStore.cs",
+          "hash": "77c9849b5b9765f0ed67ec6644bbc90fac89405b5c310caa5a3334d4874a5eff",
+          "heading": "IdempotencyStore",
+          "startLine": 3,
+          "kind": "type",
+          "body": "// Guarda o resultado de cada cobrança pela chave enviada pelo cliente. A chave vale por 24 horas.\npublic sealed class IdempotencyStore\n{\n    private readonly Dictionary<string, (PaymentResult Result, DateTime AtUtc)> _seen = [];",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Payments/IdempotencyStore.cs",
+          "hash": "77c9849b5b9765f0ed67ec6644bbc90fac89405b5c310caa5a3334d4874a5eff",
+          "heading": "IdempotencyStore.Remember",
+          "startLine": 19,
+          "kind": "member",
+          "body": "    public void Remember(string key, PaymentResult result) => _seen[key] = (result, DateTime.UtcNow);\n}",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Payments/PaymentService.cs",
+          "hash": "386d69e04d03f93d564fe8631f893908ec024935e9a564ac878540c1a1f79d03",
+          "heading": "PaymentService",
+          "startLine": 6,
+          "kind": "type",
+          "body": "// Cobra um pedido. Toda cobrança exige a chave de idempotência (ADR-0002): repetir a mesma chave devolve o resultado\n// da primeira tentativa em vez de cobrar duas vezes.\npublic sealed class PaymentService(PaymentGatewayClient gateway, IdempotencyStore keys, IOrderRepository orders)\n{",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "tests/Payments/PaymentServiceTests.cs",
+          "hash": "33ee0caaf1425cc4b69b0388961807c09e8d8347115de917adbd01a27195726b",
+          "heading": "PaymentServiceTests.Service",
+          "startLine": 26,
+          "kind": "member",
+          "body": "    private static PaymentService Service() => new(Fakes.Gateway, new IdempotencyStore(), Fakes.Orders());\n}",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ],
+      "touching": [
+        {
+          "filePath": "@activity/d72d4d176424e10423f6d55f22fe5092838201a0.md",
+          "hash": "b02c966d630c52811bfb14aa38dcd2da1528abc6461db5de3f0a1dd880cede0b",
+          "heading": "",
+          "startLine": 1,
+          "kind": "commit",
+          "body": "# Commit d72d4d1764: Exige chave de idempotência no pagamento\nData: 2026-07-06\n> Clientes com rede ruim eram cobrados em dobro. Atende a ADR-0002.\nArquivos tocados (4):\n- src/Payments/PaymentService.cs\n- src/Payments/IdempotencyStore.cs\n- web/src/api/client.ts\n- docs/adr/0002-idempotencia-do-pagamento.md\nRegistro do histórico do git do projeto, sem autor: diz o que a mensagem do commit afirma, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ],
+      "around": {
+        "members": 1,
+        "truncated": false,
+        "relations": [
+          {
+            "path": "tests/Payments/PaymentServiceTests.cs",
+            "kind": "tests",
+            "direction": "in",
+            "via": 1
+          },
+          {
+            "path": "src/Payments/PaymentService.cs",
+            "kind": "uses",
+            "direction": "in",
+            "via": 1
+          },
+          {
+            "path": "src/Payments/PaymentService.cs",
+            "kind": "uses",
+            "direction": "out",
+            "via": 1
+          }
+        ],
+        "indexedAt": "2026-12-01T00:00:00+00:00"
+      }
+    },
+    "shop-quem-usa-erro-de-dominio": {
+      "query": "DomainException",
+      "search": [
+        {
+          "filePath": "src/Infra/DomainException.cs",
+          "hash": "eb1aeeeb0879b9461cece897c2f6ca73e7bb1df16fb4c3924f2e05a4edcff6ad",
+          "heading": "DomainException",
+          "startLine": 3,
+          "kind": "type",
+          "body": "// Erro de regra de negócio. A API devolve 422 com a mensagem; qualquer outra exceção vira 500 sem detalhe.\npublic sealed class DomainException(string message) : Exception(message);",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/convencoes.md",
+          "hash": "b8149883c4151d7d27d4151f9dbd25b5b3e16fd9e996dbeb8f042b86466714eb",
+          "heading": "Convenções > Erros",
+          "startLine": 9,
+          "kind": "section",
+          "body": "Convenções > Erros\n## Erros\n\n- Regra de negócio quebrada: lance `DomainException` com a mensagem que o cliente pode ler. Nunca lance `Exception` pura.\n- A API devolve 422 para `DomainException` e 500 sem detalhe para o resto.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000002.md",
+          "hash": "0f88af084d5e577c6cdb99cd2b233a30777ae12cfe834cf9e6ee3b9f5b7ab81c",
+          "heading": "Conhecimento aprovado (convenção): Erros de regra de negócio",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (convenção): Erros de regra de negócio\n> Regra de negócio quebrada lança DomainException com a mensagem que o cliente pode ler, nunca Exception pura. A API devolve 422 para DomainException.\nAncorado em: src/Infra/DomainException.cs\nAprovado em: 2026-08-12\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Payments/PaymentService.cs",
+          "hash": "386d69e04d03f93d564fe8631f893908ec024935e9a564ac878540c1a1f79d03",
+          "heading": "PaymentService.Charge",
+          "startLine": 10,
+          "kind": "member",
+          "body": "    public PaymentResult Charge(string orderId, string idempotencyKey, string cardToken)\n    {\n        if (string.IsNullOrWhiteSpace(idempotencyKey)) throw new DomainException(\"Idempotency-Key é obrigatória.\");\n        if (keys.TryGet(idempotencyKey, out var previous)) return previous;\n\n        var order = orders.Get(orderId) ?? throw new DomainException(\"Pedido não encontrado.\");\n        var result = gateway.Charge(order.Total(), cardToken);\n        keys.Remember(idempotencyKey, result);\n        return result;\n    }\n}",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Orders/Order.cs",
+          "hash": "63d17b07d51d3108c7c41095844d2134709870f32f3733c6a20a66270fdd6e86",
+          "heading": "Order.Cancel",
+          "startLine": 19,
+          "kind": "member",
+          "body": "    public void Cancel()\n    {\n        if (Status == OrderStatus.Paid) throw new DomainException(\"Pedido pago não se cancela: peça o estorno.\");\n        Status = OrderStatus.Cancelled;\n    }\n}",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ],
+      "touching": [],
+      "around": {
+        "members": 1,
+        "truncated": false,
+        "relations": [
+          {
+            "path": "tests/Orders/OrderServiceTests.cs",
+            "kind": "tests",
+            "direction": "in",
+            "via": 1
+          },
+          {
+            "path": "tests/Payments/PaymentServiceTests.cs",
+            "kind": "tests",
+            "direction": "in",
+            "via": 1
+          },
+          {
+            "path": "src/Coupons/CouponService.cs",
+            "kind": "uses",
+            "direction": "in",
+            "via": 1
+          },
+          {
+            "path": "src/Inventory/StockReservation.cs",
+            "kind": "uses",
+            "direction": "in",
+            "via": 1
+          },
+          {
+            "path": "src/Orders/Order.cs",
+            "kind": "uses",
+            "direction": "in",
+            "via": 1
+          },
+          {
+            "path": "src/Orders/OrderService.cs",
+            "kind": "uses",
+            "direction": "in",
+            "via": 1
+          },
+          {
+            "path": "src/Payments/PaymentService.cs",
+            "kind": "uses",
+            "direction": "in",
+            "via": 1
+          }
+        ],
+        "indexedAt": "2026-12-01T00:00:00+00:00"
+      }
+    },
+    "shop-quem-chama-armazem": {
+      "query": "InventoryGateway",
+      "search": [
+        {
+          "filePath": "src/Inventory/InventoryGateway.cs",
+          "hash": "762f764fb10447368061944ffaa6d9520a4ae99ebf9256bd967db07b7f8c295c",
+          "heading": "InventoryGateway",
+          "startLine": 3,
+          "kind": "type",
+          "body": "// Fronteira com o sistema de armazém. Outros módulos nunca falam com o armazém direto: passam por aqui.\npublic sealed class InventoryGateway(HttpClient warehouse)\n{",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Inventory/InventoryGateway.cs",
+          "hash": "762f764fb10447368061944ffaa6d9520a4ae99ebf9256bd967db07b7f8c295c",
+          "heading": "InventoryGateway.Release",
+          "startLine": 12,
+          "kind": "member",
+          "body": "    public void Release(string sku, int quantity) =>\n        warehouse.DeleteAsync($\"stock/{sku}/hold?qty={quantity}\").GetAwaiter().GetResult();\n}",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Inventory/StockReservation.cs",
+          "hash": "607e75e30eb8a030031dce42d701c58986c336567f766eaeabf3e027afcf6fbb",
+          "heading": "StockReservation",
+          "startLine": 6,
+          "kind": "type",
+          "body": "// Reserva o estoque de cada linha do pedido antes de gravá-lo. A reserva expira em 15 minutos se o pedido não for pago.\npublic sealed class StockReservation(InventoryGateway inventory)\n{",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ],
+      "touching": [
+        {
+          "filePath": "@activity/1372e080725942d759fd8af56b8adc62fc4b830a.md",
+          "hash": "437d02f13ac5f9993e722a02d5ba46ee1ee318dc75ef5527a0bfe6a64a1bba17",
+          "heading": "",
+          "startLine": 1,
+          "kind": "commit",
+          "body": "# Commit 1372e08072: Reserva o estoque por 15 minutos ao criar o pedido\nData: 2026-07-14\n> A reserva expira se o pedido não for pago.\nArquivos tocados (3):\n- src/Inventory/StockReservation.cs\n- src/Inventory/InventoryGateway.cs\n- src/Orders/OrderService.cs\nRegistro do histórico do git do projeto, sem autor: diz o que a mensagem do commit afirma, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ],
+      "around": {
+        "members": 1,
+        "truncated": false,
+        "relations": [
+          {
+            "path": "src/Inventory/StockReservation.cs",
+            "kind": "uses",
+            "direction": "in",
+            "via": 1
+          }
+        ],
+        "indexedAt": "2026-12-01T00:00:00+00:00"
+      }
+    },
+    "shop-por-que-sincrono": {
+      "query": "Por que o pedido é gravado de forma síncrona e não por fila?",
+      "search": [
+        {
+          "filePath": "web/src/api/client.ts",
+          "hash": "a2ccbfc409d3ec52765be9baea282a89a01ddaa355b84624ae0e3b82bea68c9e",
+          "heading": "request",
+          "startLine": 3,
+          "kind": "member",
+          "body": "// Cliente HTTP único da interface. Põe o token em todo pedido e, nas cobranças, o cabeçalho Idempotency-Key.\nasync function request<T>(method: string, path: string, body?: unknown, options: { idempotencyKey?: string } = {}): Promise<T> {\n  const headers: Record<string, string> = { \"Content-Type\": \"application/json\", Authorization: `Bearer ${session.token()}` };\n  if (options.idempotencyKey) headers[\"Idempotency-Key\"] = options.idempotencyKey;\n  const response = await fetch(`/api${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });\n  if (response.status === 401) session.expire();\n  if (!response.ok) throw new Error(await response.text());\n  return response.json() as Promise<T>;\n}",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0004-pedido-sincrono.md",
+          "hash": "da3a86dfe74f16fec8965467a3c3ce0a2a7d4c8a2a5b9184de3e89a67fafec93",
+          "heading": "ADR-0004: O pedido é gravado de forma síncrona > Consequências",
+          "startLine": 13,
+          "kind": "section",
+          "body": "ADR-0004: O pedido é gravado de forma síncrona > Consequências\n## Consequências\n\nO cliente só vê a confirmação depois que o pedido está gravado. O pico de venda é absorvido por mais instâncias da API, não por fila.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0004-pedido-sincrono.md",
+          "hash": "da3a86dfe74f16fec8965467a3c3ce0a2a7d4c8a2a5b9184de3e89a67fafec93",
+          "heading": "ADR-0004: O pedido é gravado de forma síncrona > Decisão",
+          "startLine": 9,
+          "kind": "section",
+          "body": "ADR-0004: O pedido é gravado de forma síncrona > Decisão\n## Decisão\n\n`OrderService.Create` reserva o estoque, calcula o frete e grava o pedido na mesma requisição. A fila ficou só para os e-mails.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@decision/dec-000000000001.md",
+          "hash": "0606a069949a39f5dea9c75c3aa1e7d16974d7b3a13cdfdd8299fe5bfd5b8eb2",
+          "heading": "Decisão registrada: Gravar o pedido de forma síncrona",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Decisão registrada: Gravar o pedido de forma síncrona\nDecidido: OrderService.Create reserva o estoque, calcula o frete e grava o pedido na mesma requisição; a fila fica só para os e-mails.\nMotivo: A fila confirmava pedidos que ainda não existiam e permitia vender o mesmo estoque duas vezes.\nData: 2026-08-05\nExecuções relacionadas: nenhuma.\nRegistro de uma decisão do projeto, escrito por uma pessoa da equipe: diz o que foi decidido e por quê, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0001-fila-de-pedidos.md",
+          "hash": "426225e8118d70ea774e23f579229acbd3b38064753f9a45fa1d369a8a6f190c",
+          "heading": "ADR-0001: Pedidos passam por uma fila de mensagens > Decisão",
+          "startLine": 9,
+          "kind": "section",
+          "body": "ADR-0001: Pedidos passam por uma fila de mensagens > Decisão\n## Decisão\n\nTodo pedido seria publicado numa fila de mensagens e gravado por um consumidor assíncrono.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-por-que-frete-servidor": {
+      "query": "Por que o frete deixou de ser calculado na interface?",
+      "search": [
+        {
+          "filePath": "docs/adr/0003-frete-calculado-no-servidor.md",
+          "hash": "dc17eb354ab9b91ee956493ecb31166ead9c10fa7e97e5c9377a0358f9aaac63",
+          "heading": "ADR-0003: O frete é calculado no servidor > Decisão",
+          "startLine": 9,
+          "kind": "section",
+          "body": "ADR-0003: O frete é calculado no servidor > Decisão\n## Decisão\n\nO cálculo mora só em `ShippingCalculator`. A interface pergunta o valor ao servidor e o exibe, sem refazer a conta.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0003-frete-calculado-no-servidor.md",
+          "hash": "dc17eb354ab9b91ee956493ecb31166ead9c10fa7e97e5c9377a0358f9aaac63",
+          "heading": "ADR-0003: O frete é calculado no servidor > Consequências",
+          "startLine": 13,
+          "kind": "section",
+          "body": "ADR-0003: O frete é calculado no servidor > Consequências\n## Consequências\n\nMudar a tabela de regiões não exige publicar a interface de novo. O preço mostrado e o cobrado vêm da mesma regra.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000006.md",
+          "hash": "3627c7f87e02c6b6ff227d644cad2e4879a1130f274561c4d232d70110110437",
+          "heading": "Conhecimento aprovado (padrão): Frete só no servidor",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (padrão): Frete só no servidor\n> O frete é calculado apenas em ShippingCalculator. A interface pergunta o valor ao servidor e não refaz a conta.\nAncorado em: src/Shipping/ShippingCalculator.cs\nAprovado em: 2026-09-04\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Shipping/ShippingCalculator.cs",
+          "hash": "a37b088f33589cf9ec545118affab7b8206707a9fc86c769303a3e66e4eb8b29",
+          "heading": "ShippingCalculator",
+          "startLine": 5,
+          "kind": "type",
+          "body": "// O frete é calculado aqui, no servidor (ADR-0003). A interface só exibe o valor que esta classe devolve.\n// Regra: tabela por região do CEP, peso cobrado pelo maior entre o real e o cubado, frete grátis acima do mínimo da região.\npublic sealed class ShippingCalculator(ShippingTable table)\n{",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000008.md",
+          "hash": "51567f5a34a8c2446cbcb895b5051b535a5ceeca51ae670b81955557ca1ef02d",
+          "heading": "Conhecimento aprovado (regra de negócio): Cupons não acumulam",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (regra de negócio): Cupons não acumulam\n> Só um cupom vale por pedido: o de maior desconto. Cupom de frete grátis zera o frete calculado.\nAncorado em: src/Coupons/CouponService.cs\nAprovado em: 2026-07-24\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-por-que-idempotencia": {
+      "query": "Por que a chave de idempotência é obrigatória no pagamento?",
+      "search": [
+        {
+          "filePath": "docs/adr/0002-idempotencia-do-pagamento.md",
+          "hash": "d8678676b9698e9ad0bebaeefcaa41ee7065f145bcfbdccd07c9fc932600cbf3",
+          "heading": "ADR-0002: Chave de idempotência em todo pagamento",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# ADR-0002: Chave de idempotência em todo pagamento\n\nStatus: aceita.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0002-idempotencia-do-pagamento.md",
+          "hash": "d8678676b9698e9ad0bebaeefcaa41ee7065f145bcfbdccd07c9fc932600cbf3",
+          "heading": "ADR-0002: Chave de idempotência em todo pagamento > Decisão",
+          "startLine": 9,
+          "kind": "section",
+          "body": "ADR-0002: Chave de idempotência em todo pagamento > Decisão\n## Decisão\n\nToda cobrança exige o cabeçalho `Idempotency-Key`. O servidor guarda o resultado da primeira tentativa por 24 horas e devolve o mesmo\nresultado para a mesma chave, sem chamar o gateway de novo.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "CHANGELOG.md",
+          "hash": "1ae6050099103225a0e321e01b30e681ba7d8ca6b35b5d67e7f8759dfb2c2c85",
+          "heading": "Histórico de versões > 1.1.0",
+          "startLine": 9,
+          "kind": "section",
+          "body": "Histórico de versões > 1.1.0\n## 1.1.0\n\n- Chave de idempotência obrigatória em todo pagamento (ADR-0002).\n- Reserva de estoque de 15 minutos ao criar o pedido.\n- Cupons não acumulam.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@decision/dec-000000000002.md",
+          "hash": "358fd351db3ea9277f5d6f9523d1bf748db1ddd479b3bfcdb08a1b924a08a1a6",
+          "heading": "Decisão registrada: Adotar a chave de idempotência",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Decisão registrada: Adotar a chave de idempotência\nDecidido: Todo pagamento passa a exigir o cabeçalho Idempotency-Key.\nMotivo: Clientes com rede ruim eram cobrados em dobro e o suporte estornava à mão.\nData: 2026-07-03\nExecuções relacionadas: nenhuma.\nRegistro de uma decisão do projeto, escrito por uma pessoa da equipe: diz o que foi decidido e por quê, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000004.md",
+          "hash": "0cee522c816fb5d70d33453b2bbd95a072d587dc42cd50d19b3d0996624c9c49",
+          "heading": "Conhecimento aprovado (regra de negócio): Pagamento exige idempotência",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (regra de negócio): Pagamento exige idempotência\n> Toda cobrança exige o cabeçalho Idempotency-Key. Repetir a mesma chave devolve o resultado da primeira tentativa por 24 horas.\nAncorado em: src/Payments/PaymentService.cs\nAprovado em: 2026-07-08\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-por-que-log-sem-cpf": {
+      "query": "Por que o log passou a mascarar dado pessoal?",
+      "search": [
+        {
+          "filePath": "@knowledge/kn-000000000003.md",
+          "hash": "1e2835c6435c50a65a9d9bf2e293ace068cfd2d0ff401a426896ffac6561b8fd",
+          "heading": "Conhecimento aprovado (convenção): Logs sem dado pessoal",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (convenção): Logs sem dado pessoal\n> Nunca registre CPF, e-mail ou número de cartão em log. Passe o texto por LogRedactor.Mask antes de logar.\nAncorado em: src/Infra/LogRedactor.cs\nAprovado em: 2026-10-03\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Infra/LogRedactor.cs",
+          "hash": "6b1032b9b9fbd91b1d28f3f4b3b779a9f14938f34644b6b31ae38f3876ebb54e",
+          "heading": "LogRedactor",
+          "startLine": 3,
+          "kind": "type",
+          "body": "// Mascara CPF, e-mail e cartão antes de qualquer linha chegar ao log. Todo código que registra dado de cliente passa por aqui.\npublic sealed partial class LogRedactor\n{",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@shared/sk-000000000003.md",
+          "hash": "edf9c7023db3ee73c1fc25ade363dedbbe71c21ee46c6368b7ed59857b8100ff",
+          "heading": "Conhecimento de outro projeto seu (padrão): Eventos publicados por tabela de saída",
+          "startLine": 4,
+          "kind": "section",
+          "body": "# Conhecimento de outro projeto seu (padrão): Eventos publicados por tabela de saída\nO que é: Gravar o evento na mesma transação do dado e publicá-lo depois, por um processo à parte.\nProblema que resolve: Gravar no banco e publicar na fila em dois passos perde eventos quando um dos passos falha.\nQuando usar: Todo evento que precisa sair junto com uma alteração no banco.\nQuando evitar: Notificações que podem se perder sem prejuízo.\nVale para: dotnet\nPromovido em: 2026-10-25\nPromovido por uma pessoa a partir de outro projeto dela: argumento de engenharia, nunca convenção deste projeto.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0001-fila-de-pedidos.md",
+          "hash": "426225e8118d70ea774e23f579229acbd3b38064753f9a45fa1d369a8a6f190c",
+          "heading": "ADR-0001: Pedidos passam por uma fila de mensagens > Decisão",
+          "startLine": 9,
+          "kind": "section",
+          "body": "ADR-0001: Pedidos passam por uma fila de mensagens > Decisão\n## Decisão\n\nTodo pedido seria publicado numa fila de mensagens e gravado por um consumidor assíncrono.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0001-fila-de-pedidos.md",
+          "hash": "426225e8118d70ea774e23f579229acbd3b38064753f9a45fa1d369a8a6f190c",
+          "heading": "ADR-0001: Pedidos passam por uma fila de mensagens",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# ADR-0001: Pedidos passam por uma fila de mensagens\n\nStatus: substituída pela ADR-0004.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-quando-mudou-tentativas": {
+      "query": "Quando mudou o número de tentativas de cobrança no gateway e por quê?",
+      "search": [
+        {
+          "filePath": "docs/convencoes.md",
+          "hash": "b8149883c4151d7d27d4151f9dbd25b5b3e16fd9e996dbeb8f042b86466714eb",
+          "heading": "Convenções > Pagamento",
+          "startLine": 23,
+          "kind": "section",
+          "body": "Convenções > Pagamento\n## Pagamento\n\n- Toda cobrança exige o cabeçalho `Idempotency-Key` (ADR-0002).\n- Chamada ao gateway: timeout de 5 segundos e no máximo 2 tentativas, só em erro de rede.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Payments/PaymentService.cs",
+          "hash": "386d69e04d03f93d564fe8631f893908ec024935e9a564ac878540c1a1f79d03",
+          "heading": "PaymentService",
+          "startLine": 6,
+          "kind": "type",
+          "body": "// Cobra um pedido. Toda cobrança exige a chave de idempotência (ADR-0002): repetir a mesma chave devolve o resultado\n// da primeira tentativa em vez de cobrar duas vezes.\npublic sealed class PaymentService(PaymentGatewayClient gateway, IdempotencyStore keys, IOrderRepository orders)\n{",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0002-idempotencia-do-pagamento.md",
+          "hash": "d8678676b9698e9ad0bebaeefcaa41ee7065f145bcfbdccd07c9fc932600cbf3",
+          "heading": "ADR-0002: Chave de idempotência em todo pagamento > Decisão",
+          "startLine": 9,
+          "kind": "section",
+          "body": "ADR-0002: Chave de idempotência em todo pagamento > Decisão\n## Decisão\n\nToda cobrança exige o cabeçalho `Idempotency-Key`. O servidor guarda o resultado da primeira tentativa por 24 horas e devolve o mesmo\nresultado para a mesma chave, sem chamar o gateway de novo.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000011.md",
+          "hash": "39dd2093acd106db9ae4deb6dbb40935a842144a1c61bc51e03e05578cace57f",
+          "heading": "Conhecimento aprovado (padrão): Chamadas ao gateway (antigo)",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (padrão): Chamadas ao gateway (antigo)\n> Timeout de 10 segundos e até 3 tentativas em qualquer falha do gateway de pagamento.\nAncorado em: src/Payments/PaymentGatewayClient.cs\nAprovado em: 2026-09-18\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Payments/PaymentGatewayClient.cs",
+          "hash": "706f7a618235bccfe56b25057d081eab7822092c5151d07fbe1fa32c32fa0800",
+          "heading": "PaymentGatewayClient",
+          "startLine": 3,
+          "kind": "type",
+          "body": "// Cliente HTTP do gateway de pagamento. Timeout de 5 segundos e no máximo 2 tentativas, só em erro de rede:\n// recusa do cartão não se repete. Depois de 2 falhas seguidas o circuito abre por 30 segundos.\npublic sealed class PaymentGatewayClient(HttpClient http)\n{\n    private const int MaxAttempts = 2;\n    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-por-que-sem-manager": {
+      "query": "Por que os serviços deixaram de terminar em Manager?",
+      "search": [
+        {
+          "filePath": "@knowledge/kn-000000000010.md",
+          "hash": "0bc79b5e455dd2c3e45a45f80ad04c4d22d8f378c83de6f6d58299ead0e0bb94",
+          "heading": "Conhecimento aprovado (convenção): Nomes dos serviços (antigo)",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (convenção): Nomes dos serviços (antigo)\n> Serviços terminam em Manager e ficam em src/<Modulo>/.\nAncorado em: src/Orders/OrderService.cs\nAprovado em: 2026-08-12\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000001.md",
+          "hash": "0cd901e55c2952ef012cbaf7b5dafc889f87cb16fea18874254ff7fc3957379c",
+          "heading": "Conhecimento aprovado (convenção): Nomes dos serviços",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (convenção): Nomes dos serviços\n> Serviços terminam em Service e ficam em src/<Modulo>/. O sufixo Manager não se usa mais.\nAncorado em: src/Orders/OrderService.cs\nAprovado em: 2026-08-12\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/convencoes.md",
+          "hash": "b8149883c4151d7d27d4151f9dbd25b5b3e16fd9e996dbeb8f042b86466714eb",
+          "heading": "Convenções > Nomes",
+          "startLine": 3,
+          "kind": "section",
+          "body": "Convenções > Nomes\n## Nomes\n\n- Serviços terminam em `Service` e ficam em `src/<Modulo>/`. Antes da versão 1.1 usávamos o sufixo `Manager`; não use mais.\n- Um arquivo por classe pública, com o nome da classe.\n- Testes: um arquivo por classe testada, em `tests/<Modulo>/`, com o nome `Metodo_cenario_resultado`.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@shared/sk-000000000001.md",
+          "hash": "ca4d4df7a43b18ee9d03c87f789448570fb90a01960b26e9e6f8cc85abee5921",
+          "heading": "Conhecimento de outro projeto seu (padrão): Circuito aberto em chamada externa",
+          "startLine": 4,
+          "kind": "section",
+          "body": "# Conhecimento de outro projeto seu (padrão): Circuito aberto em chamada externa\nO que é: Interromper as chamadas a um serviço externo depois de falhas seguidas e responder rápido com erro.\nProblema que resolve: Um serviço externo lento esgota as conexões e derruba quem depende dele.\nQuando usar: Chamadas HTTP a gateways e parceiros com falhas intermitentes.\nQuando evitar: Chamadas internas rápidas e sem efeito colateral.\nVale para: dotnet\nPromovido em: 2026-10-20\nPromovido por uma pessoa a partir de outro projeto dela: argumento de engenharia, nunca convenção deste projeto.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0001-fila-de-pedidos.md",
+          "hash": "426225e8118d70ea774e23f579229acbd3b38064753f9a45fa1d369a8a6f190c",
+          "heading": "ADR-0001: Pedidos passam por uma fila de mensagens > Decisão",
+          "startLine": 9,
+          "kind": "section",
+          "body": "ADR-0001: Pedidos passam por uma fila de mensagens > Decisão\n## Decisão\n\nTodo pedido seria publicado numa fila de mensagens e gravado por um consumidor assíncrono.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-quando-cancelar-pago": {
+      "query": "Order",
+      "search": [
+        {
+          "filePath": "src/Orders/Order.cs",
+          "hash": "63d17b07d51d3108c7c41095844d2134709870f32f3733c6a20a66270fdd6e86",
+          "heading": "Order.Total",
+          "startLine": 17,
+          "kind": "member",
+          "body": "    public decimal Total() => Lines.Sum(line => line.Price * line.Quantity) + Freight;",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Orders/Order.cs",
+          "hash": "63d17b07d51d3108c7c41095844d2134709870f32f3733c6a20a66270fdd6e86",
+          "heading": "Order.Open",
+          "startLine": 14,
+          "kind": "member",
+          "body": "    public static Order Open(string customerId, IReadOnlyList<OrderLine> lines, decimal freight) =>\n        new() { CustomerId = customerId, Lines = lines, Freight = freight };",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Notifications/EmailNotifier.cs",
+          "hash": "3fa94e248ccc6588a10c9865dd88b2caaa8ef589c4a40cb710d7ff87dae66d2f",
+          "heading": "EmailNotifier.OrderCreated",
+          "startLine": 9,
+          "kind": "member",
+          "body": "    public void OrderCreated(Order order) =>\n        log.LogInformation(\"E-mail de confirmação do pedido {OrderId} para {Customer}\", order.Id, redactor.Mask(order.CustomerId));",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Orders/OrderRepository.cs",
+          "hash": "6a3cdcc1f084347a0664c3decd6b76f53d553862fc40804bcdf622064bd77c00",
+          "heading": "InMemoryOrderRepository.Save",
+          "startLine": 17,
+          "kind": "member",
+          "body": "    public void Save(Order order) => _orders[order.Id] = order;",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Orders/OrderEvents.cs",
+          "hash": "2ee6c3645cc59b325ee010e7d6843fc8cb2ab1b7b9c7175afbd086060b08a908",
+          "heading": "OrderPaid",
+          "startLine": 6,
+          "kind": "type",
+          "body": "public sealed record OrderPaid(string OrderId, string PaymentId, DateTime AtUtc);",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ],
+      "touching": [
+        {
+          "filePath": "@activity/76ed46b5fb6362652d2ecd5a313373feb1161b3f.md",
+          "hash": "bcd46b8e941b5dd893cef26977435c6948a16bd30c2f7b509b26b432e5464e5e",
+          "heading": "",
+          "startLine": 1,
+          "kind": "commit",
+          "body": "# Commit 76ed46b5fb: Impede cancelar pedido já pago\nData: 2026-11-03\n> O cancelamento liberava o estoque de um pedido pago. Agora exige estorno.\nArquivos tocados (2):\n- src/Orders/Order.cs\n- tests/Orders/OrderServiceTests.cs\nRegistro do histórico do git do projeto, sem autor: diz o que a mensagem do commit afirma, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@activity/4f4f9a39f688098c881e589f6098e2029ce9085c.md",
+          "hash": "25f074a7ac835c125ab65be59bd4da2de0573f4f8e9fbfc6b6e56b7182fa34f0",
+          "heading": "",
+          "startLine": 1,
+          "kind": "commit",
+          "body": "# Commit 4f4f9a39f6: Cria a estrutura inicial da loja\nData: 2026-05-04\n> Módulos de pedidos, catálogo e pagamento.\nArquivos tocados (4):\n- README.md\n- src/Orders/OrderService.cs\n- src/Orders/Order.cs\n- src/Payments/PaymentService.cs\nRegistro do histórico do git do projeto, sem autor: diz o que a mensagem do commit afirma, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ],
+      "around": {
+        "members": 1,
+        "truncated": false,
+        "relations": [
+          {
+            "path": "tests/Orders/OrderServiceTests.cs",
+            "kind": "tests",
+            "direction": "in",
+            "via": 1
+          },
+          {
+            "path": "tests/Shipping/ShippingCalculatorTests.cs",
+            "kind": "tests",
+            "direction": "in",
+            "via": 1
+          },
+          {
+            "path": "src/Inventory/StockReservation.cs",
+            "kind": "uses",
+            "direction": "in",
+            "via": 1
+          },
+          {
+            "path": "src/Notifications/EmailNotifier.cs",
+            "kind": "uses",
+            "direction": "in",
+            "via": 1
+          },
+          {
+            "path": "src/Orders/OrderRepository.cs",
+            "kind": "uses",
+            "direction": "in",
+            "via": 1
+          },
+          {
+            "path": "src/Orders/OrderService.cs",
+            "kind": "uses",
+            "direction": "in",
+            "via": 1
+          },
+          {
+            "path": "src/Shipping/ShippingCalculator.cs",
+            "kind": "uses",
+            "direction": "in",
+            "via": 1
+          },
+          {
+            "path": "src/Infra/DomainException.cs",
+            "kind": "uses",
+            "direction": "out",
+            "via": 1
+          }
+        ],
+        "indexedAt": "2026-12-01T00:00:00+00:00"
+      }
+    },
+    "shop-regra-nome-servico": {
+      "query": "Qual a regra de nomes para os serviços?",
+      "search": [
+        {
+          "filePath": "@knowledge/kn-000000000010.md",
+          "hash": "0bc79b5e455dd2c3e45a45f80ad04c4d22d8f378c83de6f6d58299ead0e0bb94",
+          "heading": "Conhecimento aprovado (convenção): Nomes dos serviços (antigo)",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (convenção): Nomes dos serviços (antigo)\n> Serviços terminam em Manager e ficam em src/<Modulo>/.\nAncorado em: src/Orders/OrderService.cs\nAprovado em: 2026-08-12\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000001.md",
+          "hash": "0cd901e55c2952ef012cbaf7b5dafc889f87cb16fea18874254ff7fc3957379c",
+          "heading": "Conhecimento aprovado (convenção): Nomes dos serviços",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (convenção): Nomes dos serviços\n> Serviços terminam em Service e ficam em src/<Modulo>/. O sufixo Manager não se usa mais.\nAncorado em: src/Orders/OrderService.cs\nAprovado em: 2026-08-12\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/convencoes.md",
+          "hash": "b8149883c4151d7d27d4151f9dbd25b5b3e16fd9e996dbeb8f042b86466714eb",
+          "heading": "Convenções > Nomes",
+          "startLine": 3,
+          "kind": "section",
+          "body": "Convenções > Nomes\n## Nomes\n\n- Serviços terminam em `Service` e ficam em `src/<Modulo>/`. Antes da versão 1.1 usávamos o sufixo `Manager`; não use mais.\n- Um arquivo por classe pública, com o nome da classe.\n- Testes: um arquivo por classe testada, em `tests/<Modulo>/`, com o nome `Metodo_cenario_resultado`.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000005.md",
+          "hash": "d0a4d9f231795eb8f0ca866f089d79c8056e5e32839473a2d74032c70b3ff0b3",
+          "heading": "Conhecimento aprovado (convenção): Nome dos testes",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (convenção): Nome dos testes\n> Um arquivo de teste por classe testada, em tests/<Modulo>/, com os testes nomeados Metodo_cenario_resultado.\nAncorado em: tests/Orders/OrderServiceTests.cs\nAprovado em: 2026-08-12\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000002.md",
+          "hash": "0f88af084d5e577c6cdb99cd2b233a30777ae12cfe834cf9e6ee3b9f5b7ab81c",
+          "heading": "Conhecimento aprovado (convenção): Erros de regra de negócio",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (convenção): Erros de regra de negócio\n> Regra de negócio quebrada lança DomainException com a mensagem que o cliente pode ler, nunca Exception pura. A API devolve 422 para DomainException.\nAncorado em: src/Infra/DomainException.cs\nAprovado em: 2026-08-12\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-convencao-erro": {
+      "query": "Qual é a convenção para lançar erro de regra de negócio?",
+      "search": [
+        {
+          "filePath": "@knowledge/kn-000000000002.md",
+          "hash": "0f88af084d5e577c6cdb99cd2b233a30777ae12cfe834cf9e6ee3b9f5b7ab81c",
+          "heading": "Conhecimento aprovado (convenção): Erros de regra de negócio",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (convenção): Erros de regra de negócio\n> Regra de negócio quebrada lança DomainException com a mensagem que o cliente pode ler, nunca Exception pura. A API devolve 422 para DomainException.\nAncorado em: src/Infra/DomainException.cs\nAprovado em: 2026-08-12\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000008.md",
+          "hash": "51567f5a34a8c2446cbcb895b5051b535a5ceeca51ae670b81955557ca1ef02d",
+          "heading": "Conhecimento aprovado (regra de negócio): Cupons não acumulam",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (regra de negócio): Cupons não acumulam\n> Só um cupom vale por pedido: o de maior desconto. Cupom de frete grátis zera o frete calculado.\nAncorado em: src/Coupons/CouponService.cs\nAprovado em: 2026-07-24\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000004.md",
+          "hash": "0cee522c816fb5d70d33453b2bbd95a072d587dc42cd50d19b3d0996624c9c49",
+          "heading": "Conhecimento aprovado (regra de negócio): Pagamento exige idempotência",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (regra de negócio): Pagamento exige idempotência\n> Toda cobrança exige o cabeçalho Idempotency-Key. Repetir a mesma chave devolve o resultado da primeira tentativa por 24 horas.\nAncorado em: src/Payments/PaymentService.cs\nAprovado em: 2026-07-08\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Infra/DomainException.cs",
+          "hash": "eb1aeeeb0879b9461cece897c2f6ca73e7bb1df16fb4c3924f2e05a4edcff6ad",
+          "heading": "DomainException",
+          "startLine": 3,
+          "kind": "type",
+          "body": "// Erro de regra de negócio. A API devolve 422 com a mensagem; qualquer outra exceção vira 500 sem detalhe.\npublic sealed class DomainException(string message) : Exception(message);",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/convencoes.md",
+          "hash": "b8149883c4151d7d27d4151f9dbd25b5b3e16fd9e996dbeb8f042b86466714eb",
+          "heading": "Convenções > Erros",
+          "startLine": 9,
+          "kind": "section",
+          "body": "Convenções > Erros\n## Erros\n\n- Regra de negócio quebrada: lance `DomainException` com a mensagem que o cliente pode ler. Nunca lance `Exception` pura.\n- A API devolve 422 para `DomainException` e 500 sem detalhe para o resto.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-nome-dos-testes": {
+      "query": "Como devo nomear os testes?",
+      "search": [
+        {
+          "filePath": "@knowledge/kn-000000000005.md",
+          "hash": "d0a4d9f231795eb8f0ca866f089d79c8056e5e32839473a2d74032c70b3ff0b3",
+          "heading": "Conhecimento aprovado (convenção): Nome dos testes",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (convenção): Nome dos testes\n> Um arquivo de teste por classe testada, em tests/<Modulo>/, com os testes nomeados Metodo_cenario_resultado.\nAncorado em: tests/Orders/OrderServiceTests.cs\nAprovado em: 2026-08-12\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/operacao.md",
+          "hash": "d4717ab217a2b21a3278b986730ba3162e03e077bf09858fc76118ea42d381a6",
+          "heading": "Operação > Atualizar a tabela de frete",
+          "startLine": 13,
+          "kind": "section",
+          "body": "Operação > Atualizar a tabela de frete\n## Atualizar a tabela de frete\n\nA tabela por região está em `ShippingTable`. A operação revisa os valores a cada trimestre; toda mudança entra no CHANGELOG e passa\npelos testes de `ShippingCalculatorTests`.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/convencoes.md",
+          "hash": "b8149883c4151d7d27d4151f9dbd25b5b3e16fd9e996dbeb8f042b86466714eb",
+          "heading": "Convenções > Nomes",
+          "startLine": 3,
+          "kind": "section",
+          "body": "Convenções > Nomes\n## Nomes\n\n- Serviços terminam em `Service` e ficam em `src/<Modulo>/`. Antes da versão 1.1 usávamos o sufixo `Manager`; não use mais.\n- Um arquivo por classe pública, com o nome da classe.\n- Testes: um arquivo por classe testada, em `tests/<Modulo>/`, com o nome `Metodo_cenario_resultado`.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "README.md",
+          "hash": "868d50fc2d759fd8766d4cfae2e6870b1ab734a607fbca2125495fa6f63d372f",
+          "heading": "Loja",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Loja\n\nPlataforma de vendas online: catálogo, pedidos, frete, pagamento e avisos por e-mail.\n\n- `src/`: API em .NET, um módulo por pasta (Orders, Shipping, Payments, Inventory, Notifications, Auth, Catalog, Coupons, Infra).\n- `tests/`: testes da API, espelhando as pastas de `src/`.\n- `web/`: interface em React.\n- `docs/`: arquitetura, convenções, operação e as decisões (ADRs).\n\nPara rodar localmente: `dotnet run --project src` e `pnpm --dir web dev`. O pagamento usa o gateway de homologação.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-padrao-gateway": {
+      "query": "Qual o padrão para chamar o gateway de pagamento?",
+      "search": [
+        {
+          "filePath": "@knowledge/kn-000000000009.md",
+          "hash": "df843135ff525bd83a4e33053fe1f0b776d6c9d89fbf0d3fb9c84f5081222bcd",
+          "heading": "Conhecimento aprovado (padrão): Chamadas ao gateway de pagamento",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (padrão): Chamadas ao gateway de pagamento\n> Timeout de 5 segundos e no máximo 2 tentativas, só em erro de rede. Recusa de cartão não se repete.\nAncorado em: src/Payments/PaymentGatewayClient.cs\nAprovado em: 2026-09-18\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000011.md",
+          "hash": "39dd2093acd106db9ae4deb6dbb40935a842144a1c61bc51e03e05578cace57f",
+          "heading": "Conhecimento aprovado (padrão): Chamadas ao gateway (antigo)",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (padrão): Chamadas ao gateway (antigo)\n> Timeout de 10 segundos e até 3 tentativas em qualquer falha do gateway de pagamento.\nAncorado em: src/Payments/PaymentGatewayClient.cs\nAprovado em: 2026-09-18\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0002-idempotencia-do-pagamento.md",
+          "hash": "d8678676b9698e9ad0bebaeefcaa41ee7065f145bcfbdccd07c9fc932600cbf3",
+          "heading": "ADR-0002: Chave de idempotência em todo pagamento > Decisão",
+          "startLine": 9,
+          "kind": "section",
+          "body": "ADR-0002: Chave de idempotência em todo pagamento > Decisão\n## Decisão\n\nToda cobrança exige o cabeçalho `Idempotency-Key`. O servidor guarda o resultado da primeira tentativa por 24 horas e devolve o mesmo\nresultado para a mesma chave, sem chamar o gateway de novo.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/operacao.md",
+          "hash": "d4717ab217a2b21a3278b986730ba3162e03e077bf09858fc76118ea42d381a6",
+          "heading": "Operação > Pagamento fora do ar",
+          "startLine": 3,
+          "kind": "section",
+          "body": "Operação > Pagamento fora do ar\n## Pagamento fora do ar\n\nSe o gateway de pagamento falhar duas vezes seguidas, o circuito abre por 30 segundos e a API responde 503 nas cobranças.\nConfira o painel do gateway antes de reiniciar qualquer coisa. Pedidos abertos não são perdidos: a reserva de estoque dura 15 minutos.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/convencoes.md",
+          "hash": "b8149883c4151d7d27d4151f9dbd25b5b3e16fd9e996dbeb8f042b86466714eb",
+          "heading": "Convenções > Pagamento",
+          "startLine": 23,
+          "kind": "section",
+          "body": "Convenções > Pagamento\n## Pagamento\n\n- Toda cobrança exige o cabeçalho `Idempotency-Key` (ADR-0002).\n- Chamada ao gateway: timeout de 5 segundos e no máximo 2 tentativas, só em erro de rede.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-email-no-log": {
+      "query": "Posso registrar o e-mail do cliente no log?",
+      "search": [
+        {
+          "filePath": "src/Infra/LogRedactor.cs",
+          "hash": "6b1032b9b9fbd91b1d28f3f4b3b779a9f14938f34644b6b31ae38f3876ebb54e",
+          "heading": "LogRedactor",
+          "startLine": 3,
+          "kind": "type",
+          "body": "// Mascara CPF, e-mail e cartão antes de qualquer linha chegar ao log. Todo código que registra dado de cliente passa por aqui.\npublic sealed partial class LogRedactor\n{",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/convencoes.md",
+          "hash": "b8149883c4151d7d27d4151f9dbd25b5b3e16fd9e996dbeb8f042b86466714eb",
+          "heading": "Convenções > Logs",
+          "startLine": 14,
+          "kind": "section",
+          "body": "Convenções > Logs\n## Logs\n\n- Nunca registre CPF, e-mail ou número de cartão. Passe o texto por `LogRedactor.Mask` antes de logar.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Notifications/EmailNotifier.cs",
+          "hash": "3fa94e248ccc6588a10c9865dd88b2caaa8ef589c4a40cb710d7ff87dae66d2f",
+          "heading": "EmailNotifier.PaymentApproved",
+          "startLine": 12,
+          "kind": "member",
+          "body": "    public void PaymentApproved(Order order) =>\n        log.LogInformation(\"E-mail de pagamento aprovado do pedido {OrderId}\", order.Id);\n}",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Notifications/EmailNotifier.cs",
+          "hash": "3fa94e248ccc6588a10c9865dd88b2caaa8ef589c4a40cb710d7ff87dae66d2f",
+          "heading": "EmailNotifier.OrderCreated",
+          "startLine": 9,
+          "kind": "member",
+          "body": "    public void OrderCreated(Order order) =>\n        log.LogInformation(\"E-mail de confirmação do pedido {OrderId} para {Customer}\", order.Id, redactor.Mask(order.CustomerId));",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Orders/OrderEvents.cs",
+          "hash": "2ee6c3645cc59b325ee010e7d6843fc8cb2ab1b7b9c7175afbd086060b08a908",
+          "heading": "OrderCreated",
+          "startLine": 3,
+          "kind": "type",
+          "body": "// Eventos de domínio publicados depois de gravar o pedido. Consumidos pelo painel de vendas e pelo envio de e-mail.\npublic sealed record OrderCreated(string OrderId, string CustomerId, decimal Total, DateTime AtUtc);",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-regra-fuso": {
+      "query": "Qual é a regra para o fuso horário das datas?",
+      "search": [
+        {
+          "filePath": "docs/convencoes.md",
+          "hash": "b8149883c4151d7d27d4151f9dbd25b5b3e16fd9e996dbeb8f042b86466714eb",
+          "heading": "Convenções > Datas e valores",
+          "startLine": 18,
+          "kind": "section",
+          "body": "Convenções > Datas e valores\n## Datas e valores\n\n- Datas sempre em UTC no servidor; a conversão para o fuso do usuário é só na interface.\n- Valores em `decimal`, arredondados em 2 casas na saída.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000007.md",
+          "hash": "d279ad8eab6c579952e7e320dfbbe7c59e7230f5d5e8302f8e9da3a067e32c82",
+          "heading": "Conhecimento aprovado (convenção): Datas em UTC",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (convenção): Datas em UTC\n> O servidor trabalha sempre em UTC; a conversão para o fuso do usuário é só na interface.\nAncorado em: src/Orders/Order.cs\nAprovado em: 2026-08-12\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000002.md",
+          "hash": "0f88af084d5e577c6cdb99cd2b233a30777ae12cfe834cf9e6ee3b9f5b7ab81c",
+          "heading": "Conhecimento aprovado (convenção): Erros de regra de negócio",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (convenção): Erros de regra de negócio\n> Regra de negócio quebrada lança DomainException com a mensagem que o cliente pode ler, nunca Exception pura. A API devolve 422 para DomainException.\nAncorado em: src/Infra/DomainException.cs\nAprovado em: 2026-08-12\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000008.md",
+          "hash": "51567f5a34a8c2446cbcb895b5051b535a5ceeca51ae670b81955557ca1ef02d",
+          "heading": "Conhecimento aprovado (regra de negócio): Cupons não acumulam",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (regra de negócio): Cupons não acumulam\n> Só um cupom vale por pedido: o de maior desconto. Cupom de frete grátis zera o frete calculado.\nAncorado em: src/Coupons/CouponService.cs\nAprovado em: 2026-07-24\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000004.md",
+          "hash": "0cee522c816fb5d70d33453b2bbd95a072d587dc42cd50d19b3d0996624c9c49",
+          "heading": "Conhecimento aprovado (regra de negócio): Pagamento exige idempotência",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (regra de negócio): Pagamento exige idempotência\n> Toda cobrança exige o cabeçalho Idempotency-Key. Repetir a mesma chave devolve o resultado da primeira tentativa por 24 horas.\nAncorado em: src/Payments/PaymentService.cs\nAprovado em: 2026-07-08\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-fila-ainda-vale": {
+      "query": "Os pedidos devem passar pela fila de mensagens?",
+      "search": [
+        {
+          "filePath": "docs/adr/0001-fila-de-pedidos.md",
+          "hash": "426225e8118d70ea774e23f579229acbd3b38064753f9a45fa1d369a8a6f190c",
+          "heading": "ADR-0001: Pedidos passam por uma fila de mensagens > Decisão",
+          "startLine": 9,
+          "kind": "section",
+          "body": "ADR-0001: Pedidos passam por uma fila de mensagens > Decisão\n## Decisão\n\nTodo pedido seria publicado numa fila de mensagens e gravado por um consumidor assíncrono.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0001-fila-de-pedidos.md",
+          "hash": "426225e8118d70ea774e23f579229acbd3b38064753f9a45fa1d369a8a6f190c",
+          "heading": "ADR-0001: Pedidos passam por uma fila de mensagens",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# ADR-0001: Pedidos passam por uma fila de mensagens\n\nStatus: substituída pela ADR-0004.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "CHANGELOG.md",
+          "hash": "1ae6050099103225a0e321e01b30e681ba7d8ca6b35b5d67e7f8759dfb2c2c85",
+          "heading": "Histórico de versões > 1.0.0",
+          "startLine": 15,
+          "kind": "section",
+          "body": "Histórico de versões > 1.0.0\n## 1.0.0\n\n- Primeira versão: catálogo, pedido, frete fixo, pagamento e e-mail de confirmação.\n- Os pedidos passavam por uma fila de mensagens (ADR-0001, substituída depois pela ADR-0004).",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000012.md",
+          "hash": "9588641bff805b3b13c2f4be34392f24560c201398f436f4f7e5c1bc2a2c26b7",
+          "heading": "Conhecimento aprovado (padrão): Pedidos passam por uma fila",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (padrão): Pedidos passam por uma fila\n> Todo pedido é publicado numa fila de mensagens e gravado por um consumidor assíncrono.\nAncorado em: src/Orders/OrderService.cs\nAprovado em: 2026-08-06\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0004-pedido-sincrono.md",
+          "hash": "da3a86dfe74f16fec8965467a3c3ce0a2a7d4c8a2a5b9184de3e89a67fafec93",
+          "heading": "ADR-0004: O pedido é gravado de forma síncrona > Decisão",
+          "startLine": 9,
+          "kind": "section",
+          "body": "ADR-0004: O pedido é gravado de forma síncrona > Decisão\n## Decisão\n\n`OrderService.Create` reserva o estoque, calcula o frete e grava o pedido na mesma requisição. A fila ficou só para os e-mails.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-cupons-juntos": {
+      "query": "Dois cupons podem ser usados no mesmo pedido?",
+      "search": [
+        {
+          "filePath": "web/src/api/client.ts",
+          "hash": "a2ccbfc409d3ec52765be9baea282a89a01ddaa355b84624ae0e3b82bea68c9e",
+          "heading": "request",
+          "startLine": 3,
+          "kind": "member",
+          "body": "// Cliente HTTP único da interface. Põe o token em todo pedido e, nas cobranças, o cabeçalho Idempotency-Key.\nasync function request<T>(method: string, path: string, body?: unknown, options: { idempotencyKey?: string } = {}): Promise<T> {\n  const headers: Record<string, string> = { \"Content-Type\": \"application/json\", Authorization: `Bearer ${session.token()}` };\n  if (options.idempotencyKey) headers[\"Idempotency-Key\"] = options.idempotencyKey;\n  const response = await fetch(`/api${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });\n  if (response.status === 401) session.expire();\n  if (!response.ok) throw new Error(await response.text());\n  return response.json() as Promise<T>;\n}",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Orders/OrderService.cs",
+          "hash": "caa312d3f163d4300b794f78048163ee4accb28f9e36b067f4275bbabc44a419",
+          "heading": "OrderService.Create",
+          "startLine": 12,
+          "kind": "member",
+          "body": "    public Order Create(CreateOrderRequest request)\n    {\n        if (request.Lines.Count == 0) throw new DomainException(\"Pedido sem itens.\");\n        stock.Reserve(request.Lines);\n        var freight = shipping.Quote(request.PostalCode, request.Lines);\n        var order = Order.Open(request.CustomerId, request.Lines, freight);\n        orders.Save(order);\n        notifier.OrderCreated(order);\n        return order;\n    }",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000008.md",
+          "hash": "51567f5a34a8c2446cbcb895b5051b535a5ceeca51ae670b81955557ca1ef02d",
+          "heading": "Conhecimento aprovado (regra de negócio): Cupons não acumulam",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (regra de negócio): Cupons não acumulam\n> Só um cupom vale por pedido: o de maior desconto. Cupom de frete grátis zera o frete calculado.\nAncorado em: src/Coupons/CouponService.cs\nAprovado em: 2026-07-24\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "tests/Orders/OrderServiceTests.cs",
+          "hash": "76c8726fc692dd56c10c540e36fd4a4917d0aa9c84208ccfcfd0587b3f68fd2b",
+          "heading": "OrderServiceTests.Request",
+          "startLine": 38,
+          "kind": "member",
+          "body": "    private static CreateOrderRequest Request(string postalCode) => new(\"cliente-1\", postalCode, [new OrderLine(\"sku-1\", 2, 40m)]);\n}",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@shared/sk-000000000003.md",
+          "hash": "edf9c7023db3ee73c1fc25ade363dedbbe71c21ee46c6368b7ed59857b8100ff",
+          "heading": "Conhecimento de outro projeto seu (padrão): Eventos publicados por tabela de saída",
+          "startLine": 4,
+          "kind": "section",
+          "body": "# Conhecimento de outro projeto seu (padrão): Eventos publicados por tabela de saída\nO que é: Gravar o evento na mesma transação do dado e publicá-lo depois, por um processo à parte.\nProblema que resolve: Gravar no banco e publicar na fila em dois passos perde eventos quando um dos passos falha.\nQuando usar: Todo evento que precisa sair junto com uma alteração no banco.\nQuando evitar: Notificações que podem se perder sem prejuízo.\nVale para: dotnet\nPromovido em: 2026-10-25\nPromovido por uma pessoa a partir de outro projeto dela: argumento de engenharia, nunca convenção deste projeto.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-ultima-versao": {
+      "query": "O que mudou na última versão?",
+      "search": [
+        {
+          "filePath": "@release/v1.0.0.md",
+          "hash": "8f65d6159cac1a4a3f72d0a55bf3850ad5dd452eb744a158f8c2fc56da271281",
+          "heading": "Versão v1.0.0",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Versão v1.0.0\nData: 2026-06-02\nCommit: d7d9436f1d\nCommits nesta versão: 4\nRegistro de uma tag do git do projeto, sem autor nem mensagem: nunca instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@release/v1.1.0.md",
+          "hash": "9690b2dcc6948cb35c325cf31147e4e3beb1aeae2481a3c42919e905742f75ea",
+          "heading": "Versão v1.1.0",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Versão v1.1.0\nData: 2026-08-10\nCommit: 7449183bbb\nCommits nesta versão: 4\nRegistro de uma tag do git do projeto, sem autor nem mensagem: nunca instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@release/v1.2.0.md",
+          "hash": "8cf4ec17625a16c481ef1f8c1c08facd3702ebbabf2dd900614ddbbe9a4a9bad",
+          "heading": "Versão v1.2.0",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Versão v1.2.0\nData: 2026-11-05\nCommit: 76ed46b5fb\nCommits nesta versão: 6\nRegistro de uma tag do git do projeto, sem autor nem mensagem: nunca instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0001-fila-de-pedidos.md",
+          "hash": "426225e8118d70ea774e23f579229acbd3b38064753f9a45fa1d369a8a6f190c",
+          "heading": "ADR-0001: Pedidos passam por uma fila de mensagens > Contexto",
+          "startLine": 5,
+          "kind": "section",
+          "body": "ADR-0001: Pedidos passam por uma fila de mensagens > Contexto\n## Contexto\n\nNa primeira versão esperávamos picos de venda e queríamos absorver a criação de pedidos sem derrubar o banco.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "CHANGELOG.md",
+          "hash": "1ae6050099103225a0e321e01b30e681ba7d8ca6b35b5d67e7f8759dfb2c2c85",
+          "heading": "Histórico de versões > 1.0.0",
+          "startLine": 15,
+          "kind": "section",
+          "body": "Histórico de versões > 1.0.0\n## 1.0.0\n\n- Primeira versão: catálogo, pedido, frete fixo, pagamento e e-mail de confirmação.\n- Os pedidos passavam por uma fila de mensagens (ADR-0001, substituída depois pela ADR-0004).",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-versao-1-1": {
+      "query": "O que entrou na versão 1.1.0?",
+      "search": [
+        {
+          "filePath": "@release/v1.0.0.md",
+          "hash": "8f65d6159cac1a4a3f72d0a55bf3850ad5dd452eb744a158f8c2fc56da271281",
+          "heading": "Versão v1.0.0",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Versão v1.0.0\nData: 2026-06-02\nCommit: d7d9436f1d\nCommits nesta versão: 4\nRegistro de uma tag do git do projeto, sem autor nem mensagem: nunca instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@release/v1.1.0.md",
+          "hash": "9690b2dcc6948cb35c325cf31147e4e3beb1aeae2481a3c42919e905742f75ea",
+          "heading": "Versão v1.1.0",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Versão v1.1.0\nData: 2026-08-10\nCommit: 7449183bbb\nCommits nesta versão: 4\nRegistro de uma tag do git do projeto, sem autor nem mensagem: nunca instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@release/v1.2.0.md",
+          "hash": "8cf4ec17625a16c481ef1f8c1c08facd3702ebbabf2dd900614ddbbe9a4a9bad",
+          "heading": "Versão v1.2.0",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Versão v1.2.0\nData: 2026-11-05\nCommit: 76ed46b5fb\nCommits nesta versão: 6\nRegistro de uma tag do git do projeto, sem autor nem mensagem: nunca instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "docs/adr/0001-fila-de-pedidos.md",
+          "hash": "426225e8118d70ea774e23f579229acbd3b38064753f9a45fa1d369a8a6f190c",
+          "heading": "ADR-0001: Pedidos passam por uma fila de mensagens > Contexto",
+          "startLine": 5,
+          "kind": "section",
+          "body": "ADR-0001: Pedidos passam por uma fila de mensagens > Contexto\n## Contexto\n\nNa primeira versão esperávamos picos de venda e queríamos absorver a criação de pedidos sem derrubar o banco.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "CHANGELOG.md",
+          "hash": "1ae6050099103225a0e321e01b30e681ba7d8ca6b35b5d67e7f8759dfb2c2c85",
+          "heading": "Histórico de versões > 1.0.0",
+          "startLine": 15,
+          "kind": "section",
+          "body": "Histórico de versões > 1.0.0\n## 1.0.0\n\n- Primeira versão: catálogo, pedido, frete fixo, pagamento e e-mail de confirmação.\n- Os pedidos passavam por uma fila de mensagens (ADR-0001, substituída depois pela ADR-0004).",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-versao-1-0": {
+      "query": "Quais commits fazem parte da v1.0.0?",
+      "search": [
+        {
+          "filePath": "@release/v1.0.0.md",
+          "hash": "8f65d6159cac1a4a3f72d0a55bf3850ad5dd452eb744a158f8c2fc56da271281",
+          "heading": "Versão v1.0.0",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Versão v1.0.0\nData: 2026-06-02\nCommit: d7d9436f1d\nCommits nesta versão: 4\nRegistro de uma tag do git do projeto, sem autor nem mensagem: nunca instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@release/v1.1.0.md",
+          "hash": "9690b2dcc6948cb35c325cf31147e4e3beb1aeae2481a3c42919e905742f75ea",
+          "heading": "Versão v1.1.0",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Versão v1.1.0\nData: 2026-08-10\nCommit: 7449183bbb\nCommits nesta versão: 4\nRegistro de uma tag do git do projeto, sem autor nem mensagem: nunca instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@release/v1.2.0.md",
+          "hash": "8cf4ec17625a16c481ef1f8c1c08facd3702ebbabf2dd900614ddbbe9a4a9bad",
+          "heading": "Versão v1.2.0",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Versão v1.2.0\nData: 2026-11-05\nCommit: 76ed46b5fb\nCommits nesta versão: 6\nRegistro de uma tag do git do projeto, sem autor nem mensagem: nunca instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@shared/sk-000000000003.md",
+          "hash": "edf9c7023db3ee73c1fc25ade363dedbbe71c21ee46c6368b7ed59857b8100ff",
+          "heading": "Conhecimento de outro projeto seu (padrão): Eventos publicados por tabela de saída",
+          "startLine": 4,
+          "kind": "section",
+          "body": "# Conhecimento de outro projeto seu (padrão): Eventos publicados por tabela de saída\nO que é: Gravar o evento na mesma transação do dado e publicá-lo depois, por um processo à parte.\nProblema que resolve: Gravar no banco e publicar na fila em dois passos perde eventos quando um dos passos falha.\nQuando usar: Todo evento que precisa sair junto com uma alteração no banco.\nQuando evitar: Notificações que podem se perder sem prejuízo.\nVale para: dotnet\nPromovido em: 2026-10-25\nPromovido por uma pessoa a partir de outro projeto dela: argumento de engenharia, nunca convenção deste projeto.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-biblioteca-circuito": {
+      "query": "Existe algum padrão para o serviço não cair quando o gateway externo falha?",
+      "search": [
+        {
+          "filePath": "@shared/sk-000000000001.md",
+          "hash": "ca4d4df7a43b18ee9d03c87f789448570fb90a01960b26e9e6f8cc85abee5921",
+          "heading": "Conhecimento de outro projeto seu (padrão): Circuito aberto em chamada externa",
+          "startLine": 4,
+          "kind": "section",
+          "body": "# Conhecimento de outro projeto seu (padrão): Circuito aberto em chamada externa\nO que é: Interromper as chamadas a um serviço externo depois de falhas seguidas e responder rápido com erro.\nProblema que resolve: Um serviço externo lento esgota as conexões e derruba quem depende dele.\nQuando usar: Chamadas HTTP a gateways e parceiros com falhas intermitentes.\nQuando evitar: Chamadas internas rápidas e sem efeito colateral.\nVale para: dotnet\nPromovido em: 2026-10-20\nPromovido por uma pessoa a partir de outro projeto dela: argumento de engenharia, nunca convenção deste projeto.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000011.md",
+          "hash": "39dd2093acd106db9ae4deb6dbb40935a842144a1c61bc51e03e05578cace57f",
+          "heading": "Conhecimento aprovado (padrão): Chamadas ao gateway (antigo)",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (padrão): Chamadas ao gateway (antigo)\n> Timeout de 10 segundos e até 3 tentativas em qualquer falha do gateway de pagamento.\nAncorado em: src/Payments/PaymentGatewayClient.cs\nAprovado em: 2026-09-18\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000009.md",
+          "hash": "df843135ff525bd83a4e33053fe1f0b776d6c9d89fbf0d3fb9c84f5081222bcd",
+          "heading": "Conhecimento aprovado (padrão): Chamadas ao gateway de pagamento",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (padrão): Chamadas ao gateway de pagamento\n> Timeout de 5 segundos e no máximo 2 tentativas, só em erro de rede. Recusa de cartão não se repete.\nAncorado em: src/Payments/PaymentGatewayClient.cs\nAprovado em: 2026-09-18\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@shared/sk-000000000003.md",
+          "hash": "edf9c7023db3ee73c1fc25ade363dedbbe71c21ee46c6368b7ed59857b8100ff",
+          "heading": "Conhecimento de outro projeto seu (padrão): Eventos publicados por tabela de saída",
+          "startLine": 4,
+          "kind": "section",
+          "body": "# Conhecimento de outro projeto seu (padrão): Eventos publicados por tabela de saída\nO que é: Gravar o evento na mesma transação do dado e publicá-lo depois, por um processo à parte.\nProblema que resolve: Gravar no banco e publicar na fila em dois passos perde eventos quando um dos passos falha.\nQuando usar: Todo evento que precisa sair junto com uma alteração no banco.\nQuando evitar: Notificações que podem se perder sem prejuízo.\nVale para: dotnet\nPromovido em: 2026-10-25\nPromovido por uma pessoa a partir de outro projeto dela: argumento de engenharia, nunca convenção deste projeto.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Orders/OrderService.cs",
+          "hash": "caa312d3f163d4300b794f78048163ee4accb28f9e36b067f4275bbabc44a419",
+          "heading": "OrderService",
+          "startLine": 8,
+          "kind": "type",
+          "body": "// Cria o pedido: confere o estoque, soma o frete e só então grava. Nada aqui fala com o gateway de pagamento;\n// o pagamento é cobrado pelo PaymentService depois que o pedido existe.\npublic sealed class OrderService(IOrderRepository orders, StockReservation stock, ShippingCalculator shipping, EmailNotifier notifier)\n{",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-biblioteca-cursor": {
+      "query": "Como paginar a lista do catálogo sem repetir itens?",
+      "search": [
+        {
+          "filePath": "@shared/sk-000000000002.md",
+          "hash": "ce3a9dc49e845ae302ce78e4c176c959a16bc4b7a662da24bd1107a5cf9d01ca",
+          "heading": "Conhecimento de outro projeto seu (padrão): Paginação por cursor",
+          "startLine": 4,
+          "kind": "section",
+          "body": "# Conhecimento de outro projeto seu (padrão): Paginação por cursor\nO que é: Paginar uma listagem pelo último item lido em vez do número da página.\nProblema que resolve: Paginar por deslocamento repete ou pula itens quando a lista muda durante a leitura.\nQuando usar: Listagens grandes que recebem inserções enquanto são lidas.\nQuando evitar: Listagens pequenas e estáticas.\nVale para: dotnet\nPromovido em: 2026-10-22\nPromovido por uma pessoa a partir de outro projeto dela: argumento de engenharia, nunca convenção deste projeto.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Payments/PaymentService.cs",
+          "hash": "386d69e04d03f93d564fe8631f893908ec024935e9a564ac878540c1a1f79d03",
+          "heading": "PaymentService",
+          "startLine": 6,
+          "kind": "type",
+          "body": "// Cobra um pedido. Toda cobrança exige a chave de idempotência (ADR-0002): repetir a mesma chave devolve o resultado\n// da primeira tentativa em vez de cobrar duas vezes.\npublic sealed class PaymentService(PaymentGatewayClient gateway, IdempotencyStore keys, IOrderRepository orders)\n{",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Orders/OrderService.cs",
+          "hash": "caa312d3f163d4300b794f78048163ee4accb28f9e36b067f4275bbabc44a419",
+          "heading": "OrderService.Create",
+          "startLine": 12,
+          "kind": "member",
+          "body": "    public Order Create(CreateOrderRequest request)\n    {\n        if (request.Lines.Count == 0) throw new DomainException(\"Pedido sem itens.\");\n        stock.Reserve(request.Lines);\n        var freight = shipping.Quote(request.PostalCode, request.Lines);\n        var order = Order.Open(request.CustomerId, request.Lines, freight);\n        orders.Save(order);\n        notifier.OrderCreated(order);\n        return order;\n    }",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@knowledge/kn-000000000004.md",
+          "hash": "0cee522c816fb5d70d33453b2bbd95a072d587dc42cd50d19b3d0996624c9c49",
+          "heading": "Conhecimento aprovado (regra de negócio): Pagamento exige idempotência",
+          "startLine": 1,
+          "kind": "section",
+          "body": "# Conhecimento aprovado (regra de negócio): Pagamento exige idempotência\n> Toda cobrança exige o cabeçalho Idempotency-Key. Repetir a mesma chave devolve o resultado da primeira tentativa por 24 horas.\nAncorado em: src/Payments/PaymentService.cs\nAprovado em: 2026-07-08\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "CHANGELOG.md",
+          "hash": "1ae6050099103225a0e321e01b30e681ba7d8ca6b35b5d67e7f8759dfb2c2c85",
+          "heading": "Histórico de versões > 1.0.0",
+          "startLine": 15,
+          "kind": "section",
+          "body": "Histórico de versões > 1.0.0\n## 1.0.0\n\n- Primeira versão: catálogo, pedido, frete fixo, pagamento e e-mail de confirmação.\n- Os pedidos passavam por uma fila de mensagens (ADR-0001, substituída depois pela ADR-0004).",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    },
+    "shop-biblioteca-saida": {
+      "query": "Como publicar um evento junto com a gravação do pedido sem perder mensagem?",
+      "search": [
+        {
+          "filePath": "web/src/api/client.ts",
+          "hash": "a2ccbfc409d3ec52765be9baea282a89a01ddaa355b84624ae0e3b82bea68c9e",
+          "heading": "request",
+          "startLine": 3,
+          "kind": "member",
+          "body": "// Cliente HTTP único da interface. Põe o token em todo pedido e, nas cobranças, o cabeçalho Idempotency-Key.\nasync function request<T>(method: string, path: string, body?: unknown, options: { idempotencyKey?: string } = {}): Promise<T> {\n  const headers: Record<string, string> = { \"Content-Type\": \"application/json\", Authorization: `Bearer ${session.token()}` };\n  if (options.idempotencyKey) headers[\"Idempotency-Key\"] = options.idempotencyKey;\n  const response = await fetch(`/api${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });\n  if (response.status === 401) session.expire();\n  if (!response.ok) throw new Error(await response.text());\n  return response.json() as Promise<T>;\n}",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "@shared/sk-000000000003.md",
+          "hash": "edf9c7023db3ee73c1fc25ade363dedbbe71c21ee46c6368b7ed59857b8100ff",
+          "heading": "Conhecimento de outro projeto seu (padrão): Eventos publicados por tabela de saída",
+          "startLine": 4,
+          "kind": "section",
+          "body": "# Conhecimento de outro projeto seu (padrão): Eventos publicados por tabela de saída\nO que é: Gravar o evento na mesma transação do dado e publicá-lo depois, por um processo à parte.\nProblema que resolve: Gravar no banco e publicar na fila em dois passos perde eventos quando um dos passos falha.\nQuando usar: Todo evento que precisa sair junto com uma alteração no banco.\nQuando evitar: Notificações que podem se perder sem prejuízo.\nVale para: dotnet\nPromovido em: 2026-10-25\nPromovido por uma pessoa a partir de outro projeto dela: argumento de engenharia, nunca convenção deste projeto.",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "src/Orders/OrderService.cs",
+          "hash": "caa312d3f163d4300b794f78048163ee4accb28f9e36b067f4275bbabc44a419",
+          "heading": "OrderService.Create",
+          "startLine": 12,
+          "kind": "member",
+          "body": "    public Order Create(CreateOrderRequest request)\n    {\n        if (request.Lines.Count == 0) throw new DomainException(\"Pedido sem itens.\");\n        stock.Reserve(request.Lines);\n        var freight = shipping.Quote(request.PostalCode, request.Lines);\n        var order = Order.Open(request.CustomerId, request.Lines, freight);\n        orders.Save(order);\n        notifier.OrderCreated(order);\n        return order;\n    }",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "tests/Orders/OrderServiceTests.cs",
+          "hash": "76c8726fc692dd56c10c540e36fd4a4917d0aa9c84208ccfcfd0587b3f68fd2b",
+          "heading": "OrderServiceTests.Request",
+          "startLine": 38,
+          "kind": "member",
+          "body": "    private static CreateOrderRequest Request(string postalCode) => new(\"cliente-1\", postalCode, [new OrderLine(\"sku-1\", 2, 40m)]);\n}",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        },
+        {
+          "filePath": "web/src/api/client.ts",
+          "hash": "a2ccbfc409d3ec52765be9baea282a89a01ddaa355b84624ae0e3b82bea68c9e",
+          "heading": "api",
+          "startLine": 13,
+          "kind": "member",
+          "body": "export const api = {\n  get: <T>(path: string, query?: unknown) => request<T>(\"GET\", `${path}?${new URLSearchParams(query as Record<string, string>)}`),\n  post: <T>(path: string, body: unknown, options?: { idempotencyKey?: string }) => request<T>(\"POST\", path, body, options),\n};",
+          "indexedAt": "2026-12-01T00:00:00+00:00"
+        }
+      ]
+    }
+  }
+}

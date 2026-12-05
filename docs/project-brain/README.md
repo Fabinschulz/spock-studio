@@ -59,7 +59,7 @@ O que cada ideia vira no Spock. "Já é" significa que o pedido descreve o que o
 | Não apresentar inferência como decisão confirmada | Já é regra | Classificação `inferred` do Context Engine; passa a valer também para o que entra na memória |
 | Indexação incremental com detecção de mudança | Já é, em parte | Hash por documento existe. Faltam atualização própria, propagação e arquivo inteiro (seção 4.6) |
 | Reconciliação periódica | Adotar | A varredura por hash de hoje vira a reconciliação; o caminho rápido novo usa o git |
-| Camada de engenharia de contexto | Já é | `ContextEngine`, com orçamento por canal, estratégia por tipo de pergunta, registro das fontes e cache por versão (seção 4.7). Falta medir a estratégia num dataset |
+| Camada de engenharia de contexto | Já é | `ContextEngine`, com orçamento por canal, estratégia por tipo de pergunta, registro das fontes e cache por versão (seção 4.7). A estratégia foi medida num dataset em 2026-12-05 e não mostrou ganho consistente (ver "Dataset de perguntas da IDE") |
 | Recuperação híbrida: semântica, lexical, metadados, relações, memória | Adaptar | Lexical, símbolo, metadado e memória existem. Entram relações e atividade. O canal semântico continua condicionado à medição (D3 da ADR-0001) |
 | RAG e busca vetorial | Adiar | O glossário pt↔en levou o Recall@5 de 0,25 para 0,75 sem embedding ([PoC](../auditoria-estrategica/POC_RAG_QUERY_EXPAND_2026-12.md)). Vetor só com ganho medido sobre isso |
 | Metadados de ciclo de vida por conhecimento | Adotar | Envelope único sobre o que existe (seção 4.3) |
@@ -567,7 +567,7 @@ Uma etapa por PR, cada uma com medição antes e depois. A ordem só muda com de
 | **PB-5** Engenharia de contexto | Orçamento pelo destino; estratégia por tipo de pergunta; registro do contexto entregue; cache por versão; o fluxo de engenharia recebendo o pacote do `ContextEngine` em vez de buscar por conta própria; teste de troca de provedor | `ContextEngine`, `PromptSignals`, auditoria, Model Hub | Mesmo recall com menos tokens no dataset; registro responde quais fontes entraram em cada pacote; dois provedores, mesmo pacote | PB-3 e PB-4 para os canais novos |
 | **PB-6** Ciclo de vida e contribuição | Envelope da seção 4.3; estados; substituição; duplicado e conflito; proposta de candidato pelas funcionalidades e por MCP; tela de revisão | `IDecisionStore`, detector de segredos, tela Conhecimento | Candidato nunca aparece em contexto; superado não responde como atual; texto hostil numa proposta não vira instrução; âncora removida gera aviso | DD-PB-2, DD-PB-5 |
 | **PB-7** Biblioteca compartilhada | Promoção com conferência; `@shared/` filtrado por stack; consumo ligado por projeto; auditoria; despromoção | Caminho de `@reference/` | Padrão promovido aparece só em projeto da mesma stack que ligou o consumo; a conferência barra segredo, nome do projeto e bloco de código; despromover remove de todos | PB-6; DD-PB-3 |
-| **PB-8** Canal semântico | PoC com vetor local contra a linha de base lexical | `sqlite-vec` já empacotado | Só entra com ganho medido em dataset de 30 perguntas ou mais, em dois ou três projetos | D3; dataset; revisão de licença do modelo |
+| **PB-8** Canal semântico | PoC com vetor local contra a linha de base lexical | `sqlite-vec` já empacotado | Só entra com ganho medido em dataset de 30 perguntas ou mais, em dois ou três projetos | D3; dataset (montado em 2026-12-05: 42 perguntas, um projeto sintético e o Spock; falta um projeto real); revisão de licença do modelo |
 
 PB-1 e PB-2 não dependem de decisão e valem sozinhas. PB-3 e PB-4 são independentes entre si.
 
@@ -899,9 +899,8 @@ passando e 1 falha de ambiente (`DatabaseLaunchTests`, uma pasta `spock-banco-*`
 integração 29/29, Python 351/351, interface 1.677/1.677 (182 arquivos). A economia de tokens do pacote por destino não foi
 medida contra um dataset (ver "Falta"). Falta:
 
-- **"Mesmo recall com menos tokens" não foi medido em dataset.** Os tetos por canal e a ordem por pergunta estão provados por
-  teste (o que entra, a ordem, o corte), mas não há um conjunto de perguntas de IDE com resposta esperada dentro do pacote.
-  Sem ele, a estratégia por pergunta é uma regra lexical conferida por exemplos, não uma melhora medida.
+- **"Mesmo recall com menos tokens" não está demonstrado.** O dataset existe desde 2026-12-05 (seção "Dataset de perguntas da
+  IDE" abaixo) e a medição não mostrou ganho da ordem por pergunta: ela ajuda num orçamento e atrapalha em outros.
 - O fluxo de engenharia está **só em parte** no pacote: os fatos entram como contexto do prompt, mas a evidência dele
   (`sync` e busca no Python) continua sendo a que o fluxo já tinha. Cada início de fluxo e cada prévia da revisão do contexto
   gravam uma entrega `internal`, o que enche os 300 do projeto mais depressa. Falha do pacote é silenciosa.
@@ -913,6 +912,64 @@ medida contra um dataset (ver "Falta"). Falta:
 - "Medir o quanto do contexto entregue foi usado" não foi feito: o registro diz o que foi entregue, não o que a resposta usou.
 - A rodada real: uma IDE de verdade pedindo o pacote (com e sem `question`), a tela **Contexto entregue** e a investigação
   citando um `@knowledge/`. Fora dos testes, nada disso foi visto.
+
+**Dataset de perguntas da IDE (2026-12-05).** Fecha o "Falta" da PB-5 sobre medir a estratégia por pergunta e dá à PB-8 o
+conjunto que ela pede. São 42 perguntas em `evaluations/datasets/ide-questions.json`: 34 num projeto sintético versionado
+(`datasets/ide-project/`, "Shop": 34 arquivos entre C#, TypeScript e documentação, 14 commits, 3 versões, 12 conhecimentos aprovados, 3
+decisões e 3 itens da biblioteca) e 8 no próprio Spock. Os tipos são estrutura, impacto, decisão, histórico, convenção,
+versão e biblioteca; cada pergunta traz a resposta esperada (arquivos ou `@knowledge/`, `@activity/`, `@release/`,
+`@shared/`, `@decision/`) e, em 5 delas, o que não pode aparecer (conhecimento superado ou invalidado fora de pergunta de
+histórico; um arquivo que só cita o assunto num comentário). As perguntas foram escritas antes de olhar o resultado e não
+foram ajustadas a ele. Nenhum nome de empresa ou de pessoa; o corpus é inventado.
+
+Há dois executores, ambos sem modelo e sem rede:
+
+| Executor | O que mede | Como rodar |
+| --- | --- | --- |
+| `evaluations/ide_questions.py` | A busca: Recall@1/3/5/10, hit@k, MRR, tokens por pergunta (estimados em caracteres ÷ 4) e recall por mil tokens; o conhecimento superado que chegaria ao topo de um índice velho (`staleLeaks`); com e sem a expansão da consulta | `python intelligence/evaluations/ide_questions.py [--projects=shop,spock] [--no-expand] [--json]` |
+| `ContextIntentsTests.Questions.cs` | O pacote do `ContextEngine` de verdade (registro de conhecimento, decisões, biblioteca, conferência contra o que vale hoje), com a busca do Python repetida de `datasets/ide-replay.json`: o que entra, o recall dentro do pacote, os tokens usados (Tiktoken), a ordem por pergunta ligada e desligada, os tetos 2.000 (hook) e 4.000 (resource) e três orçamentos apertados (400, 800 e 1.200) | `dotnet test runtime/tests/Mariliz.Application.Tests --filter ContextIntentsTests`; com `MARILIZ_EVAL_REPORT=<arquivo>` grava o relatório da rodada |
+
+O teste do Python falha com menos de 30 perguntas, resposta esperada ou recusada que não existe (no corpus ou no
+repositório), id repetido, o mesmo item esperado e recusado, conhecimento aposentado esperado numa pergunta que não é de
+histórico, e se `ide-replay.json` envelhecer (`--write-replay` o refaz). O do motor falha se conhecimento aposentado entrar
+no pacote em qualquer canal ou orçamento, se o pacote passar do teto, ou se o recall do pacote cair abaixo do piso gravado.
+
+Medido em 2026-12-05, nesta máquina (Windows 11, CPython 3.14.7, .NET 10.0.15); os números só valem para ela e para este
+dataset:
+
+| Medida | Resultado |
+| --- | --- |
+| Busca no Shop (34), limite 5 | hit@5 0,853; Recall@5 0,605; MRR 0,643; 367 tokens por pergunta (só os trechos); 1,65 de Recall@5 por mil tokens. Falham 5 perguntas (primeira resposta fora do topo 5): onde o frete é calculado, impacto do `OrderService`, quem usa o `ShippingCalculator`, quem é afetado pela `DomainException` e o e-mail no log |
+| Busca no Spock (8) | hit@5 0,50; Recall@5 0,50; hit@10 0,625; MRR 0,372; 1.377 tokens; 0,36 por mil tokens |
+| Conhecimento superado no topo de um índice velho | 4 casos nas 34 perguntas (`kn-010` uma vez, `kn-011` duas, `kn-012` uma): é a busca que o confere contra o que vale hoje que os barra, e nenhum chega ao pacote em canal ou orçamento nenhum |
+| Pacote, `ide.mcp` com o orçamento padrão (34) | Recall 0,723; hit 0,882; 1.498 tokens; 0,48 por mil. É mais do que a busca sozinha (0,605) porque o pacote soma conhecimento aprovado, decisões e biblioteca; as duas medidas não são a mesma (aqui conta estar no pacote, lá estar no topo 5) |
+| Pacote por canal (hook 2.000; resource 4.000) | Mesmo recall (0,723), 1.526 e 1.525 tokens: nada é cortado, o corpus é pequeno demais para o teto pesar |
+| Ordem por pergunta ligada contra desligada, orçamento de sobra | Idêntico nas 34 perguntas, e o mesmo conjunto de fontes |
+| Ordem por pergunta, 400 tokens | Recall 0,039 contra 0,093; por mil tokens 0,11 contra 0,26 (3 perguntas piores, 31 iguais) |
+| Ordem por pergunta, 800 tokens | Recall 0,561 contra 0,529; por mil tokens 0,76 contra 0,70 (4 melhores, 27 iguais, 3 piores). Impacto sobe de 0,45 para 1,00 e histórico de 0,50 para 0,61; decisão cai de 0,35 para 0,23 e estrutura de 0,67 para 0,54 |
+| Ordem por pergunta, 1.200 tokens | Recall 0,652 contra 0,664; por mil tokens 0,56 contra 0,57 (2 melhores, 31 iguais, 1 pior) |
+| Versão (3 perguntas) | Recall 0 no pacote: `@release/` e `@activity/` só entram com um foco, e a pergunta de versão não tem arquivo para focar |
+
+**O que isso responde.**
+
+- **A estratégia por pergunta não melhora, hoje, o recall por token.** Com orçamento de sobra ela não muda nada. Apertado, o
+  efeito troca de sinal conforme o orçamento (pior em 400, melhor em 800, pior em 1.200), em 1 a 4 perguntas de 34. Isso não
+  sustenta "mesmo recall com menos tokens", nem a conclusão contrária: a medida não distingue. A regra segue como o que era,
+  uma ordem lexical conferida por exemplos; o dataset agora a deixa ser comparada a outra.
+- **O dataset basta para a PB-8 comparar e não basta para ela decidir.** Cumpre o mínimo de 30 perguntas e dá a linha de
+  base lexical por tipo. Mas o canal vetorial só pode ganhar nas 5 perguntas do Shop e nas 4 do Spock em que a busca já
+  falha: um ganho de 1 ou 2 perguntas ali não separa vetor de acaso. O critério de "dois ou três projetos" está cumprido só
+  no papel, com um projeto inventado de 30 arquivos e o próprio Spock.
+- **Dois achados do motor, não do dataset.** Uma pergunta de histórico escrita com "Quando" (`shop-quando-cancelar-pago`) é
+  classificada como geral, não como "por quê", então o aposentado não entraria; e a busca por nome devolve, entre os 5
+  primeiros, o arquivo que só cita o `ShippingCalculator` num comentário (1 caso de ruído de 34).
+
+**O que ainda falta para decidir a PB-8 e fechar a PB-5.** Um segundo projeto real, de outra pessoa, com perguntas escritas
+por quem não conhece o corpus (estas foram escritas por quem montou o corpus e a busca); perguntas reais feitas por uma IDE
+de verdade (a rodada com Claude Code, Cursor ou Codex continua não feita); orçamentos de pressão medidos em projetos
+grandes, não escolhidos (400, 800 e 1.200 são uma escolha); o tokenizador real no executor do Python (ele estima caracteres
+÷ 4); o glossário português-inglês da busca, que foi afinado ao Spock e pode não servir a outro projeto; e a lacuna de
+versão e atividade sem foco.
 
 **Estado da PB-1.** Entregue na primeira parte: a atualização fora do fluxo, a função única de fontes, a última
 conferência na tela Conhecimento e a data de indexação e a classificação em `search_project`. Entregue na segunda parte

@@ -33,6 +33,9 @@ public sealed partial class ContextEngine(
     IContextDeliveryStore? deliveries = null,
     ContextPackageCache? cache = null)
 {
+    /// <summary>Só a medição (ContextQuestionsEvaluationTests) desliga: sem a ordem por tipo de pergunta o pacote segue a ordem da intenção, para comparar as duas.</summary>
+    internal bool QuestionStrategy { get; init; } = true;
+
     public const int DefaultBootstrapBudget = 1500;
     public const int MinBudget = 200;
     public const int MaxBudget = 20_000;
@@ -220,7 +223,7 @@ public sealed partial class ContextEngine(
             candidates.AddRange(composed.Items);
             limitations.AddRange(composed.Limitations);
             // O tipo da pergunta só reordena: o que é cortado primeiro no orçamento muda, o texto de cada item não.
-            return new PackageDraft(composed.Sections, ContextStrategy.Prioritize(candidates, r.Request.Kind), limitations,
+            return new PackageDraft(composed.Sections, QuestionStrategy ? ContextStrategy.Prioritize(candidates, r.Request.Kind) : candidates, limitations,
                 !scope.Failures.Any && (focus?.Complete ?? true));
         }
 
