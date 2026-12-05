@@ -30,7 +30,8 @@ public sealed partial class CodeReviewService(
     ContextEngine? context = null,
     ModelReviewer? modelReviewer = null,
     QualityGateRunner? gateRunner = null,
-    DependencyScanner? dependencyScanner = null)
+    DependencyScanner? dependencyScanner = null,
+    Registry.ReviewRepeatProposer? repeats = null)
 {
     public const int MaxFindings = 200;
     public const int MaxStored = 100;
@@ -136,6 +137,9 @@ public sealed partial class CodeReviewService(
             // O que saiu do computador, em número: a lista de pacotes que a pessoa mandou consultar.
             ["packagesSent"] = record.DependencyScan is { State: DependencyScanStates.Used or DependencyScanStates.Failed } scan ? scan.Packages : 0
         });
+        // Só candidatos, que esperam a decisão de uma pessoa; um erro aqui não pode estragar a revisão já gravada.
+        try { repeats?.Propose(projectId); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { }
         return record;
     }
 

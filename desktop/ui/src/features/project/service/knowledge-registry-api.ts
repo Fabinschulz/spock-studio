@@ -2,12 +2,19 @@ import type { EngineClient } from '@/shared/api';
 import {
   knowledgeRegistryEntrySchema,
   knowledgeRegistryListSchema,
+  repositoryImportSchema,
+  repositoryPlanSchema,
+  repositoryStatusSchema,
+  repositoryUnpublishSchema,
   sharedCheckSchema,
   sharedConsumptionSchema,
   sharedEntryResultSchema,
   sharedListSchema,
   type KnowledgeEntry,
   type KnowledgeView,
+  type RepositoryImport,
+  type RepositoryPlan,
+  type RepositoryStatus,
   type SharedConsumption,
   type SharedEntry,
   type SharedFinding,
@@ -131,7 +138,43 @@ export async function setSharedConsumption(
   return consumption;
 }
 
-export type KnowledgeProposal = { kind: string; title: string; text: string; anchors: string[] };
+export async function readRepositoryStatus(client: EngineClient, projectId: string): Promise<RepositoryStatus> {
+  const { repository } = await client.request('knowledge.registry.repository', { projectId }, repositoryStatusSchema);
+  return repository;
+}
+
+/** O arquivo exato que iria para o repositório; nada é gravado. */
+export async function planRepositoryFile(client: EngineClient, projectId: string, entryId: string): Promise<RepositoryPlan> {
+  const { plan } = await client.request('knowledge.registry.publish.plan', { projectId, entryId }, repositoryPlanSchema);
+  return plan;
+}
+
+/** A gravação fica ligada ao hash do arquivo que a pessoa viu: se o texto mudou no meio, o motor recusa. */
+export async function publishRepositoryFile(
+  client: EngineClient,
+  projectId: string,
+  entryId: string,
+  sha256: string
+): Promise<RepositoryPlan> {
+  const { plan } = await client.request(
+    'knowledge.registry.publish',
+    { projectId, entryId, sha256 },
+    repositoryPlanSchema
+  );
+  return plan;
+}
+
+export async function unpublishRepositoryFile(client: EngineClient, projectId: string, entryId: string): Promise<string> {
+  const { path } = await client.request('knowledge.registry.unpublish', { projectId, entryId }, repositoryUnpublishSchema);
+  return path;
+}
+
+/** Traz os arquivos novos da pasta como candidatos; nada vale até a pessoa aprovar. */
+export async function importRepositoryFiles(client: EngineClient, projectId: string): Promise<RepositoryImport> {
+  return client.request('knowledge.registry.import', { projectId }, repositoryImportSchema);
+}
+
+export type KnowledgeProposal ={ kind: string; title: string; text: string; anchors: string[] };
 
 /** A pessoa registra um candidato; ele só entra no contexto depois de aprovado. */
 export async function proposeKnowledge(

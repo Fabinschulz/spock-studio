@@ -1,0 +1,10 @@
+{
+  "plan": {
+    "entryId": "kn-000000000001",
+    "path": ".spock/knowledge/kn-000000000001.md",
+    "content": "---\nspock-knowledge: 1\nid: kn-000000000001\nkind: pattern\ntitle: Fila de pedidos\nanchors:\n  - src/Fila.cs\n---\n\nPedidos entram numa fila antes de calcular o frete.\n",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "placement": "absent",
+    "findings": []
+  }
+}

@@ -301,7 +301,8 @@ public class KnowledgeRegistryTests : IDisposable
         var item = Assert.Single(list["result"]!["entries"]!.AsArray());
         Assert.Equal("fresh", item!["freshness"]!.GetValue<string>());
         Assert.Equal(
-            ["knowledge.registry.propose", "knowledge.registry.list", "knowledge.registry.get", "knowledge.registry.approve", "knowledge.registry.reject", "knowledge.registry.invalidate"],
+            ["knowledge.registry.propose", "knowledge.registry.list", "knowledge.registry.get", "knowledge.registry.approve", "knowledge.registry.reject", "knowledge.registry.invalidate",
+                "knowledge.registry.publish.plan", "knowledge.registry.publish", "knowledge.registry.unpublish", "knowledge.registry.repository", "knowledge.registry.import"],
             ProtocolMethods.KnowledgeRegistry);
     }
 }
