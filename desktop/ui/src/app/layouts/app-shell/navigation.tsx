@@ -41,6 +41,8 @@ export interface NavTab {
   label: string;
   to: string;
   keywords?: string;
+  /** Vale no lugar do layout do item: uma jornada passo a passo pode dividir o item com uma área de trabalho. */
+  layout?: 'page' | 'workspace';
 }
 
 export interface NavItem {
@@ -139,12 +141,14 @@ const PROJECT: NavArea = {
       icon: <ShieldCheckIcon fontSize="small" />,
       description: 'Prepare, confira e amplie as regras, verificações e assistentes de IA do projeto.',
       to: pathTo('projectHarness'),
+      layout: 'workspace',
       tabs: [
         { id: 'harness-state', label: 'Estado e revisões', to: pathTo('projectHarness') },
         {
           id: 'configure',
           label: 'Configurar',
           to: pathTo('configure'),
+          layout: 'page',
           keywords: 'preparar ler a pasta do projeto regras assistentes de IA'
         },
         {
@@ -506,17 +510,21 @@ export function areaOf(pathname: string): NavArea | null {
  * específico: o resumo do projeto está em `/projeto` e não pode falar pela tela de banco, que está sob ele.
  */
 export function layoutOf(pathname: string): 'page' | 'workspace' {
-  let best: { item: NavItem; length: number } | null = null;
+  let best: { layout: NavItem['layout']; length: number } | null = null;
   for (const area of AREAS) {
     for (const item of area.items) {
-      for (const prefix of prefixesOfItem(item)) {
-        if (isWithin(pathname, prefix) && (best === null || prefix.length > best.length)) {
-          best = { item, length: prefix.length };
+      const owners: { prefix: string | undefined; layout: NavItem['layout'] }[] = [
+        { prefix: item.to, layout: item.layout },
+        ...(item.tabs ?? []).map((tab) => ({ prefix: tab.to, layout: tab.layout ?? item.layout }))
+      ];
+      for (const { prefix, layout } of owners) {
+        if (prefix && isWithin(pathname, prefix) && (best === null || prefix.length > best.length)) {
+          best = { layout, length: prefix.length };
         }
       }
     }
   }
-  return best?.item.layout ?? 'page';
+  return best?.layout ?? 'page';
 }
 
 /** A aba da tela aberta, com a área e o item que a contêm; `null` quando a tela não divide item com outras. */

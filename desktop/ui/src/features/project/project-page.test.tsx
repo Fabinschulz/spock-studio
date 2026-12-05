@@ -16,6 +16,7 @@ import { HarnessPage } from './harness-page';
 import { KnowledgePage } from './knowledge-page';
 import { ProjectPage } from './project-page';
 import { ProjectSelectionProvider } from '@/features/project-selection';
+import { expectNoA11yViolations } from '@/test/a11y';
 
 const project = { projectId: 'p-aaaaaaaaaaaa', displayName: 'Loja', displayPath: '~\\Loja' };
 
@@ -687,8 +688,35 @@ describe('Projeto · Harness', () => {
     expect(client.request).not.toHaveBeenCalledWith('harness.plan', expect.anything(), expect.anything());
   });
 
+  it('é uma área de trabalho: a lista lateral diz o que o Harness lido pede, e cada área abre o seu painel', async () => {
+    const client = clientWith([]);
+    renderPage(client, project, HarnessPage);
+
+    const nav = await screen.findByRole('navigation', { name: 'Áreas de regras e assistentes' });
+    const components = within(nav).getByRole('button', { name: /Componentes aplicados/ });
+    expect(await within(nav).findByText('12 componentes · 1 pede atenção')).toBeTruthy();
+    expect(components).toHaveAttribute('aria-current', 'true');
+    // Só a área escolhida lê o que é dela.
+    expect(client.request).not.toHaveBeenCalledWith('harness.runs', expect.anything(), expect.anything());
+
+    await userEvent.click(within(nav).getByRole('button', { name: 'Revisões' }));
+    expect(await screen.findByRole('heading', { name: 'Revisões do Harness' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Harness aplicado' })).toBeNull();
+    expect(within(nav).getByRole('button', { name: 'Revisões' })).toHaveAttribute('aria-current', 'true');
+    expect(components).not.toHaveAttribute('aria-current');
+  });
+
+  it('Configurar fica à mão no cabeçalho: mudar o Harness é pela jornada, nunca pela tela de leitura', async () => {
+    renderPage(clientWith([]), project, HarnessPage);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Configurar' }));
+
+    expect((screen.getByRole('status', { name: 'rota' }).textContent ?? '').startsWith('/configurar')).toBe(true);
+  });
+
   it('lista as revisões do Harness, com a reversão ligada à revisão que ela desfez', async () => {
     renderPage(clientWith([]), project, HarnessPage);
+    await userEvent.click(await screen.findByRole('button', { name: 'Revisões' }));
 
     const list = await screen.findByRole('list', { name: 'Revisões do Harness' });
     const [revert, dispense, first] = within(list)
@@ -708,6 +736,14 @@ describe('Projeto · Harness', () => {
     await screen.findByRole('heading', { name: 'Harness aplicado' });
     expect(screen.queryByRole('heading', { name: 'Conhecimento do projeto' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'O que já existe' })).toBeNull();
+  });
+
+  it('não tem violações de acessibilidade', async () => {
+    const { container } = renderPage(clientWith([]), project, HarnessPage);
+    await screen.findByRole('heading', { name: 'Harness aplicado' });
+    await screen.findByRole('list', { name: 'Componentes do Harness' });
+
+    await expectNoA11yViolations(container);
   });
 
   it('sem projeto aberto, oferece abrir um', () => {

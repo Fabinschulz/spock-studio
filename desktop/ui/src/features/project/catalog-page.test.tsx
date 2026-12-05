@@ -49,7 +49,16 @@ const renderPage = (client: EngineClient, selected: typeof project | null = proj
     </AppProviders>
   );
 
+/** Os grupos da biblioteca, na ordem da tela: cada um é uma região nomeada pelo título. */
+const groupTitles = () =>
+  within(screen.getByRole('region', { name: 'Biblioteca de capacidades' }))
+    .getAllByRole('region')
+    .map((region) => region.querySelector('h3')?.textContent);
+
 const card = async (title: string) => (await screen.findByRole('heading', { name: title })).closest('li')!;
+
+/** As áreas são painéis da lista lateral: só a escolhida existe, e só ela lê o que é dela. */
+const openArea = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 
 async function openDetails(title: string) {
   const row = await card(title);
@@ -58,11 +67,13 @@ async function openDetails(title: string) {
 }
 
 describe('Catálogo do Harness', () => {
-  it('o título é o nome da aba, e a descrição diz que o catálogo é do Harness', async () => {
+  it('a biblioteca é uma área de Regras e assistentes, aberta pela rota, e diz que é só leitura', async () => {
     renderPage(clientWith(parsed).client);
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Biblioteca de capacidades' })).toBeInTheDocument();
-    expect(screen.getByText(/o que o Harness faz neste projeto/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Regras e assistentes' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Biblioteca de capacidades' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Biblioteca de capacidades' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByText(/Só leitura: o que muda no projeto muda pela jornada Configurar/)).toBeInTheDocument();
   });
 
   it('pede o catálogo do projeto aberto e o do geral quando não há projeto', async () => {
@@ -93,17 +104,14 @@ describe('Catálogo do Harness', () => {
 
     await screen.findByRole('heading', { name: 'Agentes (assistentes de IA)' });
 
-    const titles = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
-    expect(titles).toEqual([
+    expect(groupTitles()).toEqual([
       'Agentes (assistentes de IA)',
       'Skills (instruções prontas)',
       'Regras',
       'Hooks (checagens automáticas)',
       'Conexões com a IDE',
       'Ciclo de especificação',
-      'Declaração do projeto',
-      'O que o hook de política faz',
-      'Servidores MCP do projeto'
+      'Declaração do projeto'
     ]);
   });
 
@@ -199,9 +207,7 @@ describe('Catálogo do Harness', () => {
     renderPage(clientWith({ ...parsed, entries: [...parsed.entries, custom] }).client);
 
     expect(await card('Regra do projeto: pagamentos')).toBeInTheDocument();
-    const titles = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
-    expect(titles.at(-1)).toBe('Servidores MCP do projeto');
-    expect(titles.at(-3)).toBe('regra-nova');
+    expect(groupTitles().at(-1)).toBe('regra-nova');
   });
 
   it('se o motor recusa mostra o motivo', async () => {
@@ -213,6 +219,7 @@ describe('Catálogo do Harness', () => {
   describe('política do hook', () => {
     it('mostra o que bloqueia, o que pergunta e o que libera, em palavras simples', async () => {
       renderPage(clientWith(parsed).client);
+      await openArea('Política do hook');
 
       const blocks = await screen.findByRole('list', { name: 'Bloqueia' });
       expect(blocks).toHaveTextContent('Formatar um disco (mkfs).');
@@ -223,6 +230,7 @@ describe('Catálogo do Harness', () => {
 
     it('diz o que o hook vigia e que ele só lê', async () => {
       renderPage(clientWith(parsed).client);
+      await openArea('Política do hook');
 
       const intro = await screen.findByText(/confere o que o Claude Code vai fazer, antes de acontecer/);
       expect(intro).toHaveTextContent(
@@ -233,6 +241,7 @@ describe('Catálogo do Harness', () => {
 
     it('diz o que a política não garante', async () => {
       renderPage(clientWith(parsed).client);
+      await openArea('Política do hook');
 
       const limits = await screen.findByRole('list', { name: 'Limites da política' });
       expect(limits).toHaveTextContent('não uma barreira de segurança');
@@ -241,6 +250,8 @@ describe('Catálogo do Harness', () => {
 
     it('a política aparece também sem projeto aberto', async () => {
       renderPage(clientWith({ ...parsed, projectId: null, applied: null }).client, null);
+      await screen.findByRole('heading', { name: 'Agente verificador' });
+      await openArea('Política do hook');
 
       expect(await screen.findByRole('list', { name: 'Bloqueia' })).toBeInTheDocument();
     });
@@ -251,16 +262,19 @@ describe('Catálogo do Harness', () => {
         rules: [...parsedPolicy.rules, { decision: 'log', scope: 'command', plain: 'Registrar o comando.' }]
       };
       renderPage(clientWith(parsed, parsedMcp, extra).client);
+      await openArea('Política do hook');
 
       expect(await screen.findByRole('list', { name: 'log' })).toHaveTextContent('Registrar o comando.');
     });
 
-    it('se só a política falha, o catálogo continua na tela com o motivo ao lado', async () => {
+    it('se a política falha, só a área dela mostra o motivo; a biblioteca segue lida', async () => {
       renderPage(
         clientWith(parsed, parsedMcp, new EngineError('POLICY_UNAVAILABLE', 'A política não está disponível.')).client
       );
 
       expect(await screen.findByRole('heading', { name: 'Agente verificador' })).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).toBeNull();
+      await openArea('Política do hook');
       expect(await screen.findByRole('alert')).toHaveTextContent('A política não está disponível.');
     });
   });
@@ -271,6 +285,9 @@ describe('Catálogo do Harness', () => {
     it('pede o inventário do projeto aberto e não pede nada sem projeto', async () => {
       const withProject = clientWith(parsed);
       const { unmount } = renderPage(withProject.client);
+      await screen.findByRole('heading', { name: 'Agente verificador' });
+      expect(withProject.request).not.toHaveBeenCalledWith('engineering.mcp', expect.anything(), expect.anything());
+      await openArea('Servidores MCP');
       await screen.findByRole('heading', { name: 'github' });
       expect(withProject.request).toHaveBeenCalledWith(
         'engineering.mcp',
@@ -282,15 +299,13 @@ describe('Catálogo do Harness', () => {
       const general = clientWith({ ...parsed, projectId: null, applied: null });
       renderPage(general.client, null);
       await screen.findByRole('heading', { name: 'Agente verificador' });
-      expect(general.request.mock.calls.map((call) => call[0]).sort()).toEqual([
-        'engineering.catalog',
-        'engineering.policy'
-      ]);
-      expect(screen.queryByText('Servidores MCP do projeto')).toBeNull();
+      expect(general.request.mock.calls.map((call) => call[0])).toEqual(['engineering.catalog']);
+      expect(screen.queryByRole('button', { name: 'Servidores MCP' })).toBeNull();
     });
 
     it('mostra o que cada servidor roda, em palavras simples, e de onde vem cada variável', async () => {
       renderPage(clientWith(parsed).client);
+      await openArea('Servidores MCP');
 
       const github = await server('github');
       expect(github).toHaveTextContent('Programa local');
@@ -305,6 +320,7 @@ describe('Catálogo do Harness', () => {
 
     it('avisa de credencial escrita no arquivo, diz onde e o que fazer, sem mostrar valor algum', async () => {
       const { container } = renderPage(clientWith(parsed).client);
+      await openArea('Servidores MCP');
 
       const github = await server('github');
       expect(within(github).getByText('Credencial escrita no arquivo')).toBeInTheDocument();
@@ -320,23 +336,28 @@ describe('Catálogo do Harness', () => {
         servers: parsedMcp.servers.map((item) => ({ ...item, literalSecrets: [] }))
       };
       renderPage(clientWith(parsed, clean).client);
+      await openArea('Servidores MCP');
 
       expect(await screen.findByText(/nenhuma credencial escrita no arquivo/)).toBeInTheDocument();
     });
 
     it('projeto sem .mcp.json e arquivo inválido têm cada um a sua mensagem', async () => {
       const none = renderPage(clientWith(parsed, { ...parsedMcp, present: false, servers: [] }).client);
+      await openArea('Servidores MCP');
       expect(await screen.findByText(/não tem \.mcp\.json: nenhum servidor MCP declarado/)).toBeInTheDocument();
       none.unmount();
 
       renderPage(clientWith(parsed, { ...parsedMcp, readable: false, servers: [] }).client);
+      await openArea('Servidores MCP');
       expect(await screen.findByRole('note')).toHaveTextContent('não é um JSON válido');
     });
 
-    it('se só o inventário falha, o catálogo continua na tela com o motivo ao lado', async () => {
+    it('se o inventário falha, só a área dele mostra o motivo; a biblioteca segue lida', async () => {
       renderPage(clientWith(parsed, new EngineError('PROJECT_NOT_AUTHORIZED', 'O projeto não foi autorizado.')).client);
 
       expect(await screen.findByRole('heading', { name: 'Agente verificador' })).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).toBeNull();
+      await openArea('Servidores MCP');
       expect(await screen.findByRole('alert')).toHaveTextContent('O projeto não foi autorizado.');
     });
   });

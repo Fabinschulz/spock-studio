@@ -1,0 +1,39 @@
+@use '@/shared/styles/abstracts' as *;
+
+// O painel da área escolhida ocupa o que sobra da altura e rola sozinho; a janela nunca rola.
+.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-4) var(--space-5);
+  overflow: auto;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.groupTitle {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+// Os cartões da biblioteca ficam sobre o canvas pontilhado, como as demais áreas de trabalho; o texto corrido e os filtros
+// ficam fora dele, no fundo liso, para não competir com os pontos.
+.canvas {
+  @include dot-canvas;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-4);
+  border: var(--border-width-divider) solid var(--color-border-panel);
+  border-radius: var(--radius-md);
+}

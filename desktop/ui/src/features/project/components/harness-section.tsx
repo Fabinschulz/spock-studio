@@ -1,16 +1,13 @@
 import { componentRequestState, type ComponentRequestItem } from '@/features/configure-project';
-import type { EngineClient } from '@/shared/api';
 import { InlineNotice, StatusChip, PageSection, ResourceView } from '@/shared/components';
-import { useAsyncResource } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import type { HarnessStatus } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
-import { useCallback } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { HARNESS_STATE } from '../domain/harness-state';
+import type { HarnessStatusResource } from '../hooks/use-harness-status';
 import styles from '../project-page.module.scss';
-import { readHarness } from '../service/project-api';
 
 const STATE = HARNESS_STATE;
 
@@ -20,12 +17,7 @@ const KIND_LABEL: Record<string, string> = { agent: 'agente', skill: 'skill', ru
  * Só leitura: mudar componentes é pela jornada Configurar, que planeja, mostra a diferença, pede aprovação e permite
  * reverter.
  */
-export function HarnessSection({ client, projectId }: { client: EngineClient; projectId: string }) {
-  const harness = useAsyncResource(
-    useCallback(() => readHarness(client, projectId), [client, projectId]),
-    { keepPrevious: true }
-  );
-
+export function HarnessSection({ harness }: { harness: HarnessStatusResource }) {
   return (
     <PageSection
       title="Harness aplicado"
