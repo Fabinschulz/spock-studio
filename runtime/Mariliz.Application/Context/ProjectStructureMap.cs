@@ -27,6 +27,30 @@ public sealed record MapSummary(
     int Files, int Imports, int Uses, int Tests, IReadOnlyList<MapLanguage> Unmapped, int DependentsCut, int Commits, int Touches,
     IReadOnlyDictionary<string, int> Links, int Runs, int Reviews, int Releases);
 
+/// <param name="Id">A pasta de primeiro nível, como o índice guarda (<c>src/Loja</c>); <c>.</c> para os arquivos da raiz.</param>
+/// <param name="Unmapped">Arquivos de linguagem de código que nenhum extrator liga: o mapa não vê as relações deles.</param>
+/// <param name="Internal">Relações entre arquivos do próprio módulo.</param>
+public sealed record MapModuleSummary(
+    string Id, int Files, int Unmapped, int Internal, DateTimeOffset? IndexedAt, int Commits, int Violations, int Anchored, int PullRequests);
+
+/// <param name="Count">Quantos pares de arquivos ligam um módulo ao outro por esse tipo de relação.</param>
+public sealed record MapModuleLink(string Source, string Target, string Kind, int Count);
+
+public sealed record MapOverview(IReadOnlyList<MapModuleSummary> Modules, IReadOnlyList<MapModuleLink> Links, int LinksCut);
+
+/// <param name="Degree">Relações do arquivo dentro do módulo e para fora dele.</param>
+public sealed record MapFile(
+    string Path, string Language, DateTimeOffset? IndexedAt, int Degree, bool Test, bool Unmapped, int Commits, int Violations, int Anchored, int PullRequests);
+
+public sealed record MapFileLink(string Source, string Target, string Kind);
+
+/// <param name="File">O arquivo do módulo; <paramref name="Module"/> é o módulo do outro lado, e <paramref name="Direction"/> diz se ele depende (<c>out</c>) ou é dependido (<c>in</c>).</param>
+public sealed record MapExternalLink(string File, string Module, string Kind, string Direction, int Count);
+
+/// <param name="Members">Quantos arquivos o módulo tem; <paramref name="Files"/> traz só os de maior grau quando <paramref name="Truncated"/>.</param>
+public sealed record MapModule(
+    string Module, int Members, bool Truncated, IReadOnlyList<MapFile> Files, IReadOnlyList<MapFileLink> Links, IReadOnlyList<MapExternalLink> External);
+
 /// <summary>
 /// O mapa estrutural do índice (quem importa, usa ou testa quem), consultado pelo motor. Só lê o que o índice já tem: não sincroniza nem
 /// reindexa. O mapa é opcional: sem índice, sem runtime ou com ele fora do ar, a resposta é nula e quem pergunta segue sem ele.
@@ -74,10 +98,43 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
             Count(graph, "runs"), Count(graph, "reviews"), Count(graph, "releases"));
     }
 
+    /// <summary>Os módulos do projeto e o que liga um ao outro. Nulo sem índice, sem runtime ou fora do ar.</summary>
+    public async Task<MapOverview?> OverviewAsync(string projectId, CancellationToken ct)
+    {
+        if (await AskAsync(projectId, "snapshot", [], ct) is not { } graph || graph["modules"] is not JsonArray modules) return null;
+        return new MapOverview(
+            [.. modules.OfType<JsonObject>().Select(ModuleOf).Where(item => item.Id.Length > 0)],
+            [.. Objects(graph, "links").Select(item => new MapModuleLink(item.Text("source"), item.Text("target"), item.Text("kind"), Count(item, "count"))).Where(item => item.Source.Length > 0 && item.Target.Length > 0)],
+            Count(graph, "linksCut"));
+    }
+
+    /// <summary>Os arquivos de um módulo (<c>.</c> é a raiz) e as relações deles. Módulo que o índice não conhece volta sem arquivos.</summary>
+    public async Task<MapModule?> ModuleAsync(string projectId, string module, CancellationToken ct)
+    {
+        if (await AskAsync(projectId, "snapshot", [module], ct) is not { } graph || graph["files"] is not JsonArray files) return null;
+        return new MapModule(
+            module, Count(graph, "members"), graph["truncated"] is JsonValue truncated && truncated.TryGetValue<bool>(out var cut) && cut,
+            [.. files.OfType<JsonObject>().Select(FileOf).Where(item => item.Path.Length > 0)],
+            [.. Objects(graph, "links").Select(item => new MapFileLink(item.Text("source"), item.Text("target"), item.Text("kind"))).Where(item => item.Source.Length > 0 && item.Target.Length > 0)],
+            [.. Objects(graph, "external").Select(item => new MapExternalLink(item.Text("file"), item.Text("module"), item.Text("kind"), item.Text("direction"), Count(item, "count"))).Where(item => item.File.Length > 0 && item.Module.Length > 0)]);
+    }
+
+    private static MapModuleSummary ModuleOf(JsonObject item) =>
+        new(item.Text("id"), Count(item, "files"), Count(item, "unmapped"), Count(item, "internal"), Date(item), Count(item, "commits"), Count(item, "violations"), Count(item, "anchored"), Count(item, "pullRequests"));
+
+    private static MapFile FileOf(JsonObject item) =>
+        new(item.Text("path"), item.Text("language"), Date(item), Count(item, "degree"), Flag(item, "test"), Flag(item, "unmapped"), Count(item, "commits"), Count(item, "violations"), Count(item, "anchored"), Count(item, "pullRequests"));
+
+    private static IEnumerable<JsonObject> Objects(JsonObject node, string name) => node[name] is JsonArray items ? items.OfType<JsonObject>() : [];
+
+    private static bool Flag(JsonObject node, string name) => node[name] is JsonValue value && value.TryGetValue<bool>(out var flag) && flag;
+
+    private static DateTimeOffset? Date(JsonObject node) => DateTimeOffset.TryParse(node.Text("indexedAt"), out var at) ? at : null;
+
     private async Task<JsonObject?> AskAsync(string projectId, string op, IEnumerable<string> paths, CancellationToken ct)
     {
         var wanted = paths.Distinct(StringComparer.Ordinal).Take(MaxPaths).ToList();
-        if (op != "summary" && wanted.Count == 0) return null;
+        if (op is not ("summary" or "snapshot") && wanted.Count == 0) return null;
         var graph = new JsonObject { ["op"] = op };
         if (wanted.Count > 0) graph["paths"] = new JsonArray([.. wanted.Select(path => (JsonNode)JsonValue.Create(path)!)]);
         try

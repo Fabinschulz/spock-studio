@@ -26,6 +26,8 @@ internal sealed class EngineeringRequestHandler(
         ProtocolMethods.EngineeringKnowledgeRefreshStatus => IntegrationJson.Node(KnowledgeRefresh().Status(p.Str("projectId")))!.AsObject(),
         // As contagens do mapa: só leitura do índice, sem ligar a inteligência local.
         ProtocolMethods.EngineeringKnowledgeMap => IntegrationJson.Node(await Map().ReadAsync(p.Str("projectId"), ct))!.AsObject(),
+        // O mapa para a tela (módulos, ou os arquivos de um módulo): só leitura do índice, também sem ligar a inteligência local.
+        ProtocolMethods.EngineeringKnowledgeGraph => IntegrationJson.Node(await Map().GraphAsync(p.Str("projectId"), p.OptionalStr("module"), ct))!.AsObject(),
         ProtocolMethods.EngineeringHarness => IntegrationJson.Node(Harness().Inspect(p.Str("projectId")))!.AsObject(),
         ProtocolMethods.EngineeringCatalog => IntegrationJson.Node(new HarnessCatalogService(harness).Read(p.OptionalStr("projectId")))!.AsObject(),
         ProtocolMethods.EngineeringPolicy => IntegrationJson.Node(AgentPolicyService.Read())!.AsObject(),

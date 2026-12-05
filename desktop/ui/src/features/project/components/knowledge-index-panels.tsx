@@ -1,3 +1,4 @@
+import type { EngineClient } from '@/shared/api';
 import { DetailsDrawer, InlineNotice, PageSection, ResourceView, StatusChip, SurfaceCard } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { KnowledgeExternalSource, KnowledgeMap, KnowledgeMemory, ProjectKnowledge } from '@/shared/schema';
@@ -16,9 +17,11 @@ import {
   lastRefreshText,
   large
 } from '../domain/knowledge-text';
+import type { KnowledgeAreaId } from '../domain/knowledge-areas';
 import type { KnowledgeIndex } from '../hooks/use-knowledge-index';
 import type { RefreshProgress } from '../hooks/use-refresh-progress';
 import styles from '../project-page.module.scss';
+import { BrainExplorer } from './brain/brain-explorer';
 
 interface IndexPanelProps {
   index: KnowledgeIndex;
@@ -136,21 +139,43 @@ function FilesContent({ knowledge }: { knowledge: ProjectKnowledge }) {
   );
 }
 
-/** Só contagens: o que liga arquivo a arquivo vive no índice e chega à IDE pela busca, não passa por esta tela. */
-export function MapPanel({ index }: { index: KnowledgeIndex }) {
+interface MapPanelProps {
+  index: KnowledgeIndex;
+  client: EngineClient;
+  projectId: string;
+  projectName: string;
+  onOpenArea: (area: KnowledgeAreaId) => void;
+}
+
+/** As contagens do mapa e, abaixo delas, a exploração: módulos, arquivos, relações e o que o Spock ancorou em cada um. */
+export function MapPanel({ index, client, projectId, projectName, onOpenArea }: MapPanelProps) {
   return (
     <IndexPanel
       index={index}
       title="Mapa do projeto"
       description="Quem usa quem: as relações entre arquivos, o histórico do git e o que o Spock ancorou."
     >
-      {() => (
+      {(knowledge) => (
         <ResourceView
           resource={index.map}
           loading="Lendo o mapa do projeto…"
           fallbackError="Não foi possível ler o mapa do projeto."
         >
-          {(value) => <StructureMap value={value} />}
+          {(value) => (
+            <>
+              <StructureMap value={value} />
+              {value.state === 'read' ? (
+                <BrainExplorer
+                  client={client}
+                  projectId={projectId}
+                  projectName={projectName}
+                  knowledge={knowledge}
+                  map={value}
+                  onOpenArea={onOpenArea}
+                />
+              ) : null}
+            </>
+          )}
         </ResourceView>
       )}
     </IndexPanel>

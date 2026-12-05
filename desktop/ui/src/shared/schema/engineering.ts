@@ -160,6 +160,67 @@ export const knowledgeMapSchema = z.object({
   })
 });
 
+/** A evidência que o índice guarda por módulo ou por arquivo: quantos commits, violações, execuções ou revisões e pull requests apontam para ele. */
+const mapEvidenceShape = {
+  commits: z.number(),
+  violations: z.number(),
+  anchored: z.number(),
+  pullRequests: z.number()
+};
+
+/**
+ * O mapa que a cena do conhecimento lê, em dois níveis (`engineering.knowledge.graph`). Sem `module` no pedido, `overview` traz os módulos e o que
+ * liga um ao outro; com ele, `module` traz os arquivos e as relações. O outro vem nulo. Só caminhos e contagens: o conteúdo dos arquivos não sai do motor.
+ */
+export const knowledgeGraphSchema = z.object({
+  projectId: z.string(),
+  state: z.enum(['read', 'unavailable', 'notIndexed']),
+  overview: z
+    .object({
+      modules: z.array(
+        z.object({
+          /** A pasta de primeiro nível como o índice a guarda (`src/Loja`); `.` são os arquivos da raiz. */
+          id: z.string(),
+          files: z.number(),
+          /** Arquivos de linguagem de código que nenhum extrator liga: o mapa não vê as relações deles. */
+          unmapped: z.number(),
+          /** Relações entre arquivos do próprio módulo. */
+          internal: z.number(),
+          indexedAt: z.string().nullable(),
+          ...mapEvidenceShape
+        })
+      ),
+      /** Quantos pares de arquivos ligam um módulo ao outro, por tipo de relação (`imports`, `uses`, `tests`). */
+      links: z.array(z.object({ source: z.string(), target: z.string(), kind: z.string(), count: z.number() })),
+      linksCut: z.number()
+    })
+    .nullable(),
+  module: z
+    .object({
+      module: z.string(),
+      /** Quantos arquivos o módulo tem; `files` traz só os de maior grau quando `truncated`. */
+      members: z.number(),
+      truncated: z.boolean(),
+      files: z.array(
+        z.object({
+          path: z.string(),
+          language: z.string(),
+          indexedAt: z.string().nullable(),
+          /** Relações do arquivo dentro do módulo e para fora dele. */
+          degree: z.number(),
+          test: z.boolean(),
+          unmapped: z.boolean(),
+          ...mapEvidenceShape
+        })
+      ),
+      links: z.array(z.object({ source: z.string(), target: z.string(), kind: z.string() })),
+      /** O outro lado de uma relação que sai do módulo: `out` o arquivo depende de `module`, `in` `module` depende do arquivo. */
+      external: z.array(
+        z.object({ file: z.string(), module: z.string(), kind: z.string(), direction: z.string(), count: z.number() })
+      )
+    })
+    .nullable()
+});
 /** Só caminhos e tamanhos: o conteúdo não sai do motor. */
 export const projectKnowledgeSchema = z.object({
   projectId: z.string(),
@@ -337,6 +398,7 @@ export type ProjectKnowledge = z.infer<typeof projectKnowledgeSchema>;
 export type KnowledgeRefresh = z.infer<typeof knowledgeRefreshSchema>;
 export type KnowledgeRefreshStatus = z.infer<typeof knowledgeRefreshStatusSchema>;
 export type KnowledgeMap = z.infer<typeof knowledgeMapSchema>;
+export type KnowledgeGraph = z.infer<typeof knowledgeGraphSchema>;
 
 const harnessStateSchema = z.enum(['intact', 'kept', 'modified', 'outOfScope', 'missing']);
 

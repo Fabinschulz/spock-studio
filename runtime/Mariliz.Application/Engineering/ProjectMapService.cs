@@ -1,4 +1,5 @@
 using Mariliz.Application.Context;
+using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Workspace;
 
@@ -40,6 +41,11 @@ public sealed record ProjectKnowledgeMap(
     int Releases,
     KnowledgeMapHistory History);
 
+/// <param name="State">Como em <see cref="ProjectKnowledgeMap"/>: <c>read</c>, <c>unavailable</c> ou <c>notIndexed</c>.</param>
+/// <param name="Overview">Os módulos e as relações entre eles; só quando nenhum módulo foi pedido.</param>
+/// <param name="Module">Os arquivos do módulo pedido e as relações deles.</param>
+public sealed record ProjectKnowledgeGraph(string ProjectId, string State, MapOverview? Overview, MapModule? Module);
+
 /// <summary>
 /// As contagens do mapa estrutural e do histórico que o índice guarda, para a tela Conhecimento. Só lê: se a inteligência local não está
 /// ligada, responde "unavailable" sem subir o processo Python (abrir a tela não o inicia).
@@ -58,6 +64,28 @@ public sealed class ProjectMapService(WorkspaceAuthorizer workspace, IAiRuntime 
             new KnowledgeMapLinks(Link(summary, "changes"), Link(summary, "violates"), Link(summary, "anchors"), Link(summary, "includes")),
             summary.Runs, summary.Reviews, summary.Releases, new KnowledgeMapHistory(summary.Commits, summary.Touches, head, scan?.ActivityReadAt));
     }
+
+    /// <summary>
+    /// O mapa para a tela, em dois níveis: sem <paramref name="module"/>, os módulos e o que liga um ao outro; com ele, os arquivos do módulo e as
+    /// relações deles. Só lê o índice e, como as contagens, não liga a inteligência local para responder.
+    /// </summary>
+    public async Task<ProjectKnowledgeGraph> GraphAsync(string projectId, string? module, CancellationToken ct)
+    {
+        workspace.RequireRoot(projectId);
+        if (module is not null && !ValidModule(module))
+            throw new EngineException("INVALID_ARGUMENT", "O módulo precisa ser uma pasta do projeto, sem barra invertida nem '..'.");
+        if (runtime.Probe() != "ready") return new ProjectKnowledgeGraph(projectId, KnowledgeMapStates.Unavailable, null, null);
+        if (module is null)
+            return await map.OverviewAsync(projectId, ct) is { } overview
+                ? new ProjectKnowledgeGraph(projectId, KnowledgeMapStates.Read, overview, null)
+                : new ProjectKnowledgeGraph(projectId, KnowledgeMapStates.NotIndexed, null, null);
+        return await map.ModuleAsync(projectId, module, ct) is { } detail
+            ? new ProjectKnowledgeGraph(projectId, KnowledgeMapStates.Read, null, detail)
+            : new ProjectKnowledgeGraph(projectId, KnowledgeMapStates.NotIndexed, null, null);
+    }
+
+    private static bool ValidModule(string module) =>
+        module.Length is > 0 and <= 500 && !module.Contains('\\') && !module.Split('/').Contains("..");
 
     private static int Link(MapSummary summary, string kind) => summary.Links.GetValueOrDefault(kind);
 

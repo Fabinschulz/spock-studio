@@ -1,0 +1,98 @@
+/**
+ * O modelo da exploração do Brain. É da tela: nenhum tipo daqui vem de uma biblioteca de desenho, e nenhum nó existe sem um
+ * registro real por trás (o mapa do índice, o registro aprovado, a biblioteca, as decisões, as fontes externas).
+ */
+
+export type BrainCategory = 'project' | 'module' | 'file' | 'knowledge' | 'shared' | 'decision' | 'external';
+
+/** A ordem em que as categorias aparecem nas listas e nos filtros. */
+export const BRAIN_CATEGORIES: readonly BrainCategory[] = [
+  'project',
+  'module',
+  'file',
+  'knowledge',
+  'shared',
+  'decision',
+  'external'
+];
+
+/** `contains` é estrutura (pasta tem arquivo); `imports`, `uses` e `tests` são relações de código; `anchors` liga conhecimento ao código. */
+export type BrainRelation = 'contains' | 'imports' | 'uses' | 'tests' | 'anchors';
+
+/** As relações de código: quem depende de quem. */
+export const CODE_RELATIONS: readonly BrainRelation[] = ['imports', 'uses', 'tests'];
+
+/**
+ * Como o Spock sabe da ligação. `detected`: um detector leu o código. `declared`: uma pessoa aprovou a âncora. `broken`: a âncora
+ * foi declarada, mas o arquivo mudou ou sumiu. `structure`: só a organização das pastas. Nada aqui é inferido por modelo.
+ */
+export type BrainProof = 'structure' | 'detected' | 'declared' | 'broken';
+
+export interface BrainEvidence {
+  commits: number;
+  violations: number;
+  anchored: number;
+  pullRequests: number;
+}
+
+/** O estado do arquivo no índice, como a leitura do conhecimento o diz. */
+export type BrainFileState = 'indexed' | 'outdated' | 'pending' | 'unknown';
+
+export interface BrainNode {
+  id: string;
+  category: BrainCategory;
+  label: string;
+  /** O caminho (arquivo e módulo) ou o tipo (conhecimento, decisão): o que ajuda a distinguir nós de mesmo nome. */
+  detail: string | null;
+  /** O nó que o contém: o módulo de um arquivo, o projeto de um módulo. Nulo só no projeto. */
+  parentId: string | null;
+  /** Relações de código do nó, como o índice as conta. Zero para o que não é código. */
+  degree: number;
+  evidence: BrainEvidence | null;
+  /** Quando o índice leu o arquivo, ou o módulo pela última vez. */
+  indexedAt: string | null;
+  /** Mudou depois da indexação, ou a âncora do conhecimento já não confere com o arquivo. */
+  outdated: boolean;
+  /** O que o Spock não sabe sobre este nó, dito em palavras. Vazio quando não há lacuna conhecida. */
+  gaps: readonly string[];
+  /** Só para arquivo. */
+  file: { language: string; test: boolean; unmapped: boolean; state: BrainFileState } | null;
+  /** Só para módulo: quantos arquivos tem e quantos a cena trouxe (`shown < members` é o "e mais N"). */
+  module: { members: number; shown: number; internal: number; loaded: boolean } | null;
+  /** Texto do registro (conhecimento, decisão): título é o rótulo, este é o corpo. */
+  text: string | null;
+  /** Fonte e classificação, como o registro as guarda. */
+  origin: string | null;
+}
+
+export interface BrainEdge {
+  id: string;
+  source: string;
+  target: string;
+  kind: BrainRelation;
+  proof: BrainProof;
+  /** Quantos pares de arquivos a aresta resume (módulo com módulo); 1 nas demais. */
+  count: number;
+}
+
+export interface BrainGraph {
+  nodes: readonly BrainNode[];
+  edges: readonly BrainEdge[];
+  /** Pares de módulos que o mapa cortou do resumo, por passar do teto do motor. */
+  linksCut: number;
+  /** A leitura do conhecimento listou todos os arquivos permitidos; se não, o "desatualizado" de um módulo é só dos listados. */
+  filesListedAll: boolean;
+}
+
+export const PROJECT_NODE_ID = 'project';
+
+export const nodeIds = {
+  module: (id: string) => `module:${id}`,
+  file: (path: string) => `file:${path}`,
+  knowledge: (id: string) => `knowledge:${id}`,
+  shared: (id: string) => `shared:${id}`,
+  decision: (id: string) => `decision:${id}`,
+  external: (id: string) => `external:${id}`
+};
+
+export const MODULE_ROOT = '.';

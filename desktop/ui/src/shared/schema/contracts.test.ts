@@ -50,6 +50,8 @@ import engineeringKnowledgeExternal from '@contracts/fixtures/engineering/knowle
 import engineeringMcp from '@contracts/fixtures/engineering/mcp.json';
 import engineeringPolicy from '@contracts/fixtures/engineering/policy.json';
 import engineeringKnowledge from '@contracts/fixtures/engineering/knowledge.json';
+import engineeringKnowledgeGraphModule from '@contracts/fixtures/engineering/knowledge-graph-module.json';
+import engineeringKnowledgeGraphOverview from '@contracts/fixtures/engineering/knowledge-graph-overview.json';
 import engineeringKnowledgeMap from '@contracts/fixtures/engineering/knowledge-map.json';
 import engineeringKnowledgeRefreshStatus from '@contracts/fixtures/engineering/knowledge-refresh-status.json';
 import engineeringKnowledgeRefresh from '@contracts/fixtures/engineering/knowledge-refresh.json';
@@ -193,6 +195,7 @@ import {
   sharedEntryResultSchema,
   sharedListSchema,
   projectKnowledgeSchema,
+  knowledgeGraphSchema,
   knowledgeMapSchema,
   portfolioAnswerSchema,
   portfolioEvidenceSchema,
@@ -439,6 +442,34 @@ describe('contrato do mapa do conhecimento (fixture do motor)', () => {
     expect(parsed.links).toMatchObject({ anchors: 2, includes: 2 });
     expect(parsed.history).toMatchObject({ commits: 2, head: '0123456789' });
     expect(parsed.history.readAt).not.toBeNull();
+  });
+});
+
+describe('contrato do mapa da cena (fixture do motor)', () => {
+  it('a visão geral traz os módulos com evidência e o que liga um ao outro, e nenhum módulo', () => {
+    const parsed = knowledgeGraphSchema.parse(engineeringKnowledgeGraphOverview);
+    expect(parsed.state).toBe('read');
+    expect(parsed.module).toBeNull();
+    expect(parsed.overview?.modules.map((module) => module.id)).toEqual(['src/Loja', 'web/src', 'legado', 'tests']);
+    expect(parsed.overview?.modules[0]).toMatchObject({ files: 2, internal: 1, commits: 2, anchored: 2 });
+    expect(parsed.overview?.modules.find((module) => module.id === 'legado')?.unmapped).toBe(1);
+    expect(parsed.overview?.links).toEqual([{ source: 'tests', target: 'src/Loja', kind: 'tests', count: 1 }]);
+  });
+
+  it('o módulo traz os arquivos por grau, as relações dentro dele e o que chega de fora, e nenhuma visão geral', () => {
+    const parsed = knowledgeGraphSchema.parse(engineeringKnowledgeGraphModule);
+    expect(parsed.overview).toBeNull();
+    expect(parsed.module?.members).toBe(2);
+    expect(parsed.module?.files.map((file) => file.path)).toEqual([
+      'src/Loja/Pedidos/Fechamento.cs',
+      'src/Loja/Frete/Tabela.cs'
+    ]);
+    expect(parsed.module?.links).toEqual([
+      { source: 'src/Loja/Pedidos/Fechamento.cs', target: 'src/Loja/Frete/Tabela.cs', kind: 'uses' }
+    ]);
+    expect(parsed.module?.external).toEqual([
+      { file: 'src/Loja/Pedidos/Fechamento.cs', module: 'tests', kind: 'tests', direction: 'in', count: 1 }
+    ]);
   });
 });
 

@@ -14,10 +14,10 @@
     "touching": { "type": "string", "maxLength": 500, "description": "Um arquivo do projeto: a busca devolve os commits indexados que o tocaram, os mais recentes primeiro, em vez de buscar pelo texto de query." },
     "graph": {
       "type": "object",
-      "description": "Uma pergunta ao mapa estrutural em vez da busca por texto (query segue obrigatório e é ignorado): neighbors devolve de quem cada arquivo depende e quem depende dele, depends devolve do que cada arquivo depende com o hash indexado de cada dependência, summary devolve as contagens do mapa.",
+      "description": "Uma pergunta ao mapa estrutural em vez da busca por texto (query segue obrigatório e é ignorado): neighbors devolve de quem cada arquivo depende e quem depende dele, depends devolve do que cada arquivo depende com o hash indexado de cada dependência, summary devolve as contagens do mapa, snapshot devolve o mapa para a tela (sem paths: os módulos e o que liga um ao outro; com um path, que é o módulo: os arquivos dele e as relações deles).",
       "required": ["op"],
       "properties": {
-        "op": { "enum": ["neighbors", "depends", "summary"] },
+        "op": { "enum": ["neighbors", "depends", "summary", "snapshot"] },
         "paths": {
           "type": "array",
           "maxItems": 100,

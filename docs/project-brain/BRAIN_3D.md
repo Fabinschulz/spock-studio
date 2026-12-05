@@ -1,0 +1,379 @@
+# Project Brain 3D: diagnóstico e proposta de experiência
+
+> **Data:** 2026-12-05. **Base:** `master` `ed5d8de1`. **Estado:** DD-B3D-1 a 4 aprovadas pelo dono em 2026-12-05 como recomendado.
+> B3D-1 (contrato do grafo) feita; as demais etapas ainda não (seção 8).
+>
+> Parte do [Project Brain](README.md) já implementado (PB-1 a PB-7) e conferiu no código o que cada afirmação abaixo sustenta; os
+> arquivos estão citados. Nenhum teste, build nem a tela no aplicativo foi executado nesta etapa.
+
+## 1. Veredito
+
+O Brain tem o que mostrar, e é real: um mapa de arquivos, imports, testes, commits, versões, execuções, revisões e violações de
+arquitetura, mais decisões, conhecimento aprovado e biblioteca compartilhada. **O que falta é o caminho até a tela.** Hoje a
+interface só recebe contagens (`engineering.knowledge.map`); o grafo em si só é consultado por caminho, de dentro do motor
+(revisão de código, busca da IDE, Context Engine). Não existe uma leitura "me dê o mapa".
+
+Por isso a entrega tem duas metades, e a primeira não é visual:
+
+1. **Um contrato de leitura do grafo** (motor), só leitura, derivado do índice que já existe. Sem segunda implementação do Brain.
+2. **A experiência** (interface): modelo, adaptador, layout, renderização 3D, painel, busca e filtros, com uma alternativa
+   acessível sem 3D que já nasce funcionando.
+
+## 2. Diagnóstico (Fase 1)
+
+### 2.1 Onde o Brain mora
+
+| Camada | Arquivos | Papel |
+| --- | --- | --- |
+| Índice por projeto (SQLite, fora do repositório) | `intelligence/knowledge/index.py` | `documents`, `chunks`, `chunks_fts`, `symbols`, `provides`, `edges`, `scopes`. Reconstruível; sem modelo |
+| Extração do mapa | `intelligence/knowledge/structure.py` | Por arquivo: o que oferece (`provides`) e o que procura (`edges`). Só C#, TypeScript/JavaScript, Python, Java e Kotlin |
+| Consulta do mapa | `intelligence/knowledge/graph.py` | Liga `edges` a `provides` na hora da consulta: `neighbors`, `depends`, `around`, `summary` |
+| Ponto de entrada Python | `intelligence/knowledge/lookup.py` | Despacha `graph_op` (`summary`, `depends`, `neighbors`), `around`, `touching`, `releases` |
+| Ponte no motor | `runtime/Mariliz.Application/Context/ProjectStructureMap.cs` | `NeighborsAsync`, `DependsAsync`, `SummaryAsync`. Opcional: sem índice ou sem runtime, devolve nulo |
+| Estado para a tela | `Engineering/ProjectMapService.cs`, `ProjectKnowledgeService.cs` | `engineering.knowledge.map` (contagens) e `engineering.knowledge` (arquivos, estado do índice, decisões, fontes) |
+| Conhecimento aprovado | `Registry/KnowledgeRegistryService.cs`, `KnowledgeEntry.cs` | `knowledge.registry.*`: estado, classificação, âncoras, substituição, atualidade |
+| Biblioteca compartilhada | `Registry/SharedKnowledge*.cs` | `knowledge.shared.*`: promovido entre projetos, por stack |
+| Leitura única do contexto | `Context/ContextEngine*.cs` | Sete intenções, foco por arquivo ou módulo, proveniência, atualidade |
+| Arquitetura | `Analysis/DotnetArchitecture.cs`, `FrontendArchitecture.cs`; `project.architecture` | Projetos .NET com camada e referências; features do front e dependências; achados |
+| Tela | `desktop/ui/src/features/project/` (`knowledge-workspace.tsx`, `knowledge-index-panels.tsx`) | Áreas: arquivos e índice, **mapa do projeto (só números)**, fontes externas, decisões, aprovado, biblioteca, contexto entregue |
+
+### 2.2 O que o grafo guarda de verdade
+
+| Entidade | Origem | Como se liga | Prova |
+| --- | --- | --- | --- |
+| Arquivo | `documents` (caminho, linguagem, módulo, `indexed_at`, hash) | — | Lido do disco |
+| Módulo | `documents.module`: primeira pasta, ou `src/x`, `apps/x`… (`index.py:_module`) | Arquivo → módulo | **Heurística de pasta**, não declaração |
+| `imports`, `uses` | `edges` + `provides`, ligados na consulta | Arquivo → arquivo | Detector por linguagem; na dúvida, não sai |
+| `tests` | Import do teste somado à convenção de nome | Teste → arquivo testado | Detector |
+| Commit | `@activity/<sha>.md` | `touches` → arquivos | Lido do git local, sem autor |
+| Versão (tag) | `@release/` | `includes` → commits | Lido do git |
+| Execução, revisão | `@run/`, `@review/` | `anchors` → arquivos | Registrado pelo Spock |
+| Pull request | integração sincronizada | `changes` → arquivos | Fonte externa |
+| Violação de arquitetura | `@analysis/` | `violates` → arquivos | Análise determinística |
+| Decisão | `@decision/` | Hoje sem aresta no índice | Registrada por pessoa |
+| Conhecimento aprovado | `@knowledge/<id>.md`; âncoras no registro | Entrada → arquivos (no registro, não no índice) | Estado: candidato, válido, superado, invalidado |
+| Conhecimento compartilhado | `@shared/<id>.md`, com tecnologias | Por stack | Promovido por pessoa |
+| Projeto .NET, camada, feature do front | `project.architecture` | Referências e dependências entre features | Análise determinística |
+
+Classificação que já existe no Context Engine: `discovered`, `declared`, `approved`, `integration`, `calculated`, `inferred`,
+`reference`. **Não existe aresta inferida por modelo**: toda aresta do mapa vem de detector. O que é inferido hoje é texto
+proposto por uma IA (candidato do registro, classificação `inferred`).
+
+### 2.3 O que funciona, o que está incompleto
+
+| Capacidade | Estado | Observação |
+| --- | --- | --- |
+| Índice incremental por git, até 10.000 arquivos | Funciona | Medido (PB-2); a tela mostra progresso |
+| Mapa de relações | Funciona, parcial | Cinco linguagens. As demais aparecem em `unmapped` e a tela já diz |
+| Dependentes de arquivo muito usado | Cortado em 200 | `dependentsCut` conta quantos; dito na tela |
+| Histórico do git | Funciona | Sem autor, segredo barrado |
+| Ciclo de vida do conhecimento | Funciona | Candidato nunca entra em contexto |
+| Leitura do grafo pela interface | **Não existe** | Só contagens |
+| Decisão como nó do grafo | **Não existe** | Só contagem; sem âncora em arquivo |
+| Módulo declarado | **Não existe** | Só a heurística de pasta |
+| Banco de dados e integrações como conhecimento | Parcial | Conexão local sem esquema; fonte externa só com contagem |
+| Agentes, skills, workflows, regras | Fora do índice | Vivem no Harness (`engineering.harness*`), que não é conhecimento do índice. Não auditei o catálogo a fundo; ver 3.2 |
+| Bounded contexts, componentes, entidades de domínio | **Não existe** | Nenhum detector. Não serão desenhados |
+| Evolução ao longo do tempo | Parcial | Commits têm data; o índice não guarda série do conhecimento |
+
+### 2.4 Limitações técnicas que moldam a solução
+
+1. **Escala.** Até 10.000 arquivos e 400 arestas por arquivo. Desenhar todos como nós é inviável e inútil: o desenho precisa
+   agregar por módulo e abrir sob demanda.
+2. **A interface não tem WebGL nem biblioteca de grafo.** `desktop/ui/package.json` não traz `three` nem nada parecido. O
+   host é Tauri: WebView2 no Windows (WebGL2 garantido), WebKitGTK no Linux (WebGL pode faltar). **O fallback sem 3D é
+   obrigatório**, não opcional.
+3. **CSP do Tauri:** `script-src 'self'` e `default-src 'self'`. `three` não precisa de `eval`; **workers por `blob:` ficam
+   bloqueados**, então o layout roda na thread principal, com orçamento.
+4. **Teste.** O Vitest roda em jsdom, sem WebGL. O modelo, o adaptador, o layout, a busca e os filtros precisam ser puros e
+   testáveis; só o desenho no canvas se confere no aplicativo de verdade (`reference-teste-app-desktop`).
+5. **Estado do índice.** Pode estar ausente, desligado ou parcial (`unavailable`, `notIndexed`, `partial`). A experiência tem
+   de dizer isso, não esconder.
+6. **Há outro trabalho aberto no mesmo checkout** (`feat/desktop-workspace-regras-assistentes`, Harness, sem commit). A
+   implementação sai de `master` numa branch própria, sem tocar nele.
+
+## 3. Conceito (Fase 2)
+
+**Uma exploração de conhecimento, não um objeto 3D.** O usuário abre o Brain e vê o projeto no centro, os grandes domínios
+em volta, e entra neles. Tudo o que está na tela é um registro real; o que o Spock não sabe aparece como lacuna dita, nunca
+como vazio decorado.
+
+Direção estética, dentro dos tokens existentes (`shared/styles/_tokens.scss`; a cena lê as variáveis CSS em tempo de
+execução, não copia cor):
+
+- Fundo `--color-surface-sunken` (o mesmo do canvas do produto), profundidade por neblina suave na mesma cor.
+- Nós em tons neutros (`--color-text-muted`), com **um** acento (`--color-primary`) para o selecionado e o caminho dele.
+- Cor semântica só onde há semântica: `--tone-warning-fg` para desatualizado, `--tone-danger-fg` para violação de
+  arquitetura, `--tone-info-fg` para fonte externa. Nada de neon, brilho aditivo ou partículas.
+- Tamanho do nó por **grau real** (quantos vizinhos), não por "importância" inventada. Rótulos em `--font-sans`,
+  só no hover, na seleção e nos nós grandes (HTML sobre a cena, não texto 3D).
+- Movimento: entrada em 600 ms (cada grupo aparece do centro), transição de câmera em 400 ms ao selecionar, realce de
+  conexões em 150 ms. **Sem simulação contínua**: o layout converge, congela, e o desenho só renderiza quando algo muda.
+
+### 3.1 Categorias: só as que o domínio sustenta
+
+| Categoria | Nó | Fonte | Entra |
+| --- | --- | --- | --- |
+| Projeto | O projeto | `engineering.knowledge` | Sim: centro |
+| Módulo | Pasta de primeiro nível (e projeto .NET / feature do front quando a análise existe) | `documents.module`, `project.architecture` | Sim |
+| Arquivo | Arquivo indexado | `documents` | Sim, ao expandir o módulo |
+| Camada de arquitetura | Camada de um projeto .NET | `project.architecture` | Sim, quando analisada |
+| Tecnologia | Item do perfil | `engineering.profile` | Sim, ligada aos módulos que a usam só se houver prova; senão, fica no grupo |
+| Decisão | Decisão registrada | `@decision/` | Sim; **sem aresta enquanto não houver âncora** (ver 3.2) |
+| Conhecimento aprovado | Entrada do registro | `knowledge.registry.list` | Sim: com âncoras e estado |
+| Conhecimento compartilhado | Entrada da biblioteca | `knowledge.shared.list` | Sim, por stack |
+| Commit, versão, execução, revisão, PR | Documento do motor | `@activity`, `@release`, `@run`, `@review` | Como evidência do arquivo, **não como nó solto** |
+| Fonte externa | Integração vinculada | `external` de `engineering.knowledge` | Sim, como nó de grupo, sem itens |
+| Agentes, skills, workflows, regras | — | Harness | Fora da primeira entrega (3.2) |
+| Banco, infraestrutura, bounded context, entidade | — | Sem fonte no índice | **Não**. Sem categoria artificial |
+
+### 3.2 O que a primeira entrega deixa de fora, e por quê
+
+- **Harness (agentes, regras, skills).** Não é conhecimento do índice: é configuração do projeto, com catálogo próprio. Pode
+  virar um domínio depois, lendo o catálogo, mas misturá-lo agora faria o Brain mostrar duas coisas diferentes como uma só.
+- **Aresta de decisão.** Decisões não têm âncora em arquivo no índice. Mostrá-las ligadas ao projeto, sem aresta para
+  código, é honesto; ligá-las por palavra-chave seria inferência apresentada como fato.
+- **Pergunta ao Spock sobre a região.** Reaproveita o foco do Context Engine, mas a tela "Perguntar" não foi auditada para
+  receber foco de fora. Entra na fase 6, depois de conferir.
+
+### 3.3 Relações e confiança, sem misturar
+
+| Linha na cena | Significa | Origem |
+| --- | --- | --- |
+| Contínua, tom neutro | Relação **provada por detector** (`imports`, `uses`, `tests`, `touches`) | Determinística |
+| Contínua, `--color-primary` | Ligada à seleção atual | Realce de interação |
+| Contínua, `--tone-danger-fg` | `violates`: viola a regra de camada | Análise determinística |
+| Tracejada | Declarada por pessoa (âncora de conhecimento aprovado) | Registro |
+| Pontilhada, apagada | Âncora **quebrada** (arquivo mudou ou sumiu) | `freshness` do registro |
+| Sem linha, ícone "?" no módulo | **Desconhecido**: linguagem sem extrator, ou corte de dependentes | `unmapped`, `dependentsCut` |
+
+Nenhuma linha representa inferência de modelo, porque nenhuma existe. Quando existir (hoje só o candidato proposto por IA,
+que por regra nem entra em contexto), terá estilo próprio e rótulo "inferido".
+
+## 4. Organização espacial
+
+```text
+                        Conhecimento aprovado ·· Biblioteca
+                                  ╲        ╱
+        Decisões ───────────  [ PROJETO ]  ───────────  Fontes externas
+                                  ╱  │  ╲
+                     Tecnologias   Histórico   Arquitetura (camadas)
+                                     │
+                    ┌────────────────┴──────────────────┐
+                    │  CÓDIGO: módulos → arquivos       │   profundidade = saltos de relação
+                    └───────────────────────────────────┘   a partir do módulo escolhido
+```
+
+- **Centro:** o projeto. **Anel 1:** os domínios (Código, Arquitetura, Decisões, Conhecimento, Histórico, Fontes).
+  **Anel 2:** módulos. **Anel 3:** arquivos de um módulo expandido.
+- **Profundidade (eixo Z)** = distância em saltos de relação do nó selecionado, não "importância". Sem seleção, o Z é zero e a
+  cena é um disco levemente inclinado: legível mesmo parada.
+- **Expandir e recolher:** módulo fechado é um nó com a contagem de arquivos; aberto mostra até 300 arquivos (os de maior grau
+  primeiro) e diz "e mais N". As arestas entre módulos são agregadas, com espessura por quantidade real.
+- **Restaurar a visão** volta à câmera inicial e recolhe tudo.
+
+## 5. Interação
+
+- **Navegação:** girar (arrastar), aproximar (roda), deslocar (arrastar com botão direito ou Shift), centralizar (duplo clique
+  no fundo), restaurar. Teclado: setas movem o foco entre vizinhos, Enter seleciona, `+`/`-` expandem e recolhem, `Esc` limpa,
+  `/` vai à busca. O alvo de foco visível usa `--color-focus`.
+- **Painel contextual** (à direita, do tamanho do `DetailsDrawer`): só o que existe para aquele nó.
+
+| Campo | Fonte | Quando some |
+| --- | --- | --- |
+| Nome e categoria | Nó | Nunca |
+| Descrição | Título e texto de decisão ou conhecimento; para arquivo, caminho, linguagem e módulo | Sem texto, não mostra |
+| Origem | Fonte e classificação (`discovered`, `declared`, `approved`…) | Nunca |
+| Relações / dependências / dependentes | Arestas do mapa, agrupadas por tipo | Nó sem aresta diz "nenhuma relação mapeada" e **por quê**, se a linguagem não tem extrator |
+| Evidências | Commits que tocaram, execuções e revisões ancoradas, conhecimento ancorado | Sem evidência, não mostra |
+| Última atualização | `indexed_at` e data do último commit | Sem dado, não mostra |
+| Impacto | Dependentes diretos e de segundo grau, pelo mapa, com a ressalva "só o que o mapa enxerga" | Sem aresta de entrada |
+| Ações | Copiar caminho; abrir a área do conhecimento (aprovado, decisão); focar na cena | — |
+
+- **Busca:** por nome, caminho, categoria e conteúdo. Nome, caminho e categoria são locais e instantâneos. **Conteúdo reusa a
+  busca do índice** (`retrieval.search`), sem criar uma segunda. Achado destaca o nó e mostra o contexto no painel.
+- **Filtros:** categoria, domínio, tipo de relação, profundidade máxima, "só desatualizados", "só com lacuna". Filtrar esconde
+  e esmaece; **nunca altera os dados**, e o contador diz quantos nós estão visíveis de quantos.
+
+## 6. O Brain como interface de inteligência: indicadores
+
+Cada indicador tem definição, fonte e cálculo. Nenhum percentual de "inteligência", "confiança" ou "maturidade".
+
+| Indicador | Definição | Fonte | Cálculo |
+| --- | --- | --- | --- |
+| Cobertura do índice | Dos arquivos que a IA pode ler, quantos estão no índice | `engineering.knowledge` | `indexed / allowed` (mostra os dois números, não só a razão) |
+| Desatualizados e pendentes | Mudaram ou ainda não entraram | idem | `outdated`, `pending` |
+| Domínios identificados | Quantas categorias da seção 3.1 têm ao menos um nó | Adaptador | Contagem |
+| Relações mapeadas | Arestas provadas entre arquivos | `engineering.knowledge.map` | `imports + uses + tests` |
+| Lacunas declaradas | Linguagens sem extrator, arquivos cortados, dependentes cortados, fontes não autorizadas, candidatos esperando, âncoras quebradas | `unmapped`, `cut`, `dependentsCut`, `external`, registro | Lista, cada uma com sua contagem e o motivo |
+| Última análise | Quando o índice, a arquitetura e o histórico foram lidos | `lastRefresh`, `analyzedAt`, `history.readAt` | Datas |
+
+"Evolução do conhecimento" **não entra na primeira entrega**: o índice não guarda série. Commits têm data, mas isso é a evolução
+do código, não do conhecimento do Spock. Dizer que é a mesma coisa seria inventar.
+
+## 7. Arquitetura técnica
+
+### 7.1 Camadas, e quem depende de quem
+
+```text
+ motor (.NET) + índice (Python)         interface
+ ───────────────────────────────        ──────────────────────────────────────────────
+ engineering.knowledge.graph   ──►  service/ (zod)  ──►  adapter  ──►  BrainGraph (modelo de domínio da tela)
+   (snapshot do índice)                                       │                │
+                                                              │        search · filters · impact · indicators  (puros)
+                                                              ▼                │
+                                                      layout (d3-force-3d, puro) ──► posições
+                                                                               │
+                                                  BrainView ◄── porta BrainRenderer ◄── three (único arquivo que importa three)
+                                                  BrainOutline (DOM, sem 3D) ◄── o mesmo BrainGraph
+                                                  BrainPanel · BrainSearch · BrainFilters (MUI/ui-kit)
+```
+
+- **`BrainGraph` é o modelo da tela**, com tipos próprios (`BrainNode`, `BrainEdge`, `Evidence`), sem nenhum tipo de
+  biblioteca. Todo o resto (busca, filtro, impacto, indicadores) opera nele.
+- **A porta `BrainRenderer`** (`mount`, `setGraph`, `select`, `focus`, `resetCamera`, `dispose`) tem duas implementações
+  possíveis; só a do `three` existe. Trocar de biblioteca é trocar um arquivo.
+- **O 3D carrega sob demanda** (`React.lazy`): quem não abre o Brain não paga o peso do `three`.
+- **A alternativa sem 3D (`BrainOutline`)** é HTML: árvore de domínio → módulo → arquivo e uma tabela de relações do item
+  selecionado, com a mesma busca, os mesmos filtros e o mesmo painel. Ela é a visão para leitor de tela, para
+  `prefers-reduced-motion`, para a máquina sem WebGL e para o teste. Não é um grafo 2D de segunda classe: é a forma mais
+  acessível de ler o mesmo modelo.
+
+### 7.2 Escolha da biblioteca
+
+| Opção | 3D | React 19 + TS | Escala | Controle de LOD e dispose | Acessibilidade | Licença | Veredito |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **`three` direto + `d3-force-3d`** | Sim | Sim (tipos em `@types/three`) | Bom com `InstancedMesh` e `LineSegments` | Total | Nenhuma da biblioteca; o `BrainOutline` cobre | MIT / ISC | **Escolhida** |
+| React Three Fiber + Drei | Sim | v9 para React 19 | Bom | Bom, mas passa por um reconciliador | Idem | MIT | Descartada: acrescenta reconciliador e `drei` para o que uma classe de 400 linhas faz, e prende a cena ao React |
+| `react-force-graph-3d` | Sim | Sim | Bom | Baixo: LOD, agrupamento e realce por tipo viram contorno | Nenhuma | MIT | Descartada: acopla o modelo à biblioteca e esconde o que a seção 3.3 precisa controlar |
+| Sigma.js + graphology | Não | Sim | Excelente (100 mil nós) | Alto | Nenhuma | MIT | Descartada: 2D; o fallback acessível é HTML |
+| Cytoscape.js | Não | Sim | Médio | Alto (nós compostos) | Nenhuma | MIT | Descartada pelo mesmo motivo |
+| D3 completo | Só o layout | Sim | — | — | — | ISC | Só `d3-force-3d`, para o layout |
+
+Duas dependências de runtime novas (`three`, `d3-force-3d`) e uma de tipos (`@types/three`), todas permissivas. O tamanho
+do pacote **não foi medido**: a medição entra na primeira entrega do renderizador, com o número no PR.
+
+### 7.3 Contrato novo no motor
+
+Um método de leitura, `engineering.knowledge.graph`, que devolve o snapshot do grafo para a tela, sem texto de arquivo:
+
+- **Python:** `graph.snapshot(root, project)`, mais um `graph_op="snapshot"` em `lookup.py`. Devolve módulos (com contagem de
+  arquivos e arestas agregadas por tipo), e, para um módulo pedido, os arquivos dele (até 300, por grau) com as arestas
+  internas e as de saída agregadas. **Reusa `_outgoing`**: nenhuma regra de ligação nova.
+- **C#:** `ProjectStructureMap.SnapshotAsync` e `ProjectMapService`, no mesmo molde de `SummaryAsync` (opcional, nulo sem índice);
+  método no `ProtocolMethods`, schema em `contracts/schemas/`, fixture gerada pelo motor e conferida em
+  `KnowledgeScreensContractTests` e `contracts.test.ts`, como as telas PB-6 e PB-7.
+- **Só leitura, sem subir o Python** quando a inteligência local está desligada (responde `unavailable`), igual ao mapa de hoje.
+
+O adaptador junta o snapshot com o que a tela já lê: `engineering.knowledge` (arquivos, estado, decisões, fontes),
+`knowledge.registry.list`, `knowledge.shared.list`, `project.architecture`. Nenhum desses contratos muda.
+
+### 7.4 Limites de desempenho
+
+| Tamanho do projeto | Estratégia |
+| --- | --- |
+| Até 50 módulos | Todos visíveis, todos os rótulos candidatos |
+| 50 a 200 módulos | Rótulo só nos maiores; arestas agregadas por par de módulos |
+| Módulo expandido | Até 300 arquivos por módulo; mais que isso, os de maior grau e "e mais N" |
+| Teto de cena | 1.500 nós e 6.000 arestas visíveis ao mesmo tempo; passou, a cena recolhe o módulo mais antigo aberto e avisa |
+| Layout | Converge em ≤ 300 iterações na thread principal, em fatias de quadro, e congela. Nenhuma simulação contínua |
+| Renderização | Sob demanda: só desenha quando a câmera, a seleção ou o filtro mudam |
+| Memória | `dispose()` de geometrias, materiais e do contexto WebGL ao sair da tela; teste confere que não sobra contexto |
+
+Esses números são o ponto de partida; a validação (seção 8, etapa 5) mede e corrige. Ficam como constantes nomeadas, não
+espalhados.
+
+### 7.5 Acessibilidade e movimento
+
+`prefers-reduced-motion` desliga a entrada animada e a transição de câmera (a mudança é imediata) e abre o `BrainOutline` por
+padrão. Um botão "Ver como lista" alterna sempre. O canvas leva `role="img"` com resumo textual ("Mapa do projeto: 14
+módulos, 1.230 arquivos, 3.100 relações") e **não é o único caminho** para nenhuma ação: tudo o que o canvas faz, o
+`BrainOutline` faz.
+
+## 8. Plano incremental
+
+Uma etapa por PR, a partir de `master`, cada uma com o que mede.
+
+| Etapa | Entrega | Aceite |
+| --- | --- | --- |
+| **B3D-1** Contrato do grafo (**feita**, ver abaixo) | `graph.snapshot`, `SnapshotAsync`, `engineering.knowledge.graph`, schema, fixture, testes de motor e de contrato | Snapshot de um repositório de teste bate com `neighbors`; sem índice, `notIndexed`; Python desligado, `unavailable`, sem subir o processo |
+| **B3D-2** Fundação e visão sem 3D (**feita**, ver 8.2) | `BrainGraph`, adaptador, busca, filtros, impacto, indicadores (puros e testados); `BrainOutline`, painel, busca e filtros na área "Mapa do projeto" | Funciona inteira sem WebGL; axe sem violação; cada indicador testado contra a definição da seção 6 |
+| **B3D-3** Cena 3D | Porta `BrainRenderer` e a implementação com `three`, layout, carregamento sob demanda, `dispose`, `prefers-reduced-motion`, detecção de WebGL | Abre no aplicativo real; tamanho do pacote medido; sem contexto WebGL vazado ao trocar de tela |
+| **B3D-4** Interação | Seleção, realce de relações, expandir e recolher, teclado, busca destacando na cena | Cada ação do canvas tem o equivalente no `BrainOutline` |
+| **B3D-5** Validação | Projeto pequeno, médio e no teto de 10.000 arquivos; quadros por segundo e memória medidos; capturas da tela; WebGL desligado | Números no documento; limitações que restarem escritas |
+| **B3D-6** (depois) Pergunta sobre a região, Harness como domínio, série de evolução | Cada um só depois de decisão e auditoria própria | — |
+
+### 8.1 Estado da B3D-1
+
+`engineering.knowledge.graph` existe, só leitura, sobre o índice (`graph.snapshot` em `intelligence/knowledge/graph.py`, op `snapshot` de
+`ai.knowledge.search.v1`, `ProjectStructureMap.OverviewAsync` e `ModuleAsync`, `ProjectMapService.GraphAsync`). Sem `module` no pedido devolve
+os módulos (arquivos, linguagens sem extrator, relações internas, evidência de commits, violações, execuções ou revisões e pull requests) e o
+que liga um módulo ao outro. Com `module` (`.` é a raiz) devolve os arquivos dele por grau, até 300, as relações entre eles e o que sai ou chega
+de outros módulos. A ligação reusa `_outgoing` e `_incoming`: nenhuma regra nova. Sem inteligência local ligada responde `unavailable` sem subir
+o Python; sem índice, `notIndexed`; módulo com `..`, barra invertida ou acima de 500 caracteres é recusado com `INVALID_ARGUMENT`.
+
+Coberto por `SnapshotTests` (Python, 10 testes), `ProjectMapEndToEndTests` (git e Python de verdade, 4 testes, com as fixtures
+`knowledge-graph-overview.json` e `knowledge-graph-module.json`) e `contracts.test.ts`. O que ficou como estava de propósito:
+
+- O grau de um arquivo conta as relações dentro do módulo e as que saem; as que chegam de fora entram só nos arquivos já escolhidos
+  (os 300 primeiros), então um arquivo muito usado só de fora pode não estar entre eles. O total de arquivos vem sempre em `members`.
+- Um módulo com mais de 2.000 arquivos entra na conta de grau só pelos 2.000 primeiros por caminho.
+- Nenhum tempo foi medido: a medição num projeto de 10.000 arquivos é da B3D-5.
+- Não há ainda decisão, conhecimento aprovado, biblioteca nem arquitetura no mapa: o adaptador da B3D-2 junta o que as outras leituras
+  da tela já trazem.
+
+### 8.2 Estado da B3D-2
+
+O domínio puro vive em `desktop/ui/src/features/project/domain/brain/`: `brain-model` (tipos próprios, sem biblioteca de desenho), `brain-adapter`
+(motor para `BrainGraph`), `brain-graph` (índice e vizinhança), `brain-search`, `brain-filters`, `brain-impact` e `brain-indicators`. A leitura sob
+demanda é `hooks/use-brain-sources.ts` (visão geral e registro, biblioteca e decisões lidos de novo quando o índice muda; módulo lido uma vez ao
+abrir) e a tela é `components/brain/`, dentro da área "Mapa do projeto", abaixo das contagens que já existiam. A lista usa o `TreeView` do produto
+e o painel mostra, por categoria, só o que existe (seção 5).
+
+Decisões de modelo que a seção 3 deixava abertas:
+
+- **Só conhecimento `valid` vira nó.** Candidato espera aprovação (entra nas lacunas); superado e invalidado já não valem.
+- **Âncora:** liga ao arquivo se ele está aberto, senão ao módulo pelo maior prefixo; sem módulo que a contenha, vira lacuna dita no nó, nunca um
+  módulo escolhido no palpite. O `freshness` do registro é por entrada, não por âncora: uma entrada `stale` marca todas as âncoras dela como
+  quebradas e o painel diz "pelo menos um arquivo".
+- **Impacto de segundo grau só entre nós da mesma categoria.** Um arquivo usado por um módulo tem o módulo como dependente direto, mas o mapa não diz
+  qual arquivo do módulo o usa; seguir dali seria palpite.
+- **O "desatualizado" de um módulo vem dos arquivos listados** em `engineering.knowledge`; se a lista foi cortada, o módulo pode ter mais
+  (`BrainGraph.filesListedAll`).
+
+Limitações que ficam, de propósito, para a B3D-4 ou depois:
+
+- A busca é local e só olha o que está aberto; a busca por conteúdo (`retrieval.search`) não entrou. Para achar um arquivo é preciso abrir o módulo.
+- Camadas de arquitetura e tecnologias (3.1) ainda não são nós: dependem de `project.architecture` e do perfil, que a tela do mapa não lê hoje.
+- Uma relação entre arquivos de módulos diferentes aparece como arquivo para módulo (é o que o snapshot dá), nunca arquivo para arquivo.
+- O teto de cena (1.500 nós) só passa a valer com o desenho; a lista DOM não o aplica, e o limite de 300 arquivos por módulo continua.
+
+Coberto por 42 testes de domínio sobre os goldens do motor, e por `brain-explorer.test.tsx` (11 testes: abrir módulo lê uma vez, painel, relação,
+impacto, busca, filtro, falha de uma leitura extra, falha do mapa e axe sem violação).
+
+## 9. Decisões do dono
+
+**Decididas pelo dono em 2026-12-05:** as quatro, como recomendado na tabela abaixo.
+
+| Id | Decisão | Recomendação |
+| --- | --- | --- |
+| DD-B3D-1 | Aceitar `three` e `d3-force-3d` (e `@types/three`) como dependências da interface | Sim. R3F e `react-force-graph-3d` ficam de fora |
+| DD-B3D-2 | Aceitar o método novo de leitura `engineering.knowledge.graph`, só leitura, derivado do índice | Sim. Sem ele não há Brain, só contagens |
+| DD-B3D-3 | Nome e lugar na tela | A área "Mapa do projeto" ganha a exploração, mantendo "Conhecimento" como nome da tela (DD-PB-1). Alternativa: uma área nova "Cérebro do projeto" |
+| DD-B3D-4 | A primeira entrega deixa Harness, pergunta ao Spock e evolução no tempo para a B3D-6 | Sim, pelos motivos da seção 3.2 e da seção 6 |
+
+## 10. Riscos
+
+| Risco | Efeito | Como reduzir |
+| --- | --- | --- |
+| Mapa parcial lido como mapa completo | O usuário acha que "ninguém depende disto" | Lacunas dentro do painel e na cena (seção 3.3); impacto sempre com a ressalva |
+| Módulo por pasta enganar em monorepo | Agrupamento sem sentido | Preferir projeto .NET e feature do front quando a análise existe; dizer a origem do agrupamento |
+| Projeto grande travar a interface | Layout na thread principal | Fatias de quadro, teto de cena, medição na B3D-5 |
+| WebGL ausente (Linux) | Tela vazia | Detecção e `BrainOutline` automático |
+| Efeito sobre conteúdo | Cena bonita, informação pobre | Aceite por ação do painel e do `BrainOutline`, não por captura de tela |
+| Biblioteca vazar para o domínio | Troca cara | `three` importado em um arquivo só; regra de lint e teste de importação |
+
+## 11. O que continua fora
+
+Banco de grafos; aresta ou entidade extraída por modelo; nota numérica de inteligência, confiança ou maturidade; categoria sem
+fonte no índice; simulação contínua; partículas; edição do conhecimento dentro da cena.

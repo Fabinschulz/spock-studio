@@ -102,7 +102,9 @@ class SearchRequest:
 
 RELEASE_MAX_COMMITS = 10
 RELEASE_MATCH = re.compile(r"^[A-Za-z0-9._+-]{0,40}$")
-GRAPH_OPS = ("neighbors", "depends", "summary")
+GRAPH_OPS = ("neighbors", "depends", "summary", "snapshot")
+# Sem caminhos, ``summary`` e ``snapshot`` perguntam pelo projeto inteiro; ``snapshot`` aceita um só: o módulo de que quer os arquivos.
+GRAPH_WHOLE_PROJECT_OPS = ("summary", "snapshot")
 GRAPH_MAX_PATHS = 100
 
 
@@ -247,7 +249,9 @@ def _graph(value: object) -> tuple[str, tuple[str, ...]]:
     op, paths = body.get("op"), body.get("paths", [])
     if op not in GRAPH_OPS:
         raise ContractError("graph.op")
-    if not isinstance(paths, list) or len(paths) > GRAPH_MAX_PATHS or (op != "summary" and not paths):
+    if not isinstance(paths, list) or len(paths) > GRAPH_MAX_PATHS or (op not in GRAPH_WHOLE_PROJECT_OPS and not paths):
+        raise ContractError("graph.paths")
+    if op == "snapshot" and len(paths) > 1:
         raise ContractError("graph.paths")
     for path in paths:
         if not isinstance(path, str) or not path or len(path) > 500 or "\\" in path or ".." in path.split("/"):

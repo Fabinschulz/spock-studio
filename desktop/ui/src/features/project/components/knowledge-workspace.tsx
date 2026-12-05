@@ -41,7 +41,14 @@ export function KnowledgeWorkspace({ client, project }: KnowledgeWorkspaceProps)
       }
     >
       <div className={styles.panel}>
-        <AreaPanel area={area} client={client} projectId={project.projectId} index={index} />
+        <AreaPanel
+          area={area}
+          client={client}
+          projectId={project.projectId}
+          projectName={project.displayName}
+          index={index}
+          onOpenArea={setArea}
+        />
       </div>
     </Workspace>
   );
@@ -51,18 +58,30 @@ function AreaPanel({
   area,
   client,
   projectId,
-  index
+  projectName,
+  index,
+  onOpenArea
 }: {
   area: KnowledgeAreaId;
   client: EngineClient;
   projectId: string;
+  projectName: string;
   index: ReturnType<typeof useKnowledgeIndex>;
+  onOpenArea: (area: KnowledgeAreaId) => void;
 }) {
   switch (area) {
     case 'files':
       return <FilesPanel index={index} />;
     case 'map':
-      return <MapPanel index={index} />;
+      return (
+        <MapPanel
+          index={index}
+          client={client}
+          projectId={projectId}
+          projectName={projectName}
+          onOpenArea={onOpenArea}
+        />
+      );
     case 'external':
       return <ExternalPanel index={index} />;
     case 'decisions':

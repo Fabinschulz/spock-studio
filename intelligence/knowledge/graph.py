@@ -161,7 +161,7 @@ def summary(index_root: str, project_id: str) -> dict:
                     relations[kind] = relations.get(kind, 0) + 1
         unmapped: dict[str, int] = {}
         for path, language in files:
-            name = UNMAPPED_EXTENSIONS.get(path.rsplit(".", 1)[-1].lower()) if language == "text" and "." in path else None
+            name = _unmapped_name(path, language)
             if name:
                 unmapped[name] = unmapped.get(name, 0) + 1
         return {
@@ -177,6 +177,163 @@ def summary(index_root: str, project_id: str) -> dict:
             "reviews": sum(1 for path, _ in documents if path.startswith("@review/")),
             "releases": sum(1 for path, _ in documents if path.startswith("@release/")),
         }
+
+
+def snapshot(index_root: str, project_id: str, module: str | None = None) -> dict:
+    """
+    O mapa inteiro para a tela, em dois níveis. Sem ``module``: os módulos (a pasta de primeiro nível, como o índice os guarda) e o
+    que liga um ao outro. Com ``module``: os arquivos dele e as relações deles, dentro do módulo e para fora. Só lê o índice e liga
+    pelas mesmas regras de ``neighbors``: nenhuma relação nova sai daqui.
+    """
+    file = index._index_file(index_root, project_id)
+    if not file.exists():
+        return _empty_overview() if module is None else _empty_detail(module)
+    with index._session(file) as conn:
+        return _overview(conn) if module is None else _detail(conn, module)
+
+
+# Um módulo com milhares de arquivos não cabe numa cena: a tela recebe os de maior grau e a contagem do total.
+MAX_SNAPSHOT_FILES = 300
+# Quantos arquivos de um módulo entram na conta de grau; o resto só entra na contagem.
+MAX_CONSIDERED = 2000
+MAX_SNAPSHOT_LINKS = 2000
+# Os arquivos da raiz do projeto não têm pasta; a tela precisa de um nome para pedi-los.
+ROOT_MODULE = "."
+_EVIDENCE = {index.TOUCHES: "commits", "violates": "violations", "anchors": "anchored", "changes": "pullRequests"}
+
+
+def _empty_overview() -> dict:
+    return {"module": None, "modules": [], "links": [], "linksCut": 0}
+
+
+def _empty_detail(module: str) -> dict:
+    return {"module": module, "members": 0, "truncated": False, "files": [], "links": [], "external": []}
+
+
+def _module_id(module: str) -> str:
+    return module or ROOT_MODULE
+
+
+def _unmapped_name(path: str, language: str) -> str | None:
+    return UNMAPPED_EXTENSIONS.get(path.rsplit(".", 1)[-1].lower()) if language == "text" and "." in path else None
+
+
+def _evidence(conn: sqlite3.Connection, key: str, where: str = "", params: tuple = ()) -> dict[str, dict[str, int]]:
+    """Quantos commits, violações, execuções ou revisões e pull requests apontam para cada arquivo (``key`` = ``e.target``) ou módulo."""
+    found: dict[str, dict[str, int]] = {}
+    marks = ",".join("?" * len(_EVIDENCE))
+    rows = conn.execute(
+        f"SELECT {key}, e.kind, COUNT(DISTINCT e.source) FROM edges e JOIN documents d ON d.path = e.target "
+        f"WHERE e.kind IN ({marks}) {where} GROUP BY {key}, e.kind",
+        (*_EVIDENCE, *params),
+    )
+    for name, kind, count in rows:
+        found.setdefault(name, {})[_EVIDENCE[kind]] = count
+    return found
+
+
+def _evidence_fields(found: dict[str, int] | None) -> dict[str, int]:
+    return {name: (found or {}).get(name, 0) for name in _EVIDENCE.values()}
+
+
+def _overview(conn: sqlite3.Connection) -> dict:
+    rows = conn.execute("SELECT path, language, module, indexed_at FROM documents WHERE path NOT LIKE '@%'").fetchall()
+    module_of = {path: _module_id(module) for path, _, module, _ in rows}
+    modules: dict[str, dict] = {}
+    for path, language, module, at in rows:
+        entry = modules.setdefault(_module_id(module), {"id": _module_id(module), "files": 0, "unmapped": 0, "internal": 0, "indexedAt": at})
+        entry["files"] += 1
+        entry["unmapped"] += _unmapped_name(path, language) is not None
+        entry["indexedAt"] = max(entry["indexedAt"], at)
+    counts: dict[tuple[str, str, str], int] = {}
+    paths = list(module_of)
+    for start in range(0, len(paths), _BATCH):
+        for source, targets in _outgoing(conn, paths[start : start + _BATCH]).items():
+            for target, kind in targets.items():
+                if target not in module_of:
+                    continue
+                origin, destination = module_of[source], module_of[target]
+                if origin == destination:
+                    modules[origin]["internal"] += 1
+                else:
+                    counts[(origin, destination, kind)] = counts.get((origin, destination, kind), 0) + 1
+    evidence = _evidence(conn, "d.module")
+    for entry in modules.values():
+        module = "" if entry["id"] == ROOT_MODULE else entry["id"]
+        entry.update(_evidence_fields(evidence.get(module)))
+    ordered = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+    return {
+        "module": None,
+        "modules": sorted(modules.values(), key=lambda entry: (-entry["files"], entry["id"])),
+        "links": [{"source": s, "target": t, "kind": kind, "count": count} for (s, t, kind), count in ordered[:MAX_SNAPSHOT_LINKS]],
+        "linksCut": max(0, len(ordered) - MAX_SNAPSHOT_LINKS),
+    }
+
+
+def _detail(conn: sqlite3.Connection, module: str) -> dict:
+    stored = "" if module == ROOT_MODULE else module
+    rows = conn.execute(
+        "SELECT path, language, indexed_at FROM documents WHERE module = ? AND path NOT LIKE '@%' ORDER BY path", (stored,)
+    ).fetchall()
+    if not rows:
+        return _empty_detail(module)
+    considered = [row[0] for row in rows[:MAX_CONSIDERED]]
+    outgoing: dict[str, dict[str, str]] = {}
+    for start in range(0, len(considered), _BATCH):
+        outgoing.update(_outgoing(conn, considered[start : start + _BATCH]))
+    inside = set(considered)
+    degree = {path: 0 for path in considered}
+    for source, targets in outgoing.items():
+        for target in targets:
+            degree[source] += 1
+            if target in inside:
+                degree[target] += 1
+    shown = sorted(considered, key=lambda path: (-degree[path], path))[:MAX_SNAPSHOT_FILES]
+    kept = set(shown)
+    links = [
+        {"source": source, "target": target, "kind": kind}
+        for source in shown for target, kind in sorted(outgoing.get(source, {}).items()) if target in kept
+    ]
+    leaving: dict[tuple[str, str, str, str], int] = {}
+    outside = sorted({target for source in shown for target in outgoing.get(source, {}) if target not in inside})
+    outside_module = {path: _module_id(m) for path, m in _modules_of(conn, outside).items()}
+    for source in shown:
+        for target, kind in outgoing.get(source, {}).items():
+            if target not in inside and target in outside_module:
+                key = (source, outside_module[target], kind, OUT)
+                leaving[key] = leaving.get(key, 0) + 1
+    arriving = {member: {source: kind for source, kind in _incoming(conn, member).items() if source not in inside} for member in shown}
+    origin_module = _modules_of(conn, sorted({source for found in arriving.values() for source in found}))
+    for member, found in arriving.items():
+        for source, kind in found.items():
+            degree[member] += 1
+            key = (member, _module_id(origin_module.get(source, "")), TESTS if is_test_path(source) and not is_test_path(member) else kind, IN)
+            leaving[key] = leaving.get(key, 0) + 1
+    marks = ",".join("?" * len(shown))
+    evidence = _evidence(conn, "e.target", f"AND e.target IN ({marks})", tuple(shown))
+    by_path = {path: (language, at) for path, language, at in rows}
+    files = [
+        {
+            "path": path, "language": by_path[path][0], "indexedAt": by_path[path][1], "degree": degree[path],
+            "test": is_test_path(path), "unmapped": _unmapped_name(path, by_path[path][0]) is not None,
+            **_evidence_fields(evidence.get(path)),
+        }
+        for path in sorted(shown, key=lambda path: (-degree[path], path))
+    ]
+    external = [
+        {"file": file, "module": other, "kind": kind, "direction": direction, "count": count}
+        for (file, other, kind, direction), count in sorted(leaving.items())
+    ]
+    return {"module": module, "members": len(rows), "truncated": len(rows) > len(shown), "files": files, "links": links, "external": external}
+
+
+def _modules_of(conn: sqlite3.Connection, paths: list[str]) -> dict[str, str]:
+    found: dict[str, str] = {}
+    for start in range(0, len(paths), _BATCH):
+        batch = paths[start : start + _BATCH]
+        marks = ",".join("?" * len(batch))
+        found.update({path: module for path, module in conn.execute(f"SELECT path, module FROM documents WHERE path IN ({marks})", batch)})
+    return found
 
 
 def _cut(conn: sqlite3.Connection) -> int:
