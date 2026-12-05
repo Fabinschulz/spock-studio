@@ -423,7 +423,7 @@ A exploração do mapa foi refeita sem mexer em dado nem regra de negócio. O qu
   25 linhas por página; o que a coluna mostra vem do `BrainGraph`.
 - **Duplo clique** num módulo fechado abre os arquivos dele (`moduleToOpen` em `brain-scene.ts`, o mesmo que o botão do painel); a câmera voa até o item
   como antes. Num módulo já aberto só voa: fechar fica no botão do painel, para um duplo clique sem querer não desmontar o que se lia. A porta
-  `BrainRenderer` ganhou `onActivate`. Coberto por teste de domínio e de repasse no canvas; **não conferido ao vivo no aplicativo**.
+  `BrainRenderer` ganhou `onActivate`. Coberto por teste de domínio e de repasse no canvas; conferido no aplicativo (22 para 31 itens ao abrir `.github`; evento `dblclick` disparado por script, porque o CDP não o gera).
 - **Painel do item** acoplado ao lado (em vez de gaveta), com `container queries`: abaixo de 58 rem de largura ele vira sobreposição só no mapa, para o
   desenho não ficar espremido. Recolhe, fecha, e `/` leva ao campo de busca.
 
