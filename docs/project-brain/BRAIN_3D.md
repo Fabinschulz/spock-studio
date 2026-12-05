@@ -297,7 +297,7 @@ Uma etapa por PR, a partir de `master`, cada uma com o que mede.
 | Etapa | Entrega | Aceite |
 | --- | --- | --- |
 | **B3D-1** Contrato do grafo (**feita**, ver abaixo) | `graph.snapshot`, `SnapshotAsync`, `engineering.knowledge.graph`, schema, fixture, testes de motor e de contrato | Snapshot de um repositório de teste bate com `neighbors`; sem índice, `notIndexed`; Python desligado, `unavailable`, sem subir o processo |
-| **B3D-2** Fundação e visão sem 3D | `BrainGraph`, adaptador, busca, filtros, impacto, indicadores (puros e testados); `BrainOutline`, painel, busca e filtros na área "Mapa do projeto" | Funciona inteira sem WebGL; axe sem violação; cada indicador testado contra a definição da seção 6 |
+| **B3D-2** Fundação e visão sem 3D (**feita**, ver 8.2) | `BrainGraph`, adaptador, busca, filtros, impacto, indicadores (puros e testados); `BrainOutline`, painel, busca e filtros na área "Mapa do projeto" | Funciona inteira sem WebGL; axe sem violação; cada indicador testado contra a definição da seção 6 |
 | **B3D-3** Cena 3D | Porta `BrainRenderer` e a implementação com `three`, layout, carregamento sob demanda, `dispose`, `prefers-reduced-motion`, detecção de WebGL | Abre no aplicativo real; tamanho do pacote medido; sem contexto WebGL vazado ao trocar de tela |
 | **B3D-4** Interação | Seleção, realce de relações, expandir e recolher, teclado, busca destacando na cena | Cada ação do canvas tem o equivalente no `BrainOutline` |
 | **B3D-5** Validação | Projeto pequeno, médio e no teto de 10.000 arquivos; quadros por segundo e memória medidos; capturas da tela; WebGL desligado | Números no documento; limitações que restarem escritas |
@@ -312,7 +312,7 @@ que liga um módulo ao outro. Com `module` (`.` é a raiz) devolve os arquivos d
 de outros módulos. A ligação reusa `_outgoing` e `_incoming`: nenhuma regra nova. Sem inteligência local ligada responde `unavailable` sem subir
 o Python; sem índice, `notIndexed`; módulo com `..`, barra invertida ou acima de 500 caracteres é recusado com `INVALID_ARGUMENT`.
 
-Coberto por `SnapshotTests` (Python, 11 testes), `ProjectMapEndToEndTests` (git e Python de verdade, 4 testes, com as fixtures
+Coberto por `SnapshotTests` (Python, 10 testes), `ProjectMapEndToEndTests` (git e Python de verdade, 4 testes, com as fixtures
 `knowledge-graph-overview.json` e `knowledge-graph-module.json`) e `contracts.test.ts`. O que ficou como estava de propósito:
 
 - O grau de um arquivo conta as relações dentro do módulo e as que saem; as que chegam de fora entram só nos arquivos já escolhidos
@@ -321,6 +321,35 @@ Coberto por `SnapshotTests` (Python, 11 testes), `ProjectMapEndToEndTests` (git 
 - Nenhum tempo foi medido: a medição num projeto de 10.000 arquivos é da B3D-5.
 - Não há ainda decisão, conhecimento aprovado, biblioteca nem arquitetura no mapa: o adaptador da B3D-2 junta o que as outras leituras
   da tela já trazem.
+
+### 8.2 Estado da B3D-2
+
+O domínio puro vive em `desktop/ui/src/features/project/domain/brain/`: `brain-model` (tipos próprios, sem biblioteca de desenho), `brain-adapter`
+(motor para `BrainGraph`), `brain-graph` (índice e vizinhança), `brain-search`, `brain-filters`, `brain-impact` e `brain-indicators`. A leitura sob
+demanda é `hooks/use-brain-sources.ts` (visão geral e registro, biblioteca e decisões lidos de novo quando o índice muda; módulo lido uma vez ao
+abrir) e a tela é `components/brain/`, dentro da área "Mapa do projeto", abaixo das contagens que já existiam. A lista usa o `TreeView` do produto
+e o painel mostra, por categoria, só o que existe (seção 5).
+
+Decisões de modelo que a seção 3 deixava abertas:
+
+- **Só conhecimento `valid` vira nó.** Candidato espera aprovação (entra nas lacunas); superado e invalidado já não valem.
+- **Âncora:** liga ao arquivo se ele está aberto, senão ao módulo pelo maior prefixo; sem módulo que a contenha, vira lacuna dita no nó, nunca um
+  módulo escolhido no palpite. O `freshness` do registro é por entrada, não por âncora: uma entrada `stale` marca todas as âncoras dela como
+  quebradas e o painel diz "pelo menos um arquivo".
+- **Impacto de segundo grau só entre nós da mesma categoria.** Um arquivo usado por um módulo tem o módulo como dependente direto, mas o mapa não diz
+  qual arquivo do módulo o usa; seguir dali seria palpite.
+- **O "desatualizado" de um módulo vem dos arquivos listados** em `engineering.knowledge`; se a lista foi cortada, o módulo pode ter mais
+  (`BrainGraph.filesListedAll`).
+
+Limitações que ficam, de propósito, para a B3D-4 ou depois:
+
+- A busca é local e só olha o que está aberto; a busca por conteúdo (`retrieval.search`) não entrou. Para achar um arquivo é preciso abrir o módulo.
+- Camadas de arquitetura e tecnologias (3.1) ainda não são nós: dependem de `project.architecture` e do perfil, que a tela do mapa não lê hoje.
+- Uma relação entre arquivos de módulos diferentes aparece como arquivo para módulo (é o que o snapshot dá), nunca arquivo para arquivo.
+- O teto de cena (1.500 nós) só passa a valer com o desenho; a lista DOM não o aplica, e o limite de 300 arquivos por módulo continua.
+
+Coberto por 42 testes de domínio sobre os goldens do motor, e por `brain-explorer.test.tsx` (11 testes: abrir módulo lê uma vez, painel, relação,
+impacto, busca, filtro, falha de uma leitura extra, falha do mapa e axe sem violação).
 
 ## 9. Decisões do dono
 

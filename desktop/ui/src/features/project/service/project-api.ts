@@ -1,6 +1,7 @@
 import type { EngineClient } from '@/shared/api';
 import {
   agentPolicySchema,
+  decisionListSchema,
   discoverySchema,
   harnessCatalogSchema,
   harnessRevisionsSchema,
@@ -16,6 +17,7 @@ import {
   projectModernizationSchema,
   runsSchema,
   type AgentPolicy,
+  type DecisionSummary,
   type Discovery,
   type HarnessCatalog,
   type HarnessRevisions,
@@ -63,6 +65,12 @@ export function readKnowledgeGraph(client: EngineClient, projectId: string, modu
     module === undefined ? { projectId } : { projectId, module },
     knowledgeGraphSchema
   );
+}
+
+/** As decisões registradas do projeto, só o resumo: o mapa mostra título e texto, não os fatos do dia. */
+export async function readDecisions(client: EngineClient, projectId: string): Promise<DecisionSummary[]> {
+  const { decisions } = await client.request('decision.list', { projectId }, decisionListSchema);
+  return decisions;
 }
 
 /** Só lê o índice: com a inteligência local desligada, o motor responde `unavailable` sem ligá-la. */
