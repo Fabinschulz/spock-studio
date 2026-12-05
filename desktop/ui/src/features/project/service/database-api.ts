@@ -83,3 +83,14 @@ export async function readDatabaseSchema(
   const { schema } = await client.request('database.schema', { projectId, id }, databaseSchemaResponseSchema);
   return schema;
 }
+
+/** O plano que o banco faria para a consulta, sem executá-la. */
+export async function explainDatabase(
+  client: EngineClient,
+  projectId: string,
+  id: string,
+  sql: string
+): Promise<DatabaseQueryResult> {
+  const { query } = await client.request('database.explain', { projectId, id, sql }, databaseQueryResponseSchema);
+  return query;
+}

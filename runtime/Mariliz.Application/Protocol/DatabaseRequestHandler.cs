@@ -22,6 +22,10 @@ internal sealed class DatabaseRequestHandler(DatabaseConnectionService service) 
         {
             ["query"] = IntegrationJson.Node(await service.QueryAsync(p.Str("projectId"), p.Str("id"), p.Str("sql"), ct))
         },
+        ProtocolMethods.DatabaseExplain => new JsonObject
+        {
+            ["query"] = IntegrationJson.Node(await service.ExplainAsync(p.Str("projectId"), p.Str("id"), p.Str("sql"), ct))
+        },
         ProtocolMethods.DatabaseSchema => new JsonObject
         {
             ["schema"] = IntegrationJson.Node(await service.SchemaAsync(p.Str("projectId"), p.Str("id"), ct))

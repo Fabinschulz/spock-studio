@@ -157,8 +157,14 @@ public sealed class DatabaseConnectionService(
         return Overview(projectId);
     }
 
-    /// <summary>Só confere se o endereço responde (ou, no SQLite, se o arquivo existe). Não abre sessão no banco, então não diz se a senha está certa.</summary>
-    public async Task<DatabaseQueryResult> QueryAsync(string projectId, string id, string sql, CancellationToken ct)
+    public Task<DatabaseQueryResult> QueryAsync(string projectId, string id, string sql, CancellationToken ct) =>
+        RunAsync(projectId, id, _ => DatabaseSqlGuard.RequireReadOnly(sql), ct);
+
+    /// <summary>O plano que o banco faria para a consulta, sem executá-la: passa pela mesma guarda de leitura.</summary>
+    public Task<DatabaseQueryResult> ExplainAsync(string projectId, string id, string sql, CancellationToken ct) =>
+        RunAsync(projectId, id, engine => DatabaseExplain.Wrap(engine, DatabaseSqlGuard.RequireReadOnly(sql)), ct);
+
+    private async Task<DatabaseQueryResult> RunAsync(string projectId, string id, Func<string, string> prepare, CancellationToken ct)
     {
         if (sqlReader is null) throw DatabaseErrors.Invalid("Consultas pela tela não estão disponíveis nesta versão do motor.");
         var (connection, password, maxRows, root) = ResolveSqlTarget(projectId, id);
@@ -167,7 +173,7 @@ public sealed class DatabaseConnectionService(
         timeout.CancelAfter(TimeSpan.FromSeconds(QueryTimeoutSeconds));
         try
         {
-            return await sqlReader.QueryAsync(connection, password, root, DatabaseSqlGuard.RequireReadOnly(sql), limit, timeout.Token);
+            return await sqlReader.QueryAsync(connection, password, root, prepare(connection.Engine), limit, timeout.Token);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {

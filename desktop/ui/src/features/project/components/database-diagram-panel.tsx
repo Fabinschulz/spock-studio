@@ -1,10 +1,11 @@
-import { EmptyState, InlineNotice, SurfaceCard } from '@/shared/components';
+import { EmptyState, FilterChip, FilterChipRow, InlineNotice, SurfaceCard } from '@/shared/components';
 import type { DatabaseSchemaResult, DatabaseView } from '@/shared/schema';
 import { cn } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import { foreignKeysOf, neighborsOf } from '../domain/database-sql';
+import { ErMap } from './er-map';
 import { NoDatabase } from './no-database';
 import styles from './database-studio.module.scss';
 
@@ -28,6 +29,7 @@ export function DatabaseDiagramPanel({
   onRefresh
 }: DatabaseDiagramPanelProps) {
   const [focus, setFocus] = useState<string | null>(null);
+  const [view, setView] = useState<'map' | 'cards'>('map');
 
   if (!selected) return <NoDatabase onConfigure={onConfigure} />;
   if (!selected.configured) {
@@ -44,6 +46,12 @@ export function DatabaseDiagramPanel({
         <Button type="button" variant="contained" disabled={schemaBusy} onClick={onRefresh}>
           {schemaBusy ? 'Lendo esquema…' : 'Atualizar diagrama'}
         </Button>
+        {tables.length > 0 ? (
+          <FilterChipRow aria-label="Forma do diagrama">
+            <FilterChip label="Mapa" selected={view === 'map'} onClick={() => setView('map')} />
+            <FilterChip label="Cartões" selected={view === 'cards'} onClick={() => setView('cards')} />
+          </FilterChipRow>
+        ) : null}
         {schema ? (
           <span className={styles.hint}>
             {tables.length} tabelas · {schema.relations.length} relações
@@ -52,7 +60,8 @@ export function DatabaseDiagramPanel({
       </div>
       {schemaError ? <InlineNotice tone="danger">{schemaError}</InlineNotice> : null}
       {tables.length === 0 && !schemaBusy ? <EmptyState>Nenhuma tabela encontrada neste banco.</EmptyState> : null}
-      {tables.length > 0 ? (
+      {schema && tables.length > 0 && view === 'map' ? <ErMap schema={schema} /> : null}
+      {tables.length > 0 && view === 'cards' ? (
         <div className={styles.erGrid}>
           {tables.map((table) => (
             <SurfaceCard

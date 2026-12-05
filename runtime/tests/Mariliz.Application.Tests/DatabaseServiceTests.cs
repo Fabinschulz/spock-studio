@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Databases;
+using Mariliz.Application.Execution;
 using Mariliz.Application.Harness;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Protocol;
@@ -448,6 +449,89 @@ public sealed class DatabaseServiceTests : IDisposable
         var table = Assert.Single(schema.Tables);
         Assert.Equal("items", table.Name);
         Assert.Contains(table.Columns, column => column is { Name: "name", PrimaryKey: false });
+    }
+
+    private async Task SqliteWithOrdersAsync()
+    {
+        Directory.CreateDirectory(Path.Combine(_project.Root, "db"));
+        var file = Path.Combine(_project.Root, "db", "dev.sqlite");
+        await using (var connection = new SqliteConnection($"Data Source={file}"))
+        {
+            await connection.OpenAsync();
+            var command = connection.CreateCommand();
+            command.CommandText = """
+                CREATE TABLE customers (id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE);
+                CREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL REFERENCES customers(id), status TEXT);
+                CREATE INDEX ix_orders_customer_status ON orders (customer_id, status);
+                INSERT INTO customers (email) VALUES ('a@x'), ('b@x');
+                INSERT INTO orders (customer_id, status) VALUES (1, 'open'), (1, 'paid'), (2, 'open');
+                """;
+            await command.ExecuteNonQueryAsync();
+        }
+
+        _project.Write(HarnessNaming.Spock.Declaration,
+            $"schema: 1\nproject:\n  id: {Stable}\n  name: loja\nimplementationModel: mariliz\naiEnvironment: claude-code\ndatabases:\n- id: local\n  engine: sqlite\n  path: db/dev.sqlite\n");
+        Service().Save(_projectId, Sqlite("db/dev.sqlite"));
+    }
+
+    [Fact]
+    public async Task O_esquema_traz_indices_na_ordem_das_colunas_e_a_contagem_de_linhas()
+    {
+        await SqliteWithOrdersAsync();
+
+        var schema = await Service().SchemaAsync(_projectId, "local", CancellationToken.None);
+
+        Assert.Equal(2, schema.Tables.Single(table => table.Name == "customers").RowEstimate);
+        Assert.Equal(3, schema.Tables.Single(table => table.Name == "orders").RowEstimate);
+        var composite = schema.Indexes.Single(index => index.Name == "ix_orders_customer_status");
+        Assert.Equal(["customer_id", "status"], composite.Columns);
+        Assert.Equal("orders", composite.Table);
+        Assert.False(composite.Unique);
+        Assert.Contains(schema.Indexes, index => index is { Table: "customers", Unique: true, Primary: false } && index.Columns.SequenceEqual(["email"]));
+        Assert.Contains(schema.Relations, relation => relation is { FromTable: "orders", ToTable: "customers" });
+    }
+
+    [Fact]
+    public async Task O_plano_mostra_o_uso_do_indice_sem_executar_a_consulta()
+    {
+        await SqliteWithOrdersAsync();
+
+        var plan = await Service().ExplainAsync(_projectId, "local", "SELECT * FROM orders WHERE customer_id = 1", CancellationToken.None);
+
+        Assert.Contains(plan.Rows, row => row.Any(cell => cell?.ToString()?.Contains("ix_orders_customer_status", StringComparison.Ordinal) == true));
+    }
+
+    [Theory]
+    [InlineData("DELETE FROM orders")]
+    [InlineData("SELECT 1; DROP TABLE orders")]
+    [InlineData("")]
+    public async Task O_plano_passa_pela_mesma_guarda_de_leitura(string sql)
+    {
+        await SqliteWithOrdersAsync();
+
+        var failure = await Assert.ThrowsAsync<EngineException>(() => Service().ExplainAsync(_projectId, "local", sql, CancellationToken.None));
+
+        Assert.Equal("DATABASE_INVALID", failure.Code);
+    }
+
+    [Theory]
+    [InlineData("postgres", "EXPLAIN SELECT 1")]
+    [InlineData("mysql", "EXPLAIN SELECT 1")]
+    [InlineData("mariadb", "EXPLAIN SELECT 1")]
+    [InlineData("sqlite", "EXPLAIN QUERY PLAN SELECT 1")]
+    public void O_plano_nunca_usa_a_variante_que_executa(string engine, string expected)
+    {
+        Assert.Equal(expected, DatabaseExplain.Wrap(engine, "SELECT 1"));
+        Assert.DoesNotContain("ANALYZE", DatabaseExplain.Wrap(engine, "SELECT 1"), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void O_plano_do_sql_server_diz_que_ainda_nao_existe()
+    {
+        var failure = Assert.Throws<EngineException>(() => DatabaseExplain.Wrap("sqlserver", "SELECT 1"));
+
+        Assert.Equal("DATABASE_INVALID", failure.Code);
+        Assert.Contains("SQL Server", failure.Message);
     }
 
     [Fact]

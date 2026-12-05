@@ -180,6 +180,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "database.check",
     "database.query",
     "database.schema",
+    "database.explain",
     "permission.rule.list",
     "permission.rule.add",
     "permission.rule.revoke",

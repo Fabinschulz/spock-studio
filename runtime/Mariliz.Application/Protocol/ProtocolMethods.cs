@@ -179,6 +179,7 @@ public static class ProtocolMethods
     public const string DatabaseCheck = "database.check";
     public const string DatabaseQuery = "database.query";
     public const string DatabaseSchema = "database.schema";
+    public const string DatabaseExplain = "database.explain";
 
     public const string PermissionRuleList = "permission.rule.list";
     public const string PermissionRuleAdd = "permission.rule.add";
@@ -299,7 +300,7 @@ public static class ProtocolMethods
 
     public static readonly IReadOnlyList<string> Boot = [BootStart, BootProject, BootResume, BootList, BootDetail, BootCapabilities];
 
-    public static readonly IReadOnlyList<string> Database = [DatabaseList, DatabaseSave, DatabaseRemove, DatabaseCheck, DatabaseQuery, DatabaseSchema];
+    public static readonly IReadOnlyList<string> Database = [DatabaseList, DatabaseSave, DatabaseRemove, DatabaseCheck, DatabaseQuery, DatabaseSchema, DatabaseExplain];
 
     // Só a interface chama: nenhum destes entra no catálogo do Boot nem no MCP, para que agente nenhum crie a regra que o dispensa.
     public static readonly IReadOnlyList<string> Permission = [PermissionRuleList, PermissionRuleAdd, PermissionRuleRevoke];

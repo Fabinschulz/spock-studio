@@ -80,9 +80,29 @@ const databaseSchemaResultSchema = z.object({
   tables: z.array(
     z.object({
       name: z.string(),
-      columns: z.array(databaseSchemaColumnSchema)
+      columns: z.array(databaseSchemaColumnSchema),
+      /** Segundo a estatística do banco; nulo quando ele não informa. */
+      rowEstimate: z
+        .number()
+        .nullish()
+        .transform((value) => value ?? null),
+      sizeBytes: z
+        .number()
+        .nullish()
+        .transform((value) => value ?? null)
     })
   ),
+  indexes: z
+    .array(
+      z.object({
+        table: z.string(),
+        name: z.string(),
+        columns: z.array(z.string()),
+        unique: z.boolean(),
+        primary: z.boolean()
+      })
+    )
+    .default([]),
   relations: z.array(
     z.object({
       fromTable: z.string(),
@@ -103,3 +123,5 @@ export type DatabaseSaved = z.infer<typeof databaseSavedSchema>;
 export type DatabaseCheck = z.infer<typeof databaseCheckSchema>['check'];
 export type DatabaseQueryResult = z.infer<typeof databaseQueryResultSchema>;
 export type DatabaseSchemaResult = z.infer<typeof databaseSchemaResultSchema>;
+export type DatabaseSchemaTable = DatabaseSchemaResult['tables'][number];
+export type DatabaseSchemaIndex = DatabaseSchemaResult['indexes'][number];

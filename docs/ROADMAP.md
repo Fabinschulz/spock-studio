@@ -148,8 +148,15 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **Hub de Banco de dados**: virou tela própria do Projeto (antes era uma aba de Regras e assistentes). O explorador lista
   as tabelas do banco ativo, com filtro, e um clique abre as primeiras 100 linhas; a consulta executa com Ctrl + Enter,
   guarda as últimas 15 e copia o resultado como CSV; o diagrama marca chaves estrangeiras e realça as tabelas ligadas.
-  Falta o que exige o motor: índices, planos de execução (`EXPLAIN`), tamanho das tabelas, consultas salvas por projeto,
-  desenho das relações com linhas, e conferir com um banco real (os testes usam o motor simulado).
+  Onda para DBA: a aba Estrutura mostra por tabela as colunas, as chaves, os índices, o tamanho e a estimativa de
+  linhas (o `database.schema` passou a trazer `indexes`, `rowEstimate` e `sizeBytes`; se o motor negar a leitura das
+  estatísticas, o esquema volta sem elas); "Ver plano" chama `database.explain`, que roda `EXPLAIN` sem `ANALYZE` e
+  portanto não executa a consulta; as consultas salvas ficam por projeto, no `localStorage` deste computador; o diagrama
+  ganhou o mapa em SVG com uma curva por chave estrangeira, ao lado dos cartões.
+  Falta: o plano para SQL Server (a mensagem já diz que não há), conferir os caminhos de Postgres, MySQL/MariaDB e SQL
+  Server contra servidores reais (só o SQLite foi exercitado de verdade; o SQL de índices e estatísticas dos outros
+  está escrito, mas não foi executado), levar as consultas salvas para a pasta de dados se um dia precisarem
+  acompanhar a pessoa entre máquinas, e posicionar o mapa à mão para esquemas grandes.
 - **Medição**: a listagem de execuções lê o diário inteiro de cada uma.
 - **Adiados**: sincronização agendada, MCP de terceiros no plano do Harness, assistente de engenharia, modo de
   diagnóstico, leitura de `.specs`, coluna "conferido pelo Spock", Azure DevOps, mapa de etapas, escrita em GitHub e Jira,
