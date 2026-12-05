@@ -52,6 +52,13 @@ import engineeringPolicy from '@contracts/fixtures/engineering/policy.json';
 import engineeringKnowledge from '@contracts/fixtures/engineering/knowledge.json';
 import engineeringKnowledgeRefreshStatus from '@contracts/fixtures/engineering/knowledge-refresh-status.json';
 import engineeringKnowledgeRefresh from '@contracts/fixtures/engineering/knowledge-refresh.json';
+import knowledgeRegistryEntry from '@contracts/fixtures/engineering/knowledge-registry-entry.json';
+import knowledgeRegistryList from '@contracts/fixtures/engineering/knowledge-registry-list.json';
+import knowledgeSharedCheck from '@contracts/fixtures/engineering/knowledge-shared-check.json';
+import knowledgeSharedConsumptionClosed from '@contracts/fixtures/engineering/knowledge-shared-consumption-closed.json';
+import knowledgeSharedConsumption from '@contracts/fixtures/engineering/knowledge-shared-consumption.json';
+import knowledgeSharedEntry from '@contracts/fixtures/engineering/knowledge-shared-entry.json';
+import knowledgeSharedList from '@contracts/fixtures/engineering/knowledge-shared-list.json';
 import engineeringArchitecture from '@contracts/fixtures/engineering/architecture.json';
 import engineeringModernization from '@contracts/fixtures/engineering/modernization.json';
 import engineeringRevisions from '@contracts/fixtures/engineering/revisions.json';
@@ -168,6 +175,12 @@ import {
   projectModernizationSchema,
   knowledgeRefreshSchema,
   knowledgeRefreshStatusSchema,
+  knowledgeRegistryEntrySchema,
+  knowledgeRegistryListSchema,
+  sharedCheckSchema,
+  sharedConsumptionSchema,
+  sharedEntryResultSchema,
+  sharedListSchema,
   projectKnowledgeSchema,
   portfolioAnswerSchema,
   portfolioEvidenceSchema,
@@ -1442,5 +1455,65 @@ describe('contrato das regras "sempre permitir" (fixtures do motor)', () => {
     expect(parsed.ruleIds).toEqual(['rul-0123456789ab']);
     expect(parsed.actionIds).toEqual(['act-decisao-impacto']);
     expect(approvalAutoGrantedDataSchema.safeParse({ ...autoGrantedFixture, ruleIds: [] }).success).toBe(false);
+  });
+});
+
+describe('registro de conhecimento e biblioteca compartilhada', () => {
+  it('a lista do registro traz os quatro estados que a tela revisa e a atualidade de cada um', () => {
+    const { entries } = knowledgeRegistryListSchema.parse(knowledgeRegistryList);
+    expect(new Set(entries.map((entry) => entry.state))).toEqual(
+      new Set(['candidate', 'valid', 'superseded', 'invalidated'])
+    );
+    expect(entries.find((entry) => entry.state === 'superseded')?.supersededBy).not.toBeNull();
+    expect(entries.find((entry) => entry.supersedes)?.state).toBe('valid');
+    expect(new Set(entries.map((entry) => entry.freshness))).toEqual(new Set(['fresh', 'stale', 'anchor_missing']));
+    expect(entries.find((entry) => entry.state === 'candidate')?.conflictsWith).toHaveLength(1);
+    expect(entries.find((entry) => entry.state === 'invalidated')?.decisionNote).toBe('O módulo foi reescrito.');
+  });
+
+  it('a resposta de uma decisão traz o registro sem a atualidade', () => {
+    const { entry } = knowledgeRegistryEntrySchema.parse(knowledgeRegistryEntry);
+    expect(entry.state).toBe('candidate');
+    expect('freshness' in entry).toBe(false);
+    expect(
+      knowledgeRegistryEntrySchema.safeParse({ entry: { ...entry, anchors: [{ path: 'src/a.cs' }] } }).success
+    ).toBe(false);
+  });
+
+  it('a conferência da promoção devolve todos os achados de uma vez, com o trecho para destacar', () => {
+    const { findings } = sharedCheckSchema.parse(knowledgeSharedCheck);
+    expect(findings.map((finding) => finding.code)).toEqual(['project-name', 'anchor', 'stack']);
+    expect(findings[0]).toMatchObject({ field: 'whatIs', match: 'acme-orders' });
+    expect(
+      sharedCheckSchema.parse({ findings: [{ code: 'secret', field: 'problem', message: 'x', match: null }] })
+        .findings[0]!.match
+    ).toBeNull();
+  });
+
+  it('a biblioteca lista o nome do projeto de origem e o estado do registro dele ao lado do conhecimento', () => {
+    const { entries } = sharedListSchema.parse(knowledgeSharedList);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      state: 'active',
+      sourceProject: 'Projeto de exemplo',
+      sourceState: 'valid',
+      technologies: ['dotnet']
+    });
+    expect(sharedListSchema.safeParse({ entries: [{ ...entries[0], sourceProject: undefined }] }).success).toBe(false);
+  });
+
+  it('a promoção devolve o conhecimento sem o nome do projeto de origem', () => {
+    const { entry } = sharedEntryResultSchema.parse(knowledgeSharedEntry);
+    expect(entry.demotedAt).toBeNull();
+    expect('sourceProject' in entry).toBe(false);
+  });
+
+  it('o consumo nasce fechado, e ligado conta quantos conhecimentos valem para as stacks do projeto', () => {
+    expect(sharedConsumptionSchema.parse(knowledgeSharedConsumptionClosed).consumption.enabled).toBe(false);
+    expect(sharedConsumptionSchema.parse(knowledgeSharedConsumption).consumption).toEqual({
+      enabled: true,
+      stacks: ['dotnet'],
+      available: 1
+    });
   });
 });

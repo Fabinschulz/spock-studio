@@ -1,0 +1,24 @@
+{
+  "entries": [
+    {
+      "id": "sk-000000000001",
+      "kind": "pattern",
+      "title": "Fila para absorver picos",
+      "whatIs": "Uma fila que absorve picos antes do processamento.",
+      "problem": "O processamento sofre quando a chegada é irregular.",
+      "whenToUse": "Quando a chegada de trabalho é irregular.",
+      "whenToAvoid": "Quando cada pedido precisa de resposta imediata.",
+      "technologies": [
+        "dotnet"
+      ],
+      "state": "active",
+      "sourceProjectId": "p-000000000001",
+      "sourceEntryId": "kn-000000000002",
+      "promotedAt": "2026-11-10T12:15:00+00:00",
+      "demotedAt": null,
+      "note": null,
+      "sourceProject": "Projeto de exemplo",
+      "sourceState": "valid"
+    }
+  ]
+}
