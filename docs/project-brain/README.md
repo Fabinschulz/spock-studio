@@ -780,7 +780,7 @@ vizinho de um primeiro lugar errado tirou a resposta certa do topo. Só o par te
 de um para um. O aceite "com e sem o canal" está medido, mas com 12 perguntas num projeto: a dependência "dataset
 ampliado" continua aberta.
 
-Segunda entrega feita, sem o foco por módulo (a cargo de outra frente). O motor passou a consumir o mapa pelo mesmo
+Segunda entrega feita; o foco por módulo veio na segunda entrega da PB-5 (seção 4.7, campo `around`). O motor passou a consumir o mapa pelo mesmo
 `ai.knowledge.search.v1`, que ganhou um modo `graph` (operações `neighbors`, `depends` e `summary`), então o
 `IKnowledgeSearchRuntime` não ganhou método e quem não conhece o modo recebe o resultado de antes:
 
@@ -804,7 +804,8 @@ linha de base; `spock-relations.json` com recall 1,0 e precisão 0,9762, iguais 
 lacunas conhecidas já saem). A busca faz agora uma consulta `depends` a mais por pedido que devolve trechos, e o `summary` que a tela lê leva cerca de
 180 ms nesse índice (três medições, 177 a 184 ms; só nesta máquina). Falta:
 
-- O foco por módulo, que continua aberto.
+- O foco por módulo está entregue (segunda entrega da PB-5, seção `relations` do pacote); só o foco numa pasta inteira de
+  projeto grande segue limitado, pelo teto de 200 membros e 24 relações.
 - O que as regras de hoje não provam: nome totalmente qualificado em C# sem `using`, alias do `tsconfig` (`@contracts`),
   `vi.mock`, `global using` fora do arquivo que o declara; arestas para pacotes (npm, NuGet) não são guardadas; um arquivo
   usado pelo projeto inteiro mostra só os primeiros 200 dependentes.
