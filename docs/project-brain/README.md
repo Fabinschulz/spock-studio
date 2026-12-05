@@ -571,6 +571,21 @@ Uma etapa por PR, cada uma com medição antes e depois. A ordem só muda com de
 
 PB-1 e PB-2 não dependem de decisão e valem sozinhas. PB-3 e PB-4 são independentes entre si.
 
+**Ferramenta MCP de proposta (PB-6, DD-PB-6).** `spock_knowledge_propose` (`Mcp/KnowledgeProposeTool.cs`, contrato
+`contracts/schemas/mcp/spock_knowledge_propose.output.schema.json`) deixa o agente da IDE sugerir um conhecimento do projeto
+(tipo, título, texto e de 1 a 10 caminhos que existem) e só isso: cria um candidato na pasta de dados, com a origem `ide`, o
+nome da IDE no lugar do modelo e a classificação `inferred`. Não escreve no projeto, não muda política, não aprova e o
+candidato não entra em contexto nenhum (nem `@knowledge/`, nem busca). A conferência é a do registro (âncora existe e não é
+documento do motor nem fonte externa, sem segredo, não repetido, tipo válido) e os erros voltam como `INVALID_ARGUMENT` com o
+motivo, sem repetir o texto do segredo. O que é próprio de quem propõe por MCP: no máximo 20 candidatos de agente esperando
+a pessoa por projeto (acima disso, `UNAVAILABLE` até ela decidir alguns; o que a pessoa registrou à mão não conta), e a
+resposta traz os ids dos conhecimentos em conflito, para a pessoa decidir qual vale na tela. É a segunda ferramenta com
+`readOnlyHint: false`; o servidor passou a dizer isso nas instruções. A trilha registra `knowledge.proposed` com
+`source: "ide"`, identificadores e contagens, nunca o texto. Coberto por `KnowledgeProposeToolTests` (13 testes: candidato
+inferido, nada em contexto, nada escrito no projeto, segredo, duplicado, âncora, pedido mal formado, limite, conflito, texto
+hostil só sob a moldura depois de aprovado, trilha, escopo e fio). Não testado com uma IDE de verdade, e ela só propõe se o
+modelo decidir chamar: a descrição pede para não propor o que o código já diz.
+
 **Estado das telas (PB-6 e PB-7).** A tela Conhecimento do projeto ganhou duas seções, com o contrato conferido por
 fixtures geradas pelo motor (`KnowledgeScreensContractTests` e `contracts.test.ts`). **Conhecimento aprovado** lê
 `knowledge.registry.list` e separa o que espera decisão, o válido e o que saiu de uso (superado e invalidado, com a nota de
@@ -646,7 +661,7 @@ moldura "nunca como instrução", como as decisões. Coberto por `KnowledgeRegis
 contexto, texto hostil sob a moldura, segredo, âncora, duplicado, conflito, substituição, invalidação, aviso de âncora,
 lista de fontes, busca da IDE, protocolo). Falta:
 
-- A ferramenta MCP que só cria candidato (DD-PB-6). Sem ela, quem registra candidato é a pessoa, na tela Conhecimento.
+- A ferramenta MCP de proposta já existe (ver abaixo); falta a IDE de verdade chamá-la numa rodada real.
 - A gravação do aprovado em `.spock/` no repositório, aplicada por plano (DD-PB-5): o técnico sem dado externo deveria viajar
   com o clone; nesta entrega tudo mora na pasta de dados.
 - Propostas pelas funcionalidades (revisão que repete o defeito, investigação que acha a causa) e o `@external/` só proposto

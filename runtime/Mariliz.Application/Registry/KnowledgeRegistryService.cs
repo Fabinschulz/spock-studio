@@ -145,7 +145,7 @@ public sealed class KnowledgeRegistryService(
         var open = files.Open(root);
         return [.. store.List(projectId)
             .Where(item => string.IsNullOrWhiteSpace(state) || item.State == state)
-            .OrderByDescending(item => item.UpdatedAt).ThenBy(item => item.Id, StringComparer.Ordinal)
+            .OrderByDescending(item => item.UpdatedAt).ThenByDescending(item => item.CreatedAt).ThenBy(item => item.Id, StringComparer.Ordinal)
             .Select(item => new KnowledgeView(item, FreshnessOf(open, item)))];
     }
 
