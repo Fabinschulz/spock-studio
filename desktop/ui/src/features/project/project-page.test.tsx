@@ -236,10 +236,18 @@ describe('Projeto · visão geral', () => {
 });
 
 describe('Projeto · conhecimento', () => {
-  it('mostra o conhecimento do projeto: o que entra, o que fica de fora e o estado no índice', async () => {
-    renderPage(clientWith([]), project, KnowledgePage);
+  const FILES = 'Arquivos e índice';
+  /** Abre a tela, escolhe a área na lista lateral e devolve o painel dela. */
+  const openArea = async (client: EngineClient, area = FILES) => {
+    renderPage(client, project, KnowledgePage);
+    if (area !== FILES) {
+      await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${area}`) }));
+    }
+    return (await screen.findByRole('heading', { level: 2, name: area })).closest('section')!;
+  };
 
-    const knowledge = (await screen.findByRole('heading', { name: 'Conhecimento do projeto' })).closest('section')!;
+  it('mostra o conhecimento do projeto: o que entra, o que fica de fora e o estado no índice', async () => {
+    const knowledge = await openArea(clientWith([]));
     expect(await within(knowledge).findByText(/3 arquivos podem alimentar o contexto dos agentes/)).toBeTruthy();
     expect(
       within(knowledge).getByText(/No índice: 1 indexado, 1 mudou desde a indexação, 1 ainda não indexado\./)
@@ -256,10 +264,7 @@ describe('Projeto · conhecimento', () => {
   });
 
   describe('atualização do índice', () => {
-    const openSection = async (client: EngineClient) => {
-      renderPage(client, project, KnowledgePage);
-      return (await screen.findByRole('heading', { name: 'Conhecimento do projeto' })).closest('section')!;
-    };
+    const openSection = (client: EngineClient) => openArea(client);
 
     it('mostra quando o índice foi conferido e o tamanho dele', async () => {
       const section = await openSection(clientWith([], true, knowledgeFixture));
@@ -326,6 +331,7 @@ describe('Projeto · conhecimento', () => {
     });
 
     describe('mapa do projeto', () => {
+      const openMap = (client: EngineClient) => openArea(client, 'Mapa do projeto');
       const withMap = (answer: (schema: { parse(value: unknown): unknown }) => unknown) => {
         const client = clientWith([], true, knowledgeFixture);
         const request = vi.mocked(client.request).getMockImplementation()!;
@@ -338,9 +344,9 @@ describe('Projeto · conhecimento', () => {
       };
 
       it('mostra as relações, os commits lidos, as versões, as âncoras e a última leitura do histórico', async () => {
-        const section = await openSection(clientWith([], true, knowledgeFixture));
+        const block = await openMap(clientWith([], true, knowledgeFixture));
 
-        const block = (await within(section).findByText('Mapa do projeto (quem usa quem)')).closest('div')!;
+        await within(block).findByText('Relações entre arquivos');
         expect(within(block).getByText('Relações entre arquivos')).toBeTruthy();
         expect(within(block).getByText('1 importam · 1 usam · 1 testes')).toBeTruthy();
         expect(within(block).getByText('Até o commit 0123456789')).toBeTruthy();
@@ -350,22 +356,25 @@ describe('Projeto · conhecimento', () => {
       });
 
       it('com a inteligência local desligada, diz que o mapa não foi consultado', async () => {
-        const section = await openSection(
+        const section = await openMap(
           withMap((schema) => schema.parse({ ...knowledgeMapFixture, state: 'unavailable', files: 0 }))
         );
 
         expect(await within(section).findByText(/o mapa não foi consultado/)).toBeTruthy();
       });
 
-      it('se a leitura do mapa falha, o resto da tela continua', async () => {
-        const section = await openSection(
+      it('se a leitura do mapa falha, só a área dele diz isso e as outras seguem', async () => {
+        const map = await openMap(
           withMap(() => {
             throw new EngineError('AI_RUNTIME_UNAVAILABLE', 'A inteligência local não está disponível nesta máquina.');
           })
         );
 
-        expect(await within(section).findByText(/Última conferência do índice/)).toBeTruthy();
-        expect(within(section).queryByText('Mapa do projeto (quem usa quem)')).toBeNull();
+        expect(await within(map).findByText('A inteligência local não está disponível nesta máquina.')).toBeTruthy();
+
+        await userEvent.click(screen.getByRole('button', { name: /^Arquivos e índice/ }));
+        const files = (await screen.findByRole('heading', { level: 2, name: 'Arquivos e índice' })).closest('section')!;
+        expect(await within(files).findByText(/Última conferência do índice/)).toBeTruthy();
       });
     });
 
@@ -406,10 +415,7 @@ describe('Projeto · conhecimento', () => {
   });
 
   describe('atualização do índice em segundo plano', () => {
-    const openSection = async (client: EngineClient) => {
-      renderPage(client, project, KnowledgePage);
-      return (await screen.findByRole('heading', { name: 'Conhecimento do projeto' })).closest('section')!;
-    };
+    const openSection = (client: EngineClient) => openArea(client);
     const progress = (stage: 'reading' | 'writing', sources = 0, written = 0, pending = 0) => ({
       startedAt: '2026-12-04T09:00:00+00:00',
       stage,
@@ -515,10 +521,8 @@ describe('Projeto · conhecimento', () => {
   });
 
   describe('decisões como memória', () => {
-    const openSection = async (knowledge: unknown) => {
-      renderPage(clientWith([], true, knowledge), project, KnowledgePage);
-      return (await screen.findByRole('heading', { name: 'Conhecimento do projeto' })).closest('section')!;
-    };
+    const AREA = 'Decisões registradas';
+    const openSection = (knowledge: unknown) => openArea(clientWith([], true, knowledge), AREA);
 
     it('sem decisão registrada, diz isso e manda para o Andamento', async () => {
       const section = await openSection(knowledgeFixture);
@@ -546,11 +550,9 @@ describe('Projeto · conhecimento', () => {
   });
 
   describe('fontes externas', () => {
+    const AREA = 'Fontes externas';
     const withExternal = (external: unknown = knowledgeExternalFixture.external) => ({ ...knowledgeFixture, external });
-    const openSection = async (knowledge: unknown) => {
-      renderPage(clientWith([], true, knowledge), project, KnowledgePage);
-      return (await screen.findByRole('heading', { name: 'Conhecimento do projeto' })).closest('section')!;
-    };
+    const openSection = (knowledge: unknown) => openArea(clientWith([], true, knowledge), AREA);
 
     it('sem ferramenta vinculada, diz que nada entra e manda para as integrações', async () => {
       const section = await openSection(knowledgeFixture);

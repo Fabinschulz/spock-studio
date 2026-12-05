@@ -1,27 +1,27 @@
 {
   "gerado_em": "2026-12-05",
-  "total": 1058,
+  "total": 1072,
   "por_ecossistema": {
     "GitHub Actions": 1,
     "asset": 3,
     "binário": 8,
     "cargo": 442,
     "externo": 6,
-    "npm": 453,
+    "npm": 467,
     "nuget": 97,
     "pypi": 43,
     "registro Terraform/OpenTofu": 1,
     "serviço": 2,
     "sistema operacional": 2
   },
-  "diretas": 110,
-  "transitivas": 948,
-  "distribuidos": 578,
+  "diretas": 117,
+  "transitivas": 955,
+  "distribuidos": 592,
   "distribuidos_por_ecossistema": {
     "asset": 3,
     "binário": 6,
     "cargo": 337,
-    "npm": 115,
+    "npm": 129,
     "nuget": 76,
     "pypi": 41
   },
@@ -30,18 +30,18 @@
   "desenvolvimento_build": 467,
   "nao_instalados": 1,
   "risco": {
-    "BAIXO": 1039,
+    "BAIXO": 1053,
     "PENDENTE": 3,
     "MÉDIO": 12,
     "ALTO": 4
   },
   "risco_distribuidos": {
-    "BAIXO": 567,
+    "BAIXO": 581,
     "PENDENTE": 1,
     "MÉDIO": 10
   },
   "licencas_distribuidos": {
-    "MIT": 481,
+    "MIT": 495,
     "Apache-2.0": 37,
     "BSD-3-Clause": 15,
     "Unicode-3.0": 15,
@@ -68,7 +68,7 @@
     "PSF-2.0": 1
   },
   "licencas_declaradas_todos": {
-    "MIT": 585,
+    "MIT": 599,
     "MIT OR Apache-2.0": 199,
     "Apache-2.0": 67,
     "Apache-2.0 OR MIT": 63,
@@ -111,7 +111,7 @@
   "conferencia_arquivo": {
     "PENDENTE": 3,
     "CONFERIDO MANUALMENTE": 24,
-    "CONFERE": 924,
+    "CONFERE": 938,
     "SEM ARQUIVO": 24,
     "DIVERGE": 6,
     "TEXTO NÃO RECONHECIDO": 3,
@@ -119,7 +119,7 @@
   },
   "conferencia_distribuidos": {
     "CONFERIDO MANUALMENTE": 11,
-    "CONFERE": 501,
+    "CONFERE": 515,
     "SEM ARQUIVO": 7,
     "DIVERGE": 1,
     "TEXTO NÃO RECONHECIDO": 3,

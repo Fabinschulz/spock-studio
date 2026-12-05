@@ -46,6 +46,11 @@
   --color-scrollbar: rgb(255 255 255 / 0.18);
   --color-scrollbar-hover: rgb(255 255 255 / 0.34);
 
+  // Fundo pontilhado das telas de trabalho (consulta, diagrama): o ponto é decoração, nunca carrega informação.
+  --color-canvas: var(--color-surface-sunken);
+  --color-canvas-dot: rgb(255 255 255 / 0.17);
+  --canvas-dot-gap: 1.25rem; // 20px
+
   --color-text: var(--ash-50);
   --color-text-muted: var(--ash-300);
   --color-text-menu: var(--ash-300);

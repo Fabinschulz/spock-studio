@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:d3b76bb5-1de9-4e29-b5c2-0e2e1198e083",
+  "serialNumber": "urn:uuid:bddae0a6-f8c2-4699-84c7-268bba5fe0bc",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-05T04:25:29Z",
+    "timestamp": "2026-12-05T17:27:53Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -30547,6 +30547,411 @@
     },
     {
       "type": "library",
+      "bom-ref": "npm--codemirror-autocomplete-6.20.4",
+      "name": "@codemirror/autocomplete",
+      "version": "6.20.4",
+      "purl": "pkg:npm/%40codemirror/autocomplete@6.20.4",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c85f1184e7f6497960d34faab6ea732e1ae095c6aceb56e8a9a38d88d71b3c879b1c2a49a1ca6a4c103a772aed52b40ee3b86ac9375ea1bff75e7622953ed369"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "direta"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/@codemirror+autocomplete@6.20.4/node_modules/@codemirror/autocomplete"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm--codemirror-commands-6.11.2",
+      "name": "@codemirror/commands",
+      "version": "6.11.2",
+      "purl": "pkg:npm/%40codemirror/commands@6.11.2",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "35b1fa43d966717bdff6ce7f98c248c0bd878e5d8d11db0dfdd0e57b31a768539080d679f5d4fb9dd2947f6d7f3c88c969c0ff4e2d887e2e13b0190ee961efb2"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "direta"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/@codemirror+commands@6.11.2/node_modules/@codemirror/commands"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm--codemirror-lang-sql-6.10.0",
+      "name": "@codemirror/lang-sql",
+      "version": "6.10.0",
+      "purl": "pkg:npm/%40codemirror/lang-sql@6.10.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e9ac8f90477fc91c345ca071e6e0224e84a01840a8fc66363682481d7208421d445702ee2a853c04ffea2b4a87e4d2d701bb4944bb93ef7871ecff57df888ee3"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/codemirror/lang-sql#readme"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "direta"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/@codemirror+lang-sql@6.10.0/node_modules/@codemirror/lang-sql"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm--codemirror-language-6.13.1",
+      "name": "@codemirror/language",
+      "version": "6.13.1",
+      "purl": "pkg:npm/%40codemirror/language@6.13.1",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "cdfbd4dabdd3cb29502cc8ffb5efb90a7434ad2a998bc075a130816d091a81c2d6e1773a8a669beaa37ea44261b2e34e2da26a891c815e9f548560350e156f0f"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "direta"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/@codemirror+language@6.13.1/node_modules/@codemirror/language"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm--codemirror-state-6.7.6",
+      "name": "@codemirror/state",
+      "version": "6.7.6",
+      "purl": "pkg:npm/%40codemirror/state@6.7.6",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "900cfe027711b4ab8892779dc53d5bab85f05efe14a3085b9075359b23ebb556ff8d9b48996b95e415f3bf9bcaea2de46000ac76266240a15043932aede956f3"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "direta"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/@codemirror+state@6.7.6/node_modules/@codemirror/state"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm--codemirror-streamparser-6.0.0",
+      "name": "@codemirror/streamparser",
+      "version": "6.0.0",
+      "purl": "pkg:npm/%40codemirror/streamparser@6.0.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "25314f17ac6b7e3b749a77c63e0cdc2e2330626bc8c8d6a88b3a7c058ceff0513c2ab4fa181183675f74aedb7e3bb5a47b7806fcc147ca263d60635e8a6a1fe3"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/@codemirror+streamparser@6.0.0/node_modules/@codemirror/streamparser"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm--codemirror-view-6.44.2",
+      "name": "@codemirror/view",
+      "version": "6.44.2",
+      "purl": "pkg:npm/%40codemirror/view@6.44.2",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ef2c5387bfa209bc4857d4022405659188d657f4c21c3d3398b21a211dcd39be3b629096c1552e1549c7c24442df3fbc717360789ceb0b2e10b654777d5b7992"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "direta"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/@codemirror+view@6.44.2/node_modules/@codemirror/view"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "npm--csstools-color-helpers-6.1.2",
       "name": "@csstools/color-helpers",
       "version": "6.1.2",
@@ -33133,6 +33538,240 @@
         {
           "name": "spock:evidence",
           "value": "pnpm-lock.yaml | node_modules/.pnpm/@jridgewell+trace-mapping@0.3.31/node_modules/@jridgewell/trace-mapping"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm--lezer-common-1.5.7",
+      "name": "@lezer/common",
+      "version": "1.5.7",
+      "purl": "pkg:npm/%40lezer/common@1.5.7",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "dfedcf37e33fdf14a3ae5433f3fc013ce97e258189f86dfb66ccc77e7869845c23e35a8f50fc6ccf858489cdd9c95a4bdb7ad7d6a79f686ab3d2503b8c652ac2"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/@lezer+common@1.5.7/node_modules/@lezer/common"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm--lezer-highlight-1.2.5",
+      "name": "@lezer/highlight",
+      "version": "1.2.5",
+      "purl": "pkg:npm/%40lezer/highlight@1.2.5",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3b518c54a82d7f962ca45691ce99aa91580cb489361c6f6e3006c7eb074021d361dd35730ac721ffe7118beea5dbffd418329ee8d07d056ddcbee4797b3310d3"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "direta"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/@lezer+highlight@1.2.5/node_modules/@lezer/highlight"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm--lezer-lr-1.4.13",
+      "name": "@lezer/lr",
+      "version": "1.4.13",
+      "purl": "pkg:npm/%40lezer/lr@1.4.13",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "133eaa17dad776747fee14dc03a907ab5b9370f57ed7b8725058e21c1558362d1af354e06e40b44b088dbf172e50c92f5fba61ba14c7a3e4005e1f4bda48c676"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/@lezer+lr@1.4.13/node_modules/@lezer/lr"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm--marijn-find-cluster-break-1.0.4",
+      "name": "@marijn/find-cluster-break",
+      "version": "1.0.4",
+      "purl": "pkg:npm/%40marijn/find-cluster-break@1.0.4",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5b2d15efe4865239c5f7f4e488cd612950cf8fb8ca5ddb8f35ba0c56d1d303c77248c5115aa7e0fc967d1364aaf09812266925ee4ed07bd14b78c4ab4ab69699"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://code.haverbeke.berlin/marijn/find-cluster-break"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/@marijn+find-cluster-break@1.0.4/node_modules/@marijn/find-cluster-break"
         }
       ]
     },
@@ -39892,6 +40531,69 @@
         {
           "name": "spock:evidence",
           "value": "pnpm-lock.yaml | node_modules/.pnpm/cosmiconfig@7.1.0/node_modules/cosmiconfig"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm-crelt-1.0.7",
+      "name": "crelt",
+      "version": "1.0.7",
+      "purl": "pkg:npm/crelt@1.0.7",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "68ae816d67e17f853fc0270b1ca3c997fc5ae95915b2d45a3f2c16b4c286c2e38b73fc194f2418ba8c60bd99cdb01befeca83761305061804282072f890733b8"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://code.haverbeke.berlin/marijn/crelt"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/crelt@1.0.7/node_modules/crelt"
         }
       ]
     },
@@ -54320,6 +55022,69 @@
     },
     {
       "type": "library",
+      "bom-ref": "npm-style-mod-4.1.5",
+      "name": "style-mod",
+      "version": "4.1.5",
+      "purl": "pkg:npm/style-mod@4.1.5",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "590da594265af6c65290903e68ec298390e47db01714a1a1fffb773114c17abb85892042f865d499b073af0ddb5f26e809601bb425bd2270df06c5eb443feb02"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://code.haverbeke.berlin/marijn/style-mod"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/style-mod@4.1.5/node_modules/style-mod"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "npm-stylis-4.2.0",
       "name": "stylis",
       "version": "4.2.0",
@@ -56339,6 +57104,69 @@
         {
           "name": "spock:usage",
           "value": "Testes da interface"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm-w3c-keyname-2.2.8",
+      "name": "w3c-keyname",
+      "version": "2.2.8",
+      "purl": "pkg:npm/w3c-keyname@2.2.8",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "769a2306136c08d37b4fcd939bb936e80e86f4c2f7364843b27c3d9ff7a8c52465541078084b4843f29308b2361707f76ad6925d1858164422dd29671703ef3d"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/marijnh/w3c-keyname#readme"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/w3c-keyname@2.2.8/node_modules/w3c-keyname"
         }
       ]
     },
@@ -66229,10 +67057,17 @@
         "ext-node-npx",
         "ext-webkitgtk",
         "ext-webview2",
+        "npm--codemirror-autocomplete-6.20.4",
+        "npm--codemirror-commands-6.11.2",
+        "npm--codemirror-lang-sql-6.10.0",
+        "npm--codemirror-language-6.13.1",
+        "npm--codemirror-state-6.7.6",
+        "npm--codemirror-view-6.44.2",
         "npm--emotion-react-11.14.0",
         "npm--emotion-styled-11.14.1",
         "npm--eslint-js-9.39.5",
         "npm--hookform-resolvers-7.0.0",
+        "npm--lezer-highlight-1.2.5",
         "npm--mariliz-ui-kit-0.11.1",
         "npm--mui-material-9.5.0",
         "npm--sentry-react-10.78.0",
@@ -70053,6 +70888,66 @@
       "dependsOn": []
     },
     {
+      "ref": "npm--codemirror-autocomplete-6.20.4",
+      "dependsOn": [
+        "npm--codemirror-language-6.13.1",
+        "npm--codemirror-state-6.7.6",
+        "npm--codemirror-view-6.44.2",
+        "npm--lezer-common-1.5.7"
+      ]
+    },
+    {
+      "ref": "npm--codemirror-commands-6.11.2",
+      "dependsOn": [
+        "npm--codemirror-language-6.13.1",
+        "npm--codemirror-state-6.7.6",
+        "npm--codemirror-view-6.44.2",
+        "npm--lezer-common-1.5.7"
+      ]
+    },
+    {
+      "ref": "npm--codemirror-lang-sql-6.10.0",
+      "dependsOn": [
+        "npm--codemirror-autocomplete-6.20.4",
+        "npm--codemirror-language-6.13.1",
+        "npm--codemirror-state-6.7.6",
+        "npm--lezer-common-1.5.7",
+        "npm--lezer-highlight-1.2.5",
+        "npm--lezer-lr-1.4.13"
+      ]
+    },
+    {
+      "ref": "npm--codemirror-language-6.13.1",
+      "dependsOn": [
+        "npm--codemirror-state-6.7.6",
+        "npm--codemirror-streamparser-6.0.0",
+        "npm--codemirror-view-6.44.2",
+        "npm--lezer-common-1.5.7",
+        "npm--lezer-highlight-1.2.5",
+        "npm--lezer-lr-1.4.13",
+        "npm-style-mod-4.1.5"
+      ]
+    },
+    {
+      "ref": "npm--codemirror-state-6.7.6",
+      "dependsOn": [
+        "npm--marijn-find-cluster-break-1.0.4"
+      ]
+    },
+    {
+      "ref": "npm--codemirror-streamparser-6.0.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "npm--codemirror-view-6.44.2",
+      "dependsOn": [
+        "npm--codemirror-state-6.7.6",
+        "npm-crelt-1.0.7",
+        "npm-style-mod-4.1.5",
+        "npm-w3c-keyname-2.2.8"
+      ]
+    },
+    {
       "ref": "npm--csstools-color-helpers-6.1.2",
       "dependsOn": []
     },
@@ -70319,6 +71214,26 @@
         "npm--jridgewell-resolve-uri-3.1.2",
         "npm--jridgewell-sourcemap-codec-1.6.0"
       ]
+    },
+    {
+      "ref": "npm--lezer-common-1.5.7",
+      "dependsOn": []
+    },
+    {
+      "ref": "npm--lezer-highlight-1.2.5",
+      "dependsOn": [
+        "npm--lezer-common-1.5.7"
+      ]
+    },
+    {
+      "ref": "npm--lezer-lr-1.4.13",
+      "dependsOn": [
+        "npm--lezer-common-1.5.7"
+      ]
+    },
+    {
+      "ref": "npm--marijn-find-cluster-break-1.0.4",
+      "dependsOn": []
     },
     {
       "ref": "npm--mariliz-ui-kit-0.11.1",
@@ -71070,6 +71985,10 @@
         "npm-path-type-4.0.0",
         "npm-yaml-1.10.3"
       ]
+    },
+    {
+      "ref": "npm-crelt-1.0.7",
+      "dependsOn": []
     },
     {
       "ref": "npm-cross-spawn-7.0.6",
@@ -72559,6 +73478,10 @@
       "dependsOn": []
     },
     {
+      "ref": "npm-style-mod-4.1.5",
+      "dependsOn": []
+    },
+    {
       "ref": "npm-stylis-4.2.0",
       "dependsOn": []
     },
@@ -72774,6 +73697,10 @@
         "npm-vite-8.3.8",
         "npm-why-is-node-running-3.2.1"
       ]
+    },
+    {
+      "ref": "npm-w3c-keyname-2.2.8",
+      "dependsOn": []
     },
     {
       "ref": "npm-w3c-xmlserializer-5.0.0",

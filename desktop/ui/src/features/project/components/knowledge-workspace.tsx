@@ -1,0 +1,77 @@
+import type { SelectedProject } from '@/features/project-selection';
+import type { EngineClient } from '@/shared/api';
+import { Workspace, WorkspaceList } from '@/shared/components';
+import { useState } from 'react';
+
+import { DEFAULT_AREA, knowledgeAreaGroups, type KnowledgeAreaId } from '../domain/knowledge-areas';
+import { useKnowledgeIndex } from '../hooks/use-knowledge-index';
+import { ContextDeliveriesSection } from './context-deliveries-section';
+import styles from './knowledge-workspace.module.scss';
+import { DecisionsPanel, ExternalPanel, FilesPanel, MapPanel } from './knowledge-index-panels';
+import { KnowledgeRegistrySection } from './knowledge-registry-section';
+import { SharedLibrarySection } from './shared-library-section';
+
+interface KnowledgeWorkspaceProps {
+  client: EngineClient;
+  project: SelectedProject;
+}
+
+/**
+ * Conhecimento como área de trabalho: as áreas numa lista ao lado e o painel da escolhida no centro. O índice é lido uma
+ * vez aqui e dividido entre as áreas dele; as demais (aprovado, biblioteca, entregas) leem o que é delas.
+ */
+export function KnowledgeWorkspace({ client, project }: KnowledgeWorkspaceProps) {
+  const [area, setArea] = useState<KnowledgeAreaId>(DEFAULT_AREA);
+  const index = useKnowledgeIndex(client, project.projectId);
+  const knowledge = index.knowledge.status === 'ready' ? index.knowledge.value : null;
+
+  return (
+    <Workspace
+      title="Conhecimento"
+      meta={project.displayName}
+      sidebarLabel="Áreas do conhecimento"
+      panelKey="knowledge"
+      sidebar={
+        <WorkspaceList
+          label="Áreas do conhecimento"
+          groups={knowledgeAreaGroups(knowledge)}
+          value={area}
+          onChange={(id) => setArea(id as KnowledgeAreaId)}
+        />
+      }
+    >
+      <div className={styles.panel}>
+        <AreaPanel area={area} client={client} projectId={project.projectId} index={index} />
+      </div>
+    </Workspace>
+  );
+}
+
+function AreaPanel({
+  area,
+  client,
+  projectId,
+  index
+}: {
+  area: KnowledgeAreaId;
+  client: EngineClient;
+  projectId: string;
+  index: ReturnType<typeof useKnowledgeIndex>;
+}) {
+  switch (area) {
+    case 'files':
+      return <FilesPanel index={index} />;
+    case 'map':
+      return <MapPanel index={index} />;
+    case 'external':
+      return <ExternalPanel index={index} />;
+    case 'decisions':
+      return <DecisionsPanel index={index} />;
+    case 'approved':
+      return <KnowledgeRegistrySection client={client} projectId={projectId} />;
+    case 'library':
+      return <SharedLibrarySection client={client} projectId={projectId} />;
+    case 'deliveries':
+      return <ContextDeliveriesSection client={client} projectId={projectId} />;
+  }
+}

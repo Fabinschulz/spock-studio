@@ -1,0 +1,11 @@
+// O painel da área escolhida ocupa o que sobra da altura e rola sozinho; a janela nunca rola.
+.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-4) var(--space-5);
+  overflow: auto;
+}

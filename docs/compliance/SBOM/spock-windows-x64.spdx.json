@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Spock Studio 0.1.0 - Spock Studio para Windows x64 (instalador NSIS)",
-  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-windows-x64--instalador-nsis--c0c8e000-6d61-4b97-ba71-afcbfff39424",
+  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-windows-x64--instalador-nsis--ae6c5171-832f-4c4e-9f11-34f8dc419a5e",
   "creationInfo": {
-    "created": "2026-12-05T04:25:29Z",
+    "created": "2026-12-05T17:27:53Z",
     "creators": [
       "Tool: spock-compliance-generator-1.0.0"
     ],
@@ -6912,6 +6912,181 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-npm--codemirror-autocomplete-6.20.4",
+      "name": "@codemirror/autocomplete",
+      "versionInfo": "6.20.4",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @codemirror/lang-sql. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@codemirror+autocomplete@6.20.4/node_modules/@codemirror/autocomplete.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40codemirror/autocomplete@6.20.4"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "c85f1184e7f6497960d34faab6ea732e1ae095c6aceb56e8a9a38d88d71b3c879b1c2a49a1ca6a4c103a772aed52b40ee3b86ac9375ea1bff75e7622953ed369"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--codemirror-commands-6.11.2",
+      "name": "@codemirror/commands",
+      "versionInfo": "6.11.2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@codemirror+commands@6.11.2/node_modules/@codemirror/commands.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40codemirror/commands@6.11.2"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "35b1fa43d966717bdff6ce7f98c248c0bd878e5d8d11db0dfdd0e57b31a768539080d679f5d4fb9dd2947f6d7f3c88c969c0ff4e2d887e2e13b0190ee961efb2"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--codemirror-lang-sql-6.10.0",
+      "name": "@codemirror/lang-sql",
+      "versionInfo": "6.10.0",
+      "downloadLocation": "https://github.com/codemirror/lang-sql#readme",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@codemirror+lang-sql@6.10.0/node_modules/@codemirror/lang-sql.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40codemirror/lang-sql@6.10.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "e9ac8f90477fc91c345ca071e6e0224e84a01840a8fc66363682481d7208421d445702ee2a853c04ffea2b4a87e4d2d701bb4944bb93ef7871ecff57df888ee3"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--codemirror-language-6.13.1",
+      "name": "@codemirror/language",
+      "versionInfo": "6.13.1",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @codemirror/autocomplete. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@codemirror+language@6.13.1/node_modules/@codemirror/language.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40codemirror/language@6.13.1"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "cdfbd4dabdd3cb29502cc8ffb5efb90a7434ad2a998bc075a130816d091a81c2d6e1773a8a669beaa37ea44261b2e34e2da26a891c815e9f548560350e156f0f"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--codemirror-state-6.7.6",
+      "name": "@codemirror/state",
+      "versionInfo": "6.7.6",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @codemirror/language. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@codemirror+state@6.7.6/node_modules/@codemirror/state.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40codemirror/state@6.7.6"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "900cfe027711b4ab8892779dc53d5bab85f05efe14a3085b9075359b23ebb556ff8d9b48996b95e415f3bf9bcaea2de46000ac76266240a15043932aede956f3"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--codemirror-streamparser-6.0.0",
+      "name": "@codemirror/streamparser",
+      "versionInfo": "6.0.0",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @codemirror/language. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@codemirror+streamparser@6.0.0/node_modules/@codemirror/streamparser.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40codemirror/streamparser@6.0.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "25314f17ac6b7e3b749a77c63e0cdc2e2330626bc8c8d6a88b3a7c058ceff0513c2ab4fa181183675f74aedb7e3bb5a47b7806fcc147ca263d60635e8a6a1fe3"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--codemirror-view-6.44.2",
+      "name": "@codemirror/view",
+      "versionInfo": "6.44.2",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @codemirror/language. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@codemirror+view@6.44.2/node_modules/@codemirror/view.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40codemirror/view@6.44.2"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "ef2c5387bfa209bc4857d4022405659188d657f4c21c3d3398b21a211dcd39be3b629096c1552e1549c7c24442df3fbc717360789ceb0b2e10b654777d5b7992"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-npm--emotion-babel-plugin-11.13.5",
       "name": "@emotion/babel-plugin",
       "versionInfo": "11.13.5",
@@ -7383,6 +7558,106 @@
         {
           "algorithm": "SHA512",
           "checksumValue": "cf3351f9275048327373c8e869e3fc410a0242bf0db98c76748232b65d507811191c9f6e5ba85e6ecad881bcfc849c1441aa374d608cb667d5f0dbb5b7038b03"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--lezer-common-1.5.7",
+      "name": "@lezer/common",
+      "versionInfo": "1.5.7",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @codemirror/language. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@lezer+common@1.5.7/node_modules/@lezer/common.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40lezer/common@1.5.7"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "dfedcf37e33fdf14a3ae5433f3fc013ce97e258189f86dfb66ccc77e7869845c23e35a8f50fc6ccf858489cdd9c95a4bdb7ad7d6a79f686ab3d2503b8c652ac2"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--lezer-highlight-1.2.5",
+      "name": "@lezer/highlight",
+      "versionInfo": "1.2.5",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @codemirror/language. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@lezer+highlight@1.2.5/node_modules/@lezer/highlight.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40lezer/highlight@1.2.5"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "3b518c54a82d7f962ca45691ce99aa91580cb489361c6f6e3006c7eb074021d361dd35730ac721ffe7118beea5dbffd418329ee8d07d056ddcbee4797b3310d3"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--lezer-lr-1.4.13",
+      "name": "@lezer/lr",
+      "versionInfo": "1.4.13",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @codemirror/language. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@lezer+lr@1.4.13/node_modules/@lezer/lr.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40lezer/lr@1.4.13"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "133eaa17dad776747fee14dc03a907ab5b9370f57ed7b8725058e21c1558362d1af354e06e40b44b088dbf172e50c92f5fba61ba14c7a3e4005e1f4bda48c676"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--marijn-find-cluster-break-1.0.4",
+      "name": "@marijn/find-cluster-break",
+      "versionInfo": "1.0.4",
+      "downloadLocation": "https://code.haverbeke.berlin/marijn/find-cluster-break",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @codemirror/state. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@marijn+find-cluster-break@1.0.4/node_modules/@marijn/find-cluster-break.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40marijn/find-cluster-break@1.0.4"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "5b2d15efe4865239c5f7f4e488cd612950cf8fb8ca5ddb8f35ba0c56d1d303c77248c5115aa7e0fc967d1364aaf09812266925ee4ed07bd14b78c4ab4ab69699"
         }
       ]
     },
@@ -8283,6 +8558,31 @@
         {
           "algorithm": "SHA512",
           "checksumValue": "01d997eb153374d012b30b05b66c12b7b563f29a3d22ea979b4517cfb40a3ee11498f0785f28c67da02bd8f4ae10b3309113151f51292245f96d3646441dde08"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm-crelt-1.0.7",
+      "name": "crelt",
+      "versionInfo": "1.0.7",
+      "downloadLocation": "https://code.haverbeke.berlin/marijn/crelt",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @codemirror/view. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/crelt@1.0.7/node_modules/crelt.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/crelt@1.0.7"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "68ae816d67e17f853fc0270b1ca3c997fc5ae95915b2d45a3f2c16b4c286c2e38b73fc194f2418ba8c60bd99cdb01befeca83761305061804282072f890733b8"
         }
       ]
     },
@@ -9287,6 +9587,31 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-npm-style-mod-4.1.5",
+      "name": "style-mod",
+      "versionInfo": "4.1.5",
+      "downloadLocation": "https://code.haverbeke.berlin/marijn/style-mod",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @codemirror/view. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/style-mod@4.1.5/node_modules/style-mod.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/style-mod@4.1.5"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "590da594265af6c65290903e68ec298390e47db01714a1a1fffb773114c17abb85892042f865d499b073af0ddb5f26e809601bb425bd2270df06c5eb443feb02"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-npm-stylis-4.2.0",
       "name": "stylis",
       "versionInfo": "4.2.0",
@@ -9408,6 +9733,31 @@
         {
           "algorithm": "SHA512",
           "checksumValue": "e8bf847a280731085d6883cd20550ac1f5894b058543c8096c9d832ceb39b0321e813c11f5f471be7337b9c8872a3219845cfe280bf67a6856311bc398c718f0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm-w3c-keyname-2.2.8",
+      "name": "w3c-keyname",
+      "versionInfo": "2.2.8",
+      "downloadLocation": "https://github.com/marijnh/w3c-keyname#readme",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @codemirror/view. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/w3c-keyname@2.2.8/node_modules/w3c-keyname.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/w3c-keyname@2.2.8"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "769a2306136c08d37b4fcd939bb936e80e86f4c2f7364843b27c3d9ff7a8c52465541078084b4843f29308b2361707f76ad6925d1858164422dd29671703ef3d"
         }
       ]
     },
@@ -15736,6 +16086,166 @@
       "relatedSpdxElement": "SPDXRef-Package-npm-use-sync-external-store-1.7.0"
     },
     {
+      "spdxElementId": "SPDXRef-Package-spock-studio",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--codemirror-autocomplete-6.20.4"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-autocomplete-6.20.4",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--codemirror-language-6.13.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-autocomplete-6.20.4",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--codemirror-state-6.7.6"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-autocomplete-6.20.4",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--codemirror-view-6.44.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-autocomplete-6.20.4",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--lezer-common-1.5.7"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-spock-studio",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--codemirror-commands-6.11.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-commands-6.11.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--codemirror-language-6.13.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-commands-6.11.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--codemirror-state-6.7.6"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-commands-6.11.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--codemirror-view-6.44.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-commands-6.11.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--lezer-common-1.5.7"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-spock-studio",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--codemirror-lang-sql-6.10.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-lang-sql-6.10.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--codemirror-autocomplete-6.20.4"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-lang-sql-6.10.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--codemirror-language-6.13.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-lang-sql-6.10.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--codemirror-state-6.7.6"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-lang-sql-6.10.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--lezer-common-1.5.7"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-lang-sql-6.10.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--lezer-highlight-1.2.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-lang-sql-6.10.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--lezer-lr-1.4.13"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-spock-studio",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--codemirror-language-6.13.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-language-6.13.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--codemirror-state-6.7.6"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-language-6.13.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--codemirror-streamparser-6.0.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-language-6.13.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--codemirror-view-6.44.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-language-6.13.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--lezer-common-1.5.7"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-language-6.13.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--lezer-highlight-1.2.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-language-6.13.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--lezer-lr-1.4.13"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-language-6.13.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-style-mod-4.1.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-spock-studio",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--codemirror-state-6.7.6"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-state-6.7.6",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--marijn-find-cluster-break-1.0.4"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-spock-studio",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--codemirror-view-6.44.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-view-6.44.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--codemirror-state-6.7.6"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-view-6.44.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-crelt-1.0.7"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-view-6.44.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-style-mod-4.1.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--codemirror-view-6.44.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-w3c-keyname-2.2.8"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-npm--emotion-babel-plugin-11.13.5",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm--babel-helper-module-imports-7.29.7"
@@ -15994,6 +16504,21 @@
       "spdxElementId": "SPDXRef-Package-npm--jridgewell-trace-mapping-0.3.31",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm--jridgewell-sourcemap-codec-1.6.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-spock-studio",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--lezer-highlight-1.2.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--lezer-highlight-1.2.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--lezer-common-1.5.7"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--lezer-lr-1.4.13",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--lezer-common-1.5.7"
     },
     {
       "spdxElementId": "SPDXRef-Package-spock-studio",

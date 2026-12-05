@@ -15,6 +15,18 @@
   border: 0;
 }
 
+// Fundo de uma área de trabalho: uma grade de pontos, como a de um canvas de diagrama. O conteúdo vai em cartões com borda
+// por cima; em alto contraste os pontos somem, porque ali o fundo precisa ser liso.
+@mixin dot-canvas {
+  background-color: var(--color-canvas);
+  background-image: radial-gradient(circle, var(--color-canvas-dot) 1px, transparent 1.5px);
+  background-size: var(--canvas-dot-gap) var(--canvas-dot-gap);
+
+  @media (forced-colors: active) {
+    background-image: none;
+  }
+}
+
 // Hover só em dispositivos com hover de verdade: evita "hover grudado" no touch.
 @mixin hover {
   @media (hover: hover) and (pointer: fine) {

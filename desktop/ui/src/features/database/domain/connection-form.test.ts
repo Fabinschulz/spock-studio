@@ -6,6 +6,8 @@ import {
   formFrom,
   formatDatabasesMeta,
   parseNumber,
+  slugifyId,
+  splitHostPort,
   toInput,
   validateForm,
   type ConnectionForm
@@ -138,5 +140,37 @@ describe('formatDatabasesMeta', () => {
     expect(formatDatabasesMeta(0)).toBe('Nenhum banco');
     expect(formatDatabasesMeta(1)).toBe('1 banco');
     expect(formatDatabasesMeta(3)).toBe('3 bancos');
+  });
+});
+
+describe('slugifyId', () => {
+  it.each([
+    ['Loja Matriz', 'loja-matriz'],
+    ['relatórios_2024', 'relatorios-2024'],
+    ['  Café ', 'cafe-'],
+    ['9lojas', 'lojas'],
+    ['--a$b', 'ab']
+  ])('%s vira %s', (typed, expected) => {
+    expect(slugifyId(typed)).toBe(expected);
+  });
+
+  it('corta no limite de 31 caracteres que o motor aceita', () => {
+    expect(slugifyId('a'.repeat(50))).toHaveLength(31);
+  });
+
+  it('o que sai sempre passa na regra do motor, quando sobra algo', () => {
+    expect(validateForm({ ...network, id: slugifyId('Minha Loja Nº 3') }, false).id).toBeUndefined();
+  });
+});
+
+describe('splitHostPort', () => {
+  it('separa servidor e porta colados', () => {
+    expect(splitHostPort('db.interno:1433')).toEqual({ host: 'db.interno', port: '1433' });
+  });
+
+  it('deixa quieto o que não é servidor:porta', () => {
+    expect(splitHostPort('db.interno')).toBeNull();
+    expect(splitHostPort('[::1]:5432')).toBeNull();
+    expect(splitHostPort('db:porta')).toBeNull();
   });
 });

@@ -1,56 +1,122 @@
+// Grade de 8px: espaço entre grupos 24 (space-5), dentro do grupo 16 (space-4), título e dica 4/8. O painel do ui-kit tem
+// largura fixa; o container query deixa os campos empilharem se a janela o apertar.
 .form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
+  container-type: inline-size;
 }
 
-.section {
+// O espaço entre os blocos é margem, não `gap` de flex: não depende de o contêiner ser flex nem de quem o envolve.
+.form > * + * {
+  margin-top: var(--space-4);
+}
+
+.card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
+  padding: var(--space-4);
+  border: var(--border-width-divider) solid var(--color-border-panel);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
 .legend {
-  padding: 0;
-  margin-bottom: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
   color: var(--color-text);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: var(--space-3);
+.icon {
+  display: inline-flex;
+  color: var(--color-primary);
 }
 
-.span {
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+}
+
+.c4 {
+  grid-column: span 4;
+}
+
+.c5 {
+  grid-column: span 5;
+}
+
+.c6 {
+  grid-column: span 6;
+}
+
+.c7 {
+  grid-column: span 7;
+}
+
+.c8 {
+  grid-column: span 8;
+}
+
+.c12 {
   grid-column: 1 / -1;
 }
 
-.problem {
+// A caixa de seleção fica à altura do campo ao lado, não colada no topo da linha.
+.check {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  align-items: center;
+  min-height: 3.5rem;
 }
 
-// Os botões ficam sempre à vista: o formulário é longo e quem erra no último campo não deve procurar como salvar.
+@container (max-width: 28rem) {
+  .c4,
+  .c5,
+  .c6,
+  .c7,
+  .c8 {
+    grid-column: 1 / -1;
+  }
+}
+
+// A faixa de botões, colada embaixo, cobre o fim da rolagem: o resultado para um pouco acima dela.
+.result {
+  scroll-margin-bottom: 5rem;
+}
+
+// Os botões ficam sempre à vista: o formulário é longo e quem erra no último campo não deve procurar como salvar. A faixa tem
+// o tom do próprio painel (sem cor de destaque) e os botões dividem a largura toda: o principal ganha o dobro.
 .footer {
   position: sticky;
   bottom: 0;
   // Acima dos rótulos flutuantes dos campos (z-index 1), que senão aparecem por baixo da faixa.
   z-index: 2;
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-2);
-  margin-top: auto;
   padding: var(--space-3) 0;
   border-top: var(--border-width-divider) solid var(--color-divider);
-  background: var(--color-surface-raised);
+  background: var(--color-surface);
+
+  > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  > :first-child {
+    flex-grow: 2;
+  }
 }
 
 .plainList {
