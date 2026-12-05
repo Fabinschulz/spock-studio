@@ -76,41 +76,41 @@ export function ModelSettingsPage({ client }: { client: EngineClient }) {
       ) : null}
 
       {panel === 'providers' ? (
-      <PageSection title="Provedores" description="Cada um tem a sua chave, guardada só neste computador.">
-        {connection ? (
-          <>
-            {connected.length > 0 ? (
-              <ul className={styles.providers}>
-                {connected.map((provider) => (
-                  <ProviderRow
-                    key={provider.id}
-                    provider={provider}
-                    busy={busy}
-                    feedback={feedback}
-                    announce={provider.id === justConnected}
-                    onSave={(entry, key) => save(entry.id, entry.name, key)}
-                    onTest={(entry) => test(entry.id, entry.name)}
-                    onSetDefault={(entry) => setDefault(entry.id, entry.name)}
-                    onRemove={(entry) => remove(entry.id, entry.name)}
-                  />
-                ))}
-              </ul>
-            ) : (
-              connectBlock
-            )}
-            {connected.length > 0 && missing.length > 0 ? (
-              <Disclosure summary="Conectar outro provedor">{connectBlock}</Disclosure>
-            ) : null}
-          </>
-        ) : loadError ? (
-          <>
-            <ErrorState onRetry={reload}>{loadError}</ErrorState>
-            <RestartEngine onReady={reload} />
-          </>
-        ) : (
-          <LoadingState>Lendo a configuração…</LoadingState>
-        )}
-      </PageSection>
+        <PageSection title="Provedores" description="Cada um tem a sua chave, guardada só neste computador.">
+          {connection ? (
+            <>
+              {connected.length > 0 ? (
+                <ul className={styles.providers}>
+                  {connected.map((provider) => (
+                    <ProviderRow
+                      key={provider.id}
+                      provider={provider}
+                      busy={busy}
+                      feedback={feedback}
+                      announce={provider.id === justConnected}
+                      onSave={(entry, key) => save(entry.id, entry.name, key)}
+                      onTest={(entry) => test(entry.id, entry.name)}
+                      onSetDefault={(entry) => setDefault(entry.id, entry.name)}
+                      onRemove={(entry) => remove(entry.id, entry.name)}
+                    />
+                  ))}
+                </ul>
+              ) : (
+                connectBlock
+              )}
+              {connected.length > 0 && missing.length > 0 ? (
+                <Disclosure summary="Conectar outro provedor">{connectBlock}</Disclosure>
+              ) : null}
+            </>
+          ) : loadError ? (
+            <>
+              <ErrorState onRetry={reload}>{loadError}</ErrorState>
+              <RestartEngine onReady={reload} />
+            </>
+          ) : (
+            <LoadingState>Lendo a configuração…</LoadingState>
+          )}
+        </PageSection>
       ) : null}
 
       {connection && panel === 'purposes' ? (

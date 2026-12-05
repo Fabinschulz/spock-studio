@@ -108,10 +108,12 @@ function DatabaseSafetyNotes() {
           O endereço, o banco e o usuário ficam na pasta de dados do Spock. O projeto recebe só a declaração do banco,
           sem nenhuma credencial.
         </li>
-        <li>O SQLite é um arquivo dentro do projeto: não tem senha nem passa pelo cofre. O Spock só guarda o caminho dele.</li>
         <li>
-          A IDE só faz consultas (leitura), com limite de linhas por resposta. Nunca grava no banco. Prefira um usuário só
-          de leitura.
+          O SQLite é um arquivo dentro do projeto: não tem senha nem passa pelo cofre. O Spock só guarda o caminho dele.
+        </li>
+        <li>
+          A IDE só faz consultas (leitura), com limite de linhas por resposta. Nunca grava no banco. Prefira um usuário
+          só de leitura.
         </li>
       </ul>
     </Disclosure>

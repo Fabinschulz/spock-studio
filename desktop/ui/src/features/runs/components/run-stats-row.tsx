@@ -5,13 +5,16 @@ import styles from './run-stats-row.module.scss';
 
 type Summary = RunList['summary'];
 
-const CARDS: { key: keyof Pick<Summary, 'total' | 'running' | 'completed' | 'failed'>; label: string; tone?: string }[] =
-  [
-    { key: 'total', label: 'Total' },
-    { key: 'running', label: 'Em andamento', tone: styles.info },
-    { key: 'completed', label: 'Concluídas', tone: styles.success },
-    { key: 'failed', label: 'Com erro', tone: styles.danger }
-  ];
+const CARDS: {
+  key: keyof Pick<Summary, 'total' | 'running' | 'completed' | 'failed'>;
+  label: string;
+  tone?: string;
+}[] = [
+  { key: 'total', label: 'Total' },
+  { key: 'running', label: 'Em andamento', tone: styles.info },
+  { key: 'completed', label: 'Concluídas', tone: styles.success },
+  { key: 'failed', label: 'Com erro', tone: styles.danger }
+];
 
 export function RunStatsRow({ summary }: { summary: Summary }) {
   return (

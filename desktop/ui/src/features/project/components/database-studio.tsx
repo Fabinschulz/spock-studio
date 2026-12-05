@@ -11,10 +11,10 @@ import {
   StatusChip,
   SurfaceCard
 } from '@/shared/components';
-import { runningOn, useAction } from '@/shared/hooks';
+import { runningOn, useAction, useAsyncResource } from '@/shared/hooks';
 import type { DatabaseOverview, DatabaseQueryResult, DatabaseSchemaResult, DatabaseView } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { formatDatabasesMeta } from '../domain/catalog-filter';
 import { checkDatabase, queryDatabase, readDatabases, readDatabaseSchema } from '../service/database-api';
@@ -25,38 +25,22 @@ type StudioPanel = 'query' | 'diagram' | 'config';
 
 export function DatabaseStudio({ client, projectId }: { client: EngineClient; projectId: string }) {
   const load = useCallback(() => readDatabases(client, projectId), [client, projectId]);
-  const [overview, setOverview] = useState<DatabaseOverview | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const overviewResource = useAsyncResource<DatabaseOverview>(load, { keepPrevious: true });
+  const { reload } = overviewResource;
+  const overview = overviewResource.status === 'ready' ? overviewResource.value : null;
+  const loadError =
+    overviewResource.status === 'error'
+      ? errorMessage(overviewResource.error, 'Não foi possível ler os bancos deste projeto.')
+      : null;
+  const loading = overviewResource.status === 'loading';
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [panel, setPanel] = useState<StudioPanel>('query');
   const [sql, setSql] = useState('SELECT 1');
   const [queryResult, setQueryResult] = useState<DatabaseQueryResult | null>(null);
   const [queryError, setQueryError] = useState<string | null>(null);
   const [queryBusy, setQueryBusy] = useState(false);
-  const [schema, setSchema] = useState<DatabaseSchemaResult | null>(null);
-  const [schemaError, setSchemaError] = useState<string | null>(null);
-  const [schemaBusy, setSchemaBusy] = useState(false);
 
-  const reload = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const next = await load();
-      setOverview(next);
-    } catch (cause) {
-      setOverview(null);
-      setLoadError(errorMessage(cause, 'Não foi possível ler os bancos deste projeto.'));
-    } finally {
-      setLoading(false);
-    }
-  }, [load]);
-
-  useEffect(() => {
-    void reload();
-  }, [reload]);
-
-  const { busy, error, running, run } = useAction(() => void reload());
+  const { busy, error, running, run } = useAction(() => reload());
 
   const databases = overview?.databases ?? [];
   const selected =
@@ -80,27 +64,24 @@ export function DatabaseStudio({ client, projectId }: { client: EngineClient; pr
     }
   };
 
-  const loadSchema = useCallback(async () => {
-    if (!activeId) return;
-    setSchemaBusy(true);
-    setSchemaError(null);
-    try {
-      setSchema(await readDatabaseSchema(client, projectId, activeId));
-    } catch (cause) {
-      setSchema(null);
-      setSchemaError(errorMessage(cause, 'Não foi possível ler o esquema.'));
-    } finally {
-      setSchemaBusy(false);
-    }
-  }, [activeId, client, projectId]);
-
-  useEffect(() => {
-    if (panel === 'diagram' && selected?.configured) void loadSchema();
-  }, [panel, selected?.configured, selected?.id, loadSchema]);
+  // O esquema só é lido com o diagrama aberto e o banco pronto; trocar de banco descarta o anterior.
+  const configured = selected?.configured ?? false;
+  const loadSchema = useCallback(
+    () =>
+      panel === 'diagram' && configured && activeId
+        ? readDatabaseSchema(client, projectId, activeId)
+        : Promise.resolve<DatabaseSchemaResult | null>(null),
+    [panel, configured, activeId, client, projectId]
+  );
+  const schemaResource = useAsyncResource<DatabaseSchemaResult | null>(loadSchema, { keepPrevious: true });
+  const schema = schemaResource.status === 'ready' ? schemaResource.value : null;
+  const schemaBusy = schemaResource.status === 'loading';
+  const schemaError =
+    schemaResource.status === 'error' ? errorMessage(schemaResource.error, 'Não foi possível ler o esquema.') : null;
 
   if (loading && !overview) return <LoadingState>Lendo os bancos do projeto…</LoadingState>;
 
-  if (loadError && !overview) return <ErrorState onRetry={() => void reload()}>{loadError}</ErrorState>;
+  if (loadError && !overview) return <ErrorState onRetry={() => reload()}>{loadError}</ErrorState>;
 
   if (!overview) return null;
 
@@ -121,7 +102,6 @@ export function DatabaseStudio({ client, projectId }: { client: EngineClient; pr
                   onClick={() => {
                     setSelectedId(database.id);
                     setQueryResult(null);
-                    setSchema(null);
                   }}
                 >
                   <span className={styles.explorerTitle}>{database.id}</span>
@@ -146,7 +126,12 @@ export function DatabaseStudio({ client, projectId }: { client: EngineClient; pr
         </FilterToolbar>
 
         {panel === 'config' ? (
-          <DatabaseSection client={client} projectId={projectId} sharedOverview={overview} onSharedReload={() => void reload()} />
+          <DatabaseSection
+            client={client}
+            projectId={projectId}
+            sharedOverview={overview}
+            onSharedReload={() => void reload()}
+          />
         ) : null}
 
         {panel === 'query' ? (
@@ -178,7 +163,7 @@ export function DatabaseStudio({ client, projectId }: { client: EngineClient; pr
             schema={schema}
             schemaError={schemaError}
             schemaBusy={schemaBusy}
-            onRefresh={() => void loadSchema()}
+            onRefresh={() => schemaResource.reload()}
           />
         ) : null}
       </div>
@@ -222,7 +207,13 @@ function WorkspaceQuery({
       ) : null}
       <label className={styles.sqlLabel}>
         SQL (somente leitura)
-        <textarea className={styles.sqlInput} value={sql} rows={6} spellCheck={false} onChange={(event) => onSql(event.target.value)} />
+        <textarea
+          className={styles.sqlInput}
+          value={sql}
+          rows={6}
+          spellCheck={false}
+          onChange={(event) => onSql(event.target.value)}
+        />
       </label>
       <div className={styles.toolbar}>
         <Button type="button" variant="contained" disabled={queryBusy || !selected.configured} onClick={onRun}>
@@ -259,7 +250,7 @@ function QueryTable({ result }: { result: DatabaseQueryResult }) {
             {result.rows.map((row, index) => (
               <tr key={index}>
                 {row.map((cell, cellIndex) => (
-                  <td key={cellIndex}>{cell === null ? '—' : String(cell)}</td>
+                  <td key={cellIndex}>{cell === null ? 'nulo' : String(cell)}</td>
                 ))}
               </tr>
             ))}
@@ -285,9 +276,7 @@ function WorkspaceDiagram({
 }) {
   if (!selected) return <EmptyState>Escolha um banco na lista ao lado.</EmptyState>;
   if (!selected.configured) {
-    return (
-      <InlineNotice tone="warning">Complete a configuração deste banco para gerar o diagrama.</InlineNotice>
-    );
+    return <InlineNotice tone="warning">Complete a configuração deste banco para gerar o diagrama.</InlineNotice>;
   }
 
   const tables = schema?.tables ?? [];

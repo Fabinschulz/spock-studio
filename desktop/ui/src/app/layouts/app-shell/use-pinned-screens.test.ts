@@ -1,3 +1,4 @@
+import type * as SharedUtils from '@/shared/utils';
 import { readPreference, writePreference } from '@/shared/utils';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,7 +7,7 @@ import { DEFAULT_PINNED_SCREENS } from './pinned-screens';
 import { usePinnedScreens } from './use-pinned-screens';
 
 vi.mock('@/shared/utils', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/shared/utils')>();
+  const actual = await importOriginal<typeof SharedUtils>();
   return { ...actual, readPreference: vi.fn(), writePreference: vi.fn() };
 });
 
