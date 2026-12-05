@@ -88,7 +88,7 @@ def around(index_root: str, project_id: str, path: str, limit: int = MAX_AROUND)
         members = members[:MAX_MEMBERS]
         inside = set(members)
         merged: dict[tuple[str, str, str], int] = {}
-        for source, targets in _outgoing(conn, members).items():
+        for targets in _outgoing(conn, members).values():
             for target, kind in targets.items():
                 if target not in inside:
                     key = (target, kind, OUT)
