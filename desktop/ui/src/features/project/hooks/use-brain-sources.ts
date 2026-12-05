@@ -32,6 +32,7 @@ export function useBrainSources(client: EngineClient, projectId: string, token: 
   });
   const [opening, setOpening] = useState<ReadonlySet<string>>(new Set());
   const [openError, setOpenError] = useState<string | null>(null);
+  const [trimmed, setTrimmed] = useState<string | null>(null);
   const current = useRef(token);
   useEffect(() => {
     current.current = token;
@@ -45,6 +46,7 @@ export function useBrainSources(client: EngineClient, projectId: string, token: 
       if (modules.has(moduleId) || opening.has(moduleId)) return;
       setOpening((set) => new Set(set).add(moduleId));
       setOpenError(null);
+      setTrimmed(null);
       try {
         const answer = await readKnowledgeGraph(client, projectId, moduleId);
         if (current.current !== token) return;
@@ -80,7 +82,15 @@ export function useBrainSources(client: EngineClient, projectId: string, token: 
     [token]
   );
 
-  return { overview, context, modules, opening, openError, open, close };
+  /** A cena passou do teto: recolhe o módulo aberto há mais tempo (o `Map` guarda a ordem de abertura) e diz qual. */
+  const trim = useCallback(() => {
+    const [oldest] = modules.keys();
+    if (oldest === undefined) return;
+    close(oldest);
+    setTrimmed(oldest);
+  }, [modules, close]);
+
+  return { overview, context, modules, opening, openError, trimmed, open, close, trim };
 }
 
 export type BrainSourcesState = ReturnType<typeof useBrainSources>;
