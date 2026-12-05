@@ -103,6 +103,8 @@ public static class ProtocolMethods
     public const string IdeDiagnostics = "ide.diagnostics";
     public const string ContextReview = "context.review";
     public const string ContextPromptBrief = "context.promptBrief";
+    public const string ContextDeliveriesList = "context.deliveries.list";
+    public const string ContextDeliveriesGet = "context.deliveries.get";
     public const string SecurityScan = "security.scan";
     public const string SecurityPlan = "security.plan";
     public const string SecurityFix = "security.fix";
@@ -270,7 +272,7 @@ public static class ProtocolMethods
 
     public static readonly IReadOnlyList<string> IdeDiagnostic = [IdeDiagnostics];
 
-    public static readonly IReadOnlyList<string> Context = [ContextReview, ContextPromptBrief];
+    public static readonly IReadOnlyList<string> Context = [ContextReview, ContextPromptBrief, ContextDeliveriesList, ContextDeliveriesGet];
 
     public static readonly IReadOnlyList<string> Security = [SecurityScan, SecurityPlan, SecurityFix];
 

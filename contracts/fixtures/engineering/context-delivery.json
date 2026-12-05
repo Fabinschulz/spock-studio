@@ -1,0 +1,31 @@
+{
+  "delivery": {
+    "id": "ctxd-20261204T120000000Z-00000001",
+    "deliveredAt": "2026-11-10T12:15:00.000Z",
+    "intent": "development",
+    "focus": null,
+    "channel": "internal",
+    "client": "engineering",
+    "consumer": "ide",
+    "contextVersion": "v-1234abcd",
+    "indexGeneration": "gen-7",
+    "budgetTokens": 6000,
+    "usedTokens": 1840,
+    "tokenMethod": "o200k_base",
+    "composedAt": "2026-11-10T12:14:30.000Z",
+    "reused": true,
+    "packageHash": "1ea5e76965567726",
+    "sources": [
+      {
+        "section": "identity",
+        "source": "spock",
+        "ref": "p-1",
+        "hash": "468e34654d0a3c4d",
+        "classification": "declared",
+        "freshness": "fresh",
+        "observedAt": null
+      }
+    ],
+    "omitted": 1
+  }
+}

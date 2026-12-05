@@ -15,8 +15,12 @@ PREVIEW_ACK = "ai.context.preview.ack.v1"
 def preview(request: PreviewRequest) -> dict:
     stats = sync(request.knowledge_root, request.project_id, request.sources)
     found = retrieval.search(request.knowledge_root, request.project_id, request.goal, technologies=request.stacks)
-    hits = prompts.with_bodies(found, chunk_bodies(request.knowledge_root, request.project_id, [hit["chunkId"] for hit in found]))
-    paths = {hit["chunkId"]: hit["filePath"] for hit in hits}
+    retrieved = prompts.with_bodies(found, chunk_bodies(request.knowledge_root, request.project_id, [hit["chunkId"] for hit in found]))
+    facts = prompts.facts_as_evidence(request.project_facts)
+    # O fato não tem arquivo: a tela de revisão mostra o id dele no lugar do caminho.
+    paths = {**{fact["chunkId"]: fact["chunkId"] for fact in facts}, **{hit["chunkId"]: hit["filePath"] for hit in retrieved}}
+    # Os fatos do pacote vão antes dos trechos, como no fluxo de verdade (``Segment.prompt_state``).
+    hits = [*facts, *retrieved]
     return {
         "schema": PREVIEW_ACK,
         "calls": [

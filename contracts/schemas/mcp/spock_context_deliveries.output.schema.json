@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/spock_context_deliveries.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "deliveries"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "deliveries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Uma entrega de contexto, sem o texto entregue.",
+        "required": [
+          "id",
+          "deliveredAt",
+          "intent",
+          "focus",
+          "channel",
+          "client",
+          "consumer",
+          "contextVersion",
+          "indexGeneration",
+          "budgetTokens",
+          "usedTokens",
+          "tokenMethod",
+          "composedAt",
+          "reused",
+          "packageHash",
+          "sources",
+          "omitted"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id da entrega (ctxd-)."
+          },
+          "deliveredAt": {
+            "type": "string",
+            "description": "Quando o pacote foi entregue (UTC)."
+          },
+          "intent": {
+            "type": "string",
+            "description": "A intenção do pacote: bootstrap, architecture, development, management, infrastructure, delivery ou investigation."
+          },
+          "focus": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "O foco pedido; nulo sem foco.",
+            "required": [
+              "kind",
+              "value"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "description": "item, file, folder ou path."
+              },
+              "value": {
+                "type": "string",
+                "description": "A chave do item ou o caminho do projeto."
+              }
+            },
+            "additionalProperties": false
+          },
+          "channel": {
+            "type": "string",
+            "description": "Para onde foi: ide.mcp, ide.resource, ide.hook, cli, internal ou unspecified."
+          },
+          "client": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quem pediu dentro do canal: o nome que a IDE disse ter (não conferido) ou o fluxo do motor."
+          },
+          "consumer": {
+            "type": "string",
+            "enum": [
+              "ide",
+              "app"
+            ],
+            "description": "Quem recebeu: a IDE (fontes fechadas a ela não entram) ou a pessoa, no aplicativo."
+          },
+          "contextVersion": {
+            "type": "string",
+            "description": "A versão das partes persistentes do pacote."
+          },
+          "indexGeneration": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A geração do índice de busca na entrega; nula sem índice."
+          },
+          "budgetTokens": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "O orçamento que valeu."
+          },
+          "usedTokens": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Os tokens do texto entregue."
+          },
+          "tokenMethod": {
+            "type": "string",
+            "description": "Como os tokens foram contados."
+          },
+          "composedAt": {
+            "type": "string",
+            "description": "Quando o pacote foi composto; antes de deliveredAt quando foi reaproveitado."
+          },
+          "reused": {
+            "type": "boolean",
+            "description": "O pacote veio do cache de versão."
+          },
+          "packageHash": {
+            "type": "string",
+            "description": "Os 16 primeiros hex do SHA-256 do texto entregue: o mesmo valor, o mesmo pacote."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Um item que entrou no pacote.",
+              "required": [
+                "section",
+                "source",
+                "ref",
+                "hash",
+                "classification",
+                "freshness",
+                "observedAt"
+              ],
+              "properties": {
+                "section": {
+                  "type": "string",
+                  "description": "A seção do pacote."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "De onde veio: spock, harness, o provedor da integração, knowledge, index..."
+                },
+                "ref": {
+                  "type": "string",
+                  "description": "O que identifica o item na origem."
+                },
+                "hash": {
+                  "type": "string",
+                  "description": "Os 16 primeiros hex do SHA-256 do texto do item."
+                },
+                "classification": {
+                  "type": "string",
+                  "description": "discovered, declared, approved, integration, calculated, inferred ou reference."
+                },
+                "freshness": {
+                  "type": "string",
+                  "description": "fresh, stale ou unknown."
+                },
+                "observedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Quando a origem foi observada."
+                }
+              },
+              "additionalProperties": false
+            },
+            "description": "Os itens que entraram, na ordem do pacote."
+          },
+          "omitted": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Quantos itens ficaram de fora pelo orçamento."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Da mais nova para a mais antiga; uma só quando 'delivery' foi pedido."
+    }
+  },
+  "additionalProperties": false
+}

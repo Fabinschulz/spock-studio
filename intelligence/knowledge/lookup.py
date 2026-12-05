@@ -26,6 +26,14 @@ def lookup(request: SearchRequest) -> dict:
             "indexed": bool(index.manifest(request.knowledge_root, request.project_id)),
             "hits": activity.history(request.knowledge_root, request.project_id, request.touching, request.limit),
         }
+    if request.around:
+        # "O que liga este módulo ao resto": o mapa estrutural, lido do índice.
+        return {
+            "schema": SEARCH_ACK,
+            "indexed": bool(index.manifest(request.knowledge_root, request.project_id)),
+            "hits": [],
+            **graph.around(request.knowledge_root, request.project_id, request.around),
+        }
     hits = retrieval.search(request.knowledge_root, request.project_id, request.query, request.limit, request.technologies)
     bodies = index.chunk_bodies(request.knowledge_root, request.project_id, [hit["chunkId"] for hit in hits])
     stamps = index.indexed_at(request.knowledge_root, request.project_id, [hit["filePath"] for hit in hits])

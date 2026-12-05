@@ -115,7 +115,7 @@ public sealed class WorkflowService(
             run.SetState(RunStates.Running, "Iniciando a execução");
             var ack = await WithDeadlineAsync(run, async ct =>
             {
-                var projectContext = await context.BuildAsync(run.ProjectId, ct);
+                var projectContext = await context.BuildAsync(run.ProjectId, input["goal"]?.GetValue<string>(), ct);
                 // O acesso ao modelo vale só para esta conversa: o que foi gasto é contado pelo motor e fica no diário.
                 var grant = useModel ? models!.Open(executionId, ModelPurposes.Workflow) : null;
                 try

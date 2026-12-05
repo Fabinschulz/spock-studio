@@ -31,6 +31,20 @@
         "stacks": { "type": "array", "maxItems": 8, "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$" } },
         "knowledgeRoot": { "type": "string", "minLength": 1 },
         "executionRoot": { "type": "string", "minLength": 1 },
+        "projectFacts": {
+          "description": "Fatos do pacote do ContextEngine (identidade, mapa do módulo, conhecimento aprovado): vão ao modelo como conteúdo do projeto, nunca como instrução.",
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": ["id", "text"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[A-Za-z0-9._:/#-]{1,120}$" },
+              "text": { "type": "string", "minLength": 1, "maxLength": 1200 }
+            },
+            "additionalProperties": false
+          }
+        },
         "sources": {
           "type": "array",
           "items": {

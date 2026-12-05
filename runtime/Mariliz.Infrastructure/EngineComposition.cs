@@ -75,18 +75,20 @@ public sealed class EngineComposition : IDisposable
         var operations = new Lazy<IacOperationService>(() => IacOperations(IacRuntimes(workspace), workspace, cloud: null));
         var decisions = new FileDecisionStore(DataRoot);
         var runs = new FileRunStore(DataRoot);
+        var knowledge = new FileKnowledgeStore(DataRoot);
         return new ContextSources(
             consumer => Management(workspace, hub, forIde: consumer == ContextConsumer.Ide),
             decisions,
             new FileReviewStore(DataRoot),
             projectId => operations.Value.Layout(projectId),
             projectId => operations.Value.History(projectId),
-            search is null || files is null ? null : new ProjectIndexSearch(files, decisions, search, DataRoot, new FileKnowledgeStore(DataRoot),
+            search is null || files is null ? null : new ProjectIndexSearch(files, decisions, search, DataRoot, knowledge,
                 new SharedKnowledgeAccess(new FileSharedKnowledgeStore(DataRoot), new FileTechnologyProfileStore(DataRoot), _audit)),
             files,
             // Só revisões do Harness e execuções: integrações e riscos têm política própria por vínculo, que a linha do tempo não aplica.
             projectId => new ProjectTimelineService(workspace, _clock, runs, files is null ? null : new HarnessRevisionService(workspace, files, runs))
-                .Read(projectId, [TimelineKinds.Harness, TimelineKinds.Run], ContextEngine.InvestigationChanges, null));
+                .Read(projectId, [TimelineKinds.Harness, TimelineKinds.Run], ContextEngine.InvestigationChanges, null),
+            knowledge);
     }
 
     public void Dispose()

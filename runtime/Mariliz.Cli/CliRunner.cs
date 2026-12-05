@@ -42,7 +42,7 @@ public sealed class CliRunner(
                                    [--approve-removals] [--allow-specification-reinstall] [--update-specification] [--yes] [--json]
           mariliz validate <pasta> [--json]
           mariliz revert   <pasta> [--run <id>] [--yes] [--json]
-          mariliz context  <pasta> [--intent bootstrap|architecture|development|management|infrastructure|delivery|investigation] [--focus <arquivo, pasta ou item>]
+          mariliz context  <pasta> [--intent bootstrap|architecture|development|management|infrastructure|delivery|investigation] [--focus <arquivo, pasta ou item>] [--question <o que se quer saber>]
                                    [--budget <tokens>] [--json]
 
         Nada é gravado sem aprovação: 'apply' aprova só criar e atualizar arquivos; remoções, comandos e
@@ -184,6 +184,7 @@ public sealed class CliRunner(
 
     // Só lê: o pacote que a IDE recebe no começo de uma sessão (F2). O texto vai para stdout; o resumo, para stderr.
     // --focus (development e investigation) é um arquivo ou pasta do projeto, ou a chave de um item (PROJ-123, #45).
+    // --question é o que se quer saber: o tipo reordena o pacote e, sem --focus, o texto é a consulta da evidência.
     private async Task<int> ContextAsync(CliArgs args, CancellationToken ct)
     {
         var projectId = Authorize(args);
@@ -193,7 +194,7 @@ public sealed class CliRunner(
             : null;
         // CLI humana: consumidor App (vê vínculos fechados à IDE). MCP/hooks continuam no padrão Ide.
         var package = await engine.ComposeAsync(projectId, args.Single("--intent") ?? ContextIntents.Bootstrap, budget, args.Single("--focus"), ct,
-            ContextConsumer.App, new ContextDestination(ContextChannels.Cli));
+            ContextConsumer.App, new ContextDestination(ContextChannels.Cli), args.Single("--question"));
         if (_json) { WriteJson(JournalJson.Node(package)); return ExitOk; }
         stdout.Write(package.Text);
         stderr.WriteLine($"{package.UsedTokens} de {package.BudgetTokens} tokens · {package.Items.Count} itens · {package.Omitted.Count} de fora · {package.ContextVersion}");

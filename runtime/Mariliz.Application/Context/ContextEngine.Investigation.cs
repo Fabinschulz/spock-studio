@@ -22,10 +22,13 @@ public sealed partial class ContextEngine
             items.AddRange(focus.Focus);
             items.AddRange(focus.Evidence);
             items.AddRange(focus.History ?? []);
+            items.AddRange(focus.Relations ?? []);
             limitations.AddRange(focus.Limitations);
         }
         else
             limitations.Add("Informe 'focus' (arquivo, pasta ou item) para trazer a evidência do índice: sem foco, este pacote não busca trechos. A busca livre é search_project.");
+
+        KnowledgeItems(s, items, limitations);
 
         // O que a Qualidade já apurou: o estado da última revisão e o que está pendente nela (achados bloqueantes, verificações que falharam).
         var review = DeliveryPackage(s, full: false);

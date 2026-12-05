@@ -8,6 +8,7 @@ using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Management;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Registry;
 using Mariliz.Application.Workflows;
 using Mariliz.Application.Workspace;
 using Mariliz.Core.Text;
@@ -68,21 +69,23 @@ public sealed partial class ContextEngine(
     public ContextPackage Compose(string projectId, string intent, int? budgetTokens = null, ContextConsumer consumer = ContextConsumer.Ide,
         ContextDestination? destination = null)
     {
-        var reading = Read(new PackageRequest(projectId, intent, Check(projectId, intent, budgetTokens), consumer, destination ?? ContextDestination.Unspecified, null));
+        var destinationOrDefault = destination ?? ContextDestination.Unspecified;
+        var (budget, note) = Check(projectId, intent, budgetTokens, destinationOrDefault);
+        var reading = Read(new PackageRequest(projectId, intent, budget, consumer, destinationOrDefault, null, null, note));
         return Reused(reading) ?? Delivered(reading, null);
     }
 
-    // A autorização vem antes de tudo, e o orçamento e a intenção antes de qualquer leitura (o foco, em ComposeAsync, também).
-    private int Check(string projectId, string intent, int? budgetTokens)
+    // A autorização vem antes de tudo, e o orçamento e a intenção antes de qualquer leitura (o foco e a pergunta, em ComposeAsync, também).
+    // O orçamento é o pedido, ou o padrão do destino, sem passar do teto do canal (ContextBudgets).
+    private (int Budget, string? Note) Check(string projectId, string intent, int? budgetTokens, ContextDestination destination)
     {
         if (!workspace.IsAuthorized(projectId)) throw EngineErrors.ProjectNotAuthorized();
         if (!ContextIntents.Available.Contains(intent, StringComparer.Ordinal))
             throw new EngineException("CONTEXT_INTENT_UNKNOWN",
                 $"Intenção '{intent}' não disponível. Disponíveis nesta versão: {string.Join(", ", ContextIntents.Available)}.");
-        var budget = budgetTokens ?? ContextIntents.DefaultBudget(intent);
-        if (budget is < MinBudget or > MaxBudget)
+        if (budgetTokens is < MinBudget or > MaxBudget)
             throw new EngineException("CONTEXT_BUDGET_INVALID", $"O orçamento precisa ficar entre {MinBudget} e {MaxBudget} tokens.");
-        return budget;
+        return ContextBudgets.Resolve(budgetTokens, intent, destination);
     }
 
     /// <summary>O que o pedido lê antes de compor: o bastante para a versão do pacote, sem buscar no índice nem contar tokens.</summary>
@@ -104,7 +107,9 @@ public sealed partial class ContextEngine(
         IReadOnlyList<ContextItem> Versions,
         IReadOnlyList<DecisionEntry>? Decisions,
         KnowledgeRefreshState? Index,
-        string Version);
+        string Version,
+        IReadOnlyList<KnowledgeEntry>? Knowledge = null,
+        bool KnowledgeFailed = false);
 
     /// <param name="Complete">Falso quando uma leitura falhou no meio (arquivo travado, índice fora do ar): o pacote sai, mas não é reaproveitado.</param>
     private sealed record PackageDraft((string Id, string Title)[] Sections, IReadOnlyList<ContextItem> Candidates, IReadOnlyList<string> Limitations, bool Complete);
@@ -131,6 +136,12 @@ public sealed partial class ContextEngine(
             ? new DecisionMemory(workspace, store).Entries(projectId)
             : null;
 
+        // O que a pessoa aprovou muda o que o agente deve saber, como uma decisão: o candidato nunca entra, e uma mudança de estado (válido que passa a
+        // superado) muda o pacote.
+        var (knowledge, knowledgeFailed) = intent is (ContextIntents.Development or ContextIntents.Investigation) && sources?.Knowledge is { } registry
+            ? ReadKnowledge(registry, projectId)
+            : (null, false);
+
         var version = Version(project, stableId, allLinks, cloudLinks, status);
         if (versions.Count > 0) version = Versioned([version, .. versions.Select(item => item.Text)]);
         if (intent == ContextIntents.Architecture)
@@ -139,19 +150,37 @@ public sealed partial class ContextEngine(
             version = Versioned([version, .. stacks.Select(item => item.Ref), .. ArchitecturePatterns(stacks).Select(pattern => pattern.Id)]);
         }
         // O nome da intenção entra no hash: dois pacotes diferentes do mesmo projeto não podem ter a mesma versão.
-        else if (intent is not ContextIntents.Bootstrap) version = Versioned([version, intent, .. IntentVersionParts(request.Focus, decisions)]);
+        else if (intent is not ContextIntents.Bootstrap) version = Versioned([version, intent, .. IntentVersionParts(request, decisions, knowledge)]);
 
         return new Reading(request, now, project, stableId, naming, status, allLinks, links, closedForIde, cloudLinks, profile, versions, decisions,
-            index?.Read(projectId), version);
+            index?.Read(projectId), version, knowledge, knowledgeFailed);
     }
 
-    // O que é declarado ou aprovado e não está na versão-base: o foco pedido e as decisões da equipe (uma nova, ou uma que sai, muda o que o
-    // agente deve saber). Sai do pedido e do que já foi lido, antes de compor: é o que deixa a versão decidir o reaproveitamento do pacote.
-    private static IEnumerable<string> IntentVersionParts(ContextFocusInput.Parsed? focus, IReadOnlyList<DecisionEntry>? decisions)
+    // O que é declarado ou aprovado e não está na versão-base: o foco e a pergunta pedidos, as decisões da equipe e o conhecimento aprovado (um novo, ou
+    // um que sai de uso, muda o que o agente deve saber). Sai do pedido e do que já foi lido, antes de compor: é o que deixa a versão decidir o
+    // reaproveitamento do pacote. A pergunta entra pelo resumo: dois textos diferentes são dois pacotes, e o texto não vira parte da versão.
+    private static IEnumerable<string> IntentVersionParts(PackageRequest request, IReadOnlyList<DecisionEntry>? decisions, IReadOnlyList<KnowledgeEntry>? knowledge)
     {
-        if (focus is not null) yield return FocusKey(focus);
+        if (request.Focus is not null) yield return FocusKey(request.Focus);
+        if (request.Question is not null) yield return "q|" + Hashing.Sha256(request.Question)[..12];
         if (decisions is { Count: > 0 })
             yield return "d|" + string.Join(",", decisions.Select(entry => entry.Decision.Id).Order(StringComparer.Ordinal));
+        if (knowledge is { Count: > 0 })
+            yield return "k|" + string.Join(",", knowledge.Select(entry => $"{entry.Id}:{entry.State}").Order(StringComparer.Ordinal));
+    }
+
+    // Só o que já foi decidido por uma pessoa: o candidato fica na tela de revisão. Um arquivo travado agora não derruba o pedido; o pacote sai
+    // sem o conhecimento, diz isso e não é guardado.
+    private static (IReadOnlyList<KnowledgeEntry>? Entries, bool Failed) ReadKnowledge(IKnowledgeStore registry, string projectId)
+    {
+        try
+        {
+            return ([.. registry.List(projectId).Where(entry => entry.State != KnowledgeStates.Candidate)], false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return (null, true);
+        }
     }
 
     private static string Versioned(IEnumerable<string> parts) => "ctx-" + Hashing.Sha256(string.Join("\n", parts))[..16];
@@ -163,6 +192,7 @@ public sealed partial class ContextEngine(
     {
         var intent = r.Request.Intent;
         var limitations = new List<string>();
+        if (r.Request.BudgetNote is { } budgetNote) limitations.Add(budgetNote);
         var candidates = new List<ContextItem>();
         candidates.AddRange(Identity(r.Project, r.StableId, r.Now, r.Naming));
         if (intent == ContextIntents.Architecture)
@@ -178,7 +208,7 @@ public sealed partial class ContextEngine(
         if (intent is not ContextIntents.Bootstrap)
         {
             var scope = new IntentScope(r.Request.ProjectId, r.Now, r.Naming, r.Status, r.Profile, r.Versions, r.AllLinks, r.Links, r.ClosedForIde, r.CloudLinks,
-                r.StableId, r.Decisions, new ReadFailures(), focus, r.Request.Consumer);
+                r.StableId, r.Decisions, new ReadFailures(), focus, r.Request.Consumer, r.Knowledge, r.KnowledgeFailed, r.Request.Kind);
             var composed = intent switch
             {
                 ContextIntents.Development => Development(scope),
@@ -189,7 +219,9 @@ public sealed partial class ContextEngine(
             };
             candidates.AddRange(composed.Items);
             limitations.AddRange(composed.Limitations);
-            return new PackageDraft(composed.Sections, candidates, limitations, !scope.Failures.Any && (focus?.Complete ?? true));
+            // O tipo da pergunta só reordena: o que é cortado primeiro no orçamento muda, o texto de cada item não.
+            return new PackageDraft(composed.Sections, ContextStrategy.Prioritize(candidates, r.Request.Kind), limitations,
+                !scope.Failures.Any && (focus?.Complete ?? true));
         }
 
         if (integrations is null) limitations.Add("As integrações não estão disponíveis nesta sessão do motor: o pacote não fala de Jira, GitHub e afins.");

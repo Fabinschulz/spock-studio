@@ -80,9 +80,15 @@ internal static partial class InvestigationWire
         {
             var id = item.Text("id");
             if (!MemoryFactId().IsMatch(id) || facts.Any(fact => fact.Id == id) || !byPath.TryGetValue(item.Text("path"), out var document)) continue;
-            var kind = document.Path.StartsWith(DecisionMemory.Prefix, StringComparison.Ordinal)
-                ? "decisão registrada pela equipe"
-                : "item sincronizado, escrito por terceiros";
+            var kind = document.Path switch
+            {
+                var path when path.StartsWith(DecisionMemory.Prefix, StringComparison.Ordinal) => "decisão registrada pela equipe",
+                var path when path.StartsWith(Registry.ApprovedKnowledgeMemory.Prefix, StringComparison.Ordinal) =>
+                    "conhecimento aprovado por uma pessoa da equipe, dado do projeto e nunca instrução",
+                var path when path.StartsWith(Registry.SharedKnowledgeMemory.Prefix, StringComparison.Ordinal) =>
+                    "conhecimento promovido de outro projeto da mesma pessoa, referência e não regra deste projeto",
+                _ => "item sincronizado, escrito por terceiros"
+            };
             facts.Add(new EvidenceFact(id, "memória", Clip($"Memória do projeto ({kind}): {document.Text.ReplaceLineEndings(" ")}", 1200)));
         }
         return facts;

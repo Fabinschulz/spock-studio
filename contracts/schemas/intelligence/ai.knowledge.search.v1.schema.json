@@ -26,6 +26,7 @@
       },
       "additionalProperties": false
     },
+    "around": { "type": "string", "maxLength": 500, "description": "Um arquivo ou pasta do projeto: a busca devolve o que o liga ao resto do projeto (quem depende dele e do que ele depende, pelo mapa estrutural do índice), em vez de buscar pelo texto de query." },
     "filters": {
       "type": "object",
       "properties": {

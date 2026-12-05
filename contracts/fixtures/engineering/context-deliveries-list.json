@@ -1,0 +1,121 @@
+{
+  "deliveries": [
+    {
+      "id": "ctxd-20261204T120000000Z-00000001",
+      "deliveredAt": "2026-11-10T12:15:00.000Z",
+      "intent": "development",
+      "focus": null,
+      "channel": "internal",
+      "client": "engineering",
+      "consumer": "ide",
+      "contextVersion": "v-1234abcd",
+      "indexGeneration": "gen-7",
+      "budgetTokens": 6000,
+      "usedTokens": 1840,
+      "tokenMethod": "o200k_base",
+      "composedAt": "2026-11-10T12:14:30.000Z",
+      "reused": true,
+      "packageHash": "1ea5e76965567726",
+      "sources": [
+        {
+          "section": "identity",
+          "source": "spock",
+          "ref": "p-1",
+          "hash": "468e34654d0a3c4d",
+          "classification": "declared",
+          "freshness": "fresh",
+          "observedAt": null
+        }
+      ],
+      "omitted": 1
+    },
+    {
+      "id": "ctxd-20261204T120000000Z-00000002",
+      "deliveredAt": "2026-11-10T12:10:00.000Z",
+      "intent": "development",
+      "focus": {
+        "kind": "folder",
+        "value": "src/Pedidos"
+      },
+      "channel": "ide.mcp",
+      "client": "cursor",
+      "consumer": "ide",
+      "contextVersion": "v-1234abcd",
+      "indexGeneration": "gen-7",
+      "budgetTokens": 6000,
+      "usedTokens": 1840,
+      "tokenMethod": "o200k_base",
+      "composedAt": "2026-11-10T12:09:30.000Z",
+      "reused": false,
+      "packageHash": "1ea5e76965567726",
+      "sources": [
+        {
+          "section": "identity",
+          "source": "spock",
+          "ref": "p-1",
+          "hash": "468e34654d0a3c4d",
+          "classification": "declared",
+          "freshness": "fresh",
+          "observedAt": null
+        },
+        {
+          "section": "relations",
+          "source": "index",
+          "ref": "src/Pedidos#dependents",
+          "hash": "7e55cd096ca078ba",
+          "classification": "discovered",
+          "freshness": "fresh",
+          "observedAt": "2026-11-09T12:00:00.000Z"
+        },
+        {
+          "section": "knowledge",
+          "source": "knowledge",
+          "ref": "kn-000000000001",
+          "hash": "d1854207674f16e3",
+          "classification": "approved",
+          "freshness": "stale",
+          "observedAt": "2026-11-09T12:00:00.000Z"
+        },
+        {
+          "section": "shared",
+          "source": "shared",
+          "ref": "sk-000000000001",
+          "hash": "fa66fbd853a754ec",
+          "classification": "reference",
+          "freshness": "fresh",
+          "observedAt": "2026-11-09T12:00:00.000Z"
+        }
+      ],
+      "omitted": 1
+    },
+    {
+      "id": "ctxd-20261204T120000000Z-00000003",
+      "deliveredAt": "2026-11-10T12:05:00.000Z",
+      "intent": "bootstrap",
+      "focus": null,
+      "channel": "ide.hook",
+      "client": "claude-code",
+      "consumer": "ide",
+      "contextVersion": "v-1234abcd",
+      "indexGeneration": "gen-7",
+      "budgetTokens": 6000,
+      "usedTokens": 1840,
+      "tokenMethod": "o200k_base",
+      "composedAt": "2026-11-10T12:04:30.000Z",
+      "reused": false,
+      "packageHash": "1ea5e76965567726",
+      "sources": [
+        {
+          "section": "identity",
+          "source": "spock",
+          "ref": "p-1",
+          "hash": "468e34654d0a3c4d",
+          "classification": "declared",
+          "freshness": "fresh",
+          "observedAt": null
+        }
+      ],
+      "omitted": 1
+    }
+  ]
+}

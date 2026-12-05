@@ -62,7 +62,7 @@ public sealed partial class ContextIntentsTests
         Assert.Contains(history, item => item.Ref == "APP-123#description" && item.Text.Contains("Cobrar o frete por região"));
         var decision = Assert.Single(history, item => item.Classification == ContextClassifications.Approved);
         Assert.Contains("Frete por região", decision.Text);
-        Assert.DoesNotContain(package.Limitations, limitation => limitation.Contains("não registra"));
+        Assert.DoesNotContain(package.Limitations, limitation => limitation.Contains("histórico não registra"));
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public sealed partial class ContextIntentsTests
             Assert.Equal(2, history.Count(item => item.Source == "git"));
             Assert.Contains(history, item => item.Text.Contains("Cobra o frete por região") && item.Text.Contains("O checkout cobrava o valor errado para o Norte"));
             Assert.Contains(history, item => item.Text.Contains("Cria o serviço de pedidos"));
-            Assert.DoesNotContain(package.Limitations, limitation => limitation.Contains("não registra"));
+            Assert.DoesNotContain(package.Limitations, limitation => limitation.Contains("histórico não registra"));
 
             var everything = string.Join('\n', package.Items.Select(item => item.Text));
             var indexFile = Path.Combine(_h.DataDir, "projects", _h.ProjectId, "knowledge", "index.sqlite");

@@ -9,15 +9,20 @@ public sealed partial class ContextEngine
 {
     /// <param name="Budget">Já conferido por <see cref="Check"/>.</param>
     /// <param name="Focus">Já normalizado; nulo sem foco.</param>
+    /// <param name="Question">O texto da pergunta já conferido (<see cref="ContextQuestions.Normalize"/>); nulo sem pergunta.</param>
+    /// <param name="BudgetNote">Por que o orçamento pedido foi reduzido ao teto do canal; nulo quando valeu o pedido.</param>
     private sealed record PackageRequest(string ProjectId, string Intent, int Budget, ContextConsumer Consumer, ContextDestination Destination,
-        ContextFocusInput.Parsed? Focus);
+        ContextFocusInput.Parsed? Focus, string? Question = null, string? BudgetNote = null)
+    {
+        public string Kind => ContextQuestions.Classify(Question);
+    }
 
     /// <summary>
     /// O <c>contextVersion</c> que o pacote desta intenção (sem foco) teria agora. Não compõe, não conta tokens e não registra: é para quem só quer
     /// saber se o contexto mudou (o vigia dos resources do MCP, o diagnóstico da IDE, a revisão).
     /// </summary>
     public string VersionOf(string projectId, string intent = ContextIntents.Bootstrap) =>
-        Read(new PackageRequest(projectId, intent, Check(projectId, intent, null), ContextConsumer.Ide, ContextDestination.None, null)).Version;
+        Read(new PackageRequest(projectId, intent, Check(projectId, intent, null, ContextDestination.None).Budget, ContextConsumer.Ide, ContextDestination.None, null)).Version;
 
     /// <summary>
     /// O que muda quando o conteúdo do índice muda: o resumo das fontes e o quanto delas já entrou. A data da conferência fica de fora, porque
@@ -28,7 +33,7 @@ public sealed partial class ContextEngine
         : "idx-" + Hashing.Sha256($"{state.Digest}|{state.Last.Documents}|{state.Last.Chunks}|{state.Last.Pending}")[..12];
 
     private static ContextPackageCache.Key KeyOf(PackageRequest request) =>
-        new(request.ProjectId, request.Intent, request.Budget, request.Consumer, request.Focus is null ? null : FocusKey(request.Focus));
+        new(request.ProjectId, request.Intent, request.Budget, request.Consumer, request.Focus is null ? null : FocusKey(request.Focus), request.Question);
 
     private ContextPackage? Reused(Reading reading)
     {

@@ -32,9 +32,23 @@ public sealed partial class ContextIntentsTests
         public int Calls { get; private set; }
         public JsonObject? Request { get; private set; }
         public JsonObject? Touching { get; private set; }
+        public JsonObject? Around { get; private set; }
+        public JsonArray Relations { get; init; } = [];
+        public int Members { get; init; }
 
         public Task<JsonObject> SearchKnowledgeAsync(JsonObject request, CancellationToken ct)
         {
+            // O mapa em volta do foco também vem à parte: não conta como a busca da evidência.
+            if (request["around"] is not null)
+            {
+                Around = request;
+                if (Failure is not null) throw Failure;
+                return Task.FromResult(new JsonObject
+                {
+                    ["schema"] = "ai.knowledge.search.ack.v1", ["indexed"] = Indexed, ["hits"] = new JsonArray(), ["members"] = Members, ["truncated"] = false,
+                    ["relations"] = Relations.DeepClone()
+                });
+            }
             // O pedido do mapa (graph) e o de histórico (touching) vêm à parte: "Request" continua sendo a busca da evidência.
             if (request["graph"] is null) Calls++;
             if (request["touching"] is null && request["graph"] is null) Request = request;

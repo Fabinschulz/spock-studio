@@ -118,10 +118,19 @@ class ActivityQueryTests(unittest.TestCase):
         hits = index.lexical(self.root, PROJECT, "peso", 10, ("@activity/",))
         self.assertEqual(["@activity/bbb2222222.md"], sorted({hit["filePath"] for hit in hits}))
 
+    def test_o_mapa_pela_busca_devolve_as_relacoes_e_nenhum_trecho(self) -> None:
+        found = self._search(around="src")
+        self.assertEqual([], found["hits"])
+        self.assertEqual(2, found["members"])
+        self.assertTrue(found["indexed"])
+
     def test_contrato_recusa_o_que_nao_e_caminho_do_projeto(self) -> None:
         for bad in ("..\\x", "a/../b"):
             with self.assertRaises(ContractError):
                 self._search(touching=bad)
+        for bad in ("..\\x", "a/../b"):
+            with self.assertRaises(ContractError):
+                self._search(around=bad)
         with self.assertRaises(ContractError):
             parse_sync({"schema": "ai.knowledge.sync.v1", "projectId": PROJECT, "knowledgeRoot": self.root, "sources": [], "keep": 3})
         with self.assertRaises(ContractError):

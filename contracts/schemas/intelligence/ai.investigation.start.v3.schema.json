@@ -188,7 +188,7 @@
             "properties": {
               "path": {
                 "type": "string",
-                "pattern": "^@(decision|external)/[A-Za-z0-9._:/-]{1,200}$"
+                "pattern": "^@(decision|external|knowledge|shared)/[A-Za-z0-9._:/-]{1,200}$"
               },
               "hash": {
                 "type": "string",

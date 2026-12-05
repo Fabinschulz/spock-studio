@@ -15,7 +15,7 @@ _FACT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$")
 _LIMITS = ("maxIterations", "maxMilliseconds", "maxTokens")
 # O maior teto que o motor deixa escolher para a investigação (ModelBudgets); o schema e os testes conferem os três valores.
 MAX_TOKENS = 120000
-_MEMORY_PATH = re.compile(r"^@(decision|external)/[A-Za-z0-9._:/-]{1,200}$")
+_MEMORY_PATH = re.compile(r"^@(decision|external|knowledge|shared)/[A-Za-z0-9._:/-]{1,200}$")
 _HASH = re.compile(r"^[0-9a-f]{64}$")
 
 MIN_QUESTION = 3
@@ -32,7 +32,7 @@ MAX_SEARCHES_PER_ROUND = 2
 MAX_SEARCHES = 4
 MAX_MEMORY_DOCUMENTS = 1200
 # Os mesmos prefixos de ``_MEMORY_PATH``: a busca da investigação no índice do projeto só olha documentos que começam por eles.
-MEMORY_PREFIXES = ("@decision/", "@external/")
+MEMORY_PREFIXES = ("@decision/", "@external/", "@knowledge/", "@shared/")
 
 SECTIONS = ("observed", "calculations", "inferences", "recommendations")
 INVESTIGATION_SCHEMA = "ai.investigation.ack.v1"

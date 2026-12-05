@@ -78,6 +78,7 @@ def run_start(payload: dict, clock: Callable[[], float] | None = None,
         request.sources,
         model,
         request.limits.max_tokens if model else 0,
+        request.project_facts,
     )
     yield emitter.event("workflow.started")
     initial = initial_state(request)

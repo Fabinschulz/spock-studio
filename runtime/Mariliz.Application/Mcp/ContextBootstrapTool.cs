@@ -41,7 +41,7 @@ public static class ContextBootstrapTool
                         ["source"] = Text("De onde veio: spock, a declaração (spock.yaml ou mariliz.yaml), o lock (spock.lock ou mariliz.lock), o provedor da integração ou cloud:<provedor>."),
                         ["ref"] = Text("O que identifica o item na origem."),
                         ["classification"] = Enum(ContextClassifications.Discovered, ContextClassifications.Declared, ContextClassifications.Approved,
-                            ContextClassifications.Integration, ContextClassifications.Calculated, ContextClassifications.Inferred),
+                            ContextClassifications.Integration, ContextClassifications.Calculated, ContextClassifications.Inferred, ContextClassifications.Reference),
                         ["observedAt"] = new JsonObject { ["type"] = new JsonArray("string", "null"), ["format"] = "date-time" },
                         ["freshness"] = Enum(ContextFreshness.Fresh, ContextFreshness.Stale, ContextFreshness.Unknown)
                     },
@@ -84,7 +84,8 @@ public static class ContextBootstrapTool
         "'intent' dá o mesmo formato para outro trabalho: development (antes de mexer no código), management (indicadores, riscos e marcos já calculados), " +
         "infrastructure (leituras cloud e o que a IaC registrou), delivery (o que a revisão da Qualidade apurou) e investigation (investigar uma falha: " +
         "o que mudou, achados, IaC, decisões e riscos). 'focus' (arquivo ou pasta do projeto, ou a chave de um item como PROJ-123 ou #45) vale em " +
-        "development e investigation: traz trechos do índice sobre o foco e, no item, o que a fonte diz dele. " +
+        "development e investigation: traz trechos do índice sobre o foco, o conhecimento aprovado pela equipe, o mapa de quem usa e o que usa (arquivo ou pasta) e, " +
+        "no item, o que a fonte diz dele. 'question' diz o que você quer saber e ajusta o que entra primeiro. " +
         "Só entra o que a política do vínculo libera à IDE; o que falta vem em 'limitations'.",
         new JsonObject
         {
@@ -106,6 +107,13 @@ public static class ContextBootstrapTool
                     ["type"] = "string", ["maxLength"] = ContextFocusInput.MaxLength,
                     ["description"] = "Sobre o que se vai trabalhar, só em development e investigation: um arquivo ou pasta do projeto (src/Orders/OrderService.cs) " +
                                       "ou a chave de um item (PROJ-123, #45). Caminho com '..', absoluto fora do projeto ou começando com '-' é recusado."
+                },
+                ["question"] = new JsonObject
+                {
+                    ["type"] = "string", ["maxLength"] = ContextQuestions.MaxLength,
+                    ["description"] = "O que se quer saber, só em development e investigation, numa frase. O tipo da pergunta (onde fica, por que mudou, quem usa, qual a regra, " +
+                                      "andamento) reordena o pacote: o que entra primeiro e o que é cortado primeiro se o orçamento apertar. Sem 'focus', o texto dela é a " +
+                                      "consulta da evidência. Conhecimento que saiu de uso só entra quando a pergunta é sobre o histórico ('por que', 'quando mudou')."
                 },
                 ["budget_tokens"] = new JsonObject
                 {

@@ -14,7 +14,8 @@ public sealed class ContextPackageCache(int capacity = ContextPackageCache.Defau
     public static readonly TimeSpan MaxAge = TimeSpan.FromMinutes(2);
 
     /// <param name="Focus">O foco já normalizado, com o tipo (caminho ou item); nulo sem foco.</param>
-    internal sealed record Key(string ProjectId, string Intent, int BudgetTokens, ContextConsumer Consumer, string? Focus);
+    /// <param name="Question">O texto da pergunta já conferido: sem foco ele é a consulta da evidência, e com ele o tipo reordena o pacote. Só em memória.</param>
+    internal sealed record Key(string ProjectId, string Intent, int BudgetTokens, ContextConsumer Consumer, string? Focus, string? Question = null);
 
     private sealed record Entry(ContextPackage Package, string? IndexGeneration, long Order);
 
