@@ -85,6 +85,43 @@ class IdeQuestionsDatasetTests(unittest.TestCase):
         self.assertFalse(ide.is_history("Qual a regra de nomes para os serviços?"))
         self.assertFalse(ide.is_history("Os pedidos devem passar pela fila de mensagens?"))
 
+    def test_quando_e_antes_so_olham_para_o_passado_com_verbo_no_passado(self) -> None:
+        # O mesmo critério de ContextQuestions.Classify (o teste do motor confere os dois contra o dataset inteiro).
+        for question in ("Quando o cancelamento de pedido pago passou a exigir estorno?", "Quando entrou o cupom de frete?",
+                         "Desde quando o frete é calculado no servidor?", "O que era antes da versão 1.2?", "When did the retries change?",
+                         "What changed in the last release?"):
+            self.assertTrue(ide.is_history(question), question)
+        for question in ("Quando devo usar a fila de mensagens?", "Quando o pedido é cancelado, o estoque volta?",
+                         "O que preciso fazer antes de publicar?", "When should I use the cache?", "When does the hook run?"):
+            self.assertFalse(ide.is_history(question), question)
+
+
+class IdeQuestionsAchadosTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.replay = ide.replay()
+
+    def test_o_replay_guarda_o_que_o_python_acha_de_cada_pergunta_ser_de_historico(self) -> None:
+        document = ide.load_dataset()
+        for case in (case for case in document["cases"] if case["project"] == "shop"):
+            self.assertEqual(ide.is_history(case["question"]), self.replay["answers"][case["id"]]["history"], case["id"])
+        self.assertTrue(self.replay["answers"]["shop-quando-cancelar-pago"]["history"])
+
+    def test_a_busca_pelo_nome_nao_traz_o_arquivo_que_so_cita_o_nome_num_comentario(self) -> None:
+        paths = [hit["filePath"] for hit in self.replay["answers"]["shop-quem-usa-frete"]["search"]]
+
+        self.assertEqual("src/Shipping/ShippingCalculator.cs", paths[0])
+        self.assertNotIn("src/Coupons/CouponService.cs", paths)
+
+    def test_o_replay_traz_as_versoes_pelo_numero_que_a_pergunta_nomeia(self) -> None:
+        versions = self.replay["versions"]
+
+        self.assertEqual(["@release/v1.2.0.md"], [hit["filePath"] for hit in versions[""]["reply"]["hits"] if hit["kind"] == "release"])
+        self.assertEqual(ide.RELEASE_LIMITS["latest"], versions[""]["limit"])
+        self.assertEqual(ide.RELEASE_COMMITS, versions["1.1.0"]["commits"])
+        self.assertEqual(["@release/v1.1.0.md"], [hit["filePath"] for hit in versions["1.1"]["reply"]["hits"] if hit["kind"] == "release"])
+        self.assertEqual(3, versions["1.0"]["reply"]["versionsTotal"])
+
 
 class IdeQuestionsMetricsTests(unittest.TestCase):
     CASE = {"id": "x", "type": "structure", "project": "shop", "question": "?", "expect": ["a", "b"], "reject": ["z"]}

@@ -43,6 +43,13 @@ public sealed record IndexedRelation(string Path, string Kind, string Direction,
 /// <param name="Withheld">Vizinhos que ficaram de fora: saíram das regras de conhecimento ou não existem mais.</param>
 public sealed record IndexRelations(bool Indexed, int Members, bool Truncated, IReadOnlyList<IndexedRelation> Relations, int Withheld, DateTimeOffset? IndexedAt);
 
+/// <param name="Path">O nome virtual da versão (<c>@release/v1.2.0.md</c>).</param>
+/// <param name="Commits">Os commits mais recentes da versão, o mais recente primeiro.</param>
+public sealed record IndexedVersion(string Path, string Body, DateTimeOffset? IndexedAt, IReadOnlyList<IndexedHit> Commits);
+
+/// <param name="Total">Quantas versões o índice tem, para dizer o que ficou de fora.</param>
+public sealed record IndexVersions(bool Indexed, int Total, IReadOnlyList<IndexedVersion> Versions);
+
 /// <summary>
 /// A busca no índice do projeto que a IDE enxerga. O índice pode ter texto de quando as regras eram outras: cada trecho é conferido de novo
 /// contra as regras de conhecimento de agora antes de sair. Fontes externas (Jira, GitHub) ficam de fora: a política delas vale para os
@@ -139,6 +146,48 @@ public sealed class ProjectIndexSearch(
             var changed = items.Where(item => current.TryGetValue(item.Path, out var hash) && hash != item.Hash).Select(item => item.Path).Order(StringComparer.Ordinal).ToList();
             return changed.Count == 0 ? hit : hit with { StaleVia = changed };
         })];
+    }
+
+    /// <summary>
+    /// As versões do projeto (as tags do git que o índice guarda) e os commits de cada uma, sem arquivo em foco. Só lê o índice. Uma tag e um commit
+    /// são registros imutáveis do git, sem autor: valem o que o índice tem até a próxima atualização, como em <see cref="SearchAsync"/>.
+    /// </summary>
+    /// <param name="question">Vai no pedido só porque o contrato exige um texto; a busca por versão não o usa.</param>
+    /// <param name="match">O número que a pergunta nomeia ("1.2"); nulo pede as mais recentes.</param>
+    public async Task<IndexVersions> VersionsAsync(WorkspaceAuthorizer workspace, string projectId, string question, string? match, int limit, int commits,
+        CancellationToken ct)
+    {
+        workspace.RequireRoot(projectId);
+        var releases = new JsonObject { ["commits"] = commits };
+        if (match is not null) releases["match"] = match;
+        var reply = await runtime.SearchKnowledgeAsync(new JsonObject
+        {
+            ["schema"] = SearchSchema,
+            ["projectId"] = projectId,
+            ["query"] = question,
+            ["knowledgeRoot"] = indexRoot,
+            ["limit"] = limit,
+            ["releases"] = releases
+        }, ct);
+        if (reply.Text("schema") != SearchAck || reply["hits"] is not JsonArray rawHits)
+            throw EngineErrors.AiRuntimeInvalidResponse();
+
+        var versions = new List<IndexedVersion>();
+        var byRelease = new Dictionary<string, List<IndexedHit>>(StringComparer.Ordinal);
+        foreach (var raw in rawHits.OfType<JsonObject>())
+        {
+            if (Hit.From(raw) is not { } hit) continue;
+            if (hit.Path.StartsWith(ReleaseDocuments.Prefix, StringComparison.Ordinal))
+            {
+                var commitsOf = new List<IndexedHit>();
+                byRelease[hit.Path] = commitsOf;
+                versions.Add(new IndexedVersion(hit.Path, hit.Body, hit.IndexedAt, commitsOf));
+            }
+            else if (hit.Path.StartsWith(ActivityDocuments.Prefix, StringComparison.Ordinal) && byRelease.TryGetValue(raw.Text("release"), out var list))
+                list.Add(new IndexedHit(IndexedHitKind.Activity, hit.Path, hit.StartLine, hit.Heading, false, hit.Body, hit.IndexedAt));
+        }
+        var total = reply["versionsTotal"] is JsonValue count && count.TryGetValue<int>(out var number) ? number : versions.Count;
+        return new IndexVersions(reply["indexed"]?.GetValue<bool>() is true, total, versions);
     }
 
     /// <summary>

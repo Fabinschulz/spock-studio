@@ -25,17 +25,33 @@ public static class QuestionKinds
     public static bool IsHistory(string kind) => kind == Why;
 }
 
+/// <param name="Match">O número que a pergunta nomeia ("1.2", "1.1.0"), sem o v da frente; nulo quando ela pede a última.</param>
+public sealed record VersionAsk(string? Match);
+
 public static partial class ContextQuestions
 {
     public const int MaxLength = 300;
 
-    // A ordem importa: "por que o OrderService falha" é uma pergunta de histórico, e não de identificador.
+    // Histórico vem antes das demais regras: "por que o OrderService falha" é uma pergunta de histórico, e não de identificador.
+    private static readonly string[] HistoryPhrases =
+    [
+        "por que", "desde quando", "quando mudou", "quando foi", "quando passou", "deixou de", "used to", "since when", "when did", "when was",
+        "when were", "what changed", "what has changed"
+    ];
+
+    private static readonly string[] HistoryWords =
+    [
+        "porque", "historico", "historia", "history", "why", "anterior", "antigo", "antiga", "superado", "superada", "invalidado", "invalidada",
+        "substituido", "substituida", "mudou", "mudaram", "changed", "previous"
+    ];
+
+    // Um verbo no passado depois de "quando" faz a pergunta olhar para trás ("quando o cancelamento passou a exigir estorno"); no presente ela
+    // pergunta o que acontece ("quando o pedido é cancelado, o estoque volta?") e é geral.
+    private static readonly HashSet<string> PastWords = new(StringComparer.Ordinal) { "foi", "foram", "era", "eram", "houve", "virou", "viraram" };
+    private static readonly string[] PastEndings = ["ou", "iu", "aram", "eram", "iram"];
+
     private static readonly (string Kind, string[] Phrases, string[] Words)[] Rules =
     [
-        (QuestionKinds.Why,
-            ["por que", "quando mudou", "quando foi", "quando passou", "deixou de", "used to"],
-            ["porque", "historico", "historia", "history", "why", "anterior", "antes", "antigo", "antiga", "superado", "superada", "invalidado",
-             "invalidada", "substituido", "substituida", "mudou", "changed", "previous"]),
         (QuestionKinds.Impact,
             ["o que quebra", "quem usa", "quem chama", "quem depende", "o que depende", "what breaks", "who uses", "who calls"],
             ["impacto", "afeta", "afetados", "dependentes", "dependem", "quebra", "quebrar", "callers", "usages", "impact", "breaks"]),
@@ -52,6 +68,34 @@ public static partial class ContextQuestions
     private static readonly string[] WherePhrases = ["onde fica", "como funciona", "onde esta", "how does", "where is", "como e feito"];
     private static readonly string[] WhereWords = ["onde", "where", "localizar", "encontrar"];
 
+    /// <summary>Quantas versões uma pergunta que nomeia um número traz (1.2 pode ser a 1.2.0 e a 1.2.1); sem número, só a mais recente.</summary>
+    public const int NamedVersions = 2;
+
+    // "A última versão", "a 1.2", "a v1.0.0": a pergunta de versão precisa dizer versão (ou release, tag) junto com um número ou com o que se quer
+    // dela; "qual a versão do .NET" não pergunta pelas versões do projeto.
+    private static readonly string[] VersionWords = ["versao", "versoes", "release", "releases", "version", "versions", "changelog", "tag", "tags"];
+
+    private static readonly string[] VersionAsks =
+    [
+        "mudou", "mudaram", "entrou", "entraram", "saiu", "sairam", "commit", "commits", "changed", "shipped", "included", "contem", "traz", "inclui",
+        "parte", "ultima", "ultimo", "last", "latest", "recente", "novidades"
+    ];
+
+    /// <summary>
+    /// Se a pergunta é sobre as versões do projeto (as tags do git), e qual número ela nomeia. Só o texto dela, sem modelo: o mesmo espírito de
+    /// <see cref="Classify"/>, e independente dele ("o que mudou na última versão" segue sendo de histórico).
+    /// </summary>
+    public static VersionAsk? AsksAboutVersion(string? question)
+    {
+        if (string.IsNullOrWhiteSpace(question)) return null;
+        var number = VersionNumber().Match(question);
+        var prefixed = number.Success && number.Groups["v"].Success;
+        var tokens = Plain(question).Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
+        var named = VersionWords.Any(tokens.Contains);
+        if (!prefixed && !(named && (number.Success || VersionAsks.Any(tokens.Contains)))) return null;
+        return new VersionAsk(number.Success ? number.Groups["n"].Value : null);
+    }
+
     /// <summary>Texto da pergunta já conferido: uma linha, até <see cref="MaxLength"/> caracteres. Nulo quando não há pergunta.</summary>
     public static string? Normalize(string? question)
     {
@@ -67,13 +111,33 @@ public static partial class ContextQuestions
     {
         if (string.IsNullOrWhiteSpace(question)) return QuestionKinds.General;
         var plain = Plain(question);
-        var words = plain.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
+        var tokens = plain.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var words = tokens.ToHashSet(StringComparer.Ordinal);
+        if (AsksAboutHistory(plain, tokens, words)) return QuestionKinds.Why;
         foreach (var (kind, phrases, keywords) in Rules)
             if (phrases.Any(phrase => plain.Contains(phrase, StringComparison.Ordinal)) || keywords.Any(words.Contains)) return kind;
         if (LooksLikeIdentifier().IsMatch(question)) return QuestionKinds.Identifier;
         if (WherePhrases.Any(phrase => plain.Contains(phrase, StringComparison.Ordinal)) || WhereWords.Any(words.Contains)) return QuestionKinds.Where;
         return QuestionKinds.General;
     }
+
+    private static bool AsksAboutHistory(string plain, string[] tokens, HashSet<string> words) =>
+        HistoryPhrases.Any(phrase => plain.Contains(phrase, StringComparison.Ordinal)) || HistoryWords.Any(words.Contains)
+        || Enumerable.Range(0, tokens.Length).Any(at => IsHistoryMarker(tokens, at));
+
+    // "Quando" e "antes" sozinhos são ambíguos: "antes de publicar" e "quando o pedido é cancelado" não olham para o passado.
+    private static bool IsHistoryMarker(string[] tokens, int at) => tokens[at] switch
+    {
+        "quando" => tokens.Skip(at + 1).Any(IsPast),
+        "antes" => !(at + 2 < tokens.Length && tokens[at + 1] == "de" && tokens[at + 2].EndsWith('r')),
+        _ => false
+    };
+
+    private static bool IsPast(string token) => PastWords.Contains(token) || (token.Length >= 4 && PastEndings.Any(ending => token.EndsWith(ending, StringComparison.Ordinal)));
+
+    // 1.2, 1.1.0, v1.0.0 (o v da frente diz que é uma tag, mesmo sem a palavra versão).
+    [GeneratedRegex(@"(?<![\w.])(?<v>[vV])?(?<n>\d+\.\d+(?:\.\d+)?)(?!\w)")]
+    private static partial Regex VersionNumber();
 
     // `Nome`, OrderService, order_service, Order.Create(): uma palavra que só um identificador de código escreve assim.
     [GeneratedRegex(@"`[^`]+`|\b[a-z]+[A-Z]\w*|\b[A-Z][a-z0-9]+[A-Z]\w*|\b\w+_\w+\b|\b\w+\.\w+\(")]
@@ -100,7 +164,8 @@ public static partial class ContextQuestions
 /// </summary>
 internal static class ContextStrategy
 {
-    private static readonly string[] Head = ["identity", "versions", "focus"];
+    // "releases" só existe quando a pergunta fala de versão; então ela é a resposta, e vem antes do resto.
+    private static readonly string[] Head = ["identity", "versions", "focus", "releases"];
 
     // Por tipo: o que passa à frente (na ordem dita) e o que vai para o fim.
     private static readonly Dictionary<string, (string[] Promote, string[] Demote)> ByKind = new(StringComparer.Ordinal)

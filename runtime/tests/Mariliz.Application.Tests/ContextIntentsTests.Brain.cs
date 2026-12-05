@@ -74,6 +74,58 @@ public sealed partial class ContextIntentsTests
     public void Pergunta_e_classificada_pelas_palavras_e_a_ordem_das_regras_decide_o_empate(string question, string kind) =>
         Assert.Equal(kind, ContextQuestions.Classify(question));
 
+    [Theory]
+    [InlineData("Quando o cancelamento de pedido pago passou a exigir estorno?")]
+    [InlineData("Quando entrou o cupom de frete grátis?")]
+    [InlineData("Quando foi criado o ShippingCalculator?")]
+    [InlineData("Desde quando o frete é calculado no servidor?")]
+    [InlineData("O que mudou no checkout?")]
+    [InlineData("O que era antes da versão 1.2?")]
+    [InlineData("Qual o histórico do frete?")]
+    [InlineData("When did the retries change?")]
+    [InlineData("What changed in the last release?")]
+    [InlineData("Since when does the checkout charge a fee?")]
+    public void Pergunta_sobre_o_passado_e_de_historico_em_portugues_e_em_ingles(string question) =>
+        Assert.Equal(QuestionKinds.Why, ContextQuestions.Classify(question));
+
+    [Theory]
+    [InlineData("Quando devo usar a fila de mensagens?")]
+    [InlineData("Quando usar o ShippingCalculator?")]
+    [InlineData("Quando é que devo evitar o gateway?")]
+    [InlineData("Quando o pedido é cancelado, o estoque volta?")]
+    [InlineData("Quando o pedido é cancelado ou pago, o estoque volta?")]
+    [InlineData("O que preciso fazer antes de publicar?")]
+    [InlineData("When should I use the cache?")]
+    [InlineData("When does the hook run?")]
+    public void Pergunta_geral_com_quando_ou_antes_nao_vira_historico(string question) =>
+        Assert.NotEqual(QuestionKinds.Why, ContextQuestions.Classify(question));
+
+    [Theory]
+    [InlineData("O que mudou na última versão?", null)]
+    [InlineData("O que entrou na versão 1.1.0?", "1.1.0")]
+    [InlineData("O que saiu na 1.2? Qual a versão?", "1.2")]
+    [InlineData("Quais commits fazem parte da v1.0.0?", "1.0.0")]
+    [InlineData("What changed in the latest release?", null)]
+    [InlineData("What shipped in release 2.3.1?", "2.3.1")]
+    public void Pergunta_sobre_as_versoes_do_projeto_diz_qual_numero_nomeia(string question, string? match)
+    {
+        var ask = ContextQuestions.AsksAboutVersion(question);
+
+        Assert.NotNull(ask);
+        Assert.Equal(match, ask.Match);
+    }
+
+    [Theory]
+    [InlineData("Qual a versão do .NET do projeto?")]
+    [InlineData("Quais versões do Node o projeto aceita?")]
+    [InlineData("Onde o frete é calculado?")]
+    [InlineData("Quando devo usar a fila?")]
+    [InlineData("O que mudou no checkout?")]
+    [InlineData("Quem usa o ShippingCalculator1.2Helper?")]
+    [InlineData("")]
+    public void Pergunta_que_nao_e_sobre_as_versoes_do_projeto_nao_busca_versao(string question) =>
+        Assert.Null(ContextQuestions.AsksAboutVersion(question));
+
     [Fact]
     public void Pergunta_com_historico_e_identificador_e_de_historico()
     {

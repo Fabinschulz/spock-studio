@@ -5,7 +5,7 @@ o aplicativo indexou da última vez. O motor confere cada caminho contra as regr
 from __future__ import annotations
 
 from contracts.messages import SearchRequest
-from knowledge import activity, graph, index, retrieval
+from knowledge import activity, graph, index, releases, retrieval
 
 SEARCH_ACK = "ai.knowledge.search.ack.v1"
 NEIGHBORS_PER_PATH = 60
@@ -18,6 +18,15 @@ def lookup(request: SearchRequest) -> dict:
             "indexed": bool(index.manifest(request.knowledge_root, request.project_id)),
             "hits": [],
             "graph": _graph(request),
+        }
+    if request.releases:
+        # "O que mudou na última versão": as tags do git indexadas e os commits de cada uma, lidos do índice (nunca do git).
+        found = releases.history(request.knowledge_root, request.project_id, request.release_match, request.limit, request.release_commits)
+        return {
+            "schema": SEARCH_ACK,
+            "indexed": bool(index.manifest(request.knowledge_root, request.project_id)),
+            "hits": found["hits"],
+            "versionsTotal": found["total"],
         }
     if request.touching:
         # "Por que este arquivo mudou": os commits que o tocaram, lidos do índice (nunca do git).

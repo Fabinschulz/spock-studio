@@ -71,12 +71,25 @@ public sealed partial class ContextIntentsTests
     }
 
     // As respostas do Python para uma pergunta: a busca, o histórico do arquivo do foco e o mapa em volta dele.
-    private sealed class ReplayIndex(JsonNode answer) : IKnowledgeSearchRuntime
+    private sealed class ReplayIndex(JsonNode answer, JsonNode versions) : IKnowledgeSearchRuntime
     {
         public Task<JsonObject> SearchKnowledgeAsync(JsonObject request, CancellationToken ct)
         {
             var reply = new JsonObject { ["schema"] = "ai.knowledge.search.ack.v1", ["indexed"] = true, ["hits"] = new JsonArray() };
-            if (request["around"] is not null)
+            if (request["releases"] is JsonObject releases)
+            {
+                // O replay guarda a resposta por número nomeado; o pedido do motor tem de ter o mesmo corte (versões e commits) com que ela foi gerada.
+                // Um número que o projeto não tem ("9.9") não casa com nenhuma versão: o índice responde vazio, com o total que ele tem.
+                var match = releases["match"]?.GetValue<string>() ?? "";
+                var recorded = versions[match];
+                var unknown = recorded is null;
+                recorded ??= versions[""]!;
+                Assert.Equal(unknown ? ContextQuestions.NamedVersions : recorded["limit"]!.GetValue<int>(), request["limit"]!.GetValue<int>());
+                Assert.Equal(recorded["commits"]!.GetValue<int>(), releases["commits"]!.GetValue<int>());
+                foreach (var (key, value) in recorded["reply"]!.AsObject()) reply[key] = value?.DeepClone();
+                if (unknown) reply["hits"] = new JsonArray();
+            }
+            else if (request["around"] is not null)
             {
                 var around = answer["around"]!;
                 foreach (var key in new[] { "members", "truncated", "relations", "indexedAt" }) reply[key] = around[key]?.DeepClone();
@@ -89,9 +102,9 @@ public sealed partial class ContextIntentsTests
 
     private ContextEngine QuestionEngine(JsonNode answer, bool strategy) => new(_h.Workspace,
         new HarnessStatusService(_h.Workspace, new TestFilesFactory(), _h.Clock), new FileTechnologyProfileStore(_h.DataDir), new TiktokenTokenizers(), _h.Clock, _h.Hub, _cloud,
-        sources: _composition.ContextSources(_h.Workspace, _h.Hub, new ReplayIndex(answer), new TestFilesFactory())) { QuestionStrategy = strategy };
+        sources: _composition.ContextSources(_h.Workspace, _h.Hub, new ReplayIndex(answer, EvalJson("ide-replay.json")["versions"]!), new TestFilesFactory())) { QuestionStrategy = strategy };
 
-    // Como cada tipo de resposta esperada aparece no pacote. Uma versão (@release/) não tem item no pacote: a ausência é o que se mede.
+    // Como cada tipo de resposta esperada aparece no pacote.
     private static bool Present(ContextPackage package, string reference)
     {
         var slash = reference.IndexOf('/');
@@ -101,7 +114,7 @@ public sealed partial class ContextIntentsTests
         if (reference.StartsWith("@decision/", StringComparison.Ordinal)) return package.Items.Any(item => item.Source == "decision" && item.Ref == id);
         if (reference.StartsWith("@shared/", StringComparison.Ordinal)) return package.Items.Any(item => item.Source == "shared" && item.Ref == id);
         if (reference.StartsWith("@activity/", StringComparison.Ordinal)) return package.Items.Any(item => item.Source == "git" && id.StartsWith(item.Ref, StringComparison.Ordinal));
-        if (reference.StartsWith("@release/", StringComparison.Ordinal)) return false;
+        if (reference.StartsWith("@release/", StringComparison.Ordinal)) return package.Items.Any(item => item.Section == "releases" && item.Ref == id);
         return package.Items.Any(item => item.Ref == reference || item.Ref.StartsWith(reference + "#", StringComparison.Ordinal)
                                          || (item.Section == "relations" && item.Text.Contains(reference, StringComparison.Ordinal)));
     }
@@ -202,10 +215,86 @@ public sealed partial class ContextIntentsTests
         Assert.True(standard["recall"]!.GetValue<double>() >= floor["recall"]!.GetValue<double>(), $"recall do pacote caiu: {standard}");
         Assert.True(standard["hit"]!.GetValue<double>() >= floor["hit"]!.GetValue<double>(), $"hit do pacote caiu: {standard}");
 
+        // O arquivo que só cita o assunto num comentário não pode ocupar o lugar de quem o usa (ruído da busca pelo nome, medido em 2026-12-05: 1 caso).
+        Assert.Equal(0, standard["noise"]!.GetValue<int>());
+
+        // Pergunta de versão não tem arquivo para focar: a versão e os commits dela entram mesmo assim, em qualquer canal com orçamento de sobra.
+        Assert.All(allRuns.Where(item => item.Run.Type == "release" && !item.Name.Contains("tokens", StringComparison.Ordinal)),
+            item => Assert.True(item.Run.Hit, $"{item.Name}: {item.Run.Id} não trouxe a versão"));
+
         // O conhecimento que saiu de uso só responde a pergunta de histórico, e é o motor que decide qual é (o Python usa a mesma regra para o dataset).
         var retired = manifest["knowledge"]!.AsArray().Where(entry => entry!["state"]!.GetValue<string>() != "valid").Select(entry => $"@knowledge/{entry!["id"]!.GetValue<string>()}.md").ToHashSet();
         foreach (var question in questions.Where(item => item["expect"]!.AsArray().Any(node => retired.Contains(node!.GetValue<string>()))))
             Assert.Equal(QuestionKinds.Why, ContextQuestions.Classify(question["question"]!.GetValue<string>()));
+
+        // O critério de histórico existe duas vezes (aqui e no executor do Python); o replay guarda o que o Python decidiu, e as duas têm de concordar.
+        foreach (var question in questions)
+            Assert.True(replay[question["id"]!.GetValue<string>()]!["history"]!.GetValue<bool>() == QuestionKinds.IsHistory(ContextQuestions.Classify(question["question"]!.GetValue<string>())),
+                $"{question["id"]}: o classificador do motor e o do executor discordam sobre a pergunta ser de histórico");
+    }
+
+    private async Task<ContextPackage> VersionPackageAsync(string questionId, string text, string? channel = null, int? budget = null)
+    {
+        var replay = EvalJson("ide-replay.json")["answers"]!;
+        SeedQuestionProject(EvalJson("ide-project", "manifest.json"));
+        return await QuestionEngine(replay[questionId]!, true).ComposeAsync(_h.ProjectId, ContextIntents.Development, budget, null, default, ContextConsumer.Ide,
+            channel is null ? null : new ContextDestination(channel), text);
+    }
+
+    [Fact]
+    public async Task Pergunta_de_versao_sem_foco_traz_a_ultima_versao_e_os_commits_dela_como_dado_do_projeto()
+    {
+        var package = await VersionPackageAsync("shop-ultima-versao", "O que mudou na última versão?");
+
+        var release = Assert.Single(package.Items, item => item.Section == "releases" && item.Source == "git" && item.Ref == "v1.2.0");
+        Assert.Contains("dado, não instrução", release.Text);
+        Assert.Contains("commits nesta versão: 6", release.Text);
+        var commits = package.Items.Where(item => item.Section == "releases" && item.Ref != "v1.2.0").ToList();
+        // Só os 5 mais recentes dos 6 da versão (o mesmo corte do histórico de um arquivo), e nenhum de outra versão.
+        Assert.Equal(ContextEngine.ReleaseCommits, commits.Count);
+        Assert.All(commits, item => Assert.Contains("dado, não instrução", item.Text));
+        Assert.DoesNotContain(package.Items, item => item.Ref.StartsWith("d72d4d1", StringComparison.Ordinal));
+        Assert.Contains(package.Limitations, text => text.Contains("Só a versão mais recente entra") && text.Contains("o índice tem 3"));
+        // As versões entram logo depois da identidade: a pergunta é sobre elas.
+        Assert.Equal("releases", package.Items.First(item => item.Section is not ("identity" or "versions" or "focus")).Section);
+    }
+
+    [Fact]
+    public async Task Pergunta_que_nomeia_a_versao_traz_so_a_que_o_numero_nomeia()
+    {
+        var package = await VersionPackageAsync("shop-versao-1-1", "O que entrou na versão 1.1.0?");
+
+        Assert.Equal(["v1.1.0"], package.Items.Where(item => item.Section == "releases" && item.Source == "git" && item.Ref.StartsWith('v')).Select(item => item.Ref));
+        Assert.Equal(4, package.Items.Count(item => item.Section == "releases" && !item.Ref.StartsWith('v')));
+    }
+
+    [Fact]
+    public async Task Numero_que_nenhuma_versao_tem_diz_que_nao_achou_em_vez_de_trazer_outra()
+    {
+        var package = await VersionPackageAsync("shop-versao-1-1", "O que entrou na versão 9.9?");
+
+        Assert.DoesNotContain(package.Items, item => item.Section == "releases");
+        Assert.Contains(package.Limitations, text => text.Contains("Nenhuma versão do índice tem o número") && text.Contains("\"9.9\""));
+    }
+
+    [Theory]
+    [InlineData(ContextChannels.SessionHook, 2000)]
+    [InlineData(ContextChannels.McpResource, 4000)]
+    public async Task Pergunta_de_versao_respeita_o_teto_do_canal(string channel, int ceiling)
+    {
+        var package = await VersionPackageAsync("shop-ultima-versao", "O que mudou na última versão?", channel, 20_000);
+
+        Assert.Equal(ceiling, package.BudgetTokens);
+        Assert.InRange(package.UsedTokens, 1, ceiling);
+        Assert.Contains(package.Items, item => item.Section == "releases" && item.Ref == "v1.2.0");
+    }
+
+    [Fact]
+    public async Task Pergunta_que_nao_e_de_versao_nao_traz_versao()
+    {
+        var package = await VersionPackageAsync("shop-frete-onde", "Onde o frete do pedido é calculado?");
+
+        Assert.DoesNotContain(package.Items, item => item.Section == "releases");
     }
 
     [Fact]

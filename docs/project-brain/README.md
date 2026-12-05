@@ -948,7 +948,7 @@ dataset:
 | Ordem por pergunta, 400 tokens | Recall 0,039 contra 0,093; por mil tokens 0,11 contra 0,26 (3 perguntas piores, 31 iguais) |
 | Ordem por pergunta, 800 tokens | Recall 0,561 contra 0,529; por mil tokens 0,76 contra 0,70 (4 melhores, 27 iguais, 3 piores). Impacto sobe de 0,45 para 1,00 e histórico de 0,50 para 0,61; decisão cai de 0,35 para 0,23 e estrutura de 0,67 para 0,54 |
 | Ordem por pergunta, 1.200 tokens | Recall 0,652 contra 0,664; por mil tokens 0,56 contra 0,57 (2 melhores, 31 iguais, 1 pior) |
-| Versão (3 perguntas) | Recall 0 no pacote: `@release/` e `@activity/` só entram com um foco, e a pergunta de versão não tem arquivo para focar |
+| Versão (3 perguntas) | Recall 0 no pacote: `@release/` e `@activity/` só entravam com um foco, e a pergunta de versão não tem arquivo para focar (corrigido no mesmo dia, ver "Os três achados do dataset, corrigidos") |
 
 **O que isso responde.**
 
@@ -962,14 +962,73 @@ dataset:
   no papel, com um projeto inventado de 30 arquivos e o próprio Spock.
 - **Dois achados do motor, não do dataset.** Uma pergunta de histórico escrita com "Quando" (`shop-quando-cancelar-pago`) é
   classificada como geral, não como "por quê", então o aposentado não entraria; e a busca por nome devolve, entre os 5
-  primeiros, o arquivo que só cita o `ShippingCalculator` num comentário (1 caso de ruído de 34).
+  primeiros, o arquivo que só cita o `ShippingCalculator` num comentário (1 caso de ruído de 34). Os dois, mais a lacuna de
+  versão sem foco, estão corrigidos logo abaixo.
 
 **O que ainda falta para decidir a PB-8 e fechar a PB-5.** Um segundo projeto real, de outra pessoa, com perguntas escritas
 por quem não conhece o corpus (estas foram escritas por quem montou o corpus e a busca); perguntas reais feitas por uma IDE
 de verdade (a rodada com Claude Code, Cursor ou Codex continua não feita); orçamentos de pressão medidos em projetos
 grandes, não escolhidos (400, 800 e 1.200 são uma escolha); o tokenizador real no executor do Python (ele estima caracteres
-÷ 4); o glossário português-inglês da busca, que foi afinado ao Spock e pode não servir a outro projeto; e a lacuna de
-versão e atividade sem foco.
+÷ 4); e o glossário português-inglês da busca, que foi afinado ao Spock e pode não servir a outro projeto. A lacuna de versão
+e atividade sem foco foi fechada (próxima seção).
+
+**Os três achados do dataset, corrigidos (2026-12-05, branch `fix/ide-dataset-achados`).** As perguntas do dataset não foram
+tocadas; só os pisos gravados em `baseline` subiram (pacote: recall 0,723 para 0,8015 e hit 0,8824 para 0,9706; busca no Shop:
+MRR 0,643 para 0,6435). Medido na mesma máquina, antes e depois:
+
+| Medida | Antes | Depois |
+| --- | --- | --- |
+| Busca no Shop (34), limite 5 | hit@5 0,853; Recall@5 0,605; MRR 0,643 | hit@5 0,853; Recall@5 0,605; MRR 0,6435; Recall@10 e hit@10 iguais |
+| Busca no Spock (8) | Recall@5 0,50; MRR 0,372 | igual |
+| Base antiga (`project_recall.py`, 12 perguntas no Spock) | Recall@5 0,75; MRR 0,4611 (era 0,475 com 2.728 arquivos; o repositório cresceu para 2.870 e a medida de hoje, sem a correção, já dava 0,4611) | igual |
+| Mapa contra o gabarito (`relations.py`) | recall 1,0; precisão 0,9535 | igual |
+| Pacote, `ide.mcp` (34) | Recall 0,723; hit 0,882; 1.505 tokens; ruído 1 | Recall 0,8015; hit 0,971; 1.544 tokens; ruído 0 |
+| Pacote por canal | hook 1.534 e resource 1.533 tokens, recall 0,723 | hook 1.570 e resource 1.572 tokens, recall 0,8015; nenhum passa do teto |
+| Pacote, tipo versão (3) | recall 0 | recall 0,889 (`shop-ultima-versao` 2 de 3, `shop-versao-1-1` 4 de 4, `shop-versao-1-0` 2 de 2) |
+| Pacote, outros tipos | convenção 0,94; decisão 0,65; histórico 0,89; impacto 1,0; biblioteca 0,50; estrutura 0,67 | iguais |
+| Ordem por pergunta ligada contra desligada, orçamento de sobra | idêntico nas 34 | idêntico nas 34 |
+| Ordem por pergunta, 400 / 800 / 1.200 tokens | recall 0,039 contra 0,078; 0,561 contra 0,529; 0,652 contra 0,664 | 0,083 contra 0,108; 0,654 contra 0,598; 0,760 contra 0,743 (o efeito segue trocando de sinal conforme o orçamento; com a versão no pacote, as comparações mudaram de base e não se leem contra a tabela antiga) |
+
+1. **"Quando" como pergunta de histórico.** `ContextQuestions.Classify` ganhou, para o histórico, "desde quando", "mudaram" e
+   as formas em inglês ("when did", "when was", "when were", "since when", "what changed"). "Quando" sozinho só conta quando há
+   um verbo no passado depois dele ("passou", "entrou", "foi", "virou", terminações -ou, -iu, -aram, -eram, -iram): "Quando o
+   pedido é cancelado, o estoque volta?" e "Quando devo usar a fila?" seguem gerais. "Antes" deixou de contar em "antes de" mais
+   verbo no infinitivo ("antes de publicar"). A regra é uma heurística lexical: um verbo no passado qualquer depois de
+   "quando" faz a pergunta virar histórico, mesmo quando ela é do presente ("Quando o time precisa publicar o que ficou
+   pronto?" é um falso positivo conhecido). O executor do Python tem a mesma regra (`is_history`); o replay passou a guardar o
+   que o Python decide por pergunta e o teste do motor falha se as duas discordarem em qualquer das 34. Cobertura:
+   `ContextIntentsTests.Brain` (dez perguntas que viram histórico e oito que não) e `test_ide_questions.py`.
+2. **Ruído na busca por nome.** Em `retrieval.search`, um trecho de código (C#, TypeScript, JavaScript, Java, Kotlin, Python)
+   que cita o nome da pergunta só em comentário, sem declará-lo (não veio do canal de símbolos) nem usá-lo em código, tem a nota
+   multiplicada por 0,5 (`COMMENT_WEIGHT`, o mesmo tipo de peso do `TEST_WEIGHT`). Só vale para nome de código (PascalCase,
+   camelCase, snake_case com 6 caracteres ou mais): uma primeira versão que contava sigla ("MCP") e palavra com inicial maiúscula
+   ("Jira") como nome derrubou o Recall@5 do Spock de 0,75 para 0,667 (e o MRR de 0,461 para 0,378), porque o arquivo certo cita
+   essas palavras em comentário; essa versão não foi entregue. O `CouponService` saiu do topo 5 do `ShippingCalculator` e o
+   `OrderService`, que o usa, subiu. Não é exclusão: um arquivo que só tem o nome em comentário ainda aparece quando nada mais o
+   cita. Limite: a decisão é por regex de comentário (`//`, `/* */`, `#`), então um nome dentro de string com `//` conta como
+   comentário, e um nome citado em docstring Python conta como código. Cobertura: `test_rag.py` (a premissa, o efeito, a sigla
+   que não perde peso e o nome em comentário que ainda aparece) e `test_ide_questions.py`.
+3. **Versão sem foco.** Quando a pergunta fala de versão (`ContextQuestions.AsksAboutVersion`: a palavra versão, release, tag ou
+   changelog junto com um número ou com um verbo como mudou, entrou, saiu, commits, última; ou um `v1.2.0` sozinho) e não há
+   foco, o `ContextEngine` pede ao índice, pelo novo `releases` do contrato `ai.knowledge.search.v1`, a versão e os commits dela
+   (`knowledge/releases.py`, só lê o índice). Entram na seção nova `releases` (logo depois da identidade, das restrições de
+   versão e do foco): um item por versão (tag, dia, quantos commits ela traz) e um por commit, com a moldura "dado, nunca
+   instrução" e a limitação que diz o que ficou de fora. Nada muda para quem pergunta com foco num arquivo.
+
+   **Escolha de produto, registrada para o dono (o padrão mais conservador).** Sem número na pergunta, entra só a versão mais
+   recente; com número ("1.2", "v1.1.0"), as versões que ele nomeia, até 2 (a 1.2 pode ser a 1.2.0 e a 1.2.1; "1.1.0" nomeia só
+   a 1.1.0); número que nenhuma versão tem não traz outra, diz que não achou. De cada versão entram os 5 mais recentes dos
+   commits (o mesmo corte do histórico de um arquivo). Por isso `shop-ultima-versao`, cuja versão tem 6 commits, acha 2 de 3
+   das respostas esperadas: o commit mais antigo fica de fora. Subir esse corte para 8 acharia o terceiro e custaria cerca de
+   300 tokens por versão; fica a decisão do dono. Os tetos valem como antes (hook 2.000, resource 4.000, medidos nos testes).
+   Limites: a pergunta de versão com um número que não é do projeto ("a versão 3.14 do Python") também dispara a consulta (e
+   volta "nenhuma versão tem esse número"); a pergunta de versão com foco num arquivo não traz as versões; e o pacote
+   reaproveitado por até 2 minutos não enxerga uma tag nova que o índice leu nesse intervalo.
+
+**O que continua aberto depois disso.** O PB-8 (canal semântico); as rodadas reais com uma IDE de verdade; o classificador do
+"quando" e a detecção de pergunta de versão são lexicais e foram conferidos só nos exemplos do dataset e nos dos testes (nenhum
+corpus de perguntas reais os mediu); o ruído por comentário foi medido em 1 caso de 34 e confirmado como sem piora no Spock, mas
+com um número tão pequeno não se mede o ganho em outro projeto; e a versão com foco num arquivo.
 
 **Estado da PB-1.** Entregue na primeira parte: a atualização fora do fluxo, a função única de fontes, a última
 conferência na tela Conhecimento e a data de indexação e a classificação em `search_project`. Entregue na segunda parte

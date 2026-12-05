@@ -33,7 +33,7 @@ if __package__ in (None, ""):
 
 from contracts.messages import SearchRequest  # noqa: E402
 from evaluations.project_recall import project_sources  # noqa: E402
-from knowledge import graph, lookup, retrieval  # noqa: E402
+from knowledge import graph, lookup, releases, retrieval  # noqa: E402
 from knowledge import index as rag  # noqa: E402
 
 DATASETS = Path(__file__).resolve().parent / "datasets"
@@ -46,15 +46,24 @@ MIN_QUESTIONS = 30
 TYPES = ("structure", "impact", "history", "decision", "convention", "release", "library")
 PROJECTS = ("shop", "spock")
 DEPTH = 10
+# Quantas versões e commits por versão o motor pede ao índice (ContextEngine.ReleaseCommits e ContextQuestions.NamedVersions): o replay tem de
+# guardar a resposta com os mesmos números, e o teste do motor falha se o pedido dele for outro.
+RELEASE_LIMITS = {"latest": 1, "named": 2}
+RELEASE_COMMITS = 5
 LIMIT = 5
 KS = (1, 3, 5, 10)
 # O documento no índice leva a hora em que foi gravado; o dado repetido pelo executor do pacote não pode mudar a cada execução.
 REPLAY_INDEXED_AT = "2026-12-01T00:00:00+00:00"
-_HISTORY_PHRASES = ("por que", "quando mudou", "quando foi", "quando passou", "deixou de", "used to")
+_HISTORY_PHRASES = (
+    "por que", "desde quando", "quando mudou", "quando foi", "quando passou", "deixou de", "used to", "since when", "when did", "when was",
+    "when were", "what changed", "what has changed",
+)
 _HISTORY_WORDS = {
-    "porque", "historico", "historia", "history", "why", "anterior", "antes", "antigo", "antiga", "superado", "superada", "invalidado",
-    "invalidada", "substituido", "substituida", "mudou", "changed", "previous",
+    "porque", "historico", "historia", "history", "why", "anterior", "antigo", "antiga", "superado", "superada", "invalidado",
+    "invalidada", "substituido", "substituida", "mudou", "mudaram", "changed", "previous",
 }
+_PAST_WORDS = {"foi", "foram", "era", "eram", "houve", "virou", "viraram"}
+_PAST_ENDINGS = ("ou", "iu", "aram", "eram", "iram")
 
 
 # ---------- corpus ----------
@@ -220,12 +229,25 @@ def problems(document: dict, manifest: dict, repo_files: set[str] | None) -> lis
     return found
 
 
+def _is_past(token: str) -> bool:
+    return token in _PAST_WORDS or (len(token) >= 4 and token.endswith(_PAST_ENDINGS))
+
+
 def is_history(question: str) -> bool:
     """O mesmo critério de ``QuestionKinds.IsHistory`` (``ContextQuestions.Classify`` == why): sem acento, só letras e dígitos."""
-    plain = " ".join("".join(
+    tokens = "".join(
         char.lower() if char.isalnum() else " " for char in unicodedata.normalize("NFD", question) if unicodedata.category(char) != "Mn"
-    ).split())
-    return any(phrase in plain for phrase in _HISTORY_PHRASES) or any(word in _HISTORY_WORDS for word in plain.split())
+    ).split()
+    plain = " ".join(tokens)
+    if any(phrase in plain for phrase in _HISTORY_PHRASES) or any(token in _HISTORY_WORDS for token in tokens):
+        return True
+    for at, token in enumerate(tokens):
+        # "Quando" e "antes" sozinhos são ambíguos: "antes de publicar" e "quando o pedido é cancelado" não olham para o passado.
+        if token == "quando" and any(_is_past(word) for word in tokens[at + 1:]):
+            return True
+        if token == "antes" and not (at + 2 < len(tokens) and tokens[at + 1] == "de" and tokens[at + 2].endswith("r")):
+            return True
+    return False
 
 
 # ---------- medição ----------
@@ -332,7 +354,10 @@ def replay(document: dict | None = None) -> dict[str, Any]:
         project = build_shop(root, manifest, stale=True)
         for case in (case for case in document["cases"] if case["project"] == "shop"):
             query = engine_query(case)
-            entry: dict[str, Any] = {"query": query, "search": _stamped(lookup.lookup(_request(project, root, query, technologies=stacks))["hits"])}
+            entry: dict[str, Any] = {
+                "query": query, "history": is_history(case["question"]),
+                "search": _stamped(lookup.lookup(_request(project, root, query, technologies=stacks))["hits"]),
+            }
             if focus := case.get("focus"):
                 entry["touching"] = _stamped(lookup.lookup(_request(project, root, focus, touching=focus))["hits"])
                 entry["around"] = {**graph.around(root, project, focus), "indexedAt": REPLAY_INDEXED_AT}
@@ -342,7 +367,28 @@ def replay(document: dict | None = None) -> dict[str, Any]:
         "description": "Gerado por evaluations/ide_questions.py --write-replay. As respostas que a busca do Python dá a cada pergunta do projeto sintético; "
                        "o teste ContextQuestionsEvaluationTests as repete contra o ContextEngine de verdade. test_ide_questions.py falha se isto envelhecer.",
         "answers": answers,
+        "versions": replay_versions(manifest),
     }
+
+
+def replay_versions(manifest: dict) -> dict[str, Any]:
+    """A resposta do índice à pergunta de versão, por número que a pergunta nomeia (``""``: a última): o que o motor pede sem foco.
+
+    O número vem do texto da pergunta e quem o lê é o motor; aqui estão todos os que o projeto pode nomear (cada tag e o seu ``x.y``).
+    """
+    tags = [tag["tag"].lstrip("vV") for tag in manifest["releases"]]
+    matches = ["", *dict.fromkeys([*tags, *(".".join(tag.split(".")[:2]) for tag in tags)])]
+    answers: dict[str, Any] = {}
+    with tempfile.TemporaryDirectory() as root:
+        project = build_shop(root, manifest, stale=True)
+        for match in matches:
+            limit = RELEASE_LIMITS["named" if match else "latest"]
+            found = releases.history(root, project, match, limit, RELEASE_COMMITS)
+            answers[match] = {
+                "limit": limit, "commits": RELEASE_COMMITS,
+                "reply": {"indexed": True, "hits": _stamped(found["hits"]), "versionsTotal": found["total"]},
+            }
+    return answers
 
 
 _GENERIC_NAMES = {"index", "main", "program", "mod", "__init__", "app", "lib", "readme", "setup", "config"}
