@@ -11,7 +11,8 @@ internal sealed class EngineeringRequestHandler(
     KnowledgeRefreshService? knowledgeRefresh,
     HarnessStatusService? harness,
     HarnessRevisionService? revisions,
-    McpInventoryService? mcp) : IRequestHandler
+    McpInventoryService? mcp,
+    ProjectMapService? map = null) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.Engineering;
 
@@ -23,6 +24,8 @@ internal sealed class EngineeringRequestHandler(
         // A atualização é do motor, não do pedido: quem espera recebe o resultado se ela terminar logo, ou o estado e "running".
         ProtocolMethods.EngineeringKnowledgeRefresh => IntegrationJson.Node(await KnowledgeRefresh().RefreshOrContinueAsync(p.Str("projectId"), ct))!.AsObject(),
         ProtocolMethods.EngineeringKnowledgeRefreshStatus => IntegrationJson.Node(KnowledgeRefresh().Status(p.Str("projectId")))!.AsObject(),
+        // As contagens do mapa: só leitura do índice, sem ligar a inteligência local.
+        ProtocolMethods.EngineeringKnowledgeMap => IntegrationJson.Node(await Map().ReadAsync(p.Str("projectId"), ct))!.AsObject(),
         ProtocolMethods.EngineeringHarness => IntegrationJson.Node(Harness().Inspect(p.Str("projectId")))!.AsObject(),
         ProtocolMethods.EngineeringCatalog => IntegrationJson.Node(new HarnessCatalogService(harness).Read(p.OptionalStr("projectId")))!.AsObject(),
         ProtocolMethods.EngineeringPolicy => IntegrationJson.Node(AgentPolicyService.Read())!.AsObject(),
@@ -42,6 +45,9 @@ internal sealed class EngineeringRequestHandler(
 
     private KnowledgeRefreshService KnowledgeRefresh() =>
         knowledgeRefresh ?? throw new EngineException("KNOWLEDGE_UNAVAILABLE", "A atualização do índice não está disponível nesta sessão do motor.");
+
+    private ProjectMapService Map() =>
+        map ?? throw new EngineException("KNOWLEDGE_UNAVAILABLE", "O mapa do conhecimento não está disponível nesta sessão do motor.");
 
     private HarnessStatusService Harness() =>
         harness ?? throw new EngineException("HARNESS_STATUS_UNAVAILABLE", "O estado do Harness não está disponível nesta sessão do motor.");

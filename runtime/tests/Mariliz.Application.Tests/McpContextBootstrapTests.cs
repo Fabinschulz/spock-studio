@@ -165,7 +165,7 @@ public sealed class McpContextBootstrapTests : IDisposable
 
         public Task<JsonObject> SearchKnowledgeAsync(JsonObject request, CancellationToken ct)
         {
-            Calls++;
+            if (request["graph"] is null) Calls++;
             return Task.FromResult(new JsonObject
             {
                 ["schema"] = "ai.knowledge.search.ack.v1", ["indexed"] = true,

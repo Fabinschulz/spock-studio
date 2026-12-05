@@ -2,7 +2,8 @@ namespace Mariliz.Application.Integrations;
 
 // O que a sincronização leu de um pull request aberto, além do que a lista de issues traz. Só fatos do provedor, sem patch e
 // sem comentários: nomes de arquivo, estados e contagens. Texto de terceiros (branches, logins, nomes de check) entra com teto
-// (WorkItemText.ClipLine) e nunca alimenta o índice de conhecimento nem os números da Gestão.
+// (WorkItemText.ClipLine) e nunca alimenta o texto do índice de conhecimento nem os números da Gestão. A única parte que vai ao índice são os
+// caminhos dos arquivos, como arestas pull request para arquivo, e só quando o vínculo autoriza o pull request como contexto.
 /// <param name="HeadSha">Os 7 primeiros caracteres do commit da cabeça.</param>
 /// <param name="MergeableState">Como o provedor escreve (clean, dirty, blocked, behind, unstable, unknown...); nulo se ele não disse.</param>
 /// <param name="ChangedFiles">O total real de arquivos do pull request; <paramref name="Files"/> traz no máximo <see cref="PullRequestDetail.MaxFiles"/>.</param>

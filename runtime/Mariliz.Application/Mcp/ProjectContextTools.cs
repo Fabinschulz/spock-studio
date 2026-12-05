@@ -328,7 +328,8 @@ public sealed partial class ProjectContextTools(
             results.Add(new JsonObject
             {
                 ["path"] = hit.Path, ["startLine"] = hit.StartLine, ["heading"] = hit.Heading.Length > 0 ? hit.Heading : null, ["stale"] = hit.Stale,
-                ["indexedAt"] = hit.IndexedAt?.ToString("O"), ["classification"] = Classification(hit.Kind), ["body"] = hit.Body.TrimEnd()
+                ["indexedAt"] = hit.IndexedAt?.ToString("O"), ["classification"] = Classification(hit.Kind), ["body"] = hit.Body.TrimEnd(),
+                ["staleVia"] = new JsonArray([.. (hit.StaleVia ?? []).Select(path => (JsonNode)JsonValue.Create(path)!)])
             });
         }
 
@@ -372,6 +373,7 @@ public sealed partial class ProjectContextTools(
         IndexedHitKind.Reference => ContextClassifications.Reference,
         IndexedHitKind.Shared => ContextClassifications.Reference,
         IndexedHitKind.Analysis => ContextClassifications.Calculated,
+        IndexedHitKind.Work => ContextClassifications.Calculated,
         _ => ContextClassifications.Discovered
     };
 
@@ -382,8 +384,11 @@ public sealed partial class ProjectContextTools(
             : hit.Kind == IndexedHitKind.Shared ? "## Conhecimento promovido de outro projeto seu (referência, não convenção deste projeto)"
             : hit.Kind == IndexedHitKind.Reference ? $"## Referência da Organização{(hit.Heading.Length > 0 ? $" · {hit.Heading}" : "")}"
             : hit.Kind == IndexedHitKind.Analysis ? $"## Análise de arquitetura deste projeto{(hit.Heading.Length > 0 ? $" · {hit.Heading}" : "")}"
+            : hit.Kind == IndexedHitKind.Work ? $"## Registro do Spock{(hit.Heading.Length > 0 ? $" · {hit.Heading}" : "")}"
             : $"## {hit.Path}:{hit.StartLine}{(hit.Heading.Length > 0 ? $" · {hit.Heading}" : "")}";
         var warning = hit.Stale ? "\n(O arquivo mudou depois da indexação: confira no disco antes de confiar neste trecho.)" : "";
+        if (hit.StaleVia is { Count: > 0 } via)
+            warning += $"\n(Este arquivo depende de {string.Join(", ", via.Take(3))}{(via.Count > 3 ? $" e mais {via.Count - 3}" : "")}, que mudou depois da indexação: o trecho pode estar defasado.)";
         return $"{title}{warning}\n{hit.Body.TrimEnd()}";
     }
 

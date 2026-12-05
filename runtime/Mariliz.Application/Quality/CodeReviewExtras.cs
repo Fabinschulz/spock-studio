@@ -1,3 +1,4 @@
+using Mariliz.Application.Context;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Quality.Git;
 
@@ -34,7 +35,7 @@ internal sealed record Extras(
 
 public sealed partial class CodeReviewService
 {
-    private async Task<Extras> RunExtrasAsync(string root, ChangeSet changes, ReviewOptions options, List<FindingDraft> drafts, List<string> limitations, CancellationToken ct)
+    private async Task<Extras> RunExtrasAsync(string projectId, string root, ChangeSet changes, ReviewOptions options, List<FindingDraft> drafts, List<string> limitations, CancellationToken ct)
     {
         if (options.RequirementsText is { Length: > ModelReviewer.MaxRequirementChars })
             throw new EngineException("REVIEW_REQUIREMENTS_TOO_LONG", $"Os critérios de aceite passam de {ModelReviewer.MaxRequirementChars} caracteres.");
@@ -55,7 +56,7 @@ public sealed partial class CodeReviewService
         if (options.UseModel)
         {
             var outcome = modelReviewer is null ? new ModelReviewOutcome(new ModelRun("review", ModelRunStates.Skipped, null, null, null, 0, 0, 0, 0, "MODEL_NOT_CONFIGURED"), [])
-                                               : await modelReviewer.ReviewAsync(changes, await LoadFileContextAsync(root, changes, ct), ct);
+                                               : await modelReviewer.ReviewAsync(changes, await LoadFileContextAsync(root, changes, ct), await LoadCallersAsync(projectId, root, changes, limitations, ct), ct);
             modelRuns.Add(outcome.Run);
             foreach (var found in outcome.Findings)
                 drafts.Add(new FindingDraft(ReviewRules.ModelFinding, found.Path, found.Line, found.Excerpt, EvidenceRelations.AddedLine, null, found.Explanation,
@@ -166,6 +167,52 @@ public sealed partial class CodeReviewService
             if (text is { Length: > 0 and <= GitChangeReader.MaxFileAtBytes }) contents[file.Path] = text;
         }
         return contents;
+    }
+
+    public const int MaxCallerFiles = 8;
+    public const int MaxCallersPerFile = 4;
+
+    // Quem usa o arquivo alterado, para o caso em que o defeito está no chamador. Vem do mapa do índice (o que já foi indexado) e o texto
+    // do chamador é o da pasta de trabalho de hoje; o que não existe mais ou guarda credencial fica de fora. Sem mapa, a revisão segue como era.
+    private async Task<IReadOnlyList<CallerContext>> LoadCallersAsync(string projectId, string root, ChangeSet changes, List<string> limitations, CancellationToken ct)
+    {
+        if (structure is null) return [];
+        var changed = changes.Files.Where(file => file.Analyzable && file.Hunks.Count > 0 && file.Status != FileStatuses.Deleted).Select(file => file.Path).Take(MaxCallerFiles).ToList();
+        if (changed.Count == 0) return [];
+        if (await structure.NeighborsAsync(projectId, changed, ct) is not { } neighbors)
+        {
+            limitations.Add("O mapa de dependências do índice não estava disponível: o modelo não viu quem usa os arquivos alterados.");
+            return [];
+        }
+
+        var project = filesFactory.Open(root);
+        var alsoChanged = changes.Files.Select(file => file.Path).ToHashSet(StringComparer.Ordinal);
+        var callers = new List<CallerContext>();
+        foreach (var path in changed)
+        {
+            if (!neighbors.TryGetValue(path, out var found)) continue;
+            // O código de produção primeiro (é onde o defeito do chamador mora), depois os testes; arquivo que a própria alteração mexe já está no diff.
+            var chosen = found.Where(item => item.Direction == "in" && !alsoChanged.Contains(item.Path) && Mariliz.Application.Security.SensitiveFiles.Severity(item.Path) is null)
+                .OrderBy(item => item.Kind == MapKinds.Tests ? 1 : 0).ThenBy(item => item.Path, StringComparer.Ordinal).Take(MaxCallersPerFile);
+            foreach (var item in chosen)
+            {
+                var text = project.ReadText(item.Path);
+                if (text is not { Length: > 0 }) continue;
+                callers.Add(new CallerContext(path, item.Path, item.Kind, MentionLines(text, path)));
+            }
+        }
+        if (callers.Count > 0)
+            limitations.Add($"O modelo também recebeu {callers.Count} chamador(es) de {callers.Select(caller => caller.ChangedPath).Distinct().Count()} arquivo(s) alterado(s), do mapa do índice (até {MaxCallersPerFile} por arquivo, trechos da pasta de trabalho de hoje, sem os com cara de segredo). O mapa é do que foi indexado: um chamador novo ainda não indexado não aparece.");
+        return callers;
+    }
+
+    // As linhas do chamador que citam o arquivo pelo nome (sem pasta nem extensão): o uso, não o arquivo inteiro.
+    private static IReadOnlyList<(int Line, string Text)> MentionLines(string text, string changedPath)
+    {
+        var stem = Path.GetFileNameWithoutExtension(changedPath);
+        if (stem.Length < 3) return [];
+        return [.. text.Replace("\r\n", "\n").Split('\n').Select((line, i) => (Line: i + 1, Text: line))
+            .Where(item => item.Text.Contains(stem, StringComparison.OrdinalIgnoreCase)).Take(ModelReviewer.MaxCallerLines)];
     }
 
     private static bool RuleRan(ReviewRule rule, Extras extras) => rule.Judge switch

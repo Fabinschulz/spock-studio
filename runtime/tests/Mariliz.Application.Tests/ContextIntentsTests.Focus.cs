@@ -35,10 +35,10 @@ public sealed partial class ContextIntentsTests
 
         public Task<JsonObject> SearchKnowledgeAsync(JsonObject request, CancellationToken ct)
         {
-            Calls++;
-            // O pedido de histórico (touching) vem à parte: "Request" continua sendo a busca da evidência.
-            if (request["touching"] is null) Request = request;
-            else Touching = request;
+            // O pedido do mapa (graph) e o de histórico (touching) vêm à parte: "Request" continua sendo a busca da evidência.
+            if (request["graph"] is null) Calls++;
+            if (request["touching"] is null && request["graph"] is null) Request = request;
+            else if (request["touching"] is not null) Touching = request;
             if (Failure is not null) throw Failure;
             return Task.FromResult(new JsonObject
             {

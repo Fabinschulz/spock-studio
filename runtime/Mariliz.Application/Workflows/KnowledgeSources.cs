@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Mariliz.Application.Harness;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Management;
@@ -40,7 +41,30 @@ internal static class KnowledgeSources
         .. HarnessNaming.All.Select(naming => naming.KnowledgeFolder + "/")
     ]);
 
-    public sealed record Source(string Path, string Hash, string? Text);
+    /// <param name="Links">Arestas do documento para outros (tipo: violates, changes, anchors, includes; alvo: caminho cru). Só viajam junto com o texto: o hash já muda quando elas mudam.</param>
+    public sealed record Source(string Path, string Hash, string? Text, IReadOnlyDictionary<string, IReadOnlyList<string>>? Links = null)
+    {
+        public JsonObject ToWire()
+        {
+            var item = new JsonObject { ["path"] = Path, ["hash"] = Hash };
+            if (Text is null) return item;
+            item["text"] = Text;
+            foreach (var (kind, targets) in Links ?? new Dictionary<string, IReadOnlyList<string>>())
+                if (targets.Count > 0) item[kind] = new JsonArray([.. targets.Take(MaxLinkTargets).Select(target => (JsonNode)JsonValue.Create(target)!)]);
+            return item;
+        }
+    }
+
+    // O mesmo teto do índice (SYNC_MAX_TOUCHES).
+    public const int MaxLinkTargets = 200;
+
+    /// <summary>Uma lista de arestas de um tipo para os arquivos dados: sem os de nome bloqueado (credencial, binário, dependência), sem repetição e no teto do índice. Nulo quando não sobra nenhum.</summary>
+    public static IReadOnlyDictionary<string, IReadOnlyList<string>>? Link(string kind, IEnumerable<string> targets)
+    {
+        var kept = targets.Where(path => path.Length is > 0 and <= 500 && !path.Contains('\\') && !path.Split('/').Contains("..") && !BlockedByName(path) && !SecretScanner.ContainsSecret(path)).Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal).Take(MaxLinkTargets).ToList();
+        return kept.Count == 0 ? null : new Dictionary<string, IReadOnlyList<string>> { [kind] = kept };
+    }
 
     public enum Exclusion
     {
@@ -85,11 +109,11 @@ internal static class KnowledgeSources
 
         public bool Missing(string path, string hash) => !indexed.TryGetValue(path, out var previous) || previous != hash;
 
-        public bool Add(string path, string hash, string? text)
+        public bool Add(string path, string hash, string? text, IReadOnlyDictionary<string, IReadOnlyList<string>>? links = null)
         {
             var send = text is not null && Missing(path, hash) && text.Length <= _budget;
             if (send) _budget -= text!.Length;
-            _sources.Add(new Source(path, hash, send ? text : null));
+            _sources.Add(new Source(path, hash, send ? text : null, send ? links : null));
             return send;
         }
     }
@@ -105,7 +129,7 @@ internal static class KnowledgeSources
     {
         var batch = new Batch(indexed);
         AddFiles(batch, files);
-        foreach (var document in external ?? []) batch.Add(document.Path, document.Hash, document.Text);
+        foreach (var document in external ?? []) batch.Add(document.Path, document.Hash, document.Text, Link("changes", document.Files));
         foreach (var document in memory ?? []) batch.Add(document.Path, document.Hash, document.Text);
         return batch.Sources;
     }
@@ -234,7 +258,8 @@ internal static class KnowledgeSources
         || path.StartsWith(OrganizationReferences.Prefix, StringComparison.Ordinal)
         || path.StartsWith(Registry.ApprovedKnowledgeMemory.Prefix, StringComparison.Ordinal)
         || path.StartsWith(Registry.SharedKnowledgeMemory.Prefix, StringComparison.Ordinal)
-        || path.StartsWith(Analysis.ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal);
+        || path.StartsWith(Analysis.ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal)
+        || SpockWorkMemory.IsWork(path);
 
     private static Exclusion ByPath(string path, Rules rules)
     {

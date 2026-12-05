@@ -1,6 +1,7 @@
 import harnessFixture from '@contracts/fixtures/engineering/harness.json';
 import knowledgeExternalFixture from '@contracts/fixtures/engineering/knowledge-external.json';
 import knowledgeFixture from '@contracts/fixtures/engineering/knowledge.json';
+import knowledgeMapFixture from '@contracts/fixtures/engineering/knowledge-map.json';
 import revisionsFixture from '@contracts/fixtures/engineering/revisions.json';
 import profileFixture from '@contracts/fixtures/engineering/profile.json';
 
@@ -72,6 +73,7 @@ function clientWith(
       if (method === 'harness.runs') return schema.parse({ runs });
       if (method === 'engineering.profile') return schema.parse({ profile: stored, compatibility });
       if (method === 'engineering.knowledge') return schema.parse(knowledge);
+      if (method === 'engineering.knowledge.map') return schema.parse(knowledgeMapFixture);
       if (method === 'engineering.knowledge.refresh') return schema.parse(knowledgeFixture.lastRefresh);
       if (method === 'engineering.knowledge.refresh.status')
         return schema.parse({ projectId: project.projectId, progress: null, last: knowledgeFixture.lastRefresh });
@@ -321,6 +323,50 @@ describe('Projeto · conhecimento', () => {
           '7 arquivos passam de 250.000 caracteres e só o começo deles está na busca: a.md, b.cs, c.ts, d.json, e.py e mais 2.'
         )
       ).toBeTruthy();
+    });
+
+    describe('mapa do projeto', () => {
+      const withMap = (answer: (schema: { parse(value: unknown): unknown }) => unknown) => {
+        const client = clientWith([], true, knowledgeFixture);
+        const request = vi.mocked(client.request).getMockImplementation()!;
+        vi.mocked(client.request).mockImplementation(async (method, params, schema) =>
+          method === 'engineering.knowledge.map'
+            ? answer(schema as { parse(value: unknown): unknown })
+            : request(method, params, schema)
+        );
+        return client;
+      };
+
+      it('mostra as relações, os commits lidos, as versões, as âncoras e a última leitura do histórico', async () => {
+        const section = await openSection(clientWith([], true, knowledgeFixture));
+
+        const block = (await within(section).findByText('Mapa do projeto (quem usa quem)')).closest('div')!;
+        expect(within(block).getByText('Relações entre arquivos')).toBeTruthy();
+        expect(within(block).getByText('1 importam · 1 usam · 1 testes')).toBeTruthy();
+        expect(within(block).getByText('Até o commit 0123456789')).toBeTruthy();
+        expect(within(block).getByText('1 execução · 1 revisão')).toBeTruthy();
+        expect(within(block).getByText(/Última leitura do histórico: /)).toBeTruthy();
+        expect(within(block).getByText(/O mapa não liga arquivos de go \(1\)/)).toBeTruthy();
+      });
+
+      it('com a inteligência local desligada, diz que o mapa não foi consultado', async () => {
+        const section = await openSection(
+          withMap((schema) => schema.parse({ ...knowledgeMapFixture, state: 'unavailable', files: 0 }))
+        );
+
+        expect(await within(section).findByText(/o mapa não foi consultado/)).toBeTruthy();
+      });
+
+      it('se a leitura do mapa falha, o resto da tela continua', async () => {
+        const section = await openSection(
+          withMap(() => {
+            throw new EngineError('AI_RUNTIME_UNAVAILABLE', 'A inteligência local não está disponível nesta máquina.');
+          })
+        );
+
+        expect(await within(section).findByText(/Última conferência do índice/)).toBeTruthy();
+        expect(within(section).queryByText('Mapa do projeto (quem usa quem)')).toBeNull();
+      });
     });
 
     it('"Atualizar agora" pede a atualização, conta o resultado e lê a visão de novo', async () => {

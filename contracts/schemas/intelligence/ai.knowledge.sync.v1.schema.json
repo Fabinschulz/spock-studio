@@ -21,7 +21,11 @@
           "path": { "type": "string", "minLength": 1 },
           "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
           "text": { "type": "string" },
-          "touches": { "type": "array", "maxItems": 200, "items": { "type": "string", "minLength": 1, "maxLength": 500 }, "description": "Só de um commit: os arquivos que ele tocou." }
+          "touches": { "type": "array", "maxItems": 200, "items": { "type": "string", "minLength": 1, "maxLength": 500 }, "description": "Só de um commit: os arquivos que ele tocou." },
+          "violates": { "type": "array", "maxItems": 200, "items": { "type": "string", "minLength": 1, "maxLength": 500 }, "description": "Só da análise de arquitetura: os arquivos com violação de direção." },
+          "changes": { "type": "array", "maxItems": 200, "items": { "type": "string", "minLength": 1, "maxLength": 500 }, "description": "Só de um pull request sincronizado: os arquivos que ele muda." },
+          "anchors": { "type": "array", "maxItems": 200, "items": { "type": "string", "minLength": 1, "maxLength": 500 }, "description": "Só de uma execução ou revisão do Spock: os arquivos do diff." },
+          "includes": { "type": "array", "maxItems": 200, "items": { "type": "string", "minLength": 1, "maxLength": 500 }, "description": "Só de uma versão (tag do git): os commits que ela traz." }
         },
         "additionalProperties": false
       }

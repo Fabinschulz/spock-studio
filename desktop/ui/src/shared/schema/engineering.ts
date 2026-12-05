@@ -133,6 +133,33 @@ export const knowledgeRefreshStatusSchema = z.object({
   last: knowledgeRefreshSchema.nullable()
 });
 
+/**
+ * As contagens do mapa estrutural e do histórico que o índice guarda. `unavailable`: a inteligência local não está ligada e a tela
+ * não a liga só para contar; `notIndexed`: ligada, mas o projeto ainda não tem índice.
+ */
+export const knowledgeMapSchema = z.object({
+  projectId: z.string(),
+  state: z.enum(['read', 'unavailable', 'notIndexed']),
+  files: z.number(),
+  relations: z.object({ imports: z.number(), uses: z.number(), tests: z.number() }),
+  /** Linguagens de código que o índice guarda e nenhum extrator liga: o mapa não vê as relações delas. */
+  unmapped: z.array(z.object({ language: z.string(), files: z.number() })),
+  /** Arquivos com dependentes demais: o índice mostra só os primeiros `dependentsLimit`. */
+  dependentsCut: z.number(),
+  dependentsLimit: z.number(),
+  links: z.object({ changes: z.number(), violates: z.number(), anchors: z.number(), includes: z.number() }),
+  runs: z.number(),
+  reviews: z.number(),
+  releases: z.number(),
+  history: z.object({
+    commits: z.number(),
+    touches: z.number(),
+    /** Até que commit o histórico do git está no índice (os dez primeiros caracteres). */
+    head: z.string().nullable(),
+    readAt: z.string().nullable()
+  })
+});
+
 /** Só caminhos e tamanhos: o conteúdo não sai do motor. */
 export const projectKnowledgeSchema = z.object({
   projectId: z.string(),
@@ -309,6 +336,7 @@ export type KnowledgeExternalSource = z.infer<typeof knowledgeExternalSourceSche
 export type ProjectKnowledge = z.infer<typeof projectKnowledgeSchema>;
 export type KnowledgeRefresh = z.infer<typeof knowledgeRefreshSchema>;
 export type KnowledgeRefreshStatus = z.infer<typeof knowledgeRefreshStatusSchema>;
+export type KnowledgeMap = z.infer<typeof knowledgeMapSchema>;
 
 const harnessStateSchema = z.enum(['intact', 'kept', 'modified', 'outOfScope', 'missing']);
 

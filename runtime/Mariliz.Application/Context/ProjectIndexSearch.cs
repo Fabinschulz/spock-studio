@@ -20,13 +20,16 @@ public enum IndexedHitKind
     Analysis,
     Activity,
     Knowledge,
-    Shared
+    Shared,
+    // Uma execução ou revisão do Spock (@run/, @review/): imutável depois de gravada, ancorada nos arquivos do diff.
+    Work
 }
 
 /// <param name="Path">Arquivo do projeto, ou o nome virtual de uma decisão, de uma referência da Organização ou da análise de arquitetura.</param>
 /// <param name="Stale">O arquivo mudou depois da indexação.</param>
 /// <param name="IndexedAt">Quando o Spock indexou o arquivo; nulo se o índice não disse.</param>
-public sealed record IndexedHit(IndexedHitKind Kind, string Path, int StartLine, string Heading, bool Stale, string Body, DateTimeOffset? IndexedAt);
+/// <param name="StaleVia">Arquivos de que este depende (pelo mapa do índice) e que mudaram depois da indexação: o trecho em si não mudou, mas o que ele descreve pode ter mudado. Nada é reindexado por isso.</param>
+public sealed record IndexedHit(IndexedHitKind Kind, string Path, int StartLine, string Heading, bool Stale, string Body, DateTimeOffset? IndexedAt, IReadOnlyList<string>? StaleVia = null);
 
 /// <param name="Found">Quantos trechos casaram, antes de conferir cada um contra as regras de agora.</param>
 /// <param name="Withheld">Casaram e ficaram de fora: o arquivo saiu das regras de conhecimento, não existe mais ou vem de fonte externa.</param>
@@ -43,6 +46,8 @@ public sealed class ProjectIndexSearch(
 {
     private const string SearchSchema = "ai.knowledge.search.v1";
     private const string SearchAck = "ai.knowledge.search.ack.v1";
+    // Quantas dependências distintas se conferem contra o disco numa busca: o teto de 10 trechos vezes o corte das dependências de cada um.
+    private const int MaxPropagated = 300;
 
     /// <param name="stacks">As stacks do perfil: uma referência da Organização marcada para outra stack não chega à IDE. Vazio: nada é filtrado.</param>
     /// <param name="touching">Um arquivo do projeto: em vez de buscar pelo texto, devolve os commits indexados que o tocaram (o mais recente primeiro). O índice é o único lido; o git não.</param>
@@ -93,7 +98,7 @@ public sealed class ProjectIndexSearch(
         {
             string? hash;
             // Um commit é imutável: vale o que o índice tem, até a próxima atualização ler o git de novo.
-            if (hit.Path.StartsWith(ActivityDocuments.Prefix, StringComparison.Ordinal)) hash = hit.Hash;
+            if (hit.Path.StartsWith(ActivityDocuments.Prefix, StringComparison.Ordinal) || SpockWorkMemory.IsWork(hit.Path)) hash = hit.Hash;
             else if (IsVirtual(hit.Path)) hash = memory.GetValueOrDefault(hit.Path);
             else if (hit.Path.StartsWith(ExternalKnowledge.Prefix, StringComparison.Ordinal)) hash = null;
             else hash = current.GetValueOrDefault(hit.Path);
@@ -106,14 +111,33 @@ public sealed class ProjectIndexSearch(
         }
         // Cada conhecimento compartilhado que chega a quem perguntou fica na trilha do projeto que perguntou.
         library?.RecordReads(projectId, delivered.Where(hit => hit.Kind == IndexedHitKind.Shared).Select(hit => hit.Path));
-        return new IndexSearchResult(indexed, hits.Count, delivered, withheld);
+        return new IndexSearchResult(indexed, hits.Count, await WithStaleDependenciesAsync(projectId, root, delivered, ct), withheld);
+    }
+
+    // Mudou um arquivo: quem depende dele (pelo mapa) fica marcado como possivelmente defasado na resposta. Só olha os dependentes diretos dos
+    // trechos entregues, e só o que o índice já sabe: nada é reindexado, e sem mapa a resposta sai como estava.
+    private async Task<IReadOnlyList<IndexedHit>> WithStaleDependenciesAsync(string projectId, string root, List<IndexedHit> delivered, CancellationToken ct)
+    {
+        var candidates = delivered.Where(hit => hit.Kind == IndexedHitKind.File && !hit.Stale).Select(hit => hit.Path).Distinct(StringComparer.Ordinal).ToList();
+        if (candidates.Count == 0) return delivered;
+        if (await new ProjectStructureMap(runtime, indexRoot).DependsAsync(projectId, candidates, ct) is not { Count: > 0 } depends) return delivered;
+
+        var dependencies = depends.Values.SelectMany(items => items).Select(item => item.Path).Distinct(StringComparer.Ordinal).Take(MaxPropagated).ToList();
+        var current = KnowledgeSources.EvaluatePaths(files.Open(root), dependencies)
+            .Where(item => item.Reason == KnowledgeSources.Exclusion.None).ToDictionary(item => item.Path, item => item.Hash!, StringComparer.Ordinal);
+        return [.. delivered.Select(hit =>
+        {
+            if (hit.Kind != IndexedHitKind.File || hit.Stale || !depends.TryGetValue(hit.Path, out var items)) return hit;
+            var changed = items.Where(item => current.TryGetValue(item.Path, out var hash) && hash != item.Hash).Select(item => item.Path).Order(StringComparer.Ordinal).ToList();
+            return changed.Count == 0 ? hit : hit with { StaleVia = changed };
+        })];
     }
 
     public static bool IsVirtual(string path) =>
         path.StartsWith(DecisionMemory.Prefix, StringComparison.Ordinal) || path.StartsWith(OrganizationReferences.Prefix, StringComparison.Ordinal)
         || path.StartsWith(ApprovedKnowledgeMemory.Prefix, StringComparison.Ordinal) || path.StartsWith(SharedKnowledgeMemory.Prefix, StringComparison.Ordinal)
         || path.StartsWith(ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal)
-        || path.StartsWith(ActivityDocuments.Prefix, StringComparison.Ordinal);
+        || path.StartsWith(ActivityDocuments.Prefix, StringComparison.Ordinal) || SpockWorkMemory.IsWork(path);
 
     private static IndexedHitKind KindOf(string path) =>
         path.StartsWith(DecisionMemory.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Decision
@@ -122,6 +146,7 @@ public sealed class ProjectIndexSearch(
         : path.StartsWith(SharedKnowledgeMemory.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Shared
         : path.StartsWith(ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Analysis
         : path.StartsWith(ActivityDocuments.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Activity
+        : SpockWorkMemory.IsWork(path) ? IndexedHitKind.Work
         : IndexedHitKind.File;
 
     private sealed record Hit(string Path, string Hash, string Heading, int StartLine, string Body, DateTimeOffset? IndexedAt)

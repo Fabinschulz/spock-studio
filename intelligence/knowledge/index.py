@@ -34,6 +34,8 @@ _BLOCKED_DIRS = {
 # Os commits do histórico do git: documentos próprios, com a sincronização própria (escopo "activity" em ``sync``).
 ACTIVITY_PREFIX = "@activity/"
 TOUCHES = "touches"
+# Os outros tipos de aresta que um documento do motor aponta (a análise de arquitetura, um pull request, uma execução, uma versão).
+LINK_KINDS = ("violates", "changes", "anchors", "includes")
 _ACTIVITY_DAY = re.compile(r"^Data: (\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}Z)?)$", re.MULTILINE)
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
@@ -378,6 +380,10 @@ def _source(item: object) -> dict | None:
     touches = item.get("touches")
     if isinstance(touches, list):
         source["touches"] = [path for path in touches if isinstance(path, str) and path][:200]
+    for kind in LINK_KINDS:
+        targets = item.get(kind)
+        if isinstance(targets, list):
+            source[kind] = [path for path in targets if isinstance(path, str) and path][:200]
     return source
 
 
@@ -560,6 +566,8 @@ def _replace(conn: sqlite3.Connection, project_id: str, item: dict, version: int
     conn.executemany("INSERT INTO scopes(path, namespace) VALUES (?, ?)", [(item["path"], namespace) for namespace in relations.scopes])
     # O commit aponta para os arquivos que tocou: o alvo é o caminho cru, que nenhuma chave de ``provides`` usa (todas têm prefixo).
     conn.executemany("INSERT INTO edges(source, kind, target) VALUES (?, ?, ?)", [(item["path"], TOUCHES, target) for target in item.get("touches", ())])
+    for kind in LINK_KINDS:
+        conn.executemany("INSERT INTO edges(source, kind, target) VALUES (?, ?, ?)", [(item["path"], kind, target) for target in item.get(kind, ())])
     return written
 
 

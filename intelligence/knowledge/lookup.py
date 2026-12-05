@@ -5,12 +5,20 @@ o aplicativo indexou da última vez. O motor confere cada caminho contra as regr
 from __future__ import annotations
 
 from contracts.messages import SearchRequest
-from knowledge import activity, index, retrieval
+from knowledge import activity, graph, index, retrieval
 
 SEARCH_ACK = "ai.knowledge.search.ack.v1"
+NEIGHBORS_PER_PATH = 60
 
 
 def lookup(request: SearchRequest) -> dict:
+    if request.graph_op:
+        return {
+            "schema": SEARCH_ACK,
+            "indexed": bool(index.manifest(request.knowledge_root, request.project_id)),
+            "hits": [],
+            "graph": _graph(request),
+        }
     if request.touching:
         # "Por que este arquivo mudou": os commits que o tocaram, lidos do índice (nunca do git).
         return {
@@ -26,6 +34,15 @@ def lookup(request: SearchRequest) -> dict:
         "indexed": bool(index.manifest(request.knowledge_root, request.project_id)),
         "hits": [_hit(hit, bodies.get(hit["chunkId"], ""), stamps.get(hit["filePath"])) for hit in hits],
     }
+
+
+def _graph(request: SearchRequest) -> dict:
+    root, project = request.knowledge_root, request.project_id
+    if request.graph_op == "summary":
+        return graph.summary(root, project)
+    if request.graph_op == "depends":
+        return {"depends": graph.depends(root, project, list(request.graph_paths))}
+    return {"neighbors": {path: graph.neighbors(root, project, path, NEIGHBORS_PER_PATH) for path in request.graph_paths}}
 
 
 def _hit(hit: dict, body: str, indexed_at: str | None) -> dict:

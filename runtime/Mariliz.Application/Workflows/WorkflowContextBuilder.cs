@@ -43,9 +43,9 @@ public sealed class WorkflowContextBuilder : IWorkflowContext
     public WorkflowContextBuilder(
         WorkspaceAuthorizer workspace, IAiRuntime runtime, IProjectFilesFactory files, IProcessRunner runner, string dataRoot,
         ExternalKnowledge? external = null, DecisionMemory? memory = null, KnowledgeRefreshService? refresh = null,
-        Registry.ApprovedKnowledgeMemory? registry = null, Registry.SharedKnowledgeMemory? shared = null)
+        Registry.ApprovedKnowledgeMemory? registry = null, Registry.SharedKnowledgeMemory? shared = null, SpockWorkMemory? work = null, ReleaseDocuments? releases = null)
     {
-        _feed = new KnowledgeFeed(files, external, memory, registry, shared);
+        _feed = new KnowledgeFeed(files, external, memory, registry, shared, work, releases);
         _refresh = refresh;
         _workspace = workspace;
         _runtime = runtime;
@@ -118,12 +118,7 @@ public sealed class WorkflowContextBuilder : IWorkflowContext
         }
         else
         {
-            foreach (var source in _feed.Select(projectId, root, indexed))
-            {
-                var item = new JsonObject { ["path"] = source.Path, ["hash"] = source.Hash };
-                if (source.Text is not null) item["text"] = source.Text;
-                sources.Add(item);
-            }
+            foreach (var source in _feed.Select(projectId, root, indexed)) sources.Add(source.ToWire());
         }
         context["sources"] = sources;
     }

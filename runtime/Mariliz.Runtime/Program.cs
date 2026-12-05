@@ -85,11 +85,15 @@ var sharedAccess = new SharedKnowledgeAccess(sharedStore, profileStore, integrat
 var sharedKnowledgeMemory = new SharedKnowledgeMemory(engine.Workspace, sharedAccess);
 var knowledgeRefreshStore = new FileKnowledgeRefreshStore(engine.DataRoot);
 // A mesma lista de fontes do fluxo (WorkflowContextBuilder): quem sincroniza apaga do índice o que não veio na lista.
-var knowledgeRefresh = new KnowledgeRefreshService(engine.Workspace, new KnowledgeFeed(engine.Files, integrations.ExternalKnowledge, decisionMemory, approvedKnowledge, sharedKnowledgeMemory),
+// As execuções e revisões do Spock entram como documentos ancorados nos arquivos do diff (PB-4).
+var reviewStore = new FileReviewStore(engine.DataRoot);
+var workMemory = new SpockWorkMemory(engine.Workspace, engine.Store, reviewStore);
+var releaseDocuments = new ReleaseDocuments(engine.Runner);
+var knowledgeRefresh = new KnowledgeRefreshService(engine.Workspace, new KnowledgeFeed(engine.Files, integrations.ExternalKnowledge, decisionMemory, approvedKnowledge, sharedKnowledgeMemory, workMemory, releaseDocuments),
     aiRuntime, aiRuntime, knowledgeRefreshStore, engine.DataRoot, engine.Clock, knowledgeRefreshStore, new GitTrackedReader(engine.Runner),
     new GitHistoryReader(engine.Runner));
 var workflowContext = new WorkflowContextBuilder(engine.Workspace, aiRuntime, engine.Files, engine.Runner, engine.DataRoot, integrations.ExternalKnowledge,
-    decisionMemory, knowledgeRefresh, approvedKnowledge, sharedKnowledgeMemory);
+    decisionMemory, knowledgeRefresh, approvedKnowledge, sharedKnowledgeMemory, workMemory, releaseDocuments);
 var permissionRules = new FilePermissionRuleStore(engine.DataRoot, integrations.Audit);
 var localePrefs = new FileLocalePreferenceStore(engine.DataRoot);
 var updatePrefs = new FileUpdatePreferenceStore(engine.DataRoot);
@@ -161,7 +165,6 @@ integrations.Sync.Finished += (integration, execution) =>
         routineScheduler.HandleEvent(integration.ProjectId, RoutineEventKinds.SyncFinished);
 };
 iacSchedules.OnDriftFound = projectId => routineScheduler.HandleEvent(projectId, RoutineEventKinds.DriftFound);
-var reviewStore = new FileReviewStore(engine.DataRoot);
 var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, configure: engine.Configure, relay: relay,
     tracker: engine.Tracker, workflows: workflows, models: models, runs: runs, integrations: integrations,
     management: management, assistant: assistant,
@@ -174,6 +177,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     reports: new ReportService(engine.Workspace, management, decisions, engine.Store, engine.Clock),
     profiles: profiles,
     knowledge: knowledge,
+    knowledgeMap: new ProjectMapService(engine.Workspace, aiRuntime, new ProjectStructureMap(aiRuntime, engine.DataRoot), knowledgeRefreshStore),
     knowledgeRefresh: knowledgeRefresh,
     harness: harnessStatus,
     revisions: harnessRevisions,
@@ -197,7 +201,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     quality: new CodeReviewService(engine.Workspace, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()), reviewStore, engine.Clock,
         new LocalProjectFilesFactory(), integrations.Audit, harnessStatus, contextEngine, new ModelReviewer(models),
         new QualityGateRunner(engine.Runner, new QualityGateCatalog(new LocalProjectFilesFactory())), new DependencyScanner(osv),
-        new ReviewRepeatProposer(reviewStore, knowledgeStore, knowledgeRegistry)),
+        new ReviewRepeatProposer(reviewStore, knowledgeStore, knowledgeRegistry), new ProjectStructureMap(aiRuntime, engine.DataRoot)),
     qualityDecisions: new ReviewDecisionService(engine.Workspace, reviewStore, engine.Clock, integrations.Audit),
     databases: new DatabaseConnectionService(engine.Workspace, engine.Files, new Mariliz.Infrastructure.Databases.FileDatabaseConnectionStore(engine.DataRoot),
         LocalIntegrationHub.SecretVault(engine.DataRoot), engine.Clock, runner: engine.Runner, sqlReader: new Mariliz.Infrastructure.Databases.DatabaseSqlReader()),

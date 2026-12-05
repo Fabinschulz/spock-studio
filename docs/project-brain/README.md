@@ -714,16 +714,47 @@ não roda git: lê o índice. Coberto por `intelligence/tests/test_activity.py` 
 commit), `ProjectHistoryTests` (git de verdade: leitura, incremental, ancestral, histórico reescrito, segunda atualização sem
 `git log`, o caminho dos arquivos não apaga os commits) e `ContextIntentsTests.History` (a citação com o item, a decisão e a
 referência; "não registra o motivo"; segredo; e um teste de ponta a ponta com o git e o Python de verdade, que confere que nem o
-nome nem o e-mail do autor aparecem no pacote nem no arquivo do índice). Falta:
+nome nem o e-mail do autor aparecem no pacote nem no arquivo do índice).
 
-- Arestas pull request → arquivos: não foram feitas. Hoje o pull request entra só quando a mensagem do commit o cita (`#45`) e
-  o item existe nos dados sincronizados da integração.
-- Execuções e revisões do Spock com âncoras nos arquivos do diff, e releases (tags do git).
+Segunda entrega feita (mesma árvore de trabalho, sem commit). Tudo usa o que já está no clone, na pasta de dados ou nos dados
+que a sincronização guardou: nenhuma chamada de rede nova. O `sync` ganhou quatro listas de arestas por fonte (`violates`,
+`changes`, `anchors`, `includes`, até 200 cada), gravadas na mesma tabela `edges`, então o formato do índice segue 5. As
+três fontes novas entram pelo escopo de arquivos, pela mesma `KnowledgeFeed` que o fluxo, a atualização do aplicativo e o processo
+`mcp` da IDE usam; como a lista do escopo é a verdade, qualquer caminho que a montasse sem elas as apagaria.
+
+- Pull request → arquivos (`changes`): o documento `@external/` de um pull request cujo detalhe a sincronização já leu leva a
+  lista dos arquivos que ele muda (os até `PullRequestDetail.MaxFiles` guardados; nome com cara de segredo fica de fora). A
+  lista não entra no texto, mas entra no hash: um commit novo no mesmo dia troca as arestas sem trocar o texto, e sem isso o
+  índice não as refaria. Pull request sem detalhe sincronizado não tem aresta.
+- Execuções e revisões do Spock (`anchors`): `@run/<id>.md` para a execução já terminada que aplicou alterações (no máximo 100,
+  as mais recentes) e `@review/<id>.md` para a revisão (no máximo 100), cada um ancorado nos arquivos que mudou ou analisou.
+  O documento traz só o tipo, o estado ou veredito, a data (dia), as contagens e os caminhos (30 no texto), sem texto de achado,
+  sem resumo do modelo, sem autor; só entra execução terminada e que gravou algo; arquivo de nome bloqueado (`id_rsa*`, `.env`)
+  não vira âncora; o hash dobra as âncoras. A busca comum os trata como virtuais, como `@activity/`.
+- Releases (`includes`): cada tag do git vira `@release/<tag>.md` com as arestas para os commits que ela inclui em relação à tag
+  anterior (`@activity/<sha>.md`, até 200). No máximo 30 tags, da mais recente para a mais antiga, nome de tag conferido por
+  expressão regular, a mensagem da tag nunca é lida (é onde um nome e um e-mail poderiam estar) e a leitura fica em cache enquanto a
+  lista de tags for a mesma.
+- Tela Conhecimento: a contagem de commits lidos e a data da última leitura do histórico aparecem junto do mapa estrutural,
+  vindos de `engineering.knowledge.map` (`KnowledgeScan.ActivityReadAt`: a data só avança quando o `ActivityHead` muda, então
+  uma atualização sem nada novo não a mexe). O endpoint só consulta o índice com o Python já de pé (`Probe() == "ready"`);
+  abrir a tela não liga o Python, e a resposta diz `unavailable` ou `notIndexed` em vez de falhar.
+
+Coberto por `ProjectMapEndToEndTests` (git e Python de verdade: dois commits, uma tag leve e uma anotada com e-mail na mensagem,
+uma execução com `deploy/id_rsa_loja`, uma revisão; confere as contagens do mapa, que nem autor nem o nome da chave chegam ao
+arquivo do índice, que a segunda atualização é `upToDate`, e gera a fixture `contracts/fixtures/engineering/knowledge-map.json`,
+lida por `contracts.test.ts`), `ProjectMapEdgesTests` (arquivos do pull request, nome bloqueado, hash que troca com a lista) e
+`intelligence/tests/test_map_queries.py` (as arestas novas e a contagem do resumo). Falta:
+
 - A leitura é só do repositório local: nada de `fetch`; um commit só entra depois de existir no clone. Commits mais antigos que
   os 1.000 mais recentes ficam de fora, e uma página de saída maior que o limite do executor corta o fim do histórico em silêncio.
 - A data do commit é a do committer, em UTC; commits do mesmo segundo não têm ordem entre si.
-- A contagem de commits e a última leitura não aparecem na tela Conhecimento (fora do escopo desta entrega); o histórico lido
-  aumenta a contagem de documentos que a tela mostra.
+- A tela mostra contagens (relações, commits, tags, âncoras do Spock), não as listas: ver os pull requests, as versões ou as
+  âncoras de um arquivo é uma tela à parte.
+- `SpockWorkMemory` relê os diários de execução a cada montagem da lista de fontes (o teto de 100 documentos limita o que
+  segue, não a leitura); `ReleaseDocuments` roda um `git` por montagem, aliviado pelo cache da lista de tags. Nenhum dos dois foi
+  medido num projeto com milhares de execuções ou de tags.
+- Execução que não aplicou nada e revisão sem arquivo analisado não deixam âncora; tags além das 30 mais recentes não viram versão.
 - A rodada no aplicativo com um projeto real, e medir a primeira leitura num repositório grande (o limite é de 1.000 commits).
 
 **Estado da PB-3.** Primeira entrega feita (centrada no Python; o motor ainda não consome o mapa). O índice passou ao
@@ -746,11 +777,33 @@ precisa ter a raiz acima de quem importa. Medido:
 O reforço de vizinhos (`retrieval.NEIGHBOR_BOOST`) ficou desligado: nenhum peso melhorou o Recall@5, e a partir de 0,25 o
 vizinho de um primeiro lugar errado tirou a resposta certa do topo. Só o par teste e arquivo testado entra por padrão, que é
 de um para um. O aceite "com e sem o canal" está medido, mas com 12 perguntas num projeto: a dependência "dataset
-ampliado" continua aberta. Falta:
+ampliado" continua aberta.
 
-- A segunda entrega: o contexto da revisão com os chamadores (o caso em que o defeito está no chamador), o foco por módulo,
-  a propagação de "velho", a saída do `ArchitectureAnalyzer` como arestas e a contagem do mapa na tela Conhecimento. Hoje o
-  mapa não tem endpoint do motor nem tela.
+Segunda entrega feita, sem o foco por módulo (a cargo de outra frente). O motor passou a consumir o mapa pelo mesmo
+`ai.knowledge.search.v1`, que ganhou um modo `graph` (operações `neighbors`, `depends` e `summary`), então o
+`IKnowledgeSearchRuntime` não ganhou método e quem não conhece o modo recebe o resultado de antes:
+
+- Revisão com os chamadores: o `ModelReviewer` manda ao modelo, depois do diff, uma seção `<callers>` com quem importa, usa ou
+  testa cada arquivo alterado, até 3 linhas do chamador lidas da pasta de trabalho (segredo redigido), produção antes de teste,
+  teto de 6.000 caracteres. O que vem antes da seção é igual, byte a byte, ao que ia sem o mapa. A revisão diz nas limitações
+  quantos chamadores recebeu, ou que o mapa do índice não estava disponível.
+- Propagação de "velho" sem reindexar: um trecho de quem depende de um arquivo que mudou depois da indexação sai com
+  `StaleVia` (os arquivos que mudaram), sem ser `Stale` (o texto dele não mudou); em `search_project` isso é o campo `staleVia`
+  da saída estruturada (contrato `search_project.output.schema.json`). O arquivo que mudou segue marcado como antes. Atualizar o
+  índice limpa as duas marcas.
+- `ArchitectureAnalyzer` como arestas: os arquivos que provam uma violação de severidade `Warning` viram arestas `violates`, só
+  a partir de `@analysis/visao-geral.md`; o texto e o hash dos documentos de análise não mudam.
+- Contagem na tela Conhecimento: o endpoint `engineering.knowledge.map` (`ProjectMapService`) devolve arquivos, relações
+  (`imports`, `uses`, `tests`), linguagens sem mapa (`unmapped`), dependentes cortados no teto de 200 e as arestas de ligação por
+  tipo, e a tela mostra o bloco do mapa com essas contagens. O contrato é a fixture `knowledge-map.json`, gerada por teste do motor
+  com o Python de verdade e lida pelo Zod da interface em `contracts.test.ts`.
+
+Medido de novo depois da entrega, projeto inteiro (2.728 arquivos, 25.056 relações): Recall@5 0,75 e MRR 0,475, iguais à
+linha de base; `spock-relations.json` com recall 1,0 e precisão 0,9762, iguais à linha de base (nenhuma armadilha aceita; 2 das 4
+lacunas conhecidas já saem). A busca faz agora uma consulta `depends` a mais por pedido que devolve trechos, e o `summary` que a tela lê leva cerca de
+180 ms nesse índice (três medições, 177 a 184 ms; só nesta máquina). Falta:
+
+- O foco por módulo, que continua aberto.
 - O que as regras de hoje não provam: nome totalmente qualificado em C# sem `using`, alias do `tsconfig` (`@contracts`),
   `vi.mock`, `global using` fora do arquivo que o declara; arestas para pacotes (npm, NuGet) não são guardadas; um arquivo
   usado pelo projeto inteiro mostra só os primeiros 200 dependentes.
