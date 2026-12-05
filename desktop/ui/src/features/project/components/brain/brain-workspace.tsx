@@ -7,7 +7,7 @@ import { buildBrainGraph, type MapOverview } from '../../domain/brain/brain-adap
 import { applyFilters, NO_FILTERS, isFiltering, type BrainFilters } from '../../domain/brain/brain-filters';
 import { indexGraph } from '../../domain/brain/brain-graph';
 import { brainIndicators, brainSummary } from '../../domain/brain/brain-indicators';
-import { overCeiling, toggleCategory } from '../../domain/brain/brain-scene';
+import { moduleToOpen, overCeiling, toggleCategory } from '../../domain/brain/brain-scene';
 import { searchBrain } from '../../domain/brain/brain-search';
 import { brainRows } from '../../domain/brain/brain-table';
 import { BRAIN_CATEGORIES, type BrainCategory } from '../../domain/brain/brain-model';
@@ -153,6 +153,11 @@ export function BrainWorkspace({
   );
 
   const moduleActions = { open: (id: string) => void sources.open(id), close: sources.close, opening: sources.opening };
+  // Duplo clique num módulo fechado abre os arquivos dele, o mesmo que o botão do painel.
+  const activate = (id: string) => {
+    const moduleId = moduleToOpen(index, id);
+    if (moduleId !== null && !sources.opening.has(moduleId)) moduleActions.open(moduleId);
+  };
   const panel = selected ? (
     <BrainPanel
       index={index}
@@ -257,6 +262,7 @@ export function BrainWorkspace({
               visible={result.visible}
               selectedId={selected?.id ?? null}
               onSelect={select}
+              onActivate={activate}
               reducedMotion={reducedMotion}
               summary={brainSummary(graph, indicators.relations?.total ?? null)}
               categories={filters.categories}

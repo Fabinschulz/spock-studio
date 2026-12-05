@@ -30,6 +30,8 @@ export interface BrainRendererOptions {
   reducedMotion: boolean;
   palette: () => BrainPalette;
   onSelect: (id: string | null) => void;
+  /** Duplo clique num item: a câmera já voou até ele; o que mais fazer (abrir um módulo, por exemplo) é de quem usa a cena. */
+  onActivate?: (id: string) => void;
 }
 
 /**
