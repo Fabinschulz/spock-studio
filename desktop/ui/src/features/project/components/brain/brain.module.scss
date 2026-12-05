@@ -182,3 +182,322 @@
 .mono {
   font-family: var(--font-mono, ui-monospace, monospace);
 }
+
+// O palco: o canvas e, por cima dele, vidro fosco com a legenda, a câmera e as dicas. Tudo nos tokens do produto.
+.stage {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  // Largura toda do layout; a altura acompanha a janela, sem passar do que cabe numa tela.
+  width: 100%;
+  height: clamp(28rem, 76vh, 60rem);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  // Um clarão suave do tom do produto no centro: o fundo deixa de ser uma chapa lisa sem virar efeito.
+  background:
+    radial-gradient(
+      ellipse at 50% 42%,
+      color-mix(in srgb, var(--color-primary) 9%, var(--color-surface-sunken)) 0%,
+      var(--color-surface-sunken) 68%
+    ),
+    var(--color-surface-sunken);
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.legend,
+.zoom,
+.rotation,
+.hint,
+.stageStatus {
+  position: absolute;
+  z-index: 1;
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.legend {
+  top: var(--space-3);
+  left: var(--space-3);
+  width: 15.5rem;
+  max-width: calc(100% - var(--space-5));
+  max-height: calc(100% - var(--space-5));
+  padding: var(--space-2) var(--space-3);
+  overflow: auto;
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+
+  section {
+    padding-top: var(--space-2);
+    margin-top: var(--space-2);
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.legendHead,
+.legendTitle,
+.hint,
+.stageStatus {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.legendHead {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.legendTitle {
+  margin-bottom: var(--space-1);
+  font-weight: 500;
+}
+
+.legendList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 1.5rem;
+  }
+
+  em {
+    font-style: normal;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.legendLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dot {
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+}
+
+.tone_selected {
+  background: var(--color-primary);
+}
+
+.tone_danger {
+  background: var(--tone-danger-fg);
+}
+
+.tone_warning {
+  background: var(--tone-warning-fg);
+}
+
+.tone_info {
+  background: var(--tone-info-fg);
+}
+
+.tone_neutral {
+  background: var(--color-text-muted);
+}
+
+.stroke {
+  flex: none;
+  width: 1.1rem;
+  height: 0;
+  border-top: 2px solid var(--color-text-muted);
+}
+
+.line_structure {
+  border-top-width: 1px;
+  opacity: 0.45;
+}
+
+.line_declared {
+  border-top-style: dashed;
+}
+
+.line_broken {
+  border-top-style: dotted;
+  opacity: 0.8;
+}
+
+.stageStatus {
+  top: var(--space-3);
+  right: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+}
+
+// Pausar o giro e a câmera ficam juntos, no canto que a gaveta do item não cobre.
+.controls {
+  position: absolute;
+  z-index: 1;
+  left: var(--space-3);
+  bottom: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rotation {
+  position: static;
+  padding: 0 var(--space-3);
+  height: 2.25rem;
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  transition: background 0.15s;
+
+  &:hover:not(:disabled) {
+    background: var(--color-border);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.zoom {
+  position: static;
+  display: flex;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+
+  button {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    color: var(--color-text);
+    cursor: pointer;
+    transition:
+      background 0.15s,
+      color 0.15s;
+
+    & + button {
+      border-left: 1px solid var(--color-border);
+    }
+
+    &:hover:not(:disabled) {
+      background: var(--color-border);
+    }
+
+    &:focus-visible {
+      box-shadow: inset 0 0 0 2px var(--color-primary);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+  }
+}
+
+.hint {
+  left: 50%;
+  bottom: var(--space-3);
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  max-width: calc(100% - 34rem);
+  padding: var(--space-1) var(--space-3);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+
+  kbd {
+    margin-right: var(--space-1);
+    padding: 0 0.3rem;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    font-family: inherit;
+    font-weight: 500;
+    color: var(--color-text);
+  }
+
+  @media (max-width: 63.99rem) {
+    display: none;
+  }
+}
+
+// A gaveta do item escolhido: por cima do palco, à direita, para o mapa seguir com a largura toda.
+.drawer {
+  position: absolute;
+  z-index: 2;
+  top: var(--space-3);
+  right: var(--space-3);
+  bottom: var(--space-3);
+  width: min(24rem, calc(100% - var(--space-5)));
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  backdrop-filter: blur(12px);
+
+  // O painel já tem moldura própria; dentro da gaveta ela só duplicaria a borda.
+  > section,
+  > div:not(.drawerClose) {
+    border: 0;
+    background: transparent;
+  }
+}
+
+.drawerClose {
+  position: sticky;
+  top: var(--space-2);
+  float: right;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: var(--space-2) var(--space-2) 0 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-border);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}

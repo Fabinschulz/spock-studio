@@ -22,6 +22,8 @@ interface PanelProps {
   node: BrainNode;
   onSelect: (id: string) => void;
   onOpenArea: (area: KnowledgeAreaId) => void;
+  /** Abrir e recolher um módulo: no mapa desenhado é por aqui, e na lista também. */
+  modules: { open: (moduleId: string) => void; close: (moduleId: string) => void; opening: ReadonlySet<string> };
 }
 
 /** Onde a tela do próprio registro mora, para quem quer editar ou aprovar em vez de só ler. */
@@ -45,7 +47,7 @@ function byKind(links: BrainLink[]): [BrainRelation, BrainLink[]][] {
  * O que o Spock sabe do nó escolhido, e só isso: cada seção some quando não há o que dizer. Relações e impacto vêm do mapa do
  * índice e dizem que só mostram o que o mapa enxerga.
  */
-export function BrainPanel({ index, node, onSelect, onOpenArea }: PanelProps) {
+export function BrainPanel({ index, node, onSelect, onOpenArea, modules }: PanelProps) {
   const links = linksOf(index, node.id);
   const impact = impactOf(index, node.id);
   const anchoredBy = links.in.filter((link) => link.edge.kind === 'anchors');
@@ -105,7 +107,7 @@ export function BrainPanel({ index, node, onSelect, onOpenArea }: PanelProps) {
             {count(node.module.internal, 'relação interna', 'relações internas')}
           </p>
           {!node.module.loaded ? (
-            <p className={`${styles.text} ${styles.muted}`}>Abra o módulo na lista para ver os arquivos dele.</p>
+            <p className={`${styles.text} ${styles.muted}`}>Abra o módulo para ver os arquivos dele.</p>
           ) : null}
         </div>
       ) : null}
@@ -243,6 +245,28 @@ export function BrainPanel({ index, node, onSelect, onOpenArea }: PanelProps) {
           <Button type="button" variant="outlined" size="small" onClick={() => void clipboard.copy(copyable)}>
             {clipboard.state === 'copied' ? 'Copiado' : 'Copiar caminho'}
           </Button>
+        ) : null}
+        {node.category === 'module' && node.module && node.module.members > 0 ? (
+          node.module.loaded ? (
+            <Button
+              type="button"
+              variant="outlined"
+              size="small"
+              onClick={() => modules.close(node.id.slice('module:'.length))}
+            >
+              Recolher o módulo
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="outlined"
+              size="small"
+              disabled={modules.opening.has(node.id.slice('module:'.length))}
+              onClick={() => modules.open(node.id.slice('module:'.length))}
+            >
+              Abrir os arquivos do módulo
+            </Button>
+          )
         ) : null}
         {area ? (
           <Button type="button" variant="outlined" size="small" onClick={() => onOpenArea(area.area)}>

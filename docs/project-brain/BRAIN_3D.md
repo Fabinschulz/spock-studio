@@ -224,34 +224,34 @@ do código, não do conhecimento do Spock. Dizer que é a mesma coisa seria inve
                                                               ▼                │
                                                       layout (d3-force-3d, puro) ──► posições
                                                                                │
-                                                  BrainView ◄── porta BrainRenderer ◄── three (único arquivo que importa three)
+                                                  BrainView ◄── porta BrainRenderer ◄── canvas 2D + câmera própria (render/canvas-renderer.ts)
                                                   BrainOutline (DOM, sem 3D) ◄── o mesmo BrainGraph
                                                   BrainPanel · BrainSearch · BrainFilters (MUI/ui-kit)
 ```
 
 - **`BrainGraph` é o modelo da tela**, com tipos próprios (`BrainNode`, `BrainEdge`, `Evidence`), sem nenhum tipo de
   biblioteca. Todo o resto (busca, filtro, impacto, indicadores) opera nele.
-- **A porta `BrainRenderer`** (`mount`, `setGraph`, `select`, `focus`, `resetCamera`, `dispose`) tem duas implementações
-  possíveis; só a do `three` existe. Trocar de biblioteca é trocar um arquivo.
-- **O 3D carrega sob demanda** (`React.lazy`): quem não abre o Brain não paga o peso do `three`.
+- **A porta `BrainRenderer`** (`setScene`, `resetCamera`, `zoom`, `dispose`) tem uma implementação, em canvas 2D com câmera
+  própria (órbita, zoom em direção ao cursor, voo até o nó). Trocar o desenho é trocar um arquivo.
+- **O desenho carrega sob demanda** (`import()` dinâmico): quem não abre o Mapa não paga o peso dele.
 - **A alternativa sem 3D (`BrainOutline`)** é HTML: árvore de domínio → módulo → arquivo e uma tabela de relações do item
   selecionado, com a mesma busca, os mesmos filtros e o mesmo painel. Ela é a visão para leitor de tela, para
-  `prefers-reduced-motion`, para a máquina sem WebGL e para o teste. Não é um grafo 2D de segunda classe: é a forma mais
+  `prefers-reduced-motion`, para a máquina sem canvas e para o teste. Não é um grafo 2D de segunda classe: é a forma mais
   acessível de ler o mesmo modelo.
 
 ### 7.2 Escolha da biblioteca
 
 | Opção | 3D | React 19 + TS | Escala | Controle de LOD e dispose | Acessibilidade | Licença | Veredito |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **`three` direto + `d3-force-3d`** | Sim | Sim (tipos em `@types/three`) | Bom com `InstancedMesh` e `LineSegments` | Total | Nenhuma da biblioteca; o `BrainOutline` cobre | MIT / ISC | **Escolhida** |
+| **`three` direto + `d3-force-3d`** | Sim | Sim (tipos em `@types/three`) | Bom com `InstancedMesh` e `LineSegments` | Total | Nenhuma da biblioteca; o `BrainOutline` cobre | MIT / ISC | Usada na primeira versão da B3D-3; **trocada pelo canvas 2D** (ver 8.3) |
+| **Canvas 2D + câmera própria + `d3-force-3d`** | Projeção em perspectiva calculada à mão | Sim, sem tipos extras | Bom até o teto de 1.500 nós | Total, sem contexto GPU para vazar | Nenhuma; o `BrainOutline` cobre | ISC (só o layout) | **Escolhida (2026-12-05)** |
 | React Three Fiber + Drei | Sim | v9 para React 19 | Bom | Bom, mas passa por um reconciliador | Idem | MIT | Descartada: acrescenta reconciliador e `drei` para o que uma classe de 400 linhas faz, e prende a cena ao React |
 | `react-force-graph-3d` | Sim | Sim | Bom | Baixo: LOD, agrupamento e realce por tipo viram contorno | Nenhuma | MIT | Descartada: acopla o modelo à biblioteca e esconde o que a seção 3.3 precisa controlar |
 | Sigma.js + graphology | Não | Sim | Excelente (100 mil nós) | Alto | Nenhuma | MIT | Descartada: 2D; o fallback acessível é HTML |
 | Cytoscape.js | Não | Sim | Médio | Alto (nós compostos) | Nenhuma | MIT | Descartada pelo mesmo motivo |
 | D3 completo | Só o layout | Sim | — | — | — | ISC | Só `d3-force-3d`, para o layout |
 
-Duas dependências de runtime novas (`three`, `d3-force-3d`) e uma de tipos (`@types/three`), todas permissivas. O tamanho
-do pacote **não foi medido**: a medição entra na primeira entrega do renderizador, com o número no PR.
+Uma dependência de runtime nova, `d3-force-3d` (ISC), só para o layout. O desenho não usa biblioteca gráfica.
 
 ### 7.3 Contrato novo no motor
 
@@ -278,7 +278,7 @@ O adaptador junta o snapshot com o que a tela já lê: `engineering.knowledge` (
 | Teto de cena | 1.500 nós e 6.000 arestas visíveis ao mesmo tempo; passou, a cena recolhe o módulo mais antigo aberto e avisa |
 | Layout | Converge em ≤ 300 iterações na thread principal, em fatias de quadro, e congela. Nenhuma simulação contínua |
 | Renderização | Sob demanda: só desenha quando a câmera, a seleção ou o filtro mudam |
-| Memória | `dispose()` de geometrias, materiais e do contexto WebGL ao sair da tela; teste confere que não sobra contexto |
+| Memória | `dispose()` solta os ouvintes, o laço de quadros e o canvas ao sair da tela; teste confere uma única chamada |
 
 Esses números são o ponto de partida; a validação (seção 8, etapa 5) mede e corrige. Ficam como constantes nomeadas, não
 espalhados.
@@ -298,7 +298,7 @@ Uma etapa por PR, a partir de `master`, cada uma com o que mede.
 | --- | --- | --- |
 | **B3D-1** Contrato do grafo (**feita**, ver abaixo) | `graph.snapshot`, `SnapshotAsync`, `engineering.knowledge.graph`, schema, fixture, testes de motor e de contrato | Snapshot de um repositório de teste bate com `neighbors`; sem índice, `notIndexed`; Python desligado, `unavailable`, sem subir o processo |
 | **B3D-2** Fundação e visão sem 3D (**feita**, ver 8.2) | `BrainGraph`, adaptador, busca, filtros, impacto, indicadores (puros e testados); `BrainOutline`, painel, busca e filtros na área "Mapa do projeto" | Funciona inteira sem WebGL; axe sem violação; cada indicador testado contra a definição da seção 6 |
-| **B3D-3** Cena 3D | Porta `BrainRenderer` e a implementação com `three`, layout, carregamento sob demanda, `dispose`, `prefers-reduced-motion`, detecção de WebGL | Abre no aplicativo real; tamanho do pacote medido; sem contexto WebGL vazado ao trocar de tela |
+| **B3D-3** Cena (**feita**, ver 8.3) | Porta `BrainRenderer` e a implementação em canvas 2D com câmera própria, layout, carregamento sob demanda, `dispose`, `prefers-reduced-motion`, legenda e controles | Abre no aplicativo real; nada vazado ao trocar de tela |
 | **B3D-4** Interação | Seleção, realce de relações, expandir e recolher, teclado, busca destacando na cena | Cada ação do canvas tem o equivalente no `BrainOutline` |
 | **B3D-5** Validação | Projeto pequeno, médio e no teto de 10.000 arquivos; quadros por segundo e memória medidos; capturas da tela; WebGL desligado | Números no documento; limitações que restarem escritas |
 | **B3D-6** (depois) Pergunta sobre a região, Harness como domínio, série de evolução | Cada um só depois de decisão e auditoria própria | — |
@@ -351,13 +351,73 @@ Limitações que ficam, de propósito, para a B3D-4 ou depois:
 Coberto por 42 testes de domínio sobre os goldens do motor, e por `brain-explorer.test.tsx` (11 testes: abrir módulo lê uma vez, painel, relação,
 impacto, busca, filtro, falha de uma leitura extra, falha do mapa e axe sem violação).
 
+### 8.3 Estado da B3D-3
+
+O mapa desenhado vive em `desktop/ui/src/features/project/render/` e em `components/brain/brain-canvas.tsx`. O layout é `domain/brain/brain-layout.ts`
+(`d3-force-3d` em **três dimensões**, semeado por direções em esferas, até 300 iterações em fatias de **10 ms por quadro** (com 950 itens uma iteração custa
+cerca de 9 ms; uma fatia fixa de 30 iterações travava a janela por 260 ms), congela; mantém as posições anteriores, então abrir um módulo não embaralha o
+resto; uma atração fraca ao centro segura o que quase não tem relação). A cena precisa de volume porque ela gira: um disco plano visto de lado vira uma
+linha. A profundidade usada para recuar o que está longe do item escolhido é `domain/brain/brain-scene.ts` (`sceneDepths`): saltos de relação até o
+selecionado, no máximo 6, e o que a seleção não alcança vai ao último nível.
+
+**Mudança de rumo no meio da etapa.** A primeira versão desenhava com `three` (WebGL). O dono pediu o visual mais sóbrio de um painel de outro produto,
+e o código de referência mostrou que ele **não usa biblioteca**: é um canvas 2D com câmera própria. O Spock adotou a mesma abordagem, em código próprio:
+`render/brain-camera.ts` (câmera pura: órbita, zoom que segura o ponto sob o cursor, voo, andar, limites; 10 testes) e `render/canvas-renderer.ts`
+(desenho sob demanda, escolha por clique, pílulas de rótulo, teclado). Saíram `three`, `@types/three`, a regra de lint do `three` e a detecção de WebGL
+(`render/canvas-support.ts` no lugar). Ganhos: nenhum contexto GPU para vazar, o pacote perde o peso do `three`, e o WebView2 e o WebKitGTK desenham igual.
+
+O que se vê na tela: palco com a **largura toda do layout** e vidro fosco por cima (tokens do produto, nenhuma cor própria): legenda com **contagens do que o
+desenho mostra** (estado do nó e traço da ligação), no canto de baixo o botão de pausar a rotação e os controles de câmera (aproximar, afastar,
+restaurar), uma linha de dicas, e o painel do item escolhido como **gaveta por cima do palco, à direita** (com botão de fechar), para o mapa não perder
+largura. Na lista, o painel segue ao lado, como antes.
+A cor de um nó é o estado que o Spock conhece (selecionado, com violação, desatualizado, fonte externa, sem alerta); a categoria não tem cor e o
+tamanho vem do grau, em escala log com teto (um módulo com centenas de relações não cobre os vizinhos). O traço da ligação diz a prova: pasta (fino),
+detectada (cheio), declarada (tracejado), âncora quebrada (pontilhado). Essas regras estão em `brain-scene.ts` (`nodeTone`, `lineStyle`,
+`legendCounts`), uma só vez, para a legenda e o desenho nunca discordarem.
+
+Visual (revisto a pedido do dono, que achou a primeira versão parecida com um sistema legado): nós com volume (luz no alto à esquerda) e aro fino; ligações
+em curva suave, sempre para o mesmo lado de um par; fundo com um clarão suave do tom do produto; textos da legenda, dicas e rótulos na fonte do produto, sem
+caixa alta nem monoespaçado; hierarquia pelo tom (projeto mais claro, módulo intermediário, arquivo discreto) e pelo tamanho. O item escolhido ganha um
+halo suave e um aro; o que está a até um salto fica pleno, a dois saltos recua a 60% e o resto a 30%, e as ligações do escolhido ficam na cor de destaque
+(as demais recuam). A escala do nó sobe ao passar o cursor e ao escolher, em transição curta, sem salto e sem animação contínua.
+
+Interação: arrastar gira, a roda aproxima em direção ao cursor, duplo clique voa até o item, setas ou WASD andam, `Esc` restaura, `+` e `-` aproximam
+e afastam. Rótulo aparece no item sob o cursor e no selecionado; os módulos e o projeto sempre, os arquivos só de perto; uma pílula que cobriria outra
+é omitida. **O mapa gira sozinho**, devagar (0,11 rad/s, por tempo, não por quadro), como uma rede em atividade, e para enquanto a pessoa mexe: ao
+passar o cursor, arrastar, voar ou andar. O botão "Pausar rotação" / "Retomar rotação" (`aria-pressed`) dá o controle a quem usa. Sem partículas e sem
+malha decorativa: a referência tinha uma malha de pontos de enfeite, que o Spock **não copiou** porque não é dado do projeto. Com
+`prefers-reduced-motion` o giro começa **parado** (a pessoa pode ligar), o mapa abre na lista, sem entrada animada e com voo instantâneo; sem canvas o
+mapa abre na lista.
+
+Cada ação do desenho continua tendo o equivalente na lista: escolher, abrir e recolher módulo (botões do painel), busca e filtros são os mesmos.
+Acima do teto (1.500 nós ou 6.000 arestas) a tela recolhe o módulo aberto há mais tempo e avisa.
+
+Coberto por `brain-camera.test.ts` (10), `brain-render-support.test.ts` (cor, canvas, profundidade, teto, tom, traço e legenda), `brain-layout.test.ts` (7) e
+`brain-canvas.test.tsx` (carregamento sob demanda, cena após o layout, profundidade na seleção, uma única liberação, falha avisa a tela, restaurar,
+aproximar e afastar, legenda, pausar e retomar o giro, giro parado com movimento reduzido, gaveta, movimento reduzido).
+
+Limitações que ficam:
+
+- **Medido só no navegador de teste, não no aplicativo.** Servidor de desenvolvimento, janela de 1500 x 1000: 40 módulos com 3 abertos (349 itens, 1.026
+  ligações) custam cerca de 7 ms por quadro (o monitor limitava em 146 quadros por segundo), sem nenhuma tarefa longa e com 82 MB de heap. O teto de
+  1.500 nós e 6.000 ligações, o projeto de 10.000 arquivos e o aplicativo Tauri real são da B3D-5.
+- **Cena grande, medida com dados sintéticos** (40 módulos, 300 arquivos cada, 3 abertos: 949 itens e 2.826 ligações): o desenho custa em torno de 3,6 ms por
+  quadro (p95 5,2 ms) com o giro ligado, e o layout leva cerca de 4,4 s para convergir sem nenhuma tarefa longa. O giro mantém o laço de quadros contínuo,
+  então o custo por quadro importa; se um projeto real passar de uns 1.500 itens, a saída é reduzir a taxa do giro, e fica para a B3D-5.
+- **O painel do navegador de teste limita os quadros** quando está escondido (1 a 2 por segundo): só vale medir com ele à vista.
+- Um módulo aberto com 300 arquivos vira uma nuvem densa ao lado dos outros e o enquadramento encolhe o resto. Funciona, mas é o primeiro ponto a revisar
+  com um projeto real (agrupar por subpasta, ou desenhar o módulo aberto como círculo de arquivos).
+- A legenda só mostra; os filtros continuam na barra acima do mapa. Ligar a legenda aos filtros é da B3D-4.
+- O rótulo de arquivo só aparece de perto. Busca por conteúdo, destaque da busca na cena e expandir por duplo clique ficam para a B3D-4.
+- A cena não relê a paleta quando o tema muda com o mapa aberto: relê no próximo `setScene`.
+
 ## 9. Decisões do dono
 
 **Decididas pelo dono em 2026-12-05:** as quatro, como recomendado na tabela abaixo.
 
 | Id | Decisão | Recomendação |
 | --- | --- | --- |
-| DD-B3D-1 | Aceitar `three` e `d3-force-3d` (e `@types/three`) como dependências da interface | Sim. R3F e `react-force-graph-3d` ficam de fora |
+| DD-B3D-1 | Aceitar `three` e `d3-force-3d` (e `@types/three`) como dependências da interface | Aprovada, e depois **revista pelo dono em 2026-12-05**: o desenho passou a canvas 2D com câmera própria, e só `d3-force-3d` ficou. R3F e `react-force-graph-3d` ficam de fora |
 | DD-B3D-2 | Aceitar o método novo de leitura `engineering.knowledge.graph`, só leitura, derivado do índice | Sim. Sem ele não há Brain, só contagens |
 | DD-B3D-3 | Nome e lugar na tela | A área "Mapa do projeto" ganha a exploração, mantendo "Conhecimento" como nome da tela (DD-PB-1). Alternativa: uma área nova "Cérebro do projeto" |
 | DD-B3D-4 | A primeira entrega deixa Harness, pergunta ao Spock e evolução no tempo para a B3D-6 | Sim, pelos motivos da seção 3.2 e da seção 6 |
@@ -369,9 +429,9 @@ impacto, busca, filtro, falha de uma leitura extra, falha do mapa e axe sem viol
 | Mapa parcial lido como mapa completo | O usuário acha que "ninguém depende disto" | Lacunas dentro do painel e na cena (seção 3.3); impacto sempre com a ressalva |
 | Módulo por pasta enganar em monorepo | Agrupamento sem sentido | Preferir projeto .NET e feature do front quando a análise existe; dizer a origem do agrupamento |
 | Projeto grande travar a interface | Layout na thread principal | Fatias de quadro, teto de cena, medição na B3D-5 |
-| WebGL ausente (Linux) | Tela vazia | Detecção e `BrainOutline` automático |
+| Canvas ausente | Tela vazia | Detecção e `BrainOutline` automático |
 | Efeito sobre conteúdo | Cena bonita, informação pobre | Aceite por ação do painel e do `BrainOutline`, não por captura de tela |
-| Biblioteca vazar para o domínio | Troca cara | `three` importado em um arquivo só; regra de lint e teste de importação |
+| Desenho vazar para o domínio | Troca cara | O domínio só fala a porta `BrainRenderer`; o canvas mora em `render/` |
 
 ## 11. O que continua fora
 
