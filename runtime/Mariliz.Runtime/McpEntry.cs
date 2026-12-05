@@ -1,5 +1,6 @@
 using Mariliz.Application;
 using Mariliz.Application.Context;
+using Mariliz.Application.Registry;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Management;
@@ -65,7 +66,7 @@ internal static class McpEntry
         {
             var workspace = workspaces();
             var feed = new KnowledgeFeed(new LocalProjectFilesFactory(), LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport).ExternalKnowledge,
-                new DecisionMemory(workspace, new FileDecisionStore(dataRoot)));
+                new DecisionMemory(workspace, new FileDecisionStore(dataRoot)), new ApprovedKnowledgeMemory(workspace, new FileKnowledgeStore(dataRoot), new LocalProjectFilesFactory()));
             // Pelo caminho rápido: a busca espera pouco, e sem o aplicativo ninguém mais confere. Uma vez por dia ele relê tudo.
             return new KnowledgeRefreshService(workspace, feed, runtime, runtime, refreshStore, dataRoot, clock, refreshStore, new GitTrackedReader(new SystemProcessRunner()), new GitHistoryReader(new SystemProcessRunner()))
                 .RefreshAsync(projectId, token, KnowledgeRefreshMode.Fast);
@@ -87,7 +88,8 @@ internal static class McpEntry
             audit,
             workspace => composition.Management(workspace, LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport), forIde: true),
             ContextFactory,
-            indexed);
+            indexed,
+            new FileKnowledgeStore(dataRoot));
         // O mesmo pacote do bootstrap, anexável por URI; a invalidação usa o contextVersion (notifications/resources/list_changed).
         var contextResources = new McpContextResources(workspaces, ContextFactory, workingDirectory, options.Scope);
         // O Boot da IDE: só leitura e nível 0, montado por chamada (BootComposition).

@@ -6,6 +6,7 @@ using Mariliz.Application.Management;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
+using Mariliz.Application.Registry;
 using Mariliz.Application.Workflows;
 using Mariliz.Application.Workspace;
 
@@ -17,7 +18,8 @@ public enum IndexedHitKind
     Decision,
     Reference,
     Analysis,
-    Activity
+    Activity,
+    Knowledge
 }
 
 /// <param name="Path">Arquivo do projeto, ou o nome virtual de uma decisão, de uma referência da Organização ou da análise de arquitetura.</param>
@@ -34,7 +36,8 @@ public sealed record IndexSearchResult(bool Indexed, int Found, IReadOnlyList<In
 /// contra as regras de conhecimento de agora antes de sair. Fontes externas (Jira, GitHub) ficam de fora: a política delas vale para os
 /// agentes do Spock, não para a IDE. É a regra única de search_project e da evidência por foco do Context Engine.
 /// </summary>
-public sealed class ProjectIndexSearch(IProjectFilesFactory files, IDecisionStore decisions, IKnowledgeSearchRuntime runtime, string indexRoot)
+public sealed class ProjectIndexSearch(
+    IProjectFilesFactory files, IDecisionStore decisions, IKnowledgeSearchRuntime runtime, string indexRoot, IKnowledgeStore? registry = null)
 {
     private const string SearchSchema = "ai.knowledge.search.v1";
     private const string SearchAck = "ai.knowledge.search.ack.v1";
@@ -69,7 +72,8 @@ public sealed class ProjectIndexSearch(IProjectFilesFactory files, IDecisionStor
         var analysis = hits.Any(hit => hit.Path.StartsWith(ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal))
             ? ArchitectureAnalysisDocuments.For(files.Open(root))
             : [];
-        var memory = new DecisionMemory(workspace, decisions).Documents(projectId).Concat(OrganizationReferences.Documents).Concat(analysis)
+        var approved = registry is null ? [] : new ApprovedKnowledgeMemory(workspace, registry, files).Documents(projectId);
+        var memory = new DecisionMemory(workspace, decisions).Documents(projectId).Concat(approved).Concat(OrganizationReferences.Documents).Concat(analysis)
             .ToDictionary(item => item.Path, item => item.Hash, StringComparer.Ordinal);
         var current = KnowledgeSources.EvaluatePaths(files.Open(root),
                 hits.Select(hit => hit.Path).Where(path => !IsVirtual(path) && !path.StartsWith(ExternalKnowledge.Prefix, StringComparison.Ordinal)))
@@ -98,11 +102,13 @@ public sealed class ProjectIndexSearch(IProjectFilesFactory files, IDecisionStor
 
     public static bool IsVirtual(string path) =>
         path.StartsWith(DecisionMemory.Prefix, StringComparison.Ordinal) || path.StartsWith(OrganizationReferences.Prefix, StringComparison.Ordinal)
-        || path.StartsWith(ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal) || path.StartsWith(ActivityDocuments.Prefix, StringComparison.Ordinal);
+        || path.StartsWith(ApprovedKnowledgeMemory.Prefix, StringComparison.Ordinal) || path.StartsWith(ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal)
+        || path.StartsWith(ActivityDocuments.Prefix, StringComparison.Ordinal);
 
     private static IndexedHitKind KindOf(string path) =>
         path.StartsWith(DecisionMemory.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Decision
         : path.StartsWith(OrganizationReferences.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Reference
+        : path.StartsWith(ApprovedKnowledgeMemory.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Knowledge
         : path.StartsWith(ArchitectureAnalysisDocuments.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Analysis
         : path.StartsWith(ActivityDocuments.Prefix, StringComparison.Ordinal) ? IndexedHitKind.Activity
         : IndexedHitKind.File;

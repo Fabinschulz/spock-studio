@@ -26,6 +26,10 @@ public static class AuditActions
     public const string CloudConnectionRemoved = "cloud.connection_removed";
 
     public const string DecisionRecorded = "decision.recorded";
+    public const string KnowledgeProposed = "knowledge.proposed";
+    public const string KnowledgeApproved = "knowledge.approved";
+    public const string KnowledgeRejected = "knowledge.rejected";
+    public const string KnowledgeInvalidated = "knowledge.invalidated";
     public const string IdeContextRead = "ide.context_read";
     public const string IdeBootstrap = "ide.bootstrap";
     public const string IdePrompt = "ide.prompt";
