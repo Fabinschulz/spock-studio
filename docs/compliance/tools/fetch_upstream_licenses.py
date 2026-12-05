@@ -26,13 +26,14 @@ SOURCES = [
     ("aws-sdk-net", "aws/aws-sdk-net", None, [["License.txt", "LICENSE"], ["Notice.txt", "NOTICE.txt", "NOTICE"]], ["nuget:AWSSDK."]),
     ("azure-sdk-for-net", "Azure/azure-sdk-for-net", "c94768fafa4dd93eef9f7c90c92522434fcedb32", [["LICENSE.txt", "LICENSE"]],
      ["nuget:Azure.Core", "nuget:Azure.Identity", "nuget:Azure.ResourceManager", "nuget:System.ClientModel"]),
+    # Microsoft.Data.Sqlite.Core declara o commit b0f34d51 do mesmo repositório; o LICENSE.TXT dele é idêntico ao fixado aqui (SHA-256 conferido).
     ("dotnet", "dotnet/dotnet", "c2435c3e0f46de784341ac3ed62863ce77e117b4", [["LICENSE.TXT", "LICENSE.txt", "LICENSE"]],
      ["nuget:Microsoft.Bcl.", "nuget:Microsoft.Extensions.", "nuget:System.Memory.Data", "nuget:System.Formats.Cbor", "nuget:System.IO.Hashing",
-      "nuget:System.Security.Cryptography.ProtectedData"]),
+      "nuget:System.Security.Cryptography.ProtectedData", "nuget:Microsoft.Data.Sqlite"]),
     ("msal-dotnet", "AzureAD/microsoft-authentication-library-for-dotnet", "d5d7de6b103f0d9dd7bca9bf13cbb9f3da37bc9f", [["LICENSE", "LICENSE.txt"]],
      ["nuget:Microsoft.Identity.Client"]),
     ("identitymodel", "AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet", "c8f7d87bcda35557a68f6cb9c55856a2ee733856",
-     [["LICENSE.txt", "LICENSE"]], ["nuget:Microsoft.IdentityModel."]),
+     [["LICENSE.txt", "LICENSE"]], ["nuget:Microsoft.IdentityModel.", "nuget:System.IdentityModel.Tokens.Jwt"]),
     ("yamldotnet", "aaubry/YamlDotNet", "748334a8fa7c227740018b284b71ad95cc6b7fc7", [["LICENSE.txt", "LICENSE"]], ["nuget:YamlDotNet"]),
     ("alloc-no-stdlib", "dropbox/rust-alloc-no-stdlib", None, [["LICENSE", "LICENSE.md", "LICENSE.txt"]], ["cargo:alloc-stdlib"]),
     ("dlopen2", "OpenByteDev/dlopen2", None, [["LICENSE", "LICENSE-MIT", "LICENSE.md"]], ["cargo:dlopen2"]),
@@ -46,6 +47,14 @@ SOURCES = [
     ("mcp-csharp-sdk", "modelcontextprotocol/csharp-sdk", "v2.4.0", [["LICENSE", "LICENSE.txt"]], ["nuget:ModelContextProtocol"]),
     # O pacote declara MIT sem trazer o texto (envio de relatórios de erro do motor, ADR-0012).
     ("sentry-dotnet", "getsentry/sentry-dotnet", "6.13.0", [["LICENSE", "LICENSE.md", "LICENSE.txt"]], ["nuget:Sentry"]),
+    # Drivers de banco: os pacotes declaram a licença sem trazer o texto. Os commits são os dos nuspecs (SqlServer.Server e
+    # SQLitePCLRaw não declaram commit: usam o do SqlClient 6.1.2 e a tag v2.1.11). O NOTICE do SqlClient trata só do SNI, que traz o próprio LICENSE.txt.
+    ("sqlclient", "dotnet/sqlclient", "607b8c975a0866b674a63aa5ee389c07f85f88e8", [["LICENSE"]],
+     ["nuget:Microsoft.Data.SqlClient@", "nuget:Microsoft.SqlServer.Server"]),
+    ("mysqlconnector", "mysql-net/MySqlConnector", "76f8c519f746d65b1847a5bf5f168a2744589958", [["LICENSE"]], ["nuget:MySqlConnector"]),
+    ("npgsql", "npgsql/npgsql", "a18021849f244716d3b68eefd705677f131f9ace", [["LICENSE"]], ["nuget:Npgsql@"]),
+    # O NOTICE inclui o aviso do SQLite (domínio público), cuja biblioteca nativa vai em SQLitePCLRaw.lib.e_sqlite3.
+    ("sqlitepclraw", "ericsink/SQLitePCL.raw", "v2.1.11", [["LICENSE.TXT"], ["NOTICE.TXT"]], ["nuget:SQLitePCLRaw."]),
 ]
 
 

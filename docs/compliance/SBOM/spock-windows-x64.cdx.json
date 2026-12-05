@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:4e6f32b5-1df6-4e99-9a38-03c46c340a8f",
+  "serialNumber": "urn:uuid:e29c6ca2-4419-407c-8e8a-76e503ef3ff9",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-04T13:54:06Z",
+    "timestamp": "2026-12-05T04:25:29Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -25707,6 +25707,248 @@
     },
     {
       "type": "library",
+      "bom-ref": "nuget-Microsoft.Bcl.Cryptography-9.0.4",
+      "name": "Microsoft.Bcl.Cryptography",
+      "version": "9.0.4",
+      "purl": "pkg:nuget/Microsoft.Bcl.Cryptography@9.0.4",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "620658016cf236e3d5b4faba58d9b46ea39636361a5a0979981593199c8da178ad6015184a9ea2501f40c0ad15d66a3bf77a912545f3dade9466b5884d94afb9"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dotnet/runtime"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.bcl.cryptography/9.0.4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-Microsoft.Data.SqlClient-6.1.2",
+      "name": "Microsoft.Data.SqlClient",
+      "version": "6.1.2",
+      "purl": "pkg:nuget/Microsoft.Data.SqlClient@6.1.2",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ab41b1442d1f8307d9814d78a54df8ae8d0c5bb1acf12e8d0e6282704ab29af6658d3f1441aeb7dc16c49a4fd16f9ba9345f4d1d9dff8d59bbccb8966ccf2e4c"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dotnet/sqlclient"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "direta"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "SÓ EXPRESSÃO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlclient/6.1.2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-Microsoft.Data.SqlClient.SNI.runtime-6.0.2",
+      "name": "Microsoft.Data.SqlClient.SNI.runtime",
+      "version": "6.0.2",
+      "purl": "pkg:nuget/Microsoft.Data.SqlClient.SNI.runtime@6.0.2",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7fea513834d65fb63aee35cedd3e52d9d20f67da8c24dc928e5653fd32a65953567b5f4df237169876aa1e79dc85aab783110abf5496558e44173383d3a978d7"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "file-LICENSE.txt"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://aka.ms/sqlclientproject"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "TEXTO NÃO RECONHECIDO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "verificar termos de LicenseRef-file-LICENSE.txt"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlclient.sni.runtime/6.0.2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-Microsoft.Data.Sqlite.Core-10.0.0",
+      "name": "Microsoft.Data.Sqlite.Core",
+      "version": "10.0.0",
+      "purl": "pkg:nuget/Microsoft.Data.Sqlite.Core@10.0.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c0f286fd89bab52302a34e943995f355f7851b36b09ce66b4db6bf4773df2be46136e3442d9f48ee7167b385864edbf690a96b966984ae027e9204d71da35d1e"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dotnet/dotnet"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "SÓ EXPRESSÃO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlite.core/10.0.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "nuget-Microsoft.Extensions.AI.Abstractions-10.11.0",
       "name": "Microsoft.Extensions.AI.Abstractions",
       "version": "10.11.0",
@@ -25761,6 +26003,132 @@
         {
           "name": "spock:evidence",
           "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.extensions.ai.abstractions/10.11.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-Microsoft.Extensions.Caching.Abstractions-9.0.4",
+      "name": "Microsoft.Extensions.Caching.Abstractions",
+      "version": "9.0.4",
+      "purl": "pkg:nuget/Microsoft.Extensions.Caching.Abstractions@9.0.4",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "8a6719e411a1070e6636c58b7a905baaaba659a15ed06b6fc82be77b6ff6c2c0c80516b6f8b871e1c53fa4ab7fe01c0e8b3cd410e96cda4d5e3894171c631a96"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dotnet/runtime"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.extensions.caching.abstractions/9.0.4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-Microsoft.Extensions.Caching.Memory-9.0.4",
+      "name": "Microsoft.Extensions.Caching.Memory",
+      "version": "9.0.4",
+      "purl": "pkg:nuget/Microsoft.Extensions.Caching.Memory@9.0.4",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "1b9ac4ab541ecf95490d313246c4549dec00b292a3698e7b546b1d67c83c25aeac5d7ce8888dcfa53775b78dc78c7a8d583e40d3a310bde6f696c727fb6094fb"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dotnet/runtime"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.extensions.caching.memory/9.0.4"
         }
       ]
     },
@@ -26415,6 +26783,301 @@
     },
     {
       "type": "library",
+      "bom-ref": "nuget-Microsoft.IdentityModel.JsonWebTokens-7.7.1",
+      "name": "Microsoft.IdentityModel.JsonWebTokens",
+      "version": "7.7.1",
+      "purl": "pkg:nuget/Microsoft.IdentityModel.JsonWebTokens@7.7.1",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "dc8ce2ef950252cb2fa3c2cfc773959c47996b2e7ca9a16272bb529dbb54b7babca908b4832e3a821e15f1551390c54c29757a54cca305599e34d81e09426e23"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "SÓ EXPRESSÃO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identitymodel.jsonwebtokens/7.7.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-Microsoft.IdentityModel.Logging-7.7.1",
+      "name": "Microsoft.IdentityModel.Logging",
+      "version": "7.7.1",
+      "purl": "pkg:nuget/Microsoft.IdentityModel.Logging@7.7.1",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "0593604aafe8f20b0a131758a0128f47ae5f76cc56d1c4c5f0fb1da81f32d35d401942495b7d344bf648b04503d3eb0e986734d371b0bf71586e3ad58efb0b35"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "SÓ EXPRESSÃO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identitymodel.logging/7.7.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-Microsoft.IdentityModel.Protocols-7.7.1",
+      "name": "Microsoft.IdentityModel.Protocols",
+      "version": "7.7.1",
+      "purl": "pkg:nuget/Microsoft.IdentityModel.Protocols@7.7.1",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "87e7c71c11a891ea66097f90657264e088fc380a426f69f692da0390d5f9097b5e5ec3b14c730d8233c6a40c1d24c16f00bed3b466ab527937a3decd981ab641"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "SÓ EXPRESSÃO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identitymodel.protocols/7.7.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-Microsoft.IdentityModel.Protocols.OpenIdConnect-7.7.1",
+      "name": "Microsoft.IdentityModel.Protocols.OpenIdConnect",
+      "version": "7.7.1",
+      "purl": "pkg:nuget/Microsoft.IdentityModel.Protocols.OpenIdConnect@7.7.1",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c93d87763f0ba4f6dc4fd0bd2a52d5c57974f42f338c569549a02974ec2e79c32ea15e2ce92a1ffe69d30f3ffe17f9482cf201beb5ae811f420bb89155981b7d"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "SÓ EXPRESSÃO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identitymodel.protocols.openidconnect/7.7.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-Microsoft.IdentityModel.Tokens-7.7.1",
+      "name": "Microsoft.IdentityModel.Tokens",
+      "version": "7.7.1",
+      "purl": "pkg:nuget/Microsoft.IdentityModel.Tokens@7.7.1",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7d0d155426daef99649d41c695d8b789328061442a6f3a75527f3e77d726f6738dd06b3c34091775d360f22694074aa2ff26ed0263568b34d1e1abdd90227da5"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "SÓ EXPRESSÃO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identitymodel.tokens/7.7.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "nuget-Microsoft.ML.Tokenizers-3.0.0",
       "name": "Microsoft.ML.Tokenizers",
       "version": "3.0.0",
@@ -26549,6 +27212,65 @@
     },
     {
       "type": "library",
+      "bom-ref": "nuget-Microsoft.SqlServer.Server-1.0.0",
+      "name": "Microsoft.SqlServer.Server",
+      "version": "1.0.0",
+      "purl": "pkg:nuget/Microsoft.SqlServer.Server@1.0.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "37829e177729726d4f507ca6d5199a924cdf904bf7191332a1f56fe34b97b1084241e825af638735c524d96386e7500aa463bcca71a9a3d33f9055d2ce0870ba"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dotnet/sqlclient"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "SÓ EXPRESSÃO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.sqlserver.server/1.0.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "nuget-ModelContextProtocol.Core-2.4.0",
       "name": "ModelContextProtocol.Core",
       "version": "2.4.0",
@@ -26603,6 +27325,65 @@
         {
           "name": "spock:evidence",
           "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/modelcontextprotocol.core/2.4.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-MySqlConnector-2.4.0",
+      "name": "MySqlConnector",
+      "version": "2.4.0",
+      "purl": "pkg:nuget/MySqlConnector@2.4.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "efc33e8153a36dd6440c8c9742a700ec46250864b7b696d410b1ef9faeb7f00db0d2990f23adb98b19f3b1ae6cb5a01ddcdf7fc4598f26d90a0d8c2c5e9162ff"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/mysql-net/MySqlConnector.git"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "direta"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "SÓ EXPRESSÃO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/mysqlconnector/2.4.0"
         }
       ]
     },
@@ -26671,6 +27452,65 @@
     },
     {
       "type": "library",
+      "bom-ref": "nuget-Npgsql-10.0.0",
+      "name": "Npgsql",
+      "version": "10.0.0",
+      "purl": "pkg:nuget/Npgsql@10.0.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c5901884f394dab508169578f31b2a842c7dbd7b3a63ed235f62c2a1211f0c560cc3d8ed00e524de242c0a70cbac522ff4d4f7246322867ee79ee66c3caa8998"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "PostgreSQL"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/npgsql/npgsql"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "direta"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "SÓ EXPRESSÃO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "verificar termos de PostgreSQL"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/npgsql/10.0.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "nuget-Sentry-6.13.0",
       "name": "Sentry",
       "version": "6.13.0",
@@ -26725,6 +27565,242 @@
         {
           "name": "spock:evidence",
           "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/sentry/6.13.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-SQLitePCLRaw.bundle-e-sqlite3-2.1.11",
+      "name": "SQLitePCLRaw.bundle_e_sqlite3",
+      "version": "2.1.11",
+      "purl": "pkg:nuget/SQLitePCLRaw.bundle_e_sqlite3@2.1.11",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "0c2e2703bc969dfe1465d8090c5fbd32eb38fdc6f463749f822de00e702828d008070ce4b243406cd6f2bbebb86ad4f4aee56564d25fc199b0884c04e68cfd2d"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/ericsink/SQLitePCL.raw"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "SÓ EXPRESSÃO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "texto da Apache-2.0 e conteúdo do NOTICE (se houver) nos avisos; marcar arquivos modificados"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.bundle_e_sqlite3/2.1.11"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-SQLitePCLRaw.core-2.1.11",
+      "name": "SQLitePCLRaw.core",
+      "version": "2.1.11",
+      "purl": "pkg:nuget/SQLitePCLRaw.core@2.1.11",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3cad062c591f859ccb41e4773c97fbd459a1b47a31f94def718e99b6cc28323ade7e407d93a12b349127c17a9ce4a8170d28e281ed975eb7b3a92dfd824a5028"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/ericsink/SQLitePCL.raw"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "SÓ EXPRESSÃO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "texto da Apache-2.0 e conteúdo do NOTICE (se houver) nos avisos; marcar arquivos modificados"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.core/2.1.11"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-SQLitePCLRaw.lib.e-sqlite3-2.1.11",
+      "name": "SQLitePCLRaw.lib.e_sqlite3",
+      "version": "2.1.11",
+      "purl": "pkg:nuget/SQLitePCLRaw.lib.e_sqlite3@2.1.11",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "12fdb2b5a5e23a5599e1bdd1ebb19906c7a64c836c94b0f50c226bdb189a7299f8b5b6a9bb44387471334af652327556784e6794e6d4dd564dda9f35ab75ce61"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/ericsink/SQLitePCL.raw"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "SÓ EXPRESSÃO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "texto da Apache-2.0 e conteúdo do NOTICE (se houver) nos avisos; marcar arquivos modificados"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.lib.e_sqlite3/2.1.11"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-SQLitePCLRaw.provider.e-sqlite3-2.1.11",
+      "name": "SQLitePCLRaw.provider.e_sqlite3",
+      "version": "2.1.11",
+      "purl": "pkg:nuget/SQLitePCLRaw.provider.e_sqlite3@2.1.11",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "63fd19911fabd028370d016e0a5d51067bffb66c69219454dc752f7a53f0e8c55a287c18611f1836f82cd2fb8db9708cbe5c89f8587cf14d43e2d6a1d6db7aab"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/ericsink/SQLitePCL.raw"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "SÓ EXPRESSÃO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "texto da Apache-2.0 e conteúdo do NOTICE (se houver) nos avisos; marcar arquivos modificados"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.provider.e_sqlite3/2.1.11"
         }
       ]
     },
@@ -26852,6 +27928,132 @@
     },
     {
       "type": "library",
+      "bom-ref": "nuget-System.Configuration.ConfigurationManager-9.0.4",
+      "name": "System.Configuration.ConfigurationManager",
+      "version": "9.0.4",
+      "purl": "pkg:nuget/System.Configuration.ConfigurationManager@9.0.4",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "76f8ea2a9fb62e91a277aa61ceb76b4bfda69843f1165de3135f8befad78ab864284a6cb242a475e0eac0482e5082103d6dfff104fae9ff51d01eb7320ca6a9f"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dotnet/runtime"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.configuration.configurationmanager/9.0.4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-System.Diagnostics.EventLog-9.0.4",
+      "name": "System.Diagnostics.EventLog",
+      "version": "9.0.4",
+      "purl": "pkg:nuget/System.Diagnostics.EventLog@9.0.4",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "81eb514045c3f22765a5bd4a5b9e97bb1226332d052a9d9624f0dfdd0af4908fd02b1c4949fb6a7c3155a340d9dc708944b53bdea1d2aeebf9ab69793b8ee341"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dotnet/runtime"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.diagnostics.eventlog/9.0.4"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "nuget-System.Formats.Cbor-11.0.0",
       "name": "System.Formats.Cbor",
       "version": "11.0.0",
@@ -26906,6 +28108,65 @@
         {
           "name": "spock:evidence",
           "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.formats.cbor/11.0.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-System.IdentityModel.Tokens.Jwt-7.7.1",
+      "name": "System.IdentityModel.Tokens.Jwt",
+      "version": "7.7.1",
+      "purl": "pkg:nuget/System.IdentityModel.Tokens.Jwt@7.7.1",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ad090ed586c08cbc270c948ca51851b6b73a5f021c10e714be811c81ef9ebeeae9cd264cdd434af8c65f0f7b0ac93958b2f92767a7898d205f9e65eac0eb13f5"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "SÓ EXPRESSÃO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.identitymodel.tokens.jwt/7.7.1"
         }
       ]
     },
@@ -27087,6 +28348,69 @@
         {
           "name": "spock:evidence",
           "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.memory.data/10.0.3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-System.Security.Cryptography.Pkcs-9.0.4",
+      "name": "System.Security.Cryptography.Pkcs",
+      "version": "9.0.4",
+      "purl": "pkg:nuget/System.Security.Cryptography.Pkcs@9.0.4",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "71415370c973fd0c3db3dd1bdb09d6482bc7763bf9d416aef4542a86caf84e5c127b5397fbb4a85d4aa9862b391bbe0c2cebcc382821c4f3e512a39d0ab55518"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dotnet/runtime"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.security.cryptography.pkcs/9.0.4"
         }
       ]
     },
@@ -29825,9 +31149,12 @@
         "nuget-Google.Apis.Compute.v1-1.78.0.4327",
         "nuget-Google.Apis.ServiceUsage.v1-1.78.0.4281",
         "nuget-Google.Apis.Storage.v1-1.78.0.4299",
+        "nuget-Microsoft.Data.SqlClient-6.1.2",
         "nuget-Microsoft.ML.Tokenizers-3.0.0",
         "nuget-Microsoft.ML.Tokenizers.Data.O200kBase-3.0.0",
         "nuget-ModelContextProtocol.Core-2.4.0",
+        "nuget-MySqlConnector-2.4.0",
+        "nuget-Npgsql-10.0.0",
         "nuget-Sentry-6.13.0",
         "nuget-System.Security.Cryptography.ProtectedData-10.0.15",
         "nuget-YamlDotNet-18.1.0",
@@ -32676,8 +34003,53 @@
       "dependsOn": []
     },
     {
+      "ref": "nuget-Microsoft.Bcl.Cryptography-9.0.4",
+      "dependsOn": []
+    },
+    {
+      "ref": "nuget-Microsoft.Data.SqlClient-6.1.2",
+      "dependsOn": [
+        "nuget-Azure.Core-1.53.0",
+        "nuget-Azure.Identity-1.21.0",
+        "nuget-Microsoft.Bcl.Cryptography-9.0.4",
+        "nuget-Microsoft.Data.SqlClient.SNI.runtime-6.0.2",
+        "nuget-Microsoft.Extensions.Caching.Memory-9.0.4",
+        "nuget-Microsoft.IdentityModel.JsonWebTokens-7.7.1",
+        "nuget-Microsoft.IdentityModel.Protocols.OpenIdConnect-7.7.1",
+        "nuget-Microsoft.SqlServer.Server-1.0.0",
+        "nuget-System.Configuration.ConfigurationManager-9.0.4",
+        "nuget-System.Security.Cryptography.Pkcs-9.0.4"
+      ]
+    },
+    {
+      "ref": "nuget-Microsoft.Data.SqlClient.SNI.runtime-6.0.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "nuget-Microsoft.Data.Sqlite.Core-10.0.0",
+      "dependsOn": [
+        "nuget-SQLitePCLRaw.core-2.1.11"
+      ]
+    },
+    {
       "ref": "nuget-Microsoft.Extensions.AI.Abstractions-10.11.0",
       "dependsOn": []
+    },
+    {
+      "ref": "nuget-Microsoft.Extensions.Caching.Abstractions-9.0.4",
+      "dependsOn": [
+        "nuget-Microsoft.Extensions.Primitives-10.0.3"
+      ]
+    },
+    {
+      "ref": "nuget-Microsoft.Extensions.Caching.Memory-9.0.4",
+      "dependsOn": [
+        "nuget-Microsoft.Extensions.Caching.Abstractions-9.0.4",
+        "nuget-Microsoft.Extensions.DependencyInjection.Abstractions-10.0.14",
+        "nuget-Microsoft.Extensions.Logging.Abstractions-10.0.14",
+        "nuget-Microsoft.Extensions.Options-10.0.3",
+        "nuget-Microsoft.Extensions.Primitives-10.0.3"
+      ]
     },
     {
       "ref": "nuget-Microsoft.Extensions.Configuration.Abstractions-10.0.3",
@@ -32747,6 +34119,37 @@
       "dependsOn": []
     },
     {
+      "ref": "nuget-Microsoft.IdentityModel.JsonWebTokens-7.7.1",
+      "dependsOn": [
+        "nuget-Microsoft.IdentityModel.Tokens-7.7.1"
+      ]
+    },
+    {
+      "ref": "nuget-Microsoft.IdentityModel.Logging-7.7.1",
+      "dependsOn": [
+        "nuget-Microsoft.IdentityModel.Abstractions-8.14.0"
+      ]
+    },
+    {
+      "ref": "nuget-Microsoft.IdentityModel.Protocols-7.7.1",
+      "dependsOn": [
+        "nuget-Microsoft.IdentityModel.Tokens-7.7.1"
+      ]
+    },
+    {
+      "ref": "nuget-Microsoft.IdentityModel.Protocols.OpenIdConnect-7.7.1",
+      "dependsOn": [
+        "nuget-Microsoft.IdentityModel.Protocols-7.7.1",
+        "nuget-System.IdentityModel.Tokens.Jwt-7.7.1"
+      ]
+    },
+    {
+      "ref": "nuget-Microsoft.IdentityModel.Tokens-7.7.1",
+      "dependsOn": [
+        "nuget-Microsoft.IdentityModel.Logging-7.7.1"
+      ]
+    },
+    {
       "ref": "nuget-Microsoft.ML.Tokenizers-3.0.0",
       "dependsOn": []
     },
@@ -32757,9 +34160,20 @@
       ]
     },
     {
+      "ref": "nuget-Microsoft.SqlServer.Server-1.0.0",
+      "dependsOn": []
+    },
+    {
       "ref": "nuget-ModelContextProtocol.Core-2.4.0",
       "dependsOn": [
         "nuget-Microsoft.Extensions.AI.Abstractions-10.11.0",
+        "nuget-Microsoft.Extensions.Logging.Abstractions-10.0.14"
+      ]
+    },
+    {
+      "ref": "nuget-MySqlConnector-2.4.0",
+      "dependsOn": [
+        "nuget-Microsoft.Extensions.DependencyInjection.Abstractions-10.0.14",
         "nuget-Microsoft.Extensions.Logging.Abstractions-10.0.14"
       ]
     },
@@ -32768,8 +34182,35 @@
       "dependsOn": []
     },
     {
+      "ref": "nuget-Npgsql-10.0.0",
+      "dependsOn": [
+        "nuget-Microsoft.Extensions.Logging.Abstractions-10.0.14"
+      ]
+    },
+    {
       "ref": "nuget-Sentry-6.13.0",
       "dependsOn": []
+    },
+    {
+      "ref": "nuget-SQLitePCLRaw.bundle-e-sqlite3-2.1.11",
+      "dependsOn": [
+        "nuget-SQLitePCLRaw.lib.e-sqlite3-2.1.11",
+        "nuget-SQLitePCLRaw.provider.e-sqlite3-2.1.11"
+      ]
+    },
+    {
+      "ref": "nuget-SQLitePCLRaw.core-2.1.11",
+      "dependsOn": []
+    },
+    {
+      "ref": "nuget-SQLitePCLRaw.lib.e-sqlite3-2.1.11",
+      "dependsOn": []
+    },
+    {
+      "ref": "nuget-SQLitePCLRaw.provider.e-sqlite3-2.1.11",
+      "dependsOn": [
+        "nuget-SQLitePCLRaw.core-2.1.11"
+      ]
     },
     {
       "ref": "nuget-System.ClientModel-1.10.0",
@@ -32785,8 +34226,26 @@
       "dependsOn": []
     },
     {
+      "ref": "nuget-System.Configuration.ConfigurationManager-9.0.4",
+      "dependsOn": [
+        "nuget-System.Diagnostics.EventLog-9.0.4",
+        "nuget-System.Security.Cryptography.ProtectedData-10.0.15"
+      ]
+    },
+    {
+      "ref": "nuget-System.Diagnostics.EventLog-9.0.4",
+      "dependsOn": []
+    },
+    {
       "ref": "nuget-System.Formats.Cbor-11.0.0",
       "dependsOn": []
+    },
+    {
+      "ref": "nuget-System.IdentityModel.Tokens.Jwt-7.7.1",
+      "dependsOn": [
+        "nuget-Microsoft.IdentityModel.JsonWebTokens-7.7.1",
+        "nuget-Microsoft.IdentityModel.Tokens-7.7.1"
+      ]
     },
     {
       "ref": "nuget-System.IO.Hashing-11.0.0",
@@ -32800,6 +34259,10 @@
     },
     {
       "ref": "nuget-System.Memory.Data-10.0.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "nuget-System.Security.Cryptography.Pkcs-9.0.4",
       "dependsOn": []
     },
     {

@@ -495,7 +495,13 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | Microsoft .NET Runtime para linux-x64 (self-contained) | 10.0.x | nuget | direta |  | x | MIT | CONFERIDO MANUALMENTE | MÉDIO |
 | Microsoft .NET Runtime para win-x64 (self-contained) | 10.0.x | nuget | direta | x |  | MIT AND LicenseRef-DotNet-Library-License | CONFERIDO MANUALMENTE | MÉDIO |
 | Microsoft.Bcl.AsyncInterfaces | 10.0.3 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
+| Microsoft.Bcl.Cryptography | 9.0.4 | nuget | transitiva | x | x | MIT | CONFERE | BAIXO |
+| Microsoft.Data.SqlClient | 6.1.2 | nuget | direta | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
+| Microsoft.Data.SqlClient.SNI.runtime | 6.0.2 | nuget | transitiva | x | x | LicenseRef-file-LICENSE.txt | TEXTO NÃO RECONHECIDO | BAIXO |
+| Microsoft.Data.Sqlite.Core | 10.0.0 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | Microsoft.Extensions.AI.Abstractions | 10.11.0 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
+| Microsoft.Extensions.Caching.Abstractions | 9.0.4 | nuget | transitiva | x | x | MIT | CONFERE | BAIXO |
+| Microsoft.Extensions.Caching.Memory | 9.0.4 | nuget | transitiva | x | x | MIT | CONFERE | BAIXO |
 | Microsoft.Extensions.Configuration.Abstractions | 10.0.3 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.14 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | Microsoft.Extensions.Diagnostics.Abstractions | 10.0.3 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
@@ -507,17 +513,33 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | Microsoft.Identity.Client | 4.83.1 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | Microsoft.Identity.Client.Extensions.Msal | 4.83.1 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | Microsoft.IdentityModel.Abstractions | 8.14.0 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
+| Microsoft.IdentityModel.JsonWebTokens | 7.7.1 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
+| Microsoft.IdentityModel.Logging | 7.7.1 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
+| Microsoft.IdentityModel.Protocols | 7.7.1 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
+| Microsoft.IdentityModel.Protocols.OpenIdConnect | 7.7.1 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
+| Microsoft.IdentityModel.Tokens | 7.7.1 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | Microsoft.ML.Tokenizers | 3.0.0 | nuget | direta | x | x | MIT | CONFERE | BAIXO |
 | Microsoft.ML.Tokenizers.Data.O200kBase | 3.0.0 | nuget | direta | x | x | MIT | CONFERE | BAIXO |
+| Microsoft.SqlServer.Server | 1.0.0 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | ModelContextProtocol.Core | 2.4.0 | nuget | direta | x | x | Apache-2.0 | SÓ EXPRESSÃO | BAIXO |
+| MySqlConnector | 2.4.0 | nuget | direta | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | Newtonsoft.Json | 13.0.4 | nuget | transitiva | x | x | MIT | CONFERE | BAIXO |
+| Npgsql | 10.0.0 | nuget | direta | x | x | PostgreSQL | SÓ EXPRESSÃO | BAIXO |
 | Sentry | 6.13.0 | nuget | direta | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
+| SQLitePCLRaw.bundle_e_sqlite3 | 2.1.11 | nuget | transitiva | x | x | Apache-2.0 | SÓ EXPRESSÃO | BAIXO |
+| SQLitePCLRaw.core | 2.1.11 | nuget | transitiva | x | x | Apache-2.0 | SÓ EXPRESSÃO | BAIXO |
+| SQLitePCLRaw.lib.e_sqlite3 | 2.1.11 | nuget | transitiva | x | x | Apache-2.0 | SÓ EXPRESSÃO | BAIXO |
+| SQLitePCLRaw.provider.e_sqlite3 | 2.1.11 | nuget | transitiva | x | x | Apache-2.0 | SÓ EXPRESSÃO | BAIXO |
 | System.ClientModel | 1.10.0 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | System.CodeDom | 7.0.0 | nuget | transitiva | x | x | MIT | CONFERE | BAIXO |
+| System.Configuration.ConfigurationManager | 9.0.4 | nuget | transitiva | x | x | MIT | CONFERE | BAIXO |
+| System.Diagnostics.EventLog | 9.0.4 | nuget | transitiva | x | x | MIT | CONFERE | BAIXO |
 | System.Formats.Cbor | 11.0.0 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
+| System.IdentityModel.Tokens.Jwt | 7.7.1 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | System.IO.Hashing | 11.0.0 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | System.Management | 7.0.2 | nuget | transitiva | x | x | MIT | CONFERE | BAIXO |
 | System.Memory.Data | 10.0.3 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
+| System.Security.Cryptography.Pkcs | 9.0.4 | nuget | transitiva | x | x | MIT | CONFERE | BAIXO |
 | System.Security.Cryptography.ProtectedData | 10.0.15 | nuget | direta | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | YamlDotNet | 18.1.0 | nuget | direta | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | aiosqlite | 0.22.1 | pypi | transitiva | x | x | MIT | CONFERE | BAIXO |
