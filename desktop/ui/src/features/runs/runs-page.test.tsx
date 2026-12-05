@@ -75,7 +75,9 @@ describe('Execuções', () => {
     expect(rows[2]).toHaveTextContent('Configuração aplicada');
     expect(rows[2]).toHaveTextContent('alterações aplicadas');
     expect(rows[0]).toHaveTextContent('app');
-    expect(screen.getByText('3 execuções · 1 aguardando aprovação')).toBeTruthy();
+    const summary = screen.getByRole('list', { name: 'Resumo das execuções' });
+    expect(within(summary).getByText('Total').nextElementSibling).toHaveTextContent('3');
+    expect(within(summary).getByText('1 aguardando aprovação')).toBeTruthy();
   });
 
   it('pede a primeira página sem projeto e sem filtros', async () => {
@@ -132,7 +134,7 @@ describe('Execuções', () => {
     await waitFor(() =>
       expect(listCalls(withProject.calls).at(-1)?.params).toMatchObject({ projectId: project.projectId })
     );
-    expect(screen.getByText(/tudo o que o Spock Studio executou neste projeto/)).toBeTruthy();
+    expect(screen.getByText(/Loja: acompanhe chats, agentes, rotinas e pedidos/)).toBeTruthy();
     unmount();
 
     renderPage(engine().client, null);

@@ -82,7 +82,7 @@ function engine(facts: Facts): EngineClient {
         return schema.parse({
           runs: params.states ? [] : (facts.runs ?? []),
           nextCursor: null,
-          summary: { total: 0, running: 0, awaitingApproval: 0 }
+          summary: { total: 0, running: 0, awaitingApproval: 0, completed: 0, failed: 0 }
         });
       if (method === 'boot.list') return schema.parse(facts.bootList ? facts.bootList() : { boots: [] });
       if (method.startsWith('boot.') && facts.boot) return schema.parse(facts.boot(method, params));
