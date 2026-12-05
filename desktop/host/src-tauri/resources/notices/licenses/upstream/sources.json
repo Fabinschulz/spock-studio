@@ -54,7 +54,8 @@
         "nuget:System.Memory.Data",
         "nuget:System.Formats.Cbor",
         "nuget:System.IO.Hashing",
-        "nuget:System.Security.Cryptography.ProtectedData"
+        "nuget:System.Security.Cryptography.ProtectedData",
+        "nuget:Microsoft.Data.Sqlite"
       ]
     },
     {
@@ -78,7 +79,8 @@
       "url": "https://raw.githubusercontent.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet/c8f7d87bcda35557a68f6cb9c55856a2ee733856/LICENSE.txt",
       "sha256": "cba03f5387b05405e56b688376421acae396136af4b5116738dc6e5160f87ddd",
       "covers": [
-        "nuget:Microsoft.IdentityModel."
+        "nuget:Microsoft.IdentityModel.",
+        "nuget:System.IdentityModel.Tokens.Jwt"
       ]
     },
     {
@@ -246,6 +248,72 @@
       "covers": [
         "nuget:Sentry"
       ]
+    },
+    {
+      "id": "sqlclient",
+      "file": "sqlclient-LICENSE",
+      "repository": "https://github.com/dotnet/sqlclient",
+      "ref": "607b8c975a0866b674a63aa5ee389c07f85f88e8",
+      "commit": "607b8c975a0866b674a63aa5ee389c07f85f88e8",
+      "url": "https://raw.githubusercontent.com/dotnet/sqlclient/607b8c975a0866b674a63aa5ee389c07f85f88e8/LICENSE",
+      "sha256": "9fa73cb72fb654d029c9214f0e3eec32c301a0c23be71b50fe3910e61553fa34",
+      "covers": [
+        "nuget:Microsoft.Data.SqlClient@",
+        "nuget:Microsoft.SqlServer.Server"
+      ],
+      "retrieved": "2026-12-05"
+    },
+    {
+      "id": "mysqlconnector",
+      "file": "mysqlconnector-LICENSE",
+      "repository": "https://github.com/mysql-net/MySqlConnector",
+      "ref": "76f8c519f746d65b1847a5bf5f168a2744589958",
+      "commit": "76f8c519f746d65b1847a5bf5f168a2744589958",
+      "url": "https://raw.githubusercontent.com/mysql-net/MySqlConnector/76f8c519f746d65b1847a5bf5f168a2744589958/LICENSE",
+      "sha256": "78a13e548e66c0d3413b1404c1ab02245de0cf4d5834167406ba1cf61050867e",
+      "covers": [
+        "nuget:MySqlConnector"
+      ],
+      "retrieved": "2026-12-05"
+    },
+    {
+      "id": "npgsql",
+      "file": "npgsql-LICENSE",
+      "repository": "https://github.com/npgsql/npgsql",
+      "ref": "a18021849f244716d3b68eefd705677f131f9ace",
+      "commit": "a18021849f244716d3b68eefd705677f131f9ace",
+      "url": "https://raw.githubusercontent.com/npgsql/npgsql/a18021849f244716d3b68eefd705677f131f9ace/LICENSE",
+      "sha256": "2e1d9cc6ed4eb7fe6fa82091846c06b4f58571a2c3b54777db6baeca10dd2d74",
+      "covers": [
+        "nuget:Npgsql@"
+      ],
+      "retrieved": "2026-12-05"
+    },
+    {
+      "id": "sqlitepclraw",
+      "file": "sqlitepclraw-LICENSE.TXT",
+      "repository": "https://github.com/ericsink/SQLitePCL.raw",
+      "ref": "v2.1.11",
+      "commit": "fe99a5c9ea3bdb07c431b3945eed5c3e4f548e1a",
+      "url": "https://raw.githubusercontent.com/ericsink/SQLitePCL.raw/fe99a5c9ea3bdb07c431b3945eed5c3e4f548e1a/LICENSE.TXT",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "covers": [
+        "nuget:SQLitePCLRaw."
+      ],
+      "retrieved": "2026-12-05"
+    },
+    {
+      "id": "sqlitepclraw",
+      "file": "sqlitepclraw-NOTICE.TXT",
+      "repository": "https://github.com/ericsink/SQLitePCL.raw",
+      "ref": "v2.1.11",
+      "commit": "fe99a5c9ea3bdb07c431b3945eed5c3e4f548e1a",
+      "url": "https://raw.githubusercontent.com/ericsink/SQLitePCL.raw/fe99a5c9ea3bdb07c431b3945eed5c3e4f548e1a/NOTICE.TXT",
+      "sha256": "485b276b3d2bfaa26df348e1e5c84df3648981e09b88531a6a53006f0705c24b",
+      "covers": [
+        "nuget:SQLitePCLRaw."
+      ],
+      "retrieved": "2026-12-05"
     }
   ]
 }
