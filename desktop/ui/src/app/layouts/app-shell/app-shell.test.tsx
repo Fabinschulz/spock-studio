@@ -144,6 +144,7 @@ describe('AppShell · áreas', () => {
     expect(within(panel).getAllByRole('link').map(labelOf)).toEqual([
       'Resumo do projeto',
       'Regras e assistentes',
+      'Arquitetura',
       'Banco de dados',
       'Conhecimento',
       'Segurança',
@@ -216,7 +217,7 @@ describe('AppShell · áreas', () => {
 
       await act(async () => finish(project));
       expect(notice()).not.toBeInTheDocument();
-      await waitFor(() => expect(within(areaPanel('Projeto')).getAllByRole('link')).toHaveLength(8));
+      await waitFor(() => expect(within(areaPanel('Projeto')).getAllByRole('link')).toHaveLength(9));
     });
 
     it.each([
@@ -256,6 +257,7 @@ describe('AppShell · áreas', () => {
       'Infraestrutura',
       'Resumo do projeto',
       'Regras e assistentes',
+      'Arquitetura',
       'Banco de dados',
       'Conhecimento',
       'Segurança',
@@ -278,7 +280,7 @@ describe('AppShell · áreas', () => {
     await userEvent.click(screen.getByRole('button', { name: 'escolher' }));
 
     const panel = areaPanel('Projeto');
-    await waitFor(() => expect(within(panel).getAllByRole('link')).toHaveLength(8));
+    await waitFor(() => expect(within(panel).getAllByRole('link')).toHaveLength(9));
     expect(within(panel).queryByText('Depois de abrir um projeto')).not.toBeInTheDocument();
   });
 
@@ -326,6 +328,7 @@ describe('AppShell · áreas', () => {
           'Infraestrutura',
           'Resumo do projeto',
           'Regras e assistentes',
+          'Arquitetura',
           'Banco de dados',
           'Conhecimento',
           'Segurança',

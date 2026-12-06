@@ -36,3 +36,4 @@ export * from './tree-view';
 export * from './wizard-steps';
 export * from './workspace';
 export * from './workspace-list';
+export * from './workspace-panel';

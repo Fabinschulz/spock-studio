@@ -20,6 +20,7 @@ import {
   GridIcon,
   Home01Icon,
   IntersectingArrowsIcon,
+  LayersIcon,
   NotificationIcon,
   PenIcon,
   PlayIcon,
@@ -158,6 +159,17 @@ const PROJECT: NavArea = {
           keywords: 'catálogo skills hooks agentes MCP assistentes capacidades'
         }
       ]
+    },
+    {
+      id: 'architecture',
+      label: 'Arquitetura',
+      needsProject: true,
+      summary: 'Avaliação e plano de modernização',
+      keywords: 'camadas dependências divergências referências versões atualizar saltos de versão',
+      icon: <LayersIcon fontSize="small" />,
+      description: 'O que o código é hoje, a avaliação do seu agente contra as referências e o plano de modernização.',
+      to: pathTo('projectArchitecture'),
+      layout: 'workspace'
     },
     {
       id: 'database',

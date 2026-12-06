@@ -1,6 +1,6 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { Workspace, WorkspaceList } from '@/shared/components';
+import { Workspace, WorkspaceList, WorkspacePanel } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
@@ -15,7 +15,6 @@ import {
 import { useHarnessStatus, type HarnessStatusResource } from '../hooks/use-harness-status';
 import { CatalogLibrary } from './catalog-library';
 import { HarnessSection } from './harness-section';
-import styles from './harness-workspace.module.scss';
 import { McpSection } from './mcp-section';
 import { PolicySection } from './policy-section';
 import { RevisionsSection } from './revisions-section';
@@ -68,9 +67,9 @@ function ProjectHarness({
         />
       }
     >
-      <div className={styles.panel}>
+      <WorkspacePanel>
         <AreaPanel area={area} client={client} projectId={project.projectId} harness={harness} />
-      </div>
+      </WorkspacePanel>
     </Workspace>
   );
 }
@@ -93,9 +92,9 @@ function GeneralCatalog({ client }: { client: EngineClient }) {
         />
       }
     >
-      <div className={styles.panel}>
+      <WorkspacePanel>
         {area === 'policy' ? <PolicySection client={client} /> : <CatalogLibrary client={client} projectId={null} />}
-      </div>
+      </WorkspacePanel>
     </Workspace>
   );
 }
