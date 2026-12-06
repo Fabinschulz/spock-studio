@@ -102,6 +102,6 @@ Saiu o `.tab` do `management.module.scss`, que só empilhava as seções de cada
 ## Pendências
 
 1. **Revisão com leitor de tela** da lista e dos painéis, que o axe não substitui.
-2. **Motor real e ferramenta vinculada:** só foi visto com fixtures. A validação com a ferramenta do dono (DG5, seção 6 de
-   [gestao.md](gestao.md)) continua sendo a etapa própria.
+2. **Ferramenta vinculada:** com o motor real (2026-12-06) foram vistos o caso sem ferramenta e as Decisões. O caso com ferramenta só
+   foi visto com fixtures: a validação com a ferramenta do dono (DG5, seção 6 de [gestao.md](gestao.md)) continua sendo a etapa própria.
 3. Portfólio, Assistente, Relatório e Uso de modelos seguem páginas; é decisão, não esquecimento.
