@@ -13,6 +13,8 @@ medição, com a data). O histórico mostra a tendência; o teste só diz se a m
 | Revisão de código | Defeitos esperados encontrados e falsos positivos, pelo caminho inteiro (git, leitor, detectores, juízes), contra um gabarito escrito à mão; só impede regressão | `datasets/code-review.json` | `CodeReviewEvaluationTests` (recall 1 e nenhum falso positivo) | `MARILIZ_RECORD_EVALS=1 dotnet test runtime/tests/Mariliz.Application.Tests --filter CodeReviewEvaluationTests` |
 | Gestão | Fatos e agrupamentos dos relatórios gerenciais | `datasets/management.json` | `tests/test_management_eval.py` | não grava |
 | Perguntas da IDE | Recall@k, MRR, tokens e recall por mil tokens da busca (Python) e do pacote do `ContextEngine` (motor), com a ordem por pergunta ligada e desligada, os tetos por canal e orçamentos apertados; conhecimento superado nunca entra | `datasets/ide-questions.json` (42 perguntas) sobre `datasets/ide-project/` (projeto sintético) e o próprio Spock; `datasets/ide-replay.json` é a busca que o motor repete | `tests/test_ide_questions.py` (mínimo de 30, respostas existentes, sem id repetido, piso da busca, replay em dia) e `ContextIntentsTests.Questions.cs` (nada aposentado no pacote, teto, piso do pacote) | não grava (`python intelligence/evaluations/ide_questions.py`; `MARILIZ_EVAL_REPORT=<arquivo>` no teste do motor) |
+| Canal vetorial (PoC da PB-8) | Recall@1/3/5/10, hit@k e MRR da busca lexical, só do vetor (`multilingual-e5-small`, cosseno) e do híbrido (RRF), por tipo, mais tempo, tamanho e memória do vetor; quem a busca erra e o vetor resgata | os mesmos 42 de `ide-questions.json`, ou o dataset de um projeto real (próxima seção) | nenhum: é medição fora do produto, com dependências opcionais; `tests/test_ide_questions_vector.py` roda sem modelo e sem rede | não grava (`python intelligence/evaluations/ide_questions_vector.py --model-dir PASTA --output ARQUIVO.json`) |
+| Validador do dataset de um projeto real | Forma do arquivo, resposta esperada que não existe no projeto (ou que o índice não lê), ids e perguntas repetidos | `datasets/ide-questions-external.template.json` (modelo) | `tests/test_ide_questions_external.py` | não grava |
 
 O corpus de referências é gerado pelo motor a partir dos documentos `@reference/` que ele indexa. Mudou a pasta
 `docs/organizacao`? Regenere com `MARILIZ_UPDATE_GOLDEN=1 dotnet test runtime/tests/Mariliz.Application.Tests --filter
@@ -23,3 +25,83 @@ código deles e sem nome de organização.
 
 Os datasets foram escritos por quem conhece o catálogo: as perguntas tendem a usar as palavras dele. Uma pergunta real que
 fale de outro jeito e não ache o padrão vira caso novo.
+
+## Dataset de um projeto real (PB-8)
+
+A decisão do canal vetorial pede um segundo projeto, de outra pessoa, com perguntas escritas por quem não conhece o corpus.
+O dataset dele **fica fora do repositório** (fala de código que pode ser de terceiros ou privado) e o projeto também: o
+executor lê a pasta no disco e nada é copiado para cá.
+
+**O formato** (`rag.ide-questions.external.v1`; o modelo está em `datasets/ide-questions-external.template.json`):
+
+```json
+{
+  "schema": "rag.ide-questions.external.v1",
+  "project": {"name": "meu-projeto", "stacks": ["dotnet", "react"]},
+  "cases": [
+    {"id": "onde-fica-o-frete", "type": "structure",
+     "question": "Onde o sistema calcula o frete?",
+     "expect": ["src/Shipping/ShippingCalculator.cs"]},
+    {"id": "quem-usa-o-cache", "type": "impact",
+     "question": "Se eu mudar o CacheKeyBuilder, o que pode quebrar?",
+     "expect": ["src/Orders/OrderService.cs", "tests/Orders/OrderServiceTests.cs"],
+     "reject": ["README.md"],
+     "focus": "src/Infra/CacheKeyBuilder.cs"}
+  ]
+}
+```
+
+| Campo | Tipo | Regra |
+| --- | --- | --- |
+| `schema` | texto | exatamente `rag.ide-questions.external.v1` |
+| `project.name` | texto | qualquer nome, só para o relatório |
+| `project.stacks` | lista de ids em minúsculas (opcional) | as stacks do projeto (`dotnet`, `react`...): como no motor, documento marcado com outra stack fica fora da busca; sem a lista nada é filtrado |
+| `cases[].id` | texto | 2 a 64 caracteres entre letras minúsculas, dígitos e hífen; único no arquivo |
+| `cases[].type` | texto | `structure` (onde fica, como funciona), `impact` (o que quebra, quem usa), `convention` (regra vigente), e `history` ou `decision` quando a resposta mora num arquivo (ADR, CHANGELOG, documentação). `release` e `library` não valem: dependem de documentos que o motor monta e só o projeto sintético simula |
+| `cases[].question` | texto | a pergunta como a pessoa a faria, em português ou inglês, sem ajustar às palavras do código |
+| `cases[].expect` | lista de caminhos, ao menos um | o que precisa aparecer: caminho relativo à raiz do projeto, com barra normal, de um arquivo que o git do projeto conhece e que o índice lê. Mais de um caminho vale como "todos": o recall da pergunta é a fração deles que aparece no topo |
+| `cases[].reject` | lista de caminhos (opcional) | o que não pode aparecer no topo 5: um arquivo que só fala do assunto, sem depender dele (um comentário, um README). Conta como vazamento no relatório |
+| `cases[].focus` | caminho (opcional) | o arquivo aberto na IDE quando a pergunta foi feita; hoje só documenta a pergunta |
+| `cases[].note` | texto (opcional) | texto livre para quem lê o dataset |
+
+**Como a resposta esperada é medida.** Cada caminho de `expect` é procurado nos 10 primeiros arquivos da resposta (vários trechos
+do mesmo arquivo contam uma vez, na posição do primeiro): Recall@k é a fração de `expect` que aparece até o k, hit@k é "ao
+menos um", e o MRR olha o primeiro que aparece. Não há resposta esperada "em branco": toda pergunta precisa ter onde estar.
+Pergunta que o projeto não sabe responder não entra (não há negativa por ausência; a negativa é o `reject`).
+
+**Como conferir o arquivo** (sem modelo, sem rede, sem dependências):
+
+```powershell
+python intelligence/evaluations/ide_questions_external.py C:\dados\perguntas-meu-projeto.json --root C:\projetos\meu-projeto
+```
+
+Aponta o que impede de medir: pergunta mal formada ou com campo desconhecido, tipo inválido, id repetido, pergunta repetida,
+documento virtual (`@...`), caminho fora do formato, resposta esperada que **não existe** no projeto, a que o git conhece mas
+o índice **não lê** (binário, extensão ou pasta bloqueada, arquivo vazio), o mesmo arquivo esperado e recusado. A pasta
+precisa ser um repositório git. Sem `--root` só a forma é conferida. O modelo se confere de ponta a ponta contra o projeto
+sintético: `--root intelligence/evaluations/datasets/ide-project/files`.
+
+**Como medir** (a busca lexical não precisa do modelo; o vetor e o híbrido precisam, ver a seção de dependências opcionais abaixo):
+
+```powershell
+python intelligence/evaluations/ide_questions_vector.py --external C:\dados\perguntas-meu-projeto.json --root C:\projetos\meu-projeto --methods lexical
+python intelligence/evaluations/ide_questions_vector.py --external C:\dados\perguntas-meu-projeto.json --root C:\projetos\meu-projeto --model-dir C:\modelos\e5 --output C:\dados
+esultado.json
+```
+
+O executor valida o arquivo antes de medir e para se houver erro. As fontes do índice seguem as regras do motor (as do Spock):
+arquivos do git, até 400.000 caracteres cada, extensões e pastas bloqueadas, `.md` primeiro.
+
+### Dependências opcionais do canal vetorial
+
+Nada disto entra em `requirements.lock`. Num venv de teste **fora do repositório** (CPython 3.14, o mesmo do produto; há roda `cp314`):
+
+```powershell
+uv venv C:\poc\venv --python 3.14
+uv pip install --python C:\poc\venv\Scripts\python.exe --no-deps onnxruntime tokenizers numpy flatbuffers protobuf packaging
+```
+
+Os arquivos do modelo `intfloat/multilingual-e5-small` (licença MIT, ficha em huggingface.co/intfloat/multilingual-e5-small) ficam
+numa pasta à parte: `onnx/tokenizer.json` e `onnx/model.onnx` (fp32, 470 MB) ou `onnx/model_qint8_avx512_vnni.onnx` (int8, 118 MB,
+com `--model-file`). `--model-dir` ou `MARILIZ_E5_DIR` aponta para essa pasta. Sem as dependências ou sem a pasta, o executor sai
+com código 2 e uma mensagem que diz o que falta; os testes que exigem o modelo são pulados.

@@ -471,7 +471,7 @@ Canais da recuperação, todos na mesma fusão RRF:
 | Memória (decisões e conhecimento aprovado) | Decisões existem; aprovado na PB-6 |
 | Semântico (vetor) | Condicionado: PB-8 |
 
-Sobre o canal semântico: a decisão D3 da ADR-0001 continua valendo. Se a medição o justificar, as regras são: modelo de
+Sobre o canal semântico (PoC medida em 2026-12-06, seção "PoC do canal vetorial"): a decisão D3 da ADR-0001 continua valendo. Se a medição o justificar, as regras são: modelo de
 embedding local de preferência (nenhum texto sai da máquina); cada vetor guarda o modelo e a dimensão; trocar o modelo
 reconstrói os vetores em segundo plano enquanto o lexical responde. Assim o critério "trocar de modelo sem perder
 inteligência" continua verdadeiro com ou sem vetor.
@@ -567,7 +567,7 @@ Uma etapa por PR, cada uma com medição antes e depois. A ordem só muda com de
 | **PB-5** Engenharia de contexto | Orçamento pelo destino; estratégia por tipo de pergunta; registro do contexto entregue; cache por versão; o fluxo de engenharia recebendo o pacote do `ContextEngine` em vez de buscar por conta própria; teste de troca de provedor | `ContextEngine`, `PromptSignals`, auditoria, Model Hub | Mesmo recall com menos tokens no dataset; registro responde quais fontes entraram em cada pacote; dois provedores, mesmo pacote | PB-3 e PB-4 para os canais novos |
 | **PB-6** Ciclo de vida e contribuição | Envelope da seção 4.3; estados; substituição; duplicado e conflito; proposta de candidato pelas funcionalidades e por MCP; tela de revisão | `IDecisionStore`, detector de segredos, tela Conhecimento | Candidato nunca aparece em contexto; superado não responde como atual; texto hostil numa proposta não vira instrução; âncora removida gera aviso | DD-PB-2, DD-PB-5 |
 | **PB-7** Biblioteca compartilhada | Promoção com conferência; `@shared/` filtrado por stack; consumo ligado por projeto; auditoria; despromoção | Caminho de `@reference/` | Padrão promovido aparece só em projeto da mesma stack que ligou o consumo; a conferência barra segredo, nome do projeto e bloco de código; despromover remove de todos | PB-6; DD-PB-3 |
-| **PB-8** Canal semântico | PoC com vetor local contra a linha de base lexical | `sqlite-vec` já empacotado | Só entra com ganho medido em dataset de 30 perguntas ou mais, em dois ou três projetos | D3; dataset (montado em 2026-12-05: 42 perguntas, um projeto sintético e o Spock; falta um projeto real); revisão de licença do modelo |
+| **PB-8** Canal semântico | PoC com vetor local contra a linha de base lexical | `sqlite-vec` já empacotado | Só entra com ganho medido em dataset de 30 perguntas ou mais, em dois ou três projetos | D3; dataset (montado em 2026-12-05: 42 perguntas, um projeto sintético e o Spock; falta um projeto real); revisão de licença do modelo. PoC de medição feita em 2026-12-06 (ver "PoC do canal vetorial"): o modelo é MIT e o `sqlite-vec` não foi usado |
 
 PB-1 e PB-2 não dependem de decisão e valem sozinhas. PB-3 e PB-4 são independentes entre si.
 
@@ -1030,6 +1030,149 @@ MRR 0,643 para 0,6435). Medido na mesma máquina, antes e depois:
 "quando" e a detecção de pergunta de versão são lexicais e foram conferidos só nos exemplos do dataset e nos dos testes (nenhum
 corpus de perguntas reais os mediu); o ruído por comentário foi medido em 1 caso de 34 e confirmado como sem piora no Spock, mas
 com um número tão pequeno não se mede o ganho em outro projeto; e a versão com foco num arquivo.
+
+**PoC do canal vetorial (PB-8, 2026-12-06).** Medição fora do produto: nada entrou em `requirements.lock`, em
+`scripts/package-intelligence.py` nem no motor .NET. O executor é `evaluations/ide_questions_vector.py`; os testes, que rodam sem
+modelo e sem rede, estão em `tests/test_ide_questions_vector.py` e `tests/test_ide_questions_external.py`.
+
+*O que se mediu.* Para cada projeto o executor embute os mesmos trechos que o índice lexical guarda (a tabela `chunks`, o corpo de
+cada um) e responde cada pergunta de três jeitos, com as contas do executor lexical (`measure`, `summarize`):
+
+- **Lexical:** a busca de hoje, `retrieval.search` (BM25, símbolos, mapa, glossário pt-en, stacks do projeto).
+- **Vetor:** só o cosseno, em força bruta com numpy, com os mesmos filtros da busca lexical (commits fora, filtro de stack, no
+  máximo 2 trechos por arquivo). A pergunta não passa pelo glossário.
+- **Híbrido:** fusão por RRF (`1 / (60 + posição)`, o mesmo k da busca de produção) do topo 50 da busca lexical com o topo 50 do
+  vetor, pesos iguais. Foi a única configuração, escolhida antes de medir e não afinada: com 9 perguntas que a busca erra, afinar
+  um peso mede o acaso.
+
+*Modelo.* `intfloat/multilingual-e5-small`, revisão `614241f6` do Hugging Face, em ONNX, na CPU. Conferido na ficha oficial:
+licença MIT, 12 camadas, vetor de 384 dimensões, texto de até 512 tokens, `query: ` na pergunta e `passage: ` no trecho, média dos
+vetores das palavras e normalização L2. Rodou nas duas variantes que o repositório do modelo publica: fp32 (470.268.510 bytes) e
+int8 (`model_qint8_avx512_vnni.onnx`, 118.346.824 bytes). O exemplo da ficha (a pergunta de proteína e a de abóbora) acha o trecho
+certo nas duas variantes.
+
+*Máquina.* Windows 11 (10.0.26300), Intel64 Family 6 Model 151, 12 processadores lógicos, CPython 3.14.7 do uv, `onnxruntime`
+1.32.0, `numpy` 2.5.5, `tokenizers` 0.23.3, num venv fora do repositório. O Spock foi medido sobre um clone limpo do HEAD
+`065a05d8` (2.989 arquivos, 33.707 trechos), para os arquivos desta entrega não entrarem no corpus. A linha de base lexical bateu
+com a de 2026-12-05 no Shop (Recall@5 0,605; MRR 0,6435) e no Spock deu Recall@5 0,50 e MRR 0,375 (eram 0,372; a diferença de 0,003
+não foi investigada: o corpus do Spock é o repositório, que mudou entre as duas medições).
+
+**Resultado nas 42 perguntas** (34 do Shop e 8 do Spock; Recall@k é a fração da resposta esperada que aparece nos k primeiros
+arquivos):
+
+| Busca | Recall@1 | Recall@3 | Recall@5 | Recall@10 | hit@5 | hit@10 | MRR |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Lexical | 0,298 | 0,522 | 0,585 | 0,698 | 0,786 | 0,905 | 0,592 |
+| Vetor, int8 | 0,224 | 0,569 | 0,718 | 0,790 | 0,905 | 0,952 | 0,573 |
+| Híbrido, int8 | 0,387 | 0,569 | 0,748 | 0,790 | 0,929 | 0,952 | 0,692 |
+| Vetor, fp32 | 0,236 | 0,554 | 0,718 | 0,814 | 0,905 | 0,976 | 0,572 |
+| Híbrido, fp32 | 0,351 | 0,629 | 0,736 | 0,796 | 0,905 | 0,952 | 0,680 |
+
+Por projeto (Recall@5 / hit@5 / MRR):
+
+| Busca | Shop (34) | Spock (8) |
+| --- | --- | --- |
+| Lexical | 0,605 / 0,853 / 0,644 | 0,500 / 0,500 / 0,375 |
+| Vetor, int8 | 0,740 / 0,971 / 0,644 | 0,625 / 0,625 / 0,275 |
+| Híbrido, int8 | 0,748 / 0,971 / 0,753 | 0,750 / 0,750 / 0,431 |
+| Vetor, fp32 | 0,740 / 0,971 / 0,635 | 0,625 / 0,625 / 0,305 |
+| Híbrido, fp32 | 0,733 / 0,941 / 0,715 | 0,750 / 0,750 / 0,531 |
+
+Por tipo de pergunta, Recall@5 e MRR (int8; o fp32 tem a mesma forma, com impacto e biblioteca um pouco diferentes):
+
+| Tipo (perguntas) | Lexical | Vetor | Híbrido |
+| --- | --- | --- | --- |
+| Convenção (9) | 0,722 / 0,574 | 0,889 / 0,550 | 1,000 / 0,665 |
+| Estrutura (10) | 0,683 / 0,731 | 0,767 / 0,666 | 0,917 / 0,900 |
+| Impacto (6) | 0,333 / 0,173 | 0,625 / 0,289 | 0,583 / 0,233 |
+| Versão (4) | 0,271 / 0,458 | 0,521 / 0,479 | 0,271 / 0,417 |
+| Decisão (5) | 0,667 / 0,800 | 0,667 / 0,700 | 0,667 / 0,900 |
+| Histórico (4) | 0,583 / 0,508 | 0,583 / 0,675 | 0,583 / 0,813 |
+| Biblioteca (4) | 0,625 / 0,875 | 0,750 / 0,656 | 0,750 / 0,813 |
+
+**As 9 perguntas em que a busca lexical falha** (primeira resposta fora do topo 5), e quem as resgata (int8 / fp32):
+
+| Pergunta | Tipo | Vetor | Híbrido |
+| --- | --- | --- | --- |
+| `shop-frete-onde` | estrutura | sim / sim | sim / sim |
+| `shop-email-no-log` | convenção | sim / sim | sim / sim |
+| `shop-quem-usa-frete` | impacto | sim / sim | sim / sim |
+| `shop-impacto-order-service` | impacto | sim / sim | sim / não |
+| `shop-quem-usa-erro-de-dominio` | impacto | sim / sim | não / não |
+| `spock-teto-do-hook` | convenção | sim / não | sim / sim |
+| `spock-tipo-da-pergunta` | estrutura | não / não | sim / sim |
+| `spock-tags-como-versoes` | versão | sim / sim | não / não |
+| `spock-mapa-prova-uso` | impacto | não / não | não / não |
+
+Perguntas que a busca acerta e o vetor sozinho perde: `shop-padrao-gateway` (nas duas variantes) e
+`spock-conhecimento-de-outro-projeto` (int8). O híbrido não perdeu nenhuma das 42 em nenhuma das duas variantes.
+
+**O vetor ganha?** Há um sinal a favor do híbrido, e ele não basta para decidir.
+
+- *O que se repete.* O híbrido acha 5 a 6 das 9 perguntas que a busca erra e não perde nenhuma das que ela acerta; o MRR sobe de
+  0,592 para 0,680 a 0,692 e o Recall@1 de 0,298 para 0,351 a 0,387, nas duas variantes. O vetor sozinho acha ainda mais das 9
+  (6 a 7), mas perde 1 ou 2 das que a busca acerta e piora o primeiro lugar (Recall@1 0,22 a 0,24; no Spock 0 e 0,125, contra
+  0,25): ele acha a vizinhança e erra o primeiro. O ganho está nas perguntas de estrutura, convenção e impacto ("onde fica",
+  "quem usa", "qual a regra"), onde a pergunta e o código usam palavras diferentes. Decisão, histórico e biblioteca já tinham hit@5
+  de 1,0 na busca e não mudam.
+- *O que não se separa do acaso.* O vetor só pode ganhar nas 9 perguntas em que a busca falha: 5 no Shop e 4 no Spock. Teste do
+  sinal exato sobre as perguntas que mudaram de lado (hit@5), nas 42: híbrido int8 6 ganhos e 0 perdas, p = 0,031; híbrido fp32
+  5 e 0, p = 0,063; vetor int8 7 e 2, p = 0,18; vetor fp32 6 e 1, p = 0,125. O melhor p fica um pouco abaixo de 0,05 sem correção
+  para as quatro comparações, e vale por um conjunto que soma um corpus sintético de 167 trechos, escrito por quem montou o
+  corpus (fácil para o vetor: pouco distrator), com o Spock. No Spock sozinho, 8 perguntas: o híbrido resgata 2 de 4 e não
+  perde nenhuma (p = 0,5). Um ganho de 1 ou 2 perguntas não separa vetor de acaso, e o do Spock é de 2.
+- *Int8 contra fp32.* As duas variantes diferem em uma pergunta (híbrido 6 contra 5 resgates; vetor 7 contra 6). Não há
+  como dizer qual é melhor com este dataset; a de 118 MB não perdeu qualidade mensurável.
+
+**O que falta para decidir.** O segundo projeto real, com cerca de 20 perguntas escritas por quem não conhece o corpus (formato e
+validador em `evaluations/README.md`, "Dataset de um projeto real"): é ele que diz se o ganho aparece num corpus grande que o
+autor das perguntas não montou. Ficaram de fora de propósito, e não foram medidos: o peso do RRF, o texto embutido (só o corpo;
+`--passage path` embute o caminho junto) e a expansão da pergunta para o vetor. E o custo abaixo é uma decisão do dono, não uma
+medida.
+
+**Custo de produto, sem integrar** (mesma máquina, 2026-12-06). Tamanhos em MiB (1.048.576 bytes), como o teto do empacotamento:
+
+| Medida | Resultado |
+| --- | --- |
+| Teto das dependências do Python empacotado (`PACKAGES_BUDGET`) | 30 MiB, em bytecode sem fonte |
+| Dependências de hoje, a cópia de desenvolvimento do `requirements.lock` compilada com a mesma receita do `bundle` | 28,4 MiB (aproximação: o `bundle` de verdade não foi rodado nesta entrega) |
+| Runtime e tokenizador do canal vetorial, no mesmo formato | 102,0 MiB: `onnxruntime` 48,7 (a DLL 21,6 e o módulo nativo 22,4), `numpy` 23,1 mais 20,2 de bibliotecas nativas, `tokenizers` 7,7, `protobuf` 1,8, `flatbuffers` 0,1 |
+| Soma contra o teto | 130,4 MiB contra 30 MiB: 4,3 vezes. Só o `onnxruntime` já passa de uma vez e meia o teto |
+| Arquivos do modelo (fora do teto, mas no instalador ou baixados) | `tokenizer.json` 16,3 MiB; modelo int8 112,9 MiB; modelo fp32 448,5 MiB |
+| Embutir o Spock inteiro (2.989 arquivos, 33.707 trechos, 6,11 milhões de tokens) | int8 33,6 minutos (16,7 trechos por segundo); fp32 36,8 minutos (15,3). O int8 não foi mais rápido de forma relevante nesta CPU |
+| Memória de pico do processo | Carregar o modelo leva o processo de 26 MB a 527 MB (int8) ou 1.135 MB (fp32). O pico ao fim de embutir o Spock foi de 2.018 MB (int8) e 2.184 MB (fp32), somando o índice lexical em construção, os 33.707 corpos e a matriz de vetores: não é só o vetor |
+| Por consulta no Spock | Embutir a pergunta cerca de 8 ms; cosseno em força bruta sobre 33.707 vetores de 384 de 12 a 30 ms; fusão 0,1 ms. A busca lexical de hoje gastou 595 e 805 ms nas duas rodadas (inclui o mapa; a máquina não estava isolada) |
+| Tamanho do vetor armazenado | 1.536 bytes por trecho em fp32 (384 × 4): 51,8 MB para o Spock; 25,9 MB em fp16 |
+| Crescimento do índice SQLite do Spock (99,8 MB, 2.960 bytes por trecho) com uma tabela `vectors(chunk_id, model, dim, vec)`, como pede a regra de guardar modelo e dimensão | +70,4 MB (+70,6 %) com fp32; +35,8 MB (+35,9 %) com fp16; +19,6 MB (+19,6 %) se os vetores fossem guardados como inteiros de 8 bits (formato de armazenamento: a qualidade nesse formato não foi medida). Medido com vetores aleatórios do mesmo tamanho; o tamanho não depende dos valores |
+| `sqlite-vec` | Carrega no CPython 3.14.7 (v0.1.9, `enable_load_extension` disponível). Não foi usado: o cosseno em numpy leva 12 a 30 ms em 33.707 vetores. Hoje ele só vem como dependência transitiva de `langgraph-checkpoint-sqlite`; o inventário de compliance registra "MIT OR Apache-2.0 conforme o repositório" e que o metadado do PyPI é texto livre |
+
+O que isso implica, sem decidir pelo dono:
+
+- *Exceder o teto.* Manter o runtime no Python empacotado pede subir o teto de 30 para cerca de 130 MiB nas dependências, mais um
+  modelo de 113 a 449 MiB, por plataforma (a roda do `onnxruntime` e a do `numpy` são nativas; só a do Windows foi medida).
+- *Baixar sob demanda.* Tirar runtime e modelo do instalador e baixá-los na primeira vez que o canal for ligado, para uma pasta de
+  dados, deixa o instalador como está. O único tráfego é o do modelo entrando; nenhum texto do projeto sai. O custo vira o da
+  primeira indexação em segundo plano (cerca de 34 minutos para um projeto como o Spock, com o lexical respondendo enquanto isso,
+  como a regra já diz), e depois só os trechos que mudam são refeitos.
+- *Computar no motor .NET.* Trocaria o `numpy`, o `tokenizers` e a ponte do Python por um pacote de ONNX do .NET, mas leva a
+  mesma biblioteca nativa do `onnxruntime` (a de 21,6 MiB no Windows). Não foi medido nem tentado.
+- *Não valer.* Os 5 a 6 resgates em 9 não separam o ganho do acaso, e embutir o Spock leva 33,6 minutos contra os 8,8 segundos de montar
+  o índice lexical (cerca de 230 vezes). Se o projeto real não confirmar, o glossário pt-en, que levou o Recall@5 do Spock de 0,25 para 0,75 sem
+  embedding, segue como o canal que existe.
+
+**Como acrescentar o projeto real.** O dataset dele fica numa pasta local fora do repositório, e o projeto também: o executor lê a
+pasta no disco e nada é copiado para cá. Um arquivo JSON `rag.ide-questions.external.v1` com `project` (`name` e, se quiser,
+`stacks`) e `cases`, cada um com `id` (minúsculas, dígitos e hífen, único), `type` (`structure`, `impact`, `convention`, e
+`history` ou `decision` quando a resposta mora num arquivo), `question`, `expect` (lista de caminhos relativos à raiz, ao menos um:
+é o que precisa aparecer no topo; várias respostas contam como a fração achada), `reject` (opcional: o que não pode aparecer no
+topo 5, como um arquivo que só cita o assunto) e, opcional, `focus` e `note`. O formato completo, o modelo com 2 perguntas
+(`datasets/ide-questions-external.template.json`) e os comandos estão em `intelligence/evaluations/README.md`. O validador
+(`python intelligence/evaluations/ide_questions_external.py DATASET --root PASTA`) aponta pergunta mal formada, resposta esperada
+que não existe no projeto (ou que o índice não lê), id repetido e pergunta repetida; o executor
+(`ide_questions_vector.py --external DATASET --root PASTA`) o chama antes de medir e para se houver erro.
+
+Licenças: o modelo é MIT (ficha oficial). `onnxruntime` MIT e `numpy` BSD-3-Clause, pelo metadado do PyPI; as licenças do
+`tokenizers`, do `protobuf`, do `flatbuffers` e dos pesos ONNX derivados não passaram pela revisão de compliance.
 
 **Estado da PB-1.** Entregue na primeira parte: a atualização fora do fluxo, a função única de fontes, a última
 conferência na tela Conhecimento e a data de indexação e a classificação em `search_project`. Entregue na segunda parte
