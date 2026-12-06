@@ -1124,11 +1124,43 @@ Perguntas que a busca acerta e o vetor sozinho perde: `shop-padrao-gateway` (nas
 - *Int8 contra fp32.* As duas variantes diferem em uma pergunta (híbrido 6 contra 5 resgates; vetor 7 contra 6). Não há
   como dizer qual é melhor com este dataset; a de 118 MB não perdeu qualidade mensurável.
 
-**O que falta para decidir.** O segundo projeto real, com cerca de 20 perguntas escritas por quem não conhece o corpus (formato e
-validador em `evaluations/README.md`, "Dataset de um projeto real"): é ele que diz se o ganho aparece num corpus grande que o
-autor das perguntas não montou. Ficaram de fora de propósito, e não foram medidos: o peso do RRF, o texto embutido (só o corpo;
-`--passage path` embute o caminho junto) e a expansão da pergunta para o vetor. E o custo abaixo é uma decisão do dono, não uma
-medida.
+**O projeto real (2026-12-06).** O dono trouxe um serviço .NET de integração de um repositório git privado: 1.930 arquivos, 22.060
+trechos, 20 perguntas escritas por ele (6 de estrutura, 5 de impacto, 5 de convenção, 2 de decisão, 2 de histórico). O projeto, o
+dataset e as perguntas ficaram fora do repositório; só os números entram aqui. Medido só em int8 (embutir levou 21,5 minutos,
+17,1 trechos por segundo; fp32 não foi rodado). O repositório tinha alterações locais não commitadas, sem relação com as
+respostas esperadas, e a medição leu a pasta como estava.
+
+| Busca | Recall@5 | hit@5 | hit@10 | MRR |
+| --- | ---: | ---: | ---: | ---: |
+| Lexical | 0,267 | 0,35 | 0,35 | 0,164 |
+| Vetor | 0,267 | 0,35 | 0,40 | 0,193 |
+| Híbrido | 0,325 | 0,45 | 0,55 | 0,191 |
+
+- *A busca lexical vai mal aqui*: erra 13 das 20 (hit@5 0,35, contra 0,79 nas 42 de antes). Por quê não foi investigado.
+- *O híbrido resgata 4 e perde 2* (p = 0,69). O vetor sozinho resgata 4 e perde 4 (p = 1,0). Das que o híbrido perde, uma é de
+  impacto e uma de decisão. Recall@1 não se move (0,025 no lexical e no híbrido, 0,042 no vetor): boa parte das perguntas pede de dois a três
+  arquivos, e o primeiro lugar sozinho só cobre uma fração.
+- *Por tipo (hit@5, lexical / vetor / híbrido)*: estrutura 0,33 / 0,67 / 0,50; impacto 0,20 / 0,40 / 0,60; convenção 0,40 / 0 /
+  0,40; decisão 0,50 / 0 / 0; histórico 0,50 / 0,50 / 0,50. Convenção e decisão moram em Markdown de regras e de estado, e o
+  vetor não as encontra aqui; com 2 a 6 perguntas por tipo, nenhuma linha é conclusiva.
+- *Custo neste projeto*: índice lexical de 78,8 MB em 6,1 s; vetores fp32 de 33,9 MB (+43 %); pico de memória 2,0 GB; por consulta,
+  lexical 86 ms, embutir a pergunta 4,4 ms, busca vetorial 3,9 ms, fusão 0,06 ms.
+
+*Os três juntos* (62 perguntas, int8, soma feita depois de ver os resultados, sem correção para comparações múltiplas): lexical
+Recall@5 0,483, hit@5 0,645, MRR 0,454; vetor 0,573, 0,726, 0,451; híbrido 0,612, 0,774, 0,530. Das 22 que a busca erra, o
+híbrido resgata 10 e perde 2 (teste do sinal p = 0,039); o vetor sozinho 11 e 6 (p = 0,33). O projeto real sozinho não separa do
+acaso; somado, o híbrido passa de p = 0,05 por pouco, e o 0,039 depende de a soma ser uma escolha legítima.
+
+**Leitura.** A direção se repete nos três corpora: o híbrido não fica abaixo do lexical no total e o vetor sozinho piora o
+primeiro lugar. A grandeza no projeto real é pequena (4 ganhos e 2 perdas em 20, hit@5 de 0,35 para 0,45) e, ao contrário do que
+se via nas 42, aparecem perdas. A decisão segue sendo do dono; o que o dado mostra é que o benefício, se existir, é de uma
+a poucas perguntas em cada dez. Um ponto que a PoC não tocou: a busca lexical acerta só 35 % neste projeto, e
+não se sabe se a causa é do corpus (nomes de arquivo, Markdown de regras e de estado, perguntas em português sobre código em
+inglês) ou de algo corrigível sem vetor; investigar isso custa pouco perto do runtime.
+
+**O que falta para decidir.** A decisão é do dono e hoje tem os três corpora. Ficaram de fora de propósito, e não foram medidos: o
+peso do RRF, o texto embutido (só o corpo; `--passage path` embute o caminho junto), a expansão da pergunta para o vetor e o fp32 no
+projeto real. E o custo abaixo é uma decisão do dono, não uma medida.
 
 **Custo de produto, sem integrar** (mesma máquina, 2026-12-06). Tamanhos em MiB (1.048.576 bytes), como o teto do empacotamento:
 
@@ -1153,7 +1185,8 @@ O que isso implica, sem decidir pelo dono:
 - *Baixar sob demanda.* Tirar runtime e modelo do instalador e baixá-los na primeira vez que o canal for ligado, para uma pasta de
   dados, deixa o instalador como está. O único tráfego é o do modelo entrando; nenhum texto do projeto sai. O custo vira o da
   primeira indexação em segundo plano (cerca de 34 minutos para um projeto como o Spock, com o lexical respondendo enquanto isso,
-  como a regra já diz), e depois só os trechos que mudam são refeitos.
+  como a regra já diz), e depois só os trechos que mudam são refeitos. Escolhido pelo dono em 2026-12-06 como o caminho a
+  preparar; a especificação, condicionada ao projeto real, está em [PB8_DOWNLOAD_SOB_DEMANDA.md](PB8_DOWNLOAD_SOB_DEMANDA.md).
 - *Computar no motor .NET.* Trocaria o `numpy`, o `tokenizers` e a ponte do Python por um pacote de ONNX do .NET, mas leva a
   mesma biblioteca nativa do `onnxruntime` (a de 21,6 MiB no Windows). Não foi medido nem tentado.
 - *Não valer.* Os 5 a 6 resgates em 9 não separam o ganho do acaso, e embutir o Spock leva 33,6 minutos contra os 8,8 segundos de montar
