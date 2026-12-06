@@ -92,6 +92,6 @@ Só mostra o que a leitura trouxe, e só depois dela:
 ## Pendências
 
 1. **Revisão com leitor de tela** da lista e dos painéis, que o axe não substitui.
-2. **Motor real:** só foi visto com fixtures de contrato.
+2. **Motor real:** visto em 2026-12-06, com o próprio repositório como projeto: as três áreas abrem com os dados dele. A primeira
+   leitura levou cerca de 15 s, coberta pela barra de carregamento. Ainda não se viu uma avaliação gravada pelo agente nem um plano.
 3. **Avaliação e plano em abas dentro de uma área** é uma possibilidade se a tela do plano crescer; hoje cabe como painel.
-4. Próximo módulo no mesmo padrão: Gestão.
