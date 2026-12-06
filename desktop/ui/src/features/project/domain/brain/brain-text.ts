@@ -50,6 +50,18 @@ export const PROOF_LABEL: Record<BrainProof, string> = {
   broken: 'Âncora quebrada: o arquivo mudou ou sumiu depois da aprovação'
 };
 
+const HARNESS_PROOF_LABEL: Partial<Record<BrainProof, string>> = {
+  declared: 'Declarada pelo lock do Harness: uma pessoa aprovou a aplicação',
+  broken: 'Arquivo alterado à mão ou ausente depois que o Harness o aplicou'
+};
+
+/** O que a prova de uma ligação diz, pelo tipo dela: a âncora de um conhecimento e o lock do Harness provam coisas diferentes. */
+export const proofLabel = (kind: BrainRelation, proof: BrainProof) =>
+  (kind === 'manages' ? HARNESS_PROOF_LABEL[proof] : undefined) ?? PROOF_LABEL[proof];
+
+/** O aviso curto de uma ligação rompida. */
+export const brokenLabel = (kind: BrainRelation) => (kind === 'manages' ? 'Arquivo alterado' : 'Âncora quebrada');
+
 const KNOWLEDGE_KIND_LABEL: Record<string, string> = {
   pattern: 'Padrão',
   'known-problem': 'Problema conhecido',

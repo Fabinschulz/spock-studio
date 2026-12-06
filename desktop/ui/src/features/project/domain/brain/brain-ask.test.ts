@@ -42,7 +42,13 @@ const edge = (source: string, target: string, kind: BrainEdge['kind'] = 'uses'):
   count: 1
 });
 
-const graphOf = (nodes: BrainNode[], edges: BrainEdge[]) => ({ nodes, edges, linksCut: 0, filesListedAll: true });
+const graphOf = (nodes: BrainNode[], edges: BrainEdge[]) => ({
+  nodes,
+  edges,
+  linksCut: 0,
+  harnessGaps: [],
+  filesListedAll: true
+});
 
 describe('texto da pergunta sobre uma região', () => {
   it('módulo: caminho, quantos arquivos, o que o mapa liga a ele e a ressalva', () => {

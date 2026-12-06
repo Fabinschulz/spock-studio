@@ -1,14 +1,8 @@
 import type { KnowledgeMap, KnowledgeView, ProjectKnowledge } from '@/shared/schema';
 
 import { count } from '../knowledge-text';
-import { BRAIN_CATEGORIES, type BrainCategory, type BrainGraph } from './brain-model';
+import { BRAIN_CATEGORIES, type BrainCategory, type BrainGap, type BrainGraph } from './brain-model';
 import { filesText } from './brain-text';
-
-export interface BrainGap {
-  code: string;
-  count: number;
-  text: string;
-}
 
 /**
  * O que o Brain sabe de si mesmo, sem nota: cada número vem de uma contagem do motor ou do próprio grafo. Os campos nulos são o
@@ -78,7 +72,7 @@ function gapList({ knowledge, map, registry, graph }: IndicatorSources): BrainGa
     registry.filter((entry) => entry.state === 'valid' && entry.freshness !== 'fresh').length,
     'Conhecimento aprovado com âncora quebrada: o arquivo mudou ou sumiu depois da aprovação.'
   );
-  return gaps;
+  return [...gaps, ...graph.harnessGaps];
 }
 
 export function brainIndicators(sources: IndicatorSources): BrainIndicators {

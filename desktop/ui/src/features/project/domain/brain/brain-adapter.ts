@@ -17,6 +17,7 @@ import {
   PROJECT_NODE_ID,
   type BrainEdge,
   type BrainEvidence,
+  type BrainGap,
   type BrainFileState,
   type BrainGraph,
   type BrainHarnessState,
@@ -220,12 +221,15 @@ export function buildBrainGraph(sources: BrainSources): BrainGraph {
   addKnowledge(sources, nodeById, addNode, addEdge, moduleIds);
   addShared(sources, addNode, addEdge);
   addDecisions(sources, addNode, addEdge);
+  let harnessGaps: BrainGap[] = [];
   if (sources.harness) {
-    projectNode.gaps = addHarness(sources.harness, nodeById, addNode, addEdge, moduleIds);
+    const harness = addHarness(sources.harness, nodeById, addNode, addEdge, moduleIds);
+    projectNode.gaps = harness.projectGaps;
+    harnessGaps = harness.gaps;
   }
   addExternal(sources, addNode, addEdge);
 
-  return { nodes, edges: [...edges.values()], linksCut: overview.linksCut, filesListedAll };
+  return { nodes, edges: [...edges.values()], linksCut: overview.linksCut, harnessGaps, filesListedAll };
 }
 
 type AddNode = (node: BrainNode) => void;
@@ -347,13 +351,18 @@ function addHarness(
   addNode: AddNode,
   addEdge: AddEdge,
   moduleIds: readonly string[]
-): string[] {
+): { projectGaps: string[]; gaps: BrainGap[] } {
   const { status, catalog, revisions } = harness;
-  if (!status.lockReadable) return ['O lock do Harness não pôde ser lido: o mapa não mostra o que ele aplicou.'];
-  if (!status.applied) return ['O Harness não foi aplicado neste projeto.'];
+  const whole = (code: string, text: string) => ({ projectGaps: [text], gaps: [{ code, count: 1, text }] });
+  if (!status.lockReadable) {
+    return whole('harness-unreadable', 'O lock do Harness não pôde ser lido: o mapa não mostra o que ele aplicou.');
+  }
+  if (!status.applied) return whole('harness-not-applied', 'O Harness não foi aplicado neste projeto.');
 
   const sheets = new Map(catalog?.entries.map((entry) => [entry.sheet.id, entry.sheet]));
   const history = revisionsByComponent(revisions);
+  let totalOutOfScope = 0;
+  let totalUnresolved = 0;
 
   for (const component of status.components) {
     const id = nodeIds.harness(component.id);
@@ -388,6 +397,8 @@ function addHarness(
       });
     }
 
+    totalOutOfScope += outOfScope;
+    totalUnresolved += unresolved;
     if (outOfScope > 0) {
       gaps.push(
         `${count(outOfScope, 'arquivo está', 'arquivos estão')} fora do que o Spock gerencia: o mapa não os liga a este componente.`
@@ -431,11 +442,23 @@ function addHarness(
     for (const [target, { proof, files }] of targets) addEdge(id, target, 'manages', proof, files);
   }
 
-  return status.excluded.length > 0
-    ? [
-        `${count(status.excluded.length, 'componente excluído', 'componentes excluídos')} do Harness: não aparecem no mapa.`
-      ]
-    : [];
+  const gaps: BrainGap[] = [];
+  const add = (code: string, amount: number, text: string) => {
+    if (amount > 0) gaps.push({ code, count: amount, text });
+  };
+  const excludedText = `${count(status.excluded.length, 'componente excluído', 'componentes excluídos')} do Harness: não aparecem no mapa.`;
+  add('harness-excluded', status.excluded.length, excludedText);
+  add(
+    'harness-out-of-scope',
+    totalOutOfScope,
+    `${count(totalOutOfScope, 'arquivo do Harness está', 'arquivos do Harness estão')} fora do que o Spock gerencia: o mapa não os liga ao componente.`
+  );
+  add(
+    'harness-unresolved',
+    totalUnresolved,
+    `${count(totalUnresolved, 'arquivo do Harness fica', 'arquivos do Harness ficam')} fora dos módulos que o índice conhece.`
+  );
+  return { projectGaps: status.excluded.length > 0 ? [excludedText] : [], gaps };
 }
 
 function addExternal(sources: BrainSources, addNode: AddNode, addEdge: AddEdge) {

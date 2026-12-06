@@ -11,6 +11,7 @@ import {
   NODE_TONES,
   sceneDepths,
   type LineStyle,
+  type NodeShape,
   type NodeTone
 } from '../../domain/brain/brain-scene';
 import { CATEGORY_PLURAL } from '../../domain/brain/brain-text';
@@ -42,6 +43,32 @@ const NO_CATEGORIES: ReadonlySet<BrainCategory> = new Set();
 /** Quanto de cada quadro o layout pode ocupar: o custo de uma iteração cresce com o mapa (≈9 ms com 950 itens), então a fatia é de tempo, não de iterações. */
 const SLICE_MS = 10;
 
+// O Vite exporta só os nomes em camelCase (`localsConvention`), então a classe não se monta por texto: cada uma é lida pelo nome.
+const classes = (...names: (string | undefined)[]) => names.filter(Boolean).join(' ');
+
+const SHAPE_CLASS: Record<NodeShape, string | undefined> = {
+  circle: styles.shapeCircle,
+  square: styles.shapeSquare,
+  diamond: styles.shapeDiamond,
+  hexagon: styles.shapeHexagon,
+  triangle: styles.shapeTriangle
+};
+
+const TONE_CLASS: Record<NodeTone, string | undefined> = {
+  selected: styles.toneSelected,
+  danger: styles.toneDanger,
+  warning: styles.toneWarning,
+  info: styles.toneInfo,
+  neutral: styles.toneNeutral
+};
+
+const LINE_CLASS: Record<LineStyle, string | undefined> = {
+  structure: styles.lineStructure,
+  detected: undefined,
+  declared: styles.lineDeclared,
+  broken: styles.lineBroken
+};
+
 const TONE_LABEL: Record<NodeTone, string> = {
   selected: 'Selecionado',
   danger: 'Com violação',
@@ -54,7 +81,7 @@ const LINE_LABEL: Record<LineStyle, string> = {
   structure: 'Pasta',
   detected: 'Detectada no código',
   declared: 'Declarada por uma pessoa',
-  broken: 'Âncora quebrada'
+  broken: 'Quebrada: o arquivo mudou ou sumiu'
 };
 
 /** O layout fatiado em quadros: devolve as posições só quando termina, para a cena não "andar" enquanto converge. */
@@ -134,10 +161,7 @@ function Legend({
                         title={on ? `Esconder ${CATEGORY_PLURAL[category]}` : `Mostrar ${CATEGORY_PLURAL[category]}`}
                         onClick={() => onToggleCategory(category)}
                       >
-                        <span
-                          className={`${styles.glyph} ${styles[`shape_${NODE_SHAPE[category]}`]}`}
-                          aria-hidden="true"
-                        />
+                        <span className={classes(styles.glyph, SHAPE_CLASS[NODE_SHAPE[category]])} aria-hidden="true" />
                         <span className={styles.legendLabel}>{CATEGORY_PLURAL[category]}</span>
                         <em>{perCategory.get(category)}</em>
                       </button>
@@ -153,7 +177,7 @@ function Legend({
           <ul className={styles.legendList}>
             {NODE_TONES.filter((tone) => tone !== 'selected' || counts.tones.selected > 0).map((tone) => (
               <li key={tone}>
-                <span className={`${styles.dot} ${styles[`tone_${tone}`]}`} aria-hidden="true" />
+                <span className={classes(styles.dot, TONE_CLASS[tone])} aria-hidden="true" />
                 <span className={styles.legendLabel}>{TONE_LABEL[tone]}</span>
                 <em>{counts.tones[tone]}</em>
               </li>
@@ -165,7 +189,7 @@ function Legend({
           <ul className={styles.legendList}>
             {LINE_STYLES.map((line) => (
               <li key={line}>
-                <span className={`${styles.stroke} ${styles[`line_${line}`]}`} aria-hidden="true" />
+                <span className={classes(styles.stroke, LINE_CLASS[line])} aria-hidden="true" />
                 <span className={styles.legendLabel}>{LINE_LABEL[line]}</span>
                 <em>{counts.lines[line]}</em>
               </li>

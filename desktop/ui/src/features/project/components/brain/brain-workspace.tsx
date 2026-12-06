@@ -52,11 +52,18 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 const DOCK_NARROW_REM = 58;
 
 const notes = (context: BrainContext | null): string[] => {
-  if (context === null) return ['Lendo o conhecimento aprovado, a biblioteca e as decisões…'];
+  if (context === null) return ['Lendo o conhecimento aprovado, a biblioteca, as decisões e o Harness…'];
   return [
     context.registry === null ? 'Não foi possível ler o conhecimento aprovado: ele não aparece no mapa.' : null,
     context.shared === null ? 'Não foi possível ler a biblioteca compartilhada: ela não aparece no mapa.' : null,
-    context.decisions === null ? 'Não foi possível ler as decisões registradas: elas não aparecem no mapa.' : null
+    context.decisions === null ? 'Não foi possível ler as decisões registradas: elas não aparecem no mapa.' : null,
+    context.harness === null ? 'Não foi possível ler o Harness: ele não aparece no mapa.' : null,
+    context.harness !== null && context.catalog === null
+      ? 'Não foi possível ler o catálogo do Harness: os componentes aparecem sem a ficha.'
+      : null,
+    context.harness !== null && context.revisions === null
+      ? 'Não foi possível ler as revisões do Harness: os componentes aparecem sem o histórico.'
+      : null
   ].filter((note): note is string => note !== null);
 };
 
@@ -105,7 +112,10 @@ export function BrainWorkspace({
         modules: sources.modules,
         registry: context?.registry ?? [],
         shared: context?.shared ?? [],
-        decisions: context?.decisions ?? []
+        decisions: context?.decisions ?? [],
+        harness: context?.harness
+          ? { status: context.harness, catalog: context.catalog, revisions: context.revisions }
+          : null
       }),
     [projectName, knowledge, overview, sources.modules, context]
   );

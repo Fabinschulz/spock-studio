@@ -1,7 +1,9 @@
 import { StatusChip } from '@/shared/components';
 import { useCopyToClipboard } from '@/shared/hooks';
 import { formatEngineDate } from '@/shared/utils';
+import { pathTo } from '@/shared/routing';
 import { Button } from '@mariliz/ui-kit';
+import { useNavigate } from 'react-router';
 
 import { askText } from '../../domain/brain/brain-ask';
 import { ancestorsOf, linksOf, type BrainIndex, type BrainLink } from '../../domain/brain/brain-graph';
@@ -9,15 +11,17 @@ import { impactOf } from '../../domain/brain/brain-impact';
 import type { BrainNode, BrainRelation } from '../../domain/brain/brain-model';
 import { INDEXING_LABEL } from '../../domain/brain/brain-table';
 import {
+  brokenLabel,
   CATEGORY_LABEL,
   filesText,
-  PROOF_LABEL,
+  proofLabel,
   RELATION_INVERSE_LABEL,
   RELATION_LABEL
 } from '../../domain/brain/brain-text';
 import type { KnowledgeAreaId } from '../../domain/knowledge-areas';
 import { count } from '../../domain/knowledge-text';
 import { BrainAskMenu } from './brain-ask-menu';
+import { BrainHarnessDetails } from './brain-harness-details';
 import styles from './brain.module.scss';
 
 interface PanelProps {
@@ -67,6 +71,7 @@ export function BrainPanel({ index, node, onSelect, onOpenArea, modules, onViewI
   const { evidence } = node;
   const area = AREA_OF[node.category];
   const clipboard = useCopyToClipboard({ resetAfterMs: 2000 });
+  const navigate = useNavigate();
   const ask = askText(index, node);
   const copyable = node.category === 'file' ? node.detail : node.category === 'module' ? node.label : null;
 
@@ -138,6 +143,11 @@ export function BrainPanel({ index, node, onSelect, onOpenArea, modules, onViewI
             {area.label}
           </Button>
         ) : null}
+        {node.category === 'harness' ? (
+          <Button type="button" variant="outlined" size="small" onClick={() => void navigate(pathTo('projectHarness'))}>
+            Abrir no Harness
+          </Button>
+        ) : null}
       </div>
       {ask ? <BrainAskMenu key={node.id} text={ask} /> : null}
 
@@ -147,9 +157,11 @@ export function BrainPanel({ index, node, onSelect, onOpenArea, modules, onViewI
             ? 'A âncora já não confere com o arquivo.'
             : node.category === 'external'
               ? 'Tem itens desatualizados ou pendentes no índice.'
-              : node.category === 'module'
-                ? 'Tem arquivos desatualizados ou pendentes no índice.'
-                : 'Mudou depois de entrar no índice.'}
+              : node.category === 'harness'
+                ? 'Um arquivo deste componente foi alterado à mão ou está ausente.'
+                : node.category === 'module'
+                  ? 'Tem arquivos desatualizados ou pendentes no índice.'
+                  : 'Mudou depois de entrar no índice.'}
         </p>
       ) : null}
 
@@ -198,7 +210,12 @@ export function BrainPanel({ index, node, onSelect, onOpenArea, modules, onViewI
         </div>
       ) : null}
 
-      {node.category === 'file' || node.category === 'module' || node.category === 'knowledge' ? (
+      {node.harness ? <BrainHarnessDetails harness={node.harness} /> : null}
+
+      {node.category === 'file' ||
+      node.category === 'module' ||
+      node.category === 'knowledge' ||
+      node.category === 'harness' ? (
         <div className={styles.section}>
           <h4 className={styles.sectionTitle}>Relações</h4>
           {hasRelations ? (
@@ -216,8 +233,10 @@ export function BrainPanel({ index, node, onSelect, onOpenArea, modules, onViewI
                       <li key={edge.id}>
                         {linkButton(other)}
                         {edge.count > 1 ? ` (${edge.count})` : ''}
-                        {edge.proof === 'broken' ? <StatusChip tone="warning">Âncora quebrada</StatusChip> : null}
-                        <span className="visually-hidden"> {PROOF_LABEL[edge.proof]}</span>
+                        {edge.proof === 'broken' ? (
+                          <StatusChip tone="warning">{brokenLabel(edge.kind)}</StatusChip>
+                        ) : null}
+                        <span className="visually-hidden"> {proofLabel(edge.kind, edge.proof)}</span>
                       </li>
                     ))}
                   </ul>
