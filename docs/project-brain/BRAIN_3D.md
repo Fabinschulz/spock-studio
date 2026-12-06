@@ -1,7 +1,8 @@
 # Project Brain 3D: diagnóstico e proposta de experiência
 
 > **Data:** 2026-12-05. **Base:** `master` `ed5d8de1`. **Estado:** DD-B3D-1 a 4 aprovadas pelo dono em 2026-12-05 como recomendado.
-> B3D-1 (contrato do grafo) feita; as demais etapas ainda não (seção 8).
+> B3D-1 a B3D-5 feitas. A B3D-6 (pergunta sobre a região, Harness no mapa, evolução no tempo) foi **auditada e desenhada em 2026-12-06**
+> (seção 8.7), sem nenhuma linha de produto; as decisões DD-B3D-5 a DD-B3D-11 esperam o dono.
 >
 > Parte do [Project Brain](README.md) já implementado (PB-1 a PB-7) e conferiu no código o que cada afirmação abaixo sustenta; os
 > arquivos estão citados. Nenhum teste, build nem a tela no aplicativo foi executado nesta etapa.
@@ -209,7 +210,8 @@ Cada indicador tem definição, fonte e cálculo. Nenhum percentual de "intelig�
 | Última análise | Quando o índice, a arquitetura e o histórico foram lidos | `lastRefresh`, `analyzedAt`, `history.readAt` | Datas |
 
 "Evolução do conhecimento" **não entra na primeira entrega**: o índice não guarda série. Commits têm data, mas isso é a evolução
-do código, não do conhecimento do Spock. Dizer que é a mesma coisa seria inventar.
+do código, não do conhecimento do Spock. Dizer que é a mesma coisa seria inventar. (O desenho da B3D-6, em 8.7.4, mantém essa separação:
+mostra a evolução do **projeto** e os marcos que o Spock registrou, nunca o "conhecimento em cada data".)
 
 ## 7. Arquitetura técnica
 
@@ -301,7 +303,7 @@ Uma etapa por PR, a partir de `master`, cada uma com o que mede.
 | **B3D-3** Cena (**feita**, ver 8.3) | Porta `BrainRenderer` e a implementação em canvas 2D com câmera própria, layout, carregamento sob demanda, `dispose`, `prefers-reduced-motion`, legenda e controles | Abre no aplicativo real; nada vazado ao trocar de tela |
 | **B3D-4** Interação (**feita**, ver 8.6) | Seleção, realce de relações, expandir e recolher, teclado, busca destacando na cena | Cada ação do canvas tem o equivalente no `BrainOutline` |
 | **B3D-5** Validação (**feita**, ver 8.5) | Projeto pequeno, médio e no teto de 10.000 arquivos; quadros por segundo e memória medidos; capturas da tela; WebGL desligado | Números no documento; limitações que restarem escritas |
-| **B3D-6** (depois) Pergunta sobre a região, Harness como domínio, série de evolução | Cada um só depois de decisão e auditoria própria | — |
+| **B3D-6** (desenhada, ver 8.7) Pergunta sobre a região (6a), Harness como domínio (6b), evolução no tempo (6c) | Cada um só depois de decisão do dono (DD-B3D-5 a 11) | Critérios por fatia em 8.7.2, 8.7.3 e 8.7.4 |
 
 ### 8.1 Estado da B3D-1
 
@@ -500,6 +502,215 @@ Limites que ficam, escritos de propósito:
 - Enquanto o módulo do arquivo está fechado, o contador do mapa diz "0 itens passam": ele conta o que está desenhado, e a lista de trechos logo abaixo é quem mostra o resto.
 - O teste de interface não cobre o caso do módulo fechado (o fixture do explorer devolve sempre o mesmo módulo); ele é coberto por teste de domínio e pela rodada no aplicativo.
 
+### 8.7 B3D-6: auditoria e desenho
+
+> **Data:** 2026-12-06. **Base:** `master` `f6b853ab`. **Estado:** só desenho. Nenhum teste, build nem a tela no aplicativo foi executado
+> nesta etapa; o que está dito como "existe" foi conferido lendo o código (arquivos citados), e o que está dito como "não existe" é a
+> falta de fonte nesses mesmos arquivos. Nenhum código de produto foi escrito.
+
+A B3D-6 reúne três itens que a seção 3.2 deixou de fora. São **independentes**: cada um tem fonte, custo e risco próprios, e cada um
+pode ser aprovado, adiado ou recusado sem arrastar os outros. Por isso viram três entregas, 6a, 6b e 6c, em fatias pequenas.
+
+| Item | Resumo | Toca o motor? | Toca o Python? | Fatias |
+| --- | --- | --- | --- | --- |
+| **6a** Perguntar sobre a região | O painel do item ganha "Perguntar ao Spock", que leva o foco e o que o mapa mostra a uma tela de pedido já existente | Não | Não | 1 |
+| **6b** Harness como domínio | Os componentes do Harness aplicado viram nós, ligados aos arquivos que gerenciam, com o estado do lock | Não | Não | 3 |
+| **6c** Evolução no tempo | Commits por mês e por módulo, mais os marcos que o Spock registrou, numa quarta vista | Sim (um método novo) | Sim, só se já ligado | 3 |
+
+#### 8.7.1 O que a auditoria achou
+
+| Pergunta | Achado | Onde |
+| --- | --- | --- |
+| A tela de perguntas aceita foco de fora? | **Aceita texto, não foco.** A entrada da Home (`RequestComposer`) escolhe entre quatro destinos (pedido de engenharia, pergunta sobre o código, pergunta sobre o andamento, ideia) e leva o texto pelo **estado da navegação** (`handoffState`/`readHandoff`: não entra na URL, não fica guardado). Quatro telas leem esse texto e pré-preenchem o campo: `agents-page`, `engineering-request-form`, `idea-page`, `assistant-page`. Nada é enviado sem a pessoa clicar na tela de destino | `features/ask`, `shared/routing/handoff.ts` |
+| O foco do Context Engine chega à interface? | **Não.** `ContextEngine.ComposeAsync(focus, question)` só é alcançável pela ferramenta MCP `spock_context_bootstrap` e pela CLI (`--focus`). O protocolo do desktop tem `context.promptBrief` (só o texto do pedido, sem foco), `context.review` e `context.deliveries.*` | `Context/ContextEngine.Focus.cs`, `Protocol/ContextRequestHandler.cs`, `Mcp/ProjectContextTools.cs` |
+| O que o foco entrega? | Item `focus`, até 5 trechos de evidência do índice (8 na investigação) com **até 220 caracteres do arquivo cada**, histórico e relações. Isso é texto de arquivo | `ContextEngine.Focus.cs` (`MaxEvidenceText`) |
+| O que `agent.run` aceita? | `projectId`, ferramenta e `prompt` de 1 a 8.000 caracteres. A CLI de IA instalada roda só para leitura, na pasta do projeto, com a conta da própria pessoa | `AiTools/AgentRunService.cs` |
+| O Harness tem leitura pronta? | **Sim, três.** `engineering.harness` (componentes do lock com tipo, versão e estado por arquivo: `intact`, `kept`, `modified`, `missing`, `outOfScope`; mais os excluídos), `engineering.catalog` (ficha por componente: o que faz, quando age, o que lê, o que pode mudar, ferramentas do agente) e `engineering.revisions` (revisões numeradas, com `at` e, por componente, os caminhos criados, alterados e removidos). Os três já têm fixture e schema Zod (`harness.json`, `catalog.json`, `revisions.json`) | `Engineering/HarnessStatus*.cs`, `HarnessCatalog.cs`, `HarnessRevision*.cs`, `shared/schema/engineering.ts` |
+| O que é "Harness" no catálogo? | 34 componentes fixos (agentes, skills, regras, hooks, ferramentas, configurações, estrutura de especificação) mais regras do próprio projeto (`mariliz.rule.custom.*`). **Workflows não são Harness**: são fluxos do motor (`workflow.*`), sem arquivo gerenciado | `Harness/Catalog.cs` |
+| Onde moram os arquivos do Harness? | Dentro do projeto: `.claude/`, `.agents/`, `.cursor/`, `.codex/`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json`. Entram no índice **se** as regras de conhecimento os aceitarem (gitignore, nome bloqueado, tamanho). Não conferi, num projeto real, quais deles estão no índice | `Core/Policy/ManagedScope.cs`, `Workflows/KnowledgeSources.cs` |
+| Há série de tempo? | **Parcial.** Commits indexados (`@activity/<sha>`) têm a linha `Data:` (dia UTC) e arestas `touches` para os arquivos. O índice guarda os **1.000 commits mais recentes sem merge** (`GitHistoryReader.MaxCommits`, `keep`), até 100 arquivos por commit, e a aresta só existe para arquivo que **ainda está no índice** (arquivo apagado ou renomeado some da série). O registro aprovado tem `createdAt`, `updatedAt` e **um só** `decidedAt` (o da última decisão, sem histórico de estados); decisões têm `recordedAt`; a biblioteca tem `promotedAt` e `demotedAt`; as revisões do Harness têm `at`. O índice **não guarda série** de cobertura nem de desatualizados: a varredura guarda só o último estado | `Quality/Git/GitHistoryReader.cs`, `Workflows/ActivityDocuments.cs`, `intelligence/knowledge/activity.py`, `shared/schema/knowledge-registry.ts`, `Engineering/KnowledgeScan.cs` |
+| O mapa já tem onde encaixar? | **Sim.** `readBrainContext` junta leituras com `Promise.allSettled` (uma falha não derruba as outras), e o adaptador já resolve "caminho para arquivo, senão módulo pelo maior prefixo, senão lacuna dita" para âncoras (`moduleOfPath`). Legenda, filtros, lista, tabela e painel já são dirigidos por categoria e relação | `service/brain-api.ts`, `domain/brain/brain-adapter.ts` |
+
+Conferido só em leitura no git do projeto pessoal de teste: 741 commits sem merge em oito meses (de 2026-05 a 2026-12), todos dentro do
+teto de 1.000, e a pasta `.claude/` existe e não é ignorada pelo git. Isso diz que o teto de 1.000 cobre um projeto desse tamanho, mas
+um projeto mais velho terá a série cortada, e a tela precisa dizer.
+
+#### 8.7.2 B3D-6a: perguntar ao Spock sobre a região
+
+**O que a pessoa vê.** No painel de um módulo, arquivo, conhecimento ou item do Harness, ao lado de "Copiar caminho", o botão
+**Perguntar ao Spock**, com dois destinos: *Pergunta sobre o código* (agente local, só leitura) e *Pedido de engenharia* (analisa e
+mostra o impacto antes de mexer em arquivo). Ao escolher, a tela de destino abre com o campo **já preenchido e editável**; a pessoa
+lê, ajusta e só então envia. Nada é enviado pelo mapa.
+
+**A região** é o item escolhido mais o que o mapa liga a ele a um salto (o mesmo conjunto de `linksOf`). Para conhecimento aprovado, a
+região são os arquivos ancorados; para item do Harness (6b), os arquivos que ele gerencia. Não há seleção múltipla nem laço no desenho:
+não existem hoje, e criar uma é outra decisão.
+
+**O texto sugerido** sai de uma função pura, sem modelo, com este formato:
+
+```text
+Sobre o módulo src/shared (42 arquivos).
+O mapa do Spock liga este foco a: src/app (usa), src/features/project (é usado por), ... (até 8 caminhos).
+O mapa só enxerga importações, usos e testes de C#, TypeScript, Python, Java e Kotlin.
+
+Minha pergunta:
+```
+
+Só **caminhos, contagens e a ressalva**. Não entram conteúdo de arquivo, texto de decisão nem texto de conhecimento aprovado (podem
+conter o que a pessoa não quer mandar a uma ferramenta externa). Até 1.200 caracteres. Nó sem relação mapeada diz isso e o motivo
+(linguagem sem extrator), como o painel já diz.
+
+**De onde vem cada dado.** Tudo do `BrainGraph` que a tela já tem. **Nenhum contrato novo no motor.**
+
+**Custo e risco.** Custo zero no motor e no Python. O risco real é de privacidade: ao enviar, caminhos de arquivo vão à ferramenta de IA
+da pessoa. É o que a tela "Pedir" já faz com qualquer texto; aqui o texto é visível e editável antes, e traz só caminhos. A regra "o texto
+de arquivo não sai do motor" fica intacta, porque o desenho não usa o foco do Context Engine (ver DD-B3D-5).
+
+**Fatia única (6a-1).** Função `askText`, botão e menu no painel, repasse por `handoffState`.
+
+Aceite, verificável:
+
+1. `askText` testada em domínio sobre os goldens do mapa: módulo, arquivo, conhecimento ancorado, nó sem relação e nó com mais de 8
+   vizinhos (corta em 8, ordena por prova e depois por nome, diz "e mais N"); nunca passa de 1.200 caracteres; o texto não contém conteúdo
+   de arquivo (o teste monta um arquivo com um segredo falso no corpo e confere que ele não aparece).
+2. Teste de componente: escolher cada destino navega com o texto no estado da navegação, e `agent.run`, `boot.start` e
+   `workflow.start` **não** são chamados.
+3. Os dois destinos pré-preenchem o campo da tela de destino (`readHandoff` lido pelas telas que já existem; nenhuma tela de destino muda).
+4. Menu por teclado, `axe` sem violação, nenhum travessão (`TypographyTests`).
+5. No aplicativo real (projeto pessoal, só leitura): módulo e arquivo mostram o texto esperado no campo; **não enviar** (enviar gasta a conta
+   de IA da pessoa e não prova nada do mapa).
+
+**Fica de fora, de propósito.**
+
+- Resposta dentro do painel ou do mapa (chat no mapa): exigiria o modelo do Spock e citação de fonte por afirmação.
+- O foco do Context Engine no painel ("o que o Spock entregaria à IA sobre isto"): ver a alternativa da DD-B3D-5.
+- Destino "andamento" e "ideia": a pergunta sobre uma região de código não é de gestão nem de produto novo.
+- Escolha automática do destino por palavra-chave: aqui o destino é escolha da pessoa.
+- Qualquer resposta que escreva no projeto: mudança só pelo Harness, com plano e aprovação.
+
+#### 8.7.3 B3D-6b: Harness como domínio
+
+A seção 3.2 recusou o Harness na primeira entrega por ele não ser conhecimento do índice, e o motivo continua valendo: o desenho abaixo
+o mostra como **categoria própria**, com legenda, origem e prova próprias, e **sem** o misturar com o conhecimento nem com o código.
+
+**O que a pessoa vê.** Uma categoria nova, **Harness**, na legenda, nos filtros, na lista e na tabela. Cada **componente aplicado** do lock
+é um nó (agente, skill, regra, hook, ferramenta, configuração, estrutura de especificação), com o tipo e a versão como detalhe. O nó
+liga, por traço tracejado, aos arquivos que gerencia. O painel mostra o que o catálogo escreveu à mão (o que faz, quando age, o que lê, o
+que pode mudar, as ferramentas do agente em palavras simples), o estado de cada arquivo, as diferenças em relação ao catálogo deste
+motor (`referenceChanges`), as revisões do Harness que mexeram nele (quantas e a data da última) e a ação **Abrir no Harness**
+(`/projeto/harness`).
+
+**De onde vem cada dado.**
+
+| Elemento do mapa | Fonte | Observação |
+| --- | --- | --- |
+| Nó do componente | `engineering.harness`: `components[]` | Só os aplicados. Excluídos em `mariliz.yaml` não viram nó: entram como lacuna ("N componentes excluídos") |
+| Rótulo, tipo, versão | `components[].label`, `kind`, `version` | — |
+| Descrição, quando age, lê, pode mudar, ferramentas | `engineering.catalog`: `sheet` | Texto escrito pelo produto, não conteúdo de arquivo do projeto. Regra do próprio projeto tem ficha genérica |
+| Aresta nó para arquivo (`manages`) | `components[].files[].path` | Arquivo aberto: liga ao arquivo. Fechado: liga ao módulo pelo maior prefixo (como a âncora do conhecimento). Sem módulo que o contenha: lacuna dita no nó |
+| Prova da aresta | Estado do arquivo no lock | `intact` e `kept`: **declarada**. `modified` e `missing`: **quebrada** (pontilhada). `outOfScope`: sem aresta, lacuna dita |
+| "Desatualizado" do nó | Pior estado entre os arquivos | `modified` ou `missing` marcam o nó, no mesmo tom de aviso que o resto do mapa usa |
+| Revisões | `engineering.revisions`: `components[].created/updated/removed` | Contagem e data da última por componente |
+| Origem do nó | "Lock do Harness · declarado" | A pessoa aprovou a aplicação; é declarada, não detectada |
+
+**O que não existe, dito para não ser inventado:** relação entre componentes (agente que usa skill, regra que vale para stack): o catálogo
+não a registra. Ferramenta do agente é texto da ficha, não nó. Agentes, skills ou regras que a própria pessoa escreveu em `.claude/` e que
+**não** estão no lock não têm fonte: ficam como arquivos do módulo `.claude`, como hoje. Detectá-los seria um detector novo, e
+seria outra decisão.
+
+**Contrato novo no motor:** nenhum. As três leituras existem, têm fixture e schema. `readBrainContext` ganha três leituras, cada uma
+isolada por `Promise.allSettled`.
+
+**Custo e risco.** A leitura do estado do Harness confere arquivos no disco (hash dos gerenciados); é local, sem Python, sem modelo. O
+tempo não foi medido: a fatia 6b-3 mede. A cena ganha no máximo algumas dezenas de nós (34 componentes fixos mais as regras do projeto);
+o teto de 1.500 nós não é afetado de forma relevante. Riscos: (1) o Brain parecer dizer que o Harness é conhecimento: mitigado pela
+categoria, pela origem e por **nenhuma** aresta Harness para conhecimento; (2) os arquivos do Harness podem não estar no índice (gitignore):
+o desenho trata os dois casos (módulo ou lacuna dita); (3) projeto sem Harness aplicado ou com lock ilegível: nenhum nó, uma lacuna
+("O Harness não foi aplicado" ou "O lock não pôde ser lido") e o atalho para a tela do Harness.
+
+**Fatias.**
+
+| Fatia | Entrega | Aceite |
+| --- | --- | --- |
+| **6b-1** Domínio | `BrainContext` com `harness`, `catalog` e `revisions`; categoria `harness` e relação `manages` no modelo; adaptador (nós, arestas, lacunas, estado); sem tela nova | Teste sobre os goldens `harness.json`, `catalog.json` e `revisions.json`: um nó por componente aplicado e nenhum por excluído; aresta ao arquivo quando o módulo está aberto, ao módulo quando não, lacuna quando nenhum contém; `modified` e `missing` dão prova quebrada e nó marcado; `applied` falso e `lockReadable` falso dão zero nó e a lacuna certa; **falha de uma das três leituras não derruba as outras nem o mapa**; `degree` do nó do Harness é zero e o impacto de arquivo não o conta |
+| **6b-2** Tela | Legenda, filtros, lista, tabela, painel, ação "Abrir no Harness"; forma própria do nó na cena (`legendCounts` e `lineStyle` uma só vez, como hoje); modo "Visão geral" e "Rede completa" incluem a categoria (ver DD-B3D-7) | Cada ação do canvas tem o equivalente na lista (regra da B3D-4); `axe` sem violação; a legenda conta o que o desenho mostra; o indicador "Domínios identificados" sobe quando há Harness; as lacunas do Harness entram em "Lacunas declaradas" (seção 6) com contagem e motivo |
+| **6b-3** Conferência real | Projeto pessoal de teste em pasta de dados isolada | Quais arquivos de `.claude/` estão no índice (número), nó e arestas na tela, tempo da leitura dos três métodos, captura fora do repositório; o que sair diferente do desenho é escrito aqui |
+
+**Fica de fora, de propósito.** Aresta entre componentes; ferramenta do agente como nó; texto das regras no mapa (só a ficha do catálogo);
+aplicar, excluir ou reverter componente pelo mapa (continua só pela jornada Configurar, com plano e aprovação); mais de um ambiente de IA ao
+mesmo tempo (o status tem um só `aiEnvironment`); agentes e skills fora do lock; nota de "saúde do Harness".
+
+#### 8.7.4 B3D-6c: evolução no tempo
+
+O nome na tela é **Evolução do projeto**, nunca "evolução do conhecimento": a seção 6 já recusou esse nome, e a auditoria confirma que o
+Spock não guarda o estado do conhecimento em cada data. O que existe são duas famílias de dado, e elas são mostradas **separadas**.
+
+**O que a pessoa vê.** Uma **quarta vista** ao lado de Mapa, Lista e Tabela, chamada **Evolução**, com o mesmo conjunto de filtros:
+
+1. **Commits por mês** do projeto, em barras, do primeiro ao último mês que o índice tem. Mês sem commit aparece com zero, não some do eixo.
+2. **Marcos registrados**, no mesmo eixo, em linhas separadas: conhecimento aprovado, decisões, promoções à biblioteca e revisões do Harness.
+   Cada marco usa a data que o registro guarda (`decidedAt`, `recordedAt`, `promotedAt`, `at`). **Aviso na própria tela:** o registro
+   guarda só a data da última decisão; um conhecimento aprovado em agosto e invalidado em outubro aparece em outubro, com o estado atual.
+3. **Os módulos mais ativos no período** (até 12): total e uma linha pequena por mês. Escolher um módulo o seleciona no mapa.
+4. **Período** (de mês, até mês; padrão: tudo) e, com ele, **Ver no mapa**: o mapa esmaece os módulos sem commit no período. O tamanho do nó
+   continua sendo o grau (regra da seção 3), então a atividade não vira "importância".
+5. A **tabela equivalente** (mês, commits, marcos) é sempre alcançável: o gráfico não é o único caminho.
+6. O aviso de cobertura: "A série vai de AAAA-MM a AAAA-MM". Com exatamente 1.000 commits no índice, acrescenta "o índice guarda os 1.000
+   mais recentes; pode haver commits mais antigos". Quando o índice não existe ou a inteligência local está desligada, a vista diz isso e
+   mostra só os marcos (que não dependem do índice).
+
+**De onde vem cada dado.**
+
+| Dado | Fonte | Existe hoje? | Limite |
+| --- | --- | --- | --- |
+| Commits por mês e por módulo | Índice: `@activity/<sha>` (linha `Data:`) e arestas `touches` com `documents.module` | **Dado sim, leitura não.** Nenhum método devolve isso; é o contrato novo | Últimos 1.000 commits sem merge; até 100 arquivos por commit (commit maior subconta os módulos); arquivo apagado ou renomeado some do módulo; commit que toca dois módulos conta nos dois, e o total do projeto conta cada commit uma vez |
+| Marcos de conhecimento, decisão, biblioteca | `knowledge.registry.list`, `decision.list`, `knowledge.shared.list` | Sim, já lidos pelo mapa | Um instante por registro, sem histórico de estados |
+| Marcos do Harness | `engineering.revisions` (`at`) | Sim | Só aplicar e reverter; não o uso do Harness |
+| Cobertura do índice e desatualizados ao longo do tempo | — | **Não.** A varredura guarda só o último estado | Ver DD-B3D-11 |
+
+**Contrato novo no motor:** `engineering.knowledge.series`, somente leitura, no molde de `graph` e `search`: `unavailable` sem subir o
+Python, `notIndexed` sem índice, `read` com o dado.
+
+```text
+{ projectId, state,
+  granularity: "month",
+  from: "2026-05", to: "2026-12",
+  commits: 741,                    // commits distintos com data, na janela do índice
+  undated: 0,                      // commits do índice sem linha Data:, fora da série
+  atCeiling: false,                // o índice tem exatamente 1.000: pode haver mais antigos
+  project: [{ month, commits }],
+  modules: [{ id, total, months: [{ month, commits }] }],   // até 40 por total
+  modulesCut: 0 }
+```
+
+Só contagens por mês e id de módulo. **Sem** sha, mensagem, autor nem caminho de arquivo. Python: um modo `series` no `ai.knowledge.search.v1`
+(ao lado de `snapshot`), lendo a primeira parte de cada `@activity/` e as arestas `touches`; nenhuma regra de ligação nova.
+
+**Custo e risco.** Uma consulta agregada sobre até 1.000 documentos de commit e até 100 mil arestas. Não medida; a fatia 6c-1 mede num
+índice de 10.000 arquivos, como a B3D-5, e o número entra aqui. Riscos: (1) "evolução" lida como produtividade ou saúde: por isso não há
+nota, ranking de pessoas, previsão nem comparação de equipes, e o módulo mais ativo é só contagem; (2) série cortada lida como
+completa: o aviso de cobertura é parte do aceite; (3) o aviso do registro com uma data só, acima; (4) privacidade: nenhuma mensagem de
+commit sai do motor neste método.
+
+**Fatias.**
+
+| Fatia | Entrega | Aceite |
+| --- | --- | --- |
+| **6c-1** Motor | Modo `series` (Python), `ProjectStructureMap.SeriesAsync`, `ProjectMapService`, método no `ProtocolMethods`, schema em `contracts/schemas/`, fixture gerada pelo motor, `KnowledgeScreensContractTests` e `contracts.test.ts` | Repositório de teste com commits conhecidos em três meses e dois módulos: a soma dos meses do projeto é igual ao número de commits do git (sem merge); o número de um módulo é igual ao de `git log --name-only` filtrado por ele; arquivo apagado depois **não** conta no módulo e o commit conta no projeto; commit sem `Data:` entra em `undated`; com `keep` baixo o teto aparece em `atCeiling`; sem índice, `notIndexed`; Python desligado, `unavailable` **sem subir o processo**; teste de ponta a ponta com git e Python de verdade (padrão `ProjectMapEndToEndTests`); tempo medido num índice de 10.000 arquivos |
+| **6c-2** Vista | Domínio puro `brain-series` (meses contínuos, janela, ranking, junção dos marcos) e a vista **Evolução**, tabela primeiro e gráfico em SVG próprio, sem biblioteca nova | Testes de domínio: mês sem commit é zero; empate no ranking desempata pelo nome; marcos sem índice aparecem sozinhos; aviso de teto e de período; `axe` sem violação; a tabela dá os mesmos números do gráfico; vista alcançável por teclado |
+| **6c-3** Período no mapa | Filtro "com commit no período" e esmaecimento dos módulos sem commit; "Ver no mapa" | O contador diz quantos módulos passam de quantos; o filtro nunca altera o dado; módulo sem commit no período some do realce e continua selecionável; conferido no aplicativo real com o projeto pessoal (números escritos aqui) |
+
+**Fica de fora, de propósito.** Autor ou mensagem de commit; linhas alteradas e outras medidas de volume; qualquer nota de velocidade,
+produtividade, saúde ou previsão; série por arquivo; série de cobertura e do conhecimento "como estava em cada data" (DD-B3D-11);
+granularidade de semana ou dia (o dado tem o dia, mas ninguém pediu); releases e pull requests como marcos (as datas deles não foram
+auditadas); commits além do teto de 1.000.
+
+#### 8.7.5 Ordem sugerida
+
+6a, 6b e 6c nessa ordem: 6a e 6b só tocam a interface e usam contratos que já existem; 6c é a única que mexe no motor e no Python, e por
+isso a que mais pede a medição. As três são independentes: aprovar uma não obriga as outras. Cada fatia é um PR a partir da `master`,
+com testes, conferência no aplicativo real e este documento atualizado com o que saiu diferente do desenho.
+
 ## 9. Decisões do dono
 
 **Decididas pelo dono em 2026-12-05:** as quatro, como recomendado na tabela abaixo.
@@ -510,6 +721,20 @@ Limites que ficam, escritos de propósito:
 | DD-B3D-2 | Aceitar o método novo de leitura `engineering.knowledge.graph`, só leitura, derivado do índice | Sim. Sem ele não há Brain, só contagens |
 | DD-B3D-3 | Nome e lugar na tela | A área "Mapa do projeto" ganha a exploração, mantendo "Conhecimento" como nome da tela (DD-PB-1). Alternativa: uma área nova "Cérebro do projeto" |
 | DD-B3D-4 | A primeira entrega deixa Harness, pergunta ao Spock e evolução no tempo para a B3D-6 | Sim, pelos motivos da seção 3.2 e da seção 6 |
+
+**Abertas, da B3D-6 (desenho em 8.7, esperam o dono desde 2026-12-06):**
+
+| Id | Decisão | Recomendação | Alternativa |
+| --- | --- | --- | --- |
+| DD-B3D-5 | Como a pergunta sobre a região chega ao Spock (6a) | Pré-preencher o campo de uma tela de pedido que já existe, pelo estado da navegação: nenhum contrato novo, nada enviado sem clique, texto de arquivo continua no motor | Método novo `context.focus`, que devolve o pacote do Context Engine para o painel mostrar "o que o Spock entregaria à IA". Reaproveita o foco de verdade e a proveniência, mas custa contrato, schema e fixture, e o pacote traz até 220 caracteres de arquivo por trecho, o que quebra a regra "texto de arquivo não sai do motor" a menos que se corte |
+| DD-B3D-6 | Destinos oferecidos e o que vai no texto sugerido (6a) | Dois destinos (pergunta sobre o código e pedido de engenharia); o texto leva só caminhos, contagens e a ressalva do mapa, nunca conteúdo de arquivo nem texto de decisão ou de conhecimento | Os quatro destinos da Home; ou só o caminho do foco, sem os vizinhos |
+| DD-B3D-7 | Harness entra no mapa como categoria própria (6b) | Sim: um nó por componente aplicado, lido de `engineering.harness`, `engineering.catalog` e `engineering.revisions`, aparecendo em "Visão geral" e "Rede completa" | Não entrar: o Brain fica só com conhecimento, e o módulo `.claude` ganha um atalho "Ver Harness". Ou entrar, mas fora da "Visão geral" (só pela legenda) |
+| DD-B3D-8 | O estado do lock vira alerta no mapa (6b) | Sim: `modified` e `missing` marcam o nó com o tom de aviso e a aresta vira "quebrada"; `kept` é neutro (decisão da pessoa) | Só presença, sem estado: o mapa não diria que um arquivo do Harness foi alterado à mão |
+| DD-B3D-9 | O que a vista Evolução mostra (6c) | Commits por mês e por módulo mais os marcos que o Spock registrou (aprovado, decisão, biblioteca, revisão do Harness), com o nome "Evolução do projeto" e o aviso de que o registro guarda uma data só | Só commits |
+| DD-B3D-10 | Onde mora a leitura da série (6c) | Método novo `engineering.knowledge.series`, somente leitura, sem subir o Python | Estender `engineering.knowledge.graph` com um campo `series`: um método a menos, mas a série passaria a pesar toda vez que o mapa abre |
+| DD-B3D-11 | Gravar instantâneos dos indicadores a cada atualização para ter série de cobertura e de desatualizados (6c) | Não agora: a série só nasceria do dia da entrega para a frente, e a vista já tem o que mostrar | Gravar na pasta de dados do projeto, só números (arquivos permitidos, indexados, desatualizados, pendentes, relações), com retenção e apagar junto com o projeto |
+
+**Qual fatia implementar primeiro** (recomendado: 6a, depois 6b, depois 6c; ver 8.7.5) não é uma decisão do desenho, é do dono.
 
 ## 10. Riscos
 
