@@ -571,12 +571,12 @@ de arquivo não sai do motor" fica intacta, porque o desenho não usa o foco do 
 Aceite, verificável:
 
 1. `askText` testada em domínio sobre os goldens do mapa: módulo, arquivo, conhecimento ancorado, nó sem relação e nó com mais de 8
-   vizinhos (corta em 8, ordena por prova e depois por nome, diz "e mais N"); nunca passa de 1.200 caracteres; o texto não contém conteúdo
+   vizinhos (corta em 8, diz "e mais N"); nunca passa de 1.200 caracteres; o texto não contém conteúdo
    de arquivo (o teste monta um arquivo com um segredo falso no corpo e confere que ele não aparece).
 2. Teste de componente: escolher cada destino navega com o texto no estado da navegação, e `agent.run`, `boot.start` e
    `workflow.start` **não** são chamados.
 3. Os dois destinos pré-preenchem o campo da tela de destino (`readHandoff` lido pelas telas que já existem; nenhuma tela de destino muda).
-4. Menu por teclado, `axe` sem violação, nenhum travessão (`TypographyTests`).
+4. Alcançável por teclado, `axe` sem violação, nenhum travessão (`TypographyTests`).
 5. No aplicativo real (projeto pessoal, só leitura): módulo e arquivo mostram o texto esperado no campo; **não enviar** (enviar gasta a conta
    de IA da pessoa e não prova nada do mapa).
 
@@ -587,6 +587,24 @@ Aceite, verificável:
 - Destino "andamento" e "ideia": a pergunta sobre uma região de código não é de gestão nem de produto novo.
 - Escolha automática do destino por palavra-chave: aqui o destino é escolha da pessoa.
 - Qualquer resposta que escreva no projeto: mudança só pelo Harness, com plano e aprovação.
+
+**Estado da 6a (feita em 2026-12-06, ainda sem a conferência no aplicativo real).** Implementada como recomendado nas DD-B3D-5 e 6 (o dono
+escolheu a 6a como primeira fatia). O domínio é `domain/brain/brain-ask.ts` (`askText`, puro) e o botão é `components/brain/brain-ask-menu.tsx`,
+montado pelo painel do item. O que saiu diferente do desenho:
+
+- **Disclosure em vez de menu.** O ui-kit e `shared/components` não têm componente de menu; o botão "Perguntar ao Spock" abre um grupo com os dois
+  destinos (`aria-expanded`, `aria-controls`), o que dispensa um menu novo e já é alcançável por teclado.
+- **Caminhos entre crases e ordem simples.** Os vizinhos saem na ordem "o que este foco usa" antes de "quem o usa", por tipo de relação e depois por
+  nome (a prova é a mesma, `detected`, em toda relação de código, então ordenar por ela não distingue nada). Caminho entre crases evita ler o módulo
+  `tests` como o verbo.
+- **Conhecimento aprovado:** o texto não cita o título nem o corpo, só onde está ancorado; sem âncora que o mapa conheça, o botão não aparece.
+- **Teto:** os vizinhos entram enquanto couberem nos 1.200 caracteres; o que não cabe vira "e mais N".
+- O texto que chega à tela de destino vem sem o espaço final de "Minha pergunta:" (`handoffState` apara).
+
+Coberto por `brain-ask.test.ts` (7 testes: módulo, arquivo, conhecimento sem título nem texto, nó sem relação e sem extrator, o que não tem região,
+corte em 8, teto com caminhos enormes) e por três testes em `brain-explorer.test.tsx` (navegação com o texto para `/pedido` e `/agentes`, nenhuma
+chamada a `agent.run`, `boot.start` nem `workflow.start`, botão ausente em decisão, `axe` com o grupo aberto). **Falta** o aceite 5: ver o texto
+pré-preenchido nas duas telas de destino no aplicativo real, sem enviar.
 
 #### 8.7.3 B3D-6b: Harness como domínio
 
