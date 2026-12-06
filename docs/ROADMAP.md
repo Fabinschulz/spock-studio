@@ -72,6 +72,9 @@ limite de gasto, ou uma pessoa na frente da tela:
 
 ## 3. Decisões do dono
 
+> O estado verificado de cada decisão, com prova, a recomendação, o que cada resposta destrava e as respostas de um clique
+> estão em [decisoes-pendentes.md](decisoes-pendentes.md) (2026-12-06).
+
 | Área | Decisões abertas | Onde |
 | --- | --- | --- |
 | Hub de inteligência | DD-1, DD-2, DD-3, DD-4, DD-7, DD-8, DD-9, DD-10 (a DD-5 foi decidida em 2026-11-17 pela [ADR-0009](architecture/adr/0009-sdk-oficial-do-mcp.md) e a tabela do README do hub já a mostra decidida) | [README do hub](engineering-intelligence-hub/README.md) |
