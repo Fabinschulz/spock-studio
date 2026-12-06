@@ -4,6 +4,7 @@ import type { DatabaseQueryResult, DatabaseSchemaResult, DatabaseView } from '@/
 import { Button, PlayIcon } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
+import { notReady } from '../domain/database-readiness';
 import { resultToCsv } from '../domain/database-sql';
 import type { SavedQuery } from '../domain/saved-queries';
 import type { useQuerySession } from '../hooks/use-query-session';
@@ -31,18 +32,24 @@ export function QueryPanel({ database, schema, session, saved, onSave, onRemoveS
   const [libraryOpen, setLibraryOpen] = useState(false);
   const { sql, setSql, result, error, busy, plan, planError, planBusy, history, output, setOutput, run, explain } =
     session;
-  const ready = database.configured;
+  const pending = notReady(database);
+  const ready = pending === null;
   const canRun = ready && !busy;
 
   return (
     <div className={styles.panel}>
       <div className={styles.work}>
-        {!ready ? (
+        {pending ? (
           <InlineNotice tone="warning" title="Este banco ainda não está pronto">
-            No SQLite, crie o arquivo; na rede, salve a senha.{' '}
-            <Button type="button" variant="text" size="small" onClick={onConfigure}>
-              Completar a configuração
-            </Button>
+            {pending.reason}
+            {pending.fixableHere ? (
+              <>
+                {' '}
+                <Button type="button" variant="text" size="small" onClick={onConfigure}>
+                  Completar a configuração
+                </Button>
+              </>
+            ) : null}
           </InlineNotice>
         ) : null}
 

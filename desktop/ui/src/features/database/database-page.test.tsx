@@ -555,6 +555,17 @@ describe('Banco de dados do projeto', () => {
       await user.click(screen.getByRole('button', { name: 'Completar a configuração' }));
       expect(await screen.findByLabelText('Arquivo do banco (SQLite)')).toHaveValue('db/dev.sqlite');
     });
+
+    it('um SQLite com o arquivo mas sem declaração diz que falta declarar, sem mandar criar um arquivo que existe', async () => {
+      const { client } = clientWith({ 'database.list': [overview([{ ...sqliteView, fileExists: true }])] });
+      renderPage(client);
+
+      expect(await screen.findByText('Este banco ainda não está pronto')).toBeVisible();
+      expect(screen.getByText(/ainda não foi declarado no spock\.yaml/)).toBeVisible();
+      expect(screen.queryByText(/crie-o ou corrija/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Completar a configuração' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Executar' })).toBeDisabled();
+    });
   });
 
   describe('estúdio de consulta', () => {
