@@ -1192,8 +1192,7 @@ Leitura. O canal de menção não piora nenhuma das 42 de antes (o Spock não mu
 real, ao nível do híbrido em hit@5 e acima dele em Recall@5, sem modelo, sem download e sem índice novo. É a variante com
 desenho defensável: nomear uma classe na pergunta é pedir quem a menciona, e o canal soma a esse pedido sem jogar fora as outras
 palavras. Ele não resolve as 5 perguntas de Markdown, e nas 42 o híbrido com vetor segue acima (0,748 contra 0,603 de
-Recall@5). **Não foi medido**: o canal de menção junto com o vetor (precisaria embutir de novo, 22 minutos) e o efeito num
-projeto que não viu o desenho da variante. O glossário do projeto real é um teto, não uma proposta: um glossário por projeto é
+Recall@5). **Não foi medido**: o efeito num projeto que não viu o desenho da variante. O glossário do projeto real é um teto, não uma proposta: um glossário por projeto é
 uma escolha de produto que não foi feita.
 
 **Implementado (2026-12-06, decisão do dono).** O canal de menção está em `retrieval.search` (`_mention_names`, `_fuse_mention`):
@@ -1204,7 +1203,24 @@ medido foi a busca de arquivos da IDE). Medido com o código final, igual à var
 0,786 para 0,833, MRR 0,592 para 0,606 (Shop sobe, Spock não muda); no projeto real, 0,267 para 0,367, 0,35 para 0,45, 0,164
 para 0,206. Custo no projeto real: de 28 para 32 ms por consulta em média, e de 24 para 34 ms nas 7 de 20 que nomeiam código.
 O executor da PoC ganhou `--no-mention`, que reproduz as tabelas anteriores; as tabelas de vetor e de híbrido acima foram medidas
-sem o canal, e o híbrido com o canal não foi medido.
+sem o canal.
+
+**O vetor depois do canal de menção (int8, 2026-12-06).** O canal absorve parte do que o vetor trazia. O híbrido foi medido de
+novo, com o canal no lado lexical (o vetor sozinho não muda):
+
+| Híbrido, sem canal para com canal | Recall@5 | hit@5 | hit@10 | MRR |
+| --- | ---: | ---: | ---: | ---: |
+| 42 perguntas | 0,748 para 0,730 | 0,929 para 0,929 | 0,952 para 0,952 | 0,692 para 0,692 |
+| Projeto real | 0,325 para 0,342 | 0,45 para 0,50 | 0,55 para 0,65 | 0,191 para 0,248 |
+| As 62 juntas | 0,612 para 0,605 | 0,774 para 0,790 | 0,823 para 0,855 | 0,530 para 0,549 |
+
+Contra o lexical **com** o canal (62 perguntas, soma pós-fato): Recall@5 0,527 para 0,605 com o híbrido, hit@5 0,710 para 0,790,
+MRR 0,477 para 0,549. Das 18 perguntas que o lexical com canal ainda erra, o híbrido resgata 7 e perde 2 (p = 0,18); o vetor
+sozinho 8 e 7 (p = 1,0). O ganho do vetor sobre o lexical caiu de 0,130 para 0,078 em Recall@5 e deixou de se separar do acaso.
+Contra o que o produto fazia antes do canal (lexical sem canal), o híbrido com canal resgata 11 de 22 e perde 2 (p = 0,023), mas
+essa comparação soma o efeito do canal e o do vetor. No projeto real o vetor soma 3 resgates e 2 perdas ao lexical com canal
+(p = 1,0): um hit@5 a mais e quatro hit@10. O custo do vetor não mudou (runtime e modelo de seção "Custo de produto" abaixo;
+embutir levou 23 minutos no projeto real e 26 no Spock, nesta rodada com a máquina livre).
 
 **Canal de menção entregue (2026-12-06, #493).** A busca de arquivos (`retrieval.search`) roda uma segunda consulta quando a pergunta
 nomeia código (camelCase, PascalCase ou snake_case, com 6 letras ou mais) e funde as duas listas por RRF; não roda sem nome de código,

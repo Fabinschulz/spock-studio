@@ -8,7 +8,9 @@ custo (subir o teto, baixar sob demanda, computar no motor .NET, não valer). Is
 ou mais, em dois ou três projetos). O dataset agora tem 62 perguntas em três projetos: um sintético, o Spock e um serviço real do
 dono. No projeto real (20 perguntas, int8) o híbrido resgata 4 das 13 que a busca erra e perde 2 (p = 0,69); somando os três, 10
 resgatadas e 2 perdidas (p = 0,039, soma feita depois de ver os resultados, sem correção para comparações múltiplas). A direção se
-repete, a grandeza é pequena e não está separada do acaso no projeto real. O que conta como "confirmar" é do dono; este documento
+repete, a grandeza é pequena e não está separada do acaso no projeto real. Depois do canal de menção, que entrou no lexical
+em 2026-12-06 sem custo de runtime, o vetor soma menos: das 18 perguntas que o lexical ainda erra nas 62, o híbrido resgata 7 e
+perde 2 (p = 0,18), e o ganho em Recall@5 sobre o lexical cai de 0,130 para 0,078. O que conta como "confirmar" é do dono; este documento
 não fixa limiar. Se o resultado não confirmar, nada daqui é construído e o glossário pt-en segue como o único canal além do
 lexical. Números e ressalvas em [README, "O projeto real"](README.md).
 
