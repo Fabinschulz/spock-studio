@@ -1136,7 +1136,7 @@ respostas esperadas, e a medição leu a pasta como estava.
 | Vetor | 0,267 | 0,35 | 0,40 | 0,193 |
 | Híbrido | 0,325 | 0,45 | 0,55 | 0,191 |
 
-- *A busca lexical vai mal aqui*: erra 13 das 20 (hit@5 0,35, contra 0,79 nas 42 de antes). Por quê não foi investigado.
+- *A busca lexical vai mal aqui*: erra 13 das 20 (hit@5 0,35, contra 0,79 nas 42 de antes). Por quê: ver "Por que a busca lexical errou" abaixo.
 - *O híbrido resgata 4 e perde 2* (p = 0,69). O vetor sozinho resgata 4 e perde 4 (p = 1,0). Das que o híbrido perde, uma é de
   impacto e uma de decisão. Recall@1 não se move (0,025 no lexical e no híbrido, 0,042 no vetor): boa parte das perguntas pede de dois a três
   arquivos, e o primeiro lugar sozinho só cobre uma fração.
@@ -1154,9 +1154,45 @@ acaso; somado, o híbrido passa de p = 0,05 por pouco, e o 0,039 depende de a so
 **Leitura.** A direção se repete nos três corpora: o híbrido não fica abaixo do lexical no total e o vetor sozinho piora o
 primeiro lugar. A grandeza no projeto real é pequena (4 ganhos e 2 perdas em 20, hit@5 de 0,35 para 0,45) e, ao contrário do que
 se via nas 42, aparecem perdas. A decisão segue sendo do dono; o que o dado mostra é que o benefício, se existir, é de uma
-a poucas perguntas em cada dez. Um ponto que a PoC não tocou: a busca lexical acerta só 35 % neste projeto, e
-não se sabe se a causa é do corpus (nomes de arquivo, Markdown de regras e de estado, perguntas em português sobre código em
-inglês) ou de algo corrigível sem vetor; investigar isso custa pouco perto do runtime.
+a poucas perguntas em cada dez. E a busca lexical acerta só 35 % neste projeto por causas que se conhecem agora e que um canal
+barato, sem vetor, corrige em parte (próxima seção).
+
+**Por que a busca lexical errou no projeto real (2026-12-06).** Análise pergunta a pergunta das 13 falhas, com o rank de cada
+arquivo esperado em cada canal (lexical, símbolos, fundido). Os experimentos rodaram fora do repositório, só do lado da consulta
+(o índice e o produto não mudaram), e foram desenhados **depois** de ver estas 20 perguntas: servem para dizer onde está o erro,
+não como medida de generalização.
+
+- *8 das 13: o arquivo está no índice e a busca o acha, mas o ranking o enterra* (posição 13 a 44 entre os 50 candidatos). Duas
+  causas se somam. (1) Nas perguntas de impacto no molde "se eu mudar X, o que quebra?", a classe X aparece em primeiro, mas quem a
+  usa e os testes dela ficam nas posições 25 a 73 do canal lexical: as palavras genéricas da pergunta ("mudar", "quebra") entram na
+  consulta com o mesmo peso do nome da classe, que é o único termo raro. (2) Nas perguntas de estrutura, a pergunta está em
+  português e o código em inglês, e o glossário pt-en (escrito para o Spock) não tem as palavras deste projeto (taxa, fila,
+  atrasado, consumidor, exceção) e traz uma tradução errada para ele ("pedido" vira `request` e `goal`, e o projeto fala de
+  pedido de venda, `order`).
+- *5 das 13: o arquivo não aparece nem nos 50 candidatos*, todas em Markdown de regras, de estado e de desenho (convenção,
+  decisão, histórico). Nelas o arquivo esperado repete 1 a 4 dos 6 a 9 termos da pergunta (um deles, 1 de 7: responde sem usar as
+  palavras da pergunta). Nenhum canal as resolveu: o vetor acha 0 de 5 convenção e 0 de 2 decisão, e o híbrido também.
+- *Documentos de entrada tomam o topo.* `README.md` e o runbook ocupam 35 dos 100 lugares do top 5. Rebaixar os `README.md` depois
+  da busca só sobe o MRR de 0,164 para 0,179, sem mudar nenhum acerto: é um fator, não o principal.
+- *Um defeito pequeno, sem efeito aqui.* `query_terms` mantém uma palavra curta com inicial maiúscula como se fosse sigla, e a
+  primeira palavra da frase ("Se", "Em") entra na consulta. Tirá-la mexe numa pergunta para cima e outra para baixo.
+
+| Variante, só lexical (projeto real, 20 perguntas) | Recall@5 | hit@5 | MRR | nas 42 de antes: Recall@5 / hit@5 / MRR |
+| --- | ---: | ---: | ---: | --- |
+| Como hoje | 0,267 | 0,35 | 0,164 | 0,585 / 0,79 / 0,592 |
+| Canal de menção: a pergunta inteira mais só os nomes de código dela, fundidos por RRF | 0,367 | 0,45 | 0,206 | 0,603 / 0,83 / 0,606 |
+| Só os nomes de código quando há algum (descarta as outras palavras) | 0,350 | 0,45 | 0,214 | 0,627 / 0,86 / 0,612 |
+| Glossário com as palavras deste projeto (teto: foi escrito a partir destas perguntas) | 0,367 | 0,45 | 0,249 | não se aplica |
+| Todas as anteriores somadas (teto) | 0,425 | 0,50 | 0,285 | não medido |
+| Híbrido com vetor (medido antes) | 0,325 | 0,45 | 0,191 | 0,748 / 0,93 / 0,692 |
+
+Leitura. O canal de menção não piora nenhuma das 42 de antes (o Spock não muda; o Shop sobe) e leva o lexical, no projeto
+real, ao nível do híbrido em hit@5 e acima dele em Recall@5, sem modelo, sem download e sem índice novo. É a variante com
+desenho defensável: nomear uma classe na pergunta é pedir quem a menciona, e o canal soma a esse pedido sem jogar fora as outras
+palavras. Ele não resolve as 5 perguntas de Markdown, e nas 42 o híbrido com vetor segue acima (0,748 contra 0,603 de
+Recall@5). **Não foi medido**: o canal de menção junto com o vetor (precisaria embutir de novo, 22 minutos), o efeito num
+projeto que não viu o desenho da variante, e o custo no produto (uma segunda consulta ao FTS nas perguntas com nome de código).
+O glossário do projeto real é um teto, não uma proposta: um glossário por projeto é uma escolha de produto que não foi feita.
 
 **O que falta para decidir.** A decisão é do dono e hoje tem os três corpora. Ficaram de fora de propósito, e não foram medidos: o
 peso do RRF, o texto embutido (só o corpo; `--passage path` embute o caminho junto), a expansão da pergunta para o vetor e o fp32 no
