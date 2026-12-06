@@ -19,6 +19,8 @@ export interface BrainSceneModel {
   positions: ReadonlyMap<string, Position>;
   /** Os nós que a busca e os filtros deixam ver; o resto aparece esmaecido. */
   visible: ReadonlySet<string>;
+  /** Esmaecidos mas inteiros: continuam no mapa e podem ser escolhidos (o período do mapa); `visible` é o que some do alcance. */
+  faded?: ReadonlySet<string>;
   selectedId: string | null;
   /** Saltos até o selecionado (vira profundidade); nulo sem seleção. */
   depths: ReadonlyMap<string, number> | null;

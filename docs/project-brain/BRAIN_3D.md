@@ -833,7 +833,46 @@ tem conhecimento, decisão nem Harness registrados: os marcos só foram exercita
 gráfico usava só 40% da largura, deixando as barras desalinhadas dos meses da escala; agora cada mês ocupa uma fatia da largura inteira, e
 os marcos usam posição em porcentagem para continuarem círculos.
 
-Fica para a 6c-3: o filtro por período no mapa, o esmaecimento, o contador e "Ver no mapa", com a conferência no aplicativo real.
+**Estado da 6c-3 (feita em 2026-12-06, período no mapa).** Domínio `brain-activity.ts` (`activityScope`, `periodText`), o controle
+"Só módulos com commit no período" nos filtros e "Ver no mapa" na Evolução. O que saiu diferente do desenho:
+
+- **Não é um filtro de `applyFilters`.** Um nó fora de `visible` fica esmaecido e **não se escolhe** no desenho (o `pick` do canvas só
+  considera `visible`), e o aceite pede módulo sem commit ainda selecionável. Por isso o período é outro conjunto, `faded`, que o desenho
+  recebe ao lado de `visible`: esmaece (30% de opacidade, contra 14% de quem os filtros escondem), tira o rótulo e as ligações do módulo
+  (a ligação que toca o item escolhido continua), mas o nó segue no mapa e se escolhe por clique, lista ou tabela. O grafo e o resultado de
+  `applyFilters` não mudam; um teste confere isso.
+- **O esmaecimento vale para módulos e para os arquivos deles.** Conhecimento, decisões, Harness e fontes externas não têm commit e ficam
+  como estão. Na lista, o módulo esmaecido diz "sem commit no período" (e o leitor de tela lê o mesmo, também nos arquivos).
+- **O contador diz** "N de M módulos tiveram commit <período>". M é o número de módulos do mapa, não o de itens; a frase vai na mesma
+  linha de status do contador dos filtros, que continua contando itens e não muda com o período.
+- **"Só contam os commits que tocaram arquivos do índice."** A série do motor guarda o módulo do arquivo no índice, então um módulo cujos
+  arquivos não estão indexados (ou que o motor só conhece pelo README) aparece sem commit mesmo que o git tenha commits na pasta. A frase
+  está no contador, e é a razão de um caso real abaixo.
+- **Série cortada.** O motor traz os 40 módulos de mais commits (`modulesCut`). Com corte, o módulo que a série não lista pode ter commit,
+  então **não** é esmaecido e entra numa nota ("N módulos ficaram fora da série ... e não foram esmaecidos"). Sem série lida (sem índice,
+  inteligência desligada, sem commits com data) o controle some, em vez de esmaecer tudo.
+- **O período do mapa é o seu próprio**, escolhido nos filtros (de mês, até mês, com os meses da série) e removível por chip
+  ("Com commit desde nov/2026") ou por "Limpar busca e filtros". "Ver no mapa" na Evolução copia o período que ela mostra, liga o esmaecimento
+  e troca para o mapa; só aparece com o desenho disponível e com commits para destacar.
+
+Testes: `brain-activity.test.ts` (esmaece o módulo sem commit e os arquivos dele, mês sem commit esmaece todos, período aberto de um lado,
+sem série não esmaece, série cortada, o grafo e `applyFilters` intactos, período por extenso), `brain-canvas.test.tsx` (`faded` vai à cena
+sem sair de `visible`), `brain-evolution.test.tsx` ("Ver no mapa") e três casos em `brain-explorer.test.tsx` (chip, contador "2 de 4
+módulos", módulo esmaecido segue escolhível, "Limpar" desfaz, sem série o controle não existe).
+
+**Conferência no aplicativo real (projeto pessoal, pasta de dados isolada, só leitura no projeto).** Evolução com início em nov/2026 e "Ver
+no mapa": "17 de 21 módulos tiveram commit desde nov/2026"; no desenho, quatro módulos esmaecidos (`native`, `src/store`, `server` e
+`src/styles`), o chip no lugar e a lista dizendo "sem commit no período" nos mesmos quatro. Conferido com `git log --no-merges --since`
+em UTC: `native`, `src/store` e `server` não têm commit desde 1º de novembro (últimos em 27/10, 17/08 e 21/05). `src/styles` tem 10
+commits no git, em arquivos CSS que o índice não tem; o único arquivo do módulo no índice (o README) não muda desde agosto, então o mapa
+está certo no que diz ("só contam os commits que tocaram arquivos do índice") e o aviso passou a estar no contador. Clique no desenho em
+um módulo esmaecido (`server`) o seleciona e abre o painel; o painel de `src/styles` diz "2 commits tocaram aqui" (janela inteira do
+índice), enquanto o período diz zero. Os módulos ativos (`.mariliz`, `.agents`, `.codex`, `.cursor`, `.claude`) têm commits no git desde
+novembro, como o mapa mostra.
+
+Achado de ambiente, não de produto: o aplicativo em desenvolvimento reiniciou o motor quando a `master` foi mesclada (arquivos do host
+mudaram), e a inteligência local só volta a ser ligada por uma atualização que precise do índice; até lá o mapa responde
+"inteligência local não está ligada". Foi preciso apagar o `refresh.json` da pasta isolada para a atualização ligá-la de novo.
 
 #### 8.7.5 Ordem sugerida
 

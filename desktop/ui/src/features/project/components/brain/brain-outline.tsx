@@ -19,11 +19,15 @@ interface OutlineProps extends OutlineActions {
   narrowed: boolean;
   /** Os módulos cujos arquivos estão sendo lidos. */
   opening: ReadonlySet<string>;
+  /** Sem commit no período do mapa: seguem na lista, ditos como tal. */
+  faded?: ReadonlySet<string> | null;
 }
 
 const GROUPS: readonly BrainCategory[] = BRAIN_CATEGORIES.filter(
   (category) => category !== 'project' && category !== 'file'
 );
+
+const QUIET = 'Sem commit no período escolhido.';
 
 const moduleIdOf = (node: BrainNode) => node.id.slice('module:'.length);
 
@@ -38,17 +42,32 @@ function marker(node: BrainNode): Pick<TreeNode, 'marker' | 'srDetail'> {
  * prefere menos movimento e para a máquina sem aceleração gráfica, e faz tudo o que o mapa faz: buscar, filtrar, abrir e
  * recolher módulo, selecionar e ver o painel.
  */
-export function BrainOutline({ index, visible, selectedId, narrowed, opening, select, open, close }: OutlineProps) {
-  const leaf = (node: BrainNode): TreeNode => ({
-    id: node.id,
-    label: node.label,
-    detail: node.category === 'file' ? undefined : (node.detail ?? undefined),
-    title: node.category === 'file' ? (node.detail ?? undefined) : undefined,
-    mono: node.category === 'file',
-    selected: node.id === selectedId,
-    onActivate: () => select(node.id),
-    ...marker(node)
-  });
+export function BrainOutline({
+  index,
+  visible,
+  selectedId,
+  narrowed,
+  opening,
+  faded = null,
+  select,
+  open,
+  close
+}: OutlineProps) {
+  const leaf = (node: BrainNode): TreeNode => {
+    const quiet = faded?.has(node.id) ?? false;
+    const mark = marker(node);
+    return {
+      id: node.id,
+      label: node.label,
+      detail: node.category === 'file' ? undefined : (node.detail ?? undefined),
+      title: node.category === 'file' ? (node.detail ?? undefined) : undefined,
+      mono: node.category === 'file',
+      selected: node.id === selectedId,
+      onActivate: () => select(node.id),
+      ...mark,
+      srDetail: quiet ? [mark.srDetail, QUIET].filter(Boolean).join(' ') : mark.srDetail
+    };
+  };
 
   const moduleNode = (node: BrainNode): TreeNode => {
     const files = (index.children.get(node.id) ?? []).filter((child) => visible.has(child.id));
@@ -58,7 +77,11 @@ export function BrainOutline({ index, visible, selectedId, narrowed, opening, se
     const id = moduleIdOf(node);
     return {
       ...leaf(node),
-      detail: opening.has(node.id) ? 'abrindo…' : (node.detail ?? undefined),
+      detail: opening.has(node.id)
+        ? 'abrindo…'
+        : faded?.has(node.id)
+          ? [node.detail, 'sem commit no período'].filter(Boolean).join(' · ')
+          : (node.detail ?? undefined),
       lazy: !loaded && (details?.members ?? 0) > 0,
       defaultOpen: narrowed && files.length > 0,
       groupLabel: `Arquivos de ${node.label}`,

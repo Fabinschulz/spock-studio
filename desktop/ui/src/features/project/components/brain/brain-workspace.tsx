@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import { buildBrainGraph, type MapOverview } from '../../domain/brain/brain-adapter';
 import { contentNodeIds, contentOutsideMap, locateHits, type LocatedHit } from '../../domain/brain/brain-content';
+import { activityScope } from '../../domain/brain/brain-activity';
 import { applyFilters, NO_FILTERS, isFiltering, type BrainFilters } from '../../domain/brain/brain-filters';
 import { indexGraph } from '../../domain/brain/brain-graph';
 import { inspectorShown, modeAfterSelect, type InspectorMode } from '../../domain/brain/brain-inspector';
@@ -16,6 +17,7 @@ import {
   buildEvolution,
   coverageNotes,
   milestonesOf,
+  monthsBetween,
   WHOLE_PERIOD,
   type Period
 } from '../../domain/brain/brain-series';
@@ -111,6 +113,8 @@ export function BrainWorkspace({
   const [view, setView] = useState<ViewKind>(() => (canDraw && !reducedMotion ? 'map' : 'list'));
   const [drawNote, setDrawNote] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>(WHOLE_PERIOD);
+  // O período do mapa é só um realce: esmaece módulos sem commit, nunca esconde nem altera o grafo.
+  const [activityPeriod, setActivityPeriod] = useState<Period | null>(null);
 
   const graph = useMemo(
     () =>
@@ -147,6 +151,15 @@ export function BrainWorkspace({
   const result = useMemo(
     () => applyFilters(index, filters, selected?.id ?? null, hits),
     [index, filters, selected, hits]
+  );
+  const series = context?.series ?? null;
+  const activity = useMemo(
+    () => (activityPeriod === null ? null : activityScope(index, series, activityPeriod)),
+    [index, series, activityPeriod]
+  );
+  const seriesMonths = useMemo(
+    () => (series?.state === 'read' && series.from && series.to ? monthsBetween(series.from, series.to) : []),
+    [series]
   );
   const rows = useMemo(() => (view === 'table' ? brainRows(index, result.matching) : []), [view, index, result]);
   const milestones = useMemo(
@@ -193,6 +206,11 @@ export function BrainWorkspace({
     },
     [select]
   );
+
+  const viewPeriodInMap = () => {
+    setActivityPeriod(period);
+    setView('map');
+  };
 
   const showNode = (id: string) => {
     if (view === 'map') viewInMap(id);
@@ -371,6 +389,7 @@ export function BrainWorkspace({
         matching={result.matching.size}
         total={result.total}
         trailing={viewSwitch}
+        activity={{ period: activityPeriod, onPeriod: setActivityPeriod, months: seriesMonths, scope: activity }}
         content={{
           enabled: inContent,
           onToggle: () => setInContent(!inContent),
@@ -383,6 +402,7 @@ export function BrainWorkspace({
             <BrainCanvas
               index={index}
               visible={result.visible}
+              faded={activity?.faded ?? null}
               selectedId={selected?.id ?? null}
               onSelect={select}
               onActivate={activate}
@@ -423,6 +443,7 @@ export function BrainWorkspace({
                       selected?.id.startsWith(MODULE_PREFIX) ? selected.id.slice(MODULE_PREFIX.length) : null
                     }
                     onSelectModule={(id) => select(nodeIds.module(id))}
+                    onViewInMap={canDraw ? viewPeriodInMap : undefined}
                   />
                 )
               )
@@ -431,6 +452,7 @@ export function BrainWorkspace({
                   <BrainOutline
                     index={index}
                     visible={result.visible}
+                    faded={activity?.faded ?? null}
                     selectedId={selected?.id ?? null}
                     narrowed={isFiltering(filters) || hits !== null}
                     opening={new Set([...sources.opening].map((id) => `${MODULE_PREFIX}${id}`))}

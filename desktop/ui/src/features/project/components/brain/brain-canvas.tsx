@@ -22,6 +22,8 @@ import styles from './brain.module.scss';
 interface CanvasProps {
   index: BrainIndex;
   visible: ReadonlySet<string>;
+  /** Os nós sem commit no período: esmaecidos, mas ainda escolhíveis. Nulo sem período. */
+  faded?: ReadonlySet<string> | null;
   selectedId: string | null;
   onSelect: (id: string) => void;
   /** Duplo clique num item do desenho. */
@@ -208,6 +210,7 @@ function Legend({
 export function BrainCanvas({
   index,
   visible,
+  faded = null,
   selectedId,
   onSelect,
   onActivate,
@@ -261,8 +264,9 @@ export function BrainCanvas({
   }, [reducedMotion]);
 
   useEffect(() => {
-    if (renderer && positions) renderer.setScene({ graph: index.graph, positions, visible, selectedId, depths });
-  }, [renderer, positions, index, visible, selectedId, depths]);
+    if (renderer && positions)
+      renderer.setScene({ graph: index.graph, positions, visible, faded: faded ?? undefined, selectedId, depths });
+  }, [renderer, positions, index, visible, faded, selectedId, depths]);
 
   useEffect(() => {
     renderer?.setAutoRotate(rotating);

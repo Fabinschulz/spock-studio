@@ -22,6 +22,7 @@ const VIEW = {
   clickTolerancePx: 4,
   /** Quanto do que os filtros escondem ainda aparece, como sombra. */
   dimmed: 0.14,
+  faded: 0.3,
   /** Daqui para cima de aproximação os arquivos ganham rótulo. */
   labelZoom: 2.6,
   maxLabels: 40,
@@ -198,6 +199,8 @@ export const createCanvasRenderer: CreateBrainRenderer = (options: BrainRenderer
         continue;
       const linked =
         model.selectedId !== null && (edge.source === model.selectedId || edge.target === model.selectedId);
+      // Uma ligação com ponta esmaecida só aparece quando toca o item escolhido: o resto polui o que o período destacou.
+      if (!linked && (model.faded?.has(edge.source) || model.faded?.has(edge.target))) continue;
       const group = groupOf(edge, linked);
       const list = edges.get(group) ?? [];
       list.push([from, to]);
@@ -363,7 +366,10 @@ export const createCanvasRenderer: CreateBrainRenderer = (options: BrainRenderer
       const scale = scaleOf(node.id, chosen);
       animating ||= scale.moving;
       const radius = pixelRadius(target, index, p) * scale.value * (0.25 + 0.75 * k);
-      const alpha = depthFade(p) * focusOf(model, node.id) * (model.visible.has(node.id) ? 1 : VIEW.dimmed);
+      const alpha =
+        depthFade(p) *
+        focusOf(model, node.id) *
+        (model.visible.has(node.id) ? (model.faded?.has(node.id) ? VIEW.faded : 1) : VIEW.dimmed);
       drawNode(
         p.x,
         p.y,
@@ -398,7 +404,14 @@ export const createCanvasRenderer: CreateBrainRenderer = (options: BrainRenderer
     // Depois, do mais perto para o mais longe: o projeto e os módulos sempre, os arquivos só de perto.
     for (let i = order.length - 1; showLabels && i >= 0 && labels < VIEW.maxLabels; i -= 1) {
       const item = order[i];
-      if (!item || item.node.id === hovered || item.node.id === selected || !model.visible.has(item.node.id)) continue;
+      if (
+        !item ||
+        item.node.id === hovered ||
+        item.node.id === selected ||
+        !model.visible.has(item.node.id) ||
+        model.faded?.has(item.node.id)
+      )
+        continue;
       const near =
         item.node.category === 'file'
           ? item.p.f >= VIEW.labelZoom
