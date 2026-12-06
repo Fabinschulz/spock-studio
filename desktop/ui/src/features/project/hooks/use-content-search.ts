@@ -6,6 +6,8 @@ import { searchKnowledge } from '../service/project-api';
 
 /** O texto mínimo para ir ao motor: duas letras casam com o projeto inteiro. */
 export const CONTENT_MIN_LENGTH = 3;
+/** O teto de trechos que o motor devolve (o `SEARCH_MAX_LIMIT` da busca do índice): não há página seguinte, só um texto mais específico. */
+export const CONTENT_HIT_LIMIT = 10;
 const DEBOUNCE_MS = 400;
 
 export type ContentSearchState =

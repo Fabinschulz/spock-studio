@@ -338,6 +338,20 @@
   &:focus-visible {
     @include focus-ring(2px);
   }
+
+  // No mapa estreito o painel nasce recolhido: a aba fica sobre o palco, no canto, em vez de ir para depois dele, fora da vista.
+  @container (max-width: 57.99rem) {
+    .dock[data-view='map'] > & {
+      position: absolute;
+      z-index: 3;
+      right: var(--space-3);
+      bottom: var(--space-3);
+      max-width: calc(50% - var(--space-4));
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
 }
 
 .outline,

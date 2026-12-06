@@ -101,6 +101,11 @@ describe('Mapa do projeto · exploração', () => {
     expect(within(indicators).getByText('Relações mapeadas')).toBeVisible();
     expect(screen.getByText(/lacunas? declaradas?/)).toBeVisible();
     expect(screen.getByText(/nenhum extrator liga arquivos dessa linguagem/)).toBeVisible();
+    // Dito uma vez só: o resumo do mapa não repete relações nem o que o mapa não liga.
+    expect(screen.getAllByText('Relações mapeadas')).toHaveLength(1);
+    expect(screen.queryByText('Relações entre arquivos')).toBeNull();
+    expect(screen.queryByText(/O mapa não liga arquivos de/)).toBeNull();
+    expect(screen.getByText('Commits lidos')).toBeVisible();
   });
 
   it('lista os módulos do mapa sem pedir os arquivos de nenhum', async () => {
@@ -176,6 +181,46 @@ describe('Mapa do projeto · exploração', () => {
 
     await user.click(hit);
     expect(await screen.findByRole('region', { name: 'Detalhe de Fechamento.cs' })).toBeVisible();
+  });
+
+  it('com o trecho num módulo fechado, o contador diz que não há item desenhado e que o trecho está fora', async () => {
+    const { user } = await openMap();
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar no mapa do projeto' }), 'romaneio');
+    await user.click(screen.getByRole('button', { name: 'No conteúdo' }));
+    const hit = await screen.findByRole('button', { name: /src\/Loja\/Pedidos\/Fechamento\.cs/ });
+    expect(hit).toHaveTextContent('abre o módulo para ver');
+
+    const counter = screen.getByText(/itens passam de \d+\./);
+    expect(counter).toHaveTextContent(/^0 itens passam de \d+\./);
+    expect(counter).toHaveTextContent(
+      'a busca no conteúdo achou 1 trecho em arquivos que ainda não são itens do mapa (módulo fechado ou fora do recorte)'
+    );
+  });
+
+  it('com o trecho já no mapa, o contador não fala de conteúdo fora dele', async () => {
+    const { user } = await openMap();
+    await openLoja(user);
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar no mapa do projeto' }), 'romaneio');
+    await user.click(screen.getByRole('button', { name: 'No conteúdo' }));
+    await screen.findByRole('button', { name: /src\/Loja\/Pedidos\/Fechamento\.cs/ });
+    expect(screen.queryByText(/a busca no conteúdo achou/)).toBeNull();
+    expect(screen.getByText('1 trecho de arquivo com esse texto.')).toBeVisible();
+  });
+
+  it('com dez trechos, a lista diz que são os melhores e que um texto mais específico mostra outros', async () => {
+    const hits = Array.from({ length: 10 }, (_, line) => ({
+      path: 'src/Loja/Pedidos/Fechamento.cs',
+      startLine: line + 1,
+      heading: `Trecho ${line + 1}`,
+      stale: false
+    }));
+    const { user } = await openMap([], { ...searchFixture, found: 10, hits });
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar no mapa do projeto' }), 'romaneio');
+    await user.click(screen.getByRole('button', { name: 'No conteúdo' }));
+
+    expect(
+      await screen.findByText(/Mostrando os 10 melhores trechos.*Um texto mais específico mostra outros/)
+    ).toBeVisible();
   });
 
   it('com menos de três letras a busca no conteúdo espera, e sem inteligência local ela avisa e mantém a busca por nome', async () => {
@@ -266,6 +311,8 @@ describe('Mapa do projeto · exploração', () => {
     expect(screen.queryByRole('region', { name: 'Detalhe de Fechamento.cs' })).toBeNull();
     await user.click(screen.getByRole('button', { name: /Mostrar o painel de Fechamento.cs/ }));
     expect(screen.getByRole('region', { name: 'Detalhe de Fechamento.cs' })).toBeVisible();
+    // A aba que tinha o foco some ao abrir: o foco vai para o painel, não para o início da página.
+    expect(screen.getByRole('complementary', { name: 'Painel do item escolhido' })).toHaveFocus();
 
     await user.keyboard('/');
     expect(screen.getByRole('searchbox', { name: 'Buscar no mapa do projeto' })).toHaveFocus();

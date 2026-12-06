@@ -2,7 +2,6 @@ import type { EngineClient } from '@/shared/api';
 import { DetailsDrawer, InlineNotice, PageSection, ResourceView, StatusChip, SurfaceCard } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { KnowledgeExternalSource, KnowledgeMap, KnowledgeMemory, ProjectKnowledge } from '@/shared/schema';
-import { formatEngineDate } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -161,10 +160,9 @@ export function MapPanel({ index, client, projectId, projectName, onOpenArea }: 
           loading="Lendo o mapa do projeto…"
           fallbackError="Não foi possível ler o mapa do projeto."
         >
-          {(value) => (
-            <>
-              <StructureMap value={value} />
-              {value.state === 'read' ? (
+          {(value) =>
+            value.state === 'read' ? (
+              <>
                 <BrainExplorer
                   client={client}
                   projectId={projectId}
@@ -173,9 +171,12 @@ export function MapPanel({ index, client, projectId, projectName, onOpenArea }: 
                   map={value}
                   onOpenArea={onOpenArea}
                 />
-              ) : null}
-            </>
-          )}
+                <MapHistory value={value} />
+              </>
+            ) : (
+              <MapNotRead state={value.state} />
+            )
+          }
         </ResourceView>
       )}
     </IndexPanel>
@@ -288,28 +289,27 @@ function IncludedFiles({ files, allowed }: { files: ProjectKnowledge['files']; a
   );
 }
 
-function StructureMap({ value }: { value: KnowledgeMap }) {
-  if (value.state !== 'read') {
-    return (
-      <KnowledgeBlock>
-        <p className={styles.meta}>
-          {value.state === 'unavailable'
-            ? 'A inteligência local não está ligada, então o mapa não foi consultado. Ele aparece depois de "Atualizar agora".'
-            : 'O projeto ainda não tem índice, então não há mapa. "Atualizar agora" monta o índice e o mapa.'}
-        </p>
-      </KnowledgeBlock>
-    );
-  }
-  const relations = value.relations.imports + value.relations.uses + value.relations.tests;
-  const { history } = value;
+function MapNotRead({ state }: { state: KnowledgeMap['state'] }) {
   return (
     <KnowledgeBlock>
-      <ul className={styles.metrics} aria-label="Resumo do mapa">
-        <MetricCard
-          label="Relações entre arquivos"
-          value={relations}
-          hint={`${value.relations.imports} importam · ${value.relations.uses} usam · ${value.relations.tests} testes`}
-        />
+      <p className={styles.meta}>
+        {state === 'unavailable'
+          ? 'A inteligência local não está ligada, então o mapa não foi consultado. Ele aparece depois de "Atualizar agora".'
+          : 'O projeto ainda não tem índice, então não há mapa. "Atualizar agora" monta o índice e o mapa.'}
+      </p>
+    </KnowledgeBlock>
+  );
+}
+
+/**
+ * O que o Brain acima não mostra: o histórico do git e as âncoras do Spock. As relações, a última leitura e as lacunas do mapa (o que
+ * o mapa não liga, os dependentes cortados) já estão nos indicadores do Brain, então não se repetem aqui.
+ */
+function MapHistory({ value }: { value: KnowledgeMap }) {
+  const { history } = value;
+  return (
+    <KnowledgeBlock title="Histórico e âncoras">
+      <ul className={styles.metrics} aria-label="Histórico e âncoras do mapa">
         <MetricCard
           label="Commits lidos"
           value={history.commits}
@@ -327,25 +327,10 @@ function StructureMap({ value }: { value: KnowledgeMap }) {
         />
       </ul>
       <p className={styles.meta}>
-        {history.readAt === null
-          ? 'O histórico do git ainda não foi lido por esta máquina.'
-          : `Última leitura do histórico: ${formatEngineDate(history.readAt)}.`}{' '}
         {count(history.touches, 'arquivo tocado', 'arquivos tocados')} nos commits ·{' '}
         {count(value.links.changes, 'arquivo ligado a pull request', 'arquivos ligados a pull requests')} ·{' '}
         {count(value.links.violates, 'arquivo com violação de arquitetura', 'arquivos com violação de arquitetura')}.
       </p>
-      {value.unmapped.length > 0 ? (
-        <p className={styles.warning}>
-          O mapa não liga arquivos de {value.unmapped.map((item) => `${item.language} (${item.files})`).join(', ')}:
-          para eles não há quem usa quem. Os arquivos continuam no índice e na busca.
-        </p>
-      ) : null}
-      {value.dependentsCut > 0 ? (
-        <p className={styles.warning}>
-          {count(value.dependentsCut, 'arquivo é usado', 'arquivos são usados')} por mais de {value.dependentsLimit}{' '}
-          outros: o índice mostra só os primeiros {value.dependentsLimit} dependentes de cada um.
-        </p>
-      ) : null}
     </KnowledgeBlock>
   );
 }
