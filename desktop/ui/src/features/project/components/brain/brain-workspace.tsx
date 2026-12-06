@@ -12,6 +12,13 @@ import { inspectorShown, modeAfterSelect, type InspectorMode } from '../../domai
 import { brainIndicators, brainSummary } from '../../domain/brain/brain-indicators';
 import { moduleToOpen, overCeiling, toggleCategory } from '../../domain/brain/brain-scene';
 import { searchBrain } from '../../domain/brain/brain-search';
+import {
+  buildEvolution,
+  coverageNotes,
+  milestonesOf,
+  WHOLE_PERIOD,
+  type Period
+} from '../../domain/brain/brain-series';
 import { brainRows } from '../../domain/brain/brain-table';
 import { BRAIN_CATEGORIES, nodeIds, type BrainCategory } from '../../domain/brain/brain-model';
 import type { KnowledgeAreaId } from '../../domain/knowledge-areas';
@@ -23,6 +30,7 @@ import type { BrainContext } from '../../service/brain-api';
 import styles from './brain.module.scss';
 import { BrainCanvas } from './brain-canvas';
 import { BrainContentHits } from './brain-content-hits';
+import { BrainEvolution } from './brain-evolution';
 import { BrainIndicatorsView } from './brain-indicators-view';
 import { BrainOutline } from './brain-outline';
 import { BrainPanel } from './brain-panel';
@@ -44,7 +52,7 @@ interface WorkspaceProps {
   indexToken: string;
 }
 
-type ViewKind = 'map' | 'list' | 'table';
+type ViewKind = 'map' | 'list' | 'table' | 'evolution';
 
 const MODULE_PREFIX = 'module:';
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
@@ -102,6 +110,7 @@ export function BrainWorkspace({
   const canDraw = useMemo(() => canvasSupported(), []);
   const [view, setView] = useState<ViewKind>(() => (canDraw && !reducedMotion ? 'map' : 'list'));
   const [drawNote, setDrawNote] = useState<string | null>(null);
+  const [period, setPeriod] = useState<Period>(WHOLE_PERIOD);
 
   const graph = useMemo(
     () =>
@@ -140,6 +149,31 @@ export function BrainWorkspace({
     [index, filters, selected, hits]
   );
   const rows = useMemo(() => (view === 'table' ? brainRows(index, result.matching) : []), [view, index, result]);
+  const milestones = useMemo(
+    () =>
+      milestonesOf({
+        registry: context?.registry ?? [],
+        shared: context?.shared ?? [],
+        decisions: context?.decisions ?? [],
+        revisions: context?.revisions ?? null
+      }),
+    [context]
+  );
+  const evolution = useMemo(
+    () =>
+      view === 'evolution'
+        ? buildEvolution({
+            series: context?.series ?? null,
+            milestones,
+            period,
+            // Os mesmos filtros do mapa: um módulo que ele esconde não entra, e a categoria vale para os marcos.
+            moduleAllowed: (id) => result.visible.has(nodeIds.module(id)),
+            categoryAllowed: filters.categories.size === 0 ? null : (category) => filters.categories.has(category),
+            labelOf: (id) => index.byId.get(nodeIds.module(id))?.label ?? id
+          })
+        : null,
+    [view, context, milestones, period, result, filters.categories, index]
+  );
   const { trim } = sources;
   const tooBig = overCeiling(graph.nodes.length, graph.edges.length);
   useEffect(() => {
@@ -292,6 +326,7 @@ export function BrainWorkspace({
       {canDraw ? <FilterChip label="Mapa" selected={view === 'map'} onClick={() => setView('map')} /> : null}
       <FilterChip label="Lista" selected={view === 'list'} onClick={() => setView('list')} />
       <FilterChip label="Tabela" selected={view === 'table'} onClick={() => setView('table')} />
+      <FilterChip label="Evolução" selected={view === 'evolution'} onClick={() => setView('evolution')} />
     </FilterChipRow>
   );
 
@@ -373,20 +408,38 @@ export function BrainWorkspace({
                 onViewInMap={canDraw ? viewInMap : undefined}
               />
             )
-          : dock(
-              <div className={styles.outline}>
-                <BrainOutline
-                  index={index}
-                  visible={result.visible}
-                  selectedId={selected?.id ?? null}
-                  narrowed={isFiltering(filters) || hits !== null}
-                  opening={new Set([...sources.opening].map((id) => `${MODULE_PREFIX}${id}`))}
-                  select={select}
-                  open={(id) => void sources.open(id)}
-                  close={sources.close}
-                />
-              </div>
-            )}
+          : view === 'evolution'
+            ? dock(
+                context === null || evolution === null ? (
+                  <p className={styles.counter}>Lendo os commits e os marcos do projeto…</p>
+                ) : (
+                  <BrainEvolution
+                    evolution={evolution}
+                    notes={coverageNotes(context.series)}
+                    period={period}
+                    onPeriod={setPeriod}
+                    selectable={(id) => index.byId.has(nodeIds.module(id))}
+                    selectedModuleId={
+                      selected?.id.startsWith(MODULE_PREFIX) ? selected.id.slice(MODULE_PREFIX.length) : null
+                    }
+                    onSelectModule={(id) => select(nodeIds.module(id))}
+                  />
+                )
+              )
+            : dock(
+                <div className={styles.outline}>
+                  <BrainOutline
+                    index={index}
+                    visible={result.visible}
+                    selectedId={selected?.id ?? null}
+                    narrowed={isFiltering(filters) || hits !== null}
+                    opening={new Set([...sources.opening].map((id) => `${MODULE_PREFIX}${id}`))}
+                    select={select}
+                    open={(id) => void sources.open(id)}
+                    close={sources.close}
+                  />
+                </div>
+              )}
     </div>
   );
 }
