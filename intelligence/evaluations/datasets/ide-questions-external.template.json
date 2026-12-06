@@ -1,0 +1,16 @@
+{
+  "schema": "rag.ide-questions.external.v1",
+  "description": "Modelo para o dataset de um projeto real. Copie este arquivo para uma pasta fora do repositório, troque project e cases e rode: python intelligence/evaluations/ide_questions_external.py MEU.json --root PASTA_DO_PROJETO. Os dois exemplos valem para a pasta datasets/ide-project/files (o projeto sintético), para o modelo poder ser conferido de ponta a ponta.",
+  "project": {"name": "shop-exemplo", "stacks": ["dotnet", "react"]},
+  "cases": [
+    {"id": "exemplo-reserva-de-estoque", "type": "structure",
+     "question": "Onde o sistema impede vender mais do que há em estoque?",
+     "expect": ["src/Inventory/StockReservation.cs"]},
+    {"id": "exemplo-quem-usa-a-chave-de-idempotencia", "type": "impact",
+     "question": "Se eu mudar o IdempotencyStore, o que pode quebrar?",
+     "expect": ["src/Payments/PaymentService.cs", "tests/Payments/PaymentServiceTests.cs"],
+     "reject": ["README.md"],
+     "focus": "src/Payments/IdempotencyStore.cs",
+     "note": "Campos opcionais: reject lista o que não pode aparecer no topo (um arquivo que só fala do assunto, sem depender dele); focus é o arquivo aberto na IDE quando a pergunta foi feita; note é texto livre para quem lê o dataset."}
+  ]
+}
