@@ -1,27 +1,27 @@
 {
-  "gerado_em": "2026-12-05",
-  "total": 1072,
+  "gerado_em": "2026-12-06",
+  "total": 1078,
   "por_ecossistema": {
     "GitHub Actions": 1,
     "asset": 3,
     "binário": 8,
     "cargo": 442,
     "externo": 6,
-    "npm": 467,
+    "npm": 473,
     "nuget": 97,
     "pypi": 43,
     "registro Terraform/OpenTofu": 1,
     "serviço": 2,
     "sistema operacional": 2
   },
-  "diretas": 117,
-  "transitivas": 955,
-  "distribuidos": 592,
+  "diretas": 118,
+  "transitivas": 960,
+  "distribuidos": 598,
   "distribuidos_por_ecossistema": {
     "asset": 3,
     "binário": 6,
     "cargo": 337,
-    "npm": 129,
+    "npm": 135,
     "nuget": 76,
     "pypi": 41
   },
@@ -30,23 +30,23 @@
   "desenvolvimento_build": 467,
   "nao_instalados": 1,
   "risco": {
-    "BAIXO": 1053,
+    "BAIXO": 1059,
     "PENDENTE": 3,
     "MÉDIO": 12,
     "ALTO": 4
   },
   "risco_distribuidos": {
-    "BAIXO": 581,
+    "BAIXO": 587,
     "PENDENTE": 1,
     "MÉDIO": 10
   },
   "licencas_distribuidos": {
-    "MIT": 495,
+    "MIT": 498,
     "Apache-2.0": 37,
     "BSD-3-Clause": 15,
     "Unicode-3.0": 15,
+    "ISC": 6,
     "MPL-2.0": 5,
-    "ISC": 3,
     "BSD-2-Clause": 3,
     "Python-2.0": 2,
     "NOASSERTION": 1,
@@ -68,13 +68,13 @@
     "PSF-2.0": 1
   },
   "licencas_declaradas_todos": {
-    "MIT": 599,
+    "MIT": 602,
     "MIT OR Apache-2.0": 199,
     "Apache-2.0": 67,
     "Apache-2.0 OR MIT": 63,
     "BSD-3-Clause": 18,
     "Unicode-3.0": 18,
-    "ISC": 14,
+    "ISC": 17,
     "Unlicense OR MIT": 10,
     "BSD-2-Clause": 10,
     "MPL-2.0": 9,
@@ -111,7 +111,7 @@
   "conferencia_arquivo": {
     "PENDENTE": 3,
     "CONFERIDO MANUALMENTE": 24,
-    "CONFERE": 938,
+    "CONFERE": 944,
     "SEM ARQUIVO": 24,
     "DIVERGE": 6,
     "TEXTO NÃO RECONHECIDO": 3,
@@ -119,7 +119,7 @@
   },
   "conferencia_distribuidos": {
     "CONFERIDO MANUALMENTE": 11,
-    "CONFERE": 515,
+    "CONFERE": 521,
     "SEM ARQUIVO": 7,
     "DIVERGE": 1,
     "TEXTO NÃO RECONHECIDO": 3,

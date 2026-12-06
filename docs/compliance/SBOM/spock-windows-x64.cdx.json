@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:2c1b5e6c-8047-4126-8027-cc17f2643936",
+  "serialNumber": "urn:uuid:13073638-475e-4e62-8d9a-006fd98e6a1f",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-05T17:27:53Z",
+    "timestamp": "2026-12-06T03:04:12Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -21801,6 +21801,384 @@
     },
     {
       "type": "library",
+      "bom-ref": "npm-d3-binarytree-1.0.2",
+      "name": "d3-binarytree",
+      "version": "1.0.2",
+      "purl": "pkg:npm/d3-binarytree@1.0.2",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "704954347fac1eef792f4e26f76a46ef7b763042572aef8678a50dd5326416cbbddc4e56f04f5273790710624a81e9c6be3d7d9baba94a7d84ba7bcc80c0f663"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/vasturiano/d3-binarytree"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/d3-binarytree@1.0.2/node_modules/d3-binarytree"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm-d3-dispatch-3.0.2",
+      "name": "d3-dispatch",
+      "version": "3.0.2",
+      "purl": "pkg:npm/d3-dispatch@3.0.2",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b00cc7e18e27b0ba3c792ab0e632a266df8b536c1998bfea4be3a4c501a38706b307f0fb4d8df847f40ad5eb217c6afb71910aca6299fc769e9bb9be96ef7c4a"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "ISC"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://d3js.org/d3-dispatch/"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "ISC"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/d3-dispatch@3.0.2/node_modules/d3-dispatch"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm-d3-force-3d-3.0.8",
+      "name": "d3-force-3d",
+      "version": "3.0.8",
+      "purl": "pkg:npm/d3-force-3d@3.0.8",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "37173a04903fc140abcc4ef5f6176267ee55897bee6efc374cf10328c4bc5ab6095c8f62809d37762962efc4caf18b4cb6dcd82761e15f947a6f3ead1fc90cb4"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/vasturiano/d3-force-3d"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "direta"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/d3-force-3d@3.0.8/node_modules/d3-force-3d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm-d3-octree-1.1.0",
+      "name": "d3-octree",
+      "version": "1.1.0",
+      "purl": "pkg:npm/d3-octree@1.1.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "17c80f96aa4ff87c113cc3bff2e3aee708c7d75d3eeaae1c809be0253eaf969cb704468320a95366b8072994a9fe2d489d1a557e1e29b98fe4bcbe8cc4af77d0"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/vasturiano/d3-octree"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "MIT"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/d3-octree@1.1.0/node_modules/d3-octree"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm-d3-quadtree-3.0.2",
+      "name": "d3-quadtree",
+      "version": "3.0.2",
+      "purl": "pkg:npm/d3-quadtree@3.0.2",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f4bbbd9aa24a45b224d1dea62838e9bcf51168f7701d52b90986dc75dd3fe2f060cf895dcffed320eb1ede434446c07218d7e5779f0a11ca39d3b033b495b24d"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "ISC"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://d3js.org/d3-quadtree/"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "ISC"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/d3-quadtree@3.0.2/node_modules/d3-quadtree"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "npm-d3-timer-3.0.2",
+      "name": "d3-timer",
+      "version": "3.0.2",
+      "purl": "pkg:npm/d3-timer@3.0.2",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d489756a58aba15484aebbf96ae951071018fbbf839daa0b21619dd42e92b014d60dea1b5a23ff57af6fc1bf2f4fa69b47590ac1a35ed75f7aa66690d5f2bdd0"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "ISC"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://d3js.org/d3-timer/"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "npm"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (bundle da interface)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "CONFERE"
+        },
+        {
+          "name": "spock:license-file-detected",
+          "value": "ISC"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "pnpm-lock.yaml | node_modules/.pnpm/d3-timer@3.0.2/node_modules/d3-timer"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "npm-debug-4.4.3",
       "name": "debug",
       "version": "4.4.3",
@@ -31959,6 +32337,7 @@
         "npm--xterm-addon-fit-0.11.0",
         "npm--xterm-xterm-6.0.0",
         "npm-clsx-2.1.1",
+        "npm-d3-force-3d-3.0.8",
         "npm-react-19.3.1",
         "npm-react-dom-19.3.1",
         "npm-react-hook-form-7.91.0",
@@ -34496,6 +34875,36 @@
     },
     {
       "ref": "npm-csstype-3.2.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "npm-d3-binarytree-1.0.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "npm-d3-dispatch-3.0.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "npm-d3-force-3d-3.0.8",
+      "dependsOn": [
+        "npm-d3-binarytree-1.0.2",
+        "npm-d3-dispatch-3.0.2",
+        "npm-d3-octree-1.1.0",
+        "npm-d3-quadtree-3.0.2",
+        "npm-d3-timer-3.0.2"
+      ]
+    },
+    {
+      "ref": "npm-d3-octree-1.1.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "npm-d3-quadtree-3.0.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "npm-d3-timer-3.0.2",
       "dependsOn": []
     },
     {
