@@ -20,7 +20,7 @@ modelo (``tokenizer.json`` e o ``.onnx``) ficam numa pasta indicada por ``--mode
 Uso::
 
     python intelligence/evaluations/ide_questions_vector.py --model-dir PASTA [--projects shop,spock] [--spock-root PASTA]
-        [--methods lexical,vector,hybrid] [--model-file model.onnx] [--passage body|path] [--no-expand] [--json] [--output ARQUIVO]
+        [--methods lexical,vector,hybrid] [--model-file model.onnx] [--passage body|path] [--no-expand] [--no-mention] [--json] [--output ARQUIVO]
     python intelligence/evaluations/ide_questions_vector.py --external MEU.json --root PASTA_DO_PROJETO --model-dir PASTA
 """
 
@@ -297,7 +297,7 @@ def external_corpus(document: dict, root: Path) -> Corpus:
 
 def evaluate(
     corpus: Corpus, embedder: Any | None, methods: Sequence[str], *, passage: str = "body", expand_query: bool = True,
-    log: Callable[[str], None] = lambda message: None,
+    mention: bool = True, log: Callable[[str], None] = lambda message: None,
 ) -> dict[str, Any]:
     """Mede um projeto: ``{"rows": {método: [linhas de measure]}, "stats": {...}}``."""
     wants_vector = any(method in ("vector", "hybrid") for method in methods)
@@ -332,7 +332,7 @@ def evaluate(
         timing: dict[str, list[float]] = {"lexical": [], "embedQuery": [], "vectorSearch": [], "fusion": []}
         for case in corpus.cases:
             started = time.perf_counter()
-            lexical = retrieval.search(root, corpus.project_id, case["question"], CANDIDATES, corpus.technologies, expand_query=expand_query)
+            lexical = retrieval.search(root, corpus.project_id, case["question"], CANDIDATES, corpus.technologies, expand_query=expand_query, mention=mention)
             timing["lexical"].append(time.perf_counter() - started)
             lexical_ids = [hit["chunkId"] for hit in lexical]
             vector_ids: list[str] = []
@@ -405,19 +405,19 @@ def machine() -> dict[str, Any]:
 
 def run(
     corpora_list: Sequence[Corpus], embedder: Any | None, methods: Sequence[str], *, passage: str = "body", expand_query: bool = True,
-    log: Callable[[str], None] = lambda message: None,
+    mention: bool = True, log: Callable[[str], None] = lambda message: None,
 ) -> dict[str, Any]:
     all_rows: dict[str, list[dict]] = {method: [] for method in methods}
     stats = []
     for corpus in corpora_list:
         log(f"{corpus.name}: {len(corpus.cases)} perguntas")
-        measured = evaluate(corpus, embedder, methods, passage=passage, expand_query=expand_query, log=log)
+        measured = evaluate(corpus, embedder, methods, passage=passage, expand_query=expand_query, mention=mention, log=log)
         for method in methods:
             all_rows[method] += measured["rows"][method]
         stats.append(measured["stats"])
     report: dict[str, Any] = {
         "model": embedder.model if embedder is not None else None, "runtime": embedder.runtime if embedder is not None else None,
-        "passage": passage, "expandQuery": expand_query, "rrfK": RRF_K, "candidates": CANDIDATES, "machine": machine(),
+        "passage": passage, "expandQuery": expand_query, "mention": mention, "rrfK": RRF_K, "candidates": CANDIDATES, "machine": machine(),
         "peakMb": peak_memory_mb(), "projects": stats, "methods": {method: summarize_method(all_rows[method]) for method in methods},
     }
     if "lexical" in all_rows:
@@ -451,6 +451,7 @@ def _parse(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument("--passage", choices=PASSAGES, default="body", help="o que se embute do trecho: só o corpo ou o caminho e o corpo")
     parser.add_argument("--threads", type=int, help="threads do onnxruntime (padrão: o do runtime)")
     parser.add_argument("--no-expand", action="store_true", help="a busca lexical sem o glossário pt-en")
+    parser.add_argument("--no-mention", action="store_true", help="a busca lexical sem o canal de menção (as tabelas de antes de 2026-12-06)")
     parser.add_argument("--json", action="store_true", help="imprime o relatório completo em JSON")
     parser.add_argument("--output", type=Path, help="grava o relatório completo em JSON neste arquivo")
     return parser.parse_args(argv)
@@ -486,7 +487,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     def log(message: str) -> None:
         print(message, file=sys.stderr, flush=True)
 
-    report = run(selected, embedder, methods, passage=args.passage, expand_query=not args.no_expand, log=log)
+    report = run(selected, embedder, methods, passage=args.passage, expand_query=not args.no_expand, mention=not args.no_mention, log=log)
     report["peakMbStages"] = memory
     if args.output:
         args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
