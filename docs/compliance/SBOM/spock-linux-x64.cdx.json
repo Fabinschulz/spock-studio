@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:9be7b658-9a7e-4c24-b2e0-6c7c9af38955",
+  "serialNumber": "urn:uuid:bd144ff3-bc9a-4969-ac8e-ffe2063651c5",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-06T15:14:49Z",
+    "timestamp": "2026-12-06T15:55:49Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -31464,65 +31464,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-Microsoft.Identity.Client.Broker-4.84.2",
-      "name": "Microsoft.Identity.Client.Broker",
-      "version": "4.84.2",
-      "purl": "pkg:nuget/Microsoft.Identity.Client.Broker@4.84.2",
-      "scope": "required",
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "f76f3248b786cf5c6dbf2770aba87db6fed36f1aed0386736af2ca52a4498743d6e8119c109c2923c5bcbdfd8f9507587a61a6fe8c868ddcd8cdd63f23caffe0"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "MIT"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://github.com/AzureAD/microsoft-authentication-library-for-dotnet"
-        }
-      ],
-      "properties": [
-        {
-          "name": "spock:ecosystem",
-          "value": "nuget"
-        },
-        {
-          "name": "spock:environment",
-          "value": "execução"
-        },
-        {
-          "name": "spock:distribution",
-          "value": "incorporado (sidecar .NET single-file)"
-        },
-        {
-          "name": "spock:dependency",
-          "value": "transitiva"
-        },
-        {
-          "name": "spock:license-file-check",
-          "value": "SÓ EXPRESSÃO"
-        },
-        {
-          "name": "spock:risk",
-          "value": "BAIXO"
-        },
-        {
-          "name": "spock:obligations",
-          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
-        },
-        {
-          "name": "spock:evidence",
-          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identity.client.broker/4.84.2"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "nuget-Microsoft.Identity.Client.Extensions.Msal-4.83.1",
       "name": "Microsoft.Identity.Client.Extensions.Msal",
       "version": "4.83.1",
@@ -31577,67 +31518,6 @@
         {
           "name": "spock:evidence",
           "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identity.client.extensions.msal/4.83.1"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "nuget-Microsoft.Identity.Client.NativeInterop-0.20.6",
-      "name": "Microsoft.Identity.Client.NativeInterop",
-      "version": "0.20.6",
-      "purl": "pkg:nuget/Microsoft.Identity.Client.NativeInterop@0.20.6",
-      "scope": "required",
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "9e8c9f74c7d5c725a933ac540e6956ea052f679722db8cfb428cb5e49bf29d341f655e6f4c3d8d11db274f91b2e278158b081d229e62463472d748c029714083"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "name": "file-LICENSE"
-          }
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://office.visualstudio.com/_git/OneAuth"
-        }
-      ],
-      "properties": [
-        {
-          "name": "spock:ecosystem",
-          "value": "nuget"
-        },
-        {
-          "name": "spock:environment",
-          "value": "execução"
-        },
-        {
-          "name": "spock:distribution",
-          "value": "incorporado (sidecar .NET single-file)"
-        },
-        {
-          "name": "spock:dependency",
-          "value": "transitiva"
-        },
-        {
-          "name": "spock:license-file-check",
-          "value": "TEXTO NÃO RECONHECIDO"
-        },
-        {
-          "name": "spock:risk",
-          "value": "BAIXO"
-        },
-        {
-          "name": "spock:obligations",
-          "value": "verificar termos de LicenseRef-file-LICENSE"
-        },
-        {
-          "name": "spock:evidence",
-          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identity.client.nativeinterop/0.20.6"
         }
       ]
     },
@@ -39618,7 +39498,6 @@
         "nuget-Microsoft.Data.SqlClient.SNI.runtime-6.0.3",
         "nuget-Microsoft.Extensions.Caching.Memory-9.0.21",
         "nuget-Microsoft.Identity.Client-4.84.2",
-        "nuget-Microsoft.Identity.Client.Broker-4.84.2",
         "nuget-Microsoft.IdentityModel.JsonWebTokens-7.7.1",
         "nuget-Microsoft.IdentityModel.Protocols.OpenIdConnect-7.7.1",
         "nuget-Microsoft.SqlServer.Server-1.0.0",
@@ -39714,22 +39593,11 @@
       ]
     },
     {
-      "ref": "nuget-Microsoft.Identity.Client.Broker-4.84.2",
-      "dependsOn": [
-        "nuget-Microsoft.Identity.Client-4.84.2",
-        "nuget-Microsoft.Identity.Client.NativeInterop-0.20.6"
-      ]
-    },
-    {
       "ref": "nuget-Microsoft.Identity.Client.Extensions.Msal-4.83.1",
       "dependsOn": [
         "nuget-Microsoft.Identity.Client-4.84.2",
         "nuget-System.Security.Cryptography.ProtectedData-10.0.15"
       ]
-    },
-    {
-      "ref": "nuget-Microsoft.Identity.Client.NativeInterop-0.20.6",
-      "dependsOn": []
     },
     {
       "ref": "nuget-Microsoft.IdentityModel.Abstractions-8.14.0",

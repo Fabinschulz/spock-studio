@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Spock Studio 0.1.0 - Inventário consolidado (distribuído, sob demanda, externo e desenvolvimento)",
-  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-invent-rio-consolidado--distribu-do--sob-demanda--externo-e-desenvolvimento--326724aa-bcc9-4688-b62d-a4db9deeccd1",
+  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-invent-rio-consolidado--distribu-do--sob-demanda--externo-e-desenvolvimento--b5b925a7-ef95-45b2-b5c1-ac053a53bb29",
   "creationInfo": {
-    "created": "2026-12-06T15:14:49Z",
+    "created": "2026-12-06T15:55:49Z",
     "creators": [
       "Tool: spock-compliance-generator-1.0.0"
     ],
@@ -24486,7 +24486,7 @@
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de Microsoft.Data.SqlClient. Ambiente: execução. Distribuição: incorporado (sidecar .NET single-file). Conferência do arquivo de licença: SÓ EXPRESSÃO. Risco: BAIXO. Evidência: runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identity.client.broker/4.84.2.",
+      "comment": "Uso: transitiva de Microsoft.Data.SqlClient. Ambiente: build. Distribuição: não distribuído. Conferência do arquivo de licença: SÓ EXPRESSÃO. Risco: BAIXO. Evidência: runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identity.client.broker/4.84.2.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -24536,7 +24536,7 @@
       "licenseConcluded": "NOASSERTION",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de Microsoft.Identity.Client.Broker. Ambiente: execução. Distribuição: incorporado (sidecar .NET single-file). Conferência do arquivo de licença: TEXTO NÃO RECONHECIDO. Risco: BAIXO. Evidência: runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identity.client.nativeinterop/0.20.6.",
+      "comment": "Uso: transitiva de Microsoft.Identity.Client.Broker. Ambiente: build. Distribuição: não distribuído. Conferência do arquivo de licença: TEXTO NÃO RECONHECIDO. Risco: BAIXO. Evidência: runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identity.client.nativeinterop/0.20.6.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -39363,6 +39363,11 @@
       "relatedSpdxElement": "SPDXRef-Package-nuget-Microsoft.IdentityModel.Abstractions-8.14.0"
     },
     {
+      "spdxElementId": "SPDXRef-Package-spock-studio",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-nuget-Microsoft.Identity.Client.Broker-4.84.2"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-nuget-Microsoft.Identity.Client.Broker-4.84.2",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-nuget-Microsoft.Identity.Client.NativeInterop-0.20.6"
@@ -39381,6 +39386,11 @@
       "spdxElementId": "SPDXRef-Package-nuget-Microsoft.Identity.Client.Extensions.Msal-4.83.1",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-nuget-System.Security.Cryptography.ProtectedData-10.0.15"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-spock-studio",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-nuget-Microsoft.Identity.Client.NativeInterop-0.20.6"
     },
     {
       "spdxElementId": "SPDXRef-Package-nuget-Microsoft.IdentityModel.JsonWebTokens-7.7.1",
