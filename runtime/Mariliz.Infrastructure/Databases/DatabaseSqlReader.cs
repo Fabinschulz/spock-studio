@@ -17,6 +17,31 @@ public sealed class DatabaseSqlReader : IDatabaseSqlReader
     public async Task<DatabaseQueryResult> QueryAsync(DatabaseConnection connection, string? password, string projectRoot, string sql, int maxRows,
         CancellationToken ct)
     {
+        try
+        {
+            return await ReadQueryAsync(connection, password, projectRoot, sql, maxRows, ct);
+        }
+        catch (DbException error) when (!ct.IsCancellationRequested)
+        {
+            throw DatabaseDriverErrors.From(error, password);
+        }
+    }
+
+    public async Task<DatabaseSchemaResult> SchemaAsync(DatabaseConnection connection, string? password, string projectRoot, CancellationToken ct)
+    {
+        try
+        {
+            return await ReadSchemaAsync(connection, password, projectRoot, ct);
+        }
+        catch (DbException error) when (!ct.IsCancellationRequested)
+        {
+            throw DatabaseDriverErrors.From(error, password);
+        }
+    }
+
+    private static async Task<DatabaseQueryResult> ReadQueryAsync(DatabaseConnection connection, string? password, string projectRoot, string sql,
+        int maxRows, CancellationToken ct)
+    {
         await using var db = Open(connection, password, projectRoot);
         await db.OpenAsync(ct);
         await using var command = db.CreateCommand();
@@ -40,7 +65,7 @@ public sealed class DatabaseSqlReader : IDatabaseSqlReader
         return new DatabaseQueryResult(columns, rows, rows.Count, truncated);
     }
 
-    public async Task<DatabaseSchemaResult> SchemaAsync(DatabaseConnection connection, string? password, string projectRoot, CancellationToken ct)
+    private static async Task<DatabaseSchemaResult> ReadSchemaAsync(DatabaseConnection connection, string? password, string projectRoot, CancellationToken ct)
     {
         await using var db = Open(connection, password, projectRoot);
         await db.OpenAsync(ct);

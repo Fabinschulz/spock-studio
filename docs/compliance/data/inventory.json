@@ -20307,27 +20307,6 @@
   "nota": ""
  },
  {
-  "nome": "Microsoft.Bcl.Cryptography",
-  "versao": "9.0.4",
-  "tipo": "library",
-  "ecossistema": "nuget",
-  "origem": "https://github.com/dotnet/runtime",
-  "uso": "transitiva de Microsoft.Data.SqlClient",
-  "dependencia": "transitiva",
-  "ambiente": "execução",
-  "artefatos": "linux-x64,windows-x64",
-  "licenca_declarada": "MIT",
-  "licenca_confirmada": "MIT",
-  "conferencia": "CONFERE",
-  "distribuicao": "incorporado (sidecar .NET single-file)",
-  "obrigacoes": "aviso de copyright e texto da licença nos avisos de terceiros",
-  "risco": "BAIXO",
-  "motivo": "Permissiva: manter aviso de copyright e texto da licença",
-  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.bcl.cryptography/9.0.4",
-  "hashes": "SHA-512:620658016cf236e3d5b4faba58d9b46ea39636361a5a0979981593199c8da178ad6015184a9ea2501f40c0ad15d66a3bf77a912545f3dade9466b5884d94afb9",
-  "nota": ""
- },
- {
   "nome": "Microsoft.CodeCoverage",
   "versao": "18.12.0",
   "tipo": "library",
@@ -20350,7 +20329,7 @@
  },
  {
   "nome": "Microsoft.Data.SqlClient",
-  "versao": "6.1.2",
+  "versao": "6.1.8",
   "tipo": "library",
   "ecossistema": "nuget",
   "origem": "https://github.com/dotnet/sqlclient",
@@ -20365,13 +20344,13 @@
   "obrigacoes": "aviso de copyright e texto da licença nos avisos de terceiros",
   "risco": "BAIXO",
   "motivo": "Permissiva: manter aviso de copyright e texto da licença",
-  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlclient/6.1.2",
-  "hashes": "SHA-512:ab41b1442d1f8307d9814d78a54df8ae8d0c5bb1acf12e8d0e6282704ab29af6658d3f1441aeb7dc16c49a4fd16f9ba9345f4d1d9dff8d59bbccb8966ccf2e4c",
+  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlclient/6.1.8",
+  "hashes": "SHA-512:2c77be61002bd234e96c75cbfe140066365e1c0b4d7952334a09845fc5bf745e98e959447a747e64a3c5885c4e0b0a365a31826c393d5e729bb74cf05e4edc1f",
   "nota": ""
  },
  {
   "nome": "Microsoft.Data.SqlClient.SNI.runtime",
-  "versao": "6.0.2",
+  "versao": "6.0.3",
   "tipo": "library",
   "ecossistema": "nuget",
   "origem": "https://aka.ms/sqlclientproject",
@@ -20386,8 +20365,8 @@
   "obrigacoes": "verificar termos de LicenseRef-file-LICENSE.txt",
   "risco": "BAIXO",
   "motivo": "Permissiva: manter aviso de copyright e texto da licença",
-  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlclient.sni.runtime/6.0.2",
-  "hashes": "SHA-512:7fea513834d65fb63aee35cedd3e52d9d20f67da8c24dc928e5653fd32a65953567b5f4df237169876aa1e79dc85aab783110abf5496558e44173383d3a978d7",
+  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlclient.sni.runtime/6.0.3",
+  "hashes": "SHA-512:92dd890ec99c146cde6a70a8ea124d6a531c8c4be0b58a314908ea874d0d9b5c5799a847cee478f13c634b59eafe5a67621fa0fb02ea0f90fd592cfcc6cc9b87",
   "nota": ""
  },
  {
@@ -20455,7 +20434,7 @@
  },
  {
   "nome": "Microsoft.Extensions.Caching.Abstractions",
-  "versao": "9.0.4",
+  "versao": "9.0.21",
   "tipo": "library",
   "ecossistema": "nuget",
   "origem": "https://github.com/dotnet/runtime",
@@ -20470,13 +20449,13 @@
   "obrigacoes": "aviso de copyright e texto da licença nos avisos de terceiros",
   "risco": "BAIXO",
   "motivo": "Permissiva: manter aviso de copyright e texto da licença",
-  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.extensions.caching.abstractions/9.0.4",
-  "hashes": "SHA-512:8a6719e411a1070e6636c58b7a905baaaba659a15ed06b6fc82be77b6ff6c2c0c80516b6f8b871e1c53fa4ab7fe01c0e8b3cd410e96cda4d5e3894171c631a96",
+  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.extensions.caching.abstractions/9.0.21",
+  "hashes": "SHA-512:17690b3b4ee74d819e4b7ca08ce72ed721164fa8072eca14adde5722f2fd61095971b48bc637d5412ea21f1fdca7ae646944c9155202eacdd5df664593b8b860",
   "nota": ""
  },
  {
   "nome": "Microsoft.Extensions.Caching.Memory",
-  "versao": "9.0.4",
+  "versao": "9.0.21",
   "tipo": "library",
   "ecossistema": "nuget",
   "origem": "https://github.com/dotnet/runtime",
@@ -20491,8 +20470,8 @@
   "obrigacoes": "aviso de copyright e texto da licença nos avisos de terceiros",
   "risco": "BAIXO",
   "motivo": "Permissiva: manter aviso de copyright e texto da licença",
-  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.extensions.caching.memory/9.0.4",
-  "hashes": "SHA-512:1b9ac4ab541ecf95490d313246c4549dec00b292a3698e7b546b1d67c83c25aeac5d7ce8888dcfa53775b78dc78c7a8d583e40d3a310bde6f696c727fb6094fb",
+  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.extensions.caching.memory/9.0.21",
+  "hashes": "SHA-512:939979b4c65edb50171ddab0fcbf7696897b1c3cef0e980be4c497b53767721e5cd9f1ed5aa52c62a17763af71c8c0277d0c0f296bfadb9473e9694b3c565ba6",
   "nota": ""
  },
  {
@@ -20665,7 +20644,7 @@
  },
  {
   "nome": "Microsoft.Identity.Client",
-  "versao": "4.83.1",
+  "versao": "4.84.2",
   "tipo": "library",
   "ecossistema": "nuget",
   "origem": "https://github.com/AzureAD/microsoft-authentication-library-for-dotnet",
@@ -20680,8 +20659,29 @@
   "obrigacoes": "aviso de copyright e texto da licença nos avisos de terceiros",
   "risco": "BAIXO",
   "motivo": "Permissiva: manter aviso de copyright e texto da licença",
-  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identity.client/4.83.1",
-  "hashes": "SHA-512:8ce2c8ad9ddcca7a2a1cb2ced5c5e994515a6eb86b30462cfc4b8a1ef982cab3a6d5ac6a895153ea70929c7c64ef0e7e77605e41f09d335d987ffd17ece792d6",
+  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identity.client/4.84.2",
+  "hashes": "SHA-512:55af458e60014a08ff95c51f1c7d2904d424992ed23727a9cf611157b6329e9e9080462915d4aa47a573cb55968a937c192e69047b97a196ea6835ae0110ab1d",
+  "nota": ""
+ },
+ {
+  "nome": "Microsoft.Identity.Client.Broker",
+  "versao": "4.84.2",
+  "tipo": "library",
+  "ecossistema": "nuget",
+  "origem": "https://github.com/AzureAD/microsoft-authentication-library-for-dotnet",
+  "uso": "transitiva de Microsoft.Data.SqlClient",
+  "dependencia": "transitiva",
+  "ambiente": "execução",
+  "artefatos": "linux-x64,windows-x64",
+  "licenca_declarada": "MIT",
+  "licenca_confirmada": "MIT",
+  "conferencia": "SÓ EXPRESSÃO",
+  "distribuicao": "incorporado (sidecar .NET single-file)",
+  "obrigacoes": "aviso de copyright e texto da licença nos avisos de terceiros",
+  "risco": "BAIXO",
+  "motivo": "Permissiva: manter aviso de copyright e texto da licença",
+  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identity.client.broker/4.84.2",
+  "hashes": "SHA-512:f76f3248b786cf5c6dbf2770aba87db6fed36f1aed0386736af2ca52a4498743d6e8119c109c2923c5bcbdfd8f9507587a61a6fe8c868ddcd8cdd63f23caffe0",
   "nota": ""
  },
  {
@@ -20703,6 +20703,27 @@
   "motivo": "Permissiva: manter aviso de copyright e texto da licença",
   "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identity.client.extensions.msal/4.83.1",
   "hashes": "SHA-512:2379382781e3e0a6cb1056a78de533cc339579cba4113693804909ee1da93ff61acece922e9e935544e8fc4a3ea6d3d7330bdcfa25fbac116d31252b03b47e32",
+  "nota": ""
+ },
+ {
+  "nome": "Microsoft.Identity.Client.NativeInterop",
+  "versao": "0.20.6",
+  "tipo": "library",
+  "ecossistema": "nuget",
+  "origem": "https://office.visualstudio.com/_git/OneAuth",
+  "uso": "transitiva de Microsoft.Identity.Client.Broker",
+  "dependencia": "transitiva",
+  "ambiente": "execução",
+  "artefatos": "linux-x64,windows-x64",
+  "licenca_declarada": "LicenseRef-file-LICENSE",
+  "licenca_confirmada": "DESCONHECIDA / PENDENTE DE VERIFICAÇÃO",
+  "conferencia": "TEXTO NÃO RECONHECIDO",
+  "distribuicao": "incorporado (sidecar .NET single-file)",
+  "obrigacoes": "verificar termos de LicenseRef-file-LICENSE",
+  "risco": "BAIXO",
+  "motivo": "Permissiva: manter aviso de copyright e texto da licença",
+  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identity.client.nativeinterop/0.20.6",
+  "hashes": "SHA-512:9e8c9f74c7d5c725a933ac540e6956ea052f679722db8cfb428cb5e49bf29d341f655e6f4c3d8d11db274f91b2e278158b081d229e62463472d748c029714083",
   "nota": ""
  },
  {
@@ -21211,7 +21232,7 @@
  },
  {
   "nome": "System.Configuration.ConfigurationManager",
-  "versao": "9.0.4",
+  "versao": "9.0.21",
   "tipo": "library",
   "ecossistema": "nuget",
   "origem": "https://github.com/dotnet/runtime",
@@ -21226,13 +21247,13 @@
   "obrigacoes": "aviso de copyright e texto da licença nos avisos de terceiros",
   "risco": "BAIXO",
   "motivo": "Permissiva: manter aviso de copyright e texto da licença",
-  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.configuration.configurationmanager/9.0.4",
-  "hashes": "SHA-512:76f8ea2a9fb62e91a277aa61ceb76b4bfda69843f1165de3135f8befad78ab864284a6cb242a475e0eac0482e5082103d6dfff104fae9ff51d01eb7320ca6a9f",
+  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.configuration.configurationmanager/9.0.21",
+  "hashes": "SHA-512:abdc973dbd96ad3fd3b485dd2233363810902103b695cd4d9a058a7519596461d83440f918a924dd49466dc6056aa2d11b0f18da0942d00dfffe1bef9c01356a",
   "nota": ""
  },
  {
   "nome": "System.Diagnostics.EventLog",
-  "versao": "9.0.4",
+  "versao": "9.0.21",
   "tipo": "library",
   "ecossistema": "nuget",
   "origem": "https://github.com/dotnet/runtime",
@@ -21247,8 +21268,8 @@
   "obrigacoes": "aviso de copyright e texto da licença nos avisos de terceiros",
   "risco": "BAIXO",
   "motivo": "Permissiva: manter aviso de copyright e texto da licença",
-  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.diagnostics.eventlog/9.0.4",
-  "hashes": "SHA-512:81eb514045c3f22765a5bd4a5b9e97bb1226332d052a9d9624f0dfdd0af4908fd02b1c4949fb6a7c3155a340d9dc708944b53bdea1d2aeebf9ab69793b8ee341",
+  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.diagnostics.eventlog/9.0.21",
+  "hashes": "SHA-512:67b80029ad670f63bddadf2623effbe070c0c512051e1f6a82c36a19f3e16e51b2d57a7da9e53b4e833064bd81420d0503743dd9d8d25b9814d4c8bb85325597",
   "nota": ""
  },
  {
@@ -21278,7 +21299,7 @@
   "tipo": "library",
   "ecossistema": "nuget",
   "origem": "https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet",
-  "uso": "transitiva de Microsoft.IdentityModel.Protocols.OpenIdConnect",
+  "uso": "transitiva de Microsoft.Data.SqlClient",
   "dependencia": "transitiva",
   "ambiente": "execução",
   "artefatos": "linux-x64,windows-x64",
@@ -21379,7 +21400,7 @@
  },
  {
   "nome": "System.Security.Cryptography.Pkcs",
-  "versao": "9.0.4",
+  "versao": "9.0.21",
   "tipo": "library",
   "ecossistema": "nuget",
   "origem": "https://github.com/dotnet/runtime",
@@ -21394,8 +21415,8 @@
   "obrigacoes": "aviso de copyright e texto da licença nos avisos de terceiros",
   "risco": "BAIXO",
   "motivo": "Permissiva: manter aviso de copyright e texto da licença",
-  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.security.cryptography.pkcs/9.0.4",
-  "hashes": "SHA-512:71415370c973fd0c3db3dd1bdb09d6482bc7763bf9d416aef4542a86caf84e5c127b5397fbb4a85d4aa9862b391bbe0c2cebcc382821c4f3e512a39d0ab55518",
+  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.security.cryptography.pkcs/9.0.21",
+  "hashes": "SHA-512:283fa81e8608c703426a38d57b9f16570abd711a6e9be3e0ded46f78346d91c6b0eb0de873bb0d068311b5be4fe4e7a12376e0bf5b9c3298237fc9698f927de8",
   "nota": ""
  },
  {

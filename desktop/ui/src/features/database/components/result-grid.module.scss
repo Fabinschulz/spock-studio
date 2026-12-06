@@ -8,8 +8,11 @@
   border-radius: var(--radius-md);
 }
 
+// A tabela tem a largura do conteúdo e o quadro rola na horizontal. Com 100% e muitas colunas, o navegador
+// encolhia cada coluna até um caractere e um GUID virava uma coluna de letras de 700px de altura.
 .table {
-  width: 100%;
+  width: max-content;
+  min-width: 100%;
   border-collapse: collapse;
   font-size: var(--font-size-sm);
 
@@ -33,8 +36,11 @@
 
   td {
     font-family: var(--font-mono);
+    // Um texto longo quebra dentro da coluna; um valor curto (GUID, data) fica inteiro numa linha.
+    min-width: 8ch;
+    max-width: 60ch;
     white-space: pre-wrap;
-    word-break: break-word;
+    overflow-wrap: break-word;
   }
 
   tbody tr {
