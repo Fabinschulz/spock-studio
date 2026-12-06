@@ -846,4 +846,75 @@ describe('Banco de dados do projeto', () => {
       await expectNoA11yViolations(document.body);
     });
   });
+
+  describe('conexão para as IDEs', () => {
+    const ide = (state = 'inSync', config = 'inSync') => ({
+      configPath: '.spock/dbhub.toml',
+      config,
+      entries: [{ environment: 'claude-code', path: '.mcp.json', state }]
+    });
+
+    const emptySchema = { 'database.schema': [{ schema: { tables: [], indexes: [], relations: [] } }] };
+
+    it('não oferece a aba quando o projeto não declara banco', async () => {
+      const { client } = clientWith({ 'database.list': [overview([sqliteView])] });
+      renderPage(client);
+
+      await screen.findByRole('tab', { name: 'Consulta' });
+      expect(screen.queryByRole('tab', { name: 'IDEs' })).not.toBeInTheDocument();
+    });
+
+    it('mostra o arquivo do DBHub, a chave de cada IDE e o banco que chega lá, sem pedir o plano', async () => {
+      const user = userEvent.setup();
+      const { client, request } = clientWith({
+        'database.list': [overview([configured], { ide: ide() })],
+        ...emptySchema
+      });
+      renderPage(client);
+
+      await user.click(await screen.findByRole('tab', { name: 'IDEs' }));
+
+      const files = screen.getByRole('list', { name: 'Arquivos que ligam o banco à IDE' });
+      expect(within(files).getByText('Configuração do DBHub')).toBeVisible();
+      expect(within(files).getByText('.spock/dbhub.toml')).toBeVisible();
+      expect(within(files).getByText('Claude Code · chave spock-db')).toBeVisible();
+      expect(within(files).getAllByText('Em dia')).toHaveLength(2);
+      const databases = screen.getByRole('list', { name: 'Bancos declarados e a IDE' });
+      expect(within(databases).getByText('Chega à IDE')).toBeVisible();
+      expect(screen.queryByText('Falta gravar ou regravar algo no projeto')).not.toBeInTheDocument();
+      // A seção só lê: nenhum pedido novo ao motor por abri-la.
+      expect(request.mock.calls.map(([method]) => method)).not.toContain('database.save');
+      await expectNoA11yViolations(document.body);
+    });
+
+    it('diz o que falta e leva ao plano quando o arquivo ou a chave não estão como o Spock geraria', async () => {
+      const user = userEvent.setup();
+      const { client } = clientWith({
+        'database.list': [overview([configured], { ide: ide('differs', 'absent') })],
+        ...emptySchema
+      });
+      renderPage(client);
+
+      await user.click(await screen.findByRole('tab', { name: 'IDEs' }));
+
+      expect(screen.getByText('Ainda não gravado')).toBeVisible();
+      expect(screen.getByText('Diferente do esperado')).toBeVisible();
+      expect(screen.getByText(/O trecho spock-db de \.mcp\.json difere/)).toBeVisible();
+      expect(screen.getByRole('link', { name: 'Configurar' })).toHaveAttribute('href', '/configurar');
+      await expectNoA11yViolations(document.body);
+    });
+
+    it('diz por que o banco fica de fora da IDE neste computador', async () => {
+      const user = userEvent.setup();
+      const missingPassword = { ...configured, configured: false, passwordStored: false };
+      const { client } = clientWith({ 'database.list': [overview([missingPassword], { ide: ide() })] });
+      renderPage(client);
+
+      await user.click(await screen.findByRole('tab', { name: 'IDEs' }));
+
+      const databases = screen.getByRole('list', { name: 'Bancos declarados e a IDE' });
+      expect(within(databases).getByText('Fica de fora da IDE')).toBeVisible();
+      expect(within(databases).getByText('Salve a conexão e a senha neste computador.')).toBeVisible();
+    });
+  });
 });

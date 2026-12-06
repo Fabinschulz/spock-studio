@@ -37,6 +37,18 @@ export const nodeRuntimeSchema = z.object({
   message: z.string()
 });
 
+/** Como um arquivo do projeto que liga o banco à IDE está em relação ao que o Spock geraria da declaração. */
+export const ideLinkStateSchema = z.enum(['absent', 'inSync', 'differs', 'unreadable']);
+
+/** O que o plano do Harness gravou para a IDE alcançar os bancos declarados. O conteúdo dos arquivos nunca vem. */
+export const databaseIdeSchema = z.object({
+  /** O arquivo do DBHub que o projeto versiona. */
+  configPath: z.string(),
+  config: ideLinkStateSchema,
+  /** A chave `spock-db` nas IDEs do projeto, ou onde ela já foi gravada. */
+  entries: z.array(z.object({ environment: z.string(), path: z.string(), state: ideLinkStateSchema }))
+});
+
 export const databaseOverviewSchema = z.object({
   projectId: z.string(),
   stableId: z.string().nullable(),
@@ -45,7 +57,9 @@ export const databaseOverviewSchema = z.object({
   vaultHint: z.string().nullable(),
   databases: z.array(databaseViewSchema),
   /** Só na leitura da tela e só com bancos declarados ou salvos; ausente nas demais respostas. */
-  node: nodeRuntimeSchema.nullish()
+  node: nodeRuntimeSchema.nullish(),
+  /** Só na leitura da tela e só com bancos declarados no projeto; ausente nas demais respostas. */
+  ide: databaseIdeSchema.nullish()
 });
 
 export const databaseListSchema = z.object({ overview: databaseOverviewSchema });
@@ -117,6 +131,8 @@ export const databaseQueryResponseSchema = z.object({ query: databaseQueryResult
 export const databaseSchemaResponseSchema = z.object({ schema: databaseSchemaResultSchema });
 
 export type NodeRuntime = z.infer<typeof nodeRuntimeSchema>;
+export type IdeLinkState = z.infer<typeof ideLinkStateSchema>;
+export type DatabaseIde = z.infer<typeof databaseIdeSchema>;
 export type DatabaseView = z.infer<typeof databaseViewSchema>;
 export type DatabaseOverview = z.infer<typeof databaseOverviewSchema>;
 export type DatabaseSaved = z.infer<typeof databaseSavedSchema>;
