@@ -170,7 +170,7 @@ limite de gasto, ou uma pessoa na frente da tela:
   revisões, biblioteca, servidores MCP e política do hook numa lista de áreas; a jornada Configurar segue página (`NavTab.layout`).
   Arquitetura também ([arquitetura-workspace.md](redesign/arquitetura-workspace.md)): avaliação do agente, análise do Spock e plano de
   modernização numa lista de áreas, com item próprio no menu do Projeto; o painel rolável virou `WorkspacePanel`, de `shared`.
-  Falta Gestão, a revisão com leitor de tela e ver tudo com o motor real.
+  Andamento, da Gestão, também ([gestao-andamento-workspace.md](redesign/gestao-andamento-workspace.md)): as cinco abas viraram uma lista de áreas\n  com o resumo de cada uma; Portfólio, Assistente, Relatório e Uso de modelos seguem páginas. Falta a revisão com leitor de tela e ver tudo\n  com o motor real.
 - **Medição**: a listagem de execuções lê o diário inteiro de cada uma.
 - **Adiados**: sincronização agendada, MCP de terceiros no plano do Harness, assistente de engenharia, modo de
   diagnóstico, leitura de `.specs`, coluna "conferido pelo Spock", Azure DevOps, mapa de etapas, escrita em GitHub e Jira,

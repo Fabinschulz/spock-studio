@@ -33,8 +33,12 @@ const renderPage = (client: EngineClient, project: SelectedProject | null) =>
     </AppProviders>
   );
 
-/** As abas só montam o painel aberto: cada seção é procurada na aba dela. */
-const openTab = (name: string | RegExp) => userEvent.click(screen.getByRole('tab', { name }));
+/** Só o painel da área aberta é montado: cada seção é procurada na área dela. */
+const openArea = (name: string) => userEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}`) }));
+const areaNames = () =>
+  within(screen.getByRole('complementary', { name: 'Áreas do andamento' }))
+    .queryAllByRole('button')
+    .map((button) => button.textContent);
 
 const withSources = async () => {
   const engine = fakeIntegrationEngine();
@@ -75,15 +79,19 @@ describe('Gestão · acompanhamento sem ferramenta', () => {
 
     const state = (await screen.findByRole('heading', { name: 'Nenhuma ferramenta vinculada' })).closest('section')!;
     expect(state).toHaveTextContent('as atividades, a previsão de entrega, o fluxo, os marcos e os riscos');
-    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    // Sem ferramenta só restam a visão geral, que diz a falta, e as decisões, que se registram à mão.
+    expect(areaNames()).toEqual(['Visão geralSem dados sincronizados', 'Decisões']);
     expect(screen.queryByRole('heading', { name: 'O que pede atenção' })).not.toBeInTheDocument();
     expect(screen.queryByText('A fazer')).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Decisões' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Registrar uma decisão' })).toBeInTheDocument();
     expect(screen.getByText('O que ainda não é calculado')).toBeInTheDocument();
     for (const method of ['management.milestones', 'run.linked', 'management.riskhistory'])
       expect(engine.calls.some((call) => call.method === method)).toBe(false);
 
+    await openArea('Decisões');
+    expect(screen.getByRole('heading', { name: 'Decisões' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Registrar uma decisão' })).toBeInTheDocument();
+
+    await openArea('Visão geral');
     await userEvent.click(screen.getByRole('button', { name: 'Vincular uma ferramenta' }));
 
     expect(screen.getByTestId('where')).toHaveTextContent('/integracoes');
@@ -92,7 +100,7 @@ describe('Gestão · acompanhamento sem ferramenta', () => {
 });
 
 describe('Gestão · acompanhamento com ferramenta', () => {
-  it('abre com a faixa do que pede atenção, vinda dos riscos que o motor calculou, e as cinco abas', async () => {
+  it('abre com a faixa do que pede atenção, vinda dos riscos que o motor calculou, e as cinco áreas', async () => {
     const { container } = await withSources();
 
     const strip = screen.getByRole('heading', { name: 'O que pede atenção' }).closest('section')!;
@@ -100,16 +108,32 @@ describe('Gestão · acompanhamento com ferramenta', () => {
       '3 riscos ativos, 1 de gravidade alta.'
     );
     expect(strip).toHaveTextContent(/Leitura mais antiga das fontes:/);
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-      'Visão geral',
+    // A lista diz o que a leitura trouxe, e só depois dela; Entregas e Decisões não têm um número a dizer.
+    expect(areaNames()).toEqual([
+      'Visão geral2 pontos de atenção',
       'Entregas',
-      'Riscos (3)',
+      'Riscos3 riscos ativos',
       'Decisões',
-      'Fontes'
+      'Fontes1 fonte vinculada'
     ]);
-    expect(screen.getByRole('tab', { name: 'Visão geral' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: /^Visão geral/ })).toHaveAttribute('aria-current', 'true');
 
     await expectNoA11yViolations(container);
+  });
+
+  it('lê as fontes uma vez: trocar de área não lê de novo, e trocar o período mantém a área e lê outra vez', async () => {
+    const { engine } = await withSources();
+    const reads = () => engine.calls.filter((call) => call.method === 'management.metrics').length;
+    expect(reads()).toBe(1);
+
+    await openArea('Riscos');
+    await openArea('Entregas');
+    expect(reads()).toBe(1);
+
+    await chooseOption('Período', 'Últimas 4 semanas');
+    await waitFor(() => expect(reads()).toBe(2));
+    expect(await screen.findByRole('heading', { name: 'Fluxo nas últimas 4 semanas' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Entregas/ })).toHaveAttribute('aria-current', 'true');
   });
 
   it('visão geral: as contagens observadas e a previsão de entrega, com o método recolhido', async () => {
@@ -146,13 +170,13 @@ describe('Gestão · acompanhamento com ferramenta', () => {
     renderPage(engine.client, loja);
 
     expect(await screen.findByText(/ainda não trouxeram nenhum item/)).toBeInTheDocument();
-    await openTab('Fontes');
+    await openArea('Fontes');
     expect(screen.getByText(/sem itens sincronizados/)).toBeInTheDocument();
   });
 
   it('entregas: o fluxo diz de onde vem cada número e o motivo do que não tem base', async () => {
     const { container } = await withSources();
-    await openTab('Entregas');
+    await openArea('Entregas');
 
     const flow = screen.getByRole('heading', { name: 'Fluxo nas últimas 4 semanas' }).closest('section')!;
     const issues = within(flow).getByRole('group', { name: 'Issues' });
@@ -185,7 +209,7 @@ describe('Gestão · acompanhamento com ferramenta', () => {
 
   it('riscos: cada risco com a regra, a evidência e o que fazer', async () => {
     const { container } = await withSources();
-    await openTab(/^Riscos/);
+    await openArea('Riscos');
 
     const risks = screen.getByRole('heading', { name: 'Riscos' }).closest('section')!;
     const list = within(risks).getByRole('list', { name: 'Riscos detectados' });
@@ -200,7 +224,7 @@ describe('Gestão · acompanhamento com ferramenta', () => {
 
   it('decisões: o aviso de que não dá para editar vem antes dos campos, e o estado vazio sai do formulário aberto', async () => {
     await withSources();
-    await openTab('Decisões');
+    await openArea('Decisões');
 
     expect(await screen.findByText(/Nenhuma decisão registrada neste projeto/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Registrar uma decisão' }));
@@ -214,7 +238,7 @@ describe('Gestão · acompanhamento com ferramenta', () => {
 
   it('fontes: de onde vêm os dados, e o que ainda não é calculado fica recolhido', async () => {
     const { engine, container } = await withSources();
-    await openTab('Fontes');
+    await openArea('Fontes');
 
     const sources = screen.getByRole('heading', { name: 'Fontes de dados' }).closest('section')!;
     expect(within(sources).getByText('acme/app')).toBeInTheDocument();
@@ -274,7 +298,7 @@ describe('Gestão · marcos', () => {
 
   it('com fonte mostra cada marco com o andamento, o prazo e a previsão do que falta', async () => {
     await withSources();
-    await openTab('Entregas');
+    await openArea('Entregas');
 
     const section = (await screen.findByRole('heading', { name: 'Marcos' })).closest('section')!;
     const list = await within(section).findByRole('list', { name: 'Marcos do projeto' });
@@ -304,7 +328,7 @@ describe('Gestão · execuções ligadas a itens', () => {
 
   it('com fonte e sem ligação diz como ligar, apontando para Execuções', async () => {
     await withSources();
-    await openTab('Fontes');
+    await openArea('Fontes');
 
     const section = (await screen.findByText('Execuções ligadas a itens')).closest('details')!;
 
@@ -320,7 +344,7 @@ describe('Gestão · execuções ligadas a itens', () => {
     engine.seedLinked(linkedFixture.items);
     renderPage(engine.client, loja);
     await screen.findByRole('heading', { name: 'O que pede atenção' });
-    await openTab('Fontes');
+    await openArea('Fontes');
 
     const section = (await screen.findByText('Execuções ligadas a itens')).closest('details')!;
 
@@ -342,7 +366,7 @@ describe('Gestão · execuções ligadas a itens', () => {
     ]);
     renderPage(engine.client, loja);
     await screen.findByRole('heading', { name: 'O que pede atenção' });
-    await openTab('Fontes');
+    await openArea('Fontes');
 
     const section = (await screen.findByText('Execuções ligadas a itens')).closest('details')!;
 
