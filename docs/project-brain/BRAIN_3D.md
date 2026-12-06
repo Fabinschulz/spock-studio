@@ -588,7 +588,7 @@ Aceite, verificável:
 - Escolha automática do destino por palavra-chave: aqui o destino é escolha da pessoa.
 - Qualquer resposta que escreva no projeto: mudança só pelo Harness, com plano e aprovação.
 
-**Estado da 6a (feita em 2026-12-06, ainda sem a conferência no aplicativo real).** Implementada como recomendado nas DD-B3D-5 e 6 (o dono
+**Estado da 6a (feita em 2026-12-06 e conferida em parte no aplicativo real).** Implementada como recomendado nas DD-B3D-5 e 6 (o dono
 escolheu a 6a como primeira fatia). O domínio é `domain/brain/brain-ask.ts` (`askText`, puro) e o botão é `components/brain/brain-ask-menu.tsx`,
 montado pelo painel do item. O que saiu diferente do desenho:
 
@@ -603,8 +603,13 @@ montado pelo painel do item. O que saiu diferente do desenho:
 
 Coberto por `brain-ask.test.ts` (7 testes: módulo, arquivo, conhecimento sem título nem texto, nó sem relação e sem extrator, o que não tem região,
 corte em 8, teto com caminhos enormes) e por três testes em `brain-explorer.test.tsx` (navegação com o texto para `/pedido` e `/agentes`, nenhuma
-chamada a `agent.run`, `boot.start` nem `workflow.start`, botão ausente em decisão, `axe` com o grupo aberto). **Falta** o aceite 5: ver o texto
-pré-preenchido nas duas telas de destino no aplicativo real, sem enviar.
+chamada a `agent.run`, `boot.start` nem `workflow.start`, botão ausente em decisão, `axe` com o grupo aberto).
+
+**Conferência no aplicativo real (aceite 5, 2026-12-06).** Feita num projeto pessoal, só leitura, com pasta de dados isolada, sem enviar nada. O
+botão apareceu no painel do módulo, o grupo abriu com os dois destinos, "Pergunta sobre o código" levou a `#/agentes` e "Pedido de engenharia" a
+`#/pedido`, ambos com o campo preenchido e sem envio (o texto do módulo sem relação mapeada saiu com a ressalva do que o mapa não enxerga). **Não
+conferido ao vivo:** o texto de um arquivo com relações e o da raiz do projeto, que só têm os testes de domínio; no mesmo projeto a lista só
+mostrou o módulo, sem descer a arquivos.
 
 #### 8.7.3 B3D-6b: Harness como domínio
 
