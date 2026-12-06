@@ -27,6 +27,7 @@ const node = (id: string, overrides: Partial<BrainNode> = {}): BrainNode => ({
   gaps: [],
   file: { language: 'csharp', test: false, unmapped: false, state: 'indexed' },
   module: null,
+  harness: null,
   text: null,
   origin: null,
   ...overrides

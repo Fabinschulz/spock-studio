@@ -37,9 +37,9 @@ export const overCeiling = (nodes: number, edges: number) => nodes > SCENE_LIMIT
 
 /**
  * A forma de um nó diz o que ele é, para a categoria não depender de cor: o que vem do código é redondo, o que uma pessoa
- * aprovou é losango, o que uma pessoa decidiu é quadrado, o que vem de fora é hexágono.
+ * aprovou é losango, o que uma pessoa decidiu é quadrado, o que vem de fora é hexágono, o que o Spock aplicou ao projeto é triângulo.
  */
-export type NodeShape = 'circle' | 'diamond' | 'square' | 'hexagon';
+export type NodeShape = 'circle' | 'diamond' | 'square' | 'hexagon' | 'triangle';
 
 export const NODE_SHAPE: Record<BrainCategory, NodeShape> = {
   project: 'circle',
@@ -48,6 +48,7 @@ export const NODE_SHAPE: Record<BrainCategory, NodeShape> = {
   knowledge: 'diamond',
   shared: 'diamond',
   decision: 'square',
+  harness: 'triangle',
   external: 'hexagon'
 };
 

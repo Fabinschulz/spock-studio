@@ -87,6 +87,7 @@ export function nodeSize(node: BrainNode, relations: number): number {
     knowledge: 4,
     shared: 4,
     decision: 4,
+    harness: 4,
     external: 4
   };
   return base[node.category] + Math.min(MAX_DEGREE_SIZE, 1.6 * Math.log2(1 + weight));

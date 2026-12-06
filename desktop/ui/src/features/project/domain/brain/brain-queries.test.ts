@@ -124,6 +124,7 @@ describe('impacto', () => {
     gaps: [],
     file: null,
     module: null,
+    harness: null,
     text: null,
     origin: null
   });
