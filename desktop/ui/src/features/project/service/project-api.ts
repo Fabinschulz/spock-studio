@@ -11,6 +11,7 @@ import {
   knowledgeRefreshSchema,
   knowledgeRefreshStatusSchema,
   knowledgeSearchSchema,
+  knowledgeSeriesSchema,
   mcpInventorySchema,
   profileResultSchema,
   projectArchitectureSchema,
@@ -28,6 +29,7 @@ import {
   type KnowledgeRefresh,
   type KnowledgeRefreshStatus,
   type KnowledgeSearch,
+  type KnowledgeSeries,
   type McpInventory,
   type ProjectArchitecture,
   type ProjectKnowledge,
@@ -67,6 +69,11 @@ export function readKnowledgeGraph(client: EngineClient, projectId: string, modu
     module === undefined ? { projectId } : { projectId, module },
     knowledgeGraphSchema
   );
+}
+
+/** Commits por mês do projeto e dos módulos mais ativos, só contagens. Como o mapa, só lê o índice: com a inteligência local desligada responde `unavailable`. */
+export function readKnowledgeSeries(client: EngineClient, projectId: string): Promise<KnowledgeSeries> {
+  return client.request('engineering.knowledge.series', { projectId }, knowledgeSeriesSchema);
 }
 
 /** As decisões registradas do projeto, só o resumo: o mapa mostra título e texto, não os fatos do dia. */

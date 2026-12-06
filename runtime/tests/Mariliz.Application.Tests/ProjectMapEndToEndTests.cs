@@ -49,6 +49,7 @@ public class ProjectMapEndToEndTests
         public FileKnowledgeRefreshStore Store { get; }
         public KnowledgeRefreshService Service { get; }
         public EngineSession Session { get; }
+        public ProjectMapService MapService { get; }
         public FileRunStore Runs { get; }
         public FileReviewStore Reviews { get; }
         public string Index => Path.Combine(Project.DataDir, "projects", ProjectId, "knowledge", "index.sqlite");
@@ -65,9 +66,17 @@ public class ProjectMapEndToEndTests
             Service = new KnowledgeRefreshService(engine.Workspace, feed, Runtime, Runtime, Store, Project.DataDir, clock, Store,
                 new GitTrackedReader(engine.Runner), new GitHistoryReader(engine.Runner));
             var map = new ProjectMapService(engine.Workspace, Runtime, new ProjectStructureMap(Runtime, Project.DataDir), Store);
+            MapService = map;
             var profiles = new TechnologyProfileService(engine.Configure, null!, engine.Workspace, null!, clock);
             Session = new EngineSession("test", profiles: profiles, knowledgeMap: map);
         }
+
+        public JsonObject Series() =>
+            Session.Handle(new JsonObject
+            {
+                ["v"] = 1, ["kind"] = "request", ["id"] = "t", ["method"] = ProtocolMethods.EngineeringKnowledgeSeries,
+                ["params"] = new JsonObject { ["projectId"] = ProjectId }
+            }.ToJsonString()).Response["result"]!.AsObject();
 
         public JsonObject Map() =>
             Session.Handle(new JsonObject
@@ -180,6 +189,104 @@ public class ProjectMapEndToEndTests
         // Nada de pessoa no que a tela lê: o mapa não traz texto de arquivo, autor nem a chave privada que ficou de fora.
         var graphText = overview.ToJsonString() + detail.ToJsonString();
         foreach (var personal in new[] { "Fulano", "example.com", "id_rsa_loja" }) Assert.DoesNotContain(personal, graphText);
+    }
+
+    // O módulo de cada arquivo deste projeto de teste, como o índice o guarda: a conferência contra o git não pode usar o próprio índice.
+    private static string? ModuleOf(string path) =>
+        new[] { "src/Loja", "tests", "web/src", "legado" }.FirstOrDefault(module => path.StartsWith(module + "/", StringComparison.Ordinal));
+
+    [ToolFact("git")]
+    public async Task A_serie_de_commits_por_mes_bate_com_o_git_e_nao_leva_mensagem_sha_nem_arquivo()
+    {
+        using var s = new Setup();
+        WriteProject(s.Project);
+        s.Project.Git("init", "-q", "-b", "main");
+        s.Project.Git("config", "core.autocrlf", "false");
+        void At(string day, string message, params string[] extra)
+        {
+            s.Project.Git("add", "-A");
+            s.Project.GitAt($"{day}T12:00:00Z", [.. extra, "commit", "-q", "-m", message]);
+        }
+
+        At("2026-01-10", "Cria o projeto de pedidos");
+        s.Project.Write("src/Loja/Pedidos/Fechamento.cs", "using Loja.Frete;\n\nnamespace Loja.Pedidos;\n\npublic class Fechamento\n{\n    public int Total() => 2;\n}\n");
+        At("2026-01-25", "Segredo do frete");
+        s.Project.Write("web/src/servico/frete.ts", "export const frete = 2;\n");
+        s.Project.Write("web/src/pedido/tela.ts", "import { frete } from '../servico/frete';\nexport const tela = frete + 1;\n");
+        At("2026-03-05", "Ajusta a tela");
+        // Um arquivo que existiu e foi apagado: o commit conta no projeto, mas já não conta em módulo nenhum.
+        s.Project.Write("web/src/temporario.ts", "export const t = 1;\n");
+        At("2026-03-20", "Cria o temporario");
+        File.Delete(Path.Combine(s.Project.Root, "web", "src", "temporario.ts"));
+        At("2026-03-21", "Apaga o temporario");
+        // Um merge sem arquivos próprios: não é commit da série; o commit da ramificação é.
+        s.Project.Git("checkout", "-q", "-b", "feat/legado");
+        s.Project.Write("legado/util.go", "package main\n\nfunc Util() {}\n");
+        At("2026-03-25", "Acrescenta o util");
+        s.Project.Git("checkout", "-q", "main");
+        s.Project.GitAt("2026-03-27T12:00:00Z", "merge", "--no-ff", "-m", "Junta o legado", "feat/legado");
+
+        var refreshed = await s.Service.RefreshAsync(s.ProjectId, CancellationToken.None);
+        Assert.Equal(0, refreshed.Pending);
+
+        var expectedProject = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        var expectedModules = new Dictionary<string, SortedDictionary<string, int>>(StringComparer.Ordinal);
+        var tracked = s.Project.GitOutput("ls-files").Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.Trim()).ToHashSet(StringComparer.Ordinal);
+        foreach (var record in s.Project.GitOutput("log", "--no-merges", "--name-only", "--format=%x1e%cs").Split('\u001e', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var lines = record.Replace("\r\n", "\n").Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.Trim()).ToList();
+            var month = lines[0][..7];
+            expectedProject[month] = expectedProject.GetValueOrDefault(month) + 1;
+            foreach (var module in lines.Skip(1).Where(tracked.Contains).Select(ModuleOf).OfType<string>().Distinct())
+            {
+                var months = expectedModules.TryGetValue(module, out var found) ? found : expectedModules[module] = new SortedDictionary<string, int>(StringComparer.Ordinal);
+                months[month] = months.GetValueOrDefault(month) + 1;
+            }
+        }
+        var gitCommits = int.Parse(s.Project.GitOutput("rev-list", "--no-merges", "--count", "HEAD").Trim());
+
+        var series = s.Series();
+
+        Assert.Equal("read", series["state"]!.GetValue<string>());
+        Assert.Equal("month", series["granularity"]!.GetValue<string>());
+        Assert.Equal(("2026-01", "2026-03", 0, false), (series["from"]!.GetValue<string>(), series["to"]!.GetValue<string>(), series["undated"]!.GetValue<int>(), series["atCeiling"]!.GetValue<bool>()));
+        Assert.Equal(gitCommits, series["commits"]!.GetValue<int>());
+        Assert.Equal(gitCommits, series["project"]!.AsArray().Sum(item => item!["commits"]!.GetValue<int>()));
+        Assert.Equal(expectedProject, series["project"]!.AsArray().ToDictionary(item => item!["month"]!.GetValue<string>(), item => item!["commits"]!.GetValue<int>()));
+        var modules = series["modules"]!.AsArray().ToDictionary(item => item!["id"]!.GetValue<string>(), item => item!.AsObject());
+        Assert.Equal(expectedModules.Keys.Order(), modules.Keys.Order());
+        foreach (var (module, months) in expectedModules)
+        {
+            Assert.Equal(months.Values.Sum(), modules[module]["total"]!.GetValue<int>());
+            Assert.Equal(months, modules[module]["months"]!.AsArray().ToDictionary(item => item!["month"]!.GetValue<string>(), item => item!["commits"]!.GetValue<int>()));
+        }
+        Assert.Equal(0, series["modulesCut"]!.GetValue<int>());
+        // Só o que a tela pede: nenhum texto de commit, sha ou arquivo sai dele.
+        var shas = s.Project.GitOutput("log", "--format=%H").Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.Trim()).ToList();
+        foreach (var forbidden in new[] { "Segredo", "temporario", "util.go", "teste@example.com" }.Concat(shas)) Assert.DoesNotContain(forbidden, series.ToJsonString());
+
+        // O teto da leitura do git: com o índice no tamanho dele, pode haver commits mais antigos fora.
+        Assert.True((await s.MapService.SeriesAsync(s.ProjectId, CancellationToken.None, ceiling: gitCommits)).AtCeiling);
+        Assert.False((await s.MapService.SeriesAsync(s.ProjectId, CancellationToken.None, ceiling: gitCommits + 1)).AtCeiling);
+
+        Golden("knowledge-series.json", series, s.ProjectId, shas[0][..10]);
+    }
+
+    [Fact]
+    public async Task Sem_a_inteligencia_local_a_serie_diz_indisponivel_sem_ligar_o_python_e_sem_indice_diz_notIndexed()
+    {
+        using var s = new Setup();
+
+        var stopped = s.Series();
+        Assert.Equal("unavailable", stopped["state"]!.GetValue<string>());
+        Assert.Empty(stopped["project"]!.AsArray());
+        Assert.Null(s.Runtime.ProcessId);
+
+        await s.Runtime.EnsureReadyAsync(CancellationToken.None);
+        var empty = s.Series();
+        Assert.Equal("notIndexed", empty["state"]!.GetValue<string>());
+        Assert.Equal((0, false), (empty["commits"]!.GetValue<int>(), empty["atCeiling"]!.GetValue<bool>()));
+        Assert.Null(empty["from"]);
     }
 
     [Fact]

@@ -7,6 +7,7 @@ prova; na dúvida (dois arquivos respondem pela mesma chave e nada desempata), n
 
 from __future__ import annotations
 
+import re
 import sqlite3
 
 from knowledge import index
@@ -190,6 +191,70 @@ def snapshot(index_root: str, project_id: str, module: str | None = None) -> dic
         return _empty_overview() if module is None else _empty_detail(module)
     with index._session(file) as conn:
         return _overview(conn) if module is None else _detail(conn, module)
+
+
+# A série traz os módulos de mais commits; o resto só entra na contagem do que foi cortado.
+MAX_SERIES_MODULES = 40
+_COMMIT_MONTH = re.compile(r"^Data: (\d{4}-\d{2})-\d{2}", re.MULTILINE)
+
+
+def series(index_root: str, project_id: str) -> dict:
+    """
+    Quantos commits do histórico indexado há em cada mês, no projeto e em cada módulo. Só contagem: nenhum sha, mensagem, autor ou
+    caminho de arquivo sai daqui. Um commit que toca dois módulos conta nos dois; o total do projeto conta cada commit uma vez. O
+    módulo é o que o arquivo tem hoje no índice: arquivo apagado ou renomeado depois já não conta no módulo, e o commit segue no
+    projeto. ``documents`` é quantos commits o índice tem (com ou sem data), para quem chama saber se chegou ao teto.
+    """
+    file = index._index_file(index_root, project_id)
+    if not file.exists():
+        return _empty_series()
+    with index._session(file) as conn:
+        months: dict[str, str] = {}
+        documents = 0
+        for path, body in conn.execute(
+            "SELECT d.path, c.body FROM documents d LEFT JOIN chunks c ON c.path = d.path WHERE substr(d.path, 1, ?) = ? ORDER BY d.path, c.start_line",
+            (len(index.ACTIVITY_PREFIX), index.ACTIVITY_PREFIX),
+        ):
+            if path not in months:
+                months[path] = ""
+                documents += 1
+            if not months[path] and body and (found := _COMMIT_MONTH.search(body)):
+                months[path] = found.group(1)
+        by_module: dict[str, dict[str, int]] = {}
+        seen: set[tuple[str, str]] = set()
+        for source, module in conn.execute(
+            "SELECT DISTINCT e.source, d.module FROM edges e JOIN documents d ON d.path = e.target "
+            "WHERE e.kind = ? AND substr(e.source, 1, ?) = ?",
+            (index.TOUCHES, len(index.ACTIVITY_PREFIX), index.ACTIVITY_PREFIX),
+        ):
+            month = months.get(source)
+            if month and (source, module) not in seen:
+                seen.add((source, module))
+                counts = by_module.setdefault(_module_id(module), {})
+                counts[month] = counts.get(month, 0) + 1
+    dated = [month for month in months.values() if month]
+    project: dict[str, int] = {}
+    for month in dated:
+        project[month] = project.get(month, 0) + 1
+    ranked = sorted(((sum(counts.values()), name, counts) for name, counts in by_module.items()), key=lambda item: (-item[0], item[1]))
+    return {
+        "from": min(dated) if dated else None,
+        "to": max(dated) if dated else None,
+        "commits": len(dated),
+        "undated": documents - len(dated),
+        "documents": documents,
+        "project": _months(project),
+        "modules": [{"id": name, "total": total, "months": _months(counts)} for total, name, counts in ranked[:MAX_SERIES_MODULES]],
+        "modulesCut": max(0, len(ranked) - MAX_SERIES_MODULES),
+    }
+
+
+def _months(counts: dict[str, int]) -> list[dict]:
+    return [{"month": month, "commits": counts[month]} for month in sorted(counts)]
+
+
+def _empty_series() -> dict:
+    return {"from": None, "to": None, "commits": 0, "undated": 0, "documents": 0, "project": [], "modules": [], "modulesCut": 0}
 
 
 # Um módulo com milhares de arquivos não cabe numa cena: a tela recebe os de maior grau e a contagem do total.

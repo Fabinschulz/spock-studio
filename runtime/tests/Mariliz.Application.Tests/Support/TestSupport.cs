@@ -81,6 +81,19 @@ internal sealed class TempProject : IDisposable
         return sb.ToString();
     }
 
+    /// <summary>Um comando do git com a data de autor e de committer fixas (ISO 8601): o commit entra no mês que o teste quer.</summary>
+    public void GitAt(string when, params string[] args)
+    {
+        var psi = new ProcessStartInfo("git") { WorkingDirectory = Root, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        psi.Environment["GIT_AUTHOR_DATE"] = when;
+        psi.Environment["GIT_COMMITTER_DATE"] = when;
+        foreach (var a in new[] { "-c", "user.name=teste", "-c", "user.email=teste@example.com", "-c", "commit.gpgsign=false" }.Concat(args)) psi.ArgumentList.Add(a);
+        using var p = Process.Start(psi)!;
+        var drained = Task.WhenAll(p.StandardOutput.ReadToEndAsync(), p.StandardError.ReadToEndAsync());
+        p.WaitForExit();
+        drained.GetAwaiter().GetResult();
+    }
+
     public void Git(params string[] args)
     {
         var psi = new ProcessStartInfo("git") { WorkingDirectory = Root, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };

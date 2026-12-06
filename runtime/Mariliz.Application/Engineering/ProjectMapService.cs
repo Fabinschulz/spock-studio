@@ -1,6 +1,7 @@
 using Mariliz.Application.Context;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Engineering;
@@ -46,6 +47,12 @@ public sealed record ProjectKnowledgeMap(
 /// <param name="Module">Os arquivos do módulo pedido e as relações deles.</param>
 public sealed record ProjectKnowledgeGraph(string ProjectId, string State, MapOverview? Overview, MapModule? Module);
 
+/// <param name="Granularity">Sempre <c>month</c>; o campo existe para a tela não supor.</param>
+/// <param name="AtCeiling">O índice tem exatamente o teto de commits da leitura do git: pode haver commits mais antigos que ele não guarda.</param>
+public sealed record ProjectKnowledgeSeries(
+    string ProjectId, string State, string Granularity, string? From, string? To, int Commits, int Undated, bool AtCeiling,
+    IReadOnlyList<MapSeriesMonth> Project, IReadOnlyList<MapSeriesModule> Modules, int ModulesCut);
+
 /// <summary>
 /// As contagens do mapa estrutural e do histórico que o índice guarda, para a tela Conhecimento. Só lê: se a inteligência local não está
 /// ligada, responde "unavailable" sem subir o processo Python (abrir a tela não o inicia).
@@ -83,6 +90,23 @@ public sealed class ProjectMapService(WorkspaceAuthorizer workspace, IAiRuntime 
             ? new ProjectKnowledgeGraph(projectId, KnowledgeMapStates.Read, null, detail)
             : new ProjectKnowledgeGraph(projectId, KnowledgeMapStates.NotIndexed, null, null);
     }
+
+    /// <summary>
+    /// Commits por mês do projeto e dos módulos mais ativos, lidos do índice. Só contagem, e, como o mapa, sem ligar a inteligência local:
+    /// <c>atCeiling</c> diz que o índice tem exatamente o teto da leitura do git, então pode haver commits mais antigos fora dele.
+    /// </summary>
+    public async Task<ProjectKnowledgeSeries> SeriesAsync(string projectId, CancellationToken ct, int ceiling = GitHistoryReader.MaxCommits)
+    {
+        workspace.RequireRoot(projectId);
+        if (runtime.Probe() != "ready") return Series(projectId, KnowledgeMapStates.Unavailable, null, ceiling);
+        return await map.SeriesAsync(projectId, ct) is { } series
+            ? Series(projectId, KnowledgeMapStates.Read, series, ceiling)
+            : Series(projectId, KnowledgeMapStates.NotIndexed, null, ceiling);
+    }
+
+    private static ProjectKnowledgeSeries Series(string projectId, string state, MapSeries? series, int ceiling) =>
+        new(projectId, state, "month", series?.From, series?.To, series?.Commits ?? 0, series?.Undated ?? 0,
+            series is not null && series.Documents >= ceiling, series?.Project ?? [], series?.Modules ?? [], series?.ModulesCut ?? 0);
 
     private static bool ValidModule(string module) =>
         module.Length is > 0 and <= 500 && !module.Contains('\\') && !module.Split('/').Contains("..");

@@ -33,6 +33,20 @@ public sealed record MapSummary(
 public sealed record MapModuleSummary(
     string Id, int Files, int Unmapped, int Internal, DateTimeOffset? IndexedAt, int Commits, int Violations, int Anchored, int PullRequests);
 
+/// <param name="Month">O mês no formato <c>aaaa-mm</c>.</param>
+public sealed record MapSeriesMonth(string Month, int Commits);
+
+/// <param name="Id">O módulo como no mapa (<c>.</c> para a raiz).</param>
+public sealed record MapSeriesModule(string Id, int Total, IReadOnlyList<MapSeriesMonth> Months);
+
+/// <summary>Só contagens: nenhum sha, mensagem, autor ou arquivo de commit sai do índice por aqui.</summary>
+/// <param name="Commits">Commits com data, que entram nos meses.</param>
+/// <param name="Undated">Commits do índice sem linha de data: ficam fora dos meses.</param>
+/// <param name="Documents">Todos os commits do índice, com ou sem data: quem chama compara com o teto da leitura.</param>
+/// <param name="ModulesCut">Módulos com commit que ficaram de fora da lista por passar do limite.</param>
+public sealed record MapSeries(
+    string? From, string? To, int Commits, int Undated, int Documents, IReadOnlyList<MapSeriesMonth> Project, IReadOnlyList<MapSeriesModule> Modules, int ModulesCut);
+
 /// <param name="Count">Quantos pares de arquivos ligam um módulo ao outro por esse tipo de relação.</param>
 public sealed record MapModuleLink(string Source, string Target, string Kind, int Count);
 
@@ -108,6 +122,20 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
             Count(graph, "linksCut"));
     }
 
+    /// <summary>Commits por mês, do projeto e de cada módulo. Nulo sem índice, sem runtime ou fora do ar.</summary>
+    public async Task<MapSeries?> SeriesAsync(string projectId, CancellationToken ct)
+    {
+        if (await AskAsync(projectId, "series", [], ct) is not { } graph || graph["project"] is not JsonArray project) return null;
+        return new MapSeries(
+            graph.Text("from") is { Length: > 0 } from ? from : null, graph.Text("to") is { Length: > 0 } to ? to : null,
+            Count(graph, "commits"), Count(graph, "undated"), Count(graph, "documents"), Months(project),
+            [.. Objects(graph, "modules").Select(item => new MapSeriesModule(item.Text("id"), Count(item, "total"), Months(item["months"] as JsonArray))).Where(item => item.Id.Length > 0)],
+            Count(graph, "modulesCut"));
+    }
+
+    private static IReadOnlyList<MapSeriesMonth> Months(JsonArray? items) =>
+        items is null ? [] : [.. items.OfType<JsonObject>().Select(item => new MapSeriesMonth(item.Text("month"), Count(item, "commits"))).Where(item => item.Month.Length > 0)];
+
     /// <summary>Os arquivos de um módulo (<c>.</c> é a raiz) e as relações deles. Módulo que o índice não conhece volta sem arquivos.</summary>
     public async Task<MapModule?> ModuleAsync(string projectId, string module, CancellationToken ct)
     {
@@ -134,7 +162,7 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
     private async Task<JsonObject?> AskAsync(string projectId, string op, IEnumerable<string> paths, CancellationToken ct)
     {
         var wanted = paths.Distinct(StringComparer.Ordinal).Take(MaxPaths).ToList();
-        if (op is not ("summary" or "snapshot") && wanted.Count == 0) return null;
+        if (op is not ("summary" or "snapshot" or "series") && wanted.Count == 0) return null;
         var graph = new JsonObject { ["op"] = op };
         if (wanted.Count > 0) graph["paths"] = new JsonArray([.. wanted.Select(path => (JsonNode)JsonValue.Create(path)!)]);
         try
