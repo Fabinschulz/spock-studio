@@ -40,6 +40,9 @@ export function BrainExplorer({ client, projectId, projectName, knowledge, map, 
             context={context}
             sources={sources}
             onOpenArea={onOpenArea}
+            client={client}
+            projectId={projectId}
+            indexToken={knowledge.inspectedAt}
           />
         ) : (
           <p className={styles.counter}>

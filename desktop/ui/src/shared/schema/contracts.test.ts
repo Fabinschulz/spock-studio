@@ -52,6 +52,7 @@ import engineeringPolicy from '@contracts/fixtures/engineering/policy.json';
 import engineeringKnowledge from '@contracts/fixtures/engineering/knowledge.json';
 import engineeringKnowledgeGraphModule from '@contracts/fixtures/engineering/knowledge-graph-module.json';
 import engineeringKnowledgeGraphOverview from '@contracts/fixtures/engineering/knowledge-graph-overview.json';
+import engineeringKnowledgeSearch from '@contracts/fixtures/engineering/knowledge-search.json';
 import engineeringKnowledgeMap from '@contracts/fixtures/engineering/knowledge-map.json';
 import engineeringKnowledgeRefreshStatus from '@contracts/fixtures/engineering/knowledge-refresh-status.json';
 import engineeringKnowledgeRefresh from '@contracts/fixtures/engineering/knowledge-refresh.json';
@@ -196,6 +197,7 @@ import {
   sharedListSchema,
   projectKnowledgeSchema,
   knowledgeGraphSchema,
+  knowledgeSearchSchema,
   knowledgeMapSchema,
   portfolioAnswerSchema,
   portfolioEvidenceSchema,
@@ -470,6 +472,24 @@ describe('contrato do mapa da cena (fixture do motor)', () => {
     expect(parsed.module?.external).toEqual([
       { file: 'src/Loja/Pedidos/Fechamento.cs', module: 'tests', kind: 'tests', direction: 'in', count: 1 }
     ]);
+  });
+});
+
+describe('contrato da busca por conteúdo do mapa (fixture do motor)', () => {
+  it('traz o arquivo, a linha e o título do trecho, e nenhum corpo', () => {
+    const parsed = knowledgeSearchSchema.parse(engineeringKnowledgeSearch);
+    expect(parsed.state).toBe('read');
+    expect(parsed.hits).toEqual([
+      { path: 'src/Loja/Pedidos/Fechamento.cs', startLine: 5, heading: 'Fechamento.ConsolidaRomaneio', stale: false }
+    ]);
+    expect(parsed.found).toBe(parsed.hits.length);
+  });
+
+  it('recusa um estado que o motor não diz e aceita a resposta sem índice, sem trechos', () => {
+    expect(knowledgeSearchSchema.safeParse({ ...engineeringKnowledgeSearch, state: 'talvez' }).success).toBe(false);
+    expect(
+      knowledgeSearchSchema.parse({ projectId: 'p-1', state: 'notIndexed', found: 0, withheld: 0, hits: [] }).hits
+    ).toEqual([]);
   });
 });
 

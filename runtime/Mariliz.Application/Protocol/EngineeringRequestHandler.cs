@@ -12,7 +12,8 @@ internal sealed class EngineeringRequestHandler(
     HarnessStatusService? harness,
     HarnessRevisionService? revisions,
     McpInventoryService? mcp,
-    ProjectMapService? map = null) : IRequestHandler
+    ProjectMapService? map = null,
+    ProjectContentSearchService? contentSearch = null) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.Engineering;
 
@@ -28,6 +29,8 @@ internal sealed class EngineeringRequestHandler(
         ProtocolMethods.EngineeringKnowledgeMap => IntegrationJson.Node(await Map().ReadAsync(p.Str("projectId"), ct))!.AsObject(),
         // O mapa para a tela (módulos, ou os arquivos de um módulo): só leitura do índice, também sem ligar a inteligência local.
         ProtocolMethods.EngineeringKnowledgeGraph => IntegrationJson.Node(await Map().GraphAsync(p.Str("projectId"), p.OptionalStr("module"), ct))!.AsObject(),
+        // A busca por conteúdo para marcar no mapa: os melhores trechos do índice, sem o corpo, e também sem ligar a inteligência local.
+        ProtocolMethods.EngineeringKnowledgeSearch => IntegrationJson.Node(await ContentSearch().SearchAsync(p.Str("projectId"), p.Str("query"), ct))!.AsObject(),
         ProtocolMethods.EngineeringHarness => IntegrationJson.Node(Harness().Inspect(p.Str("projectId")))!.AsObject(),
         ProtocolMethods.EngineeringCatalog => IntegrationJson.Node(new HarnessCatalogService(harness).Read(p.OptionalStr("projectId")))!.AsObject(),
         ProtocolMethods.EngineeringPolicy => IntegrationJson.Node(AgentPolicyService.Read())!.AsObject(),
@@ -50,6 +53,9 @@ internal sealed class EngineeringRequestHandler(
 
     private ProjectMapService Map() =>
         map ?? throw new EngineException("KNOWLEDGE_UNAVAILABLE", "O mapa do conhecimento não está disponível nesta sessão do motor.");
+
+    private ProjectContentSearchService ContentSearch() =>
+        contentSearch ?? throw new EngineException("KNOWLEDGE_UNAVAILABLE", "A busca por conteúdo não está disponível nesta sessão do motor.");
 
     private HarnessStatusService Harness() =>
         harness ?? throw new EngineException("HARNESS_STATUS_UNAVAILABLE", "O estado do Harness não está disponível nesta sessão do motor.");

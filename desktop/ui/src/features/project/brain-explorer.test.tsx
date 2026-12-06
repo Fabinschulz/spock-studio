@@ -4,6 +4,7 @@ import knowledgeFixture from '@contracts/fixtures/engineering/knowledge.json';
 import graphModule from '@contracts/fixtures/engineering/knowledge-graph-module.json';
 import graphOverview from '@contracts/fixtures/engineering/knowledge-graph-overview.json';
 import knowledgeMapFixture from '@contracts/fixtures/engineering/knowledge-map.json';
+import searchFixture from '@contracts/fixtures/engineering/knowledge-search.json';
 import registryList from '@contracts/fixtures/engineering/knowledge-registry-list.json';
 import repositoryStatus from '@contracts/fixtures/engineering/knowledge-registry-repository.json';
 import sharedConsumption from '@contracts/fixtures/engineering/knowledge-shared-consumption.json';
@@ -22,11 +23,13 @@ import { KnowledgePage } from './knowledge-page';
 
 const project = { projectId: 'p-aaaaaaaaaaaa', displayName: 'Loja', displayPath: '~\\Loja' };
 
-function fakeEngine({ failing = [] as string[] } = {}) {
+function fakeEngine({ failing = [] as string[], search = searchFixture as unknown } = {}) {
   const request = vi.fn(
     async (method: string, params: { module?: string }, schema: { parse(value: unknown): unknown }) => {
       if (failing.includes(method)) throw new Error('falhou');
       switch (method) {
+        case 'engineering.knowledge.search':
+          return schema.parse(search);
         case 'engineering.knowledge':
           return schema.parse(knowledgeFixture);
         case 'engineering.knowledge.map':
@@ -55,9 +58,9 @@ function fakeEngine({ failing = [] as string[] } = {}) {
   return { client: { request, onEvent: vi.fn() } as unknown as EngineClient, request };
 }
 
-async function openMap(failing: string[] = []) {
+async function openMap(failing: string[] = [], search: unknown = searchFixture) {
   const user = userEvent.setup();
-  const engine = fakeEngine({ failing });
+  const engine = fakeEngine({ failing, search });
   const view = render(
     <AppProviders>
       <ProjectSelectionProvider picker={{ pick: vi.fn() }}>
@@ -153,6 +156,43 @@ describe('Mapa do projeto · exploração', () => {
 
     await user.click(screen.getByRole('button', { name: 'Limpar busca e filtros' }));
     expect(screen.getByRole('treeitem', { name: 'Tabela.cs' })).toBeVisible();
+  });
+
+  it('a busca no conteúdo só vai ao motor ligada e com texto suficiente, e escolher o trecho seleciona o arquivo', async () => {
+    const { user, request } = await openMap();
+    await openLoja(user);
+    const search = screen.getByRole('searchbox', { name: 'Buscar no mapa do projeto' });
+    const searches = () => request.mock.calls.filter(([method]) => method === 'engineering.knowledge.search');
+
+    await user.type(search, 'romaneio');
+    expect(searches()).toHaveLength(0);
+
+    await user.click(screen.getByRole('button', { name: 'No conteúdo' }));
+    const hit = await screen.findByRole('button', { name: /src\/Loja\/Pedidos\/Fechamento\.cs/ });
+    expect(searches()).toHaveLength(1);
+    expect(searches()[0]?.[1]).toEqual({ projectId: project.projectId, query: 'romaneio' });
+    expect(hit).toHaveTextContent('linha 5');
+    expect(hit).toHaveTextContent('no mapa');
+
+    await user.click(hit);
+    expect(await screen.findByRole('region', { name: 'Detalhe de Fechamento.cs' })).toBeVisible();
+  });
+
+  it('com menos de três letras a busca no conteúdo espera, e sem inteligência local ela avisa e mantém a busca por nome', async () => {
+    const { user, request } = await openMap([], { ...searchFixture, state: 'unavailable', found: 0, hits: [] });
+    await openLoja(user);
+    const search = screen.getByRole('searchbox', { name: 'Buscar no mapa do projeto' });
+    await user.click(screen.getByRole('button', { name: 'No conteúdo' }));
+
+    await user.type(search, 'fe');
+    expect(screen.queryByRole('region', { name: 'Busca no conteúdo dos arquivos' })).toBeNull();
+
+    await user.type(search, 'ch');
+    expect(
+      await screen.findByText(/A inteligência local não está ligada, então a busca no conteúdo não rodou/)
+    ).toBeVisible();
+    expect(screen.getByRole('treeitem', { name: 'Fechamento.cs' })).toBeVisible();
+    expect(request.mock.calls.filter(([method]) => method === 'engineering.knowledge.search')).toHaveLength(1);
   });
 
   it('"só com lacuna" deixa o módulo sem extrator e esconde os arquivos sem lacuna', async () => {
