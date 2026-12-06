@@ -221,6 +221,25 @@ export const knowledgeGraphSchema = z.object({
     })
     .nullable()
 });
+/**
+ * A busca por conteúdo do mapa (`engineering.knowledge.search`): os melhores trechos de arquivo do índice que casam com o texto, até dez. Só caminho, linha e título do
+ * trecho; o corpo não sai do motor. `withheld` conta o que casou e ficou de fora por o arquivo ter saído das regras de conhecimento ou não existir mais.
+ */
+export const knowledgeSearchSchema = z.object({
+  projectId: z.string(),
+  state: z.enum(['read', 'unavailable', 'notIndexed']),
+  found: z.number(),
+  withheld: z.number(),
+  hits: z.array(
+    z.object({
+      path: z.string(),
+      startLine: z.number(),
+      heading: z.string(),
+      /** O arquivo mudou depois da indexação: o trecho pode já não existir como está. */
+      stale: z.boolean()
+    })
+  )
+});
 /** Só caminhos e tamanhos: o conteúdo não sai do motor. */
 export const projectKnowledgeSchema = z.object({
   projectId: z.string(),
@@ -399,6 +418,7 @@ export type KnowledgeRefresh = z.infer<typeof knowledgeRefreshSchema>;
 export type KnowledgeRefreshStatus = z.infer<typeof knowledgeRefreshStatusSchema>;
 export type KnowledgeMap = z.infer<typeof knowledgeMapSchema>;
 export type KnowledgeGraph = z.infer<typeof knowledgeGraphSchema>;
+export type KnowledgeSearch = z.infer<typeof knowledgeSearchSchema>;
 
 const harnessStateSchema = z.enum(['intact', 'kept', 'modified', 'outOfScope', 'missing']);
 

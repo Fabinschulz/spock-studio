@@ -432,6 +432,12 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | cosmiconfig | 7.1.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | crelt | 1.0.7 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | csstype | 3.2.3 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| d3-binarytree | 1.0.2 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| d3-dispatch | 3.0.2 | npm | transitiva | x | x | ISC | CONFERE | BAIXO |
+| d3-force-3d | 3.0.8 | npm | direta | x | x | MIT | CONFERE | BAIXO |
+| d3-octree | 1.1.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| d3-quadtree | 3.0.2 | npm | transitiva | x | x | ISC | CONFERE | BAIXO |
+| d3-timer | 3.0.2 | npm | transitiva | x | x | ISC | CONFERE | BAIXO |
 | debug | 4.4.3 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | dom-helpers | 5.2.1 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | error-ex | 1.3.4 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |

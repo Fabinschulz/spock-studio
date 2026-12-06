@@ -1,22 +1,26 @@
+import type { EngineClient } from '@/shared/api';
 import { FilterChip, FilterChipRow } from '@/shared/components';
 import { useMediaQuery } from '@/shared/hooks';
 import type { KnowledgeMap, ProjectKnowledge } from '@/shared/schema';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { buildBrainGraph, type MapOverview } from '../../domain/brain/brain-adapter';
+import { contentNodeIds, locateHits, type LocatedHit } from '../../domain/brain/brain-content';
 import { applyFilters, NO_FILTERS, isFiltering, type BrainFilters } from '../../domain/brain/brain-filters';
 import { indexGraph } from '../../domain/brain/brain-graph';
 import { brainIndicators, brainSummary } from '../../domain/brain/brain-indicators';
 import { moduleToOpen, overCeiling, toggleCategory } from '../../domain/brain/brain-scene';
 import { searchBrain } from '../../domain/brain/brain-search';
 import { brainRows } from '../../domain/brain/brain-table';
-import { BRAIN_CATEGORIES, type BrainCategory } from '../../domain/brain/brain-model';
+import { BRAIN_CATEGORIES, nodeIds, type BrainCategory } from '../../domain/brain/brain-model';
 import type { KnowledgeAreaId } from '../../domain/knowledge-areas';
 import type { BrainSourcesState } from '../../hooks/use-brain-sources';
+import { useContentSearch } from '../../hooks/use-content-search';
 import { canvasSupported } from '../../render/canvas-support';
 import type { BrainContext } from '../../service/brain-api';
 import styles from './brain.module.scss';
 import { BrainCanvas } from './brain-canvas';
+import { BrainContentHits } from './brain-content-hits';
 import { BrainIndicatorsView } from './brain-indicators-view';
 import { BrainOutline } from './brain-outline';
 import { BrainPanel } from './brain-panel';
@@ -32,6 +36,10 @@ interface WorkspaceProps {
   context: BrainContext | null;
   sources: Pick<BrainSourcesState, 'modules' | 'opening' | 'openError' | 'trimmed' | 'open' | 'close' | 'trim'>;
   onOpenArea: (area: KnowledgeAreaId) => void;
+  /** Para a busca por conteúdo: o motor, o projeto e a chave do índice (a resposta de um índice antigo não vale). */
+  client: EngineClient;
+  projectId: string;
+  indexToken: string;
 }
 
 type ViewKind = 'map' | 'list' | 'table';
@@ -63,9 +71,15 @@ export function BrainWorkspace({
   overview,
   context,
   sources,
-  onOpenArea
+  onOpenArea,
+  client,
+  projectId,
+  indexToken
 }: WorkspaceProps) {
   const [query, setQuery] = useState('');
+  const [inContent, setInContent] = useState(false);
+  // O arquivo de um trecho que estava num módulo fechado: escolhido assim que o módulo abre e o arquivo vira nó.
+  const [pending, setPending] = useState<string | null>(null);
   const [filters, setFilters] = useState<BrainFilters>(NO_FILTERS);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(true);
@@ -94,10 +108,15 @@ export function BrainWorkspace({
     [knowledge, map, context, graph]
   );
 
-  const hits = useMemo(
-    () => (query.trim() === '' ? null : new Set(searchBrain(graph, query).map((node) => node.id))),
-    [graph, query]
-  );
+  const content = useContentSearch(client, projectId, query, inContent, indexToken);
+  const located = useMemo(() => (content.status === 'ready' ? locateHits(index, content.hits) : []), [content, index]);
+  // Por nome e por conteúdo somam: o arquivo que o texto achou por dentro acende no mapa junto com o que o nome achou.
+  const hits = useMemo(() => {
+    if (query.trim() === '') return null;
+    const found = new Set(searchBrain(graph, query).map((node) => node.id));
+    for (const id of contentNodeIds(located)) found.add(id);
+    return found;
+  }, [graph, query, located]);
   const selected = selectedId === null ? null : (index.byId.get(selectedId) ?? null);
   const result = useMemo(
     () => applyFilters(index, filters, selected?.id ?? null, hits),
@@ -123,6 +142,28 @@ export function BrainWorkspace({
     },
     [select]
   );
+
+  const showNode = (id: string) => {
+    if (view === 'map') viewInMap(id);
+    else select(id);
+  };
+
+  // O trecho de um módulo fechado: o módulo abre e, quando o arquivo vira nó, ele é escolhido (no desenho, com a câmera nele).
+  // Ajuste durante a renderização, não num efeito: o estado é daqui e depende só do que já foi lido.
+  if (pending !== null && index.byId.has(pending)) {
+    setPending(null);
+    showNode(pending);
+  }
+
+  const chooseHit = (hit: LocatedHit) => {
+    if (hit.place === 'inMap' && hit.nodeId !== null) {
+      showNode(hit.nodeId);
+    } else if (hit.place === 'closedModule' && hit.moduleId !== null && !sources.opening.has(hit.moduleId)) {
+      void sources.open(hit.moduleId);
+      // O nó do arquivo ainda não existe: guarda o id que ele terá quando o módulo abrir.
+      setPending(nodeIds.file(hit.path));
+    }
+  };
 
   // `/` leva à busca e Esc limpa a escolha, como em qualquer lista de ferramenta; nunca com o foco num campo de texto, e o Esc que
   // o desenho já tratou (restaurar a câmera) não conta duas vezes.
@@ -246,7 +287,10 @@ export function BrainWorkspace({
       ) : null}
       <BrainToolbar
         query={query}
-        onQuery={setQuery}
+        onQuery={(next) => {
+          setQuery(next);
+          setPending(null);
+        }}
         filters={filters}
         onFilters={setFilters}
         modules={modules}
@@ -254,7 +298,9 @@ export function BrainWorkspace({
         matching={result.matching.size}
         total={result.total}
         trailing={viewSwitch}
+        content={{ enabled: inContent, onToggle: () => setInContent(!inContent) }}
       />
+      <BrainContentHits state={content} hits={located} opening={sources.opening} onChoose={chooseHit} />
       {view === 'map'
         ? dock(
             <BrainCanvas

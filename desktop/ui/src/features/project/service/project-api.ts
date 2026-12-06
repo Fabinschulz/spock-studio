@@ -10,6 +10,7 @@ import {
   knowledgeMapSchema,
   knowledgeRefreshSchema,
   knowledgeRefreshStatusSchema,
+  knowledgeSearchSchema,
   mcpInventorySchema,
   profileResultSchema,
   projectArchitectureSchema,
@@ -26,6 +27,7 @@ import {
   type KnowledgeMap,
   type KnowledgeRefresh,
   type KnowledgeRefreshStatus,
+  type KnowledgeSearch,
   type McpInventory,
   type ProjectArchitecture,
   type ProjectKnowledge,
@@ -71,6 +73,11 @@ export function readKnowledgeGraph(client: EngineClient, projectId: string, modu
 export async function readDecisions(client: EngineClient, projectId: string): Promise<DecisionSummary[]> {
   const { decisions } = await client.request('decision.list', { projectId }, decisionListSchema);
   return decisions;
+}
+
+/** Os melhores trechos de arquivo do índice para o texto (até dez), sem o corpo. Como o mapa, só lê: com a inteligência local desligada responde `unavailable`. */
+export function searchKnowledge(client: EngineClient, projectId: string, query: string): Promise<KnowledgeSearch> {
+  return client.request('engineering.knowledge.search', { projectId, query }, knowledgeSearchSchema);
 }
 
 /** Só lê o índice: com a inteligência local desligada, o motor responde `unavailable` sem ligá-la. */

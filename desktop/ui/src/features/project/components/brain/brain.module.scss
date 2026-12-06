@@ -918,3 +918,72 @@
     display: none;
   }
 }
+
+// A busca por conteúdo: os trechos que casam, cada um uma linha que se escolhe.
+.contentHits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.hitList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  // Dez trechos em coluna única tomariam a tela e empurrariam o mapa para fora da vista.
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.hitButton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: start;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--color-primary);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.7;
+  }
+}
+
+.hitPath {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hitMeta,
+.hitTags {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.hitTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}

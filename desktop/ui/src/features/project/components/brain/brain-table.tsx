@@ -125,13 +125,13 @@ export function BrainTable({ rows, selectedId, onSelect, onViewInMap }: TablePro
                   </button>
                 </th>
                 <td>{CATEGORY_LABEL[row.category]}</td>
-                <td className={styles.mono}>{row.module || '—'}</td>
+                <td className={styles.mono}>{row.module || '-'}</td>
                 <td>
                   <StatusChip tone={STATUS_TONE[row.status]}>{STATUS_LABEL[row.status]}</StatusChip>
                 </td>
                 <td className={styles.numeric}>{row.relations}</td>
-                <td>{row.indexedAt ? formatEngineDate(row.indexedAt) : '—'}</td>
-                <td>{row.indexing ? INDEXING_LABEL[row.indexing] : '—'}</td>
+                <td>{row.indexedAt ? formatEngineDate(row.indexedAt) : '-'}</td>
+                <td>{row.indexing ? INDEXING_LABEL[row.indexing] : '-'}</td>
                 <td>
                   {onViewInMap ? (
                     <Button
@@ -152,7 +152,8 @@ export function BrainTable({ rows, selectedId, onSelect, onViewInMap }: TablePro
       </div>
       <div className={styles.pager}>
         <span role="status">
-          {sorted.length === 0 ? '0' : `${page * PAGE_SIZE + 1}–${page * PAGE_SIZE + shown.length}`} de {sorted.length}
+          {sorted.length === 0 ? '0' : `${page * PAGE_SIZE + 1} a ${page * PAGE_SIZE + shown.length}`} de{' '}
+          {sorted.length}
         </span>
         <Button
           type="button"

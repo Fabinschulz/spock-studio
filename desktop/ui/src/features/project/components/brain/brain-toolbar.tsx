@@ -33,6 +33,8 @@ interface ToolbarProps {
   total: number;
   /** O que fica à direita dos modos: a escolha entre mapa, lista e tabela. */
   trailing?: ReactNode;
+  /** A busca no conteúdo dos arquivos, que depende do índice: ligada ou não, e como ligar. */
+  content?: { enabled: boolean; onToggle: () => void };
 }
 
 /** O id do campo de busca: a tela leva o foco até ele com `/`. */
@@ -124,7 +126,8 @@ export function BrainToolbar({
   hasSelection,
   matching,
   total,
-  trailing
+  trailing,
+  content
 }: ToolbarProps) {
   const [open, setOpen] = useState(false);
   const narrowed = isFiltering(filters) || query.trim() !== '';
@@ -147,6 +150,11 @@ export function BrainToolbar({
           value={query}
           onChange={(event) => onQuery(event.target.value)}
         />
+        {content ? (
+          <span title="Busca também o texto de dentro dos arquivos indexados (precisa da inteligência local ligada)">
+            <FilterChip label="No conteúdo" selected={content.enabled} onClick={content.onToggle} />
+          </span>
+        ) : null}
         <button
           type="button"
           className={styles.filterToggle}
@@ -263,8 +271,10 @@ export function BrainToolbar({
       ) : null}
 
       <p className={styles.counter} role="status">
-        {narrowed ? `${count(matching, 'item passa', 'itens passam')} de ${total}.` : `${total} itens no mapa.`} A busca
-        olha o que está aberto: abra um módulo para buscar nos arquivos dele.
+        {narrowed ? `${count(matching, 'item passa', 'itens passam')} de ${total}.` : `${total} itens no mapa.`}
+        {content?.enabled
+          ? ' A busca por nome olha o que está aberto; a de conteúdo olha todos os arquivos do índice.'
+          : ' A busca olha o que está aberto: abra um módulo para buscar nos arquivos dele.'}
       </p>
     </div>
   );

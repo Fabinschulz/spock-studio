@@ -104,6 +104,7 @@ public sealed class EngineSession
         Mariliz.Application.Settings.UpdateChecker? updates = null,
         IErrorReporter? errors = null,
         ProjectMapService? knowledgeMap = null,
+        ProjectContentSearchService? knowledgeSearch = null,
         LocalModelService? localModels = null)
     {
         _engineVersion = engineVersion;
@@ -141,7 +142,7 @@ public sealed class EngineSession
             cloud is null ? null : new CloudRequestHandler(cloud),
             terraform is null || iacOperations is null || iacState is null || iacGeneration is null ? null
                 : new IacRequestHandler(terraform, iacOperations, iacState, iacGeneration, iacCosts, iacSchedules),
-            profiles is null ? null : new EngineeringRequestHandler(profiles, knowledge, knowledgeRefresh, harness, revisions, mcp, knowledgeMap),
+            profiles is null ? null : new EngineeringRequestHandler(profiles, knowledge, knowledgeRefresh, harness, revisions, mcp, knowledgeMap, knowledgeSearch),
             boot is null ? null : new BootRequestHandler(boot),
             quality is null || qualityDecisions is null ? null : new QualityRequestHandler(quality, qualityDecisions, integrations is null || workspace is null ? null : new ReviewItemService(workspace, integrations)),
             databases is null ? null : new DatabaseRequestHandler(databases),

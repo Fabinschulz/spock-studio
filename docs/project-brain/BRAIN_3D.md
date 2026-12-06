@@ -299,7 +299,7 @@ Uma etapa por PR, a partir de `master`, cada uma com o que mede.
 | **B3D-1** Contrato do grafo (**feita**, ver abaixo) | `graph.snapshot`, `SnapshotAsync`, `engineering.knowledge.graph`, schema, fixture, testes de motor e de contrato | Snapshot de um repositório de teste bate com `neighbors`; sem índice, `notIndexed`; Python desligado, `unavailable`, sem subir o processo |
 | **B3D-2** Fundação e visão sem 3D (**feita**, ver 8.2) | `BrainGraph`, adaptador, busca, filtros, impacto, indicadores (puros e testados); `BrainOutline`, painel, busca e filtros na área "Mapa do projeto" | Funciona inteira sem WebGL; axe sem violação; cada indicador testado contra a definição da seção 6 |
 | **B3D-3** Cena (**feita**, ver 8.3) | Porta `BrainRenderer` e a implementação em canvas 2D com câmera própria, layout, carregamento sob demanda, `dispose`, `prefers-reduced-motion`, legenda e controles | Abre no aplicativo real; nada vazado ao trocar de tela |
-| **B3D-4** Interação | Seleção, realce de relações, expandir e recolher, teclado, busca destacando na cena | Cada ação do canvas tem o equivalente no `BrainOutline` |
+| **B3D-4** Interação (**feita**, ver 8.6) | Seleção, realce de relações, expandir e recolher, teclado, busca destacando na cena | Cada ação do canvas tem o equivalente no `BrainOutline` |
 | **B3D-5** Validação (**feita**, ver 8.5) | Projeto pequeno, médio e no teto de 10.000 arquivos; quadros por segundo e memória medidos; capturas da tela; WebGL desligado | Números no documento; limitações que restarem escritas |
 | **B3D-6** (depois) Pergunta sobre a região, Harness como domínio, série de evolução | Cada um só depois de decisão e auditoria própria | — |
 
@@ -343,7 +343,7 @@ Decisões de modelo que a seção 3 deixava abertas:
 
 Limitações que ficam, de propósito, para a B3D-4 ou depois:
 
-- A busca é local e só olha o que está aberto; a busca por conteúdo (`retrieval.search`) não entrou. Para achar um arquivo é preciso abrir o módulo.
+- A busca por nome é local e só olha o que está aberto. A busca por conteúdo entrou na B3D-4 (8.6) e olha o índice inteiro.
 - Camadas de arquitetura e tecnologias (3.1) ainda não são nós: dependem de `project.architecture` e do perfil, que a tela do mapa não lê hoje.
 - Uma relação entre arquivos de módulos diferentes aparece como arquivo para módulo (é o que o snapshot dá), nunca arquivo para arquivo.
 - O teto de cena (1.500 nós) só passa a valer com o desenho; a lista DOM não o aplica, e o limite de 300 arquivos por módulo continua.
@@ -407,7 +407,7 @@ Limitações que ficam:
 - **O painel do navegador de teste limita os quadros** quando está escondido (1 a 2 por segundo): só vale medir com ele à vista.
 - Um módulo aberto com 300 arquivos vira uma nuvem densa ao lado dos outros e o enquadramento encolhe o resto. Funciona, mas é o primeiro ponto a revisar
   com um projeto real (agrupar por subpasta, ou desenhar o módulo aberto como círculo de arquivos).
-- O rótulo de arquivo só aparece de perto. Busca por conteúdo fica para a B3D-4.
+- O rótulo de arquivo só aparece de perto.
 - A cena não relê a paleta quando o tema muda com o mapa aberto: relê no próximo `setScene`.
 
 ### 8.4 Redesenho da exploração e conferência no aplicativo
@@ -477,6 +477,28 @@ Achados desta rodada:
 - Com a janela em 1200 px, o painel do item (sobreposição de 22 rem) cobre cerca de dois terços do palco de 564 px. É o desenho certo para não espremer o mapa, mas deixa pouco
   do mapa à vista logo após escolher um item. Candidato a revisão: abrir o painel já recolhido nesse tamanho, ou mais estreito.
 - A cena no teto é legível como nuvens por módulo, com rótulos só nos módulos; arquivos aparecem de perto.
+
+### 8.6 Estado da B3D-4: busca por conteúdo
+
+A busca por nome, caminho e categoria continua local. O que entrou é a busca **no texto dos arquivos**, sobre o índice que já existe (`retrieval.search`), sem segunda busca.
+
+- **Motor:** método somente leitura `engineering.knowledge.search` (`ProjectContentSearchService`). Recebe `projectId` e `query` (1 a 200 caracteres) e devolve `state` (`read`, `unavailable` ou
+  `notIndexed`), `found`, `withheld` e até 10 trechos de arquivo com **só** caminho, linha inicial, título e `stale`. O texto do arquivo não sai do motor. Cada trecho é conferido de novo
+  contra as regras de conhecimento atuais (`ProjectIndexSearch`): o que saiu das regras ou não existe mais fica de fora e entra em `withheld`. Como o método do grafo, **não liga a
+  inteligência local**: se ela não está rodando, responde `unavailable`. Contrato em `contracts/fixtures/engineering/knowledge-search.json`, gerado pelo teste do motor.
+- **Tela:** o chip "No conteúdo" liga a busca (precisa de 3 letras ou mais e espera 400 ms; a resposta de outro texto ou de um índice anterior nunca aparece). Cada trecho diz onde o
+  arquivo está: **no mapa** (seleciona e leva a câmera até ele), **abre o módulo para ver** (abre o módulo e seleciona o arquivo quando ele vira nó) ou **fora do recorte do módulo**
+  (o módulo está aberto, mas a lista dele foi cortada nos 300 arquivos de maior grau; não há onde clicar). O que o conteúdo achou acende no mapa junto com o que o nome achou.
+- **Conferido no aplicativo** (Tauri, projeto pessoal com 2.710 arquivos todos no índice, pasta de dados isolada): "autonomy" devolveu 10 trechos, todos "abre o módulo para ver";
+  escolher `src/shared/autonomy-types.ts` abriu `src/shared`, selecionou o arquivo, abriu o painel e passou o mapa a 7 itens. Achado: a lista de 10 trechos em coluna única
+  tomava a tela inteira e empurrava o mapa para fora da vista → altura limitada a 14 rem, com rolagem.
+
+Limites que ficam, escritos de propósito:
+
+- Até 10 trechos por busca (teto do `retrieval.search`); não há "ver mais".
+- Precisa da inteligência local já ligada; sem ela a tela avisa e a busca por nome segue valendo.
+- Enquanto o módulo do arquivo está fechado, o contador do mapa diz "0 itens passam": ele conta o que está desenhado, e a lista de trechos logo abaixo é quem mostra o resto.
+- O teste de interface não cobre o caso do módulo fechado (o fixture do explorer devolve sempre o mesmo módulo); ele é coberto por teste de domínio e pela rodada no aplicativo.
 
 ## 9. Decisões do dono
 
