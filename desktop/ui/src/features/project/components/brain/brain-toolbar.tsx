@@ -2,6 +2,7 @@ import { FilterChip, FilterChipRow, SearchField } from '@/shared/components';
 import { Checkbox, CloseIcon, FilterIcon, SelectField } from '@mariliz/ui-kit';
 import { useState, type ReactNode } from 'react';
 
+import { periodText, type ActivityScope } from '../../domain/brain/brain-activity';
 import {
   applyViewMode,
   currentViewMode,
@@ -16,6 +17,7 @@ import {
   type BrainCategory,
   type BrainRelation
 } from '../../domain/brain/brain-model';
+import { monthLabel, withFrom, withTo, WHOLE_PERIOD, type Period } from '../../domain/brain/brain-series';
 import { CATEGORY_PLURAL, RELATION_LABEL } from '../../domain/brain/brain-text';
 import { count } from '../../domain/knowledge-text';
 import styles from './brain.module.scss';
@@ -33,6 +35,7 @@ interface ToolbarProps {
   total: number;
   /** O que fica à direita dos modos: a escolha entre mapa, lista e tabela. */
   trailing?: ReactNode;
+  activity?: ActivityControl;
   /** A busca no conteúdo dos arquivos, que depende do índice: ligada ou não, e como ligar. */
   content?: {
     enabled: boolean;
@@ -40,6 +43,17 @@ interface ToolbarProps {
     /** Trechos achados em arquivos que o mapa não desenha agora: o contador de cima só conta o que está desenhado. */
     outsideMap?: number;
   };
+}
+
+/** "Com commit no período": o período do mapa, quando há série para ele. Esmaece módulos; não filtra nem esconde nada. */
+export interface ActivityControl {
+  /** Nulo: sem período, o mapa inteiro igual. */
+  period: Period | null;
+  onPeriod: (period: Period | null) => void;
+  /** Os meses que a série cobre, para escolher início e fim. */
+  months: readonly string[];
+  /** O resultado do período atual; nulo sem período. */
+  scope: ActivityScope | null;
 }
 
 /** O id do campo de busca: a tela leva o foco até ele com `/`. */
@@ -75,7 +89,8 @@ function activeFilters(
   onQuery: (query: string) => void,
   filters: BrainFilters,
   onFilters: (filters: BrainFilters) => void,
-  modules: ToolbarProps['modules']
+  modules: ToolbarProps['modules'],
+  activity: ActivityControl | undefined
 ): ActiveFilter[] {
   const list: ActiveFilter[] = [];
   const set = (patch: Partial<BrainFilters>) => onFilters({ ...filters, ...patch });
@@ -115,6 +130,13 @@ function activeFilters(
   if (filters.onlyOutdated)
     list.push({ key: 'outdated', label: 'Só desatualizados', remove: () => set({ onlyOutdated: false }) });
   if (filters.onlyGaps) list.push({ key: 'gaps', label: 'Só com lacuna', remove: () => set({ onlyGaps: false }) });
+  if (activity?.period) {
+    list.push({
+      key: 'activity',
+      label: `Com commit ${periodText(activity.period)}`,
+      remove: () => activity.onPeriod(null)
+    });
+  }
   return list;
 }
 
@@ -132,16 +154,19 @@ export function BrainToolbar({
   matching,
   total,
   trailing,
+  activity,
   content
 }: ToolbarProps) {
   const [open, setOpen] = useState(false);
   const narrowed = isFiltering(filters) || query.trim() !== '';
-  const active = activeFilters(query, onQuery, filters, onFilters, modules);
+  const scope = activity?.scope ?? null;
+  const active = activeFilters(query, onQuery, filters, onFilters, modules, activity);
   const mode = currentViewMode(filters);
   const outsideMap = content?.enabled ? (content.outsideMap ?? 0) : 0;
   const clear = () => {
     onFilters(NO_FILTERS);
     onQuery('');
+    activity?.onPeriod(null);
   };
 
   return (
@@ -249,6 +274,44 @@ export function BrainToolbar({
               onChange={(_, checked) => onFilters({ ...filters, onlyGaps: checked })}
             />
           </fieldset>
+          {activity && activity.months.length > 0 ? (
+            <fieldset className={styles.filterGroup}>
+              <legend className={styles.filterLegend}>Atividade</legend>
+              <Checkbox
+                label="Só módulos com commit no período"
+                checked={activity.period !== null}
+                onChange={(_, checked) => activity.onPeriod(checked ? WHOLE_PERIOD : null)}
+              />
+              <div className={styles.filterSelects}>
+                <SelectField
+                  label="De"
+                  size="small"
+                  disabled={activity.period === null}
+                  value={activity.period?.from ?? ''}
+                  onChange={(event) =>
+                    activity.period && activity.onPeriod(withFrom(activity.period, String(event.target.value) || null))
+                  }
+                  options={[
+                    { value: '', label: 'Desde o início' },
+                    ...activity.months.map((month) => ({ value: month, label: monthLabel(month) }))
+                  ]}
+                />
+                <SelectField
+                  label="Até"
+                  size="small"
+                  disabled={activity.period === null}
+                  value={activity.period?.to ?? ''}
+                  onChange={(event) =>
+                    activity.period && activity.onPeriod(withTo(activity.period, String(event.target.value) || null))
+                  }
+                  options={[
+                    { value: '', label: 'Até o fim' },
+                    ...activity.months.map((month) => ({ value: month, label: monthLabel(month) }))
+                  ]}
+                />
+              </div>
+            </fieldset>
+          ) : null}
         </div>
       ) : null}
 
@@ -278,6 +341,12 @@ export function BrainToolbar({
 
       <p className={styles.counter} role="status">
         {narrowed ? `${count(matching, 'item passa', 'itens passam')} de ${total}.` : `${total} itens no mapa.`}
+        {scope && activity?.period
+          ? ` ${scope.passing} de ${count(scope.total, 'módulo', 'módulos')} ${scope.passing === 1 ? 'teve' : 'tiveram'} commit ${periodText(activity.period)}; os outros ficam esmaecidos no mapa, sem sair dele. Só contam os commits que tocaram arquivos do índice.`
+          : ''}
+        {scope && scope.unknown > 0
+          ? ` ${count(scope.unknown, 'módulo ficou', 'módulos ficaram')} fora da série (ela traz só os de mais commits) e não ${scope.unknown === 1 ? 'foi esmaecido' : 'foram esmaecidos'}.`
+          : ''}
         {outsideMap > 0
           ? ` Além disso, a busca no conteúdo achou ${count(outsideMap, 'trecho', 'trechos')} em arquivos que ainda não são itens do mapa (módulo fechado ou fora do recorte), na lista logo abaixo.`
           : ''}

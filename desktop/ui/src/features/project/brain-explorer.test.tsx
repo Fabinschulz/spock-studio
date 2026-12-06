@@ -108,6 +108,12 @@ const reads = (request: ReturnType<typeof fakeEngine>['request'], module?: strin
     ([method, params]) => method === 'engineering.knowledge.graph' && (params as { module?: string }).module === module
   ).length;
 
+/** O seletor do kit é uma lista própria, não um `<select>`: abre e escolhe a opção pelo nome. */
+async function choose(user: ReturnType<typeof userEvent.setup>, field: string, option: string) {
+  await user.click(screen.getByRole('combobox', { name: field }));
+  await user.click(await screen.findByRole('option', { name: option }));
+}
+
 async function openLoja(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('treeitem', { name: 'src/Loja' }));
   return screen.findByRole('treeitem', { name: 'Fechamento.cs' });
@@ -433,6 +439,47 @@ describe('Mapa do projeto · exploração', () => {
 
     expect(await screen.findByRole('region', { name: 'Detalhe de web/src' })).toBeVisible();
     await expectNoA11yViolations(container);
+  });
+
+  it('o período do mapa esmaece os módulos sem commit, conta quantos passam e deixa tudo escolhível', async () => {
+    const { user } = await openMap();
+    await user.click(screen.getByRole('button', { name: /^Filtros/ }));
+    await user.click(screen.getByRole('checkbox', { name: 'Só módulos com commit no período' }));
+
+    await choose(user, 'De', 'mar/2026');
+
+    expect(screen.getByRole('list', { name: 'Filtros em vigor' })).toHaveTextContent('Com commit desde mar/2026');
+    // Em março só legado e web/src tiveram commit: dois de quatro módulos.
+    expect(screen.getByRole('status')).toHaveTextContent('2 de 4 módulos tiveram commit desde mar/2026');
+    // Esmaecido não é escondido: o módulo segue na lista, dito como tal, e se escolhe.
+    const loja = screen.getByRole('treeitem', { name: /src\/Loja/ });
+    expect(loja).toHaveTextContent('sem commit no período');
+    expect(screen.getByRole('treeitem', { name: /^legado/ })).not.toHaveTextContent('sem commit no período');
+    await user.click(loja);
+    expect(await screen.findByRole('region', { name: 'Detalhe de src/Loja' })).toBeVisible();
+  });
+
+  it('o período do mapa não muda o contador dos filtros nem some com a escolha, e sai com "Limpar"', async () => {
+    const { user } = await openMap();
+    await user.click(screen.getByRole('button', { name: /^Filtros/ }));
+    await user.click(screen.getByRole('checkbox', { name: 'Só módulos com commit no período' }));
+    await choose(user, 'De', 'fev/2026');
+    await choose(user, 'Até', 'fev/2026');
+
+    // Um mês sem commit esmaece todos os módulos, e nenhum item deixa de passar nos filtros.
+    expect(screen.getByRole('status')).toHaveTextContent('0 de 4 módulos tiveram commit em fev/2026');
+    expect(screen.getByRole('treeitem', { name: /legado/ })).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Limpar busca e filtros' }));
+    expect(screen.queryByRole('list', { name: 'Filtros em vigor' })).toBeNull();
+    expect(screen.getByRole('treeitem', { name: /src\/Loja/ })).not.toHaveTextContent('sem commit no período');
+  });
+
+  it('sem série lida, o período do mapa não é oferecido', async () => {
+    const { user } = await openMap(['engineering.knowledge.series']);
+    await user.click(screen.getByRole('button', { name: /^Filtros/ }));
+
+    expect(screen.queryByRole('checkbox', { name: 'Só módulos com commit no período' })).toBeNull();
   });
 
   it('o painel recolhe sem perder a escolha, e "/" leva à busca', async () => {

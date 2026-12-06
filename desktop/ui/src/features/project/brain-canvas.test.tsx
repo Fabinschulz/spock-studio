@@ -235,6 +235,16 @@ describe('BrainCanvas', () => {
     await waitFor(() => expect(fake.focus).toHaveBeenCalledTimes(2));
   });
 
+  it('os nós sem commit no período vão à cena como esmaecidos, sem sair de `visible`', async () => {
+    const faded = new Set([nodeIds.module('legado')]);
+    render(view({ faded }));
+
+    await waitFor(() => expect(fake.setScene).toHaveBeenCalled());
+    const model = fake.setScene.mock.calls.at(-1)![0];
+    expect(model.faded).toBe(faded);
+    expect(model.visible.has(nodeIds.module('legado'))).toBe(true);
+  });
+
   it('passa a preferência de movimento ao renderizador', async () => {
     render(view({ reducedMotion: true }));
 

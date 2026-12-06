@@ -24,6 +24,8 @@ interface EvolutionProps {
   selectable: (moduleId: string) => boolean;
   selectedModuleId: string | null;
   onSelectModule: (moduleId: string) => void;
+  /** Leva o período mostrado para o mapa, que esmaece os módulos sem commit nele. Ausente sem mapa desenhado. */
+  onViewInMap?: () => void;
 }
 
 const BAR = 14;
@@ -303,7 +305,8 @@ export function BrainEvolution({
   onPeriod,
   selectable,
   selectedModuleId,
-  onSelectModule
+  onSelectModule,
+  onViewInMap
 }: EvolutionProps) {
   const hasMilestones = MILESTONE_KINDS.some((kind) => evolution.milestoneTotals[kind] > 0);
   return (
@@ -328,6 +331,14 @@ export function BrainEvolution({
       ) : (
         <>
           <PeriodPicker evolution={evolution} period={period} onPeriod={onPeriod} />
+          {onViewInMap && evolution.hasCommits ? (
+            <p className={styles.counter}>
+              <button type="button" className={styles.linkButton} onClick={onViewInMap}>
+                Ver no mapa
+              </button>{' '}
+              este período: os módulos sem commit nele ficam esmaecidos, e nada sai do mapa.
+            </p>
+          ) : null}
           <Timeline evolution={evolution} />
           {hasMilestones ? <p className={styles.counter}>{MILESTONE_WARNING}</p> : null}
           <ModuleList
