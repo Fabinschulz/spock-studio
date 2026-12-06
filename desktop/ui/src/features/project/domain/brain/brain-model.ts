@@ -106,11 +106,20 @@ export interface BrainEdge {
   count: number;
 }
 
+/** Uma lacuna do mapa contada uma vez, com o motivo em palavras: `code` a identifica e `count` diz quantos itens ela cobre. */
+export interface BrainGap {
+  code: string;
+  count: number;
+  text: string;
+}
+
 export interface BrainGraph {
   nodes: readonly BrainNode[];
   edges: readonly BrainEdge[];
   /** Pares de módulos que o mapa cortou do resumo, por passar do teto do motor. */
   linksCut: number;
+  /** As lacunas do Harness como um todo, para os indicadores contarem o que o grafo já sabe. Vazio sem Harness lido. */
+  harnessGaps: readonly BrainGap[];
   /** A leitura do conhecimento listou todos os arquivos permitidos; se não, o "desatualizado" de um módulo é só dos listados. */
   filesListedAll: boolean;
 }

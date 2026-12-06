@@ -669,16 +669,43 @@ as arestas `manages` e as lacunas. Coberta por `brain-harness.test.ts` (sobre os
 por `brain-api.test.ts`. O que saiu diferente do desenho ou ficou para a 6b-2:
 
 - **A forma do nó já existe.** `NODE_SHAPE` é um `Record` por categoria, então a categoria nova pedia uma forma no mesmo PR: triângulo, no
-  desenho (`canvas-renderer.ts`) e no glifo da legenda. A legenda e os filtros ainda não a mostram porque nenhum nó de Harness chega à tela.
+  desenho (`canvas-renderer.ts`) e no glifo da legenda.
 - **As lacunas do Harness como um todo ficam no nó do projeto** (Harness não aplicado, lock ilegível, "N componentes excluídos"); as de um
   componente ficam no nó dele (arquivo fora do que o Spock gerencia, arquivo fora dos módulos que o índice conhece).
 - **Revisões:** conta as que mexeram no componente (alguma lista de caminhos não vazia) e ignora as marcadas como desfeitas (`rolledBack`).
-- **Não ligado à tela.** `BrainSources.harness` é opcional e o `brain-workspace.tsx` ainda não o passa: a 6b-2 liga, junto com os modos de
-  visão, a legenda, o painel e a ação "Abrir no Harness". Até lá a leitura dos três métodos roda a cada abertura do mapa sem efeito visível;
-  o tempo dela é o que a 6b-3 mede.
-- **Para a 6b-2:** `PROOF_LABEL` fala em "âncora aprovada" para a prova `declared` e em "Âncora quebrada" para `broken`, o que está certo
-  para conhecimento e errado para `manages`; o texto precisa depender do tipo da aresta. O estado `intact`/`kept` de cada arquivo está em
-  `node.harness.files` para o painel.
+- **Não ligado à tela.** `BrainSources.harness` é opcional e o `brain-workspace.tsx` não o passava: a 6b-2 liga (abaixo).
+
+**Estado da 6b-2 (feita em 2026-12-06).** O `brain-workspace.tsx` passa o Harness ao adaptador e diz, nas notas do mapa, o que não pôde ler (o
+lock, o catálogo ou as revisões; sem catálogo o componente aparece sem a ficha, sem revisões aparece sem o histórico). Coberta por
+`brain-harness.test.ts` (18 testes), `brain-api.test.ts` e sete testes novos em `brain-explorer.test.tsx` (grupo na lista, painel, "Abrir no
+Harness", lacunas declaradas, falha do lock, falta do catálogo, `axe` com o painel do componente). O que saiu diferente do desenho:
+
+- **Painel do componente** (`brain-harness-details.tsx`): quando age, o que lê, o que pode mudar, as ferramentas do agente em palavras
+  simples, cada arquivo com o estado do lock (`HARNESS_STATE`, o mesmo texto da tela do Harness), as diferenças do catálogo
+  (`referenceChanges`), quantas revisões mexeram nele e a data da última, e a origem da ficha. "Abrir no Harness" vai para `/projeto/harness`.
+  O aviso de "desatualizado" diz que um arquivo do componente foi alterado à mão ou está ausente.
+- **Texto da prova por tipo de ligação** (`proofLabel`, `brokenLabel`): para `manages`, "Declarada pelo lock do Harness" e "Arquivo alterado";
+  para `anchors` continua "Âncora quebrada". A legenda de "Ligação" passou a dizer "Quebrada: o arquivo mudou ou sumiu" para valer para as
+  duas.
+- **Visão geral e Rede completa incluem o Harness**, como na DD-B3D-7; Módulos, Dependências e Arquivos não. Filtrar por módulo traz também
+  o Harness que gerencia o módulo ou os arquivos dele.
+- **Lacunas declaradas:** o grafo guarda as lacunas do Harness como um todo (`BrainGraph.harnessGaps`, com código e contagem) e os
+  indicadores as somam às suas: Harness não aplicado, lock ilegível, "N componentes excluídos", arquivos fora do que o Spock gerencia e
+  arquivos fora dos módulos que o índice conhece.
+- **Defeito que já estava na `master`, corrigido aqui:** a legenda montava as classes por texto (`styles['shape_circle']`), e o Vite só
+  exporta nomes em camelCase (`localsConvention: 'camelCaseOnly'`). No aplicativo real, as formas das categorias, as cores de estado e os
+  traços de ligação da legenda saíam sem estilo; os testes não pegavam porque rodam com classes sem escopo. Agora cada classe é lida pelo nome,
+  em mapas tipados (`SHAPE_CLASS`, `TONE_CLASS`, `LINE_CLASS`).
+
+**Conferência no aplicativo real (6b-3, 2026-12-06).** Projeto pessoal com Harness aplicado, só leitura, pasta de dados isolada, sem enviar nem
+alterar nada. O lock tem 16 componentes (2 íntegros, 14 modificados à mão, 1 excluído), igual ao que a tela do Harness diz. No mapa: 38 itens
+e 63 ligações, "Domínios identificados" subiu para "Projeto, Módulos, Harness", a legenda conta 16 componentes de Harness, 14 desatualizados e
+14 ligações quebradas, e a lacuna "1 componente excluído do Harness" aparece nas lacunas declaradas. O painel de um componente mostra a ficha,
+o estado do arquivo ("Modificado à mão") e o aviso, "Este gerencia: `.claude`" com "Arquivo alterado", e "Abrir no Harness" leva a
+`#/projeto/harness`. O módulo `.claude` tem 20 arquivos no índice. **Tempo:** `engineering.harness`, `engineering.catalog` e
+`engineering.revisions` responderam em até 30 ms cada (rodadas seguidas) e 32 ms juntos. **Não conferido ao vivo:** a aresta de um
+componente a um arquivo específico (o módulo `.claude` abriu, mas a lista não desceu aos arquivos; só o teste de domínio cobre), os estados
+`kept` e `outOfScope` (o projeto não os tem) e a leitura da lista por leitor de tela real. Capturas ficaram fora do repositório.
 
 #### 8.7.4 B3D-6c: evolução no tempo
 

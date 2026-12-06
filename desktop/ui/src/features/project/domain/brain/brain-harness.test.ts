@@ -6,10 +6,13 @@ import { describe, expect, it } from 'vitest';
 import { harnessCatalogSchema, harnessRevisionsSchema, harnessStatusSchema, type HarnessStatus } from '@/shared/schema';
 
 import { buildBrainGraph, type HarnessSources, type MapModule } from './brain-adapter';
+import { applyFilters, applyViewMode, NO_FILTERS } from './brain-filters';
 import { indexGraph } from './brain-graph';
 import { impactOf } from './brain-impact';
+import { brainIndicators } from './brain-indicators';
 import { nodeIds, PROJECT_NODE_ID } from './brain-model';
-import { lojaModule, overview, sources } from './brain-test-data';
+import { brokenLabel, proofLabel } from './brain-text';
+import { knowledge, lojaModule, map, overview, registry, sources } from './brain-test-data';
 
 const golden = harnessStatusSchema.parse(engineeringHarness);
 const catalog = harnessCatalogSchema.parse(engineeringCatalog);
@@ -266,5 +269,63 @@ describe('Harness no mapa', () => {
         harnessIds.has(edge.target)
     );
     expect(toKnowledge.every((edge) => edge.source === PROJECT_NODE_ID && edge.kind === 'contains')).toBe(true);
+  });
+
+  it('as lacunas do Harness como um todo vêm contadas no grafo, com o motivo', () => {
+    const graph = build(
+      read({
+        ...status(
+          component('a', [
+            { path: '/etc/hosts', mode: 'file', state: 'outOfScope' },
+            { path: 'fora/de/tudo.md', mode: 'file', state: 'intact' }
+          ]),
+          component('b', [{ path: '/etc/passwd', mode: 'file', state: 'outOfScope' }])
+        ),
+        excluded: [{ id: VERIFIER, label: 'Agente verificador', manageable: true }]
+      })
+    );
+    expect(graph.harnessGaps.map(({ code, count }) => [code, count])).toEqual([
+      ['harness-excluded', 1],
+      ['harness-out-of-scope', 2],
+      ['harness-unresolved', 1]
+    ]);
+    expect(build(read({ ...golden, applied: false, components: [] })).harnessGaps.map((gap) => gap.code)).toEqual([
+      'harness-not-applied'
+    ]);
+    expect(build(null).harnessGaps).toEqual([]);
+  });
+
+  it('os indicadores contam o domínio e as lacunas do Harness', () => {
+    const graph = buildBrainGraph(sources({ harness: read() }));
+    const indicators = brainIndicators({ knowledge, map, registry, graph });
+    expect(indicators.domains).toContain('harness');
+    expect(indicators.gaps.map((gap) => gap.code)).toContain('harness-unresolved');
+    const without = brainIndicators({ knowledge, map, registry, graph: build(null) });
+    expect(without.domains).not.toContain('harness');
+  });
+
+  it('a Visão geral mostra o Harness, e filtrar por módulo traz o Harness que o gerencia', () => {
+    const open = new Map([['.claude', claudeModule('.claude/agents/spock-verifier.md')]]);
+    const graph = build(read(), { modules: open });
+    const index = indexGraph(graph);
+
+    const overviewFilters = applyViewMode(NO_FILTERS, 'overview');
+    expect(overviewFilters.categories.has('harness')).toBe(true);
+    expect(applyViewMode(NO_FILTERS, 'files').categories.has('harness')).toBe(false);
+
+    const scoped = applyFilters(index, { ...NO_FILTERS, module: '.claude' }, null);
+    expect(scoped.matching.has(nodeIds.harness(VERIFIER))).toBe(true);
+    expect(scoped.matching.has(nodeIds.harness(REVIEWER))).toBe(true);
+    expect(applyFilters(index, { ...NO_FILTERS, module: 'tests' }, null).matching.has(nodeIds.harness(VERIFIER))).toBe(
+      false
+    );
+  });
+
+  it('a prova de uma ligação do Harness não fala em âncora', () => {
+    expect(proofLabel('manages', 'declared')).toContain('lock do Harness');
+    expect(proofLabel('manages', 'broken')).toContain('alterado à mão ou ausente');
+    expect(proofLabel('anchors', 'broken')).toContain('Âncora quebrada');
+    expect(brokenLabel('manages')).toBe('Arquivo alterado');
+    expect(brokenLabel('anchors')).toBe('Âncora quebrada');
   });
 });

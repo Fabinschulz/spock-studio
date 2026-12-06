@@ -140,6 +140,7 @@ describe('impacto', () => {
     nodes,
     edges,
     linksCut: 0,
+    harnessGaps: [],
     filesListedAll: true
   });
 

@@ -1,4 +1,7 @@
 import decisionList from '@contracts/fixtures/management/decision-list.json';
+import catalogFixture from '@contracts/fixtures/engineering/catalog.json';
+import harnessFixture from '@contracts/fixtures/engineering/harness.json';
+import revisionsFixture from '@contracts/fixtures/engineering/revisions.json';
 import deliveriesFixture from '@contracts/fixtures/engineering/context-deliveries-list.json';
 import knowledgeFixture from '@contracts/fixtures/engineering/knowledge.json';
 import graphModule from '@contracts/fixtures/engineering/knowledge-graph-module.json';
@@ -48,6 +51,12 @@ function fakeEngine({ failing = [] as string[], search = searchFixture as unknow
           return schema.parse(sharedList);
         case 'decision.list':
           return schema.parse(decisionList);
+        case 'engineering.harness':
+          return schema.parse(harnessFixture);
+        case 'engineering.catalog':
+          return schema.parse(catalogFixture);
+        case 'engineering.revisions':
+          return schema.parse(revisionsFixture);
         case 'context.deliveries.list':
           return schema.parse(deliveriesFixture);
         default:
@@ -417,11 +426,67 @@ describe('Mapa do projeto · exploração', () => {
     expect(screen.queryByRole('button', { name: 'Perguntar ao Spock' })).toBeNull();
   });
 
+  it('o Harness aparece como grupo próprio, com um item por componente aplicado', async () => {
+    await openMap();
+    const group = await screen.findByRole('treeitem', { name: /^Harness/ });
+    expect(group).toBeVisible();
+    expect(screen.queryByRole('treeitem', { name: 'Agente verificador' })).toBeNull();
+  });
+
+  it('o painel do componente traz a ficha, o estado de cada arquivo e as revisões, e leva ao Harness', async () => {
+    const { user } = await openMap();
+    await user.click(await screen.findByRole('treeitem', { name: /^Harness/ }));
+    await user.click(await screen.findByRole('treeitem', { name: 'Agente revisor de código' }));
+
+    const panel = await screen.findByRole('region', { name: 'Detalhe de Agente revisor de código' });
+    expect(within(panel).getByText('Quando você pede uma revisão antes de integrar uma mudança.')).toBeVisible();
+    expect(within(panel).getByText('Read: ler arquivos')).toBeVisible();
+    expect(within(panel).getByText('.claude/agents/spock-code-reviewer.md')).toBeVisible();
+    expect(within(panel).getByText('Modificado à mão')).toBeVisible();
+    expect(within(panel).getByText(/3 revisões mexeram neste componente/)).toBeVisible();
+    expect(within(panel).getByText('Um arquivo deste componente foi alterado à mão ou está ausente.')).toBeVisible();
+    expect(within(panel).queryByRole('button', { name: 'Perguntar ao Spock' })).toBeNull();
+
+    await user.click(within(panel).getByRole('button', { name: 'Abrir no Harness' }));
+    expect(screen.getByTestId('location')).toHaveAttribute('data-path', '/projeto/harness');
+  });
+
+  it('as lacunas do Harness entram nas lacunas declaradas, com a contagem', async () => {
+    await openMap();
+    expect(await screen.findByText(/arquivos do Harness ficam fora dos módulos que o índice conhece/)).toBeVisible();
+  });
+
+  it('se o lock do Harness não pode ser lido, o mapa segue sem ele e diz isso', async () => {
+    await openMap(['engineering.harness']);
+    expect(await screen.findByText('Não foi possível ler o Harness: ele não aparece no mapa.')).toBeVisible();
+    expect(screen.queryByRole('treeitem', { name: /^Harness/ })).toBeNull();
+    expect(screen.getByRole('treeitem', { name: 'src/Loja' })).toBeVisible();
+  });
+
+  it('sem o catálogo os componentes aparecem sem a ficha, e o aviso diz isso', async () => {
+    const { user } = await openMap(['engineering.catalog']);
+    expect(await screen.findByText(/Não foi possível ler o catálogo do Harness/)).toBeVisible();
+    await user.click(await screen.findByRole('treeitem', { name: /^Harness/ }));
+    await user.click(await screen.findByRole('treeitem', { name: 'Agente revisor de código' }));
+    const panel = await screen.findByRole('region', { name: 'Detalhe de Agente revisor de código' });
+    expect(within(panel).queryByText('Quando age')).toBeNull();
+    expect(within(panel).getByText('.claude/agents/spock-code-reviewer.md')).toBeVisible();
+  });
+
   it('não tem violações de acessibilidade', async () => {
     const { user, container } = await openMap();
     await user.click(await openLoja(user));
     await screen.findByRole('region', { name: /Detalhe de/ });
     await user.click(screen.getByRole('button', { name: 'Perguntar ao Spock' }));
+
+    await expectNoA11yViolations(container);
+  });
+
+  it('o painel de um componente do Harness não tem violações de acessibilidade', async () => {
+    const { user, container } = await openMap();
+    await user.click(await screen.findByRole('treeitem', { name: /^Harness/ }));
+    await user.click(await screen.findByRole('treeitem', { name: 'Agente revisor de código' }));
+    await screen.findByRole('region', { name: 'Detalhe de Agente revisor de código' });
 
     await expectNoA11yViolations(container);
   });

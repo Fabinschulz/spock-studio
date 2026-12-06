@@ -45,7 +45,7 @@ export const VIEW_MODES: readonly { id: BrainViewMode; label: string; hint: stri
 ];
 
 const PRESET_CATEGORIES: Record<BrainViewMode, readonly BrainCategory[]> = {
-  overview: ['module', 'knowledge', 'shared', 'decision', 'external'],
+  overview: ['module', 'knowledge', 'shared', 'decision', 'harness', 'external'],
   modules: ['module'],
   dependencies: ['module', 'file'],
   files: ['file'],
@@ -113,12 +113,14 @@ function distancesFrom(index: BrainIndex, start: string, relations: ReadonlySet<
   return distance;
 }
 
-/** Os nós do módulo: ele, os arquivos dele e o conhecimento ancorado em qualquer um dos dois. */
+/** Os nós do módulo: ele, os arquivos dele, o conhecimento ancorado em qualquer um dos dois e o Harness que os gerencia. */
 function moduleScope(index: BrainIndex, module: string): Set<string> {
   const scope = new Set<string>([nodeIds.module(module)]);
   for (const file of index.children.get(nodeIds.module(module)) ?? []) scope.add(file.id);
   for (const id of [...scope]) {
-    for (const edge of index.incoming.get(id) ?? []) if (edge.kind === 'anchors') scope.add(edge.source);
+    for (const edge of index.incoming.get(id) ?? []) {
+      if (edge.kind === 'anchors' || edge.kind === 'manages') scope.add(edge.source);
+    }
   }
   return scope;
 }

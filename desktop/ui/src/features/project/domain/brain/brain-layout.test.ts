@@ -62,7 +62,13 @@ describe('layout', () => {
   });
 
   it('grafo só com o projeto não quebra', () => {
-    const only: BrainGraph = { nodes: [graph.nodes[0]!], edges: [], linksCut: 0, filesListedAll: true };
+    const only: BrainGraph = {
+      nodes: [graph.nodes[0]!],
+      edges: [],
+      linksCut: 0,
+      harnessGaps: [],
+      filesListedAll: true
+    };
     expect(computeLayout(only).get(PROJECT_NODE_ID)).toEqual([0, 0, 0]);
   });
 });
