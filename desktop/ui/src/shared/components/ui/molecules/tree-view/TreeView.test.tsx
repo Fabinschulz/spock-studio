@@ -39,7 +39,8 @@ function tree(overrides: { onActivate?: () => void; onToggle?: (open: boolean) =
   ];
 }
 
-const item = (name: RegExp | string) => screen.getByRole('treeitem', { name });
+// O nome de um item com apoio visível é "rótulo apoio" (WCAG 2.5.3): o texto do rótulo abre o nome.
+const item = (name: string) => screen.getByRole('treeitem', { name: new RegExp(`^${name}( |$)`) });
 
 describe('TreeView', () => {
   it('é uma árvore nomeada, com nível, posição e estado de abertura em cada item', () => {
@@ -58,10 +59,21 @@ describe('TreeView', () => {
     expect(screen.queryByRole('treeitem', { name: 'id' })).not.toBeInTheDocument();
   });
 
-  it('o nome do item é só o rótulo; o apoio vai como descrição', () => {
+  it('o nome do item traz o rótulo e o apoio que se veem; o que só o leitor recebe vai como descrição', () => {
     render(<TreeView label="Conexões" nodes={tree()} />);
 
-    expect(item('loja')).toHaveAccessibleDescription('PostgreSQLPronto');
+    expect(item('loja')).toHaveAccessibleName('loja PostgreSQL');
+    expect(item('loja')).toHaveAccessibleDescription('Pronto');
+    // Sem apoio visível, o nome é só o rótulo e não há descrição.
+    expect(item('pedidos')).toHaveAccessibleName('pedidos');
+    expect(item('pedidos')).not.toHaveAccessibleDescription();
+  });
+
+  it('um item cujo apoio é só para o leitor de tela não leva esse texto no nome', () => {
+    render(<TreeView label="Conexões" nodes={[{ id: 'k', label: 'chave', srDetail: 'chave primária' }]} />);
+
+    expect(item('chave')).toHaveAccessibleName('chave');
+    expect(item('chave')).toHaveAccessibleDescription('chave primária');
   });
 
   it('só um item está no Tab, e ele anda com as setas', async () => {

@@ -13,6 +13,9 @@ import { DatabasePage } from './database-page';
 const project = { projectId: 'p-000000000001', displayName: 'Svc', displayPath: '~\\Svc' };
 const PASSWORD = 'segredo-que-nao-pode-voltar';
 
+/** O nome de um item da árvore traz o apoio visível depois do rótulo (WCAG 2.5.3): o rótulo abre o nome. */
+const named = (label: string) => new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( |$)`);
+
 const overview = (databases: unknown[] = [], extra: Record<string, unknown> = {}) => ({
   overview: {
     projectId: project.projectId,
@@ -641,13 +644,13 @@ describe('Banco de dados do projeto', () => {
       await user.keyboard('{ArrowRight}');
 
       expect(table).toHaveAttribute('aria-expanded', 'true');
-      const indexes = within(tree).getByRole('treeitem', { name: 'Índices' });
-      expect(within(tree).getByRole('treeitem', { name: 'Colunas' })).toHaveAttribute('aria-expanded', 'false');
+      const indexes = within(tree).getByRole('treeitem', { name: named('Índices') });
+      expect(within(tree).getByRole('treeitem', { name: named('Colunas') })).toHaveAttribute('aria-expanded', 'false');
       indexes.focus();
       await user.keyboard('{ArrowRight}');
       expect(within(tree).getByRole('group', { name: 'Índices de clientes' })).toBeVisible();
-      expect(within(tree).getByRole('treeitem', { name: 'clientes_pkey' })).toHaveAccessibleDescription(
-        '(id) · chave primária'
+      expect(within(tree).getByRole('treeitem', { name: named('clientes_pkey') })).toHaveAccessibleName(
+        'clientes_pkey (id) · chave primária'
       );
       expect(request).not.toHaveBeenCalledWith('database.query', expect.anything(), expect.anything());
     });

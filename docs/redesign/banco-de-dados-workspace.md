@@ -292,10 +292,12 @@ uma passada com o NVDA**; a pendência da seção 10 continua, mas agora só pel
 - Marcos (`main`, `nav`, `aside`), títulos em ordem, regiões `status` e ordem de Tab coerente; contraste conferido.
 - **Corrigido:** o mapa do Diagrama era `<svg role="img">` com botões dentro (`nested-interactive`, grave: um leitor de tela
   esconde o que há dentro de uma imagem, e as caixas ficavam inalcançáveis). Agora é `role="group"` com o mesmo nome.
-- **Registrado, não corrigido:** a árvore de conexões (`TreeView`) dá nome ao item por `aria-labelledby` só com o título, e o
-  detalhe visível (motor, estado) entra como descrição. O axe aponta `label-content-name-mismatch` (WCAG 2.5.3, "rótulo no
-  nome") nos itens. É um desvio de nível A do critério 2.5.3 para quem fala o texto visível ao ditado por voz; o conserto
-  muda o nome falado de todos os módulos que usam a árvore, então fica para decisão com o dono.
+- **Corrigido em parte:** a árvore de conexões (`TreeView`) dava nome ao item só com o título, e o apoio visível (motor,
+  tipo da coluna, contagem) entrava como descrição; o axe apontava `label-content-name-mismatch` (WCAG 2.5.3, "rótulo no
+  nome"). Agora o nome é "rótulo apoio" (`loja PostgreSQL`) e só o texto que o leitor de tela recebe (`Pronto`, `chave
+  primária`) é descrição. A regra, que é experimental, ainda marca os itens com filhos (o `treeitem` aninha o grupo e o axe
+  compara o nome com o texto de toda a subárvore) e o selo "PK" (texto visível, mas `aria-hidden`). Zerar isso pede uma árvore
+  plana, com `aria-level` e sem aninhar, que é refatoração à parte.
 - `aside` e `nav` com nomes repetidos entre módulos: não confundem dentro de uma tela, só no inventário de marcos.
 
 O tema claro não se aplica: o app é só escuro.
@@ -322,7 +324,7 @@ usado na conferência.
 2. **Validar com servidores reais** de Postgres e MySQL/MariaDB (o SQL Server foi validado em 2026-12-06; pendência já
    registrada no roadmap).
 3. **Passada com o NVDA** no painel lateral e nas abas: a revisão por árvore de acessibilidade e axe foi feita (seção 9.1), mas
-   não substitui a fala real. Decidir o nome falado da árvore (WCAG 2.5.3).
+   não substitui a fala real. Ouvir como o NVDA lê os itens da árvore, agora com o apoio no nome.
 4. **Os outros módulos** no mesmo padrão, na ordem de ganho: Conhecimento, Regras e assistentes, Arquitetura, Gestão. Cada um
    decide sua lista lateral, abas e painel; o `Workspace` já cobre os três.
 5. **Project Brain visual e editor visual de agentes**: só depois de os modelos de dados estarem estáveis; ver seção 4.
