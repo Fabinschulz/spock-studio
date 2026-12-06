@@ -29,6 +29,8 @@ internal sealed class EngineeringRequestHandler(
         ProtocolMethods.EngineeringKnowledgeMap => IntegrationJson.Node(await Map().ReadAsync(p.Str("projectId"), ct))!.AsObject(),
         // O mapa para a tela (módulos, ou os arquivos de um módulo): só leitura do índice, também sem ligar a inteligência local.
         ProtocolMethods.EngineeringKnowledgeGraph => IntegrationJson.Node(await Map().GraphAsync(p.Str("projectId"), p.OptionalStr("module"), ct))!.AsObject(),
+        // Commits por mês (projeto e módulos) para a vista Evolução: só contagem, lida do índice, sem ligar a inteligência local.
+        ProtocolMethods.EngineeringKnowledgeSeries => IntegrationJson.Node(await Map().SeriesAsync(p.Str("projectId"), ct))!.AsObject(),
         // A busca por conteúdo para marcar no mapa: os melhores trechos do índice, sem o corpo, e também sem ligar a inteligência local.
         ProtocolMethods.EngineeringKnowledgeSearch => IntegrationJson.Node(await ContentSearch().SearchAsync(p.Str("projectId"), p.Str("query"), ct))!.AsObject(),
         ProtocolMethods.EngineeringHarness => IntegrationJson.Node(Harness().Inspect(p.Str("projectId")))!.AsObject(),

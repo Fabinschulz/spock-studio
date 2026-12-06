@@ -772,6 +772,36 @@ produtividade, saúde ou previsão; série por arquivo; série de cobertura e do
 granularidade de semana ou dia (o dado tem o dia, mas ninguém pediu); releases e pull requests como marcos (as datas deles não foram
 auditadas); commits além do teto de 1.000.
 
+**Estado da 6c-1 (feita em 2026-12-06, só motor, sem tela).** Implementada como recomendado nas DD-B3D-10 e 11: método novo, só leitura, e
+nenhuma série de cobertura. O que saiu diferente do desenho:
+
+- **O modo `series` não tem corpo próprio no pedido.** É mais uma `graph.op` do `ai.knowledge.search.v1` (ao lado de `snapshot`), sem `paths`;
+  um pedido com caminhos é recusado. O Python (`graph.series`) lê a linha `Data:` de cada `@activity/` e as arestas `touches` com o módulo do
+  arquivo no índice, e devolve só contagem.
+- **Quem decide o teto é o motor .NET, não o Python.** O Python devolve `documents` (quantos commits o índice tem, com ou sem data); o
+  `ProjectMapService.SeriesAsync` compara com `GitHistoryReader.MaxCommits` (1.000) e preenche `atCeiling`. O teto é um parâmetro, e é assim que
+  o teste exercita o caso sem criar mil commits. `documents` não sai do motor: a tela recebe `commits`, `undated` e `atCeiling`.
+- **Os meses vêm esparsos.** O contrato traz só os meses com commit; completar o eixo com zero é da vista (6c-2), que também precisa dele
+  para os marcos.
+- **Os módulos são os 40 de mais commits** (empate pelo nome), e `modulesCut` conta o resto. A vista fica com os 12 mais ativos do período
+  (o recorte por período é dela), então 40 é só a folga para o filtro de período não esvaziar a lista.
+- **O limite por commit é 100 arquivos** (`ActivityDocuments.MaxFiles`), não os 300 que o leitor do git lê: o documento só lista 100.
+- **Contrato:** `engineering.knowledge.series` com o schema `knowledgeSeriesSchema` (`shared/schema/engineering.ts`), a fixture
+  `contracts/fixtures/engineering/knowledge-series.json`, gerada pelo motor, o leitor `readKnowledgeSeries` e o método nas listas do host Rust e
+  do cliente.
+
+Testes: no Python, `SeriesTests` (contagem por mês, commit em dois módulos, arquivo fora do índice, commit sem data, raiz como `.`, corte em
+40, nada de sha, mensagem ou caminho na resposta, pedido com caminhos recusado); no .NET, `ProjectMapEndToEndTests` com git e Python de verdade:
+seis commits em dois meses (um deles num arquivo apagado depois, um merge), a série conferida contra `git log --no-merges --name-only` e
+`git rev-list --count`, o teto, `notIndexed` e `unavailable` sem subir o Python; no interface, `contracts.test.ts` sobre a fixture.
+
+**Custo medido (Python 3.14, índice de 10.000 arquivos e 1.000 commits).** Com 10 arquivos por commit (10 mil arestas), `graph.series` leva
+cerca de 32 ms (mediana de 7); no pior caso do desenho, 100 arquivos por commit (100 mil arestas), cerca de 236 ms, contra 193 ms do
+`snapshot` do mesmo índice. A resposta tem cerca de 18 mil caracteres com 40 módulos e 11 meses. Nada disso liga o Python: sem a
+inteligência local o método responde `unavailable`.
+
+Fica para a 6c-2: o domínio `brain-series` e a vista Evolução; para a 6c-3, o filtro por período no mapa e a conferência no aplicativo real.
+
 #### 8.7.5 Ordem sugerida
 
 6a, 6b e 6c nessa ordem: 6a e 6b só tocam a interface e usam contratos que já existem; 6c é a única que mexe no motor e no Python, e por

@@ -53,6 +53,7 @@ import engineeringKnowledge from '@contracts/fixtures/engineering/knowledge.json
 import engineeringKnowledgeGraphModule from '@contracts/fixtures/engineering/knowledge-graph-module.json';
 import engineeringKnowledgeGraphOverview from '@contracts/fixtures/engineering/knowledge-graph-overview.json';
 import engineeringKnowledgeSearch from '@contracts/fixtures/engineering/knowledge-search.json';
+import engineeringKnowledgeSeries from '@contracts/fixtures/engineering/knowledge-series.json';
 import engineeringKnowledgeMap from '@contracts/fixtures/engineering/knowledge-map.json';
 import engineeringKnowledgeRefreshStatus from '@contracts/fixtures/engineering/knowledge-refresh-status.json';
 import engineeringKnowledgeRefresh from '@contracts/fixtures/engineering/knowledge-refresh.json';
@@ -198,6 +199,7 @@ import {
   projectKnowledgeSchema,
   knowledgeGraphSchema,
   knowledgeSearchSchema,
+  knowledgeSeriesSchema,
   knowledgeMapSchema,
   portfolioAnswerSchema,
   portfolioEvidenceSchema,
@@ -489,6 +491,49 @@ describe('contrato da busca por conteúdo do mapa (fixture do motor)', () => {
     expect(knowledgeSearchSchema.safeParse({ ...engineeringKnowledgeSearch, state: 'talvez' }).success).toBe(false);
     expect(
       knowledgeSearchSchema.parse({ projectId: 'p-1', state: 'notIndexed', found: 0, withheld: 0, hits: [] }).hits
+    ).toEqual([]);
+  });
+});
+
+describe('contrato da série de commits do mapa (fixture do motor)', () => {
+  it('traz commits por mês do projeto e dos módulos, só contagens, e cada total confere com a soma dos meses', () => {
+    const parsed = knowledgeSeriesSchema.parse(engineeringKnowledgeSeries);
+    expect(parsed).toMatchObject({
+      state: 'read',
+      granularity: 'month',
+      from: '2026-01',
+      to: '2026-03',
+      undated: 0,
+      atCeiling: false
+    });
+    expect(parsed.project.reduce((sum, item) => sum + item.commits, 0)).toBe(parsed.commits);
+    expect(parsed.modules.map((module) => module.id)).toEqual(['legado', 'src/Loja', 'web/src', 'tests']);
+    for (const module of parsed.modules) {
+      expect(module.months.reduce((sum, item) => sum + item.commits, 0)).toBe(module.total);
+    }
+  });
+
+  it('recusa um mês fora do formato e aceita a resposta sem índice, sem meses', () => {
+    expect(
+      knowledgeSeriesSchema.safeParse({
+        ...engineeringKnowledgeSeries,
+        project: [{ month: '2026/01', commits: 1 }]
+      }).success
+    ).toBe(false);
+    expect(
+      knowledgeSeriesSchema.parse({
+        projectId: 'p-1',
+        state: 'notIndexed',
+        granularity: 'month',
+        from: null,
+        to: null,
+        commits: 0,
+        undated: 0,
+        atCeiling: false,
+        project: [],
+        modules: [],
+        modulesCut: 0
+      }).project
     ).toEqual([]);
   });
 });

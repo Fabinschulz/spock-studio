@@ -221,6 +221,34 @@ export const knowledgeGraphSchema = z.object({
     })
     .nullable()
 });
+const seriesMonthShape = { month: z.string().regex(/^\d{4}-\d{2}$/), commits: z.number() };
+
+/**
+ * Commits por mês do projeto e dos módulos mais ativos (`engineering.knowledge.series`), lidos do índice. Só contagens: nenhum sha, mensagem,
+ * autor ou arquivo. A lista traz só os meses com commit; a tela completa o eixo com zero. `atCeiling`: o índice tem exatamente o teto da leitura do
+ * git, então pode haver commits mais antigos que ele não guarda. `undated`: commits sem data, fora dos meses.
+ */
+export const knowledgeSeriesSchema = z.object({
+  projectId: z.string(),
+  state: z.enum(['read', 'unavailable', 'notIndexed']),
+  granularity: z.literal('month'),
+  from: z.string().nullable(),
+  to: z.string().nullable(),
+  commits: z.number(),
+  undated: z.number(),
+  atCeiling: z.boolean(),
+  project: z.array(z.object(seriesMonthShape)),
+  modules: z.array(
+    z.object({
+      /** O módulo como no mapa (`src/Loja`); `.` são os arquivos da raiz. */
+      id: z.string(),
+      total: z.number(),
+      months: z.array(z.object(seriesMonthShape))
+    })
+  ),
+  /** Módulos com commit que ficaram fora de `modules` por passar do limite. */
+  modulesCut: z.number()
+});
 /**
  * A busca por conteúdo do mapa (`engineering.knowledge.search`): os melhores trechos de arquivo do índice que casam com o texto, até dez. Só caminho, linha e título do
  * trecho; o corpo não sai do motor. `withheld` conta o que casou e ficou de fora por o arquivo ter saído das regras de conhecimento ou não existir mais.
@@ -418,6 +446,7 @@ export type KnowledgeRefresh = z.infer<typeof knowledgeRefreshSchema>;
 export type KnowledgeRefreshStatus = z.infer<typeof knowledgeRefreshStatusSchema>;
 export type KnowledgeMap = z.infer<typeof knowledgeMapSchema>;
 export type KnowledgeGraph = z.infer<typeof knowledgeGraphSchema>;
+export type KnowledgeSeries = z.infer<typeof knowledgeSeriesSchema>;
 export type KnowledgeSearch = z.infer<typeof knowledgeSearchSchema>;
 
 const harnessStateSchema = z.enum(['intact', 'kept', 'modified', 'outOfScope', 'missing']);

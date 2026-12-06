@@ -271,5 +271,100 @@ class LinkEdgesTests(unittest.TestCase):
         parse_sync({**base, "sources": [{**bad, "anchors": ["src/a.py"]}]})
 
 
+class SeriesTests(_MapIndex):
+    """Commits por mês, no projeto e em cada módulo, lidos do índice: só contagem."""
+
+    def _commit(self, name: str, day: str | None, *touches: str) -> dict:
+        header = f"# Commit {name}: ajusta\n" + (f"Data: {day}\n" if day else "")
+        return _source(f"@activity/{name}.md", header + "Registro do historico.\n", name[0] * 1, touches=list(touches))
+
+    def _sync(self, *commits: dict) -> None:
+        for n, item in enumerate(commits):
+            item["hash"] = f"{n + 1:064x}"
+        rag.sync(self.root, PROJECT, list(commits), scope="activity")
+
+    def test_conta_por_mes_no_projeto_e_por_modulo(self) -> None:
+        self._sync(
+            self._commit("c1", "2026-01-05", "src/Loja/Frete/Tabela.cs"),
+            self._commit("c2", "2026-01-20T10:00:00Z", "src/Loja/Frete/Tabela.cs", "web/src/servico/frete.ts"),
+            self._commit("c3", "2026-03-02", "web/src/pedido/tela.ts"),
+        )
+
+        found = self._ask("series")
+
+        self.assertEqual(("2026-01", "2026-03", 3, 0, 3), (found["from"], found["to"], found["commits"], found["undated"], found["documents"]))
+        self.assertEqual([{"month": "2026-01", "commits": 2}, {"month": "2026-03", "commits": 1}], found["project"])
+        modules = {item["id"]: item for item in found["modules"]}
+        self.assertEqual([{"month": "2026-01", "commits": 2}], modules["src/Loja"]["months"])
+        self.assertEqual(
+            [{"month": "2026-01", "commits": 1}, {"month": "2026-03", "commits": 1}], modules["web/src"]["months"]
+        )
+        self.assertEqual(["src/Loja", "web/src"], sorted(modules))
+        self.assertEqual((2, 2), (modules["src/Loja"]["total"], modules["web/src"]["total"]))
+
+    def test_commit_em_dois_modulos_conta_nos_dois_e_uma_vez_no_projeto(self) -> None:
+        self._sync(self._commit("c1", "2026-02-10", "src/Loja/Frete/Tabela.cs", "src/Loja/Pedidos/Fechamento.cs", "legado/util.go"))
+
+        found = self._ask("series")
+
+        self.assertEqual([{"month": "2026-02", "commits": 1}], found["project"])
+        self.assertEqual({("src/Loja", 1), ("legado", 1)}, {(item["id"], item["total"]) for item in found["modules"]})
+
+    def test_arquivo_apagado_depois_nao_conta_no_modulo_mas_o_commit_conta_no_projeto(self) -> None:
+        self._sync(self._commit("c1", "2026-02-10", "src/Loja/Frete/Tabela.cs", "src/Loja/Antigo.cs"))
+
+        found = self._ask("series")
+
+        # O arquivo antigo nunca esteve na lista de arquivos do indice: a aresta nao tem destino e nao soma modulo.
+        self.assertEqual(1, found["commits"])
+        self.assertEqual([("src/Loja", 1)], [(item["id"], item["total"]) for item in found["modules"]])
+
+    def test_commit_sem_data_fica_fora_da_serie_e_entra_em_undated(self) -> None:
+        self._sync(self._commit("c1", "2026-02-10", "src/Loja/Frete/Tabela.cs"), self._commit("c2", None, "src/Loja/Frete/Tabela.cs"))
+
+        found = self._ask("series")
+
+        self.assertEqual((1, 1, 2), (found["commits"], found["undated"], found["documents"]))
+        self.assertEqual(1, found["modules"][0]["total"])
+
+    def test_arquivos_da_raiz_saem_como_ponto(self) -> None:
+        rag.sync(self.root, PROJECT, [*self.SOURCES, _source("setup.py", "x = 1\n", "b")])
+        self._sync(self._commit("c1", "2026-02-10", "setup.py"))
+
+        self.assertEqual(["."], [item["id"] for item in self._ask("series")["modules"]])
+
+    def test_sem_commits_ou_sem_indice_volta_vazio(self) -> None:
+        found = self._ask("series")
+        self.assertEqual((None, None, 0, 0, [], []), (found["from"], found["to"], found["commits"], found["undated"], found["project"], found["modules"]))
+        with tempfile.TemporaryDirectory() as empty:
+            self.assertEqual(0, graph.series(empty, PROJECT)["documents"])
+
+    def test_so_os_quarenta_modulos_mais_ativos_entram_e_o_resto_e_contado(self) -> None:
+        many = [_source(f"m{n:02}/a.py", "x = 1\n", "d") for n in range(graph.MAX_SERIES_MODULES + 3)]
+        for n, item in enumerate(many):
+            item["hash"] = f"{n + 100:064x}"
+        rag.sync(self.root, PROJECT, [*self.SOURCES, *many])
+        self._sync(*[self._commit(f"k{n:02}", "2026-02-10", f"m{n:02}/a.py") for n in range(graph.MAX_SERIES_MODULES + 3)])
+
+        found = self._ask("series")
+
+        self.assertEqual((graph.MAX_SERIES_MODULES, 3), (len(found["modules"]), found["modulesCut"]))
+        self.assertEqual(graph.MAX_SERIES_MODULES + 3, found["commits"])
+
+    def test_a_resposta_nao_traz_sha_mensagem_nem_caminho(self) -> None:
+        self._sync(self._commit("segredo123", "2026-02-10", "src/Loja/Frete/Tabela.cs"))
+
+        text = repr(self._ask("series"))
+
+        for forbidden in ("segredo123", "ajusta", "Tabela.cs", "@activity"):
+            self.assertNotIn(forbidden, text)
+
+    def test_series_nao_aceita_caminhos(self) -> None:
+        base = {"schema": "ai.knowledge.search.v1", "projectId": PROJECT, "query": "mapa", "knowledgeRoot": self.root, "limit": 1}
+        with self.assertRaises(ContractError):
+            parse_search({**base, "graph": {"op": "series", "paths": ["src"]}})
+        self.assertEqual(("series", ()), (parse_search({**base, "graph": {"op": "series"}}).graph_op, parse_search({**base, "graph": {"op": "series"}}).graph_paths))
+
+
 if __name__ == "__main__":
     unittest.main()
