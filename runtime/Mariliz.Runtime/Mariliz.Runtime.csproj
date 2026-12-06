@@ -6,6 +6,14 @@
     <ProjectReference Include="..\Mariliz.Infrastructure.Cloud\Mariliz.Infrastructure.Cloud.csproj" />
   </ItemGroup>
 
+  <!-- O SqlClient 6.1 puxa o broker de login do Windows (Entra ID interativo) e o msalruntime nativo dele, sob uma licença da Microsoft
+       que proíbe redistribuir. O Spock só conecta com usuário e senha: os dois ficam fora do que o motor embarca. A exclusão vale no
+       projeto que publica; numa biblioteca ela não atravessa a referência de projeto. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Identity.Client.Broker" Version="4.84.2" ExcludeAssets="all" />
+    <PackageReference Include="Microsoft.Identity.Client.NativeInterop" Version="0.20.6" ExcludeAssets="all" />
+  </ItemGroup>
+
   <!-- Edição do build: vazio ou development libera tudo; commercial aplica a IacDistributionPolicy comercial (sem Terraform gerenciado). -->
   <ItemGroup Condition="'$(SpockEdition)' != ''">
     <AssemblyMetadata Include="SpockEdition" Value="$(SpockEdition)" />

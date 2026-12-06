@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:2ddafe3d-5084-4c23-8a16-02927e3c2903",
+  "serialNumber": "urn:uuid:36f202b4-0c74-4d07-91e1-e5e3a2acb528",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-06T15:14:49Z",
+    "timestamp": "2026-12-06T15:55:49Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -61759,7 +61759,7 @@
       "name": "Microsoft.Identity.Client.Broker",
       "version": "4.84.2",
       "purl": "pkg:nuget/Microsoft.Identity.Client.Broker@4.84.2",
-      "scope": "required",
+      "scope": "excluded",
       "hashes": [
         {
           "alg": "SHA-512",
@@ -61784,15 +61784,15 @@
         },
         {
           "name": "spock:environment",
-          "value": "execução"
+          "value": "build"
         },
         {
           "name": "spock:distribution",
-          "value": "incorporado (sidecar .NET single-file)"
+          "value": "não distribuído"
         },
         {
           "name": "spock:dependency",
-          "value": "transitiva"
+          "value": "direta"
         },
         {
           "name": "spock:license-file-check",
@@ -61804,7 +61804,7 @@
         },
         {
           "name": "spock:obligations",
-          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+          "value": "Nenhuma para o produto (não distribuído)."
         },
         {
           "name": "spock:evidence",
@@ -61877,7 +61877,7 @@
       "name": "Microsoft.Identity.Client.NativeInterop",
       "version": "0.20.6",
       "purl": "pkg:nuget/Microsoft.Identity.Client.NativeInterop@0.20.6",
-      "scope": "required",
+      "scope": "excluded",
       "hashes": [
         {
           "alg": "SHA-512",
@@ -61904,15 +61904,15 @@
         },
         {
           "name": "spock:environment",
-          "value": "execução"
+          "value": "build"
         },
         {
           "name": "spock:distribution",
-          "value": "incorporado (sidecar .NET single-file)"
+          "value": "não distribuído"
         },
         {
           "name": "spock:dependency",
-          "value": "transitiva"
+          "value": "direta"
         },
         {
           "name": "spock:license-file-check",
@@ -61924,7 +61924,7 @@
         },
         {
           "name": "spock:obligations",
-          "value": "verificar termos de LicenseRef-file-LICENSE"
+          "value": "Nenhuma para o produto (não distribuído)."
         },
         {
           "name": "spock:evidence",
@@ -67560,6 +67560,8 @@
         "nuget-JsonSchema.Net-9.5.0",
         "nuget-Microsoft.Data.SqlClient-6.1.8",
         "nuget-Microsoft.Data.Sqlite-10.0.0",
+        "nuget-Microsoft.Identity.Client.Broker-4.84.2",
+        "nuget-Microsoft.Identity.Client.NativeInterop-0.20.6",
         "nuget-Microsoft.ML.Tokenizers-3.0.0",
         "nuget-Microsoft.ML.Tokenizers.Data.O200kBase-3.0.0",
         "nuget-Microsoft.NET.Test.Sdk-18.12.0",
