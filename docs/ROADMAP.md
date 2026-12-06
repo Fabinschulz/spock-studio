@@ -168,7 +168,9 @@ limite de gasto, ou uma pessoa na frente da tela:
   (índice, curadoria, auditoria) e o painel da escolhida; o `WorkspaceList` é de `shared`.
   Regras e assistentes também (2026-12-05, [regras-assistentes-workspace.md](redesign/regras-assistentes-workspace.md)): Harness aplicado,
   revisões, biblioteca, servidores MCP e política do hook numa lista de áreas; a jornada Configurar segue página (`NavTab.layout`).
-  Falta Arquitetura e Gestão, a revisão com leitor de tela e ver tudo com o motor real.
+  Arquitetura também ([arquitetura-workspace.md](redesign/arquitetura-workspace.md)): avaliação do agente, análise do Spock e plano de
+  modernização numa lista de áreas, com item próprio no menu do Projeto; o painel rolável virou `WorkspacePanel`, de `shared`.
+  Falta Gestão, a revisão com leitor de tela e ver tudo com o motor real.
 - **Medição**: a listagem de execuções lê o diário inteiro de cada uma.
 - **Adiados**: sincronização agendada, MCP de terceiros no plano do Harness, assistente de engenharia, modo de
   diagnóstico, leitura de `.specs`, coluna "conferido pelo Spock", Azure DevOps, mapa de etapas, escrita em GitHub e Jira,

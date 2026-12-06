@@ -1,13 +1,14 @@
 import type { EngineClient } from '@/shared/api';
 import { DetailsDrawer, InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
-import { useAction, useAsyncResource, useCopyToClipboard } from '@/shared/hooks';
+import { useAction, useCopyToClipboard } from '@/shared/hooks';
 import type { ModernizationStep, ProjectModernization } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
 import { Button, TextField } from '@mariliz/ui-kit';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
+import type { ModernizationResource } from './hooks/use-architecture';
 import styles from './project-page.module.scss';
-import { decideModernizationStep, readModernization } from './service/project-api';
+import { decideModernizationStep } from './service/project-api';
 
 type StepState = ProjectModernization['steps'][number];
 
@@ -35,18 +36,22 @@ export const modernizationAgentPrompt = [
  * W4-2 no modo Sessão: o agente propõe passos pequenos a partir da avaliação, o Spock confere sem modelo e a pessoa aprova
  * ou recusa cada um. A decisão vai para a memória de decisões do projeto e vale só para o texto do passo como foi lido.
  */
-export function ModernizationSection({ client, projectId }: { client: EngineClient; projectId: string }) {
-  const modernization = useAsyncResource(
-    useCallback(() => readModernization(client, projectId), [client, projectId]),
-    { keepPrevious: true }
-  );
+export function ModernizationSection({
+  client,
+  projectId,
+  modernization
+}: {
+  client: EngineClient;
+  projectId: string;
+  modernization: ModernizationResource;
+}) {
   const { state: copyState, copy } = useCopyToClipboard();
 
   return (
     <PageSection
       title="Plano de modernização"
       action={
-        <Button type="button" variant="outlined" size="small" onClick={() => modernization.reload?.()}>
+        <Button type="button" variant="outlined" size="small" onClick={modernization.reload}>
           Ler de novo
         </Button>
       }
@@ -82,12 +87,7 @@ export function ModernizationSection({ client, projectId }: { client: EngineClie
         fallbackError="Não foi possível ler o plano de modernização."
       >
         {(value) => (
-          <PlanView
-            client={client}
-            projectId={projectId}
-            modernization={value}
-            onChange={() => modernization.reload?.()}
-          />
+          <PlanView client={client} projectId={projectId} modernization={value} onChange={modernization.reload} />
         )}
       </ResourceView>
     </PageSection>

@@ -1,12 +1,11 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { Workspace, WorkspaceList } from '@/shared/components';
+import { Workspace, WorkspaceList, WorkspacePanel } from '@/shared/components';
 import { useState } from 'react';
 
 import { DEFAULT_AREA, knowledgeAreaGroups, type KnowledgeAreaId } from '../domain/knowledge-areas';
 import { useKnowledgeIndex } from '../hooks/use-knowledge-index';
 import { ContextDeliveriesSection } from './context-deliveries-section';
-import styles from './knowledge-workspace.module.scss';
 import { DecisionsPanel, ExternalPanel, FilesPanel, MapPanel } from './knowledge-index-panels';
 import { KnowledgeRegistrySection } from './knowledge-registry-section';
 import { SharedLibrarySection } from './shared-library-section';
@@ -40,7 +39,7 @@ export function KnowledgeWorkspace({ client, project }: KnowledgeWorkspaceProps)
         />
       }
     >
-      <div className={styles.panel}>
+      <WorkspacePanel>
         <AreaPanel
           area={area}
           client={client}
@@ -49,7 +48,7 @@ export function KnowledgeWorkspace({ client, project }: KnowledgeWorkspaceProps)
           index={index}
           onOpenArea={setArea}
         />
-      </div>
+      </WorkspacePanel>
     </Workspace>
   );
 }

@@ -42,25 +42,69 @@ const renderPage = (client: EngineClient) =>
     </AppProviders>
   );
 
+/** As áreas são painéis da lista lateral: o item leva o nome e, quando lido, um resumo. */
+const openArea = (name: string) => userEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}`) }));
+
 const withoutAssessment = {
   architecture: { ...architectureFixture.architecture, assessment: null }
 };
 
 describe('Arquitetura do projeto', () => {
-  it('mostra a análise do Spock e o pedido para o agente enquanto não há avaliação', async () => {
+  it('abre na avaliação do agente: sem avaliação gravada, mostra o pedido e onde ele grava', async () => {
     const { client, request } = clientWith([withoutAssessment]);
     const { container } = renderPage(client);
 
-    const violations = await screen.findByLabelText('Violações de direção');
-    expect(violations).toHaveTextContent('Svc.Application (aplicação) depende de Svc.Infrastructure (infraestrutura)');
-    expect(violations).toHaveTextContent('[dependency-direction]');
-    expect((screen.getAllByLabelText('Pedido para o agente')[0] as HTMLTextAreaElement).value).toContain(
+    expect(((await screen.findByLabelText('Pedido para o agente')) as HTMLTextAreaElement).value).toContain(
       'spock_architecture_assessment_prepare'
     );
     expect(screen.getByText('.spock/architecture-assessment.json')).toBeInTheDocument();
     expect(screen.queryByLabelText('Avaliação gravada')).not.toBeInTheDocument();
     expect(request).toHaveBeenCalledWith('project.architecture', { projectId: project.projectId }, expect.anything());
     await expectNoA11yViolations(container);
+  });
+
+  it('a análise do Spock é outra área: mostra a violação de direção com a evidência', async () => {
+    const { client } = clientWith([withoutAssessment]);
+    const { container } = renderPage(client);
+    await screen.findByLabelText('Pedido para o agente');
+    expect(screen.queryByLabelText('Violações de direção')).not.toBeInTheDocument();
+
+    await openArea('Análise do Spock');
+
+    const violations = await screen.findByLabelText('Violações de direção');
+    expect(violations).toHaveTextContent('Svc.Application (aplicação) depende de Svc.Infrastructure (infraestrutura)');
+    expect(violations).toHaveTextContent('[dependency-direction]');
+    expect(screen.queryByLabelText('Pedido para o agente')).not.toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
+
+  it('a lista lateral diz o que cada leitura trouxe, e só depois de lida', async () => {
+    const { client } = clientWith([architectureFixture], [modernizationFixture]);
+    renderPage(client);
+
+    const nav = screen.getByRole('navigation', { name: 'Áreas de arquitetura' });
+    expect(within(nav).getByRole('button', { name: 'Avaliação do agente' })).toBeInTheDocument();
+    expect(
+      await within(nav).findByRole('button', { name: /^Avaliação do agente.*Conferida · 1 divergência/ })
+    ).toHaveAttribute('aria-current', 'true');
+    expect(within(nav).getByRole('button', { name: /^Análise do Spock.*violação de direção/ })).toBeInTheDocument();
+    expect(
+      await within(nav).findByRole('button', { name: /^Plano de modernização.*passos? · 1 aguarda você/ })
+    ).toBeInTheDocument();
+  });
+
+  it('ao abrir, a arquitetura e o plano são lidos uma vez cada; trocar de área não lê de novo', async () => {
+    const { client, request } = clientWith([architectureFixture], [modernizationFixture]);
+    renderPage(client);
+    await screen.findByLabelText('Avaliação gravada');
+
+    await openArea('Análise do Spock');
+    await openArea('Plano de modernização');
+    await screen.findByLabelText('Plano gravado');
+
+    const calls = request.mock.calls.map(([method]) => method);
+    expect(calls.filter((method) => method === 'project.architecture')).toHaveLength(1);
+    expect(calls.filter((method) => method === 'modernization.plan')).toHaveLength(1);
   });
 
   it('a avaliação que o agente gravou aparece por classificação, com arquivos, referências e próximo passo', async () => {
@@ -118,16 +162,20 @@ describe('Plano de modernização', () => {
   it('sem plano, mostra o pedido para o agente e onde ele grava', async () => {
     const { client } = clientWith([architectureFixture]);
     renderPage(client);
+    await screen.findByLabelText('Avaliação gravada');
+    await openArea('Plano de modernização');
 
     expect(await screen.findByText('.spock/modernization-plan.json')).toBeInTheDocument();
-    const prompts = screen.getAllByLabelText('Pedido para o agente') as HTMLTextAreaElement[];
-    expect(prompts.map((prompt) => prompt.value).join('\n')).toContain('spock_modernization_plan_prepare');
+    expect((screen.getByLabelText('Pedido para o agente') as HTMLTextAreaElement).value).toContain(
+      'spock_modernization_plan_prepare'
+    );
     expect(screen.queryByLabelText('Plano gravado')).not.toBeInTheDocument();
   });
 
   it('mostra a caracterização e cada passo com a divergência que trata, como se desfaz e a decisão', async () => {
     const { client } = clientWith([architectureFixture], [modernizationFixture]);
     const { container } = renderPage(client);
+    await openArea('Plano de modernização');
 
     const plan = await screen.findByLabelText('Plano gravado');
     expect(plan).toHaveTextContent('Conferido pelo Spock');
@@ -145,6 +193,7 @@ describe('Plano de modernização', () => {
   it('aprovar um passo manda a decisão com o motivo e mostra o novo estado', async () => {
     const { client, request } = clientWith([architectureFixture], [modernizationFixture, approvedBoth]);
     renderPage(client);
+    await openArea('Plano de modernização');
 
     const second = await screen.findByLabelText('Passo S2');
     await userEvent.type(within(second).getByLabelText('Motivo da decisão de S2 (opcional)'), 'Teste de S1 já passa.');
@@ -173,6 +222,7 @@ describe('Plano de modernização', () => {
     };
     const { client } = clientWith([architectureFixture], [failing]);
     renderPage(client);
+    await openArea('Plano de modernização');
 
     const checks = await screen.findByLabelText('Verificações do plano');
     expect(checks).toHaveTextContent('Toda reescrita traz custo, risco e plano de convivência (S2)');
@@ -184,6 +234,7 @@ describe('Saltos de versão no plano (MV-7)', () => {
   it('mostra as versões atrás da recomendada com o caminho e cada salto com a página oficial', async () => {
     const { client } = clientWith([architectureFixture], [upgradeFixture]);
     const { container } = renderPage(client);
+    await openArea('Plano de modernização');
 
     const versions = await screen.findByRole('list', { name: 'Versões atrás da recomendada' });
     expect(versions).toHaveTextContent('V1 · api: .NET net6.0');

@@ -169,6 +169,7 @@ describe('layout · como a tela ocupa a área de trabalho', () => {
   it('Regras e assistentes e a biblioteca são área de trabalho, e a jornada Configurar, que divide o item, segue como página', () => {
     expect(layoutOf(paths.projectHarness)).toBe('workspace');
     expect(layoutOf(paths.projectCatalog)).toBe('workspace');
+    expect(layoutOf(paths.projectArchitecture)).toBe('workspace');
     expect(layoutOf(paths.configure)).toBe('page');
   });
 
