@@ -36,7 +36,7 @@ Checkbox, StatusChip, InlineNotice, EmptyState, LoadingState, Disclosure) e o co
 │ ☰  Projeto / Banco de dados   4 bancos                         [ + Novo banco ] │
 ├──────────────┬─────────────────────────────────────────────────────────────────┤
 │ CONEXÕES  4  │ loja  PostgreSQL  leitor@localhost/loja   [Testar][Editar][Remover]│
-│ ● loja       │ [Declarado] [Senha no cofre] [Pronto para a IDE]                  │
+│ ● loja       │ [Declarado] [Senha no cofre] [Configurado aqui]                   │
 │ ● relatorios │ (avisos: cofre, id do projeto, Node, resultado da última ação)    │
 │ ○ legado     ├─ Consulta ─ Estrutura ─ Diagrama ─────────────────────────────────┤
 │ ● local      │                                                                   │
@@ -269,6 +269,45 @@ Conferido ao vivo: `SELECT 1`, `SELECT TOP 100` de uma tabela com 22 colunas (19
 tamanho, chaves e índices (as estatísticas funcionaram), Diagrama com 13 tabelas e 8 relações, e o erro de tabela inexistente.
 "Ver plano" segue dizendo que o plano ainda não existe para SQL Server (lacuna da seção 7, não é regressão).
 
+### Aba IDEs com o motor real
+
+Em 2026-12-06 a aba IDEs foi vista com o motor de verdade (`spock` e `mariliz-runtime` compilados, arquivos do Harness
+aplicados numa pasta de teste) nos quatro estados do `DatabaseIdeStatusReader`: em sincronia, ausente, diferente e ilegível
+(um `.mcp.json` corrompido de propósito). Cada estado mostra o que a IDE lê e o que difere. Dois achados:
+
+- **O plano só escreve o `.mcp.json` quando o `spock` está no PATH.** Sem ele, os componentes de IDE (`ide.mcp`,
+  `ide.database-mcp`, hooks) são dispensados e a entrada `spock-db` não é gravada. Isso é o comportamento certo, mas o texto
+  antigo ("Pronto para a IDE", "Chega à IDE") prometia mais do que a tela sabe. Os rótulos agora dizem o que é verdade: a
+  conexão está **"Configurada aqui"** (cofre e `spock.yaml` deste computador) e a linha da IDE está **"Pronta neste
+  computador"** ou **"Fica de fora da IDE"**.
+- **O texto de "tabela"/"relação" no plural errado.** "1 relações" aparecia com uma só relação; o diagrama e o aviso do mapa
+  usam `plural()`.
+
+### Revisão de acessibilidade (sem leitor de tela real)
+
+O NVDA não pode ser dirigido daqui, então a revisão foi feita sobre a árvore de acessibilidade do navegador, com o axe-core
+4.14, e à mão no teclado (ordem de Tab, setas na árvore, Enter e Espaço), nos cinco módulos do redesign. **Isto não substitui
+uma passada com o NVDA**; a pendência da seção 10 continua, mas agora só pelo que a fala real de um leitor revelaria.
+
+- Marcos (`main`, `nav`, `aside`), títulos em ordem, regiões `status` e ordem de Tab coerente; contraste conferido.
+- **Corrigido:** o mapa do Diagrama era `<svg role="img">` com botões dentro (`nested-interactive`, grave: um leitor de tela
+  esconde o que há dentro de uma imagem, e as caixas ficavam inalcançáveis). Agora é `role="group"` com o mesmo nome.
+- **Registrado, não corrigido:** a árvore de conexões (`TreeView`) dá nome ao item por `aria-labelledby` só com o título, e o
+  detalhe visível (motor, estado) entra como descrição. O axe aponta `label-content-name-mismatch` (WCAG 2.5.3, "rótulo no
+  nome") nos itens. É um desvio de nível A do critério 2.5.3 para quem fala o texto visível ao ditado por voz; o conserto
+  muda o nome falado de todos os módulos que usam a árvore, então fica para decisão com o dono.
+- `aside` e `nav` com nomes repetidos entre módulos: não confundem dentro de uma tela, só no inventário de marcos.
+
+O tema claro não se aplica: o app é só escuro.
+
+### O app Tauri em si
+
+**Não conferido.** O host (`pick_project_folder`, `open_recent_project`, o diálogo nativo de pasta) só pode ser exercitado
+com o app Tauri aberto, e outra sessão já mantinha uma instância dele (a porta 1420 do Vite, a 9333 do CDP e o bloqueio de
+instância única, de um worktree que não é este). Em vez de derrubar o trabalho dela, o Banco foi exercitado por uma ponte HTTP
+que fala o mesmo protocolo do motor, com a camada do Tauri simulada. O que fica de fora dessa prova é só o que mora no host:
+o diálogo nativo e a lista de recentes. Rodar `tauri dev` daqui quando a outra instância fechar.
+
 ### Capturas
 
 ![formulário do painel de conexão](evidencias/depois-conexao-formulario-800.jpg)
@@ -282,7 +321,8 @@ usado na conferência.
 1. ~~Editor SQL com realce e autocompletar~~: entregue (seção 4), com SBOM e licenças regenerados.
 2. **Validar com servidores reais** de Postgres e MySQL/MariaDB (o SQL Server foi validado em 2026-12-06; pendência já
    registrada no roadmap).
-3. **Revisão com leitor de tela** (NVDA) do painel lateral e das abas, que o axe não substitui.
+3. **Passada com o NVDA** no painel lateral e nas abas: a revisão por árvore de acessibilidade e axe foi feita (seção 9.1), mas
+   não substitui a fala real. Decidir o nome falado da árvore (WCAG 2.5.3).
 4. **Os outros módulos** no mesmo padrão, na ordem de ganho: Conhecimento, Regras e assistentes, Arquitetura, Gestão. Cada um
    decide sua lista lateral, abas e painel; o `Workspace` já cobre os três.
 5. **Project Brain visual e editor visual de agentes**: só depois de os modelos de dados estarem estáveis; ver seção 4.

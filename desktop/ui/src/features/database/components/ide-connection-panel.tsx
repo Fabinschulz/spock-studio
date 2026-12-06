@@ -73,7 +73,7 @@ export function IdeConnectionPanel({ ide, databases }: IdeConnectionPanelProps) 
                     <span className={styles.path}>{engineLabel(row.engine)}</span>
                   </div>
                   <StatusChip tone={row.reaches ? 'success' : 'warning'}>
-                    {row.reaches ? 'Chega à IDE' : 'Fica de fora da IDE'}
+                    {row.reaches ? 'Pronto neste computador' : 'Fica de fora da IDE'}
                   </StatusChip>
                 </div>
                 {row.reason ? <p className={styles.hint}>{row.reason}</p> : null}
