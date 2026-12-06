@@ -71,6 +71,9 @@ limite de gasto, ou uma pessoa na frente da tela:
 
 ## 3. Decisões do dono
 
+> O estado verificado de cada decisão, com prova, a recomendação, o que cada resposta destrava e as respostas de um clique
+> estão em [decisoes-pendentes.md](decisoes-pendentes.md) (2026-12-06).
+
 | Área | Decisões abertas | Onde |
 | --- | --- | --- |
 | Hub de inteligência | DD-1, DD-2, DD-3, DD-4, DD-7, DD-8, DD-9, DD-10 (a DD-5 já foi decidida pela ADR-0009, mas a tabela ainda a mostra pendente) | [README do hub](engineering-intelligence-hub/README.md) |
