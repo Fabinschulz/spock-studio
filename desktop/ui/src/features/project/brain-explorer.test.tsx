@@ -27,6 +27,9 @@ import { KnowledgePage } from './knowledge-page';
 
 const project = { projectId: 'p-aaaaaaaaaaaa', displayName: 'Loja', displayPath: '~\\Loja' };
 
+/** O nome de um item da árvore traz o apoio visível depois do rótulo (WCAG 2.5.3): o rótulo abre o nome. */
+const named = (label: string) => new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( |$)`);
+
 function fakeEngine({
   failing = [] as string[],
   search = searchFixture as unknown,
@@ -109,8 +112,8 @@ const reads = (request: ReturnType<typeof fakeEngine>['request'], module?: strin
   ).length;
 
 async function openLoja(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('treeitem', { name: 'src/Loja' }));
-  return screen.findByRole('treeitem', { name: 'Fechamento.cs' });
+  await user.click(await screen.findByRole('treeitem', { name: named('src/Loja') }));
+  return screen.findByRole('treeitem', { name: named('Fechamento.cs') });
 }
 
 beforeEach(() => window.localStorage.clear());
@@ -136,7 +139,7 @@ describe('Mapa do projeto · exploração', () => {
     const { request } = await openMap();
 
     for (const module of ['src/Loja', 'web/src', 'legado', 'tests']) {
-      expect(screen.getByRole('treeitem', { name: module })).toBeVisible();
+      expect(screen.getByRole('treeitem', { name: named(module) })).toBeVisible();
     }
     expect(reads(request, undefined)).toBe(1);
     expect(reads(request, 'src/Loja')).toBe(0);
@@ -146,7 +149,7 @@ describe('Mapa do projeto · exploração', () => {
     const { user, request } = await openMap();
 
     await openLoja(user);
-    expect(screen.getByRole('treeitem', { name: 'Tabela.cs' })).toBeVisible();
+    expect(screen.getByRole('treeitem', { name: named('Tabela.cs') })).toBeVisible();
     expect(reads(request, 'src/Loja')).toBe(1);
   });
 
@@ -179,12 +182,12 @@ describe('Mapa do projeto · exploração', () => {
 
     await user.type(screen.getByRole('searchbox', { name: 'Buscar no mapa do projeto' }), 'fechamento');
 
-    expect(screen.getByRole('treeitem', { name: 'Fechamento.cs' })).toBeVisible();
-    expect(screen.queryByRole('treeitem', { name: 'Tabela.cs' })).toBeNull();
+    expect(screen.getByRole('treeitem', { name: named('Fechamento.cs') })).toBeVisible();
+    expect(screen.queryByRole('treeitem', { name: named('Tabela.cs') })).toBeNull();
     expect(screen.getByText(/1 item passa de \d+/)).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Limpar busca e filtros' }));
-    expect(screen.getByRole('treeitem', { name: 'Tabela.cs' })).toBeVisible();
+    expect(screen.getByRole('treeitem', { name: named('Tabela.cs') })).toBeVisible();
   });
 
   it('a busca no conteúdo só vai ao motor ligada e com texto suficiente, e escolher o trecho seleciona o arquivo', async () => {
@@ -260,7 +263,7 @@ describe('Mapa do projeto · exploração', () => {
     expect(
       await screen.findByText(/A inteligência local não está ligada, então a busca no conteúdo não rodou/)
     ).toBeVisible();
-    expect(screen.getByRole('treeitem', { name: 'Fechamento.cs' })).toBeVisible();
+    expect(screen.getByRole('treeitem', { name: named('Fechamento.cs') })).toBeVisible();
     expect(request.mock.calls.filter(([method]) => method === 'engineering.knowledge.search')).toHaveLength(1);
   });
 
@@ -271,8 +274,8 @@ describe('Mapa do projeto · exploração', () => {
     await user.click(screen.getByRole('button', { name: /^Filtros/ }));
     await user.click(screen.getByRole('checkbox', { name: 'Só com lacuna' }));
 
-    expect(screen.getByRole('treeitem', { name: 'legado' })).toBeVisible();
-    expect(screen.queryByRole('treeitem', { name: 'Tabela.cs' })).toBeNull();
+    expect(screen.getByRole('treeitem', { name: named('legado') })).toBeVisible();
+    expect(screen.queryByRole('treeitem', { name: named('Tabela.cs') })).toBeNull();
     expect(screen.getByRole('list', { name: 'Filtros em vigor' })).toHaveTextContent('Só com lacuna');
   });
 
@@ -282,17 +285,17 @@ describe('Mapa do projeto · exploração', () => {
 
     await user.click(screen.getByRole('button', { name: 'Módulos' }));
 
-    expect(screen.getByRole('treeitem', { name: 'legado' })).toBeVisible();
-    expect(screen.queryByRole('treeitem', { name: 'Tabela.cs' })).toBeNull();
+    expect(screen.getByRole('treeitem', { name: named('legado') })).toBeVisible();
+    expect(screen.queryByRole('treeitem', { name: named('Tabela.cs') })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Rede completa' }));
-    expect(screen.getByRole('treeitem', { name: 'Tabela.cs' })).toBeVisible();
+    expect(screen.getByRole('treeitem', { name: named('Tabela.cs') })).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: /^Filtros/ }));
     await user.click(screen.getByRole('checkbox', { name: 'Só desatualizados' }));
     await user.click(screen.getByRole('button', { name: 'Remover filtro: Só desatualizados' }));
     expect(screen.queryByRole('list', { name: 'Filtros em vigor' })).toBeNull();
-    expect(screen.getByRole('treeitem', { name: 'Tabela.cs' })).toBeVisible();
+    expect(screen.getByRole('treeitem', { name: named('Tabela.cs') })).toBeVisible();
   });
 
   it('o alerta de desatualizados filtra o mapa', async () => {
@@ -302,7 +305,7 @@ describe('Mapa do projeto · exploração', () => {
     await user.click(screen.getByRole('button', { name: 'Ver só desatualizados' }));
 
     expect(screen.getByRole('list', { name: 'Filtros em vigor' })).toHaveTextContent('Só desatualizados');
-    expect(screen.queryByRole('treeitem', { name: 'Tabela.cs' })).toBeNull();
+    expect(screen.queryByRole('treeitem', { name: named('Tabela.cs') })).toBeNull();
   });
 
   it('a tabela mantém a busca e a escolha, ordena por coluna e leva ao painel', async () => {
@@ -459,14 +462,14 @@ describe('Mapa do projeto · exploração', () => {
     await user.click(within(panel).getByRole('button', { name: 'Isolar a vizinhança' }));
 
     expect(screen.getByRole('list', { name: 'Filtros em vigor' })).toHaveTextContent('Até 1 salto');
-    expect(screen.getByRole('treeitem', { name: 'Tabela.cs' })).toBeVisible();
-    expect(screen.queryByRole('treeitem', { name: 'legado' })).toBeNull();
+    expect(screen.getByRole('treeitem', { name: named('Tabela.cs') })).toBeVisible();
+    expect(screen.queryByRole('treeitem', { name: named('legado') })).toBeNull();
   });
 
   it('o conhecimento aprovado leva à área dele', async () => {
     const { user } = await openMap();
-    await user.click(await screen.findByRole('treeitem', { name: 'Conhecimento aprovado' }));
-    await user.click(await screen.findByRole('treeitem', { name: 'Arquivo de apoio' }));
+    await user.click(await screen.findByRole('treeitem', { name: named('Conhecimento aprovado') }));
+    await user.click(await screen.findByRole('treeitem', { name: named('Arquivo de apoio') }));
 
     await user.click(await screen.findByRole('button', { name: 'Abrir em Conhecimento aprovado' }));
 
@@ -477,8 +480,8 @@ describe('Mapa do projeto · exploração', () => {
     await openMap(['knowledge.shared.list']);
 
     expect(await screen.findByText(/Não foi possível ler a biblioteca compartilhada/)).toBeVisible();
-    expect(screen.getByRole('treeitem', { name: 'src/Loja' })).toBeVisible();
-    expect(screen.queryByRole('treeitem', { name: 'Biblioteca compartilhada' })).toBeNull();
+    expect(screen.getByRole('treeitem', { name: named('src/Loja') })).toBeVisible();
+    expect(screen.queryByRole('treeitem', { name: named('Biblioteca compartilhada') })).toBeNull();
   });
 
   it('se o mapa não pode ser lido, a área diz isso em vez de mostrar uma lista vazia', async () => {
@@ -500,7 +503,7 @@ describe('Mapa do projeto · exploração', () => {
 
   it('perguntar ao Spock leva o texto da região à tela escolhida, sem enviar nada', async () => {
     const { user, request } = await openMap();
-    await user.click(await screen.findByRole('treeitem', { name: 'src/Loja' }));
+    await user.click(await screen.findByRole('treeitem', { name: named('src/Loja') }));
     await screen.findByRole('region', { name: /Detalhe de/ });
 
     const toggle = screen.getByRole('button', { name: 'Perguntar ao Spock' });
@@ -527,7 +530,7 @@ describe('Mapa do projeto · exploração', () => {
 
   it('a pergunta sobre o código vai para a tela do agente', async () => {
     const { user } = await openMap();
-    await user.click(await screen.findByRole('treeitem', { name: 'src/Loja' }));
+    await user.click(await screen.findByRole('treeitem', { name: named('src/Loja') }));
     await user.click(await screen.findByRole('button', { name: 'Perguntar ao Spock' }));
     await user.click(screen.getByRole('button', { name: 'Pergunta sobre o código' }));
 
@@ -536,8 +539,8 @@ describe('Mapa do projeto · exploração', () => {
 
   it('o que não tem região não oferece a pergunta', async () => {
     const { user } = await openMap();
-    await user.click(await screen.findByRole('treeitem', { name: 'Decisões' }));
-    await user.click(await screen.findByRole('treeitem', { name: 'Adiar a release' }));
+    await user.click(await screen.findByRole('treeitem', { name: named('Decisões') }));
+    await user.click(await screen.findByRole('treeitem', { name: named('Adiar a release') }));
     await screen.findByRole('region', { name: /Detalhe de/ });
     expect(screen.queryByRole('button', { name: 'Perguntar ao Spock' })).toBeNull();
   });
@@ -546,13 +549,13 @@ describe('Mapa do projeto · exploração', () => {
     await openMap();
     const group = await screen.findByRole('treeitem', { name: /^Harness/ });
     expect(group).toBeVisible();
-    expect(screen.queryByRole('treeitem', { name: 'Agente verificador' })).toBeNull();
+    expect(screen.queryByRole('treeitem', { name: named('Agente verificador') })).toBeNull();
   });
 
   it('o painel do componente traz a ficha, o estado de cada arquivo e as revisões, e leva ao Harness', async () => {
     const { user } = await openMap();
     await user.click(await screen.findByRole('treeitem', { name: /^Harness/ }));
-    await user.click(await screen.findByRole('treeitem', { name: 'Agente revisor de código' }));
+    await user.click(await screen.findByRole('treeitem', { name: named('Agente revisor de código') }));
 
     const panel = await screen.findByRole('region', { name: 'Detalhe de Agente revisor de código' });
     expect(within(panel).getByText('Quando você pede uma revisão antes de integrar uma mudança.')).toBeVisible();
@@ -576,14 +579,14 @@ describe('Mapa do projeto · exploração', () => {
     await openMap(['engineering.harness']);
     expect(await screen.findByText('Não foi possível ler o Harness: ele não aparece no mapa.')).toBeVisible();
     expect(screen.queryByRole('treeitem', { name: /^Harness/ })).toBeNull();
-    expect(screen.getByRole('treeitem', { name: 'src/Loja' })).toBeVisible();
+    expect(screen.getByRole('treeitem', { name: named('src/Loja') })).toBeVisible();
   });
 
   it('sem o catálogo os componentes aparecem sem a ficha, e o aviso diz isso', async () => {
     const { user } = await openMap(['engineering.catalog']);
     expect(await screen.findByText(/Não foi possível ler o catálogo do Harness/)).toBeVisible();
     await user.click(await screen.findByRole('treeitem', { name: /^Harness/ }));
-    await user.click(await screen.findByRole('treeitem', { name: 'Agente revisor de código' }));
+    await user.click(await screen.findByRole('treeitem', { name: named('Agente revisor de código') }));
     const panel = await screen.findByRole('region', { name: 'Detalhe de Agente revisor de código' });
     expect(within(panel).queryByText('Quando age')).toBeNull();
     expect(within(panel).getByText('.claude/agents/spock-code-reviewer.md')).toBeVisible();
@@ -601,7 +604,7 @@ describe('Mapa do projeto · exploração', () => {
   it('o painel de um componente do Harness não tem violações de acessibilidade', async () => {
     const { user, container } = await openMap();
     await user.click(await screen.findByRole('treeitem', { name: /^Harness/ }));
-    await user.click(await screen.findByRole('treeitem', { name: 'Agente revisor de código' }));
+    await user.click(await screen.findByRole('treeitem', { name: named('Agente revisor de código') }));
     await screen.findByRole('region', { name: 'Detalhe de Agente revisor de código' });
 
     await expectNoA11yViolations(container);
