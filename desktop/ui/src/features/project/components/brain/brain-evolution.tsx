@@ -32,15 +32,20 @@ const ROW_HEIGHT = 18;
 const SPARK_HEIGHT = 28;
 const MIN_WIDTH = 280;
 
+/** A largura de cada mês na escala: poucos meses engrossam a barra em vez de deixar o gráfico encostado num canto. */
+const slotOf = (months: number, minWidth: number) => Math.max(BAR, Math.round(minWidth / Math.max(1, months)));
+
 const commitsText = (n: number) => count(n, 'commit', 'commits');
 
 function Bars({
   values,
   height,
+  slot,
   label
 }: {
   values: readonly number[];
   height: number;
+  slot: number;
   label?: (at: number) => string;
 }) {
   const max = Math.max(1, ...values);
@@ -49,7 +54,7 @@ function Bars({
       {values.map((value, at) => {
         const barHeight = value === 0 ? 0 : Math.max(2, Math.round((value / max) * (height - 4)));
         return (
-          <rect key={at} x={at * BAR + 1} y={height - barHeight} width={BAR - 2} height={barHeight} rx={2}>
+          <rect key={at} x={at * slot + 1} y={height - barHeight} width={slot - 2} height={barHeight} rx={2}>
             {label ? <title>{label(at)}</title> : null}
           </rect>
         );
@@ -60,7 +65,8 @@ function Bars({
 
 function Timeline({ evolution }: { evolution: Evolution }) {
   const { axis, rows } = evolution;
-  const width = Math.max(MIN_WIDTH, axis.length * BAR);
+  const slot = slotOf(axis.length, MIN_WIDTH);
+  const width = axis.length * slot;
   const first = axis[0];
   const last = axis.at(-1);
   return (
@@ -79,6 +85,7 @@ function Timeline({ evolution }: { evolution: Evolution }) {
               <Bars
                 values={rows.map((row) => row.commits)}
                 height={CHART_HEIGHT}
+                slot={slot}
                 label={(at) => `${monthLabel(rows[at]?.month ?? '')}: ${commitsText(rows[at]?.commits ?? 0)}`}
               />
             </g>
@@ -86,7 +93,7 @@ function Timeline({ evolution }: { evolution: Evolution }) {
         </div>
       ) : null}
       {MILESTONE_KINDS.map((kind) => (
-        <MilestoneRow key={kind} kind={kind} evolution={evolution} width={width} />
+        <MilestoneRow key={kind} kind={kind} evolution={evolution} />
       ))}
       {first !== undefined && last !== undefined ? (
         <p className={styles.axis}>
@@ -99,7 +106,7 @@ function Timeline({ evolution }: { evolution: Evolution }) {
   );
 }
 
-function MilestoneRow({ kind, evolution, width }: { kind: MilestoneKind; evolution: Evolution; width: number }) {
+function MilestoneRow({ kind, evolution }: { kind: MilestoneKind; evolution: Evolution }) {
   const total = evolution.milestoneTotals[kind];
   const max = Math.max(1, ...evolution.rows.map((row) => row.milestones[kind]));
   return (
@@ -109,8 +116,6 @@ function MilestoneRow({ kind, evolution, width }: { kind: MilestoneKind; evoluti
       </p>
       <svg
         className={styles.chart}
-        viewBox={`0 0 ${width} ${ROW_HEIGHT}`}
-        preserveAspectRatio="none"
         role="img"
         aria-label={`${MILESTONE_LABEL[kind]}: ${total} no período. Os números estão na tabela abaixo.`}
       >
@@ -120,7 +125,12 @@ function MilestoneRow({ kind, evolution, width }: { kind: MilestoneKind; evoluti
             if (n === 0) return null;
             const radius = 3 + Math.round((n / max) * 3);
             return (
-              <circle key={row.month} cx={at * BAR + BAR / 2} cy={ROW_HEIGHT / 2} r={radius}>
+              <circle
+                key={row.month}
+                cx={`${((at + 0.5) / evolution.rows.length) * 100}%`}
+                cy={ROW_HEIGHT / 2}
+                r={radius}
+              >
                 <title>{`${monthLabel(row.month)}: ${n}`}</title>
               </circle>
             );
@@ -229,7 +239,8 @@ function ModuleList({
       <p className={styles.counter}>Nenhum módulo do mapa teve commit neste período e com estes filtros.</p>
     ) : null;
   }
-  const width = Math.max(MIN_WIDTH / 2, axis.length * BAR);
+  const slot = slotOf(axis.length, MIN_WIDTH / 2);
+  const width = axis.length * slot;
   return (
     <div className={styles.section}>
       <h3 className={styles.sectionTitle}>Módulos com mais commits no período</h3>
@@ -263,6 +274,7 @@ function ModuleList({
                   <Bars
                     values={module.months}
                     height={SPARK_HEIGHT}
+                    slot={slot}
                     label={(at) => `${monthLabel(axis[at] ?? '')}: ${commitsText(module.months[at] ?? 0)}`}
                   />
                 </g>
