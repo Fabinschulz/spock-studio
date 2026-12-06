@@ -243,6 +243,28 @@ hash do trecho gerenciado) e devolve só o estado, nunca o conteúdo dos arquivo
 Uma IDE aparece se está em `aiEnvironment`/`aiEnvironments` do `spock.yaml` ou se já tem a chave gravada. Fora desta entrega:
 medir se o `spock` está no PATH (o plano já avisa) e rodar o DBHub de verdade.
 
+### Rodada contra um SQL Server real
+
+Em 2026-12-06 o dono passou um banco de teste de SQL Server e o módulo foi exercitado com o motor de verdade (cadastro, teste,
+consulta, tabela, Estrutura, Diagrama, erro). Três achados, todos corrigidos nesta entrega:
+
+- **O driver 6.1.2 conectava devagar ou não conectava.** O `Microsoft.Data.SqlClient` 6.1.2 estourava o pré-login (15 s) contra
+  um SQL Server 2019 atrás de VPN, enquanto o `System.Data.SqlClient` do Windows conectava em 50 ms. As versões 6.1.0 a 6.1.4
+  levam cerca de 5 s e a **6.1.8 leva cerca de 0,2 s**; a 5.2.2 e a 6.0.2 também conectam. A causa dentro do driver não foi
+  isolada (não é o MTU da VPN nem o pacote `SNI.runtime`, ambos descartados com testes). O motor passou para 6.1.8. A troca
+  traz um componente novo distribuído, `Microsoft.Identity.Client.Broker` com `NativeInterop` (licença em arquivo, "REVISÃO
+  PENDENTE" no relatório de política, que segue em modo relatório até a D-10): revisar com o dono.
+- **Erro do banco chegava como "Falha interna (SqlException)".** Consulta e esquema agora devolvem `DATABASE_INVALID` com o texto
+  do próprio banco ("Erro do banco: Invalid object name 'x'."), sem a senha (`DatabaseDriverErrors`); cancelar continua sendo
+  cancelamento.
+- **Resultado com GUIDs e textos longos virava uma coluna de letras.** A tabela tinha `width: 100%` e `word-break: break-word`:
+  com 22 colunas num painel estreito, o navegador encolhia cada coluna a um caractere e a linha chegava a 711 px de altura. A
+  tabela agora tem a largura do conteúdo (o quadro rola na horizontal) e cada célula quebra a partir de 60 caracteres.
+
+Conferido ao vivo: `SELECT 1`, `SELECT TOP 100` de uma tabela com 22 colunas (19 linhas), Estrutura com linhas estimadas,
+tamanho, chaves e índices (as estatísticas funcionaram), Diagrama com 13 tabelas e 8 relações, e o erro de tabela inexistente.
+"Ver plano" segue dizendo que o plano ainda não existe para SQL Server (lacuna da seção 7, não é regressão).
+
 ### Capturas
 
 ![formulário do painel de conexão](evidencias/depois-conexao-formulario-800.jpg)
@@ -254,7 +276,8 @@ usado na conferência.
 ## 10. Pendências e próximos passos
 
 1. ~~Editor SQL com realce e autocompletar~~: entregue (seção 4), com SBOM e licenças regenerados.
-2. **Validar com servidores reais** de Postgres, MySQL/MariaDB e SQL Server (pendência já registrada no roadmap).
+2. **Validar com servidores reais** de Postgres e MySQL/MariaDB (o SQL Server foi validado em 2026-12-06; pendência já
+   registrada no roadmap).
 3. **Revisão com leitor de tela** (NVDA) do painel lateral e das abas, que o axe não substitui.
 4. **Os outros módulos** no mesmo padrão, na ordem de ganho: Conhecimento, Regras e assistentes, Arquitetura, Gestão. Cada um
    decide sua lista lateral, abas e painel; o `Workspace` já cobre os três.

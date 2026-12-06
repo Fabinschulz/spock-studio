@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:55dfa5a5-2387-49d3-800e-ec6914728157",
+  "serialNumber": "urn:uuid:9be7b658-9a7e-4c24-b2e0-6c7c9af38955",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-06T03:04:12Z",
+    "timestamp": "2026-12-06T15:14:49Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -30569,78 +30569,15 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-Microsoft.Bcl.Cryptography-9.0.4",
-      "name": "Microsoft.Bcl.Cryptography",
-      "version": "9.0.4",
-      "purl": "pkg:nuget/Microsoft.Bcl.Cryptography@9.0.4",
-      "scope": "required",
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "620658016cf236e3d5b4faba58d9b46ea39636361a5a0979981593199c8da178ad6015184a9ea2501f40c0ad15d66a3bf77a912545f3dade9466b5884d94afb9"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "MIT"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://github.com/dotnet/runtime"
-        }
-      ],
-      "properties": [
-        {
-          "name": "spock:ecosystem",
-          "value": "nuget"
-        },
-        {
-          "name": "spock:environment",
-          "value": "execução"
-        },
-        {
-          "name": "spock:distribution",
-          "value": "incorporado (sidecar .NET single-file)"
-        },
-        {
-          "name": "spock:dependency",
-          "value": "transitiva"
-        },
-        {
-          "name": "spock:license-file-check",
-          "value": "CONFERE"
-        },
-        {
-          "name": "spock:license-file-detected",
-          "value": "MIT"
-        },
-        {
-          "name": "spock:risk",
-          "value": "BAIXO"
-        },
-        {
-          "name": "spock:obligations",
-          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
-        },
-        {
-          "name": "spock:evidence",
-          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.bcl.cryptography/9.0.4"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "nuget-Microsoft.Data.SqlClient-6.1.2",
+      "bom-ref": "nuget-Microsoft.Data.SqlClient-6.1.8",
       "name": "Microsoft.Data.SqlClient",
-      "version": "6.1.2",
-      "purl": "pkg:nuget/Microsoft.Data.SqlClient@6.1.2",
+      "version": "6.1.8",
+      "purl": "pkg:nuget/Microsoft.Data.SqlClient@6.1.8",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "ab41b1442d1f8307d9814d78a54df8ae8d0c5bb1acf12e8d0e6282704ab29af6658d3f1441aeb7dc16c49a4fd16f9ba9345f4d1d9dff8d59bbccb8966ccf2e4c"
+          "content": "2c77be61002bd234e96c75cbfe140066365e1c0b4d7952334a09845fc5bf745e98e959447a747e64a3c5885c4e0b0a365a31826c393d5e729bb74cf05e4edc1f"
         }
       ],
       "licenses": [
@@ -30685,21 +30622,21 @@
         },
         {
           "name": "spock:evidence",
-          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlclient/6.1.2"
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlclient/6.1.8"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "nuget-Microsoft.Data.SqlClient.SNI.runtime-6.0.2",
+      "bom-ref": "nuget-Microsoft.Data.SqlClient.SNI.runtime-6.0.3",
       "name": "Microsoft.Data.SqlClient.SNI.runtime",
-      "version": "6.0.2",
-      "purl": "pkg:nuget/Microsoft.Data.SqlClient.SNI.runtime@6.0.2",
+      "version": "6.0.3",
+      "purl": "pkg:nuget/Microsoft.Data.SqlClient.SNI.runtime@6.0.3",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "7fea513834d65fb63aee35cedd3e52d9d20f67da8c24dc928e5653fd32a65953567b5f4df237169876aa1e79dc85aab783110abf5496558e44173383d3a978d7"
+          "content": "92dd890ec99c146cde6a70a8ea124d6a531c8c4be0b58a314908ea874d0d9b5c5799a847cee478f13c634b59eafe5a67621fa0fb02ea0f90fd592cfcc6cc9b87"
         }
       ],
       "licenses": [
@@ -30746,7 +30683,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlclient.sni.runtime/6.0.2"
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlclient.sni.runtime/6.0.3"
         }
       ]
     },
@@ -30870,15 +30807,15 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-Microsoft.Extensions.Caching.Abstractions-9.0.4",
+      "bom-ref": "nuget-Microsoft.Extensions.Caching.Abstractions-9.0.21",
       "name": "Microsoft.Extensions.Caching.Abstractions",
-      "version": "9.0.4",
-      "purl": "pkg:nuget/Microsoft.Extensions.Caching.Abstractions@9.0.4",
+      "version": "9.0.21",
+      "purl": "pkg:nuget/Microsoft.Extensions.Caching.Abstractions@9.0.21",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "8a6719e411a1070e6636c58b7a905baaaba659a15ed06b6fc82be77b6ff6c2c0c80516b6f8b871e1c53fa4ab7fe01c0e8b3cd410e96cda4d5e3894171c631a96"
+          "content": "17690b3b4ee74d819e4b7ca08ce72ed721164fa8072eca14adde5722f2fd61095971b48bc637d5412ea21f1fdca7ae646944c9155202eacdd5df664593b8b860"
         }
       ],
       "licenses": [
@@ -30927,21 +30864,21 @@
         },
         {
           "name": "spock:evidence",
-          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.extensions.caching.abstractions/9.0.4"
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.extensions.caching.abstractions/9.0.21"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "nuget-Microsoft.Extensions.Caching.Memory-9.0.4",
+      "bom-ref": "nuget-Microsoft.Extensions.Caching.Memory-9.0.21",
       "name": "Microsoft.Extensions.Caching.Memory",
-      "version": "9.0.4",
-      "purl": "pkg:nuget/Microsoft.Extensions.Caching.Memory@9.0.4",
+      "version": "9.0.21",
+      "purl": "pkg:nuget/Microsoft.Extensions.Caching.Memory@9.0.21",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "1b9ac4ab541ecf95490d313246c4549dec00b292a3698e7b546b1d67c83c25aeac5d7ce8888dcfa53775b78dc78c7a8d583e40d3a310bde6f696c727fb6094fb"
+          "content": "939979b4c65edb50171ddab0fcbf7696897b1c3cef0e980be4c497b53767721e5cd9f1ed5aa52c62a17763af71c8c0277d0c0f296bfadb9473e9694b3c565ba6"
         }
       ],
       "licenses": [
@@ -30990,7 +30927,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.extensions.caching.memory/9.0.4"
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.extensions.caching.memory/9.0.21"
         }
       ]
     },
@@ -31468,15 +31405,15 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-Microsoft.Identity.Client-4.83.1",
+      "bom-ref": "nuget-Microsoft.Identity.Client-4.84.2",
       "name": "Microsoft.Identity.Client",
-      "version": "4.83.1",
-      "purl": "pkg:nuget/Microsoft.Identity.Client@4.83.1",
+      "version": "4.84.2",
+      "purl": "pkg:nuget/Microsoft.Identity.Client@4.84.2",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "8ce2c8ad9ddcca7a2a1cb2ced5c5e994515a6eb86b30462cfc4b8a1ef982cab3a6d5ac6a895153ea70929c7c64ef0e7e77605e41f09d335d987ffd17ece792d6"
+          "content": "55af458e60014a08ff95c51f1c7d2904d424992ed23727a9cf611157b6329e9e9080462915d4aa47a573cb55968a937c192e69047b97a196ea6835ae0110ab1d"
         }
       ],
       "licenses": [
@@ -31521,7 +31458,66 @@
         },
         {
           "name": "spock:evidence",
-          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identity.client/4.83.1"
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identity.client/4.84.2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-Microsoft.Identity.Client.Broker-4.84.2",
+      "name": "Microsoft.Identity.Client.Broker",
+      "version": "4.84.2",
+      "purl": "pkg:nuget/Microsoft.Identity.Client.Broker@4.84.2",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f76f3248b786cf5c6dbf2770aba87db6fed36f1aed0386736af2ca52a4498743d6e8119c109c2923c5bcbdfd8f9507587a61a6fe8c868ddcd8cdd63f23caffe0"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/AzureAD/microsoft-authentication-library-for-dotnet"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "SÓ EXPRESSÃO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identity.client.broker/4.84.2"
         }
       ]
     },
@@ -31581,6 +31577,67 @@
         {
           "name": "spock:evidence",
           "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identity.client.extensions.msal/4.83.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nuget-Microsoft.Identity.Client.NativeInterop-0.20.6",
+      "name": "Microsoft.Identity.Client.NativeInterop",
+      "version": "0.20.6",
+      "purl": "pkg:nuget/Microsoft.Identity.Client.NativeInterop@0.20.6",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "9e8c9f74c7d5c725a933ac540e6956ea052f679722db8cfb428cb5e49bf29d341f655e6f4c3d8d11db274f91b2e278158b081d229e62463472d748c029714083"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "file-LICENSE"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://office.visualstudio.com/_git/OneAuth"
+        }
+      ],
+      "properties": [
+        {
+          "name": "spock:ecosystem",
+          "value": "nuget"
+        },
+        {
+          "name": "spock:environment",
+          "value": "execução"
+        },
+        {
+          "name": "spock:distribution",
+          "value": "incorporado (sidecar .NET single-file)"
+        },
+        {
+          "name": "spock:dependency",
+          "value": "transitiva"
+        },
+        {
+          "name": "spock:license-file-check",
+          "value": "TEXTO NÃO RECONHECIDO"
+        },
+        {
+          "name": "spock:risk",
+          "value": "BAIXO"
+        },
+        {
+          "name": "spock:obligations",
+          "value": "verificar termos de LicenseRef-file-LICENSE"
+        },
+        {
+          "name": "spock:evidence",
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.identity.client.nativeinterop/0.20.6"
         }
       ]
     },
@@ -32790,15 +32847,15 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-System.Configuration.ConfigurationManager-9.0.4",
+      "bom-ref": "nuget-System.Configuration.ConfigurationManager-9.0.21",
       "name": "System.Configuration.ConfigurationManager",
-      "version": "9.0.4",
-      "purl": "pkg:nuget/System.Configuration.ConfigurationManager@9.0.4",
+      "version": "9.0.21",
+      "purl": "pkg:nuget/System.Configuration.ConfigurationManager@9.0.21",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "76f8ea2a9fb62e91a277aa61ceb76b4bfda69843f1165de3135f8befad78ab864284a6cb242a475e0eac0482e5082103d6dfff104fae9ff51d01eb7320ca6a9f"
+          "content": "abdc973dbd96ad3fd3b485dd2233363810902103b695cd4d9a058a7519596461d83440f918a924dd49466dc6056aa2d11b0f18da0942d00dfffe1bef9c01356a"
         }
       ],
       "licenses": [
@@ -32847,21 +32904,21 @@
         },
         {
           "name": "spock:evidence",
-          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.configuration.configurationmanager/9.0.4"
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.configuration.configurationmanager/9.0.21"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "nuget-System.Diagnostics.EventLog-9.0.4",
+      "bom-ref": "nuget-System.Diagnostics.EventLog-9.0.21",
       "name": "System.Diagnostics.EventLog",
-      "version": "9.0.4",
-      "purl": "pkg:nuget/System.Diagnostics.EventLog@9.0.4",
+      "version": "9.0.21",
+      "purl": "pkg:nuget/System.Diagnostics.EventLog@9.0.21",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "81eb514045c3f22765a5bd4a5b9e97bb1226332d052a9d9624f0dfdd0af4908fd02b1c4949fb6a7c3155a340d9dc708944b53bdea1d2aeebf9ab69793b8ee341"
+          "content": "67b80029ad670f63bddadf2623effbe070c0c512051e1f6a82c36a19f3e16e51b2d57a7da9e53b4e833064bd81420d0503743dd9d8d25b9814d4c8bb85325597"
         }
       ],
       "licenses": [
@@ -32910,7 +32967,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.diagnostics.eventlog/9.0.4"
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.diagnostics.eventlog/9.0.21"
         }
       ]
     },
@@ -33215,15 +33272,15 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-System.Security.Cryptography.Pkcs-9.0.4",
+      "bom-ref": "nuget-System.Security.Cryptography.Pkcs-9.0.21",
       "name": "System.Security.Cryptography.Pkcs",
-      "version": "9.0.4",
-      "purl": "pkg:nuget/System.Security.Cryptography.Pkcs@9.0.4",
+      "version": "9.0.21",
+      "purl": "pkg:nuget/System.Security.Cryptography.Pkcs@9.0.21",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "71415370c973fd0c3db3dd1bdb09d6482bc7763bf9d416aef4542a86caf84e5c127b5397fbb4a85d4aa9862b391bbe0c2cebcc382821c4f3e512a39d0ab55518"
+          "content": "283fa81e8608c703426a38d57b9f16570abd711a6e9be3e0ded46f78346d91c6b0eb0de873bb0d068311b5be4fe4e7a12376e0bf5b9c3298237fc9698f927de8"
         }
       ],
       "licenses": [
@@ -33272,7 +33329,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.security.cryptography.pkcs/9.0.4"
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.security.cryptography.pkcs/9.0.21"
         }
       ]
     },
@@ -36013,7 +36070,7 @@
         "nuget-Google.Apis.Compute.v1-1.78.0.4327",
         "nuget-Google.Apis.ServiceUsage.v1-1.78.0.4281",
         "nuget-Google.Apis.Storage.v1-1.78.0.4299",
-        "nuget-Microsoft.Data.SqlClient-6.1.2",
+        "nuget-Microsoft.Data.SqlClient-6.1.8",
         "nuget-Microsoft.ML.Tokenizers-3.0.0",
         "nuget-Microsoft.ML.Tokenizers.Data.O200kBase-3.0.0",
         "nuget-ModelContextProtocol.Core-2.4.0",
@@ -39479,7 +39536,7 @@
         "nuget-Microsoft.Bcl.AsyncInterfaces-10.0.3",
         "nuget-Microsoft.Extensions.Configuration.Abstractions-10.0.3",
         "nuget-Microsoft.Extensions.Hosting.Abstractions-10.0.3",
-        "nuget-Microsoft.Identity.Client-4.83.1",
+        "nuget-Microsoft.Identity.Client-4.84.2",
         "nuget-Microsoft.Identity.Client.Extensions.Msal-4.83.1",
         "nuget-System.ClientModel-1.10.0",
         "nuget-System.Memory.Data-10.0.3"
@@ -39554,26 +39611,24 @@
       "dependsOn": []
     },
     {
-      "ref": "nuget-Microsoft.Bcl.Cryptography-9.0.4",
-      "dependsOn": []
-    },
-    {
-      "ref": "nuget-Microsoft.Data.SqlClient-6.1.2",
+      "ref": "nuget-Microsoft.Data.SqlClient-6.1.8",
       "dependsOn": [
         "nuget-Azure.Core-1.53.0",
         "nuget-Azure.Identity-1.21.0",
-        "nuget-Microsoft.Bcl.Cryptography-9.0.4",
-        "nuget-Microsoft.Data.SqlClient.SNI.runtime-6.0.2",
-        "nuget-Microsoft.Extensions.Caching.Memory-9.0.4",
+        "nuget-Microsoft.Data.SqlClient.SNI.runtime-6.0.3",
+        "nuget-Microsoft.Extensions.Caching.Memory-9.0.21",
+        "nuget-Microsoft.Identity.Client-4.84.2",
+        "nuget-Microsoft.Identity.Client.Broker-4.84.2",
         "nuget-Microsoft.IdentityModel.JsonWebTokens-7.7.1",
         "nuget-Microsoft.IdentityModel.Protocols.OpenIdConnect-7.7.1",
         "nuget-Microsoft.SqlServer.Server-1.0.0",
-        "nuget-System.Configuration.ConfigurationManager-9.0.4",
-        "nuget-System.Security.Cryptography.Pkcs-9.0.4"
+        "nuget-System.Configuration.ConfigurationManager-9.0.21",
+        "nuget-System.IdentityModel.Tokens.Jwt-7.7.1",
+        "nuget-System.Security.Cryptography.Pkcs-9.0.21"
       ]
     },
     {
-      "ref": "nuget-Microsoft.Data.SqlClient.SNI.runtime-6.0.2",
+      "ref": "nuget-Microsoft.Data.SqlClient.SNI.runtime-6.0.3",
       "dependsOn": []
     },
     {
@@ -39587,15 +39642,15 @@
       "dependsOn": []
     },
     {
-      "ref": "nuget-Microsoft.Extensions.Caching.Abstractions-9.0.4",
+      "ref": "nuget-Microsoft.Extensions.Caching.Abstractions-9.0.21",
       "dependsOn": [
         "nuget-Microsoft.Extensions.Primitives-10.0.3"
       ]
     },
     {
-      "ref": "nuget-Microsoft.Extensions.Caching.Memory-9.0.4",
+      "ref": "nuget-Microsoft.Extensions.Caching.Memory-9.0.21",
       "dependsOn": [
-        "nuget-Microsoft.Extensions.Caching.Abstractions-9.0.4",
+        "nuget-Microsoft.Extensions.Caching.Abstractions-9.0.21",
         "nuget-Microsoft.Extensions.DependencyInjection.Abstractions-10.0.14",
         "nuget-Microsoft.Extensions.Logging.Abstractions-10.0.14",
         "nuget-Microsoft.Extensions.Options-10.0.3",
@@ -39653,17 +39708,28 @@
       "dependsOn": []
     },
     {
-      "ref": "nuget-Microsoft.Identity.Client-4.83.1",
+      "ref": "nuget-Microsoft.Identity.Client-4.84.2",
       "dependsOn": [
         "nuget-Microsoft.IdentityModel.Abstractions-8.14.0"
       ]
     },
     {
+      "ref": "nuget-Microsoft.Identity.Client.Broker-4.84.2",
+      "dependsOn": [
+        "nuget-Microsoft.Identity.Client-4.84.2",
+        "nuget-Microsoft.Identity.Client.NativeInterop-0.20.6"
+      ]
+    },
+    {
       "ref": "nuget-Microsoft.Identity.Client.Extensions.Msal-4.83.1",
       "dependsOn": [
-        "nuget-Microsoft.Identity.Client-4.83.1",
+        "nuget-Microsoft.Identity.Client-4.84.2",
         "nuget-System.Security.Cryptography.ProtectedData-10.0.15"
       ]
+    },
+    {
+      "ref": "nuget-Microsoft.Identity.Client.NativeInterop-0.20.6",
+      "dependsOn": []
     },
     {
       "ref": "nuget-Microsoft.IdentityModel.Abstractions-8.14.0",
@@ -39777,14 +39843,14 @@
       "dependsOn": []
     },
     {
-      "ref": "nuget-System.Configuration.ConfigurationManager-9.0.4",
+      "ref": "nuget-System.Configuration.ConfigurationManager-9.0.21",
       "dependsOn": [
-        "nuget-System.Diagnostics.EventLog-9.0.4",
+        "nuget-System.Diagnostics.EventLog-9.0.21",
         "nuget-System.Security.Cryptography.ProtectedData-10.0.15"
       ]
     },
     {
-      "ref": "nuget-System.Diagnostics.EventLog-9.0.4",
+      "ref": "nuget-System.Diagnostics.EventLog-9.0.21",
       "dependsOn": []
     },
     {
@@ -39813,7 +39879,7 @@
       "dependsOn": []
     },
     {
-      "ref": "nuget-System.Security.Cryptography.Pkcs-9.0.4",
+      "ref": "nuget-System.Security.Cryptography.Pkcs-9.0.21",
       "dependsOn": []
     },
     {

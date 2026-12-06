@@ -153,9 +153,10 @@ limite de gasto, ou uma pessoa na frente da tela:
   estatísticas, o esquema volta sem elas); "Ver plano" chama `database.explain`, que roda `EXPLAIN` sem `ANALYZE` e
   portanto não executa a consulta; as consultas salvas ficam por projeto, no `localStorage` deste computador; o diagrama
   ganhou o mapa em SVG com uma curva por chave estrangeira, ao lado dos cartões.
-  Falta: o plano para SQL Server (a mensagem já diz que não há), conferir os caminhos de Postgres, MySQL/MariaDB e SQL
-  Server contra servidores reais (só o SQLite foi exercitado de verdade; o SQL de índices e estatísticas dos outros
-  está escrito, mas não foi executado), levar as consultas salvas para a pasta de dados se um dia precisarem
+  Falta: o plano para SQL Server (a mensagem já diz que não há), conferir os caminhos de Postgres e MySQL/MariaDB contra
+  servidores reais (SQLite e SQL Server foram exercitados de verdade, o SQL Server em 2026-12-06 com o driver
+  `Microsoft.Data.SqlClient` 6.1.8; o SQL de índices e estatísticas dos outros dois está escrito, mas não foi executado),
+  levar as consultas salvas para a pasta de dados se um dia precisarem
   acompanhar a pessoa entre máquinas, e posicionar o mapa à mão para esquemas grandes.
   Redesign em área de trabalho (2026-12-05, [banco-de-dados-workspace.md](redesign/banco-de-dados-workspace.md)): lista de
   conexões e tabelas ao lado, abas Consulta, Estrutura e Diagrama, cadastro em painel lateral com validação por campo,
