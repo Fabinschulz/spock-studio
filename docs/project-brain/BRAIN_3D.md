@@ -439,7 +439,7 @@ Achados e correções:
 - Na tabela, um módulo repetia o próprio nome na coluna Módulo → fica vazio.
 - A coluna Índice mostrava "Sem leitura" para todo arquivo: a listagem de estados é paginada e o que fica fora dela não tem estado carregado. O texto agora diz
   "Não verificado", que não afirma que o arquivo está fora do índice.
-- Em aberto: o Brain fica abaixo da dobra porque os cartões de `StructureMap` repetem os indicadores (já era assim); não mexido.
+- Em aberto: o Brain fica abaixo da dobra porque os cartões de `StructureMap` repetem os indicadores (já era assim); não mexido. **Resolvido na 8.8.**
 
 ### 8.5 Estado da B3D-5: validação com números
 
@@ -477,7 +477,7 @@ Sobre os critérios da tabela da seção 8:
 Achados desta rodada:
 
 - Com a janela em 1200 px, o painel do item (sobreposição de 22 rem) cobre cerca de dois terços do palco de 564 px. É o desenho certo para não espremer o mapa, mas deixa pouco
-  do mapa à vista logo após escolher um item. Candidato a revisão: abrir o painel já recolhido nesse tamanho, ou mais estreito.
+  do mapa à vista logo após escolher um item. Candidato a revisão: abrir o painel já recolhido nesse tamanho, ou mais estreito. **Resolvido na 8.8.**
 - A cena no teto é legível como nuvens por módulo, com rótulos só nos módulos; arquivos aparecem de perto.
 
 ### 8.6 Estado da B3D-4: busca por conteúdo
@@ -497,9 +497,9 @@ A busca por nome, caminho e categoria continua local. O que entrou é a busca **
 
 Limites que ficam, escritos de propósito:
 
-- Até 10 trechos por busca (teto do `retrieval.search`); não há "ver mais".
+- Até 10 trechos por busca (teto do `retrieval.search`); não há "ver mais". A tela diz isso e a decisão está na 8.8.
 - Precisa da inteligência local já ligada; sem ela a tela avisa e a busca por nome segue valendo.
-- Enquanto o módulo do arquivo está fechado, o contador do mapa diz "0 itens passam": ele conta o que está desenhado, e a lista de trechos logo abaixo é quem mostra o resto.
+- Enquanto o módulo do arquivo está fechado, o contador do mapa diz "0 itens passam": ele conta o que está desenhado, e a lista de trechos logo abaixo é quem mostra o resto. A frase do contador foi corrigida na 8.8.
 - O teste de interface não cobre o caso do módulo fechado (o fixture do explorer devolve sempre o mesmo módulo); ele é coberto por teste de domínio e pela rodada no aplicativo.
 
 ### 8.7 B3D-6: auditoria e desenho
@@ -710,6 +710,54 @@ auditadas); commits além do teto de 1.000.
 6a, 6b e 6c nessa ordem: 6a e 6b só tocam a interface e usam contratos que já existem; 6c é a única que mexe no motor e no Python, e por
 isso a que mais pede a medição. As três são independentes: aprovar uma não obriga as outras. Cada fatia é um PR a partir da `master`,
 com testes, conferência no aplicativo real e este documento atualizado com o que saiu diferente do desenho.
+
+### 8.8 Ajustes pequenos do mapa
+
+Os quatro candidatos a revisão das seções 8.4 a 8.6, um por um. Nenhum mexeu em contrato do motor.
+
+**1. Painel do item em janela estreita.** O painel tem agora três modos (`brain-inspector.ts`): `auto`, `open` e `closed`. Em `auto` ele abre acoplado, como
+antes, e, quando ele flutuaria sobre o mapa (palco abaixo de 58 rem, a mesma medida da container query do SCSS, lida por `useNarrowContainer` com
+`ResizeObserver`), fica **recolhido**: o item escolhido continua à vista e a aba "Mostrar o painel de X" aparece no canto do palco, sobre o desenho (antes ela
+ficaria abaixo do palco, fora da vista). Abrir pela aba é escolha explícita: o painel flutua como antes e escolher outro item, ou seguir uma relação dentro dele, não o
+recolhe. Recolher com o botão e escolher outro item volta a `auto`; Esc solta o item e também. Na lista e na tabela o painel já descia para baixo do conteúdo e
+continua abrindo. Teclado: a aba é um botão comum, alcançado com Tab depois dos controles do mapa; ao abrir por ela o foco vai para o painel (a aba some ao abrir e
+o foco cairia no início da página). Regra coberta por teste de domínio (`brain-inspector.test.ts`) e o foco por teste de interface.
+Conferido no aplicativo (projeto pessoal, 553 itens): com a janela em 1200 px (a janela nativa voltou sozinha a ficar maximizada, então o tamanho foi emulado pelo
+CDP com `Emulation.setDeviceMetricsOverride` 1200 x 860; a medida que o layout lê é a mesma) o palco ficou com 566 px, clicar no módulo `src` o realçou e deixou o
+mapa inteiro à vista com a aba no canto; abrir pela aba levou ao painel de 22 rem sobre o palco; com 2560 px o clique no mesmo módulo abriu o painel acoplado, como antes.
+
+**2. Cartões de `StructureMap`.** Conferido o que se repetia, cartão por cartão e frase por frase:
+
+| O que `StructureMap` mostrava | Onde o Brain já diz | Destino |
+| --- | --- | --- |
+| Cartão "Relações entre arquivos" (total e importam, usam, testes) | Indicador "Relações mapeadas", com o mesmo total, a mesma quebra e a ressalva do detector | Removido |
+| "Última leitura do histórico" | Indicador "Última leitura" e a dica "Histórico do git lido em..." | Removido |
+| "O mapa não liga arquivos de X (n)" | Lacuna declarada "n arquivos em X: nenhum extrator liga arquivos dessa linguagem" | Removido |
+| "n arquivos são usados por mais de N outros" | Lacuna declarada "dependentes demais" | Removido |
+| Commits lidos e o commit de cabeça | Nada (só a data da leitura) | Mantido |
+| Versões (tags) | Nada | Mantido |
+| Âncoras do Spock (execuções e revisões) | Nada | Mantido |
+| Arquivos tocados, ligados a pull request e com violação de arquitetura | Nada | Mantido |
+
+O que ficou (`MapHistory`, "Histórico e âncoras") foi para **depois** do explorador, então o Brain abre logo abaixo do cabeçalho da área. O aviso de mapa ainda não lido
+(motor desligado ou sem índice) continua no lugar. Nenhuma informação que só os cartões davam se perdeu. Conferido no aplicativo: a área abre direto nos indicadores.
+
+**3. Contador "0 itens passam".** O contador continua contando o que está desenhado, e agora diz o que a busca por conteúdo achou fora disso: quando há trechos em
+arquivo de módulo fechado ou fora do recorte (`contentOutsideMap`), a frase acrescenta "Além disso, a busca no conteúdo achou N trechos em arquivos que ainda não são
+itens do mapa (módulo fechado ou fora do recorte), na lista logo abaixo". Sem esses trechos, ou com a busca no conteúdo desligada, a frase é a de antes. Conferido no
+aplicativo com "autonomy" no modo Módulos: "0 itens passam de 553. Além disso, a busca no conteúdo achou 4 trechos em arquivos que ainda não são itens do mapa". Os outros
+6 trechos eram de arquivos que já são itens, escondidos pelo modo Módulos: esses o filtro explica, e o contador não os soma ao "fora do mapa". Coberto por teste de
+interface (módulo fechado, e trecho já no mapa sem a frase extra) e de domínio.
+
+**4. "Ver mais" na busca por conteúdo: avaliado, não feito.** Paginar exigiria um `offset` no `retrieval.search`, que hoje só aceita `limit` de 1 a `SEARCH_MAX_LIMIT = 10`
+(`intelligence/contracts/messages.py`) e é a mesma busca da IDE. Mudaria o contrato do Python, `ProjectContentSearchService` (que reconfere cada trecho contra as regras e conta o
+`withheld`, o que torna instável a página seguinte), o schema do desktop e o fixture `knowledge-search.json`: três camadas e a busca da IDE, não uma mudança pequena. Uma segunda
+busca fora do índice está fora de questão (a regra da B3D-4). Decisão: **sem paginação**. A tela agora diz, quando vêm 10 trechos, "Mostrando os 10 melhores trechos de arquivo
+com esse texto; pode haver mais. Um texto mais específico mostra outros." (`CONTENT_HIT_LIMIT` no hook, o mesmo número do motor). Se a necessidade aparecer de verdade, o caminho é
+um contrato `offset` testado nos dois lados, com a ordem estável do índice, e é uma decisão do dono.
+
+Fica de fora, de propósito: a largura do painel quando aberto à força no mapa estreito continua 22 rem (quem abre sabe que cobre o mapa, e o botão de recolher está no
+topo).
 
 ## 9. Decisões do dono
 
