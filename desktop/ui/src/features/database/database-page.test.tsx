@@ -426,7 +426,7 @@ describe('Banco de dados do projeto', () => {
       const header = await screen.findByLabelText('Conexão loja');
       expect(header).toHaveTextContent('leitor@localhost/loja');
       expect(header).toHaveTextContent('Senha no cofre');
-      expect(header).toHaveTextContent('Pronto para a IDE');
+      expect(header).toHaveTextContent('Configurado aqui');
       expect(header).not.toHaveTextContent('segredo');
 
       await user.click(screen.getByRole('button', { name: 'Testar conexão' }));
@@ -526,7 +526,7 @@ describe('Banco de dados do projeto', () => {
       const header = await screen.findByLabelText('Conexão local');
       expect(header).toHaveTextContent('db/dev.sqlite');
       expect(header).not.toHaveTextContent('Senha');
-      expect(header).toHaveTextContent('Pronto para a IDE');
+      expect(header).toHaveTextContent('Configurado aqui');
       await user.click(screen.getByRole('button', { name: 'Conferir arquivo' }));
       expect(await screen.findByText('O arquivo db/dev.sqlite existe.')).toBeVisible();
       expect(request).toHaveBeenCalledWith(
@@ -706,7 +706,7 @@ describe('Banco de dados do projeto', () => {
       await user.click(screen.getByRole('button', { name: 'Cartões' }));
 
       expect(await screen.findByText('FK → clientes.id')).toBeVisible();
-      expect(screen.getByText('2 tabelas · 1 relações')).toBeVisible();
+      expect(screen.getByText('2 tabelas · 1 relação')).toBeVisible();
     });
 
     it('o diagrama abre como mapa, e escolher uma tabela realça as ligações dela', async () => {
@@ -717,7 +717,7 @@ describe('Banco de dados do projeto', () => {
 
       await user.click(screen.getByRole('tab', { name: 'Diagrama' }));
 
-      expect(await screen.findByRole('img', { name: 'Mapa do esquema: 2 tabelas e 1 relações' })).toBeVisible();
+      expect(await screen.findByRole('group', { name: 'Mapa do esquema: 2 tabelas e 1 relação' })).toBeVisible();
       const pick = screen.getByRole('button', { name: 'Realçar as ligações de pedidos' });
       await user.click(pick);
       expect(pick).toHaveAttribute('aria-pressed', 'true');
@@ -880,7 +880,7 @@ describe('Banco de dados do projeto', () => {
       expect(within(files).getByText('Claude Code · chave spock-db')).toBeVisible();
       expect(within(files).getAllByText('Em dia')).toHaveLength(2);
       const databases = screen.getByRole('list', { name: 'Bancos declarados e a IDE' });
-      expect(within(databases).getByText('Chega à IDE')).toBeVisible();
+      expect(within(databases).getByText('Pronto neste computador')).toBeVisible();
       expect(screen.queryByText('Falta gravar ou regravar algo no projeto')).not.toBeInTheDocument();
       // A seção só lê: nenhum pedido novo ao motor por abri-la.
       expect(request.mock.calls.map(([method]) => method)).not.toContain('database.save');

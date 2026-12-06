@@ -1,6 +1,6 @@
 import { FilterChip, FilterChipRow, InlineNotice } from '@/shared/components';
 import type { DatabaseSchemaResult } from '@/shared/schema';
-import { cn } from '@/shared/utils';
+import { cn, plural } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
@@ -34,7 +34,7 @@ export function DiagramPanel({ schema, busy, error, onRefresh }: DiagramPanelPro
           <FilterChip label="Cartões" selected={view === 'cards'} onClick={() => setView('cards')} />
         </FilterChipRow>
         <span className={styles.hint}>
-          {schema.tables.length} tabelas · {schema.relations.length} relações
+          {plural(schema.tables.length, 'tabela', 'tabelas')} · {plural(schema.relations.length, 'relação', 'relações')}
         </span>
       </div>
 
