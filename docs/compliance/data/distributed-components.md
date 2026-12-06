@@ -530,9 +530,7 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | Microsoft.Extensions.Options | 10.0.3 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | Microsoft.Extensions.Primitives | 10.0.3 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | Microsoft.Identity.Client | 4.84.2 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
-| Microsoft.Identity.Client.Broker | 4.84.2 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | Microsoft.Identity.Client.Extensions.Msal | 4.83.1 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
-| Microsoft.Identity.Client.NativeInterop | 0.20.6 | nuget | transitiva | x | x | LicenseRef-file-LICENSE | TEXTO NÃO RECONHECIDO | BAIXO |
 | Microsoft.IdentityModel.Abstractions | 8.14.0 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | Microsoft.IdentityModel.JsonWebTokens | 7.7.1 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | Microsoft.IdentityModel.Logging | 7.7.1 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |

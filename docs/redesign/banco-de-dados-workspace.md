@@ -252,8 +252,12 @@ consulta, tabela, Estrutura, Diagrama, erro). Três achados, todos corrigidos ne
   um SQL Server 2019 atrás de VPN, enquanto o `System.Data.SqlClient` do Windows conectava em 50 ms. As versões 6.1.0 a 6.1.4
   levam cerca de 5 s e a **6.1.8 leva cerca de 0,2 s**; a 5.2.2 e a 6.0.2 também conectam. A causa dentro do driver não foi
   isolada (não é o MTU da VPN nem o pacote `SNI.runtime`, ambos descartados com testes). O motor passou para 6.1.8. A troca
-  traz um componente novo distribuído, `Microsoft.Identity.Client.Broker` com `NativeInterop` (licença em arquivo, "REVISÃO
-  PENDENTE" no relatório de política, que segue em modo relatório até a D-10): revisar com o dono.
+  trazia o broker de login do Windows (`Microsoft.Identity.Client.Broker`) e o `msalruntime` nativo dele
+  (`NativeInterop`), sob uma licença da Microsoft que proíbe redistribuir (cláusula 3e). O Spock só conecta com usuário e
+  senha, então os dois ficam **fora do que o motor embarca** (`ExcludeAssets="all"` em `Mariliz.Runtime.csproj`; numa
+  biblioteca a exclusão não atravessa a referência de projeto). Conferido com `dotnet publish` (sem `msalruntime` nem
+  `Broker.dll`) e com uma conexão real sem eles. Se um dia o Spock oferecer login Entra ID interativo para SQL Server, essa
+  licença precisa ser revista antes.
 - **Erro do banco chegava como "Falha interna (SqlException)".** Consulta e esquema agora devolvem `DATABASE_INVALID` com o texto
   do próprio banco ("Erro do banco: Invalid object name 'x'."), sem a senha (`DatabaseDriverErrors`); cancelar continua sendo
   cancelamento.

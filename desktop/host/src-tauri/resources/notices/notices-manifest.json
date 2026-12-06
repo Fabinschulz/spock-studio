@@ -1,6 +1,6 @@
 {
   "product": "Spock Studio 0.1.0",
-  "components": 599,
+  "components": 597,
   "complete": true,
   "gaps": [],
   "licenseFiles": [
@@ -583,9 +583,7 @@
     "nuget:Microsoft.Extensions.Logging.Abstractions@10.0.14",
     "nuget:Microsoft.Extensions.Options@10.0.3",
     "nuget:Microsoft.Extensions.Primitives@10.0.3",
-    "nuget:Microsoft.Identity.Client.Broker@4.84.2",
     "nuget:Microsoft.Identity.Client.Extensions.Msal@4.83.1",
-    "nuget:Microsoft.Identity.Client.NativeInterop@0.20.6",
     "nuget:Microsoft.Identity.Client@4.84.2",
     "nuget:Microsoft.IdentityModel.Abstractions@8.14.0",
     "nuget:Microsoft.IdentityModel.JsonWebTokens@7.7.1",
