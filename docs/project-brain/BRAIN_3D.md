@@ -663,6 +663,23 @@ o desenho trata os dois casos (módulo ou lacuna dita); (3) projeto sem Harness 
 aplicar, excluir ou reverter componente pelo mapa (continua só pela jornada Configurar, com plano e aprovação); mais de um ambiente de IA ao
 mesmo tempo (o status tem um só `aiEnvironment`); agentes e skills fora do lock; nota de "saúde do Harness".
 
+**Estado da 6b-1 (feita em 2026-12-06, sem tela).** `BrainContext` ganhou `harness`, `catalog` e `revisions`, cada um isolado por
+`Promise.allSettled` (`service/brain-api.ts`); o adaptador (`addHarness`, em `brain-adapter.ts`) recebe `BrainSources.harness` e monta os nós,
+as arestas `manages` e as lacunas. Coberta por `brain-harness.test.ts` (sobre os goldens `harness.json`, `catalog.json` e `revisions.json`) e
+por `brain-api.test.ts`. O que saiu diferente do desenho ou ficou para a 6b-2:
+
+- **A forma do nó já existe.** `NODE_SHAPE` é um `Record` por categoria, então a categoria nova pedia uma forma no mesmo PR: triângulo, no
+  desenho (`canvas-renderer.ts`) e no glifo da legenda. A legenda e os filtros ainda não a mostram porque nenhum nó de Harness chega à tela.
+- **As lacunas do Harness como um todo ficam no nó do projeto** (Harness não aplicado, lock ilegível, "N componentes excluídos"); as de um
+  componente ficam no nó dele (arquivo fora do que o Spock gerencia, arquivo fora dos módulos que o índice conhece).
+- **Revisões:** conta as que mexeram no componente (alguma lista de caminhos não vazia) e ignora as marcadas como desfeitas (`rolledBack`).
+- **Não ligado à tela.** `BrainSources.harness` é opcional e o `brain-workspace.tsx` ainda não o passa: a 6b-2 liga, junto com os modos de
+  visão, a legenda, o painel e a ação "Abrir no Harness". Até lá a leitura dos três métodos roda a cada abertura do mapa sem efeito visível;
+  o tempo dela é o que a 6b-3 mede.
+- **Para a 6b-2:** `PROOF_LABEL` fala em "âncora aprovada" para a prova `declared` e em "Âncora quebrada" para `broken`, o que está certo
+  para conhecimento e errado para `manages`; o texto precisa depender do tipo da aresta. O estado `intact`/`kept` de cada arquivo está em
+  `node.harness.files` para o painel.
+
 #### 8.7.4 B3D-6c: evolução no tempo
 
 O nome na tela é **Evolução do projeto**, nunca "evolução do conhecimento": a seção 6 já recusou esse nome, e a auditoria confirma que o

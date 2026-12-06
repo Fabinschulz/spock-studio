@@ -1,4 +1,13 @@
-import type { DecisionSummary, KnowledgeGraph, KnowledgeView, ProjectKnowledge, SharedView } from '@/shared/schema';
+import type {
+  DecisionSummary,
+  HarnessCatalog,
+  HarnessRevisions,
+  HarnessStatus,
+  KnowledgeGraph,
+  KnowledgeView,
+  ProjectKnowledge,
+  SharedView
+} from '@/shared/schema';
 
 import { count } from '../knowledge-text';
 import {
@@ -10,14 +19,22 @@ import {
   type BrainEvidence,
   type BrainFileState,
   type BrainGraph,
+  type BrainHarnessState,
   type BrainNode,
   type BrainProof,
   type BrainRelation
 } from './brain-model';
-import { filesText, knowledgeKindLabel, MODULE_ROOT_LABEL } from './brain-text';
+import { filesText, harnessKindLabel, knowledgeKindLabel, MODULE_ROOT_LABEL } from './brain-text';
 
 export type MapOverview = NonNullable<KnowledgeGraph['overview']>;
 export type MapModule = NonNullable<KnowledgeGraph['module']>;
+
+/** O Harness do projeto: o lock, e, quando se leu, as fichas do catálogo e as revisões. Cada leitura que faltou vem nula. */
+export interface HarnessSources {
+  status: HarnessStatus;
+  catalog: HarnessCatalog | null;
+  revisions: HarnessRevisions | null;
+}
 
 /** Tudo o que o adaptador junta: o mapa do índice e as leituras que a tela do conhecimento já faz. */
 export interface BrainSources {
@@ -29,6 +46,8 @@ export interface BrainSources {
   registry: readonly KnowledgeView[];
   shared: readonly SharedView[];
   decisions: readonly DecisionSummary[];
+  /** Nulo (ou ausente) quando o lock não foi lido: o mapa não tem Harness e não finge que o projeto não tem. */
+  harness?: HarnessSources | null;
 }
 
 const isCodeRelation = (kind: string): kind is 'imports' | 'uses' | 'tests' =>
@@ -65,6 +84,7 @@ const blankNode = (
   gaps: [],
   file: null,
   module: null,
+  harness: null,
   text: null,
   origin: null,
   ...node
@@ -92,7 +112,13 @@ export function buildBrainGraph(sources: BrainSources): BrainGraph {
   const moduleIds = overview.modules.map((module) => module.id);
   const filesListedAll = knowledge.files.length >= knowledge.allowed;
 
-  addNode(blankNode({ id: PROJECT_NODE_ID, category: 'project', label: sources.projectName, parentId: null }));
+  const projectNode = blankNode({
+    id: PROJECT_NODE_ID,
+    category: 'project',
+    label: sources.projectName,
+    parentId: null
+  });
+  addNode(projectNode);
 
   const outdatedByModule = new Map<string, number>();
   for (const file of knowledge.files) {
@@ -194,6 +220,9 @@ export function buildBrainGraph(sources: BrainSources): BrainGraph {
   addKnowledge(sources, nodeById, addNode, addEdge, moduleIds);
   addShared(sources, addNode, addEdge);
   addDecisions(sources, addNode, addEdge);
+  if (sources.harness) {
+    projectNode.gaps = addHarness(sources.harness, nodeById, addNode, addEdge, moduleIds);
+  }
   addExternal(sources, addNode, addEdge);
 
   return { nodes, edges: [...edges.values()], linksCut: overview.linksCut, filesListedAll };
@@ -288,6 +317,125 @@ function addDecisions(sources: BrainSources, addNode: AddNode, addEdge: AddEdge)
     );
     addEdge(PROJECT_NODE_ID, id, 'contains', 'structure');
   }
+}
+
+const BROKEN_HARNESS: readonly BrainHarnessState[] = ['modified', 'missing'];
+
+/** Quantas revisões (sem as desfeitas) mexeram em cada componente, e a data da mais recente. */
+function revisionsByComponent(revisions: HarnessRevisions | null) {
+  const found = new Map<string, { count: number; lastAt: string | null }>();
+  for (const revision of revisions?.revisions ?? []) {
+    if (revision.rolledBack) continue;
+    for (const component of revision.components) {
+      if (component.created.length + component.updated.length + component.removed.length === 0) continue;
+      const known = found.get(component.id) ?? { count: 0, lastAt: null };
+      const newer = known.lastAt === null || Date.parse(revision.at) > Date.parse(known.lastAt);
+      found.set(component.id, { count: known.count + 1, lastAt: newer ? revision.at : known.lastAt });
+    }
+  }
+  return found;
+}
+
+/**
+ * Cada componente aplicado do lock vira um nó, ligado por `manages` aos arquivos que escreveu: ao arquivo quando o mapa o tem, ao módulo
+ * que o contém quando não. Devolve as lacunas do Harness como um todo, que ficam no nó do projeto. Nada aqui liga um componente a
+ * conhecimento ou a outro componente: o lock não registra essas relações.
+ */
+function addHarness(
+  harness: HarnessSources,
+  nodeById: ReadonlyMap<string, BrainNode>,
+  addNode: AddNode,
+  addEdge: AddEdge,
+  moduleIds: readonly string[]
+): string[] {
+  const { status, catalog, revisions } = harness;
+  if (!status.lockReadable) return ['O lock do Harness não pôde ser lido: o mapa não mostra o que ele aplicou.'];
+  if (!status.applied) return ['O Harness não foi aplicado neste projeto.'];
+
+  const sheets = new Map(catalog?.entries.map((entry) => [entry.sheet.id, entry.sheet]));
+  const history = revisionsByComponent(revisions);
+
+  for (const component of status.components) {
+    const id = nodeIds.harness(component.id);
+    const sheet = sheets.get(component.id);
+    const gaps: string[] = [];
+    // Por alvo: o pior estado e quantos arquivos a aresta resume.
+    const targets = new Map<string, { proof: BrainProof; files: number }>();
+    let outOfScope = 0;
+    let unresolved = 0;
+
+    for (const file of component.files) {
+      if (file.state === 'outOfScope') {
+        outOfScope += 1;
+        continue;
+      }
+      const path = file.path.replace(/\\/g, '/');
+      const owner = moduleOfPath(path, moduleIds);
+      const target = nodeById.has(nodeIds.file(path))
+        ? nodeIds.file(path)
+        : owner === null
+          ? null
+          : nodeIds.module(owner);
+      if (target === null) {
+        unresolved += 1;
+        continue;
+      }
+      const proof: BrainProof = BROKEN_HARNESS.includes(file.state) ? 'broken' : 'declared';
+      const known = targets.get(target);
+      targets.set(target, {
+        proof: known?.proof === 'broken' || proof === 'broken' ? 'broken' : 'declared',
+        files: (known?.files ?? 0) + 1
+      });
+    }
+
+    if (outOfScope > 0) {
+      gaps.push(
+        `${count(outOfScope, 'arquivo está', 'arquivos estão')} fora do que o Spock gerencia: o mapa não os liga a este componente.`
+      );
+    }
+    if (unresolved > 0) {
+      gaps.push(`${count(unresolved, 'arquivo fica', 'arquivos ficam')} fora dos módulos que o índice conhece.`);
+    }
+
+    addNode(
+      blankNode({
+        id,
+        category: 'harness',
+        label: component.label,
+        detail: `${harnessKindLabel(component.kind)} · versão ${component.version}`,
+        parentId: PROJECT_NODE_ID,
+        outdated: component.files.some((file) => BROKEN_HARNESS.includes(file.state)),
+        gaps,
+        text: sheet?.whatItDoes ?? null,
+        origin: 'Lock do Harness · declarado',
+        harness: {
+          kind: component.kind,
+          version: component.version,
+          state: component.state,
+          files: component.files,
+          referenceChanges: component.referenceChanges,
+          sheet: sheet
+            ? {
+                whenItActs: sheet.whenItActs,
+                reads: sheet.reads,
+                canChange: sheet.canChange,
+                tools: sheet.tools,
+                origin: sheet.origin
+              }
+            : null,
+          revisions: history.get(component.id) ?? { count: 0, lastAt: null }
+        }
+      })
+    );
+    addEdge(PROJECT_NODE_ID, id, 'contains', 'structure');
+    for (const [target, { proof, files }] of targets) addEdge(id, target, 'manages', proof, files);
+  }
+
+  return status.excluded.length > 0
+    ? [
+        `${count(status.excluded.length, 'componente excluído', 'componentes excluídos')} do Harness: não aparecem no mapa.`
+      ]
+    : [];
 }
 
 function addExternal(sources: BrainSources, addNode: AddNode, addEdge: AddEdge) {

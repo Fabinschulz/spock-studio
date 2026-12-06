@@ -241,8 +241,8 @@ export const createCanvasRenderer: CreateBrainRenderer = (options: BrainRenderer
     } else if (shape === 'square') {
       ctx.roundRect(x - radius * 0.88, y - radius * 0.88, radius * 1.76, radius * 1.76, radius * 0.28);
     } else {
-      const sides = shape === 'diamond' ? 4 : 6;
-      const reach = shape === 'diamond' ? radius * 1.2 : radius * 1.05;
+      const sides = shape === 'diamond' ? 4 : shape === 'triangle' ? 3 : 6;
+      const reach = shape === 'diamond' ? radius * 1.2 : shape === 'triangle' ? radius * 1.25 : radius * 1.05;
       for (let i = 0; i < sides; i += 1) {
         const angle = (i / sides) * TAU - Math.PI / 2;
         const px = x + Math.cos(angle) * reach;

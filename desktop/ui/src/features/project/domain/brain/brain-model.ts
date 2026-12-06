@@ -3,7 +3,8 @@
  * registro real por trás (o mapa do índice, o registro aprovado, a biblioteca, as decisões, as fontes externas).
  */
 
-export type BrainCategory = 'project' | 'module' | 'file' | 'knowledge' | 'shared' | 'decision' | 'external';
+export type BrainCategory =
+  'project' | 'module' | 'file' | 'knowledge' | 'shared' | 'decision' | 'harness' | 'external';
 
 /** A ordem em que as categorias aparecem nas listas e nos filtros. */
 export const BRAIN_CATEGORIES: readonly BrainCategory[] = [
@@ -13,11 +14,15 @@ export const BRAIN_CATEGORIES: readonly BrainCategory[] = [
   'knowledge',
   'shared',
   'decision',
+  'harness',
   'external'
 ];
 
-/** `contains` é estrutura (pasta tem arquivo); `imports`, `uses` e `tests` são relações de código; `anchors` liga conhecimento ao código. */
-export type BrainRelation = 'contains' | 'imports' | 'uses' | 'tests' | 'anchors';
+/**
+ * `contains` é estrutura (pasta tem arquivo); `imports`, `uses` e `tests` são relações de código; `anchors` liga conhecimento ao
+ * código; `manages` liga um componente do Harness aos arquivos que o lock diz que ele escreveu.
+ */
+export type BrainRelation = 'contains' | 'imports' | 'uses' | 'tests' | 'anchors' | 'manages';
 
 /** As relações de código: quem depende de quem. */
 export const CODE_RELATIONS: readonly BrainRelation[] = ['imports', 'uses', 'tests'];
@@ -37,6 +42,30 @@ export interface BrainEvidence {
 
 /** O estado do arquivo no índice, como a leitura do conhecimento o diz. */
 export type BrainFileState = 'indexed' | 'outdated' | 'pending' | 'unknown';
+
+/** O estado de um arquivo do Harness contra o lock: igual ao que foi aplicado, mantido pela pessoa, alterado, ausente ou fora do que o Spock gerencia. */
+export type BrainHarnessState = 'intact' | 'kept' | 'modified' | 'outOfScope' | 'missing';
+
+/** Um componente aplicado do Harness. Vem do lock e da ficha do catálogo, nunca de arquivo do projeto. */
+export interface BrainHarness {
+  kind: string;
+  version: string;
+  /** O pior estado entre os arquivos, como o motor o calcula. */
+  state: BrainHarnessState;
+  files: readonly { path: string; mode: string; state: BrainHarnessState }[];
+  /** O que o catálogo deste motor tem de diferente do que a pasta Organização registrou, quando é uma regra gerada dela. */
+  referenceChanges: readonly string[];
+  /** Nulo quando o catálogo não pôde ser lido ou não tem ficha deste componente. */
+  sheet: {
+    whenItActs: string;
+    reads: readonly string[];
+    canChange: readonly string[];
+    tools: readonly { name: string; plain: string }[];
+    origin: string;
+  } | null;
+  /** Revisões do Harness que mexeram nele, sem as desfeitas. */
+  revisions: { count: number; lastAt: string | null };
+}
 
 export interface BrainNode {
   id: string;
@@ -59,7 +88,9 @@ export interface BrainNode {
   file: { language: string; test: boolean; unmapped: boolean; state: BrainFileState } | null;
   /** Só para módulo: quantos arquivos tem e quantos a cena trouxe (`shown < members` é o "e mais N"). */
   module: { members: number; shown: number; internal: number; loaded: boolean } | null;
-  /** Texto do registro (conhecimento, decisão): título é o rótulo, este é o corpo. */
+  /** Só para componente do Harness. */
+  harness: BrainHarness | null;
+  /** Texto do registro (conhecimento, decisão) ou o que o componente do Harness faz: título é o rótulo, este é o corpo. */
   text: string | null;
   /** Fonte e classificação, como o registro as guarda. */
   origin: string | null;
@@ -92,6 +123,7 @@ export const nodeIds = {
   knowledge: (id: string) => `knowledge:${id}`,
   shared: (id: string) => `shared:${id}`,
   decision: (id: string) => `decision:${id}`,
+  harness: (id: string) => `harness:${id}`,
   external: (id: string) => `external:${id}`
 };
 

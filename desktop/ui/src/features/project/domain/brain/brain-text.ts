@@ -8,6 +8,7 @@ export const CATEGORY_LABEL: Record<BrainCategory, string> = {
   knowledge: 'Conhecimento aprovado',
   shared: 'Biblioteca compartilhada',
   decision: 'Decisão',
+  harness: 'Harness',
   external: 'Fonte externa'
 };
 
@@ -18,6 +19,7 @@ export const CATEGORY_PLURAL: Record<BrainCategory, string> = {
   knowledge: 'Conhecimento aprovado',
   shared: 'Biblioteca compartilhada',
   decision: 'Decisões',
+  harness: 'Harness',
   external: 'Fontes externas'
 };
 
@@ -27,7 +29,8 @@ export const RELATION_LABEL: Record<BrainRelation, string> = {
   imports: 'importa',
   uses: 'usa',
   tests: 'testa',
-  anchors: 'ancora em'
+  anchors: 'ancora em',
+  manages: 'gerencia'
 };
 
 /** Do lado de quem é apontado. */
@@ -36,7 +39,8 @@ export const RELATION_INVERSE_LABEL: Record<BrainRelation, string> = {
   imports: 'importado por',
   uses: 'usado por',
   tests: 'testado por',
-  anchors: 'ancorado por'
+  anchors: 'ancorado por',
+  manages: 'gerenciado por'
 };
 
 export const PROOF_LABEL: Record<BrainProof, string> = {
@@ -55,6 +59,19 @@ const KNOWLEDGE_KIND_LABEL: Record<string, string> = {
 
 /** Um tipo que a tela ainda não conhece aparece como veio do motor. */
 export const knowledgeKindLabel = (kind: string) => KNOWLEDGE_KIND_LABEL[kind] ?? kind;
+
+const HARNESS_KIND_LABEL: Record<string, string> = {
+  agent: 'Agente',
+  skill: 'Skill',
+  rule: 'Regra',
+  hook: 'Hook',
+  tool: 'Ferramenta',
+  config: 'Configuração',
+  specification: 'Estrutura de especificação'
+};
+
+/** Um tipo de componente que a tela ainda não conhece aparece como veio do motor. */
+export const harnessKindLabel = (kind: string) => HARNESS_KIND_LABEL[kind] ?? kind;
 
 export const MODULE_ROOT_LABEL = '(raiz do projeto)';
 
