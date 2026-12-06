@@ -87,6 +87,17 @@ describe('BrainCanvas', () => {
     expect(fake.create).toHaveBeenCalledTimes(1);
   });
 
+  it('o duplo clique no desenho chega a quem usa a cena, com o id do item', async () => {
+    const onActivate = vi.fn();
+    render(view({ onActivate }));
+    await waitFor(() => expect(fake.create).toHaveBeenCalled());
+    const options = fake.create.mock.calls[0]![0];
+
+    options.onActivate?.(nodeIds.module('src/Loja'));
+
+    expect(onActivate).toHaveBeenCalledWith(nodeIds.module('src/Loja'));
+  });
+
   it('devolve tudo ao sair: o renderizador é descartado uma vez', async () => {
     const { unmount } = render(view());
     await waitFor(() => expect(fake.setScene).toHaveBeenCalled());

@@ -62,6 +62,18 @@ export function categoryCounts(graph: BrainGraph): Map<BrainCategory, number> {
  * Mostra ou esconde uma categoria. Conjunto vazio quer dizer "todas", então esconder a primeira vira "todas menos esta", e voltar a
  * mostrar a última devolve o conjunto vazio. Esconder a única que sobrou não faz nada: a cena não fica sem nenhuma categoria.
  */
+const MODULE_PREFIX = 'module:';
+
+/**
+ * O módulo que um duplo clique no desenho deve abrir: o id do módulo, ou nulo quando não há o que abrir (não é módulo, já está
+ * aberto ou não tem arquivo no índice). Fechar fica de fora de propósito: um duplo clique sem querer não desmonta o que se lia.
+ */
+export function moduleToOpen(index: BrainIndex, nodeId: string): string | null {
+  const node = index.byId.get(nodeId);
+  if (node?.category !== 'module' || !node.module || node.module.loaded || node.module.members === 0) return null;
+  return nodeId.slice(MODULE_PREFIX.length);
+}
+
 export function toggleCategory(
   selected: ReadonlySet<BrainCategory>,
   category: BrainCategory,

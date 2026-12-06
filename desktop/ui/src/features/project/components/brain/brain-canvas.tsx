@@ -23,6 +23,8 @@ interface CanvasProps {
   visible: ReadonlySet<string>;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Duplo clique num item do desenho. */
+  onActivate?: (id: string) => void;
   reducedMotion: boolean;
   /** Quando o desenho não sobe, quem usa volta para a lista. */
   onFailure: (reason: string) => void;
@@ -184,6 +186,7 @@ export function BrainCanvas({
   visible,
   selectedId,
   onSelect,
+  onActivate,
   reducedMotion,
   onFailure,
   summary,
@@ -200,10 +203,10 @@ export function BrainCanvas({
   const [chosenRotation, setChosenRotation] = useState<boolean | null>(null);
   const rotating = chosenRotation ?? !reducedMotion;
 
-  // O mais recente de `onSelect` e `onFailure` sem refazer o renderizador a cada render da tela.
-  const handlers = useRef({ onSelect, onFailure });
+  // O mais recente dos ouvintes sem refazer o renderizador a cada render da tela.
+  const handlers = useRef({ onSelect, onActivate, onFailure });
   useEffect(() => {
-    handlers.current = { onSelect, onFailure };
+    handlers.current = { onSelect, onActivate, onFailure };
   });
 
   useEffect(() => {
@@ -218,7 +221,8 @@ export function BrainCanvas({
           container: element,
           reducedMotion,
           palette: () => readPalette(element),
-          onSelect: (id) => id !== null && handlers.current.onSelect(id)
+          onSelect: (id) => id !== null && handlers.current.onSelect(id),
+          onActivate: (id) => handlers.current.onActivate?.(id)
         });
         setRenderer(created);
       })

@@ -407,7 +407,7 @@ Limitações que ficam:
 - **O painel do navegador de teste limita os quadros** quando está escondido (1 a 2 por segundo): só vale medir com ele à vista.
 - Um módulo aberto com 300 arquivos vira uma nuvem densa ao lado dos outros e o enquadramento encolhe o resto. Funciona, mas é o primeiro ponto a revisar
   com um projeto real (agrupar por subpasta, ou desenhar o módulo aberto como círculo de arquivos).
-- O rótulo de arquivo só aparece de perto. Busca por conteúdo e expandir por duplo clique ficam para a B3D-4.
+- O rótulo de arquivo só aparece de perto. Busca por conteúdo fica para a B3D-4.
 - A cena não relê a paleta quando o tema muda com o mapa aberto: relê no próximo `setScene`.
 
 ### 8.4 Redesenho da exploração e conferência no aplicativo
@@ -421,6 +421,9 @@ A exploração do mapa foi refeita sem mexer em dado nem regra de negócio. O qu
   vazio é "tudo", e a última não se esconde). Há botão de rótulos e `focus` na câmera (`render/brain-renderer.ts`).
 - **Três vistas** do mesmo conjunto filtrado: Mapa, Lista e **Tabela** (`brain-table.tsx`, linhas em `domain/brain/brain-table.ts`): ordenação por coluna e
   25 linhas por página; o que a coluna mostra vem do `BrainGraph`.
+- **Duplo clique** num módulo fechado abre os arquivos dele (`moduleToOpen` em `brain-scene.ts`, o mesmo que o botão do painel); a câmera voa até o item
+  como antes. Num módulo já aberto só voa: fechar fica no botão do painel, para um duplo clique sem querer não desmontar o que se lia. A porta
+  `BrainRenderer` ganhou `onActivate`. Coberto por teste de domínio e de repasse no canvas; conferido no aplicativo (22 para 31 itens ao abrir `.github`; evento `dblclick` disparado por script, porque o CDP não o gera).
 - **Painel do item** acoplado ao lado (em vez de gaveta), com `container queries`: abaixo de 58 rem de largura ele vira sobreposição só no mapa, para o
   desenho não ficar espremido. Recolhe, fecha, e `/` leva ao campo de busca.
 

@@ -83,7 +83,7 @@ interface Built {
  * clique e anda pelas setas. Só desenha quando algo muda (sem laço contínuo, sem giro sozinho). Cores dos tokens do produto.
  */
 export const createCanvasRenderer: CreateBrainRenderer = (options: BrainRendererOptions): BrainRenderer => {
-  const { container, reducedMotion, palette, onSelect } = options;
+  const { container, reducedMotion, palette, onSelect, onActivate } = options;
 
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d');
@@ -522,6 +522,7 @@ export const createCanvasRenderer: CreateBrainRenderer = (options: BrainRenderer
     onSelect(hit);
     flyTo(camera, pointOf(built, index, 1), VIEW.focusDistance);
     invalidate();
+    onActivate?.(hit);
   };
   const home = () => {
     orbit(camera, CAMERA.home.rot, CAMERA.home.tilt);

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { applyFilters, applyViewMode, currentViewMode, isFiltering, NO_FILTERS, VIEW_MODES } from './brain-filters';
 import { indexGraph } from './brain-graph';
 import { nodeIds, type BrainCategory } from './brain-model';
-import { categoryCounts, toggleCategory } from './brain-scene';
+import { categoryCounts, moduleToOpen, toggleCategory } from './brain-scene';
 import { brainRows } from './brain-table';
 import { brain } from './brain-test-data';
 
@@ -73,5 +73,26 @@ describe('linhas da tabela', () => {
 
   it('só devolve o que passa na busca e nos filtros', () => {
     expect(brainRows(index, new Set([FECHAMENTO])).map((row) => row.id)).toEqual([FECHAMENTO]);
+  });
+});
+
+describe('duplo clique no desenho', () => {
+  const modules = index.graph.nodes.filter((node) => node.category === 'module');
+
+  it('abre o módulo que ainda está fechado e tem arquivos no índice', () => {
+    const closed = modules.find((node) => node.module && !node.module.loaded && node.module.members > 0);
+    expect(closed).toBeDefined();
+    expect(moduleToOpen(index, closed!.id)).toBe(closed!.id.slice('module:'.length));
+  });
+
+  it('não faz nada num módulo já aberto, num módulo vazio nem num item que não é módulo', () => {
+    const open = modules.find((node) => node.module?.loaded);
+    expect(open).toBeDefined();
+    expect(moduleToOpen(index, open!.id)).toBeNull();
+    expect(moduleToOpen(index, FECHAMENTO)).toBeNull();
+    expect(moduleToOpen(index, 'module:nao-existe')).toBeNull();
+    for (const node of modules.filter((item) => item.module?.members === 0)) {
+      expect(moduleToOpen(index, node.id)).toBeNull();
+    }
   });
 });
