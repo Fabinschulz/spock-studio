@@ -1,7 +1,9 @@
 # Project Brain e Spock Intelligence
 
-> **Data:** 2026-12-04. **Base:** `master` `d6845c16` (#439). **Estado:** proposta; nada aqui foi implementado, e nada deve
-> ser sem decisão do dono (seção 8).
+> **Data:** 2026-12-04 (estado atualizado em 2026-12-06). **Base do diagnóstico:** `master` `d6845c16` (#439). **Estado:** a proposta
+> está **em implementação**: PB-1 a PB-7 têm entregas mergeadas e a PB-8 teve a PoC medida e o canal de menção entregue (estado de cada
+> etapa na seção 6; o mapa do Brain na tela está em [BRAIN_3D.md](BRAIN_3D.md)). Nada novo entra sem decisão do dono (seção 8); o
+> diagnóstico das seções 1 a 3 descreve o que havia em 2026-12-04.
 >
 > Resposta a dois pedidos do dono: os princípios de arquitetura e evolução do produto (identidade, independência de modelo,
 > um cérebro por projeto, inteligência compartilhada) e a evolução do Project Brain (compreensão contínua, histórico de
@@ -567,7 +569,7 @@ Uma etapa por PR, cada uma com medição antes e depois. A ordem só muda com de
 | **PB-5** Engenharia de contexto | Orçamento pelo destino; estratégia por tipo de pergunta; registro do contexto entregue; cache por versão; o fluxo de engenharia recebendo o pacote do `ContextEngine` em vez de buscar por conta própria; teste de troca de provedor | `ContextEngine`, `PromptSignals`, auditoria, Model Hub | Mesmo recall com menos tokens no dataset; registro responde quais fontes entraram em cada pacote; dois provedores, mesmo pacote | PB-3 e PB-4 para os canais novos |
 | **PB-6** Ciclo de vida e contribuição | Envelope da seção 4.3; estados; substituição; duplicado e conflito; proposta de candidato pelas funcionalidades e por MCP; tela de revisão | `IDecisionStore`, detector de segredos, tela Conhecimento | Candidato nunca aparece em contexto; superado não responde como atual; texto hostil numa proposta não vira instrução; âncora removida gera aviso | DD-PB-2, DD-PB-5 |
 | **PB-7** Biblioteca compartilhada | Promoção com conferência; `@shared/` filtrado por stack; consumo ligado por projeto; auditoria; despromoção | Caminho de `@reference/` | Padrão promovido aparece só em projeto da mesma stack que ligou o consumo; a conferência barra segredo, nome do projeto e bloco de código; despromover remove de todos | PB-6; DD-PB-3 |
-| **PB-8** Canal semântico | PoC com vetor local contra a linha de base lexical | `sqlite-vec` já empacotado | Só entra com ganho medido em dataset de 30 perguntas ou mais, em dois ou três projetos | D3; dataset (montado em 2026-12-05: 42 perguntas, um projeto sintético e o Spock; falta um projeto real); revisão de licença do modelo. PoC de medição feita em 2026-12-06 (ver "PoC do canal vetorial"): o modelo é MIT e o `sqlite-vec` não foi usado |
+| **PB-8** Canal semântico | PoC com vetor local contra a linha de base lexical | `sqlite-vec` já empacotado | Só entra com ganho medido em dataset de 30 perguntas ou mais, em dois ou três projetos | D3; dataset (montado em 2026-12-05: 42 perguntas, um projeto sintético e o Spock; falta um projeto real); revisão de licença do modelo. PoC de medição feita em 2026-12-06 (ver "PoC do canal vetorial"): o modelo é MIT e o `sqlite-vec` não foi usado. O canal de menção, só lexical, foi entregue no mesmo dia (#493); o vetor segue como PoC, sem integração |
 
 PB-1 e PB-2 não dependem de decisão e valem sozinhas. PB-3 e PB-4 são independentes entre si.
 
@@ -1190,9 +1192,25 @@ Leitura. O canal de menção não piora nenhuma das 42 de antes (o Spock não mu
 real, ao nível do híbrido em hit@5 e acima dele em Recall@5, sem modelo, sem download e sem índice novo. É a variante com
 desenho defensável: nomear uma classe na pergunta é pedir quem a menciona, e o canal soma a esse pedido sem jogar fora as outras
 palavras. Ele não resolve as 5 perguntas de Markdown, e nas 42 o híbrido com vetor segue acima (0,748 contra 0,603 de
-Recall@5). **Não foi medido**: o canal de menção junto com o vetor (precisaria embutir de novo, 22 minutos), o efeito num
-projeto que não viu o desenho da variante, e o custo no produto (uma segunda consulta ao FTS nas perguntas com nome de código).
-O glossário do projeto real é um teto, não uma proposta: um glossário por projeto é uma escolha de produto que não foi feita.
+Recall@5). **Não foi medido**: o canal de menção junto com o vetor (precisaria embutir de novo, 22 minutos) e o efeito num
+projeto que não viu o desenho da variante. O glossário do projeto real é um teto, não uma proposta: um glossário por projeto é
+uma escolha de produto que não foi feita.
+
+**Implementado (2026-12-06, decisão do dono).** O canal de menção está em `retrieval.search` (`_mention_names`, `_fuse_mention`):
+com um nome de código na pergunta (camelCase, PascalCase ou snake_case, com 6 letras ou mais), a busca roda duas vezes, com a
+pergunta inteira e só com os nomes, e funde as duas por RRF (k 60, pesos iguais) com o limite de 2 trechos por arquivo. Não roda
+sem nome de código, quando a pergunta é só o nome, com `mention=False` nem com `path_prefixes` (a investigação de gestão: o caso
+medido foi a busca de arquivos da IDE). Medido com o código final, igual à variante: nas 42, Recall@5 0,585 para 0,603, hit@5
+0,786 para 0,833, MRR 0,592 para 0,606 (Shop sobe, Spock não muda); no projeto real, 0,267 para 0,367, 0,35 para 0,45, 0,164
+para 0,206. Custo no projeto real: de 28 para 32 ms por consulta em média, e de 24 para 34 ms nas 7 de 20 que nomeiam código.
+O executor da PoC ganhou `--no-mention`, que reproduz as tabelas anteriores; as tabelas de vetor e de híbrido acima foram medidas
+sem o canal, e o híbrido com o canal não foi medido.
+
+**Canal de menção entregue (2026-12-06, #493).** A busca de arquivos (`retrieval.search`) roda uma segunda consulta quando a pergunta
+nomeia código (camelCase, PascalCase ou snake_case, com 6 letras ou mais) e funde as duas listas por RRF; não roda sem nome de código,
+com `mention=False` nem com `path_prefixes`. Medido com o código final, só lexical: nas 42 perguntas de antes, Recall@5 de 0,585 para
+0,603, hit@5 de 0,786 para 0,833; no projeto real, Recall@5 de 0,267 para 0,367 e hit@5 de 0,35 para 0,45. Sem mudança de esquema, de
+instalador nem de contrato com o motor .NET. Continua não medido o canal junto com o vetor.
 
 **O que falta para decidir.** A decisão é do dono e hoje tem os três corpora. Ficaram de fora de propósito, e não foram medidos: o
 peso do RRF, o texto embutido (só o corpo; `--passage path` embute o caminho junto), a expansão da pergunta para o vetor e o fp32 no

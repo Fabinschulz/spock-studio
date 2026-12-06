@@ -1,5 +1,5 @@
 import type { DatabaseSchemaResult } from '@/shared/schema';
-import { cn } from '@/shared/utils';
+import { cn, plural } from '@/shared/utils';
 import { useMemo, useState } from 'react';
 
 import { ER_BOX_WIDTH, ER_HEADER, ER_ROW, layoutEr } from '../domain/er-layout';
@@ -27,8 +27,9 @@ export function ErMap({ schema }: { schema: DatabaseSchemaResult }) {
         width={layout.width}
         height={layout.height}
         viewBox={`0 0 ${layout.width} ${layout.height}`}
-        role="img"
-        aria-label={`Mapa do esquema: ${layout.boxes.length} tabelas e ${layout.edges.length} relações`}
+        // "group", não "img": as caixas são botões focáveis, e um leitor de tela esconde o que está dentro de uma imagem.
+        role="group"
+        aria-label={`Mapa do esquema: ${plural(layout.boxes.length, 'tabela', 'tabelas')} e ${plural(layout.edges.length, 'relação', 'relações')}`}
       >
         {layout.edges.map((edge) => (
           <path

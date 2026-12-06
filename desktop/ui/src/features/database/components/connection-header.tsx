@@ -76,7 +76,7 @@ export function ConnectionHeader({
         ) : null}
         {database.fileExists === false ? <StatusChip tone="warning">Arquivo não encontrado</StatusChip> : null}
         <StatusChip tone={database.configured ? 'success' : 'neutral'}>
-          {database.configured ? 'Pronto para a IDE' : 'Não configurado aqui'}
+          {database.configured ? 'Configurado aqui' : 'Não configurado aqui'}
         </StatusChip>
         {check ? (
           <StatusChip tone={check.reachable ? 'success' : 'danger'}>
