@@ -388,7 +388,8 @@ const MANAGEMENT: NavArea = {
       icon: <ChartBarIcon fontSize="small" />,
       description: 'O andamento do projeto aberto: atividades, riscos, marcos e decisões.',
       to: pathTo('management'),
-      end: true
+      end: true,
+      layout: 'workspace'
     },
     {
       id: 'assistant',

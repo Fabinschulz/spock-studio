@@ -173,6 +173,11 @@ describe('layout · como a tela ocupa a área de trabalho', () => {
     expect(layoutOf(paths.configure)).toBe('page');
   });
 
+  it('o Andamento é área de trabalho, e o Relatório, que está sob o mesmo prefixo, segue como página', () => {
+    expect(layoutOf(paths.management)).toBe('workspace');
+    expect(layoutOf(paths.report)).toBe('page');
+  });
+
   it('as demais telas, e as rotas fora do menu, seguem como página', () => {
     expect(layoutOf(paths.project)).toBe('page');
     expect(layoutOf('/rota-que-nao-existe')).toBe('page');
