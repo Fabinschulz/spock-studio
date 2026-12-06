@@ -32,8 +32,9 @@ public sealed record DatabaseView(string Id, string Engine, bool Ssl, string? Pa
 public sealed record DatabaseLocal(string Host, int? Port, string Database, string User, DateTimeOffset SavedAt);
 
 /// <param name="Node">O Node que o DBHub exige. Só vem na leitura da tela, e só quando há bancos; nulo nas demais respostas.</param>
+/// <param name="Ide">O que o plano gravou para a IDE alcançar os bancos declarados. Só vem na leitura da tela, e só com bancos declarados.</param>
 public sealed record DatabaseOverview(string ProjectId, string? StableId, bool VaultAvailable, string VaultName, string? VaultHint,
-    IReadOnlyList<DatabaseView> Databases, NodeRuntimeStatus? Node = null);
+    IReadOnlyList<DatabaseView> Databases, NodeRuntimeStatus? Node = null, DatabaseIdeStatus? Ide = null);
 
 /// <param name="Password">Entra aqui e nunca volta: não vai para o registro, o protocolo, o diário nem a auditoria.</param>
 public sealed record DatabaseInput(string Id, string Engine, bool Ssl, string? Path, int? MaxRows, string Host, int? Port, string Database, string User,
@@ -90,13 +91,19 @@ public sealed class DatabaseConnectionService(
 
     /// <summary>
     /// A leitura da tela: o mesmo resumo, mais o estado do Node quando há bancos declarados ou salvos (sem banco, o Node não faz falta e
-    /// nenhum processo é iniciado). Roda uma vez por leitura, nunca em laço.
+    /// nenhum processo é iniciado) e o que o plano gravou para a IDE. Roda uma vez por leitura, nunca em laço.
     /// </summary>
     public async Task<DatabaseOverview> ReadAsync(string projectId, CancellationToken ct)
     {
         var overview = Overview(projectId);
-        if (runner is null || overview.Databases.Count == 0) return overview;
-        return overview with { Node = await NodeRuntime.CheckAsync(runner, workspace.RequireRoot(projectId), ct) };
+        if (overview.Databases.Count == 0) return overview;
+        var root = workspace.RequireRoot(projectId);
+        var projectFiles = files.Open(root);
+        return overview with
+        {
+            Node = runner is null ? null : await NodeRuntime.CheckAsync(runner, root, ct),
+            Ide = DatabaseIdeStatusReader.Read(projectFiles, DeclaredConfig.TryRead(projectFiles).Config)
+        };
     }
 
     public DatabaseSaved Save(string projectId, DatabaseInput input)

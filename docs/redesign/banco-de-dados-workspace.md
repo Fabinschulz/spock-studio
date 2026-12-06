@@ -228,10 +228,20 @@ Token `--color-canvas`, `--color-canvas-dot` e `--canvas-dot-gap` (20 px) e o mi
 onde há trabalho sobre uma superfície: a área da consulta (o editor e o resultado ficam em cartões com borda por cima) e o
 diagrama (mapa e cartões). A Estrutura, que é texto denso, fica lisa. Em modo de alto contraste os pontos somem.
 
-### Do pedido que não entrou
+### O pedido dos MCPs com TOML
 
-"Os MCPs com TOML para criar as conexões" não foi feito aqui: o módulo só consulta, e a declaração dos MCPs segue o
-`spock.yaml`. Fica registrado para decisão do dono.
+"Os MCPs com TOML para criar as conexões" não pedia um mecanismo novo: ele já existia (`DatabaseMcp`, `spock db`, o
+`.spock/dbhub.toml` e a chave `spock-db` na IDE; ver `CONNECTOR_HUB.md` seção 5.1). Faltava a tela mostrá-lo. Decisão do
+dono em 2026-12-06: **uma seção só de leitura**, sem trocar o motor de consulta do app pelo DBHub e sem gravar nada a partir
+da tela (o plano do Harness segue como único caminho de escrita, com diff e aprovação).
+
+A aba **IDEs** aparece quando o projeto declara bancos. Mostra, por arquivo, se está em dia, ausente, diferente do que o Spock
+geraria ou ilegível: o `.spock/dbhub.toml` e a chave `spock-db` de cada IDE (`.mcp.json`, `.cursor/mcp.json`,
+`.codex/config.toml`), e por banco declarado se ele chega à IDE neste computador ou o motivo de ficar de fora. Quando falta
+algo, leva a Configurar. O motor compara com as mesmas regras do plano (`DatabaseIdeStatusReader`: `ProjectFileDiffers` e o
+hash do trecho gerenciado) e devolve só o estado, nunca o conteúdo dos arquivos, no campo opcional `ide` de `database.list`.
+Uma IDE aparece se está em `aiEnvironment`/`aiEnvironments` do `spock.yaml` ou se já tem a chave gravada. Fora desta entrega:
+medir se o `spock` está no PATH (o plano já avisa) e rodar o DBHub de verdade.
 
 ### Capturas
 

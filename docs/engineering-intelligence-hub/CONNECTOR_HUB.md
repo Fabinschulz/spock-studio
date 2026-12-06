@@ -147,6 +147,9 @@ configuração com as proteções que consegue impor:
 - **Depende do lançador `spock` e do Node** (`spock db` inicia o DBHub por `npx`). Sem o lançador no PATH, o plano avisa em vez
   de gravar a chave. O `spock db` confere o Node antes de iniciar o DBHub (ver "Versão do DBHub" abaixo), e a tela "Banco de
   dados" mostra o estado do Node ao abrir e ao conferir.
+- **A tela também mostra o que o plano gravou (2026-12-06):** a aba "IDEs" do Banco lê o `.spock/dbhub.toml` e a chave
+  `spock-db` de cada IDE e diz se estão em dia, ausentes, diferentes do que o Spock geraria ou ilegíveis (campo `ide` de
+  `database.list`, sem o conteúdo dos arquivos). É só leitura: quem grava continua sendo o plano do Harness.
 
 O que **não** muda e a pessoa precisa saber: a regra de somente leitura do DBHub é uma segunda barreira (use no banco um usuário
 com permissão só de leitura; a tela diz isso ao lado do campo de usuário); o DBHub é externo e o Spock não audita o tráfego dele;

@@ -21,17 +21,21 @@ import { ConnectionNotices } from './connection-notices';
 import styles from './database-workspace.module.scss';
 import { DiagramPanel } from './diagram-panel';
 import { EmptyWorkspace } from './empty-workspace';
+import { IdeConnectionPanel } from './ide-connection-panel';
 import { QueryPanel } from './query-panel';
 import { SchemaGate } from './schema-gate';
 import { StructurePanel } from './structure-panel';
 
-type StudioTab = 'query' | 'structure' | 'diagram';
+type StudioTab = 'query' | 'structure' | 'diagram' | 'ide';
 
 const TABS = [
   { id: 'query', label: 'Consulta' },
   { id: 'structure', label: 'Estrutura' },
   { id: 'diagram', label: 'Diagrama' }
 ] as const satisfies readonly { id: StudioTab; label: string }[];
+
+// Só existe com bancos declarados no projeto: sem declaração não há o que ligar à IDE.
+const IDE_TAB = { id: 'ide', label: 'IDEs' } as const satisfies { id: StudioTab; label: string };
 
 const STRIP_ID = 'banco';
 
@@ -178,6 +182,11 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
     );
   }
 
+  const ide = overview.ide ?? null;
+  const tabs = ide ? [...TABS, IDE_TAB] : TABS;
+  // A aba some quando a declaração some (o último banco declarado foi retirado): volta para a consulta.
+  const activeTab = tab === 'ide' && !ide ? 'query' : tab;
+
   const notices = (
     <ConnectionNotices
       overview={overview}
@@ -241,17 +250,17 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
             id={STRIP_ID}
             aria-label="Área de trabalho"
             className={styles.tabs}
-            tabs={TABS}
-            value={tab}
+            tabs={tabs}
+            value={activeTab}
             onChange={setTab}
           />
           <div
             role="tabpanel"
-            id={tabPanelId(STRIP_ID, tab)}
-            aria-labelledby={tabId(STRIP_ID, tab)}
+            id={tabPanelId(STRIP_ID, activeTab)}
+            aria-labelledby={tabId(STRIP_ID, activeTab)}
             className={styles.panel}
           >
-            {tab === 'query' ? (
+            {activeTab === 'query' ? (
               <QueryPanel
                 database={selected}
                 schema={schema}
@@ -261,6 +270,8 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
                 onRemoveSaved={savedQueries.remove}
                 onConfigure={openEdit}
               />
+            ) : activeTab === 'ide' && ide ? (
+              <IdeConnectionPanel ide={ide} databases={databases} />
             ) : (
               <SchemaGate
                 database={selected}
@@ -271,7 +282,7 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
                 onConfigure={openEdit}
               >
                 {(ready) =>
-                  tab === 'structure' ? (
+                  activeTab === 'structure' ? (
                     <StructurePanel schema={ready} onOpenTable={openTable} />
                   ) : (
                     <DiagramPanel
