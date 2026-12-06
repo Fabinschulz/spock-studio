@@ -8,6 +8,7 @@ import graphModule from '@contracts/fixtures/engineering/knowledge-graph-module.
 import graphOverview from '@contracts/fixtures/engineering/knowledge-graph-overview.json';
 import knowledgeMapFixture from '@contracts/fixtures/engineering/knowledge-map.json';
 import searchFixture from '@contracts/fixtures/engineering/knowledge-search.json';
+import seriesFixture from '@contracts/fixtures/engineering/knowledge-series.json';
 import registryList from '@contracts/fixtures/engineering/knowledge-registry-list.json';
 import repositoryStatus from '@contracts/fixtures/engineering/knowledge-registry-repository.json';
 import sharedConsumption from '@contracts/fixtures/engineering/knowledge-shared-consumption.json';
@@ -26,13 +27,19 @@ import { KnowledgePage } from './knowledge-page';
 
 const project = { projectId: 'p-aaaaaaaaaaaa', displayName: 'Loja', displayPath: '~\\Loja' };
 
-function fakeEngine({ failing = [] as string[], search = searchFixture as unknown } = {}) {
+function fakeEngine({
+  failing = [] as string[],
+  search = searchFixture as unknown,
+  series = seriesFixture as unknown
+} = {}) {
   const request = vi.fn(
     async (method: string, params: { module?: string }, schema: { parse(value: unknown): unknown }) => {
       if (failing.includes(method)) throw new Error('falhou');
       switch (method) {
         case 'engineering.knowledge.search':
           return schema.parse(search);
+        case 'engineering.knowledge.series':
+          return schema.parse(series);
         case 'engineering.knowledge':
           return schema.parse(knowledgeFixture);
         case 'engineering.knowledge.map':
@@ -74,9 +81,9 @@ function LocationProbe() {
   return <p data-testid="location" data-path={pathname} data-text={text} />;
 }
 
-async function openMap(failing: string[] = [], search: unknown = searchFixture) {
+async function openMap(failing: string[] = [], search: unknown = searchFixture, series: unknown = seriesFixture) {
   const user = userEvent.setup();
-  const engine = fakeEngine({ failing, search });
+  const engine = fakeEngine({ failing, search, series });
   const view = render(
     <AppProviders>
       <ProjectSelectionProvider picker={{ pick: vi.fn() }}>
@@ -317,6 +324,115 @@ describe('Mapa do projeto · exploração', () => {
     expect(await screen.findByRole('region', { name: 'Detalhe de Fechamento.cs' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Lista' }));
     expect(screen.getByRole('region', { name: 'Detalhe de Fechamento.cs' })).toBeVisible();
+  });
+
+  it('a vista Evolução mostra commits por mês, os marcos e a tabela dos mesmos números', async () => {
+    const { user } = await openMap();
+
+    await user.click(screen.getByRole('button', { name: 'Evolução' }));
+
+    const section = await screen.findByRole('region', { name: 'Evolução do projeto' });
+    expect(within(section).getByText('A série vai de 2026-01 a 2026-03.')).toBeVisible();
+    expect(within(section).getByText(/Cada marco usa a única data que o registro guarda/)).toBeVisible();
+    const table = within(section).getByRole('table', { name: 'Commits e marcos por mês' });
+    // Fevereiro não teve commit: aparece com zero, não some do eixo.
+    const feb = within(table).getByRole('row', { name: /fev\/2026/ });
+    expect(within(feb).getAllByRole('cell')[0]).toHaveTextContent('0');
+    const jan = within(table).getByRole('row', { name: /jan\/2026/ });
+    expect(within(jan).getAllByRole('cell')[0]).toHaveTextContent('2');
+    const total = within(table).getByRole('row', { name: /^Total/ });
+    expect(within(total).getAllByRole('cell')[0]).toHaveTextContent('6');
+    expect(within(section).getByRole('button', { name: 'src/Loja' })).toBeVisible();
+    expect(within(section).getByRole('img', { name: /^Commits por mês, 6 commits/ })).toBeVisible();
+  });
+
+  it('escolher um módulo na Evolução o seleciona no mapa, e a escolha vale ao voltar para a lista', async () => {
+    const { user } = await openMap();
+    await user.click(screen.getByRole('button', { name: 'Evolução' }));
+
+    await user.click(await screen.findByRole('button', { name: 'src/Loja' }));
+
+    expect(await screen.findByRole('region', { name: 'Detalhe de src/Loja' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'src/Loja' })).toHaveAttribute('aria-current', 'true');
+    await user.click(screen.getByRole('button', { name: 'Lista' }));
+    expect(screen.getByRole('region', { name: 'Detalhe de src/Loja' })).toBeVisible();
+  });
+
+  it('o período recorta o eixo, a tabela e os módulos, e "Mostrar tudo" devolve a série inteira', async () => {
+    const { user } = await openMap();
+    await user.click(screen.getByRole('button', { name: 'Evolução' }));
+    const section = await screen.findByRole('region', { name: 'Evolução do projeto' });
+
+    await user.selectOptions(within(section).getByRole('combobox', { name: 'De' }), 'mar/2026');
+
+    const table = within(section).getByRole('table', { name: 'Commits e marcos por mês' });
+    expect(within(table).queryByRole('row', { name: /jan\/2026/ })).toBeNull();
+    expect(within(within(table).getByRole('row', { name: /^Total/ })).getAllByRole('cell')[0]).toHaveTextContent('4');
+    expect(within(section).queryByRole('button', { name: 'src/Loja' })).toBeNull();
+
+    await user.click(within(section).getByRole('button', { name: 'Mostrar tudo' }));
+    expect(within(table).getByRole('row', { name: /jan\/2026/ })).toBeVisible();
+    expect(within(section).getByRole('button', { name: 'src/Loja' })).toBeVisible();
+  });
+
+  it('a busca do mapa vale na Evolução: só os módulos que ela deixa passar entram', async () => {
+    const { user } = await openMap();
+    await user.click(screen.getByRole('button', { name: 'Evolução' }));
+    const section = await screen.findByRole('region', { name: 'Evolução do projeto' });
+
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar no mapa do projeto' }), 'legado');
+
+    expect(within(section).getByRole('button', { name: 'legado' })).toBeVisible();
+    expect(within(section).queryByRole('button', { name: 'web/src' })).toBeNull();
+  });
+
+  it('sem a série de commits só os marcos aparecem, com o motivo dito', async () => {
+    const { user } = await openMap([], searchFixture, {
+      ...seriesFixture,
+      state: 'unavailable',
+      from: null,
+      to: null,
+      commits: 0,
+      project: [],
+      modules: []
+    });
+    await user.click(screen.getByRole('button', { name: 'Evolução' }));
+
+    const section = await screen.findByRole('region', { name: 'Evolução do projeto' });
+    expect(
+      within(section).getByText(/A inteligência local não está ligada, então os commits não foram lidos/)
+    ).toBeVisible();
+    const table = within(section).getByRole('table', { name: 'Commits e marcos por mês' });
+    expect(within(table).getByRole('row', { name: /nov\/2026/ })).toBeVisible();
+    expect(within(section).queryByRole('img', { name: /^Commits por mês/ })).toBeNull();
+  });
+
+  it('se a leitura da série falha, a vista diz isso e os marcos seguem', async () => {
+    const { user } = await openMap(['engineering.knowledge.series']);
+    await user.click(screen.getByRole('button', { name: 'Evolução' }));
+
+    const section = await screen.findByRole('region', { name: 'Evolução do projeto' });
+    expect(within(section).getByText(/Não foi possível ler os commits do índice/)).toBeVisible();
+    expect(within(section).getByRole('table', { name: 'Commits e marcos por mês' })).toBeVisible();
+  });
+
+  it('com o teto de 1.000 commits no índice, a vista avisa que pode haver commits mais antigos', async () => {
+    const { user } = await openMap([], searchFixture, { ...seriesFixture, atCeiling: true });
+    await user.click(screen.getByRole('button', { name: 'Evolução' }));
+
+    expect(await screen.findByText(/O índice guarda os 1\.000 commits mais recentes/)).toBeVisible();
+  });
+
+  it('a vista Evolução se alcança pelo teclado e não tem violações de acessibilidade', async () => {
+    const { user, container } = await openMap();
+    await user.click(screen.getByRole('button', { name: 'Evolução' }));
+    const section = await screen.findByRole('region', { name: 'Evolução do projeto' });
+
+    within(section).getByRole('button', { name: 'web/src' }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByRole('region', { name: 'Detalhe de web/src' })).toBeVisible();
+    await expectNoA11yViolations(container);
   });
 
   it('o painel recolhe sem perder a escolha, e "/" leva à busca', async () => {

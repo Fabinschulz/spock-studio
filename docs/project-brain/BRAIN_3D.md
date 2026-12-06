@@ -803,7 +803,40 @@ cerca de 32 ms (mediana de 7); no pior caso do desenho, 100 arquivos por commit 
 `snapshot` do mesmo índice. A resposta tem cerca de 18 mil caracteres com 40 módulos e 11 meses. Nada disso liga o Python: sem a
 inteligência local o método responde `unavailable`.
 
-Fica para a 6c-2: o domínio `brain-series` e a vista Evolução; para a 6c-3, o filtro por período no mapa e a conferência no aplicativo real.
+**Estado da 6c-2 (feita em 2026-12-06, vista Evolução sem o filtro no mapa).** Domínio puro `brain-series.ts`, componente `BrainEvolution` e
+a quarta vista ao lado de Mapa, Lista e Tabela. O que saiu diferente do desenho:
+
+- **Só vale o conhecimento aprovado.** Entram como marco os registros com estado `valid` (data `decidedAt`), as decisões (`recordedAt`), as
+  promoções à biblioteca que não foram retiradas (`promotedAt`) e as revisões do Harness (`at`). Data ausente ou que não é data deixa o
+  marco de fora. O mês é o do instante em **UTC**, o mesmo critério dos commits.
+- **O eixo é um só e contínuo**, do menor ao maior mês entre a série e os marcos. Marco depois da série estende o eixo com meses sem commit;
+  sem série (índice desligado ou ausente) os marcos aparecem sozinhos no mês deles, com o aviso do motivo. Um eixo com mais de 120 meses
+  fica com os mais recentes e a vista diz quantos marcos ficaram mais antigos que ele.
+- **Os filtros do mapa valem aqui.** O filtro de categorias vale para os marcos (conhecimento, decisão, biblioteca, Harness) e o de módulos
+  para o ranking. O período é da vista (de mês, até mês): um período fora do eixo é ajustado a ele, e escolher um início depois do fim puxa o
+  outro lado junto. "Ver no mapa" e o esmaecimento dos módulos sem commit continuam na 6c-3.
+- **A tabela é nativa e vem aberta** (`<details open>` com `<table>`, cabeçalhos de linha e coluna e totais); cada gráfico tem `role="img"` e
+  um texto que manda para ela. Escolher um módulo da lista o seleciona e abre o painel; módulo que o mapa não tem não vira botão.
+- **O total de um módulo na lista é do período, e o do painel é da janela inteira.** Com o período todo os dois coincidem; com um recorte
+  não, e é por isso que a lista diz "N commits em M meses". Um commit que toca dois módulos conta nos dois, então a soma dos módulos passa
+  do total do projeto, como o desenho já previa.
+- **Os avisos de cobertura vêm antes dos números** (`role="status"`): de que mês a que mês vai a série, o teto de 1.000, os commits sem
+  data, os módulos que não couberam nos 40 do motor e o que a vista faz quando não há leitura.
+
+Testes: `brain-series.test.ts` (meses contínuos e virada de ano, mês sem commit é zero, soma dos meses igual ao total, empate pelo nome que a
+pessoa lê, 12 módulos e quantos ficaram além, período, marcos sem série, teto e lacunas), `brain-api.test.ts` (a série entra no contexto) e
+`brain-explorer.test.tsx` (oito casos da vista, com `axe` e teclado).
+
+**Conferência no aplicativo real (projeto pessoal, índice já lido, pasta de dados isolada, só leitura no projeto).** A série devolveu 741
+commits em oito meses (mai/2026 a dez/2026: 11, 8, 116, 134, 171, 93, 90 e 118), 21 módulos (12 na lista e "9 outros módulos"), sem aviso de
+teto e sem commit sem data. Os números batem com `git log --no-merges` com a data do commit em UTC (741 commits e a mesma divisão por mês;
+em horário local a divisão muda em quatro meses, porque a série é em UTC). Período out/2026 a dez/2026: 301 commits (93, 90 e 118). Módulo
+`electron` no painel: 309 commits, o mesmo número da lista com o período todo. Os quatro marcos ficaram em zero porque a pasta isolada não
+tem conhecimento, decisão nem Harness registrados: os marcos só foram exercitados nos testes. Um defeito achado ali foi corrigido: o
+gráfico usava só 40% da largura, deixando as barras desalinhadas dos meses da escala; agora cada mês ocupa uma fatia da largura inteira, e
+os marcos usam posição em porcentagem para continuarem círculos.
+
+Fica para a 6c-3: o filtro por período no mapa, o esmaecimento, o contador e "Ver no mapa", com a conferência no aplicativo real.
 
 #### 8.7.5 Ordem sugerida
 

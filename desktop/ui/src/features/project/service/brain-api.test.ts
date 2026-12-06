@@ -1,6 +1,7 @@
 import engineeringCatalog from '@contracts/fixtures/engineering/catalog.json';
 import engineeringHarness from '@contracts/fixtures/engineering/harness.json';
 import engineeringRevisions from '@contracts/fixtures/engineering/revisions.json';
+import engineeringSeries from '@contracts/fixtures/engineering/knowledge-series.json';
 import decisionList from '@contracts/fixtures/management/decision-list.json';
 import registryList from '@contracts/fixtures/engineering/knowledge-registry-list.json';
 import sharedList from '@contracts/fixtures/engineering/knowledge-shared-list.json';
@@ -17,7 +18,8 @@ const ANSWERS: Record<string, unknown> = {
   'decision.list': decisionList,
   'engineering.harness': engineeringHarness,
   'engineering.catalog': engineeringCatalog,
-  'engineering.revisions': engineeringRevisions
+  'engineering.revisions': engineeringRevisions,
+  'engineering.knowledge.series': engineeringSeries
 };
 
 const clientFailing = (failing: readonly string[]): EngineClient => ({
@@ -29,7 +31,7 @@ const clientFailing = (failing: readonly string[]): EngineClient => ({
 });
 
 describe('readBrainContext', () => {
-  it('traz as seis leituras quando todas respondem', async () => {
+  it('traz as sete leituras quando todas respondem', async () => {
     const context = await readBrainContext(clientFailing([]), 'p-1');
     expect(Object.values(context).every((value) => value !== null)).toBe(true);
     expect(context.harness?.components.length).toBeGreaterThan(0);
@@ -49,6 +51,13 @@ describe('readBrainContext', () => {
       ]);
     }
   );
+
+  it('a falha da série de commits deixa só ela de fora', async () => {
+    const context = await readBrainContext(clientFailing(['engineering.knowledge.series']), 'p-1');
+    expect(context.series).toBeNull();
+    expect(context.revisions).not.toBeNull();
+    expect(context.registry).not.toBeNull();
+  });
 
   it('a falha das leituras de antes não derruba as do Harness', async () => {
     const context = await readBrainContext(clientFailing(['knowledge.registry.list', 'decision.list']), 'p-1');
