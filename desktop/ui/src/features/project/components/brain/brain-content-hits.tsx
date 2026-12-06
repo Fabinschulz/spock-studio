@@ -1,6 +1,6 @@
 import { count } from '../../domain/knowledge-text';
 import type { LocatedHit } from '../../domain/brain/brain-content';
-import type { ContentSearchState } from '../../hooks/use-content-search';
+import { CONTENT_HIT_LIMIT, type ContentSearchState } from '../../hooks/use-content-search';
 import styles from './brain.module.scss';
 
 interface HitsProps {
@@ -34,7 +34,9 @@ export function BrainContentHits({ state, hits, opening, onChoose }: HitsProps) 
             ? state.message
             : hits.length === 0
               ? 'Nenhum trecho de arquivo tem esse texto.'
-              : `${count(hits.length, 'trecho de arquivo', 'trechos de arquivo')} com esse texto (os melhores, até 10).`;
+              : hits.length >= CONTENT_HIT_LIMIT
+                ? `Mostrando os ${CONTENT_HIT_LIMIT} melhores trechos de arquivo com esse texto; pode haver mais. Um texto mais específico mostra outros.`
+                : `${count(hits.length, 'trecho de arquivo', 'trechos de arquivo')} com esse texto.`;
   const withheld = state.status === 'ready' && state.withheld > 0 ? state.withheld : 0;
 
   return (

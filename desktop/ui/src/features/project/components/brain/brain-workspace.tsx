@@ -2,12 +2,13 @@ import type { EngineClient } from '@/shared/api';
 import { FilterChip, FilterChipRow } from '@/shared/components';
 import { useMediaQuery } from '@/shared/hooks';
 import type { KnowledgeMap, ProjectKnowledge } from '@/shared/schema';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { buildBrainGraph, type MapOverview } from '../../domain/brain/brain-adapter';
-import { contentNodeIds, locateHits, type LocatedHit } from '../../domain/brain/brain-content';
+import { contentNodeIds, contentOutsideMap, locateHits, type LocatedHit } from '../../domain/brain/brain-content';
 import { applyFilters, NO_FILTERS, isFiltering, type BrainFilters } from '../../domain/brain/brain-filters';
 import { indexGraph } from '../../domain/brain/brain-graph';
+import { inspectorShown, modeAfterSelect, type InspectorMode } from '../../domain/brain/brain-inspector';
 import { brainIndicators, brainSummary } from '../../domain/brain/brain-indicators';
 import { moduleToOpen, overCeiling, toggleCategory } from '../../domain/brain/brain-scene';
 import { searchBrain } from '../../domain/brain/brain-search';
@@ -16,6 +17,7 @@ import { BRAIN_CATEGORIES, nodeIds, type BrainCategory } from '../../domain/brai
 import type { KnowledgeAreaId } from '../../domain/knowledge-areas';
 import type { BrainSourcesState } from '../../hooks/use-brain-sources';
 import { useContentSearch } from '../../hooks/use-content-search';
+import { useNarrowContainer } from '../../hooks/use-narrow-container';
 import { canvasSupported } from '../../render/canvas-support';
 import type { BrainContext } from '../../service/brain-api';
 import styles from './brain.module.scss';
@@ -46,6 +48,8 @@ type ViewKind = 'map' | 'list' | 'table';
 
 const MODULE_PREFIX = 'module:';
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+// A largura (em rem) abaixo da qual o painel do mapa flutua sobre ele: a mesma da container query de `.dock` e `.inspector` no SCSS.
+const DOCK_NARROW_REM = 58;
 
 const notes = (context: BrainContext | null): string[] => {
   if (context === null) return ['Lendo o conhecimento aprovado, a biblioteca e as decisões…'];
@@ -82,7 +86,10 @@ export function BrainWorkspace({
   const [pending, setPending] = useState<string | null>(null);
   const [filters, setFilters] = useState<BrainFilters>(NO_FILTERS);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [inspector, setInspector] = useState<InspectorMode>('auto');
+  const [explorerRef, narrow] = useNarrowContainer(DOCK_NARROW_REM);
+  // Abrir o painel pela aba desmonta a aba que tinha o foco: o foco vai para o painel em vez de cair no início da página.
+  const focusPanelOnMount = useRef(false);
   const [focusTarget, setFocusTarget] = useState<{ id: string; seq: number } | null>(null);
   const reducedMotion = useMediaQuery(REDUCED_MOTION);
   const canDraw = useMemo(() => canvasSupported(), []);
@@ -131,7 +138,7 @@ export function BrainWorkspace({
 
   const select = useCallback((id: string | null) => {
     setSelectedId(id);
-    if (id !== null) setInspectorOpen(true);
+    setInspector((mode) => modeAfterSelect(mode, id));
   }, []);
 
   const viewInMap = useCallback(
@@ -177,12 +184,12 @@ export function BrainWorkspace({
           field.focus();
         }
       } else if (event.key === 'Escape' && !editable(event.target)) {
-        setSelectedId(null);
+        select(null);
       }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, []);
+  }, [select]);
 
   const modules = graph.nodes
     .filter((node) => node.category === 'module')
@@ -214,17 +221,30 @@ export function BrainWorkspace({
     />
   ) : null;
 
+  const floating = view === 'map' && narrow;
+  const inspectorOpen = inspectorShown(inspector, floating);
+
   const dock = (main: ReactNode) => (
     <div className={styles.dock} data-view={view} data-inspector={selected && inspectorOpen ? 'open' : 'closed'}>
       <div className={styles.dockMain}>{main}</div>
       {selected && inspectorOpen ? (
-        <aside className={styles.inspector} aria-label="Painel do item escolhido">
+        <aside
+          className={styles.inspector}
+          aria-label="Painel do item escolhido"
+          tabIndex={-1}
+          ref={(element) => {
+            if (element && focusPanelOnMount.current) {
+              focusPanelOnMount.current = false;
+              element.focus();
+            }
+          }}
+        >
           <div className={styles.inspectorBar}>
             <button
               type="button"
               aria-label="Recolher o painel"
               title="Recolher o painel"
-              onClick={() => setInspectorOpen(false)}
+              onClick={() => setInspector('closed')}
             >
               ›
             </button>
@@ -240,7 +260,15 @@ export function BrainWorkspace({
           {panel}
         </aside>
       ) : selected ? (
-        <button type="button" className={styles.inspectorTab} onClick={() => setInspectorOpen(true)}>
+        <button
+          type="button"
+          className={styles.inspectorTab}
+          title={`Mostrar o painel de ${selected.label}`}
+          onClick={() => {
+            focusPanelOnMount.current = true;
+            setInspector('open');
+          }}
+        >
           Mostrar o painel de {selected.label}
         </button>
       ) : view !== 'map' ? (
@@ -258,7 +286,7 @@ export function BrainWorkspace({
   );
 
   return (
-    <div className={styles.explorer}>
+    <div ref={explorerRef} className={styles.explorer}>
       <BrainIndicatorsView
         indicators={indicators}
         onShowOutdated={() => setFilters({ ...filters, onlyOutdated: true })}
@@ -298,7 +326,11 @@ export function BrainWorkspace({
         matching={result.matching.size}
         total={result.total}
         trailing={viewSwitch}
-        content={{ enabled: inContent, onToggle: () => setInContent(!inContent) }}
+        content={{
+          enabled: inContent,
+          onToggle: () => setInContent(!inContent),
+          outsideMap: contentOutsideMap(located)
+        }}
       />
       <BrainContentHits state={content} hits={located} opening={sources.opening} onChoose={chooseHit} />
       {view === 'map'

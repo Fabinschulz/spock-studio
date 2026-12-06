@@ -344,16 +344,15 @@ describe('Projeto · conhecimento', () => {
         return client;
       };
 
-      it('mostra as relações, os commits lidos, as versões, as âncoras e a última leitura do histórico', async () => {
+      it('mostra os commits lidos, as versões e as âncoras, sem repetir o que os indicadores do Brain já dizem', async () => {
         const block = await openMap(clientWith([], true, knowledgeFixture));
 
-        await within(block).findByText('Relações entre arquivos');
-        expect(within(block).getByText('Relações entre arquivos')).toBeTruthy();
-        expect(within(block).getByText('1 importam · 1 usam · 1 testes')).toBeTruthy();
+        await within(block).findByText('Commits lidos');
         expect(within(block).getByText('Até o commit 0123456789')).toBeTruthy();
         expect(within(block).getByText('1 execução · 1 revisão')).toBeTruthy();
-        expect(within(block).getByText(/Última leitura do histórico: /)).toBeTruthy();
-        expect(within(block).getByText(/O mapa não liga arquivos de go \(1\)/)).toBeTruthy();
+        expect(within(block).queryByText('Relações entre arquivos')).toBeNull();
+        expect(within(block).queryByText(/Última leitura do histórico: /)).toBeNull();
+        expect(within(block).queryByText(/O mapa não liga arquivos de go/)).toBeNull();
       });
 
       it('com a inteligência local desligada, diz que o mapa não foi consultado', async () => {

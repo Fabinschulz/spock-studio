@@ -48,6 +48,10 @@ export function locateHits(index: BrainIndex, hits: readonly ContentHit[]): Loca
   });
 }
 
+/** Quantos trechos estão em arquivos que o mapa não desenha agora (módulo fechado ou fora do recorte): o contador do mapa não os vê. */
+export const contentOutsideMap = (located: readonly LocatedHit[]): number =>
+  located.filter((hit) => hit.place !== 'inMap').length;
+
 /** Os nós que a busca por conteúdo acende no mapa: só os arquivos que já são nós. */
 export const contentNodeIds = (located: readonly LocatedHit[]): Set<string> =>
   new Set(located.flatMap((hit) => (hit.nodeId === null ? [] : [hit.nodeId])));

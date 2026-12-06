@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { contentNodeIds, locateHits, moduleOfPath, type ContentHit } from './brain-content';
+import { contentNodeIds, contentOutsideMap, locateHits, moduleOfPath, type ContentHit } from './brain-content';
 import { indexGraph } from './brain-graph';
 import { nodeIds } from './brain-model';
 import { brain } from './brain-test-data';
@@ -35,6 +35,17 @@ describe('busca por conteúdo no mapa', () => {
     expect(moduleOfPath(index, 'tests/Loja.Tests/FechamentoTests.cs')).toBe('tests');
     expect(moduleOfPath(index, 'README.md')).toBeNull();
     expect(moduleOfPath(index, 'src/LojaExtra/a.cs')).toBeNull();
+  });
+
+  it('conta os trechos que o mapa não desenha, de módulo fechado ou fora do recorte', () => {
+    const located = locateHits(index, [
+      hit('src/Loja/Pedidos/Fechamento.cs'),
+      hit('web/src/pedido/tela.ts'),
+      hit('src/Loja/Outro/Novo.cs')
+    ]);
+
+    expect(contentOutsideMap(located)).toBe(2);
+    expect(contentOutsideMap([])).toBe(0);
   });
 
   it('só os arquivos que já são nós acendem no mapa', () => {

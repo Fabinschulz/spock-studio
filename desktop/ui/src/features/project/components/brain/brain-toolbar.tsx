@@ -34,7 +34,12 @@ interface ToolbarProps {
   /** O que fica à direita dos modos: a escolha entre mapa, lista e tabela. */
   trailing?: ReactNode;
   /** A busca no conteúdo dos arquivos, que depende do índice: ligada ou não, e como ligar. */
-  content?: { enabled: boolean; onToggle: () => void };
+  content?: {
+    enabled: boolean;
+    onToggle: () => void;
+    /** Trechos achados em arquivos que o mapa não desenha agora: o contador de cima só conta o que está desenhado. */
+    outsideMap?: number;
+  };
 }
 
 /** O id do campo de busca: a tela leva o foco até ele com `/`. */
@@ -133,6 +138,7 @@ export function BrainToolbar({
   const narrowed = isFiltering(filters) || query.trim() !== '';
   const active = activeFilters(query, onQuery, filters, onFilters, modules);
   const mode = currentViewMode(filters);
+  const outsideMap = content?.enabled ? (content.outsideMap ?? 0) : 0;
   const clear = () => {
     onFilters(NO_FILTERS);
     onQuery('');
@@ -272,6 +278,9 @@ export function BrainToolbar({
 
       <p className={styles.counter} role="status">
         {narrowed ? `${count(matching, 'item passa', 'itens passam')} de ${total}.` : `${total} itens no mapa.`}
+        {outsideMap > 0
+          ? ` Além disso, a busca no conteúdo achou ${count(outsideMap, 'trecho', 'trechos')} em arquivos que ainda não são itens do mapa (módulo fechado ou fora do recorte), na lista logo abaixo.`
+          : ''}
         {content?.enabled
           ? ' A busca por nome olha o que está aberto; a de conteúdo olha todos os arquivos do índice.'
           : ' A busca olha o que está aberto: abra um módulo para buscar nos arquivos dele.'}
