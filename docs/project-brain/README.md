@@ -1190,9 +1190,19 @@ Leitura. O canal de menção não piora nenhuma das 42 de antes (o Spock não mu
 real, ao nível do híbrido em hit@5 e acima dele em Recall@5, sem modelo, sem download e sem índice novo. É a variante com
 desenho defensável: nomear uma classe na pergunta é pedir quem a menciona, e o canal soma a esse pedido sem jogar fora as outras
 palavras. Ele não resolve as 5 perguntas de Markdown, e nas 42 o híbrido com vetor segue acima (0,748 contra 0,603 de
-Recall@5). **Não foi medido**: o canal de menção junto com o vetor (precisaria embutir de novo, 22 minutos), o efeito num
-projeto que não viu o desenho da variante, e o custo no produto (uma segunda consulta ao FTS nas perguntas com nome de código).
-O glossário do projeto real é um teto, não uma proposta: um glossário por projeto é uma escolha de produto que não foi feita.
+Recall@5). **Não foi medido**: o canal de menção junto com o vetor (precisaria embutir de novo, 22 minutos) e o efeito num
+projeto que não viu o desenho da variante. O glossário do projeto real é um teto, não uma proposta: um glossário por projeto é
+uma escolha de produto que não foi feita.
+
+**Implementado (2026-12-06, decisão do dono).** O canal de menção está em `retrieval.search` (`_mention_names`, `_fuse_mention`):
+com um nome de código na pergunta (camelCase, PascalCase ou snake_case, com 6 letras ou mais), a busca roda duas vezes, com a
+pergunta inteira e só com os nomes, e funde as duas por RRF (k 60, pesos iguais) com o limite de 2 trechos por arquivo. Não roda
+sem nome de código, quando a pergunta é só o nome, com `mention=False` nem com `path_prefixes` (a investigação de gestão: o caso
+medido foi a busca de arquivos da IDE). Medido com o código final, igual à variante: nas 42, Recall@5 0,585 para 0,603, hit@5
+0,786 para 0,833, MRR 0,592 para 0,606 (Shop sobe, Spock não muda); no projeto real, 0,267 para 0,367, 0,35 para 0,45, 0,164
+para 0,206. Custo no projeto real: de 28 para 32 ms por consulta em média, e de 24 para 34 ms nas 7 de 20 que nomeiam código.
+O executor da PoC ganhou `--no-mention`, que reproduz as tabelas anteriores; as tabelas de vetor e de híbrido acima foram medidas
+sem o canal, e o híbrido com o canal não foi medido.
 
 **O que falta para decidir.** A decisão é do dono e hoje tem os três corpora. Ficaram de fora de propósito, e não foram medidos: o
 peso do RRF, o texto embutido (só o corpo; `--passage path` embute o caminho junto), a expansão da pergunta para o vetor e o fp32 no

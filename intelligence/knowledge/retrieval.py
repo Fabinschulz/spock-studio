@@ -48,6 +48,7 @@ def search(
     path_prefixes: tuple[str, ...] | None = None,
     relations: bool = True,
     neighbor_boost: float | None = None,
+    mention: bool = True,
 ) -> list[dict]:
     """
     ``technologies`` são as stacks do projeto: um documento marcado com outras stacks (uma seção Angular da pasta Organização,
@@ -61,7 +62,68 @@ def search(
 
     Com ``relations`` (padrão), o mapa estrutural entra na fusão: ver ``_relate``. Com ``path_prefixes`` ele fica de fora,
     porque um vizinho traria para a resposta um arquivo que o prefixo excluiu. ``neighbor_boost`` existe para a medição.
+
+    Com ``mention`` (padrão), a pergunta que nomeia código ganha um segundo canal: ver ``_mention_names``. Só sem
+    ``path_prefixes``, o caso medido (a busca de arquivos da IDE).
     """
+    names = _mention_names(query) if mention and path_prefixes is None else []
+    if not names:
+        return _rank(index_root, project_id, query, limit, technologies, expand_query, path_prefixes, relations, neighbor_boost)
+    depth = max(limit, _CANDIDATES)
+    whole = _rank(index_root, project_id, query, depth, technologies, expand_query, path_prefixes, relations, neighbor_boost)
+    mentioned_query = " ".join(names)
+    if mentioned_query == query.strip():
+        return whole[:limit]
+    mentioned = _rank(index_root, project_id, mentioned_query, depth, technologies, expand_query, path_prefixes, relations, neighbor_boost)
+    return _fuse_mention(whole, mentioned, limit)
+
+
+def _mention_names(query: str) -> list[str]:
+    """
+    Os nomes de código da pergunta (OrderService, order_service). Quem nomeia uma classe ("se eu mudar o TenantRateLimiter, o
+    que quebra?") pede quem a menciona, e as palavras genéricas do resto da frase (mudar, quebra) entram na consulta com o peso
+    do nome, o único termo raro: no projeto real medido em 2026-12-06, quem usa a classe ficava nas posições 25 a 73 do canal
+    lexical. Não há descarte: a pergunta inteira continua sendo um dos dois canais.
+    """
+    return [name for name in identifiers(query) if len(name) >= 6 and _CODE_NAME.match(name)]
+
+
+def _fuse_mention(whole: list[dict], mentioned: list[dict], limit: int) -> list[dict]:
+    """RRF dos dois canais (pergunta inteira e só os nomes), com o limite por arquivo da busca de uma consulta só."""
+    fused: dict[str, dict] = {}
+    for hits in (whole, mentioned):
+        for rank, hit in enumerate(hits, start=1):
+            entry = fused.setdefault(hit["chunkId"], {"hit": hit, "score": 0.0, "channels": 0})
+            entry["score"] += 1 / (RRF_K + rank)
+            entry["channels"] += 1
+    results = []
+    per_file: dict[str, int] = {}
+    for entry in sorted(fused.values(), key=lambda entry: (-entry["score"], entry["hit"]["chunkId"])):
+        if len(results) == limit:
+            break
+        path = entry["hit"].get("filePath", "")
+        if per_file.get(path, 0) == PER_FILE:
+            continue
+        per_file[path] = per_file.get(path, 0) + 1
+        hit = dict(entry["hit"])
+        hit["score"] = round(entry["score"], 6)
+        if entry["channels"] > 1:
+            hit["retriever"] = "fused"
+        results.append(hit)
+    return results
+
+
+def _rank(
+    index_root: str,
+    project_id: str,
+    query: str,
+    limit: int,
+    technologies: list[str] | tuple[str, ...] | None,
+    expand_query: bool,
+    path_prefixes: tuple[str, ...] | None,
+    relations: bool,
+    neighbor_boost: float | None,
+) -> list[dict]:
     expanded = expand(query) if expand_query else None
     lookup = expanded.text if expanded is not None else query
     lexical = index.lexical(index_root, project_id, lookup, _CANDIDATES, path_prefixes)
