@@ -3,6 +3,7 @@ import { useCopyToClipboard } from '@/shared/hooks';
 import { formatEngineDate } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 
+import { askText } from '../../domain/brain/brain-ask';
 import { ancestorsOf, linksOf, type BrainIndex, type BrainLink } from '../../domain/brain/brain-graph';
 import { impactOf } from '../../domain/brain/brain-impact';
 import type { BrainNode, BrainRelation } from '../../domain/brain/brain-model';
@@ -16,6 +17,7 @@ import {
 } from '../../domain/brain/brain-text';
 import type { KnowledgeAreaId } from '../../domain/knowledge-areas';
 import { count } from '../../domain/knowledge-text';
+import { BrainAskMenu } from './brain-ask-menu';
 import styles from './brain.module.scss';
 
 interface PanelProps {
@@ -65,6 +67,7 @@ export function BrainPanel({ index, node, onSelect, onOpenArea, modules, onViewI
   const { evidence } = node;
   const area = AREA_OF[node.category];
   const clipboard = useCopyToClipboard({ resetAfterMs: 2000 });
+  const ask = askText(index, node);
   const copyable = node.category === 'file' ? node.detail : node.category === 'module' ? node.label : null;
 
   const linkButton = (target: BrainNode) => (
@@ -136,6 +139,7 @@ export function BrainPanel({ index, node, onSelect, onOpenArea, modules, onViewI
           </Button>
         ) : null}
       </div>
+      {ask ? <BrainAskMenu key={node.id} text={ask} /> : null}
 
       {node.outdated ? (
         <p className={styles.warning} role="status">

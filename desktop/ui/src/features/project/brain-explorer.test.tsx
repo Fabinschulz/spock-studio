@@ -11,7 +11,7 @@ import sharedConsumption from '@contracts/fixtures/engineering/knowledge-shared-
 import sharedList from '@contracts/fixtures/engineering/knowledge-shared-list.json';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ProjectSelectionProvider } from '@/features/project-selection';
@@ -58,6 +58,13 @@ function fakeEngine({ failing = [] as string[], search = searchFixture as unknow
   return { client: { request, onEvent: vi.fn() } as unknown as EngineClient, request };
 }
 
+/** Mostra para onde a navegação foi e o texto que levou, sem depender das telas de destino. */
+function LocationProbe() {
+  const { pathname, state } = useLocation();
+  const text = (state as { requestText?: string } | null)?.requestText ?? '';
+  return <p data-testid="location" data-path={pathname} data-text={text} />;
+}
+
 async function openMap(failing: string[] = [], search: unknown = searchFixture) {
   const user = userEvent.setup();
   const engine = fakeEngine({ failing, search });
@@ -66,6 +73,7 @@ async function openMap(failing: string[] = [], search: unknown = searchFixture) 
       <ProjectSelectionProvider picker={{ pick: vi.fn() }}>
         <MemoryRouter>
           <KnowledgePage client={engine.client} project={project} />
+          <LocationProbe />
         </MemoryRouter>
       </ProjectSelectionProvider>
     </AppProviders>
@@ -318,10 +326,55 @@ describe('Mapa do projeto · exploração', () => {
     expect(await screen.findByText('Não foi possível ler os módulos do projeto.')).toBeVisible();
   });
 
+  it('perguntar ao Spock leva o texto da região à tela escolhida, sem enviar nada', async () => {
+    const { user, request } = await openMap();
+    await user.click(await screen.findByRole('treeitem', { name: 'src/Loja' }));
+    await screen.findByRole('region', { name: /Detalhe de/ });
+
+    const toggle = screen.getByRole('button', { name: 'Perguntar ao Spock' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const group = screen.getByRole('group', { name: 'Levar a pergunta para' });
+    expect(
+      within(group)
+        .getAllByRole('button')
+        .map((button) => button.textContent)
+    ).toEqual(['Pergunta sobre o código', 'Pedido de engenharia']);
+    expect(within(group).getByText(/nenhum conteúdo de arquivo/)).toBeVisible();
+
+    await user.click(within(group).getByRole('button', { name: 'Pedido de engenharia' }));
+
+    const where = screen.getByTestId('location');
+    expect(where).toHaveAttribute('data-path', '/pedido');
+    expect(where.getAttribute('data-text')).toContain('Sobre o módulo `src/Loja`');
+    expect(where.getAttribute('data-text')).toMatch(/Minha pergunta:$/);
+    const sent = request.mock.calls.map(([method]) => method as string);
+    expect(sent.filter((method) => /^(agent\.run|boot\.start|workflow\.start)$/.test(method))).toEqual([]);
+  });
+
+  it('a pergunta sobre o código vai para a tela do agente', async () => {
+    const { user } = await openMap();
+    await user.click(await screen.findByRole('treeitem', { name: 'src/Loja' }));
+    await user.click(await screen.findByRole('button', { name: 'Perguntar ao Spock' }));
+    await user.click(screen.getByRole('button', { name: 'Pergunta sobre o código' }));
+
+    expect(screen.getByTestId('location')).toHaveAttribute('data-path', '/agentes');
+  });
+
+  it('o que não tem região não oferece a pergunta', async () => {
+    const { user } = await openMap();
+    await user.click(await screen.findByRole('treeitem', { name: 'Decisões' }));
+    await user.click(await screen.findByRole('treeitem', { name: 'Adiar a release' }));
+    await screen.findByRole('region', { name: /Detalhe de/ });
+    expect(screen.queryByRole('button', { name: 'Perguntar ao Spock' })).toBeNull();
+  });
+
   it('não tem violações de acessibilidade', async () => {
     const { user, container } = await openMap();
     await user.click(await openLoja(user));
     await screen.findByRole('region', { name: /Detalhe de/ });
+    await user.click(screen.getByRole('button', { name: 'Perguntar ao Spock' }));
 
     await expectNoA11yViolations(container);
   });
