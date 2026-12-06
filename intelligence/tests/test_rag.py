@@ -237,6 +237,60 @@ class RagTests(unittest.TestCase):
         for name in ("MCP", "Jira", "REQ-012", "Order.Create", "ab"):
             self.assertIsNone(retrieval._CODE_NAME.match(name), name)
 
+    @staticmethod
+    def _impacto_sources() -> list[dict]:
+        ruido = "Mudar a regra de taxa quebra o fluxo. Quem vai mudar isso? O que quebra quando mudar? Quebra e mudar de novo.\n"
+        auxiliares = "".join(f"    public int Auxiliar{n}(int valor) => valor + {n};\n" for n in range(30))
+        return [
+            {"path": "src/TaxaPolicy.cs", "hash": "a" * 64, "text": "public sealed class TaxaPolicy\n{\n    public decimal Aplicar(decimal valor) => valor * 0.1m;\n}\n"},
+            {"path": "src/Cobranca.cs", "hash": "b" * 64, "text": f"public sealed class Cobranca(TaxaPolicy politica)\n{{\n{auxiliares}    public decimal Total(decimal valor) => valor + politica.Aplicar(valor);\n}}\n"},
+            *({"path": f"docs/nota-{n}.md", "hash": f"{n:x}" * 64, "text": f"# Nota {n}\n\n{ruido}{ruido}"} for n in range(1, 9)),
+        ]
+
+    def test_pergunta_que_nomeia_codigo_traz_quem_o_menciona_alem_das_palavras_da_frase(self) -> None:
+        pergunta = "Se eu mudar o TaxaPolicy, o que quebra?"
+        with tempfile.TemporaryDirectory() as root:
+            rag.sync(root, PROJECT_A, self._impacto_sources())
+            sem_canal = [hit["filePath"] for hit in retrieval.search(root, PROJECT_A, pergunta, 5, mention=False)]
+            com_canal = [hit["filePath"] for hit in retrieval.search(root, PROJECT_A, pergunta, 5)]
+        # A premissa: as palavras genéricas da frase (mudar, quebra) levam as notas curtas ao topo e o usuário do nome fica de fora.
+        self.assertNotIn("src/Cobranca.cs", sem_canal)
+        self.assertIn("src/Cobranca.cs", com_canal)
+        self.assertIn("src/TaxaPolicy.cs", com_canal)
+
+    def test_canal_de_mencao_so_corre_quando_a_pergunta_tem_nome_de_codigo_e_mais_alguma_coisa(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            rag.sync(root, PROJECT_A, self._impacto_sources())
+            casos = {
+                "Se eu mudar o TaxaPolicy, o que quebra?": 2,
+                "TaxaPolicy": 1,
+                "  TaxaPolicy ": 1,
+                "o que quebra quando mudar a taxa": 1,
+                "Quais ferramentas o servidor MCP expõe": 1,
+            }
+            for pergunta, canais in casos.items():
+                with mock.patch.object(retrieval, "_rank", wraps=retrieval._rank) as rank:
+                    retrieval.search(root, PROJECT_A, pergunta)
+                self.assertEqual(rank.call_count, canais, pergunta)
+            for opcoes in ({"mention": False}, {"path_prefixes": ("src/",)}):
+                with mock.patch.object(retrieval, "_rank", wraps=retrieval._rank) as rank:
+                    retrieval.search(root, PROJECT_A, "Se eu mudar o TaxaPolicy, o que quebra?", **opcoes)
+                self.assertEqual(rank.call_count, 1, opcoes)
+
+    def test_canal_de_mencao_respeita_o_limite_e_o_maximo_por_arquivo(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            rag.sync(root, PROJECT_A, self._impacto_sources())
+            hits = retrieval.search(root, PROJECT_A, "Se eu mudar o TaxaPolicy, o que quebra?", 3)
+        self.assertEqual(len(hits), 3)
+        paths = [hit["filePath"] for hit in hits]
+        self.assertTrue(all(paths.count(path) <= retrieval.PER_FILE for path in paths))
+
+    def test_nomes_de_codigo_da_pergunta(self) -> None:
+        self.assertEqual(retrieval._mention_names("Se eu mudar o TenantRateLimiter, o que quebra?"), ["TenantRateLimiter"])
+        self.assertEqual(retrieval._mention_names("onde order_service chama o SuiteTenantIsolation"), ["order_service", "SuiteTenantIsolation"])
+        for pergunta in ("Quais ferramentas o servidor MCP expõe", "o que diz o REQ-012", "posso incluir um Co-Authored-By", "onde fica o Jira"):
+            self.assertEqual(retrieval._mention_names(pergunta), [], pergunta)
+
     def test_no_maximo_dois_trechos_do_mesmo_arquivo(self) -> None:
         metodos = "".join(f"    public void Cobrar{n}() {{ /* cobranca mensal da assinatura */ }}\n\n" for n in range(6))
         sources = [
