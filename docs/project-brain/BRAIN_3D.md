@@ -300,7 +300,7 @@ Uma etapa por PR, a partir de `master`, cada uma com o que mede.
 | **B3D-2** Fundação e visão sem 3D (**feita**, ver 8.2) | `BrainGraph`, adaptador, busca, filtros, impacto, indicadores (puros e testados); `BrainOutline`, painel, busca e filtros na área "Mapa do projeto" | Funciona inteira sem WebGL; axe sem violação; cada indicador testado contra a definição da seção 6 |
 | **B3D-3** Cena (**feita**, ver 8.3) | Porta `BrainRenderer` e a implementação em canvas 2D com câmera própria, layout, carregamento sob demanda, `dispose`, `prefers-reduced-motion`, legenda e controles | Abre no aplicativo real; nada vazado ao trocar de tela |
 | **B3D-4** Interação | Seleção, realce de relações, expandir e recolher, teclado, busca destacando na cena | Cada ação do canvas tem o equivalente no `BrainOutline` |
-| **B3D-5** Validação | Projeto pequeno, médio e no teto de 10.000 arquivos; quadros por segundo e memória medidos; capturas da tela; WebGL desligado | Números no documento; limitações que restarem escritas |
+| **B3D-5** Validação (**feita**, ver 8.5) | Projeto pequeno, médio e no teto de 10.000 arquivos; quadros por segundo e memória medidos; capturas da tela; WebGL desligado | Números no documento; limitações que restarem escritas |
 | **B3D-6** (depois) Pergunta sobre a região, Harness como domínio, série de evolução | Cada um só depois de decisão e auditoria própria | — |
 
 ### 8.1 Estado da B3D-1
@@ -398,7 +398,7 @@ aproximar e afastar, legenda, pausar e retomar o giro, giro parado com movimento
 
 Limitações que ficam:
 
-- **Medido só no navegador de teste, não no aplicativo.** Servidor de desenvolvimento, janela de 1500 x 1000: 40 módulos com 3 abertos (349 itens, 1.026
+- **Medido no navegador de teste (refeito no aplicativo real na B3D-5, ver 8.5).** Servidor de desenvolvimento, janela de 1500 x 1000: 40 módulos com 3 abertos (349 itens, 1.026
   ligações) custam cerca de 7 ms por quadro (o monitor limitava em 146 quadros por segundo), sem nenhuma tarefa longa e com 82 MB de heap. O teto de
   1.500 nós e 6.000 ligações, o projeto de 10.000 arquivos e o aplicativo Tauri real são da B3D-5.
 - **Cena grande, medida com dados sintéticos** (40 módulos, 300 arquivos cada, 3 abertos: 949 itens e 2.826 ligações): o desenho custa em torno de 3,6 ms por
@@ -439,7 +439,44 @@ Achados e correções:
   "Não verificado", que não afirma que o arquivo está fora do índice.
 - Em aberto: o Brain fica abaixo da dobra porque os cartões de `StructureMap` repetem os indicadores (já era assim); não mexido.
 
-Medidas de quadros e memória com 10.000 arquivos continuam na B3D-5.
+### 8.5 Estado da B3D-5: validação com números
+
+Medido no **aplicativo Tauri real** (WebView2, janela de 1200 x 800, monitor de 144 Hz, janela à vista), com a pasta de dados isolada e um projeto pessoal. Os dados
+sintéticos entram no mesmo código do produto: um roteiro de console importa `brain-layout.ts`, `brain-graph.ts`, `brain-filters.ts`, `brain-search.ts`,
+`brain-table.ts` e `render/canvas-renderer.ts` do servidor de desenvolvimento, monta o grafo, desenha num canvas de 1100 x 650 com o giro ligado e mede o
+custo de cada quadro, os intervalos entre quadros, as tarefas longas e o heap. O roteiro não está no repositório; o método está aqui para refazer.
+
+| Cena (sintética) | Itens · ligações | Layout (300 iterações) | Pior iteração | Desenho por quadro (média · p95 · máx) | Intervalo entre quadros | Tarefas longas |
+| --- | --- | --- | --- | --- | --- | --- |
+| Pequena: 22 módulos, 1 aberto | 53 · 160 | 78 ms | 1 ms | 0,8 · 1,3 · 2,3 ms | 6,9 ms | 0 |
+| Média: 40 módulos, 3 abertos | 341 · 1.273 | 624 ms | 3,5 ms | 1,8 · 2,2 · 4,4 ms | 7,0 ms | 0 |
+| No teto: 40 módulos, todos abertos | 1.481 · 5.750 | 3,7 s | 16 ms | 4,8 · 6,4 · 12,2 ms | 7,2 ms | 0 |
+
+Com um item escolhido (profundidade por salto) o desenho custa o mesmo (no teto, 4,8 · 6,5 · 13,8 ms), e `sceneDepths` leva 1,5 ms. O intervalo de 7 ms é o monitor de 144
+Hz, não o desenho: no teto o desenho usa 4,8 ms dos 7 ms de um quadro e o pior quadro (13,8 ms) ainda cabe nos 16,7 ms de um monitor de 60 Hz.
+
+**Projeto de 10.000 arquivos, sem desenhar** (200 módulos abertos de 50 arquivos: 10.201 itens e 39.982 ligações): `indexGraph` 5,7 ms, filtros 0,5 a 0,7 ms, busca 3,8 ms,
+`sceneDepths` 6,4 ms e as 10.200 linhas da tabela 9,4 ms. `overCeiling` dá verdadeiro: a tela nunca desenha isso.
+
+**O teto na tela de verdade** (projeto pessoal com 2.710 arquivos): quatro módulos abertos deram 1.190 itens; com sete abertos o total passou do teto e a tela recolheu sozinha
+o mais antigo, dizendo "A cena passou do limite de itens, então recolhi scripts". O mapa com **1.218 itens e 1.812 ligações**, em rotação, deu 7,1 ms entre quadros
+(p95 7 ms, pior 27,8 ms), nenhuma tarefa longa e 76 MB de heap.
+
+**Sem vazamento:** 30 ciclos de criar o desenho, girar e soltar, com coleta de lixo forçada, deixaram o heap em 42,5 MB contra 42,4 MB antes, e nenhum `canvas` na página.
+
+Sobre os critérios da tabela da seção 8:
+
+- **WebGL desligado** deixou de ser um caso: o mapa é canvas 2D desde a B3D-3. O caminho sem canvas (abre na lista) é coberto por teste, não por rodada no aplicativo.
+- **Capturas da tela**: feitas na rodada (mapa com 1.218 itens, painel e tabela), mas ficam fora do repositório, porque mostram o projeto pessoal usado no teste.
+- O layout do teto leva 3,7 s de CPU; no produto ele roda em fatias de 10 ms por quadro. **Não medi a resposta da janela durante essa convergência**, só o custo total e a pior
+  iteração (16 ms, acima da fatia). Se um projeto real mostrar engasgo ao abrir muitos módulos, o ponto a ver é a fatia.
+- A cena sintética tem relações sorteadas; um projeto real tem outra distribuição (uns poucos arquivos com muitas relações). A rodada de 1.218 itens é a prova com dado real.
+
+Achados desta rodada:
+
+- Com a janela em 1200 px, o painel do item (sobreposição de 22 rem) cobre cerca de dois terços do palco de 564 px. É o desenho certo para não espremer o mapa, mas deixa pouco
+  do mapa à vista logo após escolher um item. Candidato a revisão: abrir o painel já recolhido nesse tamanho, ou mais estreito.
+- A cena no teto é legível como nuvens por módulo, com rótulos só nos módulos; arquivos aparecem de perto.
 
 ## 9. Decisões do dono
 
