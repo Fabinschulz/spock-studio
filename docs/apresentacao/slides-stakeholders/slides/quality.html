@@ -1,0 +1,24 @@
+<section id="quality" data-transition="fade">
+<p class="eyebrow">PILAR 3 · QUALIDADE</p>
+<h2 class="title">Revisão com critério, sem achismo</h2>
+<div style="display:flex; gap:32px; align-items:flex-start">
+<div style="width:1000px">
+<table style="font-size:28px; color:#ececec; width:1000px">
+<tr style="background:#232323"><th style="width:26%; text-align:left; color:#4fd3cc">Juiz</th><th style="width:74%; text-align:left; color:#4fd3cc">A pergunta que ele responde</th></tr>
+<tr><td style="color:#ececec">Segurança</td><td style="color:#a0a0a0">Há credencial, arquivo secreto ou certificado desligado?</td></tr>
+<tr><td style="color:#ececec">Arquitetura</td><td style="color:#a0a0a0">A mudança fere camadas ou fronteiras entre módulos?</td></tr>
+<tr><td style="color:#ececec">Qualidade</td><td style="color:#a0a0a0">Há conflito de merge ou falha engolida?</td></tr>
+<tr><td style="color:#ececec">Regressão</td><td style="color:#a0a0a0">Algum teste foi apagado ou desligado?</td></tr>
+</table>
+</div>
+<div class="card-teal" style="flex:1; gap:20px">
+<p class="mono">O MODELO SÓ PROPÕE</p>
+<p class="cb-light">Cada achado cita arquivo, linha e trecho reais do diff.</p>
+<p class="cb-light">O que não bate com o diff é descartado.</p>
+<p class="cb-light">Falha vira “não rodou”, nunca aprovação.</p>
+</div>
+</div>
+<p class="fl">Spock Studio</p>
+<p class="fr pg"></p>
+<aside>A revisão olha o diff que o agente deixou no git, qualquer que seja o agente. Juízes determinísticos aplicam critérios escritos e conferíveis (segurança, arquitetura, qualidade, regressão); um achado grave e confirmado bloqueia. A revisão por modelo é opcional e só gera hipóteses: o motor confere arquivo, linha e trecho e descarta o que não existe no diff. Se algo falha ou não roda, aparece como “não rodou”, nunca como aprovação. Também confere os critérios de aceite do item, cada um com uma linha do diff como evidência.</aside>
+</section>
