@@ -213,6 +213,9 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **Decisões do dono (2026-12-07):** o caminho 1 é o primeiro passo; o texto das regras e skills do Harness pode ir ao
   fornecedor, só na revisão por modelo; a conformidade mede aderência às regras, não a qualidade delas; a nota aparece no
   relatório da revisão; do caminho 2 só se verifica o que o hook de cada IDE entrega (seção 6.1 do desenho).
+- **Pendência do dono (2026-12-07):** validar os hooks `stop` e `afterAgentResponse` do Cursor numa IDE real, com o roteiro da
+  seção 6.1 do desenho (a documentação do Cursor não pôde ser lida pela pesquisa). Só depois disso o caminho 2 pode ser
+  desenhado, e ele segue dependendo da decisão de transparência de dados.
 - **Quando voltar:** implementar o caminho 1 na ordem da seção 6.2 do desenho. É o mesmo item da "medição de conformidade" da
   Q4. Medir a qualidade do julgamento exige chave real de modelo (H0-7).
 

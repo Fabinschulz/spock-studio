@@ -118,15 +118,34 @@ Ressalvas que valem para qualquer desenho:
 
 - **Claude Code, subagentes:** se o subagente entrega pela ferramenta `SubagentHandback`, o `SubagentStop` traz só o texto de
   fechamento, não o relatório.
-- **Cursor:** relatos em fórum, não em documentação, dizem que `afterAgentResponse` não dispara no CLI nem em agentes na nuvem, e
-  que o `stop` pode disparar antes de as últimas linhas do transcript chegarem ao disco.
+- **Cursor:** relatos em fórum, não em documentação, dizem que `afterAgentResponse` não dispara no CLI, e que o `stop` pode
+  disparar antes de as últimas linhas do transcript chegarem ao disco. Em agentes na nuvem, um tópico do fórum (aberto em
+  2026-05-06) relatou que `afterAgentResponse` e `stop` não disparavam; em 2026-07-22 uma resposta no mesmo tópico disse que
+  passaram a disparar, sem citar versão e sem marca de resolvido. É relato de fórum, ainda não testado por nós.
 - **Formato do transcript:** nenhuma das três tem o esquema do arquivo documentado como contrato; por isso o desenho não deve
   depender dele.
 
 **Conclusão para a decisão do caminho 2:** o texto final chega por hook no Claude Code e no Codex, e no Cursor só pela IDE e
 com a fonte ainda por confirmar. O caminho é tecnicamente possível, mas continua dependendo da decisão de transparência de
-dados (a conversa passa a chegar ao Spock e dele ao fornecedor). A decisão segue adiada; antes de qualquer desenho, abrir a
-documentação do Cursor no navegador e confirmar o `afterAgentResponse`.
+dados (a conversa passa a chegar ao Spock e dele ao fornecedor). A decisão segue adiada; antes de qualquer desenho, validar o
+`afterAgentResponse` do Cursor como descrito abaixo.
+
+#### Pendência: validar os hooks do Cursor numa IDE real (a cargo do dono, registrada em 2026-12-07)
+
+A documentação de hooks do Cursor não pôde ser lida pela pesquisa (`cursor.com/docs/hooks` responde 308 para outro domínio). O
+dono vai pedir ao próprio Cursor, numa IDE real, que valide. Roteiro, para colar no Cursor:
+
+1. Num projeto de teste descartável (sem código real nem dados sensíveis), criar `.cursor/hooks.json` com os eventos `stop` e
+   `afterAgentResponse` apontando para um script que só grava no disco o JSON recebido no stdin, um arquivo por disparo.
+2. Pedir ao agente uma tarefa curta e terminar a conversa. Conferir: os dois hooks dispararam? Quais campos vieram (nomes
+   exatos)? O texto final da resposta do agente veio no payload (em `text` do `afterAgentResponse`)? Veio mais de um disparo por
+   resposta, e em que ordem?
+3. Repetir com um subagente (uma tarefa que o agente delegue) e anotar o que o `subagentStop` entrega.
+4. Repetir com um Cloud Agent, se a conta tiver acesso, para conferir o relato de que passou a disparar. Repetir com o CLI do
+   Cursor, para conferir o relato de que não dispara.
+5. Anotar a versão do Cursor e a data, e se a página `cursor.com/docs/hooks` abre na documentação do Cursor ou em outro domínio.
+
+O resultado entra aqui, na seção 6.1, e o ROADMAP perde a pendência. Nada disso exige código do Spock.
 
 ### 6.2 O que sai daqui para a implementação do caminho 1
 
