@@ -1,22 +1,43 @@
 # Spock Studio
 
-**SPOCK** (*System of Programming, Organization, Code and Knowledge*) é uma plataforma de engenharia de software assistida por IA.
-Ele entende o projeto de uma pessoa ou de uma organização (stack, arquitetura, regras, decisões, conhecimento indexado) e entrega
-esse contexto, com escopo e origem, ao agente de IA e à IDE que ela já usa: Claude Code, Cursor, Codex e outros.
+> **A IA que a sua equipe já usa, agora com memória, regras e confiança.**
 
-O Spock Studio é a experiência desktop da plataforma. Com ele, você:
+SPOCK vem de *System of Programming, Organization, Code and Knowledge*.
 
-- **Configura o projeto e o Harness**: regras, skills, agentes e hooks gravados no projeto, por stack, sempre com plano, revisão
-  e reversão antes de qualquer escrita.
-- **Alimenta o agente com contexto confiável**: um servidor MCP local (`spock-studio`) expõe briefing, busca, decisões e
-  referências de arquitetura para a IDE.
-- **Acompanha a gestão**: indicadores, riscos e previsões calculados a partir das conexões (Jira, GitHub e outras).
-- **Trabalha a infraestrutura**: nuvem e infraestrutura como código (OpenTofu/Terraform) com aprovação ligada ao plano.
-- **Revisa a qualidade das alterações**, com evidência e critérios conferidos.
+A IA já escreve código. O difícil é fazê-la trabalhar do jeito do **seu** projeto, sem inventar e sem perder o controle.
 
-Quem chama o modelo de IA é escolhido por você: uma chave de API, o Claude Code CLI com a sua assinatura, ou o próprio agente
-da sua sessão (veja [Modos de modelo](docs/modos-de-modelo/DESENHO.md)). Tudo o que o aplicativo envia ao fornecedor e o que
-nunca sai do computador está descrito em [Transparência de dados](docs/transparencia-de-dados.md).
+O **Spock Studio** é o aplicativo que resolve isso. Ele aprende o seu projeto e entrega o contexto certo ao Claude Code, ao
+Cursor, ao Codex ou ao agente que você usar, e cuida para que nada seja gravado sem plano, aprovação e volta.
+
+**A IA propõe. O motor decide. A pessoa aprova.**
+
+## O que o Spock faz por você
+
+- **Padroniza a IA sem esforço.** O Harness grava regras, skills, agentes e hooks no projeto, por stack, para Claude Code,
+  Cursor e Codex. Sempre com plano, diff e reversão.
+- **Faz o agente conhecer o projeto.** Contexto com origem e frescor, entregue por MCP: código, decisões, conhecimento
+  aprovado por uma pessoa e histórico do projeto.
+- **Revisa o que a IA entregou.** Juízes com critérios escritos conferem segurança, arquitetura, qualidade e regressão. O
+  modelo só propõe; o motor confere cada achado no diff.
+- **Leva o legado até a nuvem.** Análise de arquitetura, plano de modernização e infraestrutura como código (OpenTofu e
+  Terraform), tudo aprovado passo a passo.
+- **Dá números em que se pode confiar.** Indicadores, riscos e previsões a partir do Jira e do GitHub, com respostas que
+  mostram a evidência e nunca inventam número.
+
+Útil para times de plataforma e arquitetura, tech leads, gestão de engenharia, DevOps e segurança.
+
+## Seu código fica com você
+
+O Spock roda no seu computador. Não há servidor nem login do fornecedor, e código, arquivos, pedidos e nomes de projeto não
+saem dele. As chaves ficam no cofre do sistema. Você escolhe o modelo (OpenAI, Anthropic ou Google) e como chamá-lo: chave de
+API, Claude Code CLI com a sua assinatura, ou o próprio agente da sua sessão ([Modos de modelo](docs/modos-de-modelo/DESENHO.md)).
+Tudo o que sai e o que nunca sai está em [Transparência de dados](docs/transparencia-de-dados.md).
+
+## Comece por aqui
+
+1. [Rode o Spock localmente](#rodando-localmente).
+2. [Conecte a sua IDE](#usando-o-spock-na-sua-ide) aplicando o Harness a um projeto.
+3. Veja o que vem a seguir no [Roadmap](docs/ROADMAP.md).
 
 ## Como o projeto é organizado
 
@@ -203,6 +224,7 @@ a pasta na IDE e o agente passa a reconhecer o Spock. Ferramentas compatíveis:
 
 - [Claude Code](https://claude.com/product/claude-code)
 - [Cursor](https://cursor.com/downloads)
+- Codex
 
 ## Documentação
 
