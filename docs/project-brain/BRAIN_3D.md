@@ -1,10 +1,10 @@
 # Project Brain 3D: diagnóstico e proposta de experiência
 
 > **Data:** 2026-12-05. **Base:** `master` `ed5d8de1`. **Estado:** DD-B3D-1 a 4 aprovadas pelo dono em 2026-12-05 como recomendado.
-> B3D-1 a B3D-5 feitas. A B3D-6 (pergunta sobre a região, Harness no mapa, evolução no tempo) foi **auditada e desenhada em 2026-12-06**
-> (seção 8.7) e **entrou em fatias no mesmo dia**: 6a (#482), 6b (#486 e #489) e 6c-1, só motor (#492) estão na `master`; faltam a vista
-> Evolução (6c-2) e o filtro por período no mapa (6c-3). Estado de cada decisão DD-B3D-5 a DD-B3D-11 na tabela da seção 9: cinco foram
-> implementadas como recomendado, a DD-B3D-9 espera a 6c-2 e a DD-B3D-11 foi seguida por não se gravar nada.
+> B3D-1 a B3D-6 feitas. A B3D-6 (pergunta sobre a região, Harness no mapa, evolução no tempo) foi **auditada e desenhada em 2026-12-06**
+> (seção 8.7) e **entrou em fatias no mesmo dia**: 6a (#482), 6b (#486 e #489), 6c-1, só motor (#492), a vista Evolução (6c-2, #497) e o
+> período no mapa (6c-3, #501) estão na `master`. Estado de cada decisão DD-B3D-5 a DD-B3D-11 na tabela da seção 9: seis foram
+> implementadas como recomendado e a DD-B3D-11 foi seguida por não se gravar nada.
 >
 > Parte do [Project Brain](README.md) já implementado (PB-1 a PB-7) e conferiu no código o que cada afirmação abaixo sustenta; os
 > arquivos estão citados. Nenhum teste, build nem a tela no aplicativo foi executado nesta etapa.
@@ -305,7 +305,7 @@ Uma etapa por PR, a partir de `master`, cada uma com o que mede.
 | **B3D-3** Cena (**feita**, ver 8.3) | Porta `BrainRenderer` e a implementação em canvas 2D com câmera própria, layout, carregamento sob demanda, `dispose`, `prefers-reduced-motion`, legenda e controles | Abre no aplicativo real; nada vazado ao trocar de tela |
 | **B3D-4** Interação (**feita**, ver 8.6) | Seleção, realce de relações, expandir e recolher, teclado, busca destacando na cena | Cada ação do canvas tem o equivalente no `BrainOutline` |
 | **B3D-5** Validação (**feita**, ver 8.5) | Projeto pequeno, médio e no teto de 10.000 arquivos; quadros por segundo e memória medidos; capturas da tela; WebGL desligado | Números no documento; limitações que restarem escritas |
-| **B3D-6** (**em andamento**, ver 8.7) Pergunta sobre a região (6a, **feita**, #482), Harness como domínio (6b, **feita**, #486 e #489), evolução no tempo (6c: 6c-1, só motor, **feita**, #492; faltam 6c-2 e 6c-3) | Decisões DD-B3D-5 a 11 (estado na seção 9) | Critérios por fatia em 8.7.2, 8.7.3 e 8.7.4 |
+| **B3D-6** (**feita**, ver 8.7) Pergunta sobre a região (6a, **feita**, #482), Harness como domínio (6b, **feita**, #486 e #489), evolução no tempo (6c: 6c-1, só motor, **feita**, #492; 6c-2, a vista, **feita**, #497; 6c-3, o período no mapa, **feita**, #501) | Decisões DD-B3D-5 a 11 (estado na seção 9) | Critérios por fatia em 8.7.2, 8.7.3 e 8.7.4 |
 
 ### 8.1 Estado da B3D-1
 
@@ -952,7 +952,7 @@ das demais, sem apontar divergência; o que continua aberto fica como aberto.
 | DD-B3D-6 | Destinos oferecidos e o que vai no texto sugerido (6a) | Dois destinos (pergunta sobre o código e pedido de engenharia); o texto leva só caminhos, contagens e a ressalva do mapa, nunca conteúdo de arquivo nem texto de decisão ou de conhecimento | Os quatro destinos da Home; ou só o caminho do foco, sem os vizinhos | **Implementada como recomendado** em 2026-12-06 (6a, #482): dois destinos, texto só com caminhos, contagens e a ressalva (8.7.2) |
 | DD-B3D-7 | Harness entra no mapa como categoria própria (6b) | Sim: um nó por componente aplicado, lido de `engineering.harness`, `engineering.catalog` e `engineering.revisions`, aparecendo em "Visão geral" e "Rede completa" | Não entrar: o Brain fica só com conhecimento, e o módulo `.claude` ganha um atalho "Ver Harness". Ou entrar, mas fora da "Visão geral" (só pela legenda) | **Implementada como recomendado** em 2026-12-06 (6b-1, #486, e 6b-2, #489): categoria Harness em "Visão geral" e "Rede completa" (8.7.3) |
 | DD-B3D-8 | O estado do lock vira alerta no mapa (6b) | Sim: `modified` e `missing` marcam o nó com o tom de aviso e a aresta vira "quebrada"; `kept` é neutro (decisão da pessoa) | Só presença, sem estado: o mapa não diria que um arquivo do Harness foi alterado à mão | **Implementada como recomendado** em 2026-12-06 (6b-1, #486, e 6b-2, #489): `modified` e `missing` marcam o nó e quebram a aresta; `kept` fica neutro (8.7.3) |
-| DD-B3D-9 | O que a vista Evolução mostra (6c) | Commits por mês e por módulo mais os marcos que o Spock registrou (aprovado, decisão, biblioteca, revisão do Harness), com o nome "Evolução do projeto" e o aviso de que o registro guarda uma data só | Só commits | **Ainda aberta.** A parte de dados entrou na 6c-1 (#492, só motor); a vista Evolução (6c-2) não existe, e com ela os marcos e o nome "Evolução do projeto" (8.7.4) |
+| DD-B3D-9 | O que a vista Evolução mostra (6c) | Commits por mês e por módulo mais os marcos que o Spock registrou (aprovado, decisão, biblioteca, revisão do Harness), com o nome "Evolução do projeto" e o aviso de que o registro guarda uma data só | Só commits | **Implementada como recomendado** em 2026-12-06 (6c-1, #492, os dados, e 6c-2, #497, a vista): commits por mês e por módulo mais os marcos do conhecimento aprovado, das decisões, da biblioteca e das revisões do Harness, com o nome "Evolução do projeto" e o aviso de que o registro guarda uma data só (8.7.4) |
 | DD-B3D-10 | Onde mora a leitura da série (6c) | Método novo `engineering.knowledge.series`, somente leitura, sem subir o Python | Estender `engineering.knowledge.graph` com um campo `series`: um método a menos, mas a série passaria a pesar toda vez que o mapa abre | **Implementada como recomendado** em 2026-12-06 (6c-1, #492): `engineering.knowledge.series`, só leitura, sem subir o Python (8.7.4) |
 | DD-B3D-11 | Gravar instantâneos dos indicadores a cada atualização para ter série de cobertura e de desatualizados (6c) | Não agora: a série só nasceria do dia da entrega para a frente, e a vista já tem o que mostrar | Gravar na pasta de dados do projeto, só números (arquivos permitidos, indexados, desatualizados, pendentes, relações), com retenção e apagar junto com o projeto | **Recomendação seguida, não implementada** (6c-1, #492): nenhum instantâneo é gravado; a alternativa continua disponível se o dono a quiser (8.7.4) |
 
