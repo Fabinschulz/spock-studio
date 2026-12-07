@@ -1,7 +1,7 @@
 # Project Brain e Spock Intelligence
 
 > **Data:** 2026-12-04 (estado atualizado em 2026-12-06). **Base do diagnóstico:** `master` `d6845c16` (#439). **Estado:** a proposta
-> está **em implementação**: PB-1 a PB-7 têm entregas mergeadas e a PB-8 teve a PoC medida e o canal de menção entregue (estado de cada
+> está **em implementação**: PB-1 a PB-7 têm entregas mergeadas e a PB-8 teve a PoC medida, o canal de menção entregue e o canal vetorial deixado de fora por decisão (estado de cada
 > etapa na seção 6; o mapa do Brain na tela está em [BRAIN_3D.md](BRAIN_3D.md)). Nada novo entra sem decisão do dono (seção 8); o
 > diagnóstico das seções 1 a 3 descreve o que havia em 2026-12-04.
 >
@@ -63,7 +63,7 @@ O que cada ideia vira no Spock. "Já é" significa que o pedido descreve o que o
 | Reconciliação periódica | Adotar | A varredura por hash de hoje vira a reconciliação; o caminho rápido novo usa o git |
 | Camada de engenharia de contexto | Já é | `ContextEngine`, com orçamento por canal, estratégia por tipo de pergunta, registro das fontes e cache por versão (seção 4.7). A estratégia foi medida num dataset em 2026-12-05 e não mostrou ganho consistente (ver "Dataset de perguntas da IDE") |
 | Recuperação híbrida: semântica, lexical, metadados, relações, memória | Adaptar | Lexical, símbolo, metadado e memória existem. Entram relações e atividade. O canal semântico continua condicionado à medição (D3 da ADR-0001) |
-| RAG e busca vetorial | Adiar | O glossário pt↔en levou o Recall@5 de 0,25 para 0,75 sem embedding ([PoC](../auditoria-estrategica/POC_RAG_QUERY_EXPAND_2026-12.md)). Vetor só com ganho medido sobre isso |
+| RAG e busca vetorial | Não construir agora | O glossário pt↔en levou o Recall@5 de 0,25 para 0,75 sem embedding ([PoC](../auditoria-estrategica/POC_RAG_QUERY_EXPAND_2026-12.md)). A PB-8 mediu o vetor em 62 perguntas e, depois do canal de menção, o ganho é pequeno e não se separa do acaso, com custo grande (ver "PoC do canal vetorial"). Só volta com ganho medido sobre o lexical de então |
 | Metadados de ciclo de vida por conhecimento | Adotar | Envelope único sobre o que existe (seção 4.3) |
 | Nível de confiança | Adaptar | A classificação de origem mais o estado de validação. Sem nota numérica: um número sem método é estimativa apresentada como fato |
 | Compartilhar padrões, soluções e boas práticas entre projetos | Adotar, fechado por padrão | Seção 4.9. Depende de decisão do dono (DD-PB-3) |
@@ -471,9 +471,9 @@ Canais da recuperação, todos na mesma fusão RRF:
 | Relação (vizinhos pelo mapa) | PB-3 |
 | Atividade | PB-4 |
 | Memória (decisões e conhecimento aprovado) | Decisões existem; aprovado na PB-6 |
-| Semântico (vetor) | Condicionado: PB-8 |
+| Semântico (vetor) | Não construído: PoC medida, sem ganho que justifique o custo (PB-8) |
 
-Sobre o canal semântico (PoC medida em 2026-12-06, seção "PoC do canal vetorial"): a decisão D3 da ADR-0001 continua valendo. Se a medição o justificar, as regras são: modelo de
+Sobre o canal semântico (PoC medida em 2026-12-06, seção "PoC do canal vetorial"): decidiu-se não construí-lo agora, e a decisão D3 da ADR-0001 continua valendo. Se um dia a medição o justificar, as regras são: modelo de
 embedding local de preferência (nenhum texto sai da máquina); cada vetor guarda o modelo e a dimensão; trocar o modelo
 reconstrói os vetores em segundo plano enquanto o lexical responde. Assim o critério "trocar de modelo sem perder
 inteligência" continua verdadeiro com ou sem vetor.
@@ -569,7 +569,7 @@ Uma etapa por PR, cada uma com medição antes e depois. A ordem só muda com de
 | **PB-5** Engenharia de contexto | Orçamento pelo destino; estratégia por tipo de pergunta; registro do contexto entregue; cache por versão; o fluxo de engenharia recebendo o pacote do `ContextEngine` em vez de buscar por conta própria; teste de troca de provedor | `ContextEngine`, `PromptSignals`, auditoria, Model Hub | Mesmo recall com menos tokens no dataset; registro responde quais fontes entraram em cada pacote; dois provedores, mesmo pacote | PB-3 e PB-4 para os canais novos |
 | **PB-6** Ciclo de vida e contribuição | Envelope da seção 4.3; estados; substituição; duplicado e conflito; proposta de candidato pelas funcionalidades e por MCP; tela de revisão | `IDecisionStore`, detector de segredos, tela Conhecimento | Candidato nunca aparece em contexto; superado não responde como atual; texto hostil numa proposta não vira instrução; âncora removida gera aviso | DD-PB-2, DD-PB-5 |
 | **PB-7** Biblioteca compartilhada | Promoção com conferência; `@shared/` filtrado por stack; consumo ligado por projeto; auditoria; despromoção | Caminho de `@reference/` | Padrão promovido aparece só em projeto da mesma stack que ligou o consumo; a conferência barra segredo, nome do projeto e bloco de código; despromover remove de todos | PB-6; DD-PB-3 |
-| **PB-8** Canal semântico | PoC com vetor local contra a linha de base lexical | `sqlite-vec` já empacotado | Só entra com ganho medido em dataset de 30 perguntas ou mais, em dois ou três projetos | D3; dataset (montado em 2026-12-05: 42 perguntas, um projeto sintético e o Spock; falta um projeto real); revisão de licença do modelo. PoC de medição feita em 2026-12-06 (ver "PoC do canal vetorial"): o modelo é MIT e o `sqlite-vec` não foi usado. O canal de menção, só lexical, foi entregue no mesmo dia (#493); o vetor segue como PoC, sem integração |
+| **PB-8** Canal semântico | PoC com vetor local contra a linha de base lexical | `sqlite-vec` já empacotado | Só entra com ganho medido em dataset de 30 perguntas ou mais, em dois ou três projetos | D3; dataset (montado em 2026-12-05: 42 perguntas, um projeto sintético e o Spock; falta um projeto real); revisão de licença do modelo. PoC de medição feita em 2026-12-06 (ver "PoC do canal vetorial"): o modelo é MIT e o `sqlite-vec` não foi usado. O canal de menção, só lexical, foi entregue no mesmo dia (#493). **Decisão de 2026-12-06: o vetor não será construído agora** (ganho pequeno, sem separar do acaso depois do canal de menção, e custo de cerca de 130 MiB de dependências, 113 MiB de modelo e 2 GB de memória); fica como PoC, sem integração, e só reabre com ganho medido sobre o lexical de então |
 
 PB-1 e PB-2 não dependem de decisão e valem sozinhas. PB-3 e PB-4 são independentes entre si.
 
@@ -1228,9 +1228,17 @@ com `mention=False` nem com `path_prefixes`. Medido com o código final, só lex
 0,603, hit@5 de 0,786 para 0,833; no projeto real, Recall@5 de 0,267 para 0,367 e hit@5 de 0,35 para 0,45. Sem mudança de esquema, de
 instalador nem de contrato com o motor .NET. Continua não medido o canal junto com o vetor.
 
-**O que falta para decidir.** A decisão é do dono e hoje tem os três corpora. Ficaram de fora de propósito, e não foram medidos: o
-peso do RRF, o texto embutido (só o corpo; `--passage path` embute o caminho junto), a expansão da pergunta para o vetor e o fp32 no
-projeto real. E o custo abaixo é uma decisão do dono, não uma medida.
+**Decisão (registrada em 2026-12-06): o canal vetorial não será construído agora.** Depois do canal de menção, o vetor soma pouco
+(Recall@5 de 0,130 para 0,078 nas 62 perguntas, 7 resgates e 2 perdas, p = 0,18, sem separar do acaso) e não ajuda onde o Brain mais
+guarda conhecimento: convenção e decisão (o vetor acha 0 de 5 e 0 de 2). O custo, ao contrário, é certo: dependências de 28,4 para
+cerca de 130 MiB contra o teto de 30, modelo de 113 MiB, de 23 a 34 minutos para embutir um projeto grande, pico de cerca de 2 GB e
++20 a +70 % no índice. Hoje isso seria volume sem ganho que o justifique. O produto segue com o lexical (texto, símbolo, relação e
+canal de menção) e o glossário pt-en. Nada daqui entra em `requirements.lock`, no instalador, no motor nem no `SCHEMA_VERSION`.
+A PoC fica como está (executor, dataset e especificação) para quem quiser reabrir; a regra para reabrir é a mesma da D3: ganho
+medido sobre o lexical que o produto tem naquele momento.
+
+**O que ficou de fora da medição, de propósito.** O peso do RRF, o texto embutido (só o corpo; `--passage path` embute o caminho
+junto), a expansão da pergunta para o vetor e o fp32 no projeto real. O custo abaixo é a medida que sustenta a decisão acima.
 
 **Custo de produto, sem integrar** (mesma máquina, 2026-12-06). Tamanhos em MiB (1.048.576 bytes), como o teto do empacotamento:
 
