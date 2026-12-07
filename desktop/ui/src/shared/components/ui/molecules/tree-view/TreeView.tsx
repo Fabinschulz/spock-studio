@@ -164,7 +164,9 @@ export function TreeView({ label, nodes }: TreeViewProps) {
     const { node, domId, level } = item;
     const open = isOpen(node);
     const expandable = canOpen(node);
-    const describedBy = node.detail || node.srDetail ? `${domId}-detail` : undefined;
+    // WCAG 2.5.3: o nome tem de conter o texto que se vê, senão quem dita "clicar em loja PostgreSQL" não acerta o item.
+    const labelledBy = node.detail ? `${domId}-label ${domId}-detail` : `${domId}-label`;
+    const describedBy = node.srDetail ? `${domId}-sr` : undefined;
     return (
       // O foco e o teclado ficam no item, como o padrão ARIA pede; o clique do ponteiro usa o mesmo caminho.
       <li
@@ -173,7 +175,7 @@ export function TreeView({ label, nodes }: TreeViewProps) {
         role="treeitem"
         className={styles.item}
         tabIndex={node.id === stop ? 0 : -1}
-        aria-labelledby={`${domId}-label`}
+        aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         aria-level={level}
         aria-setsize={item.size}
@@ -208,10 +210,14 @@ export function TreeView({ label, nodes }: TreeViewProps) {
           <span id={`${domId}-label`} className={styles.label} data-mono={node.mono ? 'true' : undefined}>
             {node.label}
           </span>
-          {node.detail || node.srDetail ? (
+          {node.detail ? (
             <span id={`${domId}-detail`} className={styles.detail}>
               {node.detail}
-              {node.srDetail ? <span className="visually-hidden">{node.srDetail}</span> : null}
+            </span>
+          ) : null}
+          {node.srDetail ? (
+            <span id={`${domId}-sr`} className="visually-hidden">
+              {node.srDetail}
             </span>
           ) : null}
         </div>
