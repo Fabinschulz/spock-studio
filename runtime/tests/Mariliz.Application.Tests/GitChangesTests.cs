@@ -118,16 +118,32 @@ public sealed class GitChangesTests : IDisposable
 
     private static JsonNode FileNamed(JsonNode list, string path) => list.AsArray().First(node => node!["path"]!.GetValue<string>() == path)!;
 
-    private static string Folder(TempProject project) =>
-        string.Join('\n', Directory.EnumerateFiles(project.Root, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
-            .Select(file => Path.GetRelativePath(project.Root, file) + "=" + Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)))));
+    private static string Folder(TempProject project) => Fingerprint(project.Root);
 
     // Tudo dentro de .git, inclusive o índice: se o git o atualizar por causa da leitura, o resultado muda.
-    private static string GitDirectory(TempProject project)
+    private static string GitDirectory(TempProject project) => Fingerprint(Path.Combine(project.Root, ".git"));
+
+    // O git dispara `maintenance run --auto` em segundo plano depois dos comandos que gravam, e ele cria `objects/maintenance.lock` por
+    // alguns instantes. Uma trava existe só enquanto o trabalho dura, então não é estado e não entra na impressão; e um arquivo que
+    // some entre listar e ler também não. Sem isso o teste falha de vez em quando sem que a ferramenta tenha escrito nada.
+    private static string Fingerprint(string root) =>
+        string.Join('\n', Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+            .Where(file => !file.EndsWith(".lock", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal)
+            .Select(file => (Path: Path.GetRelativePath(root, file), Hash: TryHash(file)))
+            .Where(entry => entry.Hash is not null)
+            .Select(entry => entry.Path + "=" + entry.Hash));
+
+    private static string? TryHash(string file)
     {
-        var git = Path.Combine(project.Root, ".git");
-        return string.Join('\n', Directory.EnumerateFiles(git, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
-            .Select(file => Path.GetRelativePath(git, file) + "=" + Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)))));
+        try
+        {
+            return Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)));
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return null;
+        }
     }
 
     // Pasta sem git e repositório sem commit
