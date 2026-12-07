@@ -21,4 +21,5 @@ continuam no histórico do git.
 | [distribuicao.md](distribuicao.md) | O que cada sistema exige para distribuir | — |
 | [transparencia-de-dados.md](transparencia-de-dados.md) | O que o aplicativo envia ao fornecedor e o que nunca sai do computador, para quem contrata | A ADR-0012 e a tela de Diagnóstico |
 | [validacao-real.md](validacao-real.md) | O que falta provar com dados reais e como provar | Testes ao vivo |
+| [apresentacao/](apresentacao/README.md) | Deck de 15 slides para apresentar o Spock a quem decide, com roteiro e notas do apresentador | — |
 | [acessibilidade/](acessibilidade/AUDITORIA.md) | Auditoria de acessibilidade do aplicativo, com os achados abertos, e o roteiro de conferência com leitor de tela | [scripts/a11y-cdp](../scripts/a11y-cdp/README.md) |
