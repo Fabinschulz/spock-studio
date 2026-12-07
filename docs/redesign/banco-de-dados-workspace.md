@@ -302,13 +302,26 @@ uma passada com o NVDA**; a pendência da seção 10 continua, mas agora só pel
 
 O tema claro não se aplica: o app é só escuro.
 
-### O app Tauri em si
+### O app Tauri em si e Postgres e MySQL reais
 
-**Não conferido.** O host (`pick_project_folder`, `open_recent_project`, o diálogo nativo de pasta) só pode ser exercitado
-com o app Tauri aberto, e outra sessão já mantinha uma instância dele (a porta 1420 do Vite, a 9333 do CDP e o bloqueio de
-instância única, de um worktree que não é este). Em vez de derrubar o trabalho dela, o Banco foi exercitado por uma ponte HTTP
-que fala o mesmo protocolo do motor, com a camada do Tauri simulada. O que fica de fora dessa prova é só o que mora no host:
-o diálogo nativo e a lista de recentes. Rodar `tauri dev` daqui quando a outra instância fechar.
+Em 2026-12-07, com a porta da outra sessão livre, o Banco foi exercitado no **app Tauri de verdade** (`tauri dev`, motor
+publicado, WebView2 dirigido pelo CDP) contra um PostgreSQL 17 e um MySQL 8.4 em contêineres locais, com tabelas `clientes`,
+`pedidos` e `itens` ligadas por chave estrangeira. Os contêineres, as imagens e a pasta de dados foram apagados no fim.
+
+- **Cadastro e cofre:** o formulário gravou a conexão e a senha foi para o cofre; a árvore listou as 3 tabelas de cada banco.
+- **Consulta:** 25 linhas em cada um; uma junção com `GROUP BY` no Postgres; um erro de sintaxe voltou como "Erro do banco:
+  <texto do MySQL>" e um `DELETE` foi recusado ("Só consultas de leitura"), com a tabela intacta (25 linhas conferidas no banco).
+- **Estrutura:** colunas, tipos, chave primária e índices (`clientes_pkey`, `PRIMARY`, `email` único) dos dois. O Postgres
+  mostrou "linhas desconhecidas" nas tabelas que nunca rodaram `ANALYZE`, que é o que o catálogo sabe; o MySQL, `~25 linhas`.
+- **Diagrama:** "3 tabelas e 2 relações" nos dois, 3 caixas e 2 curvas.
+- **Plano:** "Ver plano" devolveu o `EXPLAIN` do MySQL (tabela) e do Postgres (árvore de texto), sem executar a consulta.
+- **"Testar conexão"** no Postgres só confere o endereço (a própria tela avisa que a senha só é conferida quando a IDE
+  conecta); a senha foi provada pela consulta.
+- **Host:** o diálogo nativo "Selecionar pasta do projeto" devolveu `null` ao cancelar e, ao escolher uma pasta, o projeto
+  autorizado com o id da cópia e o id do recente; `list_recent_projects` e `open_recent_project` funcionaram, e um id
+  inexistente devolveu erro. O arquivo de recentes do usuário foi restaurado byte a byte ao fim (hash conferido).
+
+O que continua sem prova: MariaDB (mesmo driver do MySQL, não exercitado), SSL ligado e usuário sem permissão de leitura.
 
 ### Capturas
 
@@ -321,8 +334,8 @@ usado na conferência.
 ## 10. Pendências e próximos passos
 
 1. ~~Editor SQL com realce e autocompletar~~: entregue (seção 4), com SBOM e licenças regenerados.
-2. **Validar com servidores reais** de Postgres e MySQL/MariaDB (o SQL Server foi validado em 2026-12-06; pendência já
-   registrada no roadmap).
+2. ~~Validar com servidores reais~~: SQL Server (2026-12-06), PostgreSQL e MySQL (2026-12-07, no app Tauri). Falta MariaDB,
+   SSL ligado e usuário sem permissão de leitura.
 3. **Passada com o NVDA** no painel lateral e nas abas: a revisão por árvore de acessibilidade e axe foi feita (seção 9.1), mas
    não substitui a fala real. Ouvir como o NVDA lê os itens da árvore, agora com o apoio no nome.
 4. **Os outros módulos** no mesmo padrão, na ordem de ganho: Conhecimento, Regras e assistentes, Arquitetura, Gestão. Cada um
