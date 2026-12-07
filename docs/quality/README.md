@@ -3,7 +3,7 @@
 > Primeira entrega, de 2026-11-27 (revisão nativa das alterações locais e de uma branch), e a jornada de decisão de 2026-11-28 (modelo, critérios, verificações do projeto, decisões da pessoa e pedido de correção). O que é futuro está no
 > [ROADMAP](../ROADMAP.md), seção 8 (Q0 a Q7), sem backlog paralelo. A decisão de arquitetura está na
 > [ADR-0011](../architecture/adr/0011-engineering-quality-intelligence.md).
-> O desenho (adiado) de como julgar se o trabalho dos agentes seguiu o Harness está em [CONFORMIDADE_DO_HARNESS.md](CONFORMIDADE_DO_HARNESS.md).
+> O desenho (decidido, implementação adiada) de como julgar se o trabalho dos agentes seguiu o Harness está em [CONFORMIDADE_DO_HARNESS.md](CONFORMIDADE_DO_HARNESS.md).
 
 ## 1. O que é, e o que não é
 

@@ -1,9 +1,9 @@
 # Conformidade do trabalho dos agentes com o Harness
 
-> **Estado: desenho, nada implementado, adiado.** Escrito em 2026-12-06 para voltar a este assunto em outro momento. Nenhum
-> código, contrato, dataset ou teste mudou. Os três caminhos abaixo são propostas, não decisões do dono; as perguntas da seção 6
-> continuam abertas. O lugar no plano é a "medição de conformidade" da Q4 ([ROADMAP](../ROADMAP.md), seção 8) e, para os
-> caminhos 2 e 3, as etapas 4 e 5 do Universal Boot (seção 7).
+> **Estado: desenho decidido pelo dono em 2026-12-07, nada implementado.** Escrito em 2026-12-06. Nenhum código, contrato,
+> dataset ou teste mudou. O dono respondeu as perguntas da seção 6 (as respostas estão lá): o caminho 1 é o primeiro passo e
+> o caminho 2 só ganha uma verificação dos hooks (seção 4). O lugar no plano é a "medição de conformidade" da Q4
+> ([ROADMAP](../ROADMAP.md), seção 8) e, para os caminhos 2 e 3, as etapas 4 e 5 do Universal Boot (seção 7).
 
 ## 1. A pergunta
 
@@ -91,16 +91,49 @@ Uma entrega só vale com número, como as demais evals do repositório.
 - **Sem modelo real, o que se mede é o resto:** a extração da rubrica (determinística, testável com dublê) e a conferência
   mecânica da citação. A qualidade do julgamento do modelo só se mede com chave real, e isso é uma rodada à parte, como as demais.
 
-## 6. Perguntas para o dono
+## 6. Decisões do dono (2026-12-07)
 
-1. **Aceitar o caminho 1 como primeiro passo?** Ele só reaproveita a revisão por modelo e a Q4.
-2. **Mandar o texto das regras do Harness ao fornecedor** junto com o diff, na revisão por modelo, é aceitável? Hoje vai só o diff e
-   o entorno das linhas alteradas.
-3. **Conformidade mede o Harness ou o agente?** Se uma regra do Harness for ruim e o agente a seguir, o resultado é "conforme". O
-   desenho mede aderência, não qualidade da regra.
-4. **O caminho 2 interessa?** Se sim, a primeira tarefa é verificar o que o hook de cada IDE entrega, antes de qualquer decisão.
-5. **Onde a nota aparece:** no relatório da revisão (junto aos juízes), numa dimensão própria "Conformidade com o Harness", ou nas
-   duas?
+1. **Caminho 1 como primeiro passo: aceito.** Só reaproveita a revisão por modelo e a Q4.
+2. **Mandar o texto das regras e skills do Harness ao fornecedor junto com o diff: aceito, só na revisão por modelo.** Hoje vai só
+   o diff e o entorno das linhas alteradas. Ao implementar, o texto das regras entra em `transparencia-de-dados.md` e a revisão
+   simples (a do Boot e do MCP) continua sem modelo e sem enviar nada.
+3. **O que a conformidade mede:** aderência da alteração às regras, não a qualidade da regra nem o entendimento do pedido pelo
+   agente. Se uma regra do Harness for ruim e o agente a seguir, o resultado é "conforme". Isso fica dito na tela e no relatório.
+4. **Caminho 2: só verificar os hooks, depois decidir.** Nada é construído e nenhum texto de conversa sai do computador. O
+   resultado da verificação está na seção 6.1.
+5. **Onde a nota aparece: no relatório da revisão**, junto aos juízes. Sem tela nova e sem dimensão própria por enquanto.
+
+### 6.1 Verificação dos hooks das IDEs
+
+Consultado em 2026-12-07, só leitura da documentação; nada foi construído. A pergunta: o hook de fim de tarefa entrega o **texto
+final** do agente ao script, ou só metadados?
+
+| IDE | Evento | Entrega o texto final? | Situação da fonte |
+| --- | --- | --- | --- |
+| Claude Code | `Stop` (e `SubagentStop`) | Sim, no campo `last_assistant_message` do JSON no stdin | Confirmado na documentação oficial. A própria doc manda usar esse campo e não o transcript, que é escrito de forma assíncrona e pode atrasar |
+| Codex | `Stop` (hooks) e `notify` com `agent-turn-complete` | Sim: `last_assistant_message` no `Stop` (pode vir `null`) e `last-assistant-message` no `notify` | Confirmado na documentação oficial. A versão mínima do `Stop` não está na doc |
+| Cursor | `afterAgentResponse` | Sim, no campo `text`, mas só na IDE | Não confirmado: a página de hooks do Cursor redirecionava para outro domínio e não foi possível provar que é a doc atual. O `stop` do Cursor entrega só `status` e `transcript_path`, sem o texto |
+
+Ressalvas que valem para qualquer desenho:
+
+- **Claude Code, subagentes:** se o subagente entrega pela ferramenta `SubagentHandback`, o `SubagentStop` traz só o texto de
+  fechamento, não o relatório.
+- **Cursor:** relatos em fórum, não em documentação, dizem que `afterAgentResponse` não dispara no CLI nem em agentes na nuvem, e
+  que o `stop` pode disparar antes de as últimas linhas do transcript chegarem ao disco.
+- **Formato do transcript:** nenhuma das três tem o esquema do arquivo documentado como contrato; por isso o desenho não deve
+  depender dele.
+
+**Conclusão para a decisão do caminho 2:** o texto final chega por hook no Claude Code e no Codex, e no Cursor só pela IDE e
+com a fonte ainda por confirmar. O caminho é tecnicamente possível, mas continua dependendo da decisão de transparência de
+dados (a conversa passa a chegar ao Spock e dele ao fornecedor). A decisão segue adiada; antes de qualquer desenho, abrir a
+documentação do Cursor no navegador e confirmar o `afterAgentResponse`.
+
+### 6.2 O que sai daqui para a implementação do caminho 1
+
+Quando voltar a este assunto, a ordem é: extração da rubrica dos arquivos do Harness que a pessoa não modificou mais as regras
+`QR-*` (determinística, testável com dublê); a pergunta de conformidade no contrato da revisão por modelo, com o mesmo descarte
+de achado que não cita o diff; a linha no relatório; o dataset e o gate da seção 5; e o texto em `transparencia-de-dados.md`.
+Falta só a rodada com chave real para medir a qualidade do julgamento (H0-7).
 
 ## 7. O que não fazer
 
