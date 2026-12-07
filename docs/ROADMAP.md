@@ -157,10 +157,10 @@ limite de gasto, ou uma pessoa na frente da tela:
   estatísticas, o esquema volta sem elas); "Ver plano" chama `database.explain`, que roda `EXPLAIN` sem `ANALYZE` e
   portanto não executa a consulta; as consultas salvas ficam por projeto, no `localStorage` deste computador; o diagrama
   ganhou o mapa em SVG com uma curva por chave estrangeira, ao lado dos cartões.
-  Falta: o plano para SQL Server (a mensagem já diz que não há), conferir MariaDB, SSL ligado e um usuário sem permissão de
-  leitura (SQLite, SQL Server, PostgreSQL e MySQL foram exercitados de verdade: o SQL Server em 2026-12-06 com o driver
-  `Microsoft.Data.SqlClient` 6.1.8; PostgreSQL 17 e MySQL 8.4 em 2026-12-07 no app Tauri, com consulta, estrutura, índices,
-  diagrama e plano), levar as consultas salvas para a pasta de dados se um dia precisarem
+  Falta: o plano para SQL Server (a mensagem já diz que não há) e o SSL contra certificado não confiável (SQLite, SQL Server,
+  PostgreSQL, MySQL e MariaDB foram exercitados de verdade: o SQL Server em 2026-12-06 com o driver
+  `Microsoft.Data.SqlClient` 6.1.8; PostgreSQL 17, MySQL 8.4 e MariaDB 11 em 2026-12-07 no app Tauri, com consulta, estrutura,
+  índices, diagrama, plano, SSL e usuário sem leitura), levar as consultas salvas para a pasta de dados se um dia precisarem
   acompanhar a pessoa entre máquinas, e posicionar o mapa à mão para esquemas grandes.
   Redesign em área de trabalho (2026-12-05, [banco-de-dados-workspace.md](redesign/banco-de-dados-workspace.md)): lista de
   conexões e tabelas ao lado, abas Consulta, Estrutura e Diagrama, cadastro em painel lateral com validação por campo,

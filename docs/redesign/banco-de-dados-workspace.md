@@ -321,7 +321,17 @@ publicado, WebView2 dirigido pelo CDP) contra um PostgreSQL 17 e um MySQL 8.4 em
   autorizado com o id da cópia e o id do recente; `list_recent_projects` e `open_recent_project` funcionaram, e um id
   inexistente devolveu erro. O arquivo de recentes do usuário foi restaurado byte a byte ao fim (hash conferido).
 
-O que continua sem prova: MariaDB (mesmo driver do MySQL, não exercitado), SSL ligado e usuário sem permissão de leitura.
+Na mesma noite, contra MariaDB 11, MySQL 8.4 e Postgres, também no app:
+
+- **MariaDB:** cadastro, árvore com as 2 tabelas e consulta (3 linhas), como no MySQL.
+- **SSL ligado:** o MySQL 8.4 (que gera certificado próprio) conectou com "Exigir conexão segura" marcado e consultou normalmente.
+  No Postgres sem SSL no servidor, a conexão com SSL falhou com "Erro do banco: SSL connection requested. No SSL enabled
+  connection from this host is configured." e o botão "Tentar de novo", sem derrubar a tela.
+- **Usuário sem permissão de leitura** (existe, mas sem acesso ao banco `loja`), no MySQL e no MariaDB: a árvore fica sem tabelas
+  e a Estrutura mostra "Erro do banco: Access denied for user 'semleitura'@'%' to database 'loja'" com "Tentar de novo".
+
+Não coberto: SSL contra um certificado em que o cliente não confia (só o autoassinado do MySQL foi visto) e SSL no Postgres
+contra um servidor que o aceite.
 
 ### Capturas
 
@@ -334,8 +344,8 @@ usado na conferência.
 ## 10. Pendências e próximos passos
 
 1. ~~Editor SQL com realce e autocompletar~~: entregue (seção 4), com SBOM e licenças regenerados.
-2. ~~Validar com servidores reais~~: SQL Server (2026-12-06), PostgreSQL e MySQL (2026-12-07, no app Tauri). Falta MariaDB,
-   SSL ligado e usuário sem permissão de leitura.
+2. ~~Validar com servidores reais~~: SQL Server (2026-12-06), PostgreSQL, MySQL, MariaDB, SSL e usuário sem leitura (2026-12-07, no
+   app Tauri).
 3. **Passada com o NVDA** no painel lateral e nas abas: a revisão por árvore de acessibilidade e axe foi feita (seção 9.1), mas
    não substitui a fala real. Ouvir como o NVDA lê os itens da árvore, agora com o apoio no nome.
 4. **Os outros módulos** no mesmo padrão, na ordem de ganho: Conhecimento, Regras e assistentes, Arquitetura, Gestão. Cada um
