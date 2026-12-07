@@ -1,15 +1,34 @@
-# Spock Studio
+<p align="center">
+  <img src="desktop/ui/public/favicon.svg" alt="Spock Studio" width="96" height="96">
+</p>
 
-> **A IA que a sua equipe já usa, agora com memória, regras e confiança.**
+<h1 align="center">Spock Studio</h1>
 
-SPOCK vem de *System of Programming, Organization, Code and Knowledge*.
+<p align="center">
+  <strong>A IA que a sua equipe já usa, agora com memória, regras e confiança.</strong><br>
+  Funciona com Claude Code, Cursor e Codex, e com modelos da OpenAI, Anthropic e Google. Roda no seu computador.
+</p>
+
+<p align="center"><em>A IA propõe. O motor decide. A pessoa aprova.</em></p>
+
+---
 
 A IA já escreve código. O difícil é fazê-la trabalhar do jeito do **seu** projeto, sem inventar e sem perder o controle.
 
-O **Spock Studio** é o aplicativo que resolve isso. Ele aprende o seu projeto e entrega o contexto certo ao Claude Code, ao
-Cursor, ao Codex ou ao agente que você usar, e cuida para que nada seja gravado sem plano, aprovação e volta.
+O **Spock Studio** é o aplicativo que resolve isso. Ele aprende o seu projeto, entrega o contexto certo ao agente que você
+já usa e cuida para que nada seja gravado sem plano, aprovação e volta.
 
-**A IA propõe. O motor decide. A pessoa aprova.**
+SPOCK vem de *System of Programming, Organization, Code and Knowledge*.
+
+## Antes e depois
+
+| Sem o Spock | Com o Spock |
+| --- | --- |
+| Cada pessoa configura a IA do seu jeito | Regras, skills e agentes iguais para o time, por stack, com versão |
+| O agente adivinha como o projeto funciona | O agente recebe o contexto certo, com origem e frescor |
+| O código da IA vai para o PR sem critério | Juízes conferem cada achado no diff antes de alguém aprovar |
+| Mudança grande é um salto no escuro | Todo plano tem diff, aprovação e botão de desfazer |
+| Mais uma ferramenta que quer ler o seu código | Tudo no seu computador, sem servidor nem login do fornecedor |
 
 ## O que o Spock faz por você
 
@@ -32,6 +51,12 @@ O Spock roda no seu computador. Não há servidor nem login do fornecedor, e có
 saem dele. As chaves ficam no cofre do sistema. Você escolhe o modelo (OpenAI, Anthropic ou Google) e como chamá-lo: chave de
 API, Claude Code CLI com a sua assinatura, ou o próprio agente da sua sessão ([Modos de modelo](docs/modos-de-modelo/DESENHO.md)).
 Tudo o que sai e o que nunca sai está em [Transparência de dados](docs/transparencia-de-dados.md).
+
+## Como funciona, em três passos
+
+1. **Conecte o projeto.** O Spock lê o código e a documentação e monta o conhecimento do projeto, tudo localmente.
+2. **Trabalhe na sua IDE.** O agente consulta o Spock por MCP e já chega sabendo as regras e o contexto do projeto.
+3. **Revise e aprove.** O Spock confere o que a IA entregou e só grava o que você aprovar, sempre com volta.
 
 ## Comece por aqui
 
