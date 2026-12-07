@@ -1,6 +1,8 @@
 # PB-8: especificação do canal vetorial baixado sob demanda
 
-Estado: **especificação, nada implementado, condicionada**. Escrita em 2026-12-06 depois da PoC de medição
+Estado: **especificação guardada, nada implementado: decidido em 2026-12-06 não construir o canal vetorial agora** (ganho pequeno
+depois do canal de menção e custo que não se paga; ver [README, "Decisão"](README.md)). O que segue descreve o caminho caso a decisão
+seja reaberta com ganho medido. Escrita em 2026-12-06 depois da PoC de medição
 ([README, "PoC do canal vetorial"](README.md)). O dono escolheu "baixar sob demanda" como o caminho a preparar entre as opções de
 custo (subir o teto, baixar sob demanda, computar no motor .NET, não valer). Isso prepara o caminho; não decide construí-lo.
 
