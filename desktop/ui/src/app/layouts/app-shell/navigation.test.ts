@@ -25,7 +25,8 @@ describe('áreas · a que área uma tela pertence', () => {
     [paths.configure, 'project'],
     [paths.projectKnowledge, 'project'],
     [paths.security, 'project'],
-    [paths.quality, 'project'],
+    [paths.quality, 'quality'],
+    [paths.qualityAssessments, 'quality'],
     [paths.infrastructure, 'project'],
     [paths.agents, 'connections'],
     [paths.agentsIde, 'connections'],
@@ -62,11 +63,20 @@ describe('áreas · a que área uma tela pertence', () => {
     for (const area of AREAS) expect(areaOf(area.to)?.id).toBe(area.id);
   });
 
-  it('a barra tem Início, Projeto, Trabalho, Gestão e Conexões, com Configurações no pé', () => {
-    expect(AREAS.map((area) => area.id)).toEqual(['home', 'project', 'work', 'management', 'connections', 'settings']);
+  it('a barra tem Início, Projeto, Qualidade, Trabalho, Gestão e Conexões, com Configurações no pé', () => {
+    expect(AREAS.map((area) => area.id)).toEqual([
+      'home',
+      'project',
+      'quality',
+      'work',
+      'management',
+      'connections',
+      'settings'
+    ]);
     expect(AREAS.map((area) => area.label)).toEqual([
       'Início',
       'Projeto',
+      'Qualidade',
       'Trabalho',
       'Gestão',
       'Conexões',
@@ -74,8 +84,8 @@ describe('áreas · a que área uma tela pertence', () => {
     ]);
   });
 
-  it('só Projeto é do projeto aberto: as demais áreas valem para o computador inteiro', () => {
-    expect(AREAS.filter((area) => area.projectScoped).map((area) => area.id)).toEqual(['project']);
+  it('só Projeto e Qualidade são do projeto aberto: as demais áreas valem para o computador inteiro', () => {
+    expect(AREAS.filter((area) => area.projectScoped).map((area) => area.id)).toEqual(['project', 'quality']);
   });
 
   it('a Gestão abre no Portfólio, que funciona sem projeto aberto', () => {

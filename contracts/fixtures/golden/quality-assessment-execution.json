@@ -1,0 +1,62 @@
+{
+  "execution": {
+    "contract": "quality.execution.v1",
+    "assessmentId": "asm-000000000000",
+    "runId": "run-000000000000",
+    "planHash": "c45ff356a1545cd7f4de737d1d52a58198cac08a4db867dede40685d5b52fede",
+    "state": "finished",
+    "startedAt": "2026-11-10T12:00:00+00:00",
+    "finishedAt": "2026-11-10T12:00:00+00:00",
+    "code": null,
+    "scenarios": [
+      {
+        "scenarioId": "home",
+        "title": "Abrir o painel",
+        "state": "passed",
+        "code": null,
+        "reason": null,
+        "steps": [
+          {
+            "index": 0,
+            "kind": "open",
+            "state": "done",
+            "code": null,
+            "detail": null,
+            "durationMs": 0
+          },
+          {
+            "index": 1,
+            "kind": "wait_visible",
+            "state": "done",
+            "code": null,
+            "detail": null,
+            "durationMs": 0
+          }
+        ],
+        "evidence": [
+          {
+            "id": "home-02",
+            "kind": "snapshot",
+            "file": "evidence/home/02-snapshot.txt",
+            "sha256": "5bedeb38090988130a52152620b765c236188ab872241b90a35f36760f16a223",
+            "bytes": 96,
+            "stepIndex": 1,
+            "at": "2026-11-10T12:00:00+00:00"
+          }
+        ],
+        "notes": []
+      }
+    ],
+    "totals": {
+      "passed": 1,
+      "failed": 0,
+      "blocked": 0,
+      "inconclusive": 0,
+      "notRun": 0
+    },
+    "limitations": [
+      "O navegador é um processo do computador com perfil temporário. Não há isolamento de rede nem de sistema além da guarda de origens.",
+      "As evidências desta fase são retratos de acessibilidade em texto, com a senha de teste trocada por um marcador. Não há captura de tela nem vídeo."
+    ]
+  }
+}

@@ -13,6 +13,8 @@ export const paths = {
   agentsIde: '/agentes/ide',
   security: '/seguranca',
   quality: '/qualidade',
+  /** As avaliações do sistema em execução; a Revisão de código continua em `/qualidade`, com o endereço de sempre. */
+  qualityAssessments: '/qualidade/avaliacoes',
   idea: '/ideia',
   portfolio: '/portfolio',
   management: '/gestao',

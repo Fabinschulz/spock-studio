@@ -158,6 +158,9 @@ public sealed class ScenarioExecutor(
     }
 
     // O código que o adaptador devolve vai para o disco e para o histórico: só o formato fechado passa.
+    // Um passo que deu certo não tem código de motivo: quem lê o resultado não pode confundir "feito" com erro.
+    private static string? CodeOf(string state, string? code) => state == StepStates.Done ? null : Closed(code, ExecutionCodes.StepError);
+
     private static string Closed(string? code, string fallback) => code is not null && ClosedCode.IsMatch(code) ? code : fallback;
 
     private sealed record Launched(BrowserLaunch? Launch, NetworkDecision? Denial);
@@ -220,7 +223,7 @@ public sealed class ScenarioExecutor(
                 var (command, refusal) = Build(plan, assessment, plan.Secret is not null ? secrets.Find(assessment.Id) : null);
                 var outcome = refusal ?? await browser.ExecuteAsync(command!, budget.Token);
                 outcome = Settle(outcome, browser.TakeViolations(), notes, redact);
-                steps.Add(new StepResult(index, plan.Kind, outcome.State, Closed(outcome.Code, ExecutionCodes.StepError), outcome.Detail is { } detail ? Trim(redact(detail)) : null, timer.ElapsedMilliseconds));
+                steps.Add(new StepResult(index, plan.Kind, outcome.State, CodeOf(outcome.State, outcome.Code), outcome.Detail is { } detail ? Trim(redact(detail)) : null, timer.ElapsedMilliseconds));
 
                 // Só as expectativas deixam evidência. Um passo que usa a credencial nunca deixa: é onde a senha está na tela.
                 var observable = StepKinds.IsExpectation(plan.Kind) && (outcome.State == StepStates.Done || outcome.State == StepStates.Unmet);
@@ -236,7 +239,7 @@ public sealed class ScenarioExecutor(
             {
                 var late = Settle(new BrowserStepResult(StepStates.Done), browser.TakeViolations(), notes, redact);
                 if (late.State != StepStates.Done)
-                    steps[^1] = steps[^1] with { State = late.State, Code = Closed(late.Code, ExecutionCodes.StepError), Detail = late.Detail is { } lateDetail ? Trim(redact(lateDetail)) : null };
+                    steps[^1] = steps[^1] with { State = late.State, Code = CodeOf(late.State, late.Code), Detail = late.Detail is { } lateDetail ? Trim(redact(lateDetail)) : null };
             }
         }
         catch (OperationCanceledException) when (budget.IsCancellationRequested)

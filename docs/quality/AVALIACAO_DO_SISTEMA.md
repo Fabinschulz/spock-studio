@@ -682,6 +682,51 @@ item com a sua origem (`code` ou `observed`); um item nunca mistura as duas.
 **Falta.** Aquisição do navegador sob demanda com consentimento, medir o cruzamento contra um projeto real com gabarito (QD-11) e
 as telas da fase T4.
 
+### 8.6 Fase T4, primeira entrega: a área Qualidade e as telas da avaliação (2026-12-08)
+
+A T4 foi dividida. **Esta entrega é a interface sobre o que o motor já faz** (T1 e T3): criar a avaliação, informar as
+credenciais, ler o mapa do sistema. O plano pela sessão, a revisão e aprovação do plano, a execução e o acompanhamento são a
+próxima entrega, e por isso o critério de aceite da T4 (a pessoa revisa, edita e aprova; plano alterado depois da aprovação é
+recusado) **ainda não está atendido na tela**. O motor já recusa o plano alterado (T2a); falta a tela que o mostra.
+
+| Peça | Onde | O que faz |
+| --- | --- | --- |
+| Área Qualidade (QD-10) | `navigation.tsx` | Área própria no menu, entre Projeto e Trabalho, com Avaliações do sistema e Revisão de código. A Revisão de código saiu de Projeto e **manteve o endereço** `/qualidade` |
+| Avaliações do sistema | `features/quality-assessment/`, rota `/qualidade/avaliacoes` | Área de trabalho: as avaliações do projeto numa lista e, no centro, o formulário de uma nova ou a avaliação escolhida |
+| Nova avaliação | `new-assessment-form.tsx` | Tipo de ambiente (sem produção), endereço, outras origens e origens só de leitura (uma por linha), autorização da rede interna. O motor confere pela guarda de rede e a tela repete o motivo da recusa |
+| Resumo | `summary-panel.tsx` | Ambiente e resultado da conferência (com o indício de login dito como indício), versão do código, etapas, o que a avaliação não garante, "Conferir de novo" e apagar com confirmação |
+| Credenciais de teste | `summary-panel.tsx` | Usuário e senha vão ao motor e o campo é limpo; a tela só recebe "informadas até" e nunca os valores. Descartar é um botão |
+| Mapa do sistema | `map-panel.tsx` | "Ler o código" e "Ler a aplicação aberta"; contagens, cruzamento (as quatro listas, com o aviso de que não ver uma rota não prova que ela não funcione), itens com a origem de cada um e os limites da leitura |
+| Schema | `shared/schema/quality-assessment.ts` | Conferido contra respostas do motor de verdade (fixtures `golden`: avaliação, lista, mapa, plano aceito e recusado, execução), que o teste de contrato do motor gera |
+
+**Um defeito do motor apareceu ao gerar os fixtures e foi corrigido:** todo passo de execução saía com
+`code = "STEP_ERROR"`, inclusive os que deram certo. Quem lesse o resultado veria erro em passo feito. Agora o código só existe
+quando o passo não deu certo, e há teste que o garante.
+
+**Escolhas.**
+
+- Um formulário só, e não o fluxo em passos de `WizardSteps` que a seção 7 prevê: com o plano e a autorização fora desta
+  entrega, o fluxo teria dois passos e nenhuma razão de ser. Ele entra quando a tela do plano existir.
+- Planos, Execução e Relatório entram como abas da avaliação (seção 7), só quando houver o que mostrar.
+- Nada nesta tela executa o sistema: ler a aplicação abre páginas e segue links, sem clicar, sem digitar e sem login.
+
+**Verificação.** Testes de interface com o motor de mentira só no transporte (as respostas são os fixtures do motor): formulário
+(endereço vazio recusado antes de falar com o motor, origens uma por linha e sem repetição, recusa do motor mostrada), resumo,
+credenciais (a senha nunca aparece, os campos são limpos), conferir de novo, mapa (vazio, ler o código, ler a aplicação aberta,
+teto de páginas, sem navegador), apagar com confirmação e desistência, e checagem de acessibilidade (axe). Os testes de
+navegação cobrem a área nova e a mudança de endereço da revisão.
+
+**Limites, ditos claramente.**
+
+- **A tela não foi vista ao vivo no aplicativo.** Foi testada só pela suíte de interface. Falta uma rodada com o motor real e o
+  aplicativo aberto, que é a verificação que importa para esta entrega.
+- O menu e a ajuda foram atualizados, mas as fichas do Boot (a seção 4.1) continuam de fora: uma ficha aponta para uma tela, e
+  a tela do plano ainda não existe.
+- "Ler a aplicação aberta" precisa de um navegador instalado (T2b); sem ele a tela mostra o motivo que o motor dá.
+
+**Falta para fechar a T4.** O plano pela sessão (`prepare` e `check`, no molde da avaliação de arquitetura), a tela de revisão
+do plano (remover, acrescentar, reordenar, aprovar presa ao hash), rodar e acompanhar a execução, as fichas do Boot e o aceite.
+
 ## 9. Decisões do dono
 
 Continuam a numeração da ADR-0011 (QD-1 a QD-3). **Respondidas em 2026-12-08: o dono aprovou a recomendação de todas, de QD-4 a
