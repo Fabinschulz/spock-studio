@@ -1,0 +1,11 @@
+{
+  "accepted": false,
+  "plan": null,
+  "problems": [
+    {
+      "code": "PLAN_EMPTY",
+      "where": "scenarios",
+      "message": "O plano precisa ter ao menos um cenário."
+    }
+  ]
+}

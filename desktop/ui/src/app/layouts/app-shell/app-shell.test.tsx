@@ -107,6 +107,7 @@ describe('AppShell · áreas', () => {
     expect(links.map((link) => link.textContent)).toEqual([
       'Início',
       'Projeto',
+      'Qualidade',
       'Trabalho',
       'Gestão',
       'Conexões',
@@ -148,7 +149,6 @@ describe('AppShell · áreas', () => {
       'Banco de dados',
       'Conhecimento',
       'Segurança',
-      'Revisão de código',
       'Infraestrutura',
       'Histórico do projeto'
     ]);
@@ -217,7 +217,7 @@ describe('AppShell · áreas', () => {
 
       await act(async () => finish(project));
       expect(notice()).not.toBeInTheDocument();
-      await waitFor(() => expect(within(areaPanel('Projeto')).getAllByRole('link')).toHaveLength(9));
+      await waitFor(() => expect(within(areaPanel('Projeto')).getAllByRole('link')).toHaveLength(8));
     });
 
     it.each([
@@ -261,7 +261,6 @@ describe('AppShell · áreas', () => {
       'Banco de dados',
       'Conhecimento',
       'Segurança',
-      'Revisão de código',
       'Histórico do projeto'
     ]);
   });
@@ -280,7 +279,7 @@ describe('AppShell · áreas', () => {
     await userEvent.click(screen.getByRole('button', { name: 'escolher' }));
 
     const panel = areaPanel('Projeto');
-    await waitFor(() => expect(within(panel).getAllByRole('link')).toHaveLength(9));
+    await waitFor(() => expect(within(panel).getAllByRole('link')).toHaveLength(8));
     expect(within(panel).queryByText('Depois de abrir um projeto')).not.toBeInTheDocument();
   });
 
@@ -332,10 +331,12 @@ describe('AppShell · áreas', () => {
           'Banco de dados',
           'Conhecimento',
           'Segurança',
-          'Revisão de código',
           'Histórico do projeto'
         ]
       ],
+      // As duas telas da Qualidade precisam de uma pasta: sem projeto, a seção guardada abre porque a tela atual é uma delas.
+      ['/qualidade', 'Qualidade', ['Avaliações do sistema', 'Revisão de código']],
+      ['/qualidade/avaliacoes', 'Qualidade', ['Avaliações do sistema', 'Revisão de código']],
       ['/pedido', 'Trabalho', ['Pedidos', 'Para revisar', 'Execuções', 'Rotinas']],
       ['/para-revisar', 'Trabalho', ['Pedidos', 'Para revisar', 'Execuções', 'Rotinas']],
       // Sem projeto: o que não depende dele fica à vista, direto, sem seção de custo à parte.
@@ -561,7 +562,7 @@ describe('AppShell · ajuda', () => {
       within(help)
         .getAllByRole('term')
         .map((term) => term.textContent)
-    ).toEqual(['Início', 'Projeto', 'Trabalho', 'Gestão', 'Conexões', 'Configurações']);
+    ).toEqual(['Início', 'Projeto', 'Qualidade', 'Trabalho', 'Gestão', 'Conexões', 'Configurações']);
 
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ajuda' })).not.toBeInTheDocument());

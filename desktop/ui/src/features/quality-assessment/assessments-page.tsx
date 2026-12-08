@@ -1,0 +1,12 @@
+import { ProjectPageFrame, type SelectedProject } from '@/features/project-selection';
+import type { EngineClient } from '@/shared/api';
+
+import { AssessmentsWorkspace } from './components/assessments-workspace';
+
+export function AssessmentsPage({ client, project }: { client: EngineClient; project: SelectedProject | null }) {
+  return (
+    <ProjectPageFrame project={project} title="Avaliações do sistema">
+      {(selected) => <AssessmentsWorkspace key={selected.projectId} client={client} project={selected} />}
+    </ProjectPageFrame>
+  );
+}

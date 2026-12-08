@@ -136,6 +136,26 @@ public sealed class AssessmentSurfaceTests : IDisposable
         Assert.DoesNotContain(ProtocolMethods.QualityAssessmentMapGet, ProtocolMethods.Slow);
     }
 
+    [Fact]
+    public async Task O_protocolo_devolve_o_mapa_com_as_duas_origens_e_o_cruzamento_no_formato_do_contrato()
+    {
+        WriteApp();
+        Site(new() { ["/"] = ("/", "Início", [Base + "/pedidos", Base + "/ausente"]), ["/pedidos"] = ("/pedidos", "Pedidos", []), ["/nova"] = ("/nova", "Nova", []) });
+        var id = await NewAssessment();
+        var session = new EngineSession("test", workspace: new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(_project.DataDir)),
+            qualityAssessment: _assessments, qualityExecution: NewExecution(), qualitySurface: _surface);
+        var target = new JsonObject { ["projectId"] = _projectId, ["assessmentId"] = id };
+
+        Call(session, ProtocolMethods.QualityAssessmentMapScan, target.DeepClone().AsObject());
+        var observed = Call(session, ProtocolMethods.QualityAssessmentMapObserve, target.DeepClone().AsObject());
+
+        var map = observed["result"]!["map"]!;
+        Assert.Equal(["/", "/pedidos"], map["comparison"]!["confirmed"]!.AsArray().Select(node => node!.GetValue<string>()));
+        Assert.Contains(map["items"]!.AsArray(), item => item!["kind"]!.GetValue<string>() == SurfaceKinds.BrokenLink);
+        var text = GoldenFixtures.Normalize(observed["result"]!.AsObject(), _projectId, Path.GetFileName(_project.Root)).ToJsonString();
+        GoldenFixtures.Check("quality-assessment-map", JsonNode.Parse(System.Text.RegularExpressions.Regex.Replace(text, "asm-[0-9a-f]{12}", "asm-000000000000"))!);
+    }
+
     private AssessmentExecutionService NewExecution() => new(_assessments, _store,
         new ScenarioExecutor(new FakeBrowserDriver(), new NetworkScopeGuard(_resolver), _store, new AssessmentSecrets(_clock), _clock), new RunTracker(),
         new FileRunStore(_project.DataDir), new AssessmentSecrets(_clock), _clock, _audit);

@@ -1,0 +1,90 @@
+import type { Tone } from '@/shared/components';
+
+/** Produção não está na lista de propósito: o Spock não avalia produção nesta versão. */
+export const ENVIRONMENT_KINDS = [
+  { value: 'local', label: 'Neste computador' },
+  { value: 'development', label: 'Desenvolvimento' },
+  { value: 'staging', label: 'Homologação' },
+  { value: 'other', label: 'Outro ambiente autorizado' }
+] as const;
+
+export const DEFAULT_KIND = 'local';
+
+/** Um tipo que a tela ainda não conhece aparece como veio. */
+export function kindLabel(kind: string): string {
+  return ENVIRONMENT_KINDS.find((item) => item.value === kind)?.label ?? kind;
+}
+
+const STAGE_LABELS: Record<string, string> = {
+  environment: 'Ambiente',
+  understanding: 'Conhecer o sistema',
+  planning: 'Planejar',
+  approval: 'Aprovar o plano',
+  data: 'Dados de teste',
+  execution: 'Executar',
+  judgment: 'Julgar',
+  report: 'Relatar'
+};
+
+export const stageLabel = (name: string): string => STAGE_LABELS[name] ?? name;
+
+const STATE_LABELS: Record<string, string> = {
+  pending: 'Pendente',
+  running: 'Em execução',
+  done: 'Concluída',
+  blocked: 'Bloqueada',
+  failed: 'Falhou',
+  skipped: 'Pulada'
+};
+
+export const stageStateLabel = (state: string): string => STATE_LABELS[state] ?? state;
+
+export function stageTone(state: string): Tone {
+  if (state === 'done') return 'success';
+  if (state === 'failed' || state === 'blocked') return 'danger';
+  if (state === 'running') return 'info';
+  return 'neutral';
+}
+
+export const assessmentStateLabel = (state: string): string =>
+  state === 'open' ? 'Aberta' : state === 'cancelled' ? 'Cancelada' : state;
+
+/** O indício de autenticação que a conferência viu, dito como indício: uma aplicação pode exigir login sem nenhum dos dois. */
+export function authenticationHint(hint: string): string | null {
+  if (hint === 'login_redirect') return 'A aplicação levou para uma tela de entrada: ela provavelmente pede login.';
+  if (hint === 'challenge') return 'A aplicação respondeu pedindo autenticação: ela provavelmente pede login.';
+  return null;
+}
+
+const SOURCE_LABELS: Record<string, string> = {
+  repository: 'Repositório git',
+  'not-repository': 'A pasta não é um repositório git',
+  'git-unavailable': 'O git não respondeu'
+};
+
+export const sourceLabel = (state: string): string => SOURCE_LABELS[state] ?? state;
+
+const ITEM_KIND_LABELS: Record<string, string> = {
+  page: 'Tela',
+  redirect: 'Redirecionamento',
+  layout: 'Layout',
+  endpoint: 'Endpoint',
+  broken_link: 'Link que não abre'
+};
+
+export const itemKindLabel = (kind: string): string => ITEM_KIND_LABELS[kind] ?? kind;
+
+export const originLabel = (origin: string): string =>
+  origin === 'code' ? 'Código' : origin === 'observed' ? 'Aplicação aberta' : origin;
+
+/** Uma origem por linha: linhas vazias e repetidas saem. */
+export function splitLines(text: string): string[] {
+  return [
+    ...new Set(
+      text
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0)
+    )
+  ];
+}
