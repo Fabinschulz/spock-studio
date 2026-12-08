@@ -293,7 +293,8 @@ public sealed class ScenarioExecutor(
         }
         if (undeclared is not null)
             return new BrowserStepResult(StepStates.Unmet, ExecutionCodes.UndeclaredWrite, $"{undeclared.Method} para {undeclared.Origin} não foi declarado pelo cenário.");
-        if (blocking is not null && outcome.State == StepStates.Done)
+        // Navegação barrada derruba o passo com erro genérico: o que a explica é a requisição que o motor barrou.
+        if (blocking is not null && (outcome.State == StepStates.Done || outcome is { State: StepStates.Blocked, Code: ExecutionCodes.StepError }))
             return new BrowserStepResult(StepStates.Blocked, Closed(blocking.Code, ExecutionCodes.StepError), $"{blocking.ResourceType} para {blocking.Origin} barrado.");
         return outcome;
     }

@@ -1,0 +1,140 @@
+using System.Net;
+using System.Text.Json.Nodes;
+using Mariliz.Application.Execution;
+using Mariliz.Application.Network;
+using Mariliz.Application.Ports;
+using Mariliz.Application.Quality.Assessment;
+using Mariliz.Application.Quality.Git;
+using Mariliz.Application.Tests.Support;
+using Mariliz.Application.Workspace;
+using Mariliz.Infrastructure;
+
+namespace Mariliz.Application.Tests;
+
+// O aceite da T2: um plano escrito à mão roda num navegador de verdade contra a aplicação de exemplo, com cenário aprovado,
+// reprovado e bloqueado, e a senha não aparece em nenhum arquivo. Precisa do executável Mariliz.Browser (construído junto com os
+// testes) e do Edge ou do Chrome instalado; sem eles o teste é pulado, e dizendo por quê.
+public sealed class AssessmentRealBrowserTests : IDisposable
+{
+    private const string Email = "ana.teste@exemplo.test";
+    private const string Password = "Zx9-senha/secreta&de teste";
+
+    private const string Plan = """
+        { "contract": "quality.plan.v1", "scenarios": [
+          { "id": "login", "title": "Entrar com a credencial de teste", "writes": [ { "method": "POST", "path": "/login" } ], "steps": [
+              { "kind": "open", "path": "/" },
+              { "kind": "fill", "target": { "by": "label", "value": "E-mail" }, "secret": "username" },
+              { "kind": "fill", "target": { "by": "label", "value": "Senha" }, "secret": "password" },
+              { "kind": "click", "target": { "by": "role", "role": "button", "value": "Entrar" } },
+              { "kind": "wait_url", "path": "/painel" },
+              { "kind": "wait_text", "text": "Bem-vinda" } ] },
+          { "id": "pedidos", "title": "Ver a lista de pedidos", "steps": [
+              { "kind": "open", "path": "/pedidos" },
+              { "kind": "wait_visible", "target": { "by": "role", "role": "heading", "value": "Pedidos" } },
+              { "kind": "wait_response", "path": "/api/pedidos", "status": 200 },
+              { "kind": "wait_text", "text": "Pedido 2" },
+              { "kind": "console_clean" } ] },
+          { "id": "quebrada", "title": "Tela que nao mostra o prometido", "steps": [
+              { "kind": "open", "path": "/quebrada" },
+              { "kind": "wait_text", "text": "Bem-vinda" } ] },
+          { "id": "ambigua", "title": "Botao repetido", "steps": [
+              { "kind": "open", "path": "/ambigua" },
+              { "kind": "click", "target": { "by": "role", "role": "button", "value": "Salvar" } },
+              { "kind": "wait_text", "text": "Salvo" } ] },
+          { "id": "escreve", "title": "Pagina que escreve sem declarar", "steps": [
+              { "kind": "open", "path": "/escreve" },
+              { "kind": "wait_visible", "target": { "by": "role", "role": "heading", "value": "Escreve" } } ] },
+          { "id": "externo", "title": "Pagina que chama outra origem", "steps": [
+              { "kind": "open", "path": "/externo" },
+              { "kind": "wait_visible", "target": { "by": "role", "role": "heading", "value": "Externo" } } ] },
+          { "id": "redireciona", "title": "Redirecionamento para fora da lista", "steps": [
+              { "kind": "open", "path": "/redireciona" },
+              { "kind": "wait_text", "text": "Bem-vinda" } ] } ] }
+        """;
+
+    private readonly TempProject _project = TempProject.Dotnet();
+    private readonly SampleApp _app = new(Email, Password);
+    private readonly FakeClock _clock = new();
+    private readonly MemoryAudit _audit = new();
+    private readonly FileAssessmentStore _store;
+    private readonly AssessmentSecrets _secrets;
+    private readonly QualityAssessmentService _service;
+    private readonly AssessmentExecutionService _execution;
+    private readonly FileRunStore _runs;
+    private readonly string _projectId;
+
+    public AssessmentRealBrowserTests()
+    {
+        var resolver = new FakeResolver();
+        resolver.Hosts["localhost"] = [IPAddress.Loopback];
+        _secrets = new AssessmentSecrets(_clock);
+        _store = new FileAssessmentStore(_project.DataDir);
+        _runs = new FileRunStore(_project.DataDir);
+        var workspace = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(_project.DataDir));
+        _projectId = workspace.Authorize(_project.Root).Project!.ProjectId;
+        _service = new QualityAssessmentService(workspace, new GitRepositoryReader(new InterceptingRunner()), _store, new EnvironmentPolicy(resolver),
+            new EnvironmentChecker(new NetworkScopeGuard(resolver), new FakeProbe(), _clock), _secrets, _clock, _audit);
+        _execution = new AssessmentExecutionService(_service, _store,
+            new ScenarioExecutor(new ProcessBrowserDriver(AdapterPath()), new NetworkScopeGuard(resolver), _store, _secrets, _clock),
+            new RunTracker(), _runs, _secrets, _clock, _audit);
+    }
+
+    public void Dispose()
+    {
+        _app.Dispose();
+        _project.Dispose();
+    }
+
+    private static string AdapterPath()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            var candidate = Path.Combine(dir.FullName, "Mariliz.Browser", "bin", "Debug", "net10.0", OperatingSystem.IsWindows() ? "Mariliz.Browser.exe" : "Mariliz.Browser");
+            if (File.Exists(candidate)) return candidate;
+        }
+        return "";
+    }
+
+    [Fact]
+    public async Task Um_plano_escrito_a_mao_roda_no_navegador_de_verdade_e_a_senha_nao_aparece_em_nenhum_arquivo()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Medido só no Windows com o Edge; os outros sistemas ainda não foram rodados.");
+        Assert.SkipUnless(AdapterPath() != "", "O executável Mariliz.Browser não foi construído.");
+        var id = (await _service.CreateAsync(_projectId, new EnvironmentInput(EnvironmentKinds.Local, _app.BaseUrl, [], [], false), CancellationToken.None)).Assessment.Id;
+        _service.SetCredentials(_projectId, id, Email, Password);
+        var submission = _execution.SetPlan(_projectId, id, JsonNode.Parse(Plan));
+        Assert.True(submission.Accepted, string.Join("; ", submission.Problems.Select(problem => $"{problem.Code} {problem.Where}")));
+
+        var run = _execution.Start(_projectId, id, submission.Stored!.Hash, []);
+        await run.Completion!.WaitAsync(TimeSpan.FromMinutes(3));
+        var execution = _execution.GetExecution(_projectId, id)!;
+
+        if (execution.Code == "BROWSER_LAUNCH_FAILED") Assert.Skip("Nem o Edge nem o Chrome estão instalados neste computador.");
+        string State(string scenario) => execution.Scenarios.Single(item => item.ScenarioId == scenario).State;
+        string? Code(string scenario) => execution.Scenarios.Single(item => item.ScenarioId == scenario).Code;
+        var summary = string.Join("; ", execution.Scenarios.Select(item => $"{item.ScenarioId}={item.State}/{item.Code} [{string.Join(",", item.Steps.Select(step => $"{step.Kind}:{step.State}:{step.Detail}"))}]"));
+
+        Assert.True(ExecutionStates.Finished == execution.State, $"{execution.State} {execution.Code}: {summary}");
+        Assert.True(State("login") == ScenarioStates.Passed, summary);
+        Assert.True(State("pedidos") == ScenarioStates.Passed, summary);
+        Assert.True(State("quebrada") == ScenarioStates.Failed, summary);
+        Assert.True((State("ambigua"), Code("ambigua")) == (ScenarioStates.Blocked, ExecutionCodes.LocatorAmbiguous), summary);
+        Assert.True((State("escreve"), Code("escreve")) == (ScenarioStates.Failed, ExecutionCodes.UndeclaredWrite), summary);
+        Assert.True((State("externo"), Code("externo")) == (ScenarioStates.Blocked, NetworkDenials.Origin), summary);
+        // O redirecionamento para um endereço fora da lista não chega a abrir: o nome fixado não resolve o IP literal e o passo fica bloqueado.
+        Assert.True(State("redireciona") == ScenarioStates.Blocked, summary);
+
+        // A escrita não declarada foi barrada antes de sair do navegador: a aplicação nunca a recebeu.
+        Assert.DoesNotContain("POST /api/apagar", _app.Seen);
+        Assert.DoesNotContain(_app.Seen, request => request.Contains("servico-externo", StringComparison.Ordinal));
+        Assert.Contains("POST /login", _app.Seen);
+
+        // A senha não está em nenhum arquivo da pasta de dados, nem no resultado, nem na auditoria.
+        var everything = string.Join("\n", Directory.EnumerateFiles(_project.DataDir, "*", SearchOption.AllDirectories).Select(File.ReadAllText))
+            + System.Text.Json.JsonSerializer.Serialize(execution) + string.Join("\n", _audit.Entries.Select(entry => entry.Detail));
+        Assert.DoesNotContain(Password, everything, StringComparison.Ordinal);
+        Assert.DoesNotContain(Uri.EscapeDataString(Password), everything, StringComparison.Ordinal);
+        Assert.False(_secrets.Status(id).Provided);
+        Assert.NotEmpty(execution.Scenarios.Single(item => item.ScenarioId == "login").Evidence);
+    }
+}

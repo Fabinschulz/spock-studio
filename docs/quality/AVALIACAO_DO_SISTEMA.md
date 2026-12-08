@@ -544,6 +544,56 @@ só GET, HEAD e preflight são leitura; sem trace, vídeo, HAR nem o registro de
 digitado); perfil temporário apagado também na subida após queda; retrato cortado no adaptador e campo de senha mascarado;
 o adaptador precisa honrar cancelamento e prazo, porque o corte do motor é cooperativo. Isso está escrito em `BrowserPorts.cs`.
 
+### 8.3 Fase T2b: o navegador de verdade (2026-12-08)
+
+O aceite da T2 foi atendido **no Windows, com o Microsoft Edge instalado, contra a aplicação de exemplo do repositório**:
+`AssessmentRealBrowserTests` roda um plano escrito à mão com sete cenários num navegador de verdade e passou.
+
+| Cenário | Resultado | O que prova |
+| --- | --- | --- |
+| `login` | aprovado | Entrada com a credencial de teste (referências `username` e `password`), espera de URL e de texto, com evidência |
+| `pedidos` | aprovado | Espera de elemento, de resposta da API (`GET /api/pedidos` 200), de texto e console limpo |
+| `quebrada` | reprovado | A tela não mostra o texto prometido: `EXPECTATION_NOT_MET` |
+| `ambigua` | bloqueado | Dois botões "Salvar": `LOCATOR_AMBIGUOUS`, o motor não escolhe um |
+| `escreve` | reprovado | A página tentou `POST /api/apagar` sem declarar: `UNDECLARED_WRITE`, e a aplicação **nunca recebeu** a requisição |
+| `externo` | bloqueado | A página chamou outra origem: `NETWORK_ORIGIN_DENIED`, e a aplicação não recebeu nada para ela |
+| `redireciona` | bloqueado | Redirecionamento para um IP literal fora da lista: a página não abre |
+
+A senha não aparece em nenhum arquivo da pasta de dados, no resultado, nem na auditoria (nem em forma percentual), e a
+credencial sai da memória no fim.
+
+| Peça | Onde | O que faz |
+| --- | --- | --- |
+| Adaptador | `runtime/Mariliz.Browser` | Executável à parte com Microsoft.Playwright 1.65.2 (Apache-2.0). Abre o Edge, ou o Chrome se não houver Edge, sem janela, com `--host-resolver-rules` (cada nome mapeado só para o IP que o motor conferiu, o resto `~NOTFOUND`), `--no-proxy-server`, service workers bloqueados e perfil temporário |
+| Filtro de requisições | `PlaywrightAdapter.FilterAsync` | Toda requisição de toda aba passa por esquema, origem, método e escrita declarada; WebSocket só para origem permitida |
+| Canal | `BrowserWire.cs`, `ProcessBrowserDriver` | Uma linha JSON por pedido e por resposta no cano do processo. O ambiente herdado passa por `ChildEnvironment`. Cancelar um passo mata o processo, e erros do filho voltam só como código |
+| Escolha do driver | `BrowserDriverFactory` | `MARILIZ_BROWSER_ADAPTER` ou `browser/Mariliz.Browser.exe` ao lado do motor; sem eles, `UnavailableBrowserDriver` recusa com o motivo |
+| Aplicação de exemplo | `tests/.../Support/SampleApp.cs` | Servidor mínimo local com as telas dos cenários acima; guarda o que recebeu |
+
+**O que descobri ao rodar de verdade.**
+
+- O antivírus deste computador injeta scripts de um domínio dele nas páginas. O filtro os barrou (origem fora da lista), o que
+  é o comportamento certo, mas o Chromium registra isso como erro no console. Erro de console causado pelo próprio bloqueio
+  (`ERR_BLOCKED_BY_CLIENT`) e o ícone da aba ausente não contam em `console_clean`; sem isso nenhum cenário passaria.
+- `--host-resolver-rules` com `MAP * ~NOTFOUND` também impede abrir um IP literal e fecha o redirecionamento para um. Isso
+  barra o caminho, mas o passo volta como "a página não abriu" (`STEP_ERROR`), e não com o código de origem negada.
+- Uma navegação barrada derruba o passo com erro genérico; o executor agora usa a requisição barrada para explicar o motivo.
+
+**O que a T2b não faz, e limites.**
+
+- **O navegador não vem no instalador** (o driver do Playwright passa de 100 MB por plataforma). Hoje ele é construído com os
+  testes ou posto à mão; **não há aquisição sob demanda com consentimento** como a do IaC. Isso fica para uma entrega própria,
+  junto com a decisão de onde o executável é hospedado.
+- Só foi medido no **Windows com o Edge**. Linux, macOS e o caso do Chrome não foram rodados.
+- O Edge ou o Chrome usado é o instalado no computador, com perfil temporário apagado ao fechar. Não há isolamento de rede nem
+  de sistema além do filtro de origens e da fixação de nomes.
+- Evidência é só o retrato de acessibilidade em texto. Sem captura de tela, vídeo, trace ou HAR (o trace guardaria a senha).
+- O campo de senha não é mascarado no retrato pelo adaptador; a defesa é a redação por valor e não gerar evidência em passo
+  que usa a credencial.
+- O corte duro do motor é matar o processo, e o cenário seguinte de uma execução cancelada não roda. O prazo de cada passo é
+  do navegador (10 s por padrão).
+- A suíte do motor roda o teste real e, sem o executável ou sem o Edge ou o Chrome, o pula dizendo por quê.
+
 ## 9. Decisões do dono
 
 Continuam a numeração da ADR-0011 (QD-1 a QD-3). **Respondidas em 2026-12-08: o dono aprovou a recomendação de todas, de QD-4 a
