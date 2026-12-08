@@ -5,6 +5,7 @@ import proposalRejectedFixture from '@contracts/fixtures/golden/quality-assessme
 import proposalFixture from '@contracts/fixtures/golden/quality-assessment-plan-proposal.json';
 import planRejectedFixture from '@contracts/fixtures/golden/quality-assessment-plan-rejected.json';
 import planFixture from '@contracts/fixtures/golden/quality-assessment-plan.json';
+import regressionFixture from '@contracts/fixtures/golden/quality-assessment-regression.json';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -30,6 +31,7 @@ interface Fake {
   /** O que o motor responde ao salvar; sem isso, aceita e devolve uma impressão nova. */
   submit?: unknown;
   runFails?: { code: string; message: string };
+  regressionFails?: { code: string; message: string };
   credentials?: boolean;
 }
 
@@ -94,7 +96,14 @@ const withApiStep = (): StoredPlan => ({
 });
 
 /** Um motor de mentira só no transporte: as respostas são as que o motor de verdade devolveu no teste de contrato. */
-function clientFor({ stored = null, proposal = null, submit, runFails, credentials = false }: Fake = {}) {
+function clientFor({
+  stored = null,
+  proposal = null,
+  submit,
+  runFails,
+  regressionFails,
+  credentials = false
+}: Fake = {}) {
   const calls: Call[] = [];
   const state = { stored, ran: false, version: 0 };
   const client: EngineClient = {
@@ -124,6 +133,9 @@ function clientFor({ stored = null, proposal = null, submit, runFails, credentia
           };
           return schema.parse({ accepted: true, plan: state.stored, problems: [] });
         }
+        case 'quality.assessment.regression':
+          if (regressionFails) throw new EngineError(regressionFails.code, regressionFails.message);
+          return schema.parse(regressionFixture);
         case 'quality.assessment.run':
           if (runFails) throw new EngineError(runFails.code, runFails.message);
           state.ran = true;
@@ -413,6 +425,46 @@ describe('Qualidade · Plano de testes', () => {
     expect(request?.kind).toBe('request');
     expect(request?.body).toBe('{"usuario":"{{username}}","senha":"{{password}}"}');
     expect(request?.shape).toEqual([{ path: 'token', type: 'string' }]);
+  });
+
+  it('sugere o que rodar de novo pelo diff, com o motivo de cada cenário, sem executar nada', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor({ stored: planFixture.plan });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    await user.type(within(panel).getByLabelText('Comparar com (branch, tag ou commit)'), ' main ');
+    await user.click(within(panel).getByRole('button', { name: 'Sugerir o que rodar de novo' }));
+
+    const scenarios = await within(panel).findByRole('region', { name: 'Cenários a rodar de novo' });
+    expect(within(scenarios).getByText('Pedidos abre')).toBeVisible();
+    expect(within(scenarios).getByText('Direto')).toBeVisible();
+    expect(
+      within(scenarios).getByText('tela /pedidos (web/src/routes.tsx:14): o arquivo do componente foi alterado')
+    ).toBeVisible();
+    expect(within(scenarios).getByText(/5 cenários sem relação com a mudança: home, detalhe/)).toBeVisible();
+    expect(within(panel).getByText(/Toda tela ou endpoint que mudou no próprio código tem cenário/)).toBeVisible();
+    // A base digitada vai sem os espaços; nada é salvo nem executado.
+    expect(calls.find((call) => call.method === 'quality.assessment.regression')?.params).toMatchObject({
+      assessmentId: ID,
+      baseRef: 'main'
+    });
+    expect(methods(calls)).not.toContain('quality.assessment.run');
+    expect(methods(calls)).not.toContain('quality.assessment.plan.set');
+  });
+
+  it('sem o mapa de rotas, a sugestão diz o motivo que o motor deu', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({
+      stored: planFixture.plan,
+      regressionFails: { code: 'REGRESSION_NO_MAP', message: 'Leia as rotas do código desta avaliação antes.' }
+    });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    await user.click(within(panel).getByRole('button', { name: 'Sugerir o que rodar de novo' }));
+
+    expect(await within(panel).findByText(/Leia as rotas do código desta avaliação antes/)).toBeVisible();
   });
 
   it('no formulário, o passo de API só oferece métodos de leitura e a autenticação básica', async () => {

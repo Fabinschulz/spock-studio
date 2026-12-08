@@ -6,7 +6,7 @@ using Mariliz.Application.Quality.Assessment;
 namespace Mariliz.Application.Protocol;
 
 internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService service, AssessmentExecutionService execution, AssessmentSurfaceService? surface = null,
-    AssessmentPlanProposalService? proposals = null) : IRequestHandler
+    AssessmentPlanProposalService? proposals = null, AssessmentRegressionService? regression = null) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.QualityAssessment;
 
@@ -39,6 +39,11 @@ internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService s
         ProtocolMethods.QualityAssessmentMapScan => new JsonObject { ["map"] = IntegrationJson.Node(await Surface().ScanAsync(p.Str("projectId"), p.Str("assessmentId"), ct)) },
         ProtocolMethods.QualityAssessmentMapObserve => new JsonObject { ["map"] = IntegrationJson.Node(await Surface().ObserveAsync(p.Str("projectId"), p.Str("assessmentId"), ct)) },
         ProtocolMethods.QualityAssessmentMapGet => new JsonObject { ["map"] = IntegrationJson.Node(Surface().Get(p.Str("projectId"), p.Str("assessmentId"))) },
+        ProtocolMethods.QualityAssessmentRegression => new JsonObject
+        {
+            ["regression"] = IntegrationJson.Node(await (regression ?? throw new EngineException("REGRESSION_UNAVAILABLE", "A regressão pelo diff não está disponível nesta sessão."))
+                .SuggestAsync(p.Str("projectId"), p.Str("assessmentId"), p.OptionalStr("baseRef"), ct))
+        },
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
 

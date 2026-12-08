@@ -46,6 +46,23 @@ export function stageTone(state: string): Tone {
   return 'neutral';
 }
 
+const REASON_LABELS: Record<string, string> = {
+  declaration: 'a linha que declara foi alterada',
+  component: 'o arquivo do componente foi alterado',
+  removed: 'o arquivo que declara foi apagado',
+  file: 'o arquivo que declara foi alterado fora das rotas',
+  layout: 'a moldura em volta foi alterada'
+};
+
+export const regressionReasonLabel = (reason: string): string => REASON_LABELS[reason] ?? reason;
+
+/** Uma tela ou um endpoint do mapa, como a pessoa o leria: "GET /api/pedidos" ou "tela /pedidos". */
+export function surfaceRefLabel(ref: { kind: string; path: string | null; method: string | null }): string {
+  const target = ref.path ?? 'caminho montado em execução';
+  if (ref.kind === 'endpoint') return `${ref.method ?? 'GET'} ${target}`;
+  return ref.kind === 'layout' ? `moldura ${target}` : `tela ${target}`;
+}
+
 export const assessmentStateLabel = (state: string): string =>
   state === 'open' ? 'Aberta' : state === 'cancelled' ? 'Cancelada' : state;
 

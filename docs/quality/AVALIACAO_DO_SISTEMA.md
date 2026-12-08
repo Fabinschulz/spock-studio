@@ -866,6 +866,51 @@ guarda de rede**, e vale como expectativa (afirma algo).
   entrar na evidência.
 - Sem contrato OpenAPI: o passo não lê o contrato da aplicação nem gera chamadas a partir dele.
 
+#### 8.10.2 Regressão pelo diff: o que rodar de novo
+
+Dado o diff do projeto e o mapa de telas e endpoints com a origem no código (seção 8.4), o motor diz **quais cenários do plano vale
+rodar de novo** e **quais telas ou endpoints mudaram sem cenário**. É conta sobre texto: sem modelo, sem navegador, nada executado e
+nada gravado (a sugestão é calculada a cada pedido, para nunca descrever um diff que já não é o do projeto).
+
+| Peça | Onde | O que faz |
+| --- | --- | --- |
+| Seleção | `RegressionSelector.cs` | Função pura: itens do mapa (só os de origem código) + arquivos alterados + plano. Cada item "possui" as linhas da sua declaração até a do próximo item do mesmo arquivo (no máximo 80). Linha mudada nessas linhas é **mudança no próprio item** (`declaration`); o arquivo do componente que a rota carrega (`Module` resolvido no mapa) mudado é `component`; arquivo que declara o item apagado é `removed`. Mudança que não cai em nenhum item do arquivo (importações, cabeçalho, código comum) marca o arquivo inteiro como `file`. Moldura (layout) mudada no próprio código marca como `layout` as telas que o mesmo arquivo declara depois dela e que ficam sob o caminho dela |
+| Força | idem | **Direto** (`declaration`, `component`, `removed`) ou **relacionado** (`file`, `layout`). O cenário é direto se qualquer motivo dele for direto |
+| Ligação ao plano | idem | O cenário percorre as telas que abre (`open`, `wait_url`) e os endpoints que espera ou chama (`wait_response`, `request`, mais as escritas declaradas), com método. Rota com parâmetro (`/pedidos/:id`, `{id}`) casa com o caminho concreto do cenário; a consulta e o `*` sozinho não contam |
+| Sem cobertura | idem | Tela ou endpoint que mudou **no próprio item** (motivo direto) e que nenhum cenário percorre. Item cujo caminho o código monta em execução não entra aqui: é contado à parte, porque nenhum cenário pode ser ligado a ele |
+| Serviço e protocolo | `AssessmentRegressionService.cs`, `quality.assessment.regression` | Lê as alterações locais (`GitChangeReader.ReadWorkingTreeAsync`) ou a comparação com uma base explícita (`ReadBranchAsync`), com os mesmos limites do leitor de git da revisão de código (só leitura, sem shell, referência conferida). Exige o mapa de rotas já lido (`REGRESSION_NO_MAP`). Só a interface chama; é método lento (roda o git) e não entra no Boot |
+| Tela | `regression-panel.tsx`, na aba Plano | Campo "Comparar com" (vazio = alterações locais) e o botão "Sugerir o que rodar de novo": cenários com a força e o motivo de cada um, os que não têm relação com a mudança, o que mudou sem cenário e os limites |
+
+**Medição, contra um projeto com gabarito.** Um projeto de exemplo (React Router com moldura, cinco telas, uma com parâmetro; uma API
+mínima ASP.NET com três endpoints; seis cenários, dois só de API) com git de verdade e o leitor de rotas de verdade. O gabarito, escrito
+à mão antes de olhar o resultado, diz para cada uma de **oito mudanças** quais cenários precisam rodar (`must`) e quais ele aceita
+como contexto (`may`); o teste `Medicao_contra_o_gabarito_do_projeto_de_exemplo` mede:
+
+| Medida | Resultado |
+| --- | --- |
+| Cenários que o gabarito manda rodar e o motor achou | **5 de 6** |
+| Cenários sugeridos no total | 9, dos quais 8 o gabarito aceita |
+| Falso positivo | 1: a moldura arrasta a tela de clientes, que o mesmo arquivo declara depois dela mas que fica fora dela |
+| Execuções de rodar tudo contra as sugeridas | 48 contra 9 |
+| Tela que mudou sem cenário | achada, com arquivo e linha |
+
+O que o motor **não** acha é o que o próprio gabarito previa: um **utilitário compartilhado** (`shared/format.ts`) que a tela importa,
+mas que não é o componente da rota, não liga a tela à mudança. É o limite de ler só o mapa: o motor não segue importações.
+Medição só neste projeto de exemplo; num projeto real o número muda e não foi medido.
+
+**Limites, ditos claramente.**
+
+- **Não foi visto ao vivo no aplicativo.**
+- Só liga o que o mapa conhece: React Router e ASP.NET (seção 8.4), item por item com arquivo e linha. Rota por convenção de pastas, por
+  reflexão ou montada em execução fica fora e é contada como "sem ligação".
+- Não segue importações: a mudança num arquivo que a tela usa mas que não é o componente da rota não aparece (medido acima).
+- As linhas do mapa são as da pasta de trabalho. Nas alterações locais elas casam com o diff; **na comparação com uma base** o motor
+  só separa a tela pelo arquivo do componente e pelo arquivo (relacionado), sem apontar a linha, e a resposta diz isso.
+- A moldura é aproximada: o mapa não guarda onde ela termina, então telas irmãs declaradas depois dela no mesmo arquivo entram como
+  relacionadas.
+- O mapa vale do dia da leitura: rota criada ou movida depois só entra quando as rotas forem lidas de novo (a resposta traz a data).
+- É uma **sugestão**: o plano continua sendo aprovado e executado pela pessoa, como em 8.7.
+
 ## 9. Decisões do dono
 
 Continuam a numeração da ADR-0011 (QD-1 a QD-3). **Respondidas em 2026-12-08: o dono aprovou a recomendação de todas, de QD-4 a

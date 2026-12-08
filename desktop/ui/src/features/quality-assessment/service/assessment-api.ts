@@ -10,6 +10,7 @@ import {
   planProposalResultSchema,
   planResultSchema,
   planSubmissionSchema,
+  regressionResultSchema,
   reportResultSchema,
   surfaceMapResultSchema,
   type AssessmentExecution,
@@ -20,6 +21,7 @@ import {
   type PlanDocument,
   type PlanProposal,
   type PlanSubmission,
+  type RegressionSuggestion,
   type StoredPlan,
   type SurfaceMap
 } from '@/shared/schema';
@@ -112,6 +114,26 @@ export async function observeMap(
 ): Promise<SurfaceMap | null> {
   return (await client.request('quality.assessment.map.observe', { projectId, assessmentId }, surfaceMapResultSchema))
     .map;
+}
+
+/**
+ * O que rodar de novo e o que mudou sem cenário, pelo diff do projeto. Sem base, são as alterações locais; com uma base (branch, tag ou
+ * commit), a comparação com ela. Só leitura: o motor lê o git e o mapa gravado e não executa nada.
+ */
+export async function readRegression(
+  client: EngineClient,
+  projectId: string,
+  assessmentId: string,
+  baseRef: string
+): Promise<RegressionSuggestion> {
+  const base = baseRef.trim();
+  return (
+    await client.request(
+      'quality.assessment.regression',
+      { projectId, assessmentId, ...(base ? { baseRef: base } : {}) },
+      regressionResultSchema
+    )
+  ).regression;
 }
 
 // ---- o plano e a execução ----

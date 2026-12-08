@@ -206,6 +206,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "quality.assessment.map.scan",
     "quality.assessment.map.get",
     "quality.assessment.map.observe",
+    "quality.assessment.regression",
     "database.list",
     "database.save",
     "database.remove",

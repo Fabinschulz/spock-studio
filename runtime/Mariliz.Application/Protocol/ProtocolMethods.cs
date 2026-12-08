@@ -204,6 +204,7 @@ public static class ProtocolMethods
     public const string QualityAssessmentMapScan = "quality.assessment.map.scan";
     public const string QualityAssessmentMapGet = "quality.assessment.map.get";
     public const string QualityAssessmentMapObserve = "quality.assessment.map.observe";
+    public const string QualityAssessmentRegression = "quality.assessment.regression";
 
     public const string DatabaseList = "database.list";
     public const string DatabaseSave = "database.save";
@@ -271,6 +272,8 @@ public static class ProtocolMethods
         IdeaDraft,
         // Lê os arquivos do projeto e manda o texto ao runtime de IA para extrair as rotas.
         QualityAssessmentMapScan, QualityAssessmentMapObserve,
+        // Roda o git (diff) no projeto.
+        QualityAssessmentRegression,
         // Os quatro falam com o provedor de cloud.
         CloudCreate, CloudValidate, CloudPermissions, CloudRead,
         // Rodam o terraform da máquina, refazem o hash dos binários ou baixam da HashiCorp.
@@ -356,7 +359,8 @@ public static class ProtocolMethods
         QualityAssessmentCredentialsSet, QualityAssessmentCredentialsDiscard, QualityAssessmentCancel, QualityAssessmentRemove,
         QualityAssessmentPlanSet, QualityAssessmentPlanGet, QualityAssessmentPlanProposal, QualityAssessmentRun, QualityAssessmentExecution,
         QualityAssessmentReport, QualityAssessmentHistory,
-        QualityAssessmentMapScan, QualityAssessmentMapGet, QualityAssessmentMapObserve
+        QualityAssessmentMapScan, QualityAssessmentMapGet, QualityAssessmentMapObserve,
+        QualityAssessmentRegression
     ];
 
     public static readonly IReadOnlyList<string> Routine =
