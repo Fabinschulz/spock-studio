@@ -1,0 +1,101 @@
+{
+  "assessment": {
+    "contract": "quality.assessment.v1",
+    "id": "asm-000000000000",
+    "projectId": "p-000000000000",
+    "createdAt": "2026-11-10T12:00:00+00:00",
+    "updatedAt": "2026-11-10T12:00:00+00:00",
+    "state": "open",
+    "environment": {
+      "kind": "local",
+      "baseUrl": "http://localhost:3000/",
+      "allowedOrigins": [
+        "http://localhost:3000"
+      ],
+      "readOnlyOrigins": [],
+      "allowPrivateNetwork": false,
+      "pinned": [
+        {
+          "host": "localhost",
+          "addresses": [
+            "127.0.0.1",
+            "::1"
+          ],
+          "publicAllowed": false
+        }
+      ]
+    },
+    "source": {
+      "state": "not-repository",
+      "branch": null,
+      "commit": null,
+      "dirty": null
+    },
+    "check": {
+      "at": "2026-11-10T12:00:00+00:00",
+      "reachable": true,
+      "status": 200,
+      "finalUrl": "http://localhost:3000/login",
+      "redirects": [
+        {
+          "status": 302,
+          "from": "http://localhost:3000/",
+          "to": "http://localhost:3000/login"
+        }
+      ],
+      "authenticationHint": "login_redirect",
+      "problemCode": null,
+      "problem": null
+    },
+    "stages": [
+      {
+        "name": "environment",
+        "state": "done",
+        "reason": null
+      },
+      {
+        "name": "understanding",
+        "state": "pending",
+        "reason": null
+      },
+      {
+        "name": "planning",
+        "state": "pending",
+        "reason": null
+      },
+      {
+        "name": "approval",
+        "state": "pending",
+        "reason": null
+      },
+      {
+        "name": "data",
+        "state": "pending",
+        "reason": null
+      },
+      {
+        "name": "execution",
+        "state": "pending",
+        "reason": null
+      },
+      {
+        "name": "judgment",
+        "state": "pending",
+        "reason": null
+      },
+      {
+        "name": "report",
+        "state": "pending",
+        "reason": null
+      }
+    ],
+    "limitations": [
+      "A versão do código não foi identificada: a pasta do projeto não é um repositório git ou o git não respondeu.",
+      "O Spock não confere se a aplicação em execução foi iniciada a partir desta pasta."
+    ]
+  },
+  "credentials": {
+    "provided": true,
+    "expiresAt": "2026-11-10T16:00:00+00:00"
+  }
+}

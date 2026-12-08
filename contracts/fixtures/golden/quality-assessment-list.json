@@ -1,0 +1,14 @@
+{
+  "assessments": [
+    {
+      "id": "asm-000000000000",
+      "createdAt": "2026-11-10T12:00:00+00:00",
+      "updatedAt": "2026-11-10T12:00:00+00:00",
+      "state": "open",
+      "kind": "local",
+      "baseUrl": "http://localhost:3000/",
+      "environment": "done",
+      "problem": null
+    }
+  ]
+}

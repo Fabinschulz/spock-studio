@@ -489,6 +489,28 @@ seções acima e em [quality](quality/README.md).
 - **DD-2 (identidade e organização):** destrava as camadas de cima das regras (Q4).
 - **Chave oficial com limite de gasto:** para remedir os evals e a revisão por modelo (seção 2).
 
+### Avaliação do sistema em execução (T0 a T7; aprovada pelo dono em 2026-12-08)
+
+O segundo pilar da qualidade: abrir a aplicação, executar jornadas de ponta a ponta, julgar com evidência e relatar. As ondas
+Q0 a Q7 acima revisam o que mudou no git e não abrem a aplicação. Diagnóstico, matriz do que se reutiliza, medição do
+navegador e fases em [AVALIACAO_DO_SISTEMA.md](quality/AVALIACAO_DO_SISTEMA.md); decisão na
+[ADR-0015](architecture/adr/0015-avaliacao-de-qualidade-do-sistema.md).
+
+| Fase | Situação |
+| --- | --- |
+| T0 Diagnóstico | **Feito (2026-12-07):** auditoria do código, arquitetura proposta e uma medição do componente de navegador no Windows. As decisões QD-4 a QD-12 foram aprovadas como recomendado em 2026-12-08 |
+| T1 Fundação (domínio, contrato, guarda de rede, segredo em memória) | **Feita no motor (2026-12-08), sem tela:** avaliação com ambiente autorizado, conferência do ambiente, guarda de rede (origem fora da lista, rede interna, metadados, redirecionamento, religação de DNS), credencial só em memória com redação por valor e retenção de 20 por projeto. Ficaram para depois: fichas do Boot (T4), tipo de execução e teto de tamanho (T2). Detalhe e limites na seção 8.1 do documento |
+| T2 Navegador (executor de plano fechado, evidências, juiz de cenário) | Não iniciada. Inclui prender o navegador aos endereços que a guarda conferiu; sem isso, só o ambiente local pode ser navegado |
+| T3 Conhecer (rotas, páginas, endpoints, leitura da aplicação aberta) | Não iniciada |
+| T4 Planejar (plano pela sessão, revisão e aprovação, área Qualidade) | Não iniciada. É onde a T1 ganha tela e ficha no Boot |
+| T5 Relatar (relatório, histórico; primeiro fluxo completo num projeto real) | Não iniciada; o dono ainda precisa indicar o projeto real e o ambiente (QD-11) |
+| T6 Dados de teste | Não iniciada; amplia a DD-10 conforme a QD-8 |
+| T7 Avançado (API, regressão, exploratório, acessibilidade, visual, cobertura, risco, evals) | Não iniciada |
+
+**Já existe no motor (T1):** guarda de rede (endereço interno, metadados de nuvem, redirecionamento), segredo só em memória
+com redação por valor e a pasta da avaliação com retenção. **Ainda não existe e esta frente cria:** automação de navegador,
+evidências, plano de testes, relatório e escrita em banco de teste.
+
 ## 9. Project Brain e Spock Intelligence (PB-0 a PB-8)
 
 Proposta de 2026-12-04, em [project-brain](project-brain/README.md): diagnóstico do que o Spock já tem de cérebro por projeto,

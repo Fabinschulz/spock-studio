@@ -389,6 +389,26 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
                 yield return Entry("", AuditCategories.Decision, Text(d, "decision") == "approved" ? "Entrega aprovada pela pessoa" : "Entrega recusada pela pessoa",
                     "Assinatura humana sobre o relatório da revisão; o veredito do motor não muda.");
                 break;
+            case AuditActions.QualityAssessmentCreated:
+            case AuditActions.QualityAssessmentChecked:
+                yield return Entry("", AuditCategories.Read, record.Action == AuditActions.QualityAssessmentCreated ? "Avaliação do sistema criada" : "Ambiente da avaliação conferido de novo",
+                    $"Ambiente {AssessmentKindLabel(Text(d, "kind"))}, {Count(Count(d, "origins"), "origem permitida", "origens permitidas")}. " +
+                    (Text(d, "problem").Length > 0 ? $"A conferência parou em {Clean(Text(d, "problem"))}." : "A aplicação respondeu.") +
+                    " Só leitura de cabeçalhos: nada foi enviado nem alterado na aplicação.");
+                break;
+            case AuditActions.QualityAssessmentCredentialsSet:
+                yield return Entry("", AuditCategories.Credential, "Credenciais de teste informadas para uma avaliação",
+                    "Ficam só na memória do Spock enquanto a avaliação está aberta: não são gravadas em disco e não podem ser recuperadas depois.");
+                break;
+            case AuditActions.QualityAssessmentCredentialsDiscarded:
+                yield return Entry("", AuditCategories.Credential, "Credenciais de teste descartadas", "A pessoa pediu o descarte antes do fim da avaliação.");
+                break;
+            case AuditActions.QualityAssessmentCancelled:
+                yield return Entry("", AuditCategories.Decision, "Avaliação do sistema cancelada", "As credenciais de teste que estivessem na memória foram descartadas.");
+                break;
+            case AuditActions.QualityAssessmentRemoved:
+                yield return Entry("", AuditCategories.Decision, "Avaliação do sistema apagada", "O registro e as evidências dela foram apagados deste computador.");
+                break;
             case AuditActions.PermissionRuleCreated:
                 yield return Entry("", AuditCategories.Decision, $"Regra \"sempre permitir\" criada: {RuleLabel(Text(d, "kind"), Text(d, "scope"))}",
                     $"Regra {Clean(Text(d, "ruleId"))}, criada na aprovação da execução {Clean(Text(d, "runId"))}. Vale neste projeto até ser revogada; essas ações deixam de esperar a pessoa.");
@@ -638,6 +658,14 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
     private static int Count(JsonObject d, string name) => JsonRead.Int(d, name) ?? 0;
 
     private static bool Flag(JsonObject d, string name) => JsonRead.Flag(d, name);
+
+    private static string AssessmentKindLabel(string kind) => kind switch
+    {
+        "local" => "local",
+        "development" => "de desenvolvimento",
+        "staging" => "de homologação",
+        _ => "de outro tipo"
+    };
 
     private static string Text(JsonObject d, string name) => JsonRead.Text(d, name) ?? "";
 
