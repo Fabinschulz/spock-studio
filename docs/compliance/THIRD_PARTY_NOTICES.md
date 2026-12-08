@@ -6764,7 +6764,7 @@ Test code within encoding_rs is dedicated to the Public Domain when so
 designated (see the individual files for PD/CC0-dedicated sections).
 ```
 
-### SQLitePCLRaw.bundle_e_sqlite3 2.1.11, SQLitePCLRaw.core 2.1.11, SQLitePCLRaw.lib.e_sqlite3 2.1.11, SQLitePCLRaw.provider.e_sqlite3 2.1.11, encoding_rs 0.8.42, serialize-to-javascript 0.1.2, siphasher 1.0.4, sniffio 1.3.1, tenacity 9.2.1, tinyvec 1.13.3, ureq 3.5.2, ureq-proto 0.7.1, utf8_iter 1.0.4, zeroize 1.9.2
+### SQLitePCLRaw.bundle_e_sqlite3 2.1.14, SQLitePCLRaw.core 2.1.14, SQLitePCLRaw.lib.e_sqlite3 2.1.14, SQLitePCLRaw.provider.e_sqlite3 2.1.14, encoding_rs 0.8.42, serialize-to-javascript 0.1.2, siphasher 1.0.4, sniffio 1.3.1, tenacity 9.2.1, tinyvec 1.13.3, ureq 3.5.2, ureq-proto 0.7.1, utf8_iter 1.0.4, zeroize 1.9.2
 
 Arquivo `LICENSE-APACHE`:
 
@@ -10782,7 +10782,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### Microsoft.Bcl.AsyncInterfaces 10.0.3, Microsoft.Data.Sqlite.Core 10.0.0, Microsoft.Extensions.AI.Abstractions 10.11.0, Microsoft.Extensions.Caching.Abstractions 9.0.21, Microsoft.Extensions.Caching.Memory 9.0.21, Microsoft.Extensions.Configuration.Abstractions 10.0.3, Microsoft.Extensions.DependencyInjection.Abstractions 10.0.14, Microsoft.Extensions.Diagnostics.Abstractions 10.0.3, Microsoft.Extensions.FileProviders.Abstractions 10.0.3, Microsoft.Extensions.Hosting.Abstractions 10.0.3, Microsoft.Extensions.Logging.Abstractions 10.0.14, Microsoft.Extensions.Options 10.0.3, Microsoft.Extensions.Primitives 10.0.3, Microsoft.ML.Tokenizers 3.0.0, Microsoft.ML.Tokenizers.Data.O200kBase 3.0.0, System.CodeDom 7.0.0, System.Configuration.ConfigurationManager 9.0.21, System.Diagnostics.EventLog 9.0.21, System.Formats.Cbor 11.0.0, System.IO.Hashing 11.0.0, System.Management 7.0.2, System.Memory.Data 10.0.3, System.Security.Cryptography.Pkcs 9.0.21, System.Security.Cryptography.ProtectedData 10.0.15
+### Microsoft.Bcl.AsyncInterfaces 10.0.3, Microsoft.Data.Sqlite.Core 10.0.16, Microsoft.Extensions.AI.Abstractions 10.11.0, Microsoft.Extensions.Caching.Abstractions 9.0.21, Microsoft.Extensions.Caching.Memory 9.0.21, Microsoft.Extensions.Configuration.Abstractions 10.0.3, Microsoft.Extensions.DependencyInjection.Abstractions 10.0.14, Microsoft.Extensions.Diagnostics.Abstractions 10.0.3, Microsoft.Extensions.FileProviders.Abstractions 10.0.3, Microsoft.Extensions.Hosting.Abstractions 10.0.3, Microsoft.Extensions.Logging.Abstractions 10.0.14, Microsoft.Extensions.Options 10.0.3, Microsoft.Extensions.Primitives 10.0.3, Microsoft.ML.Tokenizers 3.0.0, Microsoft.ML.Tokenizers.Data.O200kBase 3.0.0, System.CodeDom 7.0.0, System.Configuration.ConfigurationManager 9.0.21, System.Diagnostics.EventLog 9.0.21, System.Formats.Cbor 11.0.0, System.IO.Hashing 11.0.0, System.Management 7.0.2, System.Memory.Data 10.0.3, System.Security.Cryptography.Pkcs 9.0.21, System.Security.Cryptography.ProtectedData 10.0.15
 
 Arquivo `dotnet-LICENSE.TXT (de https://github.com/dotnet/dotnet @ c2435c3e0f46)`:
 
@@ -11306,7 +11306,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/muda.git
 Creator: Person: Daniel Thompson-Yvetot
 ```
 
-### MySqlConnector 2.4.0
+### MySqlConnector 2.6.2
 
 Arquivo `mysqlconnector-LICENSE (de https://github.com/mysql-net/MySqlConnector @ 76f8c519f746)`:
 
@@ -16188,7 +16188,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### SQLitePCLRaw.bundle_e_sqlite3 2.1.11, SQLitePCLRaw.core 2.1.11, SQLitePCLRaw.lib.e_sqlite3 2.1.11, SQLitePCLRaw.provider.e_sqlite3 2.1.11
+### SQLitePCLRaw.bundle_e_sqlite3 2.1.14, SQLitePCLRaw.core 2.1.14, SQLitePCLRaw.lib.e_sqlite3 2.1.14, SQLitePCLRaw.provider.e_sqlite3 2.1.14
 
 Arquivo `sqlitepclraw-NOTICE.TXT (de https://github.com/ericsink/SQLitePCL.raw @ fe99a5c9ea3b)`:
 

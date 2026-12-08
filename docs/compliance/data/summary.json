@@ -1,6 +1,6 @@
 {
   "gerado_em": "2026-12-08",
-  "total": 1110,
+  "total": 1117,
   "por_ecossistema": {
     "GitHub Actions": 1,
     "asset": 3,
@@ -8,14 +8,14 @@
     "cargo": 442,
     "externo": 6,
     "npm": 504,
-    "nuget": 98,
+    "nuget": 105,
     "pypi": 43,
     "registro Terraform/OpenTofu": 1,
     "serviço": 2,
     "sistema operacional": 2
   },
-  "diretas": 121,
-  "transitivas": 989,
+  "diretas": 122,
+  "transitivas": 995,
   "distribuidos": 628,
   "distribuidos_por_ecossistema": {
     "asset": 3,
@@ -27,10 +27,10 @@
   },
   "sob_demanda": 5,
   "externos": 9,
-  "desenvolvimento_build": 469,
+  "desenvolvimento_build": 476,
   "nao_instalados": 1,
   "risco": {
-    "BAIXO": 1091,
+    "BAIXO": 1098,
     "PENDENTE": 3,
     "MÉDIO": 12,
     "ALTO": 4
@@ -69,9 +69,9 @@
     "PSF-2.0": 1
   },
   "licencas_declaradas_todos": {
-    "MIT": 620,
+    "MIT": 623,
     "MIT OR Apache-2.0": 199,
-    "Apache-2.0": 67,
+    "Apache-2.0": 71,
     "Apache-2.0 OR MIT": 63,
     "ISC": 29,
     "BSD-3-Clause": 18,
@@ -118,7 +118,7 @@
     "SEM ARQUIVO": 25,
     "DIVERGE": 7,
     "TEXTO NÃO RECONHECIDO": 4,
-    "SÓ EXPRESSÃO": 75
+    "SÓ EXPRESSÃO": 82
   },
   "conferencia_distribuidos": {
     "CONFERIDO MANUALMENTE": 11,
