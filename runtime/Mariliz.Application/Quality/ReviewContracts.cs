@@ -180,7 +180,9 @@ public sealed record ReviewRecord(
     IReadOnlyList<GateResult>? Gates = null,
     DependencyScan? DependencyScan = null,
     // Nulo quando a pessoa não partiu de um item sincronizado, e nas revisões antigas.
-    ReviewOrigin? Origin = null);
+    ReviewOrigin? Origin = null,
+    // Só na revisão por modelo (que é quando as regras do Harness vão ao fornecedor); nulo na revisão simples e nas revisões antigas.
+    Conformance.ConformanceReport? Conformance = null);
 
 public static class DependencyScanStates
 {

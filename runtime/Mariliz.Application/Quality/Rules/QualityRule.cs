@@ -56,6 +56,12 @@ public static class RuleCatalog
     /// <summary>O modo do achado. Revisões gravadas antes da Q4 não o têm, e valem pela mesma regra que o veredito sempre usou.</summary>
     public static string ModeOf(ReviewFinding finding) => finding.Mode ?? DefaultMode(finding.Severity, finding.Confidence);
 
+    /// <summary>
+    /// As regras que o projeto não pode pedir que bloqueiem: o que o modelo aponta é hipótese, e a conformidade só vale com a conferência
+    /// de uma pessoa. Quem bloqueia é o juiz determinístico.
+    /// </summary>
+    public static bool NeverBlocks(string id) => id == ReviewRules.Conformance;
+
     public static QualityRule? Find(string id) => Canonical.FirstOrDefault(rule => string.Equals(rule.Id, id, StringComparison.Ordinal));
 
     private static QualityRule Of(ReviewRule rule)

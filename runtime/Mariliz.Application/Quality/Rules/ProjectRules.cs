@@ -16,6 +16,7 @@ public static class RuleIssueCodes
     public const string InvalidSeverity = "invalid-severity";
     public const string InvalidMode = "invalid-mode";
     public const string MandatoryWeakened = "mandatory-weakened";
+    public const string NeverBlocks = "never-blocks";
 }
 
 /// <summary>O que não pôde valer em uma declaração, e por quê. Nunca derruba a revisão: o valor recusado é ignorado.</summary>
