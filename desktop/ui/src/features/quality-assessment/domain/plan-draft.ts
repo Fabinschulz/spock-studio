@@ -17,11 +17,20 @@ export const STEP_KIND_LABELS: Record<string, string> = {
   wait_url: 'Esperar um endereço',
   wait_response: 'Esperar uma resposta',
   console_clean: 'Esperar o console sem erros',
-  request: 'Chamar a API'
+  request: 'Chamar a API',
+  a11y: 'Conferir a acessibilidade'
 };
 
 /** As que afirmam algo sobre a aplicação; o motor recusa um cenário que não tem nenhuma. */
-const EXPECTATIONS = new Set(['wait_visible', 'wait_text', 'wait_url', 'wait_response', 'console_clean', 'request']);
+const EXPECTATIONS = new Set([
+  'wait_visible',
+  'wait_text',
+  'wait_url',
+  'wait_response',
+  'console_clean',
+  'request',
+  'a11y'
+]);
 
 export const isExpectation = (kind: string): boolean => EXPECTATIONS.has(kind);
 
@@ -71,6 +80,21 @@ export const PRESS_KEYS = [
 
 export const RESPONSE_METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
 
+/** As regras que o motor sabe decidir sobre o retrato de acessibilidade da página; sem escolher uma, vale todas. */
+export const A11Y_RULES = [
+  { value: 'button-name', label: 'Botão com nome' },
+  { value: 'link-name', label: 'Link com nome' },
+  { value: 'image-alt', label: 'Imagem com texto alternativo' },
+  { value: 'field-name', label: 'Campo com nome' },
+  { value: 'heading-name', label: 'Título com texto' },
+  { value: 'heading-order', label: 'Níveis de título em sequência' },
+  { value: 'landmark-main', label: 'Região principal (main)' },
+  { value: 'dialog-name', label: 'Diálogo com nome' },
+  { value: 'document-title', label: 'Título da página' }
+] as const;
+
+export const a11yRuleLabel = (rule: string): string => A11Y_RULES.find((item) => item.value === rule)?.label ?? rule;
+
 export const SECRET_LABELS: Record<string, string> = { username: 'o usuário de teste', password: 'a senha de teste' };
 
 /** Quais campos cada passo pede, como o validador do motor os exige. */
@@ -82,6 +106,7 @@ export interface StepFields {
   status: boolean;
   method: boolean;
   auth: boolean;
+  rule: boolean;
 }
 
 const NONE: StepFields = {
@@ -91,7 +116,8 @@ const NONE: StepFields = {
   path: false,
   status: false,
   method: false,
-  auth: false
+  auth: false,
+  rule: false
 };
 
 export function fieldsOf(kind: string): StepFields {
@@ -114,6 +140,8 @@ export function fieldsOf(kind: string): StepFields {
       return { ...NONE, path: true, status: true, method: true };
     case 'request':
       return { ...NONE, path: true, status: true, method: true, auth: true };
+    case 'a11y':
+      return { ...NONE, rule: true };
     default:
       return NONE;
   }
@@ -155,6 +183,10 @@ export function describeStep(step: PlanStep): string {
       return 'Esperar o console sem erros';
     case 'request':
       return describeRequest(step);
+    case 'a11y':
+      return step.text
+        ? `Conferir a regra de acessibilidade "${a11yRuleLabel(step.text)}"`
+        : 'Conferir todas as regras de acessibilidade da página';
     default:
       return step.kind;
   }
@@ -237,6 +269,7 @@ export interface StepDraft {
   status: string;
   method: string;
   auth: string;
+  rule: string;
 }
 
 export const EMPTY_STEP_DRAFT: StepDraft = {
@@ -249,7 +282,8 @@ export const EMPTY_STEP_DRAFT: StepDraft = {
   path: '',
   status: '200',
   method: 'GET',
-  auth: ''
+  auth: '',
+  rule: ''
 };
 
 export function stepFromDraft(draft: StepDraft): PlanStep {
@@ -260,7 +294,7 @@ export function stepFromDraft(draft: StepDraft): PlanStep {
     target: fields.target
       ? { by: draft.by, ...(draft.by === 'role' ? { role: draft.role } : {}), value: draft.value.trim() }
       : null,
-    text: fields.text && !usesSecret ? draft.text : null,
+    text: fields.rule && draft.rule !== '' ? draft.rule : fields.text && !usesSecret ? draft.text : null,
     secret: usesSecret ? draft.secret : null,
     path: fields.path ? draft.path.trim() : null,
     method: fields.method ? draft.method : null,

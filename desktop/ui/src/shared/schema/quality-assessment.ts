@@ -224,7 +224,20 @@ export const executionStepSchema = z.object({
   state: z.string(),
   code: z.string().nullable(),
   detail: z.string().nullable(),
-  durationMs: z.number()
+  durationMs: z.number(),
+  /** Só no passo `a11y`: o motor omite quando não existe, por isso é opcional. */
+  accessibility: z
+    .array(
+      z.object({
+        rule: z.string(),
+        /** `passed`, `violated` ou `not_applicable`. */
+        status: z.string(),
+        checked: z.number(),
+        violations: z.number(),
+        findings: z.array(z.string())
+      })
+    )
+    .nullish()
 });
 
 export const executionEvidenceSchema = z.object({

@@ -54,7 +54,8 @@ public static partial class PlanValidator
         [StepKinds.WaitUrl] = (["path"], []),
         [StepKinds.WaitResponse] = (["path", "status"], ["method"]),
         [StepKinds.ConsoleClean] = ([], []),
-        [StepKinds.Request] = (["path", "method", "status"], ["auth", "body", "shape"])
+        [StepKinds.Request] = (["path", "method", "status"], ["auth", "body", "shape"]),
+        [StepKinds.A11y] = ([], ["text"])
     };
 
     public static PlanCheck Check(AssessmentPlan? plan, ValueRedactor? secrets = null)
@@ -193,6 +194,8 @@ public static partial class PlanValidator
                 add(PlanProblems.SecretInText, at, "O campo parece pedir um segredo. Use a referência à credencial (secret) em vez de escrever o valor no plano.");
             if (step.Kind == StepKinds.Press && !PlanKeys.All.Contains(step.Text))
                 add(PlanProblems.KeyUnknown, at, $"A tecla precisa ser uma destas: {string.Join(", ", PlanKeys.All)}.");
+            if (step.Kind == StepKinds.A11y && !A11yRules.All.Contains(step.Text))
+                add(PlanProblems.A11yRule, at, $"A regra de acessibilidade precisa ser uma destas: {string.Join(", ", A11yRules.All)}. Sem texto, o passo confere todas.");
         }
         if (step.Path is not null)
         {
@@ -375,4 +378,5 @@ public static class PlanProblems
     public const string ApiBody = "API_BODY_INVALID";
     public const string ApiShape = "API_SHAPE_INVALID";
     public const string ApiAuth = "API_AUTH_INVALID";
+    public const string A11yRule = "A11Y_RULE_UNKNOWN";
 }

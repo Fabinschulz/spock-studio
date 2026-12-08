@@ -151,9 +151,22 @@ public sealed class AssessmentPlanTools(Func<WorkspaceAuthorizer> workspaces, IP
         - "body" (só em escrita) é JSON em uma linha. A credencial entra pelos marcadores {{ApiPlan.Placeholders[0]}} e {{ApiPlan.Placeholders[1]}} dentro das aspas, ou por "auth": "{{ApiPlan.BasicAuth}}" (usuário e senha de teste na autenticação básica). Nunca escreva a senha.
         - Um cenário que começa com "request" é só de API (todos os passos são "request"). Para misturar com a tela, comece com "open".
 
+        ## Acessibilidade (passo "a11y")
+
+        O Spock confere regras de acessibilidade da página aberta, e quem decide cada regra é o motor, não um modelo. O passo vale como expectativa e reprova o cenário se alguma regra conferida não for atendida:
+
+        ```json
+        { "kind": "a11y" }
+        { "kind": "a11y", "text": "button-name" }
+        ```
+
+        - Sem "text", o passo confere todas as regras; com "text", uma só, entre: {{string.Join(", ", A11yRules.All)}}.
+        - Ponha o passo depois de uma expectativa que mostre a tela já carregada (wait_visible ou wait_text): ele lê a página no instante em que roda.
+        - Só vê o que o retrato de acessibilidade da página mostra (papel, nome e nível dos elementos). Contraste, teclado, foco e idioma não são conferidos: nenhuma violação achada não quer dizer que a página é acessível.
+
         ## Regras
 
-        - Todo cenário começa com "open" (ou "request", se for só de API) e termina afirmando algo (wait_visible, wait_text, wait_url, wait_response, console_clean ou request). Abrir a página não prova que ela funciona.
+        - Todo cenário começa com "open" (ou "request", se for só de API) e termina afirmando algo (wait_visible, wait_text, wait_url, wait_response, console_clean, request ou a11y). Abrir a página não prova que ela funciona.
         - Caminhos são a partir da raiz da aplicação, como /pedidos: nada de endereço completo, "//", consulta ou fragmento (nos passos wait_url e wait_response).
         - Credencial: nunca escreva usuário nem senha. No passo "fill", use "secret": "username" ou "password"; a pessoa informa os valores na tela e eles ficam só na memória do motor.
         - Escrita (POST, PUT, PATCH, DELETE) só é permitida se o cenário a declara em "writes", com método e caminho exatos, e a pessoa confirma o cenário antes de rodar. Prefira cenários que só leem.

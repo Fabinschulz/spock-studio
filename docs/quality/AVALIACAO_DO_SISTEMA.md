@@ -911,6 +911,104 @@ Medição só neste projeto de exemplo; num projeto real o número muda e não f
 - O mapa vale do dia da leitura: rota criada ou movida depois só entra quando as rotas forem lidas de novo (a resposta traz a data).
 - É uma **sugestão**: o plano continua sendo aprovado e executado pela pessoa, como em 8.7.
 
+#### 8.10.3 Acessibilidade: o passo `a11y`
+
+O vocabulário fechado ganhou o passo `a11y`: confere regras de acessibilidade da página aberta. Vale como expectativa (afirma algo) e
+**quem decide cada regra é o motor**, sobre o retrato de acessibilidade que a execução já lê da página, sem modelo e sem rodar script
+nenhum dentro da página sob teste.
+
+| Peça | Onde | O que faz |
+| --- | --- | --- |
+| Vocabulário | `AssessmentPlan.cs`, `PlanValidator.cs` | Passo `a11y` sem campo novo: o texto, quando existe, é o id de uma regra; sem texto vale todas. Regra desconhecida é recusada (`A11Y_RULE_UNKNOWN`). Só depois de `open`, e nunca num cenário só de API. O hash dos planos sem `a11y` não muda |
+| Regras | `AccessibilityRules.cs` | Função pura: o mesmo retrato dá sempre o mesmo resultado. Nove regras, cada uma com `passed`, `violated` ou `not_applicable`, quantos elementos olhou, quantos violam e até 10 achados (o que é, e dentro de que região ou diálogo está) |
+| Execução | `ScenarioExecutor.cs` | Lê o retrato (já com a senha de teste trocada por marcador) e, para o título da página, a observação fixa que o adaptador já tinha. Violação deixa o passo como não cumprido (`A11Y_VIOLATION`) e o cenário falha; retrato que não pôde ser lido deixa o passo bloqueado, nunca aprovado |
+| Evidência | `NN-acessibilidade.txt` na pasta da avaliação | O resultado por regra e os achados, com hash como as outras. **Não** é o retrato da página |
+| Resultado e relatório | `StepResult.Accessibility`, `AssessmentReport.cs` | O resultado por regra fica no passo (campo omitido onde não existe, então o resultado dos outros planos não muda). O relatório traz uma tabela por regra e os achados, e o limite da seção "Limites" |
+| Guia do agente | `AssessmentPlanTools.cs` | Explica o passo, as regras e o que a conferência não cobre |
+| Tela | `step-form.tsx`, `execution-panel.tsx` | "Conferir a acessibilidade" no formulário do passo (regra opcional) e, na aba Execução, a tabela por regra e os achados de cada passo |
+
+As nove regras (`A11yRules`), todas sobre o que o retrato mostra (papel, nome e nível dos elementos):
+
+| Regra | O que exige | Não se aplica quando |
+| --- | --- | --- |
+| `button-name` | todo botão tem nome | a página não tem botão |
+| `link-name` | todo link tem nome | não tem link |
+| `image-alt` | toda imagem exposta tem nome | não tem imagem exposta (imagem decorativa, com `alt` vazio, nem entra no retrato) |
+| `field-name` | todo campo (texto, lista, caixa de marcar, opção, interruptor, busca, número, controle deslizante) tem nome; o valor digitado não é nome | não tem campo |
+| `heading-name` | todo título tem texto | não tem título |
+| `heading-order` | depois do primeiro, nenhum título desce mais de um nível de uma vez (subir não tem limite) | não tem título com nível |
+| `landmark-main` | a página tem região principal (`main`) | nunca: sempre se aplica |
+| `dialog-name` | todo diálogo tem nome | não tem diálogo |
+| `document-title` | a página tem título | nunca: sempre se aplica |
+
+**Por que não o axe-core.** Usar o axe pediria embarcar um script de terceiro (MPL-2.0) e injetá-lo na página sob teste. Isso quebra a
+regra de que o plano é fechado e nenhum código roda na página, e traz uma dependência nova para a auditoria de licenças do Spock
+decidir. O retrato de acessibilidade já é lido pelo adaptador, e o conjunto de regras acima cobre as violações mais comuns que o
+retrato mostra. Se o dono quiser as regras do axe, é decisão própria (ver o fim desta seção).
+
+**Verificação.** Testes do motor em `AssessmentAccessibilityTests.cs` (regras contra páginas escritas à mão com gabarito, validador,
+execução com navegador de mentira, evidência no disco sem o retrato, redação, relatório e o desenho que a tela lê, em
+`contracts/fixtures/golden/quality-assessment-accessibility.json`) e testes da interface (formulário do passo e a aba Execução).
+
+**Medição, contra um gabarito.** Dois níveis, para não confundir o que a regra decide com o que o navegador mostra:
+
+1. *Regras contra retratos escritos à mão* (`AssessmentAccessibilityTests`): uma página que atende, uma com 9 violações
+   conhecidas (uma por regra, mais um segundo botão e um segundo campo sem nome) e os casos de borda de cada regra (linhas de texto e
+   de atributo, nomes com aspas, valor digitado que não é nome, descer ou subir de nível). O resultado bate com o gabarito em todas as
+   regras: é a prova de que a regra faz o que está escrito, **não** de que o retrato de verdade tem esse formato.
+2. *O retrato de verdade do navegador* (`AssessmentRealBrowserTests`, Edge no Windows, só aí): duas páginas da aplicação de exemplo
+   com o gabarito escrito no próprio HTML, uma que atende e outra com problemas, cada passo lendo o retrato real.
+
+| Medida (navegador de verdade) | Resultado |
+| --- | --- |
+| Regras conferidas por página | 9, nas 2 páginas (18 resultados) |
+| Resultados que batem com o gabarito do HTML (estado, verificados e violações) | **17 de 18** |
+| Violações verdadeiras da página ruim achadas | **9 de 9**, nenhuma perdida |
+| Violações da página que atende | 0 achadas, 0 no gabarito |
+| Falso positivo | **1**: `image-alt` conta 2 imagens sem alternativa onde o HTML tem 1 |
+
+O falso positivo é o limite principal desta medição: o navegador expõe também o `<svg>` sem nome (o ícone dentro do botão vazio da
+página ruim) como imagem, e o retrato não separa um `<img>` de um `<svg>`. Um ícone decorativo em SVG sem `aria-hidden` pode,
+portanto, aparecer como "imagem sem texto alternativo". O motor não corrige isso por conta própria, porque não vê o que não está no
+retrato. Medição de duas páginas de exemplo: num projeto real o número muda e não foi medido.
+
+**Limites, ditos claramente.**
+
+- **Não foi visto ao vivo no aplicativo.**
+- **"Nenhuma violação achada" não quer dizer que a página é acessível.** São nove regras sobre o retrato. Contraste de cor, navegação
+  por teclado, ordem de foco, armadilha de foco, idioma da página, tamanho de alvo, texto alternativo que descreve bem (só se confere
+  se existe, não se é bom), e leitor de tela de verdade **não são avaliados**, e a execução e o relatório dizem isso.
+- O nome que o retrato mostra é o nome acessível calculado pelo navegador: um campo cujo rótulo vem só de `placeholder` ou `title`
+  pode contar como nomeado, e é o navegador que decide isso, não o Spock.
+- O retrato é do instante do passo: o plano precisa esperar a tela carregar (uma expectativa antes) para o passo não ler uma página
+  ainda em branco. Retrato maior que o limite é cortado, e a execução anota que só o começo da página foi conferido.
+- Só vê o que está no documento aberto: conteúdo dentro de um quadro (`iframe`) de outra origem, ou que só aparece depois de uma ação
+  que o plano não faz, não é conferido.
+- A página é a de um navegador só (Edge ou Chrome no Windows, medido); outros navegadores e sistemas não foram rodados.
+
+#### 8.10.4 O que ficou de fora da T7, e por quê
+
+Cinco itens da T7 não foram feitos nesta rodada. Nenhum é esquecimento: cada um depende de algo que o código não resolve sozinho.
+
+| Item | Por que não foi feito | O que destrava |
+| --- | --- | --- |
+| **Modo Chave do planejador** e **evals dos agentes** | Precisam de chave oficial de um provedor de modelo para rodar de verdade. Sem ela, só se mediria contra um modelo de mentira, o que não prova nada sobre o planejador | A chave oficial (a mesma decisão pendente da QD-7 e do modo Chave dos outros recursos) |
+| **Teste exploratório** | Põe um modelo no laço de execução, o que a QD-5 só aceita em leitura e depois de medir o executor fechado. Depende também da BP-15 (autonomia acima do nível 1) | Decisão do dono sobre a BP-15 e sobre quando abrir o escopo da QD-5 |
+| **Regressão visual** | Exige captura de tela e máscara de dados. As seções 8.2 e 8.3 deixaram a evidência só em texto (imagem e vídeo ficam para depois), e guardar capturas para comparar põe dado pessoal em arquivo | Decisão do dono de aceitar captura de tela, com a máscara e a retenção definidas |
+| **Mapa de cobertura e risco** | A seção 7 pede definição escrita antes de existir tela: o que é "coberto" e o que é "risco" muda o número que a pessoa lê | A definição do dono (a proposta abaixo) |
+
+**Proposta para o dono: definição de cobertura e de risco (só texto; nada foi implementado).** Para o item acima poder andar, a
+recomendação é fixar duas definições curtas antes de qualquer código:
+
+- *Cobertura* = a fração das telas e dos endpoints do mapa (seção 8.4, origem código) que ao menos um cenário aprovado do plano
+  percorre, por tela e por endpoint, **sem** misturar com cobertura de linhas de teste unitário. A regressão pelo diff (8.10.2) já
+  calcula "mudou sem cenário"; a cobertura seria o mesmo cálculo sobre o mapa inteiro.
+- *Risco* = um sinal por tela ou endpoint, sem nota única: quantas vezes o arquivo que o declara mudou (histórico do git que o
+  Spock já lê), se tem cenário, e se o último resultado dele falhou. Mostrar os três lado a lado, em vez de um número.
+- O que a pessoa lê traz a data do mapa e diz que um item fora do mapa (rota por convenção, montada em execução) não entra no cálculo.
+
+Se o dono aprovar, vira a decisão QD-13 e a fase seguinte da T7; se preferir outra definição, o cálculo muda, mas o desenho de tela não.
+
 ## 9. Decisões do dono
 
 Continuam a numeração da ADR-0011 (QD-1 a QD-3). **Respondidas em 2026-12-08: o dono aprovou a recomendação de todas, de QD-4 a

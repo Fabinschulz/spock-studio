@@ -25,9 +25,12 @@ public static class StepKinds
     // Uma requisição à API da aplicação, feita pelo motor (não pelo navegador), com o status e a forma do corpo esperados.
     public const string Request = "request";
 
-    public static readonly IReadOnlyList<string> All = [Open, Click, Fill, Select, Check, Press, WaitVisible, WaitText, WaitUrl, WaitResponse, ConsoleClean, Request];
+    // Confere regras de acessibilidade da página aberta. O texto, quando existe, é o id de uma regra (A11yRules); sem texto vale todas.
+    public const string A11y = "a11y";
 
-    public static bool IsExpectation(string kind) => kind is WaitVisible or WaitText or WaitUrl or WaitResponse or ConsoleClean or Request;
+    public static readonly IReadOnlyList<string> All = [Open, Click, Fill, Select, Check, Press, WaitVisible, WaitText, WaitUrl, WaitResponse, ConsoleClean, Request, A11y];
+
+    public static bool IsExpectation(string kind) => kind is WaitVisible or WaitText or WaitUrl or WaitResponse or ConsoleClean or Request or A11y;
 }
 
 // Passos de API: o corpo da requisição é JSON, e a credencial de teste entra por marcador ({{username}}, {{password}}) ou pela

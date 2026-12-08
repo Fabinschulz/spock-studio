@@ -1,5 +1,6 @@
 import assessmentFixture from '@contracts/fixtures/golden/quality-assessment.json';
 import listFixture from '@contracts/fixtures/golden/quality-assessment-list.json';
+import accessibilityFixture from '@contracts/fixtures/golden/quality-assessment-accessibility.json';
 import executionFixture from '@contracts/fixtures/golden/quality-assessment-execution.json';
 import proposalRejectedFixture from '@contracts/fixtures/golden/quality-assessment-plan-proposal-rejected.json';
 import proposalFixture from '@contracts/fixtures/golden/quality-assessment-plan-proposal.json';
@@ -32,6 +33,8 @@ interface Fake {
   submit?: unknown;
   runFails?: { code: string; message: string };
   regressionFails?: { code: string; message: string };
+  /** A execução que a aba Execução lê; sem isso, a gravada pelo teste de execução. */
+  execution?: unknown;
   credentials?: boolean;
 }
 
@@ -102,6 +105,7 @@ function clientFor({
   submit,
   runFails,
   regressionFails,
+  execution,
   credentials = false
 }: Fake = {}) {
   const calls: Call[] = [];
@@ -141,7 +145,7 @@ function clientFor({
           state.ran = true;
           return schema.parse({ runId: 'run-1' });
         case 'quality.assessment.execution':
-          return schema.parse({ execution: state.ran ? executionFixture.execution : null });
+          return schema.parse({ execution: execution ?? (state.ran ? executionFixture.execution : null) });
         case 'run.snapshot':
           return schema.parse({
             runId: 'run-1',
@@ -484,6 +488,30 @@ describe('Qualidade · Plano de testes', () => {
     expect(screen.getByRole('option', { name: 'GET' })).toBeVisible();
     expect(screen.queryByRole('option', { name: 'POST' })).not.toBeInTheDocument();
   });
+
+  it('acrescenta um passo de acessibilidade com uma regra escolhida, lido em frase', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor({ stored: planFixture.plan });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    const scenario = await within(panel).findByRole('region', { name: 'Cenário Abrir o painel' });
+    await user.click(within(scenario).getByRole('button', { name: 'Acrescentar passo em Abrir o painel' }));
+    const form = screen.getByRole('form', { name: 'Novo passo em Abrir o painel' });
+    await user.click(within(form).getByRole('combobox', { name: 'Tipo de passo' }));
+    await user.click(await screen.findByRole('option', { name: 'Conferir a acessibilidade' }));
+    await user.click(within(form).getByRole('combobox', { name: 'Regra de acessibilidade' }));
+    await user.click(await screen.findByRole('option', { name: 'Botão com nome' }));
+    await user.click(within(form).getByRole('button', { name: 'Acrescentar passo' }));
+
+    expect(await within(scenario).findByText('Conferir a regra de acessibilidade "Botão com nome"')).toBeVisible();
+    await user.click(within(panel).getByRole('button', { name: 'Salvar plano' }));
+    await waitFor(() => expect(methods(calls)).toContain('quality.assessment.plan.set'));
+    const sent = calls.find((call) => call.method === 'quality.assessment.plan.set')?.params as {
+      plan: { scenarios: { steps: { kind: string; text: string | null }[] }[] };
+    };
+    expect(sent.plan.scenarios[0]?.steps.at(-1)).toMatchObject({ kind: 'a11y', text: 'button-name' });
+  });
 });
 
 describe('Qualidade · Execução', () => {
@@ -495,5 +523,30 @@ describe('Qualidade · Execução', () => {
     await user.click(await screen.findByRole('tab', { name: 'Execução' }));
 
     expect(await screen.findByText(/ainda não foi executada/)).toBeVisible();
+  });
+
+  it('mostra o resultado de cada regra de acessibilidade e os achados, como o motor os devolveu', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ execution: accessibilityFixture.execution });
+    renderPage(client);
+
+    await user.click(await screen.findByRole('tab', { name: 'Execução' }));
+
+    const scenario = await screen.findByRole('region', { name: 'Pagina ruim' });
+    const result = within(scenario).getByRole('region', { name: 'Acessibilidade do passo 2' });
+    const button = within(result).getByRole('row', { name: /Botão com nome/ });
+    expect(within(button).getByText('Não atende')).toBeVisible();
+    expect(
+      within(button)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent)
+    ).toEqual(['Botão com nome', 'Não atende', '3', '2']);
+    expect(within(result).getByText('Link com nome: link sem nome, dentro de navigation')).toBeVisible();
+    expect(within(result).getByText('Região principal (main): a página não tem região principal (main)')).toBeVisible();
+    // A página que atende mostra as regras e nenhuma violação.
+    const good = within(await screen.findByRole('region', { name: 'Pagina boa' })).getByRole('region', {
+      name: 'Acessibilidade do passo 3'
+    });
+    expect(within(good).queryByText('Não atende')).not.toBeInTheDocument();
   });
 });

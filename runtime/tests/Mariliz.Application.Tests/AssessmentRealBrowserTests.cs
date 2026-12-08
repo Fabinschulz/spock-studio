@@ -96,6 +96,48 @@ public sealed class AssessmentRealBrowserTests : IDisposable
         return "";
     }
 
+    // A medição da acessibilidade com o retrato de verdade do navegador: o gabarito está escrito no HTML das duas páginas de exemplo.
+    [Fact]
+    public async Task A_conferencia_de_acessibilidade_decide_as_regras_sobre_o_retrato_de_verdade_do_navegador()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Medido só no Windows com o Edge; os outros sistemas ainda não foram rodados.");
+        Assert.SkipUnless(AdapterPath() != "", "O executável Mariliz.Browser não foi construído.");
+        const string plan = """
+            { "contract": "quality.plan.v1", "scenarios": [
+              { "id": "boa", "title": "Pagina que atende", "steps": [
+                  { "kind": "open", "path": "/a11y-boa" },
+                  { "kind": "wait_visible", "target": { "by": "role", "role": "heading", "value": "Boa" } },
+                  { "kind": "a11y" } ] },
+              { "id": "ruim", "title": "Pagina com problemas", "steps": [
+                  { "kind": "open", "path": "/a11y-ruim" },
+                  { "kind": "wait_visible", "target": { "by": "role", "role": "heading", "value": "Ruim" } },
+                  { "kind": "a11y" } ] } ] }
+            """;
+        var id = (await _service.CreateAsync(_projectId, new EnvironmentInput(EnvironmentKinds.Local, _app.BaseUrl, [], [], false), CancellationToken.None)).Assessment.Id;
+        var submission = _execution.SetPlan(_projectId, id, JsonNode.Parse(plan));
+        Assert.True(submission.Accepted, string.Join("; ", submission.Problems.Select(problem => $"{problem.Code} {problem.Where}")));
+
+        var run = _execution.Start(_projectId, id, submission.Stored!.Hash, []);
+        await run.Completion!.WaitAsync(TimeSpan.FromMinutes(3));
+        var execution = _execution.GetExecution(_projectId, id)!;
+
+        if (execution.Code == "BROWSER_LAUNCH_FAILED") Assert.Skip("Nem o Edge nem o Chrome estão instalados neste computador.");
+        var summary = string.Join("; ", execution.Scenarios.Select(item => $"{item.ScenarioId}={item.State}/{item.Code} [{string.Join(",", item.Steps.Select(step => $"{step.Kind}:{step.State}:{step.Detail}"))}]"));
+        Assert.True(ExecutionStates.Finished == execution.State, $"{execution.State} {execution.Code}: {summary}");
+
+        IReadOnlyList<A11yRuleResult> Rules(string scenario) => execution.Scenarios.Single(item => item.ScenarioId == scenario).Steps[^1].Accessibility!;
+        string Got(string scenario) => string.Join(" ", Rules(scenario).Select(rule => $"{rule.Rule}={rule.Status}:{rule.Checked}/{rule.Violations}"));
+
+        // Gabarito do HTML: regra=resultado:verificados/violações. Uma divergência conhecida, medida e dita na documentação: o gabarito do
+        // HTML manda 1 imagem sem alternativa na página ruim, mas o navegador expõe também o <svg> sem nome (ícone dentro do botão vazio)
+        // como imagem, e o retrato não separa uma coisa da outra. São 9 violações verdadeiras achadas, nenhuma perdida, e 1 falso positivo.
+        const string good = "button-name=passed:2/0 link-name=passed:6/0 image-alt=passed:1/0 field-name=passed:1/0 heading-name=passed:2/0 heading-order=passed:2/0 landmark-main=passed:1/0 dialog-name=not_applicable:0/0 document-title=passed:1/0";
+        const string bad = "button-name=violated:3/2 link-name=passed:5/0 image-alt=violated:2/2 field-name=violated:1/1 heading-name=violated:3/1 heading-order=violated:3/1 landmark-main=violated:1/1 dialog-name=violated:1/1 document-title=violated:1/1";
+        Assert.True((ScenarioStates.Passed, ScenarioStates.Failed) == (execution.Scenarios[0].State, execution.Scenarios[1].State), $"{summary} | boa: {Got("boa")} | ruim: {Got("ruim")}");
+        Assert.True(bad == Got("ruim"), $"ruim: {Got("ruim")}");
+        Assert.True(good == Got("boa"), $"boa: {Got("boa")}");
+    }
+
     [Fact]
     public async Task Um_plano_escrito_a_mao_roda_no_navegador_de_verdade_e_a_senha_nao_aparece_em_nenhum_arquivo()
     {

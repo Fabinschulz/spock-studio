@@ -12,9 +12,10 @@ import {
   scenarioStateLabel,
   scenarioTone,
   shortHash,
-  stepStateLabel
+  stepStateLabel,
+  a11yStatusLabel
 } from '../domain/labels';
-import { STEP_KIND_LABELS } from '../domain/plan-draft';
+import { STEP_KIND_LABELS, a11yRuleLabel } from '../domain/plan-draft';
 import { useExecution } from '../hooks/use-assessments';
 import { stopRun } from '../service/assessment-api';
 import styles from './assessment.module.scss';
@@ -170,6 +171,46 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
               </table>
             </div>
           ) : null}
+          {scenario.steps
+            .filter((step) => step.accessibility && step.accessibility.length > 0)
+            .map((step) => (
+              <section key={step.index} aria-label={`Acessibilidade do passo ${step.index + 1}`}>
+                <p
+                  className={styles.muted}
+                >{`Acessibilidade, passo ${step.index + 1}: regras decididas pelo Spock sobre o retrato de acessibilidade da página.`}</p>
+                <div className={styles.tableWrap}>
+                  <table className={styles.table}>
+                    <thead>
+                      <tr>
+                        <th scope="col">Regra</th>
+                        <th scope="col">Resultado</th>
+                        <th scope="col">Verificados</th>
+                        <th scope="col">Violações</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {step.accessibility?.map((rule) => (
+                        <tr key={rule.rule}>
+                          <td>{a11yRuleLabel(rule.rule)}</td>
+                          <td>{a11yStatusLabel(rule.status)}</td>
+                          <td>{rule.checked}</td>
+                          <td>{rule.violations}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <ul className={styles.list}>
+                  {step.accessibility?.flatMap((rule) =>
+                    rule.findings.map((finding) => (
+                      <li key={`${rule.rule}:${finding}`} className={styles.muted}>
+                        {`${a11yRuleLabel(rule.rule)}: ${finding}`}
+                      </li>
+                    ))
+                  )}
+                </ul>
+              </section>
+            ))}
           {scenario.evidence.length > 0 ? (
             <p className={styles.muted}>
               {`${plural(scenario.evidence.length, 'evidência guardada', 'evidências guardadas')} na pasta da avaliação, sem a senha de teste.`}

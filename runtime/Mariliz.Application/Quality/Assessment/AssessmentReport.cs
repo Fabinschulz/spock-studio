@@ -104,6 +104,21 @@ public static class AssessmentReportRenderer
             Line();
         }
 
+        foreach (var step in scenario.Steps.Where(step => step.Accessibility is { Count: > 0 }))
+        {
+            Line($"Acessibilidade, passo {step.Index + 1} (regras decididas pelo Spock sobre o retrato de acessibilidade da página):");
+            Line();
+            Line("| Regra | Resultado | Verificados | Violações |");
+            Line("| --- | --- | --- | --- |");
+            foreach (var rule in step.Accessibility!)
+                Line($"| {Inline(A11yRules.Label(rule.Rule))} (`{Code(rule.Rule)}`) | {A11yLabel(rule.Status)} | {rule.Checked} | {rule.Violations} |");
+            Line();
+            foreach (var rule in step.Accessibility!)
+                foreach (var finding in rule.Findings)
+                    Line($"- `{Code(rule.Rule)}`: {Inline(finding)}");
+            if (step.Accessibility!.Any(rule => rule.Findings.Count > 0)) Line();
+        }
+
         if (scenario.Evidence.Count > 0)
         {
             Line("Evidências:");
@@ -139,10 +154,19 @@ public static class AssessmentReportRenderer
                 + (step.Auth is not null ? ", com a credencial de teste na autenticação" : "")
                 + (step.Body is not null && ApiPlan.Placeholders.Any(marker => step.Body.Contains(marker, StringComparison.Ordinal)) ? ", com a credencial de teste no corpo" : "")
                 + (step.Shape is { Count: > 0 } shape ? $", conferindo a forma de {shape.Count} caminho(s) do corpo" : ""),
+            StepKinds.A11y => step.Text is { } rule ? $"conferir a regra de acessibilidade {Inline(A11yRules.Label(rule))}" : "conferir todas as regras de acessibilidade da página",
             _ => step.Kind
         };
         return description;
     }
+
+    private static string A11yLabel(string status) => status switch
+    {
+        A11yStatuses.Passed => "atende",
+        A11yStatuses.Violated => "não atende",
+        A11yStatuses.NotApplicable => "sem elemento na página",
+        _ => status
+    };
 
     private static string Verdict(ExecutionRecord execution)
     {

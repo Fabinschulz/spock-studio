@@ -58,6 +58,7 @@ public static class ScenarioJudge
         ExecutionCodes.ApiTimeout => "A API não respondeu dentro do prazo do passo.",
         ExecutionCodes.ApiTls => "A conexão segura com a API falhou: o certificado não foi aceito.",
         ExecutionCodes.ApiUnavailable => "Este Spock não tem o cliente de API: o cenário não pôde ser executado.",
+        ExecutionCodes.A11yViolation => "A página tem violações das regras de acessibilidade que o cenário conferiu.",
         var other when other.StartsWith("NETWORK_", StringComparison.Ordinal) => "A aplicação pediu uma origem que a avaliação não permite. A requisição foi barrada.",
         _ => "O passo não pôde ser executado."
     };

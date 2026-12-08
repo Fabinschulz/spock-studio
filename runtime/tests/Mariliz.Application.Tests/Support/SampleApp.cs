@@ -137,6 +137,17 @@ internal sealed class SampleApp : IDisposable
                 return ("200 OK", HtmlType, Html("Quebrada", "<h1>Quebrada</h1><p>Algo deu errado</p>"));
             case ("GET", "/ambigua"):
                 return ("200 OK", HtmlType, Html("Ambígua", "<h1>Ambígua</h1><button>Salvar</button><button>Salvar</button>"));
+            // Duas páginas para a conferência de acessibilidade, com o gabarito escrito no HTML: a boa atende todas as regras, e a ruim
+            // tem botão sem nome (dois), imagem sem alternativa, campo sem rótulo, título vazio, salto de nível, diálogo sem nome, sem
+            // região principal e sem título da página.
+            case ("GET", "/a11y-boa"):
+                return ("200 OK", HtmlType, Html("Boa",
+                    "<main><h1>Boa</h1><h2>Filtro</h2><label>Busca <input name='q'></label><button>Buscar</button><button aria-label='Fechar'>x</button>" +
+                    "<img src='/logo.png' alt='Logotipo'><a href='/sobre'>Sobre nós</a></main>"));
+            case ("GET", "/a11y-ruim"):
+                return ("200 OK", HtmlType, Html("",
+                    "<h1>Ruim</h1><h3>Salto de nível</h3><h2></h2><button></button><button>Salvar</button><button><svg width='8' height='8'></svg></button>" +
+                    "<img src='/logo.png'><input type='text'><dialog open></dialog>"));
             case ("GET", "/escreve"):
                 return ("200 OK", HtmlType, Html("Escreve", "<h1>Escreve</h1><script>fetch('/api/apagar',{method:'POST'}).catch(()=>{});</script>"));
             case ("GET", "/externo"):

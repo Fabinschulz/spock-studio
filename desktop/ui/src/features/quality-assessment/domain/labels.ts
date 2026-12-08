@@ -132,6 +132,14 @@ const STEP_STATE_LABELS: Record<string, string> = {
 
 export const stepStateLabel = (state: string): string => STEP_STATE_LABELS[state] ?? state;
 
+const A11Y_STATUS_LABELS: Record<string, string> = {
+  passed: 'Atende',
+  violated: 'Não atende',
+  not_applicable: 'Sem elemento na página'
+};
+
+export const a11yStatusLabel = (status: string): string => A11Y_STATUS_LABELS[status] ?? status;
+
 const EXECUTION_STATE_LABELS: Record<string, string> = {
   running: 'Executando',
   finished: 'Terminou',

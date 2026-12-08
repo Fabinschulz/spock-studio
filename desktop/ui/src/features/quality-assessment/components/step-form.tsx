@@ -3,6 +3,7 @@ import { Button, SelectField, TextField } from '@mariliz/ui-kit';
 import { useState, type FormEvent } from 'react';
 
 import {
+  A11Y_RULES,
   EMPTY_STEP_DRAFT,
   LOCATOR_KINDS,
   LOCATOR_ROLES,
@@ -154,6 +155,18 @@ export function StepForm({ scenarioTitle, onAdd, onCancel }: StepFormProps) {
           options={[
             { label: 'Sem autenticação', value: '' },
             { label: 'Básica, com o usuário e a senha de teste', value: 'basic' }
+          ]}
+        />
+      ) : null}
+      {fields.rule ? (
+        <SelectField
+          label="Regra de acessibilidade"
+          fullWidth
+          value={draft.rule}
+          onChange={(event) => set({ rule: String(event.target.value) })}
+          options={[
+            { label: 'Todas as regras', value: '' },
+            ...A11Y_RULES.map((rule) => ({ label: rule.label, value: rule.value }))
           ]}
         />
       ) : null}
