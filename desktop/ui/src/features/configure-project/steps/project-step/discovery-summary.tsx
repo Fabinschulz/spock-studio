@@ -70,9 +70,14 @@ function HarnessInventory({ inventory }: { inventory: Discovery['inventory'] }) 
 
 export function DiscoverySummary({ discovery }: { discovery: Discovery }) {
   const { specification, inventory, git } = discovery;
-  const existing = Object.values(inventory)
-    .flat()
-    .map((item) => (item.issue ? `${item.path} (aviso: ${item.issue})` : item.path));
+  // Vários hooks e servidores MCP moram no mesmo arquivo: a lista é de arquivos, cada um uma vez (com o aviso, quando houver).
+  const existing = [
+    ...new Set(
+      Object.values(inventory)
+        .flat()
+        .map((item) => (item.issue ? `${item.path} (aviso: ${item.issue})` : item.path))
+    )
+  ];
 
   return (
     <section aria-labelledby="estado-titulo" className={styles.section}>

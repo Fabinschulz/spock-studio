@@ -172,6 +172,8 @@ public class DiscoveryTests
         using var project = TempProject.Dotnet();
         project.Write(".claude/agents/ok.md", "---\nname: ok\ndescription: bom\ntools: Read\n---\n");
         project.Write(".claude/agents/ruim.md", "---\nname: outro\ndescription: x\n---\n");
+        // Documentação da pasta de agentes não é um agente: sem frontmatter e sem aviso.
+        project.Write(".claude/agents/README.md", "# Agentes deste projeto\n");
         project.Write(".claude/skills/s1/SKILL.md", "---\nname: s1\ndescription: d\n---\n");
         project.Write(".claude/rules/r.md", "# r\n");
         project.Write("CLAUDE.md", "# c\n");

@@ -10,7 +10,8 @@ internal static class HarnessInventoryReader
     internal static HarnessInventory Read(IProjectFiles files, IReadOnlyList<string> all,
         HashSet<string> managed, List<DiscoveryWarning> warnings)
     {
-        var agents = all.Where(p => p.StartsWith(".claude/agents/", StringComparison.Ordinal) && p.EndsWith(".md"))
+        // Um README.md na pasta de agentes é documentação, não um agente: não tem frontmatter e não deve gerar aviso.
+        var agents = all.Where(p => p.StartsWith(".claude/agents/", StringComparison.Ordinal) && p.EndsWith(".md") && !p.EndsWith("/README.md", StringComparison.OrdinalIgnoreCase))
             .Select(p => new InventoryItem(Path.GetFileNameWithoutExtension(p), p, managed.Contains(p), FrontmatterReader.Issue(files.ReadText(p), Path.GetFileNameWithoutExtension(p), requireTools: false))).ToList();
 
         // .agents/skills é a pasta de skills do Codex e de outros ambientes; uma skill copiada nas duas aparece duas vezes, de propósito.

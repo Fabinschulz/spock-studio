@@ -33,7 +33,12 @@ const applyLabel = (approvalCount: number) =>
     ? 'Nada aprovado para aplicar'
     : `Aplicar configuração (${approvalCount} aprovado${approvalCount === 1 ? '' : 's'})`;
 
-export function changesSummary(changes: readonly FileChange[]): string {
+// O lock é o registro do que foi aplicado, não um arquivo do projeto que a pessoa aprova: o resultado da aplicação o conta à parte
+// (lockWritten), então a contagem do plano o deixa de fora para os dois números baterem.
+const isLockRecord = (path: string) => path === 'spock.lock' || path === 'mariliz.lock';
+
+export function changesSummary(plannedChanges: readonly FileChange[]): string {
+  const changes = plannedChanges.filter((change) => !isLockRecord(change.path));
   const count = (action: FileChange['action']) => changes.filter((change) => change.action === action).length;
   const conflicts = count('conflict');
   const parts = [

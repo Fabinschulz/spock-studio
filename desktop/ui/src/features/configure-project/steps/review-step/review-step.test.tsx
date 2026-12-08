@@ -65,6 +65,19 @@ describe('ReviewStep', () => {
     expect(changesSummary([])).toBe('Nenhuma alteração no plano');
   });
 
+  it('não conta o lock no resumo: o resultado da aplicação o registra à parte e os dois números batem', () => {
+    expect(
+      changesSummary([
+        change({}),
+        change({ id: 'b', path: 'spock.yaml', kind: 'config' }),
+        change({ id: 'l', path: 'spock.lock', kind: 'config' })
+      ])
+    ).toBe('2 a criar');
+    expect(changesSummary([change({ id: 'l', path: 'mariliz.lock', kind: 'config' })])).toBe(
+      'Nenhuma alteração no plano'
+    );
+  });
+
   it('cancelar pede confirmação antes de descartar o plano e as aprovações', async () => {
     const onCancel = vi.fn();
     renderStep(plan([change({})]), { onCancel });
