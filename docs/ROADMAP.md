@@ -203,7 +203,7 @@ limite de gasto, ou uma pessoa na frente da tela:
 - xUnit v3: adotar `TestContext.Current.CancellationToken` em 59 chamadas; investigar o teste intermitente
   `SafetyTests ... CLAUDE.MD.tmp`.
 
-### Conformidade do trabalho dos agentes com o Harness (decidido em 2026-12-07, implementação adiada)
+### Conformidade do trabalho dos agentes com o Harness (decidido em 2026-12-07, caminho 1 em implementação)
 
 - **Lacuna:** a revisão olha o diff e, por modelo, só vê o que sobra no disco; nenhum juiz diz se o trabalho de um agente de IDE
   seguiu as regras e skills que o Harness gravou no projeto, e o Spock não vê o prompt nem a conversa (quem roda o agente é a IDE).
@@ -213,8 +213,15 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **Decisões do dono (2026-12-07):** o caminho 1 é o primeiro passo; o texto das regras e skills do Harness pode ir ao
   fornecedor, só na revisão por modelo; a conformidade mede aderência às regras, não a qualidade delas; a nota aparece no
   relatório da revisão; do caminho 2 só se verifica o que o hook de cada IDE entrega (seção 6.1 do desenho).
-- **Quando voltar:** implementar o caminho 1 na ordem da seção 6.2 do desenho. É o mesmo item da "medição de conformidade" da
-  Q4. Medir a qualidade do julgamento exige chave real de modelo (H0-7).
+- **Feito (fatia 1 de 5):** extração da rubrica (`Quality/Conformance/HarnessRubricExtractor`): as regras e skills do Harness
+  que a pessoa não modificou (pelo estado `intact` que o Harness já conhece) mais as regras `QR-*` de `rules:` que o motor prova
+  por padrão. Determinística, sem modelo, nada enviado; o que ficou fora volta como omissão com o motivo. Ainda não é chamada
+  pela revisão.
+- **Falta:** fatia 2, a pergunta de conformidade no contrato da revisão por modelo (cita regra, arquivo, linha e trecho; descarte
+  como hoje; só na revisão por modelo, nunca bloqueia); fatia 3, a linha no relatório com o aviso do que mede; fatia 4, dataset
+  `datasets/harness-conformance.json` (mínimo de 30) e gate contra regressão; fatia 5, `transparencia-de-dados.md`, no mesmo PR da
+  fatia que passar a enviar o texto das regras (a 2). É o mesmo item da "medição de conformidade" da Q4. Medir a qualidade do
+  julgamento exige chave real de modelo (H0-7).
 
 ### Licenças
 
@@ -330,7 +337,7 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
 | Q1 Revisão nativa | **Primeira fatia entregue**: leitor de alterações, revisão das alterações locais, de uma branch e de um commit, contrato de achados, 15 regras, juízes determinísticos, histórico, tela e Boot; a revisão pode partir de um item sincronizado (Jira, GitHub) e ler os critérios de aceite da descrição (2026-12-01), e a revisão por modelo recebe as linhas do mesmo arquivo ao redor de cada alteração; faltam o contexto de outros arquivos, o leitor de `.gitattributes` e a revisão fora da pasta do projeto | Alta |
 | Q2 Multi-juiz e execução de qualidade | **Parcial (2026-11-28; medição por SZZ em 2026-11-30 e com modelo em 2026-12-01, pelo Claude Code CLI, antes e depois do contexto no modelo: precisão entre os decididos de 16% para 42% numa amostra de 20 achados, que não prova, [medicao.md](quality/medicao.md); falta o conjunto inteiro, repetir a rodada e uma amostra maior):** revisão por modelo e conferência de critérios (hipóteses com evidência no diff), verificações do projeto com autorização (Node, .NET, Python, Go, Rust e Java, 2026-11-29), decisões por achado, assinatura da entrega e pedido de correção; a rodada ao vivo no gateway foi feita em 2026-11-28 (1 cenário). Faltam o Regression e o Dependency Judge mais finos | Alta |
 | Q3 Segurança | **Primeira fatia (2026-11-29):** SCA das dependências alteradas no diff, consultando o OSV só com pedido explícito por revisão; SAST só avaliado, sem instalar nada ([avaliação](quality/avaliacao-sca-sast.md)). Faltam arquivo de bloqueio, dependência transitiva, Maven e Gradle, alcance do código, licenças e abandono | Média |
-| Q4 Governança de regras | **Duas entregas (2026-11-30):** QD-1 resolvida (opção B, seção `rules:` no `spock.yaml`); modelo canônico, `QR-*` mapeadas, leitor, resolvedor com piso e ajustes de gravidade e modo valendo no veredito (o projeto pode pedir que uma regra bloqueie). Faltam exceções com responsável e prazo, tela das regras, medição de conformidade (desenho decidido em [CONFORMIDADE_DO_HARNESS.md](quality/CONFORMIDADE_DO_HARNESS.md), implementação adiada) e a camada de organização (DD-2) | Média |
+| Q4 Governança de regras | **Duas entregas (2026-11-30):** QD-1 resolvida (opção B, seção `rules:` no `spock.yaml`); modelo canônico, `QR-*` mapeadas, leitor, resolvedor com piso e ajustes de gravidade e modo valendo no veredito (o projeto pode pedir que uma regra bloqueie). Faltam exceções com responsável e prazo, tela das regras, medição de conformidade (desenho decidido em [CONFORMIDADE_DO_HARNESS.md](quality/CONFORMIDADE_DO_HARNESS.md); fatia 1 de 5, a extração da rubrica, feita; faltam a pergunta ao modelo, o relatório, o dataset e a transparência) e a camada de organização (DD-2) | Média |
 | Q5 Inteligência de software | Não iniciada | Média |
 | Q6 Revisão de Pull Request | Não iniciada | Baixa |
 | Q7 Qualidade autônoma | Não iniciada; espera Q2 e a etapa 4 do Boot | Baixa |
