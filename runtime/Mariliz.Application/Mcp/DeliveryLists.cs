@@ -1,4 +1,5 @@
 using Mariliz.Application.Quality;
+using Mariliz.Application.Quality.Conformance;
 
 namespace Mariliz.Application.Mcp;
 
@@ -8,6 +9,9 @@ internal static class DeliveryEntryKinds
     public const string Judge = "judge";
     public const string Requirement = "requirement";
     public const string Gate = "gate";
+
+    /// <summary>A linha de conformidade com o Harness: hipótese de modelo ou "não verificada", nunca prova.</summary>
+    public const string Conformance = "conformance";
 
     /// <summary>Um limite que a própria revisão declarou: o que ela não olha.</summary>
     public const string Limitation = "limitation";
@@ -79,6 +83,8 @@ internal sealed class DeliveryLists(IReadOnlyList<DeliveryEntry> pending, IReadO
 
         foreach (var judge in review.Judges.Where(judge => judge.Id != JudgeIds.Final || judge.Verdict is ReviewVerdicts.Inconclusive or ReviewVerdicts.NotRun))
             Judge(judge, pending, verified, unverifiable);
+
+        Conformity(review, verified, unverifiable);
 
         var skipped = SkippedFiles(review);
         if (skipped is not null) unverifiable.Add(skipped);
@@ -169,6 +175,19 @@ internal sealed class DeliveryLists(IReadOnlyList<DeliveryEntry> pending, IReadO
                 pending.Add(entry with { Detail = Clip($"{VerdictLabel(judge.Verdict)}: {judge.Reason}", MaxDetail) });
                 break;
         }
+    }
+
+    // Só "rodou sem achado" é conferido (e é opinião de modelo). Com achado é hipótese a confirmar; sem rodar, é o que o Spock não provou.
+    private static void Conformity(ReviewRecord review, List<DeliveryEntry> verified, List<DeliveryEntry> unverifiable)
+    {
+        var line = ConformanceLine.Of(review);
+        var detail = string.Join(' ', line.Details);
+        var clean = line.State == ConformanceStates.Ran && review.Conformance!.Findings.Count == 0;
+        var entry = new DeliveryEntry(DeliveryEntryKinds.Conformance, "conformance", Clip(line.Headline, MaxTitle),
+            Clip(clean ? $"{detail} (opinião de modelo, não prova)" : detail, MaxDetail));
+        (clean ? verified : unverifiable).Add(entry);
+        // O aviso é longo e cortá-lo esconderia o "nunca bloqueia": vai como entrada própria, ao lado da linha.
+        unverifiable.Add(new DeliveryEntry(DeliveryEntryKinds.Conformance, "conformance-notice", "O que a conformidade com o Harness mede", Clip(line.Notice, MaxDetail)));
     }
 
     private static string VerdictLabel(string verdict) => verdict switch

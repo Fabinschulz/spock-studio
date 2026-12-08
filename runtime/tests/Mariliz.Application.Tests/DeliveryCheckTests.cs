@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Quality;
+using Mariliz.Application.Quality.Conformance;
 using Mariliz.Application.Quality.Rules;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Infrastructure;
@@ -201,8 +202,8 @@ public sealed class DeliveryCheckTests : IDisposable
         Assert.Empty(structured["pending"]!.AsArray());
         Assert.Equal([JudgeIds.Security, JudgeIds.Architecture, JudgeIds.CodeQuality, JudgeIds.Regression], Ids(structured["verified"]!));
         var unverifiable = Ids(structured["unverifiable"]!);
-        Assert.Equal([JudgeIds.Requirements, JudgeIds.Dependency, JudgeIds.Model, JudgeIds.Execution, "files-skipped", "limit-1", "limit-2"], unverifiable);
-        Assert.Contains("1 binário(s)", structured["unverifiable"]![4]!["detail"]!.GetValue<string>());
+        Assert.Equal([JudgeIds.Requirements, JudgeIds.Dependency, JudgeIds.Model, JudgeIds.Execution, "conformance", "conformance-notice", "files-skipped", "limit-1", "limit-2"], unverifiable);
+        Assert.Contains("1 binário(s)", structured["unverifiable"]![6]!["detail"]!.GetValue<string>());
         Assert.Equal("pending_signature", structured["deliveryState"]!.GetValue<string>());
         Assert.Contains("não a trate como aprovada", TextOf(result));
     }
@@ -458,7 +459,7 @@ public sealed class DeliveryCheckTests : IDisposable
         Assert.Equal(25, structured["pending"]!.AsArray().Count);
         Assert.Equal(30, structured["totals"]!["pending"]!.GetValue<int>());
         Assert.Equal(25, structured["unverifiable"]!.AsArray().Count);
-        Assert.Equal(44, structured["totals"]!["unverifiable"]!.GetValue<int>());
+        Assert.Equal(46, structured["totals"]!["unverifiable"]!.GetValue<int>());
         Assert.Contains("e mais 5", TextOf(result));
         Assert.Contains("até 25 entradas", string.Join(' ', structured["limitations"]!.AsArray().Select(node => node!.GetValue<string>())));
     }
@@ -574,6 +575,76 @@ public sealed class DeliveryCheckTests : IDisposable
     }
 
     // Contrato
+
+    // Conformidade com o Harness
+
+    private static ConformanceReport Conformance(string state, IReadOnlyList<ConformanceFinding>? findings = null, string? failure = null) =>
+        new(new ModelRun("conformance", state, "modelo", null, null, 10, 5, findings?.Count ?? 0, 0, failure), findings ?? [], ["QR-REL-001"], 0, []);
+
+    private ReviewRecord SaveWithConformance(ConformanceReport? conformance)
+    {
+        var record = Save() with { Conformance = conformance };
+        _store.Save(record);
+        return record;
+    }
+
+    private static JsonNode ConformanceEntry(JsonNode structured, string list) =>
+        structured[list]!.AsArray().Single(entry => entry!["id"]!.GetValue<string>() == "conformance")!;
+
+    [Fact]
+    public void Sem_revisao_por_modelo_a_conformidade_aparece_como_nao_verificada_e_nao_como_aprovada()
+    {
+        SaveWithConformance(null);
+
+        var structured = Structured(Call());
+
+        var entry = ConformanceEntry(structured, "unverifiable");
+        Assert.Contains("não verificada", entry["title"]!.GetValue<string>());
+        Assert.DoesNotContain("conformance", Ids(structured["verified"]!));
+        Assert.DoesNotContain("conformance", Ids(structured["pending"]!));
+    }
+
+    [Fact]
+    public void Conformidade_que_rodou_sem_achado_e_opiniao_de_modelo_com_o_aviso_do_que_mede()
+    {
+        SaveWithConformance(Conformance(ModelRunStates.Used));
+
+        var structured = Structured(Call());
+
+        var entry = ConformanceEntry(structured, "verified");
+        Assert.Contains("não apontou quebra", entry["title"]!.GetValue<string>());
+        Assert.Contains("opinião de modelo, não prova", entry["detail"]!.GetValue<string>());
+        var notice = structured["unverifiable"]!.AsArray().Single(item => item!["id"]!.GetValue<string>() == "conformance-notice")!["detail"]!.GetValue<string>();
+        Assert.Contains("Não mede a qualidade das regras", notice);
+        Assert.Contains("nunca bloqueia o veredito", notice);
+    }
+
+    [Fact]
+    public void Conformidade_com_achado_e_hipotese_a_confirmar_e_nunca_pendencia()
+    {
+        var found = new ConformanceFinding("QR-REL-001", "tratada, registrada ou repassada", "src/a.js", 2, "x", "Falha descartada", "O catch descarta o erro.");
+        SaveWithConformance(Conformance(ModelRunStates.Used, [found]));
+
+        var structured = Structured(Call());
+
+        Assert.Contains("possível quebra", ConformanceEntry(structured, "unverifiable")["title"]!.GetValue<string>());
+        Assert.DoesNotContain("conformance", Ids(structured["pending"]!));
+        Assert.DoesNotContain("conformance", Ids(structured["verified"]!));
+    }
+
+    [Theory]
+    [InlineData(ModelRunStates.Failed, "MODEL_RESPONSE_INVALID")]
+    [InlineData(ModelRunStates.Skipped, "RUBRIC_EMPTY")]
+    [InlineData(ModelRunStates.Skipped, "RUBRIC_NOT_APPLICABLE")]
+    public void Conformidade_que_nao_rodou_nunca_entra_como_conferida(string state, string failure)
+    {
+        SaveWithConformance(Conformance(state, failure: failure));
+
+        var structured = Structured(Call());
+
+        Assert.Contains("não rodou", ConformanceEntry(structured, "unverifiable")["title"]!.GetValue<string>());
+        Assert.DoesNotContain("conformance", Ids(structured["verified"]!));
+    }
 
     [Fact]
     public void O_schema_de_saida_e_o_do_contrato()

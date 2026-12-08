@@ -294,9 +294,10 @@
               "judge",
               "requirement",
               "gate",
+              "conformance",
               "limitation"
             ],
-            "description": "O que é: achado, juiz, critério de aceite, verificação do projeto ou limite da revisão."
+            "description": "O que é: achado, juiz, critério de aceite, verificação do projeto, conformidade com o Harness ou limite da revisão."
           },
           "id": {
             "type": "string",
@@ -350,9 +351,10 @@
               "judge",
               "requirement",
               "gate",
+              "conformance",
               "limitation"
             ],
-            "description": "O que é: achado, juiz, critério de aceite, verificação do projeto ou limite da revisão."
+            "description": "O que é: achado, juiz, critério de aceite, verificação do projeto, conformidade com o Harness ou limite da revisão."
           },
           "id": {
             "type": "string",
@@ -406,9 +408,10 @@
               "judge",
               "requirement",
               "gate",
+              "conformance",
               "limitation"
             ],
-            "description": "O que é: achado, juiz, critério de aceite, verificação do projeto ou limite da revisão."
+            "description": "O que é: achado, juiz, critério de aceite, verificação do projeto, conformidade com o Harness ou limite da revisão."
           },
           "id": {
             "type": "string",

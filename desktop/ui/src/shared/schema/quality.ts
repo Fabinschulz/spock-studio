@@ -180,7 +180,7 @@ export const reviewSchema = z.object({
   nextActions: z.array(z.string()),
   /** Só existem quando a pessoa pediu o modelo, os critérios ou as verificações; nulos nas revisões antigas. */
   modelRuns: z.array(modelRunSchema).nullish(),
-  /** Só existe na revisão por modelo; a tela dele é a fatia 3 da conformidade com o Harness. */
+  /** Só existe na revisão por modelo; o texto dele chega pronto em `conformanceLine` da resposta. */
   conformance: conformanceReportSchema.nullish(),
   requirements: z.array(requirementCheckSchema).nullish(),
   gates: z.array(gateResultSchema).nullish(),
@@ -214,10 +214,19 @@ export const reviewStatusSchema = z.object({
   delivery: deliveryDecisionSchema.nullable()
 });
 
+/** A linha de conformidade com o Harness, já em texto: o motor a monta para a tela, o MCP e a conferência da entrega dizerem o mesmo. */
+export const conformanceLineSchema = z.object({
+  state: z.enum(['not_checked', 'ran', 'not_run']),
+  headline: z.string(),
+  details: z.array(z.string()),
+  notice: z.string()
+});
+
 export const reviewResponseSchema = z.object({
   review: reviewSchema,
   decisions: z.array(findingDecisionSchema),
-  status: reviewStatusSchema
+  status: reviewStatusSchema,
+  conformanceLine: conformanceLineSchema
 });
 
 export const gateCandidateSchema = z.object({

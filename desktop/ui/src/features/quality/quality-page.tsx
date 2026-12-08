@@ -16,6 +16,7 @@ import type { CorrectionBrief, ReviewFinding, ReviewSummary, ReviewVerdict, Revi
 import { Button, TextField, type Tone } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState, type FormEvent } from 'react';
 
+import { ConformanceRow } from './components/conformance-row';
 import { DeliveryPanel } from './components/delivery-panel';
 import { blocksByProjectRule, findingMode } from './domain/finding-mode';
 import { FindingList } from './components/finding-list';
@@ -393,6 +394,7 @@ function ReviewReport({
               <p className={styles.advice}>{judge.reason}</p>
             </li>
           ))}
+          <ConformanceRow view={view} />
         </ul>
       </PageSection>
 

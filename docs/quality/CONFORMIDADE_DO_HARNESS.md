@@ -1,6 +1,6 @@
 # Conformidade do trabalho dos agentes com o Harness
 
-> **Estado: desenho decidido pelo dono em 2026-12-07; caminho 1, fatia 1 de 5 (extração da rubrica) implementada, o resto não**
+> **Estado: desenho decidido pelo dono em 2026-12-07; caminho 1, fatias 1, 2, 3 e 5 de 5 implementadas; falta o gate da 4 (o dataset está feito)**
 > (seção 6.3). Escrito em 2026-12-06. O dono respondeu as perguntas da seção 6 (as respostas estão lá): o caminho 1 é o primeiro passo e
 > o caminho 2 só ganha uma verificação dos hooks (seção 4). O lugar no plano é a "medição de conformidade" da Q4
 > ([ROADMAP](../ROADMAP.md), seção 8) e, para os caminhos 2 e 3, as etapas 4 e 5 do Universal Boot (seção 7).
@@ -160,7 +160,7 @@ Falta só a rodada com chave real para medir a qualidade do julgamento (H0-7).
 | --- | --- |
 | 1. Extração da rubrica | **Feita.** `Quality/Conformance/HarnessRubricExtractor.cs`, testes em `HarnessRubricTests.cs` |
 | 2. Pergunta de conformidade no contrato da revisão por modelo | **Feita.** `ModelReviewer.Conformance.cs`, `CodeReviewService.Conformance.cs`, `Conformance/ConformanceContracts.cs`, `Conformance/PathGlob.cs`; testes em `ModelConformanceTests.cs`, `ModelConformanceHarnessTests.cs`, `PathGlobTests.cs` |
-| 3. Linha de conformidade no relatório, com o aviso do que mede | Falta (o contrato que ela lê está pronto: `ReviewRecord.Conformance`) |
+| 3. Linha de conformidade no relatório, com o aviso do que mede | **Feita.** `Conformance/ConformanceLine.cs`; tela (`conformance-row.tsx`), `spock_review_changes`, `spock_delivery_check`; testes em `ConformanceLineTests.cs` e na tela de Qualidade |
 | 4. Dataset com gabarito (mínimo de 30) e gate contra regressão | **Dataset feito, gate falta.** `intelligence/evaluations/datasets/harness-conformance.json` (42 casos) e `HarnessConformanceDatasetTests.cs` (integridade, sem modelo). O contrato da pergunta ao modelo (fatia 2) já existe, então o gate pode ser escrito |
 | 5. `transparencia-de-dados.md` | **Feita**, no mesmo PR da fatia 2: seção "Revisão de código com modelo" |
 
@@ -208,6 +208,29 @@ Falta só a rodada com chave real para medir a qualidade do julgamento (H0-7).
   `QR-CNF-001`. `CheckConformanceAsync` devolve `ConformanceOutcome(Run, Findings)` e a seleção é `RubricSelector.For`.
 - **O que continua em aberto:** a qualidade do julgamento. Os testes usam dublê e provam o contrato (o que sai, o que se
   descarta, o que nunca bloqueia), não o quanto o modelo acerta. Isso depende da chave real (H0-7) e do dataset da fatia 4.
+
+**O que a fatia 3 decidiu (a fatia 4 herda):**
+
+- **Uma linha só, no relatório, junto aos juízes.** Sem tela nova e sem dimensão própria (decisão 5 da seção 6). `ConformanceLine.Of(ReviewRecord)`
+  monta o texto a partir do registro gravado; a tela, o MCP e a conferência da entrega dizem a mesma coisa, e nada do texto fica gravado
+  no registro (revisões antigas e novas leem do mesmo jeito).
+- **Quatro estados, nenhum soa como aprovação.** `not_checked` (sem revisão por modelo, ou com o modelo pedido e indisponível: a linha diz
+  que não foi verificada e por quê, em vez de sumir); `ran` (rodou, com ou sem achados; sem achado o texto diz que o modelo "não apontou
+  quebra citável", nunca "conforme"); `not_run` para falha do modelo, rubrica vazia (`RUBRIC_EMPTY`) e regras que não se aplicam aos arquivos
+  (`RUBRIC_NOT_APPLICABLE`), cada um com o motivo em português. A tela usa tom neutro, de aviso ou informativo, nunca o de sucesso.
+- **Os números:** regras e skills usadas, achados aceitos e descartados por não citarem a regra ou uma linha adicionada do diff, as
+  que não se aplicam aos arquivos alterados, e as que ficaram fora da rubrica (separadas entre as que a pessoa editou ou manteve a
+  própria versão e as ausentes, ilegíveis, grandes demais ou fora do escopo).
+- **O aviso do que mede** (`ConformanceLine.MeasuresNotice`) acompanha a linha em todos os estados: mede a aderência às regras e skills do
+  Harness gravadas neste projeto (as que a pessoa não editou) e às regras `QR-*` declaradas; não mede a qualidade das regras, não verifica
+  se o agente entendeu o pedido, é hipótese de um modelo conferida contra o diff e nunca bloqueia o veredito.
+- **Onde aparece.** Tela de Qualidade: linha na seção "Quem avaliou" (o motor manda `conformanceLine` na resposta de cada revisão).
+  `spock_delivery_check`: entrada de tipo `conformance` (em "conferido" só se rodou sem achado, e com a marca de opinião de modelo; com
+  achado ou sem rodar, em "o Spock não consegue provar"; nunca em "pendente", porque nunca bloqueia). `spock_review_changes`: campo
+  `conformance` e uma linha no texto, sempre `not_checked`, porque essa ferramenta nunca usa modelo.
+- **Os achados** já estavam na lista com a regra `QR-CNF-001`, hipótese, com o id da regra e o trecho citado na descrição; o veredito e a
+  lógica dos juízes não mudaram.
+- **O que a fatia 3 não verificou:** a qualidade do julgamento do modelo. Não há número aqui, e a medição precisa de chave real (H0-7).
 
 ### 6.4 O dataset da fatia 4
 

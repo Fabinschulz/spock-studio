@@ -55,9 +55,17 @@ public sealed class ReviewChangesTests : IDisposable
         Assert.Contains(structured["findings"]!.AsArray(), finding => finding!["ruleId"]!.GetValue<string>() == "QR-SEC-001");
         Assert.Contains("rejected", result["content"]![0]!["text"]!.GetValue<string>());
         Assert.DoesNotContain(Token, result.ToJsonString());
+        // Esta revisão nunca usa modelo: a conformidade com o Harness é dita como não verificada, não omitida.
+        Assert.Equal("not_checked", structured["conformance"]!["state"]!.GetValue<string>());
+        Assert.Contains("Conformidade com o Harness: não verificada", result["content"]![0]!["text"]!.GetValue<string>());
+        Assert.Contains("nunca bloqueia o veredito", structured["conformance"]!["notice"]!.GetValue<string>());
         Assert.Equal(before, _project.Fingerprint());
         Assert.NotEmpty(_store.List(_projectId));
     }
+
+    [Fact]
+    public void O_schema_de_saida_e_o_do_contrato() =>
+        McpContracts.AssertSchemaIsContract(ReviewChangesTool.Name, ReviewChangesTool.Info.OutputSchema!);
 
     [Fact]
     public void Sem_git_o_veredito_e_nao_executada()
@@ -68,5 +76,6 @@ public sealed class ReviewChangesTests : IDisposable
         Assert.Equal("not_run", structured["verdict"]!.GetValue<string>());
         Assert.Equal("REVIEW_NOT_A_REPOSITORY", structured["error"]!.GetValue<string>());
         Assert.Empty(structured["findings"]!.AsArray());
+        Assert.Null(structured["conformance"]);
     }
 }

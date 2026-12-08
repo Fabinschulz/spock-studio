@@ -115,10 +115,10 @@ public sealed partial class ContextEngine
             limitations.Add($"Há {entries.Count} {label}; o pacote traz {max}. A lista de spock_delivery_check traz mais.");
     }
 
-    // A conferência de um critério e a opinião de um juiz que não é determinístico vêm de modelo: hipótese, não prova.
+    // A conferência de um critério, a de conformidade com o Harness e a opinião de um juiz que não é determinístico vêm de modelo: hipótese, não prova.
     private static string Classification(DeliveryEntry entry, ReviewRecord review) => entry.Kind switch
     {
-        DeliveryEntryKinds.Requirement => ContextClassifications.Inferred,
+        DeliveryEntryKinds.Requirement or DeliveryEntryKinds.Conformance => ContextClassifications.Inferred,
         DeliveryEntryKinds.Judge when review.Judges.FirstOrDefault(judge => judge.Id == entry.Id) is { Deterministic: false } => ContextClassifications.Inferred,
         _ => ContextClassifications.Calculated
     };
