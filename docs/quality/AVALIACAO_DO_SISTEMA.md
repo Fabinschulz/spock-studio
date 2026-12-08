@@ -902,6 +902,192 @@ explícito a cada execução; a credencial de escrita fica na memória até a li
    Boot dela estabilizar.
 5. Um editor guiado (tabela por tabela, a partir do schema) no lugar do JSON.
 
+### 8.10 Fase T7: o que não depende de chave nem de definição nova (2026-12-08)
+
+Três itens da T7 que o motor decide sozinho, sem modelo e sem chave oficial: **testes de API**, **regressão pelo diff** e
+**acessibilidade**. Um por commit, cada um com a sua medição. O que ficou de fora e por quê está no fim desta seção.
+
+#### 8.10.1 Testes de API: o passo `request`
+
+O vocabulário fechado ganhou um passo, `request`: método, caminho a partir da raiz da aplicação, código esperado e, opcionalmente,
+autenticação básica, corpo JSON e a **forma** da resposta (caminho e tipo, nunca valor). Roda no **mesmo executor**, sob a **mesma
+guarda de rede**, e vale como expectativa (afirma algo).
+
+| Peça | Onde | O que faz |
+| --- | --- | --- |
+| Vocabulário e validador | `AssessmentPlan.cs`, `PlanValidator.cs` | `request` exige `path`, `method` e `status`; aceita `auth` (só `basic`), `body` e `shape` (até 20 caminhos, tipos `string`, `number`, `boolean`, `object`, `array`, `null`). O caminho é da raiz e pode ter consulta, sem fragmento nem segredo na consulta. Corpo só em método que escreve, uma linha de JSON, só com as marcas `{{username}}` e `{{password}}`, sem segredo literal e sem o valor de credencial por extenso. **Escrita só se declarada** no cenário (`API_WRITE_NOT_DECLARED`). Cenário que começa por `request` é só de API: misturar com passos de tela é recusado (`SCENARIO_API_MIXED`) |
+| Compatibilidade do hash | `PlanStep` | Os campos novos são omitidos quando nulos: o texto normalizado e o hash de plano já aprovado não mudam (teste que compara com o texto antigo) |
+| Porta e adaptador | `IApiTransport`, `HttpApiTransport` | Um cliente HTTP sem redirecionamento, sem proxy, sem cookies, com a conexão **presa ao endereço que a guarda conferiu** e o TLS nunca desligado. Resposta lida até 1 MiB |
+| Execução | `ApiStepRunner.cs`, `ScenarioExecutor` | Confere a origem e cada salto de redirecionamento na guarda (até 3), recusa escrita não declarada antes de enviar, e nunca segue redirecionamento para outra origem nem de escrita. A credencial é resolvida só no passo que a usa e escapada como JSON na substituição. **Plano só de API não abre o navegador**, nem exige que ele esteja instalado |
+| Juiz e evidência | `ScenarioJudge.cs`, `ApiStepRunner.Judge` | O estado sai por regra: código diferente, forma diferente (caminho ausente ou tipo errado), corpo que não é JSON, tempo esgotado, recusa de conexão e erro de TLS têm código próprio. A evidência (`NN-api.txt`) é um **resumo**: método, caminho, código, tipo de conteúdo, tamanho e, para a forma, só os tipos. **Nunca o corpo da resposta**, nem em passo com credencial |
+| Redação | `ValueRedactor`, `SecretScanner` | A senha, mesmo que a resposta a repita (a aplicação de exemplo tem uma rota que a devolve), não aparece em arquivo, auditoria nem relatório |
+| Relatório, guia e tela | `AssessmentReport`, `AssessmentPlanTools`, `step-form.tsx`, `plan-draft.ts` | O passo sai em frase no relatório e na tela; o guia do agente explica o passo. No formulário só se acrescenta chamada de **leitura** (GET e HEAD) e a autenticação básica: corpo, forma e escrita vêm do plano do agente. O esquema da tela aceita os campos novos, para o plano editado não perdê-los |
+
+**Verificação.**
+
+- Motor (`AssessmentApiTests`, 45 testes): validador (cada recusa e a aceitação do passo), o executor contra um transporte de
+  mentira (código, forma, redirecionamento no mesmo lugar, para fora da origem, para os metadados de nuvem, para a origem listada
+  mas barrada pela guarda, escrita não declarada, não confirmada fora do ambiente local, cenário misturado, falta do cliente de API),
+  uma execução só de API sem navegador, a senha ausente de todo arquivo, auditoria e relatório, e o **transporte de verdade**
+  contra a aplicação de exemplo do repositório num soquete local (GET, Basic, POST com corpo, rota que repete a senha, redirecionamento).
+- Interface: o passo lido em frase, o aviso da credencial no corpo, o plano editado que volta ao motor sem perder corpo e forma, e o
+  formulário que só oferece GET e HEAD.
+
+**Limites, ditos claramente.**
+
+- **Não foi visto ao vivo no aplicativo** com o motor real e uma aplicação de verdade; vale o que a seção 8.7 já diz.
+- Sem encadear: não há como usar o token de uma resposta na chamada seguinte, nem compartilhar sessão ou cookie entre o navegador e a
+  chamada de API. Cada passo de API é independente; autenticação só a básica com a credencial de teste.
+- Redirecionamento não é seguido para outra origem nem em escrita; resposta acima de 1 MiB é cortada.
+- Um `POST` que na prática só lê (consulta GraphQL, por exemplo) também precisa da escrita declarada e confirmada: a guarda não
+  adivinha a intenção.
+- A forma conferida é de **tipos**; valor esperado na resposta (um campo igual a algo) não existe, de propósito, para o valor não
+  entrar na evidência.
+- Sem contrato OpenAPI: o passo não lê o contrato da aplicação nem gera chamadas a partir dele.
+
+#### 8.10.2 Regressão pelo diff: o que rodar de novo
+
+Dado o diff do projeto e o mapa de telas e endpoints com a origem no código (seção 8.4), o motor diz **quais cenários do plano vale
+rodar de novo** e **quais telas ou endpoints mudaram sem cenário**. É conta sobre texto: sem modelo, sem navegador, nada executado e
+nada gravado (a sugestão é calculada a cada pedido, para nunca descrever um diff que já não é o do projeto).
+
+| Peça | Onde | O que faz |
+| --- | --- | --- |
+| Seleção | `RegressionSelector.cs` | Função pura: itens do mapa (só os de origem código) + arquivos alterados + plano. Cada item "possui" as linhas da sua declaração até a do próximo item do mesmo arquivo (no máximo 80). Linha mudada nessas linhas é **mudança no próprio item** (`declaration`); o arquivo do componente que a rota carrega (`Module` resolvido no mapa) mudado é `component`; arquivo que declara o item apagado é `removed`. Mudança que não cai em nenhum item do arquivo (importações, cabeçalho, código comum) marca o arquivo inteiro como `file`. Moldura (layout) mudada no próprio código marca como `layout` as telas que o mesmo arquivo declara depois dela e que ficam sob o caminho dela |
+| Força | idem | **Direto** (`declaration`, `component`, `removed`) ou **relacionado** (`file`, `layout`). O cenário é direto se qualquer motivo dele for direto |
+| Ligação ao plano | idem | O cenário percorre as telas que abre (`open`, `wait_url`) e os endpoints que espera ou chama (`wait_response`, `request`, mais as escritas declaradas), com método. Rota com parâmetro (`/pedidos/:id`, `{id}`) casa com o caminho concreto do cenário; a consulta e o `*` sozinho não contam |
+| Sem cobertura | idem | Tela ou endpoint que mudou **no próprio item** (motivo direto) e que nenhum cenário percorre. Item cujo caminho o código monta em execução não entra aqui: é contado à parte, porque nenhum cenário pode ser ligado a ele |
+| Serviço e protocolo | `AssessmentRegressionService.cs`, `quality.assessment.regression` | Lê as alterações locais (`GitChangeReader.ReadWorkingTreeAsync`) ou a comparação com uma base explícita (`ReadBranchAsync`), com os mesmos limites do leitor de git da revisão de código (só leitura, sem shell, referência conferida). Exige o mapa de rotas já lido (`REGRESSION_NO_MAP`). Só a interface chama; é método lento (roda o git) e não entra no Boot |
+| Tela | `regression-panel.tsx`, na aba Plano | Campo "Comparar com" (vazio = alterações locais) e o botão "Sugerir o que rodar de novo": cenários com a força e o motivo de cada um, os que não têm relação com a mudança, o que mudou sem cenário e os limites |
+
+**Medição, contra um projeto com gabarito.** Um projeto de exemplo (React Router com moldura, cinco telas, uma com parâmetro; uma API
+mínima ASP.NET com três endpoints; seis cenários, dois só de API) com git de verdade e o leitor de rotas de verdade. O gabarito, escrito
+à mão antes de olhar o resultado, diz para cada uma de **oito mudanças** quais cenários precisam rodar (`must`) e quais ele aceita
+como contexto (`may`); o teste `Medicao_contra_o_gabarito_do_projeto_de_exemplo` mede:
+
+| Medida | Resultado |
+| --- | --- |
+| Cenários que o gabarito manda rodar e o motor achou | **5 de 6** |
+| Cenários sugeridos no total | 9, dos quais 8 o gabarito aceita |
+| Falso positivo | 1: a moldura arrasta a tela de clientes, que o mesmo arquivo declara depois dela mas que fica fora dela |
+| Execuções de rodar tudo contra as sugeridas | 48 contra 9 |
+| Tela que mudou sem cenário | achada, com arquivo e linha |
+
+O que o motor **não** acha é o que o próprio gabarito previa: um **utilitário compartilhado** (`shared/format.ts`) que a tela importa,
+mas que não é o componente da rota, não liga a tela à mudança. É o limite de ler só o mapa: o motor não segue importações.
+Medição só neste projeto de exemplo; num projeto real o número muda e não foi medido.
+
+**Limites, ditos claramente.**
+
+- **Não foi visto ao vivo no aplicativo.**
+- Só liga o que o mapa conhece: React Router e ASP.NET (seção 8.4), item por item com arquivo e linha. Rota por convenção de pastas, por
+  reflexão ou montada em execução fica fora e é contada como "sem ligação".
+- Não segue importações: a mudança num arquivo que a tela usa mas que não é o componente da rota não aparece (medido acima).
+- As linhas do mapa são as da pasta de trabalho. Nas alterações locais elas casam com o diff; **na comparação com uma base** o motor
+  só separa a tela pelo arquivo do componente e pelo arquivo (relacionado), sem apontar a linha, e a resposta diz isso.
+- A moldura é aproximada: o mapa não guarda onde ela termina, então telas irmãs declaradas depois dela no mesmo arquivo entram como
+  relacionadas.
+- O mapa vale do dia da leitura: rota criada ou movida depois só entra quando as rotas forem lidas de novo (a resposta traz a data).
+- É uma **sugestão**: o plano continua sendo aprovado e executado pela pessoa, como em 8.7.
+
+#### 8.10.3 Acessibilidade: o passo `a11y`
+
+O vocabulário fechado ganhou o passo `a11y`: confere regras de acessibilidade da página aberta. Vale como expectativa (afirma algo) e
+**quem decide cada regra é o motor**, sobre o retrato de acessibilidade que a execução já lê da página, sem modelo e sem rodar script
+nenhum dentro da página sob teste.
+
+| Peça | Onde | O que faz |
+| --- | --- | --- |
+| Vocabulário | `AssessmentPlan.cs`, `PlanValidator.cs` | Passo `a11y` sem campo novo: o texto, quando existe, é o id de uma regra; sem texto vale todas. Regra desconhecida é recusada (`A11Y_RULE_UNKNOWN`). Só depois de `open`, e nunca num cenário só de API. O hash dos planos sem `a11y` não muda |
+| Regras | `AccessibilityRules.cs` | Função pura: o mesmo retrato dá sempre o mesmo resultado. Nove regras, cada uma com `passed`, `violated` ou `not_applicable`, quantos elementos olhou, quantos violam e até 10 achados (o que é, e dentro de que região ou diálogo está) |
+| Execução | `ScenarioExecutor.cs` | Lê o retrato (já com a senha de teste trocada por marcador) e, para o título da página, a observação fixa que o adaptador já tinha. Violação deixa o passo como não cumprido (`A11Y_VIOLATION`) e o cenário falha; retrato que não pôde ser lido deixa o passo bloqueado, nunca aprovado |
+| Evidência | `NN-acessibilidade.txt` na pasta da avaliação | O resultado por regra e os achados, com hash como as outras. **Não** é o retrato da página |
+| Resultado e relatório | `StepResult.Accessibility`, `AssessmentReport.cs` | O resultado por regra fica no passo (campo omitido onde não existe, então o resultado dos outros planos não muda). O relatório traz uma tabela por regra e os achados, e o limite da seção "Limites" |
+| Guia do agente | `AssessmentPlanTools.cs` | Explica o passo, as regras e o que a conferência não cobre |
+| Tela | `step-form.tsx`, `execution-panel.tsx` | "Conferir a acessibilidade" no formulário do passo (regra opcional) e, na aba Execução, a tabela por regra e os achados de cada passo |
+
+As nove regras (`A11yRules`), todas sobre o que o retrato mostra (papel, nome e nível dos elementos):
+
+| Regra | O que exige | Não se aplica quando |
+| --- | --- | --- |
+| `button-name` | todo botão tem nome | a página não tem botão |
+| `link-name` | todo link tem nome | não tem link |
+| `image-alt` | toda imagem exposta tem nome | não tem imagem exposta (imagem decorativa, com `alt` vazio, nem entra no retrato) |
+| `field-name` | todo campo (texto, lista, caixa de marcar, opção, interruptor, busca, número, controle deslizante) tem nome; o valor digitado não é nome | não tem campo |
+| `heading-name` | todo título tem texto | não tem título |
+| `heading-order` | depois do primeiro, nenhum título desce mais de um nível de uma vez (subir não tem limite) | não tem título com nível |
+| `landmark-main` | a página tem região principal (`main`) | nunca: sempre se aplica |
+| `dialog-name` | todo diálogo tem nome | não tem diálogo |
+| `document-title` | a página tem título | nunca: sempre se aplica |
+
+**Por que não o axe-core.** Usar o axe pediria embarcar um script de terceiro (MPL-2.0) e injetá-lo na página sob teste. Isso quebra a
+regra de que o plano é fechado e nenhum código roda na página, e traz uma dependência nova para a auditoria de licenças do Spock
+decidir. O retrato de acessibilidade já é lido pelo adaptador, e o conjunto de regras acima cobre as violações mais comuns que o
+retrato mostra. Se o dono quiser as regras do axe, é decisão própria (ver o fim desta seção).
+
+**Verificação.** Testes do motor em `AssessmentAccessibilityTests.cs` (regras contra páginas escritas à mão com gabarito, validador,
+execução com navegador de mentira, evidência no disco sem o retrato, redação, relatório e o desenho que a tela lê, em
+`contracts/fixtures/golden/quality-assessment-accessibility.json`) e testes da interface (formulário do passo e a aba Execução).
+
+**Medição, contra um gabarito.** Dois níveis, para não confundir o que a regra decide com o que o navegador mostra:
+
+1. *Regras contra retratos escritos à mão* (`AssessmentAccessibilityTests`): uma página que atende, uma com 9 violações
+   conhecidas (uma por regra, mais um segundo botão e um segundo campo sem nome) e os casos de borda de cada regra (linhas de texto e
+   de atributo, nomes com aspas, valor digitado que não é nome, descer ou subir de nível). O resultado bate com o gabarito em todas as
+   regras: é a prova de que a regra faz o que está escrito, **não** de que o retrato de verdade tem esse formato.
+2. *O retrato de verdade do navegador* (`AssessmentRealBrowserTests`, Edge no Windows, só aí): duas páginas da aplicação de exemplo
+   com o gabarito escrito no próprio HTML, uma que atende e outra com problemas, cada passo lendo o retrato real.
+
+| Medida (navegador de verdade) | Resultado |
+| --- | --- |
+| Regras conferidas por página | 9, nas 2 páginas (18 resultados) |
+| Resultados que batem com o gabarito do HTML (estado, verificados e violações) | **17 de 18** |
+| Violações verdadeiras da página ruim achadas | **9 de 9**, nenhuma perdida |
+| Violações da página que atende | 0 achadas, 0 no gabarito |
+| Falso positivo | **1**: `image-alt` conta 2 imagens sem alternativa onde o HTML tem 1 |
+
+O falso positivo é o limite principal desta medição: o navegador expõe também o `<svg>` sem nome (o ícone dentro do botão vazio da
+página ruim) como imagem, e o retrato não separa um `<img>` de um `<svg>`. Um ícone decorativo em SVG sem `aria-hidden` pode,
+portanto, aparecer como "imagem sem texto alternativo". O motor não corrige isso por conta própria, porque não vê o que não está no
+retrato. Medição de duas páginas de exemplo: num projeto real o número muda e não foi medido.
+
+**Limites, ditos claramente.**
+
+- **Não foi visto ao vivo no aplicativo.**
+- **"Nenhuma violação achada" não quer dizer que a página é acessível.** São nove regras sobre o retrato. Contraste de cor, navegação
+  por teclado, ordem de foco, armadilha de foco, idioma da página, tamanho de alvo, texto alternativo que descreve bem (só se confere
+  se existe, não se é bom), e leitor de tela de verdade **não são avaliados**, e a execução e o relatório dizem isso.
+- O nome que o retrato mostra é o nome acessível calculado pelo navegador: um campo cujo rótulo vem só de `placeholder` ou `title`
+  pode contar como nomeado, e é o navegador que decide isso, não o Spock.
+- O retrato é do instante do passo: o plano precisa esperar a tela carregar (uma expectativa antes) para o passo não ler uma página
+  ainda em branco. Retrato maior que o limite é cortado, e a execução anota que só o começo da página foi conferido.
+- Só vê o que está no documento aberto: conteúdo dentro de um quadro (`iframe`) de outra origem, ou que só aparece depois de uma ação
+  que o plano não faz, não é conferido.
+- A página é a de um navegador só (Edge ou Chrome no Windows, medido); outros navegadores e sistemas não foram rodados.
+
+#### 8.10.4 O que ficou de fora da T7, e por quê
+
+Cinco itens da T7 não foram feitos nesta rodada. Nenhum é esquecimento: cada um depende de algo que o código não resolve sozinho.
+
+| Item | Por que não foi feito | O que destrava |
+| --- | --- | --- |
+| **Modo Chave do planejador** e **evals dos agentes** | Precisam de chave oficial de um provedor de modelo para rodar de verdade. Sem ela, só se mediria contra um modelo de mentira, o que não prova nada sobre o planejador | A chave oficial (a mesma decisão pendente da QD-7 e do modo Chave dos outros recursos) |
+| **Teste exploratório** | Põe um modelo no laço de execução, o que a QD-5 só aceita em leitura e depois de medir o executor fechado. Depende também da BP-15 (autonomia acima do nível 1) | Decisão do dono sobre a BP-15 e sobre quando abrir o escopo da QD-5 |
+| **Regressão visual** | Exige captura de tela e máscara de dados. As seções 8.2 e 8.3 deixaram a evidência só em texto (imagem e vídeo ficam para depois), e guardar capturas para comparar põe dado pessoal em arquivo | Decisão do dono de aceitar captura de tela, com a máscara e a retenção definidas |
+| **Mapa de cobertura e risco** | A seção 7 pede definição escrita antes de existir tela: o que é "coberto" e o que é "risco" muda o número que a pessoa lê | A definição do dono (a proposta abaixo) |
+
+**Proposta para o dono: definição de cobertura e de risco (só texto; nada foi implementado).** Para o item acima poder andar, a
+recomendação é fixar duas definições curtas antes de qualquer código:
+
+- *Cobertura* = a fração das telas e dos endpoints do mapa (seção 8.4, origem código) que ao menos um cenário aprovado do plano
+  percorre, por tela e por endpoint, **sem** misturar com cobertura de linhas de teste unitário. A regressão pelo diff (8.10.2) já
+  calcula "mudou sem cenário"; a cobertura seria o mesmo cálculo sobre o mapa inteiro.
+- *Risco* = um sinal por tela ou endpoint, sem nota única: quantas vezes o arquivo que o declara mudou (histórico do git que o
+  Spock já lê), se tem cenário, e se o último resultado dele falhou. Mostrar os três lado a lado, em vez de um número.
+- O que a pessoa lê traz a data do mapa e diz que um item fora do mapa (rota por convenção, montada em execução) não entra no cálculo.
+
+Se o dono aprovar, vira a decisão QD-13 e a fase seguinte da T7; se preferir outra definição, o cálculo muda, mas o desenho de tela não.
+
 ## 9. Decisões do dono
 
 Continuam a numeração da ADR-0011 (QD-1 a QD-3). **Respondidas em 2026-12-08: o dono aprovou a recomendação de todas, de QD-4 a

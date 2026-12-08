@@ -123,7 +123,7 @@ public sealed class AssessmentExecutionService(
         if (!string.Equals(recheck.Hash, plan.Hash, StringComparison.Ordinal))
             throw new EngineException(ExecutionErrors.PlanMissing, "O plano gravado não confere com o hash aprovado. Registre o plano de novo.");
         plan = plan with { Plan = recheck.Plan! };
-        if (executor.BrowserAvailability is { Available: false } unavailable)
+        if (ScenarioExecutor.NeedsBrowser(plan.Plan) && executor.BrowserAvailability is { Available: false } unavailable)
             throw new EngineException(ExecutionErrors.BrowserUnavailable, unavailable.Reason ?? "O componente de navegador não está disponível.");
         // Escrever no banco de teste é outra aprovação, presa à impressão do plano de dados: sem ela, ou com o plano mudado, nada roda.
         var useData = data is not null && data.HasPlan(projectId, record.Id);

@@ -1,10 +1,12 @@
 import assessmentFixture from '@contracts/fixtures/golden/quality-assessment.json';
 import listFixture from '@contracts/fixtures/golden/quality-assessment-list.json';
+import accessibilityFixture from '@contracts/fixtures/golden/quality-assessment-accessibility.json';
 import executionFixture from '@contracts/fixtures/golden/quality-assessment-execution.json';
 import proposalRejectedFixture from '@contracts/fixtures/golden/quality-assessment-plan-proposal-rejected.json';
 import proposalFixture from '@contracts/fixtures/golden/quality-assessment-plan-proposal.json';
 import planRejectedFixture from '@contracts/fixtures/golden/quality-assessment-plan-rejected.json';
 import planFixture from '@contracts/fixtures/golden/quality-assessment-plan.json';
+import regressionFixture from '@contracts/fixtures/golden/quality-assessment-regression.json';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -30,6 +32,9 @@ interface Fake {
   /** O que o motor responde ao salvar; sem isso, aceita e devolve uma impressão nova. */
   submit?: unknown;
   runFails?: { code: string; message: string };
+  regressionFails?: { code: string; message: string };
+  /** A execução que a aba Execução lê; sem isso, a gravada pelo teste de execução. */
+  execution?: unknown;
   credentials?: boolean;
 }
 
@@ -65,8 +70,44 @@ const withSecret = (): StoredPlan => ({
   }
 });
 
+/** Cenário de API: chamada com a credencial no corpo e forma esperada, mais um passo de espera para poder editar. */
+const withApiStep = (): StoredPlan => ({
+  ...planFixture.plan,
+  plan: {
+    ...planFixture.plan.plan,
+    scenarios: [
+      {
+        ...planFixture.plan.plan.scenarios[0]!,
+        writes: [{ method: 'POST', path: '/api/entrar' }],
+        steps: [
+          {
+            kind: 'request',
+            target: null,
+            text: null,
+            secret: null,
+            path: '/api/entrar',
+            method: 'POST',
+            status: 200,
+            body: '{"usuario":"{{username}}","senha":"{{password}}"}',
+            shape: [{ path: 'token', type: 'string' }]
+          },
+          { kind: 'wait_text', target: null, text: 'ok', secret: null, path: null, method: null, status: null }
+        ]
+      }
+    ]
+  }
+});
+
 /** Um motor de mentira só no transporte: as respostas são as que o motor de verdade devolveu no teste de contrato. */
-function clientFor({ stored = null, proposal = null, submit, runFails, credentials = false }: Fake = {}) {
+function clientFor({
+  stored = null,
+  proposal = null,
+  submit,
+  runFails,
+  regressionFails,
+  execution,
+  credentials = false
+}: Fake = {}) {
   const calls: Call[] = [];
   const state = { stored, ran: false, version: 0 };
   const client: EngineClient = {
@@ -96,12 +137,15 @@ function clientFor({ stored = null, proposal = null, submit, runFails, credentia
           };
           return schema.parse({ accepted: true, plan: state.stored, problems: [] });
         }
+        case 'quality.assessment.regression':
+          if (regressionFails) throw new EngineError(regressionFails.code, regressionFails.message);
+          return schema.parse(regressionFixture);
         case 'quality.assessment.run':
           if (runFails) throw new EngineError(runFails.code, runFails.message);
           state.ran = true;
           return schema.parse({ runId: 'run-1' });
         case 'quality.assessment.execution':
-          return schema.parse({ execution: state.ran ? executionFixture.execution : null });
+          return schema.parse({ execution: execution ?? (state.ran ? executionFixture.execution : null) });
         case 'run.snapshot':
           return schema.parse({
             runId: 'run-1',
@@ -354,6 +398,120 @@ describe('Qualidade · Plano de testes', () => {
     ).toBeVisible();
     expect(within(panel).getByText('Digitar a senha de teste em campo com o rótulo "Senha"')).toBeVisible();
   });
+
+  it('lê o passo de API em frase, avisa da credencial no corpo e não perde corpo nem forma ao salvar', async () => {
+    const user = userEvent.setup();
+    const stored = withApiStep();
+    const { client, calls } = clientFor({ stored });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    const scenario = await within(panel).findByRole('region', { name: 'Cenário Abrir o painel' });
+
+    expect(
+      within(scenario).getByText(
+        'Chamar a API POST /api/entrar esperando 200, com a credencial de teste no corpo, conferindo a forma de 1 caminho(s) da resposta'
+      )
+    ).toBeVisible();
+    expect(
+      await within(panel).findByText(/usa o usuário ou a senha de teste e elas não foram informadas/)
+    ).toBeVisible();
+
+    // Edita outra coisa (remove o passo de espera) para que o plano seja enviado de volta ao motor.
+    await user.click(within(scenario).getByRole('button', { name: 'Remover o passo 2 de Abrir o painel' }));
+    await user.click(within(panel).getByRole('button', { name: 'Salvar plano' }));
+
+    await waitFor(() => expect(methods(calls)).toContain('quality.assessment.plan.set'));
+    const sent = calls.find((call) => call.method === 'quality.assessment.plan.set')?.params as {
+      plan: { scenarios: { steps: { kind: string; body?: string; shape?: unknown; method: string | null }[] }[] };
+    };
+    const request = sent.plan.scenarios[0]?.steps[0];
+    expect(request?.kind).toBe('request');
+    expect(request?.body).toBe('{"usuario":"{{username}}","senha":"{{password}}"}');
+    expect(request?.shape).toEqual([{ path: 'token', type: 'string' }]);
+  });
+
+  it('sugere o que rodar de novo pelo diff, com o motivo de cada cenário, sem executar nada', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor({ stored: planFixture.plan });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    await user.type(within(panel).getByLabelText('Comparar com (branch, tag ou commit)'), ' main ');
+    await user.click(within(panel).getByRole('button', { name: 'Sugerir o que rodar de novo' }));
+
+    const scenarios = await within(panel).findByRole('region', { name: 'Cenários a rodar de novo' });
+    expect(within(scenarios).getByText('Pedidos abre')).toBeVisible();
+    expect(within(scenarios).getByText('Direto')).toBeVisible();
+    expect(
+      within(scenarios).getByText('tela /pedidos (web/src/routes.tsx:14): o arquivo do componente foi alterado')
+    ).toBeVisible();
+    expect(within(scenarios).getByText(/5 cenários sem relação com a mudança: home, detalhe/)).toBeVisible();
+    expect(within(panel).getByText(/Toda tela ou endpoint que mudou no próprio código tem cenário/)).toBeVisible();
+    // A base digitada vai sem os espaços; nada é salvo nem executado.
+    expect(calls.find((call) => call.method === 'quality.assessment.regression')?.params).toMatchObject({
+      assessmentId: ID,
+      baseRef: 'main'
+    });
+    expect(methods(calls)).not.toContain('quality.assessment.run');
+    expect(methods(calls)).not.toContain('quality.assessment.plan.set');
+  });
+
+  it('sem o mapa de rotas, a sugestão diz o motivo que o motor deu', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({
+      stored: planFixture.plan,
+      regressionFails: { code: 'REGRESSION_NO_MAP', message: 'Leia as rotas do código desta avaliação antes.' }
+    });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    await user.click(within(panel).getByRole('button', { name: 'Sugerir o que rodar de novo' }));
+
+    expect(await within(panel).findByText(/Leia as rotas do código desta avaliação antes/)).toBeVisible();
+  });
+
+  it('no formulário, o passo de API só oferece métodos de leitura e a autenticação básica', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ stored: planFixture.plan });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    const scenario = await within(panel).findByRole('region', { name: 'Cenário Abrir o painel' });
+    await user.click(within(scenario).getByRole('button', { name: 'Acrescentar passo em Abrir o painel' }));
+    const form = screen.getByRole('form', { name: 'Novo passo em Abrir o painel' });
+    await user.click(within(form).getByRole('combobox', { name: 'Tipo de passo' }));
+    await user.click(await screen.findByRole('option', { name: 'Chamar a API' }));
+
+    expect(within(form).getByText(/vêm do plano do agente, com a escrita declarada/)).toBeVisible();
+    await user.click(within(form).getByRole('combobox', { name: 'Método' }));
+    expect(screen.getByRole('option', { name: 'GET' })).toBeVisible();
+    expect(screen.queryByRole('option', { name: 'POST' })).not.toBeInTheDocument();
+  });
+
+  it('acrescenta um passo de acessibilidade com uma regra escolhida, lido em frase', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor({ stored: planFixture.plan });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    const scenario = await within(panel).findByRole('region', { name: 'Cenário Abrir o painel' });
+    await user.click(within(scenario).getByRole('button', { name: 'Acrescentar passo em Abrir o painel' }));
+    const form = screen.getByRole('form', { name: 'Novo passo em Abrir o painel' });
+    await user.click(within(form).getByRole('combobox', { name: 'Tipo de passo' }));
+    await user.click(await screen.findByRole('option', { name: 'Conferir a acessibilidade' }));
+    await user.click(within(form).getByRole('combobox', { name: 'Regra de acessibilidade' }));
+    await user.click(await screen.findByRole('option', { name: 'Botão com nome' }));
+    await user.click(within(form).getByRole('button', { name: 'Acrescentar passo' }));
+
+    expect(await within(scenario).findByText('Conferir a regra de acessibilidade "Botão com nome"')).toBeVisible();
+    await user.click(within(panel).getByRole('button', { name: 'Salvar plano' }));
+    await waitFor(() => expect(methods(calls)).toContain('quality.assessment.plan.set'));
+    const sent = calls.find((call) => call.method === 'quality.assessment.plan.set')?.params as {
+      plan: { scenarios: { steps: { kind: string; text: string | null }[] }[] };
+    };
+    expect(sent.plan.scenarios[0]?.steps.at(-1)).toMatchObject({ kind: 'a11y', text: 'button-name' });
+  });
 });
 
 describe('Qualidade · Execução', () => {
@@ -365,5 +523,30 @@ describe('Qualidade · Execução', () => {
     await user.click(await screen.findByRole('tab', { name: 'Execução' }));
 
     expect(await screen.findByText(/ainda não foi executada/)).toBeVisible();
+  });
+
+  it('mostra o resultado de cada regra de acessibilidade e os achados, como o motor os devolveu', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ execution: accessibilityFixture.execution });
+    renderPage(client);
+
+    await user.click(await screen.findByRole('tab', { name: 'Execução' }));
+
+    const scenario = await screen.findByRole('region', { name: 'Pagina ruim' });
+    const result = within(scenario).getByRole('region', { name: 'Acessibilidade do passo 2' });
+    const button = within(result).getByRole('row', { name: /Botão com nome/ });
+    expect(within(button).getByText('Não atende')).toBeVisible();
+    expect(
+      within(button)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent)
+    ).toEqual(['Botão com nome', 'Não atende', '3', '2']);
+    expect(within(result).getByText('Link com nome: link sem nome, dentro de navigation')).toBeVisible();
+    expect(within(result).getByText('Região principal (main): a página não tem região principal (main)')).toBeVisible();
+    // A página que atende mostra as regras e nenhuma violação.
+    const good = within(await screen.findByRole('region', { name: 'Pagina boa' })).getByRole('region', {
+      name: 'Acessibilidade do passo 3'
+    });
+    expect(within(good).queryByText('Não atende')).not.toBeInTheDocument();
   });
 });

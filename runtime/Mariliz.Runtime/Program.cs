@@ -188,7 +188,8 @@ var assessmentService = new Mariliz.Application.Quality.Assessment.QualityAssess
     new Mariliz.Application.Quality.Assessment.EnvironmentChecker(new Mariliz.Application.Network.NetworkScopeGuard(hostResolver), new HttpEnvironmentProbe(), engine.Clock),
     assessmentSecrets, engine.Clock, integrations.Audit);
 var assessmentExecutor = new Mariliz.Application.Quality.Assessment.ScenarioExecutor(BrowserDriverFactory.Create(),
-    new Mariliz.Application.Network.NetworkScopeGuard(hostResolver), assessmentStore, assessmentSecrets, engine.Clock);
+    new Mariliz.Application.Network.NetworkScopeGuard(hostResolver), assessmentStore, assessmentSecrets, engine.Clock,
+    api: new Mariliz.Application.Quality.Assessment.ApiStepRunner(new Mariliz.Application.Network.NetworkScopeGuard(hostResolver), new HttpApiTransport()));
 var databaseService = new DatabaseConnectionService(engine.Workspace, engine.Files, new Mariliz.Infrastructure.Databases.FileDatabaseConnectionStore(engine.DataRoot),
     LocalIntegrationHub.SecretVault(engine.DataRoot), engine.Clock, runner: engine.Runner, sqlReader: new Mariliz.Infrastructure.Databases.DatabaseSqlReader());
 // Dados de teste (T6): a credencial de escrita é outra memória, separada da de leitura do cofre e da credencial de teste da aplicação.
@@ -250,6 +251,8 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     qualityAssessment: assessmentService,
     qualityExecution: assessmentExecution,
     qualitySurface: assessmentSurface,
+    qualityRegression: new Mariliz.Application.Quality.Assessment.AssessmentRegressionService(assessmentSurface, assessmentExecution, engine.Workspace,
+        new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()), engine.Clock),
     qualityProposals: new Mariliz.Application.Quality.Assessment.AssessmentPlanProposalService(engine.Workspace, engine.Files),
     qualityData: assessmentData,
     databases: databaseService,

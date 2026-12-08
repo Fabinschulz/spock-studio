@@ -54,6 +54,12 @@ public static class ExecutionCodes
     public const string EngineRestarted = "ENGINE_RESTARTED";
     public const string BrowserUnavailable = "BROWSER_UNAVAILABLE";
     public const string InternalError = "INTERNAL_ERROR";
+    public const string ApiUnreachable = "API_UNREACHABLE";
+    public const string ApiTimeout = "API_TIMEOUT";
+    public const string ApiTls = "API_TLS";
+    public const string ApiUnavailable = "API_UNAVAILABLE";
+    // Uma regra de acessibilidade que o cenário conferiu não se cumpre na página.
+    public const string A11yViolation = "A11Y_VIOLATION";
 }
 
 public static class ExecutionErrors
@@ -69,7 +75,15 @@ public static class ExecutionErrors
 /// <param name="Sha256">Do conteúdo gravado: é com ele que o juiz confere que a evidência está no disco.</param>
 public sealed record EvidenceRef(string Id, string Kind, string File, string Sha256, int Bytes, int StepIndex, DateTimeOffset At);
 
-public sealed record StepResult(int Index, string Kind, string State, string? Code, string? Detail, long DurationMs);
+/// <param name="Accessibility">Só no passo a11y: o resultado de cada regra conferida. O motor omite quando não existe, e o resultado de quem não usa o passo não muda.</param>
+public sealed record StepResult(
+    int Index,
+    string Kind,
+    string State,
+    string? Code,
+    string? Detail,
+    long DurationMs,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<A11yRuleResult>? Accessibility = null);
 
 /// <param name="Notes">O que a aplicação tentou e a guarda barrou sem impedir o cenário (uma fonte ou imagem de origem não listada).</param>
 public sealed record ScenarioResult(

@@ -216,6 +216,7 @@ export const ENGINE_METHODS = [
   'quality.assessment.map.scan',
   'quality.assessment.map.get',
   'quality.assessment.map.observe',
+  'quality.assessment.regression',
   'quality.assessment.data.get',
   'quality.assessment.data.target.set',
   'quality.assessment.data.target.clear',

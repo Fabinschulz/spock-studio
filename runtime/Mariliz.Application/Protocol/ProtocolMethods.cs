@@ -204,6 +204,7 @@ public static class ProtocolMethods
     public const string QualityAssessmentMapScan = "quality.assessment.map.scan";
     public const string QualityAssessmentMapGet = "quality.assessment.map.get";
     public const string QualityAssessmentMapObserve = "quality.assessment.map.observe";
+    public const string QualityAssessmentRegression = "quality.assessment.regression";
     // Dados de teste (T6): marcar o banco de teste, o plano de dados, o inventário e a limpeza. Só a interface escreve; nada disto entra no Boot nem no MCP.
     public const string QualityDataGet = "quality.assessment.data.get";
     public const string QualityDataTargetSet = "quality.assessment.data.target.set";
@@ -281,6 +282,8 @@ public static class ProtocolMethods
         IdeaDraft,
         // Lê os arquivos do projeto e manda o texto ao runtime de IA para extrair as rotas.
         QualityAssessmentMapScan, QualityAssessmentMapObserve,
+        // Roda o git (diff) no projeto.
+        QualityAssessmentRegression,
         // Leem o schema do banco de teste (no máximo 30 s) ou apagam as linhas do inventário.
         QualityDataSchema, QualityDataPlanSet, QualityDataCleanup,
         // Os quatro falam com o provedor de cloud.
@@ -368,7 +371,8 @@ public static class ProtocolMethods
         QualityAssessmentCredentialsSet, QualityAssessmentCredentialsDiscard, QualityAssessmentCancel, QualityAssessmentRemove,
         QualityAssessmentPlanSet, QualityAssessmentPlanGet, QualityAssessmentPlanProposal, QualityAssessmentRun, QualityAssessmentExecution,
         QualityAssessmentReport, QualityAssessmentHistory,
-        QualityAssessmentMapScan, QualityAssessmentMapGet, QualityAssessmentMapObserve
+        QualityAssessmentMapScan, QualityAssessmentMapGet, QualityAssessmentMapObserve,
+        QualityAssessmentRegression
     ];
 
     // Dados de teste da avaliação. Só a interface chama: marcar um banco como de teste e aprovar o que o Spock escreve nele é decisão

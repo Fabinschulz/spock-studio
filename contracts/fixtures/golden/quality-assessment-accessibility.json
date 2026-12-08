@@ -1,0 +1,316 @@
+{
+  "execution": {
+    "contract": "quality.execution.v1",
+    "assessmentId": "asm-000000000000",
+    "runId": "run-000000000000",
+    "planHash": "d193dedb54b873a0e13c989774637f784e2d6f5db65ee35e96042445115563b6",
+    "state": "finished",
+    "startedAt": "2026-11-10T12:00:00+00:00",
+    "finishedAt": "2026-11-10T12:00:00+00:00",
+    "code": null,
+    "scenarios": [
+      {
+        "scenarioId": "boa",
+        "title": "Pagina boa",
+        "state": "passed",
+        "code": null,
+        "reason": null,
+        "steps": [
+          {
+            "index": 0,
+            "kind": "open",
+            "state": "done",
+            "code": null,
+            "detail": null,
+            "durationMs": 0
+          },
+          {
+            "index": 1,
+            "kind": "wait_visible",
+            "state": "done",
+            "code": null,
+            "detail": null,
+            "durationMs": 0
+          },
+          {
+            "index": 2,
+            "kind": "a11y",
+            "state": "done",
+            "code": null,
+            "detail": null,
+            "durationMs": 0,
+            "accessibility": [
+              {
+                "rule": "button-name",
+                "status": "passed",
+                "checked": 1,
+                "violations": 0,
+                "findings": []
+              },
+              {
+                "rule": "link-name",
+                "status": "passed",
+                "checked": 1,
+                "violations": 0,
+                "findings": []
+              },
+              {
+                "rule": "image-alt",
+                "status": "passed",
+                "checked": 1,
+                "violations": 0,
+                "findings": []
+              },
+              {
+                "rule": "field-name",
+                "status": "passed",
+                "checked": 1,
+                "violations": 0,
+                "findings": []
+              },
+              {
+                "rule": "heading-name",
+                "status": "passed",
+                "checked": 3,
+                "violations": 0,
+                "findings": []
+              },
+              {
+                "rule": "heading-order",
+                "status": "passed",
+                "checked": 2,
+                "violations": 0,
+                "findings": []
+              },
+              {
+                "rule": "landmark-main",
+                "status": "passed",
+                "checked": 1,
+                "violations": 0,
+                "findings": []
+              },
+              {
+                "rule": "dialog-name",
+                "status": "passed",
+                "checked": 1,
+                "violations": 0,
+                "findings": []
+              },
+              {
+                "rule": "document-title",
+                "status": "passed",
+                "checked": 1,
+                "violations": 0,
+                "findings": []
+              }
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "boa-02",
+            "kind": "snapshot",
+            "file": "evidence/boa/02-snapshot.txt",
+            "sha256": "8659328527cedf3959c3ef9da182e6115ffa421690a379a79def897ef786a2a9",
+            "bytes": 330,
+            "stepIndex": 1,
+            "at": "2026-11-10T12:00:00+00:00"
+          },
+          {
+            "id": "boa-03",
+            "kind": "a11y",
+            "file": "evidence/boa/03-acessibilidade.txt",
+            "sha256": "f1853cfdf7d7e96888fb222eeadda2a8adec9665d347868b78c5d76e5050c28f",
+            "bytes": 582,
+            "stepIndex": 2,
+            "at": "2026-11-10T12:00:00+00:00"
+          }
+        ],
+        "notes": []
+      },
+      {
+        "scenarioId": "ruim",
+        "title": "Pagina ruim",
+        "state": "failed",
+        "code": "A11Y_VIOLATION",
+        "reason": "A página tem violações das regras de acessibilidade que o cenário conferiu.",
+        "steps": [
+          {
+            "index": 0,
+            "kind": "open",
+            "state": "done",
+            "code": null,
+            "detail": null,
+            "durationMs": 0
+          },
+          {
+            "index": 1,
+            "kind": "a11y",
+            "state": "unmet",
+            "code": "A11Y_VIOLATION",
+            "detail": "button-name: 2; link-name: 1; image-alt: 1; field-name: 2; heading-name: 1; heading-order: 1; landmark-main: 1; dialog-name: 1; document-title: 1",
+            "durationMs": 0,
+            "accessibility": [
+              {
+                "rule": "button-name",
+                "status": "violated",
+                "checked": 3,
+                "violations": 2,
+                "findings": [
+                  "botão sem nome",
+                  "botão sem nome"
+                ]
+              },
+              {
+                "rule": "link-name",
+                "status": "violated",
+                "checked": 2,
+                "violations": 1,
+                "findings": [
+                  "link sem nome, dentro de navigation"
+                ]
+              },
+              {
+                "rule": "image-alt",
+                "status": "violated",
+                "checked": 1,
+                "violations": 1,
+                "findings": [
+                  "imagem sem texto alternativo"
+                ]
+              },
+              {
+                "rule": "field-name",
+                "status": "violated",
+                "checked": 3,
+                "violations": 2,
+                "findings": [
+                  "campo sem nome",
+                  "campo sem nome"
+                ]
+              },
+              {
+                "rule": "heading-name",
+                "status": "violated",
+                "checked": 4,
+                "violations": 1,
+                "findings": [
+                  "título vazio"
+                ]
+              },
+              {
+                "rule": "heading-order",
+                "status": "violated",
+                "checked": 3,
+                "violations": 1,
+                "findings": [
+                  "título de nível 3 logo depois de um de nível 1: \"Salto\""
+                ]
+              },
+              {
+                "rule": "landmark-main",
+                "status": "violated",
+                "checked": 1,
+                "violations": 1,
+                "findings": [
+                  "a página não tem região principal (main)"
+                ]
+              },
+              {
+                "rule": "dialog-name",
+                "status": "violated",
+                "checked": 1,
+                "violations": 1,
+                "findings": [
+                  "diálogo sem nome"
+                ]
+              },
+              {
+                "rule": "document-title",
+                "status": "violated",
+                "checked": 1,
+                "violations": 1,
+                "findings": [
+                  "a página não tem título"
+                ]
+              }
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "ruim-02",
+            "kind": "a11y",
+            "file": "evidence/ruim/02-acessibilidade.txt",
+            "sha256": "74da43fb0fb495781477e376bf74265eab4ed98302ca52019b58472803a4adeb",
+            "bytes": 934,
+            "stepIndex": 1,
+            "at": "2026-11-10T12:00:00+00:00"
+          }
+        ],
+        "notes": []
+      },
+      {
+        "scenarioId": "so-botao",
+        "title": "So o botao",
+        "state": "failed",
+        "code": "A11Y_VIOLATION",
+        "reason": "A página tem violações das regras de acessibilidade que o cenário conferiu.",
+        "steps": [
+          {
+            "index": 0,
+            "kind": "open",
+            "state": "done",
+            "code": null,
+            "detail": null,
+            "durationMs": 0
+          },
+          {
+            "index": 1,
+            "kind": "a11y",
+            "state": "unmet",
+            "code": "A11Y_VIOLATION",
+            "detail": "link-name: 1",
+            "durationMs": 0,
+            "accessibility": [
+              {
+                "rule": "link-name",
+                "status": "violated",
+                "checked": 2,
+                "violations": 1,
+                "findings": [
+                  "link sem nome, dentro de navigation"
+                ]
+              }
+            ]
+          }
+        ],
+        "evidence": [
+          {
+            "id": "so-botao-02",
+            "kind": "a11y",
+            "file": "evidence/so-botao/02-acessibilidade.txt",
+            "sha256": "474881cc70b5121999c36a1efd811819af044838dcad571320cc596dca3d5714",
+            "bytes": 168,
+            "stepIndex": 1,
+            "at": "2026-11-10T12:00:00+00:00"
+          }
+        ],
+        "notes": []
+      }
+    ],
+    "totals": {
+      "passed": 1,
+      "failed": 2,
+      "blocked": 0,
+      "inconclusive": 0,
+      "notRun": 0
+    },
+    "limitations": [
+      "O navegador é um processo do computador com perfil temporário. Não há isolamento de rede nem de sistema além da guarda de origens.",
+      "As evidências desta fase são retratos de acessibilidade em texto, com a senha de teste trocada por um marcador. Não há captura de tela nem vídeo.",
+      "Acessibilidade: só as regras do plano, sobre o retrato da página. Contraste, teclado, foco e idioma não foram avaliados.",
+      "Nenhuma violação achada não quer dizer que a página é acessível."
+    ]
+  }
+}

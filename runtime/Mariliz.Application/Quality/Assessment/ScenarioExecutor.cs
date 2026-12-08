@@ -33,7 +33,8 @@ public sealed class ScenarioExecutor(
     IAssessmentArtifacts artifacts,
     AssessmentSecrets secrets,
     IClock clock,
-    ExecutionLimits? limits = null)
+    ExecutionLimits? limits = null,
+    ApiStepRunner? api = null)
 {
     private static readonly string[] BlockingTypes = ["document", "fetch", "xhr", "websocket", "eventsource"];
     private const int MaxNotes = 20;
@@ -44,6 +45,9 @@ public sealed class ScenarioExecutor(
     private readonly ExecutionLimits _limits = limits ?? ExecutionLimits.Default;
 
     public BrowserAvailability BrowserAvailability => driver.Availability();
+
+    // Um plano só de API não precisa do navegador: o motor fala com a aplicação por conta própria.
+    public static bool NeedsBrowser(AssessmentPlan plan) => plan.Scenarios.Any(scenario => scenario.Steps.Any(step => step.Kind != StepKinds.Request));
 
     public async Task<ExecutionRecord> RunAsync(ExecutionRequest request, CancellationToken ct)
     {
@@ -61,7 +65,7 @@ public sealed class ScenarioExecutor(
         var results = new List<ScenarioResult>();
         ExecutionRecord Record(string state, DateTimeOffset? finished, string? code, IReadOnlyList<ScenarioResult>? scenarios = null) => new(
             ExecutionContract.Version, assessment.Id, request.RunId, request.Plan.Hash, state, started, finished, code, scenarios ?? results,
-            ExecutionTotals.Of(scenarios ?? results), Limitations(assessment));
+            ExecutionTotals.Of(scenarios ?? results), Limitations(assessment, plan));
         void Save(ExecutionRecord record) => artifacts.SaveExecution(assessment.ProjectId, assessment.Id, record);
 
         ExecutionRecord Close(string state, string? code, string? notRunCode)
@@ -79,13 +83,16 @@ public sealed class ScenarioExecutor(
         {
             var launch = await LaunchAsync(assessment, ct);
             if (launch.Denial is { } denial) return Close(ExecutionStates.Failed, denial.Code, denial.Code);
-            try
+            if (NeedsBrowser(plan))
             {
-                session = await driver.OpenAsync(launch.Launch!, ct);
-            }
-            catch (BrowserDriverException failure)
-            {
-                return Close(ExecutionStates.Failed, Closed(failure.Code, ExecutionCodes.BrowserFailed), ExecutionCodes.BrowserUnavailable);
+                try
+                {
+                    session = await driver.OpenAsync(launch.Launch!, ct);
+                }
+                catch (BrowserDriverException failure)
+                {
+                    return Close(ExecutionStates.Failed, Closed(failure.Code, ExecutionCodes.BrowserFailed), ExecutionCodes.BrowserUnavailable);
+                }
             }
 
             using var total = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -188,7 +195,7 @@ public sealed class ScenarioExecutor(
 
     private async Task<ScenarioResult> RunScenarioAsync(
         ExecutionRequest request,
-        IBrowserSession session,
+        IBrowserSession? session,
         PlanScenario scenario,
         Func<string, string> redact,
         CancellationTokenSource total,
@@ -215,27 +222,52 @@ public sealed class ScenarioExecutor(
         IBrowserScenario? browser = null;
         try
         {
-            browser = await session.BeginScenarioAsync(writes, budget.Token);
             for (var index = 0; index < scenario.Steps.Count; index++)
             {
                 var plan = scenario.Steps[index];
                 var timer = Stopwatch.StartNew();
-                var (command, refusal) = Build(plan, assessment, plan.Secret is not null ? secrets.Find(assessment.Id) : null);
-                var outcome = refusal ?? await browser.ExecuteAsync(command!, budget.Token);
-                outcome = Settle(outcome, browser.TakeViolations(), notes, redact);
-                steps.Add(new StepResult(index, plan.Kind, outcome.State, CodeOf(outcome.State, outcome.Code), outcome.Detail is { } detail ? Trim(redact(detail)) : null, timer.ElapsedMilliseconds));
+                BrowserStepResult outcome;
+                (string Kind, string File, string Text)? ownEvidence = null;
+                IReadOnlyList<A11yRuleResult>? accessibility = null;
+                if (plan.Kind == StepKinds.Request)
+                {
+                    // A requisição de API é do motor: não abre página nem passa pelo navegador.
+                    var (requested, apiEvidence) = await RequestAsync(assessment, scenario, plan, budget.Token);
+                    outcome = requested;
+                    if (apiEvidence is not null) ownEvidence = ("api", $"{index + 1:00}-api.txt", apiEvidence);
+                }
+                else if (plan.Kind == StepKinds.A11y)
+                {
+                    // A conferência é do motor, sobre o retrato da página: o navegador só entrega o texto.
+                    browser ??= await session!.BeginScenarioAsync(writes, budget.Token);
+                    (outcome, accessibility) = await AccessibilityAsync(browser, plan, notes, redact, budget.Token);
+                    outcome = Settle(outcome, browser.TakeViolations(), notes, redact);
+                    if (accessibility is not null) ownEvidence = ("a11y", $"{index + 1:00}-acessibilidade.txt", AccessibilityText(accessibility));
+                }
+                else
+                {
+                    browser ??= await session!.BeginScenarioAsync(writes, budget.Token);
+                    var (command, refusal) = Build(plan, assessment, plan.Secret is not null ? secrets.Find(assessment.Id) : null);
+                    outcome = refusal ?? await browser.ExecuteAsync(command!, budget.Token);
+                    outcome = Settle(outcome, browser.TakeViolations(), notes, redact);
+                }
+                steps.Add(new StepResult(index, plan.Kind, outcome.State, CodeOf(outcome.State, outcome.Code), outcome.Detail is { } detail ? Trim(redact(detail)) : null, timer.ElapsedMilliseconds, accessibility));
 
-                // Só as expectativas deixam evidência. Um passo que usa a credencial nunca deixa: é onde a senha está na tela.
+                // Só as expectativas deixam evidência. Um passo do navegador que usa a credencial nunca deixa: é onde a senha está na
+                // tela. A evidência de uma requisição de API é o resumo dela (status, tipo e forma), sem o corpo da resposta; a de
+                // acessibilidade é o resultado por regra, sem o retrato da página.
                 var observable = StepKinds.IsExpectation(plan.Kind) && (outcome.State == StepStates.Done || outcome.State == StepStates.Unmet);
-                if (observable
-                    && await CaptureAsync(assessment, browser, scenario, index, plan.Kind, redact, evidenceBytes + evidence.Sum(item => (long)item.Bytes), budget.Token) is { } captured)
-                    evidence.Add(captured);
+                var used = evidenceBytes + evidence.Sum(item => (long)item.Bytes);
+                EvidenceRef? captured = !observable ? null
+                    : ownEvidence is { } own ? WriteStepEvidence(assessment, scenario, index, own, redact, used)
+                    : browser is not null ? await CaptureAsync(assessment, browser, scenario, index, plan.Kind, redact, used, budget.Token) : null;
+                if (captured is not null) evidence.Add(captured);
 
                 if (outcome.State != StepStates.Done) break;
             }
 
             // Uma escrita que a página dispara logo depois do último passo ainda reprova o cenário.
-            if (steps.Count == scenario.Steps.Count && steps.All(step => step.State == StepStates.Done))
+            if (browser is not null && steps.Count == scenario.Steps.Count && steps.All(step => step.State == StepStates.Done))
             {
                 var late = Settle(new BrowserStepResult(StepStates.Done), browser.TakeViolations(), notes, redact);
                 if (late.State != StepStates.Done)
@@ -259,6 +291,76 @@ public sealed class ScenarioExecutor(
 
         for (var index = steps.Count; index < scenario.Steps.Count; index++) steps.Add(Skipped(index, scenario.Steps[index]));
         return ScenarioJudge.Judge(scenario, steps, evidence, notes, interruption, item => artifacts.VerifyEvidence(assessment.ProjectId, assessment.Id, item));
+    }
+
+    // O corpo e a autenticação trazem a credencial só por marcador: o valor sai da memória aqui, no instante do passo.
+    private async Task<(BrowserStepResult Outcome, string? Evidence)> RequestAsync(AssessmentRecord assessment, PlanScenario scenario, PlanStep step, CancellationToken ct)
+    {
+        if (api is null)
+            return (new BrowserStepResult(StepStates.Blocked, ExecutionCodes.ApiUnavailable, ScenarioJudge.Reason(ExecutionCodes.ApiUnavailable)), null);
+        var usesSecret = step.Auth == ApiPlan.BasicAuth || (step.Body is not null && ApiPlan.Placeholders.Any(marker => step.Body.Contains(marker, StringComparison.Ordinal)));
+        var credentials = usesSecret ? secrets.Find(assessment.Id) : null;
+        if (usesSecret && credentials is null)
+            return (new BrowserStepResult(StepStates.Blocked, ExecutionCodes.CredentialsMissing, ScenarioJudge.Reason(ExecutionCodes.CredentialsMissing)), null);
+
+        var body = step.Body;
+        if (body is not null && credentials is not null)
+            body = body.Replace(ApiPlan.Placeholders[0], System.Text.Json.JsonEncodedText.Encode(credentials.Username).ToString(), StringComparison.Ordinal)
+                .Replace(ApiPlan.Placeholders[1], System.Text.Json.JsonEncodedText.Encode(credentials.Password).ToString(), StringComparison.Ordinal);
+        var call = new ApiCall(assessment.Environment.Scope(), new Uri(assessment.Environment.BaseUrl), step, scenario.Writes ?? [], _limits.Step) { Body = body, Credentials = credentials };
+        var outcome = await api.RunAsync(call, ct);
+        return (outcome.Result, outcome.Evidence);
+    }
+
+    // Evidência que o motor monta por conta própria (resumo de API, resultado por regra de acessibilidade), e não o retrato da página.
+    private EvidenceRef? WriteStepEvidence(AssessmentRecord assessment, PlanScenario scenario, int index, (string Kind, string File, string Text) own, Func<string, string> redact, long used)
+    {
+        var at = clock.UtcNow;
+        var body = $"# cenário {scenario.Id}, passo {index + 1} ({scenario.Steps[index].Kind}), {at:O}\n{redact(own.Text)}";
+        if (used + Encoding.UTF8.GetByteCount(body) > _limits.MaxEvidenceBytes) return null;
+        var stored = artifacts.WriteEvidence(assessment.ProjectId, assessment.Id, scenario.Id, own.File, body);
+        return new EvidenceRef($"{scenario.Id}-{index + 1:00}", own.Kind, stored.File, stored.Sha256, stored.Bytes, index, at);
+    }
+
+    // As regras são decididas aqui, sobre o retrato já redigido: o que a página mostrou de sensível não chega nos achados.
+    private async Task<(BrowserStepResult Outcome, IReadOnlyList<A11yRuleResult>? Results)> AccessibilityAsync(
+        IBrowserScenario browser, PlanStep step, List<string> notes, Func<string, string> redact, CancellationToken ct)
+    {
+        IReadOnlyList<string> rules = step.Text is null ? A11yRules.All : [step.Text];
+        string snapshot;
+        string? title = null;
+        try
+        {
+            snapshot = redact(await browser.SnapshotAsync(_limits.MaxSnapshotChars, ct));
+            if (rules.Contains(A11yRules.DocumentTitle)) title = redact((await browser.ObserveAsync(1, ct)).Title ?? "");
+        }
+        catch (Exception failure) when (failure is not OperationCanceledException)
+        {
+            return (new BrowserStepResult(StepStates.Blocked, ExecutionCodes.StepError, "O retrato da página não pôde ser lido para conferir a acessibilidade."), null);
+        }
+        if (snapshot.Length >= _limits.MaxSnapshotChars)
+        {
+            var note = "O retrato da página foi cortado no limite de tamanho: a acessibilidade foi conferida só no começo dela.";
+            if (!notes.Contains(note)) notes.Add(note);
+        }
+
+        var results = AccessibilityRules.Evaluate(snapshot, title, rules);
+        var violated = results.Where(result => result.Status == A11yStatuses.Violated).ToList();
+        if (violated.Count == 0) return (new BrowserStepResult(StepStates.Done), results);
+        var summary = string.Join("; ", violated.Select(result => $"{result.Rule}: {result.Violations}"));
+        return (new BrowserStepResult(StepStates.Unmet, ExecutionCodes.A11yViolation, summary), results);
+    }
+
+    // O mesmo texto vai para a evidência no disco: regra, resultado e achados, e nada do corpo da página.
+    internal static string AccessibilityText(IReadOnlyList<A11yRuleResult> results)
+    {
+        var text = new StringBuilder();
+        foreach (var result in results)
+        {
+            text.Append($"{result.Rule}: {result.Status}, {result.Checked} verificado(s), {result.Violations} violação(ões)\n");
+            foreach (var finding in result.Findings) text.Append($"  - {finding}\n");
+        }
+        return text.ToString();
     }
 
     private static StepResult Skipped(int index, PlanStep step) => new(index, step.Kind, StepStates.Skipped, null, null, 0);
@@ -347,13 +449,19 @@ public sealed class ScenarioExecutor(
 
     private static string Trim(string text) => text.Length <= MaxDetail ? text : text[..MaxDetail];
 
-    private static IReadOnlyList<string> Limitations(AssessmentRecord assessment)
+    private static IReadOnlyList<string> Limitations(AssessmentRecord assessment, AssessmentPlan plan)
     {
         var list = new List<string>
         {
             "O navegador é um processo do computador com perfil temporário. Não há isolamento de rede nem de sistema além da guarda de origens.",
             "As evidências desta fase são retratos de acessibilidade em texto, com a senha de teste trocada por um marcador. Não há captura de tela nem vídeo."
         };
+        // O relatório corta cada limite em uma frase curta: dois limites curtos dizem mais que um comprido cortado.
+        if (plan.Scenarios.Any(scenario => scenario.Steps.Any(step => step.Kind == StepKinds.A11y)))
+        {
+            list.Add("Acessibilidade: só as regras do plano, sobre o retrato da página. Contraste, teclado, foco e idioma não foram avaliados.");
+            list.Add("Nenhuma violação achada não quer dizer que a página é acessível.");
+        }
         if (assessment.Environment.Kind != EnvironmentKinds.Local)
             list.Add("O ambiente pode ter dados pessoais reais: as evidências guardam o texto que a página mostrou. Quem controla os dados decide se aquele ambiente pode ser registrado.");
         return list;

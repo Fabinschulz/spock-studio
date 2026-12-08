@@ -1,0 +1,57 @@
+{
+  "regression": {
+    "contract": "quality.regression.v1",
+    "assessmentId": "asm-000000000000",
+    "at": "2026-11-10T12:00:00+00:00",
+    "source": "working_tree",
+    "base": null,
+    "planHash": "303b32f97a53bce6e0b7b6677765747603650f5e798ef76023f66c1678a38703",
+    "mapScannedAt": "2026-11-10T12:00:00+00:00",
+    "changedFiles": 1,
+    "changed": [
+      {
+        "item": {
+          "kind": "page",
+          "path": "/pedidos",
+          "method": null,
+          "file": "web/src/routes.tsx",
+          "line": 14
+        },
+        "reason": "component",
+        "changedFile": "web/src/pages/Pedidos.tsx"
+      }
+    ],
+    "rerun": [
+      {
+        "scenarioId": "pedidos",
+        "title": "Pedidos abre",
+        "strength": "direct",
+        "because": [
+          {
+            "item": {
+              "kind": "page",
+              "path": "/pedidos",
+              "method": null,
+              "file": "web/src/routes.tsx",
+              "line": 14
+            },
+            "reason": "component",
+            "changedFile": "web/src/pages/Pedidos.tsx"
+          }
+        ]
+      }
+    ],
+    "untouched": [
+      "home",
+      "detalhe",
+      "clientes",
+      "api-pedidos",
+      "novo-pedido"
+    ],
+    "uncovered": [],
+    "limitations": [
+      "A conta é sobre o texto do diff e o mapa de rotas lido do código (React Router, ASP.NET): um arquivo comum que a tela importa e que não é o dela não liga a tela ao que mudou.",
+      "O mapa foi lido em 2026-11-10 12:00 UTC: rota criada ou movida depois disso só entra quando as rotas forem lidas de novo."
+    ]
+  }
+}

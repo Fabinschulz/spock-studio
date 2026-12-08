@@ -46,6 +46,23 @@ export function stageTone(state: string): Tone {
   return 'neutral';
 }
 
+const REASON_LABELS: Record<string, string> = {
+  declaration: 'a linha que declara foi alterada',
+  component: 'o arquivo do componente foi alterado',
+  removed: 'o arquivo que declara foi apagado',
+  file: 'o arquivo que declara foi alterado fora das rotas',
+  layout: 'a moldura em volta foi alterada'
+};
+
+export const regressionReasonLabel = (reason: string): string => REASON_LABELS[reason] ?? reason;
+
+/** Uma tela ou um endpoint do mapa, como a pessoa o leria: "GET /api/pedidos" ou "tela /pedidos". */
+export function surfaceRefLabel(ref: { kind: string; path: string | null; method: string | null }): string {
+  const target = ref.path ?? 'caminho montado em execução';
+  if (ref.kind === 'endpoint') return `${ref.method ?? 'GET'} ${target}`;
+  return ref.kind === 'layout' ? `moldura ${target}` : `tela ${target}`;
+}
+
 export const assessmentStateLabel = (state: string): string =>
   state === 'open' ? 'Aberta' : state === 'cancelled' ? 'Cancelada' : state;
 
@@ -114,6 +131,14 @@ const STEP_STATE_LABELS: Record<string, string> = {
 };
 
 export const stepStateLabel = (state: string): string => STEP_STATE_LABELS[state] ?? state;
+
+const A11Y_STATUS_LABELS: Record<string, string> = {
+  passed: 'Atende',
+  violated: 'Não atende',
+  not_applicable: 'Sem elemento na página'
+};
+
+export const a11yStatusLabel = (status: string): string => A11Y_STATUS_LABELS[status] ?? status;
 
 const EXECUTION_STATE_LABELS: Record<string, string> = {
   running: 'Executando',

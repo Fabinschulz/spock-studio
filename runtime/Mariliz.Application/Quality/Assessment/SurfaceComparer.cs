@@ -36,12 +36,12 @@ public static class SurfaceComparer
         return new SurfaceComparison(Sorted(confirmed), Sorted(declaredNotSeen), Sorted(seenNotDeclared), Sorted(notComparable));
     }
 
-    private static bool HasParameter(string path) => path.Contains(':') || path.Contains('{') || path.Contains('*');
+    internal static bool HasParameter(string path) => path.Contains(':') || path.Contains('{') || path.Contains('*');
 
     private static IReadOnlyList<string> Sorted(IEnumerable<string> paths) => [.. paths.Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase)];
 
     // :id, {id}, {id:int} e * viram "um segmento"; o resto é texto fixo.
-    private static Regex Matcher(string path)
+    internal static Regex Matcher(string path)
     {
         var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(part =>
             part.StartsWith(':') || (part.StartsWith('{') && part.EndsWith('}')) || part == "*" ? "[^/]+" : Regex.Escape(part));

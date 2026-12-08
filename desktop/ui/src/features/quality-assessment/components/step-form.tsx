@@ -3,6 +3,7 @@ import { Button, SelectField, TextField } from '@mariliz/ui-kit';
 import { useState, type FormEvent } from 'react';
 
 import {
+  A11Y_RULES,
   EMPTY_STEP_DRAFT,
   LOCATOR_KINDS,
   LOCATOR_ROLES,
@@ -25,6 +26,9 @@ interface StepFormProps {
 }
 
 const noSpell = { spellCheck: false } as const;
+
+/** Na tela só se acrescenta chamada de leitura: a escrita precisa ser declarada no cenário, o que é do plano do agente. */
+const API_FORM_METHODS = ['GET', 'HEAD'] as const;
 
 const options = (items: readonly string[]) => items.map((item) => ({ label: item, value: item }));
 
@@ -134,7 +138,36 @@ export function StepForm({ scenarioTitle, onAdd, onCancel }: StepFormProps) {
           fullWidth
           value={draft.method}
           onChange={(event) => set({ method: String(event.target.value) })}
-          options={options(RESPONSE_METHODS)}
+          options={options(draft.kind === 'request' ? API_FORM_METHODS : RESPONSE_METHODS)}
+        />
+      ) : null}
+      {draft.kind === 'request' ? (
+        <p className={styles.muted}>
+          Chamadas que alteram dados (POST, PUT, PATCH, DELETE) vêm do plano do agente, com a escrita declarada.
+        </p>
+      ) : null}
+      {fields.auth ? (
+        <SelectField
+          label="Autenticação da chamada"
+          fullWidth
+          value={draft.auth}
+          onChange={(event) => set({ auth: String(event.target.value) })}
+          options={[
+            { label: 'Sem autenticação', value: '' },
+            { label: 'Básica, com o usuário e a senha de teste', value: 'basic' }
+          ]}
+        />
+      ) : null}
+      {fields.rule ? (
+        <SelectField
+          label="Regra de acessibilidade"
+          fullWidth
+          value={draft.rule}
+          onChange={(event) => set({ rule: String(event.target.value) })}
+          options={[
+            { label: 'Todas as regras', value: '' },
+            ...A11Y_RULES.map((rule) => ({ label: rule.label, value: rule.value }))
+          ]}
         />
       ) : null}
       {fields.status ? (

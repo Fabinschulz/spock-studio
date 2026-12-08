@@ -31,6 +31,7 @@ import { useTestData } from '../hooks/use-data';
 import { savePlan, startRun } from '../service/assessment-api';
 import styles from './assessment.module.scss';
 import { DataApproval } from './data-approval';
+import { RegressionPanel } from './regression-panel';
 import { ScenarioEditor } from './scenario-editor';
 
 interface PlanPanelProps {
@@ -206,6 +207,8 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged }: Pla
           }
         </ResourceView>
       </SectionCard>
+
+      <RegressionPanel client={client} projectId={projectId} assessmentId={assessmentId} />
 
       {storedPlan ? (
         <SectionCard title="Aprovar e executar">

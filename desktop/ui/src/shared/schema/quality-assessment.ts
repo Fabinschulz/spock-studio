@@ -169,7 +169,11 @@ export const planStepSchema = z.object({
   secret: z.string().nullable(),
   path: z.string().nullable(),
   method: z.string().nullable(),
-  status: z.number().nullable()
+  status: z.number().nullable(),
+  /** Só no passo `request` (testes de API): o motor omite o que não existe, por isso são opcionais. */
+  auth: z.string().nullish(),
+  body: z.string().nullish(),
+  shape: z.array(z.object({ path: z.string(), type: z.string() })).nullish()
 });
 
 export const planScenarioSchema = z.object({
@@ -220,7 +224,20 @@ export const executionStepSchema = z.object({
   state: z.string(),
   code: z.string().nullable(),
   detail: z.string().nullable(),
-  durationMs: z.number()
+  durationMs: z.number(),
+  /** Só no passo `a11y`: o motor omite quando não existe, por isso é opcional. */
+  accessibility: z
+    .array(
+      z.object({
+        rule: z.string(),
+        /** `passed`, `violated` ou `not_applicable`. */
+        status: z.string(),
+        checked: z.number(),
+        violations: z.number(),
+        findings: z.array(z.string())
+      })
+    )
+    .nullish()
 });
 
 export const executionEvidenceSchema = z.object({
@@ -417,6 +434,44 @@ export const dataPlanSubmissionSchema = z.object({
   problems: z.array(planProblemSchema)
 });
 
+// ---- regressão pelo diff ----
+
+const surfaceRefSchema = z.object({
+  kind: z.string(),
+  path: z.string().nullable(),
+  method: z.string().nullable(),
+  file: z.string(),
+  line: z.number()
+});
+
+const changedSurfaceSchema = z.object({ item: surfaceRefSchema, reason: z.string(), changedFile: z.string() });
+
+/** O que rodar de novo e o que mudou sem cenário, calculado na hora pelo motor a partir do diff e do mapa: nada é guardado. */
+export const regressionSchema = z.object({
+  contract: z.string(),
+  assessmentId: z.string(),
+  at: z.string(),
+  source: z.string(),
+  base: z.string().nullable(),
+  planHash: z.string().nullable(),
+  mapScannedAt: z.string(),
+  changedFiles: z.number(),
+  changed: z.array(changedSurfaceSchema),
+  rerun: z.array(
+    z.object({
+      scenarioId: z.string(),
+      title: z.string(),
+      strength: z.string(),
+      because: z.array(changedSurfaceSchema)
+    })
+  ),
+  untouched: z.array(z.string()),
+  uncovered: z.array(z.object({ item: surfaceRefSchema, reason: z.string() })),
+  limitations: z.array(z.string())
+});
+
+export const regressionResultSchema = z.object({ regression: regressionSchema });
+
 /**
  * O retrato da execução em segundo plano, só para acompanhá-la: o estado e os eventos dizem quando ela terminou, e o que ela
  * achou vem de `quality.assessment.execution`, que é o registro gravado pelo motor.
@@ -441,6 +496,7 @@ export type PlanProblem = z.infer<typeof planProblemSchema>;
 export type AssessmentExecution = z.infer<typeof executionSchema>;
 export type AssessmentReport = z.infer<typeof assessmentReportSchema>;
 export type AssessmentHistory = z.infer<typeof historySchema>;
+export type RegressionSuggestion = z.infer<typeof regressionSchema>;
 export type AssessmentHistoryItem = z.infer<typeof historyItemSchema>;
 export type DataTarget = z.infer<typeof dataTargetSchema>;
 export type TestDataView = z.infer<typeof dataViewSchema>;

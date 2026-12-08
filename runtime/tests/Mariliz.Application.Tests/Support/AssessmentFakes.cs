@@ -38,6 +38,32 @@ internal sealed class FakeProbe : IEnvironmentProbe
     }
 }
 
+// Um servidor de API de mentira: o roteiro decide a resposta de cada requisição, e cada chamada fica registrada como o motor a fez.
+internal sealed class FakeApiTransport : IApiTransport
+{
+    public sealed record Call(string Method, Uri Url, IPAddress Address, string? Body, (string Username, string Password)? Basic);
+
+    public Func<ApiTransportRequest, ApiTransportReply> Reply { get; set; } = _ => Json(200, "{}");
+
+    public List<Call> Calls { get; } = [];
+
+    public static ApiTransportReply Json(int status, string body, string? location = null, bool truncated = false) =>
+        new(status, location, "application/json", System.Text.Encoding.UTF8.GetBytes(body), truncated);
+
+    public Task<ApiTransportReply> SendAsync(ApiTransportRequest request, CancellationToken ct)
+    {
+        Calls.Add(new Call(request.Method, request.Url, request.Address, request.JsonBody, request.Basic));
+        try
+        {
+            return Task.FromResult(Reply(request));
+        }
+        catch (ApiTransportException failure)
+        {
+            return Task.FromException<ApiTransportReply>(failure);
+        }
+    }
+}
+
 // Um navegador de mentira, só para os testes do executor: cada cenário abre uma página, e o roteiro decide o que cada passo devolve.
 // O retrato devolve o que foi digitado, como o de verdade faz: é isso que prova a redação.
 internal sealed class FakeBrowserDriver : IBrowserDriver
