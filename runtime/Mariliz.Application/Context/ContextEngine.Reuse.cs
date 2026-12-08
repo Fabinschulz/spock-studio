@@ -3,7 +3,7 @@ using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Context;
 
-// PB-5 (docs/project-brain/README.md §4.7): o pacote reaproveitado enquanto nada do que o define mudou, e o registro do que foi entregue.
+// Ver docs/project-brain/README.md §4.7: o pacote reaproveitado enquanto nada do que o define mudou, e o registro do que foi entregue.
 // O critério de reaproveitamento é o mesmo que os resources do MCP usam para avisar a IDE: o contextVersion.
 public sealed partial class ContextEngine
 {

@@ -1,4 +1,4 @@
-//! O ciclo de vida do motor como uma máquina de estados só, no lugar de seis campos soltos (RS-13). As decisões ficam
+//! O ciclo de vida do motor como uma máquina de estados só, no lugar de seis campos soltos. As decisões ficam
 //! em funções puras: quem as aplica é `Engine`.
 
 use std::sync::atomic::{AtomicU64, Ordering};

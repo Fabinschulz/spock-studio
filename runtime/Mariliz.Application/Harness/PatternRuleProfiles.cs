@@ -13,7 +13,7 @@ public sealed record PatternRuleProfile(
     string[] Globs,
     Func<ReferencePattern, bool> Selects);
 
-// W3-1: a regra da linguagem (stack-javascript, stack-dotnet) diz como escrever código; esta diz quais padrões da Organização
+// A regra da linguagem (stack-javascript, stack-dotnet) diz como escrever código; esta diz quais padrões da Organização
 // valem para o framework. React e Angular deixam de receber o mesmo texto.
 public static class PatternRuleProfiles
 {

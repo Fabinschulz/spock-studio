@@ -28,6 +28,7 @@ export * from './page-section';
 export * from './page-tabs';
 export * from './primary-action-footer';
 export * from './resource-view';
+export * from './scroll-region';
 export * from './section-card';
 export * from './splitter';
 export * from './surface-card';

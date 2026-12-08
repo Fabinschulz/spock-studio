@@ -91,7 +91,7 @@ var sharedAccess = new SharedKnowledgeAccess(sharedStore, profileStore, integrat
 var sharedKnowledgeMemory = new SharedKnowledgeMemory(engine.Workspace, sharedAccess);
 var knowledgeRefreshStore = new FileKnowledgeRefreshStore(engine.DataRoot);
 // A mesma lista de fontes do fluxo (WorkflowContextBuilder): quem sincroniza apaga do índice o que não veio na lista.
-// As execuções e revisões do Spock entram como documentos ancorados nos arquivos do diff (PB-4).
+// As execuções e revisões do Spock entram como documentos ancorados nos arquivos do diff.
 var reviewStore = new FileReviewStore(engine.DataRoot);
 var hostResolver = new SystemHostResolver();
 var workMemory = new SpockWorkMemory(engine.Workspace, engine.Store, reviewStore);

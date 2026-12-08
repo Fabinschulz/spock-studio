@@ -1,6 +1,6 @@
 //! Uma thread dona de um pipe que pode bloquear (o stdin do motor, a entrada de um PTY). Quem escreve entrega os bytes
 //! por canal e segue: nenhum lock fica preso enquanto o outro lado não lê. Antes, um motor ou shell que parava de ler
-//! travava as requisições, o encerramento e a vaga do terminal (RS-12, RS-14).
+//! travava as requisições, o encerramento e a vaga do terminal.
 
 use std::sync::mpsc::{self, Receiver, Sender};
 

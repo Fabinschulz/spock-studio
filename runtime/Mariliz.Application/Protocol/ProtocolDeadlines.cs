@@ -5,7 +5,7 @@ using Mariliz.Application.Models;
 
 namespace Mariliz.Application.Protocol;
 
-// Quanto o host deve esperar por cada método longo, anunciado no engine.hello (RS-10). Antes o host tinha a própria
+// Quanto o host deve esperar por cada método longo, anunciado no engine.hello. Antes o host tinha a própria
 // tabela: um método novo ou um prazo mudado no motor caía nos 120 s padrão sem aviso, e a tela mostrava ENGINE_TIMEOUT
 // com o motor ainda trabalhando. Cada espera é o prazo do motor mais uma folga; quem não está aqui fica com o padrão do
 // host.

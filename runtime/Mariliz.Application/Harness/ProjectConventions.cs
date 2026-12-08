@@ -3,7 +3,7 @@ using Mariliz.Application.Analysis;
 
 namespace Mariliz.Application.Harness;
 
-// W3-4: o que a análise de arquitetura acha no código vira regra, marcada como convenção do projeto. As regras de padrões da
+// O que a análise de arquitetura acha no código vira regra, marcada como convenção do projeto. As regras de padrões da
 // pasta Organização dizem o que outros projetos fazem; esta diz o que este faz, e vale antes delas.
 public static class ProjectConventions
 {

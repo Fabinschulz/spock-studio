@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, ResourceView, StatusChip, Term } from '@/shared/components';
+import { InlineNotice, ResourceView, ScrollRegion, StatusChip, Term } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { SearchExecution, SearchTrace, SearchTracePass, SearchTraceResult } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
@@ -314,8 +314,7 @@ function Results({ execution }: { execution: SearchExecution }) {
   return (
     <div className={styles.block}>
       <h4 className={styles.subTitle}>Resultados</h4>
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- região rolável e rotulada: o foco é o que deixa rolar pelo teclado. */}
-      <div className={styles.tableScroll} role="region" aria-label="Resultados da busca" tabIndex={0}>
+      <ScrollRegion className={styles.tableScroll} label="Resultados da busca">
         <table className={styles.table}>
           <caption>
             Na ordem em que o índice devolveu. O corpo dos trechos não é guardado, e um trecho retido fica sem caminho.
@@ -374,7 +373,7 @@ function Results({ execution }: { execution: SearchExecution }) {
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
 
       {trace ? (
         <>

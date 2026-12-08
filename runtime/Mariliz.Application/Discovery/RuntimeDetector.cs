@@ -15,7 +15,7 @@ internal static partial class RuntimeDetector
 
     private static readonly string[] JavaScriptStacks = [Technologies.React.Id, Technologies.Nextjs.Id, Technologies.Angular.Id];
 
-    // A stack e o runtime que um gerenciador de versões fixa para ela (MV-4).
+    // A stack e o runtime que um gerenciador de versões fixa para ela.
     private static readonly string[] ManagedRuntimes =
         [Technologies.Python.Id, Technologies.Ruby.Id, Technologies.Go.Id, Technologies.Java.Id, Technologies.Php.Id, Technologies.Dotnet.Id, Technologies.Rust.Id];
 

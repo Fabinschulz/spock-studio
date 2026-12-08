@@ -12,10 +12,10 @@ namespace Mariliz.Application.Analysis;
 public sealed record ArchitectureAssessment(string Path, string? Summary, IReadOnlyList<ArchitectureConvention> Conventions,
     IReadOnlyList<ArchitectureDivergence> Divergences, IReadOnlyList<AssessmentCheck> Checks, bool Valid);
 
-// O que o projeto faz de propósito e deve continuar: não é divergência, porque as convenções valem antes das referências (W3-4).
+// O que o projeto faz de propósito e deve continuar: não é divergência, porque as convenções valem antes das referências.
 public sealed record ArchitectureConvention(string Title, IReadOnlyList<string> Files);
 
-/// <param name="Id">D1, D2... pela ordem no arquivo; é como o plano de modernização (W4-2) cita a divergência.</param>
+/// <param name="Id">D1, D2... pela ordem no arquivo; é como o plano de modernização cita a divergência.</param>
 /// <param name="Classification">risk, cost ou style (DivergenceClassifications).</param>
 /// <param name="Findings">Códigos da análise determinística em que a divergência se apoia.</param>
 public sealed record ArchitectureDivergence(string Id, string Title,string Classification, string Description, IReadOnlyList<string> Files,
@@ -34,7 +34,7 @@ public static class DivergenceClassifications
     public static readonly IReadOnlyList<string> All = [Risk, Cost, Style];
 }
 
-// W4-1 no modo Sessão: o agente da pessoa avalia a arquitetura e grava o resultado no projeto. O motor não chama modelo:
+// No modo Sessão: o agente da pessoa avalia a arquitetura e grava o resultado no projeto. O motor não chama modelo:
 // confere que cada afirmação se apoia em algo que existe (arquivo, REF-* da pasta Organização, achado da análise). No modo
 // Chave, o juiz com modelo entra depois destas checagens, não no lugar delas.
 public static partial class ArchitectureAssessments

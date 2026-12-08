@@ -4,7 +4,7 @@ namespace Mariliz.Application.Analysis;
 /// <param name="Replaces">O framework que esse código faz as vezes ("MediatR").</param>
 public sealed record OwnImplementation(string Name, string Folder, string Replaces, string ReplacesId);
 
-// W3-4: um projeto com mediador, barramento ou resiliência escritos em casa não deve receber a sugestão de trocar por pacote.
+// Um projeto com mediador, barramento ou resiliência escritos em casa não deve receber a sugestão de trocar por pacote.
 // Vale a pasta (Libs/Mediator) ou o projeto (BuildingBlocks/Mediator) com código .cs dentro, e só quando o framework
 // equivalente não está nos pacotes: com MediatR instalado, uma pasta Mediator é só onde ele é configurado.
 internal static class OwnImplementations

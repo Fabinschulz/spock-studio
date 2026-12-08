@@ -34,7 +34,7 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
   const cloud = useMemo(() => createCloudApi(client), [client]);
   const projectId = project?.projectId;
   // A consulta não fala com a rede: só olha a pasta do Spock e pergunta a versão ao tofu e ao terraform da máquina. As
-  // conexões vinculadas são lidas aqui uma vez para os três painéis (UI-18).
+  // conexões vinculadas são lidas aqui uma vez para os três painéis.
   const load = useCallback(async () => {
     const [runtime, connections, links] = await Promise.all([
       api.status(projectId),

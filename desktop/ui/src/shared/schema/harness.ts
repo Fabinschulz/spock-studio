@@ -53,7 +53,7 @@ export const specificationStatusSchema = z.object({
 
 export const discoveryWarningSchema = z.object({ code: z.string(), message: z.string(), paths: z.array(z.string()) });
 
-/** Os nomes de arquivo do Harness neste projeto (UI-26): um projeto configurado antes da troca de nome usa os do Mariliz. */
+/** Os nomes de arquivo do Harness neste projeto: um projeto configurado antes da troca de nome usa os do Mariliz. */
 export const harnessNamesSchema = z.object({
   declaration: z.string(),
   lock: z.string(),

@@ -5,7 +5,7 @@ using static Mariliz.Application.Ideas.IdeaChecks;
 
 namespace Mariliz.Application.Ideas;
 
-// A escolha de stack segue o §10 do catálogo da Organização (W4-3): cada fator do projeto cita uma linha das tabelas e
+// A escolha de stack segue o §10 do catálogo da Organização: cada fator do projeto cita uma linha das tabelas e
 // favorece uma opção dela, e a opção escolhida é a que os fatores citados favorecem. Assim, os mesmos fatores levam à mesma
 // escolha, e quem decide diferente precisa escrever a exceção.
 internal static partial class StackChecks

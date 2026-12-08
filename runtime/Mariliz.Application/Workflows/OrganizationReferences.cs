@@ -32,7 +32,7 @@ public static partial class OrganizationReferences
     private static readonly Lazy<IReadOnlyList<AntiPattern>> AllAntiPatterns =
         new(() => Files().SelectMany(file => AntiPatternsOf(file.Markdown)).ToList());
 
-    // As linhas das tabelas "### N.N Não copiar": o que as referências fazem e não deve ser repetido (W3-2, skills por stack).
+    // As linhas das tabelas "### N.N Não copiar": o que as referências fazem e não deve ser repetido (skills por stack).
     public static IReadOnlyList<AntiPattern> AntiPatterns => AllAntiPatterns.Value;
 
     private static IEnumerable<(string Name, string Markdown)> Files()

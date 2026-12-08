@@ -27,7 +27,7 @@ pub fn terminal_open(
     )
 }
 
-// Os três abaixo são `async` (RS-14): síncronos, rodavam na thread principal, e o `taskkill` do fechar ou um PTY que não
+// Os três abaixo são `async`: síncronos, rodavam na thread principal, e o `taskkill` do fechar ou um PTY que não
 // lê congelavam a janela.
 #[tauri::command(async)]
 pub fn terminal_write(

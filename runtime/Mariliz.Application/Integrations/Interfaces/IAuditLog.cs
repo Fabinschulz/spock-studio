@@ -10,8 +10,3 @@ public interface IAuditLog
 
 // Line é a linha do arquivo (a partir de 1): ela nunca muda de lugar.
 public sealed record AuditRecord(int Line, DateTimeOffset At, string Action, JsonObject Detail);
-
-public interface IAuditReader
-{
-    IReadOnlyList<AuditRecord> ReadAll();
-}

@@ -1,6 +1,6 @@
 namespace Mariliz.Application.Analysis;
 
-// O roteiro do agente da sessão para propor a modernização (W4-2, modo Sessão). As regras são as que ModernizationPlans
+// O roteiro do agente da sessão para propor a modernização (modo Sessão). As regras são as que ModernizationPlans
 // confere; a pessoa aprova cada passo no Spock, e só então o agente executa.
 public static class ModernizationPlanGuide
 {

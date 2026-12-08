@@ -18,16 +18,6 @@ public sealed record ModelCheckError(string Code, string Message, DateTimeOffset
 
 public sealed record ModelCheck(string Status, DateTimeOffset CheckedAt, ModelCheckError? Error);
 
-// Guardado ao lado da chave mas sem a chave: é só estado, um por provedor.
-public interface IModelCheckStore
-{
-    ModelCheck? Read(string provider);
-
-    void Write(string provider, ModelCheck check);
-
-    void Clear(string provider);
-}
-
 // Status: none (sem chave), untested (nunca conferida), connected ou error. Nunca inclui a chave.
 /// <param name="Model">O modelo que este provedor usa quando ninguém escolheu outro.</param>
 /// <param name="Gateway">Id do host allowlisted quando o provedor é OpenAI-compatible; nulo nos demais.</param>
@@ -60,47 +50,6 @@ public sealed record ModelPurposeState(string Id, string Label, string Descripti
 /// <param name="Tokens">O teto que vale agora, escolhido ou padrão.</param>
 public sealed record ModelBudgetState(string Purpose, string Label, string Description, int Tokens, int DefaultTokens, int MinTokens, int MaxTokens, bool IsDefault);
 
-// Só no diretório de dados do motor. Cada provedor tem a sua chave; guardar uma nunca mexe nas dos outros.
-public interface IModelSettings
-{
-    ModelStatus Status();
-
-    // Antes de qualquer chamada ao provedor. Sem regra, não recusa nada.
-    void Validate(string provider, string key) { }
-
-    string? Protection() => null;
-
-    void Save(string provider, string key);
-
-    void Clear();
-
-    bool TryGetKey(out string key);
-
-    // Os padrões modelam o armazenamento de uma chave só: o único provedor guardado é também o padrão.
-    IReadOnlyList<string> Providers() => Status() is { Configured: true } status ? [status.Provider] : [];
-
-    bool TryGetKey(string provider, out string key)
-    {
-        key = "";
-        return Status() is { Configured: true } status && status.Provider == provider && TryGetKey(out key);
-    }
-
-    string? Protection(string provider) => Status() is { Configured: true } status && status.Provider == provider ? Protection() : null;
-
-    void Remove(string provider)
-    {
-        if (Status() is { Configured: true } status && status.Provider == provider) Clear();
-    }
-
-    void SetDefault(string provider) { }
-}
-
-// A implementação recusa qualquer destino fora da allowlist.
-public interface IModelTransport
-{
-    Task<ModelTransportResult> SendAsync(Uri endpoint, string key, string prompt, int maxTokens, CancellationToken ct);
-}
-
 public sealed record ChatMessage(string Role, string Content);
 
 public sealed record ChatRequest(IReadOnlyList<ChatMessage> Messages, int MaxTokens, bool JsonObject);
@@ -123,9 +72,3 @@ public sealed record ChatCompletion(
     string? FallbackFrom = null,
     double CostUsd = 0,
     long DurationMs = 0);
-
-// A implementação recusa destino fora da allowlist.
-public interface IModelChatTransport
-{
-    Task<ChatTransportResult> SendChatAsync(Uri endpoint, string key, string model, ChatRequest request, CancellationToken ct);
-}

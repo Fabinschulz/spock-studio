@@ -26,7 +26,7 @@ public static partial class OrganizationReferences
     private static readonly Lazy<IReadOnlyList<DecisionCriterion>> AllCriteria =
         new(() => Files().SelectMany(file => CriteriaOf(file.Markdown)).ToList());
 
-    // As linhas das tabelas das "Diretrizes de decisão" (§10 do catálogo): o critério que cada escolha de stack cita (W4-3).
+    // As linhas das tabelas das "Diretrizes de decisão" (§10 do catálogo): o critério que cada escolha de stack cita.
     public static IReadOnlyList<DecisionCriterion> DecisionCriteria => AllCriteria.Value;
 
     public static IReadOnlyList<DecisionQuestion> DecisionQuestions =>

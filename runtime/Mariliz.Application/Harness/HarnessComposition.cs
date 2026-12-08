@@ -397,7 +397,7 @@ internal sealed class HarnessComposition(
         _desired.Add(new(path, ComponentKind.Rule, profile.Component, origin, $"Padrões {profile.Name} da pasta Organização, um por linha.",
             RuleContent.ForPatterns(profile, stacks, patterns, notes), "file", Reference: provenance));
 
-        // W3-3: numa revisão do catálogo, o plano diz o que mudou na regra que o projeto já tem, além de mostrar a atualização do arquivo.
+        // Numa revisão do catálogo, o plano diz o que mudou na regra que o projeto já tem, além de mostrar a atualização do arquivo.
         if (ManagedLockFile.Read(files)?.Components.FirstOrDefault(component => component.Id == profile.Component)?.Reference is { } recorded
             && ReferenceProvenances.Changes(recorded.ToProvenance(), provenance) is { Count: > 0 } changes)
             _observations.Add(new("fact", $"A referência dos padrões {profile.Name} mudou: {string.Join("; ", changes)}.", [path]));

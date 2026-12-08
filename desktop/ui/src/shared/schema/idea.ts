@@ -37,7 +37,7 @@ export const projectScopeSchema = z.object({
   visualReference: z.string().nullish()
 });
 
-/** Modo Sessão (W4-3): o arquivo que o agente da pessoa gravou, conferido etapa por etapa pelo motor. */
+/** Modo Sessão: o arquivo que o agente da pessoa gravou, conferido etapa por etapa pelo motor. */
 export const projectDesignSchema = z.object({
   design: z.object({
     path: z.string(),
@@ -67,7 +67,7 @@ const scaffoldStepSchema = z.object({
   content: z.string().nullable()
 });
 
-/** MV-6: o plano de criação do esqueleto (versões da política e comandos oficiais) e o que o motor conferiu nos arquivos. */
+/** O plano de criação do esqueleto (versões da política e comandos oficiais) e o que o motor conferiu nos arquivos. */
 export const projectScaffoldSchema = z.object({
   scaffold: z.object({
     plan: z.object({

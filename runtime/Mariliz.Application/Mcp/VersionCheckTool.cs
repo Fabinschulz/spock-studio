@@ -4,7 +4,7 @@ using Mariliz.Application.Compatibility;
 
 namespace Mariliz.Application.Mcp;
 
-// MV-3: o agente chama antes de concluir a tarefa. Compara as versões que os arquivos declaram agora com o perfil que o Spock
+// O agente chama antes de concluir a tarefa. Compara as versões que os arquivos declaram agora com o perfil que o Spock
 // analisou (a restrição que o agente recebeu) e aponta combinação incompatível. O JSON segue
 // contracts/schemas/mcp/spock_version_check.output.schema.json; um teste confere.
 public static class VersionCheckTool

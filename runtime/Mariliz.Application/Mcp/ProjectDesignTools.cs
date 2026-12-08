@@ -8,7 +8,7 @@ using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Mcp;
 
-// W4-3 no modo Sessão: o agente escreve a especificação, a arquitetura (com a stack pelo §10 do catálogo) e o backlog num
+// No modo Sessão: o agente escreve a especificação, a arquitetura (com a stack pelo §10 do catálogo) e o backlog num
 // arquivo do projeto e confere aqui. Gravar os documentos fica com a pessoa, na tela Da ideia ao projeto.
 public sealed class ProjectDesignTools(Func<WorkspaceAuthorizer> workspaces, IProjectFilesFactory files, string workingDirectory,
     IReadOnlySet<string> scope, IAuditLog? audit = null)

@@ -307,7 +307,7 @@ const architectureFindingSchema = z.object({
 });
 
 /**
- * A análise determinística do código (W2-2) e a avaliação que o agente da sessão gravou no projeto (W4-1), conferida pelo
+ * A análise determinística do código e a avaliação que o agente da sessão gravou no projeto, conferida pelo
  * motor sem modelo. `assessment` é null enquanto o agente não gravou nada.
  */
 const planCheckSchema = z.object({
@@ -384,7 +384,7 @@ const modernizationStepSchema = z.object({
   cost: z.string().nullable(),
   coexistence: z.string().nullable(),
   fingerprint: z.string(),
-  /** MV-7: só nos passos de salto de versão. */
+  /** Só nos passos de salto de versão. */
   upgrade: z
     .object({ finding: z.string(), from: z.string(), to: z.string(), breakingChanges: z.string() })
     .nullable()
@@ -419,7 +419,7 @@ export const projectModernizationSchema = z.object({
         recordedAt: z.string().nullable()
       })
     ),
-    /** MV-7: o que está numa linha mais antiga que a recomendada, com o caminho de saltos e a página oficial de cada um. */
+    /** O que está numa linha mais antiga que a recomendada, com o caminho de saltos e a página oficial de cada um. */
     versions: z
       .array(
         z.object({

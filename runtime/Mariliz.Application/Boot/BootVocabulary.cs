@@ -1,58 +1,5 @@
 namespace Mariliz.Application.Boot;
 
-// A ordem é a do risco: o que vem depois exige o mesmo controle que o anterior, e mais.
-public enum OperationClass
-{
-    Read,
-    Query,
-    Analysis,
-    Preparation,
-    Configuration,
-    InternalChange,
-    ExternalChange,
-    Sensitive,
-    Destructive
-}
-
-public enum AutonomyLevel
-{
-    Observation = 0,
-    Preparation = 1,
-    Assisted = 2,
-    Governed = 3,
-    Extended = 4
-}
-
-public enum CapabilityAvailability
-{
-    Available,
-    Partial,
-    Unavailable,
-    NotConfigured,
-    BlockedByPermission,
-    DependsOnIntegration,
-    Maintenance
-}
-
-// Direct: o Boot executa agora, porque é leitura ou preparação que só grava na pasta de dados do Spock.
-// Handoff: o Boot prepara e abre a tela que já existe; quem pede a aprovação é ela.
-// Composite: junta capacidades existentes em ordem, sem lógica própria.
-public enum ExecutionMode
-{
-    Direct,
-    Handoff,
-    Composite
-}
-
-public enum BootMode
-{
-    Request,
-    Project,
-    Work,
-    Recovery,
-    Autonomous
-}
-
 public static class BootDomains
 {
     public const string Engineering = "engineering";
@@ -66,18 +13,6 @@ public static class BootDomains
 
     public static readonly IReadOnlyList<string> All =
         [Engineering, Standards, Management, Infrastructure, Ideas, Ai, Connections, Platform];
-}
-
-[Flags]
-public enum CapabilityNeeds
-{
-    None = 0,
-    Project = 1,
-    Model = 2,
-    // Ao menos uma integração (GitHub, Jira) vinculada ao projeto.
-    ProjectIntegration = 4,
-    // Ao menos uma integração vinculada a algum projeto (portfólio).
-    AnyIntegration = 8
 }
 
 public static class BootStates

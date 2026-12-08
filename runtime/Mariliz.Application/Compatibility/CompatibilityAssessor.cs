@@ -139,7 +139,7 @@ public static class CompatibilityAssessor
         return text;
     }
 
-    // MV-3: o que só aparece olhando o projeto inteiro. A situação de suporte da linha fica no motivo; incompatível vence porque
+    // O que só aparece olhando o projeto inteiro. A situação de suporte da linha fica no motivo; incompatível vence porque
     // a combinação não roda, com ou sem suporte.
     private static ModuleCompatibility Requirements(ModuleCompatibility module, IReadOnlyList<ProjectModule> modules, ReleaseCatalog catalog)
     {

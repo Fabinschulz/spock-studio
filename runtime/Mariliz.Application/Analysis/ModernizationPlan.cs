@@ -19,7 +19,7 @@ public sealed record CharacterizationItem(string Behavior, IReadOnlyList<string>
 
 /// <param name="Kind">incremental, rewrite ou upgrade (ModernizationStepKinds).</param>
 /// <param name="Divergences">Ids da avaliação de arquitetura (D1, D2...) que o passo trata.</param>
-/// <param name="Upgrade">Só no passo de atualização de versão (MV-7): o achado V1, V2... e o salto.</param>
+/// <param name="Upgrade">Só no passo de atualização de versão: o achado V1, V2... e o salto.</param>
 /// <param name="Undo">Como voltar ao estado anterior se o passo der errado.</param>
 /// <param name="Cost">Obrigatório só em rewrite.</param>
 /// <param name="Coexistence">Como o código novo e o antigo convivem durante a troca; obrigatório só em rewrite.</param>
@@ -36,12 +36,12 @@ public static class ModernizationStepKinds
 {
     public const string Incremental = "incremental";
     public const string Rewrite = "rewrite";
-    // MV-7: um salto de versão do caminho que o Spock calcula pelo catálogo, sem precisar da avaliação de arquitetura.
+    // Um salto de versão do caminho que o Spock calcula pelo catálogo, sem precisar da avaliação de arquitetura.
     public const string Upgrade = "upgrade";
     public static readonly IReadOnlyList<string> All = [Incremental, Rewrite, Upgrade];
 }
 
-// W4-2 no modo Sessão: o agente da pessoa propõe o plano a partir da avaliação de arquitetura (W4-1) e grava no projeto. O motor
+// No modo Sessão: o agente da pessoa propõe o plano a partir da avaliação de arquitetura e grava no projeto. O motor
 // não chama modelo: confere que o plano caracteriza antes de mudar, que todo passo se desfaz e se verifica, e que reescrita só
 // aparece declarada, com custo, risco e convivência.
 public static partial class ModernizationPlans
@@ -166,7 +166,7 @@ public static partial class ModernizationPlans
             : new ModernizationUpgrade(Text(json, "finding", MaxId) ?? "", Text(json, "from", MaxId) ?? "", Text(json, "to", MaxId) ?? "",
                 Text(json, "breakingChanges", MaxText) ?? "");
 
-    // MV-7: cada salto é um trecho do caminho que o Spock calculou para o achado, na ordem, um passo dependendo do anterior,
+    // Cada salto é um trecho do caminho que o Spock calculou para o achado, na ordem, um passo dependendo do anterior,
     // e cita a página oficial das mudanças incompatíveis da linha de destino.
     private static IEnumerable<AssessmentCheck> UpgradeChecks(IReadOnlyList<(ModernizationStep Step, string Label)> upgrades, IReadOnlyList<VersionFinding> versions)
     {
@@ -247,7 +247,7 @@ public static partial class ModernizationPlans
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9-]{0,19}$")]
     private static partial Regex IdFormat();
 
-    // Reescrita disfarçada de passo incremental é o que o critério do W4-2 proíbe.
+    // Reescrita disfarçada de passo incremental é o que o critério da modernização proíbe.
     [GeneratedRegex(@"\b(reescrev\w*|reescrit\w*|rewrit\w*|do zero|from scratch)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex RewriteWords();
 }

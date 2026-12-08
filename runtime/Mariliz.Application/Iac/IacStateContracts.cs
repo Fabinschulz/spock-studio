@@ -1,23 +1,7 @@
 namespace Mariliz.Application.Iac;
 
-// Onde vive o state de uma raiz: remoto (S3, azurerm, gcs...), local num caminho absoluto fora da cópia, ou local dentro
-// da pasta da configuração (o Spock aplica na cópia e devolve o state ao projeto, conferindo conflito).
-public enum IacStateMode
-{
-    Remote,
-    LocalAbsolute,
-    LocalInProject
-}
-
 // Só o que é seguro mostrar do bloco backend: nomes de bucket, chave, região, flags. Credenciais nunca são lidas.
 public sealed record IacBackend(string Folder, string Type, IReadOnlyDictionary<string, string> Settings);
-
-public enum IacStateRiskLevel
-{
-    Info,
-    Warning,
-    Danger
-}
 
 public sealed record IacStateRisk(IacStateRiskLevel Level, string Rule, string Message);
 
@@ -66,26 +50,3 @@ public sealed record IacBootstrapPlan(
     IReadOnlyList<Execution.ReviewedChange> Changes,
     string BackendBlock,
     IReadOnlyList<string> Notes);
-
-public interface IIacStateReader
-{
-    // Lê o bloco backend dos .tf/.tofu da pasta, como texto: só tipo e configurações seguras.
-    IacBackend? Backend(string projectRoot, string folder);
-
-    // Se a pasta tem bloco provider ou backend: é uma raiz, não um módulo.
-    bool IsRoot(string projectRoot, string folder);
-
-    // Arquivos de state local que existem na pasta (relativos a ela).
-    IReadOnlyList<string> LocalStateFiles(string projectRoot, string folder);
-
-    // Os providers declarados com bloco provider na pasta (aws, azurerm, google...).
-    IReadOnlyList<string> Providers(string projectRoot, string folder);
-}
-
-// Qual projeto do Spock usa cada state remoto: dois projetos nunca dividem o mesmo.
-public interface IIacStateRegistry
-{
-    IReadOnlyList<string> Owners(string identity);
-
-    void Claim(string identity, string projectId);
-}

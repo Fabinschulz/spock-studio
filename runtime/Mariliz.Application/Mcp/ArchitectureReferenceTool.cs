@@ -7,7 +7,7 @@ using Mariliz.Application.Workflows;
 
 namespace Mariliz.Application.Mcp;
 
-// W1-4: a pasta Organização para a IDE. Por id (o agente recebeu a lista na intenção architecture), por tecnologia e por
+// A pasta Organização para a IDE. Por id (o agente recebeu a lista na intenção architecture), por tecnologia e por
 // assunto. O JSON segue contracts/schemas/mcp/spock_architecture_reference.output.schema.json; um teste confere.
 public static partial class ArchitectureReferenceTool
 {

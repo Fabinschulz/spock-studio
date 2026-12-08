@@ -9,7 +9,7 @@ using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Mcp;
 
-// W4-1 no modo Sessão: o agente avalia a arquitetura com a análise e as referências do Spock, grava a avaliação no projeto e
+// No modo Sessão: o agente avalia a arquitetura com a análise e as referências do Spock, grava a avaliação no projeto e
 // confere aqui. Nada chama modelo nem muda o código; a pessoa lê o resultado na página do projeto.
 public sealed class ArchitectureAssessmentTools(Func<WorkspaceAuthorizer> workspaces, IProjectFilesFactory files, string workingDirectory,
     IReadOnlySet<string> scope, IAuditLog? audit = null)

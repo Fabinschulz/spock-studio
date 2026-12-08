@@ -33,7 +33,7 @@ export const modernizationAgentPrompt = [
 ].join('\n');
 
 /**
- * W4-2 no modo Sessão: o agente propõe passos pequenos a partir da avaliação, o Spock confere sem modelo e a pessoa aprova
+ * No modo Sessão: o agente propõe passos pequenos a partir da avaliação, o Spock confere sem modelo e a pessoa aprova
  * ou recusa cada um. A decisão vai para a memória de decisões do projeto e vale só para o texto do passo como foi lido.
  */
 export function ModernizationSection({
@@ -186,7 +186,7 @@ function PlanView({
   );
 }
 
-// MV-7: o caminho vem calculado pelo Spock; o plano só pode seguir os trechos daqui.
+// O caminho vem calculado pelo Spock; o plano só pode seguir os trechos daqui.
 function Versions({ versions }: { versions: ProjectModernization['versions'] }) {
   if (versions.length === 0) return null;
   return (

@@ -202,8 +202,10 @@ describe('Banco de dados do projeto', () => {
       await fillForm(user);
       await user.click(screen.getByRole('button', { name: 'Testar conexão' }));
 
-      expect(await screen.findByText('db.interno:5432 respondeu em 12 ms.')).toBeVisible();
-      expect(within(screen.getByLabelText('Credenciais do banco')).getByText('Respondeu agora')).toBeVisible();
+      // O cabeçalho atrás do painel mostra o mesmo resultado assim que a lista seleciona o banco salvo: só o do painel conta aqui.
+      const drawer = screen.getByLabelText('Credenciais do banco');
+      expect(await within(drawer).findByText('db.interno:5432 respondeu em 12 ms.')).toBeVisible();
+      expect(within(drawer).getByText('Respondeu agora')).toBeVisible();
       expect(request.mock.calls.map(([method]) => method)).toEqual(
         expect.arrayContaining(['database.save', 'database.check'])
       );

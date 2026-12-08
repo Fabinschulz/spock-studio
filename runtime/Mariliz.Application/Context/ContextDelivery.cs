@@ -51,7 +51,7 @@ public sealed record ContextDeliverySource(
     DateTimeOffset? ObservedAt);
 
 /// <summary>
-/// O que foi entregue num pacote de contexto (PB-5, docs/project-brain/README.md §4.7): responde "com base em quê" sem guardar o texto.
+/// O que foi entregue num pacote de contexto (docs/project-brain/README.md §4.7): responde "com base em quê" sem guardar o texto.
 /// O foco e as referências podem trazer caminhos do projeto e chaves de item; por isso o registro fica na pasta de dados, nunca no repositório.
 /// </summary>
 /// <param name="ComposedAt">Quando o pacote foi composto; antes de <paramref name="DeliveredAt"/> quando ele foi reaproveitado.</param>

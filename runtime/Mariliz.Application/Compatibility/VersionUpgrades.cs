@@ -7,7 +7,7 @@ namespace Mariliz.Application.Compatibility;
 public sealed record VersionHop(string From, string To, string? Guide);
 
 /// <param name="Id">V1, V2...: é como o passo de atualização do plano cita o achado.</param>
-/// <param name="Target">A linha que a política do Spock recomenda hoje (MV-5).</param>
+/// <param name="Target">A linha que a política do Spock recomenda hoje.</param>
 /// <param name="Hops">O caminho de LTS em LTS até o alvo; sem LTS na tecnologia, de linha em linha.</param>
 public sealed record VersionFinding(
     string Id,
@@ -22,7 +22,7 @@ public sealed record VersionFinding(
     string Target,
     IReadOnlyList<VersionHop> Hops);
 
-// MV-7: o que o plano de modernização pode atualizar e por onde. Cada pasta com uma tecnologia do catálogo numa linha mais
+// O que o plano de modernização pode atualizar e por onde. Cada pasta com uma tecnologia do catálogo numa linha mais
 // antiga que a recomendada vira um achado, com o caminho calculado pelo catálogo. O plano só aceita saltos desse caminho.
 public static class VersionUpgrades
 {

@@ -146,7 +146,7 @@ public sealed class CliRunner(
         return ExitOk;
     }
 
-    // Projeto novo (MV-5): as versões vêm só do catálogo embutido. Não lê projeto, não consulta a rede e não instala nada.
+    // Projeto novo: as versões vêm só do catálogo embutido. Não lê projeto, não consulta a rede e não instala nada.
     private int Recommend(CliArgs args)
     {
         var technologies = (args.Path ?? throw new CliUsageException("Informe as tecnologias separadas por vírgula (ex.: dotnet,node,react,vite)."))

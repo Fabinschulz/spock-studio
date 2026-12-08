@@ -305,6 +305,7 @@ SPOCK_UI_GABARITO = [
     "/agentes/ide",
     "/seguranca",
     "/qualidade",
+    "/qualidade/avaliacoes",
     "/ideia",
     "/portfolio",
     "/gestao",

@@ -1,81 +1,5 @@
 namespace Mariliz.Application.Iac;
 
-// IaC Runtime Abstraction: o que o Spock pede a uma ferramenta, igual para OpenTofu e Terraform. Cada operação tem
-// argumentos fixos montados pelo adaptador; nada aqui aceita linha de comando livre.
-public interface IIacRuntime
-{
-    IacEngine Engine { get; }
-
-    string Version { get; }
-
-    // fmt -check em toda a árvore; devolve os arquivos fora do formato (caminhos relativos ao diretório).
-    Task<IacFormatResult> FormatCheckAsync(string directory, CancellationToken ct);
-
-    // init sem backend e validate de uma pasta; não lê nem escreve state.
-    Task<IacFolderValidation> ValidateAsync(string directory, string folder, string dataDirectory, CancellationToken ct);
-
-    // init com backend, seleção do workspace, plan para um arquivo e show -json desse arquivo. Diz também onde o state
-    // vive, para a aprovação saber se o plano pode ser aplicado.
-    Task<IacPlanRun> PlanAsync(IacPlanSpec spec, CancellationToken ct);
-
-    // Aplica exatamente o arquivo de plano aprovado e prova o resultado: novo plano sem mudanças, recursos no state e
-    // outputs não sensíveis. Nunca roda apply sem arquivo de plano.
-    Task<IacApplyRun> ApplyAsync(IacApplySpec spec, CancellationToken ct);
-
-    // workspace list e state list: nomes de workspace e endereços de recurso, nunca atributos.
-    Task<IacStateRead> StateAsync(IacStateSpec spec, CancellationToken ct);
-
-    // force-unlock de uma trava pelo id que a própria ferramenta informou. Só com confirmação da pessoa.
-    Task<string?> UnlockAsync(IacStateSpec spec, string lockId, CancellationToken ct);
-
-    // plan -refresh-only: compara o state com a nuvem sem planejar mudança nenhuma e sem gravar o state.
-    Task<IacDriftRun> DriftAsync(IacPlanSpec spec, CancellationToken ct);
-}
-
-public interface IIacRuntimeFactory
-{
-    // Um adaptador por operação: as etapas dele dividem o prazo total daquela operação (IacTimeouts).
-    IIacRuntime For(IacInstallation installation, IacDeadline? deadline = null);
-}
-
-// Onde o Spock guarda as operações de cada projeto: cópia da configuração, arquivo de plano, histórico.
-public interface IIacWorkArea
-{
-    string OperationDirectory(string projectId, string operationId);
-
-    // Copia a configuração da raiz de IaC (sem .terraform/, planos e, a menos que pedido, state local) para dentro da
-    // operação. O projeto nunca é tocado.
-    IacSnapshot Snapshot(string projectRoot, string iacRoot, string destination, bool includeLocalState);
-
-    // Apaga a cópia do state local feita para o plano; o state do projeto fica onde estava.
-    void DiscardLocalState(string snapshotDirectory);
-
-    void DeleteOperation(string projectId, string operationId);
-
-    // Apaga o .terraform da operação (providers e módulos baixados); a cópia da configuração e o plano ficam.
-    void DiscardData(string dataDirectory);
-
-    string HashFile(string path);
-
-    // O hash da configuração como Snapshot calcularia (caminho e conteúdo, sem state, .terraform, planos e logs), sem
-    // copiar nada: compara o projeto de agora e a cópia guardada com o hash do plano.
-    string ConfigHash(string directory);
-
-    // Hash do arquivo de state, ou null quando ele não existe.
-    string? StateHash(string path);
-
-    void CopyState(string from, string to);
-
-    // Devolve ao projeto o state que o apply gravou na cópia, guardando o anterior como .backup, como a ferramenta faz. Se o
-    // state do projeto mudou desde o plano (expectedHash), nada é sobrescrito: o novo fica em recoveryDirectory e o erro
-    // IAC_STATE_CONFLICT diz onde.
-    void ReturnState(string from, string to, string? expectedHash, string recoveryDirectory);
-
-    IReadOnlyList<IacOperation> History(string projectId);
-
-    void Save(IacOperation operation);
-}
-
 public sealed record IacSnapshot(string Directory, string ConfigHash, int Files, bool LocalState);
 
 public sealed record IacFormatResult(bool Succeeded, IReadOnlyList<string> Unformatted, string? Error);
@@ -164,27 +88,7 @@ public sealed record IacPlanSummary(
     IReadOnlyList<IacResourceChange> Changes,
     IReadOnlyList<string> OutputsChanged);
 
-public enum IacFindingSeverity
-{
-    Warning,
-    Danger
-}
-
 public sealed record IacFinding(IacFindingSeverity Severity, string Rule, string Address, string Message);
-
-public enum IacOperationKind
-{
-    Validate,
-    Plan,
-    Apply,
-    Drift
-}
-
-public enum IacOperationStatus
-{
-    Succeeded,
-    Failed
-}
 
 public sealed record IacPlanRequest(string ProjectId, string? Folder, string? Workspace, string? ConnectionId);
 

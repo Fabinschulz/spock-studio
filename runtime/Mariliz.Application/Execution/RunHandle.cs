@@ -100,7 +100,7 @@ public sealed class RunHandle
         Publish("run.state", new JsonObject { ["state"] = state, ["detail"] = detail });
     }
 
-    public void Complete(string state, JsonObject result)
+    public void Complete(string state, JsonObject? result)
     {
         lock (_gate) { State = state; Result = result; }
         Publish("run.completed", new JsonObject { ["state"] = state, ["kind"] = Kind });
