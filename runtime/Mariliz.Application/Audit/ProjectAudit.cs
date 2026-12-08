@@ -410,6 +410,14 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
                 yield return Entry("", AuditCategories.Decision, "Plano de testes registrado na avaliação",
                     $"{Count(Count(d, "scenarios"), "cenário", "cenários")}, plano {Clean(Text(d, "planHash"))}. O plano não leva senha: a credencial entra só por referência.");
                 break;
+            case AuditActions.QualityAssessmentSurfaceScanned:
+                yield return Entry("", AuditCategories.Read, "Rotas e telas lidas do código para a avaliação",
+                    $"{Count(d, "pages")} telas, {Count(d, "endpoints")} endpoints, {Count(d, "unresolved")} não resolvidos, em {Count(Count(d, "filesRead"), "arquivo", "arquivos")}. Só leitura: nada foi executado nem alterado no projeto.");
+                break;
+            case AuditActions.QualityAssessmentSurfaceObserved:
+                yield return Entry("", AuditCategories.Read, "Aplicação aberta lida para o mapa da avaliação",
+                    $"{Count(Count(d, "pages"), "página", "páginas")} abertas, {Count(Count(d, "brokenLinks"), "link quebrado", "links quebrados")}. Só leitura: o Spock seguiu links, sem clicar em botão, digitar nem escrever.");
+                break;
             case AuditActions.QualityAssessmentRunStarted:
                 yield return Entry("", AuditCategories.Change, "Execução de testes no navegador iniciada",
                     $"Plano {Clean(Text(d, "planHash"))}, execução {Clean(Text(d, "runId"))}. O Spock executa só o plano aprovado, nas origens listadas, e barra escrita que o cenário não declarou.");

@@ -8,6 +8,7 @@ public static class BrowserCommands
     public const string Begin = "begin";
     public const string Step = "step";
     public const string Snapshot = "snapshot";
+    public const string Observe = "observe";
     public const string Violations = "violations";
     public const string End = "end";
     public const string Close = "close";
@@ -17,9 +18,9 @@ public sealed record WireLaunch(string BaseUrl, IReadOnlyList<string> Origins, I
 
 public sealed record WireStep(string Kind, StepLocator? Target, string? Text, string? Url, string? Path, string? Method, int? Status, bool Sensitive, int TimeoutMs);
 
-public sealed record WireRequest(int Id, string Cmd, WireLaunch? Launch = null, IReadOnlyList<DeclaredWrite>? Writes = null, WireStep? Step = null, int? MaxChars = null);
+public sealed record WireRequest(int Id, string Cmd, WireLaunch? Launch = null, IReadOnlyList<DeclaredWrite>? Writes = null, WireStep? Step = null, int? MaxChars = null, int? MaxLinks = null);
 
 /// <param name="Error">Só um código fechado; o texto de uma falha do navegador pode trazer o que estava na tela.</param>
 public sealed record WireResponse(
     int Id, bool Ok, string? State = null, string? Code = null, string? Detail = null, string? Text = null,
-    IReadOnlyList<RequestViolation>? Violations = null, string? Error = null);
+    IReadOnlyList<RequestViolation>? Violations = null, string? Error = null, string? Url = null, string? Title = null, IReadOnlyList<string>? Links = null);

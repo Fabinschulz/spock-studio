@@ -1,10 +1,11 @@
 using System.Text.Json.Nodes;
+using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Quality.Assessment;
 
 namespace Mariliz.Application.Protocol;
 
-internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService service, AssessmentExecutionService execution) : IRequestHandler
+internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService service, AssessmentExecutionService execution, AssessmentSurfaceService? surface = null) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.QualityAssessment;
 
@@ -28,8 +29,14 @@ internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService s
             ["runId"] = execution.Start(p.Str("projectId"), p.Str("assessmentId"), p.Str("planHash"), p.StringList("confirmedScenarios")).RunId
         },
         ProtocolMethods.QualityAssessmentExecution => new JsonObject { ["execution"] = IntegrationJson.Node(execution.GetExecution(p.Str("projectId"), p.Str("assessmentId"))) },
+        ProtocolMethods.QualityAssessmentMapScan => new JsonObject { ["map"] = IntegrationJson.Node(await Surface().ScanAsync(p.Str("projectId"), p.Str("assessmentId"), ct)) },
+        ProtocolMethods.QualityAssessmentMapObserve => new JsonObject { ["map"] = IntegrationJson.Node(await Surface().ObserveAsync(p.Str("projectId"), p.Str("assessmentId"), ct)) },
+        ProtocolMethods.QualityAssessmentMapGet => new JsonObject { ["map"] = IntegrationJson.Node(Surface().Get(p.Str("projectId"), p.Str("assessmentId"))) },
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
+
+    private AssessmentSurfaceService Surface() =>
+        surface ?? throw new EngineException("SURFACE_UNAVAILABLE", "A leitura de rotas do código não está disponível nesta sessão.");
 
     private static EnvironmentInput ReadEnvironment(RequestParams p)
     {

@@ -60,6 +60,7 @@ public sealed class AssessmentRealBrowserTests : IDisposable
     private readonly AssessmentSecrets _secrets;
     private readonly QualityAssessmentService _service;
     private readonly AssessmentExecutionService _execution;
+    private readonly AssessmentSurfaceService _surface;
     private readonly FileRunStore _runs;
     private readonly string _projectId;
 
@@ -74,9 +75,9 @@ public sealed class AssessmentRealBrowserTests : IDisposable
         _projectId = workspace.Authorize(_project.Root).Project!.ProjectId;
         _service = new QualityAssessmentService(workspace, new GitRepositoryReader(new InterceptingRunner()), _store, new EnvironmentPolicy(resolver),
             new EnvironmentChecker(new NetworkScopeGuard(resolver), new FakeProbe(), _clock), _secrets, _clock, _audit);
-        _execution = new AssessmentExecutionService(_service, _store,
-            new ScenarioExecutor(new ProcessBrowserDriver(AdapterPath()), new NetworkScopeGuard(resolver), _store, _secrets, _clock),
-            new RunTracker(), _runs, _secrets, _clock, _audit);
+        var executor = new ScenarioExecutor(new ProcessBrowserDriver(AdapterPath()), new NetworkScopeGuard(resolver), _store, _secrets, _clock);
+        _execution = new AssessmentExecutionService(_service, _store, executor, new RunTracker(), _runs, _secrets, _clock, _audit);
+        _surface = new AssessmentSurfaceService(_service, workspace, new LocalProjectFilesFactory(), new LoopbackAiRuntime(), _store, _clock, _audit, executor);
     }
 
     public void Dispose()
@@ -136,5 +137,34 @@ public sealed class AssessmentRealBrowserTests : IDisposable
         Assert.DoesNotContain(Uri.EscapeDataString(Password), everything, StringComparison.Ordinal);
         Assert.False(_secrets.Status(id).Provided);
         Assert.NotEmpty(execution.Scenarios.Single(item => item.ScenarioId == "login").Evidence);
+    }
+
+    [Fact]
+    public async Task A_aplicacao_aberta_e_lida_so_por_leitura_e_o_que_nao_abre_vira_link_quebrado()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Medido só no Windows com o Edge; os outros sistemas ainda não foram rodados.");
+        Assert.SkipUnless(AdapterPath() != "", "O executável Mariliz.Browser não foi construído.");
+        var id = (await _service.CreateAsync(_projectId, new EnvironmentInput(EnvironmentKinds.Local, _app.BaseUrl, [], [], false), CancellationToken.None)).Assessment.Id;
+
+        StoredSurface map;
+        try
+        {
+            map = await _surface.ObserveAsync(_projectId, id, CancellationToken.None);
+        }
+        catch (EngineException failure) when (failure.Code is ExecutionCodes.BrowserFailed or "BROWSER_LAUNCH_FAILED")
+        {
+            Assert.Skip("Nem o Edge nem o Chrome estão instalados neste computador.");
+            return;
+        }
+
+        var summary = string.Join("; ", map.Items.Select(item => $"{item.Kind}:{item.Path}->{item.Target}"));
+        Assert.Equal(["/", "/pedidos", "/sobre"], map.Items.Where(item => item.Kind == SurfaceKinds.Page).Select(item => item.Path).Order(StringComparer.Ordinal));
+        Assert.True(map.Items.Any(item => item is { Kind: SurfaceKinds.BrokenLink, Path: "/ausente" }), summary);
+        Assert.All(map.Items, item => Assert.Equal(SurfaceOrigins.Observed, item.Origin));
+        Assert.True(map.Observation!.OtherOrigins >= 1, summary);
+        // Só leitura: a aplicação recebeu GET e nenhum outro método, e a sonda do ambiente não conta como escrita.
+        Assert.All(_app.Seen, request => Assert.StartsWith("GET ", request));
+        Assert.DoesNotContain(_app.Seen, request => request.Contains("fora.example", StringComparison.Ordinal));
+        Assert.DoesNotContain(_app.Seen, request => request.Contains('#') || request.Contains("origem=menu", StringComparison.Ordinal));
     }
 }

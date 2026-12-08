@@ -77,6 +77,11 @@ public interface IBrowserSession : IAsyncDisposable
     Task<IBrowserScenario> BeginScenarioAsync(IReadOnlyList<DeclaredWrite> writes, CancellationToken ct);
 }
 
+/// <param name="Url">O endereço em que a página parou, depois de redirecionamentos.</param>
+/// <param name="Title">O título que a página declara: texto dela, tratado como dado.</param>
+/// <param name="Links">Os destinos de <c>a[href]</c> como o navegador os resolve, no máximo o pedido.</param>
+public sealed record PageObservation(string Url, string? Title, IReadOnlyList<string> Links);
+
 public interface IBrowserScenario : IAsyncDisposable
 {
     Task<BrowserStepResult> ExecuteAsync(BrowserStep step, CancellationToken ct);
@@ -84,6 +89,10 @@ public interface IBrowserScenario : IAsyncDisposable
     // O retrato de acessibilidade da página: texto, cortado pelo adaptador em maxChars antes de voltar. Pode trazer o que a
     // pessoa digitou, e por isso só sai do motor redigido.
     Task<string> SnapshotAsync(int maxChars, CancellationToken ct);
+
+    // Lê a página aberta, sem clicar nem digitar: endereço final, título e destinos dos links. É um roteiro fixo do adaptador; nenhum
+    // seletor ou texto de fora entra nele.
+    Task<PageObservation> ObserveAsync(int maxLinks, CancellationToken ct);
 
     // As requisições que o adaptador barrou desde a última chamada.
     IReadOnlyList<RequestViolation> TakeViolations();

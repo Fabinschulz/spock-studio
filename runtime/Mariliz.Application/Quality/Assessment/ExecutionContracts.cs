@@ -127,4 +127,8 @@ public interface IAssessmentArtifacts
     bool VerifyEvidence(string projectId, string assessmentId, EvidenceRef evidence);
 
     long EvidenceSize(string projectId, string assessmentId);
+
+    void SaveSurface(string projectId, string assessmentId, StoredSurface surface);
+
+    StoredSurface? FindSurface(string projectId, string assessmentId);
 }

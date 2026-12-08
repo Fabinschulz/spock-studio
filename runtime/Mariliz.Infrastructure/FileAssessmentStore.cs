@@ -16,6 +16,7 @@ public sealed partial class FileAssessmentStore(string dataRoot) : IAssessmentSt
     private const string RecordFile = "assessment.json";
     private const string PlanFile = "plan.json";
     private const string ExecutionFile = "execution.json";
+    private const string SurfaceFile = "surface.json";
     private const string EvidenceFolder = "evidence";
 
     private readonly object _gate = new();
@@ -83,6 +84,20 @@ public sealed partial class FileAssessmentStore(string dataRoot) : IAssessmentSt
             return AtomicFile.ReadJson<ExecutionRecord>(Path.Combine(FolderOf(projectId, assessmentId), ExecutionFile), IntegrationJson.Options,
                 record => record.Contract == ExecutionContract.Version && record.AssessmentId == assessmentId && record.Scenarios is not null
                     && record.Totals is not null && record.Limitations is not null);
+    }
+
+    public void SaveSurface(string projectId, string assessmentId, StoredSurface surface)
+    {
+        lock (_gate) AtomicFile.Write(Path.Combine(ExistingFolder(projectId, assessmentId), SurfaceFile), JsonSerializer.Serialize(surface, IntegrationJson.Options));
+    }
+
+    public StoredSurface? FindSurface(string projectId, string assessmentId)
+    {
+        if (!AssessmentIds.IsValid(assessmentId)) return null;
+        lock (_gate)
+            return AtomicFile.ReadJson<StoredSurface>(Path.Combine(FolderOf(projectId, assessmentId), SurfaceFile), IntegrationJson.Options,
+                surface => surface.Contract == SurfaceContract.Version && surface.AssessmentId == assessmentId && surface.Items is not null
+                    && surface.Counts is not null && surface.Limitations is not null);
     }
 
     public void ClearExecution(string projectId, string assessmentId)

@@ -122,6 +122,29 @@ public sealed class ScenarioExecutor(
         }
     }
 
+    /// <param name="Code">Quando a sessão não abriu: o código fechado do motivo (rede barrada ou navegador indisponível).</param>
+    public sealed record OpenedBrowser(IBrowserSession? Session, string? Code);
+
+    /// <summary>
+    /// Abre o navegador com a mesma conferência de rede de uma execução (IPs de agora, só as origens da avaliação). Quem chama fecha a
+    /// sessão. Serve a quem lê a aplicação sem rodar plano.
+    /// </summary>
+    public async Task<OpenedBrowser> OpenBrowserAsync(AssessmentRecord assessment, CancellationToken ct)
+    {
+        var launch = await LaunchAsync(assessment, ct);
+        if (launch.Denial is { } denial) return new OpenedBrowser(null, denial.Code);
+        try
+        {
+            return new OpenedBrowser(await driver.OpenAsync(launch.Launch!, ct), null);
+        }
+        catch (BrowserDriverException failure)
+        {
+            return new OpenedBrowser(null, Closed(failure.Code, ExecutionCodes.BrowserFailed));
+        }
+    }
+
+    public TimeSpan StepTimeout => _limits.Step;
+
     // O navegador que não fecha direito não muda o resultado já gravado, nem pode segurar a execução para sempre.
     private static async Task CloseAsync(ValueTask closing)
     {

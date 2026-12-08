@@ -111,6 +111,8 @@ GRAPH_MAX_PATHS = 100
 
 SYNC_SCHEMA = "ai.knowledge.sync.v1"
 SYNC_SCOPES = ("files", "activity")
+SURFACE_SCHEMA = "ai.surface.scan.v1"
+SURFACE_MAX_SOURCES = 10_000
 SYNC_MAX_REMOVE = 2000
 SYNC_MAX_KEEP = 5000
 SYNC_MAX_TOUCHES = 200
@@ -127,6 +129,12 @@ class SyncRequest:
     scope: str = "files"
     remove: tuple[str, ...] = ()
     keep: int = 0
+
+
+@dataclass(frozen=True)
+class SurfaceRequest:
+    project_id: str
+    sources: list[dict]
 
 
 @dataclass(frozen=True)
@@ -225,9 +233,20 @@ def parse_search(payload: object) -> SearchRequest:
     if not isinstance(around, str) or len(around) > 500 or "\\" in around or ".." in around.split("/"):
         raise ContractError("around")
     releases, release_match, release_commits = _releases(body.get("releases"))
-    return SearchRequest(project_id=_match(body, "projectId", PROJECT_ID), query=query.strip(), knowledge_root=root, limit=limit,
-                         technologies=_technologies(body.get("filters")), touching=touching, graph_op=graph_op, graph_paths=graph_paths,
-                         around=around, releases=releases, release_match=release_match, release_commits=release_commits)
+    return SearchRequest(
+        project_id=_match(body, "projectId", PROJECT_ID),
+        query=query.strip(),
+        knowledge_root=root,
+        limit=limit,
+        technologies=_technologies(body.get("filters")),
+        touching=touching,
+        graph_op=graph_op,
+        graph_paths=graph_paths,
+        around=around,
+        releases=releases,
+        release_match=release_match,
+        release_commits=release_commits,
+    )
 
 
 def _releases(value: object) -> tuple[bool, str, int]:
@@ -280,8 +299,28 @@ def parse_sync(payload: object) -> SyncRequest:
         raise ContractError("keep")
     if scope == "files" and (remove or keep):
         raise ContractError("scope")
-    return SyncRequest(project_id=_match(body, "projectId", PROJECT_ID), knowledge_root=root, sources=_sources(body.get("sources")),
-                       scope=scope, remove=tuple(remove), keep=keep)
+    return SyncRequest(
+        project_id=_match(body, "projectId", PROJECT_ID),
+        knowledge_root=root,
+        sources=_sources(body.get("sources")),
+        scope=scope,
+        remove=tuple(remove),
+        keep=keep,
+    )
+
+
+def parse_surface(payload: object) -> SurfaceRequest:
+    """O motor manda o texto dos arquivos que podem declarar rota; nada é lido do disco por aqui."""
+    body = _object(payload, "mensagem")
+    if body.get("schema") != SURFACE_SCHEMA:
+        raise ContractError("schema")
+    sources = body.get("sources")
+    if not isinstance(sources, list) or len(sources) > SURFACE_MAX_SOURCES:
+        raise ContractError("sources")
+    for item in sources:
+        if not isinstance(item, dict) or not isinstance(item.get("path"), str) or not item["path"] or not isinstance(item.get("text"), str):
+            raise ContractError("sources")
+    return SurfaceRequest(project_id=_match(body, "projectId", PROJECT_ID), sources=sources)
 
 
 def _technologies(filters: object) -> tuple[str, ...]:
@@ -291,7 +330,11 @@ def _technologies(filters: object) -> tuple[str, ...]:
     if not isinstance(filters, dict) or set(filters) - {"technologies"}:
         raise ContractError("filters")
     values = filters.get("technologies", [])
-    if not isinstance(values, list) or len(values) > MAX_FILTER_TECHNOLOGIES or not all(isinstance(v, str) and TECHNOLOGY_ID.match(v) for v in values):
+    if (
+        not isinstance(values, list)
+        or len(values) > MAX_FILTER_TECHNOLOGIES
+        or not all(isinstance(v, str) and TECHNOLOGY_ID.match(v) for v in values)
+    ):
         raise ContractError("filters.technologies")
     return tuple(dict.fromkeys(values))
 
@@ -356,8 +399,14 @@ def _project_facts(value: object) -> list[dict]:
     if not isinstance(value, list) or len(value) > MAX_PROJECT_FACTS:
         raise ContractError("projectFacts")
     for item in value:
-        if (not isinstance(item, dict) or set(item) != {"id", "text"} or not isinstance(item["id"], str) or not _FACT_ID.match(item["id"])
-                or not isinstance(item["text"], str) or not 0 < len(item["text"]) <= MAX_FACT_TEXT):
+        if (
+            not isinstance(item, dict)
+            or set(item) != {"id", "text"}
+            or not isinstance(item["id"], str)
+            or not _FACT_ID.match(item["id"])
+            or not isinstance(item["text"], str)
+            or not 0 < len(item["text"]) <= MAX_FACT_TEXT
+        ):
             raise ContractError("projectFacts")
     return [dict(item) for item in value]
 
@@ -374,7 +423,11 @@ def _source_ok(item: object) -> bool:
     for name in ("touches", *LINK_KINDS):
         if name in item:
             targets = item[name]
-            if not isinstance(targets, list) or len(targets) > SYNC_MAX_TOUCHES or not all(isinstance(path, str) and 0 < len(path) <= 500 for path in targets):
+            if (
+                not isinstance(targets, list)
+                or len(targets) > SYNC_MAX_TOUCHES
+                or not all(isinstance(path, str) and 0 < len(path) <= 500 for path in targets)
+            ):
                 return False
     return bool(_HASH.match(item["hash"])) and ("text" not in item or isinstance(item["text"], str))
 

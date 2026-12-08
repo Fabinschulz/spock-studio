@@ -186,10 +186,12 @@ var assessmentService = new Mariliz.Application.Quality.Assessment.QualityAssess
     assessmentStore, new Mariliz.Application.Quality.Assessment.EnvironmentPolicy(hostResolver),
     new Mariliz.Application.Quality.Assessment.EnvironmentChecker(new Mariliz.Application.Network.NetworkScopeGuard(hostResolver), new HttpEnvironmentProbe(), engine.Clock),
     assessmentSecrets, engine.Clock, integrations.Audit);
-var assessmentExecution = new Mariliz.Application.Quality.Assessment.AssessmentExecutionService(assessmentService, assessmentStore,
-    new Mariliz.Application.Quality.Assessment.ScenarioExecutor(BrowserDriverFactory.Create(), new Mariliz.Application.Network.NetworkScopeGuard(hostResolver),
-        assessmentStore, assessmentSecrets, engine.Clock),
+var assessmentExecutor = new Mariliz.Application.Quality.Assessment.ScenarioExecutor(BrowserDriverFactory.Create(),
+    new Mariliz.Application.Network.NetworkScopeGuard(hostResolver), assessmentStore, assessmentSecrets, engine.Clock);
+var assessmentExecution = new Mariliz.Application.Quality.Assessment.AssessmentExecutionService(assessmentService, assessmentStore, assessmentExecutor,
     engine.Tracker, engine.Store, assessmentSecrets, engine.Clock, integrations.Audit);
+var assessmentSurface = new Mariliz.Application.Quality.Assessment.AssessmentSurfaceService(assessmentService, engine.Workspace, engine.Files, aiRuntime,
+    assessmentStore, engine.Clock, integrations.Audit, assessmentExecutor);
 var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, configure: engine.Configure, relay: relay,
     tracker: engine.Tracker, workflows: workflows, models: models, localModels: localModels, runs: runs, integrations: integrations,
     management: management, assistant: assistant,
@@ -240,6 +242,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     qualityDecisions: new ReviewDecisionService(engine.Workspace, reviewStore, engine.Clock, integrations.Audit),
     qualityAssessment: assessmentService,
     qualityExecution: assessmentExecution,
+    qualitySurface: assessmentSurface,
     databases: new DatabaseConnectionService(engine.Workspace, engine.Files, new Mariliz.Infrastructure.Databases.FileDatabaseConnectionStore(engine.DataRoot),
         LocalIntegrationHub.SecretVault(engine.DataRoot), engine.Clock, runner: engine.Runner, sqlReader: new Mariliz.Infrastructure.Databases.DatabaseSqlReader()),
     ideDiagnostics: new IdeDiagnosticsService(engine.Workspace, integrations.AuditReader, engine.Clock, harnessStatus.Inspect,

@@ -1,0 +1,14 @@
+{
+  "schema": "ai.surface.scan.v1",
+  "projectId": "p-aaaaaaaaaaaa",
+  "sources": [
+    {
+      "path": "web/src/routes.tsx",
+      "text": "import { RouteObject } from 'react-router';\nexport const routes: RouteObject[] = [{ path: '/pedidos', element: <Pedidos /> }];\n"
+    },
+    {
+      "path": "api/Program.cs",
+      "text": "app.MapGet(\"/saude\", () => \"ok\");\n"
+    }
+  ]
+}
