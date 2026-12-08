@@ -225,6 +225,199 @@ describe('Conhecimento · Busca', () => {
     expect(funnel).not.toHaveTextContent('-1');
   });
 
+  it('a inspeção desenha o funil, os canais, a composição e a curva, cada um com os mesmos números em tabela', async () => {
+    const user = userEvent.setup();
+    const rrf = (rank: number) => 1 / (60 + rank);
+    const six = (value: number) => Math.round(value * 1e6) / 1e6;
+    const base = executionFixture.execution.trace.results[0]!;
+    const basePass = base.passes[0]!;
+    // Três resultados com as fórmulas do índice: os dois canais, só símbolos com peso de teste, e um puxado pelo mapa.
+    const both = six(rrf(1) + rrf(2) + 0.0002);
+    const symbolOnly = six((rrf(1) + 0.0001) * 0.5);
+    const results = [
+      {
+        ...base,
+        position: 1,
+        score: both,
+        passes: [
+          {
+            ...basePass,
+            score: both,
+            lexical: { rank: 1, bm25: -14.475468, rrf: rrf(1) },
+            symbol: { rank: 2, tier: 'exact', rrf: rrf(2) }
+          }
+        ]
+      },
+      {
+        ...base,
+        position: 2,
+        score: symbolOnly,
+        passes: [
+          {
+            ...basePass,
+            rank: 2,
+            score: symbolOnly,
+            lexical: null,
+            symbol: { rank: 1, tier: 'exact', rrf: rrf(1) },
+            coverage: { matched: 1, total: 2, bonus: 0.0001 },
+            weights: { test: 0.5, comment: 1 }
+          }
+        ]
+      },
+      {
+        ...base,
+        position: 3,
+        score: 0.008,
+        passes: [
+          {
+            ...basePass,
+            rank: 3,
+            score: 0.008,
+            lexical: null,
+            symbol: null,
+            coverage: null,
+            weights: null,
+            relation: { injectedBy: 'src/Loja/Pedidos/Fechamento.cs' }
+          }
+        ]
+      }
+    ];
+    const round = {
+      ...executionFixture.execution.trace.rounds[0]!,
+      candidates: { lexical: 4, symbol: 2, fused: 5, injected: 1 },
+      dropped: { technology: 0, perFile: 1, beyondLimit: 2 },
+      returned: 3
+    };
+    const execution = {
+      ...executionFixture.execution,
+      limit: 3,
+      trace: {
+        ...executionFixture.execution.trace,
+        rounds: [round],
+        results,
+        candidateScores: [both, symbolOnly, 0.0081, 0.008, 0.0075, 0.007]
+      }
+    };
+    const { client } = clientFor({ details: { [DELIVERED]: execution } });
+    const { container } = renderSection(client);
+
+    const stored = await screen.findByRole('region', { name: 'Buscas guardadas' });
+    await user.click(within(stored).getAllByRole('button', { name: /^Inspecionar a busca de/ })[2]!);
+    const detail = await screen.findByRole('region', { name: 'Inspeção da busca' });
+
+    // O funil é uma figura só para o leitor de tela: o resumo vai no rótulo e as contagens ficam na tabela logo abaixo.
+    const funnel = await within(detail).findByRole('img', { name: /^Funil da recuperação nesta rodada/ });
+    expect(funnel).toHaveAccessibleName(expect.stringContaining('com os incluídos pelo mapa: 6'));
+    expect(funnel).toHaveAccessibleName(expect.stringContaining('depois do teto por arquivo: 5'));
+    expect(funnel).toHaveAccessibleName(expect.stringContaining('devolvidos, dentro do limite: 3'));
+    expect(funnel).toHaveAccessibleName(expect.stringContaining('tabela abaixo'));
+    expect(funnel.nextElementSibling).toContainElement(
+      within(detail).getByRole('rowheader', { name: 'Canal lexical (BM25)' })
+    );
+
+    const channels = within(detail).getByRole('rowheader', { name: 'Lexical e símbolos' }).closest('table')!;
+    expect(within(channels).getByRole('row', { name: 'Lexical 0' })).toBeInTheDocument();
+    expect(within(channels).getByRole('row', { name: 'Símbolos 1' })).toBeInTheDocument();
+    expect(within(channels).getByRole('row', { name: 'Lexical e símbolos 1' })).toBeInTheDocument();
+    expect(within(channels).getByRole('row', { name: 'Mapa estrutural 1' })).toBeInTheDocument();
+
+    const composition = within(detail).getByRole('figure', { name: /^Composição da nota de 3 resultados/ });
+    expect(composition).toHaveAccessibleName(expect.stringContaining('tabela abaixo'));
+    const parts = within(within(detail).getByRole('region', { name: 'Parcelas da nota por resultado' })).getByRole(
+      'table'
+    );
+    expect(
+      within(parts)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent)
+    ).toEqual([
+      'Posição',
+      'Canal lexical',
+      'Canal de símbolos',
+      'Desempate por cobertura',
+      'Mapa estrutural',
+      'Nota final'
+    ]);
+    // 1º: os dois canais e o desempate. 2º: o peso de teste já multiplicou cada parcela. 3º: a nota inteira é do mapa.
+    expect(within(parts).getByRole('row', { name: '1 0,016393 0,016129 0,000200 0,000000 0,032722' })).toBeVisible();
+    expect(within(parts).getByRole('row', { name: '2 0,000000 0,008197 0,000050 0,000000 0,008247' })).toBeVisible();
+    expect(within(parts).getByRole('row', { name: '3 0,000000 0,000000 0,000000 0,008000 0,008000' })).toBeVisible();
+    expect(parts).not.toHaveTextContent('%');
+
+    const curve = within(detail).getByRole('figure', { name: /^Curva de notas de 6 candidatos/ });
+    expect(curve).toHaveAccessibleName(
+      expect.stringContaining('O limite fechou na 4ª posição: 3 devolvidos, 1 fora pelo teto por arquivo')
+    );
+    expect(detail).toHaveTextContent('Da 5ª em diante, ficaram fora do limite');
+    await user.click(within(detail).getByText('Notas dos 6 candidatos em tabela'));
+    const scores = within(within(detail).getByRole('region', { name: 'Notas dos candidatos' })).getByRole('table');
+    expect(within(scores).getByRole('row', { name: '1 0,032722 Examinado' })).toBeInTheDocument();
+    expect(within(scores).getByRole('row', { name: '4 0,008000 Examinado' })).toBeInTheDocument();
+    expect(within(scores).getByRole('row', { name: '5 0,007500 Fora do limite' })).toBeInTheDocument();
+
+    await expectNoA11yViolations(container);
+  });
+
+  it('com um candidato só, diz que não há curva, e a composição do registro do motor fecha com a nota', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor();
+    renderSection(client);
+
+    const stored = await screen.findByRole('region', { name: 'Buscas guardadas' });
+    await user.click(within(stored).getAllByRole('button', { name: /^Inspecionar a busca de/ })[2]!);
+    const detail = await screen.findByRole('region', { name: 'Inspeção da busca' });
+
+    expect(await within(detail).findByText(/Um candidato só chegou à seleção, com nota 0,016593/)).toBeInTheDocument();
+    expect(within(detail).queryByRole('figure', { name: /^Curva de notas/ })).not.toBeInTheDocument();
+    const parts = within(within(detail).getByRole('region', { name: 'Parcelas da nota por resultado' })).getByRole(
+      'table'
+    );
+    expect(within(parts).getByRole('row', { name: '1 0,016393 0,000200 0,016593' })).toBeVisible();
+  });
+
+  it('resultado cujas parcelas não somam a nota fica fora do desenho, e a tela diz qual', async () => {
+    const user = userEvent.setup();
+    const base = executionFixture.execution.trace.results[0]!;
+    const execution = {
+      ...executionFixture.execution,
+      trace: { ...executionFixture.execution.trace, results: [{ ...base, score: 0.5 }] }
+    };
+    const { client } = clientFor({ details: { [DELIVERED]: execution } });
+    renderSection(client);
+
+    const stored = await screen.findByRole('region', { name: 'Buscas guardadas' });
+    await user.click(within(stored).getAllByRole('button', { name: /^Inspecionar a busca de/ })[2]!);
+    const detail = await screen.findByRole('region', { name: 'Inspeção da busca' });
+
+    expect(await within(detail).findByText(/Fora do desenho: 1º\./)).toHaveTextContent('não somam a nota final');
+    expect(within(detail).queryByRole('figure', { name: /^Composição da nota/ })).not.toBeInTheDocument();
+  });
+
+  it('o resumo desenha as buscas e o tempo por dia acima da tabela, e com um dia só diz por que não desenha', async () => {
+    const days = [
+      { day: '2026-12-05', executions: 3, noResult: 1, failed: 0, durationMs: { median: 4, p95: 9.5, samples: 3 } },
+      { day: '2026-12-07', executions: 4, noResult: 2, failed: 0, durationMs: { median: 3, p95: 3, samples: 3 } }
+    ];
+    const { client } = clientFor({ summary: { ...summaryFixture.summary, days } });
+    const { container, unmount } = renderSection(client);
+
+    const volume = await screen.findByRole('figure', { name: /^Buscas por dia, de 05\/12\/2026 a 07\/12\/2026/ });
+    expect(volume).toHaveAccessibleName(expect.stringContaining('7 buscas, 3 sem resultado'));
+    expect(volume).toHaveAccessibleName(expect.stringContaining('tabela "Por dia", abaixo'));
+    const duration = screen.getByRole('figure', { name: /^Tempo de execução por dia/ });
+    expect(duration).toHaveAccessibleName(expect.stringContaining('a mediana do dia foi de 3 ms a 4 ms'));
+    // A tabela continua na tela, depois dos gráficos, só com os dias que têm registro.
+    const table = screen.getByRole('region', { name: 'Buscas por dia' });
+    expect(volume.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(table).getAllByRole('row')).toHaveLength(3);
+    await expectNoA11yViolations(container);
+    unmount();
+
+    renderSection(clientFor().client);
+    expect(await screen.findByText(/As buscas guardadas são de um dia só/)).toBeInTheDocument();
+    expect(screen.queryByRole('figure')).not.toBeInTheDocument();
+  });
+
   it('trecho retido aparece como retido, sem caminho, no resultado e na composição da nota', async () => {
     const user = userEvent.setup();
     const { client } = clientFor();

@@ -18,6 +18,8 @@ import type { EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
 
+// A área Busca é carregada sob demanda. Importada aqui, já está pronta quando o teste a abre, sem depender do tempo de carga.
+import './components/search/search-intelligence-section';
 import { KnowledgePage } from './knowledge-page';
 
 const project = { projectId: 'p-aaaaaaaaaaaa', displayName: 'Loja', displayPath: '~\\Loja' };

@@ -11,3 +11,7 @@ if (!Range.prototype.getClientRects) {
 if (!Range.prototype.getBoundingClientRect) {
   Range.prototype.getBoundingClientRect = () => new DOMRect();
 }
+
+// O jsdom não desenha. A biblioteca de gráficos mede o texto dos eixos num canvas e, sem ele, usa a estimativa dela: basta
+// dizer que não há contexto, em vez de deixar o jsdom avisar que o canvas não foi implementado a cada gráfico.
+HTMLCanvasElement.prototype.getContext = () => null;

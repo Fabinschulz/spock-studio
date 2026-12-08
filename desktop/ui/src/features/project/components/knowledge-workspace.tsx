@@ -1,15 +1,19 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { Workspace, WorkspaceList, WorkspacePanel } from '@/shared/components';
-import { useState } from 'react';
+import { LoadingState, Workspace, WorkspaceList, WorkspacePanel } from '@/shared/components';
+import { lazy, Suspense, useState } from 'react';
 
 import { DEFAULT_AREA, knowledgeAreaGroups, type KnowledgeAreaId } from '../domain/knowledge-areas';
 import { useKnowledgeIndex } from '../hooks/use-knowledge-index';
 import { ContextDeliveriesSection } from './context-deliveries-section';
 import { DecisionsPanel, ExternalPanel, FilesPanel, MapPanel } from './knowledge-index-panels';
 import { KnowledgeRegistrySection } from './knowledge-registry-section';
-import { SearchIntelligenceSection } from './search/search-intelligence-section';
 import { SharedLibrarySection } from './shared-library-section';
+
+// A área Busca traz a biblioteca de gráficos, que pesa: só é carregada quando a pessoa abre a área.
+const SearchIntelligenceSection = lazy(() =>
+  import('./search/search-intelligence-section').then((module) => ({ default: module.SearchIntelligenceSection }))
+);
 
 interface KnowledgeWorkspaceProps {
   client: EngineClient;
@@ -93,6 +97,10 @@ function AreaPanel({
     case 'deliveries':
       return <ContextDeliveriesSection client={client} projectId={projectId} />;
     case 'search':
-      return <SearchIntelligenceSection key={projectId} client={client} projectId={projectId} />;
+      return (
+        <Suspense fallback={<LoadingState>Abrindo a busca…</LoadingState>}>
+          <SearchIntelligenceSection key={projectId} client={client} projectId={projectId} />
+        </Suspense>
+      );
   }
 }
