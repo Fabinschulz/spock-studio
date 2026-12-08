@@ -233,7 +233,7 @@ export function DatabaseWorkspace({ client, project }: { client: EngineClient; p
         <ConnectionHeader
           key={selected.id}
           database={selected}
-          check={actions.checks[selected.id]}
+          check={drawerOpen ? undefined : actions.checks[selected.id]}
           busy={actions.busy}
           checking={actions.runningOn(selected.id) === 'check'}
           removing={actions.runningOn(selected.id) === 'remove'}
