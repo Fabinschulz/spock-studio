@@ -594,6 +594,57 @@ credencial sai da memória no fim.
   do navegador (10 s por padrão).
 - A suíte do motor roda o teste real e, sem o executável ou sem o Edge ou o Chrome, o pula dizendo por quê.
 
+### 8.4 Fase T3: conhecer a superfície pelo código (primeira entrega, 2026-12-08)
+
+Esta entrega é o **extrator de rotas, telas e endpoints a partir do código**. Não inclui a leitura da aplicação aberta, nem a
+ligação com o índice e com o protocolo, que ficam para a segunda entrega (abaixo).
+
+| Peça | Onde | O que faz |
+| --- | --- | --- |
+| Extrator | `intelligence/knowledge/surface.py` | Lê os arquivos do projeto como `knowledge.structure` lê: sem modelo e sem executar nada. Devolve itens de tipo tela, redirecionamento, layout e endpoint |
+| Origem | cada item | `file`, `line`, a linha escrita (`evidence`) e `origin = code`. O que o código não resolve volta com `resolved = false` e a expressão escrita, nunca um caminho adivinhado |
+| Medida | `surface.coverage` | Dado o gabarito (lista de caminhos), diz quantos achou, quais faltaram e quais sobraram, sem olhar a caixa |
+
+**O que ele lê.**
+
+- React Router: rotas em objeto (`createBrowserRouter`, `RouteObject[]`, filhos em `children`, `index: true`, caminho relativo e
+  absoluto) e em JSX (`<Route>` aninhado). Constantes de caminho (`paths.pedidos`, objetos aninhados) são resolvidas entre
+  arquivos; o mesmo nome com valores diferentes em dois arquivos vira não resolvido. `<Navigate to>` vira redirecionamento com
+  destino. A tela aponta o componente e, quando o import leva a um arquivo do projeto (inclusive `import()` sob demanda e o
+  alias `@/`), o arquivo.
+- ASP.NET: Minimal API (`MapGet`, `MapPost`, `MapPut`, `MapDelete`, `MapPatch`, `MapMethods`, com `MapGroup` encadeado ou
+  guardado em variável) e controllers (`[Route]` da classe com `[controller]` e `[action]`, `[HttpGet]` e semelhantes com ou
+  sem modelo, modelo absoluto com `/`, `[NonAction]`, só métodos públicos).
+- Comentário e texto escrito não geram rota. Arquivo de teste fica de fora (um `createMemoryRouter` de teste não é tela).
+
+**Medição.**
+
+| Alvo | Gabarito | Resultado |
+| --- | --- | --- |
+| Telas do próprio aplicativo (`desktop/ui`), React Router com caminhos vindos de `shared/routing` | 38 caminhos (as 37 chaves de `paths.ts` mais o padrão da execução), escritos à mão a partir do menu e da tela de cada uma | 38 de 38 achados, nenhum a mais, nenhum não resolvido (inclui 2 redirecionamentos e o índice `/`) |
+| Fixtures de React Router (objeto e JSX) e de ASP.NET (Minimal API e controller) | O que cada fixture declara | Todos achados; os casos de recusa (comentário, texto, teste, caminho montado em tempo de execução) não viram item |
+
+`SpockMeasurementTests` roda a medição do aplicativo na suíte, então uma rota nova que o extrator não entende reprova o teste.
+
+**Limites, ditos claramente.**
+
+- **ASP.NET só foi exercitado com fixtures escritas por mim.** O Spock não tem API HTTP, então não há projeto real com gabarito
+  para o lado .NET. A medição de ASP.NET num projeto real é pendência, e vale até o dono indicar o projeto (QD-11).
+- Não lê rota por arquivo (Next.js, Remix), rota por convenção (`MapControllerRoute`), `[Route]` em interface, versão de API por
+  pacote, nem rota registrada por reflexão. Esses casos ficam fora do mapa e só a medição num projeto real mostra o quanto.
+- Um grupo da Minimal API recebido por parâmetro (`this RouteGroupBuilder grupo`) tem o prefixo no chamador, que pode estar
+  em outro arquivo. O item sai com `partial = true` em vez de ganhar um prefixo inventado.
+- Rota declarada por uma função que monta o caminho (`join(a, b)`, modelo com `${}`) é não resolvida. Texto de JSX com
+  apóstrofo e expressão regular com aspas podem enganar a leitura de strings, como em `knowledge.structure`.
+- O extrator ainda **não está ligado** ao índice nem ao protocolo: ninguém o chama pelo motor, e as regras de negócio
+  continuam fora (só entram como candidatas depois de aprovação humana, seção 4.6).
+
+**Falta para fechar a T3.** Ligar o extrator ao índice e a uma chamada do motor, ler a aplicação aberta de forma só de leitura
+(rastreamento limitado pelo mesmo filtro de origens, com retratos de acessibilidade pelo adaptador da T2b, nunca clicando em
+algo que escreva), e cruzar o que o código declara com o que a aplicação aberta mostra. A origem dessa segunda fonte será
+`observed`, e uma divergência entre as duas (rota no código que a aplicação não abre, tela aberta sem rota no código) é uma
+afirmação com as duas pontas à mostra.
+
 ## 9. Decisões do dono
 
 Continuam a numeração da ADR-0011 (QD-1 a QD-3). **Respondidas em 2026-12-08: o dono aprovou a recomendação de todas, de QD-4 a

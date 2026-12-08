@@ -1,0 +1,698 @@
+"""A superfície do sistema lida do código: as telas, as rotas e os endpoints que ele declara, com o lugar onde cada um está.
+
+Sem modelo e sem executar nada: o texto dos arquivos é lido como o de ``knowledge.structure``. Cada item diz de onde veio
+(``file`` e ``line``) e que a origem é o código; o que o código não permite resolver (um caminho montado em tempo de execução)
+aparece como não resolvido, com a expressão escrita, em vez de sumir ou de ser adivinhado.
+
+Cobre React Router (rotas em objeto e em ``<Route>``) e ASP.NET (Minimal API com ``MapGroup`` e controllers com ``[Route]``).
+Não cobre rotas por arquivo (Next.js, Remix), nem rotas registradas por convenção ou por reflexão: isso fica fora do mapa e
+a medição contra o gabarito é quem mostra o quanto.
+"""
+
+from __future__ import annotations
+
+import posixpath
+import re
+from bisect import bisect_right
+from dataclasses import asdict, dataclass, field
+
+from knowledge.chunking import is_test_path, language_of
+
+PAGE = "page"
+REDIRECT = "redirect"
+LAYOUT = "layout"
+ENDPOINT = "endpoint"
+
+ORIGIN_CODE = "code"
+REACT_ROUTER = "react-router"
+ASPNET_MINIMAL = "aspnet-minimal"
+ASPNET_CONTROLLER = "aspnet-controller"
+
+# Um arquivo gerado ou empacotado não tem rota escrita à mão.
+MAX_FILE_BYTES = 1_000_000
+_JS = {"typescript", "javascript"}
+
+_JS_TOKEN = re.compile(r"""//[^\n]*|/\*[\s\S]*?\*/|`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'""")
+_CS_TOKEN = re.compile(r'''//[^\n]*|/\*[\s\S]*?\*/|"""[\s\S]*?"""|[$@]{1,2}"(?:""|[^"])*"|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*\'''')
+_PLACEHOLDER = re.compile(r'"(\d+)"')
+
+_ROUTER_FILE = re.compile(
+    r"react-router|createBrowserRouter|createHashRouter|createMemoryRouter|createRoutesFromElements|\bRouteObject\b|<Route\b"
+)
+_ROUTE_KEYS = re.compile(r"(?<![\w.])(?:element|Component|lazy|children|index|loader|errorElement|action)\s*:")
+_PATH_KEY = re.compile(r"(?<![\w.])path\s*:\s*(?P<expr>[^,\n]+?)\s*(?:,|$)", re.MULTILINE)
+_INDEX_KEY = re.compile(r"(?<![\w.])index\s*:\s*true\b")
+_CHILDREN_KEY = re.compile(r"(?<![\w.])children\s*:")
+_NAVIGATE = re.compile(r'<Navigate\b[^>]*?\bto\s*=\s*(?:"(?P<lit>\d+)"|\{(?P<expr>[^{}]*)\})')
+_ELEMENT_TAG = re.compile(r"(?<![\w.])element\s*:\s*<(?P<tag>[A-Z]\w*)")
+_COMPONENT_KEY = re.compile(r"(?<![\w.])Component\s*:\s*(?P<name>[A-Z]\w*)")
+_LAZY_IMPORT = re.compile(r'\bimport\s*\(\s*"(?P<lit>\d+)"\s*\)')
+_JS_IMPORT = re.compile(r'\bimport\s+(?P<clause>[^;"]*?)\s*from\s*"(?P<lit>\d+)"')
+_CONST = re.compile(r"\bconst\s+(?P<name>\w+)\s*(?::[^=;{]+)?=\s*")
+_SCALAR = re.compile(r'"(?P<lit>\d+)"\s*(?:as\s+const\s*)?(?:;|\n|$)')
+_PROPERTY = re.compile(r'(?P<key>[A-Za-z_$][\w$]*|"\d+")\s*:\s*(?:"(?P<lit>\d+)"|(?P<open>\{))')
+_JSX_ROUTE = re.compile(r"<(?P<close>/?)Route\b")
+_JSX_PATH = re.compile(r'\bpath\s*=\s*(?:"(?P<lit>\d+)"|\{(?P<expr>[^{}]*)\})')
+_JSX_INDEX = re.compile(r"\bindex\b(?!\s*=\s*\{\s*false)")
+_JSX_ELEMENT = re.compile(r"\belement\s*=\s*\{\s*<(?P<tag>[A-Z]\w*)")
+_IDENTIFIER_PATH = re.compile(r"[\w$]+(?:\.[\w$]+)*")
+
+_VERBS = ("Get", "Post", "Put", "Delete", "Patch")
+_MAP_VERB = re.compile(r"\.\s*Map(?P<verb>Get|Post|Put|Delete|Patch)\s*\(\s*(?:\"(?P<lit>\d+)\"|(?P<expr>[^,\"()]+?)\s*[,)])")
+_MAP_METHODS = re.compile(r"\.\s*MapMethods\s*\(\s*\"(?P<lit>\d+)\"\s*,\s*(?:new\s*(?:string)?\s*\[\s*\]\s*)?[\[{](?P<verbs>[^\]}]*)[\]}]")
+_MAP_GROUP = re.compile(r"\.\s*MapGroup\s*\(\s*\"(?P<lit>\d+)\"")
+_GROUP_ASSIGN = re.compile(
+    r"(?:\b(?:var|RouteGroupBuilder|IEndpointRouteBuilder)\s+)?(?P<name>\w+)\s*=\s*(?P<rhs>[^;=]*?\bMapGroup\b[^;]*);"
+)
+_ROOT_VARIABLE = re.compile(r"\s*(?:[\w<>]+\s+\w+\s*=\s*|\w+\s*=\s*)?(?P<root>\w+)")
+_BUILDER_PARAMETER = re.compile(r"\b(?:RouteGroupBuilder|IEndpointRouteBuilder|WebApplication)\s+(?P<name>\w+)")
+_CS_CLASS = re.compile(r"\bclass\s+(?P<name>\w+)(?P<header>[^{;]*)\{")
+_CS_ROUTE = re.compile(r"\bRoute\s*\(\s*\"(?P<lit>\d+)\"")
+_CS_ATTRIBUTE = re.compile(r"\b(?P<name>Http(?:Get|Post|Put|Delete|Patch|Head|Options)|Route|NonAction)\b(?:\s*\(\s*\"(?P<lit>\d+)\")?")
+_CS_TOKEN_SEQUENCE = re.compile(
+    r"\[(?P<attr>[^\[\]]*)\]|(?P<bound>[;{}])|(?P<name>[A-Za-z_]\w*)\s*(?:<[^<>()]*(?:<[^<>()]*>[^<>()]*)*>)?\s*\("
+)
+_CS_CONTROLLER_BASE = re.compile(r"\b(?:ControllerBase|Controller|ApiController)\b")
+
+
+@dataclass(frozen=True)
+class SurfaceItem:
+    kind: str
+    framework: str
+    path: str | None
+    file: str
+    line: int
+    origin: str = ORIGIN_CODE
+    method: str | None = None
+    resolved: bool = True
+    expression: str | None = None
+    component: str | None = None
+    module: str | None = None
+    target: str | None = None
+    partial: bool = False
+    evidence: str = ""
+
+    def to_dict(self) -> dict:
+        return {key: value for key, value in asdict(self).items() if value not in (None, "", False) or key in {"resolved"}}
+
+
+@dataclass
+class SurfaceMap:
+    items: list[SurfaceItem] = field(default_factory=list)
+    files_read: int = 0
+    files_skipped: int = 0
+
+    def of_kind(self, *kinds: str) -> list[SurfaceItem]:
+        return [item for item in self.items if item.kind in kinds]
+
+    def to_dict(self) -> dict:
+        return {
+            "items": [item.to_dict() for item in self.items],
+            "files_read": self.files_read,
+            "files_skipped": self.files_skipped,
+            "unresolved": sum(1 for item in self.items if not item.resolved),
+        }
+
+
+def extract(files: list[dict]) -> SurfaceMap:
+    """``files`` são as fontes do índice (``path`` e ``text``). Arquivos de teste e os grandes demais ficam de fora."""
+    result = SurfaceMap()
+    parsed: list[_Source] = []
+    known = {file["path"] for file in files}
+    for file in files:
+        path, text = file["path"], file.get("text") or ""
+        language = language_of(path)
+        if (language not in _JS and language != "csharp") or is_test_path(path) or len(text) > MAX_FILE_BYTES:
+            result.files_skipped += 1
+            continue
+        parsed.append(_Source(path, text, "csharp" if language == "csharp" else "js"))
+        result.files_read += 1
+
+    constants = _constants([source for source in parsed if source.flavor == "js"])
+    for source in parsed:
+        if source.flavor == "js":
+            if _ROUTER_FILE.search(source.masked):
+                _react_objects(source, constants, known, result.items)
+                _react_jsx(source, constants, known, result.items)
+        else:
+            _aspnet_minimal(source, result.items)
+            _aspnet_controllers(source, result.items)
+    result.items.sort(key=lambda item: (item.file, item.line, item.path or ""))
+    return result
+
+
+def coverage(items: list[SurfaceItem], expected: list[str], *kinds: str) -> dict:
+    """Quantas das ``expected`` (caminhos do gabarito) o mapa achou, e o que achou a mais. Caminho comparado sem caixa."""
+    wanted = kinds or (PAGE, REDIRECT)
+    found = {_comparable(item.path) for item in items if item.kind in wanted and item.path}
+    truth = {_comparable(path) for path in expected}
+    return {
+        "expected": len(truth),
+        "found": len(truth & found),
+        "missing": sorted(truth - found),
+        "extra": sorted(found - truth),
+        "recall": round(len(truth & found) / len(truth), 4) if truth else None,
+    }
+
+
+def _comparable(path: str) -> str:
+    return _normalize(path).lower()
+
+
+class _Source:
+    def __init__(self, path: str, text: str, flavor: str) -> None:
+        self.path = path
+        self.flavor = flavor
+        self.lines = text.splitlines()
+        self.strings: list[tuple[str, bool]] = []
+        self.masked = self._mask(text)
+        self.pairs = _pairs(self.masked)
+        self._breaks = [index for index, char in enumerate(self.masked) if char == "\n"]
+
+    def _mask(self, text: str) -> str:
+        pattern = _JS_TOKEN if self.flavor == "js" else _CS_TOKEN
+
+        def replace(match: re.Match) -> str:
+            found = match.group(0)
+            if found.startswith(("//", "/*")):
+                return re.sub(r"[^\n]", " ", found)
+            self.strings.append(_literal(found))
+            return f'"{len(self.strings) - 1}"' + "\n" * found.count("\n")
+
+        return pattern.sub(replace, text)
+
+    def line_of(self, position: int) -> int:
+        return bisect_right(self._breaks, position - 1) + 1
+
+    def evidence(self, line: int) -> str:
+        return self.lines[line - 1].strip()[:160] if 0 < line <= len(self.lines) else ""
+
+    def literal(self, number: str) -> tuple[str, bool]:
+        return self.strings[int(number)]
+
+    def restore(self, expression: str) -> str:
+        return _PLACEHOLDER.sub(
+            lambda match: self.strings[int(match.group(1))][0] if int(match.group(1)) < len(self.strings) else "", expression
+        ).strip()
+
+
+def _literal(raw: str) -> tuple[str, bool]:
+    """O valor da string escrita e se ele tem trecho montado em tempo de execução (``${}`` ou ``{}`` interpolado)."""
+    if raw.startswith('"""'):
+        return raw[3:-3], False
+    interpolated = raw.startswith("$")
+    verbatim = "@" in raw[:2]
+    quote = raw.index(raw.lstrip("$@")[0])
+    value = raw[quote + 1 : -1]
+    if verbatim:
+        value = value.replace('""', '"')
+    dynamic = ("${" in value) if raw[quote] == "`" else (interpolated and "{" in value)
+    return value, dynamic
+
+
+def _pairs(masked: str) -> dict[int, int]:
+    opening = {")": "(", "]": "[", "}": "{"}
+    stack: list[int] = []
+    found: dict[int, int] = {}
+    for index, char in enumerate(masked):
+        if char in "([{":
+            stack.append(index)
+        elif char in opening and stack and masked[stack[-1]] == opening[char]:
+            found[stack.pop()] = index
+    return found
+
+
+def _own(masked: str, pairs: dict[int, int], start: int, end: int, blank: str) -> str:
+    """O texto entre ``start`` e ``end`` com o miolo dos blocos de ``blank`` apagado; as posições continuam as mesmas."""
+    out: list[str] = []
+    index = start + 1
+    while index < end:
+        char = masked[index]
+        close = pairs.get(index)
+        if char in blank and close is not None and close < end:
+            out.append(char)
+            out.extend(c if c == "\n" else " " for c in masked[index + 1 : close])
+            out.append(masked[close])
+            index = close + 1
+        else:
+            out.append(char)
+            index += 1
+    return "".join(out)
+
+
+def _normalize(path: str) -> str:
+    cleaned = re.sub(r"/{2,}", "/", "/" + path.strip().lstrip("~"))
+    cleaned = cleaned.replace("/~/", "/")
+    return cleaned.rstrip("/") or "/"
+
+
+def _join(prefix: str, part: str) -> str:
+    if part.startswith("/"):
+        return _normalize(part)
+    return _normalize(f"{prefix}/{part}")
+
+
+def _append(prefix: str, part: str) -> str:
+    """Minimal API: o padrão de um ``MapGet`` ou ``MapGroup`` sempre continua o do grupo, mesmo começando com ``/``."""
+    return _normalize(f"{prefix}/{part}")
+
+
+def _evaluate(expression: str, source: _Source, constants: dict[str, str | None]) -> str | None:
+    value = ""
+    for piece in (part.strip() for part in expression.split("+")):
+        literal = re.fullmatch(r'"(\d+)"', piece)
+        if literal:
+            text, dynamic = source.literal(literal.group(1))
+            if dynamic:
+                return None
+            value += text
+        elif _IDENTIFIER_PATH.fullmatch(piece):
+            found = constants.get(piece)
+            if found is None:
+                return None
+            value += found
+        else:
+            return None
+    return value
+
+
+def _constants(sources: list[_Source]) -> dict[str, str | None]:
+    """Textos escritos uma vez (``const nome = '/x'`` e os campos de ``const nome = { campo: '/x' }``). O mesmo nome com valores
+    diferentes em arquivos diferentes vira ``None``: ninguém sabe qual é o que a rota usa."""
+    found: dict[str, str | None] = {}
+
+    def keep(name: str, value: str) -> None:
+        found[name] = value if found.get(name, value) == value else None
+
+    def walk(source: _Source, prefix: str, opening: int) -> None:
+        closing = source.pairs.get(opening)
+        if closing is None:
+            return
+        own = _own(source.masked, source.pairs, opening, closing, "{[")
+        for match in _PROPERTY.finditer(own):
+            key = match.group("key")
+            if key.startswith('"'):
+                key = source.literal(key[1:-1])[0]
+            if match.group("lit") is not None:
+                value, dynamic = source.literal(match.group("lit"))
+                if not dynamic:
+                    keep(f"{prefix}.{key}", value)
+            else:
+                walk(source, f"{prefix}.{key}", opening + 1 + match.end() - 1)
+
+    for source in sources:
+        for match in _CONST.finditer(source.masked):
+            name, position = match.group("name"), match.end()
+            if source.masked[position : position + 1] == "{":
+                walk(source, name, position)
+                continue
+            scalar = _SCALAR.match(source.masked, position)
+            if scalar:
+                value, dynamic = source.literal(scalar.group("lit"))
+                if not dynamic:
+                    keep(name, value)
+    return found
+
+
+def _imports(source: _Source, known: set[str]) -> dict[str, str]:
+    """Nome importado → arquivo do projeto (quando o caminho relativo ou o alias ``@/`` leva a um arquivo que existe)."""
+    folder = posixpath.dirname(source.path)
+    names: dict[str, str] = {}
+    for match in _JS_IMPORT.finditer(source.masked):
+        target = _module_path(folder, source.literal(match.group("lit"))[0], known)
+        if target is None:
+            continue
+        clause = match.group("clause")
+        default = re.match(r"\s*(\w+)", clause)
+        if default and not clause.lstrip().startswith(("{", "*")):
+            names[default.group(1)] = target
+        for member in re.findall(r"\{([^}]*)\}", clause):
+            for piece in member.split(","):
+                alias = re.split(r"\s+as\s+", piece.strip())[-1].strip()
+                if alias:
+                    names[alias] = target
+    return names
+
+
+def _module_path(folder: str, specifier: str, known: set[str]) -> str | None:
+    if specifier.startswith(("./", "../")):
+        base = posixpath.normpath(posixpath.join(folder, specifier))
+    elif specifier.startswith(("@/", "~/")):
+        parts = folder.split("/")
+        if "src" not in parts:
+            return None
+        root = "/".join(parts[: len(parts) - parts[::-1].index("src")])
+        base = posixpath.normpath(posixpath.join(root, specifier[2:]))
+    else:
+        return None
+    for suffix in ("", ".tsx", ".ts", ".jsx", ".js", "/index.tsx", "/index.ts", "/index.jsx", "/index.js"):
+        if base + suffix in known:
+            return base + suffix
+    return None
+
+
+def _item_for_path(
+    source: _Source,
+    position: int,
+    expression: str | None,
+    value: str | None,
+    kind: str,
+    **extra: object,
+) -> SurfaceItem:
+    line = source.line_of(position)
+    return SurfaceItem(
+        kind=kind,
+        framework=REACT_ROUTER,
+        path=_normalize(value) if value is not None else None,
+        file=source.path,
+        line=line,
+        resolved=value is not None,
+        expression=None if value is not None else (source.restore(expression) if expression else None),
+        evidence=source.evidence(line),
+        **extra,
+    )
+
+
+def _react_objects(source: _Source, constants: dict[str, str | None], known: set[str], items: list[SurfaceItem]) -> None:
+    masked, pairs = source.masked, source.pairs
+    objects = sorted(index for index, char in enumerate(masked) if char == "{" and index in pairs)
+    parents: dict[int, int | None] = {}
+    stack: list[int] = []
+    for opening in objects:
+        while stack and pairs[stack[-1]] < opening:
+            stack.pop()
+        parents[opening] = stack[-1] if stack else None
+        stack.append(opening)
+
+    details: dict[int, dict] = {}
+    for opening in objects:
+        closing = pairs[opening]
+        own = _own(masked, pairs, opening, closing, "{[")
+        if not _ROUTE_KEYS.search(own):
+            continue
+        path = _PATH_KEY.search(own)
+        index = _INDEX_KEY.search(own) is not None
+        if path is None and not index:
+            continue
+        details[opening] = {
+            "expression": path.group("expr") if path else None,
+            "index": index,
+            "children": _CHILDREN_KEY.search(own) is not None,
+            "text": _own(masked, pairs, opening, closing, "["),
+        }
+    imports = _imports(source, known)
+    folder = posixpath.dirname(source.path)
+
+    for opening, info in details.items():
+        chain: list[int] = []
+        parent = parents[opening]
+        while parent is not None:
+            if parent in details:
+                chain.append(parent)
+            parent = parents[parent]
+        full: str | None = "/"
+        unresolved: str | None = None
+        for ancestor in reversed(chain):
+            expression = details[ancestor]["expression"]
+            if expression is None:
+                continue
+            part = _evaluate(expression, source, constants)
+            if part is None:
+                full, unresolved = None, expression
+                break
+            full = _join(full, part)
+        own_value: str | None = full
+        expression = unresolved
+        if full is not None and info["expression"] is not None:
+            part = _evaluate(info["expression"], source, constants)
+            own_value = _join(full, part) if part is not None else None
+            expression = info["expression"] if part is None else None
+        text = info["text"]
+        navigate = _NAVIGATE.search(text)
+        component = _ELEMENT_TAG.search(text) or _COMPONENT_KEY.search(text)
+        lazy = _LAZY_IMPORT.search(text)
+        extra: dict[str, object] = {}
+        if component:
+            name = component.groupdict().get("tag") or component.groupdict().get("name")
+            extra["component"] = name
+            if name in imports:
+                extra["module"] = imports[name]
+        if lazy:
+            target = _module_path(folder, source.literal(lazy.group("lit"))[0], known)
+            extra["module"] = target or source.literal(lazy.group("lit"))[0]
+        if info["index"]:
+            kind = PAGE
+        elif navigate:
+            kind = REDIRECT
+        elif info["children"]:
+            kind = LAYOUT
+        else:
+            kind = PAGE
+        if navigate:
+            raw = source.literal(navigate.group("lit"))[0] if navigate.group("lit") else None
+            target_value = raw if raw is not None else _evaluate(navigate.group("expr") or "", source, constants)
+            extra["target"] = _normalize(target_value) if target_value else None
+            extra["component"] = None
+            extra.pop("module", None)
+        items.append(_item_for_path(source, opening, expression, own_value, kind, **extra))
+
+
+def _react_jsx(source: _Source, constants: dict[str, str | None], known: set[str], items: list[SurfaceItem]) -> None:
+    masked = source.masked
+    imports = _imports(source, known)
+    stack: list[dict] = []
+    for match in _JSX_ROUTE.finditer(masked):
+        if match.group("close"):
+            if not stack:
+                continue
+            frame = stack.pop()
+            kind = LAYOUT if frame["children"] else frame["kind"]
+            items.append(_item_for_path(source, frame["position"], frame["expression"], frame["value"], kind, **frame["extra"]))
+            continue
+        end, depth = match.end(), 0
+        while end < len(masked):
+            char = masked[end]
+            if char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+            elif char == ">" and depth <= 0:
+                break
+            end += 1
+        tag = masked[match.end() : end]
+        self_closing = tag.rstrip().endswith("/")
+        parent_value = next((frame["value"] for frame in reversed(stack) if frame["path_given"]), "/")
+        parent_unresolved = any(frame["value"] is None and frame["path_given"] for frame in reversed(stack))
+        path = _JSX_PATH.search(tag)
+        expression = None
+        if path:
+            expression = f'"{path.group("lit")}"' if path.group("lit") is not None else path.group("expr")
+        part = _evaluate(expression, source, constants) if expression else None
+        if parent_unresolved or parent_value is None:
+            value = None
+        elif expression is None:
+            value = parent_value
+        else:
+            value = _join(parent_value, part) if part is not None else None
+        navigate = _NAVIGATE.search(tag)
+        extra: dict[str, object] = {}
+        element = _JSX_ELEMENT.search(tag)
+        if element:
+            extra["component"] = element.group("tag")
+            if element.group("tag") in imports:
+                extra["module"] = imports[element.group("tag")]
+        kind = REDIRECT if navigate else PAGE
+        if navigate:
+            raw = source.literal(navigate.group("lit"))[0] if navigate.group("lit") else None
+            target_value = raw if raw is not None else _evaluate(navigate.group("expr") or "", source, constants)
+            extra = {"target": _normalize(target_value) if target_value else None}
+        if stack:
+            stack[-1]["children"] = True
+        if self_closing:
+            if path or _JSX_INDEX.search(tag):
+                items.append(_item_for_path(source, match.start(), expression, value, kind, **extra))
+            continue
+        stack.append(
+            {
+                "position": match.start(),
+                "expression": expression,
+                "value": value,
+                "path_given": path is not None,
+                "children": False,
+                "kind": kind,
+                "extra": extra,
+            }
+        )
+    # Uma tag aberta que nunca fechou é um arquivo que o texto não deixa ler direito: o que se sabe dela é o que está escrito.
+    for frame in stack:
+        items.append(_item_for_path(source, frame["position"], frame["expression"], frame["value"], frame["kind"], **frame["extra"]))
+
+
+def _aspnet_endpoint(
+    source: _Source,
+    position: int,
+    framework: str,
+    method: str | None,
+    path: str | None,
+    expression: str | None,
+    handler: str | None = None,
+    partial: bool = False,
+) -> SurfaceItem:
+    line = source.line_of(position)
+    return SurfaceItem(
+        kind=ENDPOINT,
+        framework=framework,
+        path=_normalize(path) if path is not None else None,
+        file=source.path,
+        line=line,
+        method=method,
+        resolved=path is not None,
+        expression=None if path is not None else expression,
+        component=handler,
+        partial=partial,
+        evidence=source.evidence(line),
+    )
+
+
+def _statement_start(masked: str, position: int) -> int:
+    return max(masked.rfind(char, 0, position) for char in ";{}") + 1
+
+
+def _group_prefixes(source: _Source) -> dict[str, str]:
+    found: dict[str, str] = {}
+    for match in _GROUP_ASSIGN.finditer(source.masked):
+        found[match.group("name")] = _chain_prefix(source, match.group("rhs"), found)
+    return found
+
+
+def _chain_prefix(source: _Source, text: str, groups: dict[str, str]) -> str:
+    root = _ROOT_VARIABLE.match(text)
+    prefix = groups.get(root.group("root"), "") if root else ""
+    for group in _MAP_GROUP.finditer(text):
+        prefix = _append(prefix, source.literal(group.group("lit"))[0])
+    return prefix
+
+
+def _aspnet_minimal(source: _Source, items: list[SurfaceItem]) -> None:
+    masked = source.masked
+    if ".Map" not in masked:
+        return
+    groups = _group_prefixes(source)
+    parameters = {match.group("name") for match in _BUILDER_PARAMETER.finditer(masked)}
+
+    def context(position: int) -> tuple[str, bool]:
+        before = masked[_statement_start(masked, position) : position]
+        root = _ROOT_VARIABLE.match(before)
+        name = root.group("root") if root else ""
+        return _chain_prefix(source, before, groups), name in parameters and name not in groups
+
+    for match in _MAP_VERB.finditer(masked):
+        prefix, partial = context(match.start())
+        verb = match.group("verb").upper()
+        if match.group("lit") is not None:
+            text, dynamic = source.literal(match.group("lit"))
+            path = None if dynamic else _append(prefix, text)
+            items.append(_aspnet_endpoint(source, match.start(), ASPNET_MINIMAL, verb, path, text if dynamic else None, partial=partial))
+        else:
+            items.append(_aspnet_endpoint(source, match.start(), ASPNET_MINIMAL, verb, None, match.group("expr").strip(), partial=partial))
+    for match in _MAP_METHODS.finditer(masked):
+        prefix, partial = context(match.start())
+        text, dynamic = source.literal(match.group("lit"))
+        path = None if dynamic else _append(prefix, text)
+        for verb in _PLACEHOLDER.findall(match.group("verbs")):
+            items.append(
+                _aspnet_endpoint(
+                    source, match.start(), ASPNET_MINIMAL, source.literal(verb)[0].upper(), path, text if dynamic else None, partial=partial
+                )
+            )
+
+
+def _aspnet_controllers(source: _Source, items: list[SurfaceItem]) -> None:
+    masked, pairs = source.masked, source.pairs
+    for match in _CS_CLASS.finditer(masked):
+        opening = match.end() - 1
+        closing = pairs.get(opening)
+        if closing is None:
+            continue
+        before = masked[_statement_start(masked, match.start()) : match.start()]
+        name = match.group("name")
+        controller = (
+            name.endswith("Controller") or _CS_CONTROLLER_BASE.search(match.group("header")) or re.search(r"\bApiController\b", before)
+        )
+        if not controller or re.search(r"\babstract\b", before):
+            continue
+        base = re.sub(r"Controller$", "", name)
+        route = _CS_ROUTE.search(before)
+        class_template = source.literal(route.group("lit"))[0] if route else None
+        body = _own(masked, pairs, opening, closing, "{")
+        _controller_actions(source, body, opening + 1, base, class_template, items)
+
+
+def _controller_actions(
+    source: _Source, body: str, offset: int, controller: str, class_template: str | None, items: list[SurfaceItem]
+) -> None:
+    pending: list[re.Match] = []
+    chunk_start = 0
+    position = 0
+    while True:
+        match = _CS_TOKEN_SEQUENCE.search(body, position)
+        if match is None:
+            return
+        if match.group("attr") is not None:
+            pending.extend(_CS_ATTRIBUTE.finditer(match.group("attr")))
+            chunk_start = match.end()
+            position = match.end()
+        elif match.group("bound") is not None:
+            pending, chunk_start, position = [], match.end(), match.end()
+        else:
+            modifiers = body[chunk_start : match.start()]
+            closing = source.pairs.get(offset + match.end() - 1)
+            position = max(match.end(), closing - offset + 1) if closing is not None else match.end()
+            attributes, pending = pending, []
+            chunk_start = position
+            if not re.search(r"\bpublic\b", modifiers) or any(a.group("name") == "NonAction" for a in attributes):
+                continue
+            action = match.group("name")
+            route = next((a for a in attributes if a.group("name") == "Route"), None)
+            for attribute in attributes:
+                if not attribute.group("name").startswith("Http"):
+                    continue
+                template = attribute.group("lit") if attribute.group("lit") is not None else (route.group("lit") if route else None)
+                items.append(
+                    _action_item(
+                        source, offset + match.start(), controller, action, attribute.group("name")[4:].upper(), template, class_template
+                    )
+                )
+            if route and not any(a.group("name").startswith("Http") for a in attributes):
+                items.append(_action_item(source, offset + match.start(), controller, action, None, route.group("lit"), class_template))
+
+
+def _action_item(
+    source: _Source, position: int, controller: str, action: str, method: str | None, template: str | None, class_template: str | None
+) -> SurfaceItem:
+    action_text = source.literal(template)[0] if template is not None else None
+    class_text = _tokens(class_template, controller, action) if class_template is not None else None
+    if action_text is not None:
+        action_text = _tokens(action_text, controller, action)
+    if action_text is not None and (action_text.startswith(("/", "~/"))):
+        path = action_text
+    elif class_text is not None:
+        path = f"{class_text}/{action_text}" if action_text else class_text
+    elif action_text is not None:
+        path = action_text
+    else:
+        path = f"{controller}/{action}"
+    return _aspnet_endpoint(
+        source,
+        position,
+        ASPNET_CONTROLLER,
+        method,
+        path,
+        None,
+        handler=f"{controller}Controller.{action}",
+        partial=class_template is None and action_text is None,
+    )
+
+
+def _tokens(template: str, controller: str, action: str) -> str:
+    return template.replace("[controller]", controller).replace("[action]", action)
