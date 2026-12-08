@@ -82,6 +82,9 @@ public sealed class ModelConformanceTests : IDisposable
         Assert.Equal(["QR-REL-001"], report.RulesSent);
         Assert.Contains(ReviewRules.Conformance, review.RulesApplied);
         Assert.Equal(2, review.ModelRuns!.Count);
+        var line = ConformanceLine.Of(review);
+        Assert.Equal(ConformanceStates.Ran, line.State);
+        Assert.Contains("1 possível quebra de regra, a conferir", line.Headline);
         Assert.Contains(review.Limitations, text => text.Contains("foi enviado ao provedor", StringComparison.Ordinal) && text.Contains("QR-REL-001", StringComparison.Ordinal));
     }
 
