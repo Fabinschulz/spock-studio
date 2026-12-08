@@ -25,7 +25,7 @@ public static class CloudColumnKinds
     public const string Flag = "flag";
 }
 
-// Sim e não sem idioma (UI-25): a tela e o MCP escrevem "sim" e "não"; quem decide alguma coisa compara com estes valores,
+// Sim e não sem idioma: a tela e o MCP escrevem "sim" e "não"; quem decide alguma coisa compara com estes valores,
 // nunca com o texto mostrado, que pode mudar de redação ou de idioma.
 public static class CloudFlags
 {
@@ -37,18 +37,6 @@ public static class CloudFlags
 
 /// <param name="Kind">"flag" quando a célula é um valor de <see cref="CloudFlags"/>; "text" no resto.</param>
 public sealed record CloudColumn(string Id, string Label, string Kind = CloudColumnKinds.Text);
-
-public enum CloudRegionUse
-{
-    // Global: a região não muda o resultado.
-    None,
-
-    // Lê uma região por vez; sem região no pedido, vale a padrão da conexão (AWS).
-    Required,
-
-    // Filtro opcional: sem região no pedido, vêm todas (Azure, Google).
-    Filter
-}
 
 /// <param name="Permissions">O que a identidade precisa ter; o que ela tem só a verificação diz.</param>
 public sealed record CloudCapability(
@@ -108,32 +96,6 @@ public sealed record CloudPriceQuote(CloudPriceQuery Query, decimal? UsdPerUnit,
 /// <param name="Truncated">Havia mais do que o limite pedido.</param>
 public sealed record CloudTable(IReadOnlyList<IReadOnlyList<string?>> Rows, bool Truncated);
 
-public enum CloudConnectionStatus
-{
-    Connected,
-
-    // Aguardando autenticação: o SDK não achou credencial onde a procura.
-    NotAuthenticated,
-
-    Expired,
-
-    InvalidIdentity,
-
-    PermissionDenied,
-
-    InvalidRegion,
-
-    Unavailable
-}
-
-public enum CloudPermissionState
-{
-    Unchecked,
-    Allowed,
-    Denied,
-    Error
-}
-
 // Nunca carrega texto do provedor.
 public sealed record CloudError(string Code, string Message, DateTimeOffset At);
 
@@ -161,12 +123,6 @@ public sealed record CloudProjectLink(
     IReadOnlyList<string> Capabilities,
     bool AgentAccess,
     DateTimeOffset LinkedAt);
-
-public enum CloudCallerKind
-{
-    Person,
-    Agent
-}
 
 /// <param name="Client">O nome que o cliente MCP deu de si; não é identidade conferida.</param>
 public sealed record CloudCaller(CloudCallerKind Kind, string? Client)

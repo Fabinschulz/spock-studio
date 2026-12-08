@@ -5,35 +5,7 @@ public sealed record LocalEngineProbe(bool Reachable, IReadOnlyList<string> Inst
 
 public sealed record LocalPullProgress(string Status, long Completed, long Total);
 
-// Um motor local de modelos. Falar com o motor é a única responsabilidade: quem decide o que baixar e quando é o LocalModelService.
-public interface ILocalModelEngine
-{
-    LocalEngineSpec Spec { get; }
-
-    // Nunca lança por motor desligado: "não responde" é uma resposta, é o que a tela mostra.
-    Task<LocalEngineProbe> ProbeAsync(CancellationToken ct);
-
-    Task PullAsync(string modelRef, IProgress<LocalPullProgress> progress, CancellationToken ct);
-
-    Task RemoveAsync(string modelRef, CancellationToken ct);
-}
-
 public sealed record LocalHardware(long TotalMemoryBytes, long FreeDiskBytes);
-
-public interface ILocalHardwareProbe
-{
-    LocalHardware Read();
-}
-
-// O modelo local que o Spock usa nas conversas, por nome do catálogo. Um só: a escolha por finalidade já existe nas preferências de modelo.
-public interface ILocalModelSelection
-{
-    string? Read();
-
-    void Write(string modelRef);
-
-    void Clear();
-}
 
 public static class LocalModelStates
 {

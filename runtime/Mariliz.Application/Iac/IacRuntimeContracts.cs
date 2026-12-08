@@ -1,14 +1,5 @@
 namespace Mariliz.Application.Iac;
 
-// As duas ferramentas que entendem a mesma linguagem (HCL) e os mesmos providers. O OpenTofu é o padrão: gratuito e de
-// código aberto (MPL 2.0). O Terraform da HashiCorp segue disponível para quem precisar dele (BUSL 1.1).
-// Terraform é o 0 de propósito: manifesto e escolha gravados antes do OpenTofu existir no Spock eram todos do Terraform.
-public enum IacEngine
-{
-    Terraform,
-    OpenTofu
-}
-
 // ManagedInstall e ExternalUse vêm da política da edição (IacDistributionPolicy); Note explica uma restrição para a pessoa.
 public sealed record IacEngineInfo(IacEngine Engine, string Name, string License, string MinimumVersion, bool Preferred, bool Available,
     bool ManagedInstall = true, bool ExternalUse = true, string? Note = null);
@@ -41,12 +32,6 @@ public sealed record ManagedRuntime(
     string SignedBy,
     DateTimeOffset InstalledAt,
     IacEngine Engine = IacEngine.Terraform);
-
-public enum IacRuntimeSource
-{
-    Managed,
-    External
-}
 
 // Uma instalação que a pessoa fez fora do Spock e escolheu usar. Vale só enquanto o binário tiver o mesmo hash.
 public sealed record AdoptedRuntime(string Path, string Version, string BinarySha256, DateTimeOffset AdoptedAt, IacEngine Engine = IacEngine.Terraform);
@@ -83,22 +68,6 @@ public sealed record ProjectRuntime(
     bool Automatic,
     string? Problem);
 
-public enum IacRuntimeState
-{
-    // Há uma instalação verificada e compatível pronta para uso.
-    Ready,
-    // Há uma instalação feita fora do Spock, compatível, esperando a pessoa decidir se o Spock pode usá-la.
-    ExternalAvailable,
-    // Nada instalado; o Spock pode oferecer a instalação.
-    Missing,
-    // A pessoa disse "Não instalar agora": nada é oferecido até ela pedir.
-    Declined,
-    // Há instalações, mas nenhuma atende ao mínimo do Spock e às exigências do projeto.
-    Incompatible,
-    // O sistema ou a arquitetura desta máquina não tem pacote oficial.
-    UnsupportedPlatform
-}
-
 public sealed record IacRuntimeStatus(
     IacRuntimeState State,
     IacPlatform? Platform,
@@ -130,6 +99,6 @@ public sealed record IacRuntimeOffer(
     IReadOnlyList<string> Impacts)
 {
     // A versão já está na pasta do Spock e íntegra: instalar não baixa nada. A tela decide por isto, não pelo texto dos
-    // impactos (UI-25).
+    // impactos.
     public bool AlreadyInstalled { get; init; }
 }
