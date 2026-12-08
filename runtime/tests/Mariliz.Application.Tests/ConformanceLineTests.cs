@@ -29,7 +29,7 @@ public sealed class ConformanceLineTests
         var text = All(line);
         Assert.DoesNotContain("conforme", line.Headline, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("aprovad", line.Headline, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("—", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(text, c => c is (char)0x2014 or (char)0x2013);
     }
 
     [Fact]

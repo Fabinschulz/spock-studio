@@ -126,8 +126,7 @@ public class HarnessConformanceDatasetTests
             Assert.True(match.Groups[1].Value is "localhost" or "example.com" || match.Groups[1].Value.EndsWith(".example.com", StringComparison.Ordinal), match.Value);
         Assert.DoesNotMatch(@"[\w.+-]+@[\w-]+\.[a-z]{2,}", text);
         Assert.DoesNotMatch(@"ghp_|\bsk-[A-Za-z0-9]{10,}|AKIA[0-9A-Z]{12,}|xox[bp]-|-----BEGIN", text);
-        Assert.DoesNotContain('—', text);
-        Assert.DoesNotContain('–', text);
+        Assert.DoesNotContain(text, c => c is (char)0x2014 or (char)0x2013);
     }
 
     private static (HarnessRubric Rubric, IReadOnlyList<(string Id, string Kind)> Components) RubricOf(JsonNode item)
