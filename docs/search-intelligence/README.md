@@ -66,8 +66,10 @@ resultado, em que posição ficou e por quê. Com números que o mecanismo produ
   seguem cobertos só pelos testes de contrato; o aplicativo instalado (só o build de desenvolvimento, no Windows); os
   gráficos num leitor de tela de verdade (conferido o texto que a biblioteca expõe para ele, não a fala); a composição
   com resultado incluído pelo mapa e a com parcelas que não fecham, cobertas só por teste. O aplicativo só tem tema escuro.
-- **Achado fora desta entrega:** ao desistir de uma confirmação (`ConfirmGate`, usado em 9 telas), o foco do teclado cai no
-  início da página em vez de voltar ao botão que a abriu. Está nas pendências do [ROADMAP](../ROADMAP.md).
+- **Achado fora desta entrega, corrigido em 2026-12-08:** ao desistir de uma confirmação (`ConfirmGate`, usado em 9 telas),
+  o foco do teclado caía no início da página em vez de voltar ao botão que a abriu. Agora o `ConfirmGate` devolve o foco a
+  esse botão, ou ao primeiro habilitado dos que voltam; quando a ação desliga os botões, ele não move o foco e vale o
+  tratamento de cada tela. A correção tem teste de componente e não foi vista no aplicativo.
 - **Fase 8 feita (2026-12-08):** o bloco "Qualidade da busca" da área Busca mede a busca contra o gabarito que o time
   mantém em `.spock/search-evals.json`, no repositório do projeto (formato `rag.ide-questions.external.v1`, o mesmo dos
   Evals do repositório). O Spock só lê o arquivo, e ele fica fora do índice. Sem arquivo, ou com arquivo que não passa na
