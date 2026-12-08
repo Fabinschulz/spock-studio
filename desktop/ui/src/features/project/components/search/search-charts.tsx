@@ -1,3 +1,4 @@
+import { ScrollRegion } from '@/shared/components';
 import type { SearchSummary, SearchTrace, SearchTraceResult, SearchTraceRound } from '@/shared/schema';
 import { Disclosure } from '@mariliz/ui-kit';
 import { BarChart, barClasses } from '@mui/x-charts/BarChart';
@@ -188,8 +189,7 @@ export function CompositionChart({ results }: { results: readonly SearchTraceRes
           sx={SEGMENT_GAP}
         />
       </Figure>
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- região rolável e rotulada: o foco é o que deixa rolar pelo teclado. */}
-      <div className={styles.tableScroll} role="region" aria-label="Parcelas da nota por resultado" tabIndex={0}>
+      <ScrollRegion className={styles.tableScroll} label="Parcelas da nota por resultado">
         <table className={styles.table}>
           <caption>
             As parcelas somam a nota final. Em resultado com peso de teste ou de comentário, cada parcela já entra
@@ -226,7 +226,7 @@ export function CompositionChart({ results }: { results: readonly SearchTraceRes
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       {skippedNote}
     </>
   );
@@ -300,8 +300,7 @@ export function ScoreCurveChart({ trace }: { trace: SearchTrace }) {
         A nota só ordena os candidatos desta busca: não é percentual e não se compara com a de outra busca.
       </p>
       <Disclosure summary={`Notas dos ${scores.length} candidatos em tabela`}>
-        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- região rolável e rotulada: o foco é o que deixa rolar pelo teclado. */}
-        <div className={TALL_TABLE} role="region" aria-label="Notas dos candidatos" tabIndex={0}>
+        <ScrollRegion className={TALL_TABLE} label="Notas dos candidatos">
           <table className={styles.table}>
             <caption>Na ordem final da seleção, da maior nota para a menor.</caption>
             <thead>
@@ -329,7 +328,7 @@ export function ScoreCurveChart({ trace }: { trace: SearchTrace }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       </Disclosure>
     </>
   );

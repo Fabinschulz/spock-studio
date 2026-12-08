@@ -9,6 +9,7 @@ import { ActionCard } from './molecules/action-card';
 import { EvidenceDisclosure } from './molecules/evidence-disclosure';
 import { PageHeader } from './molecules/page-header';
 import { PrimaryActionFooter } from './molecules/primary-action-footer';
+import { ScrollRegion } from './molecules/scroll-region';
 import { SectionCard } from './molecules/section-card';
 import { WizardSteps } from './molecules/wizard-steps';
 import { InlineNotice } from './molecules';
@@ -163,6 +164,29 @@ describe('PageHeader', () => {
     const trail = screen.getByRole('navigation', { name: 'Trilha de navegação' });
     expect(within(trail).getByRole('link', { name: 'Início' })).toHaveAttribute('href', '/');
     expect(within(trail).getByText('Configurar projeto')).toHaveAttribute('aria-current', 'page');
+  });
+});
+
+describe('ScrollRegion', () => {
+  it('é uma região nomeada e focável, para a rolagem funcionar pelo teclado', async () => {
+    render(
+      <ScrollRegion label="Notas dos candidatos" className="rola">
+        <table>
+          <tbody>
+            <tr>
+              <td>nota</td>
+            </tr>
+          </tbody>
+        </table>
+      </ScrollRegion>
+    );
+
+    const region = screen.getByRole('region', { name: 'Notas dos candidatos' });
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(region).toHaveClass('rola');
+    await userEvent.tab();
+    expect(region).toHaveFocus();
+    expect(within(region).getByText('nota')).toBeInTheDocument();
   });
 });
 

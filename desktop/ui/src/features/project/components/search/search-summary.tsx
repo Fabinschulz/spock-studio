@@ -1,4 +1,4 @@
-import { StatusChip, SurfaceCard } from '@/shared/components';
+import { ScrollRegion, StatusChip, SurfaceCard } from '@/shared/components';
 import type { SearchSummary } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
 
@@ -118,8 +118,7 @@ export function SearchSummaryView({ summary }: { summary: SearchSummary }) {
       <div className={styles.block}>
         <h3 className={styles.blockTitle}>Por dia</h3>
         <DailyCharts days={summary.days} />
-        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- região rolável e rotulada: o foco é o que deixa rolar pelo teclado. */}
-        <div className={styles.tableScroll} role="region" aria-label="Buscas por dia" tabIndex={0}>
+        <ScrollRegion className={styles.tableScroll} label="Buscas por dia">
           <table className={styles.table}>
             <caption>
               O dia é o do seu fuso. Mediana e percentil 95 são só das buscas que consultaram um índice; sem amostra, o
@@ -164,7 +163,7 @@ export function SearchSummaryView({ summary }: { summary: SearchSummary }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       </div>
     </>
   );

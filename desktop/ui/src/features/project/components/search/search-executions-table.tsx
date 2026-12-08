@@ -1,4 +1,4 @@
-import { StatusChip } from '@/shared/components';
+import { ScrollRegion, StatusChip } from '@/shared/components';
 import type { SearchExecutionSummary } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
@@ -19,8 +19,7 @@ export function SearchExecutionsTable({ executions, stored, selectedId, onInspec
   return (
     <div className={styles.block}>
       <h3 className={styles.blockTitle}>Buscas guardadas</h3>
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- região rolável e rotulada: o foco é o que deixa rolar pelo teclado. */}
-      <div className={styles.tableScroll} role="region" aria-label="Buscas guardadas" tabIndex={0}>
+      <ScrollRegion className={styles.tableScroll} label="Buscas guardadas">
         <table className={styles.table}>
           <caption>
             {executions.length < stored
@@ -90,7 +89,7 @@ export function SearchExecutionsTable({ executions, stored, selectedId, onInspec
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
     </div>
   );
 }

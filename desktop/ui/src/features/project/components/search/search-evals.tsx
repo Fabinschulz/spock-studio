@@ -1,10 +1,10 @@
 import type { EngineClient } from '@/shared/api';
-import { ConfirmGate, ErrorState, InlineNotice, ResourceView, SurfaceCard } from '@/shared/components';
+import { ConfirmGate, ErrorState, InlineNotice, ResourceView, ScrollRegion, SurfaceCard } from '@/shared/components';
 import { useAction, useAsyncResource } from '@/shared/hooks';
 import type { SearchEvalDataset, SearchEvalRun, SearchEvalRunSummary } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
 import { Button, Disclosure } from '@mariliz/ui-kit';
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
 import {
   DATASET_EXAMPLE,
@@ -334,7 +334,7 @@ function RunView({ run, dataset, latest, titleRef }: RunViewProps) {
       <div className={styles.pair}>
         <div className={styles.block}>
           <h5 className={styles.subTitle}>Recall e Hit Rate por posição de corte</h5>
-          <ScrollRegion label="Recall e Hit Rate por posição de corte">
+          <ScrollRegion className={styles.tableScroll} label="Recall e Hit Rate por posição de corte">
             <table className={styles.table}>
               <caption>
                 K é quantas posições da lista contam. A lista são os documentos distintos entregues, na ordem.
@@ -377,7 +377,7 @@ function RunView({ run, dataset, latest, titleRef }: RunViewProps) {
 
         <div className={styles.block}>
           <h5 className={styles.subTitle}>Precision e NDCG (piso)</h5>
-          <ScrollRegion label="Precision e NDCG por posição de corte">
+          <ScrollRegion className={styles.tableScroll} label="Precision e NDCG por posição de corte">
             <table className={styles.table}>
               <caption>
                 São piso: o gabarito lista o que precisa aparecer, não tudo o que serve. Um arquivo certo que ninguém
@@ -421,7 +421,7 @@ function RunView({ run, dataset, latest, titleRef }: RunViewProps) {
       </dl>
 
       <h5 className={styles.subTitle}>Por pergunta</h5>
-      <ScrollRegion label="Medição por pergunta">
+      <ScrollRegion className={styles.tableScroll} label="Medição por pergunta">
         <table className={styles.table}>
           <caption>
             A posição é a do arquivo na lista de documentos distintos entregues. Documento do motor (decisão, commit,
@@ -518,7 +518,7 @@ function RunHistory({ runs, retention, dataset, shownId, busy, onOpen }: RunHist
   return (
     <div className={styles.block}>
       <h4 className={styles.subTitle}>Medições guardadas</h4>
-      <ScrollRegion label="Medições guardadas">
+      <ScrollRegion className={styles.tableScroll} label="Medições guardadas">
         <table className={styles.table}>
           <caption>
             Só se comparam medições com a mesma impressão do gabarito. Ficam as {retention} mais recentes do projeto.
@@ -583,16 +583,6 @@ function RunHistory({ runs, retention, dataset, shownId, busy, onOpen }: RunHist
           </tbody>
         </table>
       </ScrollRegion>
-    </div>
-  );
-}
-
-/** A tabela rola dentro da moldura; rotulada e com foco, ela rola também pelo teclado. */
-function ScrollRegion({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- região rolável e rotulada: o foco é o que deixa rolar pelo teclado.
-    <div className={styles.tableScroll} role="region" aria-label={label} tabIndex={0}>
-      {children}
     </div>
   );
 }
