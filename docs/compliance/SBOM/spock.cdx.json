@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:fc22954c-4409-44c0-9c7e-603ed978cf71",
+  "serialNumber": "urn:uuid:57170efe-95ae-4f91-b0f8-825dd8afb16e",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-08T20:38:36Z",
+    "timestamp": "2026-12-08T21:08:20Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -62870,65 +62870,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-Microsoft.Data.Sqlite-10.0.0",
-      "name": "Microsoft.Data.Sqlite",
-      "version": "10.0.0",
-      "purl": "pkg:nuget/Microsoft.Data.Sqlite@10.0.0",
-      "scope": "excluded",
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "23f6b34395a3c282ef4a54f20f276484044f4a360937c8e45d18d1e43f7639ec932db4eb4352bddeb81fe9753e1d8587640ea5048f5250e7e5ebd3aa1076f8a3"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "MIT"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://github.com/dotnet/dotnet"
-        }
-      ],
-      "properties": [
-        {
-          "name": "spock:ecosystem",
-          "value": "nuget"
-        },
-        {
-          "name": "spock:environment",
-          "value": "desenvolvimento"
-        },
-        {
-          "name": "spock:distribution",
-          "value": "não distribuído"
-        },
-        {
-          "name": "spock:dependency",
-          "value": "direta"
-        },
-        {
-          "name": "spock:license-file-check",
-          "value": "SÓ EXPRESSÃO"
-        },
-        {
-          "name": "spock:risk",
-          "value": "BAIXO"
-        },
-        {
-          "name": "spock:obligations",
-          "value": "Nenhuma para o produto (não distribuído)."
-        },
-        {
-          "name": "spock:evidence",
-          "value": "runtime/tests/Mariliz.Application.Tests/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlite/10.0.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "nuget-Microsoft.Data.Sqlite-10.0.16",
       "name": "Microsoft.Data.Sqlite",
       "version": "10.0.16",
@@ -62983,65 +62924,6 @@
         {
           "name": "spock:evidence",
           "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlite/10.0.16"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "nuget-Microsoft.Data.Sqlite.Core-10.0.0",
-      "name": "Microsoft.Data.Sqlite.Core",
-      "version": "10.0.0",
-      "purl": "pkg:nuget/Microsoft.Data.Sqlite.Core@10.0.0",
-      "scope": "excluded",
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "c0f286fd89bab52302a34e943995f355f7851b36b09ce66b4db6bf4773df2be46136e3442d9f48ee7167b385864edbf690a96b966984ae027e9204d71da35d1e"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "MIT"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://github.com/dotnet/dotnet"
-        }
-      ],
-      "properties": [
-        {
-          "name": "spock:ecosystem",
-          "value": "nuget"
-        },
-        {
-          "name": "spock:environment",
-          "value": "desenvolvimento"
-        },
-        {
-          "name": "spock:distribution",
-          "value": "não distribuído"
-        },
-        {
-          "name": "spock:dependency",
-          "value": "transitiva"
-        },
-        {
-          "name": "spock:license-file-check",
-          "value": "SÓ EXPRESSÃO"
-        },
-        {
-          "name": "spock:risk",
-          "value": "BAIXO"
-        },
-        {
-          "name": "spock:obligations",
-          "value": "Nenhuma para o produto (não distribuído)."
-        },
-        {
-          "name": "spock:evidence",
-          "value": "runtime/tests/Mariliz.Application.Tests/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlite.core/10.0.0"
         }
       ]
     },
@@ -64845,65 +64727,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-MySqlConnector-2.4.0",
-      "name": "MySqlConnector",
-      "version": "2.4.0",
-      "purl": "pkg:nuget/MySqlConnector@2.4.0",
-      "scope": "excluded",
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "efc33e8153a36dd6440c8c9742a700ec46250864b7b696d410b1ef9faeb7f00db0d2990f23adb98b19f3b1ae6cb5a01ddcdf7fc4598f26d90a0d8c2c5e9162ff"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "MIT"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://github.com/mysql-net/MySqlConnector.git"
-        }
-      ],
-      "properties": [
-        {
-          "name": "spock:ecosystem",
-          "value": "nuget"
-        },
-        {
-          "name": "spock:environment",
-          "value": "desenvolvimento"
-        },
-        {
-          "name": "spock:distribution",
-          "value": "não distribuído"
-        },
-        {
-          "name": "spock:dependency",
-          "value": "transitiva"
-        },
-        {
-          "name": "spock:license-file-check",
-          "value": "SÓ EXPRESSÃO"
-        },
-        {
-          "name": "spock:risk",
-          "value": "BAIXO"
-        },
-        {
-          "name": "spock:obligations",
-          "value": "Nenhuma para o produto (não distribuído)."
-        },
-        {
-          "name": "spock:evidence",
-          "value": "runtime/tests/Mariliz.Application.Tests/obj/project.assets.json | ~/.nuget/packages/mysqlconnector/2.4.0"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "nuget-MySqlConnector-2.6.2",
       "name": "MySqlConnector",
       "version": "2.6.2",
@@ -65144,65 +64967,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-SQLitePCLRaw.bundle-e-sqlite3-2.1.11",
-      "name": "SQLitePCLRaw.bundle_e_sqlite3",
-      "version": "2.1.11",
-      "purl": "pkg:nuget/SQLitePCLRaw.bundle_e_sqlite3@2.1.11",
-      "scope": "excluded",
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "0c2e2703bc969dfe1465d8090c5fbd32eb38fdc6f463749f822de00e702828d008070ce4b243406cd6f2bbebb86ad4f4aee56564d25fc199b0884c04e68cfd2d"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "Apache-2.0"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://github.com/ericsink/SQLitePCL.raw"
-        }
-      ],
-      "properties": [
-        {
-          "name": "spock:ecosystem",
-          "value": "nuget"
-        },
-        {
-          "name": "spock:environment",
-          "value": "desenvolvimento"
-        },
-        {
-          "name": "spock:distribution",
-          "value": "não distribuído"
-        },
-        {
-          "name": "spock:dependency",
-          "value": "transitiva"
-        },
-        {
-          "name": "spock:license-file-check",
-          "value": "SÓ EXPRESSÃO"
-        },
-        {
-          "name": "spock:risk",
-          "value": "BAIXO"
-        },
-        {
-          "name": "spock:obligations",
-          "value": "Nenhuma para o produto (não distribuído)."
-        },
-        {
-          "name": "spock:evidence",
-          "value": "runtime/tests/Mariliz.Application.Tests/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.bundle_e_sqlite3/2.1.11"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "nuget-SQLitePCLRaw.bundle-e-sqlite3-2.1.14",
       "name": "SQLitePCLRaw.bundle_e_sqlite3",
       "version": "2.1.14",
@@ -65257,65 +65021,6 @@
         {
           "name": "spock:evidence",
           "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.bundle_e_sqlite3/2.1.14"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "nuget-SQLitePCLRaw.core-2.1.11",
-      "name": "SQLitePCLRaw.core",
-      "version": "2.1.11",
-      "purl": "pkg:nuget/SQLitePCLRaw.core@2.1.11",
-      "scope": "excluded",
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "3cad062c591f859ccb41e4773c97fbd459a1b47a31f94def718e99b6cc28323ade7e407d93a12b349127c17a9ce4a8170d28e281ed975eb7b3a92dfd824a5028"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "Apache-2.0"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://github.com/ericsink/SQLitePCL.raw"
-        }
-      ],
-      "properties": [
-        {
-          "name": "spock:ecosystem",
-          "value": "nuget"
-        },
-        {
-          "name": "spock:environment",
-          "value": "desenvolvimento"
-        },
-        {
-          "name": "spock:distribution",
-          "value": "não distribuído"
-        },
-        {
-          "name": "spock:dependency",
-          "value": "transitiva"
-        },
-        {
-          "name": "spock:license-file-check",
-          "value": "SÓ EXPRESSÃO"
-        },
-        {
-          "name": "spock:risk",
-          "value": "BAIXO"
-        },
-        {
-          "name": "spock:obligations",
-          "value": "Nenhuma para o produto (não distribuído)."
-        },
-        {
-          "name": "spock:evidence",
-          "value": "runtime/tests/Mariliz.Application.Tests/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.core/2.1.11"
         }
       ]
     },
@@ -65380,65 +65085,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-SQLitePCLRaw.lib.e-sqlite3-2.1.11",
-      "name": "SQLitePCLRaw.lib.e_sqlite3",
-      "version": "2.1.11",
-      "purl": "pkg:nuget/SQLitePCLRaw.lib.e_sqlite3@2.1.11",
-      "scope": "excluded",
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "12fdb2b5a5e23a5599e1bdd1ebb19906c7a64c836c94b0f50c226bdb189a7299f8b5b6a9bb44387471334af652327556784e6794e6d4dd564dda9f35ab75ce61"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "Apache-2.0"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://github.com/ericsink/SQLitePCL.raw"
-        }
-      ],
-      "properties": [
-        {
-          "name": "spock:ecosystem",
-          "value": "nuget"
-        },
-        {
-          "name": "spock:environment",
-          "value": "desenvolvimento"
-        },
-        {
-          "name": "spock:distribution",
-          "value": "não distribuído"
-        },
-        {
-          "name": "spock:dependency",
-          "value": "transitiva"
-        },
-        {
-          "name": "spock:license-file-check",
-          "value": "SÓ EXPRESSÃO"
-        },
-        {
-          "name": "spock:risk",
-          "value": "BAIXO"
-        },
-        {
-          "name": "spock:obligations",
-          "value": "Nenhuma para o produto (não distribuído)."
-        },
-        {
-          "name": "spock:evidence",
-          "value": "runtime/tests/Mariliz.Application.Tests/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.lib.e_sqlite3/2.1.11"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "nuget-SQLitePCLRaw.lib.e-sqlite3-2.1.14",
       "name": "SQLitePCLRaw.lib.e_sqlite3",
       "version": "2.1.14",
@@ -65493,65 +65139,6 @@
         {
           "name": "spock:evidence",
           "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.lib.e_sqlite3/2.1.14"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "nuget-SQLitePCLRaw.provider.e-sqlite3-2.1.11",
-      "name": "SQLitePCLRaw.provider.e_sqlite3",
-      "version": "2.1.11",
-      "purl": "pkg:nuget/SQLitePCLRaw.provider.e_sqlite3@2.1.11",
-      "scope": "excluded",
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "63fd19911fabd028370d016e0a5d51067bffb66c69219454dc752f7a53f0e8c55a287c18611f1836f82cd2fb8db9708cbe5c89f8587cf14d43e2d6a1d6db7aab"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "Apache-2.0"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://github.com/ericsink/SQLitePCL.raw"
-        }
-      ],
-      "properties": [
-        {
-          "name": "spock:ecosystem",
-          "value": "nuget"
-        },
-        {
-          "name": "spock:environment",
-          "value": "desenvolvimento"
-        },
-        {
-          "name": "spock:distribution",
-          "value": "não distribuído"
-        },
-        {
-          "name": "spock:dependency",
-          "value": "transitiva"
-        },
-        {
-          "name": "spock:license-file-check",
-          "value": "SÓ EXPRESSÃO"
-        },
-        {
-          "name": "spock:risk",
-          "value": "BAIXO"
-        },
-        {
-          "name": "spock:obligations",
-          "value": "Nenhuma para o produto (não distribuído)."
-        },
-        {
-          "name": "spock:evidence",
-          "value": "runtime/tests/Mariliz.Application.Tests/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.provider.e_sqlite3/2.1.11"
         }
       ]
     },
@@ -69922,7 +69509,6 @@
         "nuget-Google.Apis.Storage.v1-1.78.0.4299",
         "nuget-JsonSchema.Net-9.5.0",
         "nuget-Microsoft.Data.SqlClient-6.1.8",
-        "nuget-Microsoft.Data.Sqlite-10.0.0",
         "nuget-Microsoft.Data.Sqlite-10.0.16",
         "nuget-Microsoft.Identity.Client.Broker-4.84.2",
         "nuget-Microsoft.Identity.Client.NativeInterop-0.20.6",
@@ -77097,25 +76683,11 @@
       "dependsOn": []
     },
     {
-      "ref": "nuget-Microsoft.Data.Sqlite-10.0.0",
-      "dependsOn": [
-        "nuget-Microsoft.Data.Sqlite.Core-10.0.0",
-        "nuget-SQLitePCLRaw.bundle-e-sqlite3-2.1.11",
-        "nuget-SQLitePCLRaw.core-2.1.11"
-      ]
-    },
-    {
       "ref": "nuget-Microsoft.Data.Sqlite-10.0.16",
       "dependsOn": [
         "nuget-Microsoft.Data.Sqlite.Core-10.0.16",
         "nuget-SQLitePCLRaw.bundle-e-sqlite3-2.1.14",
         "nuget-SQLitePCLRaw.core-2.1.14"
-      ]
-    },
-    {
-      "ref": "nuget-Microsoft.Data.Sqlite.Core-10.0.0",
-      "dependsOn": [
-        "nuget-SQLitePCLRaw.core-2.1.11"
       ]
     },
     {
@@ -77296,13 +76868,6 @@
       ]
     },
     {
-      "ref": "nuget-MySqlConnector-2.4.0",
-      "dependsOn": [
-        "nuget-Microsoft.Extensions.DependencyInjection.Abstractions-10.0.14",
-        "nuget-Microsoft.Extensions.Logging.Abstractions-10.0.14"
-      ]
-    },
-    {
       "ref": "nuget-MySqlConnector-2.6.2",
       "dependsOn": [
         "nuget-Microsoft.Extensions.DependencyInjection.Abstractions-10.0.14",
@@ -77324,13 +76889,6 @@
       "dependsOn": []
     },
     {
-      "ref": "nuget-SQLitePCLRaw.bundle-e-sqlite3-2.1.11",
-      "dependsOn": [
-        "nuget-SQLitePCLRaw.lib.e-sqlite3-2.1.11",
-        "nuget-SQLitePCLRaw.provider.e-sqlite3-2.1.11"
-      ]
-    },
-    {
       "ref": "nuget-SQLitePCLRaw.bundle-e-sqlite3-2.1.14",
       "dependsOn": [
         "nuget-SQLitePCLRaw.lib.e-sqlite3-2.1.14",
@@ -77338,26 +76896,12 @@
       ]
     },
     {
-      "ref": "nuget-SQLitePCLRaw.core-2.1.11",
-      "dependsOn": []
-    },
-    {
       "ref": "nuget-SQLitePCLRaw.core-2.1.14",
-      "dependsOn": []
-    },
-    {
-      "ref": "nuget-SQLitePCLRaw.lib.e-sqlite3-2.1.11",
       "dependsOn": []
     },
     {
       "ref": "nuget-SQLitePCLRaw.lib.e-sqlite3-2.1.14",
       "dependsOn": []
-    },
-    {
-      "ref": "nuget-SQLitePCLRaw.provider.e-sqlite3-2.1.11",
-      "dependsOn": [
-        "nuget-SQLitePCLRaw.core-2.1.11"
-      ]
     },
     {
       "ref": "nuget-SQLitePCLRaw.provider.e-sqlite3-2.1.14",
