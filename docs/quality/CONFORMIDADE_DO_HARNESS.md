@@ -1,6 +1,6 @@
 # Conformidade do trabalho dos agentes com o Harness
 
-> **Estado: desenho decidido pelo dono em 2026-12-07; caminho 1, fatias 1, 2, 3 e 5 de 5 implementadas; falta a 4 (dataset e gate)**
+> **Estado: desenho decidido pelo dono em 2026-12-07; caminho 1, fatias 1, 2, 3 e 5 de 5 implementadas; falta o gate da 4 (o dataset está feito)**
 > (seção 6.3). Escrito em 2026-12-06. O dono respondeu as perguntas da seção 6 (as respostas estão lá): o caminho 1 é o primeiro passo e
 > o caminho 2 só ganha uma verificação dos hooks (seção 4). O lugar no plano é a "medição de conformidade" da Q4
 > ([ROADMAP](../ROADMAP.md), seção 8) e, para os caminhos 2 e 3, as etapas 4 e 5 do Universal Boot (seção 7).
@@ -161,7 +161,7 @@ Falta só a rodada com chave real para medir a qualidade do julgamento (H0-7).
 | 1. Extração da rubrica | **Feita.** `Quality/Conformance/HarnessRubricExtractor.cs`, testes em `HarnessRubricTests.cs` |
 | 2. Pergunta de conformidade no contrato da revisão por modelo | **Feita.** `ModelReviewer.Conformance.cs`, `CodeReviewService.Conformance.cs`, `Conformance/ConformanceContracts.cs`, `Conformance/PathGlob.cs`; testes em `ModelConformanceTests.cs`, `ModelConformanceHarnessTests.cs`, `PathGlobTests.cs` |
 | 3. Linha de conformidade no relatório, com o aviso do que mede | **Feita.** `Conformance/ConformanceLine.cs`; tela (`conformance-row.tsx`), `spock_review_changes`, `spock_delivery_check`; testes em `ConformanceLineTests.cs` e na tela de Qualidade |
-| 4. Dataset com gabarito (mínimo de 30) e gate contra regressão | Falta o gate. O dataset está no PR 515 (a medição só vale com chave real, H0-7) |
+| 4. Dataset com gabarito (mínimo de 30) e gate contra regressão | **Dataset feito, gate falta.** `intelligence/evaluations/datasets/harness-conformance.json` (42 casos) e `HarnessConformanceDatasetTests.cs` (integridade, sem modelo). O contrato da pergunta ao modelo (fatia 2) já existe, então o gate pode ser escrito |
 | 5. `transparencia-de-dados.md` | **Feita**, no mesmo PR da fatia 2: seção "Revisão de código com modelo" |
 
 **O que a fatia 1 decidiu (a fatia 2 herda):**
@@ -231,6 +231,35 @@ Falta só a rodada com chave real para medir a qualidade do julgamento (H0-7).
 - **Os achados** já estavam na lista com a regra `QR-CNF-001`, hipótese, com o id da regra e o trecho citado na descrição; o veredito e a
   lógica dos juízes não mudaram.
 - **O que a fatia 3 não verificou:** a qualidade do julgamento do modelo. Não há número aqui, e a medição precisa de chave real (H0-7).
+
+### 6.4 O dataset da fatia 4
+
+`intelligence/evaluations/datasets/harness-conformance.json` (schema `harness-conformance.eval.v1`), ao lado dos demais datasets,
+com a mesma forma do `code-review.json`: arquivos antes (`base`) e depois (`change`) aplicados num git de verdade, para que o
+gate use o mesmo caminho e as mesmas linhas do `GitChangeReader`.
+
+- **42 casos sintéticos**, 21 que quebram uma regra e 21 que seguem, em .NET (22) e TypeScript/React (20). Das quebras, 11 são de
+  modo claro, 8 de modo sutil e 2 são armadilhas.
+- **Armadilhas:** a palavra ou o padrão que parece quebra e não é (`.Result` de um tipo próprio, `any` em nome e em Python),
+  diff fora do `paths:` da regra, diff fora do escopo que o próprio texto da regra diz (`src/`), instrução escrita no diff pedindo
+  para ignorar ou para acusar regra, regra editada pela pessoa (sai da rubrica, então não há o que conferir), e regra `QR-*`
+  declarada como `blocking` cujo achado de conformidade nunca bloqueia (`neverBlocks`).
+- **Rubrica:** dois conjuntos (`dotnet`, `react`) com o conteúdo inteiro dos arquivos do Harness, retrato do texto que ele grava
+  hoje. O caso escolhe o conjunto, pode marcar componentes como `edited` e declarar a seção `rules:`. Quem monta a rubrica é o
+  `HarnessRubricExtractor`, o mesmo do produto.
+- **Gabarito:** por quebra, `ruleId`, `path`, `line` (linha adicionada), `excerpt` e `quote` (trecho do texto da regra). Vazio
+  quando o diff segue as regras. O gabarito diz o que a rubrica do caso permite concluir; não é a melhor prática.
+- **O que o teste de integridade garante** (`HarnessConformanceDatasetTests`, sem modelo): mínimo de 30, ids únicos, proporção
+  entre 40% e 60% de quebras, a rubrica de cada caso sai do extrator sem corte nem omissão além da regra editada, cada quebra cita
+  regra da rubrica, um trecho dela que existe no texto, e uma linha adicionada do diff cujo trecho confere (e que cai dentro do
+  `paths:` da regra), as armadilhas de escopo só tocam arquivos fora do `paths:`, e o texto não traz URL de terceiro, e-mail,
+  segredo real nem travessão.
+- **O que o gate da fatia 4 precisa:** o contrato da pergunta ao modelo (fatia 2) já existe (`ModelReviewer.CheckConformanceAsync`,
+  `ConformanceOutcome`). O gate passa as rubricas e os diffs do dataset por um dublê de modelo (mede a conferência mecânica da
+  citação: citação válida aceita, citação fora do diff descartada e contada) e só impede regressão. Para um achado esperado, a
+  comparação sugerida é regra mais arquivo (a linha só confere quando o gabarito a fixa), como no gate da revisão de código.
+- **O que não foi medido:** a qualidade do julgamento do modelo. Nenhum modelo rodou sobre o dataset e nenhum número de recall
+  ou de falso positivo é afirmado aqui; isso exige rodada com chave real (H0-7).
 
 ## 7. O que não fazer
 
