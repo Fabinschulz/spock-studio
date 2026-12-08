@@ -104,7 +104,7 @@
         "object",
         "null"
       ],
-      "description": "A conformidade da alteração com as regras e skills do Harness: só a revisão por modelo a confere, e esta ferramenta nunca usa modelo.",
+      "description": "A conformidade da alteração com as regras e skills do Harness: só a conferência de conformidade, que a pessoa pede à parte na tela, a confere, e esta ferramenta nunca usa modelo.",
       "required": [
         "state",
         "summary",

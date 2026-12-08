@@ -218,14 +218,14 @@ limite de gasto, ou uma pessoa na frente da tela:
   que a pessoa não modificou (pelo estado `intact` que o Harness já conhece) mais as regras `QR-*` de `rules:` que o motor prova
   por padrão. Determinística, sem modelo, nada enviado; o que ficou fora volta como omissão com o motivo.
 - **Feito (fatias 2 e 5 de 5):** a pergunta de conformidade na revisão por modelo (`ModelReviewer.CheckConformanceAsync`, mesmo
-  propósito `judge`, uma chamada a mais, só com `UseModel`). Vão ao modelo só as regras cujo `paths:` casa com o diff, com
+  propósito `judge`, uma chamada a mais; opção própria `checkConformance`, desligada por padrão e independente de `useModel`, desde o ajuste da seção 6.6 do desenho). Vão ao modelo só as regras cujo `paths:` casa com o diff, com
   redação de segredo; o achado cita regra, trecho da regra, arquivo, linha e trecho do diff, e o que não confere é descartado e
   contado. Regra nova `QR-CNF-001`, que nunca bloqueia (o `blocking` do projeto é recusado). O resultado fica em
   `ReviewRecord.Conformance`. A revisão simples (Boot e MCP) segue sem modelo e sem enviar nada. `transparencia-de-dados.md`
   descreve o que passa a sair. Detalhe e contrato na seção 6.3 do desenho.
 - **Feito (fatia 3 de 5):** a linha de conformidade no relatório, junto aos juízes, com o aviso do que mede (`ConformanceLine`): na
   tela de Qualidade, em `spock_delivery_check` e em `spock_review_changes`. Diz se rodou, não rodou (falha do modelo, rubrica vazia,
-  regras que não se aplicam) ou não foi verificada (sem revisão por modelo), os números (regras usadas, achados aceitos e descartados,
+  regras que não se aplicam) ou não foi verificada (a conferência não foi pedida), os números (regras usadas, achados aceitos e descartados,
   regras fora da rubrica porque a pessoa as editou), e nunca soa como aprovação nem bloqueia. Sem tela nova.
 - **Feito (fatia 4 de 5):** `intelligence/evaluations/datasets/harness-conformance.json` com 42 casos sintéticos (21
   quebram, 21 seguem; .NET e TypeScript/React; claros, sutis e armadilhas), `HarnessConformanceDatasetTests` (integridade, sem

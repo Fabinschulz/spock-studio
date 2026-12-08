@@ -2,7 +2,7 @@ namespace Mariliz.Application.Quality.Conformance;
 
 public static class ConformanceStates
 {
-    /// <summary>Não houve revisão por modelo (ou o modelo nem estava disponível): nada foi conferido.</summary>
+    /// <summary>A pessoa não pediu a conferência de conformidade: nada foi conferido.</summary>
     public const string NotChecked = "not_checked";
     public const string Ran = "ran";
     /// <summary>A pergunta foi feita e o modelo falhou, ou foi pulada por falta de regra aplicável: em nenhum dos dois é aprovação.</summary>
@@ -26,16 +26,12 @@ public sealed record ConformanceLine(string State, string Headline, IReadOnlyLis
     /// <summary>A linha numa frase só, para onde não há lista: o texto da ferramenta MCP.</summary>
     public string ToSentence() => $"{Headline} {string.Join(' ', Details)}";
 
-    public static ConformanceLine Of(ReviewRecord review) => review.Conformance is { } report ? Of(report) : NotChecked(review);
+    public static ConformanceLine Of(ReviewRecord review) => review.Conformance is { } report ? Of(report) : NotChecked();
 
-    private static ConformanceLine NotChecked(ReviewRecord review)
-    {
-        var unavailable = review.ModelRuns?.Any(run => run.Purpose == "review") == true;
-        var reason = unavailable
-            ? "A revisão por modelo foi pedida, mas o modelo de IA não estava disponível, e só ela confere se a alteração seguiu as regras e skills do Harness."
-            : "A revisão não usou modelo de IA, e só a revisão por modelo confere se a alteração seguiu as regras e skills do Harness.";
-        return new ConformanceLine(ConformanceStates.NotChecked, "Conformidade com o Harness: não verificada.", [reason], MeasuresNotice);
-    }
+    private static ConformanceLine NotChecked() =>
+        new(ConformanceStates.NotChecked, "Conformidade com o Harness: não verificada.",
+            ["A conferência de conformidade não foi pedida nesta revisão: é uma opção própria, que envia o texto das regras ao provedor de IA, e só ela confere se a alteração seguiu as regras e skills do Harness."],
+            MeasuresNotice);
 
     private static ConformanceLine Of(ConformanceReport report)
     {
@@ -80,6 +76,8 @@ public sealed record ConformanceLine(string State, string Headline, IReadOnlyLis
 
     private static string SkippedReason(string? code) => code switch
     {
+        ConformanceFailureCodes.ModelNotConfigured =>
+            "A conferência foi pedida, mas nenhum provedor de IA está configurado, então a pergunta não foi feita.",
         ConformanceFailureCodes.RubricEmpty =>
             "Não há regra ou skill do Harness intacta neste projeto nem regra QR-* declarada em rules:, então não havia contra o que conferir.",
         ConformanceFailureCodes.RubricNotApplicable =>

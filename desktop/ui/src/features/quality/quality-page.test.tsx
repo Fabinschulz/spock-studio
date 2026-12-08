@@ -138,13 +138,13 @@ describe('Revisão de código', () => {
     const notice =
       'A conformidade mede a aderência da alteração às regras e skills do Harness gravadas neste projeto. Nunca bloqueia o veredito.';
 
-    it('sem revisão por modelo diz que não foi verificada, em vez de calar', async () => {
+    it('sem a conferência pedida diz que não foi verificada, em vez de calar', async () => {
       const judges = await open(reviewFixture);
 
       const row = judges.getByLabelText('Conformidade com o Harness');
       expect(row).toHaveTextContent('Não verificada');
       expect(row).toHaveTextContent('Conformidade com o Harness: não verificada.');
-      expect(row).toHaveTextContent(/não usou modelo de IA/);
+      expect(row).toHaveTextContent(/não foi pedida nesta revisão/);
       expect(row).toHaveTextContent(/Não mede a qualidade das regras/);
       expect(row).toHaveTextContent(/nunca bloqueia o veredito/);
     });
@@ -328,6 +328,27 @@ describe('Revisão de código', () => {
       requirements: 'Aplicar o desconto',
       gates: ['test:.:npm'],
       gatesApproved: true
+    });
+  });
+
+  it('a conferência com as regras do Harness é uma opção própria, desligada, e vai sem a revisão por modelo', async () => {
+    const engine = fakeEngine();
+    renderPage(engine.client);
+    const start = await screen.findByRole('button', { name: 'Revisar alterações locais' });
+    const option = await screen.findByRole('checkbox', { name: /Conferir se a alteração seguiu as regras do Harness/ });
+
+    expect(option).not.toBeChecked();
+    expect(screen.getByText(/Uma chamada a mais ao provedor de IA/)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /Incluir a revisão por modelo de IA/ })).not.toBeChecked();
+
+    await userEvent.click(option);
+    await userEvent.click(start);
+
+    expect(await screen.findByRole('region', { name: 'Problemas confirmados' })).toBeInTheDocument();
+    expect(engine.calls.find((call) => call.method === 'quality.review.start')?.params).toEqual({
+      projectId: loja.projectId,
+      mode: 'working_tree',
+      checkConformance: true
     });
   });
 
@@ -515,7 +536,9 @@ describe('Revisão de código', () => {
     const model = await screen.findByRole('checkbox', { name: /Incluir a revisão por modelo de IA/ });
 
     expect(model).toBeDisabled();
-    expect(screen.getByText(/Configure um provedor de IA em Configurações/)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /Conferir se a alteração seguiu as regras do Harness/ })).toBeDisabled();
+    // Uma explicação para cada opção que depende do provedor.
+    expect(screen.getAllByText(/Configure um provedor de IA em Configurações/)).toHaveLength(2);
   });
 
   it('descartar um achado exige a justificativa e a decisão aparece ao lado do achado, que continua lá', async () => {

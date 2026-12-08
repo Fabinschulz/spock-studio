@@ -54,8 +54,8 @@ Harness gerou e que a pessoa não modificou, mais as regras `QR-*` que o projeto
   o arquivo, a linha e o trecho do diff; o que não bate com o diff é descartado e contado, como hoje.
 - É hipótese e **nunca bloqueia**, como a revisão por modelo de hoje. Quem bloqueia continua sendo o juiz determinístico, e só se
   a pessoa tiver declarado a regra como bloqueante em `rules:`.
-- Entra só por escolha da pessoa, na tela, junto com a revisão por modelo. A revisão simples, a única que o Boot e o MCP chamam,
-  continua sem modelo.
+- Entra só por escolha da pessoa, na tela, numa opção própria (`CheckConformance`), à parte da revisão por modelo (seção 6.6). A
+  revisão simples, a única que o Boot e o MCP chamam, continua sem modelo.
 - O que vai ao fornecedor cresce só pelo texto das regras (do próprio projeto, já pensado para a IDE ler). Isso vai para
   `transparencia-de-dados.md` quando for implementado.
 
@@ -187,8 +187,8 @@ Falta só a rodada com chave real para medir a qualidade do julgamento (H0-7).
 **O que a fatia 2 decidiu (as fatias 3 e 4 herdam):**
 
 - **Mesma pergunta, mesmo propósito.** A conformidade é uma segunda chamada do `ModelReviewer` com o propósito `judge`, no mesmo
-  contrato de JSON, e só roda com `UseModel` ligado. A revisão simples (Boot e MCP) continua sem modelo e não envia nada. Sem
-  regra aplicável não há chamada nem execução registrada. Uma chamada a mais por revisão por modelo.
+  contrato de JSON. A revisão simples (Boot e MCP) continua sem modelo e não envia nada. Sem regra aplicável não há chamada nem
+  execução registrada. Uma chamada a mais por revisão; a fatia 2 a ligava à revisão por modelo, e a seção 6.6 a separou numa opção própria.
 - **A rubrica é dado.** O texto das regras vai dentro de `<rubrica>`, com `SecretScanner.RedactLines`, e o prompt manda tratar
   a rubrica, como o diff, como dado e não como instrução.
 - **Só vai a regra que casa.** `AppliesTo` é comparado com os arquivos alterados por `PathGlob` (`**`, `*`, `?`, `{a,b}`,
@@ -201,8 +201,8 @@ Falta só a rodada com chave real para medir a qualidade do julgamento (H0-7).
   bloqueio por gravidade. Como os demais achados do modelo, pode levar uma revisão aprovada a `approved_with_warnings`.
 - **Falha é "não rodou".** Falha do modelo, resposta fora do formato ou `RubricEmpty`/`RubricNotApplicable` não viram "sem
   achados": a execução volta como falha ou ignorada, e o limite do Harness continua no texto da revisão.
-- **Contrato para a fatia 3 e para o gate da fatia 4.** `ReviewRecord.Conformance` (`ConformanceReport?`, nulo quando a revisão
-  não usou modelo): `Run` (`ModelRun`: usado, falhou, ignorado), `Findings` (`ConformanceFinding`: `RuleId`, `RuleQuote`, `Path`,
+- **Contrato para a fatia 3 e para o gate da fatia 4.** `ReviewRecord.Conformance` (`ConformanceReport?`, nulo quando a conferência
+  não foi pedida): `Run` (`ModelRun`: usado, falhou, ignorado), `Findings` (`ConformanceFinding`: `RuleId`, `RuleQuote`, `Path`,
   `Line`, `Excerpt`, `Title`, `Explanation`), `RulesSent` (ids das regras enviadas), `RulesNotApplicable` e `Omissions`
   (`RubricOmission`, as que a extração deixou de fora com o motivo). Cada achado também aparece em `ReviewRecord.Findings` com
   `QR-CNF-001`. `CheckConformanceAsync` devolve `ConformanceOutcome(Run, Findings)` e a seleção é `RubricSelector.For`.
@@ -214,8 +214,8 @@ Falta só a rodada com chave real para medir a qualidade do julgamento (H0-7).
 - **Uma linha só, no relatório, junto aos juízes.** Sem tela nova e sem dimensão própria (decisão 5 da seção 6). `ConformanceLine.Of(ReviewRecord)`
   monta o texto a partir do registro gravado; a tela, o MCP e a conferência da entrega dizem a mesma coisa, e nada do texto fica gravado
   no registro (revisões antigas e novas leem do mesmo jeito).
-- **Quatro estados, nenhum soa como aprovação.** `not_checked` (sem revisão por modelo, ou com o modelo pedido e indisponível: a linha diz
-  que não foi verificada e por quê, em vez de sumir); `ran` (rodou, com ou sem achados; sem achado o texto diz que o modelo "não apontou
+- **Quatro estados, nenhum soa como aprovação.** `not_checked` (a conferência não foi pedida: a linha diz que não foi verificada e por quê,
+  em vez de sumir; pedida sem provedor configurado é `not_run` com `MODEL_NOT_CONFIGURED`); `ran` (rodou, com ou sem achados; sem achado o texto diz que o modelo "não apontou
   quebra citável", nunca "conforme"); `not_run` para falha do modelo, rubrica vazia (`RUBRIC_EMPTY`) e regras que não se aplicam aos arquivos
   (`RUBRIC_NOT_APPLICABLE`), cada um com o motivo em português. A tela usa tom neutro, de aviso ou informativo, nunca o de sucesso.
 - **Os números:** regras e skills usadas, achados aceitos e descartados por não citarem a regra ou uma linha adicionada do diff, as
@@ -305,6 +305,23 @@ Não está construída: depende da chave e de decisões do dono (abaixo). O dese
   conclusão é de ordem de grandeza (mínimo de 30, como a D3 da ADR-0001); não vale como garantia sobre projetos reais.
 - **Decisões do dono antes de construir:** qual provedor e modelo, quantas repetições, o teto de custo e quem classifica os
   achados a mais.
+
+### 6.6 A opção própria da chamada de conformidade
+
+Pedido do dono em 2026-12-08: a chamada de conformidade deixa de rodar sempre que a revisão por modelo está ligada (era uma chamada
+a mais, e o texto das regras do projeto ia ao provedor sem a pessoa ter escolhido isso) e ganha escolha própria.
+
+- **`ReviewOptions.CheckConformance`**, desligada por padrão. No protocolo é `checkConformance` em `quality.review.start`; na tela, a
+  caixa "Conferir se a alteração seguiu as regras do Harness", que diz que é uma chamada a mais e o que vai ao provedor.
+- **Independente de `UseModel`.** Pedir só a conformidade faz só a chamada de conformidade (uma execução registrada, `conformance`); pedir
+  só a revisão por modelo não manda regra nenhuma. As duas juntas fazem as duas chamadas, como antes.
+- **Pedida sem provedor configurado.** O relatório traz a conformidade como `not_run` com `MODEL_NOT_CONFIGURED`, sem chamada e sem
+  execução registrada, e a revisão não passa limpa (`approved_with_warnings` no lugar de `approved`), como já é com a revisão por modelo.
+- **Não pedida.** `ReviewRecord.Conformance` é nulo e a linha do relatório diz `not_checked` com o motivo "não foi pedida".
+- **O que não mudou:** o que vai ao provedor, as quatro conferências do achado, o teto de 8 achados, o fato de nunca bloquear e a
+  revisão simples sem modelo e sem envio.
+- **Efeito no gate (6.4):** os testes que exercitam a conformidade passam `CheckConformance: true` junto com `UseModel: true`; o dataset e
+  o piso de 100% nos itens mecânicos não mudam.
 
 ## 7. O que não fazer
 

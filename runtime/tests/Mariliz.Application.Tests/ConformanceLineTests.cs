@@ -33,25 +33,35 @@ public sealed class ConformanceLineTests
     }
 
     [Fact]
-    public void Sem_revisao_por_modelo_diz_que_nao_foi_verificada_em_vez_de_omitir()
+    public void Sem_a_conformidade_pedida_diz_que_nao_foi_verificada_em_vez_de_omitir()
     {
         var line = ConformanceLine.Of(Record(null));
 
         Assert.Equal(ConformanceStates.NotChecked, line.State);
         Assert.Contains("não verificada", line.Headline);
-        Assert.Contains("não usou modelo de IA", string.Join(' ', line.Details));
+        Assert.Contains("não foi pedida nesta revisão", string.Join(' ', line.Details));
         AssertNeverApproval(line);
     }
 
     [Fact]
-    public void Modelo_pedido_e_indisponivel_nao_diz_que_a_revisao_nao_usou_modelo()
+    public void Revisao_por_modelo_sem_a_conformidade_pedida_continua_nao_verificada()
     {
-        var unavailable = new ModelRun("review", ModelRunStates.Skipped, null, null, null, 0, 0, 0, 0, "MODEL_NOT_CONFIGURED");
+        var review = new ModelRun("review", ModelRunStates.Used, "modelo", null, null, 10, 5, 0, 0, null);
 
-        var line = ConformanceLine.Of(Record(null, [unavailable]));
+        var line = ConformanceLine.Of(Record(null, [review]));
 
         Assert.Equal(ConformanceStates.NotChecked, line.State);
-        Assert.Contains("não estava disponível", string.Join(' ', line.Details));
+        Assert.Contains("não foi pedida nesta revisão", string.Join(' ', line.Details));
+    }
+
+    [Fact]
+    public void Pedida_sem_provedor_configurado_e_nao_rodou_e_diz_o_motivo()
+    {
+        var line = ConformanceLine.Of(Record(Report(Run(ModelRunStates.Skipped, failure: ConformanceFailureCodes.ModelNotConfigured))));
+
+        Assert.Equal(ConformanceStates.NotRun, line.State);
+        Assert.Contains("nenhum provedor de IA está configurado", string.Join(' ', line.Details));
+        AssertNeverApproval(line);
     }
 
     [Fact]

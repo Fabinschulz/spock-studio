@@ -30,6 +30,8 @@ export interface ReviewRequest {
   gatesApproved: boolean;
   /** Envia a lista de pacotes e versões que a alteração acrescentou ou mudou a uma base pública de vulnerabilidades. */
   scanDependencies: boolean;
+  /** Envia o texto das regras e skills do Harness que valem para a alteração ao provedor de IA, uma chamada a mais, à parte da revisão por modelo. */
+  checkConformance: boolean;
   item: ReviewItemRef | null;
 }
 
@@ -39,6 +41,7 @@ export const SIMPLE_REVIEW: ReviewRequest = {
   gates: [],
   gatesApproved: false,
   scanDependencies: false,
+  checkConformance: false,
   item: null
 };
 
@@ -68,6 +71,7 @@ function options(request: ReviewRequest) {
     ...(request.requirements.trim() ? { requirements: request.requirements.trim() } : {}),
     ...(request.gates.length > 0 ? { gates: request.gates, gatesApproved: request.gatesApproved } : {}),
     ...(request.scanDependencies ? { scanDependencies: true } : {}),
+    ...(request.checkConformance ? { checkConformance: true } : {}),
     ...(request.item ? { item: request.item } : {})
   };
 }
