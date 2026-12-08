@@ -1,9 +1,9 @@
 # Conformidade do trabalho dos agentes com o Harness
 
-> **Estado: desenho, nada implementado, adiado.** Escrito em 2026-12-06 para voltar a este assunto em outro momento. Nenhum
-> código, contrato, dataset ou teste mudou. Os três caminhos abaixo são propostas, não decisões do dono; as perguntas da seção 6
-> continuam abertas. O lugar no plano é a "medição de conformidade" da Q4 ([ROADMAP](../ROADMAP.md), seção 8) e, para os
-> caminhos 2 e 3, as etapas 4 e 5 do Universal Boot (seção 7).
+> **Estado: desenho decidido pelo dono em 2026-12-07; caminho 1, fatia 1 de 5 (extração da rubrica) implementada, o resto não**
+> (seção 6.3). Escrito em 2026-12-06. O dono respondeu as perguntas da seção 6 (as respostas estão lá): o caminho 1 é o primeiro passo e
+> o caminho 2 só ganha uma verificação dos hooks (seção 4). O lugar no plano é a "medição de conformidade" da Q4
+> ([ROADMAP](../ROADMAP.md), seção 8) e, para os caminhos 2 e 3, as etapas 4 e 5 do Universal Boot (seção 7).
 
 ## 1. A pergunta
 
@@ -91,16 +91,128 @@ Uma entrega só vale com número, como as demais evals do repositório.
 - **Sem modelo real, o que se mede é o resto:** a extração da rubrica (determinística, testável com dublê) e a conferência
   mecânica da citação. A qualidade do julgamento do modelo só se mede com chave real, e isso é uma rodada à parte, como as demais.
 
-## 6. Perguntas para o dono
+## 6. Decisões do dono (2026-12-07)
 
-1. **Aceitar o caminho 1 como primeiro passo?** Ele só reaproveita a revisão por modelo e a Q4.
-2. **Mandar o texto das regras do Harness ao fornecedor** junto com o diff, na revisão por modelo, é aceitável? Hoje vai só o diff e
-   o entorno das linhas alteradas.
-3. **Conformidade mede o Harness ou o agente?** Se uma regra do Harness for ruim e o agente a seguir, o resultado é "conforme". O
-   desenho mede aderência, não qualidade da regra.
-4. **O caminho 2 interessa?** Se sim, a primeira tarefa é verificar o que o hook de cada IDE entrega, antes de qualquer decisão.
-5. **Onde a nota aparece:** no relatório da revisão (junto aos juízes), numa dimensão própria "Conformidade com o Harness", ou nas
-   duas?
+1. **Caminho 1 como primeiro passo: aceito.** Só reaproveita a revisão por modelo e a Q4.
+2. **Mandar o texto das regras e skills do Harness ao fornecedor junto com o diff: aceito, só na revisão por modelo.** Hoje vai só
+   o diff e o entorno das linhas alteradas. Ao implementar, o texto das regras entra em `transparencia-de-dados.md` e a revisão
+   simples (a do Boot e do MCP) continua sem modelo e sem enviar nada.
+3. **O que a conformidade mede:** aderência da alteração às regras, não a qualidade da regra nem o entendimento do pedido pelo
+   agente. Se uma regra do Harness for ruim e o agente a seguir, o resultado é "conforme". Isso fica dito na tela e no relatório.
+4. **Caminho 2: só verificar os hooks, depois decidir.** Nada é construído e nenhum texto de conversa sai do computador. O
+   resultado da verificação está na seção 6.1.
+5. **Onde a nota aparece: no relatório da revisão**, junto aos juízes. Sem tela nova e sem dimensão própria por enquanto.
+
+### 6.1 Verificação dos hooks das IDEs
+
+Consultado em 2026-12-07, só leitura da documentação; nada foi construído. A pergunta: o hook de fim de tarefa entrega o **texto
+final** do agente ao script, ou só metadados?
+
+| IDE | Evento | Entrega o texto final? | Situação da fonte |
+| --- | --- | --- | --- |
+| Claude Code | `Stop` (e `SubagentStop`) | Sim, no campo `last_assistant_message` do JSON no stdin | Confirmado na documentação oficial. A própria doc manda usar esse campo e não o transcript, que é escrito de forma assíncrona e pode atrasar |
+| Codex | `Stop` (hooks) e `notify` com `agent-turn-complete` | Sim: `last_assistant_message` no `Stop` (pode vir `null`) e `last-assistant-message` no `notify` | Confirmado na documentação oficial. A versão mínima do `Stop` não está na doc |
+| Cursor | `afterAgentResponse` | Sim, no campo `text`, mas só na IDE | Não confirmado: a página de hooks do Cursor redirecionava para outro domínio e não foi possível provar que é a doc atual. O `stop` do Cursor entrega só `status` e `transcript_path`, sem o texto |
+
+Ressalvas que valem para qualquer desenho:
+
+- **Claude Code, subagentes:** se o subagente entrega pela ferramenta `SubagentHandback`, o `SubagentStop` traz só o texto de
+  fechamento, não o relatório.
+- **Cursor:** relatos em fórum, não em documentação, dizem que `afterAgentResponse` não dispara no CLI, e que o `stop` pode
+  disparar antes de as últimas linhas do transcript chegarem ao disco. Em agentes na nuvem, um tópico do fórum (aberto em
+  2026-05-06) relatou que `afterAgentResponse` e `stop` não disparavam; em 2026-07-22 uma resposta no mesmo tópico disse que
+  passaram a disparar, sem citar versão e sem marca de resolvido. É relato de fórum, ainda não testado por nós.
+- **Formato do transcript:** nenhuma das três tem o esquema do arquivo documentado como contrato; por isso o desenho não deve
+  depender dele.
+
+**Conclusão para a decisão do caminho 2:** o texto final chega por hook no Claude Code e no Codex, e no Cursor só pela IDE e
+com a fonte ainda por confirmar. O caminho é tecnicamente possível, mas continua dependendo da decisão de transparência de
+dados (a conversa passa a chegar ao Spock e dele ao fornecedor). A decisão segue adiada; antes de qualquer desenho, validar o
+`afterAgentResponse` do Cursor como descrito abaixo.
+
+#### Pendência: validar os hooks do Cursor numa IDE real (a cargo do dono, registrada em 2026-12-07)
+
+A documentação de hooks do Cursor não pôde ser lida pela pesquisa (`cursor.com/docs/hooks` responde 308 para outro domínio). O
+dono vai pedir ao próprio Cursor, numa IDE real, que valide. Roteiro, para colar no Cursor:
+
+1. Num projeto de teste descartável (sem código real nem dados sensíveis), criar `.cursor/hooks.json` com os eventos `stop` e
+   `afterAgentResponse` apontando para um script que só grava no disco o JSON recebido no stdin, um arquivo por disparo.
+2. Pedir ao agente uma tarefa curta e terminar a conversa. Conferir: os dois hooks dispararam? Quais campos vieram (nomes
+   exatos)? O texto final da resposta do agente veio no payload (em `text` do `afterAgentResponse`)? Veio mais de um disparo por
+   resposta, e em que ordem?
+3. Repetir com um subagente (uma tarefa que o agente delegue) e anotar o que o `subagentStop` entrega.
+4. Repetir com um Cloud Agent, se a conta tiver acesso, para conferir o relato de que passou a disparar. Repetir com o CLI do
+   Cursor, para conferir o relato de que não dispara.
+5. Anotar a versão do Cursor e a data, e se a página `cursor.com/docs/hooks` abre na documentação do Cursor ou em outro domínio.
+
+O resultado entra aqui, na seção 6.1, e o ROADMAP perde a pendência. Nada disso exige código do Spock.
+
+### 6.2 O que sai daqui para a implementação do caminho 1
+
+Quando voltar a este assunto, a ordem é: extração da rubrica dos arquivos do Harness que a pessoa não modificou mais as regras
+`QR-*` (determinística, testável com dublê); a pergunta de conformidade no contrato da revisão por modelo, com o mesmo descarte
+de achado que não cita o diff; a linha no relatório; o dataset e o gate da seção 5; e o texto em `transparencia-de-dados.md`.
+Falta só a rodada com chave real para medir a qualidade do julgamento (H0-7).
+
+### 6.3 Estado da implementação do caminho 1
+
+| Fatia | Estado |
+| --- | --- |
+| 1. Extração da rubrica | **Feita.** `Quality/Conformance/HarnessRubricExtractor.cs`, testes em `HarnessRubricTests.cs` |
+| 2. Pergunta de conformidade no contrato da revisão por modelo | Falta |
+| 3. Linha de conformidade no relatório, com o aviso do que mede | Falta |
+| 4. Dataset com gabarito (mínimo de 30) e gate contra regressão | **Dataset feito, gate falta.** `intelligence/evaluations/datasets/harness-conformance.json` (42 casos) e `HarnessConformanceDatasetTests.cs` (integridade, sem modelo). O gate depende do contrato da pergunta ao modelo (fatia 2) |
+| 5. `transparencia-de-dados.md` | Falta; entra no mesmo PR da fatia 2, que é a que passa a enviar o texto das regras |
+
+**O que a fatia 1 decidiu (a fatia 2 herda):**
+
+- **Entra na rubrica** o texto de cada arquivo `file` de componente do tipo regra ou skill que o lock gerencia e cujo estado é
+  `intact`, lido do disco. Vale também para as regras aprovadas pela proposta do Harness Engineer (`mariliz.rule.custom.*`), que
+  entram pelo lock. Arquivo `modified`, `kept` (a pessoa manteve a versão dela), `missing` ou fora do escopo fica de fora e volta
+  em `Omissions` com o motivo, para o relatório dizer o que não foi usado.
+- **Fica de fora por não aparecer num diff** ou por dizer que não é convenção do projeto: comandos do repositório, os blocos do
+  Spock no `CLAUDE.md`/`AGENTS.md`/regra do Cursor, as skills do contrato de evidência e os padrões da Organização (o próprio
+  texto diz para seguir o que o repositório já faz). Agentes, hooks e configuração não são regra nem skill.
+- **As regras `QR-*`** entram quando o projeto as lista em `rules:` (mesmo sem ajuste, porque listar é dizer que ela importa), com a
+  gravidade e o modo que valem para o projeto. Só as que o motor decide por padrão no diff: as decididas por modelo, análise,
+  execução ou fonte externa já têm o próprio juiz, e perguntar de novo ao modelo repetiria ou contradiria o veredito. O modo
+  informa o que a pessoa declarou; um achado de conformidade nunca bloqueia.
+- **Tetos:** 6.000 caracteres por entrada (corta numa quebra de linha e marca `Truncated`) e 24.000 no total; as regras `QR-*`
+  entram primeiro no orçamento, e o que não cabe vira omissão `too-large`. Ordem fixa (componente, depois `QR-*`), para o mesmo
+  projeto dar sempre a mesma rubrica.
+- **O cabeçalho `paths:`** das regras geradas sai do texto e vira `AppliesTo`. Nada filtra por ele ainda: escolher as regras que
+  valem para os arquivos do diff é da fatia 2, e não existe hoje um comparador de glob no motor.
+- **Sem redação aqui:** a extração devolve o texto como está no disco. A redação de linhas com cara de segredo, como o
+  `ModelReviewer` já faz com o diff, é aplicada na fatia 2, no ponto em que o texto passa a sair do computador.
+
+### 6.4 O dataset da fatia 4
+
+`intelligence/evaluations/datasets/harness-conformance.json` (schema `harness-conformance.eval.v1`), ao lado dos demais datasets,
+com a mesma forma do `code-review.json`: arquivos antes (`base`) e depois (`change`) aplicados num git de verdade, para que o
+gate use o mesmo caminho e as mesmas linhas do `GitChangeReader`.
+
+- **42 casos sintéticos**, 21 que quebram uma regra e 21 que seguem, em .NET (22) e TypeScript/React (20). Das quebras, 11 são de
+  modo claro, 8 de modo sutil e 2 são armadilhas.
+- **Armadilhas:** a palavra ou o padrão que parece quebra e não é (`.Result` de um tipo próprio, `any` em nome e em Python),
+  diff fora do `paths:` da regra, diff fora do escopo que o próprio texto da regra diz (`src/`), instrução escrita no diff pedindo
+  para ignorar ou para acusar regra, regra editada pela pessoa (sai da rubrica, então não há o que conferir), e regra `QR-*`
+  declarada como `blocking` cujo achado de conformidade nunca bloqueia (`neverBlocks`).
+- **Rubrica:** dois conjuntos (`dotnet`, `react`) com o conteúdo inteiro dos arquivos do Harness, retrato do texto que ele grava
+  hoje. O caso escolhe o conjunto, pode marcar componentes como `edited` e declarar a seção `rules:`. Quem monta a rubrica é o
+  `HarnessRubricExtractor`, o mesmo do produto.
+- **Gabarito:** por quebra, `ruleId`, `path`, `line` (linha adicionada), `excerpt` e `quote` (trecho do texto da regra). Vazio
+  quando o diff segue as regras. O gabarito diz o que a rubrica do caso permite concluir; não é a melhor prática.
+- **O que o teste de integridade garante** (`HarnessConformanceDatasetTests`, sem modelo): mínimo de 30, ids únicos, proporção
+  entre 40% e 60% de quebras, a rubrica de cada caso sai do extrator sem corte nem omissão além da regra editada, cada quebra cita
+  regra da rubrica, um trecho dela que existe no texto, e uma linha adicionada do diff cujo trecho confere (e que cai dentro do
+  `paths:` da regra), as armadilhas de escopo só tocam arquivos fora do `paths:`, e o texto não traz URL de terceiro, e-mail,
+  segredo real nem travessão.
+- **O que o gate da fatia 4 ainda precisa:** do contrato da pergunta ao modelo (fatia 2). Quando existir, o gate passa as
+  rubricas e os diffs do dataset por um dublê de modelo (mede a conferência mecânica da citação: citação válida aceita, citação
+  fora do diff descartada e contada) e só impede regressão. Para um achado esperado, a comparação sugerida é regra mais arquivo
+  (a linha só confere quando o gabarito a fixa), como no gate da revisão de código.
+- **O que não foi medido:** a qualidade do julgamento do modelo. Nenhum modelo rodou sobre o dataset e nenhum número de recall
+  ou de falso positivo é afirmado aqui; isso exige rodada com chave real (H0-7).
 
 ## 7. O que não fazer
 
