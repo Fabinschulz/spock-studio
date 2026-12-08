@@ -93,6 +93,7 @@ var knowledgeRefreshStore = new FileKnowledgeRefreshStore(engine.DataRoot);
 // A mesma lista de fontes do fluxo (WorkflowContextBuilder): quem sincroniza apaga do índice o que não veio na lista.
 // As execuções e revisões do Spock entram como documentos ancorados nos arquivos do diff (PB-4).
 var reviewStore = new FileReviewStore(engine.DataRoot);
+var hostResolver = new SystemHostResolver();
 var workMemory = new SpockWorkMemory(engine.Workspace, engine.Store, reviewStore);
 var releaseDocuments = new ReleaseDocuments(engine.Runner);
 var knowledgeRefresh = new KnowledgeRefreshService(engine.Workspace, new KnowledgeFeed(engine.Files, integrations.ExternalKnowledge, decisionMemory, approvedKnowledge, sharedKnowledgeMemory, workMemory, releaseDocuments),
@@ -219,6 +220,10 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
         new QualityGateRunner(engine.Runner, new QualityGateCatalog(new LocalProjectFilesFactory())), new DependencyScanner(osv),
         new ReviewRepeatProposer(reviewStore, knowledgeStore, knowledgeRegistry), new ProjectStructureMap(aiRuntime, engine.DataRoot)),
     qualityDecisions: new ReviewDecisionService(engine.Workspace, reviewStore, engine.Clock, integrations.Audit),
+    qualityAssessment: new Mariliz.Application.Quality.Assessment.QualityAssessmentService(engine.Workspace, new GitRepositoryReader(engine.Runner),
+        new FileAssessmentStore(engine.DataRoot), new Mariliz.Application.Quality.Assessment.EnvironmentPolicy(hostResolver),
+        new Mariliz.Application.Quality.Assessment.EnvironmentChecker(new Mariliz.Application.Network.NetworkScopeGuard(hostResolver), new HttpEnvironmentProbe(), engine.Clock),
+        new Mariliz.Application.Quality.Assessment.AssessmentSecrets(engine.Clock), engine.Clock, integrations.Audit),
     databases: new DatabaseConnectionService(engine.Workspace, engine.Files, new Mariliz.Infrastructure.Databases.FileDatabaseConnectionStore(engine.DataRoot),
         LocalIntegrationHub.SecretVault(engine.DataRoot), engine.Clock, runner: engine.Runner, sqlReader: new Mariliz.Infrastructure.Databases.DatabaseSqlReader()),
     ideDiagnostics: new IdeDiagnosticsService(engine.Workspace, integrations.AuditReader, engine.Clock, harnessStatus.Inspect,

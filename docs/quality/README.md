@@ -4,6 +4,7 @@
 > [ROADMAP](../ROADMAP.md), seção 8 (Q0 a Q7), sem backlog paralelo. A decisão de arquitetura está na
 > [ADR-0011](../architecture/adr/0011-engineering-quality-intelligence.md).
 > O desenho (decidido, implementação adiada) de como julgar se o trabalho dos agentes seguiu o Harness está em [CONFORMIDADE_DO_HARNESS.md](CONFORMIDADE_DO_HARNESS.md).
+> A avaliação do sistema em execução, com testes de ponta a ponta (aprovada em 2026-12-08; fundação feita no motor, sem tela), está em [AVALIACAO_DO_SISTEMA.md](AVALIACAO_DO_SISTEMA.md).
 
 ## 1. O que é, e o que não é
 

@@ -55,6 +55,13 @@ public static class AuditActions
     public const string QualityReviewed = "quality.reviewed";
     public const string QualityFindingDecided = "quality.finding_decided";
     public const string QualityDeliveryDecided = "quality.delivery_decided";
+    public const string QualityAssessmentCreated = "quality.assessment_created";
+    public const string QualityAssessmentChecked = "quality.assessment_checked";
+    // O registro diz que houve credencial de teste e quando saiu; o usuário e a senha nunca chegam aqui.
+    public const string QualityAssessmentCredentialsSet = "quality.assessment_credentials_set";
+    public const string QualityAssessmentCredentialsDiscarded = "quality.assessment_credentials_discarded";
+    public const string QualityAssessmentCancelled = "quality.assessment_cancelled";
+    public const string QualityAssessmentRemoved = "quality.assessment_removed";
 
     // A regra "sempre permitir" nunca nasce, vale ou deixa de valer sem um registro aqui. Só o motor grava estas.
     public const string PermissionRuleCreated = "permission_rule.created";
