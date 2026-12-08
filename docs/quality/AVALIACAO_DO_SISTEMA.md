@@ -823,6 +823,49 @@ credenciais, que a execução já tinha soltado.
   caminho para ver a formatação.
 - Exportar para arquivo pela tela e anexar o relatório a um pedido ou a uma entrega ficam para depois.
 
+### 8.10 Fase T7: o que não depende de chave nem de definição nova (2026-12-08)
+
+Três itens da T7 que o motor decide sozinho, sem modelo e sem chave oficial: **testes de API**, **regressão pelo diff** e
+**acessibilidade**. Um por commit, cada um com a sua medição. O que ficou de fora e por quê está no fim desta seção.
+
+#### 8.10.1 Testes de API: o passo `request`
+
+O vocabulário fechado ganhou um passo, `request`: método, caminho a partir da raiz da aplicação, código esperado e, opcionalmente,
+autenticação básica, corpo JSON e a **forma** da resposta (caminho e tipo, nunca valor). Roda no **mesmo executor**, sob a **mesma
+guarda de rede**, e vale como expectativa (afirma algo).
+
+| Peça | Onde | O que faz |
+| --- | --- | --- |
+| Vocabulário e validador | `AssessmentPlan.cs`, `PlanValidator.cs` | `request` exige `path`, `method` e `status`; aceita `auth` (só `basic`), `body` e `shape` (até 20 caminhos, tipos `string`, `number`, `boolean`, `object`, `array`, `null`). O caminho é da raiz e pode ter consulta, sem fragmento nem segredo na consulta. Corpo só em método que escreve, uma linha de JSON, só com as marcas `{{username}}` e `{{password}}`, sem segredo literal e sem o valor de credencial por extenso. **Escrita só se declarada** no cenário (`API_WRITE_NOT_DECLARED`). Cenário que começa por `request` é só de API: misturar com passos de tela é recusado (`SCENARIO_API_MIXED`) |
+| Compatibilidade do hash | `PlanStep` | Os campos novos são omitidos quando nulos: o texto normalizado e o hash de plano já aprovado não mudam (teste que compara com o texto antigo) |
+| Porta e adaptador | `IApiTransport`, `HttpApiTransport` | Um cliente HTTP sem redirecionamento, sem proxy, sem cookies, com a conexão **presa ao endereço que a guarda conferiu** e o TLS nunca desligado. Resposta lida até 1 MiB |
+| Execução | `ApiStepRunner.cs`, `ScenarioExecutor` | Confere a origem e cada salto de redirecionamento na guarda (até 3), recusa escrita não declarada antes de enviar, e nunca segue redirecionamento para outra origem nem de escrita. A credencial é resolvida só no passo que a usa e escapada como JSON na substituição. **Plano só de API não abre o navegador**, nem exige que ele esteja instalado |
+| Juiz e evidência | `ScenarioJudge.cs`, `ApiStepRunner.Judge` | O estado sai por regra: código diferente, forma diferente (caminho ausente ou tipo errado), corpo que não é JSON, tempo esgotado, recusa de conexão e erro de TLS têm código próprio. A evidência (`NN-api.txt`) é um **resumo**: método, caminho, código, tipo de conteúdo, tamanho e, para a forma, só os tipos. **Nunca o corpo da resposta**, nem em passo com credencial |
+| Redação | `ValueRedactor`, `SecretScanner` | A senha, mesmo que a resposta a repita (a aplicação de exemplo tem uma rota que a devolve), não aparece em arquivo, auditoria nem relatório |
+| Relatório, guia e tela | `AssessmentReport`, `AssessmentPlanTools`, `step-form.tsx`, `plan-draft.ts` | O passo sai em frase no relatório e na tela; o guia do agente explica o passo. No formulário só se acrescenta chamada de **leitura** (GET e HEAD) e a autenticação básica: corpo, forma e escrita vêm do plano do agente. O esquema da tela aceita os campos novos, para o plano editado não perdê-los |
+
+**Verificação.**
+
+- Motor (`AssessmentApiTests`, 45 testes): validador (cada recusa e a aceitação do passo), o executor contra um transporte de
+  mentira (código, forma, redirecionamento no mesmo lugar, para fora da origem, para os metadados de nuvem, para a origem listada
+  mas barrada pela guarda, escrita não declarada, não confirmada fora do ambiente local, cenário misturado, falta do cliente de API),
+  uma execução só de API sem navegador, a senha ausente de todo arquivo, auditoria e relatório, e o **transporte de verdade**
+  contra a aplicação de exemplo do repositório num soquete local (GET, Basic, POST com corpo, rota que repete a senha, redirecionamento).
+- Interface: o passo lido em frase, o aviso da credencial no corpo, o plano editado que volta ao motor sem perder corpo e forma, e o
+  formulário que só oferece GET e HEAD.
+
+**Limites, ditos claramente.**
+
+- **Não foi visto ao vivo no aplicativo** com o motor real e uma aplicação de verdade; vale o que a seção 8.7 já diz.
+- Sem encadear: não há como usar o token de uma resposta na chamada seguinte, nem compartilhar sessão ou cookie entre o navegador e a
+  chamada de API. Cada passo de API é independente; autenticação só a básica com a credencial de teste.
+- Redirecionamento não é seguido para outra origem nem em escrita; resposta acima de 1 MiB é cortada.
+- Um `POST` que na prática só lê (consulta GraphQL, por exemplo) também precisa da escrita declarada e confirmada: a guarda não
+  adivinha a intenção.
+- A forma conferida é de **tipos**; valor esperado na resposta (um campo igual a algo) não existe, de propósito, para o valor não
+  entrar na evidência.
+- Sem contrato OpenAPI: o passo não lê o contrato da aplicação nem gera chamadas a partir dele.
+
 ## 9. Decisões do dono
 
 Continuam a numeração da ADR-0011 (QD-1 a QD-3). **Respondidas em 2026-12-08: o dono aprovou a recomendação de todas, de QD-4 a

@@ -33,7 +33,8 @@ public sealed class ScenarioExecutor(
     IAssessmentArtifacts artifacts,
     AssessmentSecrets secrets,
     IClock clock,
-    ExecutionLimits? limits = null)
+    ExecutionLimits? limits = null,
+    ApiStepRunner? api = null)
 {
     private static readonly string[] BlockingTypes = ["document", "fetch", "xhr", "websocket", "eventsource"];
     private const int MaxNotes = 20;
@@ -44,6 +45,9 @@ public sealed class ScenarioExecutor(
     private readonly ExecutionLimits _limits = limits ?? ExecutionLimits.Default;
 
     public BrowserAvailability BrowserAvailability => driver.Availability();
+
+    // Um plano só de API não precisa do navegador: o motor fala com a aplicação por conta própria.
+    public static bool NeedsBrowser(AssessmentPlan plan) => plan.Scenarios.Any(scenario => scenario.Steps.Any(step => step.Kind != StepKinds.Request));
 
     public async Task<ExecutionRecord> RunAsync(ExecutionRequest request, CancellationToken ct)
     {
@@ -79,13 +83,16 @@ public sealed class ScenarioExecutor(
         {
             var launch = await LaunchAsync(assessment, ct);
             if (launch.Denial is { } denial) return Close(ExecutionStates.Failed, denial.Code, denial.Code);
-            try
+            if (NeedsBrowser(plan))
             {
-                session = await driver.OpenAsync(launch.Launch!, ct);
-            }
-            catch (BrowserDriverException failure)
-            {
-                return Close(ExecutionStates.Failed, Closed(failure.Code, ExecutionCodes.BrowserFailed), ExecutionCodes.BrowserUnavailable);
+                try
+                {
+                    session = await driver.OpenAsync(launch.Launch!, ct);
+                }
+                catch (BrowserDriverException failure)
+                {
+                    return Close(ExecutionStates.Failed, Closed(failure.Code, ExecutionCodes.BrowserFailed), ExecutionCodes.BrowserUnavailable);
+                }
             }
 
             using var total = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -188,7 +195,7 @@ public sealed class ScenarioExecutor(
 
     private async Task<ScenarioResult> RunScenarioAsync(
         ExecutionRequest request,
-        IBrowserSession session,
+        IBrowserSession? session,
         PlanScenario scenario,
         Func<string, string> redact,
         CancellationTokenSource total,
@@ -215,27 +222,40 @@ public sealed class ScenarioExecutor(
         IBrowserScenario? browser = null;
         try
         {
-            browser = await session.BeginScenarioAsync(writes, budget.Token);
             for (var index = 0; index < scenario.Steps.Count; index++)
             {
                 var plan = scenario.Steps[index];
                 var timer = Stopwatch.StartNew();
-                var (command, refusal) = Build(plan, assessment, plan.Secret is not null ? secrets.Find(assessment.Id) : null);
-                var outcome = refusal ?? await browser.ExecuteAsync(command!, budget.Token);
-                outcome = Settle(outcome, browser.TakeViolations(), notes, redact);
+                BrowserStepResult outcome;
+                string? apiEvidence = null;
+                if (plan.Kind == StepKinds.Request)
+                {
+                    // A requisição de API é do motor: não abre página nem passa pelo navegador.
+                    (outcome, apiEvidence) = await RequestAsync(assessment, scenario, plan, budget.Token);
+                }
+                else
+                {
+                    browser ??= await session!.BeginScenarioAsync(writes, budget.Token);
+                    var (command, refusal) = Build(plan, assessment, plan.Secret is not null ? secrets.Find(assessment.Id) : null);
+                    outcome = refusal ?? await browser.ExecuteAsync(command!, budget.Token);
+                    outcome = Settle(outcome, browser.TakeViolations(), notes, redact);
+                }
                 steps.Add(new StepResult(index, plan.Kind, outcome.State, CodeOf(outcome.State, outcome.Code), outcome.Detail is { } detail ? Trim(redact(detail)) : null, timer.ElapsedMilliseconds));
 
-                // Só as expectativas deixam evidência. Um passo que usa a credencial nunca deixa: é onde a senha está na tela.
+                // Só as expectativas deixam evidência. Um passo do navegador que usa a credencial nunca deixa: é onde a senha está na
+                // tela. A evidência de uma requisição de API é o resumo dela (status, tipo e forma), sem o corpo da resposta.
                 var observable = StepKinds.IsExpectation(plan.Kind) && (outcome.State == StepStates.Done || outcome.State == StepStates.Unmet);
-                if (observable
-                    && await CaptureAsync(assessment, browser, scenario, index, plan.Kind, redact, evidenceBytes + evidence.Sum(item => (long)item.Bytes), budget.Token) is { } captured)
-                    evidence.Add(captured);
+                var used = evidenceBytes + evidence.Sum(item => (long)item.Bytes);
+                EvidenceRef? captured = !observable ? null
+                    : apiEvidence is not null ? WriteApiEvidence(assessment, scenario, index, apiEvidence, redact, used)
+                    : browser is not null ? await CaptureAsync(assessment, browser, scenario, index, plan.Kind, redact, used, budget.Token) : null;
+                if (captured is not null) evidence.Add(captured);
 
                 if (outcome.State != StepStates.Done) break;
             }
 
             // Uma escrita que a página dispara logo depois do último passo ainda reprova o cenário.
-            if (steps.Count == scenario.Steps.Count && steps.All(step => step.State == StepStates.Done))
+            if (browser is not null && steps.Count == scenario.Steps.Count && steps.All(step => step.State == StepStates.Done))
             {
                 var late = Settle(new BrowserStepResult(StepStates.Done), browser.TakeViolations(), notes, redact);
                 if (late.State != StepStates.Done)
@@ -259,6 +279,34 @@ public sealed class ScenarioExecutor(
 
         for (var index = steps.Count; index < scenario.Steps.Count; index++) steps.Add(Skipped(index, scenario.Steps[index]));
         return ScenarioJudge.Judge(scenario, steps, evidence, notes, interruption, item => artifacts.VerifyEvidence(assessment.ProjectId, assessment.Id, item));
+    }
+
+    // O corpo e a autenticação trazem a credencial só por marcador: o valor sai da memória aqui, no instante do passo.
+    private async Task<(BrowserStepResult Outcome, string? Evidence)> RequestAsync(AssessmentRecord assessment, PlanScenario scenario, PlanStep step, CancellationToken ct)
+    {
+        if (api is null)
+            return (new BrowserStepResult(StepStates.Blocked, ExecutionCodes.ApiUnavailable, ScenarioJudge.Reason(ExecutionCodes.ApiUnavailable)), null);
+        var usesSecret = step.Auth == ApiPlan.BasicAuth || (step.Body is not null && ApiPlan.Placeholders.Any(marker => step.Body.Contains(marker, StringComparison.Ordinal)));
+        var credentials = usesSecret ? secrets.Find(assessment.Id) : null;
+        if (usesSecret && credentials is null)
+            return (new BrowserStepResult(StepStates.Blocked, ExecutionCodes.CredentialsMissing, ScenarioJudge.Reason(ExecutionCodes.CredentialsMissing)), null);
+
+        var body = step.Body;
+        if (body is not null && credentials is not null)
+            body = body.Replace(ApiPlan.Placeholders[0], System.Text.Json.JsonEncodedText.Encode(credentials.Username).ToString(), StringComparison.Ordinal)
+                .Replace(ApiPlan.Placeholders[1], System.Text.Json.JsonEncodedText.Encode(credentials.Password).ToString(), StringComparison.Ordinal);
+        var call = new ApiCall(assessment.Environment.Scope(), new Uri(assessment.Environment.BaseUrl), step, scenario.Writes ?? [], _limits.Step) { Body = body, Credentials = credentials };
+        var outcome = await api.RunAsync(call, ct);
+        return (outcome.Result, outcome.Evidence);
+    }
+
+    private EvidenceRef? WriteApiEvidence(AssessmentRecord assessment, PlanScenario scenario, int index, string text, Func<string, string> redact, long used)
+    {
+        var at = clock.UtcNow;
+        var body = $"# cenário {scenario.Id}, passo {index + 1} ({StepKinds.Request}), {at:O}\n{redact(text)}";
+        if (used + Encoding.UTF8.GetByteCount(body) > _limits.MaxEvidenceBytes) return null;
+        var stored = artifacts.WriteEvidence(assessment.ProjectId, assessment.Id, scenario.Id, $"{index + 1:00}-api.txt", body);
+        return new EvidenceRef($"{scenario.Id}-{index + 1:00}", "api", stored.File, stored.Sha256, stored.Bytes, index, at);
     }
 
     private static StepResult Skipped(int index, PlanStep step) => new(index, step.Kind, StepStates.Skipped, null, null, 0);

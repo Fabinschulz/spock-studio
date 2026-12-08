@@ -187,7 +187,8 @@ var assessmentService = new Mariliz.Application.Quality.Assessment.QualityAssess
     new Mariliz.Application.Quality.Assessment.EnvironmentChecker(new Mariliz.Application.Network.NetworkScopeGuard(hostResolver), new HttpEnvironmentProbe(), engine.Clock),
     assessmentSecrets, engine.Clock, integrations.Audit);
 var assessmentExecutor = new Mariliz.Application.Quality.Assessment.ScenarioExecutor(BrowserDriverFactory.Create(),
-    new Mariliz.Application.Network.NetworkScopeGuard(hostResolver), assessmentStore, assessmentSecrets, engine.Clock);
+    new Mariliz.Application.Network.NetworkScopeGuard(hostResolver), assessmentStore, assessmentSecrets, engine.Clock,
+    api: new Mariliz.Application.Quality.Assessment.ApiStepRunner(new Mariliz.Application.Network.NetworkScopeGuard(hostResolver), new HttpApiTransport()));
 var assessmentExecution = new Mariliz.Application.Quality.Assessment.AssessmentExecutionService(assessmentService, assessmentStore, assessmentExecutor,
     engine.Tracker, engine.Store, assessmentSecrets, engine.Clock, integrations.Audit);
 var assessmentSurface = new Mariliz.Application.Quality.Assessment.AssessmentSurfaceService(assessmentService, engine.Workspace, engine.Files, aiRuntime,

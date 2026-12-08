@@ -135,6 +135,10 @@ public static class AssessmentReportRenderer
             StepKinds.WaitUrl => $"esperar o endereço {Inline(step.Path ?? "")}",
             StepKinds.WaitResponse => $"esperar a resposta {Inline(step.Method ?? "GET")} {Inline(step.Path ?? "")}" + (step.Status is { } status ? $" com {status}" : ""),
             StepKinds.ConsoleClean => "esperar o console sem erro",
+            StepKinds.Request => $"chamar a API {Inline(step.Method ?? "GET")} {Inline(step.Path ?? "")}, esperando {step.Status}"
+                + (step.Auth is not null ? ", com a credencial de teste na autenticação" : "")
+                + (step.Body is not null && ApiPlan.Placeholders.Any(marker => step.Body.Contains(marker, StringComparison.Ordinal)) ? ", com a credencial de teste no corpo" : "")
+                + (step.Shape is { Count: > 0 } shape ? $", conferindo a forma de {shape.Count} caminho(s) do corpo" : ""),
             _ => step.Kind
         };
         return description;

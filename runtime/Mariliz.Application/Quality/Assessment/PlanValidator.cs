@@ -34,6 +34,8 @@ public static partial class PlanValidator
     public const int MaxPath = 500;
     public const int MaxLocatorValue = 200;
     public const int MaxProblems = 50;
+    public const int MaxBody = 2000;
+    public const int MaxShape = 20;
 
     private static readonly string[] WriteMethods = ["POST", "PUT", "PATCH", "DELETE"];
     private static readonly string[] ResponseMethods = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"];
@@ -51,7 +53,8 @@ public static partial class PlanValidator
         [StepKinds.WaitText] = (["text"], []),
         [StepKinds.WaitUrl] = (["path"], []),
         [StepKinds.WaitResponse] = (["path", "status"], ["method"]),
-        [StepKinds.ConsoleClean] = ([], [])
+        [StepKinds.ConsoleClean] = ([], []),
+        [StepKinds.Request] = (["path", "method", "status"], ["auth", "body", "shape"])
     };
 
     public static PlanCheck Check(AssessmentPlan? plan, ValueRedactor? secrets = null)
@@ -100,9 +103,12 @@ public static partial class PlanValidator
             if (!steps.Any(step => step is not null && StepKinds.IsExpectation(step.Kind ?? "")))
                 Add(PlanProblems.NoExpectation, at, "O cenário não afirma nada: acrescente ao menos uma expectativa (wait_visible, wait_text, wait_url, wait_response ou console_clean). Abrir a página não prova que ela funciona.");
 
-            // Sem abrir a aplicação, uma expectativa descreveria uma página em branco.
-            if (steps.Count > 0 && steps[0]?.Kind != StepKinds.Open)
-                Add(PlanProblems.OpenFirst, at, "O primeiro passo do cenário é open: toda expectativa precisa ser sobre a aplicação aberta.");
+            // Sem abrir a aplicação, uma expectativa descreveria uma página em branco. Um cenário de API não abre página nenhuma.
+            var first = steps.Count > 0 ? steps[0]?.Kind : null;
+            if (steps.Count > 0 && first is not (StepKinds.Open or StepKinds.Request))
+                Add(PlanProblems.OpenFirst, at, "O primeiro passo do cenário é open (ou request, num cenário só de API): toda expectativa precisa ser sobre a aplicação aberta.");
+            if (first == StepKinds.Request && steps.Any(step => step is not null && step.Kind != StepKinds.Request))
+                Add(PlanProblems.ApiMixed, at, "Um cenário que começa com request é só de API: nenhuma página é aberta para os outros passos. Comece com open para misturar.");
 
             var normalizedSteps = new List<PlanStep>();
             for (var stepIndex = 0; stepIndex < steps.Count && stepIndex < MaxSteps; stepIndex++)
@@ -125,6 +131,16 @@ public static partial class PlanValidator
                     Add(PlanProblems.SecretInText, where, SecretMessage);
                 else
                     writes.Add(new DeclaredWrite(method, write.Path));
+            }
+
+            // Uma requisição de escrita da API vale como qualquer outra escrita: precisa estar declarada, com método e caminho exatos.
+            for (var stepIndex = 0; stepIndex < normalizedSteps.Count; stepIndex++)
+            {
+                var requested = normalizedSteps[stepIndex];
+                if (requested.Kind != StepKinds.Request || requested.Method is null || !WriteMethods.Contains(requested.Method) || requested.Path is null) continue;
+                var bare = requested.Path.Split('?')[0];
+                if (!writes.Any(write => write.Method == requested.Method && write.Path == bare))
+                    Add(PlanProblems.ApiWriteNotDeclared, $"{at}.steps[{stepIndex}]", $"A requisição {requested.Method} {bare} altera dados e o cenário não a declarou em writes, com método e caminho exatos.");
             }
             scenarios.Add(new PlanScenario(scenario.Id ?? "", scenario.Title ?? "", normalizedSteps, writes));
         }
@@ -151,7 +167,10 @@ public static partial class PlanValidator
             ["secret"] = step.Secret is not null,
             ["path"] = step.Path is not null,
             ["method"] = step.Method is not null,
-            ["status"] = step.Status is not null
+            ["status"] = step.Status is not null,
+            ["auth"] = step.Auth is not null,
+            ["body"] = step.Body is not null,
+            ["shape"] = step.Shape is not null
         };
         foreach (var field in allowed.Required.Where(field => !present[field]))
             add(PlanProblems.StepField, at, $"O passo {step.Kind} precisa do campo {field}.");
@@ -177,12 +196,14 @@ public static partial class PlanValidator
         }
         if (step.Path is not null)
         {
-            var ok = step.Kind == StepKinds.Open ? RootedPath(step.Path) : ExactPath(step.Path);
+            var ok = step.Kind is StepKinds.Open or StepKinds.Request ? RootedPath(step.Path) : ExactPath(step.Path);
             if (!ok)
-                add(PlanProblems.PathInvalid, at, step.Kind == StepKinds.Open
+                add(PlanProblems.PathInvalid, at, step.Kind is StepKinds.Open or StepKinds.Request
                     ? "O caminho começa com uma barra e fica na própria origem da aplicação (nada de // ou endereço completo)."
                     : "O caminho começa com uma barra e não tem consulta nem fragmento.");
             else if (Leaks(secrets, step.Path)) add(PlanProblems.SecretInText, at, SecretMessage);
+            else if (step.Kind == StepKinds.Request && QuerySecret().IsMatch(step.Path))
+                add(PlanProblems.SecretInText, at, "A consulta parece levar um segredo. A credencial de teste vai por auth (basic) ou pelos marcadores do corpo, nunca no endereço.");
         }
         if (step.Status is { } status && status is < 100 or > 599)
             add(PlanProblems.StatusInvalid, at, "O código de resposta fica entre 100 e 599.");
@@ -192,8 +213,89 @@ public static partial class PlanValidator
             method ??= "GET";
             if (!ResponseMethods.Contains(method)) add(PlanProblems.MethodInvalid, at, "O método é GET, HEAD, POST, PUT, PATCH ou DELETE.");
         }
+        else if (step.Kind == StepKinds.Request && method is not null && !ResponseMethods.Contains(method))
+            add(PlanProblems.MethodInvalid, at, "O método é GET, HEAD, POST, PUT, PATCH ou DELETE.");
 
-        return step with { Method = step.Kind == StepKinds.WaitResponse ? method : null };
+        if (step.Kind == StepKinds.Request) CheckRequest(step, method, at, secrets, add);
+
+        return step with
+        {
+            Method = step.Kind is StepKinds.WaitResponse or StepKinds.Request ? method : null,
+            Shape = step.Shape is { Count: > 0 } ? step.Shape : null
+        };
+    }
+
+    private static void CheckRequest(PlanStep step, string? method, string at, ValueRedactor? secrets, Action<string, string, string> add)
+    {
+        if (step.Auth is not null && step.Auth != ApiPlan.BasicAuth)
+            add(PlanProblems.ApiAuth, at, $"A autenticação é {ApiPlan.BasicAuth} (usuário e senha de teste) ou fica de fora.");
+
+        var readOnly = method is "GET" or "HEAD";
+        if (step.Body is { } body)
+        {
+            if (readOnly) add(PlanProblems.ApiBody, at, $"Uma requisição {method} não leva corpo.");
+            else CheckBody(body, at, secrets, add);
+        }
+
+        if (step.Shape is not { } shape) return;
+        if (method == "HEAD") add(PlanProblems.ApiShape, at, "Uma resposta a HEAD não tem corpo: não há forma para conferir.");
+        if (shape.Count > MaxShape) add(PlanProblems.ApiShape, at, $"A forma do corpo confere no máximo {MaxShape} caminhos.");
+        foreach (var check in shape.Take(MaxShape))
+        {
+            if (check is null || !ShapePath().IsMatch(check.Path ?? "") || check.Path!.Length > MaxLocatorValue)
+                add(PlanProblems.ApiShape, at, "O caminho da forma usa propriedades separadas por ponto (itens.0.id) ou $ para a raiz do corpo.");
+            else if (!ApiPlan.ShapeTypes.Contains(check.Type ?? ""))
+                add(PlanProblems.ApiShape, at, $"O tipo precisa ser um destes: {string.Join(", ", ApiPlan.ShapeTypes)}.");
+        }
+    }
+
+    private static void CheckBody(string body, string at, ValueRedactor? secrets, Action<string, string, string> add)
+    {
+        if (body.Length > MaxBody || body.Any(char.IsControl))
+        {
+            add(PlanProblems.ApiBody, at, $"O corpo tem de 1 a {MaxBody} caracteres, em uma linha, sem caracteres de controle.");
+            return;
+        }
+        foreach (Match marker in Marker().Matches(body))
+            if (!ApiPlan.Placeholders.Contains(marker.Value))
+                add(PlanProblems.ApiBody, at, $"O marcador {marker.Value} não existe. Os marcadores são {string.Join(" e ", ApiPlan.Placeholders)}.");
+        JsonDocument document;
+        try
+        {
+            document = JsonDocument.Parse(body, new JsonDocumentOptions { MaxDepth = 16 });
+        }
+        catch (JsonException)
+        {
+            add(PlanProblems.ApiBody, at, "O corpo não é um JSON válido. Os marcadores da credencial ficam dentro de aspas.");
+            return;
+        }
+        using (document)
+        {
+            if (Leaks(secrets, body)) add(PlanProblems.SecretInText, at, SecretMessage);
+            else if (HasLiteralSecret(document.RootElement))
+                add(PlanProblems.SecretInText, at, "Um campo do corpo parece pedir um segredo. Use o marcador {{username}} ou {{password}} em vez de escrever o valor no plano.");
+        }
+    }
+
+    // Um campo com nome de segredo e valor literal: o plano escreveria a senha. Só o marcador da credencial é aceito.
+    private static bool HasLiteralSecret(JsonElement element)
+    {
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.Object:
+                foreach (var property in element.EnumerateObject())
+                {
+                    if (SecretField().IsMatch(property.Name) && property.Value.ValueKind == JsonValueKind.String
+                        && property.Value.GetString() is { Length: > 0 } value && !ApiPlan.Placeholders.Contains(value))
+                        return true;
+                    if (HasLiteralSecret(property.Value)) return true;
+                }
+                return false;
+            case JsonValueKind.Array:
+                return element.EnumerateArray().Any(HasLiteralSecret);
+            default:
+                return false;
+        }
     }
 
     private static void CheckLocator(StepLocator locator, string at, ValueRedactor? secrets, Action<string, string, string> add)
@@ -230,6 +332,16 @@ public static partial class PlanValidator
 
     [GeneratedRegex(@"senha|password|passwd|passcode|secret|segredo|token|\bcvv\b|\bpin\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SecretField();
+
+    // Um parâmetro de consulta com nome de segredo e algum valor.
+    [GeneratedRegex(@"[?&][^=&]*(senha|password|passwd|passcode|secret|segredo|token|api[-_]?key)[^=&]*=[^&]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex QuerySecret();
+
+    [GeneratedRegex(@"\{\{[^{}]*\}\}")]
+    private static partial Regex Marker();
+
+    [GeneratedRegex(@"\A(\$|[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*)\z")]
+    private static partial Regex ShapePath();
 }
 
 public static class PlanProblems
@@ -258,4 +370,9 @@ public static class PlanProblems
     public const string StatusInvalid = "STATUS_INVALID";
     public const string MethodInvalid = "METHOD_INVALID";
     public const string WriteInvalid = "WRITE_INVALID";
+    public const string ApiMixed = "SCENARIO_API_MIXED";
+    public const string ApiWriteNotDeclared = "API_WRITE_NOT_DECLARED";
+    public const string ApiBody = "API_BODY_INVALID";
+    public const string ApiShape = "API_SHAPE_INVALID";
+    public const string ApiAuth = "API_AUTH_INVALID";
 }

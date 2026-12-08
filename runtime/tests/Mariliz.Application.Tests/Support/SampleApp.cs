@@ -86,7 +86,9 @@ internal sealed class SampleApp : IDisposable
             }
             var body = Encoding.UTF8.GetString([.. raw.Skip(headEnd + 4)]);
             lock (_seen) _seen.Add($"{first[0]} {first[1]}");
-            var (status, headers, content) = Route(first[0], first[1], body);
+            var authorization = lines.Skip(1).Select(line => line.Split(':', 2)).Where(parts => parts.Length == 2 && parts[0].Equals("Authorization", StringComparison.OrdinalIgnoreCase))
+                .Select(parts => parts[1].Trim()).FirstOrDefault();
+            var (status, headers, content) = Route(first[0], first[1], body, authorization);
             var bytes = Encoding.UTF8.GetBytes(content);
             var response = $"HTTP/1.1 {status}\r\nContent-Length: {bytes.Length}\r\nConnection: close\r\n{headers}\r\n";
             await stream.WriteAsync(Encoding.ASCII.GetBytes(response));
@@ -104,11 +106,12 @@ internal sealed class SampleApp : IDisposable
         return -1;
     }
 
-    private (string Status, string Headers, string Content) Route(string method, string target, string body)
+    private (string Status, string Headers, string Content) Route(string method, string target, string body, string? authorization)
     {
         var path = target.Split('?')[0];
         string Html(string title, string inner) => string.Format(Layout, title, inner);
         const string HtmlType = "Content-Type: text/html; charset=utf-8\r\n";
+        const string JsonType = "Content-Type: application/json\r\n";
         switch ((method, path))
         {
             case ("GET", "/"):
@@ -142,6 +145,30 @@ internal sealed class SampleApp : IDisposable
                 return ("302 Found", $"Location: http://127.0.0.1:{Port}/painel\r\nContent-Type: text/plain\r\n", "");
             case ("POST", "/api/apagar"):
                 return ("200 OK", "Content-Type: text/plain\r\n", "apagado");
+            // A API de exemplo: JSON, autenticação básica, entrada por corpo JSON, redirecionamentos e um servidor que repete a senha.
+            case ("GET", "/api/pedido/1"):
+                return ("200 OK", JsonType, "{\"id\":1,\"nome\":\"Pedido 1\",\"itens\":[{\"sku\":\"A1\"}],\"cancelado\":false,\"obs\":null}");
+            case ("GET", "/api/protegido"):
+                return authorization == "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes($"{Email}:{Password}"))
+                    ? ("200 OK", JsonType, "{\"ok\":true}")
+                    : ("401 Unauthorized", "WWW-Authenticate: Basic realm=\"x\"\r\nContent-Type: text/plain\r\n", "negado");
+            case ("POST", "/api/entrar"):
+                using (var document = System.Text.Json.JsonDocument.Parse(body))
+                {
+                    var root = document.RootElement;
+                    return root.TryGetProperty("email", out var email) && email.GetString() == Email
+                        && root.TryGetProperty("senha", out var senha) && senha.GetString() == Password
+                        ? ("200 OK", JsonType, "{\"token\":\"abc\",\"usuario\":{\"id\":7}}")
+                        : ("401 Unauthorized", JsonType, "{\"erro\":\"credenciais invalidas\"}");
+                }
+            case ("GET", "/api/eco"):
+                return ("200 OK", JsonType, System.Text.Json.JsonSerializer.Serialize(new { eco = Password }));
+            case ("GET", "/api/vai"):
+                return ("302 Found", "Location: /api/pedidos\r\nContent-Type: text/plain\r\n", "");
+            case ("GET", "/api/metadados"):
+                return ("302 Found", "Location: http://169.254.169.254/latest/meta-data/\r\nContent-Type: text/plain\r\n", "");
+            case ("GET", "/api/texto"):
+                return ("200 OK", "Content-Type: text/plain\r\n", "nao e json");
             default:
                 return ("404 Not Found", "Content-Type: text/plain\r\n", "nada aqui");
         }

@@ -169,7 +169,11 @@ export const planStepSchema = z.object({
   secret: z.string().nullable(),
   path: z.string().nullable(),
   method: z.string().nullable(),
-  status: z.number().nullable()
+  status: z.number().nullable(),
+  /** Só no passo `request` (testes de API): o motor omite o que não existe, por isso são opcionais. */
+  auth: z.string().nullish(),
+  body: z.string().nullish(),
+  shape: z.array(z.object({ path: z.string(), type: z.string() })).nullish()
 });
 
 export const planScenarioSchema = z.object({

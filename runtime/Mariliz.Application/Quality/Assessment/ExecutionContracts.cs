@@ -54,6 +54,10 @@ public static class ExecutionCodes
     public const string EngineRestarted = "ENGINE_RESTARTED";
     public const string BrowserUnavailable = "BROWSER_UNAVAILABLE";
     public const string InternalError = "INTERNAL_ERROR";
+    public const string ApiUnreachable = "API_UNREACHABLE";
+    public const string ApiTimeout = "API_TIMEOUT";
+    public const string ApiTls = "API_TLS";
+    public const string ApiUnavailable = "API_UNAVAILABLE";
 }
 
 public static class ExecutionErrors

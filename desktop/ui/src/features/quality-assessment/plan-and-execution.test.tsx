@@ -65,6 +65,34 @@ const withSecret = (): StoredPlan => ({
   }
 });
 
+/** Cenário de API: chamada com a credencial no corpo e forma esperada, mais um passo de espera para poder editar. */
+const withApiStep = (): StoredPlan => ({
+  ...planFixture.plan,
+  plan: {
+    ...planFixture.plan.plan,
+    scenarios: [
+      {
+        ...planFixture.plan.plan.scenarios[0]!,
+        writes: [{ method: 'POST', path: '/api/entrar' }],
+        steps: [
+          {
+            kind: 'request',
+            target: null,
+            text: null,
+            secret: null,
+            path: '/api/entrar',
+            method: 'POST',
+            status: 200,
+            body: '{"usuario":"{{username}}","senha":"{{password}}"}',
+            shape: [{ path: 'token', type: 'string' }]
+          },
+          { kind: 'wait_text', target: null, text: 'ok', secret: null, path: null, method: null, status: null }
+        ]
+      }
+    ]
+  }
+});
+
 /** Um motor de mentira só no transporte: as respostas são as que o motor de verdade devolveu no teste de contrato. */
 function clientFor({ stored = null, proposal = null, submit, runFails, credentials = false }: Fake = {}) {
   const calls: Call[] = [];
@@ -353,6 +381,56 @@ describe('Qualidade · Plano de testes', () => {
       await within(panel).findByText(/usa o usuário ou a senha de teste e elas não foram informadas/)
     ).toBeVisible();
     expect(within(panel).getByText('Digitar a senha de teste em campo com o rótulo "Senha"')).toBeVisible();
+  });
+
+  it('lê o passo de API em frase, avisa da credencial no corpo e não perde corpo nem forma ao salvar', async () => {
+    const user = userEvent.setup();
+    const stored = withApiStep();
+    const { client, calls } = clientFor({ stored });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    const scenario = await within(panel).findByRole('region', { name: 'Cenário Abrir o painel' });
+
+    expect(
+      within(scenario).getByText(
+        'Chamar a API POST /api/entrar esperando 200, com a credencial de teste no corpo, conferindo a forma de 1 caminho(s) da resposta'
+      )
+    ).toBeVisible();
+    expect(
+      await within(panel).findByText(/usa o usuário ou a senha de teste e elas não foram informadas/)
+    ).toBeVisible();
+
+    // Edita outra coisa (remove o passo de espera) para que o plano seja enviado de volta ao motor.
+    await user.click(within(scenario).getByRole('button', { name: 'Remover o passo 2 de Abrir o painel' }));
+    await user.click(within(panel).getByRole('button', { name: 'Salvar plano' }));
+
+    await waitFor(() => expect(methods(calls)).toContain('quality.assessment.plan.set'));
+    const sent = calls.find((call) => call.method === 'quality.assessment.plan.set')?.params as {
+      plan: { scenarios: { steps: { kind: string; body?: string; shape?: unknown; method: string | null }[] }[] };
+    };
+    const request = sent.plan.scenarios[0]?.steps[0];
+    expect(request?.kind).toBe('request');
+    expect(request?.body).toBe('{"usuario":"{{username}}","senha":"{{password}}"}');
+    expect(request?.shape).toEqual([{ path: 'token', type: 'string' }]);
+  });
+
+  it('no formulário, o passo de API só oferece métodos de leitura e a autenticação básica', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ stored: planFixture.plan });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    const scenario = await within(panel).findByRole('region', { name: 'Cenário Abrir o painel' });
+    await user.click(within(scenario).getByRole('button', { name: 'Acrescentar passo em Abrir o painel' }));
+    const form = screen.getByRole('form', { name: 'Novo passo em Abrir o painel' });
+    await user.click(within(form).getByRole('combobox', { name: 'Tipo de passo' }));
+    await user.click(await screen.findByRole('option', { name: 'Chamar a API' }));
+
+    expect(within(form).getByText(/vêm do plano do agente, com a escrita declarada/)).toBeVisible();
+    await user.click(within(form).getByRole('combobox', { name: 'Método' }));
+    expect(screen.getByRole('option', { name: 'GET' })).toBeVisible();
+    expect(screen.queryByRole('option', { name: 'POST' })).not.toBeInTheDocument();
   });
 });
 

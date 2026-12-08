@@ -16,11 +16,12 @@ export const STEP_KIND_LABELS: Record<string, string> = {
   wait_text: 'Esperar um texto',
   wait_url: 'Esperar um endereço',
   wait_response: 'Esperar uma resposta',
-  console_clean: 'Esperar o console sem erros'
+  console_clean: 'Esperar o console sem erros',
+  request: 'Chamar a API'
 };
 
-/** As cinco que afirmam algo sobre a aplicação; o motor recusa um cenário que não tem nenhuma. */
-const EXPECTATIONS = new Set(['wait_visible', 'wait_text', 'wait_url', 'wait_response', 'console_clean']);
+/** As que afirmam algo sobre a aplicação; o motor recusa um cenário que não tem nenhuma. */
+const EXPECTATIONS = new Set(['wait_visible', 'wait_text', 'wait_url', 'wait_response', 'console_clean', 'request']);
 
 export const isExpectation = (kind: string): boolean => EXPECTATIONS.has(kind);
 
@@ -80,9 +81,18 @@ export interface StepFields {
   path: boolean;
   status: boolean;
   method: boolean;
+  auth: boolean;
 }
 
-const NONE: StepFields = { target: false, text: false, secret: false, path: false, status: false, method: false };
+const NONE: StepFields = {
+  target: false,
+  text: false,
+  secret: false,
+  path: false,
+  status: false,
+  method: false,
+  auth: false
+};
 
 export function fieldsOf(kind: string): StepFields {
   switch (kind) {
@@ -102,6 +112,8 @@ export function fieldsOf(kind: string): StepFields {
       return { ...NONE, text: true };
     case 'wait_response':
       return { ...NONE, path: true, status: true, method: true };
+    case 'request':
+      return { ...NONE, path: true, status: true, method: true, auth: true };
     default:
       return NONE;
   }
@@ -141,9 +153,24 @@ export function describeStep(step: PlanStep): string {
       return `Esperar a resposta ${step.status ?? ''} de ${step.method ?? 'GET'} ${step.path ?? ''}`;
     case 'console_clean':
       return 'Esperar o console sem erros';
+    case 'request':
+      return describeRequest(step);
     default:
       return step.kind;
   }
+}
+
+const BODY_MARKERS = ['{{username}}', '{{password}}'];
+
+const usesBodyMarker = (step: PlanStep): boolean => BODY_MARKERS.some((marker) => step.body?.includes(marker));
+
+function describeRequest(step: PlanStep): string {
+  const parts = [`Chamar a API ${step.method ?? 'GET'} ${step.path ?? ''} esperando ${step.status ?? ''}`];
+  if (step.auth) parts.push('com a credencial de teste na autenticação');
+  if (usesBodyMarker(step)) parts.push('com a credencial de teste no corpo');
+  if (step.shape && step.shape.length > 0)
+    parts.push(`conferindo a forma de ${step.shape.length} caminho(s) da resposta`);
+  return parts.join(', ');
 }
 
 export function stepsOf(plan: PlanDocument): number {
@@ -158,7 +185,9 @@ export function writesOf(plan: PlanDocument): { scenarioId: string; title: strin
 
 /** O plano usa o usuário ou a senha de teste em algum passo: sem a credencial informada, o cenário fica bloqueado. */
 export function usesSecrets(plan: PlanDocument): boolean {
-  return plan.scenarios.some((scenario) => scenario.steps.some((step) => step.secret !== null));
+  return plan.scenarios.some((scenario) =>
+    scenario.steps.some((step) => step.secret !== null || Boolean(step.auth) || usesBodyMarker(step))
+  );
 }
 
 export const samePlan = (a: PlanDocument, b: PlanDocument): boolean => JSON.stringify(a) === JSON.stringify(b);
@@ -207,6 +236,7 @@ export interface StepDraft {
   path: string;
   status: string;
   method: string;
+  auth: string;
 }
 
 export const EMPTY_STEP_DRAFT: StepDraft = {
@@ -218,7 +248,8 @@ export const EMPTY_STEP_DRAFT: StepDraft = {
   secret: '',
   path: '',
   status: '200',
-  method: 'GET'
+  method: 'GET',
+  auth: ''
 };
 
 export function stepFromDraft(draft: StepDraft): PlanStep {
@@ -233,6 +264,7 @@ export function stepFromDraft(draft: StepDraft): PlanStep {
     secret: usesSecret ? draft.secret : null,
     path: fields.path ? draft.path.trim() : null,
     method: fields.method ? draft.method : null,
-    status: fields.status ? Number(draft.status) : null
+    status: fields.status ? Number(draft.status) : null,
+    ...(fields.auth && draft.auth !== '' ? { auth: draft.auth } : {})
   };
 }

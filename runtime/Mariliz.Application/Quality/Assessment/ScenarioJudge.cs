@@ -54,6 +54,10 @@ public static class ScenarioJudge
         ExecutionCodes.StepsIncomplete => "Nem todos os passos foram executados.",
         ExecutionCodes.EvidenceMissing => "A expectativa foi atendida, mas a evidência dela não está no disco com o hash registrado.",
         ExecutionCodes.EngineRestarted => "O Spock foi encerrado no meio da execução.",
+        ExecutionCodes.ApiUnreachable => "Não foi possível conectar à API da aplicação.",
+        ExecutionCodes.ApiTimeout => "A API não respondeu dentro do prazo do passo.",
+        ExecutionCodes.ApiTls => "A conexão segura com a API falhou: o certificado não foi aceito.",
+        ExecutionCodes.ApiUnavailable => "Este Spock não tem o cliente de API: o cenário não pôde ser executado.",
         var other when other.StartsWith("NETWORK_", StringComparison.Ordinal) => "A aplicação pediu uma origem que a avaliação não permite. A requisição foi barrada.",
         _ => "O passo não pôde ser executado."
     };
