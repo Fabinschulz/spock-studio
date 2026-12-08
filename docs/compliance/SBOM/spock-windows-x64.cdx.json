@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:f0f67a4d-d55e-4df5-b0f0-cf825d84cabe",
+  "serialNumber": "urn:uuid:9c4ad17d-a58e-47f7-8f86-7e62b5817b17",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-08T11:51:45Z",
+    "timestamp": "2026-12-08T20:38:36Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -28982,15 +28982,15 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-Microsoft.Data.Sqlite.Core-10.0.0",
+      "bom-ref": "nuget-Microsoft.Data.Sqlite.Core-10.0.16",
       "name": "Microsoft.Data.Sqlite.Core",
-      "version": "10.0.0",
-      "purl": "pkg:nuget/Microsoft.Data.Sqlite.Core@10.0.0",
+      "version": "10.0.16",
+      "purl": "pkg:nuget/Microsoft.Data.Sqlite.Core@10.0.16",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "c0f286fd89bab52302a34e943995f355f7851b36b09ce66b4db6bf4773df2be46136e3442d9f48ee7167b385864edbf690a96b966984ae027e9204d71da35d1e"
+          "content": "bab42d380f03c1f99c8135d65b25f39ef935524564603cfc8addc04ffe86e846790911230673d41675f4393078dea55e2d161abb99ecd42672e71b22f55039cf"
         }
       ],
       "licenses": [
@@ -29035,7 +29035,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlite.core/10.0.0"
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlite.core/10.0.16"
         }
       ]
     },
@@ -30422,15 +30422,15 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-MySqlConnector-2.4.0",
+      "bom-ref": "nuget-MySqlConnector-2.6.2",
       "name": "MySqlConnector",
-      "version": "2.4.0",
-      "purl": "pkg:nuget/MySqlConnector@2.4.0",
+      "version": "2.6.2",
+      "purl": "pkg:nuget/MySqlConnector@2.6.2",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "efc33e8153a36dd6440c8c9742a700ec46250864b7b696d410b1ef9faeb7f00db0d2990f23adb98b19f3b1ae6cb5a01ddcdf7fc4598f26d90a0d8c2c5e9162ff"
+          "content": "7654dcfedb016b8daccddbe98f89eb1ef41551bd20b0cc11f474fa274673d8e4aa7cfd02758946c3ea903ea0a96e73bdee275fbdc9528ca62d33acb941a05069"
         }
       ],
       "licenses": [
@@ -30475,7 +30475,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/mysqlconnector/2.4.0"
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/mysqlconnector/2.6.2"
         }
       ]
     },
@@ -30662,15 +30662,15 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-SQLitePCLRaw.bundle-e-sqlite3-2.1.11",
+      "bom-ref": "nuget-SQLitePCLRaw.bundle-e-sqlite3-2.1.14",
       "name": "SQLitePCLRaw.bundle_e_sqlite3",
-      "version": "2.1.11",
-      "purl": "pkg:nuget/SQLitePCLRaw.bundle_e_sqlite3@2.1.11",
+      "version": "2.1.14",
+      "purl": "pkg:nuget/SQLitePCLRaw.bundle_e_sqlite3@2.1.14",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "0c2e2703bc969dfe1465d8090c5fbd32eb38fdc6f463749f822de00e702828d008070ce4b243406cd6f2bbebb86ad4f4aee56564d25fc199b0884c04e68cfd2d"
+          "content": "63a2bb9beece0c5986c000bf029258ddcebc46ae163e0a088f818e71e6a0693a30e6d2f3689c03f629ef496cd4f1b48c4dc28e475d356b565a5342d0e52a17fd"
         }
       ],
       "licenses": [
@@ -30715,21 +30715,21 @@
         },
         {
           "name": "spock:evidence",
-          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.bundle_e_sqlite3/2.1.11"
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.bundle_e_sqlite3/2.1.14"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "nuget-SQLitePCLRaw.core-2.1.11",
+      "bom-ref": "nuget-SQLitePCLRaw.core-2.1.14",
       "name": "SQLitePCLRaw.core",
-      "version": "2.1.11",
-      "purl": "pkg:nuget/SQLitePCLRaw.core@2.1.11",
+      "version": "2.1.14",
+      "purl": "pkg:nuget/SQLitePCLRaw.core@2.1.14",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "3cad062c591f859ccb41e4773c97fbd459a1b47a31f94def718e99b6cc28323ade7e407d93a12b349127c17a9ce4a8170d28e281ed975eb7b3a92dfd824a5028"
+          "content": "2eac8f99cdfcb139d91a2bdab6b27dd7c0e19e8851e12520f88fbda6cfa762b877542d6c45a923a5b25f8912c746cb514fb3bd97e04e3ffcec7abf2fc3ea8f3f"
         }
       ],
       "licenses": [
@@ -30774,21 +30774,21 @@
         },
         {
           "name": "spock:evidence",
-          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.core/2.1.11"
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.core/2.1.14"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "nuget-SQLitePCLRaw.lib.e-sqlite3-2.1.11",
+      "bom-ref": "nuget-SQLitePCLRaw.lib.e-sqlite3-2.1.14",
       "name": "SQLitePCLRaw.lib.e_sqlite3",
-      "version": "2.1.11",
-      "purl": "pkg:nuget/SQLitePCLRaw.lib.e_sqlite3@2.1.11",
+      "version": "2.1.14",
+      "purl": "pkg:nuget/SQLitePCLRaw.lib.e_sqlite3@2.1.14",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "12fdb2b5a5e23a5599e1bdd1ebb19906c7a64c836c94b0f50c226bdb189a7299f8b5b6a9bb44387471334af652327556784e6794e6d4dd564dda9f35ab75ce61"
+          "content": "877d9fefc521306cebde5da43bcb75faaa7b22da9f6e6c801532e3047a8bd77fe435e28e47a2ba1613907bf80ece51e751214060d52ddc9a153c0123151201f6"
         }
       ],
       "licenses": [
@@ -30833,21 +30833,21 @@
         },
         {
           "name": "spock:evidence",
-          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.lib.e_sqlite3/2.1.11"
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.lib.e_sqlite3/2.1.14"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "nuget-SQLitePCLRaw.provider.e-sqlite3-2.1.11",
+      "bom-ref": "nuget-SQLitePCLRaw.provider.e-sqlite3-2.1.14",
       "name": "SQLitePCLRaw.provider.e_sqlite3",
-      "version": "2.1.11",
-      "purl": "pkg:nuget/SQLitePCLRaw.provider.e_sqlite3@2.1.11",
+      "version": "2.1.14",
+      "purl": "pkg:nuget/SQLitePCLRaw.provider.e_sqlite3@2.1.14",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "63fd19911fabd028370d016e0a5d51067bffb66c69219454dc752f7a53f0e8c55a287c18611f1836f82cd2fb8db9708cbe5c89f8587cf14d43e2d6a1d6db7aab"
+          "content": "e7796b1d32a8cf98c29b05238a2603fe6654af7e1708093e09dd93e5f06b086b3bcc8f79e9c052a2e5a85f9a303baed0038e58973b1629250913f0237398756d"
         }
       ],
       "licenses": [
@@ -30892,7 +30892,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.provider.e_sqlite3/2.1.11"
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.provider.e_sqlite3/2.1.14"
         }
       ]
     },
@@ -34254,7 +34254,7 @@
         "nuget-Microsoft.ML.Tokenizers-3.0.0",
         "nuget-Microsoft.ML.Tokenizers.Data.O200kBase-3.0.0",
         "nuget-ModelContextProtocol.Core-2.4.0",
-        "nuget-MySqlConnector-2.4.0",
+        "nuget-MySqlConnector-2.6.2",
         "nuget-Npgsql-10.0.0",
         "nuget-Sentry-6.13.0",
         "nuget-System.Security.Cryptography.ProtectedData-10.0.15",
@@ -37462,9 +37462,9 @@
       "dependsOn": []
     },
     {
-      "ref": "nuget-Microsoft.Data.Sqlite.Core-10.0.0",
+      "ref": "nuget-Microsoft.Data.Sqlite.Core-10.0.16",
       "dependsOn": [
-        "nuget-SQLitePCLRaw.core-2.1.11"
+        "nuget-SQLitePCLRaw.core-2.1.14"
       ]
     },
     {
@@ -37607,7 +37607,7 @@
       ]
     },
     {
-      "ref": "nuget-MySqlConnector-2.4.0",
+      "ref": "nuget-MySqlConnector-2.6.2",
       "dependsOn": [
         "nuget-Microsoft.Extensions.DependencyInjection.Abstractions-10.0.14",
         "nuget-Microsoft.Extensions.Logging.Abstractions-10.0.14"
@@ -37628,24 +37628,24 @@
       "dependsOn": []
     },
     {
-      "ref": "nuget-SQLitePCLRaw.bundle-e-sqlite3-2.1.11",
+      "ref": "nuget-SQLitePCLRaw.bundle-e-sqlite3-2.1.14",
       "dependsOn": [
-        "nuget-SQLitePCLRaw.lib.e-sqlite3-2.1.11",
-        "nuget-SQLitePCLRaw.provider.e-sqlite3-2.1.11"
+        "nuget-SQLitePCLRaw.lib.e-sqlite3-2.1.14",
+        "nuget-SQLitePCLRaw.provider.e-sqlite3-2.1.14"
       ]
     },
     {
-      "ref": "nuget-SQLitePCLRaw.core-2.1.11",
+      "ref": "nuget-SQLitePCLRaw.core-2.1.14",
       "dependsOn": []
     },
     {
-      "ref": "nuget-SQLitePCLRaw.lib.e-sqlite3-2.1.11",
+      "ref": "nuget-SQLitePCLRaw.lib.e-sqlite3-2.1.14",
       "dependsOn": []
     },
     {
-      "ref": "nuget-SQLitePCLRaw.provider.e-sqlite3-2.1.11",
+      "ref": "nuget-SQLitePCLRaw.provider.e-sqlite3-2.1.14",
       "dependsOn": [
-        "nuget-SQLitePCLRaw.core-2.1.11"
+        "nuget-SQLitePCLRaw.core-2.1.14"
       ]
     },
     {
