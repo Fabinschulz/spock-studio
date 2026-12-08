@@ -12,6 +12,7 @@ import {
   outcomeInfo
 } from '../../domain/search-executions';
 import pageStyles from '../../project-page.module.scss';
+import { DailyCharts } from './search-charts';
 import styles from './search.module.scss';
 
 /**
@@ -116,6 +117,7 @@ export function SearchSummaryView({ summary }: { summary: SearchSummary }) {
 
       <div className={styles.block}>
         <h3 className={styles.blockTitle}>Por dia</h3>
+        <DailyCharts days={summary.days} />
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- região rolável e rotulada: o foco é o que deixa rolar pelo teclado. */}
         <div className={styles.tableScroll} role="region" aria-label="Buscas por dia" tabIndex={0}>
           <table className={styles.table}>

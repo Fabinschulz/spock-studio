@@ -264,8 +264,8 @@ Cada uma responde a uma pergunta. O que não responde a nenhuma não entra.
 | Visualização | Pergunta | Forma | Dados |
 | --- | --- | --- | --- |
 | Funil da recuperação | Onde os candidatos entraram e onde saíram | Etapas em sequência com a contagem de cada uma. HTML e CSS, sem biblioteca | Rastro e motor |
-| Composição da nota | Quanto cada canal contribuiu para cada resultado | Barras horizontais empilhadas por resultado (parcela lexical, parcela de símbolos, desempate), com a nota ao lado | Rastro |
-| Resultados por canal | De onde vieram os resultados desta consulta | Barras horizontais: só lexical, só símbolos, os dois, mapa | Rastro |
+| Composição da nota | Quanto cada canal contribuiu para cada resultado | Barras horizontais empilhadas por resultado (parcela lexical, parcela de símbolos, desempate e mapa; ou uma parcela por rodada), com a nota ao lado | Rastro |
+| Resultados por canal | De onde vieram os resultados desta consulta | Tabela com a barra em cada linha: só lexical, só símbolos, os dois, mapa | Rastro |
 | Curva de notas | A nota cai devagar ou há um degrau depois dos primeiros | Nota final por posição entre os candidatos da fusão, com o corte do limite marcado | `candidateScores` |
 | Buscas ao longo do tempo | A busca está sendo usada, e quanto volta vazia | Linha por dia: execuções e execuções sem resultado | Registros |
 | Tempo ao longo do tempo | A busca está ficando lenta | Linha por dia: mediana e percentil 95 | Registros |
@@ -283,9 +283,32 @@ Decisões da auditoria de gráficos:
 
 A escolha da biblioteca está na [ADR-0014](../architecture/adr/0014-graficos-da-search-intelligence.md).
 
-A fase 4 já entrega a forma em tabela de três delas: o funil da recuperação (uma tabela por rodada, na inspeção de uma
-busca), as buscas por dia e o tempo por dia (a tabela "Por dia" do resumo). Na fase 5 o gráfico entra acima da tabela, que
-continua na tela. A composição da nota aparece em texto, resultado por resultado.
+A fase 4 entregou a forma em tabela de três delas: o funil da recuperação (uma tabela por rodada, na inspeção de uma
+busca), as buscas por dia e o tempo por dia (a tabela "Por dia" do resumo). A fase 5 pôs o gráfico acima de cada tabela,
+que continua na tela, e deu tabela própria à composição da nota, aos resultados por canal e à curva de notas.
+
+### Como cada gráfico foi definido (fase 5)
+
+As contas estão em `desktop/ui/src/features/project/domain/search-charts.ts`. Quando o rastro não sustenta o desenho, a
+função devolve nada e a tela diz por quê, em vez de desenhar um número aproximado.
+
+- **Funil.** Cada barra é quantos candidatos ainda estavam no caminho depois da etapa: achados por cada canal, distintos
+  depois da fusão, com os incluídos pelo mapa, depois do filtro de stack, depois do teto por arquivo e devolvidos dentro
+  do limite. Só é desenhado se a conta fecha (`fundidos + incluídos - stack - teto = devolvidos + fora do limite`).
+- **Composição da nota.** As parcelas somam a nota final, com tolerância de 0,000001. Na fusão por canais: RRF lexical, RRF
+  de símbolos e desempate por cobertura, cada um já multiplicado pelos pesos de teste e de comentário, mais o ganho de
+  vizinho do mapa. Resultado incluído pelo mapa tem uma parcela só, a do mapa. Na fusão por rodadas, uma parcela por
+  rodada. Resultado cujas parcelas não somam a nota fica fora do desenho e a tela diz qual; o texto dele continua lá.
+- **Resultados por canal.** Contagem de resultados devolvidos por origem. São até cinco inteiros: a tabela com a barra em
+  cada linha é o gráfico e a alternativa ao mesmo tempo.
+- **Curva de notas.** Nota final de cada candidato, na ordem final, com o eixo a partir do zero. O motor guarda no máximo
+  200. O limite é marcado depois do último candidato examinado (devolvidos mais os que saíram pelo teto por arquivo), não
+  na posição do `limit` pedido: a seleção pula quem estoura o teto e segue adiante. Com menos de 2 candidatos não há curva.
+- **Buscas e tempo por dia.** Calendário contínuo do primeiro ao último dia com busca: dia sem busca conta zero buscas e
+  fica sem ponto de tempo (a linha quebra). Contagem e milissegundos ficam em dois gráficos, nunca no mesmo eixo. Com um
+  dia só a tela não desenha e diz isso; o gráfico de tempo pede 2 dias com medida.
+- **Cores.** A cor acompanha o canal na inspeção (lexical, símbolos, cobertura, mapa e as duas rodadas), e as séries também
+  se distinguem pela legenda e pela forma do marcador. O texto usa as cores de texto, nunca a da série.
 
 ### Acessibilidade (obrigatória em todo gráfico)
 
@@ -321,11 +344,11 @@ número: aparece o estado vazio.
 | Fase | Entrega | Depende de |
 | --- | --- | --- |
 | 1. Auditoria | [AUDITORIA_DA_BUSCA.md](AUDITORIA_DA_BUSCA.md) | Feita |
-| 2. Definição das métricas | Este documento e a ADR-0014 | Feita, aguardando as decisões do §8 |
+| 2. Definição das métricas | Este documento e a ADR-0014 | Feita |
 | 3a. Rastro no Python | `retrieval.search_traced`, `trace` na resposta da busca e `test_search_trace.py` | Feita |
 | 3b. Registro no motor | Registro, retenção, métodos de leitura, contratos (§3.2 e §3.3) | Feita |
 | 4. Tela | Área "Busca" em Conhecimento: resumo, indicadores, execuções, inspeção de uma consulta | Feita, em tabela e texto; vista no aplicativo na fase 7 |
-| 5. Gráficos | As visualizações do §4 com as tabelas alternativas | 4 e DD-SI-2 |
+| 5. Gráficos | As visualizações do §4 com as tabelas alternativas | Feita em 2026-12-08 (`domain/search-charts.ts`, `components/search/search-charts.tsx`); vista no aplicativo, sem leitor de tela de verdade |
 | 6. Glossário | "Entenda as métricas": similaridade, BM25, Recall, Precision, MRR, NDCG, RRF e o glossário | Feita (`domain/search-glossary.ts`, `components/search/search-metrics-guide.tsx`) |
 | 7. Validação | Suítes, lint, tipos, build e a tela vista no aplicativo com o motor real | Feita; o que não foi visto está no [README](README.md) |
 | 8. Evals no projeto | Executor do gabarito do projeto e os cartões de qualidade | Decisão do dono |
@@ -335,5 +358,5 @@ número: aparece o estado vazio.
 | Id | Decisão | Recomendação |
 | --- | --- | --- |
 | DD-SI-1 | Guardar o texto da consulta no registro | **Decidida em 2026-12-07: guardar**, como recomendado: só na pasta de dados, cortado em 300 caracteres, passado pela mesma remoção de segredos do contexto (`SecretScanner.Redact`), com as 300 execuções de retenção, o apagar e uma opção para desligar. Feito na fase 3b (§3.3) |
-| DD-SI-2 | Biblioteca de gráficos | **MUI X Charts**, versão comunitária. Ver a ADR-0014 |
+| DD-SI-2 | Biblioteca de gráficos | **Decidida em 2026-12-08: MUI X Charts**, versão comunitária, como recomendado. Instalada na fase 5; o resultado dos critérios de aceite está na ADR-0014 |
 | DD-SI-3 | Evals no projeto da pessoa (fase 8) | Fazer depois da tela, como entrega própria |

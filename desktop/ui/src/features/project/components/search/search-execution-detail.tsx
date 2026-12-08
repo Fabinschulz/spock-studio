@@ -25,6 +25,7 @@ import {
   tierLabel
 } from '../../domain/search-executions';
 import { readSearchExecution } from '../../service/search-executions-api';
+import { ChannelCounts, CompositionChart, FunnelChart, ScoreCurveChart } from './search-charts';
 import styles from './search.module.scss';
 
 interface SearchExecutionDetailProps {
@@ -224,6 +225,7 @@ function Resolution({ trace }: { trace: SearchTrace }) {
             <TermList label="Nomes que foram ao canal de símbolos" values={round.symbolNames} />
             <TermList label="Radicais que foram ao canal de símbolos" values={round.symbolStems} />
           </dl>
+          <FunnelChart round={round} />
           <div className={styles.tableScroll}>
             <table className={styles.table}>
               <caption>
@@ -381,15 +383,27 @@ function Results({ execution }: { execution: SearchExecution }) {
             similaridade, e só ordena os trechos desta busca: notas de buscas diferentes não se comparam. O BM25 aparece
             como o FTS5 o calcula, negativo, e nele menor é melhor; ele só decide a posição no canal lexical.
           </p>
-          <ul className={styles.plainList} aria-label="Composição da nota de cada resultado">
-            {trace.results.map((result) => (
-              <li key={result.position}>
-                <Disclosure summary={`Composição da nota do ${result.position}º resultado`}>
-                  <Breakdown result={result} />
-                </Disclosure>
-              </li>
-            ))}
-          </ul>
+          <div className={styles.block}>
+            <h5 className={styles.subTitle}>Resultados por canal</h5>
+            <ChannelCounts results={trace.results} />
+          </div>
+          <div className={styles.block}>
+            <h5 className={styles.subTitle}>Composição da nota</h5>
+            <CompositionChart results={trace.results} />
+            <ul className={styles.plainList} aria-label="Composição da nota de cada resultado">
+              {trace.results.map((result) => (
+                <li key={result.position}>
+                  <Disclosure summary={`Composição da nota do ${result.position}º resultado`}>
+                    <Breakdown result={result} />
+                  </Disclosure>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className={styles.block}>
+            <h5 className={styles.subTitle}>Curva de notas</h5>
+            <ScoreCurveChart trace={trace} />
+          </div>
         </>
       ) : null}
     </div>

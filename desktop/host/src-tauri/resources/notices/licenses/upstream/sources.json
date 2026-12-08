@@ -314,6 +314,19 @@
         "nuget:SQLitePCLRaw."
       ],
       "retrieved": "2026-12-05"
+    },
+    {
+      "id": "mui-x",
+      "file": "mui-x-LICENSE",
+      "repository": "https://github.com/mui/mui-x",
+      "ref": "v9.19.0",
+      "commit": "aaf62772d97d0d9297bfa749a2d762e5c60d41aa",
+      "url": "https://raw.githubusercontent.com/mui/mui-x/aaf62772d97d0d9297bfa749a2d762e5c60d41aa/packages/x-charts/LICENSE",
+      "sha256": "8d50b8b560cbbe79ad8946ecc209c884eac77406a577248442a149618b7ae72a",
+      "covers": [
+        "npm:@mui/x-charts-vendor"
+      ],
+      "retrieved": "2026-12-08"
     }
   ]
 }

@@ -401,9 +401,15 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | @mui/styled-engine | 9.5.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @mui/system | 9.5.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @mui/types | 9.5.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @mui/types | 9.6.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @mui/utils | 9.5.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @mui/utils | 9.6.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @mui/x-charts | 9.19.0 | npm | direta | x | x | MIT | CONFERE | BAIXO |
+| @mui/x-charts-vendor | 9.19.0 | npm | transitiva | x | x | MIT AND ISC | SEM ARQUIVO | BAIXO |
 | @mui/x-data-grid | 9.16.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @mui/x-internal-gestures | 9.19.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @mui/x-internals | 9.16.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @mui/x-internals | 9.19.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @mui/x-virtualizer | 0.7.4 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @popperjs/core | 2.11.8 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @remix-run/route-pattern | 0.22.1 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
@@ -417,6 +423,18 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | @sentry/replay-canvas | 10.78.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @standard-schema/utils | 0.3.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @tauri-apps/api | 2.12.5 | npm | direta | x | x | Apache-2.0 OR MIT | CONFERE | BAIXO |
+| @types/d3-array | 3.2.2 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @types/d3-color | 3.1.3 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @types/d3-format | 3.0.4 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @types/d3-geo | 3.1.1 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @types/d3-interpolate | 3.0.4 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @types/d3-path | 3.1.1 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @types/d3-scale | 4.0.9 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @types/d3-shape | 3.2.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @types/d3-time | 3.0.4 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @types/d3-time-format | 4.0.3 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @types/d3-timer | 3.0.2 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| @types/geojson | 7946.0.16 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @types/parse-json | 4.0.2 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @types/prop-types | 15.7.15 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | @types/react | 19.3.0 | npm | direta | x | x | MIT | CONFERE | BAIXO |
@@ -424,6 +442,7 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | @xterm/addon-fit | 0.11.0 | npm | direta | x | x | MIT | CONFERE | BAIXO |
 | @xterm/xterm | 6.0.0 | npm | direta | x | x | MIT | CONFERE | BAIXO |
 | babel-plugin-macros | 3.1.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| bezier-easing | 3.2.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | callsites | 3.1.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | classnames | 2.5.1 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | clsx | 2.1.1 | npm | direta | x | x | MIT | CONFERE | BAIXO |
@@ -432,11 +451,21 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | cosmiconfig | 7.1.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | crelt | 1.0.7 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | csstype | 3.2.3 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| d3-array | 3.2.5 | npm | transitiva | x | x | ISC | CONFERE | BAIXO |
 | d3-binarytree | 1.0.2 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| d3-color | 3.1.1 | npm | transitiva | x | x | ISC | CONFERE | BAIXO |
 | d3-dispatch | 3.0.2 | npm | transitiva | x | x | ISC | CONFERE | BAIXO |
 | d3-force-3d | 3.0.8 | npm | direta | x | x | MIT | CONFERE | BAIXO |
+| d3-format | 3.1.3 | npm | transitiva | x | x | ISC | CONFERE | BAIXO |
+| d3-geo | 3.1.2 | npm | transitiva | x | x | ISC | DIVERGE (ISC, MIT) | BAIXO |
+| d3-interpolate | 3.0.2 | npm | transitiva | x | x | ISC | CONFERE | BAIXO |
 | d3-octree | 1.1.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| d3-path | 3.1.1 | npm | transitiva | x | x | ISC | CONFERE | BAIXO |
 | d3-quadtree | 3.0.2 | npm | transitiva | x | x | ISC | CONFERE | BAIXO |
+| d3-scale | 4.0.3 | npm | transitiva | x | x | ISC | CONFERE | BAIXO |
+| d3-shape | 3.2.1 | npm | transitiva | x | x | ISC | CONFERE | BAIXO |
+| d3-time | 3.1.1 | npm | transitiva | x | x | ISC | CONFERE | BAIXO |
+| d3-time-format | 4.1.1 | npm | transitiva | x | x | ISC | CONFERE | BAIXO |
 | d3-timer | 3.0.2 | npm | transitiva | x | x | ISC | CONFERE | BAIXO |
 | debug | 4.4.3 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | dom-helpers | 5.2.1 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
@@ -444,11 +473,13 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | es-errors | 1.3.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | escape-string-regexp | 4.0.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | find-root | 1.1.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| flatqueue | 3.1.0 | npm | transitiva | x | x | ISC | CONFERE | BAIXO |
 | function-bind | 1.1.2 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | has-flag | 4.0.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | hasown | 2.0.4 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | hoist-non-react-statics | 3.3.2 | npm | transitiva | x | x | BSD-3-Clause | TEXTO NÃO RECONHECIDO | BAIXO |
 | import-fresh | 3.3.1 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
+| internmap | 2.0.3 | npm | transitiva | x | x | ISC | CONFERE | BAIXO |
 | is-arrayish | 0.2.1 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | is-core-module | 2.17.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
 | js-tokens | 4.0.0 | npm | transitiva | x | x | MIT | CONFERE | BAIXO |
