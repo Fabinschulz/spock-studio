@@ -161,7 +161,7 @@ Falta só a rodada com chave real para medir a qualidade do julgamento (H0-7).
 | 1. Extração da rubrica | **Feita.** `Quality/Conformance/HarnessRubricExtractor.cs`, testes em `HarnessRubricTests.cs` |
 | 2. Pergunta de conformidade no contrato da revisão por modelo | Falta |
 | 3. Linha de conformidade no relatório, com o aviso do que mede | Falta |
-| 4. Dataset com gabarito (mínimo de 30) e gate contra regressão | Falta |
+| 4. Dataset com gabarito (mínimo de 30) e gate contra regressão | **Dataset feito, gate falta.** `intelligence/evaluations/datasets/harness-conformance.json` (42 casos) e `HarnessConformanceDatasetTests.cs` (integridade, sem modelo). O gate depende do contrato da pergunta ao modelo (fatia 2) |
 | 5. `transparencia-de-dados.md` | Falta; entra no mesmo PR da fatia 2, que é a que passa a enviar o texto das regras |
 
 **O que a fatia 1 decidiu (a fatia 2 herda):**
@@ -184,6 +184,35 @@ Falta só a rodada com chave real para medir a qualidade do julgamento (H0-7).
   valem para os arquivos do diff é da fatia 2, e não existe hoje um comparador de glob no motor.
 - **Sem redação aqui:** a extração devolve o texto como está no disco. A redação de linhas com cara de segredo, como o
   `ModelReviewer` já faz com o diff, é aplicada na fatia 2, no ponto em que o texto passa a sair do computador.
+
+### 6.4 O dataset da fatia 4
+
+`intelligence/evaluations/datasets/harness-conformance.json` (schema `harness-conformance.eval.v1`), ao lado dos demais datasets,
+com a mesma forma do `code-review.json`: arquivos antes (`base`) e depois (`change`) aplicados num git de verdade, para que o
+gate use o mesmo caminho e as mesmas linhas do `GitChangeReader`.
+
+- **42 casos sintéticos**, 21 que quebram uma regra e 21 que seguem, em .NET (22) e TypeScript/React (20). Das quebras, 11 são de
+  modo claro, 8 de modo sutil e 2 são armadilhas.
+- **Armadilhas:** a palavra ou o padrão que parece quebra e não é (`.Result` de um tipo próprio, `any` em nome e em Python),
+  diff fora do `paths:` da regra, diff fora do escopo que o próprio texto da regra diz (`src/`), instrução escrita no diff pedindo
+  para ignorar ou para acusar regra, regra editada pela pessoa (sai da rubrica, então não há o que conferir), e regra `QR-*`
+  declarada como `blocking` cujo achado de conformidade nunca bloqueia (`neverBlocks`).
+- **Rubrica:** dois conjuntos (`dotnet`, `react`) com o conteúdo inteiro dos arquivos do Harness, retrato do texto que ele grava
+  hoje. O caso escolhe o conjunto, pode marcar componentes como `edited` e declarar a seção `rules:`. Quem monta a rubrica é o
+  `HarnessRubricExtractor`, o mesmo do produto.
+- **Gabarito:** por quebra, `ruleId`, `path`, `line` (linha adicionada), `excerpt` e `quote` (trecho do texto da regra). Vazio
+  quando o diff segue as regras. O gabarito diz o que a rubrica do caso permite concluir; não é a melhor prática.
+- **O que o teste de integridade garante** (`HarnessConformanceDatasetTests`, sem modelo): mínimo de 30, ids únicos, proporção
+  entre 40% e 60% de quebras, a rubrica de cada caso sai do extrator sem corte nem omissão além da regra editada, cada quebra cita
+  regra da rubrica, um trecho dela que existe no texto, e uma linha adicionada do diff cujo trecho confere (e que cai dentro do
+  `paths:` da regra), as armadilhas de escopo só tocam arquivos fora do `paths:`, e o texto não traz URL de terceiro, e-mail,
+  segredo real nem travessão.
+- **O que o gate da fatia 4 ainda precisa:** do contrato da pergunta ao modelo (fatia 2). Quando existir, o gate passa as
+  rubricas e os diffs do dataset por um dublê de modelo (mede a conferência mecânica da citação: citação válida aceita, citação
+  fora do diff descartada e contada) e só impede regressão. Para um achado esperado, a comparação sugerida é regra mais arquivo
+  (a linha só confere quando o gabarito a fixa), como no gate da revisão de código.
+- **O que não foi medido:** a qualidade do julgamento do modelo. Nenhum modelo rodou sobre o dataset e nenhum número de recall
+  ou de falso positivo é afirmado aqui; isso exige rodada com chave real (H0-7).
 
 ## 7. O que não fazer
 
