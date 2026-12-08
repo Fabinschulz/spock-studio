@@ -3,6 +3,8 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import styles from './ConfirmAction.module.scss';
 
 interface ConfirmActionProps {
+  /** Para quem troca os próprios botões pela confirmação achar onde ela está na página. */
+  id?: string;
   label: string;
   children: ReactNode;
   confirmLabel: string;
@@ -17,6 +19,7 @@ interface ConfirmActionProps {
  * o foco volta para quem abriu a confirmação, se ele ainda estiver na tela; senão cairia no início da página.
  */
 export function ConfirmAction({
+  id,
   label,
   children,
   confirmLabel,
@@ -48,7 +51,7 @@ export function ConfirmAction({
   }, [onCancel]);
 
   return (
-    <div ref={group} className={styles.confirm} role="group" aria-label={label}>
+    <div ref={group} id={id} className={styles.confirm} role="group" aria-label={label}>
       <p className={styles.message}>{children}</p>
       <div className={styles.actions}>
         <Button type="button" variant="contained" color="error" disabled={busy} onClick={onConfirm}>
