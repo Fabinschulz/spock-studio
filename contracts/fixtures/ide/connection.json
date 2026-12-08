@@ -19,7 +19,7 @@
     {
       "name": "project_briefing",
       "title": "Resumo do projeto",
-      "description": "Resumo compacto do projeto: tecnologias e versões, comandos de build e teste, estado do Harness, integrações vinculadas, indicadores de entrega, riscos e marcos calculados pelo Spock, e decisões recentes. Use antes de planejar uma mudança."
+      "description": "Resumo compacto do projeto: tecnologias e versões, comandos de build e teste, estado do Harness, integrações vinculadas, indicadores de entrega, riscos e marcos calculados pelo Spock, e decisões recentes. Diz em que idioma o código do projeto está quando ele não é o português: pergunte nesse idioma. Use antes de planejar uma mudança."
     },
     {
       "name": "decisions",
@@ -29,7 +29,7 @@
     {
       "name": "search_project",
       "title": "Busca no índice do projeto",
-      "description": "Trechos do código, da documentação e das decisões do projeto que falam do assunto, do mais ao menos relevante, com arquivo e linha. Use nomes de classes, métodos, ids de requisito ou termos do domínio. O Spock confere o índice antes de buscar (na primeira busca da sessão e, depois, a cada 10 minutos) e avisa quando o arquivo mudou depois da indexação."
+      "description": "Trechos do código, da documentação e das decisões do projeto que falam do assunto, do mais ao menos relevante, com arquivo e linha. Use nomes de classes, métodos, ids de requisito ou termos do domínio. O Spock confere o índice antes de buscar (na primeira busca da sessão e, depois, a cada 10 minutos) e avisa quando o arquivo mudou depois da indexação. A busca casa palavras e não traduz: se a resposta disser que o código está em outro idioma que o da pergunta, pergunte no idioma do código, com os termos dos arquivos."
     },
     {
       "name": "spock_prompt_brief",

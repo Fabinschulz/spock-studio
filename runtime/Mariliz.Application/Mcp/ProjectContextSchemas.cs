@@ -33,6 +33,7 @@ internal static class ProjectContextSchemas
             ["confidence"] = Text("Confiança da detecção, em texto.")
         }), "Tecnologias do perfil; vazio quando o perfil ainda não foi analisado."),
         ["analyzedAt"] = NullableText("Quando o perfil foi analisado (ISO 8601); nulo se nunca foi."),
+        ["codeLanguage"] = NullableText("Idioma do código do projeto (en ou pt), estimado dos identificadores, nomes de arquivo e títulos de documento do índice; nulo quando não há índice ou a base não basta. Pergunte nesse idioma."),
         ["tooling"] = List(Object("Um comando do projeto.", new JsonObject
         {
             ["kind"] = Text("O que o comando faz (build, test…)."), ["name"] = Text("A ferramenta."), ["command"] = NullableText("O comando.")
@@ -82,6 +83,7 @@ internal static class ProjectContextSchemas
             ["staleVia"] = List(Text("Arquivo do projeto."), "Arquivos de que este depende (pelo mapa do índice) e que mudaram depois da indexação: o trecho pode estar defasado mesmo com stale falso. Vazio quando nenhum.")
         }), "Do mais ao menos relevante; vazio quando nada casa ou tudo ficou de fora."),
         ["withheld"] = Count("Trechos que casaram e ficaram de fora: o arquivo saiu das regras de conhecimento, não existe mais ou vem de fonte externa."),
-        ["truncated"] = Flag("O texto foi cortado para caber; o JSON leva só os trechos que o texto entrega inteiros. Peça um limit menor ou uma busca mais específica.")
+        ["truncated"] = Flag("O texto foi cortado para caber; o JSON leva só os trechos que o texto entrega inteiros. Peça um limit menor ou uma busca mais específica."),
+        ["languageNote"] = NullableText("Aviso de que a pergunta parece estar num idioma e o código do projeto em outro; nulo quando não há o que avisar. A busca casa palavras e não traduz: pergunte no idioma do código.")
     });
 }

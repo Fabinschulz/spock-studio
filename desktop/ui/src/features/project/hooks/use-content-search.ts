@@ -13,7 +13,7 @@ const DEBOUNCE_MS = 400;
 export type ContentSearchState =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'ready'; hits: readonly ContentHit[]; withheld: number }
+  | { status: 'ready'; hits: readonly ContentHit[]; withheld: number; languageNote: string | null }
   | { status: 'unavailable' }
   | { status: 'notIndexed' }
   | { status: 'error'; message: string };
@@ -46,7 +46,7 @@ export function useContentSearch(
           if (cancelled) return;
           const state: ContentSearchState =
             result.state === 'read'
-              ? { status: 'ready', hits: result.hits, withheld: result.withheld }
+              ? { status: 'ready', hits: result.hits, withheld: result.withheld, languageNote: result.languageNote }
               : { status: result.state };
           setAnswer({ key, state });
         })

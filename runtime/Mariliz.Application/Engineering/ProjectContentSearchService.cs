@@ -14,7 +14,8 @@ public sealed record ContentSearchHit(string Path, int StartLine, string Heading
 /// <param name="State"><c>read</c>, <c>unavailable</c> ou <c>notIndexed</c>, como em <see cref="ProjectKnowledgeMap"/>.</param>
 /// <param name="Found">Quantos trechos de arquivo casaram e foram entregues.</param>
 /// <param name="Withheld">Casaram e ficaram de fora: o arquivo saiu das regras de conhecimento, não existe mais ou é de fonte externa.</param>
-public sealed record ProjectContentSearch(string ProjectId, string State, int Found, int Withheld, IReadOnlyList<ContentSearchHit> Hits);
+/// <param name="LanguageNote">Aviso de que a pergunta parece estar num idioma e o código do projeto em outro; nulo quando não há o que avisar. Não muda o que a busca devolve.</param>
+public sealed record ProjectContentSearch(string ProjectId, string State, int Found, int Withheld, IReadOnlyList<ContentSearchHit> Hits, string? LanguageNote = null);
 
 /// <summary>
 /// A busca por conteúdo do mapa do projeto: os trechos de arquivo do índice que casam com o texto, para a tela marcar no mapa. É a mesma busca da IDE
@@ -40,7 +41,7 @@ public sealed class ProjectContentSearchService(WorkspaceAuthorizer workspace, I
         if (!found.Indexed) return Empty(projectId, KnowledgeMapStates.NotIndexed);
         var hits = found.Delivered.Where(hit => hit.Kind == IndexedHitKind.File)
             .Select(hit => new ContentSearchHit(hit.Path, hit.StartLine, hit.Heading, hit.Stale)).ToList();
-        return new ProjectContentSearch(projectId, KnowledgeMapStates.Read, hits.Count, found.Withheld, hits);
+        return new ProjectContentSearch(projectId, KnowledgeMapStates.Read, hits.Count, found.Withheld, hits, CodeLanguages.MismatchNote(found.Language));
     }
 
     private static ProjectContentSearch Empty(string projectId, string state) => new(projectId, state, 0, 0, []);

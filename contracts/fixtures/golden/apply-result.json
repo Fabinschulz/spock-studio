@@ -104,7 +104,7 @@
         "status": "passed",
         "criteria": "Nenhuma skill do projeto (.claude/skills e .agents/skills, gerenciada ou não) passa de 8.000 caracteres: uma skill longa ocupa o contexto de toda sessão.",
         "evidence": [
-          ".claude/skills/spock-harness-contract/SKILL.md: 3395 caracteres",
+          ".claude/skills/spock-harness-contract/SKILL.md: 3825 caracteres",
           ".claude/skills/spock-stack-dotnet/SKILL.md: 1986 caracteres",
           ".claude/skills/tlc-spec-driven/SKILL.md: 171 caracteres"
         ],

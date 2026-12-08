@@ -65,6 +65,7 @@ public sealed partial class ProjectContextTools(
         "project_briefing", "Resumo do projeto",
         "Resumo compacto do projeto: tecnologias e versões, comandos de build e teste, estado do Harness, integrações vinculadas, " +
         "indicadores de entrega, riscos e marcos calculados pelo Spock, e decisões recentes. " +
+        "Diz em que idioma o código do projeto está quando ele não é o português: pergunte nesse idioma. " +
         "Use antes de planejar uma mudança.",
         new JsonObject
         {
@@ -107,7 +108,8 @@ public sealed partial class ProjectContextTools(
         "search_project", "Busca no índice do projeto",
         "Trechos do código, da documentação e das decisões do projeto que falam do assunto, do mais ao menos relevante, com arquivo e linha. " +
         "Use nomes de classes, métodos, ids de requisito ou termos do domínio. O Spock confere o índice antes de buscar (na primeira busca da sessão e, depois, " +
-        "a cada 10 minutos) e avisa quando o arquivo mudou depois da indexação.",
+        "a cada 10 minutos) e avisa quando o arquivo mudou depois da indexação. A busca casa palavras e não traduz: se a resposta disser que o código " +
+        "está em outro idioma que o da pergunta, pergunte no idioma do código, com os termos dos arquivos.",
         new JsonObject
         {
             ["type"] = "object",
@@ -134,7 +136,7 @@ public sealed partial class ProjectContextTools(
     [
         .. context is null ? [] : new[] { McpTool.Structured(ContextBootstrapTool.Info, RenderBootstrapAsync) },
         McpTool.Structured(ListProjects with { ServerAudits = true }, _ => Task.FromResult(RenderProjects())),
-        McpTool.Structured(Briefing, call => Task.FromResult(RenderBriefing(call))),
+        McpTool.Structured(Briefing, RenderBriefingAsync),
         McpTool.Structured(Decisions, call => Task.FromResult(RenderDecisions(call))),
         McpTool.Structured(Search, RenderSearchAsync),
         McpTool.Structured(PromptBriefTool.Info, RenderPromptBriefAsync),
@@ -221,15 +223,17 @@ public sealed partial class ProjectContextTools(
             .Prepend("Projetos disponíveis para esta conexão:")), structured);
     }
 
-    private McpReply RenderBriefing(McpCall call)
+    private async Task<McpReply> RenderBriefingAsync(McpCall call)
     {
         var maxChars = McpArguments.Number(call.Arguments, "max_chars", DefaultBriefingChars, MinChars, MaxChars);
         var workspace = workspaces();
         var project = Resolve(workspace, call.Arguments);
         var profile = profiles.Read(project.ProjectId);
+        // Só o índice que o aplicativo montou, sem modelo nem rede: sem índice ou sem a busca nesta instalação, o resumo sai sem a linha.
+        var codeLanguage = search is null || indexRoot is null ? null : await new ProjectCodeLanguage(search, indexRoot).ReadAsync(project.ProjectId, call.Ct);
         var harness = Harness(workspace, project.ProjectId);
         var recorded = new DecisionMemory(workspace, decisions).Documents(project.ProjectId);
-        var sections = ProjectBriefing.Sections(project, profile, harness, recorded, Management(workspace, project.ProjectId), management is not null).ToList();
+        var sections = ProjectBriefing.Sections(project, profile, harness, recorded, Management(workspace, project.ProjectId), management is not null, codeLanguage).ToList();
         Audit(project.ProjectId, Briefing.Name, call.Client, sections.Count, []);
         var (kept, truncated) = McpText.Split(sections, maxChars);
         return new McpReply(McpText.Fit(sections, maxChars, "Peça de novo com max_chars maior se precisar do resto."), new JsonObject
@@ -242,6 +246,7 @@ public sealed partial class ProjectContextTools(
                 ["confidence"] = ConfidenceText.Of(technology.Confidence)
             }).ToArray()),
             ["analyzedAt"] = profile?.AnalyzedAt.ToString("O"),
+            ["codeLanguage"] = codeLanguage,
             ["tooling"] = new JsonArray((profile?.Tooling ?? []).Select(tool => (JsonNode)new JsonObject
             {
                 ["kind"] = tool.Kind, ["name"] = tool.Name, ["command"] = tool.Command
@@ -311,15 +316,18 @@ public sealed partial class ProjectContextTools(
         var found = await new ProjectIndexSearch(files, decisions, search, indexRoot, registry, shared, executions)
             .SearchAsync(workspace, project.ProjectId, query, limit, ProjectStacks(project.ProjectId), call.Ct, origin: new SearchOrigin(SearchOrigins.IdeSearch, call.Client));
         var state = upkeep?.State(project.ProjectId) ?? IdeIndexState.NotChecked;
+        // O aviso é de quem perguntou num idioma e achou o código em outro: não muda o que a busca devolve, só diz como perguntar melhor.
+        var languageNote = CodeLanguages.MismatchNote(found.Language);
+        string Note() => languageNote is null ? "" : $" {languageNote}";
         JsonObject Structured(IReadOnlyList<JsonNode> shown, int hidden, bool cut) => new()
         {
             ["projectId"] = project.ProjectId, ["name"] = project.DisplayName, ["query"] = query, ["indexed"] = found.Indexed,
-            ["results"] = new JsonArray(shown.ToArray()), ["withheld"] = hidden, ["truncated"] = cut
+            ["results"] = new JsonArray(shown.ToArray()), ["withheld"] = hidden, ["truncated"] = cut, ["languageNote"] = languageNote
         };
         if (found.Found == 0)
         {
             return new McpReply(found.Indexed
-                ? $"Nada no índice de {project.DisplayName} casa com '{query}'. Tente nomes de classes, métodos, ids de requisito ou termos do domínio.{IndexNote(state)}"
+                ? $"Nada no índice de {project.DisplayName} casa com '{query}'. Tente nomes de classes, métodos, ids de requisito ou termos do domínio.{IndexNote(state)}{Note()}"
                 : NotIndexed(project.DisplayName, state),
                 Structured([], 0, false));
         }
@@ -338,13 +346,13 @@ public sealed partial class ProjectContextTools(
         }
 
         if (blocks.Count == 0)
-            return new McpReply($"Os {found.Found} trechos que casam com '{query}' ficaram de fora: os arquivos saíram das regras de conhecimento, não existem mais ou vêm de uma fonte externa.",
+            return new McpReply($"Os {found.Found} trechos que casam com '{query}' ficaram de fora: os arquivos saíram das regras de conhecimento, não existem mais ou vêm de uma fonte externa.{Note()}",
                 Structured([], found.Withheld, false));
 
         var header = $"{Count(blocks.Count, "trecho", "trechos")} do índice de {project.DisplayName} para '{query}', do mais ao menos relevante.";
         if (found.Withheld > 0)
             header += $" {Count(found.Withheld, "trecho ficou", "trechos ficaram")} de fora: o arquivo saiu das regras de conhecimento, não existe mais ou vem de uma fonte externa.";
-        header += IndexNote(state);
+        header += IndexNote(state) + Note();
         Audit(project.ProjectId, Search.Name, call.Client, blocks.Count, found.Delivered.Select(hit => hit.Path).ToList());
         // O JSON leva os trechos que o texto entrega inteiros (o cabeçalho conta como o primeiro bloco), não mais que isso.
         var (kept, truncated) = McpText.Split(blocks.Prepend(header), MaxChars);

@@ -1,3 +1,4 @@
+using Mariliz.Application.Context;
 using Mariliz.Application.Discovery;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Management;
@@ -12,10 +13,11 @@ internal static class ProjectBriefing
 
     public static IEnumerable<string> Sections(
         AuthorizedProject project, TechnologyProfile? profile, HarnessStatus? harness, IReadOnlyList<MemoryDocument> decisions,
-        ManagementSnapshot? management = null, bool managementAvailable = false)
+        ManagementSnapshot? management = null, bool managementAvailable = false, string? codeLanguage = null)
     {
         yield return $"# {project.DisplayName}\nId no Spock: {project.ProjectId} · pasta {project.DisplayPath}";
         yield return Technologies(profile);
+        if (CodeLanguages.BriefingLine(codeLanguage) is { } language) yield return $"## Idioma do código\n{language}";
         if (profile is { Tooling.Count: > 0 }) yield return Tooling(profile);
         yield return Harness(harness);
         if (managementAvailable)

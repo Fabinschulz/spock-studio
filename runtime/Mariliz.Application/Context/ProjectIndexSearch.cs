@@ -34,7 +34,8 @@ public sealed record IndexedHit(IndexedHitKind Kind, string Path, int StartLine,
 
 /// <param name="Found">Quantos trechos casaram, antes de conferir cada um contra as regras de agora.</param>
 /// <param name="Withheld">Casaram e ficaram de fora: o arquivo saiu das regras de conhecimento, não existe mais ou vem de fonte externa.</param>
-public sealed record IndexSearchResult(bool Indexed, int Found, IReadOnlyList<IndexedHit> Delivered, int Withheld);
+/// <param name="Language">O idioma do código e o da pergunta, quando o índice os estimou; nulo sem índice. Nunca muda o que a busca devolve.</param>
+public sealed record IndexSearchResult(bool Indexed, int Found, IReadOnlyList<IndexedHit> Delivered, int Withheld, SearchLanguage? Language = null);
 
 /// <param name="Direction"><c>in</c>: o vizinho depende do foco. <c>out</c>: o foco depende do vizinho.</param>
 /// <param name="Via">Quantos arquivos do módulo falam com este vizinho.</param>
@@ -134,7 +135,8 @@ public sealed class ProjectIndexSearch(
         var hits = rawHits.Select((raw, at) => raw is JsonObject item ? Hit.From(item, at + 1) : null).OfType<Hit>().ToList();
         var indexed = reply["indexed"]?.GetValue<bool>() is true;
         var trace = reply["trace"] as JsonObject;
-        if (hits.Count == 0) return new SearchRun(new IndexSearchResult(indexed, 0, [], 0), [], trace, runtimeTime);
+        var language = SearchLanguage.From(reply["language"]);
+        if (hits.Count == 0) return new SearchRun(new IndexSearchResult(indexed, 0, [], 0, language), [], trace, runtimeTime);
 
         // Decisões, referências da Organização e a análise de arquitetura não são arquivos do projeto: valem pelo documento que o
         // motor monta hoje. A análise lê o projeto inteiro, então só roda quando um trecho dela veio na busca.
@@ -180,7 +182,7 @@ public sealed class ProjectIndexSearch(
         var final = await WithStaleDependenciesAsync(projectId, root, delivered, ct);
         results.AddRange(final.Select((hit, at) =>
             new SearchExecutionResult(positions[at], hit.Kind, true, hit.Path, hit.StartLine, hit.Heading, hit.Stale, hit.StaleVia?.Count ?? 0)));
-        return new SearchRun(new IndexSearchResult(indexed, hits.Count, final, withheld), [.. results.OrderBy(result => result.Position)], trace, runtimeTime);
+        return new SearchRun(new IndexSearchResult(indexed, hits.Count, final, withheld, language), [.. results.OrderBy(result => result.Position)], trace, runtimeTime);
     }
 
     // Mudou um arquivo: quem depende dele (pelo mapa) fica marcado como possivelmente defasado na resposta. Só olha os dependentes diretos dos

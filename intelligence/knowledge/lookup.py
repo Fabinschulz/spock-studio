@@ -5,7 +5,7 @@ o aplicativo indexou da última vez. O motor confere cada caminho contra as regr
 from __future__ import annotations
 
 from contracts.messages import SearchRequest
-from knowledge import activity, graph, index, releases, retrieval
+from knowledge import activity, code_language, graph, index, releases, retrieval
 
 SEARCH_ACK = "ai.knowledge.search.ack.v1"
 NEIGHBORS_PER_PATH = 60
@@ -55,7 +55,15 @@ def lookup(request: SearchRequest) -> dict:
         # Só a busca por texto tem rastro, e só quando houve onde buscar: ``trace.results`` segue a ordem de ``hits``. Sem índice,
         # não houve busca para explicar.
         reply["trace"] = trace
+        reply["language"] = _language(request)
     return reply
+
+
+def _language(request: SearchRequest) -> dict:
+    """O idioma do código e o da pergunta, para quem busca saber quando perguntou no idioma errado. Nunca muda a busca."""
+    estimate = index.code_language(request.knowledge_root, request.project_id) or {}
+    code = estimate.get("language")
+    return {"code": code, "query": code_language.detect_text(request.query), "mismatch": code_language.mismatch(code, request.query)}
 
 
 def _graph(request: SearchRequest) -> dict:
@@ -66,6 +74,8 @@ def _graph(request: SearchRequest) -> dict:
         return graph.snapshot(root, project, request.graph_paths[0] if request.graph_paths else None)
     if request.graph_op == "series":
         return graph.series(root, project)
+    if request.graph_op == "language":
+        return index.code_language(root, project) or {}
     if request.graph_op == "depends":
         return {"depends": graph.depends(root, project, list(request.graph_paths))}
     return {"neighbors": {path: graph.neighbors(root, project, path, NEIGHBORS_PER_PATH) for path in request.graph_paths}}

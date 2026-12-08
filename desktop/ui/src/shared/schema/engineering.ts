@@ -266,7 +266,12 @@ export const knowledgeSearchSchema = z.object({
       /** O arquivo mudou depois da indexação: o trecho pode já não existir como está. */
       stale: z.boolean()
     })
-  )
+  ),
+  /**
+   * A pergunta parece estar num idioma e o código do projeto em outro (a busca casa palavras e não traduz). Texto pronto, do motor; nulo
+   * quando não há o que avisar. Não muda o que a busca devolve.
+   */
+  languageNote: z.string().nullable()
 });
 /** Só caminhos e tamanhos: o conteúdo não sai do motor. */
 export const projectKnowledgeSchema = z.object({
