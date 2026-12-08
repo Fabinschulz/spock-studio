@@ -204,7 +204,7 @@ limite de gasto, ou uma pessoa na frente da tela:
 - xUnit v3: adotar `TestContext.Current.CancellationToken` em 59 chamadas; investigar o teste intermitente
   `SafetyTests ... CLAUDE.MD.tmp`.
 
-### Conformidade do trabalho dos agentes com o Harness (decidido em 2026-12-07, caminho 1 em implementação, fatia 3 feita)
+### Conformidade do trabalho dos agentes com o Harness (decidido em 2026-12-07; caminho 1 completo, falta só a rodada com chave real, H0-7)
 
 - **Lacuna:** a revisão olha o diff e, por modelo, só vê o que sobra no disco; nenhum juiz diz se o trabalho de um agente de IDE
   seguiu as regras e skills que o Harness gravou no projeto, e o Spock não vê o prompt nem a conversa (quem roda o agente é a IDE).
@@ -227,12 +227,14 @@ limite de gasto, ou uma pessoa na frente da tela:
   tela de Qualidade, em `spock_delivery_check` e em `spock_review_changes`. Diz se rodou, não rodou (falha do modelo, rubrica vazia,
   regras que não se aplicam) ou não foi verificada (sem revisão por modelo), os números (regras usadas, achados aceitos e descartados,
   regras fora da rubrica porque a pessoa as editou), e nunca soa como aprovação nem bloqueia. Sem tela nova.
-- **Feito (fatia 4, só o dataset):** `intelligence/evaluations/datasets/harness-conformance.json` com 42 casos sintéticos (21
-  quebram, 21 seguem; .NET e TypeScript/React; claros, sutis e armadilhas) e `HarnessConformanceDatasetTests`, que prova a
-  integridade sem modelo. Nenhum número de qualidade do julgamento foi medido.
-- **Falta:** fatia 4, o gate contra regressão sobre o dataset (o contrato da pergunta ao modelo já existe: `ConformanceOutcome`).
-  É o mesmo item da "medição de conformidade" da Q4. Medir a qualidade do julgamento exige chave real de modelo (H0-7): os
-  testes de hoje provam o contrato, não o acerto do modelo.
+- **Feito (fatia 4 de 5):** `intelligence/evaluations/datasets/harness-conformance.json` com 42 casos sintéticos (21
+  quebram, 21 seguem; .NET e TypeScript/React; claros, sutis e armadilhas), `HarnessConformanceDatasetTests` (integridade, sem
+  modelo) e o gate contra regressão `HarnessConformanceGateTests`: passa os 42 casos pela rubrica e pela pergunta ao modelo com um
+  dublê que devolve o gabarito e citações defeituosas, e só impede regressão da conferência mecânica (piso 100% e zero falso
+  aceite, gravação em `history.jsonl` só com `MARILIZ_RECORD_EVALS=1`). Não mede o julgamento do modelo.
+- **Falta:** a rodada com chave real (H0-7) sobre o mesmo dataset, a única que mede recall e falso positivo de um modelo
+  (desenho na seção 6.5 do desenho). Sem ela nenhum número de qualidade do julgamento pode ser afirmado. É o mesmo item da "medição
+  de conformidade" da Q4.
 - **Pendência do dono (2026-12-07):** validar os hooks `stop` e `afterAgentResponse` do Cursor numa IDE real, com o roteiro da
   seção 6.1 do desenho (a documentação do Cursor não pôde ser lida pela pesquisa). Só depois disso o caminho 2 pode ser
   desenhado, e ele segue dependendo da decisão de transparência de dados.
@@ -351,7 +353,7 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
 | Q1 Revisão nativa | **Primeira fatia entregue**: leitor de alterações, revisão das alterações locais, de uma branch e de um commit, contrato de achados, 15 regras, juízes determinísticos, histórico, tela e Boot; a revisão pode partir de um item sincronizado (Jira, GitHub) e ler os critérios de aceite da descrição (2026-12-01), e a revisão por modelo recebe as linhas do mesmo arquivo ao redor de cada alteração; faltam o contexto de outros arquivos, o leitor de `.gitattributes` e a revisão fora da pasta do projeto | Alta |
 | Q2 Multi-juiz e execução de qualidade | **Parcial (2026-11-28; medição por SZZ em 2026-11-30 e com modelo em 2026-12-01, pelo Claude Code CLI, antes e depois do contexto no modelo: precisão entre os decididos de 16% para 42% numa amostra de 20 achados, que não prova, [medicao.md](quality/medicao.md); falta o conjunto inteiro, repetir a rodada e uma amostra maior):** revisão por modelo e conferência de critérios (hipóteses com evidência no diff), verificações do projeto com autorização (Node, .NET, Python, Go, Rust e Java, 2026-11-29), decisões por achado, assinatura da entrega e pedido de correção; a rodada ao vivo no gateway foi feita em 2026-11-28 (1 cenário). Faltam o Regression e o Dependency Judge mais finos | Alta |
 | Q3 Segurança | **Primeira fatia (2026-11-29):** SCA das dependências alteradas no diff, consultando o OSV só com pedido explícito por revisão; SAST só avaliado, sem instalar nada ([avaliação](quality/avaliacao-sca-sast.md)). Faltam arquivo de bloqueio, dependência transitiva, Maven e Gradle, alcance do código, licenças e abandono | Média |
-| Q4 Governança de regras | **Duas entregas (2026-11-30):** QD-1 resolvida (opção B, seção `rules:` no `spock.yaml`); modelo canônico, `QR-*` mapeadas, leitor, resolvedor com piso e ajustes de gravidade e modo valendo no veredito (o projeto pode pedir que uma regra bloqueie). Faltam exceções com responsável e prazo, tela das regras, medição de conformidade (desenho decidido em [CONFORMIDADE_DO_HARNESS.md](quality/CONFORMIDADE_DO_HARNESS.md); fatias 1, 2, 3 e 5 de 5 feitas (extração da rubrica, pergunta ao modelo, linha no relatório e transparência de dados) e o dataset da fatia 4 também; falta o gate) e a camada de organização (DD-2) | Média |
+| Q4 Governança de regras | **Duas entregas (2026-11-30):** QD-1 resolvida (opção B, seção `rules:` no `spock.yaml`); modelo canônico, `QR-*` mapeadas, leitor, resolvedor com piso e ajustes de gravidade e modo valendo no veredito (o projeto pode pedir que uma regra bloqueie). Faltam exceções com responsável e prazo, tela das regras, medição de conformidade (desenho decidido em [CONFORMIDADE_DO_HARNESS.md](quality/CONFORMIDADE_DO_HARNESS.md); fatias 1, 2, 3 e 5 de 5 feitas (extração da rubrica, pergunta ao modelo, linha no relatório e transparência de dados) e o dataset e o gate da fatia 4 também: o caminho 1 está completo, falta só a rodada com chave real, H0-7) e a camada de organização (DD-2) | Média |
 | Q5 Inteligência de software | Não iniciada | Média |
 | Q6 Revisão de Pull Request | Não iniciada | Baixa |
 | Q7 Qualidade autônoma | Não iniciada; espera Q2 e a etapa 4 do Boot | Baixa |
