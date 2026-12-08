@@ -66,7 +66,7 @@ public sealed class HarnessStatusService(WorkspaceAuthorizer workspace, IProject
             components.Count(component => component.State == "missing"));
     }
 
-    private static HarnessFileStatus FileStatus(IProjectFiles project, ManagedLockFile.ManagedFileEntry entry)
+    internal static HarnessFileStatus FileStatus(IProjectFiles project, ManagedLockFile.ManagedFileEntry entry)
     {
         if (!PathGuard.TryNormalize(entry.Path, out var path, out _) || !ManagedScope.IsWritable(path))
             return new HarnessFileStatus(entry.Path, entry.Mode, "outOfScope");

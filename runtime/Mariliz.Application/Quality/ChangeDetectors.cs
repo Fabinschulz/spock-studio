@@ -33,7 +33,7 @@ internal static partial class ChangeDetectors
 {
     private const int MaxExcerpt = 160;
 
-    public static IReadOnlyList<FindingDraft> Run(ChangeSet changes)
+    public static IReadOnlyList<FindingDraft> Run(ChangeSet changes, HarnessAppliedFiles? applied = null)
     {
         var drafts = new List<FindingDraft>();
         foreach (var path in changes.Conflicts)
@@ -43,7 +43,7 @@ internal static partial class ChangeDetectors
         foreach (var file in changes.Files)
         {
             SensitiveFile(file, drafts);
-            HarnessFile(file, drafts);
+            HarnessFile(file, applied, drafts);
             if (file.Status == FileStatuses.Deleted) { TestFileDeleted(file, drafts); continue; }
             if (!file.Analyzable) continue;
             Secrets(file, drafts);
@@ -96,9 +96,12 @@ internal static partial class ChangeDetectors
             severity == FindingSeverities.High ? QualitySeverities.High : QualitySeverities.Medium));
     }
 
-    private static void HarnessFile(ChangedFile file, List<FindingDraft> drafts)
+    // Sem o lock para comparar (revisão de branch ou de commit, lock ausente), o motor não prova que o Spock gravou o arquivo: aponta.
+    private static void HarnessFile(ChangedFile file, HarnessAppliedFiles? applied, List<FindingDraft> drafts)
     {
         if (Catalog.OwnerOf(file.Path) is not { } owner) return;
+        // A declaração (spock.yaml) é o único arquivo do Harness feito para a pessoa editar: mudá-la à mão é o uso normal.
+        if (HarnessNaming.IsDeclaration(file.Path) || applied?.IsIntact(file.Path) == true) return;
         drafts.Add(new(ReviewRules.HarnessFileChanged, file.Path, null, file.Path, EvidenceRelations.ChangedFile, null,
             $"O arquivo pertence ao componente do Harness {owner}.", "harness-scope"));
     }

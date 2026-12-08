@@ -96,7 +96,9 @@ public sealed partial class CodeReviewService(
         var files = filesFactory.Open(root);
         var rules = ResolveRules(files, limitations);
 
-        var drafts = new List<FindingDraft>(ChangeDetectors.Run(changes));
+        // O lock se compara com a pasta de trabalho: numa branch ou num commit ela não é o que foi revisado.
+        var applied = changes.Mode == ReviewModes.WorkingTree ? HarnessAppliedFiles.Read(files) : null;
+        var drafts = new List<FindingDraft>(ChangeDetectors.Run(changes, applied));
         // A análise de arquitetura lê a pasta de trabalho de hoje; um commit pode ser de qualquer época, então ela não vale para ele.
         var architectureNotRun = changes.Mode == ReviewModes.Commit
             ? "A análise de arquitetura lê a pasta de trabalho de hoje, não o commit revisado: ela não roda na revisão de commit."

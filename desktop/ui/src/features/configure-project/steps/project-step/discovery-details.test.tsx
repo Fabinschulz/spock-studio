@@ -72,6 +72,27 @@ describe('DiscoveryDetails', () => {
     }
   });
 
+  it('lista cada arquivo do Harness uma vez, mesmo com vários servidores MCP e hooks nele', () => {
+    const server = (name: string) => ({ name, path: '.mcp.json', managed: false, issue: null });
+    const hook = (name: string) => ({ name, path: '.claude/settings.json', managed: false, issue: null });
+    render(
+      <DiscoveryDetails
+        discovery={{
+          ...discovery,
+          inventory: {
+            ...none,
+            mcpServers: [server('spock'), server('banco')],
+            hooks: [hook('PreToolUse:Bash (1)'), hook('SessionStart (1)')]
+          }
+        }}
+      />
+    );
+
+    expect(screen.getAllByText('.mcp.json')).toHaveLength(1);
+    expect(screen.getAllByText('.claude/settings.json')).toHaveLength(1);
+    expect(screen.getByText(/existente/).closest('li')).toHaveTextContent('2 servidores MCP');
+  });
+
   it('separa o rótulo do comando detectado', () => {
     render(<DiscoveryDetails discovery={discovery} />);
 
