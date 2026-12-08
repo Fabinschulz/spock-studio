@@ -59,6 +59,11 @@ import engineeringKnowledgeRefreshStatus from '@contracts/fixtures/engineering/k
 import engineeringKnowledgeRefresh from '@contracts/fixtures/engineering/knowledge-refresh.json';
 import contextDeliveriesList from '@contracts/fixtures/engineering/context-deliveries-list.json';
 import contextDelivery from '@contracts/fixtures/engineering/context-delivery.json';
+import searchExecutionFixture from '@contracts/fixtures/engineering/search-execution.json';
+import searchExecutionWithheld from '@contracts/fixtures/engineering/search-execution-withheld.json';
+import searchExecutionsList from '@contracts/fixtures/engineering/search-executions-list.json';
+import searchExecutionsSummary from '@contracts/fixtures/engineering/search-executions-summary.json';
+import searchPreferencesFixture from '@contracts/fixtures/engineering/search-preferences.json';
 import knowledgeRegistryEntry from '@contracts/fixtures/engineering/knowledge-registry-entry.json';
 import knowledgeRegistryImport from '@contracts/fixtures/engineering/knowledge-registry-import.json';
 import knowledgeRegistryList from '@contracts/fixtures/engineering/knowledge-registry-list.json';
@@ -187,6 +192,10 @@ import {
   knowledgeRefreshStatusSchema,
   contextDeliveryListSchema,
   contextDeliveryResultSchema,
+  searchExecutionListSchema,
+  searchExecutionResultEnvelopeSchema,
+  searchPreferencesSchema,
+  searchSummaryResultSchema,
   knowledgeRegistryEntrySchema,
   knowledgeRegistryListSchema,
   repositoryImportSchema,
@@ -1599,6 +1608,63 @@ describe('registro de entregas de contexto', () => {
     expect(delivery.sources[0]).not.toHaveProperty('text');
     expect(
       contextDeliveryResultSchema.safeParse({ delivery: { ...delivery, sources: [{ section: 'x' }] } }).success
+    ).toBe(false);
+  });
+});
+
+describe('registro das buscas por texto', () => {
+  it('a lista traz os desfechos que a tela distingue, da busca mais nova para a mais antiga', () => {
+    const { executions } = searchExecutionListSchema.parse(searchExecutionsList);
+    expect(executions.map((execution) => execution.outcome)).toEqual(['withheld', 'empty', 'delivered', 'notIndexed']);
+    expect(executions.every((execution) => execution.origin === 'app.search')).toBe(true);
+    // Sem índice não há geração nem termos: os dois vêm nulos, não zerados.
+    expect(executions[3]).toMatchObject({ indexGeneration: null, termCount: null, retrieved: 0 });
+    expect(executions[0]).not.toHaveProperty('trace');
+  });
+
+  it('a busca entregue traz o rastro inteiro, com o BM25 bruto e as parcelas do RRF', () => {
+    const { execution } = searchExecutionResultEnvelopeSchema.parse(searchExecutionFixture);
+    expect(execution.results[0]).toMatchObject({ delivered: true, path: 'src/Loja/Pedidos/Fechamento.cs' });
+    expect(execution.results[0]).not.toHaveProperty('text');
+    const traced = execution.trace!.results[0]!;
+    expect(traced.fusion).toBe('channels');
+    expect(traced.passes[0]!.lexical!.bm25).toBeLessThan(0);
+    expect(traced.passes[0]!.lexical!.rrf).toBeCloseTo(1 / 61, 10);
+    expect(traced.passes[0]!.symbol).toBeNull();
+    expect(execution.trace!.parameters).toMatchObject({ rrfK: 60, candidatesPerChannel: 50, perFile: 2 });
+  });
+
+  it('trecho retido chega sem caminho, título e linha, no resultado e no rastro', () => {
+    const { execution } = searchExecutionResultEnvelopeSchema.parse(searchExecutionWithheld);
+    expect(execution.outcome).toBe('withheld');
+    expect(execution.results[0]).toMatchObject({ delivered: false, path: null, heading: null, startLine: null });
+    const traced = execution.trace!.results[0]!;
+    expect(traced.withheld).toBe(true);
+    expect(traced).not.toHaveProperty('filePath');
+    expect(traced).not.toHaveProperty('chunkId');
+  });
+
+  it('um rastro de formato que a tela não lê vira "sem rastro", e o resto da busca continua legível', () => {
+    const raw = { execution: { ...searchExecutionFixture.execution, trace: { strategy: 'antigo' } } };
+    const { execution } = searchExecutionResultEnvelopeSchema.parse(raw);
+    expect(execution.trace).toBeNull();
+    expect(execution.results).toHaveLength(1);
+    expect(
+      searchExecutionResultEnvelopeSchema.safeParse({
+        execution: { ...searchExecutionFixture.execution, results: 'x' }
+      }).success
+    ).toBe(false);
+  });
+
+  it('o resumo traz numerador e denominador de cada número, e a preferência do projeto', () => {
+    const { summary } = searchSummaryResultSchema.parse(searchExecutionsSummary);
+    expect(summary.noResult).toEqual({ executions: 2, searched: 3 });
+    expect(summary.durationMs).toEqual({ median: 3, p95: 3, samples: 3 });
+    expect(summary.chunks).toEqual({ retrieved: 2, delivered: 1, withheld: 1 });
+    expect(summary.days[0]).toMatchObject({ day: '2026-12-07', executions: 4, noResult: 2, failed: 0 });
+    expect(searchPreferencesSchema.parse(searchPreferencesFixture)).toEqual({ keepQueryText: true });
+    expect(
+      searchSummaryResultSchema.safeParse({ summary: { ...searchExecutionsSummary.summary, executions: -1 } }).success
     ).toBe(false);
   });
 });

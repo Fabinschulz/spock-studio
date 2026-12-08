@@ -34,6 +34,12 @@ _BLOCKED_DIRS = {
 # Os commits do histórico do git: documentos próprios, com a sincronização própria (escopo "activity" em ``sync``).
 ACTIVITY_PREFIX = "@activity/"
 TOUCHES = "touches"
+# Pesos das colunas do FTS no BM25, na ordem em que a tabela as declara: o corpo do trecho e os termos (título e símbolos).
+BM25_WEIGHTS = {"body": 1.0, "terms": 3.0}
+_BM25 = f"bm25(chunks_fts, {BM25_WEIGHTS['body']}, {BM25_WEIGHTS['terms']})"
+# Do melhor para o pior: o nome inteiro, o membro final de um nome qualificado, um nome que contém o radical do glossário.
+SYMBOL_TIERS = ("exact", "tail", "stem")
+_SYMBOL_SCORES = (1.0, 0.5, 0.35)
 # Os outros tipos de aresta que um documento do motor aponta (a análise de arquitetura, um pull request, uma execução, uma versão).
 LINK_KINDS = ("violates", "changes", "anchors", "includes")
 _ACTIVITY_DAY = re.compile(r"^Data: (\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}Z)?)$", re.MULTILINE)
@@ -163,6 +169,17 @@ def _trim_activity(conn: sqlite3.Connection, keep: int) -> int:
 
 def lexical(index_root: str, project_id: str, query: str, limit: int = 20, prefixes: tuple[str, ...] | None = None) -> list[dict]:
     """``prefixes`` restringe a busca aos documentos cujo caminho começa por um deles (ver ``_scope``)."""
+    return [hit for hit, _ in lexical_scored(index_root, project_id, query, limit, prefixes)]
+
+
+def lexical_scored(
+    index_root: str, project_id: str, query: str, limit: int = 20, prefixes: tuple[str, ...] | None = None
+) -> list[tuple[dict, float]]:
+    """
+    Os trechos de ``lexical``, cada um com o BM25 como o FTS5 o devolve: negativo, e quanto menor, melhor. O ``score`` do trecho é
+    o oposto arredondado, em que um termo presente em mais da metade dos trechos chega a ``0.0``: quem explica a busca precisa do
+    valor que ordenou o canal, não desse.
+    """
     tokens = query_terms(query)
     if not tokens:
         return []
@@ -176,17 +193,17 @@ def lexical(index_root: str, project_id: str, query: str, limit: int = 20, prefi
         try:
             rows = conn.execute(
                 f"""
-                SELECT f.chunk_id, snippet(chunks_fts, 0, '', '', '…', 12), bm25(chunks_fts, 1.0, 3.0)
+                SELECT f.chunk_id, snippet(chunks_fts, 0, '', '', '…', 12), {_BM25}
                 FROM chunks_fts f
                 WHERE chunks_fts MATCH ? AND f.project_id = ?{scope}
-                ORDER BY bm25(chunks_fts, 1.0, 3.0)
+                ORDER BY {_BM25}
                 LIMIT ?
                 """,
                 (match, project_id, *scoped, limit),
             ).fetchall()
         except sqlite3.OperationalError as ex:
             raise KnowledgeError("consulta inválida") from ex
-        return [_hit(conn, chunk_id, round(-float(score), 4), excerpt) for chunk_id, excerpt, score in rows]
+        return [(_hit(conn, chunk_id, round(-float(score), 4), excerpt), float(score)) for chunk_id, excerpt, score in rows]
 
 
 def symbols(
@@ -232,7 +249,12 @@ def symbols(
             ):
                 ranked.setdefault(chunk_id, 2)
         ordered = sorted(ranked.items(), key=lambda item: (item[1], item[0]))[:limit]
-        return [_hit(conn, chunk_id, 1.0 if exact == 0 else 0.5 if exact == 1 else 0.35, None) for chunk_id, exact in ordered]
+        return [_hit(conn, chunk_id, _SYMBOL_SCORES[exact], None) for chunk_id, exact in ordered]
+
+
+def symbol_tier(score: float) -> str:
+    """O nível em que o canal de símbolos achou o trecho, a partir do ``score`` que ``symbols`` põe nele."""
+    return SYMBOL_TIERS[_SYMBOL_SCORES.index(score)]
 
 
 def _scope(column: str, prefixes: tuple[str, ...] | None) -> tuple[str, list]:

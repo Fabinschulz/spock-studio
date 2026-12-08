@@ -8,6 +8,7 @@ import { useKnowledgeIndex } from '../hooks/use-knowledge-index';
 import { ContextDeliveriesSection } from './context-deliveries-section';
 import { DecisionsPanel, ExternalPanel, FilesPanel, MapPanel } from './knowledge-index-panels';
 import { KnowledgeRegistrySection } from './knowledge-registry-section';
+import { SearchIntelligenceSection } from './search/search-intelligence-section';
 import { SharedLibrarySection } from './shared-library-section';
 
 interface KnowledgeWorkspaceProps {
@@ -91,5 +92,7 @@ function AreaPanel({
       return <SharedLibrarySection client={client} projectId={projectId} />;
     case 'deliveries':
       return <ContextDeliveriesSection client={client} projectId={projectId} />;
+    case 'search':
+      return <SearchIntelligenceSection key={projectId} client={client} projectId={projectId} />;
   }
 }

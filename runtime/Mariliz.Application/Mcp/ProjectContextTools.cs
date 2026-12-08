@@ -32,7 +32,8 @@ public sealed partial class ProjectContextTools(
     Func<WorkspaceAuthorizer, ContextEngine>? context = null,
     IdeIndexRefresh? upkeep = null,
     Registry.IKnowledgeStore? registry = null,
-    Registry.SharedKnowledgeAccess? shared = null)
+    Registry.SharedKnowledgeAccess? shared = null,
+    SearchExecutionRecorder? executions = null)
 {
     public const int DefaultBriefingChars = 6000;
     public const int MinChars = 1000;
@@ -289,8 +290,9 @@ public sealed partial class ProjectContextTools(
         if (search is null || indexRoot is null)
             throw new McpToolException("A busca no índice não está disponível nesta instalação do Spock.", McpErrorCodes.Unavailable);
 
-        var found = await new ProjectIndexSearch(files, decisions, search, indexRoot, registry, shared)
-            .SearchAsync(workspace, project.ProjectId, request, limit, ProjectStacks(project.ProjectId), call.Ct);
+        var found = await new ProjectIndexSearch(files, decisions, search, indexRoot, registry, shared, executions)
+            .SearchAsync(workspace, project.ProjectId, request, limit, ProjectStacks(project.ProjectId), call.Ct,
+                origin: new SearchOrigin(SearchOrigins.IdePromptBrief, call.Client));
         var brief = PromptBriefComposer.Compose(project.ProjectId, project.DisplayName, request, found);
         Audit(project.ProjectId, PromptBriefTool.Name, call.Client, brief.Evidence.Count, brief.Evidence.Select(item => item.Path).ToList());
         return PromptBriefTool.Reply(brief);
@@ -306,7 +308,8 @@ public sealed partial class ProjectContextTools(
         var project = Resolve(workspace, call.Arguments);
         if (search is null || indexRoot is null) throw new McpToolException("A busca no índice não está disponível nesta instalação do Spock.", McpErrorCodes.Unavailable);
 
-        var found = await new ProjectIndexSearch(files, decisions, search, indexRoot, registry, shared).SearchAsync(workspace, project.ProjectId, query, limit, ProjectStacks(project.ProjectId), call.Ct);
+        var found = await new ProjectIndexSearch(files, decisions, search, indexRoot, registry, shared, executions)
+            .SearchAsync(workspace, project.ProjectId, query, limit, ProjectStacks(project.ProjectId), call.Ct, origin: new SearchOrigin(SearchOrigins.IdeSearch, call.Client));
         var state = upkeep?.State(project.ProjectId) ?? IdeIndexState.NotChecked;
         JsonObject Structured(IReadOnlyList<JsonNode> shown, int hidden, bool cut) => new()
         {

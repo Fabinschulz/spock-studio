@@ -104,6 +104,8 @@ var cloud = LocalCloudHub.Create(engine.DataRoot, engine.Workspace, engine.Clock
 var harnessStatus = new HarnessStatusService(engine.Workspace, engine.Files, engine.Clock);
 var contextDeliveries = new FileContextDeliveryStore(engine.DataRoot);
 ContextDeliveryRetention.Apply(contextDeliveries);
+var searchExecutions = new FileSearchExecutionStore(engine.DataRoot);
+SearchExecutionRetention.Apply(searchExecutions);
 using var composition = new EngineComposition(engine.DataRoot, engine.Clock, integrations.Audit, engine.Runner, BuildEdition.IacPolicy());
 var contextEngine = new ContextEngine(engine.Workspace, harnessStatus, profileStore, tokenizers, engine.Clock, integrations, cloud,
     sources: composition.ContextSources(engine.Workspace, integrations, aiRuntime, engine.Files), index: knowledgeRefreshStore,
@@ -188,7 +190,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     knowledge: knowledge,
     knowledgeMap: new ProjectMapService(engine.Workspace, aiRuntime, new ProjectStructureMap(aiRuntime, engine.DataRoot), knowledgeRefreshStore),
     knowledgeSearch: new ProjectContentSearchService(engine.Workspace, aiRuntime,
-        new ProjectIndexSearch(engine.Files, decisionStore, aiRuntime, engine.DataRoot, knowledgeStore, sharedAccess)),
+        new ProjectIndexSearch(engine.Files, decisionStore, aiRuntime, engine.DataRoot, knowledgeStore, sharedAccess, composition.SearchExecutions())),
     knowledgeRefresh: knowledgeRefresh,
     harness: harnessStatus,
     revisions: harnessRevisions,
@@ -198,7 +200,9 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     ide: new IdeConnection(Environment.ProcessPath, () => LauncherLocator.IsInstalled(Environment.ProcessPath)),
     contextReview: new ContextReviewService(engine.Workspace, workflowContext, aiRuntime, tokenizers, models, knowledge),
     contextDeliveries: new ContextDeliveryReader(engine.Workspace, contextDeliveries),
-    promptBrief: new PromptBriefService(engine.Workspace, engine.Files, decisionStore, aiRuntime, engine.DataRoot, models, registry: knowledgeStore, shared: sharedAccess),
+    searchExecutions: new SearchExecutionReader(engine.Workspace, searchExecutions),
+    promptBrief: new PromptBriefService(engine.Workspace, engine.Files, decisionStore, aiRuntime, engine.DataRoot, models, registry: knowledgeStore, shared: sharedAccess,
+        executions: composition.SearchExecutions()),
     security: new SecurityService(engine.Workspace, engine.Files, engine.Store, engine.Clock, engine.Tracker),
     ideas: new IdeaArchitectService(engine.Workspace, models, engine.Files, engine.Store, engine.Clock, engine.Tracker),
     cloud: cloud,

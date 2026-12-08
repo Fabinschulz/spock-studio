@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import time
 
 from knowledge import graph, index
 from knowledge.chunking import is_test_path, language_of
@@ -32,6 +33,8 @@ PER_FILE = 2
 NEIGHBOR_BOOST = 0.0
 RELATION_SEEDS = 3
 _BELOW = 0.999
+# Menor que um degrau do RRF: só desempata.
+COVERAGE_WEIGHT = 0.0002
 _ASKS_FOR_TESTS = ("teste", "test", "fixture", "spec")
 _WORD = re.compile(r"[A-Za-z_$][\w$.\-]*[\w$]|[A-Za-z]")
 _REQUIREMENT = re.compile(r"^[A-Z]{2,5}-\d{1,4}$")
@@ -66,16 +69,78 @@ def search(
     Com ``mention`` (padrão), a pergunta que nomeia código ganha um segundo canal: ver ``_mention_names``. Só sem
     ``path_prefixes``, o caso medido (a busca de arquivos da IDE).
     """
+    return search_traced(
+        index_root, project_id, query, limit, technologies,
+        expand_query=expand_query, path_prefixes=path_prefixes, relations=relations, neighbor_boost=neighbor_boost, mention=mention,
+    )[0]
+
+
+def search_traced(
+    index_root: str,
+    project_id: str,
+    query: str,
+    limit: int = 5,
+    technologies: list[str] | tuple[str, ...] | None = None,
+    *,
+    expand_query: bool = True,
+    path_prefixes: tuple[str, ...] | None = None,
+    relations: bool = True,
+    neighbor_boost: float | None = None,
+    mention: bool = True,
+) -> tuple[list[dict], dict]:
+    """
+    A busca de ``search`` com o rastro de como ela foi resolvida: canais, candidatos, o que saiu em cada etapa e, por resultado,
+    de onde veio a nota. É um caminho só: o rastro é montado sempre e ``search`` apenas não o devolve, então explicar uma busca
+    nunca muda o que ela acha. O rastro não leva o texto da consulta nem o corpo dos trechos; leva os termos que saíram dela.
+    """
+    started = time.perf_counter()
+    options = (technologies, expand_query, path_prefixes, relations, neighbor_boost)
     names = _mention_names(query) if mention and path_prefixes is None else []
+    merge = None
     if not names:
-        return _rank(index_root, project_id, query, limit, technologies, expand_query, path_prefixes, relations, neighbor_boost)
-    depth = max(limit, _CANDIDATES)
-    whole = _rank(index_root, project_id, query, depth, technologies, expand_query, path_prefixes, relations, neighbor_boost)
-    mentioned_query = " ".join(names)
-    if mentioned_query == query.strip():
-        return whole[:limit]
-    mentioned = _rank(index_root, project_id, mentioned_query, depth, technologies, expand_query, path_prefixes, relations, neighbor_boost)
-    return _fuse_mention(whole, mentioned, limit)
+        hits, run = _rank(index_root, project_id, query, limit, *options)
+        rounds, ranked = [("whole", run, limit, hits)], run["ranked"]
+    else:
+        depth = max(limit, _CANDIDATES)
+        whole, run = _rank(index_root, project_id, query, depth, *options)
+        mentioned_query = " ".join(names)
+        if mentioned_query == query.strip():
+            hits = whole[:limit]
+            rounds, ranked = [("whole", run, limit, hits)], run["ranked"]
+        else:
+            mentioned, second = _rank(index_root, project_id, mentioned_query, depth, *options)
+            hits, ranked, kept = _fuse_mention(whole, mentioned, limit)
+            rounds = [("whole", run, depth, whole), ("names", second, depth, mentioned)]
+            per_file, beyond, _ = _flow(len(ranked), kept, limit)
+            merge = {"candidates": len(ranked), "dropped": {"perFile": per_file, "beyondLimit": beyond}}
+    trace = {
+        "strategy": {
+            "expansion": expand_query,
+            "mentionRound": merge is not None,
+            "relations": relations and path_prefixes is None,
+            "scoped": path_prefixes is not None,
+        },
+        "parameters": {
+            "limit": limit,
+            "rrfK": RRF_K,
+            "candidatesPerChannel": _CANDIDATES,
+            "perFile": PER_FILE,
+            "bm25Weights": dict(index.BM25_WEIGHTS),
+            "coverageWeight": COVERAGE_WEIGHT,
+            "testWeight": TEST_WEIGHT,
+            "commentWeight": COMMENT_WEIGHT,
+            "neighborBoost": NEIGHBOR_BOOST if neighbor_boost is None else neighbor_boost,
+            "relationSeeds": RELATION_SEEDS,
+            "relationFactor": _BELOW,
+        },
+        "rounds": [_round(kind, run, depth) for kind, run, depth, _ in rounds],
+        "merge": merge,
+        "results": [_explain(position, hit, rounds, merge is not None) for position, hit in enumerate(hits, start=1)],
+        # A nota de cada candidato que podia entrar, na ordem final: é a curva em que se vê onde o limite cortou.
+        "candidateScores": [round(entry["score"], 6) for entry in ranked],
+    }
+    trace["timingsMs"] = {"total": _elapsed(started)}
+    return hits, trace
 
 
 def _mention_names(query: str) -> list[str]:
@@ -88,29 +153,62 @@ def _mention_names(query: str) -> list[str]:
     return [name for name in identifiers(query) if len(name) >= 6 and _CODE_NAME.match(name)]
 
 
-def _fuse_mention(whole: list[dict], mentioned: list[dict], limit: int) -> list[dict]:
-    """RRF dos dois canais (pergunta inteira e só os nomes), com o limite por arquivo da busca de uma consulta só."""
+def _fuse_mention(whole: list[dict], mentioned: list[dict], limit: int) -> tuple[list[dict], list[dict], list[bool]]:
+    """
+    RRF dos dois canais (pergunta inteira e só os nomes), com o limite por arquivo da busca de uma consulta só. Além dos
+    resultados, devolve os candidatos na ordem da nota e o que ``_select`` diz de cada um examinado.
+    """
     fused: dict[str, dict] = {}
     for hits in (whole, mentioned):
         for rank, hit in enumerate(hits, start=1):
             entry = fused.setdefault(hit["chunkId"], {"hit": hit, "score": 0.0, "channels": 0})
             entry["score"] += 1 / (RRF_K + rank)
             entry["channels"] += 1
+    ranked = sorted(fused.values(), key=lambda entry: (-entry["score"], entry["hit"]["chunkId"]))
+    chosen, kept = _select(ranked, limit)
     results = []
-    per_file: dict[str, int] = {}
-    for entry in sorted(fused.values(), key=lambda entry: (-entry["score"], entry["hit"]["chunkId"])):
-        if len(results) == limit:
-            break
-        path = entry["hit"].get("filePath", "")
-        if per_file.get(path, 0) == PER_FILE:
-            continue
-        per_file[path] = per_file.get(path, 0) + 1
+    for entry in chosen:
         hit = dict(entry["hit"])
         hit["score"] = round(entry["score"], 6)
         if entry["channels"] > 1:
             hit["retriever"] = "fused"
         results.append(hit)
-    return results
+    return results, ranked, kept
+
+
+def _select(ranked: list[dict], limit: int) -> tuple[list[dict], list[bool]]:
+    """
+    Os ``limit`` primeiros, com no máximo ``PER_FILE`` trechos por arquivo. O segundo valor diz, de cada candidato examinado
+    até o limite fechar, se ficou ou se perdeu a vez para o teto do arquivo.
+    """
+    chosen: list[dict] = []
+    kept: list[bool] = []
+    per_file: dict[str, int] = {}
+    for entry in ranked:
+        if len(chosen) == limit:
+            break
+        path = entry["hit"].get("filePath", "")
+        if per_file.get(path, 0) == PER_FILE:
+            kept.append(False)
+            continue
+        per_file[path] = per_file.get(path, 0) + 1
+        kept.append(True)
+        chosen.append(entry)
+    return chosen, kept
+
+
+def _flow(eligible: int, kept: list[bool], limit: int) -> tuple[int, int, int]:
+    """
+    Quantos candidatos o teto por arquivo tirou, quantos ficaram depois do último lugar e quantos entraram, para um ``limit``
+    que pode ser menor que o da seleção (a pergunta que é só o nome corta a lista já pronta).
+    """
+    examined = returned = 0
+    for flag in kept:
+        if returned == limit:
+            break
+        examined += 1
+        returned += flag
+    return examined - returned, eligible - examined, returned
 
 
 def _rank(
@@ -123,19 +221,31 @@ def _rank(
     path_prefixes: tuple[str, ...] | None,
     relations: bool,
     neighbor_boost: float | None,
-) -> list[dict]:
+) -> tuple[list[dict], dict]:
+    """Uma rodada da busca. O segundo valor é o que ela viu no caminho, de onde ``search_traced`` monta o rastro."""
+    laps: dict[str, float] = {}
+    mark = time.perf_counter()
     expanded = expand(query) if expand_query else None
     lookup = expanded.text if expanded is not None else query
-    lexical = index.lexical(index_root, project_id, lookup, _CANDIDATES, path_prefixes)
+    mark = _lap(laps, "expand", mark)
+    lexical = index.lexical_scored(index_root, project_id, lookup, _CANDIDATES, path_prefixes)
+    mark = _lap(laps, "lexical", mark)
     # Radicais curtos demais ('model', 'token') casam centenas de símbolos e afogam o RRF; só os específicos.
     stems = [stem for stem in (expanded.added if expanded is not None else ()) if len(stem) >= 6] or None
-    symbols = index.symbols(index_root, project_id, identifiers(lookup), _CANDIDATES, stems=stems, prefixes=path_prefixes)
+    wanted_names = identifiers(lookup)
+    symbols = index.symbols(index_root, project_id, wanted_names, _CANDIDATES, stems=stems, prefixes=path_prefixes)
+    mark = _lap(laps, "symbols", mark)
+    channels = (
+        ("lexical", [(hit, {"bm25": bm25}) for hit, bm25 in lexical]),
+        ("symbol", [(hit, {"tier": index.symbol_tier(hit["score"])}) for hit in symbols]),
+    )
     fused: dict[str, dict] = {}
-    for source, hits in (("lexical", lexical), ("symbol", symbols)):
-        for rank, hit in enumerate(hits, start=1):
-            entry = fused.setdefault(hit["chunkId"], {"hit": hit, "score": 0.0, "sources": set()})
+    for source, hits in channels:
+        for rank, (hit, evidence) in enumerate(hits, start=1):
+            entry = fused.setdefault(hit["chunkId"], {"hit": hit, "score": 0.0, "sources": set(), "channels": {}})
             entry["score"] += 1 / (RRF_K + rank)
             entry["sources"].add(source)
+            entry["channels"][source] = {"rank": rank, **evidence, "rrf": 1 / (RRF_K + rank)}
             if source == "lexical":
                 entry["hit"] = hit
     terms = index.query_terms(lookup)
@@ -144,32 +254,108 @@ def _rank(
     names = [name for name in identifiers(lookup) if len(name) >= 6 and _CODE_NAME.match(name)]
     for chunk_id, entry in fused.items():
         body = bodies.get(chunk_id, "")
-        entry["score"] += _coverage(f"{entry['hit'].get('heading', '')} {body}", terms)
+        matched = _matched(f"{entry['hit'].get('heading', '')} {body}", terms)
+        bonus = _coverage(len(matched), len(terms))
+        entry["score"] += bonus
+        entry["coverage"] = {"matched": len(matched), "total": len(terms), "bonus": bonus}
+        entry["matchedTerms"] = matched
+        entry["weights"] = {"test": 1.0, "comment": 1.0}
         if not about_tests and is_test_path(entry["hit"].get("filePath", "")):
             entry["score"] *= TEST_WEIGHT
+            entry["weights"]["test"] = TEST_WEIGHT
         if names and "symbol" not in entry["sources"] and _only_in_comments(entry["hit"].get("filePath", ""), body, names):
             entry["score"] *= COMMENT_WEIGHT
+            entry["weights"]["comment"] = COMMENT_WEIGHT
+    mark = _lap(laps, "fuse", mark)
+    matched_channels = len(fused)
     if relations and path_prefixes is None and fused:
         _relate(index_root, project_id, fused, about_tests, NEIGHBOR_BOOST if neighbor_boost is None else neighbor_boost)
+    _lap(laps, "relations", mark)
     wanted = set(technologies or ())
     ranked = sorted(
         (entry for entry in fused.values() if not wanted or not entry["hit"].get("technologies") or wanted & set(entry["hit"]["technologies"])),
         key=lambda entry: (-entry["score"], entry["hit"]["chunkId"]),
     )
+    chosen, kept = _select(ranked, limit)
     results = []
-    per_file: dict[str, int] = {}
-    for entry in ranked:
-        if len(results) == limit:
-            break
-        path = entry["hit"].get("filePath", "")
-        if per_file.get(path, 0) == PER_FILE:
-            continue
-        per_file[path] = per_file.get(path, 0) + 1
+    for entry in chosen:
         hit = dict(entry["hit"])
         hit["score"] = round(entry["score"], 6)
         hit["retriever"] = "fused" if len(entry["sources"]) > 1 else next(iter(entry["sources"]))
         results.append(hit)
-    return results
+    run = {
+        "terms": terms,
+        "added": list(expanded.added) if expanded is not None else [],
+        "symbolNames": wanted_names,
+        "symbolStems": stems or [],
+        "candidates": {"lexical": len(lexical), "symbol": len(symbols), "fused": matched_channels, "injected": len(fused) - matched_channels},
+        "technology": len(fused) - len(ranked),
+        "entries": fused,
+        "ranked": ranked,
+        "kept": kept,
+        "timingsMs": laps,
+    }
+    return results, run
+
+
+def _round(kind: str, run: dict, limit: int) -> dict:
+    per_file, beyond, returned = _flow(len(run["ranked"]), run["kept"], limit)
+    return {
+        "kind": kind,
+        "terms": run["terms"],
+        "added": run["added"],
+        "symbolNames": run["symbolNames"],
+        "symbolStems": run["symbolStems"],
+        "candidates": run["candidates"],
+        "dropped": {"technology": run["technology"], "perFile": per_file, "beyondLimit": beyond},
+        "returned": returned,
+        "timingsMs": run["timingsMs"],
+    }
+
+
+def _explain(position: int, hit: dict, rounds: list[tuple[str, dict, int, list[dict]]], between_rounds: bool) -> dict:
+    """
+    De onde veio a nota de um resultado. Numa rodada só, a nota é a da rodada; em duas, é a soma do RRF da posição dele em
+    cada uma, e as notas de dentro de cada rodada ficam como explicação da posição, não como parcela.
+    """
+    passes = []
+    for kind, run, _, hits in rounds:
+        rank = next((at for at, other in enumerate(hits, start=1) if other["chunkId"] == hit["chunkId"]), None)
+        if rank is None:
+            continue
+        entry = run["entries"][hit["chunkId"]]
+        passes.append({
+            "round": kind,
+            "rank": rank,
+            "rrf": 1 / (RRF_K + rank) if between_rounds else None,
+            "score": round(entry["score"], 6),
+            "lexical": entry.get("channels", {}).get("lexical"),
+            "symbol": entry.get("channels", {}).get("symbol"),
+            "coverage": entry.get("coverage"),
+            "matchedTerms": entry.get("matchedTerms", []),
+            "weights": entry.get("weights"),
+            "relation": entry.get("relation"),
+        })
+    return {
+        "position": position,
+        "chunkId": hit["chunkId"],
+        "filePath": hit["filePath"],
+        "heading": hit["heading"],
+        "startLine": hit["startLine"],
+        "score": hit["score"],
+        "fusion": "rounds" if between_rounds else "channels",
+        "passes": passes,
+    }
+
+
+def _lap(laps: dict[str, float], name: str, since: float) -> float:
+    now = time.perf_counter()
+    laps[name] = round((now - since) * 1000, 3)
+    return now
+
+
+def _elapsed(since: float) -> float:
+    return round((time.perf_counter() - since) * 1000, 3)
 
 
 def _relate(index_root: str, project_id: str, fused: dict[str, dict], about_tests: bool, boost: float) -> None:
@@ -193,10 +379,13 @@ def _relate(index_root: str, project_id: str, fused: dict[str, dict], about_test
 
     gains: dict[str, float] = {}
     injected: dict[str, float] = {}
+    pulled_by: dict[str, str] = {}
     for rank, (seed, score) in enumerate(seeds, start=1):
         partners = [target for target, kind in depends.get(seed, {}).items() if kind == graph.TESTS] + pairs.get(seed, [])
         for partner in partners:
             if partner not in best:
+                if partner not in injected or score * _BELOW > injected[partner]:
+                    pulled_by[partner] = seed
                 injected[partner] = max(injected.get(partner, 0.0), score * _BELOW)
         if not boost:
             continue
@@ -215,10 +404,11 @@ def _relate(index_root: str, project_id: str, fused: dict[str, dict], about_test
         if gain:
             entry["score"] += gain
             entry["sources"].add("relation")
+            entry["relation"] = {"gain": gain}
     for path, score in injected.items():
         hit = index.leading(index_root, project_id, path)
         if hit is not None:
-            fused[hit["chunkId"]] = {"hit": hit, "score": score, "sources": {"relation"}}
+            fused[hit["chunkId"]] = {"hit": hit, "score": score, "sources": {"relation"}, "relation": {"injectedBy": pulled_by[path]}}
 
 
 def identifiers(query: str) -> list[str]:
@@ -253,9 +443,13 @@ def _only_in_comments(path: str, body: str, names: list[str]) -> bool:
     return not any(name in code for name in present)
 
 
-def _coverage(text: str, terms: list[str]) -> float:
-    """Desempate pequeno (menor que um degrau do RRF): quanto dos termos do pedido aparece no trecho e no título."""
-    if not terms:
-        return 0.0
+def _matched(text: str, terms: list[str]) -> list[str]:
     lowered = text.lower()
-    return 0.0002 * sum(1 for term in terms if term in lowered) / len(terms)
+    return [term for term in terms if term in lowered]
+
+
+def _coverage(matched: int, total: int) -> float:
+    """Desempate pequeno (menor que um degrau do RRF): quanto dos termos do pedido aparece no trecho e no título."""
+    if not total:
+        return 0.0
+    return COVERAGE_WEIGHT * matched / total
