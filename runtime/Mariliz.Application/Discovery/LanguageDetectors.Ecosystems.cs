@@ -6,7 +6,7 @@ using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Discovery;
 
-// MV-4: PHP, Ruby, C/C++ (CMake) e Swift (SwiftPM), pelos manifestos e pelo arquivo que fixa a versão.
+// PHP, Ruby, C/C++ (CMake) e Swift (SwiftPM), pelos manifestos e pelo arquivo que fixa a versão.
 internal static partial class LanguageDetectors
 {
     // ---------- PHP ----------

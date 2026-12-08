@@ -33,7 +33,7 @@ internal sealed class SharedKnowledgeRequestHandler(SharedKnowledgeService servi
     // O nome do projeto de origem e o estado do registro dele vão ao lado do conhecimento: só a tela da pessoa lê este método.
     private static JsonNode View(SharedView view)
     {
-        var node = IntegrationJson.Node(view.Entry).AsObject();
+        var node = IntegrationJson.Node(view.Entry)!.AsObject();
         node["sourceProject"] = view.SourceProject;
         node["sourceState"] = view.SourceState;
         return node;

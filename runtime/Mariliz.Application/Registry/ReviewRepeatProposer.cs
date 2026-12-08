@@ -5,7 +5,7 @@ using Mariliz.Application.Quality;
 namespace Mariliz.Application.Registry;
 
 /// <summary>
-/// Propostas por funcionalidade (PB-6): quando a mesma regra do motor aponta o mesmo arquivo em várias revisões, vira um candidato
+/// Propostas por funcionalidade: quando a mesma regra do motor aponta o mesmo arquivo em várias revisões, vira um candidato
 /// "problema conhecido" para a pessoa decidir. O texto sai só de dados do motor (id da regra, caminho e contagem), nunca do trecho do
 /// achado nem de texto de modelo, então não há como um arquivo hostil escrever o candidato. Um candidato por arquivo, uma vez só:
 /// o que a pessoa recusou não volta, e há um teto de pendentes para a fila não crescer sem ninguém olhar.

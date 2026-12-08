@@ -1,7 +1,7 @@
 namespace Mariliz.Application.Context;
 
 /// <summary>
-/// Os pacotes já compostos neste processo (PB-5, docs/project-brain/README.md §4.7). Um pacote vale para o mesmo pedido enquanto o
+/// Os pacotes já compostos neste processo (docs/project-brain/README.md §4.7). Um pacote vale para o mesmo pedido enquanto o
 /// <c>contextVersion</c> e a geração do índice forem os de quando ele foi composto; o foco faz parte do pedido. Em memória e por processo: o
 /// aplicativo e o servidor MCP de cada IDE têm cada um o seu, e o hook de sessão, que nasce e morre a cada chamada, não tem nenhum.
 /// </summary>

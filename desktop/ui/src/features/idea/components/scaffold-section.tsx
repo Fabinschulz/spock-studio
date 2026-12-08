@@ -17,7 +17,7 @@ export const scaffoldAgentPrompt = [
 ].join('\n');
 
 /**
- * MV-6: da arquitetura aprovada ao esqueleto do projeto. O Spock escolhe as versões pela política e monta os comandos
+ * Da arquitetura aprovada ao esqueleto do projeto. O Spock escolhe as versões pela política e monta os comandos
  * oficiais; o agente da sessão executa e o motor confere os arquivos. Build e testes ficam com o agente.
  */
 export function ScaffoldSection({ api, projectId }: { api: IdeaApi; projectId: string }) {

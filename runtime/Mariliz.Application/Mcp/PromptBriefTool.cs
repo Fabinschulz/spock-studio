@@ -87,22 +87,5 @@ public static class PromptBriefTool
 
     public static McpReply Reply(PromptBrief brief) => new(brief.ClarifiedBrief, Structured(brief));
 
-    public static JsonObject Structured(PromptBrief brief) => new()
-    {
-        ["projectId"] = brief.ProjectId,
-        ["name"] = brief.ProjectName,
-        ["originalText"] = brief.OriginalText,
-        ["clarifiedBrief"] = brief.ClarifiedBrief,
-        ["indexed"] = brief.Indexed,
-        ["evidence"] = new JsonArray(brief.Evidence.Select(item => (JsonNode)new JsonObject
-        {
-            ["path"] = item.Path,
-            ["startLine"] = item.StartLine,
-            ["heading"] = item.Heading,
-            ["stale"] = item.Stale,
-            ["excerpt"] = item.Excerpt
-        }).ToArray()),
-        ["withheld"] = brief.Withheld,
-        ["limitations"] = new JsonArray(brief.Limitations.Select(limitation => (JsonNode)limitation).ToArray())
-    };
+    public static JsonObject Structured(PromptBrief brief) => PromptBriefService.EvidenceJson(brief);
 }

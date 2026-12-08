@@ -8,7 +8,7 @@ using static Mariliz.Application.Mcp.McpSchema;
 namespace Mariliz.Application.Context;
 
 /// <summary>
-/// A leitura do registro de entregas (PB-5): "com base em quê a IDE respondeu". Serve a tela do projeto e a ferramenta MCP somente leitura, com o
+/// A leitura do registro de entregas: "com base em quê a IDE respondeu". Serve a tela do projeto e a ferramenta MCP somente leitura, com o
 /// mesmo JSON. O registro não guarda texto de contexto, só de onde cada item veio e o hash dele; por isso nada daqui carrega texto do projeto.
 /// </summary>
 public sealed class ContextDeliveryReader(WorkspaceAuthorizer workspace, IContextDeliveryStore store)

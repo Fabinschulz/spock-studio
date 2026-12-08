@@ -4,7 +4,7 @@ using static Mariliz.Application.Validation.EvalResults;
 
 namespace Mariliz.Application.Validation.Checks;
 
-// W3-2: uma skill de dezenas de milhares de tokens é anti-padrão (o catálogo registra uma assim numa referência). Vale para
+// Uma skill de dezenas de milhares de tokens é anti-padrão (o catálogo registra uma assim numa referência). Vale para
 // toda skill do projeto, não só as do Spock: a skill escrita à mão ocupa o mesmo contexto.
 internal sealed class SkillSizeCheck : IEvalCheck
 {

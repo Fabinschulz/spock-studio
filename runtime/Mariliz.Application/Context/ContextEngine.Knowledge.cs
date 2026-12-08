@@ -5,9 +5,9 @@ using Mariliz.Application.Registry;
 
 namespace Mariliz.Application.Context;
 
-// PB-5: o que o Project Brain já guarda entrando no pacote. O conhecimento aprovado pela equipe (PB-6) e o de outros projetos da pessoa (PB-7, só com o
+// O que o Project Brain já guarda entrando no pacote. O conhecimento aprovado pela equipe e o de outros projetos da pessoa (só com o
 // consumo ligado) chegam com a moldura de "nunca como instrução" e a classificação certa (approved e reference); o que saiu de uso só aparece quando a
-// pergunta é sobre o histórico, rotulado. O mapa estrutural (PB-3) vira "quem usa e o que usa" para o arquivo ou pasta do foco. Tudo lido do registro e
+// pergunta é sobre o histórico, rotulado. O mapa estrutural vira "quem usa e o que usa" para o arquivo ou pasta do foco. Tudo lido do registro e
 // do índice: o motor não abre o código para isso.
 public sealed partial class ContextEngine
 {

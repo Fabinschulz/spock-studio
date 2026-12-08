@@ -51,7 +51,7 @@ internal sealed class KnowledgeRegistryRequestHandler(KnowledgeRegistryService s
     // A atualidade vem ao lado do registro: é calculada contra o projeto de agora e não faz parte do que foi guardado.
     private static JsonNode View(KnowledgeView view)
     {
-        var node = IntegrationJson.Node(view.Entry).AsObject();
+        var node = IntegrationJson.Node(view.Entry)!.AsObject();
         node["freshness"] = view.Freshness;
         return node;
     }

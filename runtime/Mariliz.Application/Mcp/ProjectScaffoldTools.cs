@@ -8,7 +8,7 @@ using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Mcp;
 
-// MV-6 no modo Sessão: o Spock monta o plano de criação a partir da arquitetura aprovada e das versões da política; o agente
+// No modo Sessão: o Spock monta o plano de criação a partir da arquitetura aprovada e das versões da política; o agente
 // executa e confere aqui. As ferramentas só leem: quem roda os comandos é o agente, com as permissões da sessão dele.
 public sealed class ProjectScaffoldTools(Func<WorkspaceAuthorizer> workspaces, IProjectFilesFactory files, string workingDirectory,
     IReadOnlySet<string> scope, IClock clock, IAuditLog? audit = null, ReleaseCatalog? catalog = null)

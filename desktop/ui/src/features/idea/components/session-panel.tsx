@@ -32,7 +32,7 @@ interface SessionPanelProps {
 }
 
 /**
- * W4-3 no modo Sessão: sem chave de modelo, o agente que a pessoa já usa escreve as três etapas num arquivo do projeto. O
+ * No modo Sessão: sem chave de modelo, o agente que a pessoa já usa escreve as três etapas num arquivo do projeto. O
  * Spock confere com as mesmas verificações do modo Chave, e a aprovação e a gravação seguem nesta tela.
  */
 export function SessionPanel({ idea, scope, design, busy, onRead }: SessionPanelProps) {

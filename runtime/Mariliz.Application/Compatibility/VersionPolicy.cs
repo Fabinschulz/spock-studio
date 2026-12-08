@@ -30,7 +30,7 @@ public sealed record VersionRecommendation(
 
 public sealed record VersionRecommendationReport(DateTimeOffset CatalogGeneratedAt, string Goal, IReadOnlyList<VersionRecommendation> Technologies);
 
-// MV-5: as versões de um projeto novo, escolhidas juntas e só com dados do catálogo embutido. Mesmo pedido, mesmo catálogo e
+// As versões de um projeto novo, escolhidas juntas e só com dados do catálogo embutido. Mesmo pedido, mesmo catálogo e
 // mesma data dão a mesma resposta; nada aqui consulta a rede nem olha a máquina.
 public static class VersionPolicy
 {

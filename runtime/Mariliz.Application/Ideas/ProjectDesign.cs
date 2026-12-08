@@ -12,7 +12,7 @@ public sealed record ProjectDesignStage(string Stage, JsonObject? Artifact, IRea
 public sealed record ProjectDesign(string Path, bool Found, string? Idea, IReadOnlyList<IdeaCheck> Checks, IReadOnlyList<ProjectDesignStage> Stages, bool Valid,
     JsonObject? Scope = null);
 
-// W4-3 no modo Sessão: o agente da pessoa escreve a ideia, a especificação, a arquitetura e o backlog num arquivo só. O motor
+// No modo Sessão: o agente da pessoa escreve a ideia, a especificação, a arquitetura e o backlog num arquivo só. O motor
 // não chama modelo: confere cada etapa com as mesmas verificações do modo Chave (IdeaChecks), e a pessoa aprova e grava os
 // documentos na tela Da ideia ao projeto, pelo mesmo caminho revisado.
 public static class ProjectDesigns

@@ -35,7 +35,7 @@ export interface IdeaApi {
   revert(projectId: string, runId: string): Promise<void>;
   /** Modo Sessão: o que o agente da pessoa gravou em .spock/project-design.json, já conferido pelo motor. */
   readDesign(projectId: string): Promise<ProjectDesign>;
-  /** MV-6: o plano de criação do esqueleto e o que o motor conferiu nos arquivos que o agente criou. */
+  /** O plano de criação do esqueleto e o que o motor conferiu nos arquivos que o agente criou. */
   readScaffold(projectId: string): Promise<ProjectScaffold>;
 }
 

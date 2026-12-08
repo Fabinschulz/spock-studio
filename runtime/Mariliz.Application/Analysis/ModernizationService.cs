@@ -38,7 +38,7 @@ public static class ModernizationStepStatuses
 public sealed record ModernizationStepState(string StepId, string Status, string? DecisionId, DateTimeOffset? RecordedAt);
 
 /// <param name="PlanPath">Onde o agente grava o plano, relativo ao projeto, mesmo antes de existir.</param>
-/// <param name="Versions">MV-7: o que está numa linha mais antiga que a recomendada, com o caminho de saltos.</param>
+/// <param name="Versions">O que está numa linha mais antiga que a recomendada, com o caminho de saltos.</param>
 public sealed record ProjectModernization(ArchitectureAssessment? Assessment, ModernizationPlan? Plan, string PlanPath,
     IReadOnlyList<ModernizationStepState> Steps, IReadOnlyList<VersionFinding> Versions);
 

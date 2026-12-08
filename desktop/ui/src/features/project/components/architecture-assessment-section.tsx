@@ -23,7 +23,7 @@ export const assessmentAgentPrompt = [
 ].join('\n');
 
 /**
- * W4-1 no modo Sessão: o Spock descreve o código sem modelo, o agente que a pessoa já usa avalia contra as referências e
+ * No modo Sessão: o Spock descreve o código sem modelo, o agente que a pessoa já usa avalia contra as referências e
  * grava no projeto, e este painel mostra a avaliação conferida. Nada aqui muda o código.
  */
 export function AssessmentSection({ architecture }: { architecture: ArchitectureResource }) {

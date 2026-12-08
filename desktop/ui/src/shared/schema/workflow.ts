@@ -57,7 +57,7 @@ const evaluationSchema = z.object({
   judgment: judgmentSchema.optional()
 });
 
-/** O resultado de workflow.start no run.snapshot (UI-24). A fixture golden workflow-snapshot.json sai de uma execução real. */
+/** O resultado de workflow.start no run.snapshot. A fixture golden workflow-snapshot.json sai de uma execução real. */
 export const workflowResultSchema = z.object({
   kind: z.literal('workflow'),
   // Uma execução que falhou não tem resumo: o resultado traz só `error`. Exigir o resumo fazia a página recusar o retrato inteiro.

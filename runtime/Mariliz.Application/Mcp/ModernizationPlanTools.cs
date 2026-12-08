@@ -8,7 +8,7 @@ using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Mcp;
 
-// W4-2 no modo Sessão: o agente propõe o plano a partir da avaliação (W4-1), grava no projeto e confere aqui. As aprovações
+// No modo Sessão: o agente propõe o plano a partir da avaliação, grava no projeto e confere aqui. As aprovações
 // vêm da pasta de dados do Spock, onde só a pessoa as registra pela tela; daqui o agente só as lê.
 public sealed class ModernizationPlanTools(Func<WorkspaceAuthorizer> workspaces, IProjectFilesFactory files, string workingDirectory,
     IReadOnlySet<string> scope, IModernizationApprovalStore approvals, IAuditLog? audit = null, IClock? clock = null, ReleaseCatalog? catalog = null)

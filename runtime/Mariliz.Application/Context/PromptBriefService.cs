@@ -52,7 +52,23 @@ public sealed class PromptBriefService(
         return PromptBriefComposer.ApplyModel(brief, expansion);
     }
 
-    public static JsonObject ToJson(PromptBrief brief) => new()
+    public static JsonObject ToJson(PromptBrief brief)
+    {
+        var json = EvidenceJson(brief);
+        json["modelState"] = brief.ModelState;
+        json["modelReading"] = brief.ModelReading;
+        json["modelFailureCode"] = brief.ModelFailureCode;
+        json["claims"] = new JsonArray((brief.Claims ?? []).Select(claim => (JsonNode)new JsonObject
+        {
+            ["text"] = claim.Text,
+            ["evidenceIndexes"] = new JsonArray(claim.EvidenceIndexes.Select(index => (JsonNode)index).ToArray())
+        }).ToArray());
+        json["openQuestions"] = new JsonArray((brief.OpenQuestions ?? []).Select(question => (JsonNode)question).ToArray());
+        return json;
+    }
+
+    // O que o MCP devolve, sem a leitura do modelo: a IDE nunca chama modelo.
+    public static JsonObject EvidenceJson(PromptBrief brief) => new()
     {
         ["projectId"] = brief.ProjectId,
         ["name"] = brief.ProjectName,
@@ -68,15 +84,6 @@ public sealed class PromptBriefService(
             ["excerpt"] = item.Excerpt
         }).ToArray()),
         ["withheld"] = brief.Withheld,
-        ["limitations"] = new JsonArray(brief.Limitations.Select(limitation => (JsonNode)limitation).ToArray()),
-        ["modelState"] = brief.ModelState,
-        ["modelReading"] = brief.ModelReading,
-        ["modelFailureCode"] = brief.ModelFailureCode,
-        ["claims"] = new JsonArray((brief.Claims ?? []).Select(claim => (JsonNode)new JsonObject
-        {
-            ["text"] = claim.Text,
-            ["evidenceIndexes"] = new JsonArray(claim.EvidenceIndexes.Select(index => (JsonNode)index).ToArray())
-        }).ToArray()),
-        ["openQuestions"] = new JsonArray((brief.OpenQuestions ?? []).Select(question => (JsonNode)question).ToArray())
+        ["limitations"] = new JsonArray(brief.Limitations.Select(limitation => (JsonNode)limitation).ToArray())
     };
 }

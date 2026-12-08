@@ -58,7 +58,7 @@ public sealed partial class ContextEngine(
         ("warnings", "Avisos")
     ];
 
-    // W1-3: o agente recebe o índice dos padrões que valem para a stack (id e uma linha); o texto ele busca quando precisa.
+    // O agente recebe o índice dos padrões que valem para a stack (id e uma linha); o texto ele busca quando precisa.
     private static readonly (string Id, string Title)[] ArchitectureSections =
     [
         ("identity", "Identidade"),

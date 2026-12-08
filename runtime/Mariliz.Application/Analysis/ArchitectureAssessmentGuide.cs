@@ -1,6 +1,6 @@
 namespace Mariliz.Application.Analysis;
 
-// O roteiro do agente da sessão para avaliar a arquitetura (W4-1, modo Sessão). As regras são as que
+// O roteiro do agente da sessão para avaliar a arquitetura (modo Sessão). As regras são as que
 // ArchitectureAssessments confere; o que não dá para conferir sem modelo (a qualidade do julgamento) fica com a pessoa.
 public static class ArchitectureAssessmentGuide
 {

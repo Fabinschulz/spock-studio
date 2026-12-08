@@ -7,7 +7,7 @@ namespace Mariliz.Application.Harness;
 /// <param name="Patterns">"REF-A1:1a2b3c4d": o id e o começo do hash do texto do padrão (título e colunas) quando a regra foi gerada.</param>
 public sealed record ReferenceProvenance(string Source, string AnalyzedAt, IReadOnlyList<string> Patterns);
 
-// W3-3: uma regra gerada da pasta Organização guarda no lock de onde veio. Com isso o plano diz o que mudou numa revisão do
+// Uma regra gerada da pasta Organização guarda no lock de onde veio. Com isso o plano diz o que mudou numa revisão do
 // catálogo, e o estado do Harness aponta a regra cuja referência ficou para trás, mesmo com o arquivo intacto no disco.
 public static class ReferenceProvenances
 {

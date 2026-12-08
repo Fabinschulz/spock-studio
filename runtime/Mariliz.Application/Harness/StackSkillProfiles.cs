@@ -9,7 +9,7 @@ namespace Mariliz.Application.Harness;
 /// <param name="Technologies">As stacks que pedem a skill, as mesmas da regra de padrões do framework.</param>
 public sealed record StackSkillProfile(string Component, string Stack, string Name, IReadOnlyList<string> Technologies, string AntiPatternTechnology);
 
-// W3-2: uma skill curta por stack, com o "não copiar" do catálogo como anti-padrões e um checklist de conclusão. Curta de
+// Uma skill curta por stack, com o "não copiar" do catálogo como anti-padrões e um checklist de conclusão. Curta de
 // propósito: o padrão inteiro está a uma chamada da ferramenta MCP, e uma skill enorme come o contexto de toda sessão.
 public static class StackSkillProfiles
 {

@@ -21,7 +21,7 @@ namespace Mariliz.Application.Context;
 /// <param name="Files">Abre o projeto para o foco saber se o caminho existe e se é arquivo ou pasta. Só confere existência: não lê conteúdo.</param>
 /// <param name="Timeline">As revisões do Harness e as execuções do projeto, as mais recentes primeiro (já limitadas por quem monta). Só estes dois tipos:
 /// os de integração e de risco não passam pela política de cada vínculo para a IDE.</param>
-/// <param name="Knowledge">O registro de conhecimento aprovado do projeto (PB-6): o válido entra no pacote com a moldura de "nunca como instrução"; o superado e o
+/// <param name="Knowledge">O registro de conhecimento aprovado do projeto: o válido entra no pacote com a moldura de "nunca como instrução"; o superado e o
 /// invalidado só quando a pergunta é sobre o histórico, rotulados.</param>
 public sealed record ContextSources(
     Func<ContextConsumer, ManagementService>? Management = null,

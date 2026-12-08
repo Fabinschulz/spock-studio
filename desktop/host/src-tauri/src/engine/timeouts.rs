@@ -4,11 +4,11 @@ use std::time::Duration;
 use serde_json::Value;
 
 // Descoberta e plano leem o projeto e consultam ferramentas; execuções longas respondem na hora e avisam por eventos. Os
-// métodos que demoram mais o motor anuncia no engine.hello (ProtocolDeadlines.cs, RS-10): o host não guarda a tabela.
+// métodos que demoram mais o motor anuncia no engine.hello (ProtocolDeadlines.cs): o host não guarda a tabela.
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
 
 // O motor responde ao hello em poucos segundos. Com os 120 s comuns, um motor travado na partida deixava a UI 2 min em
-// "iniciando" (RS-13).
+// "iniciando".
 pub const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(30);
 
 // Um valor absurdo no hello não pode deixar um pedido esperando para sempre.

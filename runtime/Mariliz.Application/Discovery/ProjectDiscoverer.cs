@@ -57,7 +57,7 @@ public sealed class ProjectDiscoverer(IProcessRunner processRunner)
         };
     }
 
-    // Só arquivos, sem processo: a checagem de versões depois da tarefa (MV-3) usa isto sem rodar git, python ou node.
+    // Só arquivos, sem processo: a checagem de versões depois da tarefa usa isto sem rodar git, python ou node.
     public static TechnologyScan Scan(IProjectFiles files, List<DiscoveryWarning>? warnings = null) =>
         Scan(files, files.EnumerateFiles("", 6), warnings ?? []);
 

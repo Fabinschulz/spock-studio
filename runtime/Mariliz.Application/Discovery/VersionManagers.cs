@@ -5,7 +5,7 @@ using Mariliz.Core.Text;
 
 namespace Mariliz.Application.Discovery;
 
-// MV-4: o runtime que um gerenciador de versões fixa para a pasta e as de baixo (asdf .tool-versions, mise.toml, SDKMAN .sdkmanrc).
+// O runtime que um gerenciador de versões fixa para a pasta e as de baixo (asdf .tool-versions, mise.toml, SDKMAN .sdkmanrc).
 // O arquivo mais próximo vence; valores sem número (lts, latest, system) não viram versão.
 internal static partial class VersionManagers
 {

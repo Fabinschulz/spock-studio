@@ -44,8 +44,8 @@ public sealed record ScaffoldPlan(
     string? Record,
     ProjectScope? Scope = null);
 
-// MV-6: da arquitetura aprovada em Da ideia ao projeto ao projeto criado. O plano é determinístico: a stack vem do documento
-// aprovado, as versões da política do MV-5 (catálogo embutido e data), os comandos são os oficiais de cada ecossistema com a
+// Da arquitetura aprovada em Da ideia ao projeto ao projeto criado. O plano é determinístico: a stack vem do documento
+// aprovado, as versões da política de versões (catálogo embutido e data), os comandos são os oficiais de cada ecossistema com a
 // versão fixada. Quem executa é o agente da sessão; o motor não roda processo nem acessa a rede.
 public static partial class ScaffoldPlans
 {

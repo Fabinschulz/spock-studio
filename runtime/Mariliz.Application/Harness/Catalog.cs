@@ -19,14 +19,14 @@ public static class Catalog
     public const string RuleStackJavascript = "mariliz.rule.stack-javascript";
     public const string RuleRepoCommands = "mariliz.rule.repo-commands";
     public const string RuleArchitecture = "mariliz.rule.architecture";
-    // W3-1: padrões da pasta Organização por framework, gerados do catálogo (PatternRuleProfiles).
+    // Padrões da pasta Organização por framework, gerados do catálogo (PatternRuleProfiles).
     public const string RulePatternsReact = "mariliz.rule.patterns-react";
     public const string RulePatternsAngular = "mariliz.rule.patterns-angular";
     public const string RulePatternsDotnet = "mariliz.rule.patterns-dotnet";
     public const string RulePatternsFullstack = "mariliz.rule.patterns-fullstack";
-    // W3-4: a organização que o código já tem, da análise de arquitetura (ProjectConventions).
+    // A organização que o código já tem, da análise de arquitetura (ProjectConventions).
     public const string RuleProjectConventions = "mariliz.rule.project-conventions";
-    // W3-2: skill curta por stack, com o "não copiar" do catálogo e um checklist (StackSkillProfiles).
+    // Skill curta por stack, com o "não copiar" do catálogo e um checklist (StackSkillProfiles).
     public const string SkillStackReact = "mariliz.skill.stack-react";
     public const string SkillStackAngular = "mariliz.skill.stack-angular";
     public const string SkillStackDotnet = "mariliz.skill.stack-dotnet";

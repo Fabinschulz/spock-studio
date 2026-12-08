@@ -23,7 +23,7 @@ public sealed record VersionCheckReport(
     bool Clean,
     string Guidance);
 
-// MV-3: depois da tarefa, o que o agente mudou nas versões do projeto. A referência é o perfil que o Spock analisou, não o
+// Depois da tarefa, o que o agente mudou nas versões do projeto. A referência é o perfil que o Spock analisou, não o
 // git: o perfil é o que foi entregue ao agente como restrição. Só compara; nunca grava o perfil nem mexe no projeto.
 public static class VersionCheck
 {

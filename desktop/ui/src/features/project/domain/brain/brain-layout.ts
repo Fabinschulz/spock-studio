@@ -2,7 +2,7 @@ import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY
 
 import { PROJECT_NODE_ID, type BrainCategory, type BrainGraph, type BrainNode } from './brain-model';
 
-/** Os números do layout, nomeados para a validação (B3D-5) medir e corrigir num lugar só. */
+/** Os números do layout, nomeados para a validação medir e corrigir num lugar só. */
 export const LAYOUT = {
   /** Converge em no máximo isto e congela: não há simulação contínua. */
   maxIterations: 300,
