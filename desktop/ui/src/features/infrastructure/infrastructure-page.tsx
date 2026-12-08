@@ -9,13 +9,16 @@ import {
   LoadingState,
   Page,
   PageSection,
-  SuccessState
+  SuccessState,
+  tabId,
+  tabPanelId
 } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { IacEngine, IacRuntimeOffer, IacRuntimeSource } from '@/shared/schema';
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 
+import { CloudProviders } from './components/cloud-providers';
 import { GeneratePanel } from './components/generate-panel';
 import { IacOperations } from './components/iac-operations';
 import { LifecycleStrip } from './components/lifecycle-strip';
@@ -23,7 +26,7 @@ import { OverviewMetrics } from './components/overview-metrics';
 import { StatePanel } from './components/state-panel';
 import { ProjectRuntime } from './components/project-runtime';
 import { RuntimePanel } from './components/runtime-panel';
-import { WorkspaceTabs, type InfrastructureWorkspace } from './components/workspace-tabs';
+import { INFRA_TABS_ID, WorkspaceTabs, type InfrastructureWorkspace } from './components/workspace-tabs';
 import styles from './infrastructure-page.module.scss';
 import { ENGINE_NAME } from './domain/labels';
 import { linkedConnections } from './domain/linked-connections';
@@ -91,13 +94,13 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
 
       {hub.value ? (
         <>
-          <WorkspaceTabs value={workspace} onChange={setWorkspace} projectOpen={project !== null} />
+          <WorkspaceTabs value={workspace} onChange={setWorkspace} />
 
           <div
-            id="infra-panel-overview"
+            id={tabPanelId(INFRA_TABS_ID, 'overview')}
             role="tabpanel"
             className={styles.tabPanel}
-            aria-labelledby="infra-tab-overview"
+            aria-labelledby={tabId(INFRA_TABS_ID, 'overview')}
             hidden={workspace !== 'overview'}
           >
             <PageSection title="Resumo">
@@ -158,21 +161,15 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
             </PageSection>
 
             <PageSection title="Provedores">
-              <p className={styles.meta}>
-                {hub.value.connections === null
-                  ? 'Não foi possível ler as conexões cloud.'
-                  : `${hub.value.connections.length} ${hub.value.connections.length === 1 ? 'conexão' : 'conexões'} cloud, ${connected} ${connected === 1 ? 'conectada' : 'conectadas'}. `}
-                As conexões identificam contas e leem recursos; o OpenTofu (ou o Terraform) declara e muda a
-                infraestrutura. Uma não substitui a outra. <Link to={pathTo('cloud')}>Abrir Conexões › Nuvem</Link>
-              </p>
+              <CloudProviders connections={hub.value.connections} />
             </PageSection>
           </div>
 
           <div
-            id="infra-panel-design"
+            id={tabPanelId(INFRA_TABS_ID, 'design')}
             role="tabpanel"
             className={styles.tabPanel}
-            aria-labelledby="infra-tab-design"
+            aria-labelledby={tabId(INFRA_TABS_ID, 'design')}
             hidden={workspace !== 'design'}
           >
             {project ? (
@@ -194,10 +191,10 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
           </div>
 
           <div
-            id="infra-panel-operate"
+            id={tabPanelId(INFRA_TABS_ID, 'operate')}
             role="tabpanel"
             className={styles.tabPanel}
-            aria-labelledby="infra-tab-operate"
+            aria-labelledby={tabId(INFRA_TABS_ID, 'operate')}
             hidden={workspace !== 'operate'}
           >
             {project ? (

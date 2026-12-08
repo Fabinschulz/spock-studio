@@ -210,32 +210,21 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
           ) : null}
         </div>
 
-        <SpockCapabilitiesGrid
-          capabilities={capabilitiesFor(capabilityContext)}
-          onActivate={(capability) => void activateCapability(capability)}
-        />
-
         <div className={styles.secondary}>
-          {bootApi && selected ? (
-            <RecentBoots
-              api={bootApi}
-              projectId={selected.projectId}
-              busy={boot.state.status === 'running'}
-              refreshKey={boot.state.status === 'ready' ? boot.state.record.id : null}
-              onResume={resumeBoot}
-              onOpen={openBoot}
-            />
-          ) : null}
           {nextStep && !showFullChecklist ? (
-            <NextStepCard
-              step={nextStep}
-              onPickProject={() => void pickAndConfigure()}
-              onDismiss={dismissSetup}
-              onShowAll={() => setChecklistOpen(true)}
-            />
+            <div className={styles.wide}>
+              <NextStepCard
+                step={nextStep}
+                onPickProject={() => void pickAndConfigure()}
+                onDismiss={dismissSetup}
+                onShowAll={() => setChecklistOpen(true)}
+              />
+            </div>
           ) : null}
           {showFullChecklist ? (
-            <SetupChecklist status={setup} onPickProject={() => void pickAndConfigure()} onDismiss={dismissSetup} />
+            <div className={styles.wide}>
+              <SetupChecklist status={setup} onPickProject={() => void pickAndConfigure()} onDismiss={dismissSetup} />
+            </div>
           ) : null}
           {setupPending && setupGuide === 'hidden' ? (
             <p className={styles.restore}>
@@ -244,9 +233,26 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
               </Button>
             </p>
           ) : null}
-          {engineReady ? <RecentActivity client={client} /> : null}
           <RecentShortcuts />
+          {engineReady ? <RecentActivity client={client} /> : null}
+          {bootApi && selected ? (
+            <div className={styles.wide}>
+              <RecentBoots
+                api={bootApi}
+                projectId={selected.projectId}
+                busy={boot.state.status === 'running'}
+                refreshKey={boot.state.status === 'ready' ? boot.state.record.id : null}
+                onResume={resumeBoot}
+                onOpen={openBoot}
+              />
+            </div>
+          ) : null}
         </div>
+
+        <SpockCapabilitiesGrid
+          capabilities={capabilitiesFor(capabilityContext)}
+          onActivate={(capability) => void activateCapability(capability)}
+        />
 
         <HomeExplore areas={areas} hasProject={selected !== null} />
       </div>

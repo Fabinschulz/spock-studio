@@ -1,10 +1,10 @@
 import type { SelectedProject } from '@/features/project-selection';
-import { StatusChip } from '@/shared/components';
+import { ProviderLogo, StatusLabel } from '@/shared/components';
 import type { IacEngine, IacRuntimeSource, IacRuntimeStatus } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 
 import styles from '../infrastructure-page.module.scss';
-import { installationName } from '../domain/labels';
+import { ENGINE_LOGO, installationName } from '../domain/labels';
 
 interface ProjectTerraformProps {
   project: SelectedProject;
@@ -28,13 +28,16 @@ export function ProjectRuntime({ project, status, busy, onPin }: ProjectTerrafor
   return (
     <div className={styles.panel}>
       <div className={styles.rowHead}>
-        <span className={styles.rowTitle}>{project.displayName}</span>
+        <span className={styles.toolHead}>
+          {details.selected ? <ProviderLogo provider={ENGINE_LOGO[details.selected.engine]} size="sm" /> : null}
+          <span className={styles.rowTitle}>{project.displayName}</span>
+        </span>
         {details.selected ? (
-          <StatusChip tone="success">
+          <StatusLabel tone="success">
             {installationName(details.selected)} · {details.automatic ? 'automático' : 'fixado'}
-          </StatusChip>
+          </StatusLabel>
         ) : (
-          <StatusChip tone="warning">Sem ferramenta disponível</StatusChip>
+          <StatusLabel tone="warning">Sem ferramenta disponível</StatusLabel>
         )}
       </div>
       {details.requirements.length === 0 ? (
@@ -71,6 +74,7 @@ export function ProjectRuntime({ project, status, busy, onPin }: ProjectTerrafor
                 key={`${installation.engine}-${installation.source}-${installation.version}`}
                 type="button"
                 variant={current ? 'contained' : 'outlined'}
+                color={current ? 'primary' : 'inherit'}
                 aria-pressed={current}
                 disabled={busy || current}
                 onClick={() =>
@@ -83,7 +87,7 @@ export function ProjectRuntime({ project, status, busy, onPin }: ProjectTerrafor
             );
           })}
           {details.pin ? (
-            <Button type="button" variant="text" disabled={busy} onClick={() => onPin(null)}>
+            <Button type="button" variant="text" color="inherit" disabled={busy} onClick={() => onPin(null)}>
               Voltar para automático
             </Button>
           ) : null}

@@ -22,9 +22,11 @@ export function HubToolbar({ entries, filters, onChange }: HubToolbarProps) {
 
   return (
     <FilterToolbar
+      layout="inline"
       search={
         <SearchField
           id={SEARCH_ID}
+          density="compact"
           label="Buscar conexões"
           placeholder="Buscar conexões"
           shortcut="/"

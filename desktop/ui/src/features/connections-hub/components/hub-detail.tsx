@@ -1,4 +1,4 @@
-import { Disclosure, InlineNotice, StatusChip } from '@/shared/components';
+import { Disclosure, InlineNotice, ProviderLogo, StatusLabel } from '@/shared/components';
 import { useCopyToClipboard } from '@/shared/hooks';
 import { Button } from '@mariliz/ui-kit';
 import { useEffect, useRef } from 'react';
@@ -47,9 +47,12 @@ export function HubDetail({ id, entry, now, busy, checking, onRecheck, onClose }
   return (
     <aside ref={panel} id={id} className={styles.detail} aria-label={`Detalhe de ${entry.name}`}>
       <header className={styles.detailHead}>
-        <h2 ref={title} tabIndex={-1} className={styles.detailTitle}>
-          {entry.name}
-        </h2>
+        <div className={styles.detailIdentity}>
+          <ProviderLogo provider={entry.provider} />
+          <h2 ref={title} tabIndex={-1} className={styles.detailTitle}>
+            {entry.name}
+          </h2>
+        </div>
         <Button type="button" variant="text" color="inherit" size="small" onClick={onClose}>
           Fechar
         </Button>
@@ -59,7 +62,7 @@ export function HubDetail({ id, entry, now, busy, checking, onRecheck, onClose }
         <div>
           <dt>Estado</dt>
           <dd>
-            <StatusChip tone={entry.tone}>{entry.statusLabel}</StatusChip>
+            <StatusLabel tone={entry.tone}>{entry.statusLabel}</StatusLabel>
           </dd>
         </div>
         <div>
@@ -108,18 +111,18 @@ export function HubDetail({ id, entry, now, busy, checking, onRecheck, onClose }
 
       <div className={styles.detailActions}>
         {entry.recheck ? (
-          <Button type="button" variant="outlined" disabled={busy} onClick={onRecheck}>
+          <Button type="button" variant="contained" disabled={busy} onClick={onRecheck}>
             {checking ? 'Conferindo…' : 'Conferir agora'}
           </Button>
         ) : null}
+        <Button variant="outlined" color="inherit" href={entry.manageTo}>
+          {manageLabel(entry)}
+        </Button>
         {entry.failure ? (
-          <Button type="button" variant="outlined" onClick={() => void copy(formatEntryReport(entry, now))}>
+          <Button type="button" variant="text" color="inherit" onClick={() => void copy(formatEntryReport(entry, now))}>
             Copiar relatório
           </Button>
         ) : null}
-        <Button variant="outlined" href={entry.manageTo}>
-          {manageLabel(entry)}
-        </Button>
       </div>
       <p className={styles.meta} role="status">
         {state === 'copied' ? 'Relatório copiado. Não inclui credencial nem caminho de projeto.' : null}

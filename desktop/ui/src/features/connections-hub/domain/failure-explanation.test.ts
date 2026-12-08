@@ -8,6 +8,7 @@ const NOW = new Date('2026-11-16T12:00:00Z');
 const entry = (overrides: Partial<HubEntry> = {}): HubEntry => ({
   id: 'cloud:c1',
   kind: 'cloud',
+  provider: 'aws',
   name: 'AWS padrão',
   detail: 'Amazon Web Services',
   health: 'attention',

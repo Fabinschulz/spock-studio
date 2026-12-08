@@ -1,5 +1,5 @@
 import { componentRequestState, type ComponentRequestItem } from '@/features/configure-project';
-import { InlineNotice, StatusChip, PageSection, ResourceView } from '@/shared/components';
+import { Disclosure, InlineNotice, PageSection, ResourceView, StatusLabel } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { HarnessStatus } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
@@ -88,9 +88,9 @@ function HarnessContent({ harness }: { harness: HarnessStatus }) {
                 </span>
               </span>
               <span className={styles.rowActions}>
-                <StatusChip tone={STATE[component.state].tone}>{STATE[component.state].label}</StatusChip>
+                <StatusLabel tone={STATE[component.state].tone}>{STATE[component.state].label}</StatusLabel>
                 {component.referenceChanges.length > 0 ? (
-                  <StatusChip tone="warning">Referência desatualizada</StatusChip>
+                  <StatusLabel tone="warning">Referência desatualizada</StatusLabel>
                 ) : null}
                 {component.manageable ? (
                   <Button
@@ -156,16 +156,18 @@ function HarnessContent({ harness }: { harness: HarnessStatus }) {
           </ul>
         </>
       ) : null}
-      <p className={styles.meta}>
-        Dispensar ou voltar a aplicar abre o plano em Configurar: ele grava o pedido na declaração do projeto e mostra o
-        que sai ou volta. Nada muda sem a sua aprovação, e a aplicação pode ser revertida.
-      </p>
-      {harness.modified + harness.missing > 0 ? (
+      <Disclosure summary="Como dispensar e o que acontece depois">
         <p className={styles.meta}>
-          No próximo plano em <Link to={pathTo('configure')}>Configurar</Link>, o arquivo editado à mão aparece como
-          conflito, com a diferença, para você decidir; o ausente é recriado. Nada é aplicado sem aprovação.
+          Dispensar ou voltar a aplicar abre o plano em Configurar: ele grava o pedido na declaração do projeto e mostra
+          o que sai ou volta. Nada muda sem a sua aprovação, e a aplicação pode ser revertida.
         </p>
-      ) : null}
+        {harness.modified + harness.missing > 0 ? (
+          <p className={styles.meta}>
+            No próximo plano em <Link to={pathTo('configure')}>Configurar</Link>, o arquivo editado à mão aparece como
+            conflito, com a diferença, para você decidir; o ausente é recriado. Nada é aplicado sem aprovação.
+          </p>
+        ) : null}
+      </Disclosure>
     </>
   );
 }

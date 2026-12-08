@@ -132,14 +132,14 @@ describe('Conhecimento · Busca · Qualidade da busca', () => {
     // O botão fica desligado enquanto mede e solta o foco: ele vai para o título do resultado, não para o início da página.
     expect(screen.getByRole('heading', { name: /^Medição mais recente/ })).toHaveFocus();
     expect(await screen.findByText('Medição gravada: 3 perguntas. Os números estão abaixo.')).toBeInTheDocument();
-    const recall = within(metrics).getByText('Recall@5').parentElement!;
+    const recall = within(metrics).getByText('Recall@5').closest('li')!;
     expect(recall).toHaveTextContent('0,667');
     expect(recall).toHaveTextContent('Média das perguntas: 2 ÷ 3.');
     expect(recall).toHaveTextContent('3 de 4 arquivos esperados apareceram até a posição 5; essa é outra conta.');
-    const hitRate = within(metrics).getByText('Hit Rate@5').parentElement!;
+    const hitRate = within(metrics).getByText('Hit Rate@5').closest('li')!;
     expect(hitRate).toHaveTextContent('0,667');
     expect(hitRate).toHaveTextContent('2 de 3 perguntas com ao menos um arquivo esperado até a posição 5.');
-    const mrr = within(metrics).getByText('MRR').parentElement!;
+    const mrr = within(metrics).getByText('MRR').closest('li')!;
     expect(mrr).toHaveTextContent('0,667');
     expect(mrr).toHaveTextContent('2 ÷ 3');
     // Nenhuma média vira percentual.

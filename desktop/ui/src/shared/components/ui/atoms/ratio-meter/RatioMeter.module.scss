@@ -1,0 +1,33 @@
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.track {
+  block-size: 0.375rem;
+  overflow: hidden;
+  background: var(--color-divider);
+  border-radius: var(--radius-pill);
+}
+
+.fill {
+  display: block;
+  block-size: 100%;
+  background: var(--color-text-muted);
+  border-radius: inherit;
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fill {
+    transition: inline-size var(--duration-slow) var(--ease);
+  }
+}

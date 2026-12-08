@@ -1,7 +1,6 @@
-import { SurfaceCard } from '@/shared/components';
+import { MetricGrid, MetricItem } from '@/shared/components';
 import type { IacRuntimeStatus } from '@/shared/schema';
 
-import styles from '../infrastructure-page.module.scss';
 import { ENGINE_NAME, installationName, LIFECYCLE, RUNTIME_STATE } from '../domain/labels';
 
 interface OverviewMetricsProps {
@@ -11,7 +10,7 @@ interface OverviewMetricsProps {
   projectName: string | null;
 }
 
-/** Painel resumo sem lib de gráficos: só o que a página já leu. */
+/** Os quatro números que situam a tela; o que explica cada um está nas seções abaixo. */
 export function OverviewMetrics({ runtime, connected, connectionsTotal, projectName }: OverviewMetricsProps) {
   const tool = runtime.project?.selected
     ? installationName(runtime.project.selected)
@@ -23,46 +22,24 @@ export function OverviewMetrics({ runtime, connected, connectionsTotal, projectN
   const engineHint = runtime.selected
     ? ENGINE_NAME[runtime.selected.engine]
     : runtime.state === 'declined'
-      ? 'Instalação recusada nesta máquina'
+      ? 'Recusada nesta máquina'
       : 'OpenTofu ou Terraform';
   const available = LIFECYCLE.filter((stage) => stage.available).length;
 
   return (
-    <ul className={styles.metrics} aria-label="Resumo da infraestrutura">
-      <li>
-        <SurfaceCard className={styles.metricCard}>
-          <p className={styles.metricLabel}>Ferramenta</p>
-          <p className={styles.metricValue}>{tool}</p>
-          <p className={styles.hint}>{engineHint}</p>
-        </SurfaceCard>
-      </li>
-      <li>
-        <SurfaceCard className={styles.metricCard}>
-          <p className={styles.metricLabel}>Projeto</p>
-          <p className={styles.metricValue}>{projectName ?? 'Nenhum aberto'}</p>
-          <p className={styles.hint}>
-            {projectName ? 'Requisitos e versão fixa abaixo' : 'Abra um projeto na tela inicial'}
-          </p>
-        </SurfaceCard>
-      </li>
-      <li>
-        <SurfaceCard className={styles.metricCard}>
-          <p className={styles.metricLabel}>Conexões cloud</p>
-          <p className={styles.metricValue}>
-            {connectionsTotal === null ? 'Sem dados' : `${connected}/${connectionsTotal}`}
-          </p>
-          <p className={styles.hint}>Ligadas / cadastradas</p>
-        </SurfaceCard>
-      </li>
-      <li>
-        <SurfaceCard className={styles.metricCard}>
-          <p className={styles.metricLabel}>Ciclo</p>
-          <p className={styles.metricValue}>
-            {available}/{LIFECYCLE.length}
-          </p>
-          <p className={styles.hint}>Etapas disponíveis</p>
-        </SurfaceCard>
-      </li>
-    </ul>
+    <MetricGrid aria-label="Resumo da infraestrutura">
+      <MetricItem label="Ferramenta" value={tool} hint={engineHint} />
+      <MetricItem
+        label="Projeto"
+        value={projectName ?? 'Nenhum aberto'}
+        hint={projectName ? undefined : 'Abra um na tela inicial'}
+      />
+      <MetricItem
+        label="Conexões cloud"
+        value={connectionsTotal === null ? 'Sem dados' : `${connected}/${connectionsTotal}`}
+        hint="Ligadas / cadastradas"
+      />
+      <MetricItem label="Etapas do ciclo" value={`${available}/${LIFECYCLE.length}`} hint="Disponíveis" />
+    </MetricGrid>
   );
 }

@@ -8,11 +8,9 @@
 
 .eyebrow {
   margin: 0;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
 }
 
 // Linhas da mesma altura: o cartão com mais texto não desalinha os vizinhos.
@@ -20,7 +18,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: 1fr;
-  gap: var(--space-3);
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -39,20 +37,18 @@
   min-width: 0;
 }
 
+// Atalho em linha: o ícone à esquerda, nome e uma frase. O que destrava os outros se destaca só no ícone.
 .card {
   @include plain-button;
 
-  position: relative;
   display: flex;
   flex: 1;
-  flex-direction: column;
   align-items: flex-start;
   gap: var(--space-3);
-  min-height: 9rem;
-  padding: var(--space-4);
+  padding: var(--space-3);
   border: 1px solid var(--color-divider);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: transparent;
   text-align: left;
   cursor: pointer;
   transition:
@@ -61,7 +57,7 @@
 
   @include hover {
     border-color: var(--color-border-strong);
-    background: var(--color-surface-raised);
+    background: var(--color-surface);
   }
 
   &:focus-visible {
@@ -69,23 +65,20 @@
   }
 }
 
-.primary {
-  border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-divider));
-}
-
 .icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
   border-radius: var(--radius-sm);
   background: var(--color-surface-raised);
   color: var(--color-text-muted);
 
   svg {
-    width: 1.25rem;
-    height: 1.25rem;
+    width: 1.125rem;
+    height: 1.125rem;
   }
 }
 
@@ -114,24 +107,5 @@
   line-height: var(--line-height-normal);
   color: var(--color-text-muted);
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
-.arrow {
-  position: absolute;
-  top: var(--space-4);
-  right: var(--space-4);
-  display: flex;
-  color: var(--color-text-subtle);
-  opacity: 0;
-  transform: translateX(-0.25rem);
-  transition:
-    opacity var(--duration-fast) var(--ease),
-    transform var(--duration-fast) var(--ease);
-
-  .card:hover &,
-  .card:focus-visible & {
-    opacity: 1;
-    transform: none;
-  }
+  -webkit-line-clamp: 2;
 }

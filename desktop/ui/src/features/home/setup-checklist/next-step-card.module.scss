@@ -5,13 +5,6 @@
   gap: var(--space-4);
   height: 100%;
   min-width: 0;
-  border-color: color-mix(in srgb, var(--color-primary) 28%, var(--color-border));
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--color-primary) 10%, var(--color-surface)) 0%,
-    var(--color-surface) 55%
-  );
-  box-shadow: inset 3px 0 0 var(--color-primary);
 }
 
 .text {

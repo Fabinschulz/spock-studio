@@ -12,6 +12,9 @@ export const RUNTIME_STATE: Record<IacRuntimeState, { label: string; tone: Tone 
 
 export const ENGINE_NAME: Record<IacEngine, string> = { openTofu: 'OpenTofu', terraform: 'Terraform' };
 
+/** O id da marca de cada ferramenta no conjunto de logotipos compartilhado. */
+export const ENGINE_LOGO: Record<IacEngine, string> = { openTofu: 'opentofu', terraform: 'terraform' };
+
 /** O texto que explica por que o Spock quer instalar a ferramenta, antes de qualquer download. */
 export const INSTALL_EXPLANATION = [
   'O Spock possui recursos de gerenciamento de infraestrutura como código (Infrastructure as Code) com a linguagem do Terraform.',

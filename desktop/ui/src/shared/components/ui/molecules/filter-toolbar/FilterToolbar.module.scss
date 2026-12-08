@@ -16,3 +16,21 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+// Busca compacta à esquerda e os grupos de filtro ao lado dela: uma linha só enquanto couber.
+.inline {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+
+  > :first-child:not(.rows) {
+    flex: 0 1 18rem;
+  }
+
+  .rows {
+    flex: 1 1 auto;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+}

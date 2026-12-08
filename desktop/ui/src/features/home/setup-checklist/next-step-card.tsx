@@ -21,7 +21,7 @@ export function NextStepCard({ step, onPickProject, onDismiss, onShowAll }: Next
   const position = SETUP_STEPS.findIndex((entry) => entry.id === step.id) + 1;
 
   return (
-    <SurfaceCard as="section" className={styles.card} aria-labelledby={titleId}>
+    <SurfaceCard as="section" tone="quiet" className={styles.card} aria-labelledby={titleId}>
       <div className={styles.text}>
         <p className={styles.eyebrow}>
           Seu próximo passo · {position} de {SETUP_STEPS.length}

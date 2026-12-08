@@ -9,6 +9,7 @@ import {
   LoadingState,
   Page,
   PageSection,
+  ProviderLogo,
   SuccessState
 } from '@/shared/components';
 import type { CloudProvider, CloudRead } from '@/shared/schema';
@@ -83,6 +84,7 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
                 {hub.value.providers.map((provider) => (
                   <li key={provider.provider}>
                     <CatalogCard
+                      icon={<ProviderLogo provider={provider.provider} />}
                       title={provider.name}
                       description={providerBlurb(provider)}
                       action={

@@ -11,6 +11,7 @@ import {
   FilterChipRow,
   FilterToolbar,
   PageSection,
+  ProviderLogo,
   SuccessState
 } from '@/shared/components';
 import styles from '../integrations-page.module.scss';
@@ -150,6 +151,7 @@ export function ConnectionsSection({ api, catalog, connections, reach, onChanged
           {marketplace.map((connector) => (
             <li key={connector.provider}>
               <CatalogCard
+                icon={<ProviderLogo provider={connector.provider} />}
                 title={connector.name}
                 description={guideFor(connector.provider)?.summary ?? 'Conecte esta ferramenta.'}
                 action={

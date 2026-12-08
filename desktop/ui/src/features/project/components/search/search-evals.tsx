@@ -1,7 +1,7 @@
 import type { EngineClient } from '@/shared/api';
-import { ConfirmGate, ErrorState, InlineNotice, ResourceView, ScrollRegion, SurfaceCard } from '@/shared/components';
+import { ConfirmGate, ErrorState, InlineNotice, MetricInsight, ResourceView, ScrollRegion } from '@/shared/components';
 import { useAction, useAsyncResource } from '@/shared/hooks';
-import type { SearchEvalDataset, SearchEvalRun, SearchEvalRunSummary } from '@/shared/schema';
+import type { SearchEvalDataset, SearchEvalRun, SearchEvalRunSummary, SearchEvalSummary } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
 import { Button, Disclosure } from '@mariliz/ui-kit';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
@@ -22,6 +22,13 @@ import {
   shortHash,
   weightNote
 } from '../../domain/search-evals';
+import {
+  changeSince,
+  hitRateReading,
+  mrrReading,
+  previousComparable,
+  recallReading
+} from '../../domain/search-metric-reading';
 import pageStyles from '../../project-page.module.scss';
 import {
   clearSearchEvals,
@@ -147,7 +154,7 @@ function EvalsBody({ client, projectId, overview, reload }: EvalsBodyProps) {
       {opening.error ? <ErrorState>{opening.error}</ErrorState> : null}
 
       {run ? (
-        <RunView run={run} dataset={dataset} latest={run.id === latest?.id} titleRef={resultTitle} />
+        <RunView run={run} runs={runs} dataset={dataset} latest={run.id === latest?.id} titleRef={resultTitle} />
       ) : (
         <p className={styles.note}>Este projeto ainda não foi medido neste computador.</p>
       )}
@@ -277,16 +284,23 @@ function DatasetStatus({ dataset }: { dataset: SearchEvalDataset }) {
 
 interface RunViewProps {
   run: SearchEvalRun;
+  runs: readonly SearchEvalRunSummary[];
   dataset: SearchEvalDataset;
   latest: boolean;
   titleRef: RefObject<HTMLHeadingElement | null>;
 }
 
-function RunView({ run, dataset, latest, titleRef }: RunViewProps) {
+function RunView({ run, runs, dataset, latest, titleRef }: RunViewProps) {
   const { summary } = run;
   const headline = headlineAt(summary);
   const same = sameDataset(run, dataset);
   const rows = questionRows(run, dataset);
+  const previous = same ? previousComparable(run, runs) : null;
+  // Sem medição anterior do mesmo gabarito, ou sem o mesmo K nela, não há o que comparar.
+  const changeFrom = (current: number, pick: (earlier: SearchEvalSummary) => number | undefined) => {
+    const earlier = previous ? pick(previous.summary) : undefined;
+    return earlier === undefined ? undefined : changeSince(current, earlier, summary.questions);
+  };
 
   return (
     <div className={styles.block}>
@@ -313,22 +327,40 @@ function RunView({ run, dataset, latest, titleRef }: RunViewProps) {
       )}
 
       {headline ? (
-        <ul className={pageStyles.metrics} aria-label="Qualidade da busca nesta medição">
-          <Metric
+        <ul className={pageStyles.insights} aria-label="Qualidade da busca nesta medição">
+          <MetricInsight
             label={`Recall@${headline.k}`}
             value={formatUnit(headline.recall)}
-            hint={recallHint(headline, summary)}
+            ratio={headline.recall}
+            calculation={recallHint(headline, summary)}
+            change={changeFrom(headline.recall, (earlier) => earlier.at.find((item) => item.k === headline.k)?.recall)}
+            {...recallReading(run, headline.k)}
           />
-          <Metric
+          <MetricInsight
             label={`Hit Rate@${headline.k}`}
             value={formatUnit(headline.hitRate)}
-            hint={hitRateHint(headline, summary)}
+            ratio={headline.hitRate}
+            calculation={hitRateHint(headline, summary)}
+            change={changeFrom(
+              headline.hitRate,
+              (earlier) => earlier.at.find((item) => item.k === headline.k)?.hitRate
+            )}
+            {...hitRateReading(run, headline.k)}
           />
-          <Metric label="MRR" value={formatUnit(summary.mrr)} hint={mrrHint(summary)} />
+          <MetricInsight
+            label="MRR"
+            value={formatUnit(summary.mrr)}
+            ratio={summary.mrr}
+            calculation={mrrHint(summary)}
+            change={changeFrom(summary.mrr, (earlier) => earlier.mrr)}
+            {...mrrReading(run)}
+          />
         </ul>
       ) : null}
       <p className={styles.note}>
-        {weightNote(summary)} As médias vão de 0 a 1 e não são percentuais de cobertura do projeto.
+        {weightNote(summary)} As médias vão de 0 a 1 e não são percentuais de cobertura do projeto. O Spock não diz se
+        um valor é bom ou ruim: isso depende das perguntas que o time escreveu. O que se compara é a medição anterior do
+        mesmo gabarito{previous ? '' : ', que ainda não existe'}.
       </p>
 
       <div className={styles.pair}>
@@ -584,17 +616,5 @@ function RunHistory({ runs, retention, dataset, shownId, busy, onOpen }: RunHist
         </table>
       </ScrollRegion>
     </div>
-  );
-}
-
-function Metric({ label, value, hint }: { label: string; value: string; hint: string }) {
-  return (
-    <li>
-      <SurfaceCard className={pageStyles.metricCard}>
-        <p className={pageStyles.metricLabel}>{label}</p>
-        <p className={pageStyles.metricValue}>{value}</p>
-        <p className={pageStyles.metricHint}>{hint}</p>
-      </SurfaceCard>
-    </li>
   );
 }
