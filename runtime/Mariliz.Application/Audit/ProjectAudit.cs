@@ -8,52 +8,6 @@ using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Audit;
 
-public static class AuditCategories
-{
-    public const string Access = "access";
-    public const string Context = "context";
-    public const string Credential = "credential";
-    public const string Read = "read";
-    public const string Decision = "decision";
-    public const string Change = "change";
-    public const string Model = "model";
-
-    public static readonly IReadOnlyList<(string Id, string Label)> All =
-    [
-        (Access, "Acesso a fontes"),
-        (Context, "Contexto de IA"),
-        (Credential, "Conexões"),
-        (Read, "Leituras de fontes"),
-        (Decision, "Decisões"),
-        (Change, "Mudanças no projeto"),
-        (Model, "Uso de modelo")
-    ];
-}
-
-public static class AuditSources
-{
-    public const string Journal = "journal";
-    public const string Audit = "audit";
-}
-
-// A linha do arquivo de auditoria nunca muda de lugar (o arquivo só cresce). Uma entrada tem uma das duas referências.
-public sealed record AuditEntry(
-    string Id, DateTimeOffset At, string Category, string Title, string Detail, string Source, string? RunId, int? AuditLine);
-
-public sealed record AuditSource(string Source, string Label, int Count, bool Available);
-
-// A contagem é da trilha inteira, sem olhar o filtro.
-public sealed record AuditCategory(string Id, string Label, int Count);
-
-/// <param name="NextBefore">Passe como <c>before</c> para a página seguinte. Nulo no fim.</param>
-public sealed record ProjectAuditTrail(
-    string ProjectId,
-    DateTimeOffset GeneratedAt,
-    IReadOnlyList<AuditEntry> Entries,
-    DateTimeOffset? NextBefore,
-    IReadOnlyList<AuditSource> Sources,
-    IReadOnlyList<AuditCategory> Categories);
-
 // Junta o arquivo de auditoria e o diário das execuções sem copiar nada para um terceiro lugar. Nunca mostra credencial, texto de pedido, título de item nem o texto de uma decisão. Não diz quem: o produto ainda não tem identidade de pessoa.
 public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock clock, IRunStore store, IAuditReader? audit = null, IntegrationHub? integrations = null)
 {

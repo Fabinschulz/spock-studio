@@ -161,7 +161,9 @@ limite de gasto, ou uma pessoa na frente da tela:
   Falta: o plano para SQL Server (a mensagem já diz que não há) e o SSL contra certificado não confiável (SQLite, SQL Server,
   PostgreSQL, MySQL e MariaDB foram exercitados de verdade: o SQL Server em 2026-12-06 com o driver
   `Microsoft.Data.SqlClient` 6.1.8; PostgreSQL 17, MySQL 8.4 e MariaDB 11 em 2026-12-07 no app Tauri, com consulta, estrutura,
-  índices, diagrama, plano, SSL e usuário sem leitura), levar as consultas salvas para a pasta de dados se um dia precisarem
+  índices, diagrama, plano, SSL e usuário sem leitura; o MySQL e o MariaDB com `MySqlConnector` 2.4.0, e o driver subiu para
+  2.6.2 em 2026-12-08 (#538) sem repetir essa rodada contra um servidor real: falta conferir a conexão, o SSL e o plano nos
+  dois), levar as consultas salvas para a pasta de dados se um dia precisarem
   acompanhar a pessoa entre máquinas, e posicionar o mapa à mão para esquemas grandes.
   Redesign em área de trabalho (2026-12-05, [banco-de-dados-workspace.md](redesign/banco-de-dados-workspace.md)): lista de
   conexões e tabelas ao lado, abas Consulta, Estrutura e Diagrama, cadastro em painel lateral com validação por campo,
@@ -240,8 +242,28 @@ limite de gasto, ou uma pessoa na frente da tela:
   seção 6.1 do desenho (a documentação do Cursor não pôde ser lida pela pesquisa). Só depois disso o caminho 2 pode ser
   desenhado, e ele segue dependendo da decisão de transparência de dados.
 
+### Auditoria arquitetural (2026-12-08)
+
+- **Feito (#536):** 18 enums e 17 interfaces de responsabilidades distintas em arquivo próprio (as interfaces em `Interfaces/` do
+  contexto); `ScrollRegion` compartilhado no lugar de sete cópias com `eslint-disable`; serializador único do `PromptBrief`;
+  três avisos de nulabilidade; comentários sem etiqueta de fase ou onda (ficam só as decisões registradas, DD-* e QD-*).
+  Medido e sem achado: grafo de projetos .NET correto (Core sem referências, Application→Core, Infrastructure→Application),
+  duplicação de código quase nula, sem TODO nem código comentado, maior arquivo com 846 linhas.
+- **Fora do #536 e feito depois:** `ProjectAudit.cs` e `GitRepositoryReader.cs` ficaram só com o serviço; as constantes e os
+  registros foram para `AuditCategories.cs`, `AuditSources.cs`, `ProjectAuditTrail.cs`, `GitStates.cs`, `GitBaseSources.cs`,
+  `GitErrorCodes.cs` e `GitSnapshot.cs`. Os caminhos dos dois serviços não mudaram, então os dados de avaliação e os docs que os
+  citam seguem valendo. O resultado do teste de conexão do Banco não é mais repetido no cabeçalho com o painel aberto (antes os
+  dois tinham `role="status"` e o leitor de tela podia anunciar duas vezes).
+- **Não feito, de propósito:** as interfaces de "Store" ao lado do registro que persistem (`IBootStore` em `BootRecord.cs` e
+  cerca de 30 outras) seguem a convenção do motor e ficaram.
+
 ### Licenças
 
+- Pacotes NuGet com aviso de vulnerabilidade no build, resolvidos em 2026-12-08 (#538, #540): `Microsoft.Data.Sqlite` 10.0.16
+  (traz `SQLitePCLRaw` 2.1.14, que corrige o SQLite embarcado, CVE-2025-6965) e `MySqlConnector` 2.6.2 (GHSA-473q-m89c-ghf8).
+  O build do motor agora fecha com 0 avisos e `dotnet list package --vulnerable --include-transitive` não aponta nenhum.
+  Ao trocar pacote, regenerar o inventário **depois** do `dotnet restore runtime/Mariliz.sln` e com `node_modules` de verdade
+  (uma junção grava o caminho do usuário nas evidências); o CI confere com `generate_sbom.py --check`.
 - Riscos abertos: R-01 (P0), R-05, R-06 (EULA e repasse do VC++), R-07 (link para o fonte dos componentes MPL), R-10,
   R-11, R-12 (atribuição CC-BY), R-13, R-14, R-15 (LICENSE ao lado do OpenTofu), R-17. Fonte:
   [LICENSE_RISK_REGISTER.md](compliance/LICENSE_RISK_REGISTER.md).
