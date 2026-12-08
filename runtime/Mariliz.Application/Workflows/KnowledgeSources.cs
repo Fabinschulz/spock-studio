@@ -279,7 +279,7 @@ internal static class KnowledgeSources
 
     // No mesmo tipo, o código vem antes dos testes dele: em ordem alfabética, scripts/*.test.* passava na frente de src/ e o
     // limite de arquivos cortava o código-fonte.
-    private static bool IsTest(string path)
+    internal static bool IsTest(string path)
     {
         var name = path.Split('/')[^1];
         return name.Contains(".test.", StringComparison.OrdinalIgnoreCase) || name.Contains(".spec.", StringComparison.OrdinalIgnoreCase)

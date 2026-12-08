@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/intelligence/ai.surface.scan.v1.schema.json",
+  "title": "Motor → leitura das rotas, telas e endpoints declarados no código",
+  "description": "O motor manda o texto dos arquivos que podem declarar rota (TypeScript, JavaScript e C#), já passados pelas regras de conhecimento do projeto. O runtime não lê o disco, não grava no índice e não chama modelo: devolve o mapa tirado só do texto recebido.",
+  "type": "object",
+  "required": [
+    "schema",
+    "projectId",
+    "sources"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ai.surface.scan.v1"
+    },
+    "projectId": {
+      "type": "string",
+      "pattern": "^p-[0-9a-f]{12}$"
+    },
+    "sources": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "text"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

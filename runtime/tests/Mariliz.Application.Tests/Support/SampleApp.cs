@@ -9,7 +9,7 @@ namespace Mariliz.Application.Tests.Support;
 // Guarda o que chegou a ela, para o teste provar o que o navegador barrou antes de sair.
 internal sealed class SampleApp : IDisposable
 {
-    private const string Layout = "<!doctype html><html lang='pt-BR'><head><meta charset='utf-8'><title>{0}</title></head><body>{1}</body></html>";
+    private const string Layout = "<!doctype html><html lang='pt-BR'><head><meta charset='utf-8'><title>{0}</title></head><body><nav><a href='/pedidos'>Pedidos</a> <a href='/sobre?origem=menu#topo'>Sobre</a> <a href='/ausente'>Ausente</a> <a href='https://fora.example/x'>Fora</a> <a href='mailto:a@b.test'>Contato</a></nav>{1}</body></html>";
 
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
     private readonly List<string> _seen = [];
@@ -128,6 +128,8 @@ internal sealed class SampleApp : IDisposable
                     "<h1>Pedidos</h1><ul id='l'></ul><script>fetch('/api/pedidos').then(r=>r.json()).then(d=>{for(const p of d){const li=document.createElement('li');li.textContent=p;document.getElementById('l').appendChild(li);}});</script>"));
             case ("GET", "/api/pedidos"):
                 return ("200 OK", "Content-Type: application/json\r\n", "[\"Pedido 1\",\"Pedido 2\"]");
+            case ("GET", "/sobre"):
+                return ("200 OK", HtmlType, Html("Sobre", "<h1>Sobre</h1><p>Uma aplicação de exemplo.</p>"));
             case ("GET", "/quebrada"):
                 return ("200 OK", HtmlType, Html("Quebrada", "<h1>Quebrada</h1><p>Algo deu errado</p>"));
             case ("GET", "/ambigua"):

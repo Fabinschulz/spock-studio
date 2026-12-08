@@ -636,14 +636,51 @@ ligação com o índice e com o protocolo, que ficam para a segunda entrega (aba
   em outro arquivo. O item sai com `partial = true` em vez de ganhar um prefixo inventado.
 - Rota declarada por uma função que monta o caminho (`join(a, b)`, modelo com `${}`) é não resolvida. Texto de JSX com
   apóstrofo e expressão regular com aspas podem enganar a leitura de strings, como em `knowledge.structure`.
-- O extrator ainda **não está ligado** ao índice nem ao protocolo: ninguém o chama pelo motor, e as regras de negócio
-  continuam fora (só entram como candidatas depois de aprovação humana, seção 4.6).
+- As regras de negócio continuam fora do mapa (só entram como candidatas depois de aprovação humana, seção 4.6).
 
-**Falta para fechar a T3.** Ligar o extrator ao índice e a uma chamada do motor, ler a aplicação aberta de forma só de leitura
-(rastreamento limitado pelo mesmo filtro de origens, com retratos de acessibilidade pelo adaptador da T2b, nunca clicando em
-algo que escreva), e cruzar o que o código declara com o que a aplicação aberta mostra. A origem dessa segunda fonte será
-`observed`, e uma divergência entre as duas (rota no código que a aplicação não abre, tela aberta sem rota no código) é uma
-afirmação com as duas pontas à mostra.
+### 8.5 Fase T3: ligar ao motor e ler a aplicação aberta (segunda entrega, 2026-12-08)
+
+O extrator passa a ser chamado pelo motor, e a aplicação aberta é lida só por leitura. As duas fontes ficam no mesmo mapa, cada
+item com a sua origem (`code` ou `observed`); um item nunca mistura as duas.
+
+| Peça | Onde | O que faz |
+| --- | --- | --- |
+| Leitura do código | `AssessmentSurfaceService.ScanAsync`, rota `/v1/knowledge/surface` do Python, contrato `ai.surface.scan.v1` | Os arquivos de TypeScript, JavaScript e C# passam pelas regras de conhecimento do projeto (gitignore, bloqueados, segredo), testes ficam de fora, e o texto vai ao extrator. Teto de 1,5 milhão de caracteres; o que passa dele é contado, não lido |
+| Leitura da aplicação aberta | `ObserveAsync`, comando `observe` do adaptador | Abre a página inicial da avaliação, lê título e links (`a[href]`) e segue os do mesmo endereço. Só abre páginas: nenhum clique, nenhuma digitação, nenhuma escrita declarada |
+| Cruzamento | `SurfaceComparer` | Confirmadas (declaradas e vistas), declaradas e não vistas, vistas e não declaradas, e não comparáveis (rota com parâmetro ou curinga que nenhuma página vista casou). Compara caminho sem olhar a caixa |
+| Gravação | `projects/<id>/assessments/<avaliação>/surface.json` | Um arquivo por avaliação. Ler de novo o código preserva o que a aplicação aberta já mostrou, e vice-versa |
+| Protocolo | `quality.assessment.map.scan`, `map.observe` e `map.get` | `scan` e `observe` são lentos (limite de tempo longo); `get` só lê. Cada leitura entra na trilha de auditoria |
+
+**Como a aplicação aberta é lida.**
+
+- Mesma origem da avaliação e mesmo filtro de rede da T2: link para outro endereço é contado (`otherOrigins`) e não seguido;
+  `mailto:`, `tel:`, âncora (`#...`) e arquivo de download não são abertos.
+- Limites fixos: 25 páginas, 3 níveis a partir da inicial, 100 links por página e 3 minutos. Ao bater no teto de páginas ou de
+  tempo, o resultado volta parcial com `truncated = true` e o aviso aparece nos limites do mapa.
+- Link que não abre ou responde erro vira `broken_link`, com a página onde foi achado. Redirecionamento vira `redirect` com
+  origem e destino.
+- Títulos e caminhos passam pelo redator de segredos antes de gravar. O texto da página é dado, nunca instrução.
+- Sem navegador instalado, a leitura recusa com o motivo (`BROWSER_UNAVAILABLE`) e não abre nada.
+
+**Verificação.**
+
+| O quê | Resultado |
+| --- | --- |
+| Testes do motor com o Python de verdade (código) | Mapa, gravação, autorização, cancelamento, exclusão de ignorado, segredo, teste e dependência, e protocolo |
+| Testes com navegador de mentira (rastreio) | Só abre páginas e só do mesmo endereço, teto de páginas, teto de níveis, segredo redigido, convivência código e observado, recusa sem navegador, regra do cruzamento |
+| Teste com o navegador real (Edge, Windows) | Aplicação de exemplo lida só por leitura: telas, redirecionamento e link quebrado achados, sem escrita |
+
+**Limites, ditos claramente.**
+
+- **Sem login.** Área que pede entrada aparece como a página de entrada. Tela aberta por botão, por formulário ou com parâmetro
+  não aparece. Não ver uma rota não prova que ela não funcione.
+- **Endpoints só vêm do código.** A aplicação aberta não registra chamadas de API neste mapa.
+- **O lado .NET segue só com fixtures** (pendência da seção 8.4, QD-11).
+- O navegador real só foi exercitado em Windows com Edge; Linux e macOS seguem como na T2b.
+- O navegador não é baixado sob demanda: sem um instalado, a leitura da aplicação aberta recusa.
+
+**Falta.** Aquisição do navegador sob demanda com consentimento, medir o cruzamento contra um projeto real com gabarito (QD-11) e
+as telas da fase T4.
 
 ## 9. Decisões do dono
 

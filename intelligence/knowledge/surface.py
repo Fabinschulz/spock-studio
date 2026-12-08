@@ -23,6 +23,7 @@ REDIRECT = "redirect"
 LAYOUT = "layout"
 ENDPOINT = "endpoint"
 
+SCAN_ACK = "ai.surface.scan.ack.v1"
 ORIGIN_CODE = "code"
 REACT_ROUTER = "react-router"
 ASPNET_MINIMAL = "aspnet-minimal"
@@ -108,8 +109,8 @@ class SurfaceMap:
     def to_dict(self) -> dict:
         return {
             "items": [item.to_dict() for item in self.items],
-            "files_read": self.files_read,
-            "files_skipped": self.files_skipped,
+            "filesRead": self.files_read,
+            "filesSkipped": self.files_skipped,
             "unresolved": sum(1 for item in self.items if not item.resolved),
         }
 
@@ -139,6 +140,11 @@ def extract(files: list[dict]) -> SurfaceMap:
             _aspnet_controllers(source, result.items)
     result.items.sort(key=lambda item: (item.file, item.line, item.path or ""))
     return result
+
+
+def scan(sources: list[dict]) -> dict:
+    """A resposta do endpoint do motor: o mapa inteiro, com o schema do ack."""
+    return {"schema": SCAN_ACK, **extract(sources).to_dict()}
 
 
 def coverage(items: list[SurfaceItem], expected: list[str], *kinds: str) -> dict:

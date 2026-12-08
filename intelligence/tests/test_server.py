@@ -96,7 +96,9 @@ class ServerTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as root:
             body = {"schema": "ai.knowledge.search.v1", "projectId": "p-aaaaaaaaaaaa", "query": "frete", "knowledgeRoot": root, "limit": 5}
-            self.assertEqual(self.call("/v1/knowledge/search", body), (200, {"schema": "ai.knowledge.search.ack.v1", "indexed": False, "hits": []}))
+            self.assertEqual(
+                self.call("/v1/knowledge/search", body), (200, {"schema": "ai.knowledge.search.ack.v1", "indexed": False, "hits": []})
+            )
             self.assertEqual(self.call("/v1/knowledge/search", {**body, "limit": 50}), (400, {"error": "invalid_request"}))
             self.assertEqual(self.call("/v1/knowledge/search", body, token="x" * 32)[0], 401)
 
@@ -104,8 +106,12 @@ class ServerTests(unittest.TestCase):
         import tempfile
 
         with tempfile.TemporaryDirectory() as root:
-            body = {"schema": "ai.knowledge.sync.v1", "projectId": "p-aaaaaaaaaaaa", "knowledgeRoot": root,
-                    "sources": [{"path": "README.md", "hash": "a" * 64, "text": "# Loja\n\nCalcula o frete.\n"}]}
+            body = {
+                "schema": "ai.knowledge.sync.v1",
+                "projectId": "p-aaaaaaaaaaaa",
+                "knowledgeRoot": root,
+                "sources": [{"path": "README.md", "hash": "a" * 64, "text": "# Loja\n\nCalcula o frete.\n"}],
+            }
             status, result = self.call("/v1/knowledge/sync", body)
             self.assertEqual(status, 200)
             self.assertEqual(result["schema"], "ai.knowledge.sync.ack.v1")
@@ -113,6 +119,24 @@ class ServerTests(unittest.TestCase):
             del body["sources"]
             self.assertEqual(self.call("/v1/knowledge/sync", body), (400, {"error": "invalid_request"}))
             self.assertEqual(self.call("/v1/knowledge/sync", {**body, "sources": []}, token="x" * 32)[0], 401)
+
+    def test_leitura_da_superficie_devolve_o_mapa_e_recusa_pedido_fora_do_contrato(self) -> None:
+        body = {
+            "schema": "ai.surface.scan.v1",
+            "projectId": "p-aaaaaaaaaaaa",
+            "sources": [{"path": "api/Program.cs", "text": 'app.MapGet("/saude", () => "ok");\n'}],
+        }
+        status, result = self.call("/v1/knowledge/surface", body)
+        self.assertEqual(status, 200)
+        self.assertEqual(result["schema"], "ai.surface.scan.ack.v1")
+        self.assertEqual(
+            [(item["method"], item["path"], item["file"], item["line"]) for item in result["items"]],
+            [("GET", "/saude", "api/Program.cs", 1)],
+        )
+        self.assertEqual((result["filesRead"], result["unresolved"]), (1, 0))
+        self.assertEqual(self.call("/v1/knowledge/surface", {**body, "sources": [{"path": "a.cs"}]}), (400, {"error": "invalid_request"}))
+        self.assertEqual(self.call("/v1/knowledge/surface", {**body, "schema": "outro"}), (400, {"error": "invalid_request"}))
+        self.assertEqual(self.call("/v1/knowledge/surface", body, token="x" * 32)[0], 401)
 
     def test_o_pedido_de_um_projeto_de_dez_mil_arquivos_cabe_mesmo_com_o_texto_todo_fora_do_ascii(self) -> None:
         # O pior caso de uma rodada do motor: a lista inteira e 1,5 milhão de caracteres que viram \uXXXX no JSON (6 bytes cada).

@@ -57,6 +57,9 @@ internal sealed class FakeBrowserDriver : IBrowserDriver
 
     public List<FakeBrowserPage> Pages { get; } = [];
 
+    // Chamado quando um cenário nasce: dá para configurar a página nova (o que ela observa, o retrato).
+    public Action<FakeBrowserPage>? PageFactory { get; set; }
+
     public Func<FakeBrowserPage, BrowserStep, CancellationToken, Task<BrowserStepResult>> OnStep { get; set; } = (_, _, _) => Task.FromResult(new BrowserStepResult(StepStates.Done));
 
     public BrowserAvailability Availability() => Status;
@@ -75,6 +78,7 @@ internal sealed class FakeBrowserDriver : IBrowserDriver
         {
             var page = new FakeBrowserPage(driver, writes);
             driver.Pages.Add(page);
+            driver.PageFactory?.Invoke(page);
             return Task.FromResult<IBrowserScenario>(page);
         }
 
@@ -128,6 +132,10 @@ internal sealed class FakeBrowserPage(FakeBrowserDriver driver, IReadOnlyList<De
         var typed = string.Join("\n", Steps.Where(step => step.Kind == StepKinds.Fill).Select(step => $"- textbox: {step.Text}"));
         return Task.FromResult($"- heading \"Painel\"\n{typed}\n{Snapshot()}");
     }
+
+    public Func<BrowserStep?, PageObservation> Observe { get; set; } = _ => new PageObservation("http://localhost:3000/", "Painel", []);
+
+    public Task<PageObservation> ObserveAsync(int maxLinks, CancellationToken ct) => Task.FromResult(Observe(Steps.LastOrDefault(step => step.Kind == StepKinds.Open)));
 
     public IReadOnlyList<RequestViolation> TakeViolations()
     {

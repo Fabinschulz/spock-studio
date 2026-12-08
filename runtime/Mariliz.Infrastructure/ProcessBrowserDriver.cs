@@ -81,6 +81,14 @@ public sealed class ProcessBrowserDriver(string adapterPath) : IBrowserDriver
             return response.Ok ? response.Text ?? "" : throw new BrowserDriverException(ExecutionCodes.BrowserFailed);
         }
 
+        public async Task<PageObservation> ObserveAsync(int maxLinks, CancellationToken ct)
+        {
+            var response = await channel.CallAsync(new WireRequest(channel.NextId(), BrowserCommands.Observe, MaxLinks: maxLinks), ct);
+            return response.Ok && response.Url is { } url
+                ? new PageObservation(url, response.Title, response.Links ?? [])
+                : throw new BrowserDriverException(ExecutionCodes.StepError);
+        }
+
         public IReadOnlyList<RequestViolation> TakeViolations()
         {
             try

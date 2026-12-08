@@ -37,6 +37,8 @@ public sealed class PlaywrightAdapter : IAsyncDisposable
                 return new WireResponse(request.Id, true, result.State, result.Code, result.Detail);
             case BrowserCommands.Snapshot:
                 return new WireResponse(request.Id, true, Text: await SnapshotAsync(request.MaxChars ?? 200_000));
+            case BrowserCommands.Observe:
+                return await ObserveAsync(request);
             case BrowserCommands.Violations:
                 lock (_violations)
                 {
@@ -178,6 +180,22 @@ public sealed class PlaywrightAdapter : IAsyncDisposable
     private void Record(string code, string method, string origin, string type)
     {
         lock (_violations) _violations.Add(new RequestViolation(code, method, origin, type));
+    }
+
+    // Roteiro fixo, sem nada vindo do plano nem da página: o endereço final, o título e os href dos links.
+    private async Task<WireResponse> ObserveAsync(WireRequest request)
+    {
+        var limit = Math.Clamp(request.MaxLinks ?? 100, 0, 500);
+        try
+        {
+            var title = await _page!.TitleAsync();
+            var links = await _page.EvaluateAsync<string[]>("max => Array.from(document.querySelectorAll('a[href]'), a => a.href).slice(0, max)", limit);
+            return new WireResponse(request.Id, true, Url: _page.Url, Title: title.Length > 200 ? title[..200] : title, Links: links ?? []);
+        }
+        catch (PlaywrightException)
+        {
+            return new WireResponse(request.Id, false, Error: ExecutionCodes.StepError);
+        }
     }
 
     private async Task<string> SnapshotAsync(int maxChars)

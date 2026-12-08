@@ -25,11 +25,12 @@ _PACKAGES = os.path.join(_HERE, "packages")
 if os.path.isdir(_PACKAGES):
     sys.path.insert(0, _PACKAGES)
 
-from contracts.messages import ContractError, parse_preview, parse_search, parse_sync  # noqa: E402
+from contracts.messages import ContractError, parse_preview, parse_search, parse_surface, parse_sync  # noqa: E402
 from infrastructure.parent_watch import watch_parent  # noqa: E402
 from knowledge.index import KnowledgeError, manifest  # noqa: E402
 from knowledge.lookup import lookup  # noqa: E402
 from knowledge.refresh import refresh  # noqa: E402
+from knowledge.surface import scan as scan_surface  # noqa: E402
 from workflows.engineering.graph import run_cancel, run_resume, run_start  # noqa: E402
 from workflows.engineering.preview import preview  # noqa: E402
 from workflows.investigation.graph import run_investigation  # noqa: E402
@@ -121,6 +122,12 @@ def make_handler(token: str):
                     except KnowledgeError:
                         self._send(503, {"error": "knowledge_unavailable"})
                     return
+                if path == "/v1/knowledge/surface":
+                    try:
+                        self._send(200, scan_surface(parse_surface(payload).sources))
+                    except ContractError:
+                        self._send(400, {"error": "invalid_request"})
+                    return
                 if path == "/v1/context/preview":
                     try:
                         self._send(200, preview(parse_preview(payload)))
@@ -179,7 +186,7 @@ def make_handler(token: str):
             raw = self.rfile.read(length) if length else b"{}"
             try:
                 payload = json.loads(raw.decode("utf-8"))
-            except (UnicodeDecodeError, json.JSONDecodeError):
+            except UnicodeDecodeError, json.JSONDecodeError:
                 self._send(400, {"error": "invalid_body"})
                 return None
             if not isinstance(payload, dict):
@@ -201,7 +208,7 @@ def make_handler(token: str):
                     self.wfile.flush()
                 self.wfile.write(b"0\r\n\r\n")
                 self.wfile.flush()
-            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            except BrokenPipeError, ConnectionResetError, ConnectionAbortedError:
                 lines.close()
             except Exception as error:
                 # Sem o ai.ack.v3 no fim, o motor trata a resposta como fora do contrato.
