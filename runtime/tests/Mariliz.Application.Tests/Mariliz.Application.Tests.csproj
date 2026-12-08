@@ -30,6 +30,8 @@
     <ProjectReference Include="..\..\Mariliz.Infrastructure\Mariliz.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Mariliz.Infrastructure.Cloud\Mariliz.Infrastructure.Cloud.csproj" />
     <ProjectReference Include="..\..\Mariliz.Cli\Mariliz.Cli.csproj" />
+    <!-- O navegador da avaliação: constrói junto, mas não é referenciado (é um executável à parte). -->
+    <ProjectReference Include="..\..\Mariliz.Browser\Mariliz.Browser.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
 </Project>

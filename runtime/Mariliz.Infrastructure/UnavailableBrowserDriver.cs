@@ -6,7 +6,7 @@ namespace Mariliz.Infrastructure;
 // que rodou.
 public sealed class UnavailableBrowserDriver : IBrowserDriver
 {
-    public BrowserAvailability Availability() => new(false, "O componente de navegador ainda não está instalado neste computador.");
+    public BrowserAvailability Availability() => new(false, "O componente de navegador não está neste computador. Ele não vem no instalador: veja docs/quality/AVALIACAO_DO_SISTEMA.md.");
 
     public Task<IBrowserSession> OpenAsync(BrowserLaunch launch, CancellationToken ct) => throw new BrowserDriverException(ExecutionCodes.BrowserUnavailable);
 }
