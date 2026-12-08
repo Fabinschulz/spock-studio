@@ -222,6 +222,9 @@ limite de gasto, ou uma pessoa na frente da tela:
   `datasets/harness-conformance.json` (mínimo de 30) e gate contra regressão; fatia 5, `transparencia-de-dados.md`, no mesmo PR da
   fatia que passar a enviar o texto das regras (a 2). É o mesmo item da "medição de conformidade" da Q4. Medir a qualidade do
   julgamento exige chave real de modelo (H0-7).
+- **Pendência do dono (2026-12-07):** validar os hooks `stop` e `afterAgentResponse` do Cursor numa IDE real, com o roteiro da
+  seção 6.1 do desenho (a documentação do Cursor não pôde ser lida pela pesquisa). Só depois disso o caminho 2 pode ser
+  desenhado, e ele segue dependendo da decisão de transparência de dados.
 
 ### Licenças
 
