@@ -39,9 +39,9 @@ describe('Conhecimento · Busca · Entenda as métricas', () => {
     ]);
 
     expect(topicOf('BM25')).toHaveTextContent('Em toda busca');
-    expect(topicOf('Recall@K')).toHaveTextContent('Só nos Evals do produto');
-    expect(topicOf('Precision@K')).toHaveTextContent('Não calculado');
-    expect(topicOf('NDCG@K')).toHaveTextContent('Não calculado');
+    for (const title of ['Recall@K', 'Precision@K', 'Hit Rate@K', 'MRR (Mean Reciprocal Rank)', 'NDCG@K']) {
+      expect(topicOf(title)).toHaveTextContent('Só com gabarito do projeto');
+    }
     expect(topicOf('Similaridade')).toHaveTextContent('O número só tem sentido dentro do método que o calculou');
     await expectNoA11yViolations(container);
   });
@@ -64,8 +64,9 @@ describe('Conhecimento · Busca · Entenda as métricas', () => {
       'Recall@K = relevantes recuperados até a posição K ÷ total de relevantes conhecidos'
     );
     expect(recall).toHaveTextContent('Exemplo didático, com números inventados: Há 10 documentos relevantes');
-    expect(recall).toHaveTextContent('No Spock: O Spock calcula Recall@K nos Evals do próprio produto');
-    expect(recall).toHaveTextContent('Para o seu projeto não há gabarito');
+    expect(recall).toHaveTextContent('No Spock: O Spock calcula Recall@K por pergunta e mostra a média das perguntas');
+    expect(recall).toHaveTextContent('o número só existe quando o time escreve o gabarito');
+    expect(recall).toHaveTextContent('Sem gabarito, esta tela não mostra este número');
     await expectNoA11yViolations(container);
   });
 

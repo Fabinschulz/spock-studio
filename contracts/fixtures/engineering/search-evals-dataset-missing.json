@@ -1,0 +1,25 @@
+{
+  "dataset": {
+    "path": ".spock/search-evals.json",
+    "state": "missing",
+    "hash": null,
+    "projectName": null,
+    "questions": 0,
+    "cases": [],
+    "problems": [],
+    "problemsTotal": 0,
+    "limits": {
+      "questions": 200,
+      "questionLength": 300,
+      "bytes": 1048576
+    },
+    "schema": "rag.ide-questions.external.v1",
+    "types": [
+      "structure",
+      "impact",
+      "history",
+      "decision",
+      "convention"
+    ]
+  }
+}

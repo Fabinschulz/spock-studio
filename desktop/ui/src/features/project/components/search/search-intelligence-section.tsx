@@ -5,6 +5,7 @@ import { Button } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 
 import { readSearchOverview } from '../../service/search-executions-api';
+import { SearchEvalsSection } from './search-evals';
 import { SearchExecutionDetail } from './search-execution-detail';
 import { SearchExecutionsTable } from './search-executions-table';
 import { SearchMetricsGuide } from './search-metrics-guide';
@@ -70,6 +71,7 @@ export function SearchIntelligenceSection({ client, projectId }: { client: Engin
                 ) : null}
               </>
             )}
+            <SearchEvalsSection client={client} projectId={projectId} />
             <SearchMetricsGuide />
             <SearchSettings
               client={client}

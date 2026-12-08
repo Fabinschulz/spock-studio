@@ -43,8 +43,10 @@ public partial class SearchExecutionsContractTests
             var search = new ProjectIndexSearch(engine.Files, new FileDecisionStore(Project.DataDir), Runtime, Project.DataDir,
                 executions: new SearchExecutionRecorder(Store, Clock, refreshed));
             var profiles = new TechnologyProfileService(engine.Configure, null!, engine.Workspace, null!, new FakeClock());
+            // A medição do gabarito usa a mesma busca, com o registro ligado: é assim que o teste vê que ela não grava no histórico.
+            var evals = new SearchEvalService(engine.Workspace, engine.Files, search, new FileSearchEvalStore(Project.DataDir), Clock, _ => [], refreshed);
             Session = new EngineSession("test", profiles: profiles, knowledgeSearch: new ProjectContentSearchService(engine.Workspace, Runtime, search),
-                searchExecutions: new SearchExecutionReader(engine.Workspace, Store));
+                searchExecutions: new SearchExecutionReader(engine.Workspace, Store), searchEvals: evals);
         }
 
         public Task Index() => Refresh.RefreshAsync(ProjectId, CancellationToken.None);

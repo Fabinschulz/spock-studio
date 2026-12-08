@@ -125,6 +125,11 @@
   overflow-wrap: anywhere;
 }
 
+// Caminho quebrado a cada poucas letras não se lê: a lista segura uma largura e a tabela rola dentro da moldura.
+.paths {
+  min-width: 12rem;
+}
+
 .muted {
   color: var(--color-text-muted);
 }

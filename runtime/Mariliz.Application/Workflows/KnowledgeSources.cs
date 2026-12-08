@@ -33,12 +33,14 @@ internal static class KnowledgeSources
     };
 
     // O conhecimento que o Spock grava no repositório chega ao contexto só pelo registro (@knowledge/), depois de aprovado: o
-    // arquivo da pasta não entra no índice como se fosse texto do projeto.
+    // arquivo da pasta não entra no índice como se fosse texto do projeto. O gabarito da busca também fica de fora: ele traz as
+    // perguntas da medição, e no índice cada pergunta casaria com o próprio gabarito.
     private static readonly IgnorePatterns BlockedPatterns = IgnorePatterns.Parse(
     [
         ".env", ".env.*", "id_rsa*", "id_ed25519*", "id_ecdsa*", "credentials.*", "secrets.*", "*.min.js", "*.min.css",
         "node_modules/", "bin/", "obj/", "dist/", "build/", "target/", ".git/", ".venv/", "venv/", "__pycache__/", ".next/",
-        .. HarnessNaming.All.Select(naming => naming.KnowledgeFolder + "/")
+        .. HarnessNaming.All.Select(naming => naming.KnowledgeFolder + "/"),
+        .. HarnessNaming.All.Select(naming => naming.SearchEvals)
     ]);
 
     /// <param name="Links">Arestas do documento para outros (tipo: violates, changes, anchors, includes; alvo: caminho cru). Só viajam junto com o texto: o hash já muda quando elas mudam.</param>

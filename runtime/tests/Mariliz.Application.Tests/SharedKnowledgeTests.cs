@@ -306,6 +306,22 @@ public class SharedKnowledgeTests : IDisposable
     }
 
     [Fact]
+    public async Task A_busca_da_medicao_do_gabarito_ve_o_compartilhado_na_lista_e_nao_registra_leitura()
+    {
+        Promote();
+        _service.SetConsumption(ConsumerId, true);
+        var document = Indexed();
+        var search = new ProjectIndexSearch(new LocalProjectFilesFactory(), new FileDecisionStore(_harness.DataDir),
+            new FakeSearch(Hit(document.Path, document.Hash, "fila")), _harness.DataDir, _registry, Access);
+
+        var found = await search.ProbeAsync(_harness.Workspace, ConsumerId, "fila", 5, ["dotnet"], CancellationToken.None);
+
+        // O documento ocupa posição na lista da medição, mas o corpo dele não chega a ninguém: não é leitura.
+        Assert.Equal(IndexedHitKind.Shared, Assert.Single(found.Delivered).Kind);
+        Assert.DoesNotContain(_harness.Audit.Entries, audit => audit.Action == "knowledge.shared_read");
+    }
+
+    [Fact]
     public async Task Um_conhecimento_do_compartilhado_forjado_no_indice_de_um_projeto_sem_consumo_nao_chega_a_ninguem()
     {
         var forged = new MemoryDocumentInfo("@shared/sk-ffffffffffff.md", "hash");

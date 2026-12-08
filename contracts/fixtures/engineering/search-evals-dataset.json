@@ -1,0 +1,56 @@
+{
+  "dataset": {
+    "path": ".spock/search-evals.json",
+    "state": "valid",
+    "hash": "4187b2890f385c1cc3c2c09e366272402aa4d62a9214bde96c5781aa9c4152e0",
+    "projectName": "loja",
+    "questions": 3,
+    "cases": [
+      {
+        "id": "romaneio",
+        "type": "structure",
+        "question": "onde o romaneio de despacho é consolidado",
+        "expect": [
+          "src/Loja/Pedidos/Fechamento.cs"
+        ],
+        "reject": []
+      },
+      {
+        "id": "frete-padrao",
+        "type": "convention",
+        "question": "qual é a tabela padrão de frete",
+        "expect": [
+          "src/Loja/Frete/Tabela.cs",
+          "docs/frete.md"
+        ],
+        "reject": [
+          "src/Loja/Pedidos/Fechamento.cs"
+        ]
+      },
+      {
+        "id": "sem-resposta",
+        "type": "decision",
+        "question": "xilofone zarabatana",
+        "expect": [
+          "docs/frete.md"
+        ],
+        "reject": []
+      }
+    ],
+    "problems": [],
+    "problemsTotal": 0,
+    "limits": {
+      "questions": 200,
+      "questionLength": 300,
+      "bytes": 1048576
+    },
+    "schema": "rag.ide-questions.external.v1",
+    "types": [
+      "structure",
+      "impact",
+      "history",
+      "decision",
+      "convention"
+    ]
+  }
+}

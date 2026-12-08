@@ -79,17 +79,25 @@ describe('Entenda as métricas · conteúdo', () => {
     expect(everything('precision')).toContain('Uma nota alta de busca não é precisão');
   });
 
-  it('nenhuma métrica de qualidade se apresenta como disponível para o projeto', () => {
-    expect(topic('recall').availability).toBe('productEvals');
-    expect(topic('hitRate').availability).toBe('productEvals');
-    expect(topic('mrr').availability).toBe('productEvals');
-    expect(topic('precision').availability).toBe('notComputed');
-    expect(topic('ndcg').availability).toBe('notComputed');
+  it('as métricas de qualidade só se apresentam como disponíveis com o gabarito do projeto', () => {
+    for (const id of ['recall', 'hitRate', 'mrr', 'precision', 'ndcg']) {
+      expect(topic(id).availability).toBe('projectAnswerKey');
+    }
     for (const id of ['recall', 'hitRate', 'mrr']) {
-      expect(topic(id).spock).toContain('Para o seu projeto não há gabarito');
+      expect(topic(id).spock).toContain('só existe quando o time escreve o gabarito');
+      expect(topic(id).spock).toContain('Sem gabarito, esta tela não mostra este número');
     }
     expect(availabilityInfo('concept')).toBeNull();
-    expect(availabilityInfo('productEvals')?.label).toBe('Só nos Evals do produto');
+    expect(availabilityInfo('projectAnswerKey')?.label).toBe('Só com gabarito do projeto');
+  });
+
+  it('Precision e NDCG do projeto são apresentados como piso, e o NDCG como binário', () => {
+    for (const id of ['precision', 'ndcg']) {
+      expect(topic(id).spock).toContain('o número é um piso');
+      expect(topic(id).spock).toContain('só na medição do gabarito do projeto');
+    }
+    expect(topic('ndcg').spock).toContain('rel(i) vale 1 ou 0');
+    expect(topic('precision').spock).toContain('Divide sempre por K');
   });
 
   it('os exemplos fecham a conta que mostram', () => {

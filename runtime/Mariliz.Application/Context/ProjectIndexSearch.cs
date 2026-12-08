@@ -74,7 +74,7 @@ public sealed class ProjectIndexSearch(
         // Os commits que tocaram um arquivo não são busca por texto: não há canal, posição nem nota para registrar. E um projeto que não foi
         // autorizado não ganha pasta de registro: a recusa sai sem deixar nada no disco.
         if (executions is null || touching is not null || !workspace.IsAuthorized(projectId))
-            return (await RunAsync(workspace, projectId, query, limit, stacks, touching, ct)).Result;
+            return (await RunAsync(workspace, projectId, query, limit, stacks, touching, true, ct)).Result;
 
         var started = Stopwatch.GetTimestamp();
         SearchExecutionDraft Draft(string outcome, string? error, SearchRun? run) => new(projectId, origin ?? SearchOrigin.Unspecified, query, limit, stacks,
@@ -82,7 +82,7 @@ public sealed class ProjectIndexSearch(
         SearchRun done;
         try
         {
-            done = await RunAsync(workspace, projectId, query, limit, stacks, touching, ct);
+            done = await RunAsync(workspace, projectId, query, limit, stacks, touching, true, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -97,12 +97,20 @@ public sealed class ProjectIndexSearch(
         return done.Result;
     }
 
+    /// <summary>
+    /// A mesma busca de <see cref="SearchAsync"/>, sem entrar no histórico de buscas nem na trilha de leitura do compartilhado: é a que a
+    /// medição do gabarito do projeto usa. As perguntas do gabarito não são uso da busca, e o corpo dos trechos não chega a ninguém.
+    /// </summary>
+    public async Task<IndexSearchResult> ProbeAsync(WorkspaceAuthorizer workspace, string projectId, string query, int limit, IReadOnlyList<string> stacks,
+        CancellationToken ct) =>
+        (await RunAsync(workspace, projectId, query, limit, stacks, null, false, ct)).Result;
+
     /// <param name="Results">O que a conferência fez de cada trecho que o índice devolveu, na ordem dele.</param>
     /// <param name="Runtime">Quanto do tempo foi a ida e a volta ao índice.</param>
     private sealed record SearchRun(IndexSearchResult Result, IReadOnlyList<SearchExecutionResult> Results, JsonObject? Trace, TimeSpan Runtime);
 
     private async Task<SearchRun> RunAsync(WorkspaceAuthorizer workspace, string projectId, string query, int limit, IReadOnlyList<string> stacks,
-        string? touching, CancellationToken ct)
+        string? touching, bool delivers, CancellationToken ct)
     {
         var root = workspace.RequireRoot(projectId);
         var request = new JsonObject
@@ -168,7 +176,7 @@ public sealed class ProjectIndexSearch(
             positions.Add(hit.Position);
         }
         // Cada conhecimento compartilhado que chega a quem perguntou fica na trilha do projeto que perguntou.
-        library?.RecordReads(projectId, delivered.Where(hit => hit.Kind == IndexedHitKind.Shared).Select(hit => hit.Path));
+        if (delivers) library?.RecordReads(projectId, delivered.Where(hit => hit.Kind == IndexedHitKind.Shared).Select(hit => hit.Path));
         var final = await WithStaleDependenciesAsync(projectId, root, delivered, ct);
         results.AddRange(final.Select((hit, at) =>
             new SearchExecutionResult(positions[at], hit.Kind, true, hit.Path, hit.StartLine, hit.Heading, hit.Stale, hit.StaleVia?.Count ?? 0)));
