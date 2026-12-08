@@ -21,8 +21,15 @@ public static class SecretScanner
         ("jwt", new Regex(@"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}", RegexOptions.Compiled)),
         ("connection-string-password", new Regex(@"(?:Server|Data Source|Host)\s*=[^\r\n]*?(?:Password|Pwd)\s*=\s*[^;\s""']{3,}", RegexOptions.Compiled | RegexOptions.IgnoreCase)),
         ("url-credentials", new Regex(@"\b[a-z][a-z0-9+.-]*://[^/\s:@]+:[^/\s@]{3,}@[^/\s]+", RegexOptions.Compiled | RegexOptions.IgnoreCase)),
-        ("assigned-secret", new Regex(@"(?:password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token)\s*[:=]\s*[""']?(?=[A-Za-z0-9/+_\-]{12,})(?=[^""'\s]*[A-Za-z])(?=[^""'\s]*\d)[^""'\s]+", RegexOptions.Compiled | RegexOptions.IgnoreCase))
+        ("assigned-secret", new Regex(AssignedSecretPattern, RegexOptions.Compiled | RegexOptions.IgnoreCase))
     ];
+
+    // O "(?<!:)" tira o "secret:nome-Ab12" que é só o trecho final de um ARN do Secrets Manager (arn:aws:secretsmanager:região:conta:secret:nome),
+    // que é referência e não valor. O primeiro lookahead tira valores de exemplo; sem isso, Terraform, CI e docker-compose saíam do índice.
+    private const string AssignedSecretPattern =
+        @"(?<!:)(?:password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token)\s*[:=]\s*[""']?" +
+        @"(?![^""'\s]*(?:example|placeholder|changeme|change[_-]me|your[_-]|dummy|sample|redacted|xxxx))" +
+        @"(?=[A-Za-z0-9/+_\-]{12,})(?=[^""'\s]*[A-Za-z])(?=[^""'\s]*\d)[^""'\s]+";
 
     public static IReadOnlyList<SecretFinding> Scan(string content)
     {

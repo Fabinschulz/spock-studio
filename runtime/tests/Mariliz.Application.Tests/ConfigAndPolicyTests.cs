@@ -237,6 +237,38 @@ public class PolicyTests
     [InlineData("npm install npm_config e AIzaPrefixCurto")]
     public void Palavras_parecidas_com_prefixo_de_chave_nao_sao_acusadas(string text) => Assert.False(SecretScanner.ContainsSecret(text));
 
+    // Referências (ARN do Secrets Manager) e valores de exemplo não são segredo; acusá-los tirava do índice os arquivos de infraestrutura e CI.
+    [Theory]
+    [InlineData("arn:aws:secretsmanager:us-east-1:123456789012:secret:app/db-AbC123")]
+    [InlineData("secret_arn = \"arn:aws:secretsmanager:us-east-1:123456789012:secret:app/db-AbC123\"")]
+    [InlineData("aws secretsmanager get-secret-value --secret-id arn:aws:secretsmanager:sa-east-1:123456789012:secret:prod/api-Zx9Yw8")]
+    [InlineData("SECRET_ARN: arn:aws:secretsmanager:us-east-1:123456789012:secret:app/db-AbC123")]
+    [InlineData("password: changeme123456")]
+    [InlineData("password = \"example-password-1234\"")]
+    [InlineData("api_key = \"your-api-key-123456\"")]
+    [InlineData("secret: \"placeholder-value-123\"")]
+    [InlineData("POSTGRES_PASSWORD=xxxxxxxxxxxx1")]
+    public void Referencias_e_valores_de_exemplo_nao_sao_acusados(string text)
+    {
+        Assert.False(SecretScanner.ContainsSecret(text));
+        Assert.Equal(text, SecretScanner.RedactLines(text));
+        Assert.Equal(text, SecretScanner.Redact(text, "[x]"));
+    }
+
+    [Theory]
+    [InlineData("password = \"Abc123xyz9876\"")]
+    [InlineData("api_key: Zq9Lm2Xv7Rt4Wk8")]
+    [InlineData("db_secret=Hj4Kp8Nm2Qs7Vb")]
+    [InlineData("secret: Abc123xyz9876Q")]
+    [InlineData("  access_token: \"Tk3Rv9Bn5Lc2Xw7\"")]
+    public void Atribuicoes_reais_continuam_sendo_acusadas(string text)
+    {
+        var findings = SecretScanner.Scan(text);
+
+        Assert.Equal(["assigned-secret"], findings.Select(f => f.Rule).ToArray());
+        Assert.Equal(SecretScanner.RedactedLine, SecretScanner.RedactLines(text));
+    }
+
     [Fact]
     public void Linhas_com_credencial_sao_omitidas_antes_de_mostrar_conteudo()
     {
