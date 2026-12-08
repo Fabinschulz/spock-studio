@@ -449,6 +449,101 @@ que não foi conferido é negado num escopo já fixado; a resolução de nomes n
 - A lista de endereços de metadados é uma lista: um provedor que publique um endereço novo fora das faixas link-local e
   reservadas só é barrado depois de entrar nela.
 
+### 8.2 Fase T2a: o lado do motor do executor (2026-12-08)
+
+A T2 foi dividida em duas entregas. **A T2a é o lado do motor e não abre navegador nenhum:** ela recebe um plano de testes,
+confere, executa por uma porta (`IBrowserDriver`), julga cada cenário por regra e grava evidência sem a senha. Nos testes a
+porta é preenchida por um navegador de mentira; no aplicativo ela é preenchida por `UnavailableBrowserDriver`, que diz que o
+componente não está instalado e recusa a execução com esse motivo. **Por isso nada desta fase foi validado de ponta a ponta:
+o critério de aceite da T2 (plano rodando contra uma aplicação de exemplo, com a senha ausente de todo arquivo) só fecha na
+T2b**, com o adaptador de verdade.
+
+| Peça | Onde | O que faz |
+| --- | --- | --- |
+| Plano e validador | `AssessmentPlan.cs`, `PlanValidator.cs` | Contrato `quality.plan.v1` e conferência determinística. Devolve todos os problemas de uma vez. O hash (SHA-256 do plano normalizado) é a identidade do que foi aprovado |
+| Vocabulário fechado | `StepKinds`, `LocatorKinds` | `open`, `click`, `fill`, `press`, `select`, `check`, `wait_visible`, `wait_text`, `wait_url`, `wait_response`, `console_clean`. Localizador só por papel, rótulo ou identificador de teste (sem CSS, sem XPath, sem JavaScript) |
+| Contratos da execução | `ExecutionContracts.cs` | Estados de cenário (`passed`, `failed`, `blocked`, `inconclusive`, `not_run`) e de passo, códigos de motivo e `quality.execution.v1` |
+| Porta do navegador | `BrowserPorts.cs` | `IBrowserDriver`, `IBrowserSession`, `IBrowserScenario`. Recebe os endereços que a guarda conferiu, um conjunto fechado de passos e a lista de escritas declaradas |
+| Executor | `ScenarioExecutor.cs` | Reconfere a guarda por origem no começo, abre uma sessão com os endereços fixados, roda cada cenário com orçamento próprio, resolve a credencial só no instante do passo, redige tudo o que grava, e grava o resultado depois de cada cenário |
+| Juiz | `ScenarioJudge.cs` | Regra do motor, sem modelo. O primeiro passo que não deu certo decide; uma expectativa só vale com o arquivo de evidência no disco e o SHA-256 registrado |
+| Serviço da execução | `AssessmentExecutionService.cs` | Registra o plano, só roda o plano cujo hash foi aprovado, uma execução por projeto, em segundo plano, no histórico como tipo `assessment` com um passo por cenário. Solta a credencial no fim, de qualquer jeito que termine |
+| Armazenamento | `FileAssessmentStore.cs` | `plan.json`, `execution.json` e `evidence/<cenário>/NN-snapshot.txt` dentro da pasta da avaliação; um plano mexido à mão não confere com o hash e não roda; a avaliação apagada no meio não renasce |
+| Recuperação | `AssessmentRecovery.cs` | Na partida do motor, a execução que ficou "em andamento" vira falha `ENGINE_RESTARTED`, o cenário em curso fica inconclusivo e os seguintes, não executados |
+| Protocolo | `quality.assessment.plan.set`, `plan.get`, `run`, `execution` | Só a interface chama; fora do catálogo do Boot e do MCP |
+
+**Como o juiz decide.**
+
+| Situação | Estado do cenário |
+| --- | --- |
+| Todos os passos feitos e a evidência de cada expectativa íntegra no disco | `passed` |
+| Uma expectativa não se cumpriu, ou a aplicação tentou uma escrita não declarada | `failed` |
+| Localizador ambíguo (o motor não escolhe um dos elementos), credencial ausente, escrita em ambiente não local sem confirmação, requisição barrada para uma origem fora da lista | `blocked` |
+| Cancelamento, prazo, queda do navegador, passos que não rodaram, ou expectativa atendida sem evidência íntegra | `inconclusive` |
+| Execução interrompida antes de chegar ao cenário | `not_run` |
+
+Uma falha anterior à interrupção continua sendo falha. A execução termina como concluída, concluída com limitações (qualquer
+cenário bloqueado, inconclusivo ou não executado), cancelada ou com falha. Não há percentual de progresso nem pontuação: só
+as contagens por estado.
+
+**Escritas.** Um cenário que faz POST, PUT, PATCH ou DELETE precisa declará-lo (`writes`, com método e caminho). O adaptador
+barra qualquer outra escrita antes de ela sair, e a tentativa reprova o cenário. Fora do ambiente local, o cenário que
+escreve ainda precisa de confirmação por cenário no pedido de execução; sem ela fica bloqueado. A declaração é por cenário,
+e não global, porque um `POST` pode ser uma leitura (uma busca), e a regra tem de poder dizer isso sem liberar tudo.
+
+**Segredo.** O plano guarda só a referência (`username`, `password`); o valor vem da memória no instante do passo e o passo
+carrega a marca de sensível. Passo de autenticação não gera evidência. Todo retrato de tela e todo detalhe de passo passam
+pelo redator antes de serem gravados. Um plano que traga a senha em texto (ou um campo que pareça segredo preenchido com valor
+literal) é recusado, e um plano aprovado antes de a senha ser informada é conferido de novo na hora de rodar.
+
+**Limites padrão** (`ExecutionLimits`): 10 s por passo, 2 min por cenário, 15 min por execução, 20 MB de evidência e 200 mil
+caracteres por retrato. Evidência que não cabe não é gravada e o cenário fica inconclusivo, nunca aprovado. São padrões do
+código, ainda sem ajuste na tela.
+
+**Decisões desta entrega, e o que mudou.**
+
+- **A evidência é só texto (o retrato de acessibilidade da tela).** Captura de imagem e vídeo ficam para a T2b ou depois,
+  porque exigem máscara na imagem e a senha digitada pode aparecer nela.
+- **O adaptador de verdade, a aquisição sob demanda do componente de navegador, o processo auxiliar e a aplicação de exemplo
+  são a T2b.** Até lá, `UnavailableBrowserDriver` ocupa a porta e a execução recusa com `ASSESSMENT_BROWSER_UNAVAILABLE`.
+  Nenhuma execução é simulada.
+- **O que o adaptador terá de garantir, e a porta já exige:** resolver os nomes só pelos endereços entregues (nada de DNS
+  próprio), sem proxy, sem service worker, barrar origem, método e WebSocket fora do escopo, devolver o retrato sem rodar o
+  conteúdo da página como instrução, e honrar o cancelamento. O contrato está nos comentários de `BrowserPorts.cs`.
+
+**Revisão independente da T2a.** Uma segunda leitura, só para procurar defeito, achou onze problemas de peso médio ou alto e
+alguns menores. Foram todos corrigidos, com teste, exceto dois que ficaram sem teste próprio: a poda que pula avaliação em
+execução e a vaga do diário (precisam de uma falha de disco simulada):
+
+| Defeito encontrado | Correção |
+| --- | --- |
+| Expectativa vazia (`wait_text` com espaços) e cenário sem `open` aprovavam em qualquer página | Texto não pode ser vazio e o primeiro passo é `open` |
+| Escrita não declarada disparada depois do último passo nunca era vista | O executor lê as violações de novo depois do último passo, antes do juiz |
+| O redator e a senha vinham de duas leituras da memória, e podiam divergir | O redator nasce da mesma leitura da credencial |
+| Descartar a credencial no meio da execução não impedia os passos seguintes de digitá-la | A senha é buscada na memória a cada passo sensível; descartada, o passo bloqueia com `CREDENTIALS_MISSING` |
+| A credencial só saía da memória depois de o navegador fechar, e o fechamento não tinha prazo | Sai assim que o último passo termina; fechar o navegador e o contexto tem prazo de 5 s |
+| Observações e códigos devolvidos pelo adaptador eram gravados sem redação nem formato | Observação passa pelo redator e tem tamanho limitado; código só vale no formato fechado (`[A-Z][A-Z0-9_]*`), senão vira `STEP_ERROR` |
+| A senha podia entrar no `plan.json` pelo nome do localizador ou pelo caminho de uma escrita | O mesmo conferidor vale para eles |
+| Trocar o plano ou a poda apagarem a avaliação com execução em curso | `plan.set` recusa com execução em curso e a poda pula a avaliação em execução |
+| Falha ao gravar o diário deixava o projeto com a vaga de execução ocupada | A vaga é liberada e o erro sobe |
+| Um cancelamento que não era do motor derrubava a execução inteira | Vira falha do navegador naquele cenário; os outros rodam |
+| A execução usava o plano gravado, sem normalizar | O motor confere de novo e só roda se o plano normalizado tiver o hash aprovado |
+
+Menores corrigidos: cenário reprovado deixa a execução como "concluída com limitações"; o início da execução registra o tipo
+do ambiente e os cenários confirmados; id de cenário que é nome de dispositivo do Windows (`con`, `nul`, `com1`...) e título
+com caractere de controle são recusados; caminho só aceita ASCII visível; o limite de tamanho do retrato passa ao adaptador.
+
+**Não corrigido, e dito aqui:** (1) o juiz confere que a evidência existe com o hash que o próprio motor gravou, mas não que o
+texto esperado aparece nela; isso depende de o adaptador dizer a verdade sobre o passo. (2) A "aprovação" do plano é o hash
+que a interface devolve; não há um segundo fator fora de banda. Isso vale porque só a interface fala esse protocolo (fora
+do Boot e do MCP) e deve continuar valendo.
+
+**O que a revisão apontou para o adaptador (T2b):** localizador sempre como dado (`getByRole`, `getByLabel`, `getByTestId`),
+nunca seletor montado; `open` com resposta de erro ou falha de rede não pode voltar como feito; a fixação de nomes não
+barra IP literal, `ws`, `file:` nem redirecionamento, então a interceptação precisa validar cada requisição e cada salto;
+só GET, HEAD e preflight são leitura; sem trace, vídeo, HAR nem o registro de chamadas do Playwright (ele traz o valor
+digitado); perfil temporário apagado também na subida após queda; retrato cortado no adaptador e campo de senha mascarado;
+o adaptador precisa honrar cancelamento e prazo, porque o corte do motor é cooperativo. Isso está escrito em `BrowserPorts.cs`.
+
 ## 9. Decisões do dono
 
 Continuam a numeração da ADR-0011 (QD-1 a QD-3). **Respondidas em 2026-12-08: o dono aprovou a recomendação de todas, de QD-4 a

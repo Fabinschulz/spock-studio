@@ -107,7 +107,8 @@ public sealed class EngineSession
         ProjectMapService? knowledgeMap = null,
         ProjectContentSearchService? knowledgeSearch = null,
         LocalModelService? localModels = null,
-        Mariliz.Application.Quality.Assessment.QualityAssessmentService? qualityAssessment = null)
+        Mariliz.Application.Quality.Assessment.QualityAssessmentService? qualityAssessment = null,
+        Mariliz.Application.Quality.Assessment.AssessmentExecutionService? qualityExecution = null)
     {
         _engineVersion = engineVersion;
         _errors = errors ?? NullErrorReporter.Instance;
@@ -148,7 +149,7 @@ public sealed class EngineSession
             profiles is null ? null : new EngineeringRequestHandler(profiles, knowledge, knowledgeRefresh, harness, revisions, mcp, knowledgeMap, knowledgeSearch),
             boot is null ? null : new BootRequestHandler(boot),
             quality is null || qualityDecisions is null ? null : new QualityRequestHandler(quality, qualityDecisions, integrations is null || workspace is null ? null : new ReviewItemService(workspace, integrations)),
-            qualityAssessment is null ? null : new QualityAssessmentRequestHandler(qualityAssessment),
+            qualityAssessment is null || qualityExecution is null ? null : new QualityAssessmentRequestHandler(qualityAssessment, qualityExecution),
             databases is null ? null : new DatabaseRequestHandler(databases),
             permissions is null ? null : new PermissionRequestHandler(permissions),
             routines is null ? null : new RoutineRequestHandler(routines),

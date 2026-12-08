@@ -598,7 +598,14 @@ public sealed class QualityAssessmentTests : IDisposable
         Assert.All(_audit.Entries, entry => Assert.DoesNotContain("localhost", entry.Detail, StringComparison.Ordinal));
     }
 
-    private EngineSession Session() => new("test", workspace: Workspace(), qualityAssessment: Service());
+    private EngineSession Session()
+    {
+        var service = Service();
+        var store = new FileAssessmentStore(_project.DataDir);
+        var executor = new ScenarioExecutor(new FakeBrowserDriver(), new NetworkScopeGuard(_resolver), store, _secrets, _clock);
+        var execution = new AssessmentExecutionService(service, store, executor, new RunTracker(), new FileRunStore(_project.DataDir), _secrets, _clock, _audit);
+        return new("test", workspace: Workspace(), qualityAssessment: service, qualityExecution: execution);
+    }
 
     private static JsonObject Call(EngineSession session, string method, JsonObject parameters) =>
         session.Handle(new JsonObject { ["v"] = 1, ["kind"] = "request", ["id"] = "t", ["method"] = method, ["params"] = parameters }.ToJsonString()).Response;
@@ -695,39 +702,5 @@ public sealed class QualityAssessmentTests : IDisposable
     {
         var text = GoldenFixtures.Normalize(node, _projectId, Path.GetFileName(_project.Root)).ToJsonString();
         return JsonNode.Parse(System.Text.RegularExpressions.Regex.Replace(text, "asm-[0-9a-f]{12}", "asm-000000000000"))!;
-    }
-
-    private sealed class FakeResolver : IHostResolver
-    {
-        public Dictionary<string, IPAddress[]> Hosts { get; } = new(StringComparer.OrdinalIgnoreCase);
-
-        public List<string> Calls { get; } = [];
-
-        public Task<IReadOnlyList<IPAddress>> ResolveAsync(string host, CancellationToken ct)
-        {
-            Calls.Add(host);
-            if (IPAddress.TryParse(host, out var literal)) return Task.FromResult<IReadOnlyList<IPAddress>>([literal]);
-            return Task.FromResult<IReadOnlyList<IPAddress>>(Hosts.TryGetValue(host, out var addresses) ? addresses : []);
-        }
-    }
-
-    private sealed class FakeProbe : IEnvironmentProbe
-    {
-        public Func<Uri, IPAddress, ProbeReply> Reply { get; set; } = (_, _) => new ProbeReply(200, null, false);
-
-        public List<(Uri Url, IPAddress Address)> Calls { get; } = [];
-
-        public Task<ProbeReply> GetAsync(Uri url, IPAddress address, CancellationToken ct)
-        {
-            Calls.Add((url, address));
-            try
-            {
-                return Task.FromResult(Reply(url, address));
-            }
-            catch (EnvironmentProbeException failure)
-            {
-                return Task.FromException<ProbeReply>(failure);
-            }
-        }
     }
 }

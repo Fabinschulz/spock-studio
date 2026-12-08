@@ -1,0 +1,334 @@
+using System.Diagnostics;
+using System.Text;
+using Mariliz.Application.Network;
+using Mariliz.Application.Ports;
+using Mariliz.Core.Policy;
+
+namespace Mariliz.Application.Quality.Assessment;
+
+/// <param name="MaxEvidenceBytes">O que uma avaliação pode ocupar em evidências. Passou disso, a evidência não é gravada e o cenário fica inconclusivo.</param>
+public sealed record ExecutionLimits(TimeSpan Step, TimeSpan Scenario, TimeSpan Total, int MaxEvidenceBytes, int MaxSnapshotChars)
+{
+    public static readonly ExecutionLimits Default = new(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(15), 20 * 1024 * 1024, 200_000);
+}
+
+public interface IExecutionProgress
+{
+    void ScenarioStarted(int index, int total, PlanScenario scenario);
+
+    void ScenarioFinished(ScenarioResult result);
+}
+
+/// <param name="ReleaseCredentials">Chamado assim que o último passo termina, antes de fechar o navegador: a credencial não espera o navegador fechar.</param>
+public sealed record ExecutionRequest(
+    AssessmentRecord Assessment, StoredPlan Plan, string RunId, IReadOnlySet<string> ConfirmedScenarios, IExecutionProgress? Progress, Action? ReleaseCredentials = null);
+
+/// <summary>
+/// Executa o plano aprovado, um cenário por vez, cada um num contexto de navegador novo. O motor dirige: nenhum modelo participa,
+/// o segredo é resolvido aqui na hora de usar, e tudo o que sai do navegador passa pelo redator antes de ser gravado.
+/// </summary>
+public sealed class ScenarioExecutor(
+    IBrowserDriver driver,
+    NetworkScopeGuard guard,
+    IAssessmentArtifacts artifacts,
+    AssessmentSecrets secrets,
+    IClock clock,
+    ExecutionLimits? limits = null)
+{
+    private static readonly string[] BlockingTypes = ["document", "fetch", "xhr", "websocket", "eventsource"];
+    private const int MaxNotes = 20;
+    private const int MaxDetail = 300;
+    private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(5);
+    private static readonly System.Text.RegularExpressions.Regex ClosedCode = new(@"\A[A-Z][A-Z0-9_]{0,39}\z", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private readonly ExecutionLimits _limits = limits ?? ExecutionLimits.Default;
+
+    public BrowserAvailability BrowserAvailability => driver.Availability();
+
+    public async Task<ExecutionRecord> RunAsync(ExecutionRequest request, CancellationToken ct)
+    {
+        var assessment = request.Assessment;
+        var plan = request.Plan.Plan;
+        var started = clock.UtcNow;
+        // O redator nasce da mesma leitura da credencial; a senha em si é buscada na memória a cada passo que a usa, de modo que
+        // descartá-la no meio da execução bloqueia os passos seguintes em vez de seguirem digitando.
+        var valueRedactor = secrets.Find(assessment.Id) is { } initial
+            ? new ValueRedactor([initial.Password, $"{initial.Username}:{initial.Password}"])
+            : new ValueRedactor([]);
+        string Redact(string text) => SecretScanner.Redact(valueRedactor.Redact(text), ValueRedactor.Marker);
+
+        artifacts.ClearExecution(assessment.ProjectId, assessment.Id);
+        var results = new List<ScenarioResult>();
+        ExecutionRecord Record(string state, DateTimeOffset? finished, string? code, IReadOnlyList<ScenarioResult>? scenarios = null) => new(
+            ExecutionContract.Version, assessment.Id, request.RunId, request.Plan.Hash, state, started, finished, code, scenarios ?? results,
+            ExecutionTotals.Of(scenarios ?? results), Limitations(assessment));
+        void Save(ExecutionRecord record) => artifacts.SaveExecution(assessment.ProjectId, assessment.Id, record);
+
+        ExecutionRecord Close(string state, string? code, string? notRunCode)
+        {
+            foreach (var scenario in plan.Scenarios.Skip(results.Count))
+                results.Add(NotRun(scenario, notRunCode));
+            var record = Record(state, clock.UtcNow, code);
+            Save(record);
+            return record;
+        }
+
+        Save(Record(ExecutionStates.Running, null, null));
+        IBrowserSession? session = null;
+        try
+        {
+            var launch = await LaunchAsync(assessment, ct);
+            if (launch.Denial is { } denial) return Close(ExecutionStates.Failed, denial.Code, denial.Code);
+            try
+            {
+                session = await driver.OpenAsync(launch.Launch!, ct);
+            }
+            catch (BrowserDriverException failure)
+            {
+                return Close(ExecutionStates.Failed, Closed(failure.Code, ExecutionCodes.BrowserFailed), ExecutionCodes.BrowserUnavailable);
+            }
+
+            using var total = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            total.CancelAfter(_limits.Total);
+            string? stop = null;
+            var evidenceBytes = 0L;
+            for (var index = 0; index < plan.Scenarios.Count; index++)
+            {
+                if (total.IsCancellationRequested)
+                {
+                    stop = ct.IsCancellationRequested ? ExecutionCodes.RunCancelled : ExecutionCodes.TotalTimeout;
+                    break;
+                }
+                var scenario = plan.Scenarios[index];
+                request.Progress?.ScenarioStarted(index, plan.Scenarios.Count, scenario);
+                var result = await RunScenarioAsync(request, session, scenario, Redact, total, ct, evidenceBytes);
+                evidenceBytes += result.Evidence.Sum(item => (long)item.Bytes);
+                results.Add(result);
+                request.Progress?.ScenarioFinished(result);
+                Save(Record(ExecutionStates.Running, null, null));
+            }
+            return ct.IsCancellationRequested
+                ? Close(ExecutionStates.Cancelled, ExecutionCodes.RunCancelled, ExecutionCodes.RunCancelled)
+                : Close(ExecutionStates.Finished, stop, stop);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return Close(ExecutionStates.Cancelled, ExecutionCodes.RunCancelled, ExecutionCodes.RunCancelled);
+        }
+        finally
+        {
+            request.ReleaseCredentials?.Invoke();
+            if (session is not null) await CloseAsync(session.DisposeAsync());
+        }
+    }
+
+    // O navegador que não fecha direito não muda o resultado já gravado, nem pode segurar a execução para sempre.
+    private static async Task CloseAsync(ValueTask closing)
+    {
+        try
+        {
+            await closing.AsTask().WaitAsync(CloseTimeout);
+        }
+        catch (Exception)
+        {
+        }
+    }
+
+    // O código que o adaptador devolve vai para o disco e para o histórico: só o formato fechado passa.
+    private static string Closed(string? code, string fallback) => code is not null && ClosedCode.IsMatch(code) ? code : fallback;
+
+    private sealed record Launched(BrowserLaunch? Launch, NetworkDecision? Denial);
+
+    // A conferência de rede é refeita aqui, com os IPs de agora: um nome que passou a apontar para outro lugar desde a criação
+    // da avaliação é barrado antes de abrir o navegador. Os IPs conferidos são os que o navegador recebe.
+    private async Task<Launched> LaunchAsync(AssessmentRecord assessment, CancellationToken ct)
+    {
+        var scope = assessment.Environment.Scope();
+        var rules = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var origin in scope.AllOrigins)
+        {
+            var url = new Uri(origin);
+            var decision = await guard.CheckAsync(scope, url, write: false, ct);
+            if (!decision.Allowed) return new Launched(null, decision);
+            var host = NetworkOrigins.HostOf(url);
+            if (!rules.ContainsKey(host))
+            {
+                var address = decision.Addresses.FirstOrDefault(candidate => AddressGuard.Canonical(candidate) is var text && !text.Contains(':')) ?? decision.Addresses[0];
+                rules[host] = AddressGuard.Canonical(address);
+            }
+        }
+        return new Launched(new BrowserLaunch(assessment.Environment.BaseUrl, scope, [.. rules.Select(rule => new BrowserHostRule(rule.Key, rule.Value))], _limits.Step), null);
+    }
+
+    private async Task<ScenarioResult> RunScenarioAsync(
+        ExecutionRequest request,
+        IBrowserSession session,
+        PlanScenario scenario,
+        Func<string, string> redact,
+        CancellationTokenSource total,
+        CancellationToken ct,
+        long evidenceBytes)
+    {
+        var assessment = request.Assessment;
+        var steps = new List<StepResult>();
+        var evidence = new List<EvidenceRef>();
+        var notes = new List<string>();
+        var writes = scenario.Writes ?? [];
+
+        // Escrever fora do ambiente local pede a confirmação da pessoa para este cenário, além da aprovação do plano.
+        if (writes.Count > 0 && assessment.Environment.Kind != EnvironmentKinds.Local && !request.ConfirmedScenarios.Contains(scenario.Id))
+        {
+            steps.AddRange(scenario.Steps.Select((step, index) => Skipped(index, step)));
+            return new ScenarioResult(scenario.Id, scenario.Title, ScenarioStates.Blocked, ExecutionCodes.WriteNotConfirmed,
+                ScenarioJudge.Reason(ExecutionCodes.WriteNotConfirmed), steps, evidence, notes);
+        }
+
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(total.Token);
+        budget.CancelAfter(_limits.Scenario);
+        string? interruption = null;
+        IBrowserScenario? browser = null;
+        try
+        {
+            browser = await session.BeginScenarioAsync(writes, budget.Token);
+            for (var index = 0; index < scenario.Steps.Count; index++)
+            {
+                var plan = scenario.Steps[index];
+                var timer = Stopwatch.StartNew();
+                var (command, refusal) = Build(plan, assessment, plan.Secret is not null ? secrets.Find(assessment.Id) : null);
+                var outcome = refusal ?? await browser.ExecuteAsync(command!, budget.Token);
+                outcome = Settle(outcome, browser.TakeViolations(), notes, redact);
+                steps.Add(new StepResult(index, plan.Kind, outcome.State, Closed(outcome.Code, ExecutionCodes.StepError), outcome.Detail is { } detail ? Trim(redact(detail)) : null, timer.ElapsedMilliseconds));
+
+                // Só as expectativas deixam evidência. Um passo que usa a credencial nunca deixa: é onde a senha está na tela.
+                var observable = StepKinds.IsExpectation(plan.Kind) && (outcome.State == StepStates.Done || outcome.State == StepStates.Unmet);
+                if (observable
+                    && await CaptureAsync(assessment, browser, scenario, index, plan.Kind, redact, evidenceBytes + evidence.Sum(item => (long)item.Bytes), budget.Token) is { } captured)
+                    evidence.Add(captured);
+
+                if (outcome.State != StepStates.Done) break;
+            }
+
+            // Uma escrita que a página dispara logo depois do último passo ainda reprova o cenário.
+            if (steps.Count == scenario.Steps.Count && steps.All(step => step.State == StepStates.Done))
+            {
+                var late = Settle(new BrowserStepResult(StepStates.Done), browser.TakeViolations(), notes, redact);
+                if (late.State != StepStates.Done)
+                    steps[^1] = steps[^1] with { State = late.State, Code = Closed(late.Code, ExecutionCodes.StepError), Detail = late.Detail is { } lateDetail ? Trim(redact(lateDetail)) : null };
+            }
+        }
+        catch (OperationCanceledException) when (budget.IsCancellationRequested)
+        {
+            interruption = ct.IsCancellationRequested ? ExecutionCodes.RunCancelled : total.IsCancellationRequested ? ExecutionCodes.TotalTimeout : ExecutionCodes.ScenarioTimeout;
+        }
+        catch (Exception)
+        {
+            // A mensagem do navegador pode trazer o que estava na tela: só o código sobe. Um cancelamento que não é nosso
+            // (prazo interno do adaptador) também é falha do navegador, e não derruba a execução inteira.
+            interruption = ExecutionCodes.BrowserFailed;
+        }
+        finally
+        {
+            if (browser is not null) await CloseAsync(browser.DisposeAsync());
+        }
+
+        for (var index = steps.Count; index < scenario.Steps.Count; index++) steps.Add(Skipped(index, scenario.Steps[index]));
+        return ScenarioJudge.Judge(scenario, steps, evidence, notes, interruption, item => artifacts.VerifyEvidence(assessment.ProjectId, assessment.Id, item));
+    }
+
+    private static StepResult Skipped(int index, PlanStep step) => new(index, step.Kind, StepStates.Skipped, null, null, 0);
+
+    private static ScenarioResult NotRun(PlanScenario scenario, string? code) => new(scenario.Id, scenario.Title, ScenarioStates.NotRun, code,
+        code switch
+        {
+            null => null,
+            ExecutionCodes.RunCancelled => "A execução foi cancelada antes deste cenário.",
+            ExecutionCodes.TotalTimeout => "A execução passou do tempo máximo antes deste cenário.",
+            ExecutionCodes.BrowserUnavailable => "O navegador não abriu, e nenhum cenário foi executado.",
+            _ => "O ambiente não passou na conferência de rede, e nenhum cenário foi executado."
+        },
+        [], [], []);
+
+    private (BrowserStep? Command, BrowserStepResult? Refusal) Build(PlanStep step, AssessmentRecord assessment, AssessmentCredentials? credentials)
+    {
+        var timeout = _limits.Step;
+        switch (step.Kind)
+        {
+            case StepKinds.Open:
+            {
+                var baseUrl = new Uri(assessment.Environment.BaseUrl);
+                // O plano já foi conferido, mas o que sai do motor para o navegador é conferido de novo: o caminho nunca muda a origem.
+                if (!Uri.TryCreate(baseUrl, step.Path, out var url) || NetworkOrigins.Of(url) != NetworkOrigins.Of(baseUrl))
+                    return (null, new BrowserStepResult(StepStates.Blocked, NetworkDenials.Origin, "O caminho sai da origem da aplicação."));
+                return (new BrowserStep(step.Kind) { Url = url.AbsoluteUri, Timeout = timeout }, null);
+            }
+            case StepKinds.Fill when step.Secret is not null:
+            {
+                if (credentials is null)
+                    return (null, new BrowserStepResult(StepStates.Blocked, ExecutionCodes.CredentialsMissing, ScenarioJudge.Reason(ExecutionCodes.CredentialsMissing)));
+                var text = step.Secret == SecretRefs.Password ? credentials.Password : credentials.Username;
+                return (new BrowserStep(step.Kind) { Target = step.Target, Text = text, Sensitive = true, Timeout = timeout }, null);
+            }
+            default:
+                return (new BrowserStep(step.Kind)
+                {
+                    Target = step.Target, Text = step.Text, Path = step.Path, Method = step.Method, Status = step.Status, Timeout = timeout
+                }, null);
+        }
+    }
+
+    // O que o adaptador barrou conta mais do que o passo ter dado certo: uma escrita não declarada reprova o cenário, e uma
+    // origem barrada numa chamada que a página precisa o bloqueia. Fonte e imagem de origem não listada só ficam anotadas.
+    private static BrowserStepResult Settle(BrowserStepResult outcome, IReadOnlyList<RequestViolation> violations, List<string> notes, Func<string, string> redact)
+    {
+        RequestViolation? undeclared = null, blocking = null;
+        foreach (var violation in violations)
+        {
+            if (violation.Code == ExecutionCodes.UndeclaredWrite) undeclared ??= violation;
+            else if (BlockingTypes.Contains(violation.ResourceType, StringComparer.OrdinalIgnoreCase)) blocking ??= violation;
+            else if (notes.Count < MaxNotes)
+            {
+                var note = Trim(redact($"{Closed(violation.Code, ExecutionCodes.StepError)} {violation.ResourceType} {violation.Origin}"));
+                if (!notes.Contains(note)) notes.Add(note);
+            }
+        }
+        if (undeclared is not null)
+            return new BrowserStepResult(StepStates.Unmet, ExecutionCodes.UndeclaredWrite, $"{undeclared.Method} para {undeclared.Origin} não foi declarado pelo cenário.");
+        if (blocking is not null && outcome.State == StepStates.Done)
+            return new BrowserStepResult(StepStates.Blocked, Closed(blocking.Code, ExecutionCodes.StepError), $"{blocking.ResourceType} para {blocking.Origin} barrado.");
+        return outcome;
+    }
+
+    private async Task<EvidenceRef?> CaptureAsync(
+        AssessmentRecord assessment, IBrowserScenario browser, PlanScenario scenario, int index, string kind, Func<string, string> redact, long used, CancellationToken ct)
+    {
+        string text;
+        try
+        {
+            text = redact(await browser.SnapshotAsync(_limits.MaxSnapshotChars, ct));
+        }
+        catch (Exception failure) when (failure is not OperationCanceledException)
+        {
+            return null;
+        }
+        if (text.Length > _limits.MaxSnapshotChars) text = text[.._limits.MaxSnapshotChars] + "\n[retrato cortado no limite de tamanho]";
+        var at = clock.UtcNow;
+        var body = $"# cenário {scenario.Id}, passo {index + 1} ({kind}), {at:O}\n{text}\n";
+        if (used + Encoding.UTF8.GetByteCount(body) > _limits.MaxEvidenceBytes) return null;
+        var stored = artifacts.WriteEvidence(assessment.ProjectId, assessment.Id, scenario.Id, $"{index + 1:00}-snapshot.txt", body);
+        return new EvidenceRef($"{scenario.Id}-{index + 1:00}", "snapshot", stored.File, stored.Sha256, stored.Bytes, index, at);
+    }
+
+    private static string Trim(string text) => text.Length <= MaxDetail ? text : text[..MaxDetail];
+
+    private static IReadOnlyList<string> Limitations(AssessmentRecord assessment)
+    {
+        var list = new List<string>
+        {
+            "O navegador é um processo do computador com perfil temporário. Não há isolamento de rede nem de sistema além da guarda de origens.",
+            "As evidências desta fase são retratos de acessibilidade em texto, com a senha de teste trocada por um marcador. Não há captura de tela nem vídeo."
+        };
+        if (assessment.Environment.Kind != EnvironmentKinds.Local)
+            list.Add("O ambiente pode ter dados pessoais reais: as evidências guardam o texto que a página mostrou. Quem controla os dados decide se aquele ambiente pode ser registrado.");
+        return list;
+    }
+}
