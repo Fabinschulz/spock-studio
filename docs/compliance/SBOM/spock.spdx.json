@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Spock Studio 0.1.0 - Inventário consolidado (distribuído, sob demanda, externo e desenvolvimento)",
-  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-invent-rio-consolidado--distribu-do--sob-demanda--externo-e-desenvolvimento--15bdedcb-5f40-4d8b-98f2-222c93b66706",
+  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-invent-rio-consolidado--distribu-do--sob-demanda--externo-e-desenvolvimento--d1dcd9b0-e2e3-4bd3-91cf-11b6155f7dff",
   "creationInfo": {
-    "created": "2026-12-08T20:38:36Z",
+    "created": "2026-12-08T21:08:20Z",
     "creators": [
       "Tool: spock-compliance-generator-1.0.0"
     ],
@@ -24902,31 +24902,6 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-Package-nuget-Microsoft.Data.Sqlite-10.0.0",
-      "name": "Microsoft.Data.Sqlite",
-      "versionInfo": "10.0.0",
-      "downloadLocation": "https://github.com/dotnet/dotnet",
-      "filesAnalyzed": false,
-      "licenseDeclared": "MIT",
-      "licenseConcluded": "MIT",
-      "copyrightText": "NOASSERTION",
-      "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva. Ambiente: desenvolvimento. Distribuição: não distribuído. Conferência do arquivo de licença: SÓ EXPRESSÃO. Risco: BAIXO. Evidência: runtime/tests/Mariliz.Application.Tests/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlite/10.0.0.",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:nuget/Microsoft.Data.Sqlite@10.0.0"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA512",
-          "checksumValue": "23f6b34395a3c282ef4a54f20f276484044f4a360937c8e45d18d1e43f7639ec932db4eb4352bddeb81fe9753e1d8587640ea5048f5250e7e5ebd3aa1076f8a3"
-        }
-      ]
-    },
-    {
       "SPDXID": "SPDXRef-Package-nuget-Microsoft.Data.Sqlite-10.0.16",
       "name": "Microsoft.Data.Sqlite",
       "versionInfo": "10.0.16",
@@ -24948,31 +24923,6 @@
         {
           "algorithm": "SHA512",
           "checksumValue": "f7c6b3b2d532f10576c7bb2efaf63a7d3462103067cb590177ebfe4f35db234808b7b3df4c7a12161fe3acf28ab160aa59234d9bdd5dd0bc4ae40e6051c2d699"
-        }
-      ]
-    },
-    {
-      "SPDXID": "SPDXRef-Package-nuget-Microsoft.Data.Sqlite.Core-10.0.0",
-      "name": "Microsoft.Data.Sqlite.Core",
-      "versionInfo": "10.0.0",
-      "downloadLocation": "https://github.com/dotnet/dotnet",
-      "filesAnalyzed": false,
-      "licenseDeclared": "MIT",
-      "licenseConcluded": "MIT",
-      "copyrightText": "NOASSERTION",
-      "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de Microsoft.Data.Sqlite. Ambiente: desenvolvimento. Distribuição: não distribuído. Conferência do arquivo de licença: SÓ EXPRESSÃO. Risco: BAIXO. Evidência: runtime/tests/Mariliz.Application.Tests/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlite.core/10.0.0.",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:nuget/Microsoft.Data.Sqlite.Core@10.0.0"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA512",
-          "checksumValue": "c0f286fd89bab52302a34e943995f355f7851b36b09ce66b4db6bf4773df2be46136e3442d9f48ee7167b385864edbf690a96b966984ae027e9204d71da35d1e"
         }
       ]
     },
@@ -25727,31 +25677,6 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-Package-nuget-MySqlConnector-2.4.0",
-      "name": "MySqlConnector",
-      "versionInfo": "2.4.0",
-      "downloadLocation": "https://github.com/mysql-net/MySqlConnector.git",
-      "filesAnalyzed": false,
-      "licenseDeclared": "MIT",
-      "licenseConcluded": "MIT",
-      "copyrightText": "NOASSERTION",
-      "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva. Ambiente: desenvolvimento. Distribuição: não distribuído. Conferência do arquivo de licença: SÓ EXPRESSÃO. Risco: BAIXO. Evidência: runtime/tests/Mariliz.Application.Tests/obj/project.assets.json | ~/.nuget/packages/mysqlconnector/2.4.0.",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:nuget/MySqlConnector@2.4.0"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA512",
-          "checksumValue": "efc33e8153a36dd6440c8c9742a700ec46250864b7b696d410b1ef9faeb7f00db0d2990f23adb98b19f3b1ae6cb5a01ddcdf7fc4598f26d90a0d8c2c5e9162ff"
-        }
-      ]
-    },
-    {
       "SPDXID": "SPDXRef-Package-nuget-MySqlConnector-2.6.2",
       "name": "MySqlConnector",
       "versionInfo": "2.6.2",
@@ -25852,31 +25777,6 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-Package-nuget-SQLitePCLRaw.bundle-e-sqlite3-2.1.11",
-      "name": "SQLitePCLRaw.bundle_e_sqlite3",
-      "versionInfo": "2.1.11",
-      "downloadLocation": "https://github.com/ericsink/SQLitePCL.raw",
-      "filesAnalyzed": false,
-      "licenseDeclared": "Apache-2.0",
-      "licenseConcluded": "Apache-2.0",
-      "copyrightText": "NOASSERTION",
-      "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de Microsoft.Data.Sqlite. Ambiente: desenvolvimento. Distribuição: não distribuído. Conferência do arquivo de licença: SÓ EXPRESSÃO. Risco: BAIXO. Evidência: runtime/tests/Mariliz.Application.Tests/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.bundle_e_sqlite3/2.1.11.",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:nuget/SQLitePCLRaw.bundle_e_sqlite3@2.1.11"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA512",
-          "checksumValue": "0c2e2703bc969dfe1465d8090c5fbd32eb38fdc6f463749f822de00e702828d008070ce4b243406cd6f2bbebb86ad4f4aee56564d25fc199b0884c04e68cfd2d"
-        }
-      ]
-    },
-    {
       "SPDXID": "SPDXRef-Package-nuget-SQLitePCLRaw.bundle-e-sqlite3-2.1.14",
       "name": "SQLitePCLRaw.bundle_e_sqlite3",
       "versionInfo": "2.1.14",
@@ -25898,31 +25798,6 @@
         {
           "algorithm": "SHA512",
           "checksumValue": "63a2bb9beece0c5986c000bf029258ddcebc46ae163e0a088f818e71e6a0693a30e6d2f3689c03f629ef496cd4f1b48c4dc28e475d356b565a5342d0e52a17fd"
-        }
-      ]
-    },
-    {
-      "SPDXID": "SPDXRef-Package-nuget-SQLitePCLRaw.core-2.1.11",
-      "name": "SQLitePCLRaw.core",
-      "versionInfo": "2.1.11",
-      "downloadLocation": "https://github.com/ericsink/SQLitePCL.raw",
-      "filesAnalyzed": false,
-      "licenseDeclared": "Apache-2.0",
-      "licenseConcluded": "Apache-2.0",
-      "copyrightText": "NOASSERTION",
-      "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de Microsoft.Data.Sqlite.Core. Ambiente: desenvolvimento. Distribuição: não distribuído. Conferência do arquivo de licença: SÓ EXPRESSÃO. Risco: BAIXO. Evidência: runtime/tests/Mariliz.Application.Tests/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.core/2.1.11.",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:nuget/SQLitePCLRaw.core@2.1.11"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA512",
-          "checksumValue": "3cad062c591f859ccb41e4773c97fbd459a1b47a31f94def718e99b6cc28323ade7e407d93a12b349127c17a9ce4a8170d28e281ed975eb7b3a92dfd824a5028"
         }
       ]
     },
@@ -25952,31 +25827,6 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-Package-nuget-SQLitePCLRaw.lib.e-sqlite3-2.1.11",
-      "name": "SQLitePCLRaw.lib.e_sqlite3",
-      "versionInfo": "2.1.11",
-      "downloadLocation": "https://github.com/ericsink/SQLitePCL.raw",
-      "filesAnalyzed": false,
-      "licenseDeclared": "Apache-2.0",
-      "licenseConcluded": "Apache-2.0",
-      "copyrightText": "NOASSERTION",
-      "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de SQLitePCLRaw.bundle_e_sqlite3. Ambiente: desenvolvimento. Distribuição: não distribuído. Conferência do arquivo de licença: SÓ EXPRESSÃO. Risco: BAIXO. Evidência: runtime/tests/Mariliz.Application.Tests/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.lib.e_sqlite3/2.1.11.",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:nuget/SQLitePCLRaw.lib.e_sqlite3@2.1.11"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA512",
-          "checksumValue": "12fdb2b5a5e23a5599e1bdd1ebb19906c7a64c836c94b0f50c226bdb189a7299f8b5b6a9bb44387471334af652327556784e6794e6d4dd564dda9f35ab75ce61"
-        }
-      ]
-    },
-    {
       "SPDXID": "SPDXRef-Package-nuget-SQLitePCLRaw.lib.e-sqlite3-2.1.14",
       "name": "SQLitePCLRaw.lib.e_sqlite3",
       "versionInfo": "2.1.14",
@@ -25998,31 +25848,6 @@
         {
           "algorithm": "SHA512",
           "checksumValue": "877d9fefc521306cebde5da43bcb75faaa7b22da9f6e6c801532e3047a8bd77fe435e28e47a2ba1613907bf80ece51e751214060d52ddc9a153c0123151201f6"
-        }
-      ]
-    },
-    {
-      "SPDXID": "SPDXRef-Package-nuget-SQLitePCLRaw.provider.e-sqlite3-2.1.11",
-      "name": "SQLitePCLRaw.provider.e_sqlite3",
-      "versionInfo": "2.1.11",
-      "downloadLocation": "https://github.com/ericsink/SQLitePCL.raw",
-      "filesAnalyzed": false,
-      "licenseDeclared": "Apache-2.0",
-      "licenseConcluded": "Apache-2.0",
-      "copyrightText": "NOASSERTION",
-      "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de SQLitePCLRaw.bundle_e_sqlite3. Ambiente: desenvolvimento. Distribuição: não distribuído. Conferência do arquivo de licença: SÓ EXPRESSÃO. Risco: BAIXO. Evidência: runtime/tests/Mariliz.Application.Tests/obj/project.assets.json | ~/.nuget/packages/sqlitepclraw.provider.e_sqlite3/2.1.11.",
-      "externalRefs": [
-        {
-          "referenceCategory": "PACKAGE-MANAGER",
-          "referenceType": "purl",
-          "referenceLocator": "pkg:nuget/SQLitePCLRaw.provider.e_sqlite3@2.1.11"
-        }
-      ],
-      "checksums": [
-        {
-          "algorithm": "SHA512",
-          "checksumValue": "63fd19911fabd028370d016e0a5d51067bffb66c69219454dc752f7a53f0e8c55a287c18611f1836f82cd2fb8db9708cbe5c89f8587cf14d43e2d6a1d6db7aab"
         }
       ]
     },
@@ -40575,26 +40400,6 @@
     {
       "spdxElementId": "SPDXRef-Package-spock-studio",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-nuget-Microsoft.Data.Sqlite-10.0.0"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-nuget-Microsoft.Data.Sqlite-10.0.0",
-      "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-nuget-Microsoft.Data.Sqlite.Core-10.0.0"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-nuget-Microsoft.Data.Sqlite-10.0.0",
-      "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-nuget-SQLitePCLRaw.bundle-e-sqlite3-2.1.11"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-nuget-Microsoft.Data.Sqlite-10.0.0",
-      "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-nuget-SQLitePCLRaw.core-2.1.11"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-spock-studio",
-      "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-nuget-Microsoft.Data.Sqlite-10.0.16"
     },
     {
@@ -40611,11 +40416,6 @@
       "spdxElementId": "SPDXRef-Package-nuget-Microsoft.Data.Sqlite-10.0.16",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-nuget-SQLitePCLRaw.core-2.1.14"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-nuget-Microsoft.Data.Sqlite.Core-10.0.0",
-      "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-nuget-SQLitePCLRaw.core-2.1.11"
     },
     {
       "spdxElementId": "SPDXRef-Package-nuget-Microsoft.Data.Sqlite.Core-10.0.16",
@@ -40828,16 +40628,6 @@
       "relatedSpdxElement": "SPDXRef-Package-nuget-Microsoft.Extensions.Logging.Abstractions-10.0.14"
     },
     {
-      "spdxElementId": "SPDXRef-Package-nuget-MySqlConnector-2.4.0",
-      "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-nuget-Microsoft.Extensions.DependencyInjection.Abstractions-10.0.14"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-nuget-MySqlConnector-2.4.0",
-      "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-nuget-Microsoft.Extensions.Logging.Abstractions-10.0.14"
-    },
-    {
       "spdxElementId": "SPDXRef-Package-spock-studio",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-nuget-MySqlConnector-2.6.2"
@@ -40868,16 +40658,6 @@
       "relatedSpdxElement": "SPDXRef-Package-nuget-Sentry-6.13.0"
     },
     {
-      "spdxElementId": "SPDXRef-Package-nuget-SQLitePCLRaw.bundle-e-sqlite3-2.1.11",
-      "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-nuget-SQLitePCLRaw.lib.e-sqlite3-2.1.11"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-nuget-SQLitePCLRaw.bundle-e-sqlite3-2.1.11",
-      "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-nuget-SQLitePCLRaw.provider.e-sqlite3-2.1.11"
-    },
-    {
       "spdxElementId": "SPDXRef-Package-nuget-SQLitePCLRaw.bundle-e-sqlite3-2.1.14",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-nuget-SQLitePCLRaw.lib.e-sqlite3-2.1.14"
@@ -40886,11 +40666,6 @@
       "spdxElementId": "SPDXRef-Package-nuget-SQLitePCLRaw.bundle-e-sqlite3-2.1.14",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-nuget-SQLitePCLRaw.provider.e-sqlite3-2.1.14"
-    },
-    {
-      "spdxElementId": "SPDXRef-Package-nuget-SQLitePCLRaw.provider.e-sqlite3-2.1.11",
-      "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-nuget-SQLitePCLRaw.core-2.1.11"
     },
     {
       "spdxElementId": "SPDXRef-Package-nuget-SQLitePCLRaw.provider.e-sqlite3-2.1.14",
