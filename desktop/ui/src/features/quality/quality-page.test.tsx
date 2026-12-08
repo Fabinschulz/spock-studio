@@ -536,7 +536,9 @@ describe('Revisão de código', () => {
     const model = await screen.findByRole('checkbox', { name: /Incluir a revisão por modelo de IA/ });
 
     expect(model).toBeDisabled();
-    expect(screen.getByRole('checkbox', { name: /Conferir se a alteração seguiu as regras do Harness/ })).toBeDisabled();
+    expect(
+      screen.getByRole('checkbox', { name: /Conferir se a alteração seguiu as regras do Harness/ })
+    ).toBeDisabled();
     // Uma explicação para cada opção que depende do provedor.
     expect(screen.getAllByText(/Configure um provedor de IA em Configurações/)).toHaveLength(2);
   });
