@@ -52,18 +52,29 @@ public static class AssessmentRecovery
                     ScenarioJudge.Reason(ExecutionCodes.EngineRestarted), [], [], []));
             }
         }
-        artifacts.SaveExecution(projectId, record.Id, execution with
+        var interrupted = execution with
         {
             State = ExecutionStates.Interrupted,
             FinishedAt = clock.UtcNow,
             Code = ExecutionCodes.EngineRestarted,
             Scenarios = scenarios,
             Totals = ExecutionTotals.Of(scenarios)
-        });
+        };
+        artifacts.SaveExecution(projectId, record.Id, interrupted);
+        // Quem abrir a avaliação depois da queda encontra o relatório do que rodou e do que não rodou.
+        artifacts.SaveReport(projectId, record.Id, AssessmentReportRenderer.Render(record, interrupted, artifacts.FindPlan(projectId, record.Id)));
         store.Save(record with
         {
             UpdatedAt = clock.UtcNow,
-            Stages = [.. record.Stages.Select(stage => stage.Name == StageNames.Execution ? new AssessmentStage(stage.Name, StageStates.Failed, ExecutionCodes.EngineRestarted) : stage)]
+            Stages =
+            [
+                .. record.Stages.Select(stage => stage.Name switch
+                {
+                    StageNames.Execution => new AssessmentStage(stage.Name, StageStates.Failed, ExecutionCodes.EngineRestarted),
+                    StageNames.Report => new AssessmentStage(stage.Name, StageStates.Done, null),
+                    _ => stage
+                })
+            ]
         });
     }
 }

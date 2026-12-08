@@ -772,7 +772,56 @@ só a interface fala esse protocolo.
   não tem o id da execução que ela não começou.
 - O editor não edita o texto dos passos que já existem (só tira, move e acrescenta); para mudar um texto, remove-se o passo e
   acrescenta-se outro. Um plano grande se reescreve melhor pelo agente.
-- A aba Execução mostra o resultado e as evidências por contagem, sem abrir o conteúdo delas; o relatório é a T7.
+- A aba Execução mostra o resultado e as evidências por contagem, sem abrir o conteúdo delas; o relatório é a aba Relatório da T5 (seção 8.8).
+
+### 8.8 Fase T5: o relatório, o histórico e o painel de contagens (2026-12-08)
+
+A execução passou a deixar um **relatório em Markdown** na pasta da avaliação, a tela passou a mostrá-lo e a lista de avaliações
+ganhou um painel com o histórico e as contagens. É a parte da T5 que não depende de um projeto real; o aceite da fase (os critérios
+1 a 15 do pedido num projeto real autorizado, sem etapa simulada) continua aberto e depende da QD-11 (abaixo).
+
+| Peça | Onde | O que faz |
+| --- | --- | --- |
+| Renderizador | `Quality/Assessment/AssessmentReport.cs` | Monta o relatório **só do que o motor gravou**: o registro da avaliação, o plano e o resultado. Não consulta a aplicação nem a memória de credenciais. O mesmo resultado gera sempre o mesmo texto. O que veio do plano ou da página (título, detalhe, motivo) sai numa linha só, com tamanho limitado e sem as marcas do Markdown, para não virar título, tabela, link ou código dentro do relatório |
+| Conteúdo | idem | Ambiente e versão do código (commit, ramo, alterações sem commit, ou "não identificada"), plano (impressão), execução (estado, início e fim), veredito em uma frase, contagem por estado, cada cenário com motivo, passos em frases, alterações declaradas e evidências (arquivo, tamanho e hash, sem o conteúdo) e os limites: os da avaliação, os da execução, a falta de isolamento e o destino da senha |
+| Quando nasce | `AssessmentExecutionService` | No fim de **toda** execução: a que terminou, a cancelada e a que não chegou a rodar. Na subida do motor, a execução que a queda interrompeu também ganha o relatório (`AssessmentRecovery`). A etapa "Relatar" vira concluída; um plano novo ou uma nova execução a volta para pendente, e a nova execução apaga o relatório da anterior junto com o resultado e as evidências |
+| Armazenamento | `FileAssessmentStore` | `report.md` na pasta da avaliação, com o resto. Apagar a avaliação apaga o relatório |
+| Protocolo | `quality.assessment.report`, `quality.assessment.history` | O primeiro devolve `{ report }` (markdown, execução, impressão do plano, estado, fim) ou nulo; o segundo devolve `{ history }`. Os dois são leituras do que está gravado, rápidas e só da interface; entram na ficha `quality.assess_system` do Boot como métodos de leitura |
+| Histórico | `AssessmentExecutionService.History` | Cada avaliação do projeto (no máximo as 20 que a retenção guarda) com o estado e os totais da última execução e se há relatório. As contagens saem desses mesmos registros: avaliações (abertas, canceladas, executadas) e cenários por estado, somando a última execução de cada uma. Execução em andamento não entra na soma |
+| Aba Relatório | `components/report-panel.tsx` | Mostra o texto como o motor o gravou, o estado, o plano e o fim, e copia o Markdown (o mesmo gesto do relatório de Gestão). A tela não refaz nada |
+| Painel e histórico | `components/history-panel.tsx` | Item "Painel e histórico" na lista ao lado: contagens, tabela com o resultado da última execução de cada avaliação e "Abrir" para ir à avaliação |
+
+**Sobre o critério 15 do pedido (consulta posterior sem segredo).** O relatório é derivado do resultado gravado e só passa pelo que
+já passou pelo redator da execução; a senha nunca esteve nele. O teste do motor roda um cenário em que a página repete a senha e
+confere que ela não está no relatório nem em nenhum arquivo sob a pasta de dados. Ler o relatório depois não abre a memória de
+credenciais, que a execução já tinha soltado.
+
+**Verificação.**
+
+- Motor: o relatório sai no fim da execução terminada, da cancelada e da que não rodou; não traz a senha nem o usuário; um plano
+  novo volta a etapa para pendente; a nova execução apaga o relatório antigo; o histórico conta só o gravado, não conta execução em
+  andamento e separa abertas, canceladas e executadas; a queda do motor também deixa relatório; o formato (um título hostil não
+  vira cabeçalho, tabela, link nem HTML; o detalhe de passo fica numa linha com as barras verticais escapadas; sem repositório a
+  versão do código "não foi identificada"); os fixtures `quality-assessment-report.json` e `quality-assessment-history.json` são
+  gerados pelo motor.
+- Interface, com o motor de mentira só no transporte: o relatório gravado aparece com o estado e o plano; copiar entrega o
+  Markdown do motor; sem relatório a tela diz quando ele nasce; o painel mostra contagens e o resultado de cada avaliação; "Abrir"
+  leva à avaliação; sem avaliação o painel diz que não há o que contar; acessibilidade (axe) nas duas telas.
+
+**Limites, ditos claramente.**
+
+- **Nada disto foi visto ao vivo no aplicativo com o motor real e uma aplicação de verdade.** Vale o que a seção 8.7 já diz.
+- **A T5 ainda não está aceita.** O critério dela é um projeto real autorizado, sem etapa simulada, e a QD-11 (qual projeto e qual
+  ambiente) continua sem resposta do dono.
+- **O histórico é por avaliação, uma execução por avaliação.** Executar de novo apaga o resultado, as evidências e o relatório da
+  execução anterior (decisão da T2, para o resultado nunca descrever uma execução e as evidências de outra). Quem quer guardar uma
+  execução para comparar copia o relatório (Markdown) ou cria outra avaliação. Tendência entre execuções fica para quando houver
+  definição escrita (seção 7).
+- **Não há "achados por gravidade".** A seção 7 pede isso no painel, mas o juiz ainda não produz achados com gravidade: só estados
+  de cenário. O painel mostra só o que existe.
+- **A tela mostra o Markdown como texto**, porque o aplicativo não tem um leitor de Markdown. Copiar e abrir noutro lugar é o
+  caminho para ver a formatação.
+- Exportar para arquivo pela tela e anexar o relatório a um pedido ou a uma entrega ficam para depois.
 
 ## 9. Decisões do dono
 

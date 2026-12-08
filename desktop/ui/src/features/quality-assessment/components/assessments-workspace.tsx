@@ -8,9 +8,11 @@ import { useState } from 'react';
 import { kindLabel } from '../domain/labels';
 import { useAssessments } from '../hooks/use-assessments';
 import { AssessmentDetail } from './assessment-detail';
+import { HistoryPanel } from './history-panel';
 import { NewAssessmentForm } from './new-assessment-form';
 
 const NEW = 'new';
+const HISTORY = 'history';
 
 interface AssessmentsWorkspaceProps {
   client: EngineClient;
@@ -19,7 +21,14 @@ interface AssessmentsWorkspaceProps {
 
 function groupsOf(assessments: readonly AssessmentSummary[]): WorkspaceListGroup[] {
   const groups: WorkspaceListGroup[] = [
-    { id: 'start', label: 'Começar', items: [{ id: NEW, label: 'Nova avaliação' }] }
+    {
+      id: 'start',
+      label: 'Começar',
+      items: [
+        { id: NEW, label: 'Nova avaliação' },
+        { id: HISTORY, label: 'Painel e histórico' }
+      ]
+    }
   ];
   if (assessments.length > 0) {
     groups.push({
@@ -46,7 +55,9 @@ export function AssessmentsWorkspace({ client, project }: AssessmentsWorkspacePr
   // Sem escolha, abre a mais recente; sem nenhuma avaliação, abre o formulário.
   const current = chosen ?? assessments[0]?.id ?? NEW;
   const value =
-    current === NEW || assessments.some((item) => item.id === current) ? current : (assessments[0]?.id ?? NEW);
+    current === NEW || current === HISTORY || assessments.some((item) => item.id === current)
+      ? current
+      : (assessments[0]?.id ?? NEW);
 
   return (
     <Workspace
@@ -57,7 +68,9 @@ export function AssessmentsWorkspace({ client, project }: AssessmentsWorkspacePr
       sidebar={<WorkspaceList label="Avaliações" groups={groupsOf(assessments)} value={value} onChange={setChosen} />}
     >
       <WorkspacePanel>
-        {value === NEW ? (
+        {value === HISTORY ? (
+          <HistoryPanel client={client} projectId={project.projectId} onOpen={setChosen} />
+        ) : value === NEW ? (
           <NewAssessmentForm
             client={client}
             projectId={project.projectId}

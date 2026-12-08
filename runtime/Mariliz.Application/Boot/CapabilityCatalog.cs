@@ -114,7 +114,7 @@ public static class CapabilityCatalog
         // Avaliação do sistema em execução: o que o agente pode fazer é preparar; a avaliação, o ambiente, as credenciais e a execução são da tela.
         // Os métodos listados são só os de leitura: nenhum método que cria, informa credencial ou executa entra no catálogo do Boot.
         Handoff("quality.assess_system", "Avaliar o sistema em execução", "Abre a aplicação rodando, só em um ambiente que você autorizar (produção não é aceita), lê o mapa de rotas, deixa você revisar e aprovar o plano de testes e o executa no navegador. Nada roda sem a sua aprovação.",
-            BootDomains.Engineering, [ProtocolMethods.QualityAssessmentList, ProtocolMethods.QualityAssessmentExecution], "/qualidade/avaliacoes", OperationClass.ExternalChange, CapabilityNeeds.Project,
+            BootDomains.Engineering, [ProtocolMethods.QualityAssessmentList, ProtocolMethods.QualityAssessmentExecution, ProtocolMethods.QualityAssessmentReport, ProtocolMethods.QualityAssessmentHistory], "/qualidade/avaliacoes", OperationClass.ExternalChange, CapabilityNeeds.Project,
             "O resultado de cada cenário, decidido por regra do motor: passou, falhou, bloqueado ou sem conclusão, com o motivo.", ["Testar o sistema rodando de ponta a ponta"],
             [T("avaliar sistema", 9), T("avaliar o sistema", 9), T("avaliacao do sistema", 9), T("testar o sistema rodando", 9), T("testes de ponta a ponta", 9), T("teste de ponta a ponta", 9), T("testes e2e", 8), T("testar aplicacao rodando", 8)],
             method: ProtocolMethods.QualityAssessmentList),

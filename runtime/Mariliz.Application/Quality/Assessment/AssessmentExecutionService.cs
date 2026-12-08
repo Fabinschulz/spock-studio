@@ -57,6 +57,7 @@ public sealed class AssessmentExecutionService(
         assessments.SetStage(projectId, record.Id, StageNames.Approval, StageStates.Pending, null);
         assessments.SetStage(projectId, record.Id, StageNames.Execution, StageStates.Pending, null);
         assessments.SetStage(projectId, record.Id, StageNames.Judgment, StageStates.Pending, null);
+        assessments.SetStage(projectId, record.Id, StageNames.Report, StageStates.Pending, null);
         audit.Record(AuditActions.QualityAssessmentPlanSet, new JsonObject
         {
             ["projectId"] = projectId, ["assessmentId"] = record.Id, ["planHash"] = stored.Hash, ["scenarios"] = stored.Plan.Scenarios.Count
@@ -74,6 +75,31 @@ public sealed class AssessmentExecutionService(
     {
         var view = assessments.Detail(projectId, assessmentId);
         return artifacts.FindExecution(projectId, view.Assessment.Id);
+    }
+
+    // O relatório da última execução, lido do que está gravado: não consulta a aplicação nem a memória de credenciais.
+    public AssessmentReportView? GetReport(string projectId, string assessmentId)
+    {
+        var view = assessments.Detail(projectId, assessmentId);
+        if (artifacts.FindExecution(projectId, view.Assessment.Id) is not { } execution || artifacts.FindReport(projectId, view.Assessment.Id) is not { } markdown) return null;
+        return new AssessmentReportView(markdown, execution.RunId, execution.PlanHash, execution.State, execution.FinishedAt);
+    }
+
+    // O histórico do projeto: cada avaliação com o que a última execução dela deu, e as contagens que saem desses mesmos registros.
+    public AssessmentHistory History(string projectId)
+    {
+        var items = new List<AssessmentHistoryItem>();
+        var totals = new List<ScenarioResult>();
+        foreach (var record in assessments.List(projectId, QualityAssessmentService.MaxStored))
+        {
+            var execution = artifacts.FindExecution(projectId, record.Id);
+            if (execution is { State: not ExecutionStates.Running }) totals.AddRange(execution.Scenarios);
+            items.Add(new AssessmentHistoryItem(record.Id, record.CreatedAt, record.State, record.Environment.Kind, record.Environment.BaseUrl, execution?.State,
+                execution?.FinishedAt, execution?.Totals, artifacts.FindReport(projectId, record.Id) is not null));
+        }
+        var counts = new AssessmentHistoryCounts(items.Count, items.Count(item => item.State == AssessmentStates.Open), items.Count(item => item.State == AssessmentStates.Cancelled),
+            items.Count(item => item.ExecutionState is not null and not ExecutionStates.Running), ExecutionTotals.Of(totals));
+        return new AssessmentHistory(counts, items);
     }
 
     public RunHandle Start(string projectId, string assessmentId, string planHash, IReadOnlyList<string> confirmedScenarios)
@@ -119,6 +145,7 @@ public sealed class AssessmentExecutionService(
         {
             assessments.SetStage(projectId, record.Id, StageNames.Approval, StageStates.Done, null);
             assessments.SetStage(projectId, record.Id, StageNames.Execution, StageStates.Running, null);
+            assessments.SetStage(projectId, record.Id, StageNames.Report, StageStates.Pending, null);
             audit.Record(AuditActions.QualityAssessmentRunStarted, new JsonObject
             {
                 ["projectId"] = projectId, ["assessmentId"] = record.Id, ["runId"] = run.RunId, ["planHash"] = plan.Hash,
@@ -197,6 +224,7 @@ public sealed class AssessmentExecutionService(
         };
         assessments.SetStage(projectId, assessmentId, execution.Name, execution.State, execution.Reason);
         assessments.SetStage(projectId, assessmentId, judgment.Name, judgment.State, judgment.Reason);
+        WriteReport(projectId, assessmentId, finished);
         audit.Record(AuditActions.QualityAssessmentRunFinished, new JsonObject
         {
             ["projectId"] = projectId,
@@ -210,6 +238,21 @@ public sealed class AssessmentExecutionService(
             ["inconclusive"] = finished.Totals.Inconclusive,
             ["notRun"] = finished.Totals.NotRun
         });
+    }
+
+    // O relatório sai de toda execução que acaba, inclusive a cancelada e a que falhou: quem lê precisa saber o que não rodou.
+    private void WriteReport(string projectId, string assessmentId, ExecutionRecord finished)
+    {
+        try
+        {
+            if (assessments.Find(projectId, assessmentId) is not { } record) return;
+            artifacts.SaveReport(projectId, assessmentId, AssessmentReportRenderer.Render(record, finished, artifacts.FindPlan(projectId, assessmentId)));
+            assessments.SetStage(projectId, assessmentId, StageNames.Report, StageStates.Done, null);
+        }
+        catch (InvalidOperationException)
+        {
+            // A avaliação foi apagada no meio: não há onde gravar, e não deve renascer.
+        }
     }
 
     // Quando o executor não chegou a gravar o fim, o motor grava: um resultado "em andamento" para sempre seria mentira.

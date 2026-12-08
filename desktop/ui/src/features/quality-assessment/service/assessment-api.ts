@@ -6,11 +6,15 @@ import {
   assessmentViewSchema,
   cancelSchema,
   executionResultSchema,
+  historyResultSchema,
   planProposalResultSchema,
   planResultSchema,
   planSubmissionSchema,
+  reportResultSchema,
   surfaceMapResultSchema,
   type AssessmentExecution,
+  type AssessmentHistory,
+  type AssessmentReport,
   type AssessmentSummary,
   type AssessmentView,
   type PlanDocument,
@@ -160,6 +164,20 @@ export async function readExecution(
 ): Promise<AssessmentExecution | null> {
   return (await client.request('quality.assessment.execution', { projectId, assessmentId }, executionResultSchema))
     .execution;
+}
+
+/** O relatório da última execução, lido do que está gravado; nulo até a execução terminar. Não traz segredo. */
+export async function readReport(
+  client: EngineClient,
+  projectId: string,
+  assessmentId: string
+): Promise<AssessmentReport | null> {
+  return (await client.request('quality.assessment.report', { projectId, assessmentId }, reportResultSchema)).report;
+}
+
+/** As avaliações do projeto com o resultado da última execução de cada uma e as contagens que saem desses registros. */
+export async function readHistory(client: EngineClient, projectId: string): Promise<AssessmentHistory> {
+  return (await client.request('quality.assessment.history', { projectId }, historyResultSchema)).history;
 }
 
 export async function stopRun(client: EngineClient, runId: string): Promise<void> {

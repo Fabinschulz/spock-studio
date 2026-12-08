@@ -2,7 +2,15 @@ import type { EngineClient } from '@/shared/api';
 import { useAsyncResource } from '@/shared/hooks';
 import { useCallback } from 'react';
 
-import { listAssessments, readAssessment, readExecution, readPlan, readProposal } from '../service/assessment-api';
+import {
+  listAssessments,
+  readAssessment,
+  readExecution,
+  readHistory,
+  readPlan,
+  readProposal,
+  readReport
+} from '../service/assessment-api';
 
 /** As avaliações do projeto, da mais recente para a mais antiga. "Ler de novo" mantém a lista anterior na tela. */
 export function useAssessments(client: EngineClient, projectId: string) {
@@ -38,6 +46,21 @@ export function useProposal(client: EngineClient, projectId: string) {
 export function useExecution(client: EngineClient, projectId: string, assessmentId: string) {
   return useAsyncResource(
     useCallback(() => readExecution(client, projectId, assessmentId), [client, projectId, assessmentId]),
+    { keepPrevious: true }
+  );
+}
+
+export function useReport(client: EngineClient, projectId: string, assessmentId: string) {
+  return useAsyncResource(
+    useCallback(() => readReport(client, projectId, assessmentId), [client, projectId, assessmentId]),
+    { keepPrevious: true }
+  );
+}
+
+/** O histórico do projeto e as contagens. Ler de novo mantém o que estava na tela. */
+export function useHistory(client: EngineClient, projectId: string) {
+  return useAsyncResource(
+    useCallback(() => readHistory(client, projectId), [client, projectId]),
     { keepPrevious: true }
   );
 }

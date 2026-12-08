@@ -1,0 +1,36 @@
+{
+  "history": {
+    "counts": {
+      "assessments": 1,
+      "open": 1,
+      "cancelled": 0,
+      "executed": 1,
+      "scenarios": {
+        "passed": 1,
+        "failed": 0,
+        "blocked": 0,
+        "inconclusive": 0,
+        "notRun": 0
+      }
+    },
+    "items": [
+      {
+        "id": "asm-000000000000",
+        "createdAt": "2026-11-10T12:00:00+00:00",
+        "state": "open",
+        "kind": "local",
+        "baseUrl": "http://localhost:3000/",
+        "executionState": "finished",
+        "finishedAt": "2026-11-10T12:00:00+00:00",
+        "totals": {
+          "passed": 1,
+          "failed": 0,
+          "blocked": 0,
+          "inconclusive": 0,
+          "notRun": 0
+        },
+        "hasReport": true
+      }
+    ]
+  }
+}

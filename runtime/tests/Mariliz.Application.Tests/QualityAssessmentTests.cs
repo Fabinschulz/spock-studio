@@ -695,7 +695,7 @@ public sealed class QualityAssessmentTests : IDisposable
         Assert.All(ProtocolMethods.QualityAssessment, method => Assert.Contains(method, capabilities));
         // As fichas do Boot (T4) só apontam para a tela e listam métodos de leitura: nenhum que cria, informa credencial ou executa.
         string[] readOnly = [ProtocolMethods.QualityAssessmentList, ProtocolMethods.QualityAssessmentDetail, ProtocolMethods.QualityAssessmentExecution,
-            ProtocolMethods.QualityAssessmentPlanGet, ProtocolMethods.QualityAssessmentPlanProposal, ProtocolMethods.QualityAssessmentMapGet];
+            ProtocolMethods.QualityAssessmentReport, ProtocolMethods.QualityAssessmentHistory, ProtocolMethods.QualityAssessmentPlanGet, ProtocolMethods.QualityAssessmentPlanProposal, ProtocolMethods.QualityAssessmentMapGet];
         var assessmentCapabilities = Mariliz.Application.Boot.CapabilityCatalog.All
             .Where(capability => capability.Methods.Any(method => method.StartsWith("quality.assessment.", StringComparison.Ordinal))).ToList();
         Assert.NotEmpty(assessmentCapabilities);

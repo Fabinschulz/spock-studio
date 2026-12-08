@@ -119,7 +119,12 @@ public interface IAssessmentArtifacts
 
     ExecutionRecord? FindExecution(string projectId, string assessmentId);
 
-    // Apaga o resultado e as evidências da execução anterior, antes de uma nova.
+    // O relatório é derivado do resultado: nasce quando a execução termina e sai junto com ele.
+    void SaveReport(string projectId, string assessmentId, string markdown);
+
+    string? FindReport(string projectId, string assessmentId);
+
+    // Apaga o resultado, o relatório e as evidências da execução anterior, antes de uma nova.
     void ClearExecution(string projectId, string assessmentId);
 
     StoredEvidence WriteEvidence(string projectId, string assessmentId, string scenarioId, string name, string text);

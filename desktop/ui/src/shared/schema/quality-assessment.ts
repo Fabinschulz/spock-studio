@@ -269,6 +269,48 @@ export const executionResultSchema = z.object({ execution: executionSchema.nulla
 
 export const assessmentRunStartedSchema = z.object({ runId: z.string() });
 
+// ---- o relatório e o histórico ----
+
+const totalsSchema = executionSchema.shape.totals;
+
+/** O relatório da última execução, em Markdown, como o motor o gravou. Nulo enquanto a execução não terminou. */
+export const assessmentReportSchema = z.object({
+  markdown: z.string(),
+  runId: z.string(),
+  planHash: z.string(),
+  state: z.string(),
+  finishedAt: z.string().nullable()
+});
+
+export const reportResultSchema = z.object({ report: assessmentReportSchema.nullable() });
+
+export const historyItemSchema = z.object({
+  id: z.string(),
+  createdAt: z.string(),
+  state: z.string(),
+  kind: z.string(),
+  baseUrl: z.string(),
+  /** O estado da última execução; nulo quando a avaliação nunca foi executada. */
+  executionState: z.string().nullable(),
+  finishedAt: z.string().nullable(),
+  totals: totalsSchema.nullable(),
+  hasReport: z.boolean()
+});
+
+/** Só contagens que saem do que está gravado: não há tendência, cobertura nem risco, que ainda não têm definição. */
+export const historySchema = z.object({
+  counts: z.object({
+    assessments: z.number(),
+    open: z.number(),
+    cancelled: z.number(),
+    executed: z.number(),
+    scenarios: totalsSchema
+  }),
+  items: z.array(historyItemSchema)
+});
+
+export const historyResultSchema = z.object({ history: historySchema });
+
 /**
  * O retrato da execução em segundo plano, só para acompanhá-la: o estado e os eventos dizem quando ela terminou, e o que ela
  * achou vem de `quality.assessment.execution`, que é o registro gravado pelo motor.
@@ -291,3 +333,6 @@ export type PlanProposal = z.infer<typeof planProposalSchema>;
 export type PlanSubmission = z.infer<typeof planSubmissionSchema>;
 export type PlanProblem = z.infer<typeof planProblemSchema>;
 export type AssessmentExecution = z.infer<typeof executionSchema>;
+export type AssessmentReport = z.infer<typeof assessmentReportSchema>;
+export type AssessmentHistory = z.infer<typeof historySchema>;
+export type AssessmentHistoryItem = z.infer<typeof historyItemSchema>;

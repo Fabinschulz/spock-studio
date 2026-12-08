@@ -8,15 +8,17 @@ import styles from './assessment.module.scss';
 import { ExecutionPanel } from './execution-panel';
 import { MapPanel } from './map-panel';
 import { PlanPanel } from './plan-panel';
+import { ReportPanel } from './report-panel';
 import { SummaryPanel } from './summary-panel';
 
-type TabId = 'summary' | 'map' | 'plan' | 'execution';
+type TabId = 'summary' | 'map' | 'plan' | 'execution' | 'report';
 
 const TABS = [
   { id: 'summary', label: 'Resumo' },
   { id: 'map', label: 'Mapa do sistema' },
   { id: 'plan', label: 'Plano' },
-  { id: 'execution', label: 'Execução' }
+  { id: 'execution', label: 'Execução' },
+  { id: 'report', label: 'Relatório' }
 ] as const;
 
 const STRIP_ID = 'quality-assessment';
@@ -30,7 +32,7 @@ interface AssessmentDetailProps {
   onRemoved: () => void;
 }
 
-/** Uma avaliação aberta, em abas: o resumo (ambiente, credenciais, etapas), o mapa do sistema, o plano de testes e a execução. */
+/** Uma avaliação aberta, em abas: o resumo (ambiente, credenciais, etapas), o mapa do sistema, o plano de testes, a execução e o relatório. */
 export function AssessmentDetail({ client, projectId, assessmentId, onChanged, onRemoved }: AssessmentDetailProps) {
   const [tab, setTab] = useState<TabId>('summary');
   const resource = useAssessment(client, projectId, assessmentId);
@@ -91,6 +93,8 @@ export function AssessmentDetail({ client, projectId, assessmentId, onChanged, o
                   onChanged();
                 }}
               />
+            ) : tab === 'report' ? (
+              <ReportPanel client={client} projectId={projectId} assessmentId={assessmentId} />
             ) : (
               <ExecutionPanel
                 client={client}
