@@ -111,6 +111,7 @@ internal static class McpEntry
             var contextDeliveries = new ContextDeliveriesTool(workspaces, workspace => new ContextDeliveryReader(workspace, new FileContextDeliveryStore(dataRoot)),
                 workingDirectory, options.Scope);
             var assessment =new ArchitectureAssessmentTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
+            var assessmentPlan = new AssessmentPlanTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
             var modernization = new ModernizationPlanTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope,
                 new FileModernizationApprovalStore(dataRoot), audit, clock);
             var design = new ProjectDesignTools(workspaces, new LocalProjectFilesFactory(), workingDirectory, options.Scope, audit);
@@ -129,7 +130,7 @@ internal static class McpEntry
             var gitChanges = new GitChangesTool(workspaces, new SystemProcessRunner(), workingDirectory, options.Scope, audit);
             var pullRequests = new PullRequestStatusTool(workspaces, workspace => LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport),
                 workingDirectory, options.Scope, audit, clock);
-            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. knowledgePropose.Tools(), .. contextDeliveries.Tools(), .. assessment.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. reviewChanges.Tools(), .. delivery.Tools(), .. iac.Tools(), .. gitChanges.Tools(), .. pullRequests.Tools()], audit,
+            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. knowledgePropose.Tools(), .. contextDeliveries.Tools(), .. assessment.Tools(), .. assessmentPlan.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. reviewChanges.Tools(), .. delivery.Tools(), .. iac.Tools(), .. gitChanges.Tools(), .. pullRequests.Tools()], audit,
                 () => new McpProjectResolver(workspaces(), workingDirectory, options.Scope).Current()?.ProjectId,
                 // As leituras de nuvem dependem do que o projeto liberou: a lista é relida a cada tools/list e a IDE é avisada da mudança.
                 liveTools: cloud.Tools,

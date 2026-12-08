@@ -72,6 +72,16 @@
       "description": "Confere a avaliação que o agente gravou no projeto: cada divergência classificada (risk, cost, style), com arquivo que existe e apoiada numa REF-* ou num achado da análise. Devolve o que falha. Só leitura."
     },
     {
+      "name": "spock_assessment_plan_prepare",
+      "title": "Preparar o plano de testes da avaliação do sistema",
+      "description": "Para o agente escrever o plano de testes de ponta a ponta sem que o Spock chame modelo: devolve o vocabulário fechado de passos e de localizadores, as regras do plano, um exemplo e onde gravá-lo. Só leitura: nada é executado nem aberto."
+    },
+    {
+      "name": "spock_assessment_plan_check",
+      "title": "Conferir o plano de testes da avaliação do sistema",
+      "description": "Confere o plano que o agente gravou no projeto com o mesmo validador que o Spock usa na tela: devolve cada problema, com o caminho do campo. Só leitura. A pessoa revisa e aprova o plano no Spock; o agente não executa."
+    },
+    {
       "name": "spock_modernization_plan_prepare",
       "title": "Preparar o plano de modernização",
       "description": "Para o agente propor a modernização do projeto sem que o Spock chame modelo: devolve as divergências da avaliação de arquitetura (D1, D2...), as versões desatualizadas com o caminho de saltos (V1, V2...), o formato do plano e onde gravá-lo. Passos estruturais exigem a avaliação de spock_architecture_assessment_prepare; saltos de versão, não. Só leitura."

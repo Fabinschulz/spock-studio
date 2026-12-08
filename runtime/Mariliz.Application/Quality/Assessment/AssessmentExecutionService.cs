@@ -29,9 +29,6 @@ public sealed class AssessmentExecutionService(
     IClock clock,
     IAuditLog audit)
 {
-    // Campo desconhecido num plano é erro, e não "ignorado": um plano que o motor não entende por inteiro não é executado.
-    private static readonly JsonSerializerOptions Strict = new(IntegrationJson.Options) { UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow };
-
     private ConcurrentDictionary<string, (string ProjectId, string RunId)> _running => assessments.Running;
 
     public PlanSubmission SetPlan(string projectId, string assessmentId, JsonNode? planNode)
@@ -42,7 +39,7 @@ public sealed class AssessmentExecutionService(
         AssessmentPlan? plan;
         try
         {
-            plan = planNode?.Deserialize<AssessmentPlan>(Strict);
+            plan = planNode?.Deserialize<AssessmentPlan>(PlanJson.Strict);
         }
         catch (JsonException failure)
         {

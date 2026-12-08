@@ -1060,7 +1060,7 @@ public sealed class AssessmentExecutionTests : IDisposable
     // ---- o protocolo ----
 
     private EngineSession Session() => new("test", workspace: Workspace(), qualityAssessment: _service, qualityExecution: _execution,
-        tracker: _tracker, runs: new RunQueries(_tracker, _runs, new RunCatalog(_runs, Workspace(), _tracker, null)));
+        qualityProposals: new AssessmentPlanProposalService(Workspace(), new TestFilesFactory()), tracker: _tracker, runs: new RunQueries(_tracker, _runs, new RunCatalog(_runs, Workspace(), _tracker, null)));
 
     private static JsonObject Call(EngineSession session, string method, JsonObject parameters) =>
         session.Handle(new JsonObject { ["v"] = 1, ["kind"] = "request", ["id"] = "t", ["method"] = method, ["params"] = parameters }.ToJsonString()).Response;
@@ -1097,6 +1097,31 @@ public sealed class AssessmentExecutionTests : IDisposable
         GoldenFixtures.Check("quality-assessment-execution", Scrub(execution["result"]!.AsObject()));
     }
 
+    [Fact]
+    public void O_plano_gravado_pelo_agente_volta_conferido_pelo_protocolo_sem_executar_nada()
+    {
+        var session = Session();
+        var target = new JsonObject { ["projectId"] = _projectId };
+
+        var none = Call(session, ProtocolMethods.QualityAssessmentPlanProposal, target.DeepClone().AsObject());
+        _project.Write(".spock/assessment-plan.json", Home);
+        var valid = Call(session, ProtocolMethods.QualityAssessmentPlanProposal, target.DeepClone().AsObject());
+        _project.Write(".spock/assessment-plan.json", """{ "contract": "quality.plan.v1", "scenarios": [ { "id": "a", "title": "A", "steps": [ { "kind": "open", "path": "/" } ] } ] }""");
+        var invalid = Call(session, ProtocolMethods.QualityAssessmentPlanProposal, target.DeepClone().AsObject());
+        _project.Write(".spock/assessment-plan.json", """{ "contract": "quality.plan.v1", "scenarios": [], "extra": 1 }""");
+        var unreadable = Call(session, ProtocolMethods.QualityAssessmentPlanProposal, target.DeepClone().AsObject());
+
+        Assert.Null(none["result"]!["proposal"]);
+        Assert.True(valid["result"]!["proposal"]!["valid"]!.GetValue<bool>());
+        Assert.False(invalid["result"]!["proposal"]!["valid"]!.GetValue<bool>());
+        Assert.Equal(PlanProblems.NoExpectation, invalid["result"]!["proposal"]!["problems"]![0]!["code"]!.GetValue<string>());
+        Assert.Equal(PlanProblems.Unreadable, unreadable["result"]!["proposal"]!["problems"]![0]!["code"]!.GetValue<string>());
+        // Ler a proposta não cria avaliação, plano nem execução.
+        Assert.Empty(_service.List(_projectId, 10));
+        GoldenFixtures.Check("quality-assessment-plan-proposal", Scrub(valid["result"]!.AsObject()));
+        GoldenFixtures.Check("quality-assessment-plan-proposal-rejected", Scrub(invalid["result"]!.AsObject()));
+    }
+
     private JsonNode Scrub(JsonObject node)
     {
         var text = GoldenFixtures.Normalize(node, _projectId, Path.GetFileName(_project.Root)).ToJsonString();
@@ -1107,7 +1132,7 @@ public sealed class AssessmentExecutionTests : IDisposable
     [Fact]
     public void Os_metodos_novos_so_a_interface_chama_e_nenhum_e_lento()
     {
-        string[] added = [ProtocolMethods.QualityAssessmentPlanSet, ProtocolMethods.QualityAssessmentPlanGet, ProtocolMethods.QualityAssessmentRun, ProtocolMethods.QualityAssessmentExecution];
+        string[] added = [ProtocolMethods.QualityAssessmentPlanSet, ProtocolMethods.QualityAssessmentPlanGet, ProtocolMethods.QualityAssessmentPlanProposal, ProtocolMethods.QualityAssessmentRun, ProtocolMethods.QualityAssessmentExecution];
 
         Assert.All(added, method => Assert.Contains(method, ProtocolMethods.QualityAssessment));
         Assert.All(added, method => Assert.DoesNotContain(method, ProtocolMethods.Slow));

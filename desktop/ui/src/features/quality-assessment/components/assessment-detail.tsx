@@ -1,18 +1,22 @@
 import type { EngineClient } from '@/shared/api';
 import { ResourceView, StatusChip, TabStrip, tabId, tabPanelId } from '@/shared/components';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { assessmentStateLabel, kindLabel } from '../domain/labels';
 import { useAssessment } from '../hooks/use-assessments';
 import styles from './assessment.module.scss';
+import { ExecutionPanel } from './execution-panel';
 import { MapPanel } from './map-panel';
+import { PlanPanel } from './plan-panel';
 import { SummaryPanel } from './summary-panel';
 
-type TabId = 'summary' | 'map';
+type TabId = 'summary' | 'map' | 'plan' | 'execution';
 
 const TABS = [
   { id: 'summary', label: 'Resumo' },
-  { id: 'map', label: 'Mapa do sistema' }
+  { id: 'map', label: 'Mapa do sistema' },
+  { id: 'plan', label: 'Plano' },
+  { id: 'execution', label: 'Execução' }
 ] as const;
 
 const STRIP_ID = 'quality-assessment';
@@ -26,10 +30,17 @@ interface AssessmentDetailProps {
   onRemoved: () => void;
 }
 
-/** Uma avaliação aberta: o resumo (ambiente, credenciais, etapas) e o mapa do sistema, em abas. Planos e execução entram aqui. */
+/** Uma avaliação aberta, em abas: o resumo (ambiente, credenciais, etapas), o mapa do sistema, o plano de testes e a execução. */
 export function AssessmentDetail({ client, projectId, assessmentId, onChanged, onRemoved }: AssessmentDetailProps) {
   const [tab, setTab] = useState<TabId>('summary');
   const resource = useAssessment(client, projectId, assessmentId);
+  // O id da execução que esta tela começou, para acompanhá-la; ao reabrir a avaliação ele não existe e só o resultado aparece.
+  const [runId, setRunId] = useState<string | null>(null);
+  const reload = resource.reload;
+  const onFinished = useCallback(() => {
+    reload();
+    onChanged();
+  }, [reload, onChanged]);
 
   return (
     <ResourceView resource={resource} loading="Lendo a avaliação…" fallbackError="Não foi possível ler a avaliação.">
@@ -59,12 +70,34 @@ export function AssessmentDetail({ client, projectId, assessmentId, onChanged, o
                 }}
                 onRemoved={onRemoved}
               />
-            ) : (
+            ) : tab === 'map' ? (
               <MapPanel
                 client={client}
                 projectId={projectId}
                 assessmentId={assessmentId}
                 closed={view.assessment.state !== 'open'}
+              />
+            ) : tab === 'plan' ? (
+              <PlanPanel
+                client={client}
+                projectId={projectId}
+                view={view}
+                onStarted={(id) => {
+                  setRunId(id);
+                  setTab('execution');
+                }}
+                onChanged={() => {
+                  resource.reload();
+                  onChanged();
+                }}
+              />
+            ) : (
+              <ExecutionPanel
+                client={client}
+                projectId={projectId}
+                assessmentId={assessmentId}
+                runId={runId}
+                onFinished={onFinished}
               />
             )}
           </div>

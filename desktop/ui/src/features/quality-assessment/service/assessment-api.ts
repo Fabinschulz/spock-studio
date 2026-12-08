@@ -2,10 +2,21 @@ import type { EngineClient } from '@/shared/api';
 import {
   assessmentListSchema,
   assessmentRemovedSchema,
+  assessmentRunStartedSchema,
   assessmentViewSchema,
+  cancelSchema,
+  executionResultSchema,
+  planProposalResultSchema,
+  planResultSchema,
+  planSubmissionSchema,
   surfaceMapResultSchema,
+  type AssessmentExecution,
   type AssessmentSummary,
   type AssessmentView,
+  type PlanDocument,
+  type PlanProposal,
+  type PlanSubmission,
+  type StoredPlan,
   type SurfaceMap
 } from '@/shared/schema';
 
@@ -97,4 +108,60 @@ export async function observeMap(
 ): Promise<SurfaceMap | null> {
   return (await client.request('quality.assessment.map.observe', { projectId, assessmentId }, surfaceMapResultSchema))
     .map;
+}
+
+// ---- o plano e a execução ----
+
+/** O plano que o motor guardou, com a impressão que a aprovação vale; nulo quando a avaliação ainda não tem plano. */
+export async function readPlan(
+  client: EngineClient,
+  projectId: string,
+  assessmentId: string
+): Promise<StoredPlan | null> {
+  return (await client.request('quality.assessment.plan.get', { projectId, assessmentId }, planResultSchema)).plan;
+}
+
+/** O plano que o agente da sessão gravou no projeto. Só leitura: nada é guardado nem executado. */
+export async function readProposal(client: EngineClient, projectId: string): Promise<PlanProposal | null> {
+  return (await client.request('quality.assessment.plan.proposal', { projectId }, planProposalResultSchema)).proposal;
+}
+
+/** Um plano que o motor recusa volta com todos os problemas, e não como erro: quem editou precisa vê-los de uma vez. */
+export function savePlan(
+  client: EngineClient,
+  projectId: string,
+  assessmentId: string,
+  plan: PlanDocument
+): Promise<PlanSubmission> {
+  return client.request('quality.assessment.plan.set', { projectId, assessmentId, plan }, planSubmissionSchema);
+}
+
+/** Só roda o plano cuja impressão é a aprovada; um plano que mudou depois da aprovação o motor recusa. */
+export async function startRun(
+  client: EngineClient,
+  projectId: string,
+  assessmentId: string,
+  planHash: string,
+  confirmedScenarios: string[]
+): Promise<string> {
+  return (
+    await client.request(
+      'quality.assessment.run',
+      { projectId, assessmentId, planHash, confirmedScenarios },
+      assessmentRunStartedSchema
+    )
+  ).runId;
+}
+
+export async function readExecution(
+  client: EngineClient,
+  projectId: string,
+  assessmentId: string
+): Promise<AssessmentExecution | null> {
+  return (await client.request('quality.assessment.execution', { projectId, assessmentId }, executionResultSchema))
+    .execution;
+}
+
+export async function stopRun(client: EngineClient, runId: string): Promise<void> {
+  await client.request('run.cancel', { runId }, cancelSchema);
 }
