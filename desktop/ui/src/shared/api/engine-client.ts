@@ -208,6 +208,7 @@ export const ENGINE_METHODS = [
   'quality.assessment.remove',
   'quality.assessment.plan.set',
   'quality.assessment.plan.get',
+  'quality.assessment.plan.proposal',
   'quality.assessment.run',
   'quality.assessment.execution',
   'quality.assessment.map.scan',

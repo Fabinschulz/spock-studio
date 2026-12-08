@@ -693,7 +693,15 @@ public sealed class QualityAssessmentTests : IDisposable
         var capabilities = hello["capabilities"]!.AsArray().Select(node => node!.GetValue<string>()).ToList();
 
         Assert.All(ProtocolMethods.QualityAssessment, method => Assert.Contains(method, capabilities));
-        Assert.DoesNotContain(Mariliz.Application.Boot.CapabilityCatalog.All.SelectMany(capability => capability.Methods), method => method.StartsWith("quality.assessment.", StringComparison.Ordinal));
+        // As fichas do Boot (T4) só apontam para a tela e listam métodos de leitura: nenhum que cria, informa credencial ou executa.
+        string[] readOnly = [ProtocolMethods.QualityAssessmentList, ProtocolMethods.QualityAssessmentDetail, ProtocolMethods.QualityAssessmentExecution,
+            ProtocolMethods.QualityAssessmentPlanGet, ProtocolMethods.QualityAssessmentPlanProposal, ProtocolMethods.QualityAssessmentMapGet];
+        var assessmentCapabilities = Mariliz.Application.Boot.CapabilityCatalog.All
+            .Where(capability => capability.Methods.Any(method => method.StartsWith("quality.assessment.", StringComparison.Ordinal))).ToList();
+        Assert.NotEmpty(assessmentCapabilities);
+        Assert.All(assessmentCapabilities, capability => Assert.Equal(Mariliz.Application.Boot.ExecutionMode.Handoff, capability.Mode));
+        Assert.All(assessmentCapabilities.SelectMany(capability => capability.Methods).Where(method => method.StartsWith("quality.assessment.", StringComparison.Ordinal)),
+            method => Assert.Contains(method, readOnly));
         Assert.Contains(ProtocolMethods.QualityAssessmentCreate, ProtocolMethods.Slow);
         Assert.Contains(ProtocolMethods.QualityAssessmentCheck, ProtocolMethods.Slow);
     }

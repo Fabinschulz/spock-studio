@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/spock_assessment_plan_prepare.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "planPath",
+    "stepKinds",
+    "locatorKinds",
+    "roles",
+    "keys",
+    "existing",
+    "guide"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "planPath": {
+      "type": "string",
+      "description": "Caminho completo do arquivo onde gravar o plano de testes."
+    },
+    "stepKinds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Os passos que o plano aceita: os que agem e as expectativas."
+    },
+    "locatorKinds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Como um passo localiza um elemento: role, label ou testid."
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "As roles aceitas no localizador por role."
+    },
+    "keys": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "As teclas aceitas no passo press."
+    },
+    "existing": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "O plano que já está gravado; nulo quando não há.",
+      "required": [
+        "valid",
+        "scenarios",
+        "problems"
+      ],
+      "properties": {
+        "valid": {
+          "type": "boolean",
+          "description": "Passa na conferência."
+        },
+        "scenarios": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Cenários do plano; zero quando o arquivo não é aceito."
+        },
+        "problems": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Problemas que a conferência achou."
+        }
+      },
+      "additionalProperties": false
+    },
+    "guide": {
+      "type": "string",
+      "description": "As regras, o formato e um exemplo do plano, em texto."
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/spock_assessment_plan_check.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "name",
+    "found",
+    "path",
+    "valid",
+    "scenarios",
+    "steps",
+    "writes",
+    "problems"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "name": {
+      "type": "string",
+      "description": "Nome de exibição do projeto."
+    },
+    "found": {
+      "type": "boolean",
+      "description": "Há um plano gravado."
+    },
+    "path": {
+      "type": "string",
+      "description": "Caminho completo do arquivo do plano."
+    },
+    "valid": {
+      "type": "boolean",
+      "description": "O plano passa na conferência; falso quando não existe."
+    },
+    "scenarios": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Cenários do plano; nulo quando o arquivo não é aceito ou não existe."
+    },
+    "steps": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Passos de todos os cenários; nulo quando o arquivo não é aceito ou não existe."
+    },
+    "writes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Escritas declaradas em todos os cenários; nulo quando o arquivo não é aceito ou não existe."
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "Um problema do plano.",
+        "required": [
+          "code",
+          "where",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Código do problema."
+          },
+          "where": {
+            "type": "string",
+            "description": "O caminho do campo, como scenarios[0].steps[1]."
+          },
+          "message": {
+            "type": "string",
+            "description": "O que está errado e como corrigir."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Tudo o que a conferência achou, até 50; vazio quando o plano passa."
+    }
+  },
+  "additionalProperties": false
+}

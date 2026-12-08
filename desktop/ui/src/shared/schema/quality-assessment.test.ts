@@ -2,6 +2,8 @@ import assessmentFixture from '@contracts/fixtures/golden/quality-assessment.jso
 import executionFixture from '@contracts/fixtures/golden/quality-assessment-execution.json';
 import listFixture from '@contracts/fixtures/golden/quality-assessment-list.json';
 import mapFixture from '@contracts/fixtures/golden/quality-assessment-map.json';
+import proposalRejectedFixture from '@contracts/fixtures/golden/quality-assessment-plan-proposal-rejected.json';
+import proposalFixture from '@contracts/fixtures/golden/quality-assessment-plan-proposal.json';
 import planRejectedFixture from '@contracts/fixtures/golden/quality-assessment-plan-rejected.json';
 import planFixture from '@contracts/fixtures/golden/quality-assessment-plan.json';
 import { describe, expect, it } from 'vitest';
@@ -10,6 +12,7 @@ import {
   assessmentListSchema,
   assessmentViewSchema,
   executionResultSchema,
+  planProposalResultSchema,
   planSubmissionSchema,
   surfaceMapResultSchema
 } from './quality-assessment';
@@ -47,6 +50,16 @@ describe('contrato do motor · avaliação do sistema (fixtures golden)', () => 
     const rejected = planSubmissionSchema.parse(planRejectedFixture);
     expect(rejected).toMatchObject({ accepted: false, plan: null });
     expect(rejected.problems[0]).toMatchObject({ code: 'PLAN_EMPTY', where: 'scenarios' });
+  });
+
+  it('o plano que o agente gravou volta conferido: o aceito traz a impressão, o recusado traz os problemas e nenhum plano', () => {
+    const valid = planProposalResultSchema.parse(proposalFixture).proposal;
+    expect(valid).toMatchObject({ valid: true, path: '.spock/assessment-plan.json', problems: [] });
+    expect(valid?.hash).toMatch(/^[0-9a-f]{64}$/);
+    const invalid = planProposalResultSchema.parse(proposalRejectedFixture).proposal;
+    expect(invalid).toMatchObject({ valid: false, plan: null, hash: null });
+    expect(invalid?.problems[0]).toMatchObject({ code: 'SCENARIO_WITHOUT_EXPECTATION', where: 'scenarios[0]' });
+    expect(planProposalResultSchema.parse({ proposal: null }).proposal).toBeNull();
   });
 
   it('a execução diz o estado de cada cenário e passo, e um passo feito não leva código de erro', () => {

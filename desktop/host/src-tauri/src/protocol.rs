@@ -198,6 +198,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "quality.assessment.remove",
     "quality.assessment.plan.set",
     "quality.assessment.plan.get",
+    "quality.assessment.plan.proposal",
     "quality.assessment.run",
     "quality.assessment.execution",
     "quality.assessment.map.scan",

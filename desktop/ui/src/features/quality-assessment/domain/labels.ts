@@ -88,3 +88,49 @@ export function splitLines(text: string): string[] {
     )
   ];
 }
+
+const SCENARIO_STATE_LABELS: Record<string, string> = {
+  passed: 'Passou',
+  failed: 'Falhou',
+  blocked: 'Bloqueado',
+  inconclusive: 'Sem conclusão',
+  not_run: 'Não rodou'
+};
+
+export const scenarioStateLabel = (state: string): string => SCENARIO_STATE_LABELS[state] ?? state;
+
+export function scenarioTone(state: string): Tone {
+  if (state === 'passed') return 'success';
+  if (state === 'failed') return 'danger';
+  if (state === 'blocked' || state === 'inconclusive') return 'warning';
+  return 'neutral';
+}
+
+const STEP_STATE_LABELS: Record<string, string> = {
+  done: 'Feito',
+  unmet: 'Não se cumpriu',
+  blocked: 'Não pôde ser feito',
+  skipped: 'Pulado'
+};
+
+export const stepStateLabel = (state: string): string => STEP_STATE_LABELS[state] ?? state;
+
+const EXECUTION_STATE_LABELS: Record<string, string> = {
+  running: 'Executando',
+  finished: 'Terminou',
+  cancelled: 'Cancelada',
+  interrupted: 'Interrompida',
+  failed: 'Não chegou a executar'
+};
+
+export const executionStateLabel = (state: string): string => EXECUTION_STATE_LABELS[state] ?? state;
+
+export function executionTone(state: string): Tone {
+  if (state === 'finished') return 'success';
+  if (state === 'running') return 'info';
+  if (state === 'failed' || state === 'interrupted') return 'danger';
+  return 'neutral';
+}
+
+/** A impressão do plano é longa: o começo basta para a pessoa reconhecer de qual plano se fala. */
+export const shortHash = (hash: string): string => hash.slice(0, 12);

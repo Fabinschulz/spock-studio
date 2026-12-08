@@ -2,7 +2,7 @@ import type { EngineClient } from '@/shared/api';
 import { useAsyncResource } from '@/shared/hooks';
 import { useCallback } from 'react';
 
-import { listAssessments, readAssessment } from '../service/assessment-api';
+import { listAssessments, readAssessment, readExecution, readPlan, readProposal } from '../service/assessment-api';
 
 /** As avaliações do projeto, da mais recente para a mais antiga. "Ler de novo" mantém a lista anterior na tela. */
 export function useAssessments(client: EngineClient, projectId: string) {
@@ -15,6 +15,29 @@ export function useAssessments(client: EngineClient, projectId: string) {
 export function useAssessment(client: EngineClient, projectId: string, assessmentId: string) {
   return useAsyncResource(
     useCallback(() => readAssessment(client, projectId, assessmentId), [client, projectId, assessmentId]),
+    { keepPrevious: true }
+  );
+}
+
+/** O plano que o motor guardou para a avaliação; o que a aprovação vale é a impressão dele. */
+export function useStoredPlan(client: EngineClient, projectId: string, assessmentId: string) {
+  return useAsyncResource(
+    useCallback(() => readPlan(client, projectId, assessmentId), [client, projectId, assessmentId]),
+    { keepPrevious: true }
+  );
+}
+
+/** O plano que o agente gravou no projeto, conferido pelo motor. Ler de novo traz o que ele gravou depois. */
+export function useProposal(client: EngineClient, projectId: string) {
+  return useAsyncResource(
+    useCallback(() => readProposal(client, projectId), [client, projectId]),
+    { keepPrevious: true }
+  );
+}
+
+export function useExecution(client: EngineClient, projectId: string, assessmentId: string) {
+  return useAsyncResource(
+    useCallback(() => readExecution(client, projectId, assessmentId), [client, projectId, assessmentId]),
     { keepPrevious: true }
   );
 }

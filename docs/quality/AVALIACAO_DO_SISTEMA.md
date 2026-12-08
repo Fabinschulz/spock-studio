@@ -720,12 +720,59 @@ navegação cobrem a área nova e a mudança de endereço da revisão.
 
 - **A tela não foi vista ao vivo no aplicativo.** Foi testada só pela suíte de interface. Falta uma rodada com o motor real e o
   aplicativo aberto, que é a verificação que importa para esta entrega.
-- O menu e a ajuda foram atualizados, mas as fichas do Boot (a seção 4.1) continuam de fora: uma ficha aponta para uma tela, e
-  a tela do plano ainda não existe.
+- O menu e a ajuda foram atualizados. As fichas do Boot entraram na segunda entrega (seção 8.7), quando a tela do plano passou a existir.
 - "Ler a aplicação aberta" precisa de um navegador instalado (T2b); sem ele a tela mostra o motivo que o motor dá.
 
-**Falta para fechar a T4.** O plano pela sessão (`prepare` e `check`, no molde da avaliação de arquitetura), a tela de revisão
-do plano (remover, acrescentar, reordenar, aprovar presa ao hash), rodar e acompanhar a execução, as fichas do Boot e o aceite.
+**O que faltava para fechar a T4** (o plano pela sessão, a revisão e aprovação do plano, rodar e acompanhar a execução e as fichas do
+Boot) entrou na segunda entrega, na seção 8.7.
+
+### 8.7 Fase T4, segunda entrega: o plano pela sessão, a aprovação e a execução na tela (2026-12-08)
+
+Esta entrega fecha o que a primeira deixou: o agente da IDE escreve o plano, o motor o confere, a pessoa **lê, edita e aprova na
+tela**, e só então a execução roda e é acompanhada. O critério de aceite da T4 (a pessoa revisa, edita e aprova; plano alterado
+depois da aprovação é recusado) agora está atendido **na tela e no motor**; o que falta é vê-lo ao vivo (abaixo).
+
+| Peça | Onde | O que faz |
+| --- | --- | --- |
+| Plano pela sessão | `Mcp/AssessmentPlanTools.cs` | `spock_assessment_plan_prepare` entrega o vocabulário fechado, as regras e um exemplo, e diz onde gravar (`.spock/assessment-plan.json`); `spock_assessment_plan_check` confere o arquivo com o **mesmo validador** da tela e devolve cada problema com o caminho do campo. Só leitura, sem modelo, sem abrir a aplicação, sem executar |
+| Proposta do projeto | `AssessmentPlanProposals`, `quality.assessment.plan.proposal` | A tela lê o arquivo que o agente gravou, conferido pelo motor. Arquivo fora do formato, com campo desconhecido ou grande demais volta como problema, sem citar o conteúdo |
+| Aba Plano | `features/quality-assessment/components/plan-panel.tsx` | Mostra a proposta (com os problemas, se não passa) e o plano guardado; "Usar este plano" o põe no editor. Nada é guardado nem executado até a pessoa salvar |
+| Editor | `scenario-editor.tsx`, `step-form.tsx` | Os passos em frases, com os que afirmam algo marcados; remover, subir, descer, acrescentar passo (só o vocabulário do motor), trocar o título, remover cenário. Quem confere é o motor, ao salvar: um plano recusado volta com **todos** os problemas e o rascunho continua como a pessoa o deixou |
+| Aprovação | `plan-panel.tsx` | A aprovação vale para a **impressão** (hash) do plano salvo. Havendo alteração não salva, a tela não deixa aprovar. Salvar de novo gera outra impressão e a aprovação some. Se o motor recusa por o plano ter mudado (`ASSESSMENT_PLAN_CHANGED`), a tela mostra o motivo e relê o plano |
+| Confirmação de escrita | `plan-panel.tsx` | Cenário que declara escrita (POST, PUT, PATCH, DELETE) só roda se a pessoa o confirmar, por cenário; os que ela não marca ficam sem executar |
+| Aba Execução | `execution-panel.tsx` | Acompanha a execução (`followRun`, com releitura por evento e a cada 3 s), mostra o estado de cada cenário decidido pelo motor por regra, o motivo, os passos, as evidências e os limites. "Parar a execução" cancela só a execução, e não a avaliação |
+| Fichas do Boot | `Boot/CapabilityCatalog.cs` | Três fichas **de passagem** (abrem a tela): `quality.assess_system`, `quality.plan_system_tests`, `quality.system_map`. Listam só métodos de leitura; nenhum que cria avaliação, informa credencial ou executa entra no Boot, e o teste do motor passou a exigir isso em vez de proibir qualquer método da avaliação |
+
+**Por que o agente não executa.** O plano é uma proposta até a pessoa aprová-lo na tela. Os métodos que criam a avaliação, informam
+a credencial e mandam rodar (`quality.assessment.*`) continuam só da interface, fora do MCP e do Boot. O agente escreve, o Spock
+confere, a pessoa decide: é o mesmo desenho do plano de modernização e da avaliação de arquitetura.
+
+**O que a aprovação garante e o que não garante.** Garante que o que roda é o plano normalizado cuja impressão a pessoa viu: o motor
+recompõe o plano, refaz o hash e recusa se não bate. Não é um segundo fator fora de banda (a seção 8.2 já dizia isso): vale porque
+só a interface fala esse protocolo.
+
+**Verificação.**
+
+- Motor: o exemplo do guia do `prepare` passa na conferência (o guia não pode mentir); cada problema do `check` volta com o
+  caminho do campo; arquivo com campo desconhecido não vaza o conteúdo; a proposta é o plano normalizado com o hash que a tela
+  aprova; ler a proposta não cria avaliação nem execução; os esquemas de saída das duas ferramentas e os fixtures
+  (`quality-assessment-plan-proposal*.json`) são gerados pelo motor.
+- Interface, com o motor de mentira só no transporte (as respostas são os fixtures do motor): sem plano; plano do agente que o
+  motor recusa; usar o plano no editor sem salvar nada; editar (descer, acrescentar, remover) e mandar o plano editado; plano
+  recusado com todos os problemas; aprovar presa à impressão e executar; mudar depois de aprovar tira a aprovação; o motor
+  recusa por plano alterado e a tela relê; cenário que escreve só vai confirmado; aviso de senha de teste não informada;
+  acessibilidade (axe) nas abas Plano e Execução.
+
+**Limites, ditos claramente.**
+
+- **Nada disto foi visto ao vivo no aplicativo com o motor real, o navegador e uma aplicação de verdade.** O que foi provado é a
+  suíte do motor (inclusive o executor com navegador real, na T2b, só no Windows com o Edge) e a suíte de interface com o motor
+  de mentira. A rodada ponta a ponta pela tela é a verificação que falta.
+- Reabrir uma avaliação com a execução rodando mostra o resultado (relido a cada 3 s), mas não oferece "Parar a execução": a tela
+  não tem o id da execução que ela não começou.
+- O editor não edita o texto dos passos que já existem (só tira, move e acrescenta); para mudar um texto, remove-se o passo e
+  acrescenta-se outro. Um plano grande se reescreve melhor pelo agente.
+- A aba Execução mostra o resultado e as evidências por contagem, sem abrir o conteúdo delas; o relatório é a T7.
 
 ## 9. Decisões do dono
 

@@ -1,0 +1,15 @@
+{
+  "proposal": {
+    "path": ".spock/assessment-plan.json",
+    "plan": null,
+    "hash": null,
+    "problems": [
+      {
+        "code": "SCENARIO_WITHOUT_EXPECTATION",
+        "where": "scenarios[0]",
+        "message": "O cenário não afirma nada: acrescente ao menos uma expectativa (wait_visible, wait_text, wait_url, wait_response ou console_clean). Abrir a página não prova que ela funciona."
+      }
+    ],
+    "valid": false
+  }
+}

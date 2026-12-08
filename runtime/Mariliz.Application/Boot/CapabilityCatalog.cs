@@ -111,6 +111,24 @@ public static class CapabilityCatalog
             [T("avaliar entrega", 9), T("avaliar a entrega", 9), T("posso entregar", 8), T("pronto para entrega", 8), T("aprovar entrega", 8), T("aprovar a entrega", 8)],
             method: ProtocolMethods.QualityDeliveryDecide),
 
+        // Avaliação do sistema em execução: o que o agente pode fazer é preparar; a avaliação, o ambiente, as credenciais e a execução são da tela.
+        // Os métodos listados são só os de leitura: nenhum método que cria, informa credencial ou executa entra no catálogo do Boot.
+        Handoff("quality.assess_system", "Avaliar o sistema em execução", "Abre a aplicação rodando, só em um ambiente que você autorizar (produção não é aceita), lê o mapa de rotas, deixa você revisar e aprovar o plano de testes e o executa no navegador. Nada roda sem a sua aprovação.",
+            BootDomains.Engineering, [ProtocolMethods.QualityAssessmentList, ProtocolMethods.QualityAssessmentExecution], "/qualidade/avaliacoes", OperationClass.ExternalChange, CapabilityNeeds.Project,
+            "O resultado de cada cenário, decidido por regra do motor: passou, falhou, bloqueado ou sem conclusão, com o motivo.", ["Testar o sistema rodando de ponta a ponta"],
+            [T("avaliar sistema", 9), T("avaliar o sistema", 9), T("avaliacao do sistema", 9), T("testar o sistema rodando", 9), T("testes de ponta a ponta", 9), T("teste de ponta a ponta", 9), T("testes e2e", 8), T("testar aplicacao rodando", 8)],
+            method: ProtocolMethods.QualityAssessmentList),
+        Handoff("quality.plan_system_tests", "Planejar os testes do sistema", "O agente da sua IDE escreve o plano de testes de ponta a ponta com spock_assessment_plan_prepare e o confere com spock_assessment_plan_check; você revisa, edita e aprova na tela. Gravar o plano não executa nada.",
+            BootDomains.Engineering, [ProtocolMethods.QualityAssessmentPlanProposal, ProtocolMethods.QualityAssessmentPlanGet], "/qualidade/avaliacoes", OperationClass.Preparation, CapabilityNeeds.Project,
+            "Um plano de testes conferido pelo Spock, gravado em .spock/assessment-plan.json, à espera da sua aprovação.", ["Planejar os cenários de teste do sistema"],
+            [T("planejar testes do sistema", 9), T("plano de testes do sistema", 9), T("cenarios de teste do sistema", 9), T("escrever plano de testes e2e", 9)],
+            method: ProtocolMethods.QualityAssessmentPlanProposal),
+        Handoff("quality.system_map", "Mapa de rotas e telas do sistema", "Mostra as rotas, telas e endpoints que o código declara e o que a aplicação aberta mostrou, lado a lado; a leitura da aplicação só abre páginas e segue links, sem clicar nem digitar.",
+            BootDomains.Engineering, [ProtocolMethods.QualityAssessmentMapGet], "/qualidade/avaliacoes", OperationClass.Analysis, CapabilityNeeds.Project,
+            "O mapa do sistema com a origem de cada item (código ou aplicação aberta) e o cruzamento entre as duas.", ["Saber quais telas e rotas o sistema tem"],
+            [T("mapa do sistema", 9), T("mapear telas", 9), T("mapa de rotas", 9), T("listar rotas e telas", 9), T("rotas e telas do sistema", 8)],
+            method: ProtocolMethods.QualityAssessmentMapGet),
+
         // Padrões e governança
         Direct("standards.architecture", "Análise de arquitetura e padrões", "Camadas, dependências e aderência do projeto aos padrões de arquitetura.",
             BootDomains.Standards, ProtocolMethods.ProjectArchitecture, "/projeto/arquitetura", OperationClass.Analysis, CapabilityNeeds.Project,

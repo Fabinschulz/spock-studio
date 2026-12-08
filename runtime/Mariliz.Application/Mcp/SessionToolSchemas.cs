@@ -76,6 +76,35 @@ internal static class SessionToolSchemas
         ["conventions"] = NullableCount("Convenções do projeto que a avaliação registra.")
     }));
 
+    public static JsonObject AssessmentPlanPrepare() => Root(ProjectHeader(new JsonObject
+    {
+        ["planPath"] = Text("Caminho completo do arquivo onde gravar o plano de testes."),
+        ["stepKinds"] = Strings("Os passos que o plano aceita: os que agem e as expectativas."),
+        ["locatorKinds"] = Strings("Como um passo localiza um elemento: role, label ou testid."),
+        ["roles"] = Strings("As roles aceitas no localizador por role."),
+        ["keys"] = Strings("As teclas aceitas no passo press."),
+        ["existing"] = Object("O plano que já está gravado; nulo quando não há.", new JsonObject
+        {
+            ["valid"] = Flag("Passa na conferência."), ["scenarios"] = Count("Cenários do plano; zero quando o arquivo não é aceito."),
+            ["problems"] = Count("Problemas que a conferência achou.")
+        }, nullable: true),
+        ["guide"] = Text("As regras, o formato e um exemplo do plano, em texto.")
+    }));
+
+    public static JsonObject AssessmentPlanCheck() => Root(ProjectHeader(new JsonObject
+    {
+        ["found"] = Flag("Há um plano gravado."),
+        ["path"] = Text("Caminho completo do arquivo do plano."),
+        ["valid"] = Flag("O plano passa na conferência; falso quando não existe."),
+        ["scenarios"] = NullableCount("Cenários do plano; nulo quando o arquivo não é aceito ou não existe."),
+        ["steps"] = NullableCount("Passos de todos os cenários; nulo quando o arquivo não é aceito ou não existe."),
+        ["writes"] = NullableCount("Escritas declaradas em todos os cenários; nulo quando o arquivo não é aceito ou não existe."),
+        ["problems"] = List(Object("Um problema do plano.", new JsonObject
+        {
+            ["code"] = Text("Código do problema."), ["where"] = Text("O caminho do campo, como scenarios[0].steps[1]."), ["message"] = Text("O que está errado e como corrigir.")
+        }), "Tudo o que a conferência achou, até 50; vazio quando o plano passa.")
+    }));
+
     public static JsonObject ModernizationPlanPrepare() => Root(ProjectHeader(new JsonObject
     {
         ["ready"] = Flag("Há de onde partir: uma avaliação de arquitetura válida ou uma versão atrás da recomendada. Falso: nada mais vem além do motivo em guide."),

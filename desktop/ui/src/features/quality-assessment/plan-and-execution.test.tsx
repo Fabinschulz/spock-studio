@@ -1,0 +1,369 @@
+import assessmentFixture from '@contracts/fixtures/golden/quality-assessment.json';
+import listFixture from '@contracts/fixtures/golden/quality-assessment-list.json';
+import executionFixture from '@contracts/fixtures/golden/quality-assessment-execution.json';
+import proposalRejectedFixture from '@contracts/fixtures/golden/quality-assessment-plan-proposal-rejected.json';
+import proposalFixture from '@contracts/fixtures/golden/quality-assessment-plan-proposal.json';
+import planRejectedFixture from '@contracts/fixtures/golden/quality-assessment-plan-rejected.json';
+import planFixture from '@contracts/fixtures/golden/quality-assessment-plan.json';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { describe, expect, it } from 'vitest';
+
+import { EngineError, type EngineClient } from '@/shared/api';
+import { AppProviders } from '@/shared/components';
+import type { StoredPlan } from '@/shared/schema';
+import { expectNoA11yViolations } from '@/test/a11y';
+
+import { AssessmentsPage } from './assessments-page';
+
+const project = { projectId: 'p-000000000001', displayName: 'Svc', displayPath: '~\\Svc' };
+const ID = assessmentFixture.assessment.id;
+const HASH = planFixture.plan.hash;
+
+type Call = { method: string; params: Record<string, unknown> };
+type Stored = StoredPlan | null;
+
+interface Fake {
+  stored?: Stored;
+  proposal?: unknown;
+  /** O que o motor responde ao salvar; sem isso, aceita e devolve uma impressão nova. */
+  submit?: unknown;
+  runFails?: { code: string; message: string };
+  credentials?: boolean;
+}
+
+const withWrites = (): StoredPlan => ({
+  ...planFixture.plan,
+  plan: {
+    ...planFixture.plan.plan,
+    scenarios: [{ ...planFixture.plan.plan.scenarios[0]!, writes: [{ method: 'POST', path: '/api/pedidos' }] }]
+  }
+});
+
+const withSecret = (): StoredPlan => ({
+  ...planFixture.plan,
+  plan: {
+    ...planFixture.plan.plan,
+    scenarios: [
+      {
+        ...planFixture.plan.plan.scenarios[0]!,
+        steps: [
+          ...planFixture.plan.plan.scenarios[0]!.steps,
+          {
+            kind: 'fill',
+            target: { by: 'label', value: 'Senha' },
+            text: null,
+            secret: 'password',
+            path: null,
+            method: null,
+            status: null
+          }
+        ]
+      }
+    ]
+  }
+});
+
+/** Um motor de mentira só no transporte: as respostas são as que o motor de verdade devolveu no teste de contrato. */
+function clientFor({ stored = null, proposal = null, submit, runFails, credentials = false }: Fake = {}) {
+  const calls: Call[] = [];
+  const state = { stored, ran: false, version: 0 };
+  const client: EngineClient = {
+    async request(method, params, schema) {
+      calls.push({ method, params });
+      switch (method) {
+        case 'quality.assessment.list':
+          return schema.parse({ assessments: listFixture.assessments });
+        case 'quality.assessment.detail':
+          return schema.parse({
+            assessment: assessmentFixture.assessment,
+            credentials: credentials ? assessmentFixture.credentials : { provided: false, expiresAt: null }
+          });
+        case 'quality.assessment.map.get':
+          return schema.parse({ map: null });
+        case 'quality.assessment.plan.get':
+          return schema.parse({ plan: state.stored });
+        case 'quality.assessment.plan.proposal':
+          return schema.parse({ proposal });
+        case 'quality.assessment.plan.set': {
+          if (submit) return schema.parse(submit);
+          state.version += 1;
+          state.stored = {
+            hash: `${state.version}`.padStart(64, 'f'),
+            at: planFixture.plan.at,
+            plan: params.plan as StoredPlan['plan']
+          };
+          return schema.parse({ accepted: true, plan: state.stored, problems: [] });
+        }
+        case 'quality.assessment.run':
+          if (runFails) throw new EngineError(runFails.code, runFails.message);
+          state.ran = true;
+          return schema.parse({ runId: 'run-1' });
+        case 'quality.assessment.execution':
+          return schema.parse({ execution: state.ran ? executionFixture.execution : null });
+        case 'run.snapshot':
+          return schema.parse({
+            runId: 'run-1',
+            projectId: project.projectId,
+            kind: 'assessment',
+            state: 'completed',
+            lastSeq: 0,
+            events: [],
+            result: null
+          });
+        default:
+          throw new Error(method);
+      }
+    },
+    async onEvent() {
+      return () => undefined;
+    }
+  };
+  return { client, calls };
+}
+
+const renderPage = (client: EngineClient) =>
+  render(
+    <AppProviders>
+      <MemoryRouter>
+        <AssessmentsPage client={client} project={project} />
+      </MemoryRouter>
+    </AppProviders>
+  );
+
+const methods = (calls: Call[]) => calls.map((call) => call.method);
+
+async function openPlanTab(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('tab', { name: 'Plano' }));
+  return screen.findByRole('tabpanel');
+}
+
+describe('Qualidade · Plano de testes', () => {
+  it('sem plano guardado nem gravado pelo agente, diz como o agente grava e que gravar não executa nada', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor();
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+
+    expect(await within(panel).findByText(/Nenhum plano gravado no projeto/)).toBeVisible();
+    expect(within(panel).getAllByText('spock_assessment_plan_prepare').length).toBeGreaterThan(0);
+    expect(within(panel).getByText(/Gravar o plano não executa nada/)).toBeVisible();
+    expect(within(panel).queryByRole('region', { name: 'Aprovar e executar' })).not.toBeInTheDocument();
+  });
+
+  it('um plano do agente que o motor recusa mostra cada problema e não oferece usá-lo', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ proposal: proposalRejectedFixture.proposal });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+
+    expect(await within(panel).findByText(/não passa na conferência/)).toBeVisible();
+    expect(within(panel).getByText('scenarios[0]')).toBeVisible();
+    expect(within(panel).getByText(/O cenário não afirma nada/)).toBeVisible();
+    expect(within(panel).queryByRole('button', { name: 'Usar este plano' })).not.toBeInTheDocument();
+  });
+
+  it('usa o plano do agente no editor, lê os passos em frases e marca os que afirmam algo', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor({ proposal: proposalFixture.proposal });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    await user.click(await within(panel).findByRole('button', { name: 'Usar este plano' }));
+
+    const scenario = await within(panel).findByRole('region', { name: 'Cenário Abrir o painel' });
+    expect(within(scenario).getByText('Abrir /')).toBeVisible();
+    expect(within(scenario).getByText('Esperar ver heading "Painel"')).toBeVisible();
+    expect(within(scenario).getAllByText('Afirma')).toHaveLength(1);
+    // Usar a proposta não guarda nada nem executa: só a pessoa salva, e só ela aprova.
+    expect(methods(calls)).not.toContain('quality.assessment.plan.set');
+    expect(methods(calls)).not.toContain('quality.assessment.run');
+    expect(within(panel).queryByRole('region', { name: 'Aprovar e executar' })).not.toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Salvar plano' })).toBeEnabled();
+    await expectNoA11yViolations(document.body);
+  });
+
+  it('edita o plano (tira, move e acrescenta passos) e manda ao motor o plano editado', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor({ stored: planFixture.plan });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    const scenario = await within(panel).findByRole('region', { name: 'Cenário Abrir o painel' });
+    expect(within(panel).getByRole('button', { name: 'Salvar plano' })).toBeDisabled();
+
+    await user.click(within(scenario).getByRole('button', { name: 'Descer o passo 1 de Abrir o painel' }));
+    const steps = within(scenario).getAllByRole('listitem');
+    expect(steps[0]).toHaveTextContent('Esperar ver heading "Painel"');
+    expect(steps[1]).toHaveTextContent('Abrir /');
+
+    await user.click(within(scenario).getByRole('button', { name: 'Acrescentar passo em Abrir o painel' }));
+    const form = screen.getByRole('form', { name: 'Novo passo em Abrir o painel' });
+    await user.click(within(form).getByRole('combobox', { name: 'Tipo de passo' }));
+    await user.click(await screen.findByRole('option', { name: 'Esperar um texto' }));
+    await user.type(within(form).getByLabelText('Texto'), 'Bem-vindo');
+    await user.click(within(form).getByRole('button', { name: 'Acrescentar passo' }));
+    expect(await within(scenario).findByText('Esperar o texto "Bem-vindo"')).toBeVisible();
+
+    await user.click(within(scenario).getByRole('button', { name: 'Remover o passo 2 de Abrir o painel' }));
+    await user.click(within(panel).getByRole('button', { name: 'Salvar plano' }));
+
+    await waitFor(() => expect(methods(calls)).toContain('quality.assessment.plan.set'));
+    const sent = calls.find((call) => call.method === 'quality.assessment.plan.set')?.params as {
+      plan: { scenarios: { steps: { kind: string; text: string | null }[] }[] };
+    };
+    expect(sent.plan.scenarios[0]?.steps.map((step) => step.kind)).toEqual(['wait_visible', 'wait_text']);
+    expect(sent.plan.scenarios[0]?.steps[1]?.text).toBe('Bem-vindo');
+    expect(await within(panel).findByText(/Plano salvo\. Revise e aprove/)).toBeVisible();
+  });
+
+  it('um plano que o motor recusa volta com todos os problemas e o rascunho continua como a pessoa o deixou', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({
+      stored: planFixture.plan,
+      submit: {
+        accepted: false,
+        plan: null,
+        problems: [
+          { code: 'SCENARIO_WITHOUT_EXPECTATION', where: 'scenarios[0]', message: 'O cenário não afirma nada.' },
+          { code: 'PATH_INVALID', where: 'scenarios[0].steps[0]', message: 'O caminho começa com uma barra.' }
+        ]
+      }
+    });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    const scenario = await within(panel).findByRole('region', { name: 'Cenário Abrir o painel' });
+    await user.click(within(scenario).getByRole('button', { name: 'Remover o passo 2 de Abrir o painel' }));
+    await user.click(within(panel).getByRole('button', { name: 'Salvar plano' }));
+
+    const alert = await within(panel).findByRole('alert');
+    expect(within(alert).getByText('2 problemas no plano:')).toBeVisible();
+    expect(within(alert).getByText('scenarios[0].steps[0]')).toBeVisible();
+    expect(within(scenario).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(panel).getByRole('button', { name: 'Salvar plano' })).toBeEnabled();
+    expect(planRejectedFixture.accepted).toBe(false);
+  });
+
+  it('o plano só roda depois da aprovação, presa à impressão do plano salvo', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor({ stored: planFixture.plan });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    const approval = await within(panel).findByRole('region', { name: 'Aprovar e executar' });
+    const run = within(approval).getByRole('button', { name: 'Executar o plano aprovado' });
+    expect(run).toBeDisabled();
+    expect(within(approval).getAllByText(new RegExp(HASH.slice(0, 12))).length).toBeGreaterThan(0);
+
+    await user.click(within(approval).getByRole('checkbox', { name: /Li o plano acima e aprovo/ }));
+    await user.click(run);
+
+    // A execução segue na aba Execução, com o resultado que o motor gravou.
+    const result = await screen.findByRole('region', { name: 'Resultado' });
+    expect(within(result).getByText('Terminou')).toBeVisible();
+    expect(within(result).getByText('1 passou')).toBeVisible();
+    const scenario = screen.getByRole('region', { name: 'Abrir o painel' });
+    expect(within(scenario).getByText('Passou')).toBeVisible();
+    expect(calls.find((call) => call.method === 'quality.assessment.run')?.params).toEqual({
+      projectId: project.projectId,
+      assessmentId: ID,
+      planHash: HASH,
+      confirmedScenarios: []
+    });
+    await expectNoA11yViolations(document.body);
+  });
+
+  it('mudar o plano depois de aprovar tira a aprovação: é preciso salvar e aprovar de novo', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor({ stored: planFixture.plan });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    await user.click(await within(panel).findByRole('checkbox', { name: /Li o plano acima e aprovo/ }));
+    expect(within(panel).getByRole('button', { name: 'Executar o plano aprovado' })).toBeEnabled();
+
+    const scenario = within(panel).getByRole('region', { name: 'Cenário Abrir o painel' });
+    await user.click(within(scenario).getByRole('button', { name: 'Remover o passo 1 de Abrir o painel' }));
+    expect(await within(panel).findByText(/Há alterações que ainda não foram salvas/)).toBeVisible();
+    expect(within(panel).queryByRole('button', { name: 'Executar o plano aprovado' })).not.toBeInTheDocument();
+
+    await user.click(within(panel).getByRole('button', { name: 'Salvar plano' }));
+    const approval = await within(panel).findByRole('region', { name: 'Aprovar e executar' });
+    // Outra impressão: a aprovação anterior não vale para este plano.
+    expect(within(approval).getByRole('checkbox', { name: /Li o plano acima e aprovo/ })).not.toBeChecked();
+    expect(within(approval).getByRole('button', { name: 'Executar o plano aprovado' })).toBeDisabled();
+    expect(methods(calls)).not.toContain('quality.assessment.run');
+  });
+
+  it('se o motor recusa por o plano ter mudado depois da aprovação, diz o motivo e relê o plano', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor({
+      stored: planFixture.plan,
+      runFails: {
+        code: 'ASSESSMENT_PLAN_CHANGED',
+        message: 'O plano mudou depois da aprovação. Revise e aprove de novo.'
+      }
+    });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    await user.click(await within(panel).findByRole('checkbox', { name: /Li o plano acima e aprovo/ }));
+    const readsBefore = methods(calls).filter((method) => method === 'quality.assessment.plan.get').length;
+    await user.click(within(panel).getByRole('button', { name: 'Executar o plano aprovado' }));
+
+    expect(await within(panel).findByText('O plano mudou depois da aprovação. Revise e aprove de novo.')).toBeVisible();
+    await waitFor(() =>
+      expect(methods(calls).filter((method) => method === 'quality.assessment.plan.get').length).toBeGreaterThan(
+        readsBefore
+      )
+    );
+    expect(screen.getByRole('tab', { name: 'Plano' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('cenário que escreve na aplicação só vai à execução confirmado, e a confirmação é por cenário', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor({ stored: withWrites() });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    const approval = await within(panel).findByRole('region', { name: 'Aprovar e executar' });
+    expect(within(approval).getByText('Cenários que escrevem na aplicação')).toBeVisible();
+    await user.click(within(approval).getByRole('checkbox', { name: /Confirmo Abrir o painel: POST \/api\/pedidos/ }));
+    await user.click(within(approval).getByRole('checkbox', { name: /Li o plano acima e aprovo/ }));
+    await user.click(within(approval).getByRole('button', { name: 'Executar o plano aprovado' }));
+
+    await screen.findByRole('region', { name: 'Resultado' });
+    expect(calls.find((call) => call.method === 'quality.assessment.run')?.params).toMatchObject({
+      confirmedScenarios: ['home']
+    });
+  });
+
+  it('avisa que o plano usa a senha de teste quando ela não foi informada', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ stored: withSecret() });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+
+    expect(
+      await within(panel).findByText(/usa o usuário ou a senha de teste e elas não foram informadas/)
+    ).toBeVisible();
+    expect(within(panel).getByText('Digitar a senha de teste em campo com o rótulo "Senha"')).toBeVisible();
+  });
+});
+
+describe('Qualidade · Execução', () => {
+  it('sem execução, manda aprovar um plano', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor();
+    renderPage(client);
+
+    await user.click(await screen.findByRole('tab', { name: 'Execução' }));
+
+    expect(await screen.findByText(/ainda não foi executada/)).toBeVisible();
+  });
+});

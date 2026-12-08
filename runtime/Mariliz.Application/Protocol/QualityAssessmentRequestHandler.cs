@@ -5,7 +5,8 @@ using Mariliz.Application.Quality.Assessment;
 
 namespace Mariliz.Application.Protocol;
 
-internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService service, AssessmentExecutionService execution, AssessmentSurfaceService? surface = null) : IRequestHandler
+internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService service, AssessmentExecutionService execution, AssessmentSurfaceService? surface = null,
+    AssessmentPlanProposalService? proposals = null) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.QualityAssessment;
 
@@ -24,6 +25,10 @@ internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService s
         ProtocolMethods.QualityAssessmentRemove => Remove(p),
         ProtocolMethods.QualityAssessmentPlanSet => SetPlan(p),
         ProtocolMethods.QualityAssessmentPlanGet => new JsonObject { ["plan"] = IntegrationJson.Node(execution.GetPlan(p.Str("projectId"), p.Str("assessmentId"))) },
+        ProtocolMethods.QualityAssessmentPlanProposal => new JsonObject
+        {
+            ["proposal"] = IntegrationJson.Node((proposals ?? throw new EngineException("PLAN_PROPOSAL_UNAVAILABLE", "A leitura do plano gravado no projeto não está disponível nesta sessão.")).Read(p.Str("projectId")))
+        },
         ProtocolMethods.QualityAssessmentRun => new JsonObject
         {
             ["runId"] = execution.Start(p.Str("projectId"), p.Str("assessmentId"), p.Str("planHash"), p.StringList("confirmedScenarios")).RunId

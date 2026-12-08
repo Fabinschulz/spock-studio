@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { snapshotOf } from './run';
+
 /**
  * Avaliação do sistema em execução (`quality.assessment.*`). Tudo o que o motor fecha em vocabulário (tipo de ambiente,
  * estado de etapa, origem) chega como texto: um valor que esta tela ainda não conhece aparece como veio, em vez de a
@@ -195,6 +197,21 @@ export const planSubmissionSchema = z.object({
 
 export const planResultSchema = z.object({ plan: storedPlanSchema.nullable() });
 
+/**
+ * O plano que o agente da sessão gravou no projeto, conferido pelo motor com o mesmo validador. É só uma proposta: ler não
+ * executa nem grava nada, e quem aprova é a pessoa. `plan` e `hash` são nulos quando o arquivo não é aceito.
+ */
+export const planProposalSchema = z.object({
+  path: z.string(),
+  plan: z.object({ contract: z.string(), scenarios: z.array(planScenarioSchema) }).nullable(),
+  hash: z.string().nullable(),
+  problems: z.array(planProblemSchema),
+  valid: z.boolean()
+});
+
+/** `null` quando o projeto não tem plano gravado pelo agente. */
+export const planProposalResultSchema = z.object({ proposal: planProposalSchema.nullable() });
+
 // ---- a execução ----
 
 export const executionStepSchema = z.object({
@@ -252,6 +269,12 @@ export const executionResultSchema = z.object({ execution: executionSchema.nulla
 
 export const assessmentRunStartedSchema = z.object({ runId: z.string() });
 
+/**
+ * O retrato da execução em segundo plano, só para acompanhá-la: o estado e os eventos dizem quando ela terminou, e o que ela
+ * achou vem de `quality.assessment.execution`, que é o registro gravado pelo motor.
+ */
+export const assessmentRunSnapshotSchema = snapshotOf(z.record(z.string(), z.unknown()));
+
 export type Assessment = z.infer<typeof assessmentSchema>;
 export type AssessmentCredentials = z.infer<typeof assessmentCredentialsSchema>;
 export type AssessmentView = z.infer<typeof assessmentViewSchema>;
@@ -260,5 +283,11 @@ export type SurfaceItem = z.infer<typeof surfaceItemSchema>;
 export type SurfaceMap = z.infer<typeof surfaceMapSchema>;
 export type SurfaceComparison = z.infer<typeof surfaceComparisonSchema>;
 export type StoredPlan = z.infer<typeof storedPlanSchema>;
+export type PlanDocument = StoredPlan['plan'];
+export type PlanScenario = z.infer<typeof planScenarioSchema>;
+export type PlanStep = z.infer<typeof planStepSchema>;
+export type PlanLocator = z.infer<typeof planLocatorSchema>;
+export type PlanProposal = z.infer<typeof planProposalSchema>;
+export type PlanSubmission = z.infer<typeof planSubmissionSchema>;
 export type PlanProblem = z.infer<typeof planProblemSchema>;
 export type AssessmentExecution = z.infer<typeof executionSchema>;

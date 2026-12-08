@@ -530,6 +530,87 @@
       "requiredLevel": 2
     },
     {
+      "id": "quality.assess_system",
+      "name": "Avaliar o sistema em execução",
+      "description": "Abre a aplicação rodando, só em um ambiente que você autorizar (produção não é aceita), lê o mapa de rotas, deixa você revisar e aprovar o plano de testes e o executa no navegador. Nada roda sem a sua aprovação.",
+      "domain": "engineering",
+      "goals": [
+        "Testar o sistema rodando de ponta a ponta"
+      ],
+      "operation": "externalChange",
+      "mode": "handoff",
+      "route": "/qualidade/avaliacoes",
+      "agents": [],
+      "skills": [],
+      "workflows": [],
+      "composes": [],
+      "expectedResult": "O resultado de cada cenário, decidido por regra do motor: passou, falhou, bloqueado ou sem conclusão, com o motivo.",
+      "preconditions": [],
+      "parameters": [],
+      "needs": [
+        "Project"
+      ],
+      "availability": "unavailable",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
+      "verdict": "denied",
+      "needsApproval": false,
+      "requiredLevel": 2
+    },
+    {
+      "id": "quality.plan_system_tests",
+      "name": "Planejar os testes do sistema",
+      "description": "O agente da sua IDE escreve o plano de testes de ponta a ponta com spock_assessment_plan_prepare e o confere com spock_assessment_plan_check; você revisa, edita e aprova na tela. Gravar o plano não executa nada.",
+      "domain": "engineering",
+      "goals": [
+        "Planejar os cenários de teste do sistema"
+      ],
+      "operation": "preparation",
+      "mode": "handoff",
+      "route": "/qualidade/avaliacoes",
+      "agents": [],
+      "skills": [],
+      "workflows": [],
+      "composes": [],
+      "expectedResult": "Um plano de testes conferido pelo Spock, gravado em .spock/assessment-plan.json, à espera da sua aprovação.",
+      "preconditions": [],
+      "parameters": [],
+      "needs": [
+        "Project"
+      ],
+      "availability": "unavailable",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
+      "verdict": "denied",
+      "needsApproval": false,
+      "requiredLevel": 1
+    },
+    {
+      "id": "quality.system_map",
+      "name": "Mapa de rotas e telas do sistema",
+      "description": "Mostra as rotas, telas e endpoints que o código declara e o que a aplicação aberta mostrou, lado a lado; a leitura da aplicação só abre páginas e segue links, sem clicar nem digitar.",
+      "domain": "engineering",
+      "goals": [
+        "Saber quais telas e rotas o sistema tem"
+      ],
+      "operation": "analysis",
+      "mode": "handoff",
+      "route": "/qualidade/avaliacoes",
+      "agents": [],
+      "skills": [],
+      "workflows": [],
+      "composes": [],
+      "expectedResult": "O mapa do sistema com a origem de cada item (código ou aplicação aberta) e o cruzamento entre as duas.",
+      "preconditions": [],
+      "parameters": [],
+      "needs": [
+        "Project"
+      ],
+      "availability": "unavailable",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
+      "verdict": "denied",
+      "needsApproval": false,
+      "requiredLevel": 0
+    },
+    {
       "id": "standards.architecture",
       "name": "Análise de arquitetura e padrões",
       "description": "Camadas, dependências e aderência do projeto aos padrões de arquitetura.",

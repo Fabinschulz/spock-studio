@@ -1,0 +1,42 @@
+{
+  "proposal": {
+    "path": ".spock/assessment-plan.json",
+    "plan": {
+      "contract": "quality.plan.v1",
+      "scenarios": [
+        {
+          "id": "home",
+          "title": "Abrir o painel",
+          "steps": [
+            {
+              "kind": "open",
+              "target": null,
+              "text": null,
+              "secret": null,
+              "path": "/",
+              "method": null,
+              "status": null
+            },
+            {
+              "kind": "wait_visible",
+              "target": {
+                "by": "role",
+                "role": "heading",
+                "value": "Painel"
+              },
+              "text": null,
+              "secret": null,
+              "path": null,
+              "method": null,
+              "status": null
+            }
+          ],
+          "writes": []
+        }
+      ]
+    },
+    "hash": "c45ff356a1545cd7f4de737d1d52a58198cac08a4db867dede40685d5b52fede",
+    "problems": [],
+    "valid": true
+  }
+}
