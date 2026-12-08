@@ -9,7 +9,8 @@ const KIND_LABEL: Record<string, string> = {
   infrastructure: 'Arquivos de infraestrutura',
   assistant: 'Pergunta ao assistente',
   investigation: 'Investigação de gestão',
-  routine: 'Rotina'
+  routine: 'Rotina',
+  assessment: 'Avaliação do sistema'
 };
 
 export function runKindLabel(kind: string): string {

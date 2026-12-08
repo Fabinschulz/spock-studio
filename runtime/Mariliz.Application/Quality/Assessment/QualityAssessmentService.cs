@@ -128,6 +128,20 @@ public sealed class QualityAssessmentService(
 
     public AssessmentView Detail(string projectId, string assessmentId) => View(Require(projectId, assessmentId));
 
+    // As etapas depois da do ambiente são de quem as executa. Uma avaliação cancelada ou apagada no meio não é regravada.
+    internal void SetStage(string projectId, string assessmentId, string stage, string state, string? reason)
+    {
+        lock (_gate)
+        {
+            if (!AssessmentIds.IsValid(assessmentId) || store.Find(projectId, assessmentId) is not { State: AssessmentStates.Open } record) return;
+            store.Save(record with
+            {
+                UpdatedAt = clock.UtcNow,
+                Stages = [.. record.Stages.Select(entry => entry.Name == stage ? new AssessmentStage(stage, state, reason) : entry)]
+            });
+        }
+    }
+
     private AssessmentView View(AssessmentRecord record) => new(record, secrets.Status(record.Id));
 
     private AssessmentRecord Require(string projectId, string assessmentId)
@@ -138,7 +152,7 @@ public sealed class QualityAssessmentService(
 
     private static EngineException NotFound() => new(AssessmentErrors.NotFound, "Avaliação não encontrada.");
 
-    private AssessmentRecord RequireOpen(string projectId, string assessmentId)
+    internal AssessmentRecord RequireOpen(string projectId, string assessmentId)
     {
         var record = Require(projectId, assessmentId);
         return record.State == AssessmentStates.Open ? record : throw new EngineException(AssessmentErrors.Closed, "Esta avaliação foi cancelada. Crie uma nova.");
@@ -146,11 +160,16 @@ public sealed class QualityAssessmentService(
 
     private string RequireRoot(string projectId) => workspace.TryGetRoot(projectId, out var root) ? root : throw EngineErrors.ProjectNotAuthorized();
 
+    // As avaliações com execução em curso (id, projeto e execução). Quem executa preenche; a poda não apaga uma delas, porque
+    // o navegador ficaria aberto até a próxima gravação falhar.
+    internal System.Collections.Concurrent.ConcurrentDictionary<string, (string ProjectId, string RunId)> Running { get; } = new(StringComparer.Ordinal);
+
     // As mais antigas saem inteiras, com as credenciais que ainda estivessem na memória.
     private void Prune(string projectId)
     {
         foreach (var old in store.List(projectId).Skip(MaxStored))
         {
+            if (Running.ContainsKey(old.Id)) continue;
             secrets.Discard(old.Id);
             store.Delete(projectId, old.Id);
         }

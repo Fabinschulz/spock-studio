@@ -184,6 +184,7 @@ public sealed class ProjectTimelineService(
         RunKinds.Idea => "Da ideia ao projeto",
         RunKinds.Infrastructure => "Arquivos de infraestrutura",
         RunKinds.Routine => "Rotina",
+        RunKinds.Assessment => "Avaliação do sistema",
         _ => "Execução"
     };
 

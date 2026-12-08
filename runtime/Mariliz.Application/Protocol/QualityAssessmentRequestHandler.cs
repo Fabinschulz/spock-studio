@@ -4,7 +4,7 @@ using Mariliz.Application.Quality.Assessment;
 
 namespace Mariliz.Application.Protocol;
 
-internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService service) : IRequestHandler
+internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService service, AssessmentExecutionService execution) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.QualityAssessment;
 
@@ -19,8 +19,15 @@ internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService s
         ProtocolMethods.QualityAssessmentDetail => Wrap(service.Detail(p.Str("projectId"), p.Str("assessmentId"))),
         ProtocolMethods.QualityAssessmentCredentialsSet => Wrap(service.SetCredentials(p.Str("projectId"), p.Str("assessmentId"), p.Str("username"), p.Str("password"))),
         ProtocolMethods.QualityAssessmentCredentialsDiscard => Wrap(service.DiscardCredentials(p.Str("projectId"), p.Str("assessmentId"))),
-        ProtocolMethods.QualityAssessmentCancel => Wrap(service.Cancel(p.Str("projectId"), p.Str("assessmentId"))),
+        ProtocolMethods.QualityAssessmentCancel => Wrap(execution.Cancel(p.Str("projectId"), p.Str("assessmentId"))),
         ProtocolMethods.QualityAssessmentRemove => Remove(p),
+        ProtocolMethods.QualityAssessmentPlanSet => SetPlan(p),
+        ProtocolMethods.QualityAssessmentPlanGet => new JsonObject { ["plan"] = IntegrationJson.Node(execution.GetPlan(p.Str("projectId"), p.Str("assessmentId"))) },
+        ProtocolMethods.QualityAssessmentRun => new JsonObject
+        {
+            ["runId"] = execution.Start(p.Str("projectId"), p.Str("assessmentId"), p.Str("planHash"), p.StringList("confirmedScenarios")).RunId
+        },
+        ProtocolMethods.QualityAssessmentExecution => new JsonObject { ["execution"] = IntegrationJson.Node(execution.GetExecution(p.Str("projectId"), p.Str("assessmentId"))) },
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
 
@@ -31,9 +38,21 @@ internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService s
         return new EnvironmentInput(fields.Str("kind"), fields.Str("baseUrl"), fields.StringList("allowedOrigins"), fields.StringList("readOnlyOrigins"), fields.Flag("allowPrivateNetwork"));
     }
 
+    // Um plano que o motor não aceita volta com os problemas, e não como erro: quem escreveu o plano precisa vê-los todos.
+    private JsonObject SetPlan(RequestParams p)
+    {
+        var submission = execution.SetPlan(p.Str("projectId"), p.Str("assessmentId"), p.Object("plan"));
+        return new JsonObject
+        {
+            ["accepted"] = submission.Accepted,
+            ["plan"] = IntegrationJson.Node(submission.Stored),
+            ["problems"] = IntegrationJson.Node(submission.Problems)
+        };
+    }
+
     private JsonObject Remove(RequestParams p)
     {
-        service.Remove(p.Str("projectId"), p.Str("assessmentId"));
+        execution.Remove(p.Str("projectId"), p.Str("assessmentId"));
         return new JsonObject { ["removed"] = true };
     }
 

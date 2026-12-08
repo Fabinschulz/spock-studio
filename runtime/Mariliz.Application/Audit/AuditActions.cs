@@ -62,6 +62,9 @@ public static class AuditActions
     public const string QualityAssessmentCredentialsDiscarded = "quality.assessment_credentials_discarded";
     public const string QualityAssessmentCancelled = "quality.assessment_cancelled";
     public const string QualityAssessmentRemoved = "quality.assessment_removed";
+    public const string QualityAssessmentPlanSet = "quality.assessment_plan_set";
+    public const string QualityAssessmentRunStarted = "quality.assessment_run_started";
+    public const string QualityAssessmentRunFinished = "quality.assessment_run_finished";
 
     // A regra "sempre permitir" nunca nasce, vale ou deixa de valer sem um registro aqui. Só o motor grava estas.
     public const string PermissionRuleCreated = "permission_rule.created";

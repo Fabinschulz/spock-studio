@@ -189,6 +189,10 @@ public static class ProtocolMethods
     public const string QualityAssessmentCredentialsDiscard = "quality.assessment.credentials.discard";
     public const string QualityAssessmentCancel = "quality.assessment.cancel";
     public const string QualityAssessmentRemove = "quality.assessment.remove";
+    public const string QualityAssessmentPlanSet = "quality.assessment.plan.set";
+    public const string QualityAssessmentPlanGet = "quality.assessment.plan.get";
+    public const string QualityAssessmentRun = "quality.assessment.run";
+    public const string QualityAssessmentExecution = "quality.assessment.execution";
 
     public const string DatabaseList = "database.list";
     public const string DatabaseSave = "database.save";
@@ -334,7 +338,8 @@ public static class ProtocolMethods
     public static readonly IReadOnlyList<string> QualityAssessment =
     [
         QualityAssessmentCreate, QualityAssessmentCheck, QualityAssessmentList, QualityAssessmentDetail,
-        QualityAssessmentCredentialsSet, QualityAssessmentCredentialsDiscard, QualityAssessmentCancel, QualityAssessmentRemove
+        QualityAssessmentCredentialsSet, QualityAssessmentCredentialsDiscard, QualityAssessmentCancel, QualityAssessmentRemove,
+        QualityAssessmentPlanSet, QualityAssessmentPlanGet, QualityAssessmentRun, QualityAssessmentExecution
     ];
 
     public static readonly IReadOnlyList<string> Routine =

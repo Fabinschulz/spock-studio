@@ -406,6 +406,18 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
             case AuditActions.QualityAssessmentCancelled:
                 yield return Entry("", AuditCategories.Decision, "Avaliação do sistema cancelada", "As credenciais de teste que estivessem na memória foram descartadas.");
                 break;
+            case AuditActions.QualityAssessmentPlanSet:
+                yield return Entry("", AuditCategories.Decision, "Plano de testes registrado na avaliação",
+                    $"{Count(Count(d, "scenarios"), "cenário", "cenários")}, plano {Clean(Text(d, "planHash"))}. O plano não leva senha: a credencial entra só por referência.");
+                break;
+            case AuditActions.QualityAssessmentRunStarted:
+                yield return Entry("", AuditCategories.Change, "Execução de testes no navegador iniciada",
+                    $"Plano {Clean(Text(d, "planHash"))}, execução {Clean(Text(d, "runId"))}. O Spock executa só o plano aprovado, nas origens listadas, e barra escrita que o cenário não declarou.");
+                break;
+            case AuditActions.QualityAssessmentRunFinished:
+                yield return Entry("", AuditCategories.Read, "Execução de testes no navegador terminou",
+                    $"Estado {Clean(Text(d, "state"))}: {Count(d, "passed")} aprovados, {Count(d, "failed")} reprovados, {Count(d, "blocked")} bloqueados, {Count(d, "inconclusive")} inconclusivos, {Count(d, "notRun")} não executados. As credenciais de teste foram descartadas.");
+                break;
             case AuditActions.QualityAssessmentRemoved:
                 yield return Entry("", AuditCategories.Decision, "Avaliação do sistema apagada", "O registro e as evidências dela foram apagados deste computador.");
                 break;

@@ -122,6 +122,10 @@ var workflows = new WorkflowService(engine.Workspace, aiRuntime, engine.Tracker,
 // Uma execução que a queda anterior deixou "em andamento" não vai terminar: vira falha antes de qualquer pedido.
 if (WorkflowRecovery.MarkInterrupted(engine.Store, engine.Clock, Console.Error.WriteLine) is > 0 and var interrupted)
     await Console.Error.WriteLineAsync($"{interrupted} execução(ões) interrompida(s) pela queda anterior foram marcadas como falha.");
+// A mesma queda também deixa a execução de testes no navegador pela metade: vira interrompida, com os cenários que faltam marcados.
+var assessmentStore = new FileAssessmentStore(engine.DataRoot);
+if (Mariliz.Application.Quality.Assessment.AssessmentRecovery.MarkInterrupted(engine.Store, assessmentStore, assessmentStore, engine.Clock, Console.Error.WriteLine) is > 0 and var assessmentsInterrupted)
+    await Console.Error.WriteLineAsync($"{assessmentsInterrupted} execução(ões) de avaliação interrompida(s) pela queda anterior foram marcadas como falha.");
 var management = composition.Management(engine.Workspace, integrations);
 integrations.Sync.Finished += (integration, run) =>
 {
@@ -177,6 +181,15 @@ integrations.Sync.Finished += (integration, execution) =>
         routineScheduler.HandleEvent(integration.ProjectId, RoutineEventKinds.SyncFinished);
 };
 iacSchedules.OnDriftFound = projectId => routineScheduler.HandleEvent(projectId, RoutineEventKinds.DriftFound);
+var assessmentSecrets = new Mariliz.Application.Quality.Assessment.AssessmentSecrets(engine.Clock);
+var assessmentService = new Mariliz.Application.Quality.Assessment.QualityAssessmentService(engine.Workspace, new GitRepositoryReader(engine.Runner),
+    assessmentStore, new Mariliz.Application.Quality.Assessment.EnvironmentPolicy(hostResolver),
+    new Mariliz.Application.Quality.Assessment.EnvironmentChecker(new Mariliz.Application.Network.NetworkScopeGuard(hostResolver), new HttpEnvironmentProbe(), engine.Clock),
+    assessmentSecrets, engine.Clock, integrations.Audit);
+var assessmentExecution = new Mariliz.Application.Quality.Assessment.AssessmentExecutionService(assessmentService, assessmentStore,
+    new Mariliz.Application.Quality.Assessment.ScenarioExecutor(new UnavailableBrowserDriver(), new Mariliz.Application.Network.NetworkScopeGuard(hostResolver),
+        assessmentStore, assessmentSecrets, engine.Clock),
+    engine.Tracker, engine.Store, assessmentSecrets, engine.Clock, integrations.Audit);
 var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, configure: engine.Configure, relay: relay,
     tracker: engine.Tracker, workflows: workflows, models: models, localModels: localModels, runs: runs, integrations: integrations,
     management: management, assistant: assistant,
@@ -220,10 +233,8 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
         new QualityGateRunner(engine.Runner, new QualityGateCatalog(new LocalProjectFilesFactory())), new DependencyScanner(osv),
         new ReviewRepeatProposer(reviewStore, knowledgeStore, knowledgeRegistry), new ProjectStructureMap(aiRuntime, engine.DataRoot)),
     qualityDecisions: new ReviewDecisionService(engine.Workspace, reviewStore, engine.Clock, integrations.Audit),
-    qualityAssessment: new Mariliz.Application.Quality.Assessment.QualityAssessmentService(engine.Workspace, new GitRepositoryReader(engine.Runner),
-        new FileAssessmentStore(engine.DataRoot), new Mariliz.Application.Quality.Assessment.EnvironmentPolicy(hostResolver),
-        new Mariliz.Application.Quality.Assessment.EnvironmentChecker(new Mariliz.Application.Network.NetworkScopeGuard(hostResolver), new HttpEnvironmentProbe(), engine.Clock),
-        new Mariliz.Application.Quality.Assessment.AssessmentSecrets(engine.Clock), engine.Clock, integrations.Audit),
+    qualityAssessment: assessmentService,
+    qualityExecution: assessmentExecution,
     databases: new DatabaseConnectionService(engine.Workspace, engine.Files, new Mariliz.Infrastructure.Databases.FileDatabaseConnectionStore(engine.DataRoot),
         LocalIntegrationHub.SecretVault(engine.DataRoot), engine.Clock, runner: engine.Runner, sqlReader: new Mariliz.Infrastructure.Databases.DatabaseSqlReader()),
     ideDiagnostics: new IdeDiagnosticsService(engine.Workspace, integrations.AuditReader, engine.Clock, harnessStatus.Inspect,

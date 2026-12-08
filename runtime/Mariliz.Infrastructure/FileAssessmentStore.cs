@@ -1,4 +1,7 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Quality.Assessment;
 using Mariliz.Core.Text;
@@ -8,9 +11,12 @@ namespace Mariliz.Infrastructure;
 
 // Uma pasta por avaliação, em projects/<id>/assessments/<asm-id>/: o registro e, nas fases seguintes, as evidências dela. Apagar a
 // avaliação apaga a pasta inteira. Um registro ilegível vai para .corrupt-* e some da lista, sem derrubar os outros.
-public sealed class FileAssessmentStore(string dataRoot) : IAssessmentStore
+public sealed partial class FileAssessmentStore(string dataRoot) : IAssessmentStore, IAssessmentArtifacts
 {
     private const string RecordFile = "assessment.json";
+    private const string PlanFile = "plan.json";
+    private const string ExecutionFile = "execution.json";
+    private const string EvidenceFolder = "evidence";
 
     private readonly object _gate = new();
 
@@ -50,6 +56,94 @@ public sealed class FileAssessmentStore(string dataRoot) : IAssessmentStore
             return true;
         }
     }
+
+    public void SavePlan(string projectId, string assessmentId, StoredPlan plan)
+    {
+        lock (_gate) AtomicFile.Write(Path.Combine(ExistingFolder(projectId, assessmentId), PlanFile), JsonSerializer.Serialize(plan, IntegrationJson.Options));
+    }
+
+    // Um plano mexido à mão não confere com o hash gravado e não é devolvido: o que se executa é o que foi aprovado.
+    public StoredPlan? FindPlan(string projectId, string assessmentId)
+    {
+        if (!AssessmentIds.IsValid(assessmentId)) return null;
+        lock (_gate)
+            return AtomicFile.ReadJson<StoredPlan>(Path.Combine(FolderOf(projectId, assessmentId), PlanFile), IntegrationJson.Options,
+                stored => stored.Plan is { Scenarios: not null } && PlanHash.Of(stored.Plan) == stored.Hash);
+    }
+
+    public void SaveExecution(string projectId, string assessmentId, ExecutionRecord execution)
+    {
+        lock (_gate) AtomicFile.Write(Path.Combine(ExistingFolder(projectId, assessmentId), ExecutionFile), JsonSerializer.Serialize(execution, IntegrationJson.Options));
+    }
+
+    public ExecutionRecord? FindExecution(string projectId, string assessmentId)
+    {
+        if (!AssessmentIds.IsValid(assessmentId)) return null;
+        lock (_gate)
+            return AtomicFile.ReadJson<ExecutionRecord>(Path.Combine(FolderOf(projectId, assessmentId), ExecutionFile), IntegrationJson.Options,
+                record => record.Contract == ExecutionContract.Version && record.AssessmentId == assessmentId && record.Scenarios is not null
+                    && record.Totals is not null && record.Limitations is not null);
+    }
+
+    public void ClearExecution(string projectId, string assessmentId)
+    {
+        if (!AssessmentIds.IsValid(assessmentId)) return;
+        lock (_gate)
+        {
+            var folder = FolderOf(projectId, assessmentId);
+            File.Delete(Path.Combine(folder, ExecutionFile));
+            var evidence = Path.Combine(folder, EvidenceFolder);
+            if (Directory.Exists(evidence)) Directory.Delete(evidence, recursive: true);
+        }
+    }
+
+    public StoredEvidence WriteEvidence(string projectId, string assessmentId, string scenarioId, string name, string text)
+    {
+        // Os dois viram nome de arquivo: só o formato exato de cada um passa.
+        if (!ScenarioFolder().IsMatch(scenarioId) || !EvidenceName().IsMatch(name)) throw new InvalidOperationException("Nome de evidência inválido.");
+        var bytes = new UTF8Encoding(false).GetBytes(text);
+        var relative = $"{EvidenceFolder}/{scenarioId}/{name}";
+        lock (_gate) AtomicFile.Write(Path.Combine(ExistingFolder(projectId, assessmentId), EvidenceFolder, scenarioId, name), bytes);
+        return new StoredEvidence(relative, Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(), bytes.Length);
+    }
+
+    public bool VerifyEvidence(string projectId, string assessmentId, EvidenceRef evidence)
+    {
+        if (!AssessmentIds.IsValid(assessmentId) || !EvidencePath().IsMatch(evidence.File)) return false;
+        lock (_gate)
+        {
+            var path = Path.Combine(FolderOf(projectId, assessmentId), evidence.File.Replace('/', Path.DirectorySeparatorChar));
+            if (!File.Exists(path)) return false;
+            return Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).Equals(evidence.Sha256, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    public long EvidenceSize(string projectId, string assessmentId)
+    {
+        if (!AssessmentIds.IsValid(assessmentId)) return 0;
+        lock (_gate)
+        {
+            var folder = Path.Combine(FolderOf(projectId, assessmentId), EvidenceFolder);
+            return Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Sum(file => new FileInfo(file).Length) : 0;
+        }
+    }
+
+    // O plano e o resultado só se gravam numa avaliação que existe: apagá-la no meio não pode deixar a pasta renascer.
+    private string ExistingFolder(string projectId, string assessmentId)
+    {
+        if (!AssessmentIds.IsValid(assessmentId)) throw new InvalidOperationException("Id de avaliação inválido.");
+        var folder = FolderOf(projectId, assessmentId);
+        return File.Exists(Path.Combine(folder, RecordFile)) ? folder : throw new InvalidOperationException("Avaliação inexistente.");
+    }
+
+    [GeneratedRegex(@"\A[a-z0-9][a-z0-9-]{0,39}\z")]
+    private static partial Regex ScenarioFolder();
+
+    [GeneratedRegex(@"\A[0-9]{2}-[a-z]{1,20}\.txt\z")]
+    private static partial Regex EvidenceName();
+
+    [GeneratedRegex(@"\Aevidence/[a-z0-9][a-z0-9-]{0,39}/[0-9]{2}-[a-z]{1,20}\.txt\z")]
+    private static partial Regex EvidencePath();
 
     private string RootOf(string projectId)
     {
