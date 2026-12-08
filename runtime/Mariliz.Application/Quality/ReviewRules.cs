@@ -47,6 +47,7 @@ public static class ReviewRules
     public const string Architecture = "QR-ARC-001";
     public const string HarnessFileChanged = "QR-SCP-001";
     public const string ModelFinding = "QR-MOD-001";
+    public const string Conformance = "QR-CNF-001";
     public const string RequirementNotMet = "QR-REQ-001";
     public const string GateFailed = "QR-GATE-001";
     public const string VulnerableDependency = "QR-DEP-001";
@@ -86,6 +87,9 @@ public static class ReviewRules
         // O modelo só propõe: o achado vale com arquivo, linha e trecho que existem no diff, e é sempre hipótese, nunca bloqueia.
         new(ModelFinding, "Possível defeito apontado pelo modelo de IA", FindingCategories.Bug, QualitySeverities.Medium, FindingConfidences.Hypothesis, JudgeIds.Model,
             "A alteração faz o que pretende, sem os defeitos que um revisor atento acharia.", "Confira o trecho: o modelo pode ter razão ou ter errado; só uma pessoa sabe."),
+        // Mede aderência às regras, não a qualidade delas; a citação da regra e da linha é conferida pelo motor, e o achado nunca bloqueia, nem se o projeto pedir (RuleResolver).
+        new(Conformance, "Possível quebra de uma regra do Harness ou do projeto, apontada pelo modelo de IA", FindingCategories.Maintainability, QualitySeverities.Medium, FindingConfidences.Hypothesis, JudgeIds.Model,
+            "A alteração segue as regras e skills que o Harness gravou neste projeto e as regras que o projeto declarou.", "Confira a regra citada e a linha: o modelo pode ter lido errado. Se a regra é que está ruim, mude a regra pelo plano do Harness, não a alteração."),
         new(RequirementNotMet, "Critério de aceite sem evidência de que foi atendido", FindingCategories.RequirementCompliance, QualitySeverities.Medium, FindingConfidences.Hypothesis, JudgeIds.Requirements,
             "A alteração atende cada critério de aceite da atividade, e dá para apontar onde.", "Confira o critério na alteração; se faltar, implemente, e se já estiver atendido, aponte onde."),
         // Um comando que o próprio projeto define e a pessoa autorizou: se falha, é um fato, não uma opinião.
