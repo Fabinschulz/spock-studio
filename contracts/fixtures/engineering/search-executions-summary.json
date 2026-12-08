@@ -1,0 +1,48 @@
+{
+  "summary": {
+    "executions": 4,
+    "retention": 300,
+    "since": "2026-12-07T09:01:00.000Z",
+    "until": "2026-12-07T09:04:00.000Z",
+    "outcomes": {
+      "delivered": 1,
+      "empty": 1,
+      "withheld": 1,
+      "notIndexed": 1,
+      "failed": 0
+    },
+    "origins": [
+      {
+        "origin": "app.search",
+        "executions": 4
+      }
+    ],
+    "noResult": {
+      "executions": 2,
+      "searched": 3
+    },
+    "durationMs": {
+      "median": 3,
+      "p95": 3,
+      "samples": 3
+    },
+    "chunks": {
+      "retrieved": 2,
+      "delivered": 1,
+      "withheld": 1
+    },
+    "days": [
+      {
+        "day": "2026-12-07",
+        "executions": 4,
+        "noResult": 2,
+        "failed": 0,
+        "durationMs": {
+          "median": 3,
+          "p95": 3,
+          "samples": 3
+        }
+      }
+    ]
+  }
+}

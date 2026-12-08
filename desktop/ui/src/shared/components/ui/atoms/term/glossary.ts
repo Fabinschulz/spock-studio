@@ -103,6 +103,18 @@ export const GLOSSARY = {
   drift: {
     label: 'drift',
     text: 'Diferença entre o que está na nuvem e o que o projeto descreve, causada por mudança feita fora do projeto.'
+  },
+  lexicalSearch: {
+    label: 'busca lexical',
+    text: 'Busca que compara as palavras da consulta com as palavras dos documentos. Não entende sinônimos nem significado.'
+  },
+  bm25: {
+    label: 'BM25',
+    text: 'A fórmula que ordena os trechos pelo texto: vale mais o trecho em que os termos da consulta aparecem mais, sobretudo os raros no projeto. No Spock o valor é negativo, e menor é melhor.'
+  },
+  rrf: {
+    label: 'RRF',
+    text: 'Reciprocal Rank Fusion: junta listas ordenadas por mecanismos diferentes usando só a posição de cada item em cada lista. A nota que sai não é percentual nem similaridade.'
   }
 } as const;
 

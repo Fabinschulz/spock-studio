@@ -21,6 +21,7 @@ export * from './permission';
 export * from './run';
 export * from './run-catalog';
 export * from './routine';
+export * from './search-executions';
 export * from './quality';
 export * from './security';
 export * from './timeline';

@@ -247,7 +247,7 @@ public sealed partial class ContextEngine
         IndexSearchResult found;
         try
         {
-            found = await search.SearchAsync(workspace, projectId, query, limit, stacks, ct);
+            found = await search.SearchAsync(workspace, projectId, query, limit, stacks, ct, origin: new SearchOrigin(SearchOrigins.ContextFocus));
         }
         catch (Exception ex) when (ex is EngineException or IOException or HttpRequestException)
         {

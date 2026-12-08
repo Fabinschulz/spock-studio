@@ -113,6 +113,12 @@ public static class ProtocolMethods
     public const string ContextPromptBrief = "context.promptBrief";
     public const string ContextDeliveriesList = "context.deliveries.list";
     public const string ContextDeliveriesGet = "context.deliveries.get";
+    public const string SearchExecutionsList = "search.executions.list";
+    public const string SearchExecutionsGet = "search.executions.get";
+    public const string SearchExecutionsSummary = "search.executions.summary";
+    public const string SearchExecutionsClear = "search.executions.clear";
+    public const string SearchPreferencesGet = "search.preferences.get";
+    public const string SearchPreferencesSet = "search.preferences.set";
     public const string SecurityScan = "security.scan";
     public const string SecurityPlan = "security.plan";
     public const string SecurityFix = "security.fix";
@@ -288,6 +294,9 @@ public static class ProtocolMethods
     public static readonly IReadOnlyList<string> IdeDiagnostic = [IdeDiagnostics];
 
     public static readonly IReadOnlyList<string> Context = [ContextReview, ContextPromptBrief, ContextDeliveriesList, ContextDeliveriesGet];
+
+    public static readonly IReadOnlyList<string> Search =
+        [SearchExecutionsList, SearchExecutionsGet, SearchExecutionsSummary, SearchExecutionsClear, SearchPreferencesGet, SearchPreferencesSet];
 
     public static readonly IReadOnlyList<string> Security = [SecurityScan, SecurityPlan, SecurityFix];
 
