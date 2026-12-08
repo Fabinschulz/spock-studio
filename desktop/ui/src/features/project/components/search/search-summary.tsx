@@ -1,4 +1,4 @@
-import { ScrollRegion, StatusChip, SurfaceCard } from '@/shared/components';
+import { CollapsibleSection, MetricGrid, MetricItem, ScrollRegion, StatusChip } from '@/shared/components';
 import type { SearchSummary } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
 
@@ -11,7 +11,6 @@ import {
   OUTCOME_ORDER,
   outcomeInfo
 } from '../../domain/search-executions';
-import pageStyles from '../../project-page.module.scss';
 import { DailyCharts } from './search-charts';
 import styles from './search.module.scss';
 
@@ -28,18 +27,18 @@ export function SearchSummaryView({ summary }: { summary: SearchSummary }) {
     <>
       <div className={styles.block}>
         <h3 className={styles.blockTitle}>Resumo</h3>
-        <ul className={pageStyles.metrics} aria-label="Resumo das buscas guardadas">
-          <Metric
+        <MetricGrid aria-label="Resumo das buscas guardadas">
+          <MetricItem
             label="Buscas guardadas"
             value={summary.executions.toLocaleString('pt-BR')}
             hint={`Ficam as ${summary.retention} mais recentes por projeto.${summary.since ? ` A mais antiga é de ${formatEngineDate(summary.since)}.` : ''}`}
           />
-          <Metric
+          <MetricItem
             label="Sem resultado"
             value={fraction(summary.noResult.executions, summary.noResult.searched)}
             hint={noResultHint(summary)}
           />
-          <Metric
+          <MetricItem
             label="Tempo de execução (mediana)"
             value={duration ? formatMs(duration.median) : 'Sem amostra'}
             hint={
@@ -48,135 +47,127 @@ export function SearchSummaryView({ summary }: { summary: SearchSummary }) {
                 : 'Nenhuma busca guardada consultou um índice.'
             }
           />
-          <Metric
+          <MetricItem
             label="Trechos entregues"
             value={`${summary.chunks.delivered} de ${summary.chunks.retrieved}`}
             hint={`Dos trechos que o índice devolveu, ${summary.chunks.withheld} ficaram retidos na conferência contra as regras de agora.`}
           />
-        </ul>
+        </MetricGrid>
       </div>
 
-      <div className={styles.pair}>
-        <div className={styles.block}>
-          <h3 className={styles.blockTitle}>Por desfecho</h3>
-          <div className={styles.tableScroll}>
-            <table className={styles.table}>
-              <caption>Cada busca guardada tem um desfecho só.</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Desfecho</th>
-                  <th scope="col">O que quer dizer</th>
-                  <th scope="col" className={styles.numeric}>
-                    Buscas
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {outcomes.map((outcome) => {
-                  const info = outcomeInfo(outcome);
-                  return (
-                    <tr key={outcome}>
-                      <th scope="row">
-                        <StatusChip tone={info.tone}>{info.label}</StatusChip>
-                      </th>
-                      <td>{info.meaning}</td>
-                      <td className={styles.numeric}>{summary.outcomes[outcome] ?? 0}</td>
+      <CollapsibleSection title="Desfechos, origens e dias" hint="Como as buscas terminaram">
+        <div className={styles.pair}>
+          <div className={styles.block}>
+            <h3 className={styles.blockTitle}>Por desfecho</h3>
+            <div className={styles.tableScroll}>
+              <table className={styles.table}>
+                <caption>Cada busca guardada tem um desfecho só.</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Desfecho</th>
+                    <th scope="col">O que quer dizer</th>
+                    <th scope="col" className={styles.numeric}>
+                      Buscas
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {outcomes.map((outcome) => {
+                    const info = outcomeInfo(outcome);
+                    return (
+                      <tr key={outcome}>
+                        <th scope="row">
+                          <StatusChip tone={info.tone}>{info.label}</StatusChip>
+                        </th>
+                        <td>{info.meaning}</td>
+                        <td className={styles.numeric}>{summary.outcomes[outcome] ?? 0}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className={styles.block}>
+            <h3 className={styles.blockTitle}>Por origem</h3>
+            <div className={styles.tableScroll}>
+              <table className={styles.table}>
+                <caption>Quem pediu a busca ao motor.</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Origem</th>
+                    <th scope="col" className={styles.numeric}>
+                      Buscas
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {summary.origins.map((item) => (
+                    <tr key={item.origin}>
+                      <th scope="row">{originLabel(item.origin)}</th>
+                      <td className={styles.numeric}>{item.executions}</td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
         <div className={styles.block}>
-          <h3 className={styles.blockTitle}>Por origem</h3>
-          <div className={styles.tableScroll}>
+          <h3 className={styles.blockTitle}>Por dia</h3>
+          <DailyCharts days={summary.days} />
+          <ScrollRegion className={styles.tableScroll} label="Buscas por dia">
             <table className={styles.table}>
-              <caption>Quem pediu a busca ao motor.</caption>
+              <caption>
+                O dia é o do seu fuso. Mediana e percentil 95 são só das buscas que consultaram um índice; sem amostra,
+                o tempo fica em branco.
+              </caption>
               <thead>
                 <tr>
-                  <th scope="col">Origem</th>
+                  <th scope="col">Dia</th>
                   <th scope="col" className={styles.numeric}>
                     Buscas
+                  </th>
+                  <th scope="col" className={styles.numeric}>
+                    Sem resultado
+                  </th>
+                  <th scope="col" className={styles.numeric}>
+                    Falhas
+                  </th>
+                  <th scope="col" className={styles.numeric}>
+                    Mediana
+                  </th>
+                  <th scope="col" className={styles.numeric}>
+                    Percentil 95
+                  </th>
+                  <th scope="col" className={styles.numeric}>
+                    Amostras
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {summary.origins.map((item) => (
-                  <tr key={item.origin}>
-                    <th scope="row">{originLabel(item.origin)}</th>
-                    <td className={styles.numeric}>{item.executions}</td>
+                {summary.days.map((day) => (
+                  <tr key={day.day}>
+                    <th scope="row" className={styles.nowrap}>
+                      {formatDay(day.day)}
+                    </th>
+                    <td className={styles.numeric}>{day.executions}</td>
+                    <td className={styles.numeric}>{day.noResult}</td>
+                    <td className={styles.numeric}>{day.failed}</td>
+                    <td className={styles.numeric}>
+                      {day.durationMs ? formatMs(day.durationMs.median) : 'Sem amostra'}
+                    </td>
+                    <td className={styles.numeric}>{day.durationMs ? formatMs(day.durationMs.p95) : 'Sem amostra'}</td>
+                    <td className={styles.numeric}>{day.durationMs?.samples ?? 0}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         </div>
-      </div>
-
-      <div className={styles.block}>
-        <h3 className={styles.blockTitle}>Por dia</h3>
-        <DailyCharts days={summary.days} />
-        <ScrollRegion className={styles.tableScroll} label="Buscas por dia">
-          <table className={styles.table}>
-            <caption>
-              O dia é o do seu fuso. Mediana e percentil 95 são só das buscas que consultaram um índice; sem amostra, o
-              tempo fica em branco.
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Dia</th>
-                <th scope="col" className={styles.numeric}>
-                  Buscas
-                </th>
-                <th scope="col" className={styles.numeric}>
-                  Sem resultado
-                </th>
-                <th scope="col" className={styles.numeric}>
-                  Falhas
-                </th>
-                <th scope="col" className={styles.numeric}>
-                  Mediana
-                </th>
-                <th scope="col" className={styles.numeric}>
-                  Percentil 95
-                </th>
-                <th scope="col" className={styles.numeric}>
-                  Amostras
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {summary.days.map((day) => (
-                <tr key={day.day}>
-                  <th scope="row" className={styles.nowrap}>
-                    {formatDay(day.day)}
-                  </th>
-                  <td className={styles.numeric}>{day.executions}</td>
-                  <td className={styles.numeric}>{day.noResult}</td>
-                  <td className={styles.numeric}>{day.failed}</td>
-                  <td className={styles.numeric}>{day.durationMs ? formatMs(day.durationMs.median) : 'Sem amostra'}</td>
-                  <td className={styles.numeric}>{day.durationMs ? formatMs(day.durationMs.p95) : 'Sem amostra'}</td>
-                  <td className={styles.numeric}>{day.durationMs?.samples ?? 0}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollRegion>
-      </div>
+      </CollapsibleSection>
     </>
-  );
-}
-
-function Metric({ label, value, hint }: { label: string; value: string; hint: string }) {
-  return (
-    <li>
-      <SurfaceCard className={pageStyles.metricCard}>
-        <p className={pageStyles.metricLabel}>{label}</p>
-        <p className={pageStyles.metricValue}>{value}</p>
-        <p className={pageStyles.metricHint}>{hint}</p>
-      </SurfaceCard>
-    </li>
   );
 }

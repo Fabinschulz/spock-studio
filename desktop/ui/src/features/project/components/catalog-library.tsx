@@ -7,7 +7,7 @@ import {
   PageSection,
   ResourceView,
   SearchField,
-  StatusChip,
+  StatusLabel,
   SurfaceCard
 } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
@@ -152,18 +152,18 @@ function Presence({ entry }: { entry: CatalogEntry }) {
   if (entry.presence === 'applied')
     return (
       <>
-        <StatusChip tone="success">Aplicado</StatusChip>
-        {state && entry.state !== 'intact' ? <StatusChip tone={state.tone}>{state.label}</StatusChip> : null}
+        <StatusLabel tone="success">Aplicado</StatusLabel>
+        {state && entry.state !== 'intact' ? <StatusLabel tone={state.tone}>{state.label}</StatusLabel> : null}
       </>
     );
   if (entry.presence === 'excluded')
     return (
       <>
-        <StatusChip tone="neutral">Dispensado na declaração</StatusChip>
-        {entry.state !== null ? <StatusChip tone="warning">Os arquivos saem na próxima aplicação</StatusChip> : null}
+        <StatusLabel tone="neutral">Dispensado na declaração</StatusLabel>
+        {entry.state !== null ? <StatusLabel tone="warning">Os arquivos saem na próxima aplicação</StatusLabel> : null}
       </>
     );
-  if (entry.presence === 'not_applied') return <StatusChip tone="neutral">Não aplicado neste projeto</StatusChip>;
+  if (entry.presence === 'not_applied') return <StatusLabel tone="neutral">Não aplicado neste projeto</StatusLabel>;
   return null;
 }
 
@@ -180,7 +180,7 @@ function EntryCard({ entry, onOpen }: { entry: CatalogEntry; onOpen: () => void 
         </div>
         <p className={styles.catalogBlurb}>{sheet.whatItDoes}</p>
         <div className={styles.catalogActions}>
-          <Button type="button" variant="outlined" size="small" onClick={onOpen}>
+          <Button type="button" variant="text" color="inherit" size="small" onClick={onOpen}>
             Ver detalhes
           </Button>
         </div>

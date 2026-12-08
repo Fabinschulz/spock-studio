@@ -239,7 +239,7 @@ describe('Infraestrutura', () => {
 
     expect(await screen.findByText('infra/providers.tf')).toBeInTheDocument();
     expect(screen.getByText(/OpenTofu 1\.13\.9 · automático/)).toBeInTheDocument();
-    expect(screen.getByText(/^Gerenciado pelo Spock ·/)).toBeInTheDocument();
+    expect(screen.getByText('Gerenciado pelo Spock')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Fixar Terraform 1.16.5 (externo)' }));
 

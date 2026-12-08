@@ -15,6 +15,7 @@ import {
 const entry = (id: string, overrides: Partial<HubEntry> = {}): HubEntry => ({
   id,
   kind: 'service',
+  provider: 'github',
   name: id,
   detail: '',
   health: 'ok',

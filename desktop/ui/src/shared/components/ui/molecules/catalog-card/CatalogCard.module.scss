@@ -1,22 +1,23 @@
 @use '@/shared/styles/abstracts' as *;
 
-.item {
+// Os dois formatos (selecionável e estático) dividem a linha: o corpo cresce e a ação fica à direita, ou desce quando falta
+// largura. A superfície é a neutra do tema; a cor da marca só aparece no item selecionado.
+.row {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  list-style: none;
-  margin: 0;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
   min-width: 0;
   height: 100%;
-  padding: var(--space-4);
-  background: linear-gradient(
-    105deg,
-    color-mix(in srgb, var(--color-primary) 7%, var(--color-surface)) 0,
-    var(--color-surface) 3.5rem
-  );
-  border: var(--border-width) solid color-mix(in srgb, var(--color-primary) 16%, var(--color-border));
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
-  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.item {
+  margin: 0;
+  list-style: none;
   transition:
     background-color var(--duration-fast) var(--ease),
     border-color var(--duration-fast) var(--ease);
@@ -29,20 +30,22 @@
 .selected {
   background: var(--color-card-selected);
   @include selected-border;
-  box-shadow: inset 3px 0 0 var(--color-primary);
 
   @include hover {
     background: var(--color-card-selected);
   }
 }
 
-.select {
+.body {
   display: flex;
-  flex: 1;
+  flex: 1 1 15rem;
   flex-direction: column;
-  gap: var(--space-3);
-  width: 100%;
+  gap: var(--space-2);
   min-width: 0;
+}
+
+.select {
+  width: 100%;
   padding: 0;
   text-align: left;
   font: inherit;
@@ -57,44 +60,26 @@
   }
 }
 
-.static {
-  height: 100%;
-}
-
+// Com pouca largura o estado desce para baixo do texto em vez de espremer a descrição.
 .head {
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
   min-width: 0;
 }
 
 .icon {
   display: inline-flex;
   flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  color: var(--color-text);
-  background: var(--color-surface-raised);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-sm);
 }
 
 .titles {
   display: flex;
-  flex: 1;
+  flex: 1 1 9rem;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
   min-width: 0;
-}
-
-.titleRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
 }
 
 .title {
@@ -102,6 +87,7 @@
   overflow-wrap: anywhere;
 }
 
+// Uma linha basta: o que mais houver está no detalhe do item.
 .description {
   margin: 0;
   color: var(--color-text-muted);
@@ -109,15 +95,20 @@
   line-height: var(--line-height-normal);
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   overflow: hidden;
+}
+
+.badge {
+  flex: none;
 }
 
 .footer {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
-  margin-top: auto;
+  margin-left: auto;
 }

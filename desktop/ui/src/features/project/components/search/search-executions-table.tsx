@@ -18,7 +18,6 @@ interface SearchExecutionsTableProps {
 export function SearchExecutionsTable({ executions, stored, selectedId, onInspect }: SearchExecutionsTableProps) {
   return (
     <div className={styles.block}>
-      <h3 className={styles.blockTitle}>Buscas guardadas</h3>
       <ScrollRegion className={styles.tableScroll} label="Buscas guardadas">
         <table className={styles.table}>
           <caption>

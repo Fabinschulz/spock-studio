@@ -5,6 +5,8 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
+  MetricGrid,
+  MetricItem,
   Page,
   PageSection,
   StatusChip,
@@ -105,54 +107,36 @@ function ProjectOverview({ client, project }: { client: EngineClient; project: S
 function OverviewMetrics({ discovery, runs }: { discovery: Discovery; runs: number }) {
   const managed = countManaged(discovery);
   const total = INVENTORY_ROWS.reduce((sum, [, key]) => sum + discovery.inventory[key].length, 0);
+  const { git, stacks } = discovery;
 
   return (
-    <ul className={styles.metrics} aria-label="Resumo rápido">
-      <li>
-        <SurfaceCard className={styles.metricCard}>
-          <p className={styles.metricLabel}>Capacidades</p>
-          <p className={styles.metricValue}>{total}</p>
-          <p className={styles.metricHint}>{managed} gerenciadas pelo Spock</p>
-        </SurfaceCard>
-      </li>
-      <li>
-        <SurfaceCard className={styles.metricCard}>
-          <p className={styles.metricLabel}>Execuções</p>
-          <p className={styles.metricValue}>{runs}</p>
-          <p className={styles.metricHint}>{runs === 0 ? 'Nenhuma ainda' : 'Na lista abaixo'}</p>
-        </SurfaceCard>
-      </li>
-      <li>
-        <SurfaceCard className={styles.metricCard}>
-          <p className={styles.metricLabel}>Git</p>
-          <p className={styles.metricValue}>{discovery.git.isRepository ? 'Repositório' : 'Sem git'}</p>
-          <p className={styles.metricHint}>
-            {discovery.git.isRepository
-              ? discovery.git.hasUncommittedChanges
-                ? 'Há mudanças locais'
-                : 'Working tree limpa'
-              : 'Pasta sem repositório'}
-          </p>
-        </SurfaceCard>
-      </li>
-      <li>
-        <SurfaceCard className={styles.metricCard}>
-          <p className={styles.metricLabel}>Stacks</p>
-          <p className={styles.metricValue}>{discovery.stacks.length}</p>
-          <p className={styles.metricHint}>
-            {discovery.stacks.length === 0
-              ? 'Nenhuma detectada'
-              : discovery.stacks.map((stack) => stack.name).join(', ')}
-          </p>
-        </SurfaceCard>
-      </li>
-    </ul>
+    <MetricGrid aria-label="Resumo rápido">
+      <MetricItem label="Capacidades" value={total} hint={`${managed} gerenciadas pelo Spock`} />
+      <MetricItem label="Execuções" value={runs} hint={runs === 0 ? 'Nenhuma ainda' : 'Na lista abaixo'} />
+      <MetricItem
+        label="Git"
+        value={git.isRepository ? 'Repositório' : 'Sem git'}
+        hint={
+          git.isRepository
+            ? git.hasUncommittedChanges
+              ? 'Há mudanças locais'
+              : 'Sem mudanças locais'
+            : 'Pasta sem repositório'
+        }
+        tone={git.isRepository && git.hasUncommittedChanges ? 'warning' : 'neutral'}
+      />
+      <MetricItem
+        label="Tecnologias"
+        value={stacks.length}
+        hint={stacks.length === 0 ? 'Nenhuma detectada' : stacks.map((stack) => stack.name).join(', ')}
+      />
+    </MetricGrid>
   );
 }
 
 function MoreSection() {
   return (
-    <PageSection title="Mais sobre o projeto">
+    <Disclosure summary="Mais sobre o projeto">
       <ul className={styles.moreLinks} aria-label="Mais sobre o projeto">
         {MORE_LINKS.map((link) => (
           <li key={link.to}>
@@ -162,7 +146,7 @@ function MoreSection() {
           </li>
         ))}
       </ul>
-    </PageSection>
+    </Disclosure>
   );
 }
 

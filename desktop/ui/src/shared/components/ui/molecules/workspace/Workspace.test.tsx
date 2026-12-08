@@ -32,6 +32,35 @@ function renderWorkspace() {
   );
 }
 
+describe('Workspace · trilha', () => {
+  it('não repete como crumb o nome que já é o título', () => {
+    render(
+      <AppProviders>
+        <MemoryRouter>
+          <PageTrailProvider
+            value={[
+              { label: 'Projeto', to: '/projeto' },
+              { label: 'Regras e assistentes', to: '/projeto/harness' },
+              { label: 'Estado e revisões' }
+            ]}
+          >
+            <Workspace title="Regras e assistentes" sidebar={<p>Áreas</p>} panelKey="trilha">
+              <p>Área central</p>
+            </Workspace>
+          </PageTrailProvider>
+        </MemoryRouter>
+      </AppProviders>
+    );
+
+    const trail = screen.getByRole('navigation', { name: 'Trilha de navegação' });
+    expect(
+      within(trail)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent)
+    ).toEqual(['Projeto']);
+  });
+});
+
 describe('Workspace', () => {
   it('mostra o título, a trilha dos níveis acima, as ações, a lista e a área central', () => {
     renderWorkspace();

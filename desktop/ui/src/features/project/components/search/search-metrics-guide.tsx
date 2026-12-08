@@ -1,4 +1,4 @@
-import { StatusChip } from '@/shared/components';
+import { CollapsibleSection, StatusChip } from '@/shared/components';
 import { Disclosure } from '@mariliz/ui-kit';
 import { Fragment, useId } from 'react';
 
@@ -13,8 +13,7 @@ export function SearchMetricsGuide() {
   const glossaryId = useId();
 
   return (
-    <div className={styles.block}>
-      <h3 className={styles.blockTitle}>Entenda as métricas</h3>
+    <CollapsibleSection title="Entenda as métricas" hint="O que cada número quer dizer">
       <p className={styles.note}>
         O que cada número desta área quer dizer e como o Spock o usa. As métricas de qualidade (Recall, Precision, MRR,
         NDCG e Hit Rate) pedem um gabarito de relevância: elas só aparecem no bloco Qualidade da busca, quando o projeto
@@ -45,7 +44,7 @@ export function SearchMetricsGuide() {
           </div>
         ))}
       </dl>
-    </div>
+    </CollapsibleSection>
   );
 }
 

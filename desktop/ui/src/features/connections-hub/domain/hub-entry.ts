@@ -30,6 +30,8 @@ export interface HubEntry {
   /** Único entre os três tipos: o id do motor sozinho poderia se repetir entre eles. */
   id: string;
   kind: HubKind;
+  /** O id do provedor no motor ('github', 'azure', 'openai'): é com ele que a tela escolhe a marca. */
+  provider: string;
   name: string;
   detail: string;
   health: HubHealth;
@@ -97,6 +99,7 @@ function serviceEntry(connection: Connection, connectors: Connector[], now: Date
   return {
     id: `service:${connection.id}`,
     kind: 'service',
+    provider: connection.provider,
     name: connection.name,
     detail: `${connector?.name ?? connection.provider} · ${connection.account}`,
     health: live?.health ?? 'attention',
@@ -119,6 +122,7 @@ function cloudEntry(connection: CloudConnection, providers: CloudProvider[], now
   return {
     id: `cloud:${connection.id}`,
     kind: 'cloud',
+    provider: connection.provider,
     name: connection.name,
     detail: account ? `${provider?.name ?? connection.provider} · ${account}` : (provider?.name ?? connection.provider),
     health: live?.health ?? 'attention',
@@ -137,6 +141,7 @@ function modelEntry(provider: ProviderConnection, now: Date): HubEntry {
   const base = {
     id: `model:${provider.id}`,
     kind: 'model' as const,
+    provider: provider.id,
     name: provider.name,
     detail: provider.isDefault
       ? `Provedor padrão · ${provider.model}`
@@ -183,6 +188,7 @@ function availableServices(sources: NonNullable<HubSources['services']>): HubEnt
     .map((connector) => ({
       id: `service-available:${connector.provider}`,
       kind: 'service' as const,
+      provider: connector.provider,
       name: connector.name,
       detail: connector.impact === 'write' ? 'Lê e altera dados' : 'Só leitura',
       health: 'available' as const,
@@ -203,6 +209,7 @@ function availableClouds(sources: NonNullable<HubSources['cloud']>): HubEntry[] 
     .map((provider) => ({
       id: `cloud-available:${provider.provider}`,
       kind: 'cloud' as const,
+      provider: provider.provider,
       name: provider.name,
       detail: 'Consulta somente leitura, com a credencial deste computador',
       health: 'available' as const,
