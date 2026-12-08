@@ -1,7 +1,7 @@
 # Conformidade do trabalho dos agentes com o Harness
 
-> **Estado: desenho decidido pelo dono em 2026-12-07, nada implementado.** Escrito em 2026-12-06. Nenhum código, contrato,
-> dataset ou teste mudou. O dono respondeu as perguntas da seção 6 (as respostas estão lá): o caminho 1 é o primeiro passo e
+> **Estado: desenho decidido pelo dono em 2026-12-07; caminho 1, fatia 1 de 5 (extração da rubrica) implementada, o resto não**
+> (seção 6.3). Escrito em 2026-12-06. O dono respondeu as perguntas da seção 6 (as respostas estão lá): o caminho 1 é o primeiro passo e
 > o caminho 2 só ganha uma verificação dos hooks (seção 4). O lugar no plano é a "medição de conformidade" da Q4
 > ([ROADMAP](../ROADMAP.md), seção 8) e, para os caminhos 2 e 3, as etapas 4 e 5 do Universal Boot (seção 7).
 
@@ -153,6 +153,37 @@ Quando voltar a este assunto, a ordem é: extração da rubrica dos arquivos do 
 `QR-*` (determinística, testável com dublê); a pergunta de conformidade no contrato da revisão por modelo, com o mesmo descarte
 de achado que não cita o diff; a linha no relatório; o dataset e o gate da seção 5; e o texto em `transparencia-de-dados.md`.
 Falta só a rodada com chave real para medir a qualidade do julgamento (H0-7).
+
+### 6.3 Estado da implementação do caminho 1
+
+| Fatia | Estado |
+| --- | --- |
+| 1. Extração da rubrica | **Feita.** `Quality/Conformance/HarnessRubricExtractor.cs`, testes em `HarnessRubricTests.cs` |
+| 2. Pergunta de conformidade no contrato da revisão por modelo | Falta |
+| 3. Linha de conformidade no relatório, com o aviso do que mede | Falta |
+| 4. Dataset com gabarito (mínimo de 30) e gate contra regressão | Falta |
+| 5. `transparencia-de-dados.md` | Falta; entra no mesmo PR da fatia 2, que é a que passa a enviar o texto das regras |
+
+**O que a fatia 1 decidiu (a fatia 2 herda):**
+
+- **Entra na rubrica** o texto de cada arquivo `file` de componente do tipo regra ou skill que o lock gerencia e cujo estado é
+  `intact`, lido do disco. Vale também para as regras aprovadas pela proposta do Harness Engineer (`mariliz.rule.custom.*`), que
+  entram pelo lock. Arquivo `modified`, `kept` (a pessoa manteve a versão dela), `missing` ou fora do escopo fica de fora e volta
+  em `Omissions` com o motivo, para o relatório dizer o que não foi usado.
+- **Fica de fora por não aparecer num diff** ou por dizer que não é convenção do projeto: comandos do repositório, os blocos do
+  Spock no `CLAUDE.md`/`AGENTS.md`/regra do Cursor, as skills do contrato de evidência e os padrões da Organização (o próprio
+  texto diz para seguir o que o repositório já faz). Agentes, hooks e configuração não são regra nem skill.
+- **As regras `QR-*`** entram quando o projeto as lista em `rules:` (mesmo sem ajuste, porque listar é dizer que ela importa), com a
+  gravidade e o modo que valem para o projeto. Só as que o motor decide por padrão no diff: as decididas por modelo, análise,
+  execução ou fonte externa já têm o próprio juiz, e perguntar de novo ao modelo repetiria ou contradiria o veredito. O modo
+  informa o que a pessoa declarou; um achado de conformidade nunca bloqueia.
+- **Tetos:** 6.000 caracteres por entrada (corta numa quebra de linha e marca `Truncated`) e 24.000 no total; as regras `QR-*`
+  entram primeiro no orçamento, e o que não cabe vira omissão `too-large`. Ordem fixa (componente, depois `QR-*`), para o mesmo
+  projeto dar sempre a mesma rubrica.
+- **O cabeçalho `paths:`** das regras geradas sai do texto e vira `AppliesTo`. Nada filtra por ele ainda: escolher as regras que
+  valem para os arquivos do diff é da fatia 2, e não existe hoje um comparador de glob no motor.
+- **Sem redação aqui:** a extração devolve o texto como está no disco. A redação de linhas com cara de segredo, como o
+  `ModelReviewer` já faz com o diff, é aplicada na fatia 2, no ponto em que o texto passa a sair do computador.
 
 ## 7. O que não fazer
 
