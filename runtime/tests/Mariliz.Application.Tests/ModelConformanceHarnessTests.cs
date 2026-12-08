@@ -52,7 +52,7 @@ public sealed class ModelConformanceHarnessTests
                 : """{"findings":[]}"""
         };
 
-        var review = await Service(project, engine, chat).ReviewWorkingTreeAsync(projectId, new ReviewOptions(UseModel: true), CancellationToken.None);
+        var review = await Service(project, engine, chat).ReviewWorkingTreeAsync(projectId, new ReviewOptions(UseModel: true, CheckConformance: true), CancellationToken.None);
 
         var sent = chat.Seen.Single(IsConformance).Messages.Single(message => message.Role == "user").Content;
         Assert.Contains("### mariliz.rule.stack-dotnet (regra do Harness)", sent, StringComparison.Ordinal);
@@ -79,7 +79,7 @@ public sealed class ModelConformanceHarnessTests
         project.Write(Violation, "class Servico { }\n");
         var chat = new ScriptedIntentChat { Reply = _ => """{"findings":[]}""" };
 
-        var review = await Service(project, engine, chat).ReviewWorkingTreeAsync(projectId, new ReviewOptions(UseModel: true), CancellationToken.None);
+        var review = await Service(project, engine, chat).ReviewWorkingTreeAsync(projectId, new ReviewOptions(UseModel: true, CheckConformance: true), CancellationToken.None);
 
         var sent = chat.Seen.Single(IsConformance).Messages.Single(message => message.Role == "user").Content;
         var rubric = sent[..sent.IndexOf("</rubrica>", StringComparison.Ordinal)];
@@ -98,7 +98,7 @@ public sealed class ModelConformanceHarnessTests
         project.Write("backend/README.md", "# api\n");
         var chat = new ScriptedIntentChat { Reply = _ => """{"findings":[]}""" };
 
-        var review = await Service(project, engine, chat).ReviewWorkingTreeAsync(projectId, new ReviewOptions(UseModel: true), CancellationToken.None);
+        var review = await Service(project, engine, chat).ReviewWorkingTreeAsync(projectId, new ReviewOptions(UseModel: true, CheckConformance: true), CancellationToken.None);
 
         var report = review.Conformance!;
         Assert.DoesNotContain(Catalog.RuleStackDotnet, report.RulesSent);

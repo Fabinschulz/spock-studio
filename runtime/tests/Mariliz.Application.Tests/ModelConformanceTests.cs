@@ -66,7 +66,7 @@ public sealed class ModelConformanceTests : IDisposable
         Declare();
         ReplyConformance(Finding());
 
-        var review = await Service().ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true), CancellationToken.None);
+        var review = await Service().ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true, CheckConformance: true), CancellationToken.None);
 
         var finding = Assert.Single(review.Findings, item => item.RuleId == ReviewRules.Conformance);
         Assert.Equal((FindingConfidences.Hypothesis, 2, "model", "conformance"), (finding.Confidence, finding.StartLine, finding.Source, finding.Detector));
@@ -104,7 +104,7 @@ public sealed class ModelConformanceTests : IDisposable
             Finding(excerpt: "return outra coisa que não está na linha"),
             Finding());
 
-        var review = await Service().ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true), CancellationToken.None);
+        var review = await Service().ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true, CheckConformance: true), CancellationToken.None);
 
         var run = ConformanceRun(review);
         Assert.Equal((1, 8), (run.Accepted, run.Discarded));
@@ -119,7 +119,7 @@ public sealed class ModelConformanceTests : IDisposable
         Declare();
         ReplyConformance(Finding(quote: "UMA falha  é `tratada`,\\nregistrada ou repassada"));
 
-        var review = await Service().ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true), CancellationToken.None);
+        var review = await Service().ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true, CheckConformance: true), CancellationToken.None);
 
         Assert.Equal(1, ConformanceRun(review).Accepted);
     }
@@ -131,7 +131,7 @@ public sealed class ModelConformanceTests : IDisposable
         Declare("rules:\n  - id: QR-REL-001\n  - id: QR-REL-002\n");
         ReplyConformance(Finding(), Finding(rule: "QR-REL-002", quote: "devolvem Task"));
 
-        var review = await Service().ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true), CancellationToken.None);
+        var review = await Service().ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true, CheckConformance: true), CancellationToken.None);
 
         var run = ConformanceRun(review);
         Assert.Equal((1, 1), (run.Accepted, run.Discarded));
@@ -146,7 +146,7 @@ public sealed class ModelConformanceTests : IDisposable
         Declare();
         _chat.Reply = request => IsConformance(request) ? reply : "{\"findings\":[]}";
 
-        var review = await Service().ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true), CancellationToken.None);
+        var review = await Service().ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true, CheckConformance: true), CancellationToken.None);
 
         var run = ConformanceRun(review);
         Assert.Equal((ModelRunStates.Failed, "MODEL_OUTPUT_INVALID"), (run.State, run.FailureCode));
@@ -163,7 +163,7 @@ public sealed class ModelConformanceTests : IDisposable
         Declare();
         _chat.Reply = request => IsConformance(request) ? throw new EngineException("MODEL_OVERLOADED", "detalhe interno do provedor") : "{\"findings\":[]}";
 
-        var review = await Service().ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true), CancellationToken.None);
+        var review = await Service().ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true, CheckConformance: true), CancellationToken.None);
 
         var run = ConformanceRun(review);
         Assert.Equal((ModelRunStates.Failed, "MODEL_OVERLOADED"), (run.State, run.FailureCode));
@@ -178,7 +178,7 @@ public sealed class ModelConformanceTests : IDisposable
         Declare();
         _chat.Hang = true;
 
-        var review = await Service(timeout: TimeSpan.FromMilliseconds(300)).ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true), CancellationToken.None);
+        var review = await Service(timeout: TimeSpan.FromMilliseconds(300)).ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true, CheckConformance: true), CancellationToken.None);
 
         Assert.Equal((ModelRunStates.Failed, "MODEL_TIMEOUT"), (ConformanceRun(review).State, ConformanceRun(review).FailureCode));
         Assert.Empty(review.Findings.Where(item => item.RuleId == ReviewRules.Conformance));
@@ -191,7 +191,7 @@ public sealed class ModelConformanceTests : IDisposable
         Declare("rules:\n  - id: QR-REL-001\n  - id: QR-CNF-001\n    mode: blocking\n    severity: critical\n");
         ReplyConformance(Finding());
 
-        var review = await Service().ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true), CancellationToken.None);
+        var review = await Service().ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true, CheckConformance: true), CancellationToken.None);
 
         var finding = Assert.Single(review.Findings, item => item.RuleId == ReviewRules.Conformance);
         Assert.Equal(FindingConfidences.Hypothesis, finding.Confidence);
@@ -208,7 +208,7 @@ public sealed class ModelConformanceTests : IDisposable
         Declare("rules:\n  - id: QR-REL-001\n  - id: QR-CNF-001\n    mode: informative\n    severity: low\n");
         ReplyConformance(Finding());
 
-        var review = await Service().ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true), CancellationToken.None);
+        var review = await Service().ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true, CheckConformance: true), CancellationToken.None);
 
         var finding = Assert.Single(review.Findings, item => item.RuleId == ReviewRules.Conformance);
         Assert.Equal((QualitySeverities.Low, RuleModes.Informative), (finding.Severity, RuleCatalog.ModeOf(finding)));
@@ -220,7 +220,7 @@ public sealed class ModelConformanceTests : IDisposable
         WriteChange();
         ReplyConformance(Finding());
 
-        var review = await Service().ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true), CancellationToken.None);
+        var review = await Service().ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true, CheckConformance: true), CancellationToken.None);
 
         var report = review.Conformance!;
         Assert.Equal((ModelRunStates.Skipped, ConformanceFailureCodes.RubricEmpty), (report.Run.State, report.Run.FailureCode));
@@ -260,7 +260,40 @@ public sealed class ModelConformanceTests : IDisposable
     }
 
     [Fact]
-    public async Task Sem_provedor_configurado_nao_ha_conformidade_e_nada_e_chamado()
+    public async Task Revisao_por_modelo_sozinha_nao_manda_a_rubrica_porque_a_conformidade_e_opcao_propria()
+    {
+        WriteChange();
+        Declare();
+        ReplyConformance(Finding());
+
+        var review = await Service().ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true), CancellationToken.None);
+
+        Assert.DoesNotContain(_chat.Seen, IsConformance);
+        Assert.Null(review.Conformance);
+        Assert.Equal("review", Assert.Single(review.ModelRuns!).Purpose);
+        Assert.DoesNotContain(review.Findings, item => item.RuleId == ReviewRules.Conformance);
+        Assert.DoesNotContain(review.Limitations, text => text.Contains("foi enviado ao provedor", StringComparison.Ordinal));
+        Assert.Equal(ConformanceStates.NotChecked, ConformanceLine.Of(review).State);
+    }
+
+    [Fact]
+    public async Task A_conformidade_pedida_sozinha_roda_sem_a_revisao_por_modelo()
+    {
+        WriteChange();
+        Declare();
+        ReplyConformance(Finding());
+
+        var review = await Service().ReviewWorkingTreeAsync(_projectId, new ReviewOptions(CheckConformance: true), CancellationToken.None);
+
+        Assert.Equal("conformance", Assert.Single(review.ModelRuns!).Purpose);
+        Assert.Single(_chat.Seen);
+        Assert.Single(review.Findings, item => item.RuleId == ReviewRules.Conformance);
+        Assert.Equal(ConformanceStates.Ran, ConformanceLine.Of(review).State);
+        Assert.Contains(review.Limitations, text => text.Contains("independência entre quem escreveu e quem revisou", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Conformidade_pedida_sem_provedor_configurado_diz_que_nao_rodou_e_nada_e_chamado()
     {
         WriteChange();
         Declare();
@@ -268,10 +301,17 @@ public sealed class ModelConformanceTests : IDisposable
         var service = new CodeReviewService(_engine.Workspace, new GitChangeReader(new SystemProcessRunner(), files), new FileReviewStore(_project.DataDir),
             new FakeClock(), files, new MemoryAudit(), modelReviewer: new ModelReviewer(new ModelGateway(new FakeModelSettings(false), new UnusedModelTransport(), chat: _chat)));
 
-        var review = await service.ReviewWorkingTreeAsync(_projectId, new ReviewOptions(UseModel: true), CancellationToken.None);
+        var review = await service.ReviewWorkingTreeAsync(_projectId, new ReviewOptions(CheckConformance: true), CancellationToken.None);
 
         Assert.Empty(_chat.Seen);
-        Assert.Null(review.Conformance);
+        var report = review.Conformance!;
+        Assert.Equal((ModelRunStates.Skipped, ConformanceFailureCodes.ModelNotConfigured), (report.Run.State, report.Run.FailureCode));
+        Assert.Null(review.ModelRuns);
+        var line = ConformanceLine.Of(review);
+        Assert.Equal(ConformanceStates.NotRun, line.State);
+        Assert.Contains("nenhum provedor de IA está configurado", string.Join(' ', line.Details));
+        // Pedida e não feita: a revisão não passa limpa.
+        Assert.Equal(ReviewVerdicts.ApprovedWithWarnings, review.Verdict);
     }
 
     [Fact]

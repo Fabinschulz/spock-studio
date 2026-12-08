@@ -20,11 +20,13 @@ public static class ConformanceFailureCodes
     public const string RubricEmpty = "RUBRIC_EMPTY";
     /// <summary>Há rubrica, mas nenhuma regra vale para os arquivos desta alteração (os globs <c>paths:</c> não casam).</summary>
     public const string RubricNotApplicable = "RUBRIC_NOT_APPLICABLE";
+    /// <summary>A pessoa pediu a conferência e não há provedor de IA configurado: a pergunta nem foi feita.</summary>
+    public const string ModelNotConfigured = "MODEL_NOT_CONFIGURED";
 }
 
 /// <summary>
-/// O resultado da conformidade no relatório da revisão (<see cref="ReviewRecord.Conformance"/>), só na revisão por modelo; nulo na
-/// revisão simples e nas revisões antigas. O que mede: aderência da alteração às regras e skills que o Harness gravou e às regras
+/// O resultado da conformidade no relatório da revisão (<see cref="ReviewRecord.Conformance"/>), só quando a pessoa a pede
+/// (<see cref="ReviewOptions.CheckConformance"/>); nulo na revisão simples e nas revisões antigas. O que mede: aderência da alteração às regras e skills que o Harness gravou e às regras
 /// <c>QR-*</c> que o projeto declarou. Não mede a qualidade das regras nem se o agente entendeu o pedido.
 /// </summary>
 /// <param name="Run">

@@ -426,7 +426,7 @@ public sealed class HarnessConformanceGateTests(ITestOutputHelper output)
         var chat = new ScriptedIntentChat { Reply = reply };
         var service = new CodeReviewService(engine.Workspace, new GitChangeReader(new SystemProcessRunner(), files), new FileReviewStore(project.DataDir), new FakeClock(), files, new MemoryAudit(), modelReviewer: Reviewer(chat));
         var simple = await service.ReviewWorkingTreeAsync(projectId, ReviewOptions.Default, CancellationToken.None);
-        var model = await service.ReviewWorkingTreeAsync(projectId, new ReviewOptions(UseModel: true), CancellationToken.None);
+        var model = await service.ReviewWorkingTreeAsync(projectId, new ReviewOptions(UseModel: true, CheckConformance: true), CancellationToken.None);
         return (simple, model);
     }
 

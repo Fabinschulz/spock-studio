@@ -35,7 +35,7 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
             ["severity"] = McpSchema.Text("critical, high, medium, low ou informational."),
             ["line"] = McpSchema.NullableCount("Linha nova, quando a evidência é uma linha.")
         }), "Achados que bloqueiam ou pedem conferência, no máximo doze. Os só informativos ficam de fora."),
-        ["conformance"] = McpSchema.Object("A conformidade da alteração com as regras e skills do Harness: só a revisão por modelo a confere, e esta ferramenta nunca usa modelo.", new JsonObject
+        ["conformance"] = McpSchema.Object("A conformidade da alteração com as regras e skills do Harness: só a conferência de conformidade, que a pessoa pede à parte na tela, a confere, e esta ferramenta nunca usa modelo.", new JsonObject
         {
             ["state"] = McpSchema.Enum("Se a conformidade foi conferida.", ConformanceStates.NotChecked, ConformanceStates.Ran, ConformanceStates.NotRun),
             ["summary"] = McpSchema.Text("O estado em português, sem o trecho de nenhuma regra. Não verificada ou não rodada nunca é aprovação."),

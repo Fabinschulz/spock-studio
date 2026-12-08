@@ -8,11 +8,12 @@ namespace Mariliz.Application.Quality;
 
 public sealed partial class CodeReviewService
 {
-    // A conformidade só roda com a revisão por modelo: é ela que a pessoa escolheu para o texto do projeto ir ao provedor. Sem provedor
-    // configurado a revisão por modelo já diz isso, e não há o que acrescentar aqui.
-    private async Task<ConformanceReport?> CheckConformanceAsync(string projectId, string root, ChangeSet changes, List<FindingDraft> drafts, List<string> limitations, CancellationToken ct)
+    // Só roda quando a pessoa a pede (ReviewOptions.CheckConformance): é ela que manda o texto das regras do projeto ao provedor, uma chamada
+    // a mais, e a escolha não depende da revisão por modelo. Pedida sem provedor configurado, o relatório diz que não rodou.
+    private async Task<ConformanceReport> CheckConformanceAsync(string projectId, string root, ChangeSet changes, List<FindingDraft> drafts, List<string> limitations, CancellationToken ct)
     {
-        if (modelReviewer is not { Available: true }) return null;
+        if (modelReviewer is not { Available: true })
+            return new ConformanceReport(new ModelRun("conformance", ModelRunStates.Skipped, null, null, null, 0, 0, 0, 0, ConformanceFailureCodes.ModelNotConfigured), [], [], 0, []);
 
         var rubric = BuildRubric(projectId, root, limitations);
         var selection = RubricSelector.For(rubric, changes);

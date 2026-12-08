@@ -326,7 +326,7 @@
     "state": "not_checked",
     "headline": "Conformidade com o Harness: não verificada.",
     "details": [
-      "A revisão não usou modelo de IA, e só a revisão por modelo confere se a alteração seguiu as regras e skills do Harness."
+      "A conferência de conformidade não foi pedida nesta revisão: é uma opção própria, que envia o texto das regras ao provedor de IA, e só ela confere se a alteração seguiu as regras e skills do Harness."
     ],
     "notice": "A conformidade mede a aderência da alteração às regras e skills do Harness gravadas neste projeto (as que a pessoa não editou) e às regras QR-* que o projeto declarou em rules:. Não mede a qualidade das regras (se uma regra ruim for seguida, não há achado), não verifica se o agente entendeu o pedido, é hipótese de um modelo conferida contra o diff e nunca bloqueia o veredito."
   }
