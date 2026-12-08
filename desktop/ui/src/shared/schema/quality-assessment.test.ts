@@ -1,19 +1,23 @@
 import assessmentFixture from '@contracts/fixtures/golden/quality-assessment.json';
 import executionFixture from '@contracts/fixtures/golden/quality-assessment-execution.json';
+import historyFixture from '@contracts/fixtures/golden/quality-assessment-history.json';
 import listFixture from '@contracts/fixtures/golden/quality-assessment-list.json';
 import mapFixture from '@contracts/fixtures/golden/quality-assessment-map.json';
 import proposalRejectedFixture from '@contracts/fixtures/golden/quality-assessment-plan-proposal-rejected.json';
 import proposalFixture from '@contracts/fixtures/golden/quality-assessment-plan-proposal.json';
 import planRejectedFixture from '@contracts/fixtures/golden/quality-assessment-plan-rejected.json';
 import planFixture from '@contracts/fixtures/golden/quality-assessment-plan.json';
+import reportFixture from '@contracts/fixtures/golden/quality-assessment-report.json';
 import { describe, expect, it } from 'vitest';
 
 import {
   assessmentListSchema,
   assessmentViewSchema,
   executionResultSchema,
+  historyResultSchema,
   planProposalResultSchema,
   planSubmissionSchema,
+  reportResultSchema,
   surfaceMapResultSchema
 } from './quality-assessment';
 
@@ -67,6 +71,19 @@ describe('contrato do motor · avaliação do sistema (fixtures golden)', () => 
     expect(execution?.totals.passed).toBe(1);
     expect(execution?.scenarios[0]?.steps.every((step) => step.code === null)).toBe(true);
     expect(execution?.scenarios[0]?.evidence[0]?.sha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('o relatório vem em Markdown, sem a senha, com a execução e o plano a que se refere', () => {
+    const { report } = reportResultSchema.parse(reportFixture);
+    expect(report?.markdown.startsWith('# Relatório da avaliação do sistema')).toBe(true);
+    expect(report?.planHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(reportResultSchema.parse({ report: null }).report).toBeNull();
+  });
+
+  it('o histórico traz as contagens e o resultado da última execução de cada avaliação', () => {
+    const { history } = historyResultSchema.parse(historyFixture);
+    expect(history.counts).toMatchObject({ assessments: 1, executed: 1, scenarios: { passed: 1, failed: 0 } });
+    expect(history.items[0]).toMatchObject({ executionState: 'finished', hasReport: true });
   });
 
   it('recusa um formato inesperado em vez de aceitar em silêncio', () => {

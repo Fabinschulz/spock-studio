@@ -1055,6 +1055,171 @@ public sealed class AssessmentExecutionTests : IDisposable
         Assert.Equal([ScenarioStates.Passed, ScenarioStates.Inconclusive], execution.Scenarios.Select(scenario => scenario.State).Take(2));
         Assert.Equal(StageStates.Failed, _service.Detail(_projectId, id).Assessment.Stages.Single(stage => stage.Name == StageNames.Execution).State);
         Assert.Equal(0, AssessmentRecovery.MarkInterrupted(_runs, _store, _store, _clock));
+        // O relatório sai também da execução que a queda interrompeu.
+        var report = _store.FindReport(_projectId, id)!;
+        Assert.Contains("O Spock foi encerrado no meio da execução: 1 de 2 cenário(s) passaram antes disso.", report, StringComparison.Ordinal);
+        Assert.Equal(StageStates.Done, _service.Detail(_projectId, id).Assessment.Stages.Single(stage => stage.Name == StageNames.Report).State);
+    }
+
+    // ---- o relatório e o histórico ----
+
+    [Fact]
+    public async Task Ao_terminar_a_execucao_grava_o_relatorio_sem_a_senha_e_marca_a_etapa()
+    {
+        var id = await NewAssessment();
+        Credentials(id);
+        var plan = SetPlan(id, LoginPlan);
+        // A página repete a senha: o que o relatório mostra vem do que já passou pelo redator, e a senha não está nele.
+        _driver.OnStep = (page, _, _) =>
+        {
+            page.Snapshot = () => $"- text: valor {Password}";
+            return Task.FromResult(new BrowserStepResult(StepStates.Done));
+        };
+
+        var execution = await Run(id, plan);
+        var report = _execution.GetReport(_projectId, id)!;
+
+        Assert.Equal((execution.RunId, plan.Hash, ExecutionStates.Finished), (report.RunId, report.PlanHash, report.State));
+        Assert.Contains("# Relatório da avaliação do sistema", report.Markdown, StringComparison.Ordinal);
+        Assert.Contains("Todos os 2 cenários passaram.", report.Markdown, StringComparison.Ordinal);
+        Assert.Contains("### 1. Entrar com as credenciais de teste: passou", report.Markdown, StringComparison.Ordinal);
+        Assert.Contains("preencher label \"Senha\" com a senha de teste", report.Markdown, StringComparison.Ordinal);
+        Assert.Contains("`POST /login`", report.Markdown, StringComparison.Ordinal);
+        Assert.Contains(Scenario(execution, "login").Evidence[0].Sha256[..12], report.Markdown, StringComparison.Ordinal);
+        Assert.Contains("Não há isolamento de rede", report.Markdown, StringComparison.Ordinal);
+        Assert.Contains("foi descartada quando a execução terminou", report.Markdown, StringComparison.Ordinal);
+        Assert.DoesNotContain(Password, EverythingUnderData(), StringComparison.Ordinal);
+        Assert.DoesNotContain(Username, report.Markdown, StringComparison.Ordinal);
+        Assert.True(File.Exists(Path.Combine(AssessmentFolder(id), "report.md")));
+        Assert.Equal(StageStates.Done, _service.Detail(_projectId, id).Assessment.Stages.Single(stage => stage.Name == StageNames.Report).State);
+    }
+
+    [Fact]
+    public async Task O_relatorio_da_execucao_que_nao_rodou_diz_o_que_nao_rodou()
+    {
+        var id = await NewAssessment();
+        var plan = SetPlan(id, LoginPlan);
+        _driver.OpenFailure = new BrowserDriverException("BROWSER_LAUNCH_FAILED");
+
+        await Run(id, plan);
+        var report = _execution.GetReport(_projectId, id)!;
+
+        Assert.Equal(ExecutionStates.Failed, report.State);
+        Assert.Contains("A execução não chegou a rodar nenhum cenário (`BROWSER_LAUNCH_FAILED`).", report.Markdown, StringComparison.Ordinal);
+        Assert.Contains("### 2. Ver a lista de pedidos: não rodou", report.Markdown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task O_relatorio_da_execucao_cancelada_conta_quantos_passaram_antes()
+    {
+        var id = await NewAssessment();
+        Credentials(id);
+        var plan = SetPlan(id, LoginPlan);
+        var inClick = new TaskCompletionSource();
+        _driver.OnStep = async (_, step, ct) =>
+        {
+            if (step.Kind != StepKinds.Click) return new BrowserStepResult(StepStates.Done);
+            inClick.TrySetResult();
+            await Task.Delay(Timeout.Infinite, ct);
+            return new BrowserStepResult(StepStates.Done);
+        };
+
+        var run = _execution.Start(_projectId, id, plan.Hash, []);
+        await inClick.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        _execution.Cancel(_projectId, id);
+        await run.Completion!.WaitAsync(TimeSpan.FromSeconds(10));
+
+        var report = _execution.GetReport(_projectId, id)!;
+        Assert.Equal(ExecutionStates.Cancelled, report.State);
+        Assert.Contains("A execução foi cancelada: 0 de 2 cenário(s) passaram antes disso.", report.Markdown, StringComparison.Ordinal);
+        Assert.DoesNotContain(Password, report.Markdown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Uma_avaliacao_sem_execucao_nao_tem_relatorio_e_um_plano_novo_volta_a_etapa_para_pendente()
+    {
+        var id = await NewAssessment();
+        var plan = SetPlan(id, Home);
+        Assert.Null(_execution.GetReport(_projectId, id));
+
+        await Run(id, plan);
+        Assert.NotNull(_execution.GetReport(_projectId, id));
+        SetPlan(id, LoginPlan);
+
+        Assert.Equal(StageStates.Pending, _service.Detail(_projectId, id).Assessment.Stages.Single(stage => stage.Name == StageNames.Report).State);
+    }
+
+    [Fact]
+    public async Task Uma_nova_execucao_apaga_o_relatorio_da_anterior_antes_de_o_novo_existir()
+    {
+        var id = await NewAssessment();
+        var plan = SetPlan(id, Home);
+        await Run(id, plan);
+        var started = new TaskCompletionSource();
+        _driver.OnStep = async (_, _, ct) =>
+        {
+            started.TrySetResult();
+            await Task.Delay(Timeout.Infinite, ct);
+            return new BrowserStepResult(StepStates.Done);
+        };
+
+        var run = _execution.Start(_projectId, id, plan.Hash, []);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Null(_execution.GetReport(_projectId, id));
+        _execution.Cancel(_projectId, id);
+        await run.Completion!.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    [Fact]
+    public async Task O_historico_conta_so_o_que_esta_gravado()
+    {
+        var first = await NewAssessment();
+        var firstPlan = SetPlan(first, LoginPlan);
+        Credentials(first);
+        await Run(first, firstPlan);
+        var second = await NewAssessment();
+        var third = await NewAssessment();
+        _service.Cancel(_projectId, third);
+        var failing = await NewAssessment();
+        var failingPlan = SetPlan(failing, Home);
+        _driver.OpenFailure = new BrowserDriverException("BROWSER_LAUNCH_FAILED");
+        await Run(failing, failingPlan);
+
+        var history = _execution.History(_projectId);
+
+        Assert.Equal((4, 3, 1, 2), (history.Counts.Assessments, history.Counts.Open, history.Counts.Cancelled, history.Counts.Executed));
+        Assert.Equal(new ExecutionTotals(2, 0, 0, 0, 1), history.Counts.Scenarios);
+        Assert.Equal(4, history.Items.Count);
+        var withResult = history.Items.Single(item => item.Id == first);
+        Assert.Equal((ExecutionStates.Finished, true), (withResult.ExecutionState, withResult.HasReport));
+        Assert.Equal(new ExecutionTotals(2, 0, 0, 0, 0), withResult.Totals);
+        var untouched = history.Items.Single(item => item.Id == second);
+        Assert.Equal((null, null, false), (untouched.ExecutionState, untouched.Totals, untouched.HasReport));
+    }
+
+    [Fact]
+    public async Task O_historico_nao_conta_uma_execucao_em_andamento()
+    {
+        var id = await NewAssessment();
+        var plan = SetPlan(id, Home);
+        var started = new TaskCompletionSource();
+        _driver.OnStep = async (_, _, ct) =>
+        {
+            started.TrySetResult();
+            await Task.Delay(Timeout.Infinite, ct);
+            return new BrowserStepResult(StepStates.Done);
+        };
+
+        var run = _execution.Start(_projectId, id, plan.Hash, []);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        var history = _execution.History(_projectId);
+        _execution.Cancel(_projectId, id);
+        await run.Completion!.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal((1, 0), (history.Counts.Assessments, history.Counts.Executed));
+        Assert.Equal(ExecutionStates.Running, history.Items[0].ExecutionState);
+        Assert.Equal(new ExecutionTotals(0, 0, 0, 0, 0), history.Counts.Scenarios);
     }
 
     // ---- o protocolo ----
@@ -1081,6 +1246,8 @@ public sealed class AssessmentExecutionTests : IDisposable
         var runId = started["result"]!["runId"]!.GetValue<string>();
         await _tracker.Find(runId)!.Completion!.WaitAsync(TimeSpan.FromSeconds(20));
         var execution = Call(session, ProtocolMethods.QualityAssessmentExecution, target.DeepClone().AsObject());
+        var report = Call(session, ProtocolMethods.QualityAssessmentReport, target.DeepClone().AsObject());
+        var history = Call(session, ProtocolMethods.QualityAssessmentHistory, new JsonObject { ["projectId"] = _projectId });
 
         Assert.False(rejected["result"]!["accepted"]!.GetValue<bool>());
         Assert.Equal(PlanProblems.Empty, rejected["result"]!["problems"]![0]!["code"]!.GetValue<string>());
@@ -1095,6 +1262,11 @@ public sealed class AssessmentExecutionTests : IDisposable
         GoldenFixtures.Check("quality-assessment-plan", Scrub(accepted["result"]!.AsObject()));
         GoldenFixtures.Check("quality-assessment-plan-rejected", Scrub(rejected["result"]!.AsObject()));
         GoldenFixtures.Check("quality-assessment-execution", Scrub(execution["result"]!.AsObject()));
+        Assert.Equal("finished", report["result"]!["report"]!["state"]!.GetValue<string>());
+        Assert.StartsWith("# Relatório da avaliação do sistema", report["result"]!["report"]!["markdown"]!.GetValue<string>(), StringComparison.Ordinal);
+        Assert.Equal(1, history["result"]!["history"]!["counts"]!["scenarios"]!["passed"]!.GetValue<int>());
+        GoldenFixtures.Check("quality-assessment-report", Scrub(report["result"]!.AsObject()));
+        GoldenFixtures.Check("quality-assessment-history", Scrub(history["result"]!.AsObject()));
     }
 
     [Fact]
@@ -1132,7 +1304,8 @@ public sealed class AssessmentExecutionTests : IDisposable
     [Fact]
     public void Os_metodos_novos_so_a_interface_chama_e_nenhum_e_lento()
     {
-        string[] added = [ProtocolMethods.QualityAssessmentPlanSet, ProtocolMethods.QualityAssessmentPlanGet, ProtocolMethods.QualityAssessmentPlanProposal, ProtocolMethods.QualityAssessmentRun, ProtocolMethods.QualityAssessmentExecution];
+        string[] added = [ProtocolMethods.QualityAssessmentPlanSet, ProtocolMethods.QualityAssessmentPlanGet, ProtocolMethods.QualityAssessmentPlanProposal, ProtocolMethods.QualityAssessmentRun, ProtocolMethods.QualityAssessmentExecution,
+            ProtocolMethods.QualityAssessmentReport, ProtocolMethods.QualityAssessmentHistory];
 
         Assert.All(added, method => Assert.Contains(method, ProtocolMethods.QualityAssessment));
         Assert.All(added, method => Assert.DoesNotContain(method, ProtocolMethods.Slow));

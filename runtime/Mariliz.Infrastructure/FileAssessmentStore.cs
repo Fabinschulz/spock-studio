@@ -17,6 +17,7 @@ public sealed partial class FileAssessmentStore(string dataRoot) : IAssessmentSt
     private const string PlanFile = "plan.json";
     private const string ExecutionFile = "execution.json";
     private const string SurfaceFile = "surface.json";
+    private const string ReportFile = "report.md";
     private const string EvidenceFolder = "evidence";
 
     private readonly object _gate = new();
@@ -86,6 +87,21 @@ public sealed partial class FileAssessmentStore(string dataRoot) : IAssessmentSt
                     && record.Totals is not null && record.Limitations is not null);
     }
 
+    public void SaveReport(string projectId, string assessmentId, string markdown)
+    {
+        lock (_gate) AtomicFile.Write(Path.Combine(ExistingFolder(projectId, assessmentId), ReportFile), new UTF8Encoding(false).GetBytes(markdown));
+    }
+
+    public string? FindReport(string projectId, string assessmentId)
+    {
+        if (!AssessmentIds.IsValid(assessmentId)) return null;
+        lock (_gate)
+        {
+            var path = Path.Combine(FolderOf(projectId, assessmentId), ReportFile);
+            return File.Exists(path) ? File.ReadAllText(path, new UTF8Encoding(false)) : null;
+        }
+    }
+
     public void SaveSurface(string projectId, string assessmentId, StoredSurface surface)
     {
         lock (_gate) AtomicFile.Write(Path.Combine(ExistingFolder(projectId, assessmentId), SurfaceFile), JsonSerializer.Serialize(surface, IntegrationJson.Options));
@@ -107,6 +123,7 @@ public sealed partial class FileAssessmentStore(string dataRoot) : IAssessmentSt
         {
             var folder = FolderOf(projectId, assessmentId);
             File.Delete(Path.Combine(folder, ExecutionFile));
+            File.Delete(Path.Combine(folder, ReportFile));
             var evidence = Path.Combine(folder, EvidenceFolder);
             if (Directory.Exists(evidence)) Directory.Delete(evidence, recursive: true);
         }

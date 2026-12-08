@@ -142,6 +142,8 @@ public sealed class QualityAssessmentService(
         }
     }
 
+    internal AssessmentRecord? Find(string projectId, string assessmentId) => AssessmentIds.IsValid(assessmentId) ? store.Find(projectId, assessmentId) : null;
+
     private AssessmentView View(AssessmentRecord record) => new(record, secrets.Status(record.Id));
 
     private AssessmentRecord Require(string projectId, string assessmentId)
