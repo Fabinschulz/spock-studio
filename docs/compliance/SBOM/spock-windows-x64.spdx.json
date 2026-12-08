@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Spock Studio 0.1.0 - Spock Studio para Windows x64 (instalador NSIS)",
-  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-windows-x64--instalador-nsis--4caeefdc-71dc-4e11-8b52-f43cec61adad",
+  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-windows-x64--instalador-nsis--6ed13c1c-f8fa-4191-a384-db3bd62a423a",
   "creationInfo": {
-    "created": "2026-12-06T15:55:49Z",
+    "created": "2026-12-08T11:51:45Z",
     "creators": [
       "Tool: spock-compliance-generator-1.0.0"
     ],
@@ -7837,6 +7837,31 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-npm--mui-types-9.6.0",
+      "name": "@mui/types",
+      "versionInfo": "9.6.0",
+      "downloadLocation": "https://github.com/mui/material-ui/tree/master/packages/mui-types",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/utils. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@mui+types@9.6.0_@types+react@19.3.0/node_modules/@mui/types.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40mui/types@9.6.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "e75c3b8faa1e1f5482f15a2c40cfe5234957c563e25443087583344cdce90cbf206c1c0a302f759cd2e087ed6a2715777305dc84b3e595260c97e35d55ee7e84"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-npm--mui-utils-9.5.0",
       "name": "@mui/utils",
       "versionInfo": "9.5.0",
@@ -7858,6 +7883,81 @@
         {
           "algorithm": "SHA512",
           "checksumValue": "f26d0b7d2804da98f9f339d8de467e6a7c1129b9c191cbbfec024f03c2ffefbc048cdd109e95f8ff344071cca9969d551149ccb140400de4d18a7e4c91fedea4"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--mui-utils-9.6.0",
+      "name": "@mui/utils",
+      "versionInfo": "9.6.0",
+      "downloadLocation": "https://github.com/mui/material-ui/tree/master/packages/mui-utils",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@mui+utils@9.6.0_@types+react@19.3.0_react@19.3.1/node_modules/@mui/utils.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40mui/utils@9.6.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "9e93f30df528a3a7f907078a326c9780c1c9b352592a7f86854489869a25300950a6345cf3293e7896c75b66517d612697592dd998c3252a02d13194de5d76cb"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--mui-x-charts-9.19.0",
+      "name": "@mui/x-charts",
+      "versionInfo": "9.19.0",
+      "downloadLocation": "https://mui.com/x/react-charts/",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@mui+x-charts@9.19.0_@emoti_cfa55722772b23d2534b37df8109ba63/node_modules/@mui/x-charts.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40mui/x-charts@9.19.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "1bdb5a187fa3b75aae93ff8cbeade8e237c3060a6fe5eeb214f80912ef94aae7bad2e4f00f70f6f724492770deb5a2ccd7bc9207b1b09b1251d85d7598ce116d"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "name": "@mui/x-charts-vendor",
+      "versionInfo": "9.19.0",
+      "downloadLocation": "https://github.com/mui/mui-x#readme",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT AND ISC",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: SEM ARQUIVO. Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@mui+x-charts-vendor@9.19.0/node_modules/@mui/x-charts-vendor.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40mui/x-charts-vendor@9.19.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "c52ff6d3daf66df363bb22a3e90e59a4356a7ae9291d5d7f11e6f1d5a4e8e2ef20404e513607a5d2310b5e1bd77abe38254ae181710ef54d374c4be7a090683b"
         }
       ]
     },
@@ -7887,6 +7987,31 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-npm--mui-x-internal-gestures-9.19.0",
+      "name": "@mui/x-internal-gestures",
+      "versionInfo": "9.19.0",
+      "downloadLocation": "https://mui.com/x/",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@mui+x-internal-gestures@9._e98372f04afad72c2fdd3713c36cc354/node_modules/@mui/x-internal-gestures.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40mui/x-internal-gestures@9.19.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "f1d0ff4eb259c51b8cfc3b72e79abafc1caa03ce70b2d1e30488b8695b9bf0c9f49baca909b0abaad2eb62d550957a63c4f2167b8ba21b3f65e162dc3a21d2df"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-npm--mui-x-internals-9.16.0",
       "name": "@mui/x-internals",
       "versionInfo": "9.16.0",
@@ -7908,6 +8033,31 @@
         {
           "algorithm": "SHA512",
           "checksumValue": "226bc3e328bc27f4e2a7ad0e9cf9edc39e711b5265b2ac4005594ed5711ed65ca9838ad453247da3b4b6f451f33ac8413de3158a077d8b306d348762a21d438f"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--mui-x-internals-9.19.0",
+      "name": "@mui/x-internals",
+      "versionInfo": "9.19.0",
+      "downloadLocation": "https://mui.com/x/",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@mui+x-internals@9.19.0_@ty_22f2682bfc0a6d9b44232b8a94fb23e7/node_modules/@mui/x-internals.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40mui/x-internals@9.19.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "88846e6e92cb8c1d745fba5870d9838bd38f1e066494b53424f134abb59f5d228fecd680bf5968d651632d5546912cd739ae77c2be1f32b3245684177962b7d1"
         }
       ]
     },
@@ -8237,6 +8387,306 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-npm--types-d3-array-3.2.2",
+      "name": "@types/d3-array",
+      "versionInfo": "3.2.2",
+      "downloadLocation": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-array",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts-vendor. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@types+d3-array@3.2.2/node_modules/@types/d3-array.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40types/d3-array@3.2.2"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "84e2d655b9bbb91cdad01617a48216e69c5faca7b45be0f996b162004611fa96fac373764b048c6896d77547d212ff9d4f831f1c12ed9f98ecd0b01668eea8b7"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--types-d3-color-3.1.3",
+      "name": "@types/d3-color",
+      "versionInfo": "3.1.3",
+      "downloadLocation": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-color",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts-vendor. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@types+d3-color@3.1.3/node_modules/@types/d3-color.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40types/d3-color@3.1.3"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "88ef74b1cb61f5601b9a0bfba20a2ae7b3bd6292a61416e6a04a021c3076c4c058d3efca56ba806820f2084d7a754b2978ebc8c4515123ed2c12da83ab2d9be0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--types-d3-format-3.0.4",
+      "name": "@types/d3-format",
+      "versionInfo": "3.0.4",
+      "downloadLocation": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-format",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts-vendor. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@types+d3-format@3.0.4/node_modules/@types/d3-format.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40types/d3-format@3.0.4"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "7c02e2d9a23ab217e0eef3392a2475c0d26767bafa52e82056ab4303ec6211d3d9430cbfb6b7106879f04a12ee2ddb5adab4f2982369c584e23195ff7b4f45e2"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--types-d3-geo-3.1.1",
+      "name": "@types/d3-geo",
+      "versionInfo": "3.1.1",
+      "downloadLocation": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-geo",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts-vendor. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@types+d3-geo@3.1.1/node_modules/@types/d3-geo.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40types/d3-geo@3.1.1"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "eb9126bfd7d089042aa612e5464b90e72a4fb0e9963e1b4118232feb52433c43ccbecc7e8338467fbe32c356bbf3114a3e3eb3c38020408089a10bf4bcaf4cdb"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--types-d3-interpolate-3.0.4",
+      "name": "@types/d3-interpolate",
+      "versionInfo": "3.0.4",
+      "downloadLocation": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-interpolate",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts-vendor. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@types+d3-interpolate@3.0.4/node_modules/@types/d3-interpolate.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40types/d3-interpolate@3.0.4"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "9a02cf11396ba55575611248825af8133e3b83b6318e5d658fb60ab223026f6ed5247f56f0d54ce816fd77c924a46fee0104b90266c0e3cab6200a2528aa3530"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--types-d3-path-3.1.1",
+      "name": "@types/d3-path",
+      "versionInfo": "3.1.1",
+      "downloadLocation": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-path",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts-vendor. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@types+d3-path@3.1.1/node_modules/@types/d3-path.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40types/d3-path@3.1.1"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "54c64163242f6c6996c9655e6b4107b3f0702e0c5cf8c2a2d732c308e364b28cc8e1824c713b7c644b8847849bd4c31313c30c5b8f6fd08c08e7e6fb4667d696"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--types-d3-scale-4.0.9",
+      "name": "@types/d3-scale",
+      "versionInfo": "4.0.9",
+      "downloadLocation": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-scale",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts-vendor. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@types+d3-scale@4.0.9/node_modules/@types/d3-scale.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40types/d3-scale@4.0.9"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "74b9adc01f3390078efe3b8031f9d5fac22d2a396cc3694a759555cba2d1af470199e8314800622c4a4656648927c3b4f22e3eb0647aa90b5be96b6ec0976f57"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--types-d3-shape-3.2.0",
+      "name": "@types/d3-shape",
+      "versionInfo": "3.2.0",
+      "downloadLocation": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-shape",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts-vendor. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@types+d3-shape@3.2.0/node_modules/@types/d3-shape.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40types/d3-shape@3.2.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "91577be2d6bd7a87f77893af6cd775bc6292fd711147241b4f6e8e83ade122cbc33bce1c8c3e6010e86c5dfdbac37152a0d94f573f380ce15c2affe8a2ef9f33"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--types-d3-time-3.0.4",
+      "name": "@types/d3-time",
+      "versionInfo": "3.0.4",
+      "downloadLocation": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-time",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @types/d3-scale. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@types+d3-time@3.0.4/node_modules/@types/d3-time.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40types/d3-time@3.0.4"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "caecd9ba0d6790001a0650418a42994e0cc2780fa4d6ecb8645c1600d39f2b0e73e4b46157480d03b80d90a9bb1e82be1d1374c17dc49311a4d1fa5b5a1981ee"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--types-d3-time-format-4.0.3",
+      "name": "@types/d3-time-format",
+      "versionInfo": "4.0.3",
+      "downloadLocation": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-time-format",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts-vendor. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@types+d3-time-format@4.0.3/node_modules/@types/d3-time-format.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40types/d3-time-format@4.0.3"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "e7183dac2fb058bf247438f5e77a9972c274156885b74279441e8b6143598f04a77ac7db96aac8fdb275c01749f0e41f9dc81b246e7ed85faa7ea9eacb3631ca"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--types-d3-timer-3.0.2",
+      "name": "@types/d3-timer",
+      "versionInfo": "3.0.2",
+      "downloadLocation": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/d3-timer",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts-vendor. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@types+d3-timer@3.0.2/node_modules/@types/d3-timer.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40types/d3-timer@3.0.2"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "3ecdd3f04f1d6436a6e9f5323623247a42b75d4b1a5048a4fa274ef7f6233ed7e3daaaee17cb450574bb5e1b44e2221704bc6198b8cfdd25e92e155fdb523d2f"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm--types-geojson-7946.0.16",
+      "name": "@types/geojson",
+      "versionInfo": "7946.0.16",
+      "downloadLocation": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/geojson",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @types/d3-geo. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/@types+geojson@7946.0.16/node_modules/@types/geojson.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/%40types/geojson@7946.0.16"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "e82f27a96babde3f7c53afa55c37d351621f82f654f84ba6be91ca7188ee8ca1fbc286322e3dac5267dfd2d461aea33b068854c3b3f3dd90758e3da05bd16f9a"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-npm--types-parse-json-4.0.2",
       "name": "@types/parse-json",
       "versionInfo": "4.0.2",
@@ -8408,6 +8858,31 @@
         {
           "algorithm": "SHA512",
           "checksumValue": "0a0ed3146a48af4d6f39034e0d738e686cf6369094e6097cc75a8915b6fa85b67147b5eb704dafb5b02c4c06c9effc7026d52e244c3c2bc66bfc01342c795eb2"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm-bezier-easing-3.2.0",
+      "name": "bezier-easing",
+      "versionInfo": "3.2.0",
+      "downloadLocation": "https://github.com/gre/bezier-easing#readme",
+      "filesAnalyzed": false,
+      "licenseDeclared": "MIT",
+      "licenseConcluded": "MIT",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/bezier-easing@3.2.0/node_modules/bezier-easing.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/bezier-easing@3.2.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "40e288602807774ea0b108341bd935fc99f3cd9f8f4fdf6aa949a044743eaf93c8fe0b230a7d25ecb5d6ea0b57a0f85526f8888cfd35c60f44ede36299ef5f57"
         }
       ]
     },
@@ -8612,6 +9087,31 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-npm-d3-array-3.2.5",
+      "name": "d3-array",
+      "versionInfo": "3.2.5",
+      "downloadLocation": "https://d3js.org/d3-array/",
+      "filesAnalyzed": false,
+      "licenseDeclared": "ISC",
+      "licenseConcluded": "ISC",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts-vendor. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (ISC). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/d3-array@3.2.5/node_modules/d3-array.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/d3-array@3.2.5"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "4e1f2a197a016a5996b2cb6992e86606e4ec050205a98389b63941bcd56f05f27c137b98bac054c1447c1d4db4534a8a2909200af2b24756238a8cd669d93940"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-npm-d3-binarytree-1.0.2",
       "name": "d3-binarytree",
       "versionInfo": "1.0.2",
@@ -8633,6 +9133,31 @@
         {
           "algorithm": "SHA512",
           "checksumValue": "704954347fac1eef792f4e26f76a46ef7b763042572aef8678a50dd5326416cbbddc4e56f04f5273790710624a81e9c6be3d7d9baba94a7d84ba7bcc80c0f663"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm-d3-color-3.1.1",
+      "name": "d3-color",
+      "versionInfo": "3.1.1",
+      "downloadLocation": "https://d3js.org/d3-color/",
+      "filesAnalyzed": false,
+      "licenseDeclared": "ISC",
+      "licenseConcluded": "ISC",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts-vendor. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (ISC). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/d3-color@3.1.1/node_modules/d3-color.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/d3-color@3.1.1"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "95f69bf31d018f450eed236c63c75949b34803a8a96e41375f4346f67aa30aee827c21d9b1eb839ce48963b86274aae3a4ffbe8b5336a93f8594074f29846294"
         }
       ]
     },
@@ -8687,6 +9212,81 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-npm-d3-format-3.1.3",
+      "name": "d3-format",
+      "versionInfo": "3.1.3",
+      "downloadLocation": "https://d3js.org/d3-format/",
+      "filesAnalyzed": false,
+      "licenseDeclared": "ISC",
+      "licenseConcluded": "ISC",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts-vendor. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (ISC). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/d3-format@3.1.3/node_modules/d3-format.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/d3-format@3.1.3"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "f85fbfe3db30aa61ae4099922a754c2031ff424105579962f50463d319bf2a1c80501bf4f7d3b93ebbe9405c41a76e0f629875ecc9efb7d9a32905748a2d2730"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm-d3-geo-3.1.2",
+      "name": "d3-geo",
+      "versionInfo": "3.1.2",
+      "downloadLocation": "https://d3js.org/d3-geo/",
+      "filesAnalyzed": false,
+      "licenseDeclared": "ISC",
+      "licenseConcluded": "NOASSERTION",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts-vendor. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: DIVERGE (ISC, MIT). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/d3-geo@3.1.2/node_modules/d3-geo.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/d3-geo@3.1.2"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "e51f19803428ac8c666aebfb47a82913f9ddcfe674a8066cb2282ad1a5c576f3c7758e3546ab56d368eb4544002fbdb835d3c00585e8d7e810106041afbb8a36"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm-d3-interpolate-3.0.2",
+      "name": "d3-interpolate",
+      "versionInfo": "3.0.2",
+      "downloadLocation": "https://d3js.org/d3-interpolate/",
+      "filesAnalyzed": false,
+      "licenseDeclared": "ISC",
+      "licenseConcluded": "ISC",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts-vendor. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (ISC). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/d3-interpolate@3.0.2/node_modules/d3-interpolate.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/d3-interpolate@3.0.2"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "211cc653ad83b7186fb2749358c408767a19ea003e0425b00689f510923a4a3a0de7de7bf7d6facff4110735df16113c8aea543e9df4e36c81368d124cfaa7cd"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-npm-d3-octree-1.1.0",
       "name": "d3-octree",
       "versionInfo": "1.1.0",
@@ -8708,6 +9308,31 @@
         {
           "algorithm": "SHA512",
           "checksumValue": "17c80f96aa4ff87c113cc3bff2e3aee708c7d75d3eeaae1c809be0253eaf969cb704468320a95366b8072994a9fe2d489d1a557e1e29b98fe4bcbe8cc4af77d0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm-d3-path-3.1.1",
+      "name": "d3-path",
+      "versionInfo": "3.1.1",
+      "downloadLocation": "https://d3js.org/d3-path/",
+      "filesAnalyzed": false,
+      "licenseDeclared": "ISC",
+      "licenseConcluded": "ISC",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts-vendor. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (ISC). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/d3-path@3.1.1/node_modules/d3-path.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/d3-path@3.1.1"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "8ec6e057ccc84f7f11781f4eed7ee070b9dd4d044e352a8d35dfa818869305d52e838af98c59a9d0de9163d4791966dd503b9c9f4aa84c6c9f8daa53e2d0e172"
         }
       ]
     },
@@ -8737,6 +9362,106 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-npm-d3-scale-4.0.3",
+      "name": "d3-scale",
+      "versionInfo": "4.0.3",
+      "downloadLocation": "https://d3js.org/d3-scale/",
+      "filesAnalyzed": false,
+      "licenseDeclared": "ISC",
+      "licenseConcluded": "ISC",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts-vendor. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (ISC). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/d3-scale@4.0.3/node_modules/d3-scale.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/d3-scale@4.0.3"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "eba716a1b08dcdc32f95fa1a0c70b1b88bfd4c15161b504b39676ff641c716e0abd4976a0163ef4e6b1a1180c3e4d44cc96679fbbbb41aa8820df31732a87786"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm-d3-shape-3.2.1",
+      "name": "d3-shape",
+      "versionInfo": "3.2.1",
+      "downloadLocation": "https://d3js.org/d3-shape/",
+      "filesAnalyzed": false,
+      "licenseDeclared": "ISC",
+      "licenseConcluded": "ISC",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts-vendor. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (ISC). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/d3-shape@3.2.1/node_modules/d3-shape.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/d3-shape@3.2.1"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "766da8fa56ca77383db58ec611a83f741f6171ba1d2dfc2413f0e4bea6c42c95da333d322b3596859aa16c8ec22ae6ee900ec79d1cb3d1abddb6f8bb10fc4fbf"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm-d3-time-3.1.1",
+      "name": "d3-time",
+      "versionInfo": "3.1.1",
+      "downloadLocation": "https://d3js.org/d3-time/",
+      "filesAnalyzed": false,
+      "licenseDeclared": "ISC",
+      "licenseConcluded": "ISC",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de d3-scale. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (ISC). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/d3-time@3.1.1/node_modules/d3-time.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/d3-time@3.1.1"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "65eeeb8eb84ccdd7ae961d3f86371f163ed72c01ce7e8c2d10c7eca06e8353ceba1cfca740d5bb59f7a7ea1cd772a293bfc5f3c6f17a1f3af95c3e9b307af6ba"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm-d3-time-format-4.1.1",
+      "name": "d3-time-format",
+      "versionInfo": "4.1.1",
+      "downloadLocation": "https://d3js.org/d3-time-format/",
+      "filesAnalyzed": false,
+      "licenseDeclared": "ISC",
+      "licenseConcluded": "ISC",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de d3-scale. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (ISC). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/d3-time-format@4.1.1/node_modules/d3-time-format.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/d3-time-format@4.1.1"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "db65daaa3c828e9aa075adb47ab86c3a31a60b7bef6304cd62788a01de395b95162c3178de6a1e3ae57da98a51aa86c896c9cad148672998d45099b756039150"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-npm-d3-timer-3.0.2",
       "name": "d3-timer",
       "versionInfo": "3.0.2",
@@ -8746,7 +9471,7 @@
       "licenseConcluded": "ISC",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de d3-force-3d. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (ISC). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/d3-timer@3.0.2/node_modules/d3-timer.",
+      "comment": "Uso: transitiva de @mui/x-charts-vendor. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (ISC). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/d3-timer@3.0.2/node_modules/d3-timer.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -8912,6 +9637,31 @@
       ]
     },
     {
+      "SPDXID": "SPDXRef-Package-npm-flatqueue-3.1.0",
+      "name": "flatqueue",
+      "versionInfo": "3.1.0",
+      "downloadLocation": "https://github.com/mourner/flatqueue#readme",
+      "filesAnalyzed": false,
+      "licenseDeclared": "ISC",
+      "licenseConcluded": "ISC",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de @mui/x-charts-vendor. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (ISC). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/flatqueue@3.1.0/node_modules/flatqueue.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/flatqueue@3.1.0"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "21ae2a218aebb04a88471ddcdd78644fe4032d0b94579a2fb2be9a875ac880a4f9c1c961a062b7940312d5b591016c65c7bc2d95306957b41707977d7ce491c4"
+        }
+      ]
+    },
+    {
       "SPDXID": "SPDXRef-Package-npm-function-bind-1.1.2",
       "name": "function-bind",
       "versionInfo": "1.1.2",
@@ -9033,6 +9783,31 @@
         {
           "algorithm": "SHA512",
           "checksumValue": "4d1dca7eb4d94d82cf07a8d48dfc7a305f56716ac72fdb2ee5339b2b866462005d58a3ce1684a8408744b93b91f36a66b711f6b29586f61e9eb707ebd692c1a9"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-npm-internmap-2.0.3",
+      "name": "internmap",
+      "versionInfo": "2.0.3",
+      "downloadLocation": "https://github.com/mbostock/internmap/",
+      "filesAnalyzed": false,
+      "licenseDeclared": "ISC",
+      "licenseConcluded": "ISC",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "LIBRARY",
+      "comment": "Uso: transitiva de d3-array. Ambiente: execução. Distribuição: incorporado (bundle da interface). Conferência do arquivo de licença: CONFERE (ISC). Risco: BAIXO. Evidência: pnpm-lock.yaml | node_modules/.pnpm/internmap@2.0.3/node_modules/internmap.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/internmap@2.0.3"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA512",
+          "checksumValue": "e4787b635c106ef639a281a03db0da2f98982c03f331352b8ccba5b241cb1fac27bff03ed6ae6b8046a2baa12307ea3119721566cd4517e47f28f37765241862"
         }
       ]
     },
@@ -16936,6 +17711,16 @@
       "relatedSpdxElement": "SPDXRef-Package-npm--types-react-19.3.0"
     },
     {
+      "spdxElementId": "SPDXRef-Package-npm--mui-types-9.6.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--babel-runtime-8.0.8"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-types-9.6.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--types-react-19.3.0"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-npm--mui-utils-9.5.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm--babel-runtime-8.0.8"
@@ -16974,6 +17759,256 @@
       "spdxElementId": "SPDXRef-Package-npm--mui-utils-9.5.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-react-19.3.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-utils-9.6.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--babel-runtime-8.0.8"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-utils-9.6.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--mui-types-9.6.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-utils-9.6.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--types-prop-types-15.7.15"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-utils-9.6.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--types-react-19.3.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-utils-9.6.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-clsx-2.1.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-utils-9.6.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-prop-types-15.8.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-utils-9.6.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-react-is-19.3.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-utils-9.6.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-react-19.3.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-spock-studio",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--mui-x-charts-9.19.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--babel-runtime-8.0.8"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--base-ui-utils-0.5.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--emotion-react-11.14.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--emotion-styled-11.14.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--mui-material-9.5.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--mui-system-9.5.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--mui-utils-9.6.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--mui-x-internal-gestures-9.19.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--mui-x-internals-9.19.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-bezier-easing-3.2.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-clsx-2.1.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-prop-types-15.8.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-react-dom-19.3.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-react-19.3.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-use-sync-external-store-1.7.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--babel-runtime-8.0.8"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--types-d3-array-3.2.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--types-d3-color-3.1.3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--types-d3-format-3.0.4"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--types-d3-geo-3.1.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--types-d3-interpolate-3.0.4"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--types-d3-path-3.1.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--types-d3-scale-4.0.9"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--types-d3-shape-3.2.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--types-d3-time-format-4.0.3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--types-d3-time-3.0.4"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--types-d3-timer-3.0.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-array-3.2.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-color-3.1.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-format-3.1.3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-geo-3.1.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-interpolate-3.0.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-path-3.1.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-scale-4.0.3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-shape-3.2.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-time-format-4.1.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-time-3.1.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-timer-3.0.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-flatqueue-3.1.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-charts-vendor-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-internmap-2.0.3"
     },
     {
       "spdxElementId": "SPDXRef-Package-npm--mui-x-data-grid-9.16.0",
@@ -17046,6 +18081,26 @@
       "relatedSpdxElement": "SPDXRef-Package-npm-use-sync-external-store-1.7.0"
     },
     {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-internal-gestures-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--babel-runtime-8.0.8"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-internal-gestures-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--base-ui-utils-0.5.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-internal-gestures-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-react-dom-19.3.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-internal-gestures-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-react-19.3.1"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-npm--mui-x-internals-9.16.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm--babel-runtime-8.0.8"
@@ -17074,6 +18129,31 @@
       "spdxElementId": "SPDXRef-Package-npm--mui-x-internals-9.16.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-reselect-5.3.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-internals-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--babel-runtime-8.0.8"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-internals-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--base-ui-utils-0.5.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-internals-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--mui-utils-9.6.0"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-internals-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-react-dom-19.3.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--mui-x-internals-9.19.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-react-19.3.1"
     },
     {
       "spdxElementId": "SPDXRef-Package-npm--mui-x-virtualizer-0.7.4",
@@ -17206,6 +18286,26 @@
       "relatedSpdxElement": "SPDXRef-Package-npm--tauri-apps-api-2.12.5"
     },
     {
+      "spdxElementId": "SPDXRef-Package-npm--types-d3-geo-3.1.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--types-geojson-7946.0.16"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--types-d3-interpolate-3.0.4",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--types-d3-color-3.1.3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--types-d3-scale-4.0.9",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--types-d3-time-3.0.4"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm--types-d3-shape-3.2.0",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm--types-d3-path-3.1.1"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-spock-studio",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm--types-react-19.3.0"
@@ -17276,6 +18376,11 @@
       "relatedSpdxElement": "SPDXRef-Package-npm-yaml-1.10.3"
     },
     {
+      "spdxElementId": "SPDXRef-Package-npm-d3-array-3.2.5",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-internmap-2.0.3"
+    },
+    {
       "spdxElementId": "SPDXRef-Package-spock-studio",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-d3-force-3d-3.0.8"
@@ -17304,6 +18409,56 @@
       "spdxElementId": "SPDXRef-Package-npm-d3-force-3d-3.0.8",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-npm-d3-timer-3.0.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm-d3-geo-3.1.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-array-3.2.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm-d3-interpolate-3.0.2",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-color-3.1.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm-d3-scale-4.0.3",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-array-3.2.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm-d3-scale-4.0.3",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-format-3.1.3"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm-d3-scale-4.0.3",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-interpolate-3.0.2"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm-d3-scale-4.0.3",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-time-format-4.1.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm-d3-scale-4.0.3",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-time-3.1.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm-d3-shape-3.2.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-path-3.1.1"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm-d3-time-3.1.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-array-3.2.5"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-npm-d3-time-format-4.1.1",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-npm-d3-time-3.1.1"
     },
     {
       "spdxElementId": "SPDXRef-Package-npm-debug-4.4.3",

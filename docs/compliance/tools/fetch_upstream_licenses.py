@@ -55,6 +55,9 @@ SOURCES = [
     ("npgsql", "npgsql/npgsql", "a18021849f244716d3b68eefd705677f131f9ace", [["LICENSE"]], ["nuget:Npgsql@"]),
     # O NOTICE inclui o aviso do SQLite (domínio público), cuja biblioteca nativa vai em SQLitePCLRaw.lib.e_sqlite3.
     ("sqlitepclraw", "ericsink/SQLitePCL.raw", "v2.1.11", [["LICENSE.TXT"], ["NOTICE.TXT"]], ["nuget:SQLitePCLRaw."]),
+    # O pacote declara MIT AND ISC sem trazer texto, e o repositório não tem LICENSE na raiz nem na pasta dele: vale o do pacote
+    # x-charts, do mesmo titular e da mesma tag. A parte ISC é o d3, que ele só reexporta e que traz o próprio texto (ADR-0014).
+    ("mui-x", "mui/mui-x", "v9.19.0", [["packages/x-charts/LICENSE"]], ["npm:@mui/x-charts-vendor"]),
 ]
 
 
