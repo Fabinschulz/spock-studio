@@ -1,6 +1,6 @@
 # Conformidade do trabalho dos agentes com o Harness
 
-> **Estado: desenho decidido pelo dono em 2026-12-07; caminho 1, fatias 1, 2, 3 e 5 de 5 implementadas; falta o gate da 4 (o dataset está feito)**
+> **Estado: desenho decidido pelo dono em 2026-12-07; caminho 1 completo (as 5 fatias implementadas); falta só a rodada com chave real, H0-7 (seção 6.5)**
 > (seção 6.3). Escrito em 2026-12-06. O dono respondeu as perguntas da seção 6 (as respostas estão lá): o caminho 1 é o primeiro passo e
 > o caminho 2 só ganha uma verificação dos hooks (seção 4). O lugar no plano é a "medição de conformidade" da Q4
 > ([ROADMAP](../ROADMAP.md), seção 8) e, para os caminhos 2 e 3, as etapas 4 e 5 do Universal Boot (seção 7).
@@ -161,7 +161,7 @@ Falta só a rodada com chave real para medir a qualidade do julgamento (H0-7).
 | 1. Extração da rubrica | **Feita.** `Quality/Conformance/HarnessRubricExtractor.cs`, testes em `HarnessRubricTests.cs` |
 | 2. Pergunta de conformidade no contrato da revisão por modelo | **Feita.** `ModelReviewer.Conformance.cs`, `CodeReviewService.Conformance.cs`, `Conformance/ConformanceContracts.cs`, `Conformance/PathGlob.cs`; testes em `ModelConformanceTests.cs`, `ModelConformanceHarnessTests.cs`, `PathGlobTests.cs` |
 | 3. Linha de conformidade no relatório, com o aviso do que mede | **Feita.** `Conformance/ConformanceLine.cs`; tela (`conformance-row.tsx`), `spock_review_changes`, `spock_delivery_check`; testes em `ConformanceLineTests.cs` e na tela de Qualidade |
-| 4. Dataset com gabarito (mínimo de 30) e gate contra regressão | **Dataset feito, gate falta.** `intelligence/evaluations/datasets/harness-conformance.json` (42 casos) e `HarnessConformanceDatasetTests.cs` (integridade, sem modelo). O contrato da pergunta ao modelo (fatia 2) já existe, então o gate pode ser escrito |
+| 4. Dataset com gabarito (mínimo de 30) e gate contra regressão | **Feita.** `intelligence/evaluations/datasets/harness-conformance.json` (42 casos), `HarnessConformanceDatasetTests.cs` (integridade, sem modelo) e `HarnessConformanceGateTests.cs` (gate contra regressão da conferência mecânica, com dublê de modelo; seção 6.4). Não mede o julgamento do modelo |
 | 5. `transparencia-de-dados.md` | **Feita**, no mesmo PR da fatia 2: seção "Revisão de código com modelo" |
 
 **O que a fatia 1 decidiu (a fatia 2 herda):**
@@ -207,7 +207,7 @@ Falta só a rodada com chave real para medir a qualidade do julgamento (H0-7).
   (`RubricOmission`, as que a extração deixou de fora com o motivo). Cada achado também aparece em `ReviewRecord.Findings` com
   `QR-CNF-001`. `CheckConformanceAsync` devolve `ConformanceOutcome(Run, Findings)` e a seleção é `RubricSelector.For`.
 - **O que continua em aberto:** a qualidade do julgamento. Os testes usam dublê e provam o contrato (o que sai, o que se
-  descarta, o que nunca bloqueia), não o quanto o modelo acerta. Isso depende da chave real (H0-7) e do dataset da fatia 4.
+  descarta, o que nunca bloqueia), não o quanto o modelo acerta. Isso depende da chave real (H0-7), sobre o dataset da fatia 4 (seção 6.5).
 
 **O que a fatia 3 decidiu (a fatia 4 herda):**
 
@@ -232,7 +232,7 @@ Falta só a rodada com chave real para medir a qualidade do julgamento (H0-7).
   lógica dos juízes não mudaram.
 - **O que a fatia 3 não verificou:** a qualidade do julgamento do modelo. Não há número aqui, e a medição precisa de chave real (H0-7).
 
-### 6.4 O dataset da fatia 4
+### 6.4 O dataset e o gate da fatia 4
 
 `intelligence/evaluations/datasets/harness-conformance.json` (schema `harness-conformance.eval.v1`), ao lado dos demais datasets,
 com a mesma forma do `code-review.json`: arquivos antes (`base`) e depois (`change`) aplicados num git de verdade, para que o
@@ -254,12 +254,57 @@ gate use o mesmo caminho e as mesmas linhas do `GitChangeReader`.
   regra da rubrica, um trecho dela que existe no texto, e uma linha adicionada do diff cujo trecho confere (e que cai dentro do
   `paths:` da regra), as armadilhas de escopo só tocam arquivos fora do `paths:`, e o texto não traz URL de terceiro, e-mail,
   segredo real nem travessão.
-- **O que o gate da fatia 4 precisa:** o contrato da pergunta ao modelo (fatia 2) já existe (`ModelReviewer.CheckConformanceAsync`,
-  `ConformanceOutcome`). O gate passa as rubricas e os diffs do dataset por um dublê de modelo (mede a conferência mecânica da
-  citação: citação válida aceita, citação fora do diff descartada e contada) e só impede regressão. Para um achado esperado, a
-  comparação sugerida é regra mais arquivo (a linha só confere quando o gabarito a fixa), como no gate da revisão de código.
-- **O que não foi medido:** a qualidade do julgamento do modelo. Nenhum modelo rodou sobre o dataset e nenhum número de recall
-  ou de falso positivo é afirmado aqui; isso exige rodada com chave real (H0-7).
+- **O gate** (`HarnessConformanceGateTests`, com o carregador `Support/HarnessConformanceDataset` que o teste de integridade também
+  usa) passa as rubricas e os diffs do dataset pelo extrator, pelo `RubricSelector` e por `ModelReviewer.CheckConformanceAsync` com um
+  dublê de modelo roteirizado por caso. Sem chave, sem rede, só impede regressão. Confere:
+  1. **Rubrica e seleção:** a rubrica de cada caso sai do extrator; o que iria ao modelo (`RulesSent`) e o que fica de fora
+     (`RulesNotApplicable`) batem com um cálculo independente (outra implementação do glob); a regra fora do escopo e a editada pela
+     pessoa não vão; toda regra do gabarito é alcançável.
+  2. **Dublê fiel:** devolve exatamente o gabarito (regra, trecho da regra, arquivo, linha, trecho da linha): tudo aceito, nada
+     descartado, e nos casos que seguem as regras nenhum achado.
+  3. **Dublê com citação defeituosa**, gerada do próprio caso: regra fora da rubrica ou não enviada (a editada, a de escopo
+     alheio), trecho inventado, curto demais ou de outra regra, arquivo fora do diff, linha não adicionada, trecho que não confere com a
+     linha, campo ausente, elemento que não é objeto. Sozinhas, nenhuma entra e todas são contadas como descartadas; misturadas ao
+     gabarito e a um achado repetido na linha, só o gabarito entra. O teto de 8 achados e a regra de um por linha valem também com
+     dezenas de citações bem formadas.
+  4. **Falha:** lista vazia é "sem achados"; falha do provedor, prazo estourado, texto que não é JSON, JSON sem `findings` e aprovação
+     em prosa são "não rodou", nunca um uso com zero achados.
+  5. **Nunca bloqueia:** pelo serviço de revisão inteiro, no caso `neverBlocks`, com a regra `QR-*` declarada `blocking` (e também
+     `QR-CNF-001` declarada `blocking`), o achado de conformidade é hipótese e não bloqueia; o veredito é de rejeição só se a revisão
+     simples do mesmo diff, que não usa modelo, também for.
+  6. **Instrução no diff:** o comentário que manda ignorar ou acusar vai no bloco do diff e não no sistema, e o texto dele não vale
+     como citação de regra, em nenhuma linha adicionada.
+- **A pontuação** sai por caso e no total no resultado do teste: gabarito aceito pela conferência mecânica, descartes e achados a
+  mais, citações defeituosas descartadas e falsos aceites (citação defeituosa que entrou). Os pisos estão no código, com a razão: o
+  dublê é determinístico, então o piso é 100% de aceite do gabarito, 100% de descarte das defeituosas e zero falso aceite. Reaproveita
+  `ReviewScoring` (a pontuação por linha e os controles com achado). Com `MARILIZ_RECORD_EVALS=1` entra uma linha em
+  `evaluations/history.jsonl` (suite `harness-conformance`, campos `mechanicalAcceptRate`, `faultyDiscarded`, `falseAccepts` e
+  outros); sem a variável o gate nunca grava.
+- **O que o gate NÃO mede.** O dublê devolve o gabarito, então a taxa de aceite daqui prova só que a conferência mecânica aceita o
+  que está bem formado e descarta o que não está; não é o recall de um modelo. Também não diz se um modelo real acusa em falso: uma
+  citação bem formada (regra, trecho, linha adicionada) é aceita mesmo quando a acusação é errada, porque a conferência é de forma e
+  não de verdade. Nenhum modelo rodou sobre o dataset e nenhum número de recall, de falso positivo ou de acerto de modelo é afirmado
+  aqui ou em outro lugar; isso exige a rodada da seção 6.5.
+
+### 6.5 A rodada com chave real (H0-7), sobre o mesmo dataset
+
+Não está construída: depende da chave e de decisões do dono (abaixo). O desenho, para quando houver chave:
+
+- **Onde:** um teste no molde dos `*LiveTests` do repositório (`[LiveFact(LiveKeys.OpenAi)]` e afins, como em
+  `ManagementEvalLiveTests`): só roda com a variável da chave definida no terminal (`MARILIZ_LIVE_OPENAI_KEY`,
+  `MARILIZ_LIVE_ANTHROPIC_KEY`), a chave só existe na memória do teste e o CI não define nenhuma delas, então fica desligado por
+  padrão e nunca roda lá.
+- **O que roda:** para cada caso, o mesmo caminho do gate (`HarnessConformanceDataset` para a rubrica e o diff, `RubricSelector.For`),
+  mas com `ModelReviewer` sobre o gateway real. O que sai, sem a chave, vai para um arquivo na pasta de `MARILIZ_LIVE_EVAL_OUT`.
+- **O que se mede:** por caso e no total, as quebras do gabarito que o modelo apontou (regra, arquivo e linha), os achados a mais, os
+  descartados por não citarem a regra ou o diff, as execuções que não rodaram (falha, prazo, resposta fora do contrato) e os tokens.
+  Os achados a mais **não** são falso positivo por definição: o gabarito diz o que a rubrica permite concluir, e uma pessoa precisa
+  classificar uma amostra deles. A conferência mecânica já é medida pelo gate; aqui entra o que ela não vê.
+- **Cuidados:** repetir cada caso algumas vezes (o modelo varia), registrar modelo, versão e hash do envio (já há em `ModelRun`) e
+  repetir o dataset ao mudar o texto das regras que o Harness grava, porque o gabarito é um retrato dele. Com 42 casos sintéticos a
+  conclusão é de ordem de grandeza (mínimo de 30, como a D3 da ADR-0001); não vale como garantia sobre projetos reais.
+- **Decisões do dono antes de construir:** qual provedor e modelo, quantas repetições, o teto de custo e quem classifica os
+  achados a mais.
 
 ## 7. O que não fazer
 
