@@ -233,8 +233,9 @@ limite de gasto, ou uma pessoa na frente da tela:
   dublê que devolve o gabarito e citações defeituosas, e só impede regressão da conferência mecânica (piso 100% e zero falso
   aceite, gravação em `history.jsonl` só com `MARILIZ_RECORD_EVALS=1`). Não mede o julgamento do modelo.
 - **Falta:** a rodada com chave real (H0-7) sobre o mesmo dataset, a única que mede recall e falso positivo de um modelo
-  (desenho na seção 6.5 do desenho). Sem ela nenhum número de qualidade do julgamento pode ser afirmado. É o mesmo item da "medição
-  de conformidade" da Q4.
+  (desenho na seção 6.5 do desenho). Sem ela nenhum número de qualidade do julgamento pode ser afirmado. É a parte que resta da
+  "medição de conformidade" da Q4: o que se mede sem modelo real (extração da rubrica, conferência da citação, o que nunca
+  bloqueia) já está entregue e protegido pelo gate.
 - **Pendência do dono (2026-12-07):** validar os hooks `stop` e `afterAgentResponse` do Cursor numa IDE real, com o roteiro da
   seção 6.1 do desenho (a documentação do Cursor não pôde ser lida pela pesquisa). Só depois disso o caminho 2 pode ser
   desenhado, e ele segue dependendo da decisão de transparência de dados.
@@ -353,7 +354,7 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
 | Q1 Revisão nativa | **Primeira fatia entregue**: leitor de alterações, revisão das alterações locais, de uma branch e de um commit, contrato de achados, 15 regras, juízes determinísticos, histórico, tela e Boot; a revisão pode partir de um item sincronizado (Jira, GitHub) e ler os critérios de aceite da descrição (2026-12-01), e a revisão por modelo recebe as linhas do mesmo arquivo ao redor de cada alteração; faltam o contexto de outros arquivos, o leitor de `.gitattributes` e a revisão fora da pasta do projeto | Alta |
 | Q2 Multi-juiz e execução de qualidade | **Parcial (2026-11-28; medição por SZZ em 2026-11-30 e com modelo em 2026-12-01, pelo Claude Code CLI, antes e depois do contexto no modelo: precisão entre os decididos de 16% para 42% numa amostra de 20 achados, que não prova, [medicao.md](quality/medicao.md); falta o conjunto inteiro, repetir a rodada e uma amostra maior):** revisão por modelo e conferência de critérios (hipóteses com evidência no diff), verificações do projeto com autorização (Node, .NET, Python, Go, Rust e Java, 2026-11-29), decisões por achado, assinatura da entrega e pedido de correção; a rodada ao vivo no gateway foi feita em 2026-11-28 (1 cenário). Faltam o Regression e o Dependency Judge mais finos | Alta |
 | Q3 Segurança | **Primeira fatia (2026-11-29):** SCA das dependências alteradas no diff, consultando o OSV só com pedido explícito por revisão; SAST só avaliado, sem instalar nada ([avaliação](quality/avaliacao-sca-sast.md)). Faltam arquivo de bloqueio, dependência transitiva, Maven e Gradle, alcance do código, licenças e abandono | Média |
-| Q4 Governança de regras | **Duas entregas (2026-11-30):** QD-1 resolvida (opção B, seção `rules:` no `spock.yaml`); modelo canônico, `QR-*` mapeadas, leitor, resolvedor com piso e ajustes de gravidade e modo valendo no veredito (o projeto pode pedir que uma regra bloqueie). Faltam exceções com responsável e prazo, tela das regras, medição de conformidade (desenho decidido em [CONFORMIDADE_DO_HARNESS.md](quality/CONFORMIDADE_DO_HARNESS.md); fatias 1, 2, 3 e 5 de 5 feitas (extração da rubrica, pergunta ao modelo, linha no relatório e transparência de dados) e o dataset e o gate da fatia 4 também: o caminho 1 está completo, falta só a rodada com chave real, H0-7) e a camada de organização (DD-2) | Média |
+| Q4 Governança de regras | **Duas entregas (2026-11-30):** QD-1 resolvida (opção B, seção `rules:` no `spock.yaml`); modelo canônico, `QR-*` mapeadas, leitor, resolvedor com piso e ajustes de gravidade e modo valendo no veredito (o projeto pode pedir que uma regra bloqueie). Conformidade com o Harness: o caminho 1 do desenho [CONFORMIDADE_DO_HARNESS.md](quality/CONFORMIDADE_DO_HARNESS.md) está entregue (extração da rubrica, pergunta ao modelo, linha no relatório, transparência de dados, dataset e gate contra regressão); falta medir o julgamento do modelo, que só uma rodada com chave real (H0-7) mede. Faltam exceções com responsável e prazo, tela das regras, essa rodada e a camada de organização (DD-2) | Média |
 | Q5 Inteligência de software | Não iniciada | Média |
 | Q6 Revisão de Pull Request | Não iniciada | Baixa |
 | Q7 Qualidade autônoma | Não iniciada; espera Q2 e a etapa 4 do Boot | Baixa |
@@ -422,8 +423,9 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
 - **Entregue (2026-11-30, segunda entrega):** os ajustes aceitos de `rules:` valem no veredito. O achado ganha `mode`; o veredito, os
   juízes, as decisões da pessoa e o pedido de correção usam o modo. O projeto pode pedir `blocking` para uma regra heurística (o
   relatório diz que bloqueia por regra do projeto e a tela mostra à parte); nunca afrouxa o piso.
-- **Falta:** exceção com responsável, prazo e plano aprovado, tela das regras, medição de
-  conformidade e as camadas de cima (DD-2).
+- **Falta:** exceção com responsável, prazo e plano aprovado, tela das regras, a medição do julgamento do modelo na conformidade
+  com o Harness (rodada com chave real, H0-7; o resto da conformidade já está entregue, ver a seção do Harness acima) e as camadas
+  de cima (DD-2).
 
 - **Escopo:** modelo canônico de regra (id, escopo, severidade, tipo de validação, modo informativo/aviso/bloqueante,
   exceção com responsável, histórico); hierarquia organização, portfólio, projeto, repositório, diretório, stack e tipo de
@@ -473,7 +475,7 @@ seções acima e em [quality](quality/README.md).
   valem pela descoberta e pelo comando montado (provados com um executor de mentira); sandbox real para as verificações.
 - **Q3:** SCA em arquivo de bloqueio e dependência transitiva; Maven e Gradle; alcance do código; licenças e abandono; SAST
   só depois de escolher a ferramenta (licença das regras do Semgrep).
-- **Q4:** exceção com responsável, prazo e plano aprovado; tela das regras; medição de conformidade.
+- **Q4:** exceção com responsável, prazo e plano aprovado; tela das regras; medição do julgamento do modelo na conformidade (rodada com chave real, H0-7).
 - **Q5:** evals de contexto de código antes de qualquer embedding; análise estrutural por AST; contexto multirrepositório.
 - **Q7:** ciclo de correção e revalidação; depende de Q2 e do Boot autônomo (BP-15).
 - **Q0:** BP-02 a BP-07 da seção 7.1 (medir o estágio de modelo, IDE real chamando `spock_boot`, aplicativo com modelo e MCP,
