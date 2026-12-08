@@ -1,7 +1,7 @@
 # ADR-0014: Biblioteca de gráficos da Search Intelligence
 
-**Status:** proposta. Aguarda a decisão do dono (DD-SI-2 em
-[METRICAS.md](../../search-intelligence/METRICAS.md)). Nada foi instalado.
+**Status:** aceita. O dono decidiu a DD-SI-2 em 2026-12-08: `@mui/x-charts`, versão comunitária. A biblioteca foi instalada
+na fase 5 da Search Intelligence, e os critérios de aceite estão conferidos em "Resultado da fase 5".
 
 ## Contexto
 
@@ -20,7 +20,8 @@ modos claro e escuro, a auditoria de licenças do repositório e uma dependênci
 ## Opções avaliadas
 
 Versão, licença, dependências e compatibilidade declarada foram lidas do registro do npm em 2026-12-07. O que está marcado
-com (a conferir) vem da documentação de cada projeto e precisa ser visto funcionando na fase 5, antes de fechar a decisão.
+com (a conferir) vinha da documentação de cada projeto. Para a biblioteca escolhida, o que foi visto funcionando está em
+"Resultado da fase 5". As outras quatro não foram instaladas: a coluna delas continua sendo o que a documentação diz.
 
 | | MUI X Charts | Recharts | Apache ECharts | Chart.js | Visx |
 | --- | --- | --- | --- | --- | --- |
@@ -39,7 +40,7 @@ com (a conferir) vem da documentação de cada projeto e precisa ser visto funci
 O tamanho descompactado não é o peso no pacote do aplicativo. O acréscimo real ao bundle tem de ser medido no `vite build`
 com só os gráficos usados, e entra como critério de aceite abaixo.
 
-## Decisão proposta
+## Decisão
 
 **`@mui/x-charts`, versão comunitária (MIT), como a única biblioteca de gráficos do aplicativo.**
 
@@ -68,7 +69,7 @@ teclado e na dica; a alternativa acessível é da tela, não dela.
 
 ## Critérios de aceite (fase 5)
 
-A decisão só fecha quando, com a biblioteca instalada numa branch:
+A decisão só fechava quando, com a biblioteca instalada numa branch:
 
 1. A auditoria de licenças passa com as dependências novas, sem exceção nova.
 2. O acréscimo ao bundle, medido no `vite build` antes e depois, está registrado aqui.
@@ -77,10 +78,71 @@ A decisão só fecha quando, com a biblioteca instalada numa branch:
 4. Os gráficos respeitam a redução de movimento e os dois temas, com contraste conferido.
 5. O `brain-evolution.tsx` continua como está: migrá-lo é outra decisão.
 
-Se o item 1 ou o 3 falhar, vale o plano B.
+Se o item 1 ou o 3 falhasse, valia o plano B. Não foi preciso.
+
+## Resultado da fase 5 (2026-12-08)
+
+Instalado: `@mui/x-charts` 9.19.0, só em `desktop/ui`. O lockfile ganhou 31 pacotes: o próprio, três da mesma família
+(`x-charts-vendor`, `x-internals`, `x-internal-gestures`), `@mui/utils` e `@mui/types` 9.6.0, `bezier-easing`, os módulos do
+d3 que o `x-charts-vendor` reexporta, `flatqueue`, `internmap` e os tipos correspondentes.
+
+| Critério | Resultado |
+| --- | --- |
+| 1. Licenças | **Passa, sem exceção nova.** `generate_sbom.py --check` em dia com os lockfiles. Os componentes distribuídos foram de 597 para 628: os 31 novos são de risco baixo (18 MIT, 12 ISC e 1 `MIT AND ISC`). As revisões que bloqueiam continuam as 2 de antes (Npgsql e o SNI do SqlClient). Duas ressalvas, abaixo |
+| 2. Bundle | Arquivos `.js` do `vite build`: de 3.084.938 para 3.433.772 bytes (348.834 a mais, 11,3%); com gzip, de 951.613 para 1.063.110 bytes (111.497 a mais, 11,7%). O pacote inicial não cresceu: a área Busca passou a ser carregada sob demanda, e os gráficos ficam num arquivo próprio de 393 kB (121 kB com gzip). Detalhe abaixo |
+| 3. Teclado e leitor de tela | **Visto funcionando** no aplicativo de desenvolvimento (WebView2, Windows) nos três tipos: barras empilhadas, linha com duas séries e linha com uma. Tab leva o foco ao desenho, as setas andam pelos pontos e trocam de série, a dica abre pelo teclado e o texto anunciado traz categoria, série e valor ("04/12/2026; Sem resultado; 1"). A moldura ganha contorno enquanto o foco está no desenho. **Não foi ouvido num leitor de tela de verdade** (NVDA ou Narrador): o que se conferiu foi o texto que a biblioteca expõe para ele. O SVG fica com `aria-hidden`; o resumo da figura e a tabela cobrem o resto |
+| 4. Movimento, temas e contraste | Com a redução de movimento pedida ao sistema, as barras já aparecem no tamanho final (medido: a largura somada no primeiro instante é igual à final; sem a preferência, ela cresce). O aplicativo só tem tema escuro: cada cor de série tem 3:1 ou mais contra a superfície (conferido em teste) e o axe não acusa nada com a janela larga nem em 900 x 700. Não há tema claro para conferir |
+| 5. `brain-evolution.tsx` | Não foi tocado |
+
+### Ressalvas de licença
+
+- **`@mui/x-charts-vendor` não traz arquivo de licença.** Declara `MIT AND ISC`, e o repositório `mui/mui-x` não tem
+  `LICENSE` na raiz nem na pasta dele; no inventário a conferência aparece como "sem arquivo". O texto usado nos avisos é o
+  `LICENSE` do pacote `x-charts`, do mesmo titular e da mesma tag (`v9.19.0`), buscado pelo mecanismo de textos de upstream
+  (`docs/compliance/notices/upstream/mui-x-LICENSE`). A parte ISC é o d3, que o pacote só reexporta e que entra no
+  inventário com o texto próprio. É um julgamento de quem instalou, não uma declaração do titular: fica registrado aqui
+  para quem revisar a auditoria.
+- **`d3-geo` declara ISC e o arquivo de licença traz também um aviso MIT** (um trecho de outro autor). No inventário a
+  conferência aparece como "diverge". As duas são permissivas e o arquivo inteiro vai nos avisos.
+
+### Bundle
+
+A primeira medida, com os gráficos importados direto pela tela, pôs a biblioteca inteira no pacote inicial: ele foi de
+1.044 kB para 1.578 kB (de 297 kB para 462 kB com gzip) e ainda absorveu três pedaços que eram carregados à parte
+(`configure-project`, `engineering-request` e `settings`). O código da tela Conhecimento já ficava no pacote inicial, e a
+biblioteca foi junto.
+
+Por isso a área Busca virou um pedaço carregado sob demanda (`knowledge-workspace.tsx`): ele só é lido quando a pessoa abre
+a área, com um aviso de carregamento no lugar. Com isso o pacote inicial ficou em 999 kB (284 kB com gzip), menor que antes, porque o
+código da própria área saiu dele.
+
+### O que a instalação mostrou
+
+- **O anúncio para leitor de tela não vem traduzido.** O `ptBR` da biblioteca traduz a barra de ferramentas e deixa de fora
+  os textos de acessibilidade. O que a navegação por teclado anuncia sai dos rótulos e formatadores de cada gráfico, que já
+  são em português; o único texto fixo usado, "sem valor", é passado pela tela.
+- **A categoria só é anunciada se o eixo tiver formatador.** Sem ele, a barra focada anuncia a série e o valor sem dizer de
+  qual resultado. Os eixos de categoria da tela têm formatador por isso.
+- **Eixo com título precisa de altura explícita, e eixo de valor longo, de largura.** Com o tamanho padrão, o título ocupa o
+  espaço e os números das marcas somem, ou o rótulo é cortado ("2.000…"), sem aviso.
+- **O nome das classes CSS não é o que a documentação antiga mostra.** Na 9.19 o segmento da barra é
+  `MuiBarChart-element`. O estilo da tela usa a constante que a biblioteca exporta (`barClasses.element`), não o texto da
+  classe: escrito à mão, o seletor não casava e o fio entre os segmentos não aparecia. Só o aplicativo real mostrou.
+- **O funil e os resultados por canal ficaram em HTML e CSS.** O funil já era assim na proposta. Os resultados por canal são
+  até cinco contagens inteiras: viraram uma tabela com a barra desenhada em cada linha, que é o gráfico e a alternativa em
+  tabela ao mesmo tempo. A biblioteca desenha a composição da nota (barras empilhadas), a curva de notas e as duas séries
+  por dia (linhas).
+- **As cores são da tela, não da biblioteca.** Seis matizes e um cinza, conferidos contra a superfície escura (faixa de
+  luminosidade, separação para daltonismo entre vizinhas e contraste de 3:1) e fixos por canal: o canal lexical tem a mesma
+  cor em todo gráfico da inspeção. O verde-água ficou de fora por ser a cor da marca e do foco. Um teste confere o
+  contraste contra o token da superfície.
+- **No jsdom a biblioteca não desenha.** Os testes de componente conferem o rótulo da figura, a tabela e o axe; o desenho,
+  o teclado e a dica foram vistos no navegador e no aplicativo.
 
 ## Consequências
 
 - Uma dependência de execução nova na interface, com as transitivas da MUI.
 - A versão acompanha a do `@mui/material`: sobe junto, na mesma atualização.
 - Recursos das versões pagas ficam proibidos por revisão: o pacote comunitário é o único instalado.
+- Tela que passar a usar gráficos carrega a parte que desenha sob demanda, como a área Busca. Importada direto, a biblioteca
+  volta para o pacote inicial.

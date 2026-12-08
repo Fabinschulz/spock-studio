@@ -7,9 +7,9 @@ resultado, em que posição ficou e por quê. Com números que o mecanismo produ
 | --- | --- |
 | [AUDITORIA_DA_BUSCA.md](AUDITORIA_DA_BUSCA.md) | Como a busca funciona hoje, lido do código: fluxo, algoritmos, fórmulas, o que já é medido e os riscos de interpretação |
 | [METRICAS.md](METRICAS.md) | O que cada número quer dizer, o modelo de instrumentação, as visualizações, os testes e as fases |
-| [ADR-0014](../architecture/adr/0014-graficos-da-search-intelligence.md) | A biblioteca de gráficos (proposta) |
+| [ADR-0014](../architecture/adr/0014-graficos-da-search-intelligence.md) | A biblioteca de gráficos (aceita) e o que a instalação mostrou |
 
-## Situação (2026-12-07)
+## Situação (2026-12-08)
 
 - **Fases 1 e 2 feitas:** auditoria e definição das métricas.
 - **Fase 3a feita:** a busca devolve o rastro (`retrieval.search_traced`, campo `trace` na resposta). A ordem e a nota dos
@@ -22,8 +22,8 @@ resultado, em que posição ficou e por quê. Com números que o mecanismo produ
   denominador, as tabelas por desfecho, por origem e por dia, a lista das buscas guardadas e a inspeção de uma busca: o
   pedido, os tempos, o caminho dos candidatos em cada rodada, os parâmetros do índice, os resultados e a composição da nota
   de cada um. Tem a opção de guardar o texto das consultas e o botão de apagar o histórico, com confirmação. As respostas
-  passam por Zod (`desktop/ui/src/shared/schema/search-executions.ts`). É tudo tabela e texto: os gráficos são a fase 5.
-  Nenhuma dependência foi instalada.
+  passam por Zod (`desktop/ui/src/shared/schema/search-executions.ts`). Na fase 4 era tudo tabela e texto, sem dependência
+  nova: os gráficos vieram na fase 5.
 - **Fase 6 feita:** o bloco "Entenda as métricas" da área Busca explica similaridade, BM25, RRF, Recall@K, Precision@K,
   Hit Rate@K, MRR e NDCG@K (resumo à vista; fórmula, exemplo e o que o Spock faz abrem a pedido) e traz o glossário técnico
   de 18 termos. Cada métrica diz onde o número existe: em toda busca, só nos Evals do produto, ou não calculado. Os termos
@@ -45,15 +45,31 @@ resultado, em que posição ficou e por quê. Com números que o mecanismo produ
   tela e da legenda; agora é a contagem. O rótulo oculto da coluna de inspeção alargava a tela por fora da moldura da tabela
   em janela estreita. Depois de apagar o histórico o foco do teclado caía no início da página; agora fica no título "O que
   fica guardado".
+- **Fase 5 feita (2026-12-08):** os gráficos entraram na área Busca, cada um com o resumo em texto e a tabela dos mesmos
+  números logo depois. No resumo: buscas por dia e tempo por dia (mediana e percentil 95), acima da tabela "Por dia"; dia
+  sem busca aparece com zero buscas e sem ponto de tempo, e com um dia só a tela diz que não desenha. Na inspeção de uma
+  busca: o funil de cada rodada, os resultados por canal, a composição da nota (parcelas que somam a nota final; resultado
+  cujas parcelas não fecham fica fora do desenho, e a tela diz qual) e a curva de notas dos candidatos com o corte do
+  limite. A biblioteca é a `@mui/x-charts` (DD-SI-2, [ADR-0014](../architecture/adr/0014-graficos-da-search-intelligence.md));
+  o funil e os resultados por canal são HTML e CSS. A área Busca passou a ser carregada sob demanda, para a biblioteca não
+  pesar no pacote inicial. Como cada gráfico foi definido está em [METRICAS.md §4](METRICAS.md).
+- **Fase 5 vista no aplicativo:** build de desenvolvimento, motor e índice de verdade, projeto de teste (13 arquivos, 126
+  trechos), 8 buscas reais: 5 pelo Mapa do projeto e 3 por uma IDE de teste falando MCP. Conferido: os gráficos da
+  inspeção em busca de uma rodada e de duas, a nota de "um dia só", o teclado nos três tipos de gráfico (setas, dica e o
+  texto anunciado), a redução de movimento, a janela de 900 x 700 sem rolagem horizontal e o axe sem violações nos dois
+  tamanhos. Para ver os gráficos por dia, 8 cópias dessas buscas foram gravadas com datas de dias anteriores, só na pasta
+  de dados de teste: o desenho foi visto com vários dias, mas esses dias não aconteceram.
+- **Corrigido na fase 5, visto só no aplicativo:** o fio que separa os segmentos empilhados não aparecia (o seletor de
+  classe escrito à mão não casava) e os rótulos do eixo de tempo saíam cortados.
 - **Não visto no aplicativo:** os desfechos sem índice, falha e tudo retido, e as origens do pedido montado e do foco, que
   seguem cobertos só pelos testes de contrato; o aplicativo instalado (só o build de desenvolvimento, no Windows); os
-  gráficos, que são a fase 5. O aplicativo só tem tema escuro.
+  gráficos num leitor de tela de verdade (conferido o texto que a biblioteca expõe para ele, não a fala); a composição
+  com resultado incluído pelo mapa e a com parcelas que não fecham, cobertas só por teste. O aplicativo só tem tema escuro.
 - **Achado fora desta entrega:** ao desistir de uma confirmação (`ConfirmGate`, usado em 9 telas), o foco do teclado cai no
   início da página em vez de voltar ao botão que a abriu. Está nas pendências do [ROADMAP](../ROADMAP.md).
 - **Decidido pelo dono:** DD-SI-1, em 2026-12-07: guardar o texto da consulta, com corte, remoção de segredos, retenção,
-  apagar e opção de desligar.
-- **Aguardando o dono:** DD-SI-2 (biblioteca de gráficos; libera a fase 5) e DD-SI-3 (Evals no projeto). Estão em
-  [METRICAS.md §8](METRICAS.md).
+  apagar e opção de desligar. DD-SI-2, em 2026-12-08: MUI X Charts, versão comunitária.
+- **Aguardando o dono:** DD-SI-3 (Evals no projeto; libera a fase 8). Está em [METRICAS.md §8](METRICAS.md).
 
 ## O que a auditoria achou de mais importante
 
