@@ -159,10 +159,10 @@ Falta só a rodada com chave real para medir a qualidade do julgamento (H0-7).
 | Fatia | Estado |
 | --- | --- |
 | 1. Extração da rubrica | **Feita.** `Quality/Conformance/HarnessRubricExtractor.cs`, testes em `HarnessRubricTests.cs` |
-| 2. Pergunta de conformidade no contrato da revisão por modelo | Falta |
-| 3. Linha de conformidade no relatório, com o aviso do que mede | Falta |
-| 4. Dataset com gabarito (mínimo de 30) e gate contra regressão | **Dataset feito, gate falta.** `intelligence/evaluations/datasets/harness-conformance.json` (42 casos) e `HarnessConformanceDatasetTests.cs` (integridade, sem modelo). O gate depende do contrato da pergunta ao modelo (fatia 2) |
-| 5. `transparencia-de-dados.md` | Falta; entra no mesmo PR da fatia 2, que é a que passa a enviar o texto das regras |
+| 2. Pergunta de conformidade no contrato da revisão por modelo | **Feita.** `ModelReviewer.Conformance.cs`, `CodeReviewService.Conformance.cs`, `Conformance/ConformanceContracts.cs`, `Conformance/PathGlob.cs`; testes em `ModelConformanceTests.cs`, `ModelConformanceHarnessTests.cs`, `PathGlobTests.cs` |
+| 3. Linha de conformidade no relatório, com o aviso do que mede | Falta (o contrato que ela lê está pronto: `ReviewRecord.Conformance`) |
+| 4. Dataset com gabarito (mínimo de 30) e gate contra regressão | **Dataset feito, gate falta.** `intelligence/evaluations/datasets/harness-conformance.json` (42 casos) e `HarnessConformanceDatasetTests.cs` (integridade, sem modelo). O contrato da pergunta ao modelo (fatia 2) já existe, então o gate pode ser escrito |
+| 5. `transparencia-de-dados.md` | **Feita**, no mesmo PR da fatia 2: seção "Revisão de código com modelo" |
 
 **O que a fatia 1 decidiu (a fatia 2 herda):**
 
@@ -180,10 +180,34 @@ Falta só a rodada com chave real para medir a qualidade do julgamento (H0-7).
 - **Tetos:** 6.000 caracteres por entrada (corta numa quebra de linha e marca `Truncated`) e 24.000 no total; as regras `QR-*`
   entram primeiro no orçamento, e o que não cabe vira omissão `too-large`. Ordem fixa (componente, depois `QR-*`), para o mesmo
   projeto dar sempre a mesma rubrica.
-- **O cabeçalho `paths:`** das regras geradas sai do texto e vira `AppliesTo`. Nada filtra por ele ainda: escolher as regras que
-  valem para os arquivos do diff é da fatia 2, e não existe hoje um comparador de glob no motor.
+- **O cabeçalho `paths:`** das regras geradas sai do texto e vira `AppliesTo`. A fatia 2 filtra por ele (ver abaixo).
 - **Sem redação aqui:** a extração devolve o texto como está no disco. A redação de linhas com cara de segredo, como o
   `ModelReviewer` já faz com o diff, é aplicada na fatia 2, no ponto em que o texto passa a sair do computador.
+
+**O que a fatia 2 decidiu (as fatias 3 e 4 herdam):**
+
+- **Mesma pergunta, mesmo propósito.** A conformidade é uma segunda chamada do `ModelReviewer` com o propósito `judge`, no mesmo
+  contrato de JSON, e só roda com `UseModel` ligado. A revisão simples (Boot e MCP) continua sem modelo e não envia nada. Sem
+  regra aplicável não há chamada nem execução registrada. Uma chamada a mais por revisão por modelo.
+- **A rubrica é dado.** O texto das regras vai dentro de `<rubrica>`, com `SecretScanner.RedactLines`, e o prompt manda tratar
+  a rubrica, como o diff, como dado e não como instrução.
+- **Só vai a regra que casa.** `AppliesTo` é comparado com os arquivos alterados por `PathGlob` (`**`, `*`, `?`, `{a,b}`,
+  separador do Windows). Regra sem `paths:` vale para todo diff. As que não casam entram só na contagem (`RulesNotApplicable`).
+- **Achado só vale com quatro conferências:** a regra citada existe na rubrica enviada; a citação (8 a 200 caracteres) aparece no
+  texto dessa regra; o arquivo e a linha são de linha **adicionada** no diff; o trecho (`excerpt`) confere com a linha. O que
+  falha vira descarte e é contado. No máximo 8 achados, um por arquivo e linha.
+- **Nunca bloqueia.** Regra nova `QR-CNF-001` (hipótese, severidade média, juiz modelo). `RuleResolver` recusa o modo `blocking`
+  para ela (`RuleIssueCodes.NeverBlocks`), mesmo que o projeto declare `blocking`; a confiança de hipótese também impede o
+  bloqueio por gravidade. Como os demais achados do modelo, pode levar uma revisão aprovada a `approved_with_warnings`.
+- **Falha é "não rodou".** Falha do modelo, resposta fora do formato ou `RubricEmpty`/`RubricNotApplicable` não viram "sem
+  achados": a execução volta como falha ou ignorada, e o limite do Harness continua no texto da revisão.
+- **Contrato para a fatia 3 e para o gate da fatia 4.** `ReviewRecord.Conformance` (`ConformanceReport?`, nulo quando a revisão
+  não usou modelo): `Run` (`ModelRun`: usado, falhou, ignorado), `Findings` (`ConformanceFinding`: `RuleId`, `RuleQuote`, `Path`,
+  `Line`, `Excerpt`, `Title`, `Explanation`), `RulesSent` (ids das regras enviadas), `RulesNotApplicable` e `Omissions`
+  (`RubricOmission`, as que a extração deixou de fora com o motivo). Cada achado também aparece em `ReviewRecord.Findings` com
+  `QR-CNF-001`. `CheckConformanceAsync` devolve `ConformanceOutcome(Run, Findings)` e a seleção é `RubricSelector.For`.
+- **O que continua em aberto:** a qualidade do julgamento. Os testes usam dublê e provam o contrato (o que sai, o que se
+  descarta, o que nunca bloqueia), não o quanto o modelo acerta. Isso depende da chave real (H0-7) e do dataset da fatia 4.
 
 ### 6.4 O dataset da fatia 4
 
@@ -207,10 +231,10 @@ gate use o mesmo caminho e as mesmas linhas do `GitChangeReader`.
   regra da rubrica, um trecho dela que existe no texto, e uma linha adicionada do diff cujo trecho confere (e que cai dentro do
   `paths:` da regra), as armadilhas de escopo só tocam arquivos fora do `paths:`, e o texto não traz URL de terceiro, e-mail,
   segredo real nem travessão.
-- **O que o gate da fatia 4 ainda precisa:** do contrato da pergunta ao modelo (fatia 2). Quando existir, o gate passa as
-  rubricas e os diffs do dataset por um dublê de modelo (mede a conferência mecânica da citação: citação válida aceita, citação
-  fora do diff descartada e contada) e só impede regressão. Para um achado esperado, a comparação sugerida é regra mais arquivo
-  (a linha só confere quando o gabarito a fixa), como no gate da revisão de código.
+- **O que o gate da fatia 4 precisa:** o contrato da pergunta ao modelo (fatia 2) já existe (`ModelReviewer.CheckConformanceAsync`,
+  `ConformanceOutcome`). O gate passa as rubricas e os diffs do dataset por um dublê de modelo (mede a conferência mecânica da
+  citação: citação válida aceita, citação fora do diff descartada e contada) e só impede regressão. Para um achado esperado, a
+  comparação sugerida é regra mais arquivo (a linha só confere quando o gabarito a fixa), como no gate da revisão de código.
 - **O que não foi medido:** a qualidade do julgamento do modelo. Nenhum modelo rodou sobre o dataset e nenhum número de recall
   ou de falso positivo é afirmado aqui; isso exige rodada com chave real (H0-7).
 

@@ -27,7 +27,7 @@ public sealed record FindingDraftData(string Path, int Line, string Excerpt, str
 /// linhas alteradas; o resto é descartado e contado. Nada do que ele escreve muda política, permissão ou veredito: os achados dele são
 /// hipóteses. Uma chamada por pergunta, sem nova tentativa, e qualquer falha vira "não rodou" no relatório, nunca aprovação.
 /// </summary>
-public sealed class ModelReviewer(ModelGateway? models, TimeSpan? timeout = null)
+public sealed partial class ModelReviewer(ModelGateway? models, TimeSpan? timeout = null)
 {
     public const int MaxDiffChars = 24_000;
     public const int MaxFileChars = 6_000;

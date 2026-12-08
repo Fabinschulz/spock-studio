@@ -91,6 +91,24 @@ export const modelRunSchema = z.object({
   failureCode: z.string().nullable()
 });
 
+export const conformanceReportSchema = z.object({
+  run: modelRunSchema,
+  findings: z.array(
+    z.object({
+      ruleId: z.string(),
+      ruleQuote: z.string(),
+      path: z.string(),
+      line: z.number(),
+      excerpt: z.string(),
+      title: z.string(),
+      explanation: z.string()
+    })
+  ),
+  rulesSent: z.array(z.string()),
+  rulesNotApplicable: z.number(),
+  omissions: z.array(z.object({ id: z.string(), title: z.string(), path: z.string().nullable(), reason: z.string() }))
+});
+
 export const requirementCheckSchema = z.object({
   index: z.number(),
   text: z.string(),
@@ -162,6 +180,8 @@ export const reviewSchema = z.object({
   nextActions: z.array(z.string()),
   /** Só existem quando a pessoa pediu o modelo, os critérios ou as verificações; nulos nas revisões antigas. */
   modelRuns: z.array(modelRunSchema).nullish(),
+  /** Só existe na revisão por modelo; a tela dele é a fatia 3 da conformidade com o Harness. */
+  conformance: conformanceReportSchema.nullish(),
   requirements: z.array(requirementCheckSchema).nullish(),
   gates: z.array(gateResultSchema).nullish(),
   /** Só existe quando a pessoa pediu a consulta de vulnerabilidades das dependências. */

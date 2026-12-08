@@ -311,7 +311,8 @@
     "requirements": null,
     "gates": null,
     "dependencyScan": null,
-    "origin": null
+    "origin": null,
+    "conformance": null
   },
   "decisions": [],
   "status": {

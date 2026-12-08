@@ -31,7 +31,9 @@ internal sealed record Extras(
     bool ModelRan,
     bool RequirementsRan,
     DependencyScan? DependencyScan,
-    bool DependencyScanRan);
+    bool DependencyScanRan,
+    Conformance.ConformanceReport? Conformance,
+    bool ConformanceRan);
 
 public sealed partial class CodeReviewService
 {
@@ -46,6 +48,8 @@ public sealed partial class CodeReviewService
         var optionalNotRun = false;
         var modelRan = false;
         var requirementsRan = false;
+        Conformance.ConformanceReport? conformance = null;
+        var conformanceRan = false;
 
         var wantsRequirements = options.RequirementsText is not null;
         if ((options.UseModel || wantsRequirements) && modelReviewer is { Available: true })
@@ -65,6 +69,15 @@ public sealed partial class CodeReviewService
             optionalNotRun |= !modelRan;
             judges[JudgeIds.Model] = ModelJudge(outcome);
             if (outcome.Run.Discarded > 0) limitations.Add($"{outcome.Run.Discarded} resposta(s) do modelo foram descartadas por não citarem uma linha adicionada do diff.");
+
+            conformance = await CheckConformanceAsync(projectId, root, changes, drafts, limitations, ct);
+            if (conformance is { Run.State: not ModelRunStates.Skipped })
+            {
+                modelRuns.Add(conformance.Run);
+                conformanceRan = conformance.Run.State == ModelRunStates.Used;
+                // A pergunta foi feita e não respondeu: a revisão não passa limpa. Rubrica vazia ou que não se aplica não é falha.
+                optionalNotRun |= !conformanceRan;
+            }
         }
 
         if (wantsRequirements)
@@ -110,7 +123,7 @@ public sealed partial class CodeReviewService
             if (scan.Truncated) limitations.Add($"Só os primeiros {DependencyScanner.MaxPackages} pacotes foram consultados.");
         }
 
-        return new Extras(modelRuns.Count == 0 ? null : modelRuns, checks, gates, judges.Count == 0 ? null : judges, gatesNotRun, optionalNotRun, modelRan, requirementsRan, scan, scanRan);
+        return new Extras(modelRuns.Count == 0 ? null : modelRuns, checks, gates, judges.Count == 0 ? null : judges, gatesNotRun, optionalNotRun, modelRan, requirementsRan, scan, scanRan, conformance, conformanceRan);
     }
 
     // O que a base diz vale como fato sobre a versão; a gravidade é a dela, limitada a "alta" para o risco ainda poder ser aceito por uma pessoa.
@@ -218,7 +231,7 @@ public sealed partial class CodeReviewService
     private static bool RuleRan(ReviewRule rule, Extras extras) => rule.Judge switch
     {
         JudgeIds.Supply => extras.DependencyScanRan,
-        JudgeIds.Model => extras.ModelRan,
+        JudgeIds.Model => rule.Id == ReviewRules.Conformance ? extras.ConformanceRan : extras.ModelRan,
         JudgeIds.Requirements => extras.RequirementsRan,
         JudgeIds.Execution => extras.Gates is not null,
         _ => true

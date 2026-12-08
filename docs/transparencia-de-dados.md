@@ -53,6 +53,24 @@ que ela conecta com as suas credenciais** (modelo de IA, repositório, gerenciad
 pessoa pede para a IA analisar podem ir ao provedor de IA escolhido, e valem as regras desse provedor, não as do fornecedor do
 Spock Studio. As chaves ficam no cofre do sistema operacional do computador.
 
+### Revisão de código com modelo: conformidade com as regras do projeto
+
+Quando a pessoa liga a **revisão por modelo** (opção `UseModel`), o Spock Studio faz uma pergunta a mais ao provedor de IA: a
+alteração segue as regras que o projeto tem? Além do trecho alterado, que já ia nas outras perguntas da revisão, vai o **texto**
+destas regras:
+
+- as regras e skills que o Spock Studio gravou no projeto ao aplicar o Harness (`.claude/`, `.cursor/` e equivalentes) e que a
+  pessoa não editou; e as regras aprovadas pela proposta do Harness Engineer;
+- as regras de qualidade (`QR-*`) que o projeto listou em `rules:` no `spock.yaml`, com o modo e a gravidade escolhidos.
+
+Só vão as regras cujo escopo (`paths:`) casa com os arquivos alterados. O que a pessoa editou à mão nos arquivos do Harness **não
+vai**: fica de fora e o relatório diz qual ficou. Cada regra é cortada em 6.000 caracteres e o conjunto em 24.000. Linhas com
+cara de segredo viram marcador antes de sair do computador, como no trecho alterado.
+
+Não sai nada disso na **revisão simples** (a que o Boot e as ferramentas MCP chamam), que não usa modelo. Sem a opção ligada,
+nenhuma pergunta de conformidade é feita, e o Spock Studio não envia conversa, prompt nem resultado do agente. O fornecedor do
+Spock Studio continua sem receber nada: o destino é o provedor que a organização conectou, com as regras dele.
+
 ## Como a organização controla
 
 1. **Desligar numa máquina:** Configurações › Diagnóstico › Envio de erros. Ao desligar, a interface e o host param na hora; o
