@@ -82,6 +82,8 @@ public sealed class EngineSession
         ContextReviewService? contextReview = null,
         PromptBriefService? promptBrief = null,
         Context.ContextDeliveryReader? contextDeliveries = null,
+        Context.SearchExecutionReader? searchExecutions = null,
+        Context.SearchEvalService? searchEvals = null,
         SecurityService? security = null,
         IdeaArchitectService? ideas = null,
         CloudHub? cloud = null,
@@ -105,7 +107,9 @@ public sealed class EngineSession
         IErrorReporter? errors = null,
         ProjectMapService? knowledgeMap = null,
         ProjectContentSearchService? knowledgeSearch = null,
-        LocalModelService? localModels = null)
+        LocalModelService? localModels = null,
+        Mariliz.Application.Quality.Assessment.QualityAssessmentService? qualityAssessment = null,
+        Mariliz.Application.Quality.Assessment.AssessmentExecutionService? qualityExecution = null)
     {
         _engineVersion = engineVersion;
         _errors = errors ?? NullErrorReporter.Instance;
@@ -137,6 +141,8 @@ public sealed class EngineSession
             ide is null ? null : new IdeRequestHandler(ide),
             ideDiagnostics is null ? null : new IdeDiagnosticsRequestHandler(ideDiagnostics),
             contextReview is null && promptBrief is null && contextDeliveries is null ? null : new ContextRequestHandler(contextReview, promptBrief, contextDeliveries),
+            searchExecutions is null ? null : new SearchRequestHandler(searchExecutions),
+            searchEvals is null ? null : new SearchEvalRequestHandler(searchEvals),
             security is null ? null : new SecurityRequestHandler(security),
             ideas is null ? null : new IdeaRequestHandler(ideas),
             cloud is null ? null : new CloudRequestHandler(cloud),
@@ -145,6 +151,7 @@ public sealed class EngineSession
             profiles is null ? null : new EngineeringRequestHandler(profiles, knowledge, knowledgeRefresh, harness, revisions, mcp, knowledgeMap, knowledgeSearch),
             boot is null ? null : new BootRequestHandler(boot),
             quality is null || qualityDecisions is null ? null : new QualityRequestHandler(quality, qualityDecisions, integrations is null || workspace is null ? null : new ReviewItemService(workspace, integrations)),
+            qualityAssessment is null || qualityExecution is null ? null : new QualityAssessmentRequestHandler(qualityAssessment, qualityExecution),
             databases is null ? null : new DatabaseRequestHandler(databases),
             permissions is null ? null : new PermissionRequestHandler(permissions),
             routines is null ? null : new RoutineRequestHandler(routines),

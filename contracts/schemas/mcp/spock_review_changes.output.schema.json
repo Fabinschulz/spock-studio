@@ -11,6 +11,7 @@
     "blocking",
     "error",
     "findings",
+    "conformance",
     "limitations"
   ],
   "properties": {
@@ -97,6 +98,38 @@
         "additionalProperties": false
       },
       "description": "Achados que bloqueiam ou pedem conferência, no máximo doze. Os só informativos ficam de fora."
+    },
+    "conformance": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "A conformidade da alteração com as regras e skills do Harness: só a conferência de conformidade, que a pessoa pede à parte na tela, a confere, e esta ferramenta nunca usa modelo.",
+      "required": [
+        "state",
+        "summary",
+        "notice"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "not_checked",
+            "ran",
+            "not_run"
+          ],
+          "description": "Se a conformidade foi conferida."
+        },
+        "summary": {
+          "type": "string",
+          "description": "O estado em português, sem o trecho de nenhuma regra. Não verificada ou não rodada nunca é aprovação."
+        },
+        "notice": {
+          "type": "string",
+          "description": "O que a conformidade mede e o que não mede."
+        }
+      },
+      "additionalProperties": false
     },
     "limitations": {
       "type": "array",

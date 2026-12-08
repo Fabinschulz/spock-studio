@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Quality;
+using Mariliz.Application.Quality.Conformance;
 using Mariliz.Application.Quality.Rules;
 using Mariliz.Application.Workspace;
 
@@ -34,6 +35,12 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
             ["severity"] = McpSchema.Text("critical, high, medium, low ou informational."),
             ["line"] = McpSchema.NullableCount("Linha nova, quando a evidência é uma linha.")
         }), "Achados que bloqueiam ou pedem conferência, no máximo doze. Os só informativos ficam de fora."),
+        ["conformance"] = McpSchema.Object("A conformidade da alteração com as regras e skills do Harness: só a conferência de conformidade, que a pessoa pede à parte na tela, a confere, e esta ferramenta nunca usa modelo.", new JsonObject
+        {
+            ["state"] = McpSchema.Enum("Se a conformidade foi conferida.", ConformanceStates.NotChecked, ConformanceStates.Ran, ConformanceStates.NotRun),
+            ["summary"] = McpSchema.Text("O estado em português, sem o trecho de nenhuma regra. Não verificada ou não rodada nunca é aprovação."),
+            ["notice"] = McpSchema.Text("O que a conformidade mede e o que não mede.")
+        }, nullable: true),
         ["limitations"] = McpSchema.Strings("O que esta revisão não fez.")
     });
 
@@ -65,6 +72,7 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
         JournalReview review;
         IReadOnlyList<ReviewFinding> shown = [];
         IReadOnlyList<string> limitations = [];
+        ConformanceLine? conformance = null;
         try
         {
             var record = await reviews(authorizer).ReviewWorkingTreeAsync(project.ProjectId, call.Ct);
@@ -77,6 +85,7 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
             };
             shown = record.Findings.Where(finding => RuleCatalog.ModeOf(finding) != RuleModes.Informative).Take(MaxFindings).ToList();
             limitations = record.Limitations;
+            conformance = ConformanceLine.Of(record);
         }
         catch (EngineException ex)
         {
@@ -84,11 +93,11 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
             limitations = [ex.Message];
         }
 
-        var structured = Structure(project.ProjectId, project.DisplayName, review, shown, limitations);
-        return new McpReply(Text(review, shown), structured);
+        var structured = Structure(project.ProjectId, project.DisplayName, review, shown, limitations, conformance);
+        return new McpReply(Text(review, shown, conformance), structured);
     }
 
-    private static JsonObject Structure(string projectId, string name, JournalReview review, IReadOnlyList<ReviewFinding> findings, IReadOnlyList<string> limitations) => new()
+    private static JsonObject Structure(string projectId, string name, JournalReview review, IReadOnlyList<ReviewFinding> findings, IReadOnlyList<string> limitations, ConformanceLine? conformance) => new()
     {
         ["projectId"] = projectId,
         ["name"] = name,
@@ -98,6 +107,10 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
         ["blocking"] = review.Blocking,
         ["error"] = review.Error,
         ["findings"] = new JsonArray(findings.Select(Finding).ToArray()),
+        ["conformance"] = conformance is null ? null : new JsonObject
+        {
+            ["state"] = conformance.State, ["summary"] = conformance.ToSentence(), ["notice"] = conformance.Notice
+        },
         ["limitations"] = McpSchema.StringArray(limitations)
     };
 
@@ -110,7 +123,7 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
         ["line"] = finding.StartLine
     };
 
-    private static string Text(JournalReview review, IReadOnlyList<ReviewFinding> findings)
+    private static string Text(JournalReview review, IReadOnlyList<ReviewFinding> findings, ConformanceLine? conformance)
     {
         var text = new StringBuilder();
         text.Append("Veredito: ").Append(review.Verdict).Append(". ").Append(review.Summary);
@@ -120,6 +133,7 @@ public sealed class ReviewChangesTool(Func<WorkspaceAuthorizer> workspaces, Func
             if (finding.StartLine is { } line) text.Append(':').Append(line);
             text.Append(": ").Append(finding.Title);
         }
+        if (conformance is not null) text.Append('\n').Append(conformance.ToSentence());
         if (review.Verdict == ReviewVerdicts.Rejected)
             text.Append("\nCorrija o que bloqueia e chame spock_review_changes de novo antes de dizer que terminou.");
         return text.ToString();

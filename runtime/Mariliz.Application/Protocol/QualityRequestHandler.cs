@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Quality;
+using Mariliz.Application.Quality.Conformance;
 
 namespace Mariliz.Application.Protocol;
 
@@ -45,7 +46,7 @@ internal sealed class QualityRequestHandler(CodeReviewService service, ReviewDec
         var projectId = p.Str("projectId");
         var mode = p.OptionalStr("mode") ?? ReviewModes.WorkingTree;
         if (!ReviewModes.IsKnown(mode)) throw new ParamException("'mode' precisa ser working_tree, branch ou commit.");
-        var options = new ReviewOptions(p.Flag("useModel"), p.OptionalStr("requirements"), p.StringList("gates"), p.Flag("gatesApproved"), p.Flag("scanDependencies"), ReadOrigin(p, projectId));
+        var options = new ReviewOptions(p.Flag("useModel"), p.OptionalStr("requirements"), p.StringList("gates"), p.Flag("gatesApproved"), p.Flag("scanDependencies"), ReadOrigin(p, projectId), p.Flag("checkConformance"));
         var review = mode switch
         {
             ReviewModes.Branch => await service.ReviewBranchAsync(projectId, p.Str("base"), p.OptionalStr("head"), options, ct),
@@ -60,7 +61,9 @@ internal sealed class QualityRequestHandler(CodeReviewService service, ReviewDec
     {
         ["review"] = IntegrationJson.Node(view.Review),
         ["decisions"] = IntegrationJson.Node(view.Decisions),
-        ["status"] = IntegrationJson.Node(view.Status)
+        ["status"] = IntegrationJson.Node(view.Status),
+        // O texto da linha de conformidade vem do motor: a tela, o MCP e a conferência da entrega dizem a mesma coisa.
+        ["conformanceLine"] = IntegrationJson.Node(ConformanceLine.Of(view.Review))
     };
 
     private static JsonNode? Summary(ReviewRecord record) => IntegrationJson.Node(new

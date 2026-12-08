@@ -60,6 +60,8 @@ public static class RuleResolver
             {
                 if (!RuleModes.IsKnown(wantedMode))
                     issues.Add(new RuleIssue(rule.Id, RuleIssueCodes.InvalidMode, $"O modo '{wantedMode}' de {rule.Id} não existe (use {string.Join(", ", RuleModes.All)})."));
+                else if (wantedMode == RuleModes.Blocking && RuleCatalog.NeverBlocks(rule.Id))
+                    issues.Add(new RuleIssue(rule.Id, RuleIssueCodes.NeverBlocks, $"{rule.Id} é uma hipótese do modelo e não bloqueia: o modo 'blocking' foi ignorado (use informative ou warning)."));
                 else if (rule.Mandatory && RuleModes.Rank(wantedMode) < RuleModes.Rank(rule.Mode))
                     issues.Add(Weakened(rule, "modo", wantedMode));
                 else if (wantedMode != rule.Mode)

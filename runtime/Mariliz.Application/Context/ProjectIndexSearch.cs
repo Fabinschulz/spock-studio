@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using Mariliz.Application.Analysis;
@@ -57,7 +58,7 @@ public sealed record IndexVersions(bool Indexed, int Total, IReadOnlyList<Indexe
 /// </summary>
 public sealed class ProjectIndexSearch(
     IProjectFilesFactory files, IDecisionStore decisions, IKnowledgeSearchRuntime runtime, string indexRoot, IKnowledgeStore? registry = null,
-    SharedKnowledgeAccess? shared = null)
+    SharedKnowledgeAccess? shared = null, SearchExecutionRecorder? executions = null)
 {
     private const string SearchSchema = "ai.knowledge.search.v1";
     private const string SearchAck = "ai.knowledge.search.ack.v1";
@@ -66,8 +67,50 @@ public sealed class ProjectIndexSearch(
 
     /// <param name="stacks">As stacks do perfil: uma referência da Organização marcada para outra stack não chega à IDE. Vazio: nada é filtrado.</param>
     /// <param name="touching">Um arquivo do projeto: em vez de buscar pelo texto, devolve os commits indexados que o tocaram (o mais recente primeiro). O índice é o único lido; o git não.</param>
+    /// <param name="origin">Quem pediu, para o registro das buscas.</param>
     public async Task<IndexSearchResult> SearchAsync(WorkspaceAuthorizer workspace, string projectId, string query, int limit, IReadOnlyList<string> stacks,
-        CancellationToken ct, string? touching = null)
+        CancellationToken ct, string? touching = null, SearchOrigin? origin = null)
+    {
+        // Os commits que tocaram um arquivo não são busca por texto: não há canal, posição nem nota para registrar. E um projeto que não foi
+        // autorizado não ganha pasta de registro: a recusa sai sem deixar nada no disco.
+        if (executions is null || touching is not null || !workspace.IsAuthorized(projectId))
+            return (await RunAsync(workspace, projectId, query, limit, stacks, touching, true, ct)).Result;
+
+        var started = Stopwatch.GetTimestamp();
+        SearchExecutionDraft Draft(string outcome, string? error, SearchRun? run) => new(projectId, origin ?? SearchOrigin.Unspecified, query, limit, stacks,
+            outcome, error, Stopwatch.GetElapsedTime(started), run?.Runtime, run?.Result.Found ?? 0, run?.Result.Withheld ?? 0, run?.Results ?? [], run?.Trace);
+        SearchRun done;
+        try
+        {
+            done = await RunAsync(workspace, projectId, query, limit, stacks, touching, true, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            executions.Record(Draft(SearchOutcomes.Failed, ex is EngineException engine ? engine.Code : ex.GetType().Name, null));
+            throw;
+        }
+        var outcome = !done.Result.Indexed ? SearchOutcomes.NotIndexed
+            : done.Result.Found == 0 ? SearchOutcomes.Empty
+            : done.Result.Delivered.Count == 0 ? SearchOutcomes.Withheld
+            : SearchOutcomes.Delivered;
+        executions.Record(Draft(outcome, null, done));
+        return done.Result;
+    }
+
+    /// <summary>
+    /// A mesma busca de <see cref="SearchAsync"/>, sem entrar no histórico de buscas nem na trilha de leitura do compartilhado: é a que a
+    /// medição do gabarito do projeto usa. As perguntas do gabarito não são uso da busca, e o corpo dos trechos não chega a ninguém.
+    /// </summary>
+    public async Task<IndexSearchResult> ProbeAsync(WorkspaceAuthorizer workspace, string projectId, string query, int limit, IReadOnlyList<string> stacks,
+        CancellationToken ct) =>
+        (await RunAsync(workspace, projectId, query, limit, stacks, null, false, ct)).Result;
+
+    /// <param name="Results">O que a conferência fez de cada trecho que o índice devolveu, na ordem dele.</param>
+    /// <param name="Runtime">Quanto do tempo foi a ida e a volta ao índice.</param>
+    private sealed record SearchRun(IndexSearchResult Result, IReadOnlyList<SearchExecutionResult> Results, JsonObject? Trace, TimeSpan Runtime);
+
+    private async Task<SearchRun> RunAsync(WorkspaceAuthorizer workspace, string projectId, string query, int limit, IReadOnlyList<string> stacks,
+        string? touching, bool delivers, CancellationToken ct)
     {
         var root = workspace.RequireRoot(projectId);
         var request = new JsonObject
@@ -81,13 +124,17 @@ public sealed class ProjectIndexSearch(
         if (touching is not null) request["touching"] = touching;
         if (stacks.Count > 0)
             request["filters"] = new JsonObject { ["technologies"] = new JsonArray(stacks.Select(id => (JsonNode)JsonValue.Create(id)!).ToArray()) };
+        var asked = Stopwatch.GetTimestamp();
         var reply = await runtime.SearchKnowledgeAsync(request, ct);
+        var runtimeTime = Stopwatch.GetElapsedTime(asked);
         if (reply.Text("schema") != SearchAck || reply["hits"] is not JsonArray rawHits)
             throw EngineErrors.AiRuntimeInvalidResponse();
 
-        var hits = rawHits.OfType<JsonObject>().Select(Hit.From).OfType<Hit>().ToList();
+        // A posição é a do índice, mesmo quando um item vem fora do formato: é por ela que o registro casa cada trecho com o rastro.
+        var hits = rawHits.Select((raw, at) => raw is JsonObject item ? Hit.From(item, at + 1) : null).OfType<Hit>().ToList();
         var indexed = reply["indexed"]?.GetValue<bool>() is true;
-        if (hits.Count == 0) return new IndexSearchResult(indexed, 0, [], 0);
+        var trace = reply["trace"] as JsonObject;
+        if (hits.Count == 0) return new SearchRun(new IndexSearchResult(indexed, 0, [], 0), [], trace, runtimeTime);
 
         // Decisões, referências da Organização e a análise de arquitetura não são arquivos do projeto: valem pelo documento que o
         // motor monta hoje. A análise lê o projeto inteiro, então só roda quando um trecho dela veio na busca.
@@ -108,6 +155,8 @@ public sealed class ProjectIndexSearch(
             .ToDictionary(item => item.Path, item => item.Hash!, StringComparer.Ordinal);
 
         var delivered = new List<IndexedHit>();
+        var positions = new List<int>();
+        var results = new List<SearchExecutionResult>();
         var withheld = 0;
         foreach (var hit in hits)
         {
@@ -120,13 +169,18 @@ public sealed class ProjectIndexSearch(
             if (hash is null)
             {
                 withheld++;
+                results.Add(new SearchExecutionResult(hit.Position, KindOf(hit.Path), false, null, null, null, false, 0));
                 continue;
             }
             delivered.Add(new IndexedHit(KindOf(hit.Path), hit.Path, hit.StartLine, hit.Heading, hash != hit.Hash, hit.Body, hit.IndexedAt));
+            positions.Add(hit.Position);
         }
         // Cada conhecimento compartilhado que chega a quem perguntou fica na trilha do projeto que perguntou.
-        library?.RecordReads(projectId, delivered.Where(hit => hit.Kind == IndexedHitKind.Shared).Select(hit => hit.Path));
-        return new IndexSearchResult(indexed, hits.Count, await WithStaleDependenciesAsync(projectId, root, delivered, ct), withheld);
+        if (delivers) library?.RecordReads(projectId, delivered.Where(hit => hit.Kind == IndexedHitKind.Shared).Select(hit => hit.Path));
+        var final = await WithStaleDependenciesAsync(projectId, root, delivered, ct);
+        results.AddRange(final.Select((hit, at) =>
+            new SearchExecutionResult(positions[at], hit.Kind, true, hit.Path, hit.StartLine, hit.Heading, hit.Stale, hit.StaleVia?.Count ?? 0)));
+        return new SearchRun(new IndexSearchResult(indexed, hits.Count, final, withheld), [.. results.OrderBy(result => result.Position)], trace, runtimeTime);
     }
 
     // Mudou um arquivo: quem depende dele (pelo mapa) fica marcado como possivelmente defasado na resposta. Só olha os dependentes diretos dos
@@ -237,9 +291,9 @@ public sealed class ProjectIndexSearch(
         : SpockWorkMemory.IsWork(path) ? IndexedHitKind.Work
         : IndexedHitKind.File;
 
-    private sealed record Hit(string Path, string Hash, string Heading, int StartLine, string Body, DateTimeOffset? IndexedAt)
+    private sealed record Hit(string Path, string Hash, string Heading, int StartLine, string Body, DateTimeOffset? IndexedAt, int Position)
     {
-        public static Hit? From(JsonObject item)
+        public static Hit? From(JsonObject item, int position = 0)
         {
             var path = item.Text("filePath");
             var body = item.Text("body");
@@ -247,7 +301,7 @@ public sealed class ProjectIndexSearch(
             var line = item["startLine"] is JsonValue value && value.TryGetValue<int>(out var number) ? number : 1;
             var stamp = item.Text("indexedAt");
             DateTimeOffset? indexedAt = stamp.Length > 0 && DateTimeOffset.TryParse(stamp, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) ? at : null;
-            return new Hit(path, item.Text("hash"), item.Text("heading"), line, body, indexedAt);
+            return new Hit(path, item.Text("hash"), item.Text("heading"), line, body, indexedAt, position);
         }
     }
 }

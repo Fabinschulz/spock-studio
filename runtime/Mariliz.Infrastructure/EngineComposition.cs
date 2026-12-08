@@ -70,6 +70,13 @@ public sealed class EngineComposition : IDisposable
     /// </summary>
     /// <param name="search">O runtime do índice, para a evidência do foco. Sem ele (ou sem <paramref name="files"/>), o foco diz que não há busca.</param>
     /// <param name="files">Para o foco conferir o caminho e para a linha do tempo ler as revisões do Harness.</param>
+    /// <summary>
+    /// Quem grava cada busca por texto no registro do projeto. Todo ponto que monta um <see cref="ProjectIndexSearch"/> usa o mesmo, para a busca
+    /// da IDE, a do aplicativo e a evidência por foco caírem no mesmo histórico.
+    /// </summary>
+    public SearchExecutionRecorder SearchExecutions() =>
+        new(new FileSearchExecutionStore(DataRoot), _clock, new FileKnowledgeRefreshStore(DataRoot));
+
     public ContextSources ContextSources(WorkspaceAuthorizer workspace, IntegrationHub hub, IKnowledgeSearchRuntime? search = null, IProjectFilesFactory? files = null)
     {
         var operations = new Lazy<IacOperationService>(() => IacOperations(IacRuntimes(workspace), workspace, cloud: null));
@@ -83,7 +90,7 @@ public sealed class EngineComposition : IDisposable
             projectId => operations.Value.Layout(projectId),
             projectId => operations.Value.History(projectId),
             search is null || files is null ? null : new ProjectIndexSearch(files, decisions, search, DataRoot, knowledge,
-                new SharedKnowledgeAccess(new FileSharedKnowledgeStore(DataRoot), new FileTechnologyProfileStore(DataRoot), _audit)),
+                new SharedKnowledgeAccess(new FileSharedKnowledgeStore(DataRoot), new FileTechnologyProfileStore(DataRoot), _audit), SearchExecutions()),
             files,
             // Só revisões do Harness e execuções: integrações e riscos têm política própria por vínculo, que a linha do tempo não aplica.
             projectId => new ProjectTimelineService(workspace, _clock, runs, files is null ? null : new HarnessRevisionService(workspace, files, runs))

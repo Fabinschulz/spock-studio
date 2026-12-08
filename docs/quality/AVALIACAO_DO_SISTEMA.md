@@ -1,0 +1,594 @@
+# Avaliação de qualidade do sistema em execução (Fase 0: diagnóstico e arquitetura proposta)
+
+> **Estado: desenho aprovado pelo dono em 2026-12-08, com as recomendações das decisões QD-4 a QD-12 (seção 9). Fase T1 em
+> implementação (seção 8.1); T2 em diante, não iniciadas.** Escrito em 2026-12-07 como o entregável da Fase 0 do pedido
+> "Quality Intelligence: plataforma de análise, planejamento, execução e validação de qualidade": a auditoria do que o Spock já
+> tem, a matriz de reaproveitamento, a arquitetura, as fases e as decisões. A decisão de arquitetura está na
+> [ADR-0015](../architecture/adr/0015-avaliacao-de-qualidade-do-sistema.md).
+> O que já existe de qualidade (revisão de alterações) está em [README.md](README.md) e na
+> [ADR-0011](../architecture/adr/0011-engineering-quality-intelligence.md).
+
+## 1. O enquadramento muda antes de qualquer código
+
+O pedido fala em criar a "Quality Intelligence" e uma área "Qualidade". As duas coisas já existem com esse nome, com outro
+conteúdo:
+
+- **O que existe** é a Engineering Quality Intelligence (ADR-0011, ondas Q0 a Q7): revisa **o que mudou no git**. Lê o diff,
+  aplica as regras `QR-*`, roda juízes, pode consultar um modelo, roda build, testes e lint do projeto com autorização,
+  consulta vulnerabilidades e registra a decisão da pessoa. Não abre a aplicação.
+- **O que o pedido descreve** é outra pergunta: **o sistema, rodando, faz o que deveria?** Conhecer o projeto, planejar
+  cenários, abrir a aplicação num navegador, preparar dados, executar, julgar e relatar. Nada disso existe no motor.
+- **Na interface não há área "Qualidade".** Há um item, "Revisão de código" (`#/qualidade`), dentro da área Projeto
+  (`desktop/ui/src/app/layouts/app-shell/navigation.tsx`).
+
+A proposta, por isso, é **um segundo pilar no mesmo domínio**, e não um domínio novo nem uma segunda implementação:
+
+| Pilar | Pergunta | Lê | Estado |
+| --- | --- | --- | --- |
+| Revisão de código | O que mudou tem defeito? | O diff | Entregue em parte (Q1 a Q4) |
+| Avaliação do sistema | O sistema rodando faz o que deveria? | A aplicação aberta | Este documento |
+
+Os dois compartilham o vocabulário de gravidade e de confiança, a redação de segredos, a regra "o motor decide, o modelo
+propõe" e a área da interface. Não compartilham contrato, armazenamento nem serviço, porque mudam por motivos diferentes.
+
+## 2. Matriz de capacidades
+
+Conferido no código do `master` em 2026-12-07 (commit `8978bb13`). "Existe" descreve o que o código faz hoje, não o que os
+documentos prometem.
+
+| Capacidade | Já existe | Pode ser reutilizada | Precisa evoluir | Precisa ser criada |
+| --- | --- | --- | --- | --- |
+| Universal Boot e Capability Registry | Sim. Catálogo estático em `Boot/CapabilityCatalog.cs`, com seis fichas `quality.*`; teto de autonomia no nível 1 (`PermissionEvaluator.Ceiling`) | O registro, o reconhecedor e o despacho, sem mudança | Nada no mecanismo | Fichas novas (abrem a tela, porque a execução pede aprovação) |
+| Project Brain (registro de conhecimento) | Sim. Tipo `business-rule`, estados candidato e válido, âncora em arquivo com hash, aprovação só por pessoa (`Registry/KnowledgeRegistryService.cs`) | O fluxo de proposta e aprovação para as regras de negócio que a análise encontrar | Uma origem nova (`quality-assessment`) | Nada no armazenamento |
+| Context Engine | Sim. Pacote por intenção, com orçamento e prioridade estrita (`Context/ContextEngine*.cs`) | As intenções `development` e `investigation` com foco | Só se a medição mostrar que falta uma intenção de qualidade | Nada no início |
+| Busca (FTS5, BM25, RRF) | Sim, lexical (`intelligence/knowledge/index.py`, `retrieval.py`). Vetor decidido como "não construir" em 2026-12-06 | Como está | Nada | Nada |
+| Índice de símbolos e estrutura | Parcial. Símbolos de C#, TS/JS e Python; grafo `imports`, `uses`, `tests`; ids de requisito como símbolo (`chunking.py`, `structure.py`) | Tudo o que há | **Extratores de rotas, páginas, endpoints e entidades**, que não existem, alimentando o mesmo índice | Nada fora do índice |
+| Detecção de stack e de comandos | Sim, para build, teste, lint e typecheck (`Discovery/`, `Quality/QualityGates.cs`) | A detecção e o catálogo | **Comando de subir a aplicação e a porta**, que não são detectados | Nada |
+| Análise de arquitetura | Sim, determinística, mais a avaliação pela sessão (`Analysis/`) | Módulos, camadas e features como mapa inicial | Nada | Nada |
+| Leitor Git | Sim, só leitura (`Quality/Git/`) | Branch, commit e alterações locais na identificação da avaliação | Nada | Nada |
+| Harness e estado do Harness | Sim, mas é outra coisa: projeta arquivos de IA no repositório (plan, apply, validate, revert). **Não é um runtime de agentes** | O diário de execução e as evals `EV-*` como padrão. Uma skill nova de planejamento de testes para a IDE | Nada | Nada. Um "Quality Harness" sobre o Harness não faz sentido (seção 6) |
+| Agentes e runtimes | Três formas: agentes em Markdown para a IDE; `AgentRunService` (uma CLI, só leitura); dois grafos LangGraph fixos. **Não há orquestração multiagente genérica** | As peças do grafo de engenharia (`agents/runner.py`, orçamento por nó, emissor de eventos, checkpoint em SQLite, pausa para aprovação) e o padrão prepare/check da sessão | Nada | Um terceiro grafo fixo, de avaliação, e o par prepare/check do plano de testes |
+| Skills e regras | Sim (`Assets/`, `Quality/Rules/`) | Modelo de regra e de modo (informativo, aviso, bloqueante) | Nada | Uma skill de planejamento |
+| Workflows e aprovação | Sim. Aprovação presa ao hash das ações (`Workflows/ApprovalBinding.cs`), aprovação por passo (`Analysis/ModernizationService.cs`), "sempre permitir" só para registro de decisão (`Permissions/PermissionPolicy.cs`) | Aprovação do plano presa ao hash do plano; decisão por cenário no molde da modernização | Tipos de ação novos (executar no navegador, escrever dado de teste), que nunca entram no "sempre permitir" | Nada |
+| Gatilhos e rotinas | Sim, mas uma rotina só roda capacidade direta de leitura (`Routines/RoutineService.cs`) | Nada na primeira versão | Regressão agendada, que depende da BP-15 | Nada |
+| Execução de comandos | Sim. Sem shell, com prazo, ambiente sem variável com cara de segredo (`Infrastructure/SystemProcessRunner.cs`, `ChildEnvironment.cs`) | Para iniciar o processo do navegador e, depois, a aplicação | Nada | Nada |
+| Isolamento e sandbox | **Não existe.** O motor diz isso ao usuário ("processo filho do Spock, sem sandbox") | Nada | Nada | Só o que o navegador dá: perfil temporário por cenário. O relatório diz o que não é isolado |
+| MCP (servidor) | Sim, SDK oficial, ferramentas `spock_*` e o padrão prepare/check | O padrão | Nada | Duas ferramentas novas |
+| MCP (cliente) | **Não existe** (decisão C-3 aberta) | Não é necessário para esta frente | Nada | Nada |
+| Hub de Conexões | Sim: GitHub, Jira, nuvem e modelos. **Bancos não aparecem no Hub** | Critérios de aceite de item sincronizado (`Quality/ItemCriteria.cs`) como fonte de requisito | Nada no início | Nada |
+| Banco de dados | Sim, **só leitura**: `database.*`, cofre, quatro drivers, leitor de tabelas, colunas, PK e FK. A guarda é uma expressão regular (`Databases/DatabaseSqlGuard.cs`). O "MCP de banco" é um servidor externo repassado à IDE, que o Spock não vê nem audita | Cadastro, cofre, drivers e leitor de schema | Schema (UNIQUE, CHECK, padrão, identidade, outros schemas); marcação de ambiente; credencial de escrita separada | Executor de operações tipadas, inventário do que foi criado e limpeza (fase T6) |
+| Cliente HTTP para APIs | Só clientes de destino fixo | Nada | Nada | Executor governado (fase T7) |
+| Guarda de rede (SSRF, IP interno, metadados de nuvem) | **Não existe** em nenhuma linguagem do repositório | Nada | Nada | Guarda de escopo de rede, compartilhada por navegador e API |
+| Modelos e provedores | Sim, no modo Chave (`Models/ModelGateway.cs`, `ModelBroker.cs`), com finalidades, orçamento e redação. O modo Sessão existe pelo MCP. Não há modo CLI | Finalidades `plan` e `judge`; o proxy por execução | Nada | Nada |
+| Evals e juízes | Sim. Juízes determinísticos por critério, juiz por modelo conferido, datasets e histórico (`Quality/ReviewJudges.cs`, `intelligence/evaluations/`) | O padrão critério por critério e a regra de veredito | Nada | Juiz de cenário e um conjunto de avaliação próprio (fase T7) |
+| Persistência, checkpoints e recuperação | Sim, em arquivos atômicos na pasta de dados; diário antes e depois de cada operação; eventos com sequência; recuperação na subida (`Execution/`, `Workflows/WorkflowRecovery.cs`) | Tudo, com um tipo de execução novo | Marca de passo não idempotente no diário | Armazenamento da avaliação |
+| Auditoria | Sim (`audit.ndjson`, `Audit/AuditActions.cs`). **Sem autor**, até a DD-2 | Como está | Ações novas | Nada |
+| Redação de segredos | Sim, por padrão de texto (`Core/Policy/SecretScanner.cs`) | Como está | **Redação por valor** (os segredos da sessão), que não existe | Nada |
+| Cofre de segredos | Sim (DPAPI, Keychain, Secret Service) | **Não usar** para a credencial de teste | Nada | Segredo só em memória, por avaliação |
+| Automação de navegador | **Não existe.** `scripts/a11y-cdp` é ferramenta de desenvolvimento; o Playwright só é detectado nos projetos do usuário | Nada | Nada | Porta no motor e adaptador (seção 5) |
+| Evidências e retenção | **Não existe** pasta de evidências; há podas pontuais (100 revisões, 200 registros do Boot) | O padrão de poda | Nada | Armazenamento de evidências com retenção |
+| Relatório em Markdown | Renderizadores pontuais (`Workflows/DecisionRecordRenderer.cs`, `Analysis/ArchitectureAnalysisDocuments.cs`) | O padrão | Nada | Renderizador do relatório |
+| Interface | `WizardSteps`, `followRun`, tela de Execução com etapas e evidências, `Workspace`, campos de segredo que se limpam após o envio | Tudo | Promover Qualidade a área; a revisão é síncrona e não serve de modelo de acompanhamento | Feature nova |
+| Perfis de usuário | **Não existem** (DD-2 aberta) | O glossário `Term` | Nada | Um nível de detalhe na tela, não um perfil |
+| Cobertura e risco | Parcial: aresta teste e arquivo por nome; commits por arquivo e por mês | Como sinal | Nada | Mapa de cobertura e critérios de risco (fase T7) |
+
+## 3. O que fica compartilhado e o que é só da avaliação
+
+**Compartilhado (não se copia):** índice e busca; registro de conhecimento; análise de arquitetura; leitor Git; executor de
+processos; diário, eventos e recuperação de execução; aprovação presa a hash; auditoria; redação de segredos; gravidade
+(`critical` a `informational`) e confiança (`confirmed`, `heuristic`, `hypothesis`) da revisão; cadastro de bancos.
+
+**Só da avaliação:** ambiente de teste e sua política; plano e cenários; execução no navegador; evidências; juiz de cenário;
+relatório; inventário de dados de teste; segredo em memória.
+
+**Novo e compartilhável desde o primeiro dia:** a guarda de escopo de rede (navegador agora, API depois) e a redação por
+valor (qualquer fluxo que receba um segredo da pessoa).
+
+## 4. Arquitetura proposta
+
+### 4.1 Onde mora
+
+- **Motor:** `Mariliz.Application/Quality/Assessment/`, dentro do módulo de qualidade que a ADR-0011 criou, com contrato próprio
+  (`quality.assessment.v1`) e sem tocar em `quality.review.v1`. Métodos `quality.assessment.*`, que não colidem com
+  `quality.review.*`.
+- **Portas novas, só onde há infraestrutura a isolar:** automação de navegador, armazenamento da avaliação, armazenamento de
+  evidências e, na fase T6, execução de dados de teste. O domínio não conhece Playwright, driver de banco nem modelo.
+- **Adaptador de navegador:** fora do executável do motor (seção 5).
+- **Inteligência (Python):** um terceiro grafo fixo, `quality.assessment`, com as peças do grafo de engenharia.
+- **Interface:** `features/quality-assessment/`, ao lado de `features/quality/`.
+
+### 4.2 Conceitos do domínio
+
+Só os que a primeira versão precisa. `TestExecution` não vira entidade: é a execução que o `RunTracker` já acompanha.
+
+| Conceito | O que é |
+| --- | --- |
+| Avaliação | Projeto, ambiente, commit e branch lidos do git, estado e etapas. É a raiz do que se guarda |
+| Ambiente de teste | Tipo (local, desenvolvimento, homologação, outro autorizado), endereço, origens permitidas e política. Produção não é um tipo |
+| Plano | Versão, hash e cenários. A aprovação vale para o hash |
+| Cenário | Funcionalidade, prioridade, risco, perfil, pré-condições, passos, o que se espera e se altera dados |
+| Passo | Uma ação de um vocabulário fechado (4.4) |
+| Resultado | Estado do cenário e de cada passo, com as evidências |
+| Evidência | Tipo, arquivo, hash, passo, data |
+| Achado | Defeito confirmado, suspeita ou melhoria, com a gravidade e a confiança que a revisão já usa |
+
+### 4.3 O ciclo
+
+1. **Criar.** Projeto e ambiente. O motor lê o git, valida o endereço pela guarda de rede e diz se a aplicação responde.
+2. **Credenciais.** A pessoa digita; ficam só na memória do motor (seção 5.2).
+3. **Conhecer.** Duas fontes, ambas sem modelo: o que o código diz (índice, extratores novos, arquitetura) e, com
+   autorização, o que a aplicação mostra (uma varredura de leitura que só segue links e guarda o retrato de acessibilidade
+   de cada tela). O resultado é um mapa com a origem de cada afirmação.
+4. **Planejar.** Um modelo propõe o plano: pela sessão da IDE (prepare/check) ou pelo provedor configurado (o grafo). O motor
+   **confere o plano sem modelo**: todo cenário tem ao menos uma expectativa verificável, todo passo está no vocabulário, toda
+   âncora citada existe, toda origem está permitida, todo cenário que altera dados está marcado.
+5. **Revisar e aprovar.** A pessoa remove, acrescenta, reordena e aprova. A aprovação fica presa ao hash do plano.
+6. **Executar.** Um cenário por vez, cada um num perfil de navegador novo. O diário registra cada passo antes e depois.
+7. **Julgar.** Regra do motor, cenário por cenário (4.5).
+8. **Relatar.** `QUALITY-REPORT-AAAA-MM-DD.md`, na pasta de dados. Copiar para o repositório é uma ação da pessoa.
+9. **Encerrar.** As credenciais são descartadas e a auditoria registra o fim.
+
+A ordem é a mesma sempre, mas as etapas de dados (T6) e de API (T7) só aparecem quando algum cenário aprovado precisa delas.
+
+### 4.4 Quem dirige o navegador: o motor, com um plano fechado
+
+Esta é a decisão central (QD-5). **O modelo não fica no laço de execução.** Ele propõe um plano; o motor o executa.
+
+- **Vocabulário fechado de passos:** abrir caminho, clicar, preencher, selecionar, marcar, teclar; esperar que algo esteja
+  visível, que um texto apareça, que o endereço seja um, que uma requisição responda com um código, que o console não tenha
+  erro.
+- **Localizador:** papel e nome acessível, rótulo ou identificador de teste. Seletor CSS e posição não são aceitos na primeira
+  versão.
+- **Ambiguidade bloqueia.** Zero ou mais de um elemento para o localizador encerra o cenário como bloqueado, com o retrato de
+  acessibilidade da tela como evidência. O motor não escolhe um dos dois.
+- **Segredo por referência.** O passo diz "preencher Senha com a credencial da avaliação"; o valor é resolvido pelo motor na
+  hora. O modelo nunca vê o valor.
+- **Escrita declarada.** Num cenário que não está marcado como "altera dados", toda requisição que não seja de leitura é
+  barrada antes de sair, e o cenário falha por "alteração não declarada".
+
+Por que assim: é o que a ADR-0011 já decidiu ("o motor decide, o modelo propõe"); a execução fica reproduzível e auditável; a
+credencial não chega a um modelo; o conteúdo das páginas não vira instrução para ninguém durante a execução; e o teto de
+autonomia de hoje (nível 1) é respeitado, porque a pessoa aprova o plano e o motor executa só o aprovado.
+
+O custo, dito com clareza: um plano escrito a partir do código erra nomes de botões e de campos. Por isso a etapa 3 lê a
+aplicação aberta antes de planejar, e por isso "bloqueado" é um resultado de primeira classe. O modo em que um modelo olha a
+tela e decide o próximo passo é o teste exploratório (fase T7), com escopo de leitura, e só depois de medir este.
+
+### 4.5 O juiz de cenário
+
+Independente por construção: nem o modelo que planejou nem um "executor" que se declara bem-sucedido participam.
+
+| Estado | Critério |
+| --- | --- |
+| Aprovado | Todos os passos rodaram, todas as expectativas foram atendidas e a evidência de cada uma existe no disco com o hash registrado |
+| Reprovado | Uma expectativa não foi atendida, ou houve alteração não declarada |
+| Bloqueado | Um passo não pôde ser executado: localizador ambíguo ou ausente, pré-condição não atendida, origem barrada |
+| Inconclusivo | A execução foi interrompida, ou a evidência de uma expectativa atendida não está no disco |
+| Não executado | Removido pela pessoa, ou a avaliação terminou antes |
+
+"A página abriu" não aprova nada: cenário sem expectativa verificável é recusado na conferência do plano. Um modelo pode
+comentar o resultado, como hipótese, e nunca transforma reprovado em aprovado. O resultado geral não é uma nota: é a
+contagem por estado, mais os achados.
+
+### 4.6 O conhecimento de qualidade, sem um segundo cérebro
+
+- **O que é do projeto vai para onde já mora.** Rotas, páginas, endpoints e entidades entram no índice pelos extratores novos.
+  Regra de negócio encontrada vira **candidato** no registro de conhecimento e só vale depois de aprovada por uma pessoa.
+- **O que é de qualidade fica na avaliação e aponta, não copia.** Jornadas, cenários, cobertura e histórico citam o arquivo, o
+  símbolo e o id da entrada de conhecimento.
+- **Cada afirmação do plano tem uma origem:** código (com arquivo e trecho), documento, observado na aplicação (com a tela),
+  inferência (com a âncora que a sustenta) ou hipótese (sem âncora). As três primeiras são fato; as duas últimas aparecem como
+  tal na revisão do plano e no relatório. "Hipótese" e "observado" são novas e são locais ao plano: o registro de conhecimento
+  não muda de vocabulário.
+
+## 5. Segurança e governança
+
+### 5.1 O que foi medido sobre o navegador
+
+Experimento de 2026-12-07, num projeto descartável fora do repositório, com `Microsoft.Playwright` 1.65.2 (.NET 10, Windows),
+contra uma página local de login. Uma execução, uma máquina.
+
+| Pergunta | Resultado |
+| --- | --- |
+| Precisa baixar um navegador? | Não. Abriu o Edge instalado (canal `msedge`), sem download |
+| Quanto pesa? | 109 MB na saída do build para uma plataforma: 96 MB do Node embutido e 14 MB do pacote do driver. A biblioteca .NET tem 1 MB |
+| A senha fica no trace? | **Sim**, quando o trace está ligado durante o login. Não, quando é ligado depois |
+| A máscara de captura funciona? | Sim: o campo de senha saiu coberto. O e-mail ao lado saiu legível |
+| Localizador ambíguo? | Erro explícito ("resolved to 2 elements"), sem clicar |
+| Dá para barrar origem fora da lista? | Sim. Barrou a origem de teste e também um script que o antivírus da máquina injeta em toda página |
+| Dá para barrar escrita não declarada? | Sim. O envio do formulário foi abortado e não chegou ao servidor |
+
+Licenças vistas nos arquivos do pacote: MIT (biblioteca .NET), Apache-2.0 (driver) e a licença do Node. Ainda **sem análise de
+conformidade** em `docs/compliance`.
+
+Não medido: Linux e macOS, Firefox e WebKit, uma aplicação de página única real, login por provedor externo, tempo de
+partida, e o tamanho num motor publicado como executável único.
+
+**Consequências para o desenho:**
+
+- 109 MB por plataforma não cabem no instalador (o Python inteiro tem teto de 40 MB e as dependências, de 30 MB). O adaptador
+  fica **fora do executável do motor**, como componente opcional, obtido sob demanda com consentimento, no molde das
+  ferramentas de infraestrutura (`Iac/IacDistributionPolicy.cs`). Como obter (QD-6) pede uma segunda medição.
+- **Trace, vídeo e captura ficam desligados durante os passos de autenticação.** Não é configuração: o executor não tem como
+  ligá-los nesses passos. O trace fica desligado por padrão no resto e é opção por avaliação.
+- **Captura sempre com máscara** nos campos de senha e nos que a pessoa marcar.
+
+### 5.2 Credenciais
+
+- Digitadas num campo que se limpa ao enviar (o padrão de `features/database/hooks/use-connection-form.ts`).
+- Guardadas **só na memória do processo do motor**, por avaliação. Nunca no cofre, nunca em arquivo, nunca no projeto, nunca
+  no registro de conhecimento, nunca num prompt.
+- Apagadas ao concluir, cancelar, expirar (prazo por avaliação) e quando o motor encerra. Depois de uma queda, a avaliação
+  volta pedindo a credencial de novo. Não há como recuperá-la.
+- **Redação por valor:** o valor de cada segredo da avaliação é registrado num redator que passa por logs, console capturado,
+  requisições e respostas, retratos de acessibilidade, eventos e relatório, antes de qualquer gravação. Soma-se à redação por
+  padrão que já existe.
+- Cookies e o estado de sessão do navegador ficam em memória e morrem com o perfil temporário.
+- O caminho do segredo (interface, host, motor) é o mesmo que a senha de banco e a chave de modelo já percorrem.
+  **Conferido na fase T1:** o host não registra os parâmetros de nenhum pedido (`engine/rpc.rs` não tem registro de
+  diagnóstico), o motor não os escreve em lugar nenhum e o relator de erros recebe só a exceção, que nunca carrega o valor.
+- **Só a senha é trocada pelo redator.** O usuário de teste também fica só na memória e o motor não o grava, mas ele costuma
+  ser uma palavra comum ("admin"), e trocá-lo em toda evidência destruiria o texto ao redor. Uma senha com menos de quatro
+  caracteres é recusada pelo mesmo motivo: não há como escondê-la sem apagar o resto.
+
+**LGPD.** Não guardar a senha não é conformidade. O que este desenho trata: finalidade (só a avaliação autorizada),
+minimização (máscara, redação, captura só no que o cenário pede), retenção (5.4) e eliminação (apagar a avaliação apaga as
+evidências). O que ele não resolve: capturas de um ambiente de homologação podem conter dados pessoais reais; quem decide se
+aquele ambiente pode ser fotografado é quem controla os dados. A tela diz isso antes de a pessoa autorizar, e
+[transparencia-de-dados.md](../transparencia-de-dados.md) ganha uma seção.
+
+### 5.3 Política por ambiente e guarda de rede
+
+| | Local | Desenvolvimento e homologação | Produção |
+| --- | --- | --- | --- |
+| Destinos permitidos | A aplicação precisa estar no próprio computador; além dela, só as origens que a pessoa listou | Só as origens que a pessoa listou; o próprio computador é barrado | Não existe como opção |
+| Endereço da rede interna | Barrado, salvo origem listada e rede interna autorizada pela pessoa | Barrado, salvo origem listada e rede interna autorizada pela pessoa | |
+| Metadados de nuvem e endereços reservados | Sempre barrados, mesmo listados | Sempre barrados, mesmo listados | |
+| Redirecionamento | Conferido a cada navegação | Conferido a cada navegação | |
+| Cenário que altera dados | Com aprovação do plano | Com aprovação do plano e confirmação por cenário | |
+| Subir a aplicação pelo Spock | Fase posterior, com autorização (QD-9) | Não se aplica | |
+
+Negado por padrão: toda requisição do navegador para uma origem fora da lista é abortada, inclusive recursos de terceiros.
+A pessoa pode liberar origens só para leitura (fontes, provedor de login).
+
+**Limite conhecido:** a interceptação do navegador vê o endereço, não o IP que o navegador resolve. A fase T1 entregou a
+metade do motor: cada nome é resolvido e conferido no motor, os endereços fora da internet pública ficam presos ao registro
+da avaliação e uma mudança depois disso é barrada (`NETWORK_ADDRESS_CHANGED`), com teste de religação de DNS. A outra metade
+é da fase T2: prender o navegador aos mesmos endereços (regra de resolução do próprio navegador ou proxy local). Enquanto
+isso não existir, nenhum ambiente além do local deve ser liberado para navegação.
+
+**Conteúdo não confiável.** Texto de página, de documento e do projeto é dado. Na execução nenhum modelo o lê. No
+planejamento, o que vem da aplicação vai marcado como não confiável (o campo `untrusted` que o MCP já usa) e a conferência do
+plano é do motor: um plano que peça origem fora da lista, passo fora do vocabulário ou segredo em texto é recusado, venha a
+instrução de onde vier.
+
+**Limites de execução:** prazo por passo, por cenário e por avaliação; número máximo de cenários e de passos; tamanho máximo
+de evidência. Todos com padrão no código e mostrados na tela.
+
+**Sem sandbox.** O navegador é um processo filho com perfil temporário. Não há isolamento de rede nem de sistema além da
+guarda acima, e o relatório diz isso, como a revisão já diz das verificações do projeto.
+
+### 5.4 Evidências, armazenamento e retenção
+
+- `<pasta de dados>/projects/<id>/assessments/<avaliação>/`: a avaliação, o plano, os eventos, as evidências e o relatório.
+  Nada no repositório do usuário sem ação da pessoa.
+- Cada evidência tem hash e o vínculo a avaliação, cenário, passo, data, ambiente e commit.
+- Retenção com padrão proposto de 20 avaliações por projeto e um teto de tamanho, configuráveis; a poda apaga a avaliação
+  inteira. Apagar à mão está na tela.
+- Vídeo fica fora da primeira versão: não tem máscara.
+
+### 5.5 Dados de teste (fase T6)
+
+O que o pedido chama de "reutilizar o MCP de banco" não é possível como está escrito: o servidor de banco das IDEs é um
+programa externo que o Spock inicia e não enxerga. O que se reutiliza é o cadastro de conexões do motor.
+
+- **Primeira escolha: criar o dado pela própria aplicação**, como passos de preparação do cenário. As regras de negócio valem,
+  e nenhuma permissão nova de banco é necessária.
+- **Escrita direta no banco**, quando a primeira não der: sem SQL livre. O plano de dados é uma lista de operações tipadas
+  (inserir linha em tabela com valores), que o motor valida contra o schema lido e transforma em comandos parametrizados.
+- Só em conexão que a pessoa marcou como de teste, com credencial de escrita separada da de leitura.
+- **Inventário:** cada linha criada é registrada (tabela e chave). A limpeza apaga só o que está no inventário, na ordem
+  inversa, e nunca outra linha.
+- **Isolamento dito como é:** a aplicação usa outra conexão, então uma transação do Spock não isola nada. O que isola é banco,
+  schema ou tenant de teste e identificadores exclusivos. Se nada disso existir, a tela diz antes de executar.
+- Isso amplia a DD-10, que hoje vai até "consulta livre de leitura". É decisão do dono (QD-8).
+
+## 6. Os "agentes" do pedido, mapeados para o que o Spock é
+
+O Spock não tem um runtime multiagente e o Harness não é um orquestrador. Construir os dois para esta frente seria a
+duplicação que o pedido proíbe. Cada papel do pedido vira uma responsabilidade única com contrato:
+
+| Papel no pedido | Na proposta |
+| --- | --- |
+| Project Analyst | Etapa "conhecer": extratores e leitura da aplicação, sem modelo. Um modelo só resume, como proposta |
+| Test Planner | Nó de planejamento do grafo (modo Chave) ou a sessão da IDE com prepare/check (modo Sessão) |
+| Test Data Agent | Nó de plano de dados, fase T6. O motor valida e executa |
+| Browser Testing Agent | **Não é um agente.** É o executor determinístico do motor |
+| API Testing Agent | O mesmo executor, com passos de requisição, fase T7 |
+| Quality Judge | Regra do motor (4.5). Modelo opcional, só como hipótese |
+| Quality Orchestrator | O serviço de avaliação no motor, que pula as etapas que nenhum cenário pede |
+
+## 7. Interface
+
+- **Área "Qualidade"** no menu, com o que tiver dado de verdade em cada fase: Avaliações (nova, em andamento, anteriores) e
+  Revisão de código (a tela de hoje, com o endereço atual preservado). Planos, Cobertura, Evidências e Relatórios do pedido
+  entram como abas da avaliação e viram itens próprios só quando houver o que listar entre avaliações.
+- **Nova avaliação** como fluxo em passos (`WizardSteps`, no molde de `features/configure-project/`): projeto, ambiente,
+  endereço e credenciais, escopo, conhecer, revisar o plano, autorizar. Banco e dados só aparecem se um cenário pedir.
+- **Acompanhamento** com `followRun` e o molde da tela de Execução: etapa, estado (pendente, em execução, concluída,
+  bloqueada, falhou), tempo decorrido, cenário atual, evidências. Sem percentual: progresso só como "3 de 12 cenários".
+- **Pausar, cancelar e retomar.** Pausa entre cenários. Retomar segue do próximo cenário não executado e pede a credencial de
+  novo; um cenário que altera dados e foi interrompido fica inconclusivo e não é repetido sozinho.
+- **Perfis:** não existem no Spock. A tela tem dois níveis de detalhe (resumo e técnico) sobre o mesmo relatório; a evidência
+  técnica está sempre a um clique.
+- **Painel:** só contagens que saem do armazenamento (avaliações, cenários por estado, achados por gravidade). Tendência,
+  cobertura e risco só depois de terem definição escrita (fase T7).
+
+## 8. Fases
+
+Uma fase por PR ou por poucos PRs, cada uma com o seu aceite. A numeração segue as fases do pedido; a ordem de risco foi
+ajustada: o navegador e a guarda de rede vêm antes do planejamento, porque são a maior incerteza técnica.
+
+| Fase | Entrega | Aceite | Depende de |
+| --- | --- | --- | --- |
+| **T0** Diagnóstico | Este documento, a ADR-0015 e a medição do navegador | O dono responde a seção 9 | Nada |
+| **T1** Fundação | Domínio, contrato `quality.assessment.v1`, armazenamento, tipo de execução, ambiente e política, **guarda de rede**, segredo em memória e redação por valor, fichas do Boot | Testes: origem fora da lista, IP interno, redirecionamento e religação de DNS barrados; segredo ausente de tudo o que é gravado; recuperação após queda | QD-4 |
+| **T2** Navegador | Porta e adaptador; executor do vocabulário fechado; evidências com máscara; juiz de cenário | Um plano escrito à mão roda contra uma aplicação de exemplo do repositório, com cenário aprovado, reprovado e bloqueado, e a senha não aparece em nenhum arquivo | QD-5, QD-6 |
+| **T3** Conhecer | Extratores de rotas, páginas e endpoints (primeiro React Router e ASP.NET); leitura da aplicação aberta; mapa com origem | Medido contra um projeto com gabarito: quantas rotas e telas reais foram achadas | T2 |
+| **T4** Planejar | Plano pela sessão (prepare/check) e conferência determinística; revisão e aprovação na tela; área Qualidade | A pessoa revisa, edita e aprova; plano alterado depois da aprovação é recusado | QD-7, QD-10 |
+| **T5** Relatar | Relatório Markdown, histórico, painel de contagens | **Os 15 primeiros critérios do pedido, num projeto real autorizado, sem etapa simulada** | QD-11 |
+| **T6** Dados de teste | Marcação de ambiente, schema ampliado, plano de dados, inventário e limpeza | Os critérios 16 a 22 do pedido, num banco de teste real | QD-8 |
+| **T7** Avançado | Plano pelo provedor (modo Chave), API, regressão pelo diff, exploratório, acessibilidade, regressão visual, mapa de cobertura, risco, evals dos próprios agentes | Um por vez, cada um com medição | Chave oficial, BP-15 em parte |
+
+Em relação ao pedido: o relatório (fase 6 de lá) sobe para antes dos dados de teste (fase 5 de lá), porque o primeiro fluxo
+completo não precisa de escrita em banco e a escrita é a parte de maior risco.
+
+### 8.1 Fase T1: o que foi entregue (2026-12-08)
+
+A fundação existe no motor, com teste, e **não tem tela**: nenhuma parte dela foi vista no aplicativo. O que ela faz hoje é
+criar uma avaliação para um ambiente autorizado, conferir se a aplicação responde e guardar a credencial de teste na
+memória. Não abre navegador, não planeja e não executa cenário.
+
+| Peça | Onde | O que faz |
+| --- | --- | --- |
+| Classificação de endereço | `Mariliz.Core/Policy/AddressGuard.cs` | Diz se um IP é público, do próprio computador, da rede interna, link-local, de metadados de nuvem ou reservado. Um IPv4 dentro de um IPv6 (mapeado, compatível, NAT64, 6to4) vale pela classe dele; túnel que não dá para conferir (Teredo, tradução de uso local) nunca passa; a zona do IPv6 é ignorada |
+| Guarda de rede | `Mariliz.Application/Network/` | `NetworkScope` (origens permitidas, origens só de leitura, endereços fixados) e `NetworkScopeGuard`. É compartilhada: não conhece a qualidade |
+| Redação por valor | `Mariliz.Core/Policy/ValueRedactor.cs` | Troca a senha em qualquer mistura das formas em que ela viaja (percentual, `+`, `\uXXXX`, entidade HTML), o Base64 dela e o do par `usuário:senha` da autenticação básica |
+| Domínio e contrato | `Mariliz.Application/Quality/Assessment/` | `quality.assessment.v1`: ambiente, versão do código, conferência, as oito etapas e as limitações |
+| Política do ambiente | `EnvironmentPolicy` | Recusa produção, endereço inválido e origem fora da regra, antes de qualquer conexão |
+| Conferência do ambiente | `EnvironmentChecker` | Lê só os cabeçalhos da aplicação, segue até cinco redirecionamentos conferindo cada um, em no máximo 45 s |
+| Credenciais | `AssessmentSecrets` | Só na memória do processo, por avaliação, com prazo de 4 horas e um alarme que as tira da memória no vencimento |
+| Armazenamento | `Mariliz.Infrastructure/FileAssessmentStore.cs` | Uma pasta por avaliação; as 20 mais recentes por projeto ficam |
+| Sonda e resolução | `HttpEnvironmentProbe`, `SystemHostResolver` | A conexão vai ao IP conferido, sem proxy, sem cookie, sem seguir redirecionamento e sem ler o corpo; o TLS nunca é desligado |
+| Protocolo | `quality.assessment.*` (oito métodos) | Só a interface chama: fora do catálogo do Boot e do MCP, para nenhum agente criar ou ampliar um ambiente |
+| Auditoria | seis ações `quality.assessment_*` | Identificadores e contagens; nem endereço, nem usuário, nem senha |
+
+**O que é recusado, e com que código.**
+
+| Situação | Código |
+| --- | --- |
+| Ambiente de produção | `ASSESSMENT_PRODUCTION_NOT_SUPPORTED` |
+| Esquema que não é http nem https (inclusive em redirecionamento) | `NETWORK_SCHEME_DENIED` |
+| Origem fora da lista (inclusive em redirecionamento) | `NETWORK_ORIGIN_DENIED` |
+| Escrita em origem liberada só para leitura | `NETWORK_ORIGIN_READ_ONLY` |
+| Serviço de metadados de nuvem, pelo nome ou pelo endereço | `NETWORK_METADATA_DENIED` |
+| Endereço link-local ou reservado | `NETWORK_ADDRESS_DENIED` |
+| O próprio computador fora do ambiente local | `NETWORK_LOOPBACK_DENIED` |
+| Ambiente local apontando para fora do computador | `NETWORK_NOT_LOCAL` |
+| Rede interna sem a autorização explícita | `NETWORK_PRIVATE_DENIED` |
+| Nome que mudou depois de conferido: interno para outro interno, interno ou local para público, público para interno | `NETWORK_ADDRESS_CHANGED` |
+| Redirecionamento com usuário e senha no endereço (e o que se grava do destino não os leva) | `NETWORK_URL_CREDENTIALS` |
+| Nome que não resolve | `NETWORK_HOST_UNRESOLVED` |
+| Senha com menos de quatro caracteres | `ASSESSMENT_SECRET_TOO_SHORT` |
+
+Uma recusa de regra não grava nada e não abre conexão. Uma aplicação que não responde, responde com erro do servidor ou
+redireciona para fora do ambiente deixa a avaliação gravada, com a etapa do ambiente bloqueada e o motivo.
+
+**Aceite da fase (testes do motor).** A suíte do motor passou inteira em 2026-12-08: 3990 aprovados, 0 falhas e 50 ignorados (os que pedem chave de modelo ou ferramenta externa); 171 desses testes são desta fase. O teste que compara a lista de métodos da interface com a do host e a checagem de tipos da interface também passaram.
+
+- Origem fora da lista, IP interno, metadados e redirecionamento barrados: `NetworkScopeGuardTests`, `AddressGuardTests` e
+  `QualityAssessmentTests`, mais `EnvironmentProbeTests` com a sonda de verdade contra um servidor neste computador (uma
+  aplicação local que redireciona para `169.254.169.254` é barrada sem nenhuma conexão para fora).
+- Religação de DNS: o nome conferido num endereço interno passa a apontar para outro e a conferência seguinte é bloqueada,
+  sem conexão.
+- Segredo ausente de tudo o que é gravado: a senha e o usuário não aparecem em nenhum arquivo do projeto nem da pasta de
+  dados, em nenhuma resposta do protocolo e em nenhum registro de auditoria; o objeto de credenciais não se imprime.
+- Recuperação após queda: com uma memória nova (motor reiniciado), a avaliação continua legível, a credencial não existe
+  mais e a conferência pode ser repetida.
+
+**Revisão independente.** Antes de fechar a fase, a guarda, o redator e o serviço passaram por uma segunda leitura feita só
+para procurar defeito, sem acesso ao raciocínio de quem escreveu. Ela achou oito, que os testes da primeira versão não
+pegavam, e todos foram corrigidos com teste próprio:
+
+| Defeito encontrado | Correção |
+| --- | --- |
+| O destino de um redirecionamento era gravado com o usuário e a senha que viessem nele | O que se grava de qualquer endereço não leva usuário, senha, consulta nem fragmento |
+| Um IPv6 com zona (`fd00:ec2::254%1`) escapava da lista de metadados | A classificação é pelos bytes do endereço, sem a zona |
+| IPv4 dentro de 6to4, Teredo, tradução de uso local e SIIT passava por público | 6to4 e SIIT valem pelo IPv4 de dentro; Teredo e tradução de uso local nunca passam |
+| Faltavam endereços de credenciais de nuvem (agente da AWS em IPv6, WireServer do Azure) | A faixa inteira `fd00:ec2::/32`, `169.254.170.23` e `168.63.129.16` são metadados |
+| Um nome local ou interno podia passar a apontar para um endereço público depois de conferido | A fixação guarda também se o nome era público; local e interno não viram público |
+| Um loopback embutido num IPv6 de tradução contava como "este computador" | Vale como reservado: o pacote sairia pela rota de tradução |
+| Uma conferência em curso regravava como aberta uma avaliação cancelada ou apagada no meio | Ler, mudar e gravar é uma operação só; a conferência atrasada é recusada |
+| O redator não pegava a senha codificada pelo formulário do navegador, por `encodeURIComponent`, com hexadecimal minúsculo no JSON nem o par da autenticação básica | Casamento caractere a caractere em qualquer mistura de codificações, sem retrocesso (tempo linear) |
+
+Entraram junto: o id da avaliação não aceita mais quebra de linha no fim; um registro ilegível pode ser apagado (com a
+credencial que estivesse na memória); um registro que não diz o próprio projeto ou está sem a fixação é recusado; um nome
+que não foi conferido é negado num escopo já fixado; a resolução de nomes na criação tem prazo de 15 s.
+
+**O que mudou em relação ao que a tabela acima previa para a T1.**
+
+- **As fichas do Boot ficaram para a T4.** Uma ficha aponta para uma tela, e a tela da avaliação é da T4; uma ficha sem
+  destino seria uma capacidade anunciada que não leva a lugar nenhum.
+- **O tipo de execução ficou para a T2.** Na T1 nada roda em segundo plano: a conferência do ambiente responde no próprio
+  pedido. O tipo de execução nasce com o executor.
+- **O ambiente local aceita outras origens listadas pela pessoa** (uma API em outra porta, um provedor de login), em vez de
+  só o próprio computador. A aplicação em teste continua obrigada a estar no próprio computador.
+- **A rede interna pede uma autorização própria**, além de a origem estar na lista, e os metadados de nuvem não passam nem
+  listados. É mais restrito que a proposta.
+- **O endereço da aplicação não aceita consulta nem fragmento**, porque ele é gravado e mostrado, e é ali que um token
+  costuma viajar.
+- **O teto de tamanho da retenção ficou para a T2**, quando houver evidência ocupando espaço. A regra das 20 avaliações já vale.
+
+**Limites da T1, sem rodeio.**
+
+- Sem navegador, a guarda protege só a conferência feita pelo motor. O redator existe e é testado, mas ainda não há
+  evidência gravada para ele limpar.
+- O tipo do ambiente é o que a pessoa declara. O motor não tem como saber que um endereço é de produção; o registro diz isso
+  como limitação em todo ambiente que não é local.
+- O commit registrado é o da pasta do projeto. O motor não confere qual versão está em execução ou publicada.
+- O .NET não permite apagar o conteúdo de uma string. Descartar a credencial solta a referência; até o coletor liberar a
+  memória, uma cópia do processo ainda a conteria.
+- A sonda ignora o proxy do sistema. Um ambiente que só se alcança por proxy aparece como inacessível.
+- O sinal de autenticação (redirecionamento para uma tela de entrada, 401, 403) é um indício com critério escrito, não uma
+  certeza: uma aplicação pode exigir login sem nenhum deles.
+- O prazo de 4 horas da credencial e o limite de 45 s da conferência são padrões do código, ainda sem ajuste na tela.
+- O redator não pega a senha dentro de um Base64 maior (um JWT, um corpo inteiro codificado), codificada duas vezes, cifrada
+  ou resumida em hash. Na T2 isso pesa: evidência de rede dos passos de autenticação não é gravada, que é a defesa de verdade.
+- A pasta de uma avaliação com o registro ilegível fica fora da lista e da poda automática até ser apagada pelo id. Hoje ela
+  só tem o registro; quando houver evidência (T2), a poda precisa enxergá-la.
+- A lista de endereços de metadados é uma lista: um provedor que publique um endereço novo fora das faixas link-local e
+  reservadas só é barrado depois de entrar nela.
+
+### 8.2 Fase T2a: o lado do motor do executor (2026-12-08)
+
+A T2 foi dividida em duas entregas. **A T2a é o lado do motor e não abre navegador nenhum:** ela recebe um plano de testes,
+confere, executa por uma porta (`IBrowserDriver`), julga cada cenário por regra e grava evidência sem a senha. Nos testes a
+porta é preenchida por um navegador de mentira; no aplicativo ela é preenchida por `UnavailableBrowserDriver`, que diz que o
+componente não está instalado e recusa a execução com esse motivo. **Por isso nada desta fase foi validado de ponta a ponta:
+o critério de aceite da T2 (plano rodando contra uma aplicação de exemplo, com a senha ausente de todo arquivo) só fecha na
+T2b**, com o adaptador de verdade.
+
+| Peça | Onde | O que faz |
+| --- | --- | --- |
+| Plano e validador | `AssessmentPlan.cs`, `PlanValidator.cs` | Contrato `quality.plan.v1` e conferência determinística. Devolve todos os problemas de uma vez. O hash (SHA-256 do plano normalizado) é a identidade do que foi aprovado |
+| Vocabulário fechado | `StepKinds`, `LocatorKinds` | `open`, `click`, `fill`, `press`, `select`, `check`, `wait_visible`, `wait_text`, `wait_url`, `wait_response`, `console_clean`. Localizador só por papel, rótulo ou identificador de teste (sem CSS, sem XPath, sem JavaScript) |
+| Contratos da execução | `ExecutionContracts.cs` | Estados de cenário (`passed`, `failed`, `blocked`, `inconclusive`, `not_run`) e de passo, códigos de motivo e `quality.execution.v1` |
+| Porta do navegador | `BrowserPorts.cs` | `IBrowserDriver`, `IBrowserSession`, `IBrowserScenario`. Recebe os endereços que a guarda conferiu, um conjunto fechado de passos e a lista de escritas declaradas |
+| Executor | `ScenarioExecutor.cs` | Reconfere a guarda por origem no começo, abre uma sessão com os endereços fixados, roda cada cenário com orçamento próprio, resolve a credencial só no instante do passo, redige tudo o que grava, e grava o resultado depois de cada cenário |
+| Juiz | `ScenarioJudge.cs` | Regra do motor, sem modelo. O primeiro passo que não deu certo decide; uma expectativa só vale com o arquivo de evidência no disco e o SHA-256 registrado |
+| Serviço da execução | `AssessmentExecutionService.cs` | Registra o plano, só roda o plano cujo hash foi aprovado, uma execução por projeto, em segundo plano, no histórico como tipo `assessment` com um passo por cenário. Solta a credencial no fim, de qualquer jeito que termine |
+| Armazenamento | `FileAssessmentStore.cs` | `plan.json`, `execution.json` e `evidence/<cenário>/NN-snapshot.txt` dentro da pasta da avaliação; um plano mexido à mão não confere com o hash e não roda; a avaliação apagada no meio não renasce |
+| Recuperação | `AssessmentRecovery.cs` | Na partida do motor, a execução que ficou "em andamento" vira falha `ENGINE_RESTARTED`, o cenário em curso fica inconclusivo e os seguintes, não executados |
+| Protocolo | `quality.assessment.plan.set`, `plan.get`, `run`, `execution` | Só a interface chama; fora do catálogo do Boot e do MCP |
+
+**Como o juiz decide.**
+
+| Situação | Estado do cenário |
+| --- | --- |
+| Todos os passos feitos e a evidência de cada expectativa íntegra no disco | `passed` |
+| Uma expectativa não se cumpriu, ou a aplicação tentou uma escrita não declarada | `failed` |
+| Localizador ambíguo (o motor não escolhe um dos elementos), credencial ausente, escrita em ambiente não local sem confirmação, requisição barrada para uma origem fora da lista | `blocked` |
+| Cancelamento, prazo, queda do navegador, passos que não rodaram, ou expectativa atendida sem evidência íntegra | `inconclusive` |
+| Execução interrompida antes de chegar ao cenário | `not_run` |
+
+Uma falha anterior à interrupção continua sendo falha. A execução termina como concluída, concluída com limitações (qualquer
+cenário bloqueado, inconclusivo ou não executado), cancelada ou com falha. Não há percentual de progresso nem pontuação: só
+as contagens por estado.
+
+**Escritas.** Um cenário que faz POST, PUT, PATCH ou DELETE precisa declará-lo (`writes`, com método e caminho). O adaptador
+barra qualquer outra escrita antes de ela sair, e a tentativa reprova o cenário. Fora do ambiente local, o cenário que
+escreve ainda precisa de confirmação por cenário no pedido de execução; sem ela fica bloqueado. A declaração é por cenário,
+e não global, porque um `POST` pode ser uma leitura (uma busca), e a regra tem de poder dizer isso sem liberar tudo.
+
+**Segredo.** O plano guarda só a referência (`username`, `password`); o valor vem da memória no instante do passo e o passo
+carrega a marca de sensível. Passo de autenticação não gera evidência. Todo retrato de tela e todo detalhe de passo passam
+pelo redator antes de serem gravados. Um plano que traga a senha em texto (ou um campo que pareça segredo preenchido com valor
+literal) é recusado, e um plano aprovado antes de a senha ser informada é conferido de novo na hora de rodar.
+
+**Limites padrão** (`ExecutionLimits`): 10 s por passo, 2 min por cenário, 15 min por execução, 20 MB de evidência e 200 mil
+caracteres por retrato. Evidência que não cabe não é gravada e o cenário fica inconclusivo, nunca aprovado. São padrões do
+código, ainda sem ajuste na tela.
+
+**Decisões desta entrega, e o que mudou.**
+
+- **A evidência é só texto (o retrato de acessibilidade da tela).** Captura de imagem e vídeo ficam para a T2b ou depois,
+  porque exigem máscara na imagem e a senha digitada pode aparecer nela.
+- **O adaptador de verdade, a aquisição sob demanda do componente de navegador, o processo auxiliar e a aplicação de exemplo
+  são a T2b.** Até lá, `UnavailableBrowserDriver` ocupa a porta e a execução recusa com `ASSESSMENT_BROWSER_UNAVAILABLE`.
+  Nenhuma execução é simulada.
+- **O que o adaptador terá de garantir, e a porta já exige:** resolver os nomes só pelos endereços entregues (nada de DNS
+  próprio), sem proxy, sem service worker, barrar origem, método e WebSocket fora do escopo, devolver o retrato sem rodar o
+  conteúdo da página como instrução, e honrar o cancelamento. O contrato está nos comentários de `BrowserPorts.cs`.
+
+**Revisão independente da T2a.** Uma segunda leitura, só para procurar defeito, achou onze problemas de peso médio ou alto e
+alguns menores. Foram todos corrigidos, com teste, exceto dois que ficaram sem teste próprio: a poda que pula avaliação em
+execução e a vaga do diário (precisam de uma falha de disco simulada):
+
+| Defeito encontrado | Correção |
+| --- | --- |
+| Expectativa vazia (`wait_text` com espaços) e cenário sem `open` aprovavam em qualquer página | Texto não pode ser vazio e o primeiro passo é `open` |
+| Escrita não declarada disparada depois do último passo nunca era vista | O executor lê as violações de novo depois do último passo, antes do juiz |
+| O redator e a senha vinham de duas leituras da memória, e podiam divergir | O redator nasce da mesma leitura da credencial |
+| Descartar a credencial no meio da execução não impedia os passos seguintes de digitá-la | A senha é buscada na memória a cada passo sensível; descartada, o passo bloqueia com `CREDENTIALS_MISSING` |
+| A credencial só saía da memória depois de o navegador fechar, e o fechamento não tinha prazo | Sai assim que o último passo termina; fechar o navegador e o contexto tem prazo de 5 s |
+| Observações e códigos devolvidos pelo adaptador eram gravados sem redação nem formato | Observação passa pelo redator e tem tamanho limitado; código só vale no formato fechado (`[A-Z][A-Z0-9_]*`), senão vira `STEP_ERROR` |
+| A senha podia entrar no `plan.json` pelo nome do localizador ou pelo caminho de uma escrita | O mesmo conferidor vale para eles |
+| Trocar o plano ou a poda apagarem a avaliação com execução em curso | `plan.set` recusa com execução em curso e a poda pula a avaliação em execução |
+| Falha ao gravar o diário deixava o projeto com a vaga de execução ocupada | A vaga é liberada e o erro sobe |
+| Um cancelamento que não era do motor derrubava a execução inteira | Vira falha do navegador naquele cenário; os outros rodam |
+| A execução usava o plano gravado, sem normalizar | O motor confere de novo e só roda se o plano normalizado tiver o hash aprovado |
+
+Menores corrigidos: cenário reprovado deixa a execução como "concluída com limitações"; o início da execução registra o tipo
+do ambiente e os cenários confirmados; id de cenário que é nome de dispositivo do Windows (`con`, `nul`, `com1`...) e título
+com caractere de controle são recusados; caminho só aceita ASCII visível; o limite de tamanho do retrato passa ao adaptador.
+
+**Não corrigido, e dito aqui:** (1) o juiz confere que a evidência existe com o hash que o próprio motor gravou, mas não que o
+texto esperado aparece nela; isso depende de o adaptador dizer a verdade sobre o passo. (2) A "aprovação" do plano é o hash
+que a interface devolve; não há um segundo fator fora de banda. Isso vale porque só a interface fala esse protocolo (fora
+do Boot e do MCP) e deve continuar valendo.
+
+**O que a revisão apontou para o adaptador (T2b):** localizador sempre como dado (`getByRole`, `getByLabel`, `getByTestId`),
+nunca seletor montado; `open` com resposta de erro ou falha de rede não pode voltar como feito; a fixação de nomes não
+barra IP literal, `ws`, `file:` nem redirecionamento, então a interceptação precisa validar cada requisição e cada salto;
+só GET, HEAD e preflight são leitura; sem trace, vídeo, HAR nem o registro de chamadas do Playwright (ele traz o valor
+digitado); perfil temporário apagado também na subida após queda; retrato cortado no adaptador e campo de senha mascarado;
+o adaptador precisa honrar cancelamento e prazo, porque o corte do motor é cooperativo. Isso está escrito em `BrowserPorts.cs`.
+
+## 9. Decisões do dono
+
+Continuam a numeração da ADR-0011 (QD-1 a QD-3). **Respondidas em 2026-12-08: o dono aprovou a recomendação de todas, de QD-4 a
+QD-12, numa resposta só.** A QD-11 (qual projeto real vale como prova) foi aprovada como critério, mas o projeto ainda não foi
+indicado; isso só é necessário na fase T5.
+
+| Id | Pergunta | Recomendação | Se for diferente |
+| --- | --- | --- | --- |
+| **QD-4** | A avaliação do sistema é um segundo pilar do domínio de qualidade que já existe (mesma área, contrato próprio), ou um domínio novo? | Segundo pilar | Domínio novo duplica vocabulário, área e regra de veredito |
+| **QD-5** | Quem dirige o navegador: o motor, executando um plano fechado e aprovado, ou um modelo decidindo passo a passo? | O motor. Modelo no laço só no exploratório (T7), em leitura | Com o modelo no laço, a credencial e o conteúdo das páginas passam por ele, a execução deixa de ser reproduzível e o nível 1 de autonomia não basta (BP-15) |
+| **QD-6** | Como o componente de navegador chega à máquina: baixado sob demanda pelo Spock (109 MB), pelo Node da pessoa (como o servidor de banco das IDEs), ou embutido no instalador? | Sob demanda, com consentimento, usando o navegador já instalado | Embutido triplica o instalador; pelo Node exige Node na máquina |
+| **QD-7** | Qual modo de modelo planeja primeiro? | Sessão (a IDE da pessoa, sem chave), como nas ondas W4. Chave em T7 | Só Chave: a frente fica parada até existir chave oficial |
+| **QD-8** | O Spock pode escrever em banco de teste (amplia a DD-10)? | Sim, só operações tipadas com inventário, só em conexão marcada como teste, e só depois de T5. Antes disso, dado só pela própria aplicação | Não: T6 fica só com dado criado pela aplicação |
+| **QD-9** | O Spock pode subir a aplicação do projeto (rodar o comando de desenvolvimento)? | Não na primeira versão: a pessoa sobe e o Spock confere o endereço. Depois, com autorização por avaliação, como as verificações do projeto | Sim agora: é código do projeto rodando, mesma classe de risco da QD-3 |
+| **QD-10** | "Qualidade" vira área própria no menu, com a Revisão de código dentro? | Sim | Fica em Projeto, com abas |
+| **QD-11** | Qual projeto real e qual ambiente valem como prova do primeiro fluxo? | Um projeto seu com ambiente local e usuário de teste | Sem isso, T5 só fecha contra a aplicação de exemplo, e o pedido diz que isso não basta |
+| **QD-12** | Retenção padrão das evidências | 20 avaliações por projeto e um teto de tamanho, ajustáveis | |
+
+Decisões já abertas que tocam esta frente, sem bloqueá-la: DD-2 (a auditoria não diz quem aprovou), BP-15 (autonomia acima
+do nível 1), chave oficial (modo Chave e evals), D2 do workspace (Playwright nos testes do próprio Spock, que é outra coisa).
+
+## 10. Riscos e o que este documento não prova
+
+- **Planos que não batem com a tela.** É o risco principal do desenho. Mitigado pela leitura da aplicação antes de planejar e
+  por "bloqueado" como resultado; só a fase T3 mede o quanto.
+- **Aplicações que leem com POST** (GraphQL, buscas). A regra de escrita declarada as trataria como alteração. Precisa de uma
+  exceção por origem e caminho, a desenhar em T2.
+- **Login por provedor externo, segundo fator e CAPTCHA.** Fora da primeira versão. Segundo fator só com a pessoa digitando o
+  código na hora; CAPTCHA o Spock não contorna.
+- **Guarda de rede por nome.** Ver o limite em 5.3.
+- **Peso e licença do componente de navegador.** Medido só no Windows; a análise de licença não foi feita.
+- **Sem sandbox.** Continua valendo o que a revisão já declara.
+- **A medição da seção 5.1 é uma execução**, numa máquina, contra uma página de três telas. Mostra que o mecanismo existe,
+  não que aguenta uma aplicação real.
+- **A auditoria leu o `master` de 2026-12-07.** Há trabalho em outras branches (busca, conformidade) que não entrou na matriz.
+
+## 11. Os critérios de aceite do pedido, por fase
+
+| Critério do pedido | Fase |
+| --- | --- |
+| 1 a 4: selecionar projeto, identificar ambiente, validar endereço, credenciais temporárias | T1 |
+| 5 a 7: conhecer a estrutura, recuperar regras, identificar funcionalidades e jornadas | T3 |
+| 8 e 9: o planejador cria cenários; a pessoa revisa e aprova | T4 |
+| 10 a 12: executar um fluxo real, coletar evidências, o juiz avalia | T2 (plano à mão) e T5 (plano gerado) |
+| 13 a 15: relatório, descarte das credenciais, consulta posterior sem segredo | T5 |
+| 16 a 22: conexão autorizada, necessidades de dados, plano, aprovação, dados isolados, uso, limpeza | T6 |
+
+O primeiro fluxo só é declarado validado quando os critérios 1 a 15 passarem num projeto real, sem etapa simulada.

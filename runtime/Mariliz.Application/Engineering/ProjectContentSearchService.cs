@@ -36,7 +36,7 @@ public sealed class ProjectContentSearchService(WorkspaceAuthorizer workspace, I
             throw new EngineException("INVALID_ARGUMENT", $"A busca precisa ter de 1 a {MaxQueryLength} caracteres.");
         if (runtime.Probe() != "ready") return Empty(projectId, KnowledgeMapStates.Unavailable);
 
-        var found = await search.SearchAsync(workspace, projectId, text, Limit, [], ct);
+        var found = await search.SearchAsync(workspace, projectId, text, Limit, [], ct, origin: new SearchOrigin(SearchOrigins.AppSearch));
         if (!found.Indexed) return Empty(projectId, KnowledgeMapStates.NotIndexed);
         var hits = found.Delivered.Where(hit => hit.Kind == IndexedHitKind.File)
             .Select(hit => new ContentSearchHit(hit.Path, hit.StartLine, hit.Heading, hit.Stale)).ToList();

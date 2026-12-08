@@ -4,7 +4,8 @@ import type { ProjectKnowledge } from '@/shared/schema';
 import { count } from './knowledge-text';
 
 /** As áreas da tela Conhecimento: cada uma é um painel na área central. */
-export type KnowledgeAreaId = 'files' | 'map' | 'external' | 'decisions' | 'approved' | 'library' | 'deliveries';
+export type KnowledgeAreaId =
+  'files' | 'map' | 'external' | 'decisions' | 'approved' | 'library' | 'deliveries' | 'search';
 
 export const DEFAULT_AREA: KnowledgeAreaId = 'files';
 
@@ -47,6 +48,13 @@ export function knowledgeAreaGroups(knowledge: ProjectKnowledge | null): Workspa
         { id: 'library', label: 'Biblioteca compartilhada' }
       ]
     },
-    { id: 'audit', label: 'Auditoria', items: [{ id: 'deliveries', label: 'Contexto entregue' }] }
+    {
+      id: 'audit',
+      label: 'Auditoria',
+      items: [
+        { id: 'deliveries', label: 'Contexto entregue' },
+        { id: 'search', label: 'Busca' }
+      ]
+    }
   ];
 }

@@ -26,6 +26,7 @@
     "@lezer/highlight": "^1.2.5",
     "@mariliz/ui-kit": "0.11.1",
     "@mui/material": "^9.4.0",
+    "@mui/x-charts": "^9.19.0",
     "@sentry/react": "10.78.0",
     "@tauri-apps/api": "2.12.5",
     "@xterm/addon-fit": "0.11.0",

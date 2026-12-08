@@ -1,27 +1,27 @@
 {
-  "gerado_em": "2026-12-06",
-  "total": 1079,
+  "gerado_em": "2026-12-08",
+  "total": 1110,
   "por_ecossistema": {
     "GitHub Actions": 1,
     "asset": 3,
     "binário": 8,
     "cargo": 442,
     "externo": 6,
-    "npm": 473,
+    "npm": 504,
     "nuget": 98,
     "pypi": 43,
     "registro Terraform/OpenTofu": 1,
     "serviço": 2,
     "sistema operacional": 2
   },
-  "diretas": 120,
-  "transitivas": 959,
-  "distribuidos": 597,
+  "diretas": 121,
+  "transitivas": 989,
+  "distribuidos": 628,
   "distribuidos_por_ecossistema": {
     "asset": 3,
     "binário": 6,
     "cargo": 337,
-    "npm": 135,
+    "npm": 166,
     "nuget": 75,
     "pypi": 41
   },
@@ -30,22 +30,22 @@
   "desenvolvimento_build": 469,
   "nao_instalados": 1,
   "risco": {
-    "BAIXO": 1060,
+    "BAIXO": 1091,
     "PENDENTE": 3,
     "MÉDIO": 12,
     "ALTO": 4
   },
   "risco_distribuidos": {
-    "BAIXO": 586,
+    "BAIXO": 617,
     "PENDENTE": 1,
     "MÉDIO": 10
   },
   "licencas_distribuidos": {
-    "MIT": 497,
+    "MIT": 515,
     "Apache-2.0": 37,
+    "ISC": 18,
     "BSD-3-Clause": 15,
     "Unicode-3.0": 15,
-    "ISC": 6,
     "MPL-2.0": 5,
     "BSD-2-Clause": 3,
     "Python-2.0": 2,
@@ -60,6 +60,7 @@
     "Zlib": 1,
     "MIT AND Unicode-3.0": 1,
     "CDLA-Permissive-2.0": 1,
+    "MIT AND ISC": 1,
     "0BSD": 1,
     "MIT AND LicenseRef-DotNet-Library-License": 1,
     "LicenseRef-file-LICENSE.txt": 1,
@@ -68,13 +69,13 @@
     "PSF-2.0": 1
   },
   "licencas_declaradas_todos": {
-    "MIT": 602,
+    "MIT": 620,
     "MIT OR Apache-2.0": 199,
     "Apache-2.0": 67,
     "Apache-2.0 OR MIT": 63,
+    "ISC": 29,
     "BSD-3-Clause": 18,
     "Unicode-3.0": 18,
-    "ISC": 17,
     "Unlicense OR MIT": 10,
     "BSD-2-Clause": 10,
     "MPL-2.0": 9,
@@ -98,6 +99,7 @@
     "(MIT OR Apache-2.0) AND Unicode-3.0": 1,
     "CDLA-Permissive-2.0": 1,
     "(Apache-2.0 AND BSD-3-Clause)": 1,
+    "MIT AND ISC": 1,
     "Python-2.0": 1,
     "CC-BY-4.0": 1,
     "0BSD": 1,
@@ -112,24 +114,26 @@
   "conferencia_arquivo": {
     "PENDENTE": 3,
     "CONFERIDO MANUALMENTE": 24,
-    "CONFERE": 943,
-    "SEM ARQUIVO": 24,
-    "DIVERGE": 6,
+    "CONFERE": 972,
+    "SEM ARQUIVO": 25,
+    "DIVERGE": 7,
     "TEXTO NÃO RECONHECIDO": 4,
     "SÓ EXPRESSÃO": 75
   },
   "conferencia_distribuidos": {
     "CONFERIDO MANUALMENTE": 11,
-    "CONFERE": 520,
-    "SEM ARQUIVO": 7,
-    "DIVERGE": 1,
+    "CONFERE": 549,
+    "SEM ARQUIVO": 8,
+    "DIVERGE": 2,
     "TEXTO NÃO RECONHECIDO": 3,
     "SÓ EXPRESSÃO": 55
   },
   "divergentes_distribuidos": [
-    "crossbeam-channel@0.5.17: declarado MIT OR Apache-2.0, arquivo Apache-2.0, BSD-3-Clause, MIT"
+    "crossbeam-channel@0.5.17: declarado MIT OR Apache-2.0, arquivo Apache-2.0, BSD-3-Clause, MIT",
+    "d3-geo@3.1.2: declarado ISC, arquivo ISC, MIT"
   ],
   "sem_arquivo_distribuidos": [
+    "@mui/x-charts-vendor@9.19.0 (MIT AND ISC)",
     "Microsoft.Data.SqlClient.SNI.runtime@6.0.3 (LicenseRef-file-LICENSE.txt)",
     "alloc-stdlib@0.3.0 (BSD-3-Clause)",
     "dlopen2@0.8.2 (MIT)",

@@ -12,7 +12,8 @@ namespace Mariliz.Application.Quality;
 /// <param name="GateIds">Ids de <see cref="QualityGateCatalog"/>; só rodam com <paramref name="GatesApproved"/>.</param>
 /// <param name="Origin">O item sincronizado de onde vieram os critérios; só grava a origem no relatório, não muda o que a revisão confere.</param>
 /// <param name="ScanDependencies">Envia a lista de pacotes e versões que a alteração acrescentou ou mudou a uma base pública de vulnerabilidades.</param>
-public sealed record ReviewOptions(bool UseModel = false, string? Requirements = null, IReadOnlyList<string>? GateIds = null, bool GatesApproved = false, bool ScanDependencies = false, ReviewOrigin? Origin = null)
+/// <param name="CheckConformance">Envia ao provedor de IA configurado o texto das regras e skills do Harness que valem para a alteração, junto com o diff, para conferir se ela as seguiu. É uma chamada a mais, escolhida à parte e independente da revisão por modelo.</param>
+public sealed record ReviewOptions(bool UseModel = false, string? Requirements = null, IReadOnlyList<string>? GateIds = null, bool GatesApproved = false, bool ScanDependencies = false, ReviewOrigin? Origin = null, bool CheckConformance = false)
 {
     public static ReviewOptions Default { get; } = new();
 
@@ -31,7 +32,9 @@ internal sealed record Extras(
     bool ModelRan,
     bool RequirementsRan,
     DependencyScan? DependencyScan,
-    bool DependencyScanRan);
+    bool DependencyScanRan,
+    Conformance.ConformanceReport? Conformance,
+    bool ConformanceRan);
 
 public sealed partial class CodeReviewService
 {
@@ -46,9 +49,11 @@ public sealed partial class CodeReviewService
         var optionalNotRun = false;
         var modelRan = false;
         var requirementsRan = false;
+        Conformance.ConformanceReport? conformance = null;
+        var conformanceRan = false;
 
         var wantsRequirements = options.RequirementsText is not null;
-        if ((options.UseModel || wantsRequirements) && modelReviewer is { Available: true })
+        if ((options.UseModel || wantsRequirements || options.CheckConformance) && modelReviewer is { Available: true })
         {
             limitations.Add("O modelo que revisa é o provedor configurado no Spock. O Spock não sabe qual modelo escreveu a alteração, então a independência entre quem escreveu e quem revisou não é verificada; e o que o modelo aponta é hipótese, nunca bloqueia.");
         }
@@ -65,6 +70,15 @@ public sealed partial class CodeReviewService
             optionalNotRun |= !modelRan;
             judges[JudgeIds.Model] = ModelJudge(outcome);
             if (outcome.Run.Discarded > 0) limitations.Add($"{outcome.Run.Discarded} resposta(s) do modelo foram descartadas por não citarem uma linha adicionada do diff.");
+        }
+
+        if (options.CheckConformance)
+        {
+            conformance = await CheckConformanceAsync(projectId, root, changes, drafts, limitations, ct);
+            if (conformance.Run.State != ModelRunStates.Skipped) modelRuns.Add(conformance.Run);
+            conformanceRan = conformance.Run.State == ModelRunStates.Used;
+            // Pedida e sem resposta, ou sem provedor: a revisão não passa limpa. Rubrica vazia ou que não se aplica não é falha.
+            optionalNotRun |= !conformanceRan && conformance.Run.FailureCode is not (Conformance.ConformanceFailureCodes.RubricEmpty or Conformance.ConformanceFailureCodes.RubricNotApplicable);
         }
 
         if (wantsRequirements)
@@ -110,7 +124,7 @@ public sealed partial class CodeReviewService
             if (scan.Truncated) limitations.Add($"Só os primeiros {DependencyScanner.MaxPackages} pacotes foram consultados.");
         }
 
-        return new Extras(modelRuns.Count == 0 ? null : modelRuns, checks, gates, judges.Count == 0 ? null : judges, gatesNotRun, optionalNotRun, modelRan, requirementsRan, scan, scanRan);
+        return new Extras(modelRuns.Count == 0 ? null : modelRuns, checks, gates, judges.Count == 0 ? null : judges, gatesNotRun, optionalNotRun, modelRan, requirementsRan, scan, scanRan, conformance, conformanceRan);
     }
 
     // O que a base diz vale como fato sobre a versão; a gravidade é a dela, limitada a "alta" para o risco ainda poder ser aceito por uma pessoa.
@@ -218,7 +232,7 @@ public sealed partial class CodeReviewService
     private static bool RuleRan(ReviewRule rule, Extras extras) => rule.Judge switch
     {
         JudgeIds.Supply => extras.DependencyScanRan,
-        JudgeIds.Model => extras.ModelRan,
+        JudgeIds.Model => rule.Id == ReviewRules.Conformance ? extras.ConformanceRan : extras.ModelRan,
         JudgeIds.Requirements => extras.RequirementsRan,
         JudgeIds.Execution => extras.Gates is not null,
         _ => true

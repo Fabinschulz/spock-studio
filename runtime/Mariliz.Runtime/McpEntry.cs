@@ -93,7 +93,8 @@ internal static class McpEntry
             ContextFactory,
             indexed,
             new FileKnowledgeStore(dataRoot),
-            sharedAccess);
+            sharedAccess,
+            composition.SearchExecutions());
         // O mesmo pacote do bootstrap, anexável por URI; a invalidação usa o contextVersion (notifications/resources/list_changed).
         var contextResources = new McpContextResources(workspaces, ContextFactory, workingDirectory, options.Scope);
         // O Boot da IDE: só leitura e nível 0, montado por chamada (BootComposition).

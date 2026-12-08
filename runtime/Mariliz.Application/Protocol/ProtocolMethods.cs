@@ -113,6 +113,17 @@ public static class ProtocolMethods
     public const string ContextPromptBrief = "context.promptBrief";
     public const string ContextDeliveriesList = "context.deliveries.list";
     public const string ContextDeliveriesGet = "context.deliveries.get";
+    public const string SearchExecutionsList = "search.executions.list";
+    public const string SearchExecutionsGet = "search.executions.get";
+    public const string SearchExecutionsSummary = "search.executions.summary";
+    public const string SearchExecutionsClear = "search.executions.clear";
+    public const string SearchPreferencesGet = "search.preferences.get";
+    public const string SearchPreferencesSet = "search.preferences.set";
+    public const string SearchEvalsDataset = "search.evals.dataset";
+    public const string SearchEvalsRun = "search.evals.run";
+    public const string SearchEvalsRunsList = "search.evals.runs.list";
+    public const string SearchEvalsRunsGet = "search.evals.runs.get";
+    public const string SearchEvalsClear = "search.evals.clear";
     public const string SecurityScan = "security.scan";
     public const string SecurityPlan = "security.plan";
     public const string SecurityFix = "security.fix";
@@ -175,6 +186,18 @@ public static class ProtocolMethods
     public const string QualityDeliveryDecide = "quality.delivery.decide";
     public const string QualityItemList = "quality.item.list";
     public const string QualityItemCriteria = "quality.item.criteria";
+    public const string QualityAssessmentCreate = "quality.assessment.create";
+    public const string QualityAssessmentCheck = "quality.assessment.check";
+    public const string QualityAssessmentList = "quality.assessment.list";
+    public const string QualityAssessmentDetail = "quality.assessment.detail";
+    public const string QualityAssessmentCredentialsSet = "quality.assessment.credentials.set";
+    public const string QualityAssessmentCredentialsDiscard = "quality.assessment.credentials.discard";
+    public const string QualityAssessmentCancel = "quality.assessment.cancel";
+    public const string QualityAssessmentRemove = "quality.assessment.remove";
+    public const string QualityAssessmentPlanSet = "quality.assessment.plan.set";
+    public const string QualityAssessmentPlanGet = "quality.assessment.plan.get";
+    public const string QualityAssessmentRun = "quality.assessment.run";
+    public const string QualityAssessmentExecution = "quality.assessment.execution";
 
     public const string DatabaseList = "database.list";
     public const string DatabaseSave = "database.save";
@@ -254,6 +277,8 @@ public static class ProtocolMethods
         BootStart, BootProject, BootResume,
         // Lê o diff do git e roda a análise de arquitetura do projeto inteiro.
         QualityReviewStart,
+        // Resolvem nomes (no máximo 15 s) e abrem conexões à aplicação em teste (no máximo 45 s).
+        QualityAssessmentCreate, QualityAssessmentCheck,
         // Abre uma conexão de rede ao endereço do banco (no máximo 3 s).
         DatabaseCheck
     };
@@ -289,6 +314,11 @@ public static class ProtocolMethods
 
     public static readonly IReadOnlyList<string> Context = [ContextReview, ContextPromptBrief, ContextDeliveriesList, ContextDeliveriesGet];
 
+    public static readonly IReadOnlyList<string> Search =
+        [SearchExecutionsList, SearchExecutionsGet, SearchExecutionsSummary, SearchExecutionsClear, SearchPreferencesGet, SearchPreferencesSet];
+
+    public static readonly IReadOnlyList<string> SearchEvals = [SearchEvalsDataset, SearchEvalsRun, SearchEvalsRunsList, SearchEvalsRunsGet, SearchEvalsClear];
+
     public static readonly IReadOnlyList<string> Security = [SecurityScan, SecurityPlan, SecurityFix];
 
     public static readonly IReadOnlyList<string> Idea = [IdeaDraft, IdeaPlan, IdeaSave, ProjectDesign];
@@ -309,6 +339,15 @@ public static class ProtocolMethods
     public static readonly IReadOnlyList<string> Permission = [PermissionRuleList, PermissionRuleAdd, PermissionRuleRevoke];
 
     public static readonly IReadOnlyList<string> Quality = [QualityReviewStart, QualityReviewList, QualityReviewDetail, QualityGatesList, QualityReviewBrief, QualityFindingDecide, QualityDeliveryDecide, QualityItemList, QualityItemCriteria];
+
+    // Só a interface chama: a avaliação recebe credenciais de teste e define para onde o Spock pode navegar, e nenhum destes
+    // entra no catálogo do Boot nem no MCP, para que agente nenhum crie ou amplie um ambiente.
+    public static readonly IReadOnlyList<string> QualityAssessment =
+    [
+        QualityAssessmentCreate, QualityAssessmentCheck, QualityAssessmentList, QualityAssessmentDetail,
+        QualityAssessmentCredentialsSet, QualityAssessmentCredentialsDiscard, QualityAssessmentCancel, QualityAssessmentRemove,
+        QualityAssessmentPlanSet, QualityAssessmentPlanGet, QualityAssessmentRun, QualityAssessmentExecution
+    ];
 
     public static readonly IReadOnlyList<string> Routine =
         [RoutineList, RoutineGet, RoutineSave, RoutineDelete, RoutineDuplicate, RoutineSetEnabled, RoutineRun, RoutineTemplates, RoutineStepCatalog, RoutineFromTemplate];

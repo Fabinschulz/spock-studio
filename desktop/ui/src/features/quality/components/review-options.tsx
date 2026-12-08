@@ -45,6 +45,17 @@ export function ReviewOptionsForm({
         disabled={disabled || !modelAvailable}
         onChange={(_, checked) => onChange({ ...request, useModel: checked })}
       />
+      <Checkbox
+        label="Conferir se a alteração seguiu as regras do Harness"
+        description={
+          modelAvailable
+            ? 'Uma chamada a mais ao provedor de IA configurado: envia o texto das regras e skills do Harness que valem para os arquivos alterados (as que você não editou, e as regras QR-* declaradas em rules:) junto com o trecho alterado. O que o modelo aponta é hipótese e nunca bloqueia a entrega.'
+            : 'Configure um provedor de IA em Configurações para usar esta opção.'
+        }
+        checked={request.checkConformance}
+        disabled={disabled || !modelAvailable}
+        onChange={(_, checked) => onChange({ ...request, checkConformance: checked })}
+      />
       <ItemSource
         api={api}
         projectId={projectId}

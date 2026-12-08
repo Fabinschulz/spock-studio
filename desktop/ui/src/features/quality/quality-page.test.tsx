@@ -103,6 +103,122 @@ describe('Revisão de código', () => {
     expect(limits).toHaveTextContent('build, testes e lint não rodaram');
   });
 
+  describe('conformidade com o Harness, junto dos juízes', () => {
+    const conformanceFinding = {
+      ruleId: 'QR-REL-001',
+      ruleQuote: 'tratada, registrada ou repassada',
+      path: 'src/pagamento.js',
+      line: 2,
+      excerpt: 'fetch(url).catch(() => {});',
+      title: 'Falha descartada',
+      explanation: 'O catch vazio descarta o erro do fetch.'
+    };
+    const run = (state: 'used' | 'failed' | 'skipped', failureCode: string | null = null) => ({
+      purpose: 'conformance',
+      state,
+      model: state === 'skipped' ? null : 'modelo',
+      modelVersion: null,
+      promptHash: null,
+      inputTokens: 10,
+      outputTokens: 5,
+      accepted: 0,
+      discarded: 0,
+      failureCode
+    });
+    const reply = (conformanceLine: unknown, conformance: unknown = null) => ({
+      ...reviewFixture,
+      review: { ...reviewFixture.review, conformance },
+      conformanceLine
+    });
+    const open = async (replyWith: unknown) => {
+      renderPage(fakeEngine({ replies: { 'quality.review.start': replyWith } }).client);
+      await userEvent.click(await screen.findByRole('button', { name: 'Revisar alterações locais' }));
+      return within(await screen.findByRole('region', { name: 'Quem avaliou' }));
+    };
+    const notice =
+      'A conformidade mede a aderência da alteração às regras e skills do Harness gravadas neste projeto. Nunca bloqueia o veredito.';
+
+    it('sem a conferência pedida diz que não foi verificada, em vez de calar', async () => {
+      const judges = await open(reviewFixture);
+
+      const row = judges.getByLabelText('Conformidade com o Harness');
+      expect(row).toHaveTextContent('Não verificada');
+      expect(row).toHaveTextContent('Conformidade com o Harness: não verificada.');
+      expect(row).toHaveTextContent(/não foi pedida nesta revisão/);
+      expect(row).toHaveTextContent(/Não mede a qualidade das regras/);
+      expect(row).toHaveTextContent(/nunca bloqueia o veredito/);
+    });
+
+    it('rodou com achado: pede conferência, conta aceitos e descartados e não soa como aprovação', async () => {
+      const judges = await open(
+        reply(
+          {
+            state: 'ran',
+            headline: 'Conformidade com o Harness: rodou e o modelo apontou 1 possível quebra de regra, a conferir.',
+            details: [
+              '1 regra ou skill usada na conferência.',
+              '1 achado aceito e 3 descartados por não citarem a regra ou uma linha adicionada do diff.'
+            ],
+            notice
+          },
+          {
+            run: run('used'),
+            findings: [conformanceFinding],
+            rulesSent: ['QR-REL-001'],
+            rulesNotApplicable: 0,
+            omissions: []
+          }
+        )
+      );
+
+      const row = judges.getByLabelText('Conformidade com o Harness');
+      expect(within(row).getByText('Rodou, a conferir')).toBeInTheDocument();
+      expect(row).toHaveTextContent('1 achado aceito e 3 descartados');
+      expect(row).toHaveTextContent('Nunca bloqueia o veredito');
+      expect(row).not.toHaveTextContent(/conforme|aprovad/i);
+    });
+
+    it('rodou sem achado não é verde nem diz conforme', async () => {
+      const judges = await open(
+        reply(
+          {
+            state: 'ran',
+            headline: 'Conformidade com o Harness: rodou e o modelo não apontou quebra de regra citável no diff.',
+            details: ['2 regras ou skills usadas na conferência.'],
+            notice
+          },
+          { run: run('used'), findings: [], rulesSent: ['a', 'b'], rulesNotApplicable: 0, omissions: [] }
+        )
+      );
+
+      const row = judges.getByLabelText('Conformidade com o Harness');
+      expect(within(row).getByText('Rodou')).toBeInTheDocument();
+      expect(within(row).queryByText('Aprovada')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      [
+        'falha do modelo',
+        run('failed', 'MODEL_RESPONSE_INVALID'),
+        'Conformidade com o Harness: não rodou, o modelo falhou.'
+      ],
+      ['rubrica vazia', run('skipped', 'RUBRIC_EMPTY'), 'Conformidade com o Harness: não rodou.'],
+      ['regras que não se aplicam', run('skipped', 'RUBRIC_NOT_APPLICABLE'), 'Conformidade com o Harness: não rodou.']
+    ])('%s aparece como não rodou, com aviso', async (_name, conformanceRun, headline) => {
+      const judges = await open(
+        reply(
+          { state: 'not_run', headline, details: ['Motivo em português.'], notice },
+          { run: conformanceRun, findings: [], rulesSent: [], rulesNotApplicable: 0, omissions: [] }
+        )
+      );
+
+      const row = judges.getByLabelText('Conformidade com o Harness');
+      expect(within(row).getByText('Não rodou')).toBeInTheDocument();
+      expect(row).toHaveTextContent(headline);
+      expect(row).toHaveTextContent('Motivo em português.');
+    });
+  });
+
   it('o aviso não repete o veredito no texto', async () => {
     renderPage(fakeEngine().client);
 
@@ -212,6 +328,27 @@ describe('Revisão de código', () => {
       requirements: 'Aplicar o desconto',
       gates: ['test:.:npm'],
       gatesApproved: true
+    });
+  });
+
+  it('a conferência com as regras do Harness é uma opção própria, desligada, e vai sem a revisão por modelo', async () => {
+    const engine = fakeEngine();
+    renderPage(engine.client);
+    const start = await screen.findByRole('button', { name: 'Revisar alterações locais' });
+    const option = await screen.findByRole('checkbox', { name: /Conferir se a alteração seguiu as regras do Harness/ });
+
+    expect(option).not.toBeChecked();
+    expect(screen.getByText(/Uma chamada a mais ao provedor de IA/)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /Incluir a revisão por modelo de IA/ })).not.toBeChecked();
+
+    await userEvent.click(option);
+    await userEvent.click(start);
+
+    expect(await screen.findByRole('region', { name: 'Problemas confirmados' })).toBeInTheDocument();
+    expect(engine.calls.find((call) => call.method === 'quality.review.start')?.params).toEqual({
+      projectId: loja.projectId,
+      mode: 'working_tree',
+      checkConformance: true
     });
   });
 
@@ -399,7 +536,11 @@ describe('Revisão de código', () => {
     const model = await screen.findByRole('checkbox', { name: /Incluir a revisão por modelo de IA/ });
 
     expect(model).toBeDisabled();
-    expect(screen.getByText(/Configure um provedor de IA em Configurações/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', { name: /Conferir se a alteração seguiu as regras do Harness/ })
+    ).toBeDisabled();
+    // Uma explicação para cada opção que depende do provedor.
+    expect(screen.getAllByText(/Configure um provedor de IA em Configurações/)).toHaveLength(2);
   });
 
   it('descartar um achado exige a justificativa e a decisão aparece ao lado do achado, que continua lá', async () => {

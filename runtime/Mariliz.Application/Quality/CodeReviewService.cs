@@ -115,7 +115,9 @@ public sealed partial class CodeReviewService(
         if (extras.Gates is null)
             limitations.Add("Nenhum comando do projeto foi executado: build, testes e lint não rodaram nesta revisão (você pode pedir e autorizar, escolhendo as verificações).");
         limitations.Add("Os detectores olham padrões nas linhas adicionadas; não seguem o fluxo dos dados nem leem código fora do diff.");
-        limitations.Add("As regras do Harness são texto para os agentes; o motor aplica as regras QR-* e a análise de arquitetura, e ainda não verifica cada regra do Harness (modelo de regras: Q4).");
+        limitations.Add(extras.ConformanceRan
+            ? "As regras do Harness são texto para os agentes; o motor aplica as regras QR-* e a análise de arquitetura, e só um modelo de IA, como hipótese, conferiu se a alteração seguiu as regras e skills do Harness."
+            : "As regras do Harness são texto para os agentes; o motor aplica as regras QR-* e a análise de arquitetura, e ainda não verifica cada regra do Harness (modelo de regras: Q4).");
 
         var consulted = Consulted(projectId);
         var finished = clock.UtcNow;
@@ -123,7 +125,7 @@ public sealed partial class CodeReviewService(
             ReviewContract.Version, reviewId, projectId, changes.Mode, changes.Branch, changes.Base, changes.Head, changes.HeadCommit, startedAt, finished,
             final.Verdict, Summary(final, findings, analyzed), Counts(changes, findings, analyzed), FileList(changes), findings, judges,
             [.. ReviewRules.All.Where(rule => RuleRan(rule, extras)).Select(rule => rule.Id)], consulted, [.. limitations.Distinct(StringComparer.Ordinal)], NextActions(findings, gatesRan: extras.Gates is not null),
-            extras.ModelRuns, extras.Requirements, extras.Gates, extras.DependencyScan, options.Origin);
+            extras.ModelRuns, extras.Requirements, extras.Gates, extras.DependencyScan, options.Origin, extras.Conformance);
 
         store.Save(record);
         Prune(projectId);

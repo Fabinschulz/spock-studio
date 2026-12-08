@@ -81,6 +81,7 @@ limite de gasto, ou uma pessoa na frente da tela:
 | ADRs | 0002 a 0008 ainda como "proposta, aguarda o dono"; na ADR-0001, D3 (embeddings), D5 (Harness Engineer dentro ou fora do produto), D7 (`workspaceId`) e D8 (`seq` ao vivo) | [adr/](architecture/adr/) |
 | Plataforma de engenharia com IA | Cliente MCP (C-3, mesmo item que o I2 do hub); prefixo `spock_` com alias por uma versão | [evolução §4](ai-engineering-platform/SPOCK_EVOLUTION_ROADMAP.md) |
 | Modos de modelo | DD-MM-2, DD-MM-3, DD-MM-4; DD-MM-5 sem registro, embora a Onda 4 já tenha nascido no modo Sessão | [DESENHO.md](modos-de-modelo/DESENHO.md) |
+| Search Intelligence | Nenhuma aberta. A DD-SI-3 foi decidida em 2026-12-08 (o gabarito é o arquivo `.spock/search-evals.json` do repositório do projeto, que o Spock só lê; Recall@K, Hit Rate@K e MRR em destaque, Precision@K e NDCG@K como piso). A DD-SI-2 foi decidida em 2026-12-08 (MUI X Charts, [ADR-0014](architecture/adr/0014-graficos-da-search-intelligence.md)). A DD-SI-1 foi decidida em 2026-12-07 (guardar o texto da consulta, com corte, remoção de segredos, retenção, apagar e opção de desligar) | [METRICAS.md §8](search-intelligence/METRICAS.md) |
 | Multiversão | DD-MV-1 (libera MV-2 e MV-8 c/d), DD-MV-2, DD-MV-3 (libera MV-10, .NET 11), DD-MV-4; exclusão do antivírus para as pastas `bin` | [ROADMAP](compatibilidade-multiversao/ROADMAP.md) |
 | Ciclo 2 | Jira de teste (1), chave (2), o verificador rodar comandos do projeto (3), congelar entregas de IaC (5), migração de nomes depois da D-12 (6), confirmar o segundo provedor de IA (7); sincronização na lista de execuções; marcador de bloqueio configurável | [implementação](plataforma/SPOCK_IMPLEMENTATION_ROADMAP.md) |
 | Licenças e marca | D-02 Terraform (parecer), D-08 (confirmação de dois fornecedores), D-09 EULA (redação), D-10 política (aprovação; o `--enforce` só entra depois), D-11 validador JSON Schema, D-12 marca (parecer) | [LICENSE_DECISIONS.md](compliance/LICENSE_DECISIONS.md) |
@@ -203,11 +204,11 @@ limite de gasto, ou uma pessoa na frente da tela:
 - xUnit v3: adotar `TestContext.Current.CancellationToken` em 59 chamadas; investigar o teste intermitente
   `SafetyTests ... CLAUDE.MD.tmp`.
 
-### Conformidade do trabalho dos agentes com o Harness (decidido em 2026-12-07, caminho 1 em implementação)
+### Conformidade do trabalho dos agentes com o Harness (decidido em 2026-12-07; caminho 1 completo, falta só a rodada com chave real, H0-7)
 
 - **Lacuna:** a revisão olha o diff e, por modelo, só vê o que sobra no disco; nenhum juiz diz se o trabalho de um agente de IDE
   seguiu as regras e skills que o Harness gravou no projeto, e o Spock não vê o prompt nem a conversa (quem roda o agente é a IDE).
-- **Desenho escrito, nada implementado:** [CONFORMIDADE_DO_HARNESS.md](quality/CONFORMIDADE_DO_HARNESS.md), com três caminhos
+- **Desenho escrito:** [CONFORMIDADE_DO_HARNESS.md](quality/CONFORMIDADE_DO_HARNESS.md), com três caminhos
   (1: conformidade do diff com as regras do Harness pela revisão por modelo que já existe; 2: resultado final do agente captado
   por hook; 3: eval contínuo do Harness, que depende das etapas 4 e 5 do Universal Boot) e como medir o primeiro antes de confiar.
 - **Decisões do dono (2026-12-07):** o caminho 1 é o primeiro passo; o texto das regras e skills do Harness pode ir ao
@@ -215,16 +216,26 @@ limite de gasto, ou uma pessoa na frente da tela:
   relatório da revisão; do caminho 2 só se verifica o que o hook de cada IDE entrega (seção 6.1 do desenho).
 - **Feito (fatia 1 de 5):** extração da rubrica (`Quality/Conformance/HarnessRubricExtractor`): as regras e skills do Harness
   que a pessoa não modificou (pelo estado `intact` que o Harness já conhece) mais as regras `QR-*` de `rules:` que o motor prova
-  por padrão. Determinística, sem modelo, nada enviado; o que ficou fora volta como omissão com o motivo. Ainda não é chamada
-  pela revisão.
-- **Feito (fatia 4, só o dataset):** `intelligence/evaluations/datasets/harness-conformance.json` com 42 casos sintéticos (21
-  quebram, 21 seguem; .NET e TypeScript/React; claros, sutis e armadilhas) e `HarnessConformanceDatasetTests`, que prova a
-  integridade sem modelo. Nenhum número de qualidade do julgamento foi medido.
-- **Falta:** fatia 2, a pergunta de conformidade no contrato da revisão por modelo (cita regra, arquivo, linha e trecho; descarte
-  como hoje; só na revisão por modelo, nunca bloqueia); fatia 3, a linha no relatório com o aviso do que mede; fatia 4, o gate
-  contra regressão sobre o dataset, que depende do contrato da fatia 2; fatia 5, `transparencia-de-dados.md`, no mesmo PR da
-  fatia que passar a enviar o texto das regras (a 2). É o mesmo item da "medição de conformidade" da Q4. Medir a qualidade do
-  julgamento exige chave real de modelo (H0-7).
+  por padrão. Determinística, sem modelo, nada enviado; o que ficou fora volta como omissão com o motivo.
+- **Feito (fatias 2 e 5 de 5):** a pergunta de conformidade na revisão por modelo (`ModelReviewer.CheckConformanceAsync`, mesmo
+  propósito `judge`, uma chamada a mais; opção própria `checkConformance`, desligada por padrão e independente de `useModel`, desde o ajuste da seção 6.6 do desenho). Vão ao modelo só as regras cujo `paths:` casa com o diff, com
+  redação de segredo; o achado cita regra, trecho da regra, arquivo, linha e trecho do diff, e o que não confere é descartado e
+  contado. Regra nova `QR-CNF-001`, que nunca bloqueia (o `blocking` do projeto é recusado). O resultado fica em
+  `ReviewRecord.Conformance`. A revisão simples (Boot e MCP) segue sem modelo e sem enviar nada. `transparencia-de-dados.md`
+  descreve o que passa a sair. Detalhe e contrato na seção 6.3 do desenho.
+- **Feito (fatia 3 de 5):** a linha de conformidade no relatório, junto aos juízes, com o aviso do que mede (`ConformanceLine`): na
+  tela de Qualidade, em `spock_delivery_check` e em `spock_review_changes`. Diz se rodou, não rodou (falha do modelo, rubrica vazia,
+  regras que não se aplicam) ou não foi verificada (a conferência não foi pedida), os números (regras usadas, achados aceitos e descartados,
+  regras fora da rubrica porque a pessoa as editou), e nunca soa como aprovação nem bloqueia. Sem tela nova.
+- **Feito (fatia 4 de 5):** `intelligence/evaluations/datasets/harness-conformance.json` com 42 casos sintéticos (21
+  quebram, 21 seguem; .NET e TypeScript/React; claros, sutis e armadilhas), `HarnessConformanceDatasetTests` (integridade, sem
+  modelo) e o gate contra regressão `HarnessConformanceGateTests`: passa os 42 casos pela rubrica e pela pergunta ao modelo com um
+  dublê que devolve o gabarito e citações defeituosas, e só impede regressão da conferência mecânica (piso 100% e zero falso
+  aceite, gravação em `history.jsonl` só com `MARILIZ_RECORD_EVALS=1`). Não mede o julgamento do modelo.
+- **Falta:** a rodada com chave real (H0-7) sobre o mesmo dataset, a única que mede recall e falso positivo de um modelo
+  (desenho na seção 6.5 do desenho). Sem ela nenhum número de qualidade do julgamento pode ser afirmado. É a parte que resta da
+  "medição de conformidade" da Q4: o que se mede sem modelo real (extração da rubrica, conferência da citação, o que nunca
+  bloqueia) já está entregue e protegido pelo gate.
 - **Pendência do dono (2026-12-07):** validar os hooks `stop` e `afterAgentResponse` do Cursor numa IDE real, com o roteiro da
   seção 6.1 do desenho (a documentação do Cursor não pôde ser lida pela pesquisa). Só depois disso o caminho 2 pode ser
   desenhado, e ele segue dependendo da decisão de transparência de dados.
@@ -343,7 +354,7 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
 | Q1 Revisão nativa | **Primeira fatia entregue**: leitor de alterações, revisão das alterações locais, de uma branch e de um commit, contrato de achados, 15 regras, juízes determinísticos, histórico, tela e Boot; a revisão pode partir de um item sincronizado (Jira, GitHub) e ler os critérios de aceite da descrição (2026-12-01), e a revisão por modelo recebe as linhas do mesmo arquivo ao redor de cada alteração; faltam o contexto de outros arquivos, o leitor de `.gitattributes` e a revisão fora da pasta do projeto | Alta |
 | Q2 Multi-juiz e execução de qualidade | **Parcial (2026-11-28; medição por SZZ em 2026-11-30 e com modelo em 2026-12-01, pelo Claude Code CLI, antes e depois do contexto no modelo: precisão entre os decididos de 16% para 42% numa amostra de 20 achados, que não prova, [medicao.md](quality/medicao.md); falta o conjunto inteiro, repetir a rodada e uma amostra maior):** revisão por modelo e conferência de critérios (hipóteses com evidência no diff), verificações do projeto com autorização (Node, .NET, Python, Go, Rust e Java, 2026-11-29), decisões por achado, assinatura da entrega e pedido de correção; a rodada ao vivo no gateway foi feita em 2026-11-28 (1 cenário). Faltam o Regression e o Dependency Judge mais finos | Alta |
 | Q3 Segurança | **Primeira fatia (2026-11-29):** SCA das dependências alteradas no diff, consultando o OSV só com pedido explícito por revisão; SAST só avaliado, sem instalar nada ([avaliação](quality/avaliacao-sca-sast.md)). Faltam arquivo de bloqueio, dependência transitiva, Maven e Gradle, alcance do código, licenças e abandono | Média |
-| Q4 Governança de regras | **Duas entregas (2026-11-30):** QD-1 resolvida (opção B, seção `rules:` no `spock.yaml`); modelo canônico, `QR-*` mapeadas, leitor, resolvedor com piso e ajustes de gravidade e modo valendo no veredito (o projeto pode pedir que uma regra bloqueie). Faltam exceções com responsável e prazo, tela das regras, medição de conformidade (desenho decidido em [CONFORMIDADE_DO_HARNESS.md](quality/CONFORMIDADE_DO_HARNESS.md); fatia 1 de 5, a extração da rubrica, e o dataset da fatia 4 feitos; faltam a pergunta ao modelo, o relatório, o gate e a transparência) e a camada de organização (DD-2) | Média |
+| Q4 Governança de regras | **Duas entregas (2026-11-30):** QD-1 resolvida (opção B, seção `rules:` no `spock.yaml`); modelo canônico, `QR-*` mapeadas, leitor, resolvedor com piso e ajustes de gravidade e modo valendo no veredito (o projeto pode pedir que uma regra bloqueie). Conformidade com o Harness: o caminho 1 do desenho [CONFORMIDADE_DO_HARNESS.md](quality/CONFORMIDADE_DO_HARNESS.md) está entregue (extração da rubrica, pergunta ao modelo, linha no relatório, transparência de dados, dataset e gate contra regressão); falta medir o julgamento do modelo, que só uma rodada com chave real (H0-7) mede. Faltam exceções com responsável e prazo, tela das regras, essa rodada e a camada de organização (DD-2) | Média |
 | Q5 Inteligência de software | Não iniciada | Média |
 | Q6 Revisão de Pull Request | Não iniciada | Baixa |
 | Q7 Qualidade autônoma | Não iniciada; espera Q2 e a etapa 4 do Boot | Baixa |
@@ -412,8 +423,9 @@ com dependência técnica comprovada. A referência é a categoria das ferrament
 - **Entregue (2026-11-30, segunda entrega):** os ajustes aceitos de `rules:` valem no veredito. O achado ganha `mode`; o veredito, os
   juízes, as decisões da pessoa e o pedido de correção usam o modo. O projeto pode pedir `blocking` para uma regra heurística (o
   relatório diz que bloqueia por regra do projeto e a tela mostra à parte); nunca afrouxa o piso.
-- **Falta:** exceção com responsável, prazo e plano aprovado, tela das regras, medição de
-  conformidade e as camadas de cima (DD-2).
+- **Falta:** exceção com responsável, prazo e plano aprovado, tela das regras, a medição do julgamento do modelo na conformidade
+  com o Harness (rodada com chave real, H0-7; o resto da conformidade já está entregue, ver a seção do Harness acima) e as camadas
+  de cima (DD-2).
 
 - **Escopo:** modelo canônico de regra (id, escopo, severidade, tipo de validação, modo informativo/aviso/bloqueante,
   exceção com responsável, histórico); hierarquia organização, portfólio, projeto, repositório, diretório, stack e tipo de
@@ -463,7 +475,7 @@ seções acima e em [quality](quality/README.md).
   valem pela descoberta e pelo comando montado (provados com um executor de mentira); sandbox real para as verificações.
 - **Q3:** SCA em arquivo de bloqueio e dependência transitiva; Maven e Gradle; alcance do código; licenças e abandono; SAST
   só depois de escolher a ferramenta (licença das regras do Semgrep).
-- **Q4:** exceção com responsável, prazo e plano aprovado; tela das regras; medição de conformidade.
+- **Q4:** exceção com responsável, prazo e plano aprovado; tela das regras; medição do julgamento do modelo na conformidade (rodada com chave real, H0-7).
 - **Q5:** evals de contexto de código antes de qualquer embedding; análise estrutural por AST; contexto multirrepositório.
 - **Q7:** ciclo de correção e revalidação; depende de Q2 e do Boot autônomo (BP-15).
 - **Q0:** BP-02 a BP-07 da seção 7.1 (medir o estágio de modelo, IDE real chamando `spock_boot`, aplicativo com modelo e MCP,
@@ -478,6 +490,30 @@ seções acima e em [quality](quality/README.md).
 - **Escrita em GitHub e Jira (BP-14):** sem essa decisão a Q6 não começa.
 - **DD-2 (identidade e organização):** destrava as camadas de cima das regras (Q4).
 - **Chave oficial com limite de gasto:** para remedir os evals e a revisão por modelo (seção 2).
+
+### Avaliação do sistema em execução (T0 a T7; aprovada pelo dono em 2026-12-08)
+
+O segundo pilar da qualidade: abrir a aplicação, executar jornadas de ponta a ponta, julgar com evidência e relatar. As ondas
+Q0 a Q7 acima revisam o que mudou no git e não abrem a aplicação. Diagnóstico, matriz do que se reutiliza, medição do
+navegador e fases em [AVALIACAO_DO_SISTEMA.md](quality/AVALIACAO_DO_SISTEMA.md); decisão na
+[ADR-0015](architecture/adr/0015-avaliacao-de-qualidade-do-sistema.md).
+
+| Fase | Situação |
+| --- | --- |
+| T0 Diagnóstico | **Feito (2026-12-07):** auditoria do código, arquitetura proposta e uma medição do componente de navegador no Windows. As decisões QD-4 a QD-12 foram aprovadas como recomendado em 2026-12-08 |
+| T1 Fundação (domínio, contrato, guarda de rede, segredo em memória) | **Feita no motor (2026-12-08), sem tela:** avaliação com ambiente autorizado, conferência do ambiente, guarda de rede (origem fora da lista, rede interna, metadados, redirecionamento, religação de DNS), credencial só em memória com redação por valor e retenção de 20 por projeto. Ficaram para depois: fichas do Boot (T4), tipo de execução e teto de tamanho (T2). Detalhe e limites na seção 8.1 do documento |
+| T2 Navegador (executor de plano fechado, evidências, juiz de cenário) | **Dividida em duas.** T2a feita no motor (2026-12-08), sem navegador e sem tela: plano `quality.plan.v1` com validador e hash, executor por uma porta, juiz por regra, evidência em texto com SHA-256, execução em segundo plano no histórico, recuperação após queda. A porta está ocupada por um driver que diz "componente não instalado": **nenhuma execução real ainda**. T2b falta: adaptador com o navegador de verdade preso aos endereços que a guarda conferiu, aquisição sob demanda com consentimento, aplicação de exemplo no repositório e a rodada real que fecha o aceite. Detalhe na seção 8.2 do documento |
+| T3 Conhecer (rotas, páginas, endpoints, leitura da aplicação aberta) | Não iniciada |
+| T4 Planejar (plano pela sessão, revisão e aprovação, área Qualidade) | Não iniciada. É onde a T1 ganha tela e ficha no Boot |
+| T5 Relatar (relatório, histórico; primeiro fluxo completo num projeto real) | Não iniciada; o dono ainda precisa indicar o projeto real e o ambiente (QD-11) |
+| T6 Dados de teste | Não iniciada; amplia a DD-10 conforme a QD-8 |
+| T7 Avançado (API, regressão, exploratório, acessibilidade, visual, cobertura, risco, evals) | Não iniciada |
+
+**Já existe no motor (T1 e T2a):** guarda de rede (endereço interno, metadados de nuvem, redirecionamento), segredo só em
+memória com redação por valor, a pasta da avaliação com retenção, o plano de testes com validador e hash, o executor e o
+juiz atrás de uma porta, e a evidência em texto com SHA-256. **Ainda não existe e esta frente cria:** o navegador de
+verdade (T2b), planejamento pela sessão e telas, relatório e escrita em banco de teste. Pendência da T2a: o teto de tamanho
+da retenção por avaliação (a poda por contagem vale; evidência de uma execução tem teto de 20 MB).
 
 ## 9. Project Brain e Spock Intelligence (PB-0 a PB-8)
 
@@ -504,3 +540,31 @@ trabalho: o arquivo inteiro e o orçamento de indexação (Q1 do hub) e o aviso 
 arquivos na revisão (Q1 da qualidade), as evals de contexto de código e a análise estrutural (Q5) viram PB-3; o foco por módulo
 e `changes` na gestão (F2) viram PB-3 e PB-4; a primeira fatia do grafo de dependências (BP-14) usa as tabelas da PB-3; o
 contexto multirrepositório (Q5) e o repositório da organização (M2) viram PB-7 e a camada seguinte.
+
+## 10. Search Intelligence (fases 1 a 8)
+
+> Observabilidade da busca: o que foi pesquisado, de onde veio cada resultado, em que posição ficou e por quê. O plano, as
+> definições e as decisões estão em [search-intelligence/](search-intelligence/README.md).
+
+| Fase | O que é | Situação |
+| --- | --- | --- |
+| 1. Auditoria | Como a busca funciona, lido do código: BM25 do FTS5 e símbolos fundidos por RRF (`k = 60`), o que já é medido e os riscos de interpretação | Feita em 2026-12-07 ([AUDITORIA_DA_BUSCA.md](search-intelligence/AUDITORIA_DA_BUSCA.md)) |
+| 2. Definição das métricas | Nome, unidade, escopo e origem de cada número; modelo de instrumentação; visualizações; biblioteca de gráficos | Feita em 2026-12-07 ([METRICAS.md](search-intelligence/METRICAS.md), ADR-0014, aceita em 2026-12-08) |
+| 3a. Rastro no Python | `knowledge.retrieval.search_traced` devolve canais, posições, BM25 bruto, parcelas do RRF, contagens e tempos, e a resposta `ai.knowledge.search.ack.v1` ganha o campo `trace` | Feita em 2026-12-07, sem mudar ordem nem nota (saída de 1.044 buscas dos conjuntos de avaliação idêntica antes e depois) |
+| 3b. Registro no motor | Um registro por execução em `<dados>/projects/<id>/search-executions/`, retenção de 300, métodos de leitura (`search.executions.list/get/summary/clear`, `search.preferences.get/set`) | Feita em 2026-12-07: grava o pedido, a origem, o desfecho, os tempos, o que chegou e o rastro, sem o corpo dos trechos; trecho retido fica sem caminho; consulta sem segredo e com opção de não guardar o texto. Fixtures em `contracts/fixtures/engineering/search-*.json` |
+| 4. Tela | Área "Busca" em Conhecimento: resumo, indicadores, execuções e inspeção de uma consulta. Inclui o Zod das respostas novas, a opção de guardar o texto e o botão de apagar o histórico | Feita em 2026-12-07, em tabela e texto (os gráficos vieram na fase 5). A lista traz as 100 buscas mais recentes das até 300 guardadas, sem filtro nem paginação. Conferida por testes de componente com axe sobre os registros do motor e vista no aplicativo com o motor real (fase 7) |
+| 5. Gráficos | Funil, composição da nota, resultados por canal, curva de notas e séries por dia, cada um com tabela alternativa | Feita em 2026-12-08 com a `@mui/x-charts` (funil e resultados por canal em HTML e CSS). A área Busca passou a ser carregada sob demanda, e o pacote inicial não cresceu. Vista no aplicativo com motor real (8 buscas reais; para os gráficos por dia, cópias dessas buscas com datas anteriores, só na pasta de teste): teclado nos três tipos de gráfico, redução de movimento, janela mínima e axe sem violações. Não ouvida num leitor de tela de verdade; composição com resultado incluído pelo mapa só em teste |
+| 6. Glossário | "Entenda as métricas": similaridade, BM25, Recall, Precision, MRR, NDCG, RRF | Feita em 2026-12-07: oito conceitos (com Hit Rate@K) e glossário técnico de 18 termos na área Busca, cada métrica dizendo onde o número existe. O exemplo do Recall não é o da especificação, que não fechava (8 relevantes em 5 posições). Vista no aplicativo na fase 7 |
+| 7. Validação | Suítes, lint, tipos, build e a tela vista no aplicativo com o motor real | Feita em 2026-12-07: área Busca aberta no aplicativo (build de desenvolvimento, Windows) com motor e índice reais, 16 buscas reais pelo Mapa do projeto e por MCP, números conferidos contra os arquivos do registro; teclado, janela mínima e axe sem violações; três correções (sinal de menos no caminho dos candidatos, largura invisível em janela estreita, foco depois de apagar o histórico). Não vistos no aplicativo: desfechos sem índice, falha e tudo retido, origens do pedido montado e do foco, aplicativo instalado. Pendência achada fora da entrega: ao desistir de uma confirmação (`ConfirmGate`, 9 telas) o foco cai no início da página |
+| 8. Evals no projeto | Executor do gabarito do projeto (`rag.ide-questions.external.v1`) e os cartões de qualidade | Feita em 2026-12-08, depois da DD-SI-3: o bloco "Qualidade da busca" lê `.spock/search-evals.json` do repositório do projeto (fora do índice; o Spock só lê), roda cada pergunta pelo caminho de `search_project` sem entrar no histórico de buscas e mostra Recall@K, Hit Rate@K e MRR com numerador e denominador, e Precision@K e NDCG@K binário como piso, em K = 1, 3 e 5. Sem gabarito válido não há número. Cada medição fica na pasta de dados (20 mais recentes, sem o texto das perguntas), com o hash do gabarito e a geração do índice. Métodos `search.evals.*`, fixtures `contracts/fixtures/engineering/search-evals-*.json`. Vista no aplicativo com motor real (projeto de teste, gabarito de 6 perguntas, três medições refeitas à mão, teclado, janela mínima e axe sem violações); três correções (foco depois de medir e de apagar, tabelas por K sem acesso pelo teclado, caminhos quebrados em janela estreita). Não vistos no aplicativo: recusas sem índice, falha no meio e índice mudado, pasta `.mariliz/`, poda das 20, gabarito grande, stacks no perfil. Fora da entrega: gráfico de evolução entre medições e medição por terminal ou MCP |
+
+Fica registrado da auditoria, para quem mexer na busca: o rótulo `retriever: fused` tem dois sentidos (achado por mais de um
+canal, em `_rank`; presente nas duas rodadas, em `_fuse_mention`), e as buscas internas do Python (workflow, prévia,
+investigação) não passam por `ProjectIndexSearch`, o ponto único do motor.
+
+Pendências da busca que o rastro mostrou, sem correção (mudam a ordem dos resultados e pedem medição nos Evals antes):
+
+- **Palavra curta no começo da frase vira termo.** `index.query_terms` aceita palavra de menos de 4 letras com maiúscula,
+  para não perder sigla; "Se", "Em" e "Na" no início da pergunta passam pelo mesmo critério e vão para o `OR` do FTS.
+- **O desempate por cobertura casa pedaço de palavra** (`termo in texto`, em `retrieval._matched`): `se` conta como
+  presente em "service". Efeito de no máximo `0,0002` na nota.

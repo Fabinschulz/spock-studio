@@ -1,5 +1,8 @@
 import deliveriesFixture from '@contracts/fixtures/engineering/context-deliveries-list.json';
 import knowledgeFixture from '@contracts/fixtures/engineering/knowledge.json';
+import searchList from '@contracts/fixtures/engineering/search-executions-list.json';
+import searchSummary from '@contracts/fixtures/engineering/search-executions-summary.json';
+import searchPreferences from '@contracts/fixtures/engineering/search-preferences.json';
 import knowledgeMapFixture from '@contracts/fixtures/engineering/knowledge-map.json';
 import registryList from '@contracts/fixtures/engineering/knowledge-registry-list.json';
 import repositoryStatus from '@contracts/fixtures/engineering/knowledge-registry-repository.json';
@@ -15,6 +18,8 @@ import type { EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
 
+// A área Busca é carregada sob demanda. Importada aqui, já está pronta quando o teste a abre, sem depender do tempo de carga.
+import './components/search/search-intelligence-section';
 import { KnowledgePage } from './knowledge-page';
 
 const project = { projectId: 'p-aaaaaaaaaaaa', displayName: 'Loja', displayPath: '~\\Loja' };
@@ -38,6 +43,12 @@ function fakeEngine(knowledge: unknown = knowledgeFixture) {
         return schema.parse(sharedList);
       case 'context.deliveries.list':
         return schema.parse(deliveriesFixture);
+      case 'search.executions.summary':
+        return schema.parse(searchSummary);
+      case 'search.executions.list':
+        return schema.parse(searchList);
+      case 'search.preferences.get':
+        return schema.parse(searchPreferences);
       default:
         throw new Error(`método inesperado: ${method}`);
     }
@@ -85,6 +96,7 @@ describe('Conhecimento · área de trabalho', () => {
     expect(within(areas()).getByRole('button', { name: 'Conhecimento aprovado' })).toBeVisible();
     expect(within(areas()).getByRole('button', { name: 'Biblioteca compartilhada' })).toBeVisible();
     expect(within(areas()).getByRole('button', { name: 'Contexto entregue' })).toBeVisible();
+    expect(within(areas()).getByRole('button', { name: 'Busca' })).toBeVisible();
   });
 
   it('cada item da lista abre o painel dele e marca o item como o atual', async () => {
@@ -98,7 +110,8 @@ describe('Conhecimento · área de trabalho', () => {
       [/^Decisões registradas/, 'Decisões registradas'],
       [/^Conhecimento aprovado/, 'Conhecimento aprovado'],
       [/^Biblioteca compartilhada/, 'Biblioteca compartilhada'],
-      [/^Contexto entregue/, 'Contexto entregue']
+      [/^Contexto entregue/, 'Contexto entregue'],
+      [/^Busca/, 'Busca']
     ] as const) {
       await user.click(within(areas()).getByRole('button', { name: button }));
 
