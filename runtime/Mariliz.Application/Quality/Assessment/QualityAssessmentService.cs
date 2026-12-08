@@ -113,6 +113,9 @@ public sealed class QualityAssessmentService(
     {
         RequireRoot(projectId);
         if (!AssessmentIds.IsValid(assessmentId)) throw NotFound();
+        // Linhas criadas no banco de teste e ainda não limpas: apagar a pasta levaria o inventário junto e deixaria o lixo sem dono.
+        if (KeepWhen?.Invoke(projectId, assessmentId) == true)
+            throw new EngineException("DATA_CLEANUP_PENDING", "Esta avaliação criou linhas no banco de teste que ainda não foram apagadas. Limpe os dados de teste antes de apagar a avaliação.");
         // Pelo id, sem ler o registro: uma avaliação com o registro ilegível também precisa poder ser apagada.
         secrets.Discard(assessmentId);
         lock (_gate)
@@ -162,6 +165,9 @@ public sealed class QualityAssessmentService(
 
     private string RequireRoot(string projectId) => workspace.TryGetRoot(projectId, out var root) ? root : throw EngineErrors.ProjectNotAuthorized();
 
+    // Quem guarda algo que não pode se perder com a pasta (o inventário dos dados de teste) diz aqui se a avaliação deve ficar.
+    internal Func<string, string, bool>? KeepWhen { get; set; }
+
     // As avaliações com execução em curso (id, projeto e execução). Quem executa preenche; a poda não apaga uma delas, porque
     // o navegador ficaria aberto até a próxima gravação falhar.
     internal System.Collections.Concurrent.ConcurrentDictionary<string, (string ProjectId, string RunId)> Running { get; } = new(StringComparer.Ordinal);
@@ -171,7 +177,7 @@ public sealed class QualityAssessmentService(
     {
         foreach (var old in store.List(projectId).Skip(MaxStored))
         {
-            if (Running.ContainsKey(old.Id)) continue;
+            if (Running.ContainsKey(old.Id) || KeepWhen?.Invoke(projectId, old.Id) == true) continue;
             secrets.Discard(old.Id);
             store.Delete(projectId, old.Id);
         }

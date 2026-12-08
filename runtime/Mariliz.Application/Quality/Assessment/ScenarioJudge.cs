@@ -54,6 +54,7 @@ public static class ScenarioJudge
         ExecutionCodes.StepsIncomplete => "Nem todos os passos foram executados.",
         ExecutionCodes.EvidenceMissing => "A expectativa foi atendida, mas a evidência dela não está no disco com o hash registrado.",
         ExecutionCodes.EngineRestarted => "O Spock foi encerrado no meio da execução.",
+        var data when data.StartsWith("DATA_", StringComparison.Ordinal) => "Os dados de teste do plano de dados não puderam ser criados no banco de teste. Nenhum cenário rodou. O relatório diz o que foi criado e o que foi limpo.",
         var other when other.StartsWith("NETWORK_", StringComparison.Ordinal) => "A aplicação pediu uma origem que a avaliação não permite. A requisição foi barrada.",
         _ => "O passo não pôde ser executado."
     };

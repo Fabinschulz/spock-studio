@@ -6,6 +6,7 @@ using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
+using Mariliz.Application.Quality.Assessment.Data;
 
 namespace Mariliz.Application.Quality.Assessment;
 
@@ -27,7 +28,8 @@ public sealed class AssessmentExecutionService(
     IRunStore runs,
     AssessmentSecrets secrets,
     IClock clock,
-    IAuditLog audit)
+    IAuditLog audit,
+    TestDataService? data = null)
 {
     private ConcurrentDictionary<string, (string ProjectId, string RunId)> _running => assessments.Running;
 
@@ -102,7 +104,8 @@ public sealed class AssessmentExecutionService(
         return new AssessmentHistory(counts, items);
     }
 
-    public RunHandle Start(string projectId, string assessmentId, string planHash, IReadOnlyList<string> confirmedScenarios)
+    /// <param name="dataApproval">A aprovação do plano de dados de teste. Havendo plano de dados na avaliação, sem ela a execução não roda.</param>
+    public RunHandle Start(string projectId, string assessmentId, string planHash, IReadOnlyList<string> confirmedScenarios, DataApproval? dataApproval = null)
     {
         var record = assessments.RequireOpen(projectId, assessmentId);
         var plan = artifacts.FindPlan(projectId, record.Id)
@@ -122,6 +125,9 @@ public sealed class AssessmentExecutionService(
         plan = plan with { Plan = recheck.Plan! };
         if (executor.BrowserAvailability is { Available: false } unavailable)
             throw new EngineException(ExecutionErrors.BrowserUnavailable, unavailable.Reason ?? "O componente de navegador não está disponível.");
+        // Escrever no banco de teste é outra aprovação, presa à impressão do plano de dados: sem ela, ou com o plano mudado, nada roda.
+        var useData = data is not null && data.HasPlan(projectId, record.Id);
+        if (useData) data!.RequireReady(record, dataApproval);
         if (!tracker.TryStart(projectId, RunKinds.Assessment, out var run) || run is null) throw EngineErrors.RunInProgress();
 
         var journal = new RunJournal { RunId = run.RunId, ProjectId = projectId, Kind = RunKinds.Assessment, State = RunStates.Running, StartedAt = clock.UtcNow };
@@ -160,9 +166,35 @@ public sealed class AssessmentExecutionService(
                     audit.Record(AuditActions.QualityAssessmentCredentialsDiscarded, new JsonObject { ["projectId"] = projectId, ["assessmentId"] = record.Id, ["reason"] = "run_finished" });
             }
 
-            void End(ExecutionRecord finished, string state, string? error)
+            DataPreparation? dataRun = null;
+
+            // As linhas que o Spock criou no banco de teste saem antes de o relatório nascer: ele diz o que foi criado e o que foi limpo.
+            async Task FinishData()
+            {
+                if (dataRun is null || data is null) return;
+                var prepared = dataRun;
+                dataRun = null;
+                try
+                {
+                    await data.CleanupAsync(prepared, CancellationToken.None);
+                }
+                catch (Exception failure) when (failure is not OutOfMemoryException)
+                {
+                    // O inventário já está gravado: a pessoa pode limpar pela tela. O relatório vai dizer o que restou.
+                }
+                data.ReleaseWriteCredentials(projectId, record.Id);
+                var inventory = data.FindInventory(projectId, record.Id);
+                var left = TestDataService.Cleanable(inventory);
+                assessments.SetStage(projectId, record.Id, StageNames.Data,
+                    left > 0 ? StageStates.Failed : inventory?.PrepareCode is not null ? StageStates.Failed : StageStates.Done,
+                    left > 0 ? $"{left} linha(s) criadas pelo Spock continuam no banco de teste. Limpe pela tela de dados de teste."
+                        : inventory?.PrepareCode);
+            }
+
+            async Task End(ExecutionRecord finished, string state, string? error)
             {
                 ReleaseCredentials();
+                await FinishData();
                 Conclude(projectId, record.Id, run.RunId, plan.Hash, finished);
                 Finish(journal, state, error);
                 run.Complete(state, Result(record.Id, finished));
@@ -170,22 +202,36 @@ public sealed class AssessmentExecutionService(
 
             try
             {
+                if (useData)
+                {
+                    assessments.SetStage(projectId, record.Id, StageNames.Data, StageStates.Running, null);
+                    run.SetState(RunStates.Running, "Criando os dados de teste no banco de teste.");
+                    dataRun = await data!.PrepareAsync(record, run.RunId, run.Cancellation.Token);
+                    if (dataRun.FailureCode is { } dataFailure)
+                    {
+                        // Os cenários dependem dos dados: sem eles, nenhum roda. O resultado anterior sai, para não passar por este.
+                        artifacts.ClearExecution(projectId, record.Id);
+                        await End(FailedRecord(projectId, record.Id, run.RunId, plan, ExecutionStates.Failed, dataFailure), RunStates.Failed, dataFailure);
+                        return;
+                    }
+                    run.SetState(RunStates.Running, "Executando o plano no navegador.");
+                }
                 var finished = await executor.RunAsync(new ExecutionRequest(record, plan, run.RunId, confirmed, new JournalProgress(recorder), ReleaseCredentials), run.Cancellation.Token);
-                End(finished, RunStateOf(finished), finished.State == ExecutionStates.Failed ? finished.Code : null);
+                await End(finished, RunStateOf(finished), finished.State == ExecutionStates.Failed ? finished.Code : null);
             }
             catch (OperationCanceledException)
             {
-                End(FailedRecord(projectId, record.Id, run.RunId, plan, ExecutionStates.Cancelled, ExecutionCodes.RunCancelled), RunStates.Cancelled, null);
+                await End(FailedRecord(projectId, record.Id, run.RunId, plan, ExecutionStates.Cancelled, ExecutionCodes.RunCancelled), RunStates.Cancelled, null);
             }
             catch (Exception failure) when (failure is not OutOfMemoryException && run.Cancellation.IsCancellationRequested)
             {
                 // Cancelar ou apagar a avaliação no meio derruba a gravação do executor: isso é cancelamento, não falha.
-                End(FailedRecord(projectId, record.Id, run.RunId, plan, ExecutionStates.Cancelled, ExecutionCodes.RunCancelled), RunStates.Cancelled, null);
+                await End(FailedRecord(projectId, record.Id, run.RunId, plan, ExecutionStates.Cancelled, ExecutionCodes.RunCancelled), RunStates.Cancelled, null);
             }
             catch (Exception failure) when (failure is not OutOfMemoryException)
             {
                 // Só o código: a mensagem de um erro de navegador pode trazer o que estava na tela.
-                End(FailedRecord(projectId, record.Id, run.RunId, plan, ExecutionStates.Failed, ExecutionCodes.InternalError), RunStates.Failed, ExecutionCodes.InternalError);
+                await End(FailedRecord(projectId, record.Id, run.RunId, plan, ExecutionStates.Failed, ExecutionCodes.InternalError), RunStates.Failed, ExecutionCodes.InternalError);
             }
             finally
             {
@@ -240,13 +286,23 @@ public sealed class AssessmentExecutionService(
         });
     }
 
+    // O inventário só entra no relatório da execução que o criou: um inventário de uma execução anterior não descreve esta.
+    private DataInventory? InventoryOf(string projectId, string assessmentId, ExecutionRecord execution) =>
+        data?.FindInventory(projectId, assessmentId) is { } inventory && inventory.RunId == execution.RunId ? inventory : null;
+
+    /// <summary>Refaz o relatório da última execução com o inventário de agora: a limpeza feita depois pela pessoa muda o que o relatório diz.</summary>
+    public void RefreshReport(string projectId, string assessmentId)
+    {
+        if (artifacts.FindExecution(projectId, assessmentId) is { State: not ExecutionStates.Running } execution) WriteReport(projectId, assessmentId, execution);
+    }
+
     // O relatório sai de toda execução que acaba, inclusive a cancelada e a que falhou: quem lê precisa saber o que não rodou.
     private void WriteReport(string projectId, string assessmentId, ExecutionRecord finished)
     {
         try
         {
             if (assessments.Find(projectId, assessmentId) is not { } record) return;
-            artifacts.SaveReport(projectId, assessmentId, AssessmentReportRenderer.Render(record, finished, artifacts.FindPlan(projectId, assessmentId)));
+            artifacts.SaveReport(projectId, assessmentId, AssessmentReportRenderer.Render(record, finished, artifacts.FindPlan(projectId, assessmentId), InventoryOf(projectId, assessmentId, finished)));
             assessments.SetStage(projectId, assessmentId, StageNames.Report, StageStates.Done, null);
         }
         catch (InvalidOperationException)

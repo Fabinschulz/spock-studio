@@ -1,0 +1,147 @@
+{
+  "schema": {
+    "engine": "sqlite",
+    "tables": [
+      {
+        "name": "customers",
+        "columns": [
+          {
+            "name": "id",
+            "type": "INTEGER",
+            "category": "integer",
+            "nullable": false,
+            "primaryKey": true,
+            "hasDefault": true,
+            "computed": false,
+            "sensitive": false
+          },
+          {
+            "name": "name",
+            "type": "TEXT",
+            "category": "text",
+            "nullable": false,
+            "primaryKey": false,
+            "hasDefault": false,
+            "computed": false,
+            "sensitive": false
+          },
+          {
+            "name": "email",
+            "type": "TEXT",
+            "category": "text",
+            "nullable": true,
+            "primaryKey": false,
+            "hasDefault": false,
+            "computed": false,
+            "sensitive": false
+          },
+          {
+            "name": "password_hash",
+            "type": "TEXT",
+            "category": "text",
+            "nullable": true,
+            "primaryKey": false,
+            "hasDefault": false,
+            "computed": false,
+            "sensitive": true
+          },
+          {
+            "name": "active",
+            "type": "INTEGER",
+            "category": "integer",
+            "nullable": false,
+            "primaryKey": false,
+            "hasDefault": true,
+            "computed": false,
+            "sensitive": false
+          }
+        ],
+        "key": [
+          {
+            "name": "id",
+            "type": "INTEGER",
+            "category": "integer",
+            "nullable": false,
+            "primaryKey": true,
+            "hasDefault": true,
+            "computed": false,
+            "sensitive": false
+          }
+        ]
+      },
+      {
+        "name": "notes",
+        "columns": [
+          {
+            "name": "body",
+            "type": "TEXT",
+            "category": "text",
+            "nullable": true,
+            "primaryKey": false,
+            "hasDefault": false,
+            "computed": false,
+            "sensitive": false
+          }
+        ],
+        "key": []
+      },
+      {
+        "name": "orders",
+        "columns": [
+          {
+            "name": "id",
+            "type": "INTEGER",
+            "category": "integer",
+            "nullable": false,
+            "primaryKey": true,
+            "hasDefault": true,
+            "computed": false,
+            "sensitive": false
+          },
+          {
+            "name": "customer_id",
+            "type": "INTEGER",
+            "category": "integer",
+            "nullable": false,
+            "primaryKey": false,
+            "hasDefault": false,
+            "computed": false,
+            "sensitive": false
+          },
+          {
+            "name": "total",
+            "type": "NUMERIC",
+            "category": "decimal",
+            "nullable": false,
+            "primaryKey": false,
+            "hasDefault": false,
+            "computed": false,
+            "sensitive": false
+          },
+          {
+            "name": "status",
+            "type": "TEXT",
+            "category": "text",
+            "nullable": false,
+            "primaryKey": false,
+            "hasDefault": true,
+            "computed": false,
+            "sensitive": false
+          }
+        ],
+        "key": [
+          {
+            "name": "id",
+            "type": "INTEGER",
+            "category": "integer",
+            "nullable": false,
+            "primaryKey": true,
+            "hasDefault": true,
+            "computed": false,
+            "sensitive": false
+          }
+        ]
+      }
+    ]
+  }
+}
