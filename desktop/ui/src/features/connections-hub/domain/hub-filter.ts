@@ -74,13 +74,6 @@ const GROUP_TITLE: Record<StatusBucket, string> = {
   available: 'Disponíveis para conectar'
 };
 
-/** Uma frase sob o título do grupo: contexto sem repetir o que o cartão já diz. */
-export const GROUP_BLURB: Record<StatusBucket, string> = {
-  attention: 'Conexões que falharam ou pedem uma ação sua.',
-  connected: 'Prontas para o Spock usar neste computador.',
-  available: 'Ferramentas, nuvem e modelos ainda sem credencial.'
-};
-
 /** Meta do cabeçalho: total do catálogo + atenção, sem parágrafo. */
 export function formatHubMeta(total: number, attention: number): string {
   const base = total === 1 ? '1 disponível' : `${total} disponíveis`;

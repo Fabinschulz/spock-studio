@@ -59,6 +59,7 @@ public static class ScenarioJudge
         ExecutionCodes.ApiTls => "A conexão segura com a API falhou: o certificado não foi aceito.",
         ExecutionCodes.ApiUnavailable => "Este Spock não tem o cliente de API: o cenário não pôde ser executado.",
         ExecutionCodes.A11yViolation => "A página tem violações das regras de acessibilidade que o cenário conferiu.",
+        var data when data.StartsWith("DATA_", StringComparison.Ordinal) => "Os dados de teste do plano de dados não puderam ser criados no banco de teste. Nenhum cenário rodou. O relatório diz o que foi criado e o que foi limpo.",
         var other when other.StartsWith("NETWORK_", StringComparison.Ordinal) => "A aplicação pediu uma origem que a avaliação não permite. A requisição foi barrada.",
         _ => "O passo não pôde ser executado."
     };

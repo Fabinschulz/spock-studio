@@ -124,7 +124,8 @@ if (WorkflowRecovery.MarkInterrupted(engine.Store, engine.Clock, Console.Error.W
     await Console.Error.WriteLineAsync($"{interrupted} execução(ões) interrompida(s) pela queda anterior foram marcadas como falha.");
 // A mesma queda também deixa a execução de testes no navegador pela metade: vira interrompida, com os cenários que faltam marcados.
 var assessmentStore = new FileAssessmentStore(engine.DataRoot);
-if (Mariliz.Application.Quality.Assessment.AssessmentRecovery.MarkInterrupted(engine.Store, assessmentStore, assessmentStore, engine.Clock, Console.Error.WriteLine) is > 0 and var assessmentsInterrupted)
+var assessmentDataStore = new FileAssessmentDataStore(engine.DataRoot);
+if (Mariliz.Application.Quality.Assessment.AssessmentRecovery.MarkInterrupted(engine.Store, assessmentStore, assessmentStore, engine.Clock, Console.Error.WriteLine, assessmentDataStore) is > 0 and var assessmentsInterrupted)
     await Console.Error.WriteLineAsync($"{assessmentsInterrupted} execução(ões) de avaliação interrompida(s) pela queda anterior foram marcadas como falha.");
 var management = composition.Management(engine.Workspace, integrations);
 integrations.Sync.Finished += (integration, run) =>
@@ -189,8 +190,14 @@ var assessmentService = new Mariliz.Application.Quality.Assessment.QualityAssess
 var assessmentExecutor = new Mariliz.Application.Quality.Assessment.ScenarioExecutor(BrowserDriverFactory.Create(),
     new Mariliz.Application.Network.NetworkScopeGuard(hostResolver), assessmentStore, assessmentSecrets, engine.Clock,
     api: new Mariliz.Application.Quality.Assessment.ApiStepRunner(new Mariliz.Application.Network.NetworkScopeGuard(hostResolver), new HttpApiTransport()));
+var databaseService = new DatabaseConnectionService(engine.Workspace, engine.Files, new Mariliz.Infrastructure.Databases.FileDatabaseConnectionStore(engine.DataRoot),
+    LocalIntegrationHub.SecretVault(engine.DataRoot), engine.Clock, runner: engine.Runner, sqlReader: new Mariliz.Infrastructure.Databases.DatabaseSqlReader());
+// Dados de teste (T6): a credencial de escrita é outra memória, separada da de leitura do cofre e da credencial de teste da aplicação.
+var assessmentData = new Mariliz.Application.Quality.Assessment.Data.TestDataService(assessmentService, databaseService,
+    new Mariliz.Infrastructure.Databases.TestDataDatabase(), assessmentDataStore, assessmentSecrets,
+    new Mariliz.Application.Quality.Assessment.AssessmentSecrets(engine.Clock), engine.Clock, integrations.Audit).Protect();
 var assessmentExecution = new Mariliz.Application.Quality.Assessment.AssessmentExecutionService(assessmentService, assessmentStore, assessmentExecutor,
-    engine.Tracker, engine.Store, assessmentSecrets, engine.Clock, integrations.Audit);
+    engine.Tracker, engine.Store, assessmentSecrets, engine.Clock, integrations.Audit, assessmentData);
 var assessmentSurface = new Mariliz.Application.Quality.Assessment.AssessmentSurfaceService(assessmentService, engine.Workspace, engine.Files, aiRuntime,
     assessmentStore, engine.Clock, integrations.Audit, assessmentExecutor);
 var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, configure: engine.Configure, relay: relay,
@@ -247,8 +254,8 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     qualityRegression: new Mariliz.Application.Quality.Assessment.AssessmentRegressionService(assessmentSurface, assessmentExecution, engine.Workspace,
         new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()), engine.Clock),
     qualityProposals: new Mariliz.Application.Quality.Assessment.AssessmentPlanProposalService(engine.Workspace, engine.Files),
-    databases: new DatabaseConnectionService(engine.Workspace, engine.Files, new Mariliz.Infrastructure.Databases.FileDatabaseConnectionStore(engine.DataRoot),
-        LocalIntegrationHub.SecretVault(engine.DataRoot), engine.Clock, runner: engine.Runner, sqlReader: new Mariliz.Infrastructure.Databases.DatabaseSqlReader()),
+    qualityData: assessmentData,
+    databases: databaseService,
     ideDiagnostics: new IdeDiagnosticsService(engine.Workspace, integrations.AuditReader, engine.Clock, harnessStatus.Inspect,
         projectId => contextEngine.VersionOf(projectId)),
     permissions: new PermissionRuleService(engine.Workspace, permissionRules, engine.Clock, workflows, integrations.Audit),

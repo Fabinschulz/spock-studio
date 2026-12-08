@@ -31,7 +31,9 @@ internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService s
         },
         ProtocolMethods.QualityAssessmentRun => new JsonObject
         {
-            ["runId"] = execution.Start(p.Str("projectId"), p.Str("assessmentId"), p.Str("planHash"), p.StringList("confirmedScenarios")).RunId
+            // A aprovação do plano de dados de teste (se há um) vem separada: outra impressão, outra decisão da pessoa.
+            ["runId"] = execution.Start(p.Str("projectId"), p.Str("assessmentId"), p.Str("planHash"), p.StringList("confirmedScenarios"),
+                p.OptionalStr("dataPlanHash") is { } dataHash ? new Quality.Assessment.Data.DataApproval(dataHash, p.Flag("acceptSharedData")) : null).RunId
         },
         ProtocolMethods.QualityAssessmentExecution => new JsonObject { ["execution"] = IntegrationJson.Node(execution.GetExecution(p.Str("projectId"), p.Str("assessmentId"))) },
         ProtocolMethods.QualityAssessmentReport => new JsonObject { ["report"] = IntegrationJson.Node(execution.GetReport(p.Str("projectId"), p.Str("assessmentId"))) },

@@ -1,4 +1,4 @@
-import { CatalogCard } from '@/shared/components';
+import { CatalogCard, ProviderLogo } from '@/shared/components';
 import type { ProviderConnection } from '@/shared/schema';
 import { Button, TextField } from '@mariliz/ui-kit';
 import { useState } from 'react';
@@ -45,6 +45,7 @@ export function ConnectProvider({ providers, busy, feedback, onConnect }: Connec
           {providers.map((provider) => (
             <CatalogCard
               key={provider.id}
+              icon={<ProviderLogo provider={provider.id} />}
               title={provider.name}
               description={providerBlurb(provider.id)}
               selected={provider.id === chosen.id}

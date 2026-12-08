@@ -71,9 +71,9 @@
   justify-content: space-between;
   gap: var(--space-3) var(--space-5);
   padding: var(--space-4);
-  border: var(--border-width-divider) solid color-mix(in srgb, var(--color-primary) 35%, var(--color-divider));
-  border-radius: var(--radius-lg);
-  background-color: color-mix(in srgb, var(--color-primary) 7%, var(--color-surface));
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
 }
 
 .nextStepText {
@@ -380,4 +380,21 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: var(--space-2);
+}
+
+.sourceHead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+// Métricas com leitura: mais largas que um número solto, porque cada uma traz a frase que a explica.
+.insights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

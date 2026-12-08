@@ -1,11 +1,18 @@
 import { formatEngineDate } from '@/shared/utils';
-import { ConfirmAction, StatusChip } from '@/shared/components';
-import type { IacEngine, IacRuntimeOffer, IacRuntimeStatus } from '@/shared/schema';
+import { ConfirmAction, Disclosure, ProviderLogo, StatusLabel } from '@/shared/components';
+import type { IacEngine, IacInstallation, IacRuntimeOffer, IacRuntimeStatus } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import styles from '../infrastructure-page.module.scss';
-import { ENGINE_NAME, INSTALL_EXPLANATION, RUNTIME_STATE, installationName, sourceLabel } from '../domain/labels';
+import {
+  ENGINE_LOGO,
+  ENGINE_NAME,
+  INSTALL_EXPLANATION,
+  RUNTIME_STATE,
+  installationName,
+  sourceLabel
+} from '../domain/labels';
 
 interface TerraformPanelProps {
   status: IacRuntimeStatus;
@@ -45,20 +52,17 @@ export function RuntimePanel({
 
   return (
     <div className={styles.panel}>
-      <div className={styles.rowHead}>
-        <span className={styles.rowTitle}>Ferramenta de infraestrutura como código</span>
-        <StatusChip tone={state.tone}>{state.label}</StatusChip>
+      <div className={styles.toolHead}>
+        <span className={styles.toolLogos}>
+          <ProviderLogo provider={ENGINE_LOGO.openTofu} />
+          <ProviderLogo provider={ENGINE_LOGO.terraform} />
+        </span>
+        <div className={styles.toolTitles}>
+          <span className={styles.rowTitle}>Ferramenta de infraestrutura como código</span>
+          <p className={styles.hint}>{status.message}</p>
+        </div>
+        <StatusLabel tone={state.tone}>{state.label}</StatusLabel>
       </div>
-      <p>{status.message}</p>
-      <p className={styles.hint}>
-        Mínimo do Spock: {minimums}
-        {status.platform ? ` · Esta máquina: ${status.platform.os}_${status.platform.arch}` : ''}
-      </p>
-      {notes.map((info) => (
-        <p key={info.engine} className={styles.hint}>
-          {info.note}
-        </p>
-      ))}
 
       {offer ? (
         <OfferReview offer={offer} busy={busy} onInstall={() => onInstall(offer)} onCancel={onDiscardOffer} />
@@ -71,11 +75,17 @@ export function RuntimePanel({
             <Button type="button" disabled={busy} onClick={() => onRequestOffer()}>
               Autorizar instalação
             </Button>
-            <Button type="button" variant="outlined" disabled={busy} onClick={onDecline}>
+            <Button type="button" variant="outlined" color="inherit" disabled={busy} onClick={onDecline}>
               Não instalar agora
             </Button>
             {canInstall('terraform') ? (
-              <Button type="button" variant="text" disabled={busy} onClick={() => onRequestOffer('terraform')}>
+              <Button
+                type="button"
+                variant="text"
+                color="inherit"
+                disabled={busy}
+                onClick={() => onRequestOffer('terraform')}
+              >
                 Prefiro o Terraform da HashiCorp
               </Button>
             ) : null}
@@ -83,7 +93,7 @@ export function RuntimePanel({
         </section>
       ) : status.state === 'declined' ? (
         <div className={styles.actions}>
-          <Button type="button" variant="outlined" disabled={busy} onClick={() => onRequestOffer()}>
+          <Button type="button" variant="outlined" color="inherit" disabled={busy} onClick={() => onRequestOffer()}>
             Instalar o OpenTofu
           </Button>
         </div>
@@ -98,6 +108,7 @@ export function RuntimePanel({
           <Button
             type="button"
             variant="outlined"
+            color="inherit"
             disabled={busy}
             onClick={() => onRequestOffer(status.selected?.engine)}
           >
@@ -109,50 +120,87 @@ export function RuntimePanel({
       ) : null}
 
       {status.installations.length > 0 ? (
-        <ul className={styles.rows} aria-label="Instalações encontradas">
+        <ul className={styles.tools} aria-label="Instalações encontradas">
           {status.installations.map((installation) => {
             const key = `${installation.engine}-${installation.source}-${installation.version}`;
             return (
-              <li key={key} className={styles.row}>
-                <div className={styles.rowHead}>
-                  <span className={styles.rowTitle}>{installationName(installation)}</span>
-                  <StatusChip tone={installation.problem ? 'warning' : installation.verified ? 'success' : 'danger'}>
+              <li key={key} className={styles.tool}>
+                <div className={styles.toolRow}>
+                  <ProviderLogo provider={ENGINE_LOGO[installation.engine]} size="sm" />
+                  <div className={styles.toolTitles}>
+                    <span className={styles.rowTitle}>{installationName(installation)}</span>
+                    <span className={styles.hint}>{sourceLabel(installation)}</span>
+                  </div>
+                  <StatusLabel tone={installation.problem ? 'warning' : installation.verified ? 'success' : 'danger'}>
                     {installation.problem ? 'Atenção' : installation.verified ? 'Verificado' : 'Não verificado'}
-                  </StatusChip>
+                  </StatusLabel>
+                  {installation.source === 'managed' && removing !== key ? (
+                    <Button type="button" variant="text" color="error" disabled={busy} onClick={() => setRemoving(key)}>
+                      Remover
+                    </Button>
+                  ) : null}
                 </div>
-                <p className={styles.meta}>
-                  {sourceLabel(installation)} · {installation.path}
-                  {installation.installedAt ? ` · desde ${formatEngineDate(installation.installedAt)}` : ''}
-                </p>
                 {installation.problem ? <p className={styles.hint}>{installation.problem}</p> : null}
-                {installation.source === 'managed' ? (
-                  removing === key ? (
-                    <ConfirmAction
-                      label={`Remover o ${installationName(installation)}`}
-                      confirmLabel="Remover versão"
-                      busy={busy}
-                      onConfirm={() => {
-                        setRemoving(null);
-                        onRemove(installation.engine, installation.version);
-                      }}
-                      onCancel={() => setRemoving(null)}
-                    >
-                      Só esta versão sai da pasta do Spock. Projetos fixados nela impedem a remoção.
-                    </ConfirmAction>
-                  ) : (
-                    <div className={styles.actions}>
-                      <Button type="button" variant="text" disabled={busy} onClick={() => setRemoving(key)}>
-                        Remover
-                      </Button>
-                    </div>
-                  )
+                {removing === key ? (
+                  <ConfirmAction
+                    label={`Remover o ${installationName(installation)}`}
+                    confirmLabel="Remover versão"
+                    busy={busy}
+                    onConfirm={() => {
+                      setRemoving(null);
+                      onRemove(installation.engine, installation.version);
+                    }}
+                    onCancel={() => setRemoving(null)}
+                  >
+                    Só esta versão sai da pasta do Spock. Projetos fixados nela impedem a remoção.
+                  </ConfirmAction>
                 ) : null}
+                <InstallationDetails installation={installation} />
               </li>
             );
           })}
         </ul>
       ) : null}
+
+      <Disclosure summary="Requisitos e plataforma">
+        <dl className={styles.facts}>
+          <dt>Mínimo do Spock</dt>
+          <dd>{minimums}</dd>
+          {status.platform ? (
+            <>
+              <dt>Esta máquina</dt>
+              <dd>
+                {status.platform.os}_{status.platform.arch}
+              </dd>
+            </>
+          ) : null}
+          {notes.map((info) => (
+            <div key={info.engine} className={styles.factNote}>
+              <dt>{info.name}</dt>
+              <dd>{info.note}</dd>
+            </div>
+          ))}
+        </dl>
+      </Disclosure>
     </div>
+  );
+}
+
+/** Onde a ferramenta está e desde quando: só interessa a quem investiga, então fica recolhido. */
+function InstallationDetails({ installation }: { installation: IacInstallation }) {
+  return (
+    <Disclosure summary="Detalhes técnicos">
+      <dl className={styles.facts}>
+        <dt>Caminho</dt>
+        <dd className={styles.technical}>{installation.path}</dd>
+        {installation.installedAt ? (
+          <>
+            <dt>Instalada</dt>
+            <dd>{formatEngineDate(installation.installedAt)}</dd>
+          </>
+        ) : null}
+      </dl>
+    </Disclosure>
   );
 }
 
@@ -183,7 +231,7 @@ function OfferReview({
           {offer.platform.os}_{offer.platform.arch}
         </dd>
         <dt>Origem</dt>
-        <dd>{offer.archiveUrl}</dd>
+        <dd className={styles.technical}>{offer.archiveUrl}</dd>
         <dt>Verificação</dt>
         <dd>
           Checksum SHA-256 da lista assinada por quem publica o {offer.engineName} (chave{' '}
@@ -208,7 +256,7 @@ function OfferReview({
             {busy ? 'Instalando…' : `Instalar ${offer.engineName} ${offer.version}`}
           </Button>
         )}
-        <Button type="button" variant="outlined" disabled={busy} onClick={onCancel}>
+        <Button type="button" variant="outlined" color="inherit" disabled={busy} onClick={onCancel}>
           {alreadyInstalled ? 'Fechar' : 'Cancelar'}
         </Button>
       </div>

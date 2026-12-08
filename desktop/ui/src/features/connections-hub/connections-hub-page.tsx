@@ -13,7 +13,7 @@ import { HubDetail } from './components/hub-detail';
 import { HubRecheckAction } from './components/hub-recheck-action';
 import { HubToolbar } from './components/hub-toolbar';
 import { KIND_LABEL_PLURAL, recheckable } from './domain/hub-entry';
-import { applyFilters, countByStatus, formatHubMeta, GROUP_BLURB, groupEntries, NO_FILTERS } from './domain/hub-filter';
+import { applyFilters, countByStatus, formatHubMeta, groupEntries, NO_FILTERS } from './domain/hub-filter';
 import { useConnectionsHub } from './hooks/use-connections-hub';
 import { createHubApi } from './service/hub-api';
 
@@ -139,7 +139,7 @@ export function ConnectionsHubPage({ client }: { client: EngineClient }) {
                       );
                     }
                     return (
-                      <PageSection key={group.id} title={title} description={GROUP_BLURB[group.id]}>
+                      <PageSection key={group.id} title={title}>
                         {cards}
                       </PageSection>
                     );

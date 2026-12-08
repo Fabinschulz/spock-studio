@@ -328,6 +328,112 @@ export const historySchema = z.object({
 
 export const historyResultSchema = z.object({ history: historySchema });
 
+// ---- os dados de teste (`quality.assessment.data.*`) ----
+
+/** O banco que a pessoa marcou como de teste. O Spock só escreve nele, e só pelo plano de dados que ela aprovar. */
+export const dataTargetSchema = z.object({
+  connectionId: z.string(),
+  markedAsTest: z.boolean(),
+  /** `database`, `schema`, `tenant` ou `shared` (nada separa os dados de teste dos demais). */
+  isolation: z.string(),
+  note: z.string().nullable(),
+  markedAt: z.string()
+});
+
+const dataValueSchema = z.object({
+  /** `literal`, `null` ou `ref` (o valor de uma coluna de uma operação anterior). */
+  kind: z.string(),
+  value: z.string().nullable(),
+  op: z.string().nullable(),
+  column: z.string().nullable()
+});
+
+export const dataOperationSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  table: z.string(),
+  fields: z.array(z.object({ column: z.string(), value: dataValueSchema }))
+});
+
+export const storedDataPlanSchema = z.object({
+  hash: z.string(),
+  at: z.string(),
+  plan: z.object({ contract: z.string(), operations: z.array(dataOperationSchema) })
+});
+
+export const inventoryEntrySchema = z.object({
+  seq: z.number(),
+  opId: z.string(),
+  table: z.string(),
+  /** A chave da linha criada; nunca um valor de coluna comum. */
+  key: z.array(z.object({ column: z.string(), value: z.string() })),
+  /** `pending`, `created`, `cleaned`, `missing`, `cleanup_failed` ou `failed`. */
+  state: z.string(),
+  code: z.string().nullable(),
+  at: z.string()
+});
+
+export const dataInventorySchema = z.object({
+  contract: z.string(),
+  assessmentId: z.string(),
+  connectionId: z.string(),
+  engine: z.string(),
+  isolation: z.string(),
+  note: z.string().nullable(),
+  runId: z.string().nullable(),
+  planHash: z.string(),
+  startedAt: z.string(),
+  cleanupFinishedAt: z.string().nullable(),
+  prepareCode: z.string().nullable(),
+  cleanupCode: z.string().nullable(),
+  entries: z.array(inventoryEntrySchema),
+  remaining: z.number(),
+  created: z.number(),
+  cleaned: z.number()
+});
+
+export const dataViewSchema = z.object({
+  target: dataTargetSchema.nullable(),
+  engine: z.string().nullable(),
+  isolationStatement: z.string().nullable(),
+  /** O banco é de rede: a escrita pede usuário e senha de escrita, separados da senha de leitura. */
+  writeCredentialRequired: z.boolean(),
+  writeCredentials: assessmentCredentialsSchema,
+  plan: storedDataPlanSchema.nullable(),
+  inventory: dataInventorySchema.nullable(),
+  /** Linhas que a limpeza ainda pode apagar. */
+  cleanable: z.number(),
+  limitations: z.array(z.string())
+});
+
+export const dataViewResultSchema = z.object({ data: dataViewSchema });
+
+export const dataColumnSchema = z.object({
+  name: z.string(),
+  type: z.string(),
+  /** `integer`, `decimal`, `boolean`, `text`, `date`, `timestamp`, `uuid` ou `unsupported`. */
+  category: z.string(),
+  nullable: z.boolean(),
+  primaryKey: z.boolean(),
+  hasDefault: z.boolean(),
+  computed: z.boolean(),
+  sensitive: z.boolean()
+});
+
+export const dataSchemaResultSchema = z.object({
+  schema: z.object({
+    engine: z.string(),
+    tables: z.array(z.object({ name: z.string(), columns: z.array(dataColumnSchema), key: z.array(dataColumnSchema) }))
+  })
+});
+
+/** Um plano de dados recusado volta com todos os problemas de uma vez, e não como erro. */
+export const dataPlanSubmissionSchema = z.object({
+  accepted: z.boolean(),
+  plan: storedDataPlanSchema.nullable(),
+  problems: z.array(planProblemSchema)
+});
+
 // ---- regressão pelo diff ----
 
 const surfaceRefSchema = z.object({
@@ -392,3 +498,11 @@ export type AssessmentReport = z.infer<typeof assessmentReportSchema>;
 export type AssessmentHistory = z.infer<typeof historySchema>;
 export type RegressionSuggestion = z.infer<typeof regressionSchema>;
 export type AssessmentHistoryItem = z.infer<typeof historyItemSchema>;
+export type DataTarget = z.infer<typeof dataTargetSchema>;
+export type TestDataView = z.infer<typeof dataViewSchema>;
+export type StoredDataPlan = z.infer<typeof storedDataPlanSchema>;
+export type DataOperation = z.infer<typeof dataOperationSchema>;
+export type DataInventory = z.infer<typeof dataInventorySchema>;
+export type InventoryEntry = z.infer<typeof inventoryEntrySchema>;
+export type TestDataSchema = z.infer<typeof dataSchemaResultSchema>['schema'];
+export type DataPlanSubmission = z.infer<typeof dataPlanSubmissionSchema>;

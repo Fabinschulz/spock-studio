@@ -258,10 +258,9 @@ describe('Projeto · conhecimento', () => {
     expect(excluded).toHaveTextContent('Possível segredo no conteúdo');
     expect(excluded).toHaveTextContent('src/Config.cs');
 
-    expect(within(knowledge).getByRole('heading', { name: /Arquivos que entram \(3\)/ })).toBeTruthy();
-    expect(within(knowledge).getByText('src/App.cs').closest('li')).toHaveTextContent(
-      'src/App.cs (mudou desde a indexação)'
-    );
+    expect(within(knowledge).getByText('Arquivos que entram').closest('summary')).toHaveTextContent('3');
+    const entering = within(knowledge).getByRole('list', { name: 'Arquivos que entram' });
+    expect(within(entering).getByText('src/App.cs').closest('li')).toHaveTextContent('mudou desde a indexação');
   });
 
   describe('atualização do índice', () => {
@@ -310,10 +309,11 @@ describe('Projeto · conhecimento', () => {
       );
 
       expect(
-        await within(section).findByText(
-          '1 arquivo passa de 400.000 caracteres e só o começo dele está na busca: docs/manual.md.'
-        )
+        await within(section).findByText('1 arquivo passa de 400.000 caracteres e só o começo dele está na busca.')
       ).toBeTruthy();
+      expect(within(section).getByRole('list', { name: /^Arquivos: 1 arquivo passa de/ })).toHaveTextContent(
+        'docs/manual.md'
+      );
     });
 
     it('com mais arquivos cortados que exemplos, diz quantos ficaram sem nome', async () => {
@@ -325,10 +325,11 @@ describe('Projeto · conhecimento', () => {
       );
 
       expect(
-        await within(section).findByText(
-          '7 arquivos passam de 250.000 caracteres e só o começo deles está na busca: a.md, b.cs, c.ts, d.json, e.py e mais 2.'
-        )
+        await within(section).findByText('7 arquivos passam de 250.000 caracteres e só o começo deles está na busca.')
       ).toBeTruthy();
+      // A lista traz os cinco que o motor nomeou e diz que são cinco de sete.
+      expect(within(section).getByRole('list', { name: /^Arquivos: 7 arquivos passam de/ })).toHaveTextContent('e.py');
+      expect(within(section).getByText('5 de 7')).toBeTruthy();
     });
 
     describe('mapa do projeto', () => {

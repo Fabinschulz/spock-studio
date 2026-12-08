@@ -98,3 +98,66 @@ export function indexSummary(knowledge: ProjectKnowledge): string {
   }
   return `No índice: ${parts.join(', ')}.`;
 }
+
+export interface KnowledgeProblem {
+  id: string;
+  text: string;
+  /** Os arquivos que o aviso cita, quando o motor os mandou. */
+  files: { path: string; note?: string }[];
+  /** Quantos arquivos o aviso conta, quando a lista que veio é só um recorte deles. */
+  total?: number;
+}
+
+/**
+ * O que está fora do esperado no índice, um item por assunto. O que não aparece aqui está em dia; é essa lista que dá o
+ * número de avisos do painel.
+ */
+export function knowledgeProblems(knowledge: ProjectKnowledge): KnowledgeProblem[] {
+  const problems: KnowledgeProblem[] = [];
+  const listed = (state: 'outdated' | 'pending') =>
+    knowledge.files.filter((file) => file.state === state).map((file) => ({ path: file.path }));
+
+  if (knowledge.indexState !== 'read') {
+    problems.push({ id: 'index', text: INDEX_STATE_TEXT[knowledge.indexState], files: [] });
+  }
+  if (knowledge.outdated > 0) {
+    problems.push({
+      id: 'outdated',
+      text: count(knowledge.outdated, 'arquivo mudou desde a indexação', 'arquivos mudaram desde a indexação'),
+      files: listed('outdated'),
+      total: knowledge.outdated
+    });
+  }
+  if (knowledge.pending > 0) {
+    problems.push({
+      id: 'pending',
+      text: count(knowledge.pending, 'arquivo ainda não indexado', 'arquivos ainda não indexados'),
+      files: listed('pending'),
+      total: knowledge.pending
+    });
+  }
+  if (knowledge.orphaned > 0) {
+    problems.push({
+      id: 'orphaned',
+      text: `${count(knowledge.orphaned, 'documento', 'documentos')} no índice sem arquivo correspondente`,
+      files: []
+    });
+  }
+  if (knowledge.cut.count > 0) {
+    problems.push({
+      id: 'cut',
+      text: cutText({ ...knowledge.cut, examples: [] }),
+      files: knowledge.cut.examples.map((path) => ({ path })),
+      total: knowledge.cut.count
+    });
+  }
+  const last = knowledge.lastRefresh;
+  if (last && last.pending > 0) {
+    problems.push({
+      id: 'refresh-pending',
+      text: `${count(last.pending, 'fonte mudada ainda está', 'fontes mudadas ainda estão')} fora do índice`,
+      files: []
+    });
+  }
+  return problems;
+}

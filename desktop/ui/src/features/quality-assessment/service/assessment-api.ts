@@ -168,15 +168,21 @@ export async function startRun(
   projectId: string,
   assessmentId: string,
   planHash: string,
-  confirmedScenarios: string[]
+  confirmedScenarios: string[],
+  data?: { planHash: string; acceptShared: boolean } | null
 ): Promise<string> {
-  return (
-    await client.request(
-      'quality.assessment.run',
-      { projectId, assessmentId, planHash, confirmedScenarios },
-      assessmentRunStartedSchema
-    )
-  ).runId;
+  // A aprovação do plano de dados vai separada: outra impressão, outra decisão da pessoa. Sem plano de dados, o pedido é o de sempre.
+  const params = data
+    ? {
+        projectId,
+        assessmentId,
+        planHash,
+        confirmedScenarios,
+        dataPlanHash: data.planHash,
+        acceptSharedData: data.acceptShared
+      }
+    : { projectId, assessmentId, planHash, confirmedScenarios };
+  return (await client.request('quality.assessment.run', params, assessmentRunStartedSchema)).runId;
 }
 
 export async function readExecution(

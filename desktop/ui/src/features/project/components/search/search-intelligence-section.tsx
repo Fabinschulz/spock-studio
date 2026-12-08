@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, PageSection, ResourceView } from '@/shared/components';
+import { CollapsibleSection, InlineNotice, PageSection, ResourceView } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import { Button } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
@@ -33,7 +33,7 @@ export function SearchIntelligenceSection({ client, projectId }: { client: Engin
   return (
     <PageSection
       title="Busca"
-      description="Como o Spock procurou no conhecimento deste projeto: cada busca por texto que passou pelo motor, o que o índice fez com ela e o que chegou a quem pediu. As buscas que os fluxos internos fazem direto no índice não entram neste registro."
+      description="Como o Spock procurou no conhecimento deste projeto e o quanto a busca acha o que deveria."
       action={
         <Button type="button" variant="outlined" size="small" onClick={reload}>
           Ler de novo
@@ -55,20 +55,27 @@ export function SearchIntelligenceSection({ client, projectId }: { client: Engin
             ) : (
               <>
                 <SearchSummaryView summary={summary} />
-                <SearchExecutionsTable
-                  executions={executions}
-                  stored={summary.executions}
-                  selectedId={selectedId}
-                  onInspect={setSelectedId}
-                />
-                {selectedId ? (
-                  <SearchExecutionDetail
-                    client={client}
-                    projectId={projectId}
-                    executionId={selectedId}
-                    onClose={() => setSelectedId(null)}
+                <CollapsibleSection
+                  defaultOpen
+                  title="Buscas guardadas"
+                  count={summary.executions}
+                  countLabel="buscas guardadas"
+                >
+                  <SearchExecutionsTable
+                    executions={executions}
+                    stored={summary.executions}
+                    selectedId={selectedId}
+                    onInspect={setSelectedId}
                   />
-                ) : null}
+                  {selectedId ? (
+                    <SearchExecutionDetail
+                      client={client}
+                      projectId={projectId}
+                      executionId={selectedId}
+                      onClose={() => setSelectedId(null)}
+                    />
+                  ) : null}
+                </CollapsibleSection>
               </>
             )}
             <SearchEvalsSection client={client} projectId={projectId} />

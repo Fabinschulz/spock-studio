@@ -1,0 +1,11 @@
+{
+  "accepted": false,
+  "plan": null,
+  "problems": [
+    {
+      "code": "DATA_TABLE_UNKNOWN",
+      "where": "operations[0]",
+      "message": "Esta tabela não existe no banco de teste."
+    }
+  ]
+}

@@ -41,7 +41,10 @@ export function Workspace({
   panelKey,
   children
 }: WorkspaceProps) {
-  const parents = usePageTrail().slice(0, -1);
+  // Um nível com o mesmo nome do título só repetiria o que está logo abaixo (a aba "Estado e revisões" de "Regras e assistentes").
+  const parents = usePageTrail()
+    .slice(0, -1)
+    .filter((crumb) => crumb.label !== title);
   const panel = useResizablePanel({ key: panelKey, min: SIDEBAR_WIDTH.min, initial: SIDEBAR_WIDTH.initial });
   const narrow = useMediaQuery(NARROW_WINDOW);
   const [peeking, setPeeking] = useState(false);

@@ -161,7 +161,9 @@ limite de gasto, ou uma pessoa na frente da tela:
   Falta: o plano para SQL Server (a mensagem já diz que não há) e o SSL contra certificado não confiável (SQLite, SQL Server,
   PostgreSQL, MySQL e MariaDB foram exercitados de verdade: o SQL Server em 2026-12-06 com o driver
   `Microsoft.Data.SqlClient` 6.1.8; PostgreSQL 17, MySQL 8.4 e MariaDB 11 em 2026-12-07 no app Tauri, com consulta, estrutura,
-  índices, diagrama, plano, SSL e usuário sem leitura), levar as consultas salvas para a pasta de dados se um dia precisarem
+  índices, diagrama, plano, SSL e usuário sem leitura; o MySQL e o MariaDB com `MySqlConnector` 2.4.0, e o driver subiu para
+  2.6.2 em 2026-12-08 (#538) sem repetir essa rodada contra um servidor real: falta conferir a conexão, o SSL e o plano nos
+  dois), levar as consultas salvas para a pasta de dados se um dia precisarem
   acompanhar a pessoa entre máquinas, e posicionar o mapa à mão para esquemas grandes.
   Redesign em área de trabalho (2026-12-05, [banco-de-dados-workspace.md](redesign/banco-de-dados-workspace.md)): lista de
   conexões e tabelas ao lado, abas Consulta, Estrutura e Diagrama, cadastro em painel lateral com validação por campo,
@@ -240,8 +242,28 @@ limite de gasto, ou uma pessoa na frente da tela:
   seção 6.1 do desenho (a documentação do Cursor não pôde ser lida pela pesquisa). Só depois disso o caminho 2 pode ser
   desenhado, e ele segue dependendo da decisão de transparência de dados.
 
+### Auditoria arquitetural (2026-12-08)
+
+- **Feito (#536):** 18 enums e 17 interfaces de responsabilidades distintas em arquivo próprio (as interfaces em `Interfaces/` do
+  contexto); `ScrollRegion` compartilhado no lugar de sete cópias com `eslint-disable`; serializador único do `PromptBrief`;
+  três avisos de nulabilidade; comentários sem etiqueta de fase ou onda (ficam só as decisões registradas, DD-* e QD-*).
+  Medido e sem achado: grafo de projetos .NET correto (Core sem referências, Application→Core, Infrastructure→Application),
+  duplicação de código quase nula, sem TODO nem código comentado, maior arquivo com 846 linhas.
+- **Fora do #536 e feito depois:** `ProjectAudit.cs` e `GitRepositoryReader.cs` ficaram só com o serviço; as constantes e os
+  registros foram para `AuditCategories.cs`, `AuditSources.cs`, `ProjectAuditTrail.cs`, `GitStates.cs`, `GitBaseSources.cs`,
+  `GitErrorCodes.cs` e `GitSnapshot.cs`. Os caminhos dos dois serviços não mudaram, então os dados de avaliação e os docs que os
+  citam seguem valendo. O resultado do teste de conexão do Banco não é mais repetido no cabeçalho com o painel aberto (antes os
+  dois tinham `role="status"` e o leitor de tela podia anunciar duas vezes).
+- **Não feito, de propósito:** as interfaces de "Store" ao lado do registro que persistem (`IBootStore` em `BootRecord.cs` e
+  cerca de 30 outras) seguem a convenção do motor e ficaram.
+
 ### Licenças
 
+- Pacotes NuGet com aviso de vulnerabilidade no build, resolvidos em 2026-12-08 (#538, #540): `Microsoft.Data.Sqlite` 10.0.16
+  (traz `SQLitePCLRaw` 2.1.14, que corrige o SQLite embarcado, CVE-2025-6965) e `MySqlConnector` 2.6.2 (GHSA-473q-m89c-ghf8).
+  O build do motor agora fecha com 0 avisos e `dotnet list package --vulnerable --include-transitive` não aponta nenhum.
+  Ao trocar pacote, regenerar o inventário **depois** do `dotnet restore runtime/Mariliz.sln` e com `node_modules` de verdade
+  (uma junção grava o caminho do usuário nas evidências); o CI confere com `generate_sbom.py --check`.
 - Riscos abertos: R-01 (P0), R-05, R-06 (EULA e repasse do VC++), R-07 (link para o fonte dos componentes MPL), R-10,
   R-11, R-12 (atribuição CC-BY), R-13, R-14, R-15 (LICENSE ao lado do OpenTofu), R-17. Fonte:
   [LICENSE_RISK_REGISTER.md](compliance/LICENSE_RISK_REGISTER.md).
@@ -507,7 +529,7 @@ navegador e fases em [AVALIACAO_DO_SISTEMA.md](quality/AVALIACAO_DO_SISTEMA.md);
 | T4 Planejar (plano pela sessão, revisão e aprovação, área Qualidade) | **Feita (2026-12-08), não vista ao vivo.** Primeira entrega: área Qualidade no menu, formulário, resumo com credenciais e mapa do sistema. Segunda entrega: `spock_assessment_plan_prepare` e `_check` (o agente escreve, o Spock confere com o mesmo validador), aba Plano com editor, aprovação presa ao hash, confirmação de escrita por cenário, aba Execução acompanhada, três fichas do Boot de passagem. Schema conferido contra fixtures do motor; corrigido o código de erro em passo que deu certo. **Falta a rodada pela tela com o motor real, o navegador e uma aplicação de verdade.** Detalhe nas seções 8.6 e 8.7 do documento |
 | T5 Relatar (relatório Markdown, histórico, painel de contagens) | **Meio feita (2026-12-08), não vista ao vivo.** O fim de toda execução (terminada, cancelada, que não rodou ou interrompida pela queda) grava `report.md` com o que rodou, o que não rodou, as evidências por hash e os limites, sem a senha; aba Relatório copia o Markdown; item "Painel e histórico" com as contagens e o resultado da última execução de cada avaliação (`quality.assessment.report` e `quality.assessment.history`). **Falta o aceite da fase: os critérios 1 a 15 do pedido num projeto real autorizado, sem etapa simulada (QD-11, o dono ainda não indicou o projeto).** Não há "achados por gravidade" porque o juiz só produz estado de cenário. Detalhe na seção 8.8 do documento |
 | T5 Relatar (relatório, histórico; primeiro fluxo completo num projeto real) | Não iniciada; o dono ainda precisa indicar o projeto real e o ambiente (QD-11) |
-| T6 Dados de teste | Não iniciada; amplia a DD-10 conforme a QD-8 |
+| T6 Dados de teste | **Feita no motor e na tela (2026-12-08), não vista ao vivo.** Marcar a conexão como de teste com o isolamento dito, credencial de escrita separada só na memória, schema ampliado, plano de dados de operações `insert` tipadas (sem SQL livre) aprovado por hash junto do plano de testes, inventário gravado antes de escrever e limpeza só do que o inventário tem, na ordem inversa; relatório e auditoria sem valor de coluna; nove métodos `quality.assessment.data.*`; aba "Dados de teste". **Medido contra SQLite de verdade; o caminho de rede (PostgreSQL) só com dublê, nunca contra um servidor.** MySQL e SQL Server não escrevem. Falta o aceite (critérios 16 a 22 num banco de teste real, QD-11), a ferramenta MCP e a ficha do Boot para o plano de dados e um editor guiado. Detalhe e pendências na seção 8.9 do documento |
 | T7 Avançado (API, regressão, exploratório, acessibilidade, visual, cobertura, risco, evals) | **Em andamento (2026-12-08), não visto ao vivo.** Os três itens que não dependem de chave nem de definição nova, um por commit: testes de API (feito: passo `request`, mesma guarda de rede, resumo sem o corpo da resposta); regressão pelo diff (feita: `quality.assessment.regression`, só leitura; medida contra um projeto de exemplo com gabarito: 5 de 6 cenários obrigatórios achados e 9 sugeridos em vez de 48 execuções, com o limite de não seguir importações); acessibilidade (feita: passo `a11y` com nove regras decididas pelo motor sobre o retrato de acessibilidade, sem axe e sem modelo; medida com gabarito, e "nenhuma violação" não prova que a página é acessível). Detalhe, medição e limites na seção 8.10 do documento. Ficam de fora: modo Chave e evals dos agentes (precisam de chave oficial), exploratório (modelo no laço; depende de BP-15 e da QD-5), regressão visual (captura de tela e máscara, que o documento deixou fora), mapa de cobertura e risco (a seção 7 pede definição escrita antes) |
 
 **Já existe no motor (T1 e T2a):** guarda de rede (endereço interno, metadados de nuvem, redirecionamento), segredo só em

@@ -1,0 +1,63 @@
+{
+  "accepted": true,
+  "plan": {
+    "hash": "ceec5f39ad3dda7b12929ea5dd747efc7dcc84916cf44ed586742419780c3380",
+    "at": "2026-11-10T12:00:00+00:00",
+    "plan": {
+      "contract": "quality.data.v1",
+      "operations": [
+        {
+          "id": "c1",
+          "kind": "insert",
+          "table": "customers",
+          "fields": [
+            {
+              "column": "name",
+              "value": {
+                "kind": "literal",
+                "value": "Cliente sintetico",
+                "op": null,
+                "column": null
+              }
+            },
+            {
+              "column": "email",
+              "value": {
+                "kind": "literal",
+                "value": "sintetica.teste@exemplo.test",
+                "op": null,
+                "column": null
+              }
+            }
+          ]
+        },
+        {
+          "id": "o1",
+          "kind": "insert",
+          "table": "orders",
+          "fields": [
+            {
+              "column": "total",
+              "value": {
+                "kind": "literal",
+                "value": "49.90",
+                "op": null,
+                "column": null
+              }
+            },
+            {
+              "column": "customer_id",
+              "value": {
+                "kind": "ref",
+                "value": null,
+                "op": "c1",
+                "column": "id"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "problems": []
+}

@@ -1,11 +1,19 @@
 import type { EngineClient } from '@/shared/api';
 import { InlineNotice, ResourceView, SectionCard, StatusChip } from '@/shared/components';
 import { useAction } from '@/shared/hooks';
-import type { AssessmentView, PlanDocument, PlanProblem, PlanProposal, StoredPlan } from '@/shared/schema';
+import type {
+  AssessmentView,
+  PlanDocument,
+  PlanProblem,
+  PlanProposal,
+  StoredPlan,
+  TestDataView
+} from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
 import { Button, Checkbox } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
+import { dataReady, dataRunApproval, NO_DATA_APPROVAL, type DataApprovalState } from '../domain/data-approval';
 import { shortHash } from '../domain/labels';
 import {
   addStep,
@@ -19,8 +27,10 @@ import {
   writesOf
 } from '../domain/plan-draft';
 import { useProposal, useStoredPlan } from '../hooks/use-assessments';
+import { useTestData } from '../hooks/use-data';
 import { savePlan, startRun } from '../service/assessment-api';
 import styles from './assessment.module.scss';
+import { DataApproval } from './data-approval';
 import { RegressionPanel } from './regression-panel';
 import { ScenarioEditor } from './scenario-editor';
 
@@ -48,6 +58,11 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged }: Pla
   // A impressão que a pessoa aprovou. Trocar o plano troca a impressão e a aprovação deixa de valer sozinha.
   const [approvedHash, setApprovedHash] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<string[]>([]);
+  // O plano de dados de teste tem aprovação própria, presa à impressão dele. Se a leitura falha, a execução segue como sempre:
+  // o motor recusa sozinho uma execução com plano de dados que não foi aprovado.
+  const testData = useTestData(client, projectId, assessmentId);
+  const dataView = testData.status === 'ready' ? testData.value : null;
+  const [dataApproval, setDataApproval] = useState<DataApprovalState>(NO_DATA_APPROVAL);
   const closed = view.assessment.state !== 'open';
   const storedPlan = stored.status === 'ready' ? stored.value : null;
   const storedHash = storedPlan?.hash ?? null;
@@ -92,11 +107,20 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged }: Pla
   const run = async (plan: StoredPlan) => {
     const outcome: { runId: string | null } = { runId: null };
     const ok = await running.run(async () => {
-      outcome.runId = await startRun(client, projectId, assessmentId, plan.hash, confirmed);
+      outcome.runId = await startRun(
+        client,
+        projectId,
+        assessmentId,
+        plan.hash,
+        confirmed,
+        dataRunApproval(dataView, dataApproval)
+      );
     }, 'Não foi possível executar o plano.');
     // O motor recusou: o plano guardado pode não ser mais o que a pessoa viu, então relê.
-    if (!ok) stored.reload();
-    else if (outcome.runId) onStarted(outcome.runId);
+    if (!ok) {
+      stored.reload();
+      testData.reload();
+    } else if (outcome.runId) onStarted(outcome.runId);
   };
 
   return (
@@ -203,6 +227,9 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged }: Pla
               confirmed={confirmed}
               busy={running.busy}
               error={running.error}
+              dataView={dataView}
+              dataApproval={dataApproval}
+              onDataApproval={setDataApproval}
               onApprove={(value) => setApprovedHash(value ? storedPlan.hash : null)}
               onConfirm={(scenarioId, value) =>
                 setConfirmed((current) =>
@@ -290,6 +317,9 @@ interface ApprovalProps {
   confirmed: string[];
   busy: boolean;
   error: string | null;
+  dataView: TestDataView | null;
+  dataApproval: DataApprovalState;
+  onDataApproval: (approval: DataApprovalState) => void;
   onApprove: (value: boolean) => void;
   onConfirm: (scenarioId: string, value: boolean) => void;
   onRun: () => void;
@@ -304,6 +334,9 @@ function Approval({
   confirmed,
   busy,
   error,
+  dataView,
+  dataApproval,
+  onDataApproval,
   onApprove,
   onConfirm,
   onRun
@@ -355,9 +388,17 @@ function Approval({
         disabled={blocked}
         onChange={(_, checked) => onApprove(checked)}
       />
+      {dataView ? (
+        <DataApproval data={dataView} approval={dataApproval} disabled={blocked} onChange={onDataApproval} />
+      ) : null}
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
       <div className={styles.actions}>
-        <Button type="button" variant="contained" disabled={!approved || blocked || busy} onClick={onRun}>
+        <Button
+          type="button"
+          variant="contained"
+          disabled={!approved || !dataReady(dataView, dataApproval) || blocked || busy}
+          onClick={onRun}
+        >
           {busy ? 'Iniciando…' : 'Executar o plano aprovado'}
         </Button>
       </div>

@@ -1,13 +1,14 @@
 import { cn } from '@/shared/utils';
 import type { ReactNode } from 'react';
 
-import { SurfaceCard } from '../surface-card';
 import styles from './CatalogCard.module.scss';
 
 export interface CatalogCardProps {
+  /** Normalmente um `ProviderLogo`; o item reserva a área à esquerda para ele. */
   icon?: ReactNode;
   title: ReactNode;
   description?: ReactNode;
+  /** O estado do item, à direita do texto. */
   badge?: ReactNode;
   /** CTA fora da área de seleção; evita controle aninhado. */
   action?: ReactNode;
@@ -21,8 +22,8 @@ export interface CatalogCardProps {
 }
 
 /**
- * Card de catálogo: ícone, título, descrição curta e CTA.
- * Seleção e ação são irmãos para manter HTML e foco válidos.
+ * Item de catálogo em linha: ícone ou marca à esquerda, nome e descrição curta no centro, estado e ação à direita. Em
+ * espaço estreito a ação desce para baixo do texto. Seleção e ação são irmãs para manter HTML e foco válidos.
  */
 export function CatalogCard({
   icon,
@@ -38,46 +39,45 @@ export function CatalogCard({
   'aria-controls': ariaControls,
   buttonRef
 }: CatalogCardProps) {
-  const head = (
-    <div className={styles.head}>
-      {icon ? (
-        <span className={styles.icon} aria-hidden="true">
-          {icon}
-        </span>
-      ) : null}
-      <div className={styles.titles}>
-        <div className={styles.titleRow}>
+  const body = (
+    <>
+      <div className={styles.head}>
+        {icon ? (
+          <span className={styles.icon} aria-hidden="true">
+            {icon}
+          </span>
+        ) : null}
+        <div className={styles.titles}>
           <span className={styles.title}>{title}</span>
-          {badge}
+          {description ? <p className={styles.description}>{description}</p> : null}
         </div>
-        {description ? <p className={styles.description}>{description}</p> : null}
+        {badge ? <span className={styles.badge}>{badge}</span> : null}
       </div>
-    </div>
+      {children}
+    </>
   );
 
   if (!onSelect) {
     return (
-      <SurfaceCard className={cn(styles.static, className)} aria-label={typeof title === 'string' ? title : undefined}>
-        {head}
-        {children}
+      <article className={cn(styles.row, className)} aria-label={typeof title === 'string' ? title : undefined}>
+        <div className={styles.body}>{body}</div>
         {action ? <div className={styles.footer}>{action}</div> : null}
-      </SurfaceCard>
+      </article>
     );
   }
 
   return (
-    <li className={cn(styles.item, selected && styles.selected, className)}>
+    <li className={cn(styles.row, styles.item, selected && styles.selected, className)}>
       {/* O nome vem do texto visível (título, selo e descrição): WCAG 2.5.3 pede que o nome contenha o que se lê no botão. */}
       <button
         ref={buttonRef}
         type="button"
-        className={styles.select}
+        className={cn(styles.body, styles.select)}
         aria-expanded={ariaExpanded}
         aria-controls={ariaControls}
         onClick={onSelect}
       >
-        {head}
-        {children}
+        {body}
       </button>
       {action ? <div className={styles.footer}>{action}</div> : null}
     </li>

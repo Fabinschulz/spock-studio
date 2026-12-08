@@ -17,6 +17,9 @@ export {
 
 export * from './container';
 export * from './logo';
+export * from './provider-logo';
+export * from './ratio-meter';
 export * from './search-field';
+export * from './status-label';
 export * from './term';
 export * from './thinking-indicator';

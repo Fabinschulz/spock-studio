@@ -1,5 +1,4 @@
 import {
-  ArrowRightIcon,
   BoardIcon,
   BriefcaseIcon,
   ChartBarIcon,
@@ -53,9 +52,6 @@ export function SpockCapabilitiesGrid({ capabilities, onActivate }: SpockCapabil
               <span className={styles.body}>
                 <span className={styles.title}>{capability.title}</span>
                 <span className={styles.description}>{capability.description}</span>
-              </span>
-              <span className={styles.arrow} aria-hidden="true">
-                <ArrowRightIcon fontSize="small" />
               </span>
             </button>
           </li>

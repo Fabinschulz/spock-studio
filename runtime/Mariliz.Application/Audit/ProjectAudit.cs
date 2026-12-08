@@ -8,52 +8,6 @@ using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Audit;
 
-public static class AuditCategories
-{
-    public const string Access = "access";
-    public const string Context = "context";
-    public const string Credential = "credential";
-    public const string Read = "read";
-    public const string Decision = "decision";
-    public const string Change = "change";
-    public const string Model = "model";
-
-    public static readonly IReadOnlyList<(string Id, string Label)> All =
-    [
-        (Access, "Acesso a fontes"),
-        (Context, "Contexto de IA"),
-        (Credential, "Conexões"),
-        (Read, "Leituras de fontes"),
-        (Decision, "Decisões"),
-        (Change, "Mudanças no projeto"),
-        (Model, "Uso de modelo")
-    ];
-}
-
-public static class AuditSources
-{
-    public const string Journal = "journal";
-    public const string Audit = "audit";
-}
-
-// A linha do arquivo de auditoria nunca muda de lugar (o arquivo só cresce). Uma entrada tem uma das duas referências.
-public sealed record AuditEntry(
-    string Id, DateTimeOffset At, string Category, string Title, string Detail, string Source, string? RunId, int? AuditLine);
-
-public sealed record AuditSource(string Source, string Label, int Count, bool Available);
-
-// A contagem é da trilha inteira, sem olhar o filtro.
-public sealed record AuditCategory(string Id, string Label, int Count);
-
-/// <param name="NextBefore">Passe como <c>before</c> para a página seguinte. Nulo no fim.</param>
-public sealed record ProjectAuditTrail(
-    string ProjectId,
-    DateTimeOffset GeneratedAt,
-    IReadOnlyList<AuditEntry> Entries,
-    DateTimeOffset? NextBefore,
-    IReadOnlyList<AuditSource> Sources,
-    IReadOnlyList<AuditCategory> Categories);
-
 // Junta o arquivo de auditoria e o diário das execuções sem copiar nada para um terceiro lugar. Nunca mostra credencial, texto de pedido, título de item nem o texto de uma decisão. Não diz quem: o produto ainda não tem identidade de pessoa.
 public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock clock, IRunStore store, IAuditReader? audit = null, IntegrationHub? integrations = null)
 {
@@ -428,6 +382,34 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
                 break;
             case AuditActions.QualityAssessmentRemoved:
                 yield return Entry("", AuditCategories.Decision, "Avaliação do sistema apagada", "O registro e as evidências dela foram apagados deste computador.");
+                break;
+            case AuditActions.QualityDataTargetSet:
+                yield return Entry("", AuditCategories.Decision, "Banco marcado como de teste para uma avaliação",
+                    $"Banco {Clean(Text(d, "connectionId"))}, isolamento {Clean(Text(d, "isolation"))}. A partir daqui o Spock pode inserir linhas neste banco, só pelo plano de dados que a pessoa aprovar.");
+                break;
+            case AuditActions.QualityDataTargetCleared:
+                yield return Entry("", AuditCategories.Decision, "Banco de teste desmarcado na avaliação", "O plano de dados e a credencial de escrita dela foram descartados.");
+                break;
+            case AuditActions.QualityDataCredentialsSet:
+                yield return Entry("", AuditCategories.Credential, "Credencial de escrita do banco de teste informada",
+                    "Fica só na memória do Spock, separada da senha de leitura do banco: não é gravada em disco e não pode ser recuperada depois.");
+                break;
+            case AuditActions.QualityDataCredentialsDiscarded:
+                yield return Entry("", AuditCategories.Credential, "Credencial de escrita do banco de teste descartada", "Motivo: " + Clean(Text(d, "reason")) + ".");
+                break;
+            case AuditActions.QualityDataPlanSet:
+                yield return Entry("", AuditCategories.Decision, "Plano de dados de teste registrado",
+                    $"{Count(Count(d, "operations"), "operação", "operações")}, plano {Clean(Text(d, "planHash"))}. O plano só insere linhas; nenhum valor de coluna vai para esta trilha.");
+                break;
+            case AuditActions.QualityDataPrepared:
+                yield return Entry("", AuditCategories.Change, "Dados de teste criados no banco de teste",
+                    $"{Count(Count(d, "created"), "linha criada", "linhas criadas")} de {Count(d, "planned")} previstas" +
+                    (Text(d, "code").Length > 0 ? $"; a preparação parou em {Clean(Text(d, "code"))}" : "") + ". Cada linha ficou no inventário, para a limpeza apagar só elas.");
+                break;
+            case AuditActions.QualityDataCleaned:
+                yield return Entry("", AuditCategories.Change, "Dados de teste apagados do banco de teste",
+                    $"{Count(Count(d, "cleaned"), "linha apagada", "linhas apagadas")}, {Count(d, "remaining")} ainda no banco" +
+                    (Text(d, "code").Length > 0 ? $" ({Clean(Text(d, "code"))})" : "") + ". Só as linhas do inventário foram tocadas.");
                 break;
             case AuditActions.PermissionRuleCreated:
                 yield return Entry("", AuditCategories.Decision, $"Regra \"sempre permitir\" criada: {RuleLabel(Text(d, "kind"), Text(d, "scope"))}",

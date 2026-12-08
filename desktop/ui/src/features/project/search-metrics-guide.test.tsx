@@ -21,7 +21,10 @@ describe('Conhecimento · Busca · Entenda as métricas', () => {
   it('mostra o resumo de cada conceito e onde o número existe, e passa no axe', async () => {
     const { container } = renderGuide();
 
-    expect(screen.getByRole('heading', { level: 3, name: 'Entenda as métricas' })).toBeInTheDocument();
+    // O guia começa recolhido: o resumo diz o que há, e a pessoa abre quando quiser.
+    const guide = screen.getByText('Entenda as métricas').closest('details')!;
+    expect(guide).not.toHaveAttribute('open');
+    await userEvent.click(screen.getByText('Entenda as métricas'));
     const concepts = screen.getByRole('list', { name: 'Conceitos da busca' });
     expect(
       within(concepts)

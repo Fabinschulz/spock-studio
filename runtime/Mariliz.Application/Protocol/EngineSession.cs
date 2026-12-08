@@ -111,8 +111,9 @@ public sealed class EngineSession
         Mariliz.Application.Quality.Assessment.QualityAssessmentService? qualityAssessment = null,
         Mariliz.Application.Quality.Assessment.AssessmentExecutionService? qualityExecution = null,
         Mariliz.Application.Quality.Assessment.AssessmentSurfaceService? qualitySurface = null,
-        Mariliz.Application.Quality.Assessment.AssessmentRegressionService? qualityRegression = null,
-        Mariliz.Application.Quality.Assessment.AssessmentPlanProposalService? qualityProposals = null)
+        Mariliz.Application.Quality.Assessment.AssessmentPlanProposalService? qualityProposals = null,
+        Mariliz.Application.Quality.Assessment.Data.TestDataService? qualityData = null,
+        Mariliz.Application.Quality.Assessment.AssessmentRegressionService? qualityRegression = null)
     {
         _engineVersion = engineVersion;
         _errors = errors ?? NullErrorReporter.Instance;
@@ -155,6 +156,7 @@ public sealed class EngineSession
             boot is null ? null : new BootRequestHandler(boot),
             quality is null || qualityDecisions is null ? null : new QualityRequestHandler(quality, qualityDecisions, integrations is null || workspace is null ? null : new ReviewItemService(workspace, integrations)),
             qualityAssessment is null || qualityExecution is null ? null : new QualityAssessmentRequestHandler(qualityAssessment, qualityExecution, qualitySurface, qualityProposals, qualityRegression),
+            qualityData is null || qualityExecution is null ? null : new QualityDataRequestHandler(qualityData, qualityExecution),
             databases is null ? null : new DatabaseRequestHandler(databases),
             permissions is null ? null : new PermissionRequestHandler(permissions),
             routines is null ? null : new RoutineRequestHandler(routines),

@@ -1,26 +1,27 @@
 import type { EngineClient } from '@/shared/api';
-import { DetailsDrawer, InlineNotice, PageSection, ResourceView, StatusChip, SurfaceCard } from '@/shared/components';
+import {
+  DetailsDrawer,
+  InlineNotice,
+  MetricGrid,
+  MetricItem,
+  PageSection,
+  ProviderLogo,
+  ResourceView,
+  StatusLabel
+} from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { KnowledgeExternalSource, KnowledgeMap, KnowledgeMemory, ProjectKnowledge } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
-import {
-  count,
-  cutText,
-  externalDetail,
-  FILE_STATE_LABEL,
-  indexSummary,
-  INDEX_STATE_TEXT,
-  lastRefreshText,
-  large
-} from '../domain/knowledge-text';
+import { count, externalDetail, large } from '../domain/knowledge-text';
 import type { KnowledgeAreaId } from '../domain/knowledge-areas';
 import type { KnowledgeIndex } from '../hooks/use-knowledge-index';
 import type { RefreshProgress } from '../hooks/use-refresh-progress';
 import styles from '../project-page.module.scss';
 import { BrainExplorer } from './brain/brain-explorer';
+import { FilesOverview } from './knowledge-files-overview';
 
 interface IndexPanelProps {
   index: KnowledgeIndex;
@@ -43,10 +44,10 @@ function IndexPanel({ index, title, description, children }: IndexPanelProps) {
       action={
         knowledge.status !== 'loading' ? (
           <span className={styles.rowActions}>
-            <Button type="button" variant="outlined" size="small" disabled={action.busy} onClick={reload}>
+            <Button type="button" variant="text" color="inherit" size="small" disabled={action.busy} onClick={reload}>
               Ler de novo
             </Button>
-            <Button type="button" variant="outlined" size="small" disabled={refreshing} onClick={refresh}>
+            <Button type="button" variant="contained" size="small" disabled={refreshing} onClick={refresh}>
               {refreshing ? 'Atualizando o índice…' : 'Atualizar agora'}
             </Button>
           </span>
@@ -79,62 +80,8 @@ export function FilesPanel({ index }: { index: KnowledgeIndex }) {
       title="Arquivos e índice"
       description="O que os agentes podem ler do projeto, o que fica de fora e em que estado está o índice."
     >
-      {(knowledge) => <FilesContent knowledge={knowledge} />}
+      {(knowledge) => <FilesOverview knowledge={knowledge} />}
     </IndexPanel>
-  );
-}
-
-function FilesContent({ knowledge }: { knowledge: ProjectKnowledge }) {
-  const authorized = knowledge.external.filter((source) => source.authorized).length;
-
-  return (
-    <>
-      <ul className={styles.metrics} aria-label="Resumo do conhecimento">
-        <MetricCard
-          label="Arquivos"
-          value={knowledge.allowed}
-          hint={knowledge.allowed === 0 ? 'Nenhum permitido' : 'Podem alimentar o contexto'}
-        />
-        <MetricCard
-          label="No índice"
-          value={knowledge.indexState === 'read' ? knowledge.indexed : 'Sem dados'}
-          hint={
-            knowledge.indexState === 'read'
-              ? `${knowledge.outdated} desatualizado(s) · ${knowledge.pending} pendente(s)`
-              : 'Índice não consultado'
-          }
-        />
-        <MetricCard
-          label="Fontes externas"
-          value={knowledge.external.length}
-          hint={knowledge.external.length === 0 ? 'Nenhuma vinculada' : `${authorized} autorizada(s) como contexto`}
-        />
-        <MetricCard
-          label="Decisões"
-          value={knowledge.memory.documents}
-          hint={knowledge.memory.documents === 0 ? 'Nenhuma registrada' : 'Memória do projeto'}
-        />
-      </ul>
-
-      <p className={styles.meta}>
-        {knowledge.allowed === 1
-          ? '1 arquivo pode alimentar o contexto dos agentes.'
-          : `${knowledge.allowed} arquivos podem alimentar o contexto dos agentes.`}{' '}
-        {knowledge.indexState === 'read' ? indexSummary(knowledge) : INDEX_STATE_TEXT[knowledge.indexState]}
-      </p>
-
-      <p className={knowledge.lastRefresh && knowledge.lastRefresh.pending > 0 ? styles.warning : styles.meta}>
-        {lastRefreshText(knowledge.lastRefresh ?? null)}
-      </p>
-
-      {knowledge.cut.count > 0 ? <p className={styles.warning}>{cutText(knowledge.cut)}</p> : null}
-
-      <div className={styles.blocks}>
-        <DeclaredRules include={knowledge.include} exclude={knowledge.exclude} />
-        <ExcludedFiles groups={knowledge.excluded} />
-        <IncludedFiles files={knowledge.files} allowed={knowledge.allowed} />
-      </div>
-    </>
   );
 }
 
@@ -217,78 +164,6 @@ function KnowledgeBlock({ title, children }: { title?: ReactNode; children: Reac
   );
 }
 
-function DeclaredRules({ include, exclude }: { include: string[]; exclude: string[] }) {
-  return (
-    <KnowledgeBlock title="Regras na declaração do projeto">
-      {include.length === 0 && exclude.length === 0 ? (
-        <p className={styles.meta}>Nenhuma regra declarada: entra todo arquivo permitido pelas proteções abaixo.</p>
-      ) : (
-        <ul className={styles.plainList}>
-          {include.length > 0 ? (
-            <li>
-              <span className={styles.rowTitle}>Só entram:</span>{' '}
-              <span className={styles.mono}>{include.join(', ')}</span>
-            </li>
-          ) : null}
-          {exclude.length > 0 ? (
-            <li>
-              <span className={styles.rowTitle}>Nunca entram:</span>{' '}
-              <span className={styles.mono}>{exclude.join(', ')}</span>
-            </li>
-          ) : null}
-        </ul>
-      )}
-    </KnowledgeBlock>
-  );
-}
-
-function ExcludedFiles({ groups }: { groups: ProjectKnowledge['excluded'] }) {
-  return (
-    <KnowledgeBlock title="Fora do conhecimento">
-      {groups.length === 0 ? (
-        <p className={styles.meta}>Nenhum arquivo ficou de fora.</p>
-      ) : (
-        <ul className={styles.rows} aria-label="Arquivos fora do conhecimento">
-          {groups.map((group) => (
-            <li key={group.reason} className={styles.row}>
-              <span>
-                <span className={styles.rowTitle}>{group.label}</span>
-                <span className={styles.meta}>
-                  {' '}
-                  · {group.examples.join(', ')}
-                  {group.count > group.examples.length ? ', …' : ''}
-                </span>
-              </span>
-              <span className={styles.end}>{group.count}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </KnowledgeBlock>
-  );
-}
-
-function IncludedFiles({ files, allowed }: { files: ProjectKnowledge['files']; allowed: number }) {
-  return (
-    <KnowledgeBlock title={`Arquivos que entram (${files.length < allowed ? `${files.length} de ` : ''}${allowed})`}>
-      {files.length === 0 ? (
-        <p className={styles.meta}>Nenhum arquivo listado ainda.</p>
-      ) : (
-        <ul className={styles.plainList} aria-label="Arquivos que entram">
-          {files.map((file) => (
-            <li key={file.path}>
-              <span className={styles.mono}>{file.path}</span>{' '}
-              <span className={file.state === 'outdated' || file.state === 'pending' ? styles.warning : styles.meta}>
-                ({FILE_STATE_LABEL[file.state]})
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </KnowledgeBlock>
-  );
-}
-
 function MapNotRead({ state }: { state: KnowledgeMap['state'] }) {
   return (
     <KnowledgeBlock>
@@ -309,23 +184,23 @@ function MapHistory({ value }: { value: KnowledgeMap }) {
   const { history } = value;
   return (
     <KnowledgeBlock title="Histórico e âncoras">
-      <ul className={styles.metrics} aria-label="Histórico e âncoras do mapa">
-        <MetricCard
+      <MetricGrid aria-label="Histórico e âncoras do mapa">
+        <MetricItem
           label="Commits lidos"
           value={history.commits}
           hint={history.head === null ? 'Histórico ainda não lido' : `Até o commit ${history.head}`}
         />
-        <MetricCard
+        <MetricItem
           label="Versões (tags)"
           value={value.releases}
           hint={value.releases === 0 ? 'Nenhuma tag no git' : 'Cada uma liga aos commits que traz'}
         />
-        <MetricCard
+        <MetricItem
           label="Âncoras do Spock"
           value={value.runs + value.reviews}
           hint={`${count(value.runs, 'execução', 'execuções')} · ${count(value.reviews, 'revisão', 'revisões')}`}
         />
-      </ul>
+      </MetricGrid>
       <p className={styles.meta}>
         {count(history.touches, 'arquivo tocado', 'arquivos tocados')} nos commits ·{' '}
         {count(value.links.changes, 'arquivo ligado a pull request', 'arquivos ligados a pull requests')} ·{' '}
@@ -351,19 +226,23 @@ function ExternalSources({ sources }: { sources: KnowledgeExternalSource[] }) {
           <ul className={styles.rows} aria-label="Fontes externas">
             {sources.map((source) => (
               <li key={source.integrationId} className={styles.row}>
-                <span>
-                  <span className={styles.rowTitle}>
-                    {source.providerName} {source.resourceName}
-                  </span>
-                  <span className={styles.meta}> · {source.dataKinds.join(', ')}</span>
-                  <span className={source.authorized ? styles.meta : styles.warning}>
-                    {' · '}
-                    {externalDetail(source)}
+                <span className={styles.sourceHead}>
+                  {/* O motor manda o nome do provedor ("GitHub", "Jira"); a marca é escolhida por ele. */}
+                  <ProviderLogo provider={source.providerName.toLowerCase()} size="sm" />
+                  <span>
+                    <span className={styles.rowTitle}>
+                      {source.providerName} {source.resourceName}
+                    </span>
+                    <span className={styles.meta}> · {source.dataKinds.join(', ')}</span>
+                    <span className={source.authorized ? styles.meta : styles.warning}>
+                      {' · '}
+                      {externalDetail(source)}
+                    </span>
                   </span>
                 </span>
-                <StatusChip tone={source.authorized ? 'success' : 'neutral'}>
+                <StatusLabel tone={source.authorized ? 'success' : 'neutral'}>
                   {source.authorized ? 'Autorizada como contexto' : 'Não autorizada'}
-                </StatusChip>
+                </StatusLabel>
               </li>
             ))}
           </ul>
@@ -442,18 +321,6 @@ function DecisionMemory({ memory }: { memory: KnowledgeMemory }) {
         </DetailsDrawer>
       </div>
     </KnowledgeBlock>
-  );
-}
-
-function MetricCard({ label, value, hint }: { label: string; value: string | number; hint: string }) {
-  return (
-    <li>
-      <SurfaceCard className={styles.metricCard}>
-        <p className={styles.metricLabel}>{label}</p>
-        <p className={styles.metricValue}>{value}</p>
-        <p className={styles.metricHint}>{hint}</p>
-      </SurfaceCard>
-    </li>
   );
 }
 

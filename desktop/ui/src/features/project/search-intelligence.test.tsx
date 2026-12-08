@@ -513,7 +513,7 @@ describe('Conhecimento · Busca', () => {
     expect(screen.getByRole('checkbox', { name: /Guardar o texto das consultas/ })).toBeChecked();
     expect(screen.getByText('Não há buscas guardadas para apagar.')).toBeInTheDocument();
     // Sem nenhuma busca, a explicação dos conceitos continua na tela.
-    expect(screen.getByRole('heading', { level: 3, name: 'Entenda as métricas' })).toBeInTheDocument();
+    expect(screen.getByText('Entenda as métricas').closest('summary')).not.toBeNull();
     await expectNoA11yViolations(container);
   });
 
