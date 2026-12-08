@@ -1,0 +1,100 @@
+{
+  "executions": [
+    {
+      "id": "srch-20261207T120000000Z-00000001",
+      "executedAt": "2026-12-07T09:04:00.000Z",
+      "origin": "app.search",
+      "client": null,
+      "query": "romaneio de despacho",
+      "queryRedacted": false,
+      "queryHash": "0be68c4530ced38d",
+      "queryLength": 20,
+      "termCount": 2,
+      "limit": 10,
+      "stacks": [],
+      "indexGeneration": "idx-000000000001",
+      "outcome": "withheld",
+      "error": null,
+      "durationMs": 3,
+      "stages": {
+        "runtimeMs": 1.5,
+        "verificationMs": 1.5
+      },
+      "retrieved": 1,
+      "delivered": 0,
+      "withheld": 1
+    },
+    {
+      "id": "srch-20261207T120000000Z-00000002",
+      "executedAt": "2026-12-07T09:03:00.000Z",
+      "origin": "app.search",
+      "client": null,
+      "query": "xilofone zarabatana",
+      "queryRedacted": false,
+      "queryHash": "3ea7ae4c0cd8b901",
+      "queryLength": 19,
+      "termCount": 2,
+      "limit": 10,
+      "stacks": [],
+      "indexGeneration": "idx-000000000001",
+      "outcome": "empty",
+      "error": null,
+      "durationMs": 3,
+      "stages": {
+        "runtimeMs": 1.5,
+        "verificationMs": 1.5
+      },
+      "retrieved": 0,
+      "delivered": 0,
+      "withheld": 0
+    },
+    {
+      "id": "srch-20261207T120000000Z-00000003",
+      "executedAt": "2026-12-07T09:02:00.000Z",
+      "origin": "app.search",
+      "client": null,
+      "query": "romaneio de despacho",
+      "queryRedacted": false,
+      "queryHash": "0be68c4530ced38d",
+      "queryLength": 20,
+      "termCount": 2,
+      "limit": 10,
+      "stacks": [],
+      "indexGeneration": "idx-000000000001",
+      "outcome": "delivered",
+      "error": null,
+      "durationMs": 3,
+      "stages": {
+        "runtimeMs": 1.5,
+        "verificationMs": 1.5
+      },
+      "retrieved": 1,
+      "delivered": 1,
+      "withheld": 0
+    },
+    {
+      "id": "srch-20261207T120000000Z-00000004",
+      "executedAt": "2026-12-07T09:01:00.000Z",
+      "origin": "app.search",
+      "client": null,
+      "query": "romaneio de despacho",
+      "queryRedacted": false,
+      "queryHash": "0be68c4530ced38d",
+      "queryLength": 20,
+      "termCount": null,
+      "limit": 10,
+      "stacks": [],
+      "indexGeneration": null,
+      "outcome": "notIndexed",
+      "error": null,
+      "durationMs": 3,
+      "stages": {
+        "runtimeMs": 1.5,
+        "verificationMs": 1.5
+      },
+      "retrieved": 0,
+      "delivered": 0,
+      "withheld": 0
+    }
+  ]
+}

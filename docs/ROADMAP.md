@@ -81,6 +81,7 @@ limite de gasto, ou uma pessoa na frente da tela:
 | ADRs | 0002 a 0008 ainda como "proposta, aguarda o dono"; na ADR-0001, D3 (embeddings), D5 (Harness Engineer dentro ou fora do produto), D7 (`workspaceId`) e D8 (`seq` ao vivo) | [adr/](architecture/adr/) |
 | Plataforma de engenharia com IA | Cliente MCP (C-3, mesmo item que o I2 do hub); prefixo `spock_` com alias por uma versão | [evolução §4](ai-engineering-platform/SPOCK_EVOLUTION_ROADMAP.md) |
 | Modos de modelo | DD-MM-2, DD-MM-3, DD-MM-4; DD-MM-5 sem registro, embora a Onda 4 já tenha nascido no modo Sessão | [DESENHO.md](modos-de-modelo/DESENHO.md) |
+| Search Intelligence | DD-SI-2 (biblioteca de gráficos, [ADR-0014](architecture/adr/0014-graficos-da-search-intelligence.md); libera a fase 5), DD-SI-3 (Evals no projeto da pessoa). A DD-SI-1 foi decidida em 2026-12-07 (guardar o texto da consulta, com corte, remoção de segredos, retenção, apagar e opção de desligar) | [METRICAS.md §8](search-intelligence/METRICAS.md) |
 | Multiversão | DD-MV-1 (libera MV-2 e MV-8 c/d), DD-MV-2, DD-MV-3 (libera MV-10, .NET 11), DD-MV-4; exclusão do antivírus para as pastas `bin` | [ROADMAP](compatibilidade-multiversao/ROADMAP.md) |
 | Ciclo 2 | Jira de teste (1), chave (2), o verificador rodar comandos do projeto (3), congelar entregas de IaC (5), migração de nomes depois da D-12 (6), confirmar o segundo provedor de IA (7); sincronização na lista de execuções; marcador de bloqueio configurável | [implementação](plataforma/SPOCK_IMPLEMENTATION_ROADMAP.md) |
 | Licenças e marca | D-02 Terraform (parecer), D-08 (confirmação de dois fornecedores), D-09 EULA (redação), D-10 política (aprovação; o `--enforce` só entra depois), D-11 validador JSON Schema, D-12 marca (parecer) | [LICENSE_DECISIONS.md](compliance/LICENSE_DECISIONS.md) |
@@ -508,3 +509,31 @@ trabalho: o arquivo inteiro e o orçamento de indexação (Q1 do hub) e o aviso 
 arquivos na revisão (Q1 da qualidade), as evals de contexto de código e a análise estrutural (Q5) viram PB-3; o foco por módulo
 e `changes` na gestão (F2) viram PB-3 e PB-4; a primeira fatia do grafo de dependências (BP-14) usa as tabelas da PB-3; o
 contexto multirrepositório (Q5) e o repositório da organização (M2) viram PB-7 e a camada seguinte.
+
+## 10. Search Intelligence (fases 1 a 8)
+
+> Observabilidade da busca: o que foi pesquisado, de onde veio cada resultado, em que posição ficou e por quê. O plano, as
+> definições e as decisões estão em [search-intelligence/](search-intelligence/README.md).
+
+| Fase | O que é | Situação |
+| --- | --- | --- |
+| 1. Auditoria | Como a busca funciona, lido do código: BM25 do FTS5 e símbolos fundidos por RRF (`k = 60`), o que já é medido e os riscos de interpretação | Feita em 2026-12-07 ([AUDITORIA_DA_BUSCA.md](search-intelligence/AUDITORIA_DA_BUSCA.md)) |
+| 2. Definição das métricas | Nome, unidade, escopo e origem de cada número; modelo de instrumentação; visualizações; biblioteca de gráficos | Feita em 2026-12-07 ([METRICAS.md](search-intelligence/METRICAS.md), ADR-0014 como proposta). Aguarda DD-SI-2 |
+| 3a. Rastro no Python | `knowledge.retrieval.search_traced` devolve canais, posições, BM25 bruto, parcelas do RRF, contagens e tempos, e a resposta `ai.knowledge.search.ack.v1` ganha o campo `trace` | Feita em 2026-12-07, sem mudar ordem nem nota (saída de 1.044 buscas dos conjuntos de avaliação idêntica antes e depois) |
+| 3b. Registro no motor | Um registro por execução em `<dados>/projects/<id>/search-executions/`, retenção de 300, métodos de leitura (`search.executions.list/get/summary/clear`, `search.preferences.get/set`) | Feita em 2026-12-07: grava o pedido, a origem, o desfecho, os tempos, o que chegou e o rastro, sem o corpo dos trechos; trecho retido fica sem caminho; consulta sem segredo e com opção de não guardar o texto. Fixtures em `contracts/fixtures/engineering/search-*.json` |
+| 4. Tela | Área "Busca" em Conhecimento: resumo, indicadores, execuções e inspeção de uma consulta. Inclui o Zod das respostas novas, a opção de guardar o texto e o botão de apagar o histórico | Feita em 2026-12-07, em tabela e texto (os gráficos são a fase 5). A lista traz as 100 buscas mais recentes das até 300 guardadas, sem filtro nem paginação. Conferida por testes de componente com axe sobre os registros do motor e vista no aplicativo com o motor real (fase 7) |
+| 5. Gráficos | Funil, composição da nota, resultados por canal, curva de notas e séries por dia, cada um com tabela alternativa | Não iniciada. Depende da DD-SI-2 |
+| 6. Glossário | "Entenda as métricas": similaridade, BM25, Recall, Precision, MRR, NDCG, RRF | Feita em 2026-12-07: oito conceitos (com Hit Rate@K) e glossário técnico de 18 termos na área Busca, cada métrica dizendo onde o número existe. O exemplo do Recall não é o da especificação, que não fechava (8 relevantes em 5 posições). Vista no aplicativo na fase 7 |
+| 7. Validação | Suítes, lint, tipos, build e a tela vista no aplicativo com o motor real | Feita em 2026-12-07: área Busca aberta no aplicativo (build de desenvolvimento, Windows) com motor e índice reais, 16 buscas reais pelo Mapa do projeto e por MCP, números conferidos contra os arquivos do registro; teclado, janela mínima e axe sem violações; três correções (sinal de menos no caminho dos candidatos, largura invisível em janela estreita, foco depois de apagar o histórico). Não vistos no aplicativo: desfechos sem índice, falha e tudo retido, origens do pedido montado e do foco, aplicativo instalado. Pendência achada fora da entrega: ao desistir de uma confirmação (`ConfirmGate`, 9 telas) o foco cai no início da página |
+| 8. Evals no projeto | Executor do gabarito do projeto (`rag.ide-questions.external.v1`) e os cartões de qualidade | Não iniciada. Depende da DD-SI-3 |
+
+Fica registrado da auditoria, para quem mexer na busca: o rótulo `retriever: fused` tem dois sentidos (achado por mais de um
+canal, em `_rank`; presente nas duas rodadas, em `_fuse_mention`), e as buscas internas do Python (workflow, prévia,
+investigação) não passam por `ProjectIndexSearch`, o ponto único do motor.
+
+Pendências da busca que o rastro mostrou, sem correção (mudam a ordem dos resultados e pedem medição nos Evals antes):
+
+- **Palavra curta no começo da frase vira termo.** `index.query_terms` aceita palavra de menos de 4 letras com maiúscula,
+  para não perder sigla; "Se", "Em" e "Na" no início da pergunta passam pelo mesmo critério e vão para o `OR` do FTS.
+- **O desempate por cobertura casa pedaço de palavra** (`termo in texto`, em `retrieval._matched`): `se` conta como
+  presente em "service". Efeito de no máximo `0,0002` na nota.

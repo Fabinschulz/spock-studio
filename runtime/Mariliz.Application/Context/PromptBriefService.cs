@@ -22,7 +22,8 @@ public sealed class PromptBriefService(
     Func<string, IReadOnlyList<string>>? stacks = null,
     TimeSpan? modelTimeout = null,
     Registry.IKnowledgeStore? registry = null,
-    Registry.SharedKnowledgeAccess? shared = null)
+    Registry.SharedKnowledgeAccess? shared = null,
+    SearchExecutionRecorder? executions = null)
 {
     public async Task<PromptBrief> ComposeAsync(
         string projectId,
@@ -36,8 +37,9 @@ public sealed class PromptBriefService(
         if (search is null || indexRoot is null)
             throw new EngineException("CONTEXT_UNAVAILABLE", "O índice de conhecimento não está disponível nesta sessão do motor.");
 
-        var found = await new ProjectIndexSearch(files, decisions, search, indexRoot, registry, shared)
-            .SearchAsync(workspace, projectId, original, limit, stacks?.Invoke(projectId) ?? [], ct);
+        var found = await new ProjectIndexSearch(files, decisions, search, indexRoot, registry, shared, executions)
+            .SearchAsync(workspace, projectId, original, limit, stacks?.Invoke(projectId) ?? [], ct,
+                origin: new SearchOrigin(consumer == ContextConsumer.App ? SearchOrigins.AppPromptBrief : SearchOrigins.IdePromptBrief));
         var brief = PromptBriefComposer.Compose(projectId, workspace.DisplayNameOf(projectId), original, found);
 
         // Política F4: Ide nunca chama modelo (MCP e hooks).

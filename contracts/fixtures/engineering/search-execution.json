@@ -1,0 +1,139 @@
+{
+  "execution": {
+    "id": "srch-20261207T120000000Z-00000003",
+    "executedAt": "2026-12-07T09:02:00.000Z",
+    "origin": "app.search",
+    "client": null,
+    "query": "romaneio de despacho",
+    "queryRedacted": false,
+    "queryHash": "0be68c4530ced38d",
+    "queryLength": 20,
+    "termCount": 2,
+    "limit": 10,
+    "stacks": [],
+    "indexGeneration": "idx-000000000001",
+    "outcome": "delivered",
+    "error": null,
+    "durationMs": 3,
+    "stages": {
+      "runtimeMs": 1.5,
+      "verificationMs": 1.5
+    },
+    "retrieved": 1,
+    "delivered": 1,
+    "withheld": 0,
+    "results": [
+      {
+        "position": 1,
+        "kind": "file",
+        "delivered": true,
+        "path": "src/Loja/Pedidos/Fechamento.cs",
+        "startLine": 5,
+        "heading": "Fechamento.ConsolidaRomaneio",
+        "stale": false,
+        "staleVia": 0
+      }
+    ],
+    "trace": {
+      "strategy": {
+        "expansion": true,
+        "mentionRound": false,
+        "relations": true,
+        "scoped": false
+      },
+      "parameters": {
+        "limit": 10,
+        "rrfK": 60,
+        "candidatesPerChannel": 50,
+        "perFile": 2,
+        "bm25Weights": {
+          "body": 1.0,
+          "terms": 3.0
+        },
+        "coverageWeight": 0.0002,
+        "testWeight": 0.5,
+        "commentWeight": 0.5,
+        "neighborBoost": 0.0,
+        "relationSeeds": 3,
+        "relationFactor": 0.999
+      },
+      "rounds": [
+        {
+          "kind": "whole",
+          "terms": [
+            "romaneio",
+            "despacho"
+          ],
+          "added": [],
+          "symbolNames": [],
+          "symbolStems": [],
+          "candidates": {
+            "lexical": 1,
+            "symbol": 0,
+            "fused": 1,
+            "injected": 0
+          },
+          "dropped": {
+            "technology": 0,
+            "perFile": 0,
+            "beyondLimit": 0
+          },
+          "returned": 1,
+          "timingsMs": {
+            "expand": 0.1,
+            "lexical": 0.1,
+            "symbols": 0.1,
+            "fuse": 0.1,
+            "relations": 0.1
+          }
+        }
+      ],
+      "merge": null,
+      "results": [
+        {
+          "position": 1,
+          "chunkId": "src/Loja/Pedidos/Fechamento.cs#sym:Fechamento.ConsolidaRomaneio",
+          "filePath": "src/Loja/Pedidos/Fechamento.cs",
+          "heading": "Fechamento.ConsolidaRomaneio",
+          "startLine": 5,
+          "score": 0.016593,
+          "fusion": "channels",
+          "passes": [
+            {
+              "round": "whole",
+              "rank": 1,
+              "rrf": null,
+              "score": 0.016593,
+              "lexical": {
+                "rank": 1,
+                "bm25": -14.475468,
+                "rrf": 0.01639344262295082
+              },
+              "symbol": null,
+              "coverage": {
+                "matched": 2,
+                "total": 2,
+                "bonus": 0.0002
+              },
+              "matchedTerms": [
+                "romaneio",
+                "despacho"
+              ],
+              "weights": {
+                "test": 1.0,
+                "comment": 1.0
+              },
+              "relation": null
+            }
+          ]
+        }
+      ],
+      "candidateScores": [
+        0.016593
+      ],
+      "timingsMs": {
+        "total": 0.1
+      }
+    }
+  }
+}

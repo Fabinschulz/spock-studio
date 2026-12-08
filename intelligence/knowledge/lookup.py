@@ -43,14 +43,19 @@ def lookup(request: SearchRequest) -> dict:
             "hits": [],
             **graph.around(request.knowledge_root, request.project_id, request.around),
         }
-    hits = retrieval.search(request.knowledge_root, request.project_id, request.query, request.limit, request.technologies)
+    hits, trace = retrieval.search_traced(request.knowledge_root, request.project_id, request.query, request.limit, request.technologies)
     bodies = index.chunk_bodies(request.knowledge_root, request.project_id, [hit["chunkId"] for hit in hits])
     stamps = index.indexed_at(request.knowledge_root, request.project_id, [hit["filePath"] for hit in hits])
-    return {
+    reply = {
         "schema": SEARCH_ACK,
         "indexed": bool(index.manifest(request.knowledge_root, request.project_id)),
         "hits": [_hit(hit, bodies.get(hit["chunkId"], ""), stamps.get(hit["filePath"])) for hit in hits],
     }
+    if reply["indexed"]:
+        # Só a busca por texto tem rastro, e só quando houve onde buscar: ``trace.results`` segue a ordem de ``hits``. Sem índice,
+        # não houve busca para explicar.
+        reply["trace"] = trace
+    return reply
 
 
 def _graph(request: SearchRequest) -> dict:
