@@ -32,6 +32,7 @@ import {
   SettingIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
+  TestTubeIcon,
   WorkflowIcon
 } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
@@ -78,11 +79,11 @@ export interface NavItem {
 }
 
 /**
- * Destinos da barra principal, por intenção: o que se faz no projeto aberto (`project`), o que se pede e acompanha
+ * Destinos da barra principal, por intenção: o que se faz no projeto aberto (`project`), o que se verifica nele (`quality`), o que se pede e acompanha
  * (`work`), o que se gere (`management`) e o que se conecta (`connections`). Só `project` depende do projeto aberto;
  * as outras valem para o computador inteiro. Configurações fica no pé.
  */
-export type AreaId = 'home' | 'project' | 'work' | 'management' | 'connections' | 'settings';
+export type AreaId = 'home' | 'project' | 'quality' | 'work' | 'management' | 'connections' | 'settings';
 
 /** Uma área do aplicativo: um destino na barra e, ao lado, as telas dela. O Início não tem telas próprias. */
 export interface NavArea {
@@ -116,7 +117,7 @@ const PROJECT: NavArea = {
   label: 'Projeto',
   icon: <BriefcaseIcon fontSize="small" />,
   to: pathTo('project'),
-  description: 'O projeto aberto: resumo, regras e assistentes, conhecimento, segurança, qualidade e infraestrutura.',
+  description: 'O projeto aberto: resumo, regras e assistentes, conhecimento, segurança e infraestrutura.',
   alsoOwns: [paths.idea],
   needsProjectNotice: 'Abra um projeto para liberar as outras telas.',
   projectScoped: true,
@@ -204,16 +205,6 @@ const PROJECT: NavArea = {
       description: 'Procura segredos e riscos no projeto e propõe a correção.',
       to: pathTo('security')
     },
-    {
-      id: 'quality',
-      label: 'Revisão de código',
-      needsProject: true,
-      summary: 'Revisa o que mudou no código',
-      keywords: 'code review alterações diff commit branch qualidade juízes',
-      icon: <CheckCircleIcon fontSize="small" />,
-      description: 'Revisa o que mudou no git, só leitura, com evidências e o que não pôde ser verificado.',
-      to: pathTo('quality')
-    },
     // A infraestrutura é do projeto (os .tf dele, a nuvem dele), não do computador: fica com o Projeto.
     {
       id: 'infrastructure',
@@ -237,6 +228,42 @@ const PROJECT: NavArea = {
         { id: 'timeline', label: 'Linha do tempo', to: pathTo('timeline') },
         { id: 'audit', label: 'Auditoria', to: pathTo('audit') }
       ]
+    }
+  ]
+};
+
+/** Verificar que o sistema faz o que deveria: o que mudou no código e, em ambiente autorizado, o sistema rodando. */
+const QUALITY: NavArea = {
+  id: 'quality',
+  label: 'Qualidade',
+  icon: <TestTubeIcon fontSize="small" />,
+  to: pathTo('qualityAssessments'),
+  description: 'Avalie o sistema em execução e revise o que mudou no código.',
+  needsProjectNotice: 'Abra um projeto para liberar as telas de qualidade.',
+  projectScoped: true,
+  items: [
+    {
+      id: 'assessments',
+      label: 'Avaliações do sistema',
+      needsProject: true,
+      summary: 'Leia e teste o sistema rodando',
+      keywords: 'testes e2e navegador ambiente homologação rotas telas endpoints mapa plano cenários credenciais',
+      icon: <GlobeIcon fontSize="small" />,
+      description:
+        'O ambiente de teste, o mapa do que o sistema tem e, depois, o plano de testes que você aprova antes de qualquer execução.',
+      to: pathTo('qualityAssessments'),
+      layout: 'workspace'
+    },
+    {
+      id: 'quality',
+      label: 'Revisão de código',
+      needsProject: true,
+      summary: 'Revisa o que mudou no código',
+      keywords: 'code review alterações diff commit branch qualidade juízes',
+      icon: <CheckCircleIcon fontSize="small" />,
+      description: 'Revisa o que mudou no git, só leitura, com evidências e o que não pôde ser verificado.',
+      to: pathTo('quality'),
+      end: true
     }
   ]
 };
@@ -490,7 +517,7 @@ const SETTINGS: NavArea = {
 };
 
 /** Na ordem da barra. As Configurações ficam no pé dela: são preferência do aplicativo, não tela de trabalho. */
-export const WORK_AREAS: readonly NavArea[] = [HOME, PROJECT, WORK, MANAGEMENT, CONNECTIONS];
+export const WORK_AREAS: readonly NavArea[] = [HOME, PROJECT, QUALITY, WORK, MANAGEMENT, CONNECTIONS];
 export const SETTINGS_AREA = SETTINGS;
 export const AREAS: readonly NavArea[] = [...WORK_AREAS, SETTINGS];
 

@@ -24,6 +24,7 @@ export * from './routine';
 export * from './search-evals';
 export * from './search-executions';
 export * from './quality';
+export * from './quality-assessment';
 export * from './security';
 export * from './timeline';
 export * from './usage';

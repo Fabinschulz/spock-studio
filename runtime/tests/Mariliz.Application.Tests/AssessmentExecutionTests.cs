@@ -1089,6 +1089,19 @@ public sealed class AssessmentExecutionTests : IDisposable
         Assert.Equal(ExecutionErrors.PlanChanged, wrongHash["error"]!["code"]!.GetValue<string>());
         Assert.Equal("finished", execution["result"]!["execution"]!["state"]!.GetValue<string>());
         Assert.Equal(1, execution["result"]!["execution"]!["totals"]!["passed"]!.GetValue<int>());
+        // Passo que deu certo não leva código de motivo: "feito" não pode parecer erro para quem lê o resultado.
+        Assert.All(execution["result"]!["execution"]!["scenarios"]![0]!["steps"]!.AsArray(), step => Assert.Null(step!["code"]));
+        // O que a tela lê: o desenho vem do motor de verdade, então a interface não confere contra um formato escrito à mão.
+        GoldenFixtures.Check("quality-assessment-plan", Scrub(accepted["result"]!.AsObject()));
+        GoldenFixtures.Check("quality-assessment-plan-rejected", Scrub(rejected["result"]!.AsObject()));
+        GoldenFixtures.Check("quality-assessment-execution", Scrub(execution["result"]!.AsObject()));
+    }
+
+    private JsonNode Scrub(JsonObject node)
+    {
+        var text = GoldenFixtures.Normalize(node, _projectId, Path.GetFileName(_project.Root)).ToJsonString();
+        text = System.Text.RegularExpressions.Regex.Replace(text, "asm-[0-9a-f]{12}", "asm-000000000000");
+        return JsonNode.Parse(text)!;
     }
 
     [Fact]

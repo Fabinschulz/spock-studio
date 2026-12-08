@@ -1,0 +1,264 @@
+import { z } from 'zod';
+
+/**
+ * Avaliação do sistema em execução (`quality.assessment.*`). Tudo o que o motor fecha em vocabulário (tipo de ambiente,
+ * estado de etapa, origem) chega como texto: um valor que esta tela ainda não conhece aparece como veio, em vez de a
+ * resposta inteira ser recusada.
+ */
+
+export const assessmentPinnedHostSchema = z.object({
+  host: z.string(),
+  addresses: z.array(z.string()),
+  publicAllowed: z.boolean()
+});
+
+export const assessmentEnvironmentSchema = z.object({
+  kind: z.string(),
+  baseUrl: z.string(),
+  allowedOrigins: z.array(z.string()),
+  readOnlyOrigins: z.array(z.string()),
+  allowPrivateNetwork: z.boolean(),
+  pinned: z.array(assessmentPinnedHostSchema)
+});
+
+export const assessmentSourceSchema = z.object({
+  state: z.string(),
+  branch: z.string().nullable(),
+  commit: z.string().nullable(),
+  dirty: z.boolean().nullable()
+});
+
+export const assessmentCheckSchema = z.object({
+  at: z.string(),
+  reachable: z.boolean(),
+  status: z.number().nullable(),
+  finalUrl: z.string().nullable(),
+  redirects: z.array(z.object({ status: z.number(), from: z.string(), to: z.string() })),
+  /** `none`, `challenge` ou `login_redirect`: um indício com critério, não uma certeza. */
+  authenticationHint: z.string(),
+  problemCode: z.string().nullable(),
+  problem: z.string().nullable()
+});
+
+export const assessmentStageSchema = z.object({
+  name: z.string(),
+  state: z.string(),
+  reason: z.string().nullable()
+});
+
+export const assessmentSchema = z.object({
+  contract: z.string(),
+  id: z.string(),
+  projectId: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  state: z.string(),
+  environment: assessmentEnvironmentSchema,
+  source: assessmentSourceSchema,
+  check: assessmentCheckSchema,
+  stages: z.array(assessmentStageSchema),
+  limitations: z.array(z.string())
+});
+
+/** O motor diz só se há credencial e até quando: o usuário e a senha nunca voltam. */
+export const assessmentCredentialsSchema = z.object({ provided: z.boolean(), expiresAt: z.string().nullable() });
+
+export const assessmentViewSchema = z.object({
+  assessment: assessmentSchema,
+  credentials: assessmentCredentialsSchema
+});
+
+export const assessmentSummarySchema = z.object({
+  id: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  state: z.string(),
+  kind: z.string(),
+  baseUrl: z.string(),
+  /** O estado da etapa do ambiente. */
+  environment: z.string(),
+  problem: z.string().nullable()
+});
+
+export const assessmentListSchema = z.object({ assessments: z.array(assessmentSummarySchema) });
+
+export const assessmentRemovedSchema = z.object({ removed: z.boolean() });
+
+// ---- o mapa do sistema ----
+
+export const surfaceItemSchema = z.object({
+  /** `page`, `redirect`, `layout`, `endpoint` ou `broken_link`. */
+  kind: z.string(),
+  framework: z.string(),
+  path: z.string().nullable(),
+  file: z.string().nullable(),
+  line: z.number(),
+  /** `code` (lido do projeto) ou `observed` (visto na aplicação aberta). Um item nunca mistura as duas. */
+  origin: z.string(),
+  method: z.string().nullable(),
+  resolved: z.boolean(),
+  expression: z.string().nullable(),
+  component: z.string().nullable(),
+  module: z.string().nullable(),
+  target: z.string().nullable(),
+  partial: z.boolean(),
+  evidence: z.string(),
+  title: z.string().nullable(),
+  from: z.string().nullable()
+});
+
+export const surfaceCountsSchema = z.object({
+  pages: z.number(),
+  redirects: z.number(),
+  layouts: z.number(),
+  endpoints: z.number(),
+  unresolved: z.number(),
+  partial: z.number(),
+  observed: z.number(),
+  brokenLinks: z.number()
+});
+
+export const surfaceObservationSchema = z.object({
+  at: z.string(),
+  pagesVisited: z.number(),
+  maxPages: z.number(),
+  maxDepth: z.number(),
+  truncated: z.boolean(),
+  unreadable: z.number(),
+  otherOrigins: z.number()
+});
+
+export const surfaceComparisonSchema = z.object({
+  confirmed: z.array(z.string()),
+  declaredNotSeen: z.array(z.string()),
+  seenNotDeclared: z.array(z.string()),
+  notComparable: z.array(z.string())
+});
+
+export const surfaceMapSchema = z.object({
+  contract: z.string(),
+  assessmentId: z.string(),
+  scannedAt: z.string(),
+  filesOffered: z.number(),
+  filesRead: z.number(),
+  filesOverBudget: z.number(),
+  counts: surfaceCountsSchema,
+  items: z.array(surfaceItemSchema),
+  limitations: z.array(z.string()),
+  observation: surfaceObservationSchema.nullable(),
+  comparison: surfaceComparisonSchema.nullable()
+});
+
+/** `null` quando o mapa ainda não foi lido. */
+export const surfaceMapResultSchema = z.object({ map: surfaceMapSchema.nullable() });
+
+// ---- o plano de testes ----
+
+export const planLocatorSchema = z.object({
+  by: z.string(),
+  role: z.string().nullable().optional(),
+  value: z.string()
+});
+
+export const planStepSchema = z.object({
+  kind: z.string(),
+  target: planLocatorSchema.nullable(),
+  text: z.string().nullable(),
+  secret: z.string().nullable(),
+  path: z.string().nullable(),
+  method: z.string().nullable(),
+  status: z.number().nullable()
+});
+
+export const planScenarioSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  steps: z.array(planStepSchema),
+  writes: z.array(z.object({ method: z.string(), path: z.string() }))
+});
+
+export const storedPlanSchema = z.object({
+  /** A impressão do plano já normalizado: a execução só roda o plano cujo hash foi aprovado. */
+  hash: z.string(),
+  at: z.string(),
+  plan: z.object({ contract: z.string(), scenarios: z.array(planScenarioSchema) })
+});
+
+export const planProblemSchema = z.object({ code: z.string(), where: z.string(), message: z.string() });
+
+/** Um plano recusado volta com todos os problemas de uma vez, e não como erro. */
+export const planSubmissionSchema = z.object({
+  accepted: z.boolean(),
+  plan: storedPlanSchema.nullable(),
+  problems: z.array(planProblemSchema)
+});
+
+export const planResultSchema = z.object({ plan: storedPlanSchema.nullable() });
+
+// ---- a execução ----
+
+export const executionStepSchema = z.object({
+  index: z.number(),
+  kind: z.string(),
+  state: z.string(),
+  code: z.string().nullable(),
+  detail: z.string().nullable(),
+  durationMs: z.number()
+});
+
+export const executionEvidenceSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  file: z.string(),
+  sha256: z.string(),
+  bytes: z.number(),
+  stepIndex: z.number(),
+  at: z.string()
+});
+
+export const executionScenarioSchema = z.object({
+  scenarioId: z.string(),
+  title: z.string(),
+  /** `passed`, `failed`, `blocked`, `inconclusive` ou `not_run`. */
+  state: z.string(),
+  code: z.string().nullable(),
+  reason: z.string().nullable(),
+  steps: z.array(executionStepSchema),
+  evidence: z.array(executionEvidenceSchema),
+  notes: z.array(z.string())
+});
+
+export const executionSchema = z.object({
+  contract: z.string(),
+  assessmentId: z.string(),
+  runId: z.string(),
+  planHash: z.string(),
+  state: z.string(),
+  startedAt: z.string(),
+  finishedAt: z.string().nullable(),
+  code: z.string().nullable(),
+  scenarios: z.array(executionScenarioSchema),
+  totals: z.object({
+    passed: z.number(),
+    failed: z.number(),
+    blocked: z.number(),
+    inconclusive: z.number(),
+    notRun: z.number()
+  }),
+  limitations: z.array(z.string())
+});
+
+export const executionResultSchema = z.object({ execution: executionSchema.nullable() });
+
+export const assessmentRunStartedSchema = z.object({ runId: z.string() });
+
+export type Assessment = z.infer<typeof assessmentSchema>;
+export type AssessmentCredentials = z.infer<typeof assessmentCredentialsSchema>;
+export type AssessmentView = z.infer<typeof assessmentViewSchema>;
+export type AssessmentSummary = z.infer<typeof assessmentSummarySchema>;
+export type SurfaceItem = z.infer<typeof surfaceItemSchema>;
+export type SurfaceMap = z.infer<typeof surfaceMapSchema>;
+export type SurfaceComparison = z.infer<typeof surfaceComparisonSchema>;
+export type StoredPlan = z.infer<typeof storedPlanSchema>;
+export type PlanProblem = z.infer<typeof planProblemSchema>;
+export type AssessmentExecution = z.infer<typeof executionSchema>;

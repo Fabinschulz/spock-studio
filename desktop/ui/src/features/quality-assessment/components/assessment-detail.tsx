@@ -1,0 +1,75 @@
+import type { EngineClient } from '@/shared/api';
+import { ResourceView, StatusChip, TabStrip, tabId, tabPanelId } from '@/shared/components';
+import { useState } from 'react';
+
+import { assessmentStateLabel, kindLabel } from '../domain/labels';
+import { useAssessment } from '../hooks/use-assessments';
+import styles from './assessment.module.scss';
+import { MapPanel } from './map-panel';
+import { SummaryPanel } from './summary-panel';
+
+type TabId = 'summary' | 'map';
+
+const TABS = [
+  { id: 'summary', label: 'Resumo' },
+  { id: 'map', label: 'Mapa do sistema' }
+] as const;
+
+const STRIP_ID = 'quality-assessment';
+
+interface AssessmentDetailProps {
+  client: EngineClient;
+  projectId: string;
+  assessmentId: string;
+  /** Uma ação mudou a avaliação: a lista ao lado também precisa ler de novo. */
+  onChanged: () => void;
+  onRemoved: () => void;
+}
+
+/** Uma avaliação aberta: o resumo (ambiente, credenciais, etapas) e o mapa do sistema, em abas. Planos e execução entram aqui. */
+export function AssessmentDetail({ client, projectId, assessmentId, onChanged, onRemoved }: AssessmentDetailProps) {
+  const [tab, setTab] = useState<TabId>('summary');
+  const resource = useAssessment(client, projectId, assessmentId);
+
+  return (
+    <ResourceView resource={resource} loading="Lendo a avaliação…" fallbackError="Não foi possível ler a avaliação.">
+      {(view) => (
+        <>
+          <div className={styles.stack}>
+            <div className={styles.header}>
+              <h2 className={styles.title} title={view.assessment.environment.baseUrl}>
+                {view.assessment.environment.baseUrl}
+              </h2>
+              <StatusChip>{kindLabel(view.assessment.environment.kind)}</StatusChip>
+              <StatusChip tone={view.assessment.state === 'open' ? 'success' : 'neutral'}>
+                {assessmentStateLabel(view.assessment.state)}
+              </StatusChip>
+            </div>
+            <TabStrip<TabId> id={STRIP_ID} aria-label="Partes da avaliação" tabs={TABS} value={tab} onChange={setTab} />
+          </div>
+          <div role="tabpanel" id={tabPanelId(STRIP_ID, tab)} aria-labelledby={tabId(STRIP_ID, tab)}>
+            {tab === 'summary' ? (
+              <SummaryPanel
+                client={client}
+                projectId={projectId}
+                view={view}
+                onChanged={() => {
+                  resource.reload();
+                  onChanged();
+                }}
+                onRemoved={onRemoved}
+              />
+            ) : (
+              <MapPanel
+                client={client}
+                projectId={projectId}
+                assessmentId={assessmentId}
+                closed={view.assessment.state !== 'open'}
+              />
+            )}
+          </div>
+        </>
+      )}
+    </ResourceView>
+  );
+}
