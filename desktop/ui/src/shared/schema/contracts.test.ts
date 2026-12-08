@@ -59,6 +59,11 @@ import engineeringKnowledgeRefreshStatus from '@contracts/fixtures/engineering/k
 import engineeringKnowledgeRefresh from '@contracts/fixtures/engineering/knowledge-refresh.json';
 import contextDeliveriesList from '@contracts/fixtures/engineering/context-deliveries-list.json';
 import contextDelivery from '@contracts/fixtures/engineering/context-delivery.json';
+import searchEvalsDataset from '@contracts/fixtures/engineering/search-evals-dataset.json';
+import searchEvalsDatasetInvalid from '@contracts/fixtures/engineering/search-evals-dataset-invalid.json';
+import searchEvalsDatasetMissing from '@contracts/fixtures/engineering/search-evals-dataset-missing.json';
+import searchEvalsRun from '@contracts/fixtures/engineering/search-evals-run.json';
+import searchEvalsRunsList from '@contracts/fixtures/engineering/search-evals-runs-list.json';
 import searchExecutionFixture from '@contracts/fixtures/engineering/search-execution.json';
 import searchExecutionWithheld from '@contracts/fixtures/engineering/search-execution-withheld.json';
 import searchExecutionsList from '@contracts/fixtures/engineering/search-executions-list.json';
@@ -192,6 +197,9 @@ import {
   knowledgeRefreshStatusSchema,
   contextDeliveryListSchema,
   contextDeliveryResultSchema,
+  searchEvalDatasetResultSchema,
+  searchEvalRunListSchema,
+  searchEvalRunResultSchema,
   searchExecutionListSchema,
   searchExecutionResultEnvelopeSchema,
   searchPreferencesSchema,
@@ -1666,6 +1674,63 @@ describe('registro das buscas por texto', () => {
     expect(
       searchSummaryResultSchema.safeParse({ summary: { ...searchExecutionsSummary.summary, executions: -1 } }).success
     ).toBe(false);
+  });
+});
+
+describe('medição da busca contra o gabarito do projeto', () => {
+  it('sem arquivo não há gabarito, e o motor diz onde ele deveria estar e o que aceita', () => {
+    const { dataset } = searchEvalDatasetResultSchema.parse(searchEvalsDatasetMissing);
+    expect(dataset).toMatchObject({ path: '.spock/search-evals.json', state: 'missing', hash: null, questions: 0 });
+    expect(dataset.limits).toEqual({ questions: 200, questionLength: 300, bytes: 1048576 });
+    expect(dataset.types).toEqual(['structure', 'impact', 'history', 'decision', 'convention']);
+  });
+
+  it('o gabarito com problema vem sem perguntas e com cada problema em texto', () => {
+    const { dataset } = searchEvalDatasetResultSchema.parse(searchEvalsDatasetInvalid);
+    expect(dataset).toMatchObject({ state: 'invalid', questions: 0, cases: [], problemsTotal: 1 });
+    expect(dataset.problems[0]).toContain("o tipo 'library' depende de documentos que o motor monta");
+  });
+
+  it('o gabarito válido traz as perguntas e o hash do arquivo', () => {
+    const { dataset } = searchEvalDatasetResultSchema.parse(searchEvalsDataset);
+    expect(dataset).toMatchObject({ state: 'valid', projectName: 'loja', questions: 3, problemsTotal: 0 });
+    expect(dataset.hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(dataset.cases.map((item) => item.id)).toEqual(['romaneio', 'frete-padrao', 'sem-resposta']);
+    expect(dataset.cases[1]).toMatchObject({ reject: ['src/Loja/Pedidos/Fechamento.cs'] });
+  });
+
+  it('a medição traz cada média com o que entrou na conta e não carrega o texto das perguntas', () => {
+    const { run } = searchEvalRunResultSchema.parse(searchEvalsRun);
+    expect(run.ks).toEqual([1, 3, 5]);
+    expect(run.summary).toMatchObject({
+      questions: 3,
+      expected: 4,
+      mrr: 0.6667,
+      reciprocalSum: 2,
+      answered: 2,
+      empty: 1
+    });
+    expect(run.summary.at[2]).toMatchObject({ k: 5, recall: 0.6667, recallSum: 2, expectedFound: 3, hits: 2 });
+    // A média das perguntas (2 ÷ 3) e a soma dos arquivos (3 de 4) são contas diferentes, e as duas vêm.
+    expect(run.summary.at[2]!.recallSum / run.summary.questions).toBeCloseTo(run.summary.at[2]!.recall, 4);
+    expect(run.questions[0]).not.toHaveProperty('question');
+    expect(run.questions[2]).toMatchObject({ documents: [], firstPosition: 0, reciprocalRank: 0 });
+    // Um documento do motor ocupa posição na lista, como ocupa para quem busca.
+    expect(run.questions[1]!.documents.some((path) => path.startsWith('@reference/'))).toBe(true);
+    expect(run.datasetHash).toBe(searchEvalsDataset.dataset.hash);
+    expect(
+      searchEvalRunResultSchema.safeParse({
+        run: { ...searchEvalsRun.run, summary: { ...searchEvalsRun.run.summary, mrr: 1.2 } }
+      }).success
+    ).toBe(false);
+  });
+
+  it('a lista de medições vem sem as perguntas e diz quantas ficam guardadas', () => {
+    const { runs, retention } = searchEvalRunListSchema.parse(searchEvalsRunsList);
+    expect(retention).toBe(20);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).not.toHaveProperty('questions');
+    expect(runs[0]!.id).toBe(searchEvalsRun.run.id);
   });
 });
 

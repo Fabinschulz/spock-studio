@@ -1,3 +1,4 @@
+import evalsMissingFixture from '@contracts/fixtures/engineering/search-evals-dataset-missing.json';
 import executionFixture from '@contracts/fixtures/engineering/search-execution.json';
 import withheldFixture from '@contracts/fixtures/engineering/search-execution-withheld.json';
 import listFixture from '@contracts/fixtures/engineering/search-executions-list.json';
@@ -71,6 +72,11 @@ function clientFor({
           state.summary = EMPTY_SUMMARY;
           return schema.parse({ removed });
         }
+        // O bloco de qualidade tem os testes dele em search-evals.test.tsx: aqui o projeto não tem gabarito.
+        case 'search.evals.dataset':
+          return schema.parse(evalsMissingFixture);
+        case 'search.evals.runs.list':
+          return schema.parse({ runs: [], retention: 20 });
         default:
           throw new Error(method);
       }

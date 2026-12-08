@@ -17,8 +17,9 @@ export function SearchMetricsGuide() {
       <h3 className={styles.blockTitle}>Entenda as métricas</h3>
       <p className={styles.note}>
         O que cada número desta área quer dizer e como o Spock o usa. As métricas de qualidade (Recall, Precision, MRR,
-        NDCG e Hit Rate) pedem um gabarito de relevância: sem ele o número não existe, e esta área não mostra nenhum no
-        lugar. Os exemplos numéricos abaixo são didáticos e não saem do seu projeto.
+        NDCG e Hit Rate) pedem um gabarito de relevância: elas só aparecem no bloco Qualidade da busca, quando o projeto
+        tem o gabarito. Sem ele o número não existe, e esta área não mostra nenhum no lugar. Os exemplos numéricos
+        abaixo são didáticos e não saem do seu projeto.
       </p>
       <ul className={styles.plainList} aria-label="Conceitos da busca">
         {METRIC_TOPICS.map((topic) => (

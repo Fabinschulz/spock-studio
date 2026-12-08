@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | Telemetria operacional | Quanto se buscou, quanto demorou, quanto voltou vazio | Registro de cada execução | Pede instrumentação |
 | Métricas de recuperação | Como esta consulta foi resolvida: canais, candidatos, posições, notas | Rastro que o Python devolve com a resposta | Pede instrumentação |
-| Métricas de avaliação | A busca acha o que deveria achar | Evals com gabarito | Existe para corpora de avaliação; não existe para o projeto |
+| Métricas de avaliação | A busca acha o que deveria achar | Evals com gabarito | Existe para corpora de avaliação; para o projeto, só quando o time escreve o gabarito (§2.5) |
 | Experiência de uso | A pessoa usou o resultado | Não é coletado | Fica de fora (ver §5) |
 
 ## 2. Indicadores
@@ -81,19 +81,96 @@ Todas pedem um gabarito: para cada pergunta, quais documentos são relevantes. S
 | Recall@K | relevantes conhecidos recuperados até K ÷ total de relevantes conhecidos | Calculado nos Evals (`recall.py`, `references.py`, `ide_questions.py`) |
 | Hit Rate@K | fração das perguntas com ao menos um relevante até K | Calculado em `ide_questions.py` |
 | MRR | média de `1 / posição do primeiro relevante` | Calculado nos Evals |
-| Precision@K | relevantes recuperados até K ÷ K | **Não calculado.** Dá para calcular dos mesmos gabaritos, mas é um piso: o gabarito lista o que precisa aparecer, não tudo o que serve |
-| NDCG@K | `DCG@K ÷ IDCG@K`, com `DCG@K = Σ rel_i / log2(i + 1)` | **Não calculado.** Os gabaritos são binários (relevante ou não); só existe a versão binária |
+| Precision@K | relevantes recuperados até K ÷ K | Não calculado nos Evals do repositório. Calculado na medição do projeto (§2.5), como piso: o gabarito lista o que precisa aparecer, não tudo o que serve |
+| NDCG@K | `DCG@K ÷ IDCG@K`, com `DCG@K = Σ rel_i / log2(i + 1)` | Não calculado nos Evals do repositório. Calculado na medição do projeto (§2.5), só na versão binária: o gabarito diz relevante ou não |
 
 O que a tela pode mostrar, e como:
 
-- **Para o projeto da pessoa: indisponível.** O cartão diz "sem gabarito para este projeto" e explica o que falta. Nada de
-  número aproximado, nada de "cobertura" no lugar de Recall.
+- **Para o projeto da pessoa:** só com o gabarito do projeto (§2.5). Sem ele o cartão diz "sem gabarito para este projeto"
+  e explica como criar. Nada de número aproximado, nada de "cobertura" no lugar de Recall.
 - **Para o mecanismo:** os resultados dos Evals do repositório, com o rótulo "medido em corpora de avaliação, não no seu
   projeto", a data e o tamanho do conjunto. Só entram se forem gravados na montagem do aplicativo (os Evals não são
-  distribuídos com ele); fica para depois da primeira entrega.
-- **Caminho para ter no projeto:** o formato `rag.ide-questions.external.v1` e o validador `ide_questions_external.py` já
-  existem. Falta o executor dentro do produto, que roda as perguntas no índice do projeto e grava o resultado. É uma fase
-  própria (§7), e só ela produz Recall, Precision, MRR e NDCG do projeto.
+  distribuídos com ele); não foi feito.
+
+### 2.5 Evals no projeto (fase 8)
+
+Decidido pelo dono em 2026-12-08 (DD-SI-3): o gabarito é um arquivo do repositório do projeto, e a tela destaca Recall@K,
+Hit Rate@K e MRR, com Precision@K e NDCG@K numa tabela à parte.
+
+**O gabarito.** `.spock/search-evals.json` (`.mariliz/search-evals.json` no projeto configurado com o nome antigo), no
+formato `rag.ide-questions.external.v1`: uma lista de perguntas, cada uma com os arquivos que precisam aparecer (`expect`)
+e, se quiser, os que não podem (`reject`). Quem escreve e mantém é o time, no git do projeto. O Spock só lê: não cria, não
+corrige e não completa o arquivo. O arquivo fica fora do índice, senão a própria pergunta casaria com ele.
+
+**O que é conferido antes de medir.** As regras de `ide_questions_external.py`: campos conhecidos, ids e perguntas sem
+repetição, tipo entre `structure`, `impact`, `history`, `decision` e `convention`, `expect` com ao menos um arquivo, nenhum
+arquivo esperado e recusado ao mesmo tempo, caminho relativo com barra normal. Cada arquivo de `expect`, `reject` e
+`focus` precisa existir e ser lido pelo índice pelas regras de agora. Duas regras são só do produto: no máximo 200
+perguntas e 1 MiB, e pergunta de até 300 caracteres, que é o teto da busca. Uma diferença para o validador do
+repositório: lá o arquivo precisa ser conhecido pelo git; aqui ele precisa existir no disco, porque é o disco que o
+índice do produto lê. Com qualquer problema não há medição: a tela lista os problemas.
+
+**Como cada pergunta é medida.** Uma busca pelo mesmo caminho de `search_project` (`ProjectIndexSearch`): limite de 10
+trechos (o teto da busca), as stacks do perfil do projeto e a conferência de cada trecho contra as regras de agora. A
+busca da medição não entra no histórico de buscas e não conta em "Consultas executadas". Também não entra na trilha de
+leitura do conhecimento compartilhado (`knowledge.shared_read`): um documento compartilhado pode ocupar posição na lista,
+mas o corpo dele não chega a ninguém. `project.stacks`, `focus`, `note` e `description` do arquivo são aceitos e não entram
+na conta.
+
+**A lista ordenada.** Os documentos distintos entregues, na ordem do primeiro trecho de cada um. Posição é a posição
+nessa lista, a partir de 1. Documento do motor (decisão, commit, referência) ocupa posição, porque ocupa para quem busca;
+relevante é só o que está em `expect`, que são arquivos. Trecho retido não entra na lista.
+
+**K vale 1, 3 e 5.** Com 10 trechos e no máximo 2 por arquivo, a lista tem de 5 a 10 documentos: a posição 5 existe
+sempre que a busca achou o bastante, a 10 não. Por isso não há "@10".
+
+Por pergunta, com `E` = os arquivos de `expect` e `L` = a lista ordenada:
+
+| Métrica | Fórmula por pergunta |
+| --- | --- |
+| Recall@K | arquivos de `E` nas K primeiras posições de `L` ÷ tamanho de `E` |
+| Hit@K | 1 se algum arquivo de `E` está nas K primeiras posições, senão 0 |
+| Recíproco da posição | `1 ÷ posição` do primeiro arquivo de `E` em `L` inteira; 0 se nenhum apareceu |
+| Precision@K | arquivos de `E` nas K primeiras posições ÷ K (mesmo quando `L` tem menos de K) |
+| NDCG@K | `DCG@K ÷ IDCG@K`, com `DCG@K = Σ rel_i ÷ log2(i + 1)` para `i` de 1 a K, `rel_i` 1 se o documento da posição `i` está em `E`, e `IDCG@K` o `DCG@K` de uma lista com `min(tamanho de E, K)` relevantes no topo |
+
+No conjunto, cada métrica é a **média das perguntas** (macro), como nos Evals do repositório: Recall@K, Hit Rate@K, MRR,
+Precision@K e NDCG@K. Os valores vão de 0 a 1, com 4 casas no registro, e a tela os mostra como decimal, sem símbolo de
+percentual.
+
+**Numerador e denominador nos cartões.** Hit Rate@K: perguntas com ao menos um esperado até K ÷ perguntas. MRR: soma dos
+recíprocos ÷ perguntas, com a contagem de perguntas em que algum esperado apareceu. Recall@K: soma do Recall@K de cada
+pergunta ÷ perguntas; a tela mostra ao lado quantos arquivos esperados apareceram até K no total de esperados, dizendo que
+essa é outra conta (a soma de todos os arquivos, não a média das perguntas).
+
+**Vazamento.** Pergunta em que algum arquivo de `reject` aparece nas 5 primeiras posições. É contagem de perguntas.
+
+**Por que Precision e NDCG são piso.** O gabarito lista o que precisa aparecer, não tudo o que serve. Um arquivo certo que
+ninguém listou conta como errado. Os dois números só sobem se o gabarito ficar mais completo, e por isso ficam na tabela
+secundária, com esse aviso.
+
+**Quando não há número.** Sem o arquivo; arquivo com problema; projeto sem índice; inteligência local indisponível; uma
+busca que falha no meio (a medição para e nada é gravado: medição incompleta não vira número); o índice mudar de geração
+durante a medição (as perguntas teriam sido respondidas por índices diferentes). Uma medição por projeto de cada vez: a
+segunda é recusada enquanto a primeira roda.
+
+**O que fica guardado.** Cada medição vira um arquivo em `<dados>/projects/<id>/search-evals/`, na pasta de dados do
+computador: o hash e o caminho do gabarito e o nome de projeto que ele declara, a geração do índice, as stacks, o limite,
+a duração, as médias com numerador e denominador e, por pergunta, o id, o tipo, a posição de cada esperado, os documentos
+da lista, os vazamentos e quantos trechos foram entregues e retidos. Não guarda o
+texto da pergunta (ele mora no arquivo do projeto) nem o corpo de trecho. Ficam as 20 medições mais recentes por projeto;
+`search.evals.clear` apaga todas.
+
+**O que se compara.** Duas medições só se comparam com o mesmo gabarito (mesmo hash). A tela mostra o hash curto e a
+geração do índice de cada medição e avisa quando o gabarito atual não é o da medição exibida. Nesta entrega as medições
+anteriores aparecem em tabela; não há gráfico de evolução.
+
+**O que estes números não dizem.** Valem para as perguntas do gabarito, não para "a busca" em geral: com poucas perguntas,
+uma pergunta muda muito a média, e a tela mostra sempre quantas são. Não medem a resposta da IA, só se o arquivo esperado
+chegou à lista.
+
+Métodos: `search.evals.dataset` (lê e confere o gabarito), `search.evals.run` (mede e grava), `search.evals.runs.list`,
+`search.evals.runs.get` e `search.evals.clear`.
 
 ## 3. Modelo de instrumentação
 
@@ -269,7 +346,7 @@ Cada uma responde a uma pergunta. O que não responde a nenhuma não entra.
 | Curva de notas | A nota cai devagar ou há um degrau depois dos primeiros | Nota final por posição entre os candidatos da fusão, com o corte do limite marcado | `candidateScores` |
 | Buscas ao longo do tempo | A busca está sendo usada, e quanto volta vazia | Linha por dia: execuções e execuções sem resultado | Registros |
 | Tempo ao longo do tempo | A busca está ficando lenta | Linha por dia: mediana e percentil 95 | Registros |
-| Qualidade dos Evals | A busca acha o que deveria | Só quando houver gabarito do projeto | Fase própria |
+| Qualidade dos Evals | A busca acha o que deveria | Cartões e tabelas (§2.5), sem gráfico: são poucos números, cada um com o denominador ao lado | Medições do gabarito |
 
 Decisões da auditoria de gráficos:
 
@@ -351,7 +428,7 @@ número: aparece o estado vazio.
 | 5. Gráficos | As visualizações do §4 com as tabelas alternativas | Feita em 2026-12-08 (`domain/search-charts.ts`, `components/search/search-charts.tsx`); vista no aplicativo, sem leitor de tela de verdade |
 | 6. Glossário | "Entenda as métricas": similaridade, BM25, Recall, Precision, MRR, NDCG, RRF e o glossário | Feita (`domain/search-glossary.ts`, `components/search/search-metrics-guide.tsx`) |
 | 7. Validação | Suítes, lint, tipos, build e a tela vista no aplicativo com o motor real | Feita; o que não foi visto está no [README](README.md) |
-| 8. Evals no projeto | Executor do gabarito do projeto e os cartões de qualidade | Decisão do dono |
+| 8. Evals no projeto | Executor do gabarito do projeto e os cartões de qualidade (§2.5) | Feita em 2026-12-08, depois da DD-SI-3 |
 
 ## 8. Decisões do dono
 
@@ -359,4 +436,4 @@ número: aparece o estado vazio.
 | --- | --- | --- |
 | DD-SI-1 | Guardar o texto da consulta no registro | **Decidida em 2026-12-07: guardar**, como recomendado: só na pasta de dados, cortado em 300 caracteres, passado pela mesma remoção de segredos do contexto (`SecretScanner.Redact`), com as 300 execuções de retenção, o apagar e uma opção para desligar. Feito na fase 3b (§3.3) |
 | DD-SI-2 | Biblioteca de gráficos | **Decidida em 2026-12-08: MUI X Charts**, versão comunitária, como recomendado. Instalada na fase 5; o resultado dos critérios de aceite está na ADR-0014 |
-| DD-SI-3 | Evals no projeto da pessoa (fase 8) | Fazer depois da tela, como entrega própria |
+| DD-SI-3 | Evals no projeto da pessoa (fase 8) | **Decidida em 2026-12-08**, como recomendado nos dois pontos: o gabarito é o arquivo `.spock/search-evals.json` do repositório do projeto, que o Spock só lê; a tela destaca Recall@K, Hit Rate@K e MRR, e mostra Precision@K e NDCG@K numa tabela à parte, como piso. Definição no §2.5 |

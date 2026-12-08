@@ -1,0 +1,27 @@
+{
+  "dataset": {
+    "path": ".spock/search-evals.json",
+    "state": "invalid",
+    "hash": "c8b901b4218640c2d06be7d7bfd51550ef78ed49cef803e83777efaea49233ca",
+    "projectName": "loja",
+    "questions": 0,
+    "cases": [],
+    "problems": [
+      "sem-resposta: o tipo 'library' depende de documentos que o motor monta; use um de structure, impact, history, decision, convention"
+    ],
+    "problemsTotal": 1,
+    "limits": {
+      "questions": 200,
+      "questionLength": 300,
+      "bytes": 1048576
+    },
+    "schema": "rag.ide-questions.external.v1",
+    "types": [
+      "structure",
+      "impact",
+      "history",
+      "decision",
+      "convention"
+    ]
+  }
+}

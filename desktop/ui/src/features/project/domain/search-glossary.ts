@@ -30,12 +30,11 @@ const SECOND = decimal(1 / (K + 2), 6);
 const COVERAGE = factor(SEARCH_FACTS.coverageWeight);
 
 /** Onde o número existe hoje. É o que impede a tela de sugerir uma métrica que ninguém calculou. */
-export type MetricAvailability = 'everySearch' | 'productEvals' | 'notComputed' | 'concept';
+export type MetricAvailability = 'everySearch' | 'projectAnswerKey' | 'concept';
 
 const AVAILABILITY: Record<MetricAvailability, { label: string; tone: Tone } | null> = {
   everySearch: { label: 'Em toda busca', tone: 'success' },
-  productEvals: { label: 'Só nos Evals do produto', tone: 'warning' },
-  notComputed: { label: 'Não calculado', tone: 'neutral' },
+  projectAnswerKey: { label: 'Só com gabarito do projeto', tone: 'warning' },
   concept: null
 };
 
@@ -65,8 +64,11 @@ export interface MetricTopic {
 const NEEDS_ANSWER_KEY =
   'Só existe com gabarito: alguém precisa ter dito antes quais documentos são relevantes para cada pergunta. Olhando só os resultados que voltaram, não dá para saber o que ficou de fora.';
 
-const NO_PROJECT_ANSWER_KEY =
-  'Para o seu projeto não há gabarito, então esta tela não mostra este número, nem outro parecido no lugar dele.';
+const PROJECT_ANSWER_KEY =
+  'No seu projeto, o número só existe quando o time escreve o gabarito: aí ele aparece no bloco Qualidade da busca, com K igual a 1, 3 e 5. Sem gabarito, esta tela não mostra este número, nem outro parecido no lugar dele.';
+
+const FLOOR =
+  'O gabarito do projeto lista o que precisa aparecer, não tudo o que serve: um arquivo certo que ninguém listou conta como errado, e o número é um piso.';
 
 export const METRIC_TOPICS: readonly MetricTopic[] = [
   {
@@ -146,19 +148,19 @@ export const METRIC_TOPICS: readonly MetricTopic[] = [
   {
     id: 'recall',
     title: 'Recall@K',
-    availability: 'productEvals',
+    availability: 'projectAnswerKey',
     summary:
       'Dos documentos que se sabe serem relevantes para uma pergunta, que proporção apareceu entre os K primeiros resultados.',
     points: [NEEDS_ANSWER_KEY, 'Responde a "a busca achou o que devia?". Não diz nada sobre o que veio a mais.'],
     formulas: [{ text: 'Recall@K = relevantes recuperados até a posição K ÷ total de relevantes conhecidos' }],
     example:
       'Há 10 documentos relevantes para a pergunta e 4 deles aparecem entre os 5 primeiros resultados. Recall@5 = 4 ÷ 10 = 0,4, ou 40%.',
-    spock: `O Spock calcula Recall@K nos Evals do próprio produto, sobre projetos de avaliação com gabarito escrito à mão. ${NO_PROJECT_ANSWER_KEY}`
+    spock: `O Spock calcula Recall@K por pergunta e mostra a média das perguntas. Também o calcula nos Evals do próprio produto, sobre projetos de avaliação. ${PROJECT_ANSWER_KEY}`
   },
   {
     id: 'precision',
     title: 'Precision@K',
-    availability: 'notComputed',
+    availability: 'projectAnswerKey',
     summary: 'Dos K primeiros resultados, que proporção é relevante.',
     points: [
       'Também depende de gabarito, e de um gabarito completo: se ele lista só o que não pode faltar, um resultado bom que não foi listado conta como erro, e o número vira um piso.',
@@ -166,22 +168,22 @@ export const METRIC_TOPICS: readonly MetricTopic[] = [
     ],
     formulas: [{ text: 'Precision@K = relevantes recuperados até a posição K ÷ K' }],
     example: 'Dos 5 primeiros resultados, 4 são relevantes. Precision@5 = 4 ÷ 5 = 0,8, ou 80%.',
-    spock: 'O Spock não calcula Precision@K em lugar nenhum hoje, nem nos Evals do produto.'
+    spock: `O Spock calcula Precision@K só na medição do gabarito do projeto, e a mostra numa tabela à parte. ${FLOOR} Divide sempre por K, mesmo quando a busca entregou menos de K documentos.`
   },
   {
     id: 'hitRate',
     title: 'Hit Rate@K',
-    availability: 'productEvals',
+    availability: 'projectAnswerKey',
     summary: 'De um conjunto de perguntas, que proporção teve ao menos um resultado relevante entre os K primeiros.',
     points: [NEEDS_ANSWER_KEY, 'É mais tolerante que o Recall: basta um acerto por pergunta.'],
     formulas: [{ text: 'Hit Rate@K = perguntas com ao menos um relevante até a posição K ÷ total de perguntas' }],
     example: 'De 10 perguntas, 7 tiveram um documento relevante entre os 5 primeiros. Hit Rate@5 = 7 ÷ 10 = 0,7.',
-    spock: `O Spock calcula Hit Rate@K nos Evals do produto, sobre perguntas de avaliação. ${NO_PROJECT_ANSWER_KEY}`
+    spock: `O Spock mostra Hit Rate@K com as duas contagens ao lado: perguntas com acerto e total de perguntas. Também o calcula nos Evals do produto. ${PROJECT_ANSWER_KEY}`
   },
   {
     id: 'mrr',
     title: 'MRR (Mean Reciprocal Rank)',
-    availability: 'productEvals',
+    availability: 'projectAnswerKey',
     summary: 'Em média, em que posição aparece o primeiro resultado relevante, num conjunto de perguntas.',
     points: [
       NEEDS_ANSWER_KEY,
@@ -193,12 +195,12 @@ export const METRIC_TOPICS: readonly MetricTopic[] = [
     ],
     example:
       'Em 3 perguntas, o primeiro resultado relevante veio na 1ª, na 2ª e na 4ª posição. MRR = (1 + 0,5 + 0,25) ÷ 3 ≈ 0,58.',
-    spock: `O Spock calcula MRR nos Evals do produto, sobre projetos de avaliação. ${NO_PROJECT_ANSWER_KEY}`
+    spock: `O Spock usa a posição do primeiro arquivo esperado na lista inteira de documentos entregues (a busca da medição pede até 10 trechos). Também calcula MRR nos Evals do produto. ${PROJECT_ANSWER_KEY}`
   },
   {
     id: 'ndcg',
     title: 'NDCG@K',
-    availability: 'notComputed',
+    availability: 'projectAnswerKey',
     summary:
       'Mede se a ordem está boa: o resultado mais relevante deve vir antes, e um acerto no topo vale mais que um acerto no fim da lista.',
     points: [
@@ -216,8 +218,7 @@ export const METRIC_TOPICS: readonly MetricTopic[] = [
         legend: [{ symbol: 'IDCG@K', meaning: 'o DCG@K da ordem ideal, com os mais relevantes primeiro' }]
       }
     ],
-    spock:
-      'O Spock não calcula NDCG. Os gabaritos que existem nos Evals do produto são binários (relevante ou não), sem graus.'
+    spock: `O Spock calcula NDCG@K só na medição do gabarito do projeto, na versão binária: o gabarito diz relevante ou não, sem graus, então rel(i) vale 1 ou 0. ${FLOOR}`
   }
 ];
 

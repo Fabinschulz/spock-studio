@@ -26,7 +26,8 @@ resultado, em que posição ficou e por quê. Com números que o mecanismo produ
   nova: os gráficos vieram na fase 5.
 - **Fase 6 feita:** o bloco "Entenda as métricas" da área Busca explica similaridade, BM25, RRF, Recall@K, Precision@K,
   Hit Rate@K, MRR e NDCG@K (resumo à vista; fórmula, exemplo e o que o Spock faz abrem a pedido) e traz o glossário técnico
-  de 18 termos. Cada métrica diz onde o número existe: em toda busca, só nos Evals do produto, ou não calculado. Os termos
+  de 18 termos. Cada métrica diz onde o número existe: em toda busca ou só com o gabarito do projeto (até a fase 8 os
+  rótulos eram "só nos Evals do produto" e "não calculado"). Os termos
   busca lexical, BM25 e RRF entraram no glossário comum do aplicativo e aparecem com explicação na inspeção de uma busca. As
   constantes que o texto cita (`k = 60`, tetos, pesos) são comparadas, em teste, com as que o índice gravou no rastro.
 - **Exemplo do Recall diferente do pedido:** a especificação dava "8 relevantes entre os 5 primeiros resultados", o que não
@@ -67,9 +68,42 @@ resultado, em que posição ficou e por quê. Com números que o mecanismo produ
   com resultado incluído pelo mapa e a com parcelas que não fecham, cobertas só por teste. O aplicativo só tem tema escuro.
 - **Achado fora desta entrega:** ao desistir de uma confirmação (`ConfirmGate`, usado em 9 telas), o foco do teclado cai no
   início da página em vez de voltar ao botão que a abriu. Está nas pendências do [ROADMAP](../ROADMAP.md).
+- **Fase 8 feita (2026-12-08):** o bloco "Qualidade da busca" da área Busca mede a busca contra o gabarito que o time
+  mantém em `.spock/search-evals.json`, no repositório do projeto (formato `rag.ide-questions.external.v1`, o mesmo dos
+  Evals do repositório). O Spock só lê o arquivo, e ele fica fora do índice. Sem arquivo, ou com arquivo que não passa na
+  conferência, não há número: a tela diz como criar o arquivo ou lista os problemas. Com gabarito, "Medir agora" roda cada
+  pergunta pelo mesmo caminho de `search_project` (até 10 trechos, sem entrar no histórico de buscas nem na trilha de
+  leitura do conhecimento compartilhado) e mostra Recall@5, Hit Rate@5 e MRR em cartões, cada um com o numerador e o
+  denominador; as mesmas contas em K = 1, 3 e 5; Precision@K e NDCG@K binário numa tabela à parte, como piso; as perguntas
+  sem documento, os vazamentos e a lista de cada pergunta. As médias aparecem como decimal de 0 a 1, sem percentual, e a
+  tela diz quantas perguntas são e quanto cada uma pesa. Cada medição fica em `<dados>/projects/<id>/search-evals/` (as 20
+  mais recentes, sem o texto das perguntas e sem corpo de trecho), com o hash do gabarito e a geração do índice; a tela
+  avisa quando o gabarito de agora não é o da medição aberta. Os métodos são `search.evals.*`. A definição está em
+  [METRICAS.md §2.5](METRICAS.md).
+- **Fase 8 vista no aplicativo:** build de desenvolvimento (Windows), motor e índice de verdade, projeto de teste (13
+  arquivos, 126 trechos) e um gabarito de 6 perguntas escrito para ele. Conferido: projeto sem gabarito, com o exemplo
+  aberto; gabarito com 4 problemas; gabarito válido; três medições reais (Recall@5 0,833, Hit Rate@5 0,833 e MRR 0,750,
+  refeitos à mão a partir da lista de cada pergunta); uma pergunta sem documento; um vazamento, depois de mudar o `reject`
+  no arquivo; o aviso de gabarito mudado; abrir uma medição anterior e apagar as medições. Tudo pelo teclado, mais a janela
+  de 900 x 700 e o axe sem violações nos dois tamanhos. No disco: as 6 buscas de cada medição não criaram registro no
+  histórico de buscas, o arquivo da medição não tem o texto das perguntas, as medições apagadas saíram da pasta e o gabarito
+  ficou como estava; atualizar o índice com o gabarito no projeto não mudou o índice (nenhum arquivo atualizado).
+- **Corrigido na fase 8, visto só no aplicativo:** depois de "Medir agora" e de apagar, o foco do teclado caía no início da
+  página, porque o botão fica desligado enquanto a ação roda. Agora vai para o título do resultado, volta ao botão se o
+  motor recusar, e vai para o título "O que fica guardado da medição" depois de apagar. As duas tabelas por K rolavam sem
+  acesso pelo teclado na janela larga (o axe apontou) e viraram regiões rotuladas. Em janela estreita os caminhos quebravam
+  a cada poucas letras: as listas ganharam largura mínima e a tabela rola dentro da moldura.
+- **Não visto no aplicativo (fase 8):** a recusa por projeto sem índice, a inteligência local indisponível, a busca que
+  falha no meio e o índice que muda durante a medição, cobertos por teste do motor; a pasta `.mariliz/` do nome antigo;
+  documento do motor, conhecimento compartilhado e trecho retido na lista (teste do motor e de contrato); a poda das 20
+  medições; gabarito grande (o teto é de 200 perguntas, e o medido tinha 6); stacks no perfil do projeto (o projeto de teste
+  não tinha, e a medição saiu "sem filtro de stack"); o aplicativo instalado e um leitor de tela de verdade.
+- **Fora desta entrega:** não há gráfico de evolução entre medições (é tabela), e a medição só roda pela tela: não há
+  comando de terminal nem ferramenta MCP para ela.
 - **Decidido pelo dono:** DD-SI-1, em 2026-12-07: guardar o texto da consulta, com corte, remoção de segredos, retenção,
-  apagar e opção de desligar. DD-SI-2, em 2026-12-08: MUI X Charts, versão comunitária.
-- **Aguardando o dono:** DD-SI-3 (Evals no projeto; libera a fase 8). Está em [METRICAS.md §8](METRICAS.md).
+  apagar e opção de desligar. DD-SI-2, em 2026-12-08: MUI X Charts, versão comunitária. DD-SI-3, em 2026-12-08: o gabarito
+  é um arquivo do repositório do projeto, que o Spock só lê; Recall@K, Hit Rate@K e MRR em destaque, Precision@K e NDCG@K
+  numa tabela à parte, como piso. Não há decisão aberta.
 
 ## O que a auditoria achou de mais importante
 
@@ -78,6 +112,7 @@ resultado, em que posição ficou e por quê. Com números que o mecanismo produ
 3. Nota e canal de cada resultado eram calculados e descartados antes de sair do Python, e nenhuma execução era registrada.
    As fases 3a e 3b mudaram isso.
 4. O rótulo `fused` tem dois sentidos, e há duas escalas de nota final.
-5. Recall@k, hit@k e MRR existem só como Evals sobre corpora de avaliação. Precision@K e NDCG não são calculados.
+5. Recall@k, hit@k e MRR existiam só como Evals sobre corpora de avaliação, e Precision@K e NDCG não eram calculados. A
+   fase 8 passou a medir os cinco contra o gabarito do projeto.
 6. O rastro mostrou dois detalhes da normalização: a primeira palavra da frase, se curta, vira termo por causa da maiúscula
    (`Se`), e o desempate por cobertura casa pedaço de palavra. Estão na auditoria (§6, itens 13 e 14) e não foram mexidos.

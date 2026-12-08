@@ -1,0 +1,204 @@
+{
+  "run": {
+    "id": "sev-20261207T120000000Z-00000001",
+    "measuredAt": "2026-12-07T09:00:00.000Z",
+    "projectId": "p-000000000001",
+    "datasetPath": ".spock/search-evals.json",
+    "datasetHash": "4187b2890f385c1cc3c2c09e366272402aa4d62a9214bde96c5781aa9c4152e0",
+    "datasetName": "loja",
+    "indexGeneration": "idx-000000000001",
+    "limit": 10,
+    "stacks": [],
+    "durationMs": 3,
+    "summary": {
+      "questions": 3,
+      "expected": 4,
+      "mrr": 0.6667,
+      "reciprocalSum": 2,
+      "answered": 2,
+      "at": [
+        {
+          "k": 1,
+          "recall": 0.5,
+          "recallSum": 1.5,
+          "expectedFound": 2,
+          "hitRate": 0.6667,
+          "hits": 2,
+          "precision": 0.6667,
+          "ndcg": 0.6667
+        },
+        {
+          "k": 3,
+          "recall": 0.6667,
+          "recallSum": 2,
+          "expectedFound": 3,
+          "hitRate": 0.6667,
+          "hits": 2,
+          "precision": 0.3333,
+          "ndcg": 0.6667
+        },
+        {
+          "k": 5,
+          "recall": 0.6667,
+          "recallSum": 2,
+          "expectedFound": 3,
+          "hitRate": 0.6667,
+          "hits": 2,
+          "precision": 0.2,
+          "ndcg": 0.6667
+        }
+      ],
+      "leaks": 0,
+      "empty": 1
+    },
+    "questions": [
+      {
+        "id": "romaneio",
+        "type": "structure",
+        "expect": [
+          {
+            "path": "src/Loja/Pedidos/Fechamento.cs",
+            "position": 1
+          }
+        ],
+        "documents": [
+          "src/Loja/Pedidos/Fechamento.cs"
+        ],
+        "firstPosition": 1,
+        "reciprocalRank": 1,
+        "at": [
+          {
+            "k": 1,
+            "found": 1,
+            "recall": 1,
+            "hit": true,
+            "precision": 1,
+            "ndcg": 1
+          },
+          {
+            "k": 3,
+            "found": 1,
+            "recall": 1,
+            "hit": true,
+            "precision": 0.3333,
+            "ndcg": 1
+          },
+          {
+            "k": 5,
+            "found": 1,
+            "recall": 1,
+            "hit": true,
+            "precision": 0.2,
+            "ndcg": 1
+          }
+        ],
+        "leaks": [],
+        "retrieved": 1,
+        "withheld": 0
+      },
+      {
+        "id": "frete-padrao",
+        "type": "convention",
+        "expect": [
+          {
+            "path": "src/Loja/Frete/Tabela.cs",
+            "position": 1
+          },
+          {
+            "path": "docs/frete.md",
+            "position": 2
+          }
+        ],
+        "documents": [
+          "src/Loja/Frete/Tabela.cs",
+          "docs/frete.md",
+          "@reference/architecture-reference-catalog/frontend-angular.md",
+          "@reference/architecture-reference-catalog/diretrizes-de-decisao.md",
+          "@reference/architecture-reference-catalog/manutencao-do-catalogo.md",
+          "@reference/architecture-reference-catalog/backend-net.md",
+          "@reference/architecture-reference-catalog/frontend-react.md",
+          "@reference/architecture-reference-catalog/fullstack-e-monorepo.md"
+        ],
+        "firstPosition": 1,
+        "reciprocalRank": 1,
+        "at": [
+          {
+            "k": 1,
+            "found": 1,
+            "recall": 0.5,
+            "hit": true,
+            "precision": 1,
+            "ndcg": 1
+          },
+          {
+            "k": 3,
+            "found": 2,
+            "recall": 1,
+            "hit": true,
+            "precision": 0.6667,
+            "ndcg": 1
+          },
+          {
+            "k": 5,
+            "found": 2,
+            "recall": 1,
+            "hit": true,
+            "precision": 0.4,
+            "ndcg": 1
+          }
+        ],
+        "leaks": [],
+        "retrieved": 10,
+        "withheld": 0
+      },
+      {
+        "id": "sem-resposta",
+        "type": "decision",
+        "expect": [
+          {
+            "path": "docs/frete.md",
+            "position": 0
+          }
+        ],
+        "documents": [],
+        "firstPosition": 0,
+        "reciprocalRank": 0,
+        "at": [
+          {
+            "k": 1,
+            "found": 0,
+            "recall": 0,
+            "hit": false,
+            "precision": 0,
+            "ndcg": 0
+          },
+          {
+            "k": 3,
+            "found": 0,
+            "recall": 0,
+            "hit": false,
+            "precision": 0,
+            "ndcg": 0
+          },
+          {
+            "k": 5,
+            "found": 0,
+            "recall": 0,
+            "hit": false,
+            "precision": 0,
+            "ndcg": 0
+          }
+        ],
+        "leaks": [],
+        "retrieved": 0,
+        "withheld": 0
+      }
+    ],
+    "ks": [
+      1,
+      3,
+      5
+    ],
+    "leakDepth": 5
+  }
+}
