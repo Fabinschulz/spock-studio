@@ -9,7 +9,8 @@
     "indexed",
     "results",
     "withheld",
-    "truncated"
+    "truncated",
+    "languageNote"
   ],
   "properties": {
     "projectId": {
@@ -106,6 +107,13 @@
     "truncated": {
       "type": "boolean",
       "description": "O texto foi cortado para caber; o JSON leva só os trechos que o texto entrega inteiros. Peça um limit menor ou uma busca mais específica."
+    },
+    "languageNote": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Aviso de que a pergunta parece estar num idioma e o código do projeto em outro; nulo quando não há o que avisar. A busca casa palavras e não traduz: pergunte no idioma do código."
     }
   },
   "additionalProperties": false

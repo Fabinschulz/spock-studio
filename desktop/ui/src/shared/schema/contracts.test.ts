@@ -502,12 +502,22 @@ describe('contrato da busca por conteúdo do mapa (fixture do motor)', () => {
       { path: 'src/Loja/Pedidos/Fechamento.cs', startLine: 5, heading: 'Fechamento.ConsolidaRomaneio', stale: false }
     ]);
     expect(parsed.found).toBe(parsed.hits.length);
+    expect(parsed.languageNote).toBeNull();
+  });
+
+  it('traz o aviso de idioma como texto pronto, ou nulo, e recusa a resposta sem o campo', () => {
+    const note = 'A pergunta parece estar em português, e o código deste projeto está em inglês.';
+    expect(knowledgeSearchSchema.parse({ ...engineeringKnowledgeSearch, languageNote: note }).languageNote).toBe(note);
+    const without: Record<string, unknown> = { ...engineeringKnowledgeSearch };
+    delete without.languageNote;
+    expect(knowledgeSearchSchema.safeParse(without).success).toBe(false);
   });
 
   it('recusa um estado que o motor não diz e aceita a resposta sem índice, sem trechos', () => {
     expect(knowledgeSearchSchema.safeParse({ ...engineeringKnowledgeSearch, state: 'talvez' }).success).toBe(false);
     expect(
-      knowledgeSearchSchema.parse({ projectId: 'p-1', state: 'notIndexed', found: 0, withheld: 0, hits: [] }).hits
+      knowledgeSearchSchema.parse({ projectId: 'p-1', state: 'notIndexed', found: 0, withheld: 0, hits: [], languageNote: null })
+        .hits
     ).toEqual([]);
   });
 });

@@ -4,6 +4,7 @@ motor reenvia os textos.
 
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
 import sys
@@ -13,6 +14,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
+from knowledge import code_language as language_estimate
 from knowledge.chunking import MAX_CHUNKS, chunk, language_of
 from knowledge.structure import extract
 
@@ -132,6 +134,11 @@ def sync(index_root: str, project_id: str, sources: list, scope: str = "files", 
             removed += 1
         if activity and keep > 0:
             removed += _trim_activity(conn, keep)
+        # A estimativa do idioma só se refaz quando o conjunto de arquivos mudou (ou ainda não foi feita): a lista em que nada mudou
+        # continua sem pedir a trava de escrita.
+        if not activity and (updated or removed or _stored_code_language(conn) is None):
+            _begin(conn)
+            _store_code_language(conn)
         documents = conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
         chunks = conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
         orphans = conn.execute("SELECT COUNT(*) FROM documents d WHERE NOT EXISTS (SELECT 1 FROM chunks c WHERE c.path = d.path)").fetchone()[0]
@@ -143,6 +150,52 @@ def sync(index_root: str, project_id: str, sources: list, scope: str = "files", 
         "updated": updated, "unchanged": unchanged, "removed": removed, "pending": pending,
         "documents": documents, "chunks": chunks, "truncated": truncated, "valid": not problems and orphans == 0,
     }
+
+
+_CODE_LANGUAGE = "code_language"
+
+
+def code_language(index_root: str, project_id: str) -> dict | None:
+    """
+    O idioma do código do projeto (ver ``knowledge.code_language``), como a última sincronização o guardou. Um índice anterior a esta
+    estimativa a calcula na hora, sem gravar: consultar nunca mexe no disco. Sem índice, ``None``.
+    """
+    path = _index_file(index_root, project_id)
+    if not path.exists():
+        return None
+    with _session(path) as conn:
+        stored = _stored_code_language(conn)
+        return stored if stored is not None else _estimate_code_language(conn)
+
+
+def _stored_code_language(conn: sqlite3.Connection) -> dict | None:
+    row = conn.execute("SELECT value FROM index_meta WHERE key = ?", (_CODE_LANGUAGE,)).fetchone()
+    if row is None:
+        return None
+    try:
+        value = json.loads(row[0])
+    except ValueError:
+        return None
+    return value if isinstance(value, dict) and value.get("v") == language_estimate.VERSION else None
+
+
+def _estimate_code_language(conn: sqlite3.Connection) -> dict:
+    names = conn.execute("SELECT DISTINCT name, path FROM symbols LIMIT ?", (language_estimate.MAX_NAMES,)).fetchall()
+    paths = [row[0] for row in conn.execute("SELECT path FROM documents LIMIT ?", (language_estimate.MAX_PATHS,))]
+    headings = [
+        row[0]
+        for row in conn.execute(
+            "SELECT DISTINCT heading FROM chunks WHERE path LIKE '%.md' AND substr(path, 1, 1) <> '@' AND heading <> '' LIMIT ?",
+            (language_estimate.MAX_HEADINGS,),
+        )
+    ]
+    return language_estimate.estimate_rows(names, paths, headings)
+
+
+def _store_code_language(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        "INSERT OR REPLACE INTO index_meta(key, value) VALUES (?, ?)", (_CODE_LANGUAGE, json.dumps(_estimate_code_language(conn)))
+    )
 
 
 def _trim_activity(conn: sqlite3.Connection, keep: int) -> int:
@@ -482,7 +535,7 @@ def _session(path: Path):
 def _ensure(conn: sqlite3.Connection) -> None:
     version = conn.execute("PRAGMA user_version").fetchone()[0]
     if version != SCHEMA_VERSION:
-        for table in ("documents", "chunks", "chunks_fts", "symbols", "provides", "edges", "scopes"):
+        for table in ("documents", "chunks", "chunks_fts", "symbols", "provides", "edges", "scopes", "index_meta"):
             conn.execute(f"DROP TABLE IF EXISTS {table}")
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
     conn.executescript(
@@ -541,6 +594,10 @@ def _ensure(conn: sqlite3.Connection) -> None:
             namespace TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS scopes_path ON scopes(path);
+        CREATE TABLE IF NOT EXISTS index_meta (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
         """
     )
 

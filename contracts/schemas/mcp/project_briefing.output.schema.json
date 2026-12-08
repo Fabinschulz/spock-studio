@@ -8,6 +8,7 @@
     "path",
     "technologies",
     "analyzedAt",
+    "codeLanguage",
     "tooling",
     "harness",
     "decisions",
@@ -82,6 +83,13 @@
         "null"
       ],
       "description": "Quando o perfil foi analisado (ISO 8601); nulo se nunca foi."
+    },
+    "codeLanguage": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Idioma do código do projeto (en ou pt), estimado dos identificadores, nomes de arquivo e títulos de documento do índice; nulo quando não há índice ou a base não basta. Pergunte nesse idioma."
     },
     "tooling": {
       "type": "array",

@@ -100,6 +100,43 @@ resultado, em que posição ficou e por quê. Com números que o mecanismo produ
   documento do motor, conhecimento compartilhado e trecho retido na lista (teste do motor e de contrato); a poda das 20
   medições; gabarito grande (o teto é de 200 perguntas, e o medido tinha 6); stacks no perfil do projeto (o projeto de teste
   não tinha, e a medição saiu "sem filtro de stack"); o aplicativo instalado e um leitor de tela de verdade.
+- **Idioma do código (2026-12-08):** a busca é lexical e não traduz. Num projeto .NET real, com identificadores, nomes de
+  arquivo e especificações em inglês e comentários e logs em português, as mesmas 9 perguntas do gabarito deram Recall@5 0,093
+  em português e 0,648 em inglês. Ligar ou desligar o glossário pt-en e o canal de menção não mudou nada, e estender o
+  glossário com palavras do projeto piorou (hit@5 de 0,222 para 0,111), porque os termos entram no fim da consulta e as
+  palavras em português seguem casando com comentários e logs. O vetor já tinha sido medido sem ganho que se separe do acaso,
+  e a decisão de não construí-lo continua. Esta entrega não muda ranking nem glossário: diz a quem busca em que idioma
+  perguntar.
+  - **Como o idioma é estimado** (`intelligence/knowledge/code_language.py`): contagem de palavras de dois dicionários
+    pequenos (português e inglês, só palavras que existem nos dois idiomas com grafia diferente, como `pedido`/`order`) sobre
+    os identificadores (a tabela de símbolos), os nomes de arquivo e os títulos dos documentos Markdown do índice. O corpo dos
+    trechos não entra: comentário e texto de log em português não dizem em que idioma o código está. Testes, arquivos de
+    teste e documentos virtuais (decisões, referências da Organização) ficam de fora. O vocabulário técnico que todo projeto
+    usa (`service`, `controller`, `get`, `create`) e as palavras iguais nos dois idiomas (`total`, `status`) não votam, e as
+    palavras de função (`the`, `de`, `para`) só valem em título de documento e na pergunta. O resultado é `en`, `pt` ou
+    "não sei": com menos de 30 palavras classificadas (`insufficient`) ou sem um idioma com pelo menos 70% (`mixed`) a
+    estimativa é "não sei". Não chama modelo nem rede.
+  - **Onde fica guardado:** a tabela `index_meta` do próprio índice SQLite, refeita no fim de toda sincronização de arquivos
+    que mudou o conjunto de documentos (e uma vez num índice que ainda não a tinha). Um índice anterior sem a estimativa a
+    calcula na hora, sem gravar. A sincronização dos commits não mexe nela. O motor a lê pela pergunta `graph.op = language`
+    do contrato `ai.knowledge.search.v1`; a busca por texto devolve também o campo `language` (`code`, `query`, `mismatch`).
+  - **Onde aparece:** (1) `project_briefing`: a seção "Idioma do código", só quando o código está em inglês (o português é o
+    idioma de quem pergunta no Spock), e o campo estruturado `codeLanguage` (`en`, `pt` ou nulo). (2) `search_project`: uma
+    frase no fim da resposta e o campo `languageNote` quando a pergunta parece estar no outro idioma (nos dois sentidos), mesmo
+    sem resultado, que é quando mais ajuda. A busca roda do mesmo jeito. (3) A busca no conteúdo do Mapa do projeto mostra o
+    mesmo texto, vindo pronto do motor (`languageNote` em `engineering.knowledge.search`), como estado anunciado abaixo do
+    contador, sem bloquear. (4) Os blocos gerados do `CLAUDE.md` e do `AGENTS.md` e a regra do Cursor ganharam uma linha
+    fixa: se o resumo ou a busca disserem o idioma do código, perguntar nesse idioma, com os termos dos arquivos.
+  - **A pergunta:** `code_language.detect_text` dá o idioma da pergunta por contagem das mesmas palavras mais as palavras de
+    função; com menos de duas palavras de um idioma, ou com os dois quase empatados (um nome de classe, "pedido"), não há
+    idioma e não há aviso.
+  - **Limites:** a estimativa é de nomes, não de gosto: um projeto com nomes em inglês e documentação em português fica "en".
+    Os dicionários são pequenos e de domínio comercial (pedido, cliente, fatura, estoque…): um domínio sem essas palavras
+    tende a "não sei". Só português e inglês. O Harness **não** leva o idioma como dado do projeto: os blocos gerados são
+    versionados no repositório e o plano deles não lê o índice, que mora fora do repositório; por isso a linha é fixa e o idioma
+    chega pelas ferramentas. Mudar o texto dos blocos faz os projetos já configurados verem uma atualização do trecho do
+    Spock no próximo plano. Não visto no aplicativo desktop; coberto por testes do motor (Python, e C# com o Python real) e de
+    componente com axe.
 - **Fora desta entrega:** não há gráfico de evolução entre medições (é tabela), e a medição só roda pela tela: não há
   comando de terminal nem ferramenta MCP para ela.
 - **Decidido pelo dono:** DD-SI-1, em 2026-12-07: guardar o texto da consulta, com corte, remoção de segredos, retenção,

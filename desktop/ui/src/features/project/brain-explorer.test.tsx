@@ -256,6 +256,49 @@ describe('Mapa do projeto · exploração', () => {
     ).toBeVisible();
   });
 
+  it('avisa, sem bloquear a busca, que a pergunta parece estar em outro idioma que o do código', async () => {
+    const languageNote =
+      'A pergunta parece estar em português, e o código deste projeto está em inglês: pergunte em inglês, com os termos dos arquivos, que a busca casa palavras e não traduz.';
+    const { user, request, container } = await openMap([], { ...searchFixture, languageNote });
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar no mapa do projeto' }), 'cálculo do desconto');
+    await user.click(screen.getByRole('button', { name: 'No conteúdo' }));
+
+    const hit = await screen.findByRole('button', { name: /src\/Loja\/Pedidos\/Fechamento\.cs/ });
+    const region = screen.getByRole('region', { name: 'Busca no conteúdo dos arquivos' });
+    // O aviso é texto anunciado como estado, dentro da região da busca, e os trechos continuam ali, utilizáveis.
+    expect(within(region).getByText(languageNote)).toBeVisible();
+    expect(within(region).getAllByRole('status')).toHaveLength(2);
+    expect(hit).toBeEnabled();
+    expect(request.mock.calls.filter(([method]) => method === 'engineering.knowledge.search')).toHaveLength(1);
+    await expectNoA11yViolations(container);
+  });
+
+  it('sem aviso do motor (código no idioma da pergunta, ou idioma desconhecido), a região traz só o contador', async () => {
+    const { user } = await openMap();
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar no mapa do projeto' }), 'romaneio');
+    await user.click(screen.getByRole('button', { name: 'No conteúdo' }));
+
+    await screen.findByRole('button', { name: /src\/Loja\/Pedidos\/Fechamento\.cs/ });
+    const region = screen.getByRole('region', { name: 'Busca no conteúdo dos arquivos' });
+    expect(within(region).getAllByRole('status')).toHaveLength(1);
+    expect(screen.queryByText(/A pergunta parece estar em/)).toBeNull();
+  });
+
+  it('o aviso de idioma não aparece sem resultado de busca (sem índice, sem inteligência local)', async () => {
+    const { user } = await openMap([], {
+      ...searchFixture,
+      state: 'notIndexed',
+      found: 0,
+      hits: [],
+      languageNote: 'texto que não deve aparecer'
+    });
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar no mapa do projeto' }), 'romaneio');
+    await user.click(screen.getByRole('button', { name: 'No conteúdo' }));
+
+    expect(await screen.findByText(/O projeto ainda não tem índice/)).toBeVisible();
+    expect(screen.queryByText('texto que não deve aparecer')).toBeNull();
+  });
+
   it('com menos de três letras a busca no conteúdo espera, e sem inteligência local ela avisa e mantém a busca por nome', async () => {
     const { user, request } = await openMap([], { ...searchFixture, state: 'unavailable', found: 0, hits: [] });
     await openLoja(user);

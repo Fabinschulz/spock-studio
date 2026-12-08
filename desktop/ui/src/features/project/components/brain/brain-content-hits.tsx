@@ -38,6 +38,7 @@ export function BrainContentHits({ state, hits, opening, onChoose }: HitsProps) 
                 ? `Mostrando os ${CONTENT_HIT_LIMIT} melhores trechos de arquivo com esse texto; pode haver mais. Um texto mais específico mostra outros.`
                 : `${count(hits.length, 'trecho de arquivo', 'trechos de arquivo')} com esse texto.`;
   const withheld = state.status === 'ready' && state.withheld > 0 ? state.withheld : 0;
+  const languageNote = state.status === 'ready' ? state.languageNote : null;
 
   return (
     <section className={styles.contentHits} aria-label="Busca no conteúdo dos arquivos">
@@ -47,6 +48,11 @@ export function BrainContentHits({ state, hits, opening, onChoose }: HitsProps) 
           ? ` ${count(withheld, 'trecho ficou', 'trechos ficaram')} de fora: o arquivo saiu das regras de conhecimento ou não existe mais.`
           : ''}
       </p>
+      {languageNote ? (
+        <p className={styles.counter} role="status">
+          {languageNote}
+        </p>
+      ) : null}
       {hits.length > 0 ? (
         <ul className={styles.hitList}>
           {hits.map((hit) => {
