@@ -46,6 +46,9 @@ public sealed record DatabaseSaved(DatabaseOverview Overview, bool DeclarationIn
 
 public sealed record DatabaseCheck(string Id, bool Reachable, string Message);
 
+/// <param name="Password">A senha de leitura do cofre; nulo no SQLite. Não sai do motor.</param>
+public sealed record DatabaseTarget(DatabaseConnection Connection, string? Password, string Root);
+
 /// <summary>
 /// O banco que a pessoa liga pela tela. O endereço, o banco e o usuário ficam na pasta de dados do Spock; a senha, no cofre do
 /// sistema. Nada disso vai para o projeto, o Git ou um arquivo: o comando <c>spock db</c> os lê quando a IDE inicia o servidor.
@@ -224,6 +227,16 @@ public sealed class DatabaseConnectionService(
         return new DatabaseCheck(id, ok, ok
             ? $"O endereço {local.Host}:{port} respondeu. O Spock não abriu sessão no banco: a senha só é conferida quando a IDE conecta."
             : $"Nada respondeu em {local.Host}:{port}. Confira o endereço e a porta e se o banco está de pé.");
+    }
+
+    /// <summary>
+    /// O que a avaliação do sistema precisa para ler o schema de um banco do projeto: a conexão, a senha de leitura do cofre e a
+    /// pasta. A escrita de dados de teste não usa essa senha: tem credencial própria, só na memória.
+    /// </summary>
+    public DatabaseTarget ResolveTarget(string projectId, string id)
+    {
+        var (connection, password, _, root) = ResolveSqlTarget(projectId, id);
+        return new DatabaseTarget(connection, password, root);
     }
 
     private (DatabaseConnection Connection, string? Password, int? MaxRows, string Root) ResolveSqlTarget(string projectId, string id)

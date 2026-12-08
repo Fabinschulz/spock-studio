@@ -337,7 +337,7 @@ ajustada: o navegador e a guarda de rede vêm antes do planejamento, porque são
 | **T3** Conhecer | Extratores de rotas, páginas e endpoints (primeiro React Router e ASP.NET); leitura da aplicação aberta; mapa com origem | Medido contra um projeto com gabarito: quantas rotas e telas reais foram achadas | T2 |
 | **T4** Planejar | Plano pela sessão (prepare/check) e conferência determinística; revisão e aprovação na tela; área Qualidade | A pessoa revisa, edita e aprova; plano alterado depois da aprovação é recusado | QD-7, QD-10 |
 | **T5** Relatar | Relatório Markdown, histórico, painel de contagens | **Os 15 primeiros critérios do pedido, num projeto real autorizado, sem etapa simulada** | QD-11 |
-| **T6** Dados de teste | Marcação de ambiente, schema ampliado, plano de dados, inventário e limpeza | Os critérios 16 a 22 do pedido, num banco de teste real | QD-8 |
+| **T6** Dados de teste | Marcação de ambiente, schema ampliado, plano de dados, inventário e limpeza | Os critérios 16 a 22 do pedido, num banco de teste real. **Entrega feita em 2026-12-08 (seção 8.9); o aceite num banco real segue aberto** | QD-8 |
 | **T7** Avançado | Plano pelo provedor (modo Chave), API, regressão pelo diff, exploratório, acessibilidade, regressão visual, mapa de cobertura, risco, evals dos próprios agentes | Um por vez, cada um com medição | Chave oficial, BP-15 em parte |
 
 Em relação ao pedido: o relatório (fase 6 de lá) sobe para antes dos dados de teste (fase 5 de lá), porque o primeiro fluxo
@@ -822,6 +822,85 @@ credenciais, que a execução já tinha soltado.
 - **A tela mostra o Markdown como texto**, porque o aplicativo não tem um leitor de Markdown. Copiar e abrir noutro lugar é o
   caminho para ver a formatação.
 - Exportar para arquivo pela tela e anexar o relatório a um pedido ou a uma entrega ficam para depois.
+
+### 8.9 Fase T6: dados de teste (2026-12-08)
+
+O Spock passou a poder criar linhas num banco que a pessoa marcou como de teste, só por operações tipadas, só com o plano de dados
+aprovado e preso a um hash, e a apagar depois **só o que ele mesmo criou**. É a seção 5.5 posta em código. O aceite da fase (os
+critérios 16 a 22 do pedido num banco de teste real, dentro de um projeto real) continua aberto: o que foi medido está em
+"Verificação", e o que não foi, em "Limites".
+
+| Peça | Onde | O que faz |
+| --- | --- | --- |
+| Marcar o banco de teste | `Quality/Assessment/Data/TestDataService.cs`, `DatabaseConnectionService.ResolveTarget` | Escolhe uma conexão já cadastrada e a marca como de teste, dizendo o isolamento (banco, schema, tenant ou "compartilhado") e uma nota. Sem a marca, sem isolamento dito ou com engine sem suporte para escrita (hoje MySQL e SQL Server), recusa com código próprio. Trocar de conexão apaga o plano e a credencial de escrita |
+| Credencial de escrita | `AssessmentSecrets` (segunda instância) | Usuário e senha **separados** dos de leitura, só na memória do motor. Nunca em arquivo, no registro de conexões, no cofre, na auditoria, no relatório, na resposta ao cliente nem em prompt. A nota digitada pela pessoa é recusada se repetir a senha. A credencial só é solta quando não resta linha a limpar: se a limpeza falhou, ela fica para a pessoa tentar de novo. SQLite (arquivo local) não tem credencial de escrita |
+| Schema ampliado | `Data/DataSchema.cs`, `TestDataDatabase` | Lê tabelas, colunas, tipo, se aceita nulo, se tem valor padrão, chave primária, chaves estrangeiras e colunas únicas. A coluna cujo nome parece segredo (senha, token, chave, cartão, documento) é marcada como sensível |
+| Plano de dados | `Data/DataPlanValidator.cs`, `Data/DataContracts.cs` | Lista de operações `insert` (id, tabela, campos). O valor é literal ou `ref` a uma coluna de uma operação anterior (é assim que a chave estrangeira se liga). Validado contra o schema: tabela e coluna existentes, não nulo preenchido, tipo, ordem das referências, sem coluna sensível, no máximo 50 operações e 60 campos. **Não existe SQL livre em lugar nenhum**: o motor monta o comando parametrizado |
+| Aprovação | `DataApproval`, `AssessmentExecutionService.Start` | O plano de dados tem hash próprio, enviado como `dataPlanHash` junto do plano de testes em `quality.assessment.run`. Hash diferente do gravado, plano alterado no disco depois de aprovado ou isolamento "compartilhado" sem `acceptSharedData` recusa a execução |
+| Inventário | `Data/DataInventory.cs`, `FileAssessmentDataStore` | Registro **antes** de escrever (pendente), depois criada ou falhou; na limpeza, apagada, já ausente ou falha. Guarda tabela e chave primária, nunca o valor das colunas. Arquivos `data-target.json`, `data-plan.json` (com o hash conferido na leitura) e `data-inventory.json` na pasta da avaliação |
+| Etapa "dados" | `AssessmentExecutionService` | Antes dos cenários cria as linhas do plano na ordem; depois, terminando, cancelando, falhando ou estourando o tempo, apaga as do inventário na ordem inversa, cada uma por chave primária inteira, numa transação, e só se ainda existir. Linha que o inventário não tem nunca é tocada. Chave parcial ou schema que mudou: não apaga e diz |
+| Limpeza manual | `quality.assessment.data.cleanup` | Tenta de novo o que ficou (falha de rede, linha referenciada por outra). Uma avaliação com linha ainda a limpar não pode ser removida nem sumida pela retenção (`DATA_CLEANUP_PENDING`) |
+| Relatório | `Data/DataReportSection.cs`, `AssessmentReport.cs` | Seção "Dados de teste": conexão, isolamento **como está**, o que foi criado, apagado e o que ainda está no banco, por tabela e chave, sem valor de coluna. Também sai no relatório da execução interrompida pela queda (`AssessmentRecovery`) |
+| Auditoria e redação | `ProjectAudit`, `AuditActions` | Marcar, desmarcar, guardar e soltar a credencial, ler o schema, aprovar o plano, criar e apagar linhas: cada um deixa rastro com tabela e contagem, sem valor de coluna e sem a senha. O redator por valor cobre a senha de escrita |
+| Protocolo | `ProtocolMethods`, `QualityDataRequestHandler` | Nove métodos `quality.assessment.data.*` (get, target.set, target.clear, credentials.set, credentials.discard, schema, plan.set, plan.clear, cleanup). Schema, plano e limpeza são lentos (falam com o banco, 30 s por comando); os demais são leituras ou gravações locais. Lista espelhada no host Tauri e no cliente da interface |
+| Interface | `features/quality-assessment/components/data-*.tsx` | Aba "Dados de teste" na avaliação: marcar o banco e o isolamento, credencial de escrita (campo de senha, sem eco), ler o schema, editar o plano de dados, ver o plano em frases, o inventário e "Apagar as linhas do inventário". A aprovação de dados fica ao lado da aprovação do plano de testes e a execução só liga com as duas |
+
+**Decisões de produto que não estavam escritas e foram tomadas pelo lado conservador** (o dono confirma ou muda, ver
+"Pendências"): MySQL e SQL Server não escrevem; coluna com nome de segredo recusa valor; isolamento "compartilhado" exige aceite
+explícito a cada execução; a credencial de escrita fica na memória até a limpeza terminar; o plano de dados só nasce na tela
+(sem ferramenta MCP); o editor é um texto JSON conferido pelo motor.
+
+**Verificação.**
+
+- **Contra um banco de verdade: SQLite**, um arquivo na pasta do projeto de teste, aberto por fora para conferir o que o motor diz
+  ter feito. Criação durante a execução; limpeza ao terminar e ao cancelar no meio; chave estrangeira respeitada na ordem
+  inversa (a tabela filha primeiro); falha no meio do plano (coluna única) limpa o que já tinha criado; a limpeza nunca toca linha
+  que existia antes nem linha que não está no inventário; linha já ausente vira "ausente"; delete recusado pela chave estrangeira
+  fica como falha e a limpeza manual resolve depois; chave parcial no inventário (editado à mão) não apaga nada; o relatório e os
+  arquivos não trazem valor de coluna; a queda do motor no meio deixa o relatório dizendo quantas linhas ficaram no banco.
+- **Com um dublê do driver de rede** (a única parte sem banco de verdade, ver Limites): a credencial de escrita vem só da memória;
+  nem a senha nem o usuário aparecem em arquivo, auditoria, relatório ou resposta; senha curta ou entre aspas é recusada; limpeza
+  que falha mantém a credencial; comando que estoura o tempo deixa o item pendente no inventário; duas preparações ao mesmo
+  tempo são recusadas; trocar de banco apaga plano e credencial; remover a marca apaga tudo.
+- Validação do plano (tabela, coluna, tipo, não nulo, referência fora de ordem, coluna sensível, limites), aprovação presa ao
+  hash, plano adulterado no disco, isolamento compartilhado sem aceite, conjunto de métodos lentos, fixtures
+  `quality-assessment-data*.json` gerados pelo motor (cinco).
+- Interface, com o motor de mentira só no transporte: marcar o banco, credencial sem eco, schema, plano em frases e erros do
+  validador, inventário e limpeza, aprovação de dados ligada à execução, acessibilidade (axe).
+
+**Limites, ditos claramente.**
+
+- **Nada disto foi visto ao vivo no aplicativo** com o motor real: vale o que a seção 8.7 já diz.
+- **PostgreSQL não foi medido contra um servidor.** Não há binário na máquina e o Docker não estava ativo. O caminho de rede (a
+  consulta do schema, `INSERT ... RETURNING`, a tipagem dos parâmetros, a classificação dos erros do Npgsql) é coberto só pelo
+  dublê. É o ponto que mais precisa de uma rodada real antes de confiar na fase. Os erros do driver nunca chegam à tela: a
+  mensagem do Postgres pode trazer o valor da coluna, então só sai um código fechado (`DATA_*`).
+- **MySQL e SQL Server não escrevem.** A recusa diz o caminho alternativo (passo de preparação do cenário pela aplicação).
+- **O isolamento é dito, não imposto.** O Spock não consegue provar que o banco marcado é mesmo de teste. A marca é uma
+  declaração da pessoa, repetida na tela, na aprovação e no relatório; "compartilhado" é aceito, mas só com aceite explícito.
+- **Coluna sensível por nome.** A regra pelo nome pode errar para os dois lados (coluna de segredo com nome neutro passa; coluna
+  inofensiva com nome de segredo é recusada). O plano não pode preencher essas colunas, então uma tabela que exige uma senha não
+  nula não pode receber linha por este caminho.
+- **Só `insert`.** Não há update nem delete no plano; o delete existe só na limpeza, por chave primária inteira. Tabela sem chave
+  primária não é aceita.
+- **O editor é texto JSON.** Há resumo em frases e o schema ao lado, mas não um formulário guiado.
+- **Não há ferramenta MCP nem ficha no Boot para o plano de dados.** O Boot estava sendo alterado por outra fase (T7); a ficha de
+  passagem, só com métodos de leitura, fica para depois.
+- **A limpeza depende do motor estar de pé.** Se o motor cai depois de criar as linhas, o inventário continua gravado e a tela
+  oferece apagar; num banco de rede a pessoa precisa informar de novo a credencial de escrita, porque ela só estava na memória.
+- **Limite de uso:** 50 operações e 60 campos por plano; 30 s por comando.
+
+**Pendências com o dono.**
+
+1. Qual banco de teste real usar para o aceite (critérios 16 a 22), e uma rodada com PostgreSQL de verdade antes de dar a fase
+   por aceita. É a mesma pergunta aberta da QD-11, agora com banco.
+2. Confirmar o lado conservador: MySQL e SQL Server sem escrita; coluna sensível recusada por nome; aceite explícito do
+   isolamento compartilhado; credencial de escrita só na memória até a limpeza.
+3. A aprovação de dados precisa ser refeita a cada execução, ou vale até o plano mudar? Hoje vale até o plano mudar, mas
+   "compartilhado" pede o aceite a cada execução.
+4. Querem a ferramenta MCP para a sessão propor o plano de dados e a ficha de passagem no Boot? Entra com a T7, depois que o
+   Boot dela estabilizar.
+5. Um editor guiado (tabela por tabela, a partir do schema) no lugar do JSON.
 
 ## 9. Decisões do dono
 

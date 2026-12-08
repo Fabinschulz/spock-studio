@@ -204,6 +204,16 @@ public static class ProtocolMethods
     public const string QualityAssessmentMapScan = "quality.assessment.map.scan";
     public const string QualityAssessmentMapGet = "quality.assessment.map.get";
     public const string QualityAssessmentMapObserve = "quality.assessment.map.observe";
+    // Dados de teste (T6): marcar o banco de teste, o plano de dados, o inventário e a limpeza. Só a interface escreve; nada disto entra no Boot nem no MCP.
+    public const string QualityDataGet = "quality.assessment.data.get";
+    public const string QualityDataTargetSet = "quality.assessment.data.target.set";
+    public const string QualityDataTargetClear = "quality.assessment.data.target.clear";
+    public const string QualityDataCredentialsSet = "quality.assessment.data.credentials.set";
+    public const string QualityDataCredentialsDiscard = "quality.assessment.data.credentials.discard";
+    public const string QualityDataSchema = "quality.assessment.data.schema";
+    public const string QualityDataPlanSet = "quality.assessment.data.plan.set";
+    public const string QualityDataPlanClear = "quality.assessment.data.plan.clear";
+    public const string QualityDataCleanup = "quality.assessment.data.cleanup";
 
     public const string DatabaseList = "database.list";
     public const string DatabaseSave = "database.save";
@@ -271,6 +281,8 @@ public static class ProtocolMethods
         IdeaDraft,
         // Lê os arquivos do projeto e manda o texto ao runtime de IA para extrair as rotas.
         QualityAssessmentMapScan, QualityAssessmentMapObserve,
+        // Leem o schema do banco de teste (no máximo 30 s) ou apagam as linhas do inventário.
+        QualityDataSchema, QualityDataPlanSet, QualityDataCleanup,
         // Os quatro falam com o provedor de cloud.
         CloudCreate, CloudValidate, CloudPermissions, CloudRead,
         // Rodam o terraform da máquina, refazem o hash dos binários ou baixam da HashiCorp.
@@ -357,6 +369,14 @@ public static class ProtocolMethods
         QualityAssessmentPlanSet, QualityAssessmentPlanGet, QualityAssessmentPlanProposal, QualityAssessmentRun, QualityAssessmentExecution,
         QualityAssessmentReport, QualityAssessmentHistory,
         QualityAssessmentMapScan, QualityAssessmentMapGet, QualityAssessmentMapObserve
+    ];
+
+    // Dados de teste da avaliação. Só a interface chama: marcar um banco como de teste e aprovar o que o Spock escreve nele é decisão
+    // da pessoa, e nenhum destes entra no catálogo do Boot nem no MCP.
+    public static readonly IReadOnlyList<string> QualityData =
+    [
+        QualityDataGet, QualityDataTargetSet, QualityDataTargetClear, QualityDataCredentialsSet, QualityDataCredentialsDiscard, QualityDataSchema,
+        QualityDataPlanSet, QualityDataPlanClear, QualityDataCleanup
     ];
 
     public static readonly IReadOnlyList<string> Routine =

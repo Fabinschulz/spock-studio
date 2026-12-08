@@ -1,0 +1,26 @@
+{
+  "data": {
+    "target": {
+      "connectionId": "local",
+      "markedAsTest": true,
+      "isolation": "database",
+      "note": "banco so de teste",
+      "markedAt": "2026-11-10T12:00:00+00:00"
+    },
+    "engine": "sqlite",
+    "isolationStatement": "Os dados de teste ficam num banco só de teste. As linhas que o Spock cria não se misturam com as de ninguém.",
+    "writeCredentialRequired": false,
+    "writeCredentials": {
+      "provided": false,
+      "expiresAt": null
+    },
+    "plan": null,
+    "inventory": null,
+    "cleanable": 0,
+    "limitations": [
+      "O Spock só escreve por operações tipadas (inserir uma linha numa tabela), conferidas contra o schema lido do banco. Não há SQL livre, e ele nunca altera nem apaga uma linha que não criou.",
+      "O Spock não tem como confirmar que o banco marcado é de teste: vale o que a pessoa marcou. Marque só um banco, schema ou tenant que possa receber lixo.",
+      "A limpeza apaga só as linhas do inventário, na ordem inversa, pela chave inteira. Se a aplicação criou linhas que apontam para elas, o banco recusa a exclusão: a linha fica no banco e no inventário, e o Spock não apaga em cascata."
+    ]
+  }
+}

@@ -1,5 +1,6 @@
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Quality.Assessment.Data;
 
 namespace Mariliz.Application.Quality.Assessment;
 
@@ -10,7 +11,7 @@ namespace Mariliz.Application.Quality.Assessment;
 /// </summary>
 public static class AssessmentRecovery
 {
-    public static int MarkInterrupted(IRunStore runs, IAssessmentStore store, IAssessmentArtifacts artifacts, IClock clock, Action<string>? onSkipped = null)
+    public static int MarkInterrupted(IRunStore runs, IAssessmentStore store, IAssessmentArtifacts artifacts, IClock clock, Action<string>? onSkipped = null, IAssessmentDataStore? data = null)
     {
         var count = 0;
         foreach (var projectId in runs.ListProjectIds())
@@ -28,7 +29,7 @@ public static class AssessmentRecovery
                 }
                 foreach (var record in store.List(projectId))
                     if (artifacts.FindExecution(projectId, record.Id) is { State: ExecutionStates.Running } execution)
-                        Interrupt(projectId, record, execution, store, artifacts, clock);
+                        Interrupt(projectId, record, execution, store, artifacts, clock, data);
             }
             catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
             {
@@ -38,7 +39,7 @@ public static class AssessmentRecovery
         return count;
     }
 
-    private static void Interrupt(string projectId, AssessmentRecord record, ExecutionRecord execution, IAssessmentStore store, IAssessmentArtifacts artifacts, IClock clock)
+    private static void Interrupt(string projectId, AssessmentRecord record, ExecutionRecord execution, IAssessmentStore store, IAssessmentArtifacts artifacts, IClock clock, IAssessmentDataStore? data)
     {
         var scenarios = new List<ScenarioResult>(execution.Scenarios);
         if (artifacts.FindPlan(projectId, record.Id) is { } plan)
@@ -61,8 +62,9 @@ public static class AssessmentRecovery
             Totals = ExecutionTotals.Of(scenarios)
         };
         artifacts.SaveExecution(projectId, record.Id, interrupted);
-        // Quem abrir a avaliação depois da queda encontra o relatório do que rodou e do que não rodou.
-        artifacts.SaveReport(projectId, record.Id, AssessmentReportRenderer.Render(record, interrupted, artifacts.FindPlan(projectId, record.Id)));
+        // Quem abrir a avaliação depois da queda encontra o relatório do que rodou e do que não rodou, e do que ficou criado no banco.
+        var inventory = data?.FindInventory(projectId, record.Id) is { } found && found.RunId == execution.RunId ? found : null;
+        artifacts.SaveReport(projectId, record.Id, AssessmentReportRenderer.Render(record, interrupted, artifacts.FindPlan(projectId, record.Id), inventory));
         store.Save(record with
         {
             UpdatedAt = clock.UtcNow,

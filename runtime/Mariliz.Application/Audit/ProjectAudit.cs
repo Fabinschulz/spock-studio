@@ -383,6 +383,34 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
             case AuditActions.QualityAssessmentRemoved:
                 yield return Entry("", AuditCategories.Decision, "Avaliação do sistema apagada", "O registro e as evidências dela foram apagados deste computador.");
                 break;
+            case AuditActions.QualityDataTargetSet:
+                yield return Entry("", AuditCategories.Decision, "Banco marcado como de teste para uma avaliação",
+                    $"Banco {Clean(Text(d, "connectionId"))}, isolamento {Clean(Text(d, "isolation"))}. A partir daqui o Spock pode inserir linhas neste banco, só pelo plano de dados que a pessoa aprovar.");
+                break;
+            case AuditActions.QualityDataTargetCleared:
+                yield return Entry("", AuditCategories.Decision, "Banco de teste desmarcado na avaliação", "O plano de dados e a credencial de escrita dela foram descartados.");
+                break;
+            case AuditActions.QualityDataCredentialsSet:
+                yield return Entry("", AuditCategories.Credential, "Credencial de escrita do banco de teste informada",
+                    "Fica só na memória do Spock, separada da senha de leitura do banco: não é gravada em disco e não pode ser recuperada depois.");
+                break;
+            case AuditActions.QualityDataCredentialsDiscarded:
+                yield return Entry("", AuditCategories.Credential, "Credencial de escrita do banco de teste descartada", "Motivo: " + Clean(Text(d, "reason")) + ".");
+                break;
+            case AuditActions.QualityDataPlanSet:
+                yield return Entry("", AuditCategories.Decision, "Plano de dados de teste registrado",
+                    $"{Count(Count(d, "operations"), "operação", "operações")}, plano {Clean(Text(d, "planHash"))}. O plano só insere linhas; nenhum valor de coluna vai para esta trilha.");
+                break;
+            case AuditActions.QualityDataPrepared:
+                yield return Entry("", AuditCategories.Change, "Dados de teste criados no banco de teste",
+                    $"{Count(Count(d, "created"), "linha criada", "linhas criadas")} de {Count(d, "planned")} previstas" +
+                    (Text(d, "code").Length > 0 ? $"; a preparação parou em {Clean(Text(d, "code"))}" : "") + ". Cada linha ficou no inventário, para a limpeza apagar só elas.");
+                break;
+            case AuditActions.QualityDataCleaned:
+                yield return Entry("", AuditCategories.Change, "Dados de teste apagados do banco de teste",
+                    $"{Count(Count(d, "cleaned"), "linha apagada", "linhas apagadas")}, {Count(d, "remaining")} ainda no banco" +
+                    (Text(d, "code").Length > 0 ? $" ({Clean(Text(d, "code"))})" : "") + ". Só as linhas do inventário foram tocadas.");
+                break;
             case AuditActions.PermissionRuleCreated:
                 yield return Entry("", AuditCategories.Decision, $"Regra \"sempre permitir\" criada: {RuleLabel(Text(d, "kind"), Text(d, "scope"))}",
                     $"Regra {Clean(Text(d, "ruleId"))}, criada na aprovação da execução {Clean(Text(d, "runId"))}. Vale neste projeto até ser revogada; essas ações deixam de esperar a pessoa.");

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Mariliz.Application.Quality.Assessment.Data;
 using Mariliz.Application.Quality.Git;
 
 namespace Mariliz.Application.Quality.Assessment;
@@ -34,7 +35,7 @@ public static class AssessmentReportRenderer
 {
     private const int MaxText = 160;
 
-    public static string Render(AssessmentRecord assessment, ExecutionRecord execution, StoredPlan? plan)
+    public static string Render(AssessmentRecord assessment, ExecutionRecord execution, StoredPlan? plan, DataInventory? data = null)
     {
         var text = new StringBuilder();
         void Line(string value = "") => text.Append(value).Append('\n');
@@ -69,10 +70,15 @@ public static class AssessmentReportRenderer
         for (var index = 0; index < execution.Scenarios.Count; index++)
             Scenario(text, index + 1, execution.Scenarios[index], plan?.Plan.Scenarios.FirstOrDefault(item => item.Id == execution.Scenarios[index].ScenarioId));
 
+        // Só aparece quando o plano de dados rodou: sem ele, o relatório é o mesmo de antes.
+        if (data is not null) DataReportSection.Write(text, data);
+
         Line("## Limites desta avaliação");
         Line();
         foreach (var limit in assessment.Limitations.Concat(execution.Limitations).Distinct(StringComparer.Ordinal))
             Line($"- {Inline(limit)}");
+        if (data is not null)
+            Line("- O Spock não confirma que o banco marcado como de teste é de teste: vale o que a pessoa marcou. A credencial de escrita ficou só na memória e não está neste relatório nem em nenhum arquivo da avaliação.");
         Line($"- {CredentialsText(execution.State)}");
         Line("- As evidências são o texto que a página mostrou, guardadas na pasta de dados do Spock, e não no repositório do projeto. Apagar a avaliação apaga as evidências.");
         return text.ToString();

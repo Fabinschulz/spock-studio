@@ -67,6 +67,14 @@ public static class AuditActions
     public const string QualityAssessmentSurfaceObserved = "quality.assessment_surface_observed";
     public const string QualityAssessmentRunStarted = "quality.assessment_run_started";
     public const string QualityAssessmentRunFinished = "quality.assessment_run_finished";
+    // Dados de teste (T6). Só identificadores, contagens e códigos: nenhum valor de coluna, nenhum usuário, nenhuma senha.
+    public const string QualityDataTargetSet = "quality.data_target_set";
+    public const string QualityDataTargetCleared = "quality.data_target_cleared";
+    public const string QualityDataCredentialsSet = "quality.data_credentials_set";
+    public const string QualityDataCredentialsDiscarded = "quality.data_credentials_discarded";
+    public const string QualityDataPlanSet = "quality.data_plan_set";
+    public const string QualityDataPrepared = "quality.data_prepared";
+    public const string QualityDataCleaned = "quality.data_cleaned";
 
     // A regra "sempre permitir" nunca nasce, vale ou deixa de valer sem um registro aqui. Só o motor grava estas.
     public const string PermissionRuleCreated = "permission_rule.created";

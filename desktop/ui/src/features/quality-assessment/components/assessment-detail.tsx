@@ -5,18 +5,20 @@ import { useCallback, useState } from 'react';
 import { assessmentStateLabel, kindLabel } from '../domain/labels';
 import { useAssessment } from '../hooks/use-assessments';
 import styles from './assessment.module.scss';
+import { DataPanel } from './data-panel';
 import { ExecutionPanel } from './execution-panel';
 import { MapPanel } from './map-panel';
 import { PlanPanel } from './plan-panel';
 import { ReportPanel } from './report-panel';
 import { SummaryPanel } from './summary-panel';
 
-type TabId = 'summary' | 'map' | 'plan' | 'execution' | 'report';
+type TabId = 'summary' | 'map' | 'plan' | 'data' | 'execution' | 'report';
 
 const TABS = [
   { id: 'summary', label: 'Resumo' },
   { id: 'map', label: 'Mapa do sistema' },
   { id: 'plan', label: 'Plano' },
+  { id: 'data', label: 'Dados de teste' },
   { id: 'execution', label: 'Execução' },
   { id: 'report', label: 'Relatório' }
 ] as const;
@@ -88,6 +90,17 @@ export function AssessmentDetail({ client, projectId, assessmentId, onChanged, o
                   setRunId(id);
                   setTab('execution');
                 }}
+                onChanged={() => {
+                  resource.reload();
+                  onChanged();
+                }}
+              />
+            ) : tab === 'data' ? (
+              <DataPanel
+                client={client}
+                projectId={projectId}
+                assessmentId={assessmentId}
+                closed={view.assessment.state !== 'open'}
                 onChanged={() => {
                   resource.reload();
                   onChanged();
