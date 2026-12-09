@@ -126,13 +126,18 @@ beforeEach(() => window.localStorage.clear());
 
 describe('Mapa do projeto · exploração', () => {
   it('mostra os indicadores com o que o motor contou, a definição e as lacunas declaradas', async () => {
-    await openMap();
+    const { user } = await openMap();
 
     const indicators = screen.getByRole('list', { name: 'Indicadores do conhecimento' });
     expect(within(indicators).getByText('Cobertura do índice')).toBeVisible();
     expect(within(indicators).getByText('1 de 3')).toBeVisible();
     expect(within(indicators).getByText('Relações mapeadas')).toBeVisible();
-    expect(screen.getByText(/lacunas? declaradas?/)).toBeVisible();
+    expect(within(indicators).queryByText('Domínios identificados')).toBeNull();
+    expect(within(indicators).queryByText('Última leitura')).toBeNull();
+    expect(screen.getByText(/domínio|domínios/i)).toBeVisible();
+    expect(screen.getByText(/Última leitura:/)).toBeVisible();
+    expect(screen.getByText('Lacunas declaradas')).toBeVisible();
+    await user.click(screen.getByText('Lacunas declaradas'));
     expect(screen.getByText(/nenhum extrator liga arquivos dessa linguagem/)).toBeVisible();
     // Dito uma vez só: o resumo do mapa não repete relações nem o que o mapa não liga.
     expect(screen.getAllByText('Relações mapeadas')).toHaveLength(1);
@@ -190,10 +195,25 @@ describe('Mapa do projeto · exploração', () => {
 
     expect(screen.getByRole('treeitem', { name: named('Fechamento.cs') })).toBeVisible();
     expect(screen.queryByRole('treeitem', { name: named('Tabela.cs') })).toBeNull();
-    expect(screen.getByText(/1 item passa de \d+/)).toBeVisible();
+    expect(screen.getByText(/^1 de \d+ itens$/)).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Limpar busca e filtros' }));
     expect(screen.getByRole('treeitem', { name: named('Tabela.cs') })).toBeVisible();
+  });
+
+  it('quando o filtro zera o resultado, mostra o estado vazio e limpar devolve o mapa', async () => {
+    const { user } = await openMap();
+    await openLoja(user);
+
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar no mapa do projeto' }), 'zzzz-inexistente');
+
+    expect(screen.getByText('Nenhum item com este filtro')).toBeVisible();
+    expect(screen.queryByRole('tree', { name: 'Mapa do projeto, como lista' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(await screen.findByRole('tree', { name: 'Mapa do projeto, como lista' })).toBeVisible();
+    expect(screen.getByRole('treeitem', { name: named('src/Loja') })).toBeVisible();
+    expect(screen.queryByText('Nenhum item com este filtro')).toBeNull();
   });
 
   it('a busca no conteúdo só vai ao motor ligada e com texto suficiente, e escolher o trecho seleciona o arquivo', async () => {
@@ -223,10 +243,12 @@ describe('Mapa do projeto · exploração', () => {
     const hit = await screen.findByRole('button', { name: /src\/Loja\/Pedidos\/Fechamento\.cs/ });
     expect(hit).toHaveTextContent('abre o módulo para ver');
 
-    const counter = screen.getByText(/itens passam de \d+\./);
-    expect(counter).toHaveTextContent(/^0 itens passam de \d+\./);
-    expect(counter).toHaveTextContent(
-      'a busca no conteúdo achou 1 trecho em arquivos que ainda não são itens do mapa (módulo fechado ou fora do recorte)'
+    const counter = screen.getByText(/^0 de \d+ itens$/);
+    expect(counter).toHaveAttribute(
+      'title',
+      expect.stringContaining(
+        'a busca no conteúdo achou 1 trecho em arquivos que ainda não são itens do mapa (módulo fechado ou fora do recorte)'
+      )
     );
   });
 
@@ -328,16 +350,16 @@ describe('Mapa do projeto · exploração', () => {
     expect(screen.getByRole('list', { name: 'Filtros em vigor' })).toHaveTextContent('Só com lacuna');
   });
 
-  it('um modo de visão é só uma combinação de filtros, e o chip do filtro se remove sozinho', async () => {
+  it('um recorte é só uma combinação de filtros, e o chip do filtro se remove sozinho', async () => {
     const { user } = await openMap();
     await openLoja(user);
 
-    await user.click(screen.getByRole('button', { name: 'Módulos' }));
+    await choose(user, 'Recorte', 'Módulos');
 
     expect(screen.getByRole('treeitem', { name: named('legado') })).toBeVisible();
     expect(screen.queryByRole('treeitem', { name: named('Tabela.cs') })).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Rede completa' }));
+    await choose(user, 'Recorte', 'Rede completa');
     expect(screen.getByRole('treeitem', { name: named('Tabela.cs') })).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: /^Filtros/ }));
@@ -362,7 +384,7 @@ describe('Mapa do projeto · exploração', () => {
     await openLoja(user);
     await user.type(screen.getByRole('searchbox', { name: 'Buscar no mapa do projeto' }), 'fechamento');
 
-    await user.click(screen.getByRole('button', { name: 'Tabela' }));
+    await user.click(screen.getByRole('radio', { name: 'Tabela' }));
 
     const table = await screen.findByRole('table', { name: 'Itens do mapa do projeto, como tabela' });
     expect(within(table).getByRole('button', { name: 'Fechamento.cs' })).toBeVisible();
@@ -374,14 +396,14 @@ describe('Mapa do projeto · exploração', () => {
     await user.click(within(table).getByRole('button', { name: 'Fechamento.cs' }));
 
     expect(await screen.findByRole('region', { name: 'Detalhe de Fechamento.cs' })).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Lista' }));
+    await user.click(screen.getByRole('radio', { name: 'Lista' }));
     expect(screen.getByRole('region', { name: 'Detalhe de Fechamento.cs' })).toBeVisible();
   });
 
   it('a vista Evolução mostra commits por mês, os marcos e a tabela dos mesmos números', async () => {
     const { user } = await openMap();
 
-    await user.click(screen.getByRole('button', { name: 'Evolução' }));
+    await user.click(screen.getByRole('radio', { name: 'Evolução' }));
 
     const section = await screen.findByRole('region', { name: 'Evolução do projeto' });
     expect(within(section).getByText('A série vai de 2026-01 a 2026-03.')).toBeVisible();
@@ -400,19 +422,19 @@ describe('Mapa do projeto · exploração', () => {
 
   it('escolher um módulo na Evolução o seleciona no mapa, e a escolha vale ao voltar para a lista', async () => {
     const { user } = await openMap();
-    await user.click(screen.getByRole('button', { name: 'Evolução' }));
+    await user.click(screen.getByRole('radio', { name: 'Evolução' }));
 
     await user.click(await screen.findByRole('button', { name: 'src/Loja' }));
 
     expect(await screen.findByRole('region', { name: 'Detalhe de src/Loja' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'src/Loja' })).toHaveAttribute('aria-current', 'true');
-    await user.click(screen.getByRole('button', { name: 'Lista' }));
+    await user.click(screen.getByRole('radio', { name: 'Lista' }));
     expect(screen.getByRole('region', { name: 'Detalhe de src/Loja' })).toBeVisible();
   });
 
   it('o período recorta o eixo, a tabela e os módulos, e "Mostrar tudo" devolve a série inteira', async () => {
     const { user } = await openMap();
-    await user.click(screen.getByRole('button', { name: 'Evolução' }));
+    await user.click(screen.getByRole('radio', { name: 'Evolução' }));
     const section = await screen.findByRole('region', { name: 'Evolução do projeto' });
 
     await user.selectOptions(within(section).getByRole('combobox', { name: 'De' }), 'mar/2026');
@@ -429,7 +451,7 @@ describe('Mapa do projeto · exploração', () => {
 
   it('a busca do mapa vale na Evolução: só os módulos que ela deixa passar entram', async () => {
     const { user } = await openMap();
-    await user.click(screen.getByRole('button', { name: 'Evolução' }));
+    await user.click(screen.getByRole('radio', { name: 'Evolução' }));
     const section = await screen.findByRole('region', { name: 'Evolução do projeto' });
 
     await user.type(screen.getByRole('searchbox', { name: 'Buscar no mapa do projeto' }), 'legado');
@@ -448,7 +470,7 @@ describe('Mapa do projeto · exploração', () => {
       project: [],
       modules: []
     });
-    await user.click(screen.getByRole('button', { name: 'Evolução' }));
+    await user.click(screen.getByRole('radio', { name: 'Evolução' }));
 
     const section = await screen.findByRole('region', { name: 'Evolução do projeto' });
     expect(
@@ -461,7 +483,7 @@ describe('Mapa do projeto · exploração', () => {
 
   it('se a leitura da série falha, a vista diz isso e os marcos seguem', async () => {
     const { user } = await openMap(['engineering.knowledge.series']);
-    await user.click(screen.getByRole('button', { name: 'Evolução' }));
+    await user.click(screen.getByRole('radio', { name: 'Evolução' }));
 
     const section = await screen.findByRole('region', { name: 'Evolução do projeto' });
     expect(within(section).getByText(/Não foi possível ler os commits do índice/)).toBeVisible();
@@ -470,14 +492,14 @@ describe('Mapa do projeto · exploração', () => {
 
   it('com o teto de 1.000 commits no índice, a vista avisa que pode haver commits mais antigos', async () => {
     const { user } = await openMap([], searchFixture, { ...seriesFixture, atCeiling: true });
-    await user.click(screen.getByRole('button', { name: 'Evolução' }));
+    await user.click(screen.getByRole('radio', { name: 'Evolução' }));
 
     expect(await screen.findByText(/O índice guarda os 1\.000 commits mais recentes/)).toBeVisible();
   });
 
   it('a vista Evolução se alcança pelo teclado e não tem violações de acessibilidade', async () => {
     const { user, container } = await openMap();
-    await user.click(screen.getByRole('button', { name: 'Evolução' }));
+    await user.click(screen.getByRole('radio', { name: 'Evolução' }));
     const section = await screen.findByRole('region', { name: 'Evolução do projeto' });
 
     within(section).getByRole('button', { name: 'web/src' }).focus();
@@ -496,7 +518,10 @@ describe('Mapa do projeto · exploração', () => {
 
     expect(screen.getByRole('list', { name: 'Filtros em vigor' })).toHaveTextContent('Com commit desde mar/2026');
     // Em março só legado e web/src tiveram commit: dois de quatro módulos.
-    expect(screen.getByRole('status')).toHaveTextContent('2 de 4 módulos tiveram commit desde mar/2026');
+    expect(screen.getByText(/\d+ itens no mapa/)).toHaveAttribute(
+      'title',
+      expect.stringContaining('2 de 4 módulos tiveram commit desde mar/2026')
+    );
     // Esmaecido não é escondido: o módulo segue na lista, dito como tal, e se escolhe.
     const loja = screen.getByRole('treeitem', { name: /src\/Loja/ });
     expect(loja).toHaveTextContent('sem commit no período');
@@ -513,7 +538,10 @@ describe('Mapa do projeto · exploração', () => {
     await choose(user, 'Até', 'fev/2026');
 
     // Um mês sem commit esmaece todos os módulos, e nenhum item deixa de passar nos filtros.
-    expect(screen.getByRole('status')).toHaveTextContent('0 de 4 módulos tiveram commit em fev/2026');
+    expect(screen.getByText(/\d+ itens no mapa/)).toHaveAttribute(
+      'title',
+      expect.stringContaining('0 de 4 módulos tiveram commit em fev/2026')
+    );
     expect(screen.getByRole('treeitem', { name: /legado/ })).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Limpar busca e filtros' }));
@@ -567,9 +595,11 @@ describe('Mapa do projeto · exploração', () => {
   });
 
   it('se uma leitura extra falha, só aquele domínio fica de fora e o resto segue', async () => {
-    await openMap(['knowledge.shared.list']);
+    const { user } = await openMap(['knowledge.shared.list']);
 
-    expect(await screen.findByText(/Não foi possível ler a biblioteca compartilhada/)).toBeVisible();
+    expect(await screen.findByText('Notas de leitura')).toBeVisible();
+    await user.click(screen.getByText('Notas de leitura'));
+    expect(screen.getByText(/Não foi possível ler a biblioteca compartilhada/)).toBeVisible();
     expect(screen.getByRole('treeitem', { name: named('src/Loja') })).toBeVisible();
     expect(screen.queryByRole('treeitem', { name: named('Biblioteca compartilhada') })).toBeNull();
   });
@@ -661,20 +691,23 @@ describe('Mapa do projeto · exploração', () => {
   });
 
   it('as lacunas do Harness entram nas lacunas declaradas, com a contagem', async () => {
-    await openMap();
-    expect(await screen.findByText(/arquivos do Harness ficam fora dos módulos que o índice conhece/)).toBeVisible();
+    const { user } = await openMap();
+    await user.click(await screen.findByText('Lacunas declaradas'));
+    expect(screen.getByText(/arquivos do Harness ficam fora dos módulos que o índice conhece/)).toBeVisible();
   });
 
   it('se o lock do Harness não pode ser lido, o mapa segue sem ele e diz isso', async () => {
-    await openMap(['engineering.harness']);
-    expect(await screen.findByText('Não foi possível ler o Harness: ele não aparece no mapa.')).toBeVisible();
+    const { user } = await openMap(['engineering.harness']);
+    await user.click(await screen.findByText('Notas de leitura'));
+    expect(screen.getByText('Não foi possível ler o Harness: ele não aparece no mapa.')).toBeVisible();
     expect(screen.queryByRole('treeitem', { name: /^Harness/ })).toBeNull();
     expect(screen.getByRole('treeitem', { name: named('src/Loja') })).toBeVisible();
   });
 
   it('sem o catálogo os componentes aparecem sem a ficha, e o aviso diz isso', async () => {
     const { user } = await openMap(['engineering.catalog']);
-    expect(await screen.findByText(/Não foi possível ler o catálogo do Harness/)).toBeVisible();
+    await user.click(await screen.findByText('Notas de leitura'));
+    expect(screen.getByText(/Não foi possível ler o catálogo do Harness/)).toBeVisible();
     await user.click(await screen.findByRole('treeitem', { name: /^Harness/ }));
     await user.click(await screen.findByRole('treeitem', { name: named('Agente revisor de código') }));
     const panel = await screen.findByRole('region', { name: 'Detalhe de Agente revisor de código' });

@@ -1,4 +1,4 @@
-import { StatusChip } from '@/shared/components';
+import { LinkButton, StatusChip } from '@/shared/components';
 import { useCopyToClipboard } from '@/shared/hooks';
 import { formatEngineDate } from '@/shared/utils';
 import { pathTo } from '@/shared/routing';
@@ -75,11 +75,7 @@ export function BrainPanel({ index, node, onSelect, onOpenArea, modules, onViewI
   const ask = askText(index, node);
   const copyable = node.category === 'file' ? node.detail : node.category === 'module' ? node.label : null;
 
-  const linkButton = (target: BrainNode) => (
-    <button type="button" className={styles.link} onClick={() => onSelect(target.id)}>
-      {target.label}
-    </button>
-  );
+  const linkButton = (target: BrainNode) => <LinkButton onClick={() => onSelect(target.id)}>{target.label}</LinkButton>;
 
   return (
     <section className={styles.panel} aria-label={`Detalhe de ${node.label}`}>
