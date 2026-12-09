@@ -63,10 +63,11 @@ public sealed class IntentRecognizer(CapabilityRegistry registry)
             return new IntentResult(IntentResolution.NoMatch, null, "text", null, [], "Escreva o que você quer fazer.", objective);
 
         var scored = new List<IntentCandidate>();
-        foreach (var capability in registry.All.Where(capability => !capability.IsComposite))
+        // Composição com termos próprios é pontuada como as outras; a que não tem nasce da soma das etapas, logo abaixo.
+        foreach (var capability in registry.All.Where(capability => !capability.IsComposite || capability.Terms.Count > 0))
             if (Score(capability, tokens, request) is { } candidate) scored.Add(candidate);
 
-        foreach (var composite in registry.All.Where(capability => capability.IsComposite))
+        foreach (var composite in registry.All.Where(capability => capability.IsComposite && capability.Terms.Count == 0))
         {
             var members = composite.Composes
                 .Select(id => scored.FirstOrDefault(candidate => candidate.CapabilityId == id))

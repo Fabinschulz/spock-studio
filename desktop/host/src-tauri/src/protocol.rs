@@ -63,6 +63,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "management.riskhistory",
     "management.report",
     "management.milestones",
+    "management.workitems",
     "management.evidence",
     "management.ask",
     "management.investigate",

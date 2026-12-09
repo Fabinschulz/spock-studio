@@ -71,6 +71,19 @@ internal static class ManagementSummaries
         return new CapabilitySummary(milestones.Count == 0 ? "Nenhum marco encontrado nas fontes do projeto." : $"{Plural(milestones.Count, "marco", "marcos")} no projeto.", evidence);
     }
 
+    // Só a contagem: chave e título de tarefa são texto da fonte e a pessoa os vê na lista da tela, não no registro do Boot.
+    public static CapabilitySummary OpenItems(JsonObject result)
+    {
+        if (!HasList(result, "items") || Number(result, "total") is not { } total) return NoData("das tarefas abertas");
+        var evidence = new List<string>();
+        var shown = Size(result, "items");
+        if (total > shown) evidence.Add($"As {shown} mais recentes aparecem para escolher.");
+        if (Flag(result, "complete") == false) evidence.Add(PartialSync);
+        // Lida do que já estava sincronizado: a data é a da leitura, e a da última sincronização de cada fonte está em Serviços.
+        if (Day(result, "generatedAt") is { } day) evidence.Add($"Lista lida do que o Spock já sincronizou, em {day}.");
+        return new CapabilitySummary(total == 0 ? "Nenhuma tarefa aberta nas fontes do projeto." : $"{Plural(total, "tarefa aberta", "tarefas abertas")} nas fontes do projeto.", evidence);
+    }
+
     public static CapabilitySummary Report(JsonObject result)
     {
         if (Object(result, "metrics") is null && Object(result, "risks") is null && Object(result, "milestones") is null) return NoData("do relatório do período");

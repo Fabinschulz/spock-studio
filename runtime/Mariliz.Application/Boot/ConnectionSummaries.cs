@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Mariliz.Application.Integrations;
 using static Mariliz.Application.Boot.SummaryJson;
 
 namespace Mariliz.Application.Boot;
@@ -14,6 +15,32 @@ internal static class ConnectionSummaries
         ("invalidIdentity", "com identidade inválida", "com identidade inválida"), ("permissionDenied", "sem permissão", "sem permissão"),
         ("invalidRegion", "com região inválida", "com região inválida"), ("unavailable", "indisponível", "indisponíveis")
     ];
+
+    private static readonly (string Id, string Label)[] Tools = [(IntegrationProviders.Jira, "Jira"), (IntegrationProviders.GitHub, "GitHub")];
+
+    /// <summary>
+    /// As ferramentas da equipe: quais são e se cada uma está de pé. Só o que o provedor e o estado dizem; o nome dado à conexão, a
+    /// conta e a mensagem de erro ficam na tela. A frase diz o que a pessoa quer saber, para ela não precisar abrir a tela só para isso.
+    /// </summary>
+    public static CapabilitySummary Services(JsonObject result)
+    {
+        var connections = Array(result, "connections");
+        if (connections.Count == 0) return new CapabilitySummary("Nenhuma conexão cadastrada.", []);
+
+        var parts = connections.Select(connection =>
+            $"{Tools.FirstOrDefault(tool => tool.Id == Text(connection, "provider")).Label ?? "Outra ferramenta"} {ServiceState(Text(connection, "status"))}").ToList();
+        var inUse = connections.Count(connection => (Number(connection, "projects") ?? 0) > 0);
+        var evidence = new List<string> { $"{Plural(inUse, "conexão usada", "conexões usadas")} por algum projeto." };
+        return new CapabilitySummary($"{Plural(connections.Count, "conexão", "conexões")}: {string.Join(", ", parts)}.", evidence);
+    }
+
+    private static string ServiceState(string? status) => status switch
+    {
+        "connected" => "conectado",
+        "error" => "com erro",
+        "disconnected" => "desconectado",
+        _ => "sem estado conhecido"
+    };
 
     public static CapabilitySummary Cloud(JsonObject result)
     {

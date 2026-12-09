@@ -107,6 +107,7 @@ import decisionGet from '@contracts/fixtures/management/decision-get.json';
 import decisionList from '@contracts/fixtures/management/decision-list.json';
 import decisionRecord from '@contracts/fixtures/management/decision-record.json';
 import managementMilestones from '@contracts/fixtures/management/milestones.json';
+import managementWorkItems from '@contracts/fixtures/management/workitems.json';
 import managementReport from '@contracts/fixtures/management/report.json';
 import managementRiskHistory from '@contracts/fixtures/management/risk-history.json';
 import managementRisks from '@contracts/fixtures/management/risks.json';
@@ -167,6 +168,7 @@ import {
   decisionListSchema,
   decisionRecordResultSchema,
   projectMilestonesSchema,
+  projectOpenItemsSchema,
   projectReportSchema,
   projectRiskHistorySchema,
   projectMetricsSchema,
@@ -703,6 +705,21 @@ describe('contrato da central de execuções (fixtures do motor)', () => {
       title: 'Pagamento por Pix',
       statusCategory: 'inProgress'
     });
+  });
+});
+
+describe('contrato das tarefas abertas (fixture do motor)', () => {
+  it('as tarefas abertas com chave, título, situação e a fonte de cada uma', () => {
+    const parsed = projectOpenItemsSchema.parse(managementWorkItems);
+
+    expect(parsed).toMatchObject({ complete: true, total: 2, limitations: [] });
+    expect(parsed.items[0]).toMatchObject({
+      key: 'APP-2',
+      statusCategory: 'inProgress',
+      priority: 'Alta',
+      source: 'github'
+    });
+    expect(parsed.items[1]!.priority).toBeNull();
   });
 });
 

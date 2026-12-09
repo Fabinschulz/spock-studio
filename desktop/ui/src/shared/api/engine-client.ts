@@ -73,6 +73,7 @@ export const ENGINE_METHODS = [
   'management.riskhistory',
   'management.report',
   'management.milestones',
+  'management.workitems',
   'management.evidence',
   'management.ask',
   'management.investigate',

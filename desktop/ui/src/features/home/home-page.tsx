@@ -8,7 +8,15 @@ import {
   type ComposerRequest,
   type ComposerShortcut
 } from '@/features/ask';
-import { BootResultCard, createBootApi, RecentBoots, useBoot } from '@/features/boot';
+import {
+  BootResultCard,
+  createBootApi,
+  offersOpenItems,
+  OpenItemsPicker,
+  RecentBoots,
+  taskGoal,
+  useBoot
+} from '@/features/boot';
 import { ErrorReportingNotice } from '@/features/error-reporting';
 import { RecentShortcuts, useProjectSelectionContext } from '@/features/project-selection';
 import { isTauriRuntime, type EngineClient } from '@/shared/api';
@@ -206,7 +214,15 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
               }
               onChoose={chooseCapability}
               onDismiss={boot.dismiss}
-            />
+            >
+              {bootApi && selected && offersOpenItems(boot.state.record) ? (
+                <OpenItemsPicker
+                  api={bootApi}
+                  projectId={selected.projectId}
+                  onPick={(item) => navigate(pathTo('engineeringRequest'), { state: handoffState(taskGoal(item)) })}
+                />
+              ) : null}
+            </BootResultCard>
           ) : null}
         </div>
 

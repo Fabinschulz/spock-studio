@@ -165,6 +165,12 @@ public static class CapabilityCatalog
             BootDomains.Management, ProtocolMethods.ManagementMilestones, "/gestao", OperationClass.Read, CapabilityNeeds.Project | CapabilityNeeds.ProjectIntegration,
             "Os marcos do projeto e a situação de cada um.", ["Ver os marcos"],
             [T("marcos", 5), T("marco", 4), T("milestone", 5), T("milestones", 5), T("fix version", 4), T("releases", 3)]),
+        // A rota é a do pedido que a pessoa abre depois de escolher; no Início quem mostra a lista é o cartão do resultado.
+        Direct("management.open_items", "Tarefas abertas", "As tarefas abertas que o Spock já sincronizou do Jira ou do GitHub, para escolher em qual trabalhar.",
+            BootDomains.Management, ProtocolMethods.ManagementWorkItems, "/pedido", OperationClass.Read, CapabilityNeeds.Project | CapabilityNeeds.ProjectIntegration,
+            "A lista de tarefas abertas, vinda do que já foi sincronizado.", ["Escolher uma tarefa para trabalhar"],
+            [T("tarefas abertas", 8), T("tarefas disponiv*", 8), T("tarefas pendentes", 8), T("quais tarefas", 7), T("listar tarefas", 8), T("backlog", 5), T("issues abertas", 8),
+             T("o que tem para fazer", 7), T("minhas tarefas", 6)]),
         Direct("management.report", "Relatório do projeto", "Métricas, previsão, riscos, marcos e decisões do período, em texto do motor.",
             BootDomains.Management, ProtocolMethods.ManagementReport, "/gestao/relatorio", OperationClass.Read, CapabilityNeeds.Project | CapabilityNeeds.ProjectIntegration,
             "O relatório do período.", ["Preparar um relatório"],
@@ -275,12 +281,27 @@ public static class CapabilityCatalog
             [T("conta cloud", 6), T("contas de nuvem", 6), T("conexao cloud", 6), T("conectar aws", 6), T("conectar azure", 6)]),
 
         Composite("composite.idea_to_development", "Da ideia ao desenvolvimento", "Estrutura a ideia, prepara o ambiente e só então abre o pedido de engenharia; cada etapa pede a sua aprovação.",
-            BootDomains.Ideas, ["ideas.idea_to_project", "engineering.configure", "engineering.request"], "Três etapas encadeadas, uma por vez.")
+            BootDomains.Ideas, ["ideas.idea_to_project", "engineering.configure", "engineering.request"], "Três etapas encadeadas, uma por vez."),
+        // O Spock prepara o próprio terreno antes: sem o ambiente configurado e o contexto do projeto reunido, o agente trabalharia às cegas. Esta composição
+        // tem termos próprios (o pedido é "atue na tarefa"), em vez de nascer da soma das etapas como a da ideia.
+        Composite("composite.task_to_development", "Da tarefa ao desenvolvimento",
+            "Prepara o ambiente do Spock no projeto, mostra as tarefas abertas para você escolher e abre o pedido de engenharia com a tarefa e o contexto do projeto; cada etapa pede a sua aprovação.",
+            BootDomains.Engineering, ["engineering.configure", "management.open_items", "engineering.request"], "Três etapas encadeadas, uma por vez.", [.. WorkOnItems()])
     ];
 
     public static Capability? Find(string id) => All.FirstOrDefault(capability => capability.Id == id);
 
     private static IntentTerm T(string text, int weight) => new(text, weight);
+
+    // "Atue nas tarefas do Jira" é trabalho de engenharia; o Jira ali é de onde as tarefas vêm, não o assunto (o assunto de "Serviços" é a
+    // conexão em si). O peso fica acima do de "jira" e "github" na ficha de Serviços para o verbo sobre a tarefa decidir. "atu*" não
+    // serve: pegaria "atualizar".
+    private static IntentTerm[] WorkOnItems()
+    {
+        string[] verbs = ["atue", "atuar", "trabalh*", "resolv*", "peg*", "assum*", "execut*"];
+        string[] nouns = ["tarefa*", "issue*", "ticket*", "chamado*", "card*"];
+        return [.. verbs.SelectMany(verb => nouns.Select(noun => T($"{verb} {noun}", 8)))];
+    }
 
     private static Capability Direct(string id, string name, string description, string domain, string method, string route, OperationClass operation,
         CapabilityNeeds needs, string expected, string[] goals, IntentTerm[] terms, string[]? preconditions = null, string[]? agents = null,
@@ -293,7 +314,7 @@ public static class CapabilityCatalog
         new(id, name, description, domain, goals, terms, hints ?? [], needs, operation, ExecutionMode.Handoff, method ?? methods[0], methods, route, [], [],
             workflows ?? [], expected, ["A tela confere e pede a aprovação antes de qualquer alteração."], [], []);
 
-    private static Capability Composite(string id, string name, string description, string domain, string[] members, string expected) =>
-        new(id, name, description, domain, [name], [], [], CapabilityNeeds.Project | CapabilityNeeds.Model, OperationClass.InternalChange, ExecutionMode.Composite,
+    private static Capability Composite(string id, string name, string description, string domain, string[] members, string expected, IntentTerm[]? terms = null) =>
+        new(id, name, description, domain, [name], terms ?? [], [], CapabilityNeeds.Project | CapabilityNeeds.Model, OperationClass.InternalChange, ExecutionMode.Composite,
             null, [], null, [], [], [], expected, ["Cada etapa é a capacidade original, com a sua própria validação."], [], members);
 }

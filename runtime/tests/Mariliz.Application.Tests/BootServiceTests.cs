@@ -87,6 +87,38 @@ public sealed class BootServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Atuar_nas_tarefas_do_Jira_e_orquestrado_pelo_Spock_e_nao_leitura_das_conexoes()
+    {
+        var boot = await Start("Quero que atue nas tarefas disponivel no Jira, use se necessário multiagentes", hint: "request");
+
+        Assert.Equal("composite.task_to_development", boot.Intent!.CapabilityId);
+        Assert.DoesNotContain(_calls, call => call.Method == ProtocolMethods.ConnectionList);
+        // Sem Jira nem GitHub vinculados o motor diz isso e manda vincular, em vez de fingir que há tarefas.
+        Assert.Equal(BootOutcomes.NeedsInput, boot.Result!.Outcome);
+        Assert.Equal("/integracoes", boot.Result.Route);
+    }
+
+    [Fact]
+    public async Task Pergunta_sobre_Servicos_responde_qual_ferramenta_esta_de_pe_e_nao_manda_abrir_a_tela_so_para_ver()
+    {
+        _reply = (method, _) => method == ProtocolMethods.ConnectionList
+            ? new JsonObject
+            {
+                ["connections"] = new JsonArray(
+                    new JsonObject { ["provider"] = "jira", ["status"] = "connected", ["name"] = "Jira da Empresa", ["projects"] = 1 },
+                    new JsonObject { ["provider"] = "github", ["status"] = "connected", ["name"] = "GitHub", ["projects"] = 0 })
+            }
+            : Canned(method);
+
+        var boot = await Start("O Jira está conectado?");
+
+        Assert.Equal("2 conexões: Jira conectado, GitHub conectado.", boot.Result!.Headline);
+        Assert.DoesNotContain("Empresa", boot.Result.Headline, StringComparison.Ordinal);
+        Assert.DoesNotContain("para ver o detalhe", boot.Result.NextStep!, StringComparison.Ordinal);
+        Assert.Contains("pedido de engenharia", boot.Result.NextStep!, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task O_registro_fica_no_disco_com_checkpoints_e_a_auditoria_nao_guarda_o_texto_do_pedido()
     {
         var boot = await Start("Quais tecnologias o projeto usa? SEGREDO-DO-PEDIDO");
