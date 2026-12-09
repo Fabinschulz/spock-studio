@@ -5,6 +5,23 @@
   margin-top: var(--space-3);
 }
 
+// O interruptor e o intervalo são uma preferência, não uma linha de ações: ficam à esquerda, junto do texto que os explica.
+.preferences {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+
+  > * {
+    align-self: stretch;
+  }
+
+  > button {
+    align-self: flex-start;
+  }
+}
+
 .notes {
   max-height: 24rem;
   margin: var(--space-3) 0 0;

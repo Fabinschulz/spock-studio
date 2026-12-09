@@ -93,6 +93,17 @@ export function LocalModelCard({
               Cancelar
             </Button>
           ) : null}
+          {state === 'installed' || state === 'active' ? (
+            <Button
+              type="button"
+              variant="outlined"
+              disabled={busy || removing}
+              aria-label={`Remover ${model.name}`}
+              onClick={() => setRemoving(true)}
+            >
+              Remover
+            </Button>
+          ) : null}
           {state === 'installed' ? (
             <Button
               type="button"
@@ -113,17 +124,6 @@ export function LocalModelCard({
               onClick={() => onDeactivate(model)}
             >
               Parar de usar
-            </Button>
-          ) : null}
-          {state === 'installed' || state === 'active' ? (
-            <Button
-              type="button"
-              variant="outlined"
-              disabled={busy || removing}
-              aria-label={`Remover ${model.name}`}
-              onClick={() => setRemoving(true)}
-            >
-              Remover
             </Button>
           ) : null}
         </div>
