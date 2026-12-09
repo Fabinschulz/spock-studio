@@ -157,6 +157,12 @@ button.area {
 .areaIcon {
   display: flex;
   font-size: 1.25rem;
+
+  // O TestTubeIcon do ui-kit traz o traço fixo em #373737 em vez de `currentColor`: sobre a barra escura ele some. Só o traço
+  // fixo é trocado; os demais ícones já seguem a cor do texto.
+  path[stroke^='#'] {
+    stroke: currentColor;
+  }
 }
 
 .areaLabel {
