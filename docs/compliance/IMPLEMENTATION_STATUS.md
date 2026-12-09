@@ -4,6 +4,11 @@ Data: 2026-11-16. Branch `feat/conformidade-licencas`, a partir do master `3a4bb
 [LICENSE_DECISIONS.md](LICENSE_DECISIONS.md) e os demais relatórios desta pasta. Este documento mostra o que o código faz
 hoje, com a evidência de cada ponto. Decisões que aguardam aprovação continuam pendentes: nada aqui as aprova.
 
+Revisão de coerência em 2026-12-09: o corpo é o retrato de 2026-11-16. A D-06 (só `.deb`) e a D-07 (avisos no produto) foram
+adotadas pelo dono nesse dia e implementadas (seção 9; PRs #109 e #113); as seções 5, 7 e 8 foram ajustadas para não
+tratá-las como pendentes. A D-05 foi superada em 2026-11-20 (MV-9). O que depende do CI Linux continua **a confirmar** (ver
+seção 7).
+
 SPOCK significa **System of Programming, Organization, Code and Knowledge**.
 
 ## 1. Matriz de decisões
@@ -147,14 +152,11 @@ PBS. Fica a decisão adotada: a licença e as fontes vão em `python/licenses/be
 4. Grava `THIRD_PARTY_NOTICES.txt` e a pasta `licenses/`, prontos para virar recurso do Tauri.
 
 Com `--strict`, sai com erro se houver lacuna. Eram 45: 8 pacotes sem texto, 34 NuGet só com expressão SPDX e 3 itens fora
-de pacote. Depois da seção 8 resta **1**: as bibliotecas embutidas no AppImage, que dependem da D-06. Por isso, a geração ainda
-**não é completa**.
+de pacote. Depois da seção 8 restava **1**: as bibliotecas embutidas no AppImage, que dependiam da D-06. A D-06 (só `.deb`)
+tirou o AppImage da distribuição, e o manifesto passou a sair com `complete: true` (seção 9).
 
-Faltam, todos condicionados à aprovação da D-07:
-
-- ligar a pasta em `bundle.resources` do `tauri.conf.json`;
-- criar a tela "Sobre", que lê `THIRD_PARTY_NOTICES.txt`;
-- incluir no smoke do instalador a conferência do arquivo.
+O que estava condicionado à aprovação da D-07 foi feito na seção 9: a pasta ligada em `bundle.resources` do `tauri.conf.json`,
+a tela "Sobre" (Configurações → Sobre) e a conferência no smoke do instalador e no `--check`.
 
 **Política (D-10).** `docs/compliance/license-policy.json` traz a proposta da D-10, marcada como não aprovada.
 
@@ -199,17 +201,19 @@ com EULA de taxa). Também aparecem 3 "desconhecidas" de desenvolvimento: GitHub
 ## 7. Pendências e riscos remanescentes
 
 - **Técnicas:**
-  - inventariar o AppImage gerado (D-06), a última lacuna de aviso;
-  - rodar o CI Linux quando houver orçamento;
+  - confirmar o resultado do job Linux no CI (smoke do pacote, `.deb` com os avisos, job `compliance`): **a confirmar**. O
+    texto de 2026-11-16 foi escrito com o GitHub Actions sem orçamento, e não há registro aqui de uma execução posterior;
   - o build de release precisa usar `-Edition commercial` (o CI atual gera builds de teste, sem a propriedade).
+  - A pendência de inventariar o AppImage deixou de existir com a D-06.
 - **Jurídicas:**
   - D-02: alcance de "embedded" e "competitive offering" na BUSL;
   - Sleepycat (alcance);
-  - LGPL do AppImage, se ele for mantido;
+  - LGPL do AppImage, só se ele voltar (hoje fora da distribuição, D-06);
   - redação do EULA (D-09);
   - termos da Anthropic e da Cursor;
   - busca de anterioridade da marca SPOCK (D-12).
-- **Dependem do proprietário:** D-02, D-06, D-07, D-09, D-10, D-11 e D-12.
+- **Dependem do proprietário:** D-02, D-09, D-10, D-11 e D-12 (a D-08 está adotada, com confirmação pendente). D-06 e D-07
+  já foram decididas e implementadas (seção 9); D-05 foi superada.
 
 ## 8. Atualização de 2026-11-16: merge do master e lacunas de aviso
 
@@ -228,7 +232,7 @@ com EULA de taxa). Também aparecem 3 "desconhecidas" de desenvolvimento: GitHub
 - **.NET linux-x64:** baixei o pacote oficial `Microsoft.NETCore.App.Runtime.linux-x64` 10.0.13 do nuget.org. Seus
   `LICENSE.TXT` e `THIRD-PARTY-NOTICES.TXT` são idênticos aos do win-x64 (só muda o fim de linha). Os arquivos de `notices/`
   cobrem as duas plataformas.
-- **Lacuna restante:** bibliotecas embutidas no AppImage (D-06).
+- **Lacuna restante:** bibliotecas embutidas no AppImage (D-06). Resolvida na seção 9: o AppImage saiu da distribuição.
 - **Testes depois do merge:**
   - `dotnet test runtime/Mariliz.sln`: 1462 + 5 aprovados, 25 ignorados.
   - Gerador: 11/11; `--check` em dia; `--policy` com 0 bloqueantes; os 6 SBOMs válidos.

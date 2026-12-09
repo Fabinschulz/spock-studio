@@ -1,6 +1,6 @@
 # Registro de riscos de licenciamento
 
-Data: 2026-11-15 (atualizado em 2026-11-16). Escopo e critérios: [LICENSE_AUDIT.md](LICENSE_AUDIT.md). Os 934 componentes de risco BAIXO estão em
+Data: 2026-11-15 (atualizado em 2026-11-16, 2026-11-20 e, na revisão de coerência com o status, 2026-12-09). Escopo e critérios: [LICENSE_AUDIT.md](LICENSE_AUDIT.md). Os 934 componentes de risco BAIXO estão em
 [data/inventory.csv](data/inventory.csv), coluna `risco`, cada um com motivo e obrigação. Este registro detalha o que não é
 BAIXO e as obrigações coletivas que valem para todos os componentes permissivos.
 
@@ -104,8 +104,13 @@ de parecer.
 - **Motivo.** No Windows, a .NET Library License exige distribuição só dentro do app, termos de usuário final protetivos,
   indenização, não remover avisos e não usar marcas da Microsoft. No Linux vale o MIT. Nos dois casos o single-file não leva os
   avisos.
-- **Ação.** Incluir os dois arquivos (já copiados em `notices/` para win-x64; falta o linux-x64) e as cláusulas no EULA.
-- **Prioridade.** P0 (EULA) e P1 (avisos do Linux).
+- **Ação.** Incluir os dois arquivos e as cláusulas no EULA.
+- **Feito (2026-11-16).** Os avisos do linux-x64 estão cobertos: o pacote oficial `Microsoft.NETCore.App.Runtime.linux-x64`
+  10.0.13 traz `LICENSE.TXT` e `THIRD-PARTY-NOTICES.TXT` idênticos aos do win-x64 (só muda o fim de linha), e os arquivos de
+  `docs/compliance/notices/` cobrem as duas plataformas ([IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md), seção 8;
+  [LICENSE_AUDIT.md](LICENSE_AUDIT.md), P1-4). A presença no `.deb` só será confirmada pelo CI: **a confirmar**.
+- **Resta.** A cláusula no EULA (D-09).
+- **Prioridade.** P0 (EULA). Os avisos do Linux deixaram de ser pendência.
 
 ### R-06: CPython embed e Visual C++ Runtime: MÉDIO, distribuição/jurídico
 
@@ -147,7 +152,9 @@ de parecer.
   - O readline (GPL) não é usado (`USE_LIBEDIT`) e o `_gdbm` é desativado.
 - **Ação feita (2026-11-16).** Os 16 textos que o PBS publica na tag 20250409 estão em
   `scripts/notices/python-build-standalone/` e vão em `python/licenses/python-build-standalone/`. O smoke do pacote confere.
-- **Resta.** Exibir os avisos ao usuário (D-07).
+- **Resta.** Nada: os avisos são exibidos ao usuário (D-07, Configurações → Sobre e instalador).
+- **Nota (2026-12-09).** A evidência acima é do PBS 20250409 e do CPython 3.12; desde o MV-9 o pacote usa o PBS 20261110 com
+  CPython 3.14.10 e as versões atuais estão em [DISTRIBUTION_AUDIT.md](DISTRIBUTION_AUDIT.md).
 
 ### R-10: Claude Code CLI: MÉDIO, jurídico
 

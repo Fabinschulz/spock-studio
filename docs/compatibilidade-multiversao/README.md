@@ -44,20 +44,22 @@ projeto ──► ProjectDiscoverer (stacks, frameworks, runtimes) ──► Pro
 | Descoberta de versões nas fontes | `scripts/refresh-release-catalog.py` | Não: novo. O OpenTofu já consultava a API oficial (`OpenTofuToolchain`) e serviu de precedente |
 | Classificação de compatibilidade | `Compatibility/CompatibilityAssessor` | Não: novo |
 | Restrição na execução dos agentes | `Context/ContextEngine`, seção "Restrições de versão" | O motor de contexto existia; a seção é nova |
-| Política de versões, scaffolding, modernização | [ROADMAP.md](ROADMAP.md) (MV-4 a MV-7) | Não |
+| Política de versões, criação de projeto, modernização | `Compatibility/VersionPolicy` (MV-5), `Scaffold/ScaffoldPlan` (MV-6), `Compatibility/VersionUpgrades` (MV-7); [ROADMAP.md](ROADMAP.md) | Não: novos |
 
 A situação de suporte não é gravada no perfil. Ela é calculada a cada leitura, porque a mesma versão muda de situação quando o suporte acaba ou quando o catálogo é atualizado. O perfil grava só o fato: pasta, tecnologia, versão, origem e evidência.
 
-## Entrega MV-1 (esta branch)
+## Entrega MV-1 e o que veio depois
+
+A tabela abaixo é o escopo pedido no MV-1, com o estado atual de cada item. O que cada entrega seguinte (MV-2 a MV-10) fez e o que falta está em [ROADMAP.md](ROADMAP.md).
 
 | Item pedido | Estado | Evidência |
 |---|---|---|
 | Identificar versões dos projetos | Feito, por pasta | `CompatibilityTests`: projeto legado (.NET 6, SDK 6.0.428, React 17, Node 18 pelo `.nvmrc`, Python 3.10) e monorepo com `net6.0`, `net10.0` e `netstandard2.0;net8.0` |
 | Perfil de compatibilidade | Feito | `engineering.profile` e `engineering.analyze` devolvem `compatibility`, e a tela mostra "Versões e suporte" |
 | Catálogo central de versões | Feito, 11 tecnologias | `release-catalog.json`, gerado por fontes oficiais em 2026-11-18 |
-| Descoberta periódica | Parcial | O gerador já tem cache (o último catálogo), timeout, retry com backoff, validação, detecção de regressão e fallback. Ainda falta rodar periodicamente: MV-2 |
+| Descoberta periódica | Parcial (MV-2 não feito) | O gerador tem cache (o último catálogo), timeout, retry com backoff, validação, detecção de regressão e fallback. O motor marca o catálogo como possivelmente desatualizado quando uma fonte falhou ou ele tem mais de 90 dias (`CatalogStale`, mostrado na tela "Versões e suporte"). Falta o workflow periódico que roda o gerador e abre o PR: não há `schedule` em `.github/workflows` (só o `--check` no `ci.yml`), e depende da DD-MV-1 |
 | Restrições na execução dos agentes | Feito | O pacote `bootstrap` (hook de início de sessão da IDE) e o pacote `architecture` trazem uma restrição por pasta. Depois da tarefa, a ferramenta MCP `spock_version_check` aponta versão trocada e combinação incompatível (MV-3) |
-| Criação de projetos pelo catálogo | A escolha de versões existe (MV-5, `mariliz recommend`); a criação do projeto ainda não | MV-6 |
+| Criação de projetos pelo catálogo | Feito. A escolha de versões é o MV-5 (`mariliz recommend`) e a criação é o MV-6: o agente da sessão cria a API .NET e o frontend React com Vite (`backend/` e `frontend/`) com as versões da política, pelas ferramentas MCP `spock_project_scaffold_prepare` e `spock_project_scaffold_check`, e o projeto leva o registro `spock-versions.json` | MV-5, MV-6 em [ROADMAP.md](ROADMAP.md) |
 | Atualização automática do Spock | Política escrita; automação no MV-8 | [POLITICA.md](POLITICA.md) |
 | Testes de compatibilidade | Feito para descoberta, classificação e contexto | 50 testes no motor, 12 no gerador, 1 na interface |
 

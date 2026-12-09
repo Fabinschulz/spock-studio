@@ -320,15 +320,7 @@ limite de gasto, ou uma pessoa na frente da tela:
 
 ## 6. Documentos com trecho desatualizado
 
-Corrigir quando a área for tocada de novo:
-
-- [README da multiversão](compatibilidade-multiversao/README.md): diz que a criação de projeto não existe (o MV-6 a fez)
-  e marca o MV-2 como parcial.
-- [DESENHO.md](modos-de-modelo/DESENHO.md): o MM-2 aparece sem o `prepare`, que já existe (`iac_architecture_prepare`).
-- [SPOCK_IMPLEMENTATION_ROADMAP.md](plataforma/SPOCK_IMPLEMENTATION_ROADMAP.md): a linha do segundo ambiente de IA
-  foi atualizada em 2026-12-02 (o C3 está no código; falta a sessão real).
-- [IMPLEMENTATION_STATUS.md](compliance/IMPLEMENTATION_STATUS.md): trata D-06 e D-07 como pendentes, e o registro de
-  riscos dá os avisos do linux-x64 como faltando, embora o status os dê como cobertos.
+Nenhum no momento. Corrigir aqui quando um documento for conferido contra o código e divergir.
 
 ## 7. Universal Boot
 

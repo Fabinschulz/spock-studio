@@ -6,7 +6,9 @@
 | Escopo | Repositório inteiro no commit `2bdba24` (master; dependências e empacotamento idênticos em `8c61780`), mais o último build local (instalador Windows, recursos do Python e sidecar) |
 | Produto | Spock Studio 0.1.0, comercializado como software proprietário |
 | Natureza | Auditoria técnica de conformidade. **Não é parecer jurídico.** As questões marcadas ⚖ precisam de um profissional de propriedade intelectual e licenciamento de software |
-| Resultado | **Sem conformidade total.** Não há bloqueador de copyleft forte no produto distribuído. Em 2026-11-16 restam 4 riscos ALTO (o Terraform sob demanda e 3 dependências de teste com taxa), nenhum no que vai ao usuário, 13 MÉDIO e 3 PENDENTES, e as obrigações de aviso e EULA ainda não estão implementadas nos instaladores |
+| Resultado | **Sem conformidade total.** Não há bloqueador de copyleft forte no produto distribuído. Em 2026-11-16 restam 4 riscos ALTO (o Terraform sob demanda e 3 dependências de teste com taxa), nenhum no que vai ao usuário, 13 MÉDIO e 3 PENDENTES. As obrigações de aviso foram implementadas nos instaladores em 2026-11-16 (D-07); o EULA ainda não (D-09) |
+
+Revisão de coerência em 2026-12-09: este relatório é o retrato de 2026-11-15, com o plano de ação (seção 9) atualizado depois. O texto das seções 1, 6 e 8 que ainda descreve o AppImage, a falta de avisos no instalador ou o CPython 3.12 está marcado como superado pela D-06 (só `.deb`), pela D-07 (avisos no produto) e pelo MV-9 (CPython 3.14.10). O estado atual está em [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) e [DISTRIBUTION_AUDIT.md](DISTRIBUTION_AUDIT.md).
 
 Documentos desta auditoria:
 
@@ -45,12 +47,13 @@ Terraform, e o Spock respeita isso: o OpenTofu usa o registro do OpenTofu.
 
 **O que precisa de ação antes do lançamento** (detalhes no plano de ação, seção 9):
 
-1. Avisos de terceiros dentro dos instaladores. Hoje não vão: o bundle da interface não tem nenhum comentário `@license`, e o
-   sidecar single-file não leva os avisos do .NET.
+1. ~~Avisos de terceiros dentro dos instaladores.~~ **Feito em 2026-11-16 (D-07).** Na auditoria, não iam: o bundle da
+   interface não tem nenhum comentário `@license`, e o sidecar single-file não leva os avisos do .NET. Hoje o instalador leva
+   `notices/` e a tela Sobre os mostra.
 2. Contrato de licença de usuário final (EULA) do Spock, com as cláusulas que .NET Library License, Visual C++ e CPython para
-   Windows exigem. O instalador NSIS hoje não mostra licença nenhuma.
-3. Pacote Linux: cumprir a LGPL das bibliotecas GTK/WebKitGTK
-   embutidas no AppImage, ou distribuir só o `.deb`.
+   Windows exigem. O instalador NSIS hoje não mostra licença nenhuma (D-09 aguarda redação e aprovação).
+3. ~~Pacote Linux: cumprir a LGPL das bibliotecas GTK/WebKitGTK embutidas no AppImage, ou distribuir só o `.deb`.~~
+   **Feito em 2026-11-16 (D-06):** só `.deb`.
 4. Decisão jurídica sobre o Terraform gerenciado pelo Spock (BUSL 1.1).
 5. Busca de anterioridade da marca "Spock" (não é licença de software, mas afeta a comercialização).
 6. Dependências de teste `JsonSchema.Net`, `Json.More.Net` e `JsonPointer.Net` (NuGet): o binário vem com um EULA "Open
@@ -85,7 +88,7 @@ Terraform, e o Spock respeita isso: o OpenTofu usa o registro do OpenTofu.
 | Motor (sidecar) | .NET 10 (`Mariliz.Runtime` e camadas), YamlDotNet, ML.Tokenizers, AWS SDK, Azure SDK, Google APIs | `dotnet publish` self-contained, single-file, como `externalBin` do Tauri | `runtime/*.csproj`, `scripts/build-runtime.ps1:31` |
 | Inteligência | Python 3.14 + LangGraph 1.2.19 (42 pacotes no lock com hash) | Bytecode sem fonte em `resources/intelligence/packages` | `intelligence/requirements.lock`, `scripts/package-intelligence.py` |
 | Interpretador | CPython 3.14.10 do python-build-standalone 20261110 em Windows, Linux e macOS (3.12.16 de 2026-11-19 a 2026-11-20; antes, embed oficial 3.12.10 no Windows e PBS 20250409 nos demais) | `resources/python` | `scripts/package-intelligence.py:31` |
-| Instaladores | Windows: NSIS (`currentUser`), sem assinatura. Linux: AppImage e `.deb`. macOS fora da 1ª versão | `tauri build` no CI | `.github/workflows/ci.yml:67-79` |
+| Instaladores | Windows: NSIS (`currentUser`), sem assinatura. Linux: só `.deb` desde 2026-11-16 (D-06; na auditoria, AppImage e `.deb`). macOS fora da 1ª versão | `tauri build` no CI | `.github/workflows/ci.yml` (matriz do job `desktop`: `bundles: nsis` e `bundles: deb`) |
 | IaC | OpenTofu (padrão) ou Terraform, baixados sob demanda com assinatura OpenPGP conferida e instalados em `<dados>/tools/<ferramenta>/<versão>`, sem PATH | Download em tempo de execução | `runtime/Mariliz.Infrastructure/Iac/*` |
 | MCP | O motor é servidor MCP (código próprio). Lê o `.mcp.json` dos projetos do usuário, sem embarcar servidores de terceiros | — | `runtime/Mariliz.Application/Mcp/McpServer.cs`, `Engineering/McpInventory.cs` |
 | Agentes de IA externos | Claude Code, Codex CLI, Cursor Agent, Gemini CLI, invocados como processo em modo somente leitura | Externos | `runtime/Mariliz.Application/AiTools/AiToolCatalog.cs` |
@@ -106,7 +109,7 @@ As respostas abaixo resumem o texto de cada licença no contexto do Spock. Os ca
 | Apache-2.0 | Sim | Sim | Não | Sim, mais o NOTICE | Não (marcar arquivos alterados) | Não | Não | Texto, NOTICE e licença de patente; marcar modificações |
 | PSF-2.0 / Python-2.0 | Sim | Sim | Não | Sim | Resumo das mudanças em obra derivada | Não | Não | LICENSE.txt do CPython nos avisos |
 | MPL-2.0 (5 crates do host, `certifi`, `orjson`; OpenTofu e provider AWS sob demanda) | Sim | Sim (§3.3, obra maior) | **Só dos arquivos MPL**, ao distribuir em forma executável (§3.2) | Sim | Sim, dos arquivos MPL alterados | Não | Não | Informar onde obter o fonte dos componentes MPL (link para a versão); não alterar os arquivos |
-| LGPL-2.1+ (GTK/WebKitGTK no AppImage) | Sim, por link dinâmico | Sim, com condições | **Sim**: fonte correspondente ou oferta escrita | Sim | Sim, das bibliotecas alteradas | Não | Não | Textos LGPL, fonte ou oferta, bibliotecas substituíveis e nada no EULA que proíba engenharia reversa para depurar essas bibliotecas ⚖ |
+| LGPL-2.1+ (GTK/WebKitGTK no AppImage; AppImage fora da distribuição desde a D-06, vale se voltar) | Sim, por link dinâmico | Sim, com condições | **Sim**: fonte correspondente ou oferta escrita | Sim | Sim, das bibliotecas alteradas | Não | Não | Textos LGPL, fonte ou oferta, bibliotecas substituíveis e nada no EULA que proíba engenharia reversa para depurar essas bibliotecas ⚖ |
 | Sleepycat (Berkeley DB no Python do Linux) | ⚖ | ⚖ | **Sim**, do DB e de "software que use o DB" | Sim | Sim | Não | Não | Fora do pacote desde a 3.14 (o `_dbm` é podado); a linha fica para o caso de o módulo voltar |
 | BUSL-1.1 (Terraform ≥ 1.6) | Uso em produção sim; oferta competitiva paga, hospedada ou embarcada, **não** | Não se aplica: o Spock não redistribui, mas "embedded" inclui depender do download para operar ⚖ | Não | Sim | — | **Sim** | Licença comercial da IBM fora do Additional Use Grant | Seção 5 |
 | CPL-1.0 (módulo LZMA do NSIS) | Sim | Sim (exceção expressa para código vinculado) | Só ao modificar o módulo | — | Só do módulo | Não | Não | Nenhuma além de não alterar o módulo |
@@ -196,10 +199,13 @@ texto da proposta do Terraform para citar o caso "embedded".
 
 Resumo: o instalador do Windows leva o host (Rust + interface), o sidecar .NET single-file, o CPython embed (com OpenSSL,
 libffi, SQLite, Visual C++ runtime) e a inteligência em bytecode. O Linux leva o mesmo, com python-build-standalone no lugar do
-embed e, no AppImage, as bibliotecas GTK/WebKitGTK. A matriz completa, com o que pode ser distribuído, baixado, instalado,
+embed e, só se o AppImage voltar, as bibliotecas GTK/WebKitGTK (hoje o Linux é só `.deb`, D-06). A matriz completa, com o que pode ser distribuído, baixado, instalado,
 atualizado, mantido em várias versões, removido ou modificado, está em [DISTRIBUTION_AUDIT.md](DISTRIBUTION_AUDIT.md).
 
-Achados que valem para todos os componentes permissivos:
+Achados que valem para todos os componentes permissivos. Os achados abaixo são da auditoria de 2026-11-15. Os três
+primeiros (avisos) deixaram de valer em 2026-11-16, quando os avisos passaram a ir no instalador (D-07,
+[IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md), seção 9). O quarto continua valendo: o NSIS segue sem página de licença
+(EULA, D-09).
 
 - O bundle da interface (`desktop/ui/dist/assets/*.js`) tem **zero** comentários `@license`. Os avisos de MIT/BSD/Apache não
   chegam ao usuário por esse caminho.
@@ -243,7 +249,8 @@ resultados não indicam conflito nem ausência dele. ⚖ Busca de anterioridade 
 - **Detecção de licença por padrões de texto.** É confiável para os textos-padrão. Licenças incomuns aparecem como "TEXTO NÃO
   RECONHECIDO" e não foram classificadas automaticamente. Não houve varredura de cabeçalhos arquivo a arquivo dentro dos pacotes.
 - **AppImage não inspecionado.** Não houve build Linux local. A lista de bibliotecas que o `linuxdeploy --plugin gtk` embute
-  vem do código do tauri-bundler, não de um artefato.
+  vem do código do tauri-bundler, não de um artefato. O AppImage saiu da distribuição na D-06, então a limitação só
+  voltaria a valer se ele voltasse.
 - **python-build-standalone.** As versões e licenças vêm do `targets.yml` e do `downloads.py` da tag 20250409, não do
   `PYTHON.json` do arquivo baixado. Depois, conferi no arquivo oficial que o Berkeley DB e as demais bibliotecas estão
   ligados ao `libpython3.12.so.1.0`; os textos de licença publicados pelo PBS na tag passaram a ir no pacote
@@ -273,7 +280,7 @@ resultados não indicam conflito nem ausência dele. ⚖ Busca de anterioridade 
 | # | Problema | Solução | Critério de conclusão |
 | --- | --- | --- | --- |
 | P1-1 | Componentes MPL-2.0 distribuídos (`cssparser`, `selectors`, `dtoa-short`, `option-ext`, `certifi`, `orjson`) (R-07) | Nos avisos, link para o fonte de cada versão e o texto da MPL. Não modificar esses arquivos | Avisos com os links |
-| P1-2 | 9 componentes distribuídos sem texto de licença no pacote, e 34 NuGet só com expressão (R-08) | Obter o texto no repositório da versão (ou o texto canônico da licença SPDX para os NuGet) | **Feito em 2026-11-16:** textos oficiais fixados em commit em `notices/upstream/`; lacunas de 45 para 1 (AppImage, D-06) |
+| P1-2 | 9 componentes distribuídos sem texto de licença no pacote, e 34 NuGet só com expressão (R-08) | Obter o texto no repositório da versão (ou o texto canônico da licença SPDX para os NuGet) | **Feito em 2026-11-16:** textos oficiais fixados em commit em `notices/upstream/`; lacunas de 45 para 1 (AppImage, D-06); a última fechou com a D-06 (só `.deb`) e o manifesto de avisos saiu com `complete: true` |
 | P1-3 | `crossbeam-channel` traz também BSD-3-Clause (código derivado do Go) | Incluir o `LICENSE-THIRD-PARTY` dele nos avisos (o gerador já reproduz todos os arquivos de licença do pacote) | Conferido na versão final dos avisos |
 | P1-4 | Avisos do python-build-standalone e do runtime .NET linux-x64 | **Feito:** licenças do PBS em `scripts/notices/python-build-standalone/`; .NET linux-x64 com os mesmos arquivos do win-x64 (conferido) | Arquivos presentes |
 | P1-5 | Integração com Claude Code (R-10) | Confirmar e documentar: binário sem modificação, login do usuário, sem ler ou armazenar tokens; nenhum uso de "Claude Code" na marca | Checagem registrada em LICENSE_DECISIONS (D-08) |
@@ -287,7 +294,7 @@ resultados não indicam conflito nem ausência dele. ⚖ Busca de anterioridade 
 | --- | --- | --- |
 | P2-1 | Rodar `generate_sbom.py --check` no CI: falha se o lockfile mudou sem o inventário | Passo no `ci.yml` |
 | P2-2 | Política de licenças no CI: lista de permitidas (permissivas), revisão (MPL, LGPL, CC-BY, termos) e proibidas (GPL/AGPL/SSPL/BUSL em distribuição). Usar `cargo-deny` e `pnpm licenses` com aprovação de instalação | Política em LICENSE_DECISIONS e verificação ativa |
-| P2-3 | Gerar o SBOM a partir do artefato real no CI (instalador e AppImage) com uma ferramenta dedicada (syft ou cdxgen), quando a instalação for autorizada | SBOM anexado a cada release |
+| P2-3 | Gerar o SBOM a partir do artefato real no CI (instaladores NSIS e `.deb`) com uma ferramenta dedicada (syft ou cdxgen), quando a instalação for autorizada | SBOM anexado a cada release |
 | P2-4 | Manter o LICENSE do OpenTofu ao lado do binário extraído | Arquivo presente em `<dados>/tools/opentofu/<versão>/` |
 | P2-5 | Revisar termos de Cursor, APIs de modelo e WebView2 se o modo de instalação mudar | Registro em LICENSE_DECISIONS |
 
