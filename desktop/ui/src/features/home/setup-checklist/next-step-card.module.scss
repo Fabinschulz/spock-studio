@@ -1,3 +1,5 @@
+@use '@/shared/styles/abstracts' as *;
+
 .card {
   display: flex;
   flex-direction: column;
@@ -50,10 +52,7 @@
   gap: var(--space-1);
 }
 
+// Secundárias à esquerda da principal, que é a última à direita.
 .footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
+  @include action-row(var(--space-3));
 }
