@@ -1,4 +1,7 @@
+// `relative` faz do painel o bloco de contenção de quem é absoluto lá dentro (o texto só para leitor de tela do CountBadge, por
+// exemplo). Sem isso, esses elementos ficam fora da rolagem do painel e esticam a rolagem da janela.
 .panel {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
