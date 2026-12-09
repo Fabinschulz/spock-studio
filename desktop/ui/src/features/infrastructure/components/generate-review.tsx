@@ -1,13 +1,13 @@
-import { InlineNotice } from '@/shared/components';
+import { InlineNotice, MetricGrid, MetricItem, StatusLabel } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { CloudConnection, IacGeneratePlan } from '@/shared/schema';
-import { Button } from '@mariliz/ui-kit';
+import { Button, ChartBarIcon } from '@mariliz/ui-kit';
 import { Link } from 'react-router';
 
-import styles from '../infrastructure-page.module.scss';
 import { LINKED_UNREADABLE } from '../domain/linked-connections';
 import type { GenerateFlow } from '../hooks/use-generate-flow';
 import { CostEstimateView } from './cost-estimate';
+import styles from './generate.module.scss';
 import { ReviewedChanges, SaveReviewedFiles } from './reviewed-files';
 
 interface GenerateReviewProps {
@@ -22,12 +22,16 @@ interface GenerateReviewProps {
 export function GenerateReview({ flow, plan, connection, linked }: GenerateReviewProps) {
   const { state, options, busy } = flow;
   const failed = plan.checks.filter((check) => !check.passed);
+  const created = plan.changes.filter((change) => change.op === 'create').length;
   return (
-    <section className={styles.consent} aria-label="Revisar a infraestrutura gerada">
+    <section className={styles.review} aria-label="Revisar a infraestrutura gerada">
       {failed.length > 0 ? (
-        <>
-          <p className={styles.rowTitle}>O desenho não passou nas verificações</p>
-          <ul className={styles.impacts}>
+        <InlineNotice tone="warning" title="O desenho não passou nas verificações">
+          <p className={styles.hint}>
+            Nenhum arquivo foi montado. Volte ao desenho, corrija o que está abaixo e revise de novo: o que você digitou
+            continua lá.
+          </p>
+          <ul className={styles.list} aria-label="Verificações que falharam">
             {failed.map((check) => (
               <li key={check.id}>
                 {check.description}
@@ -35,47 +39,75 @@ export function GenerateReview({ flow, plan, connection, linked }: GenerateRevie
               </li>
             ))}
           </ul>
-        </>
+        </InlineNotice>
       ) : (
         <>
-          <p className={styles.rowTitle}>
-            Revisar {plan.changes.length} arquivo(s) em {plan.root}
-          </p>
-          <ReviewedChanges changes={plan.changes} />
-          <p className={styles.rowTitle}>O que é cobrado (o preço depende da região e do uso)</p>
-          <ul className={styles.impacts} aria-label="O que é cobrado">
-            {plan.costs.map((cost) => (
-              <li key={cost.resource}>
-                {cost.resource}: {cost.billing}
-              </li>
-            ))}
-          </ul>
-          {!options.costEstimate ? null : state.estimate ? (
-            <CostEstimateView estimate={state.estimate} />
-          ) : connection ? (
-            <div className={styles.actions}>
-              <Button type="button" variant="outlined" disabled={busy} onClick={() => void flow.estimate(connection)}>
-                {busy ? 'Estimando o custo…' : `Estimar o custo com os preços da ${options.label}`}
-              </Button>
-            </div>
-          ) : linked === null ? (
-            <p className={styles.hint}>{LINKED_UNREADABLE}</p>
-          ) : (
-            <p className={styles.hint}>
-              Para estimar o custo, vincule uma conexão {options.label} ao projeto em{' '}
-              <Link to={pathTo('cloud')}>Conexões › Nuvem</Link> e libere nela a leitura de preços públicos.
-            </p>
-          )}
-          {plan.notes.length > 0 ? (
-            <ul className={styles.impacts} aria-label="Observações">
-              {plan.notes.map((note) => (
-                <li key={note}>{note}</li>
+          <div className={styles.resultHead}>
+            <StatusLabel tone="success">Passou em todas as verificações</StatusLabel>
+            <code className={styles.path}>{plan.root}</code>
+          </div>
+          <MetricGrid aria-label="Resumo do que será gravado">
+            <MetricItem label="Arquivos novos" value={created} />
+            <MetricItem label="Arquivos alterados" value={plan.changes.length - created} />
+            <MetricItem label="Itens cobrados" value={plan.costs.length} hint="O preço depende da região e do uso" />
+          </MetricGrid>
+
+          <div className={styles.group}>
+            <h3 className={styles.groupTitle}>Arquivos que serão gravados</h3>
+            <p className={styles.hint}>Confira o diff de cada arquivo. Só eles vão para o projeto.</p>
+            <ReviewedChanges changes={plan.changes} />
+          </div>
+
+          <div className={styles.group}>
+            <h3 className={styles.groupTitle}>O que é cobrado</h3>
+            <ul className={styles.list} aria-label="O que é cobrado">
+              {plan.costs.map((cost) => (
+                <li key={cost.resource}>
+                  <strong>{cost.resource}</strong>: {cost.billing}
+                </li>
               ))}
             </ul>
+            {!options.costEstimate ? null : state.estimate ? (
+              <CostEstimateView estimate={state.estimate} />
+            ) : connection ? (
+              <div className={styles.actions}>
+                <Button
+                  type="button"
+                  variant="outlined"
+                  startIcon={<ChartBarIcon aria-hidden="true" />}
+                  disabled={busy}
+                  onClick={() => void flow.estimate(connection)}
+                >
+                  {busy ? 'Estimando o custo…' : `Estimar o custo com os preços da ${options.label}`}
+                </Button>
+              </div>
+            ) : linked === null ? (
+              <p className={styles.hint}>{LINKED_UNREADABLE}</p>
+            ) : (
+              <p className={styles.hint}>
+                Para estimar o custo, vincule uma conexão {options.label} ao projeto em{' '}
+                <Link to={pathTo('cloud')}>Conexões › Nuvem</Link> e libere nela a leitura de preços públicos.
+              </p>
+            )}
+          </div>
+
+          {plan.notes.length > 0 ? (
+            <div className={styles.group}>
+              <h3 className={styles.groupTitle}>Observações</h3>
+              <ul className={styles.list} aria-label="Observações">
+                {plan.notes.map((note) => (
+                  <li key={note}>{note}</li>
+                ))}
+              </ul>
+            </div>
           ) : null}
         </>
       )}
-      {flow.error ? <InlineNotice tone="danger">{flow.error}</InlineNotice> : null}
+      {flow.error ? (
+        <InlineNotice tone="danger" title="Não foi possível concluir">
+          {flow.error}
+        </InlineNotice>
+      ) : null}
       <SaveReviewedFiles
         what="os arquivos de infraestrutura"
         busy={busy}

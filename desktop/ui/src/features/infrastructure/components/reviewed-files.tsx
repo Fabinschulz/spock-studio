@@ -1,23 +1,32 @@
-import { ConfirmGate, DiffView, SuccessState } from '@/shared/components';
+import { ConfirmGate, DiffView, StatusLabel, SuccessState } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { IacGeneratePlan } from '@/shared/schema';
-import { Button } from '@mariliz/ui-kit';
+import { ArrowBackIcon, Button, SaveIcon } from '@mariliz/ui-kit';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
-import styles from '../infrastructure-page.module.scss';
+import pageStyles from '../infrastructure-page.module.scss';
+import styles from './generate.module.scss';
 
 type ReviewedChange = IacGeneratePlan['changes'][number];
 
-/** O diff de cada arquivo que o motor montou, na ordem dele. */
+/** O diff de cada arquivo que o motor montou, na ordem dele, com o caminho e se o arquivo é novo ou muda. */
 export function ReviewedChanges({ changes }: { changes: ReviewedChange[] }) {
-  return changes.map((change) => (
-    <div key={change.path}>
-      <p className={styles.hint}>
-        {change.path} · {change.op === 'create' ? 'arquivo novo' : 'alterado'}
-      </p>
-      <DiffView diff={change.diff} label={`Diferenças em ${change.path}`} />
+  return (
+    <div className={styles.files}>
+      {changes.map((change) => (
+        <div key={change.path} className={styles.file}>
+          <div className={styles.fileHead}>
+            <code className={styles.filePath}>{change.path}</code>
+            <StatusLabel tone={change.op === 'create' ? 'success' : 'warning'}>
+              {change.op === 'create' ? 'Arquivo novo' : 'Alterado'}
+            </StatusLabel>
+          </div>
+          <DiffView diff={change.diff} label={`Diferenças em ${change.path}`} />
+        </div>
+      ))}
     </div>
-  ));
+  );
 }
 
 interface SaveReviewedFilesProps {
@@ -38,17 +47,23 @@ export function SaveReviewedFiles({ what, busy, canSave = true, onSave, onBack, 
       label={`Gravar ${what}`}
       confirmLabel="Gravar"
       busy={busy}
-      message="Só arquivos vão para o projeto; nada é criado na nuvem agora."
+      message="Só arquivos vão para o projeto; nada é criado na nuvem agora. A gravação vira uma execução do Spock, que dá para desfazer."
       onConfirm={onSave}
     >
       {(ask) => (
-        <div className={styles.actions}>
+        <div className={pageStyles.actions}>
           {canSave ? (
-            <Button type="button" disabled={busy} onClick={ask}>
+            <Button type="button" disabled={busy} startIcon={<SaveIcon aria-hidden="true" />} onClick={ask}>
               Gravar no projeto
             </Button>
           ) : null}
-          <Button type="button" variant="outlined" disabled={busy} onClick={onBack}>
+          <Button
+            type="button"
+            variant="outlined"
+            disabled={busy}
+            startIcon={<ArrowBackIcon aria-hidden="true" />}
+            onClick={onBack}
+          >
             {backLabel}
           </Button>
         </div>
@@ -58,11 +73,25 @@ export function SaveReviewedFiles({ what, busy, canSave = true, onSave, onBack, 
 }
 
 /** A gravação virou uma execução do Spock: é por ela que se desfaz. */
-export function SavedFiles({ runId, what, next }: { runId: string; what: string; next: string }) {
+export function SavedFiles({
+  runId,
+  what,
+  next,
+  action
+}: {
+  runId: string;
+  what: string;
+  next: string;
+  /** O que dá para fazer a partir daqui, ao lado da confirmação. */
+  action?: ReactNode;
+}) {
   return (
-    <SuccessState>
-      {what} na execução {runId}, em <Link to={pathTo('runs')}>Execuções</Link> (dá para desfazer por lá). Próximo
-      passo: {next}
-    </SuccessState>
+    <div className={styles.saved}>
+      <SuccessState>
+        {what} na execução {runId}, em <Link to={pathTo('runs')}>Execuções</Link> (dá para desfazer por lá). Próximo
+        passo: {next}
+      </SuccessState>
+      {action ? <div className={pageStyles.actions}>{action}</div> : null}
+    </div>
   );
 }

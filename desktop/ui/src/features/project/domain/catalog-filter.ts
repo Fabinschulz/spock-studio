@@ -22,6 +22,27 @@ export function filterCatalogEntries(
   });
 }
 
+export interface CatalogSummary {
+  total: number;
+  applied: number;
+  /** Aplicados cujos arquivos foram editados à mão. */
+  modified: number;
+  notApplied: number;
+  excluded: number;
+}
+
+/** As contagens do cabeçalho, só a partir de presença e estado que o motor devolve. */
+export function summarizeCatalog(entries: readonly CatalogEntry[]): CatalogSummary {
+  const count = (test: (entry: CatalogEntry) => boolean) => entries.filter(test).length;
+  return {
+    total: entries.length,
+    applied: count((entry) => entry.presence === 'applied'),
+    modified: count((entry) => entry.presence === 'applied' && entry.state === 'modified'),
+    notApplied: count((entry) => entry.presence === 'not_applied'),
+    excluded: count((entry) => entry.presence === 'excluded')
+  };
+}
+
 export function countCatalogByKind(entries: readonly CatalogEntry[], query: string): Record<string, number> {
   const filtered = filterCatalogEntries(entries, query, 'all');
   const counts: Record<string, number> = { all: filtered.length };

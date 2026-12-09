@@ -604,12 +604,14 @@ describe('Infraestrutura', () => {
     await openWorkspace('Desenhar');
 
     const panel = await screen.findByRole('group', { name: 'Desenho da infraestrutura' });
-    const session = within(panel).getByRole('region', { name: 'Desenho do agente da sessão' });
-    expect((within(session).getByLabelText('Pedido para o agente') as HTMLTextAreaElement).value).toContain(
+    const session = within(panel).getByRole('region', { name: 'Com o seu agente' });
+    expect(within(session).getByText('Ferramenta externa')).toBeInTheDocument();
+    expect(within(session).getByRole('figure', { name: 'Pedido para o agente' })).toHaveTextContent(
       'iac_architecture_prepare'
     );
     const proposal = await within(session).findByLabelText('Proposta do agente');
-    expect(proposal).toHaveTextContent('.spock/iac-proposal.json: 1 verificação(ões) falhando');
+    expect(proposal).toHaveTextContent('.spock/iac-proposal.json');
+    expect(proposal).toHaveTextContent('1 verificação falhando');
     expect(within(proposal).getByLabelText('Verificações da proposta')).toHaveTextContent('Subscription do Azure');
     expect(methods(engine.calls)).not.toContain('iac.architect.draft');
 

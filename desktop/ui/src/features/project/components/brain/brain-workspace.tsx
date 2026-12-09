@@ -1,6 +1,6 @@
 import type { EngineClient } from '@/shared/api';
 import { FilterChip, FilterChipRow } from '@/shared/components';
-import { useMediaQuery } from '@/shared/hooks';
+import { useMediaQuery, useNarrowContainer } from '@/shared/hooks';
 import type { KnowledgeMap, ProjectKnowledge } from '@/shared/schema';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
@@ -26,7 +26,6 @@ import { BRAIN_CATEGORIES, nodeIds, type BrainCategory } from '../../domain/brai
 import type { KnowledgeAreaId } from '../../domain/knowledge-areas';
 import type { BrainSourcesState } from '../../hooks/use-brain-sources';
 import { useContentSearch } from '../../hooks/use-content-search';
-import { useNarrowContainer } from '../../hooks/use-narrow-container';
 import { canvasSupported } from '../../render/canvas-support';
 import type { BrainContext } from '../../service/brain-api';
 import styles from './brain.module.scss';

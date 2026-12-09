@@ -264,46 +264,10 @@
   }
 }
 
-// Trinta e tantos cartões em uma coluna passavam de 7.000 px; em grade, o catálogo se compara de relance.
-.catalogGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.catalogSurface {
-  height: 100%;
-}
-
-.catalogBlurb {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  line-height: var(--line-height-normal);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-
-.catalogActions {
-  @include action-row;
-  margin-top: auto;
-}
-
 .entryDetail {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-}
-
-.entryPresence {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
 }
 
 .catalogHead {
@@ -324,23 +288,6 @@
   display: inline-flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-.sheet {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: var(--space-2) var(--space-4);
-  margin: 0;
-
-  dt {
-    font-weight: 500;
-    color: var(--color-text-muted);
-  }
-
-  dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
 }
 
 .rowActions {

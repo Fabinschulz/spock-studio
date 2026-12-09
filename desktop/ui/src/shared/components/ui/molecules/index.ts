@@ -17,7 +17,10 @@ export {
 } from '@mariliz/ui-kit';
 
 export * from './action-card';
+export * from './active-filters';
+export * from './agent-prompt';
 export * from './catalog-card';
+export * from './choice-tiles';
 export * from './collapsible-section';
 export * from './confirm-action';
 export * from './details-drawer';
@@ -38,8 +41,11 @@ export * from './resource-view';
 export * from './scroll-region';
 export * from './section-card';
 export * from './secret-field';
+export * from './segmented-control';
+export * from './split-view';
 export * from './splitter';
 export * from './stage-timeline';
+export * from './step-list';
 export * from './surface-card';
 export * from './tab-strip';
 export * from './tree-view';

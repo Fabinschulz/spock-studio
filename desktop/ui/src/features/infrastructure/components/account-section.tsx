@@ -1,14 +1,15 @@
 import { Radio } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { CloudConnection } from '@/shared/schema';
-import { Button } from '@mariliz/ui-kit';
+import { Button, PlugIcon, SearchIcon } from '@mariliz/ui-kit';
 import { Link } from 'react-router';
 
-import styles from '../infrastructure-page.module.scss';
+import pageStyles from '../infrastructure-page.module.scss';
 import { LINKED_UNREADABLE } from '../domain/linked-connections';
 import { PROVIDER_FIELDS } from '../domain/provider-fields';
 import type { GenerateFlow } from '../hooks/use-generate-flow';
 import { FormText } from './generate-fields';
+import styles from './generate.module.scss';
 
 interface AccountSectionProps {
   flow: GenerateFlow;
@@ -21,30 +22,39 @@ export function AccountSection({ flow, connection, linked }: AccountSectionProps
   const { state, options, busy } = flow;
   const { form, vpcs } = state;
   const fields = PROVIDER_FIELDS[form.provider];
+  const noRegion = form.region.trim().length === 0;
   return (
-    <section className={styles.consent} aria-label="Conta e rede">
-      <p className={styles.rowTitle}>Conta e rede existente</p>
+    <section className={styles.step} aria-label="Conta e rede">
       {connection ? (
-        <div className={styles.actions}>
-          <Button
-            type="button"
-            variant="text"
-            disabled={busy}
-            onClick={() => flow.dispatch({ type: 'connection', connection })}
-          >
-            Preencher conta e região pela conexão {connection.name}
-          </Button>
-          {fields.subnetDiscovery ? (
+        <>
+          <div className={styles.actions}>
             <Button
               type="button"
-              variant="text"
-              disabled={busy || form.region.trim().length === 0}
-              onClick={() => void flow.readVpcs(connection, fields.subnetDiscovery!)}
+              variant="outlined"
+              size="small"
+              startIcon={<PlugIcon aria-hidden="true" />}
+              disabled={busy}
+              onClick={() => flow.dispatch({ type: 'connection', connection })}
             >
-              Ler VPCs e subnets da conta
+              Preencher conta e região pela conexão {connection.name}
             </Button>
+            {fields.subnetDiscovery ? (
+              <Button
+                type="button"
+                variant="outlined"
+                size="small"
+                startIcon={<SearchIcon aria-hidden="true" />}
+                disabled={busy || noRegion}
+                onClick={() => void flow.readVpcs(connection, fields.subnetDiscovery!)}
+              >
+                Ler VPCs e subnets da conta
+              </Button>
+            ) : null}
+          </div>
+          {fields.subnetDiscovery && noRegion ? (
+            <p className={styles.hint}>Informe a região para ler as VPCs e subnets pela conexão.</p>
           ) : null}
-        </div>
+        </>
       ) : linked === null ? (
         <p className={styles.hint}>{LINKED_UNREADABLE}</p>
       ) : (
@@ -55,9 +65,9 @@ export function AccountSection({ flow, connection, linked }: AccountSectionProps
       )}
       {vpcs ? (
         vpcs.length === 0 ? (
-          <p className={styles.hint}>Nenhuma subnet nesta região.</p>
+          <p className={styles.hint}>Nenhuma subnet nesta região. Confira a região ou informe a rede à mão.</p>
         ) : (
-          <fieldset className={styles.choices}>
+          <fieldset className={pageStyles.choices}>
             <legend>VPC encontrada</legend>
             {vpcs.map((vpc) => (
               <Radio
@@ -73,7 +83,7 @@ export function AccountSection({ flow, connection, linked }: AccountSectionProps
           </fieldset>
         )
       ) : null}
-      <div className={styles.formGrid}>
+      <div className={pageStyles.formGrid}>
         <FormText
           flow={flow}
           field={{

@@ -9,6 +9,8 @@ export interface PathListItem {
   path: string;
   /** Contexto curto à direita do caminho ("indexado", "12 mil caracteres"). */
   note?: ReactNode;
+  /** O que há naquele arquivo (os imports, a referência): abaixo do caminho, quebrando em quantas linhas precisar. */
+  detail?: ReactNode;
   tone?: 'neutral' | 'warning';
 }
 
@@ -41,8 +43,15 @@ export function PathList({ 'aria-label': label, items, initialCount = 8, total }
     <div className={styles.root}>
       <ul className={styles.list} aria-label={label}>
         {visible.map((item) => (
-          <li key={item.path} className={styles.row}>
-            <code className={styles.path}>{item.path}</code>
+          <li key={item.path} className={cn(styles.row, item.detail !== undefined && styles.withDetail)}>
+            {item.detail === undefined ? (
+              <code className={styles.path}>{item.path}</code>
+            ) : (
+              <div className={styles.entry}>
+                <code className={styles.path}>{item.path}</code>
+                <div className={styles.detail}>{item.detail}</div>
+              </div>
+            )}
             {item.note ? (
               <span className={cn(styles.note, item.tone === 'warning' && styles.warning)}>{item.note}</span>
             ) : null}

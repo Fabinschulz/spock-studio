@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import type { EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
+import { chooseOption } from '@/test/choose-option';
 
 import { SecurityPage } from './security-page';
 import { ProjectSelectionProvider } from '@/features/project-selection';
@@ -69,28 +70,89 @@ function renderPage(client: EngineClient, project: typeof loja | null = loja) {
   );
 }
 
+const findRow = (location: RegExp) => screen.findByRole('button', { name: location });
+
 describe('Segurança', () => {
-  it('separa o que o Spock corrige do que precisa da pessoa, sem mostrar valores', async () => {
+  it('resume, agrupa por regra com a orientação uma vez só e não mostra valores', async () => {
     const { container } = renderPage(fakeEngine().client);
 
-    const fixable = await screen.findByRole('region', { name: 'O Spock corrige com a sua aprovação' });
-    const manual = screen.getByRole('region', { name: 'Precisa de você' });
-    expect(screen.getByRole('status')).toHaveTextContent('7 achados, 4 graves, em 6 arquivos lidos.');
-    expect(within(fixable).getByText('.env')).toBeInTheDocument();
+    const summary = await screen.findByRole('list', { name: 'Resumo da varredura' });
+    expect(within(summary).getByRole('button', { name: 'Mostrar só os graves' })).toHaveTextContent('4');
+    expect(within(summary).getByRole('button', { name: 'Mostrar só os de atenção' })).toHaveTextContent('3');
+    expect(summary).toHaveTextContent(/Arquivos afetados\s*5\s*de 6 lidos/);
+    expect(screen.getByText('7 achados')).toBeInTheDocument();
+
+    const unprotected = screen.getByRole('list', { name: /Arquivo sensível fora do \.gitignore/ });
     expect(
-      within(fixable).getByText('O Claude Code está configurado para pular todas as confirmações')
-    ).toBeInTheDocument();
-    expect(within(manual).getByText('O Codex roda sem sandbox')).toBeInTheDocument();
-    expect(within(manual).getByText('src/config.ts, linha 2')).toBeInTheDocument();
+      within(unprotected)
+        .getAllByRole('button')
+        .map((row) => row.textContent)
+    ).toEqual([expect.stringContaining('.env'), expect.stringContaining('certs/ca.pem')]);
+    expect(screen.getAllByText(/acrescenta o caminho ao \.gitignore/)).toHaveLength(1);
+    expect(await findRow(/src\/config\.ts:2/)).toHaveTextContent('Precisa de você');
     expect(container).not.toHaveTextContent(/ghp_/);
     await expectNoA11yViolations(container);
   });
 
-  it('mostra a diferença, aplica só depois de confirmar e varre de novo', async () => {
+  it('os números de gravidade filtram, e o filtro em vigor sai pelo chip', async () => {
+    renderPage(fakeEngine().client);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Mostrar só os graves' }));
+    expect(screen.getByRole('button', { name: 'Voltar a mostrar todos' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('4 de 7 achados')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /certs\/ca\.pem/ })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remover filtro: Gravidade: Grave' }));
+    expect(screen.getByText('7 achados')).toBeInTheDocument();
+  });
+
+  it('busca e filtros se somam; sem resultado, oferece limpar', async () => {
+    renderPage(fakeEngine().client);
+
+    await chooseOption(await screen.findByRole('combobox', { name: 'Quem resolve' }), /Precisa de você \(3\)/);
+    expect(screen.getByText('3 de 7 achados')).toBeInTheDocument();
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar nos achados' }), 'gitignore');
+
+    expect(screen.getByText('Nenhum achado com esses filtros')).toBeInTheDocument();
+    const active = screen.getByRole('list', { name: 'Filtros em vigor' });
+    expect(within(active).getByText('Busca: gitignore')).toBeInTheDocument();
+    expect(within(active).getByText('Quem resolve: Precisa de você')).toBeInTheDocument();
+
+    // Os dois "Limpar filtros" fazem o mesmo: o da barra e o do estado vazio.
+    await userEvent.click(screen.getAllByRole('button', { name: 'Limpar filtros' }).at(-1) as HTMLElement);
+    expect(screen.getByText('7 achados')).toBeInTheDocument();
+  });
+
+  it('o detalhe abre ao lado, navega entre os achados e o Esc devolve o foco à linha', async () => {
+    const { container } = renderPage(fakeEngine().client);
+
+    const row = await findRow(/src\/config\.ts:2/);
+    await userEvent.click(row);
+    const panel = screen.getByRole('complementary', { name: 'Detalhes do achado' });
+    expect(row).toHaveAttribute('aria-current', 'true');
+    expect(within(panel).getByRole('heading', { name: 'Possível credencial: token do GitHub' })).toBeInTheDocument();
+    expect(within(panel).getByText('src/config.ts:2')).toBeInTheDocument();
+    expect(within(panel).getByText('github-token')).toBeInTheDocument();
+    expect(within(panel).getByText(/Troque a credencial no serviço de origem/)).toBeInTheDocument();
+    expect(within(panel).getByText('5 de 7')).toBeInTheDocument();
+    await expectNoA11yViolations(container);
+
+    await userEvent.click(within(panel).getByRole('button', { name: 'Próximo item' }));
+    expect(
+      within(panel).getByRole('heading', { name: 'O Claude Code pode rodar qualquer comando sem perguntar' })
+    ).toBeInTheDocument();
+
+    within(panel).getByRole('button', { name: 'Item anterior' }).focus();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('complementary', { name: 'Detalhes do achado' })).not.toBeInTheDocument();
+    expect(await findRow(/^Atenção.*\.claude\/settings\.json/)).toHaveFocus();
+  });
+
+  it('a ação principal revisa a correção; aplica só depois de confirmar e varre de novo', async () => {
     const engine = fakeEngine();
     renderPage(engine.client);
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Revisar a correção' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Revisar correção (4)' }));
     const review = await screen.findByRole('region', { name: 'Revisar a correção' });
     expect(within(review).getByLabelText('Diferenças em .gitignore')).toHaveTextContent('+/.env');
     expect(review).toHaveTextContent('Corrige 4 achados mudando 2 arquivos');
@@ -112,7 +174,7 @@ describe('Segurança', () => {
     const engine = fakeEngine();
     renderPage(engine.client);
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Revisar a correção' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Revisar correção (4)' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Aplicar correção' }));
     await userEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Desfazer correção' }));
@@ -125,12 +187,13 @@ describe('Segurança', () => {
     });
   });
 
-  it('sem achados, diz que não encontrou e o que isso não garante', async () => {
+  it('sem achados, diz o que isso não garante e varrer de novo vira a ação principal', async () => {
     renderPage(fakeEngine({ ...scanFixture, findings: [] }).client);
 
     expect(await screen.findByText('Nenhum problema encontrado')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Nada encontrado em 6 arquivos lidos.');
-    expect(screen.queryByRole('button', { name: 'Revisar a correção' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Nada encontrado em 6 arquivos lidos/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Revisar correção/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Varrer de novo' })).toHaveClass('MuiButton-contained');
   });
 
   it('sem projeto aberto, pede para escolher um', async () => {

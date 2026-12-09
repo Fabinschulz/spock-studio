@@ -1,0 +1,18 @@
+// A classe repetida ganha do tamanho e do padding que o tema dá a todo botão, sem `!important`.
+.icon.icon {
+  flex: none;
+  width: var(--control-height-sm);
+  min-width: var(--control-height-sm);
+  min-height: var(--control-height-sm);
+  padding: 0;
+}
+
+.medium.medium {
+  width: var(--control-height);
+  min-width: var(--control-height);
+  min-height: var(--control-height);
+}
+
+.wrap {
+  display: inline-flex;
+}

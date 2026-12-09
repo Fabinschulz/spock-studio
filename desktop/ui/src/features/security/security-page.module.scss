@@ -1,55 +1,304 @@
 @use '@/shared/styles/abstracts' as *;
 
-.summary {
-  margin: 0;
-}
-
 .note {
   margin: 0;
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
 
-.findings {
-  display: flex;
-  flex-direction: column;
-  margin: var(--space-2) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-// Cada achado é um bloco com a linha divisória dos outros blocos do aplicativo, em vez de colar no vizinho.
-.finding {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding-block: var(--space-4);
-  border-top: var(--border-width-divider) solid var(--color-divider);
-
-  &:first-child {
-    padding-top: 0;
-    border-top: 0;
-  }
-}
-
-.findingHead {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-.path {
+.mono {
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
   overflow-wrap: anywhere;
 }
 
-.advice {
+// Resumo, barra e lista: a barra fixa encosta no resumo, e a lista começa logo abaixo dela.
+.findings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+// ---- Lista agrupada ----
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  container-type: inline-size;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.groupHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.groupTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.groupCount {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  font-variant-numeric: tabular-nums;
+}
+
+.groupAdvice {
+  max-width: 72ch;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border: var(--border-width) solid var(--color-divider);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+
+  > li + li {
+    border-top: var(--border-width-divider) solid var(--color-divider);
+  }
+}
+
+// Uma linha por achado: gravidade, o que é e onde, categoria, quem resolve. A linha inteira abre o detalhe.
+.row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) 9.5rem 9rem 1rem;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease);
+
+  @include hover {
+    background-color: var(--color-card-hover);
+  }
+
+  &:focus-visible {
+    @include focus-ring(-2px);
+  }
+}
+
+.rowSelected {
+  background-color: var(--color-primary-subtle);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+
+  @include hover {
+    background-color: var(--color-primary-subtle);
+  }
+
+  @media (forced-colors: active) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+.rowMain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  min-width: 0;
+}
+
+.rowTitle {
+  min-width: 0;
+  font-weight: var(--font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.rowLocation {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.rowAdvice {
+  flex-basis: 100%;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.rowKind {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.rowOwner,
+.rowSeverity {
+  font-size: var(--font-size-xs);
+}
+
+.rowChevron {
+  color: var(--color-text-subtle);
+}
+
+// Detalhada: mais respiro, o título e a localização em linhas separadas.
+.detailed .row {
+  align-items: start;
+  padding-block: var(--space-3);
+}
+
+.detailed .rowMain {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+// Estreita: categoria some (está no detalhe) e quem resolve desce para baixo do título.
+@container (width < 40rem) {
+  .row {
+    grid-template-columns: 5.5rem minmax(0, 1fr) 1rem;
+    grid-template-areas:
+      'severity main chevron'
+      'severity owner chevron';
+    row-gap: var(--space-1);
+  }
+
+  .rowSeverity {
+    grid-area: severity;
+  }
+
+  .rowMain {
+    grid-area: main;
+  }
+
+  .rowOwner {
+    grid-area: owner;
+  }
+
+  .rowChevron {
+    grid-area: chevron;
+  }
+
+  .rowKind {
+    display: none;
+  }
+}
+
+.more {
+  align-self: flex-start;
+}
+
+// ---- Detalhe ----
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.detailBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.detailTitle {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+
+  > div {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  dt {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  dd {
+    margin: 0;
+    font-size: var(--font-size-sm);
+  }
+}
+
+.location {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.detailSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.detailHeading {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.detailText {
   margin: 0;
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
+
+.related {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detailNote {
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: var(--border-width-divider) solid var(--color-divider);
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+}
+
+// ---- Revisão da correção ----
 
 .change {
   display: flex;
@@ -67,5 +316,6 @@
 
 .actions {
   @include action-row;
+  justify-content: flex-start;
   margin-top: var(--space-2);
 }

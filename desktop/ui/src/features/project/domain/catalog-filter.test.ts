@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { harnessCatalogSchema } from '@/shared/schema';
 
-import { countCatalogByKind, filterCatalogEntries, formatCatalogMeta } from './catalog-filter';
+import { countCatalogByKind, filterCatalogEntries, formatCatalogMeta, summarizeCatalog } from './catalog-filter';
 
 const catalog = harnessCatalogSchema.parse(catalogFixture);
 
@@ -27,5 +27,18 @@ describe('filtro e meta da biblioteca', () => {
     const counts = countCatalogByKind(catalog.entries, '');
     expect(counts.all).toBe(catalog.entries.length);
     expect(counts.agent).toBe(filterCatalogEntries(catalog.entries, '', 'agent').length);
+  });
+
+  it('o resumo conta só o que a presença e o estado dizem', () => {
+    const modified = catalog.entries.map((entry) =>
+      entry.sheet.id === 'mariliz.agent.code-reviewer' ? { ...entry, state: 'modified' } : entry
+    );
+    const summary = summarizeCatalog(modified);
+
+    expect(summary.total).toBe(catalog.entries.length);
+    expect(summary.applied).toBe(catalog.entries.filter((entry) => entry.presence === 'applied').length);
+    expect(summary.modified).toBe(1);
+    expect(summary.excluded).toBe(1);
+    expect(summary.applied + summary.notApplied + summary.excluded).toBe(summary.total);
   });
 });

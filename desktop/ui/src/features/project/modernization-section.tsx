@@ -1,5 +1,6 @@
 import type { EngineClient } from '@/shared/api';
 import {
+  AgentPrompt,
   CollapsibleSection,
   DetailsDrawer,
   InlineNotice,
@@ -7,7 +8,7 @@ import {
   ResourceView,
   StatusLabel
 } from '@/shared/components';
-import { useAction, useCopyToClipboard } from '@/shared/hooks';
+import { useAction } from '@/shared/hooks';
 import type { ModernizationStep, ProjectModernization } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
 import { Button, TextField } from '@mariliz/ui-kit';
@@ -52,8 +53,6 @@ export function ModernizationSection({
   projectId: string;
   modernization: ModernizationResource;
 }) {
-  const { state: copyState, copy } = useCopyToClipboard();
-
   return (
     <PageSection
       title="Plano de modernização"
@@ -80,24 +79,8 @@ export function ModernizationSection({
                 passos pequenos que se desfazem. Você aprova cada passo aqui; o agente só executa o que estiver
                 aprovado.
               </p>
-              <TextField
-                label="Pedido para o agente"
-                multiline
-                minRows={3}
-                fullWidth
-                value={modernizationAgentPrompt}
-                onFocus={(event) => event.target.select()}
-                slotProps={{ input: { readOnly: true } }}
-              />
+              <AgentPrompt prompt={modernizationAgentPrompt} />
               <div className={styles.rowActions}>
-                <Button
-                  type="button"
-                  variant="outlined"
-                  color="inherit"
-                  onClick={() => void copy(modernizationAgentPrompt)}
-                >
-                  {copyState === 'copied' ? 'Copiado' : 'Copiar pedido'}
-                </Button>
                 <DetailsDrawer trigger="O que o Spock confere no plano" title="O que o Spock confere no plano">
                   <ul className={styles.plainList}>
                     {PLAN_CHECKS.map((check) => (

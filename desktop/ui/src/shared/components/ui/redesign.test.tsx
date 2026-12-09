@@ -13,7 +13,9 @@ import { CollapsibleSection } from './molecules/collapsible-section';
 import { MetricGrid, MetricItem } from './molecules/metric-grid';
 import { MetricInsight } from './molecules/metric-insight';
 import { PathList } from './molecules/path-list';
+import { AgentPrompt } from './molecules/agent-prompt';
 import { StageTimeline } from './molecules/stage-timeline';
+import { StepList } from './molecules/step-list';
 
 describe('ProviderLogo', () => {
   it('todo provedor com marca no conjunto tem um desenho e é decorativo: o nome vem escrito ao lado', () => {
@@ -89,6 +91,40 @@ describe('StageTimeline', () => {
   });
 });
 
+describe('StepList', () => {
+  it('numera as etapas em ordem, com o que fazer e a ação de cada uma', async () => {
+    const { container } = render(
+      <StepList
+        aria-label="Roteiro"
+        steps={[
+          { id: 'a', title: 'Abra o agente', description: 'Com o MCP.' },
+          { id: 'b', title: 'Cole o pedido', content: <button type="button">Copiar</button> }
+        ]}
+      />
+    );
+
+    const [first, second] = within(screen.getByRole('list', { name: 'Roteiro' })).getAllByRole('listitem');
+    expect(first).toHaveTextContent('1Abra o agenteCom o MCP.');
+    expect(within(second!).getByRole('button', { name: 'Copiar' })).toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
+});
+
+describe('AgentPrompt', () => {
+  it('é uma figura nomeada com o texto exato do pedido e as ferramentas do Spock em destaque', async () => {
+    const prompt = 'Use spock_x_prepare.\nConfira com spock_x_check.';
+    const { container } = render(<AgentPrompt prompt={prompt} />);
+
+    const figure = screen.getByRole('figure', { name: 'Pedido para o agente' });
+    expect(figure.querySelector('pre')?.textContent).toBe(prompt);
+    expect([...figure.querySelectorAll('pre code')].map((code) => code.textContent)).toEqual([
+      'spock_x_prepare',
+      'spock_x_check'
+    ]);
+    await expectNoA11yViolations(container);
+  });
+});
+
 describe('CollapsibleSection', () => {
   it('começa fechada, diz quanto há e abre ao ativar o resumo', async () => {
     render(
@@ -135,6 +171,14 @@ describe('PathList', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Copiar lista' }));
     expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith('src/arquivo-1.cs\nsrc/arquivo-2.cs');
+  });
+
+  it('o detalhe de cada caminho aparece embaixo dele, sem mudar o que se copia', async () => {
+    render(<PathList aria-label="Arquivos" items={[{ path: 'src/a.ts', detail: 'import @/features/b/card' }]} />);
+
+    expect(screen.getByRole('listitem')).toHaveTextContent('src/a.tsimport @/features/b/card');
+    await userEvent.click(screen.getByRole('button', { name: 'Copiar src/a.ts' }));
+    expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith('src/a.ts');
   });
 
   it('quando a lista é um recorte, diz de quanto', () => {

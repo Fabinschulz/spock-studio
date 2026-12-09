@@ -1,8 +1,8 @@
 import { FilterChip, FilterChipRow, FilterToolbar, SearchField } from '@/shared/components';
+import { useSlashFocusSearch } from '@/shared/hooks';
 
 import { KIND_LABEL_PLURAL, type HubEntry, type HubKind } from '../domain/hub-entry';
 import { applyScope, countByKind, countByStatus, STATUS_FILTERS, type HubFilters } from '../domain/hub-filter';
-import { useSlashFocusSearch } from '../hooks/use-slash-focus-search';
 
 interface HubToolbarProps {
   entries: readonly HubEntry[];

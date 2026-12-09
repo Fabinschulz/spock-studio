@@ -177,6 +177,49 @@ describe('Catálogo do Harness', () => {
     expect(within(reviewer).getByText('Modificado à mão')).toBeInTheDocument();
   });
 
+  it('o resumo conta o que está aplicado, modificado e fora do projeto', async () => {
+    renderPage(clientWith(parsed).client);
+
+    const summary = await screen.findByRole('list', { name: 'Resumo da biblioteca' });
+    const applied = parsed.entries.filter((entry) => entry.presence === 'applied').length;
+    const [total, appliedItem, modified, outside] = within(summary).getAllByRole('listitem');
+    expect(total).toHaveTextContent(`No catálogo${parsed.entries.length}`);
+    expect(appliedItem).toHaveTextContent(`Aplicadas${applied}`);
+    expect(modified).toHaveTextContent('Modificadas à mão0');
+    expect(outside).toHaveTextContent(`Fora do projeto${parsed.entries.length - applied}`);
+  });
+
+  it('busca sem resultado diz o que fazer e limpar devolve o catálogo', async () => {
+    renderPage(clientWith(parsed).client);
+    await screen.findByRole('heading', { name: 'Agente verificador' });
+
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar capacidades' }), 'nada-com-esse-nome');
+    expect(screen.getByText('Nenhuma capacidade neste filtro')).toBeInTheDocument();
+    expect(screen.getByText('0 capacidades encontradas')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Limpar busca e tipo' }));
+    expect(await screen.findByRole('heading', { name: 'Agente verificador' })).toBeInTheDocument();
+  });
+
+  it('o detalhe mostra as ações que cabem ao estado: dispensar o aplicado, voltar a aplicar o dispensado', async () => {
+    renderPage(clientWith(parsed).client);
+
+    const reviewer = await openDetails('Agente revisor de código');
+    expect(within(reviewer).getByText('Estado neste projeto')).toBeInTheDocument();
+    expect(within(reviewer).getByRole('button', { name: 'Dispensar' })).toBeInTheDocument();
+    expect(within(reviewer).queryByRole('button', { name: 'Voltar a aplicar' })).toBeNull();
+    await userEvent.click(within(reviewer).getByRole('button', { name: 'Fechar o detalhe' }));
+
+    const verifier = await openDetails('Agente verificador');
+    expect(within(verifier).getByRole('button', { name: 'Voltar a aplicar' })).toBeInTheDocument();
+    expect(within(verifier).queryByRole('button', { name: 'Dispensar' })).toBeNull();
+    await userEvent.click(within(verifier).getByRole('button', { name: 'Fechar o detalhe' }));
+
+    const notApplied = await openDetails('Regras da stack JavaScript e TypeScript');
+    expect(within(notApplied).queryByRole('button', { name: /Dispensar|Voltar a aplicar/ })).toBeNull();
+    expect(within(notApplied).getByRole('button', { name: 'Abrir Configurar' })).toBeInTheDocument();
+  });
+
   it('projeto sem Harness aplicado manda para Configurar e não há editor na tela', async () => {
     renderPage(
       clientWith({

@@ -39,6 +39,9 @@ function Review({ review }: { review: ContextReview }) {
         <StatusChip tone={fits ? 'success' : 'warning'}>{fits ? 'Cabe no orçamento' : 'Passa do orçamento'}</StatusChip>
       }
     >
+      <p className={styles.note}>
+        Prévia: nada foi iniciado nem enviado. Ajuste o objetivo e revise de novo se precisar.
+      </p>
       <p className={styles.summary}>
         No pior caso, a execução usa {number(review.plannedTokens)} de {number(review.budget)}{' '}
         <Term id="token">tokens</Term>: a entrada de cada etapa mais a resposta máxima dela. O teto dos fluxos de

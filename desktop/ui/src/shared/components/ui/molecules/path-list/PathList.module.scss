@@ -37,6 +37,27 @@
   overflow-wrap: anywhere;
 }
 
+.withDetail {
+  align-items: flex-start;
+  padding-block: var(--space-2);
+}
+
+.entry {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.detail {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+  overflow-wrap: anywhere;
+}
+
 .note {
   flex: none;
   color: var(--color-text-subtle);

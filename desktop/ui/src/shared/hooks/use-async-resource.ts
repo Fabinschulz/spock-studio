@@ -5,6 +5,8 @@ export type Resource<T> = (
 ) & {
   /** Só existe em leituras que sabem se refazer: é o que dá o "Tentar de novo" ao `ResourceView`. */
   reload?: () => void;
+  /** Com `keepPrevious`: o resultado na tela é o anterior e a leitura nova ainda não chegou. */
+  refreshing?: boolean;
 };
 
 const LOADING = { status: 'loading' } as const;
@@ -17,7 +19,7 @@ const LOADING = { status: 'loading' } as const;
 export function useAsyncResource<T>(
   load: () => Promise<T>,
   { keepPrevious = false } = {}
-): Resource<T> & { reload: () => void } {
+): Resource<T> & { reload: () => void; refreshing: boolean } {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{
     load: () => Promise<T>;
@@ -43,5 +45,6 @@ export function useAsyncResource<T>(
   const reload = useCallback(() => setAttempt((current) => current + 1), []);
   const sameLoad = state?.load === load;
   const outcome = sameLoad && (state.attempt === attempt || keepPrevious) ? state.outcome : LOADING;
-  return useMemo(() => ({ ...outcome, reload }), [outcome, reload]);
+  const refreshing = sameLoad && state.attempt !== attempt && keepPrevious;
+  return useMemo(() => ({ ...outcome, reload, refreshing }), [outcome, reload, refreshing]);
 }

@@ -57,4 +57,15 @@ describe('fluxo do desenho', () => {
     expect(back.estimate).toBeNull();
     expect(back.form.project).toBe('loja-api');
   });
+
+  it('recomeçar depois de gravar volta ao formulário com o desenho gravado', () => {
+    const edited = generateFlow(startFlow(providers), { type: 'edit', change: { project: 'loja-api' } });
+    const saved = generateFlow(generateFlow(edited, { type: 'planned', plan }), { type: 'saved', runId: 'run-1' });
+
+    const again = generateFlow(saved, { type: 'restart' });
+
+    expect(again.savedRun).toBeNull();
+    expect(again.plan).toBeNull();
+    expect(again.form.project).toBe('loja-api');
+  });
 });

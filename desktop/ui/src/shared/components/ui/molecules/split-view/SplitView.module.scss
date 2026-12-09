@@ -1,0 +1,98 @@
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.open {
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+}
+
+.main {
+  min-width: 0;
+}
+
+// O painel para logo abaixo da barra fixa e rola por dentro: o detalhe longo não empurra a lista.
+.panel {
+  position: sticky;
+  top: calc(var(--split-sticky-top) + var(--space-3));
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - var(--split-sticky-top) - 8rem);
+  border: var(--border-width) solid var(--color-border-panel);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  animation: panel-in var(--duration-base) var(--ease);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  border-bottom: var(--border-width-divider) solid var(--color-divider);
+}
+
+.title {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.headerActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.body {
+  min-height: 0;
+  padding: var(--space-4);
+  overflow: hidden auto;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-inline-end: var(--space-1);
+  border-inline-end: var(--border-width-divider) solid var(--color-divider);
+}
+
+.position {
+  min-width: 3.5rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.drawerNav {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-4);
+
+  .nav {
+    border: 0;
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(0.5rem);
+  }
+}

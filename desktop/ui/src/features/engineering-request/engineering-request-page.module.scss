@@ -1,23 +1,187 @@
 @use '@/shared/styles/abstracts' as *;
 
-.project {
-  margin: 0;
-  color: var(--color-text-muted, inherit);
+// Faixa do projeto: onde o impacto será analisado, antes de qualquer campo.
+.context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.contextIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  color: var(--color-primary-text);
+  background: var(--color-primary-subtle);
+  border-radius: var(--radius-sm);
+
+  svg {
+    font-size: 1.125rem;
+  }
+}
+
+.contextText {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  min-width: 0;
+}
+
+.contextLabel {
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+}
+
+.contextName {
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.contextPath {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-stack-loose);
+  min-width: 0;
+
+  :global(.MuiTextField-root.MuiTextField-root) {
+    margin-top: 0;
+  }
 }
 
-.options {
+.block {
   display: flex;
   flex-direction: column;
+  gap: var(--space-stack-tight);
+  min-width: 0;
+}
+
+.blockHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
 }
 
+.blockIcon {
+  display: inline-flex;
+  color: var(--color-text-muted);
+
+  svg {
+    font-size: 1.125rem;
+  }
+}
+
+.blockTitle {
+  margin: 0;
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+}
+
+// Obrigatório e opcional em texto, não só por cor ou asterisco.
+.required,
+.optional {
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-badge);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.6;
+  border-radius: var(--radius-pill);
+}
+
+.required {
+  color: var(--color-primary-text);
+  background: var(--color-primary-subtle);
+}
+
+.optional {
+  color: var(--color-badge-fg);
+  background: var(--color-badge-bg);
+}
+
+.blockHint {
+  max-width: 70ch;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.examplesLabel {
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+}
+
+button.example {
+  max-width: 100%;
+  font-weight: var(--font-weight-regular);
+  text-align: left;
+  text-transform: none;
+}
+
 .model {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+// Informação, não erro: ícone de informação, texto pleno e a ação como secundária.
+.modelStatus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  align-self: stretch;
+  padding: var(--space-3) var(--space-4);
+  background: var(--tone-info-bg);
+  border-radius: var(--radius-md);
+
+  p {
+    display: flex;
+    flex: 1 1 18rem;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-normal);
+  }
+
+  span {
+    color: var(--color-text-muted);
+  }
+}
+
+svg.modelStatusIcon {
+  flex: none;
+  color: var(--tone-info-fg);
+  font-size: 1.25rem;
+}
+
+.options {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -32,8 +196,43 @@
 
 .noticeBody {
   margin: 0 0 var(--space-2);
+
+  &:last-child {
+    margin-bottom: 0;
+  }
 }
 
-.actions {
-  @include action-row(var(--space-3));
+.outcome {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.outcomeTitle {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.outcomeList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  svg {
+    color: var(--color-text-subtle);
+    font-size: 1rem;
+  }
 }

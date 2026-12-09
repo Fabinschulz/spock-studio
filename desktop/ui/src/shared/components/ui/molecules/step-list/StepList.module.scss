@@ -1,0 +1,76 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// O fio liga um número ao seguinte e para no último: a ordem se lê sem depender do número.
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-bottom: var(--space-5);
+
+  &:not(:last-child)::before {
+    position: absolute;
+    top: 2rem;
+    bottom: var(--space-1);
+    left: calc(0.875rem - 0.5px);
+    width: 1px;
+    content: '';
+    background: var(--color-divider);
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+}
+
+.marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--color-primary-text);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-semibold);
+  background: var(--color-primary-subtle);
+  border: var(--border-width) solid color-mix(in srgb, var(--color-primary) 40%, var(--color-border));
+  border-radius: 50%;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding-top: 0.2rem;
+}
+
+.title {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+}
+
+.description {
+  max-width: 70ch;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  overflow-wrap: anywhere;
+
+  p {
+    margin: 0;
+  }
+}
+
+.content {
+  min-width: 0;
+  margin-top: var(--space-2);
+}

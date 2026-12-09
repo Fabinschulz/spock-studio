@@ -6,6 +6,8 @@ import styles from './TabStrip.module.scss';
 export interface TabStripItem<Id extends string> {
   id: Id;
   label: string;
+  /** Ícone antes do nome; é decorativo, o nome da aba continua sendo o texto. */
+  icon?: ReactNode;
   /** Contagem ou estado curto depois do nome ("12"). */
   badge?: ReactNode;
 }
@@ -77,6 +79,11 @@ export function TabStrip<Id extends string>({
               onClick={() => onChange(tab.id)}
               onKeyDown={(event) => move(event, index)}
             >
+              {tab.icon ? (
+                <span className={styles.icon} aria-hidden="true">
+                  {tab.icon}
+                </span>
+              ) : null}
               {tab.label}
               {tab.badge === undefined ? null : <span className={styles.badge}>{tab.badge}</span>}
             </button>

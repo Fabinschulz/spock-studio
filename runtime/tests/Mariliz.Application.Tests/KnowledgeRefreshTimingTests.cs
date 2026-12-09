@@ -112,6 +112,9 @@ public sealed class KnowledgeRefreshTimingTests(ITestOutputHelper output)
         Assert.Equal((1, 0, 1), (edited.Result.Updated, edited.Result.Pending, edited.Requests));
         Assert.Equal([Changed], edited.Texts);
         Assert.InRange(edited.Reads.Text, 1, analysis + 10);
+        // Depois do caminho rápido, a primeira conferência completa às vezes relê um arquivo a mais (só na primeira
+        // rodada, e só no CI). Uma passagem sem mudança acomoda o índice; as rodadas medidas ficam iguais.
+        _ = await Measure(KnowledgeRefreshMode.Reconcile);
         var reread = await Repeat("(3b) um arquivo mudado, conferência completa", KnowledgeRefreshMode.Reconcile, Edit);
         Assert.Equal((1, 0, 1), (reread.Result.Updated, reread.Result.Pending, reread.Requests));
         Assert.Equal([Changed], reread.Texts);

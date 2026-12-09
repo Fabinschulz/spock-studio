@@ -6,13 +6,15 @@ import styles from './MetricGrid.module.scss';
 export interface MetricGridProps {
   'aria-label': string;
   children: ReactNode;
+  /** `compact` é a faixa de resumo acima de uma lista: menos altura, o mesmo alinhamento. */
+  density?: 'comfortable' | 'compact';
   className?: string;
 }
 
 /** Indicadores lado a lado, separados por filetes numa só superfície: lê-se como um painel, não como quatro cartões. */
-export function MetricGrid({ children, className, ...rest }: MetricGridProps) {
+export function MetricGrid({ children, density = 'comfortable', className, ...rest }: MetricGridProps) {
   return (
-    <ul className={cn(styles.grid, className)} {...rest}>
+    <ul className={cn(styles.grid, density === 'compact' && styles.compact, className)} {...rest}>
       {children}
     </ul>
   );
@@ -24,15 +26,58 @@ export interface MetricItemProps {
   /** Uma linha curta de contexto; a explicação longa não cabe aqui. */
   hint?: ReactNode;
   /** `warning` e `danger` pintam o valor, para o número que pede atenção se destacar dos demais. */
-  tone?: 'neutral' | 'warning' | 'danger';
+  tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  /** Ícone ao lado do rótulo. Decorativo. */
+  icon?: ReactNode;
+  /**
+   * O número vira filtro: clicar mostra só o que ele conta. O estado vai em `selected` (`aria-pressed`), e `actionLabel`
+   * diz o que o clique faz, para o leitor de tela.
+   */
+  onSelect?: () => void;
+  selected?: boolean;
+  actionLabel?: string;
 }
 
-export function MetricItem({ label, value, hint, tone = 'neutral' }: MetricItemProps) {
+export function MetricItem({
+  label,
+  value,
+  hint,
+  tone = 'neutral',
+  icon,
+  onSelect,
+  selected,
+  actionLabel
+}: MetricItemProps) {
+  const content = (
+    <>
+      <span className={styles.label}>
+        {icon ? (
+          <span className={styles.icon} aria-hidden="true">
+            {icon}
+          </span>
+        ) : null}
+        {label}
+      </span>
+      <span className={cn(styles.value, tone !== 'neutral' && styles[tone])}>{value}</span>
+      {hint ? <span className={styles.hint}>{hint}</span> : null}
+    </>
+  );
   return (
-    <li className={styles.item}>
-      <p className={styles.label}>{label}</p>
-      <p className={cn(styles.value, tone !== 'neutral' && styles[tone])}>{value}</p>
-      {hint ? <p className={styles.hint}>{hint}</p> : null}
+    <li className={cn(styles.item, onSelect && styles.interactive, selected && styles.selected)}>
+      {onSelect ? (
+        <button
+          type="button"
+          className={styles.button}
+          aria-pressed={selected ?? false}
+          aria-label={actionLabel}
+          title={actionLabel}
+          onClick={onSelect}
+        >
+          {content}
+        </button>
+      ) : (
+        content
+      )}
     </li>
   );
 }
