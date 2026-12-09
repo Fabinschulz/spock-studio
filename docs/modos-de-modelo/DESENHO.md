@@ -1,6 +1,6 @@
 # Modos de modelo do Spock
 
-Status: proposta. DD-MM-1 decidida em 2026-11-23 (modo Sessão primeiro); as outras decisões da seção 9 continuam com o dono.
+Status: proposta, com o modo Sessão em parte implementado (MM-2 e o modo Sessão do MM-5, ver 8); os modos Chave e CLI seguem como descritos, e o CLI (MM-1, MM-3, MM-4) não foi feito. DD-MM-1 decidida em 2026-11-23 (modo Sessão primeiro); as outras decisões da seção 9 continuam com o dono.
 
 ## 1. Objetivo
 
@@ -42,10 +42,10 @@ Os agentes Python não veem a chave: recebem um endereço em 127.0.0.1 e um toke
 
 ### 2.2 O que já funciona sem chave
 
-- **Pelo agente da sessão:** o servidor MCP `spock-studio` expõe `list_projects`, `project_briefing`, `search_project`, `spock_context_bootstrap`, `spock_architecture_reference`, `spock_version_check`, as ferramentas `iac_*` (inclusive `iac_blueprint_check`) e as `cloud_*` liberadas. O Harness grava regras em `.claude/rules`, skills por stack, os agentes `spock-harness-engineer`, `spock-code-reviewer` e `spock-verifier`, o hook de política, o `.mcp.json` e o bloco do `CLAUDE.md`. Quem raciocina é o agente da pessoa.
+- **Pelo agente da sessão:** o servidor MCP `spock-studio` expõe `list_projects`, `project_briefing`, `search_project`, `spock_context_bootstrap`, `spock_architecture_reference`, `spock_version_check`, as ferramentas `iac_*` (inclusive `iac_architecture_prepare` e `iac_blueprint_check`), as duplas preparar e conferir da Onda 4 (`spock_architecture_assessment_prepare`/`check`, `spock_modernization_plan_prepare`/`check`, `spock_project_design_prepare`/`check`) e da criação do projeto (`spock_project_scaffold_prepare`/`check`) e as `cloud_*` liberadas. O Harness grava regras em `.claude/rules`, skills por stack, os agentes `spock-harness-engineer`, `spock-code-reviewer` e `spock-verifier`, o hook de política, o `.mcp.json` e o bloco do `CLAUDE.md`. Quem raciocina é o agente da pessoa.
 - **No próprio Spock:** análise do projeto, plano e aplicação do Harness, geração de IaC montada à mão, plano e apply, state e leituras de nuvem.
 - **Com limitação:** o fluxo de engenharia sem modelo termina `completed_with_limitations` (`JUDGE_NOT_RUN`); a investigação reúne os fatos e declara o que não fez.
-- **Não funciona:** assistente gerencial e do portfólio, desenho de IaC com IA e arquiteto de ideias respondem `MODEL_NOT_CONFIGURED`.
+- **Não funciona:** assistente gerencial e do portfólio, desenho de IaC com IA e arquiteto de ideias respondem `MODEL_NOT_CONFIGURED` quando o motor é quem chama o modelo. O desenho de IaC, a avaliação de arquitetura, o plano de modernização e a jornada Da ideia ao projeto já têm caminho sem chave pelo agente da sessão (ver 6.2 e 8).
 
 ## 3. Evidência do CLI com assinatura (2026-11-23)
 
@@ -126,7 +126,7 @@ Cada funcionalidade que hoje pede modelo ganha duas ferramentas MCP:
 
 O agente repete até passar. O Spock registra o resultado como execução com origem "agente da sessão" e o nome que o cliente MCP deu de si. Esse nome não é identidade conferida, como já vale para as ferramentas de nuvem.
 
-O desenho de IaC já está pela metade nesse padrão: `iac_blueprint_check` existe. Falta o `prepare`, com o prompt de `IacArchitectPrompts` como instrução.
+O padrão já está em uso: o desenho de IaC tem `iac_architecture_prepare` e `iac_blueprint_check` (MM-2), e a Onda 4 tem `spock_architecture_assessment_*`, `spock_modernization_plan_*` e `spock_project_design_*` (MM-5, modo Sessão). Sem a dupla no catálogo MCP (`McpCatalog`): a investigação em etapas e o assistente gerencial (ver 7).
 
 ### 6.3 Gravação continua com a pessoa
 
@@ -157,10 +157,10 @@ Uma por PR, a partir do master, sem empilhar.
 | Id | Entrega | Depende de | Pronto quando |
 |---|---|---|---|
 | MM-1 | Forma de acesso no provedor (`ApiKey`/`LocalCli`) e `ModelCallRecord` com forma de acesso e cache, sem mudar comportamento | - | Suítes iguais; contrato do diário com fixture nova |
-| MM-2 | Padrão preparar e conferir no MCP, com o desenho de IaC como primeiro caso (`iac_architecture_prepare`) | - | Um agente monta e aprova um desenho só com as ferramentas, sem modelo no motor; teste MCP determinístico |
+| MM-2 | Padrão preparar e conferir no MCP, com o desenho de IaC como primeiro caso (`iac_architecture_prepare` + `iac_blueprint_check`). **Feito** (#175; o caminho da proposta, #176) | - | Um agente monta e aprova um desenho só com as ferramentas, sem modelo no motor; teste MCP determinístico |
 | MM-3 | Provedor `claude-code` pelo CLI: transporte, conexão, teste, tetos próprios e tela | MM-1 | Assistente, desenho de IaC e fluxo de engenharia rodam pelo CLI; contrato da saída JSON testado |
 | MM-4 | Validação real do CLI: `live-validation.py` com um grupo novo que só roda com `MARILIZ_LIVE_CLAUDE_CLI=1`, rodado pela pessoa | MM-3 | Relatório com tokens (inclusive cache), tempo e falhas |
-| MM-5 | Onda 4 nos dois caminhos: W4-1 primeiro no modo Sessão (`architecture_assessment_prepare`/`check`), depois no motor | MM-2; W2-4 só para o caminho com chave | Avaliação cita arquivos e `REF-*` que existem, nos dois modos. **Modo Sessão do W4-1 feito** (`spock_architecture_assessment_prepare`/`check`, tela Arquitetura); **modo Sessão do W4-2 feito** (`spock_modernization_plan_prepare`/`check`, aprovação por passo na tela Arquitetura); **modo Sessão do W4-3 feito** (`spock_project_design_prepare`/`check`, a jornada Da ideia ao projeto inteira escrita pelo agente e aprovada etapa por etapa na mesma tela); o motor, com juiz, espera o W2-4 |
+| MM-5 | Onda 4 nos dois caminhos: W4-1 primeiro no modo Sessão (`spock_architecture_assessment_prepare`/`check`), depois no motor | MM-2; W2-4 só para o caminho com chave | Avaliação cita arquivos e `REF-*` que existem, nos dois modos. **Modo Sessão do W4-1 feito** (`spock_architecture_assessment_prepare`/`check`, tela Arquitetura); **modo Sessão do W4-2 feito** (`spock_modernization_plan_prepare`/`check`, aprovação por passo na tela Arquitetura); **modo Sessão do W4-3 feito** (`spock_project_design_prepare`/`check`, a jornada Da ideia ao projeto inteira escrita pelo agente e aprovada etapa por etapa na mesma tela); o motor, com juiz, espera o W2-4 |
 
 Com isso, o W2-4 deixa de travar o produto: ele valida o modo Chave, e MM-2 e MM-5 andam sem chave.
 

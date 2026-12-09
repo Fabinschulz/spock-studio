@@ -1026,7 +1026,7 @@ etapa 1.
 | Item | Prior. | Quando reconsiderar |
 | --- | --- | --- |
 | Leitura de `.specs` | P2 | Depois de D2 |
-| Adaptadores Cursor e Codex, diagnóstico de IDE | P2 | C3 e C4 do hub, depois da etapa 3 |
+| Adaptadores Cursor e Codex, diagnóstico de IDE | P2 | Feitos no código (C3 e C4 do hub); falta a sessão real nessas IDEs (C5 do hub) |
 | Histórico do assistente | P2 | Depois da etapa 1 |
 | Uso agregado de tokens | P2 | Junto da etapa 5, se couber |
 | Qualidade do RAG | P2 | Q1 do hub; embeddings só com medição |
