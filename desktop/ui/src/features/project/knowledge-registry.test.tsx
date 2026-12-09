@@ -175,6 +175,7 @@ describe('Projeto · conhecimento aprovado', () => {
     });
 
     const valid = await row('Válido Fila de pedidos');
+    await user.click(within(valid).getByText('Invalidar este conhecimento'));
     await user.click(within(valid).getByRole('button', { name: 'Invalidar Fila de pedidos' }));
     await waitFor(() => expect(calls.some((call) => call.method === 'knowledge.registry.invalidate')).toBe(true));
     expect(calls.find((call) => call.method === 'knowledge.registry.invalidate')?.params).toEqual({
@@ -194,9 +195,9 @@ describe('Projeto · conhecimento aprovado', () => {
     });
     renderSection(client);
 
-    await user.click(
-      within(await row('Válido Fila de pedidos')).getByRole('button', { name: 'Invalidar Fila de pedidos' })
-    );
+    const valid = await row('Válido Fila de pedidos');
+    await user.click(within(valid).getByText('Invalidar este conhecimento'));
+    await user.click(within(valid).getByRole('button', { name: 'Invalidar Fila de pedidos' }));
     expect(await screen.findByText('Só um conhecimento válido pode ser invalidado.')).toBeInTheDocument();
   });
 

@@ -1,6 +1,6 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { LoadingState, Workspace, WorkspaceList, WorkspacePanel } from '@/shared/components';
+import { LoadingState, labelOfItem, Workspace, WorkspaceList, WorkspacePanel } from '@/shared/components';
 import { lazy, Suspense, useState } from 'react';
 
 import { DEFAULT_AREA, knowledgeAreaGroups, type KnowledgeAreaId } from '../domain/knowledge-areas';
@@ -28,17 +28,19 @@ export function KnowledgeWorkspace({ client, project }: KnowledgeWorkspaceProps)
   const [area, setArea] = useState<KnowledgeAreaId>(DEFAULT_AREA);
   const index = useKnowledgeIndex(client, project.projectId);
   const knowledge = index.knowledge.status === 'ready' ? index.knowledge.value : null;
+  const groups = knowledgeAreaGroups(knowledge);
 
   return (
     <Workspace
       title="Conhecimento"
+      section={labelOfItem(groups, area)}
       meta={project.displayName}
       sidebarLabel="Áreas do conhecimento"
       panelKey="knowledge"
       sidebar={
         <WorkspaceList
           label="Áreas do conhecimento"
-          groups={knowledgeAreaGroups(knowledge)}
+          groups={groups}
           value={area}
           onChange={(id) => setArea(id as KnowledgeAreaId)}
         />

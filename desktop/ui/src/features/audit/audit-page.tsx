@@ -47,7 +47,7 @@ function AuditView({ client, projectId }: { client: EngineClient; projectId: str
   return (
     <PageSection
       title="Entradas"
-      description="A trilha diz o que mudou e quando, não quem: o produto ainda não tem identidade de pessoa. Nunca traz credencial, texto de pedido, título de item nem o texto de uma decisão."
+      description="O que mudou e quando, sem identificar a pessoa. Nunca traz credencial nem texto de pedido ou de decisão."
       action={
         state.status !== 'loading' ? (
           <div className={styles.actions}>

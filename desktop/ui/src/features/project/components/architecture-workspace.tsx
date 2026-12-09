@@ -1,6 +1,6 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { Workspace, WorkspaceList, WorkspacePanel } from '@/shared/components';
+import { labelOfItem, Workspace, WorkspaceList, WorkspacePanel } from '@/shared/components';
 import { useState } from 'react';
 
 import {
@@ -26,20 +26,22 @@ export function ArchitectureWorkspace({ client, project }: ArchitectureWorkspace
   const [area, setArea] = useState<ArchitectureAreaId>(DEFAULT_ARCHITECTURE_AREA);
   const architecture = useArchitecture(client, project.projectId);
   const modernization = useModernization(client, project.projectId);
+  const groups = architectureAreaGroups(
+    architecture.status === 'ready' ? architecture.value : null,
+    modernization.status === 'ready' ? modernization.value : null
+  );
 
   return (
     <Workspace
       title="Arquitetura"
+      section={labelOfItem(groups, area)}
       meta={project.displayName}
       sidebarLabel="Áreas de arquitetura"
       panelKey="architecture"
       sidebar={
         <WorkspaceList
           label="Áreas de arquitetura"
-          groups={architectureAreaGroups(
-            architecture.status === 'ready' ? architecture.value : null,
-            modernization.status === 'ready' ? modernization.value : null
-          )}
+          groups={groups}
           value={area}
           onChange={(id) => setArea(id as ArchitectureAreaId)}
         />

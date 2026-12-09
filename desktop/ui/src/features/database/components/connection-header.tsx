@@ -1,4 +1,4 @@
-import { ConfirmAction, StatusChip } from '@/shared/components';
+import { ConfirmAction, StatusLabel } from '@/shared/components';
 import type { DatabaseCheck, DatabaseView } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
@@ -39,7 +39,7 @@ export function ConnectionHeader({
       <div className={styles.top}>
         <div className={styles.titles}>
           <h2 className={styles.name}>{database.id}</h2>
-          <StatusChip>{engineLabel(database.engine)}</StatusChip>
+          <span className={styles.engine}>{engineLabel(database.engine)}</span>
           {target ? (
             <span className={styles.target} title={target}>
               {target}
@@ -66,22 +66,22 @@ export function ConnectionHeader({
       </div>
 
       <div className={styles.badges}>
-        <StatusChip tone={database.declared ? 'success' : 'warning'}>
+        <StatusLabel tone={database.declared ? 'success' : 'warning'}>
           {database.declared ? 'Declarado no projeto' : 'Falta declarar no projeto'}
-        </StatusChip>
+        </StatusLabel>
         {network ? (
-          <StatusChip tone={database.passwordStored ? 'success' : 'warning'}>
+          <StatusLabel tone={database.passwordStored ? 'success' : 'warning'}>
             {database.passwordStored ? 'Senha no cofre' : 'Sem senha neste computador'}
-          </StatusChip>
+          </StatusLabel>
         ) : null}
-        {database.fileExists === false ? <StatusChip tone="warning">Arquivo não encontrado</StatusChip> : null}
-        <StatusChip tone={database.configured ? 'success' : 'neutral'}>
+        {database.fileExists === false ? <StatusLabel tone="warning">Arquivo não encontrado</StatusLabel> : null}
+        <StatusLabel tone={database.configured ? 'success' : 'neutral'}>
           {database.configured ? 'Configurado aqui' : 'Não configurado aqui'}
-        </StatusChip>
+        </StatusLabel>
         {check ? (
-          <StatusChip tone={check.reachable ? 'success' : 'danger'}>
+          <StatusLabel tone={check.reachable ? 'success' : 'danger'}>
             {check.reachable ? 'Respondeu agora' : 'Não respondeu agora'}
-          </StatusChip>
+          </StatusLabel>
         ) : null}
       </div>
       {check ? (

@@ -1,5 +1,12 @@
 import type { EngineClient } from '@/shared/api';
-import { DetailsDrawer, InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
+import {
+  CollapsibleSection,
+  DetailsDrawer,
+  InlineNotice,
+  PageSection,
+  ResourceView,
+  StatusLabel
+} from '@/shared/components';
 import { useAction, useCopyToClipboard } from '@/shared/hooks';
 import type { ModernizationStep, ProjectModernization } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
@@ -56,38 +63,51 @@ export function ModernizationSection({
         </Button>
       }
     >
-      <p className={styles.meta}>
-        Depois da avaliação, ou para sair de uma versão atrás da recomendada, peça ao seu agente um plano de passos
-        pequenos que se desfazem. Você aprova cada passo aqui; o agente só executa o que estiver aprovado.
-      </p>
-      <TextField
-        label="Pedido para o agente"
-        multiline
-        minRows={3}
-        fullWidth
-        value={modernizationAgentPrompt}
-        onFocus={(event) => event.target.select()}
-        slotProps={{ input: { readOnly: true } }}
-      />
-      <div className={styles.rowActions}>
-        <Button type="button" variant="outlined" color="inherit" onClick={() => void copy(modernizationAgentPrompt)}>
-          {copyState === 'copied' ? 'Copiado' : 'Copiar pedido'}
-        </Button>
-        <DetailsDrawer trigger="O que o Spock confere no plano" title="O que o Spock confere no plano">
-          <ul className={styles.plainList}>
-            {PLAN_CHECKS.map((check) => (
-              <li key={check}>{check}</li>
-            ))}
-          </ul>
-        </DetailsDrawer>
-      </div>
       <ResourceView
         resource={modernization}
         loading="Lendo o plano de modernização…"
         fallbackError="Não foi possível ler o plano de modernização."
       >
         {(value) => (
-          <PlanView client={client} projectId={projectId} modernization={value} onChange={modernization.reload} />
+          <>
+            <PlanView client={client} projectId={projectId} modernization={value} onChange={modernization.reload} />
+            <CollapsibleSection
+              title={value.plan ? 'Pedir um novo plano' : 'Pedir o plano ao agente'}
+              defaultOpen={!value.plan}
+            >
+              <p className={styles.meta}>
+                Depois da avaliação, ou para sair de uma versão atrás da recomendada, peça ao seu agente um plano de
+                passos pequenos que se desfazem. Você aprova cada passo aqui; o agente só executa o que estiver
+                aprovado.
+              </p>
+              <TextField
+                label="Pedido para o agente"
+                multiline
+                minRows={3}
+                fullWidth
+                value={modernizationAgentPrompt}
+                onFocus={(event) => event.target.select()}
+                slotProps={{ input: { readOnly: true } }}
+              />
+              <div className={styles.rowActions}>
+                <Button
+                  type="button"
+                  variant="outlined"
+                  color="inherit"
+                  onClick={() => void copy(modernizationAgentPrompt)}
+                >
+                  {copyState === 'copied' ? 'Copiado' : 'Copiar pedido'}
+                </Button>
+                <DetailsDrawer trigger="O que o Spock confere no plano" title="O que o Spock confere no plano">
+                  <ul className={styles.plainList}>
+                    {PLAN_CHECKS.map((check) => (
+                      <li key={check}>{check}</li>
+                    ))}
+                  </ul>
+                </DetailsDrawer>
+              </div>
+            </CollapsibleSection>
+          </>
         )}
       </ResourceView>
     </PageSection>
@@ -136,9 +156,9 @@ function PlanView({
     <div aria-label="Plano gravado">
       <p className={styles.meta}>
         {plan.valid ? (
-          <StatusChip tone="success">Conferido pelo Spock</StatusChip>
+          <StatusLabel tone="success">Conferido pelo Spock</StatusLabel>
         ) : (
-          <StatusChip tone="warning">{failed.length} verificação(ões) falhando</StatusChip>
+          <StatusLabel tone="warning">{failed.length} verificação(ões) falhando</StatusLabel>
         )}{' '}
         {plan.goal}
       </p>
@@ -197,9 +217,9 @@ function Versions({ versions }: { versions: ProjectModernization['versions'] }) 
           <li key={finding.id}>
             {finding.id} · {finding.root === '' || finding.root === '.' ? 'raiz' : finding.root}: {finding.name}{' '}
             {finding.version ?? finding.cycle}{' '}
-            <StatusChip tone={finding.status === 'end-of-life' ? 'danger' : 'warning'}>
+            <StatusLabel tone={finding.status === 'end-of-life' ? 'danger' : 'warning'}>
               {finding.statusLabel}
-            </StatusChip>{' '}
+            </StatusLabel>{' '}
             <span className={styles.meta}>
               · caminho {[finding.cycle, ...finding.hops.map((hop) => hop.to)].join(' → ')} (recomendada{' '}
               {finding.target})
@@ -246,9 +266,9 @@ function StepRow({
         <span className={styles.rowTitle}>
           {step.id} · {step.title}
         </span>{' '}
-        <StatusChip tone={status.tone}>{status.label}</StatusChip>{' '}
-        {step.kind === 'rewrite' ? <StatusChip tone="warning">Reescrita</StatusChip> : null}
-        {step.kind === 'upgrade' ? <StatusChip tone="info">Salto de versão</StatusChip> : null}
+        <StatusLabel tone={status.tone}>{status.label}</StatusLabel>{' '}
+        {step.kind === 'rewrite' ? <StatusLabel tone="warning">Reescrita</StatusLabel> : null}
+        {step.kind === 'upgrade' ? <StatusLabel tone="info">Salto de versão</StatusLabel> : null}
         {state?.recordedAt ? (
           <span className={styles.meta}> · decidido em {formatEngineDate(state.recordedAt)}</span>
         ) : null}

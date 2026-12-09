@@ -1,6 +1,6 @@
 import type { IntegrationApi } from '@/features/integrations';
 import type { SelectedProject } from '@/features/project-selection';
-import { ResourceView, Workspace, WorkspaceList, WorkspacePanel } from '@/shared/components';
+import { ResourceView, labelOfItem, Workspace, WorkspaceList, WorkspacePanel } from '@/shared/components';
 import { useState } from 'react';
 
 import {
@@ -43,10 +43,12 @@ export function ManagementWorkspace({ api, management, project }: ManagementWork
   const sources = useManagementReading(api, management, project.projectId, weeks);
   const reading = sources.status === 'ready' ? readingOf(sources.value) : null;
   const area = effectiveArea(chosen, reading);
+  const groups = managementAreaGroups(reading);
 
   return (
     <Workspace
       title="Andamento"
+      section={labelOfItem(groups, area)}
       meta={project.displayName}
       actions={<PeriodField weeks={weeks} onChange={setWeeks} />}
       sidebarLabel="Áreas do andamento"
@@ -54,7 +56,7 @@ export function ManagementWorkspace({ api, management, project }: ManagementWork
       sidebar={
         <WorkspaceList
           label="Áreas do andamento"
-          groups={managementAreaGroups(reading)}
+          groups={groups}
           value={area}
           onChange={(id) => setChosen(id as ManagementAreaId)}
         />

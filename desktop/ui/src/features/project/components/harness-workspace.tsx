@@ -1,6 +1,6 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { Workspace, WorkspaceList, WorkspacePanel } from '@/shared/components';
+import { labelOfItem, Workspace, WorkspaceList, WorkspacePanel } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import { Button } from '@mariliz/ui-kit';
 import { useState } from 'react';
@@ -50,10 +50,12 @@ function ProjectHarness({
   const [area, setArea] = useState(initialArea);
   const harness = useHarnessStatus(client, project.projectId);
   const status = harness.status === 'ready' ? harness.value : null;
+  const groups = harnessAreaGroups(status);
 
   return (
     <Workspace
       title="Regras e assistentes"
+      section={labelOfItem(groups, area)}
       meta={project.displayName}
       actions={<ConfigureButton />}
       sidebarLabel="Áreas de regras e assistentes"
@@ -61,7 +63,7 @@ function ProjectHarness({
       sidebar={
         <WorkspaceList
           label="Áreas de regras e assistentes"
-          groups={harnessAreaGroups(status)}
+          groups={groups}
           value={area}
           onChange={(id) => setArea(id as HarnessAreaId)}
         />

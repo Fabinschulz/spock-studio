@@ -1,4 +1,5 @@
 export {
+  labelOfItem,
   WorkspaceList,
   type WorkspaceListGroup,
   type WorkspaceListItem,

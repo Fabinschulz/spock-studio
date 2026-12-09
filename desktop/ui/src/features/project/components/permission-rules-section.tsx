@@ -33,7 +33,7 @@ export function PermissionRulesSection({ client, projectId }: { client: EngineCl
   return (
     <PageSection
       title="Aprovações automáticas"
-      description="Tipos de ação que você deixou como “sempre permitir” neste projeto. Cada uso fica na trilha de auditoria."
+      description="Ações que você deixou em “sempre permitir” neste projeto. Cada uso fica na auditoria."
     >
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
       {!error && notice ? <InlineNotice tone="success">{notice.text}</InlineNotice> : null}
