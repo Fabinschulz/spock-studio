@@ -187,7 +187,9 @@ public sealed class ConnectionService(
             : c with
             {
                 LastError = error,
-                Status = error.Code is IntegrationErrors.AuthFailedCode or IntegrationErrors.CliNotSignedInCode ? ConnectionStatus.Error : c.Status
+                Status = error.Code is IntegrationErrors.AuthFailedCode or IntegrationErrors.CliNotSignedInCode or IntegrationErrors.ReauthRequiredCode
+                    ? ConnectionStatus.Error
+                    : c.Status
             });
     }
 

@@ -40,6 +40,21 @@ public static class IntegrationErrors
 
     public static EngineException AuthFailed(string message) => new(AuthFailedCode, message);
 
+    // O login por conta (OAuth) venceu ou foi revogado: só entrar de novo resolve, e nenhuma sincronização tenta sozinha outra vez.
+    public const string ReauthRequiredCode = "INTEGRATION_REAUTH_REQUIRED";
+
+    public static EngineException ReauthRequired() =>
+        new(ReauthRequiredCode, "A autorização expirou ou foi revogada. Entre de novo com a conta do provedor.");
+
+    public static EngineException OAuthDenied() =>
+        new("INTEGRATION_OAUTH_DENIED", "A autorização foi recusada ou cancelada no navegador.");
+
+    public static EngineException OAuthTimeout() =>
+        new("INTEGRATION_OAUTH_TIMEOUT", "O navegador não voltou com a autorização a tempo. Tente entrar de novo.");
+
+    public static EngineException OAuthRejected() =>
+        new("INTEGRATION_OAUTH_REJECTED", "O provedor não aceitou registrar o aplicativo para o login.");
+
     public static EngineException Forbidden() =>
         new("INTEGRATION_FORBIDDEN", "A credencial não tem permissão para este recurso.");
 
