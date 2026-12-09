@@ -1,0 +1,430 @@
+// Painéis da Arquitetura (avaliação do agente e análise do Spock): resumo no topo, grupos com título e contagem, e cada
+// achado ou divergência num cartão próprio, com o técnico (caminhos, imports, códigos) em monoespaçada e sob demanda.
+
+// A barra de filtros fica no ritmo da seção, sem a margem própria do componente.
+.toolbar.toolbar {
+  margin-bottom: 0;
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.stamp {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.groupHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.groupTitle {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+}
+
+.groupHint {
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-sm);
+}
+
+.findings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// O filete à esquerda diz a gravidade de relance; o texto da regra diz o mesmo, a cor só ajuda a varrer a lista.
+.finding {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.findingWarning {
+  box-shadow: inset 3px 0 0 var(--tone-warning-fg);
+}
+
+.findingDanger {
+  box-shadow: inset 3px 0 0 var(--tone-danger-fg);
+}
+
+.findingHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.rule {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ruleWarning {
+  color: var(--tone-warning-fg);
+}
+
+.code {
+  padding: 0.1rem 0.4rem;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  background: var(--color-surface-sunken);
+  border: var(--border-width) solid var(--color-divider);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+.findingTitle {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.evidence {
+  padding-top: var(--space-1);
+}
+
+.detailLine {
+  display: block;
+}
+
+// Origem → destino em linha enquanto couber; em painel estreito, um embaixo do outro, com a seta apontando para baixo.
+.flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.end {
+  display: flex;
+  flex: 1 1 10rem;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-sunken);
+  border: var(--border-width) solid var(--color-divider);
+  border-radius: var(--radius-sm);
+}
+
+.endLabel {
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+}
+
+.endName {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.endKind {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.relation {
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding-inline: var(--space-1);
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+  text-align: center;
+}
+
+@container (max-width: 34rem) {
+  .flow {
+    flex-direction: column;
+  }
+
+  .end {
+    flex-basis: auto;
+  }
+
+  .relation {
+    flex-direction: row;
+
+    svg {
+      transform: rotate(90deg);
+    }
+  }
+}
+
+.projects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-divider);
+  border-radius: var(--radius-sm);
+}
+
+.projectHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.projectName {
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.layer {
+  padding: 0 var(--space-2);
+  color: var(--color-badge-fg);
+  font-size: var(--font-size-badge);
+  line-height: 1.6;
+  background: var(--color-badge-bg);
+  border-radius: var(--radius-pill);
+}
+
+.projectPath {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.projectMeta {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+// Avaliação do agente
+
+.inlinePath,
+.tool {
+  padding: 0.05rem 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+.inlinePath {
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+}
+
+.tool {
+  color: var(--color-primary-text);
+  background: var(--color-primary-subtle);
+}
+
+.assessment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-stack-loose);
+  min-width: 0;
+}
+
+.resultHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.resultPath {
+  color: var(--color-text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.lead {
+  max-width: 75ch;
+  margin: 0;
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
+}
+
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+}
+
+.divergenceHead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.idBadge {
+  flex: none;
+  padding: 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.6;
+  background: var(--color-surface-raised);
+  border-radius: 4px;
+}
+
+.description {
+  max-width: 80ch;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+}
+
+// O próximo passo é a parte acionável da divergência: separado do diagnóstico, em texto pleno.
+.nextStep {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-sm);
+
+  p {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-normal);
+  }
+}
+
+.nextLabel {
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.citations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  dt {
+    color: var(--color-text-subtle);
+    font-size: var(--font-size-xs);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.citationList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.citation {
+  padding: 0.05rem 0.45rem;
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  line-height: 1.6;
+  background: var(--color-surface-raised);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+.citationMono {
+  font-family: var(--font-mono);
+}
+
+.conventions {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--border-width-divider) solid var(--color-divider);
+}
+
+.convention {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding-block: var(--space-2);
+  border-bottom: var(--border-width-divider) solid var(--color-divider);
+}
+
+.conventionTitle {
+  font-size: var(--font-size-sm);
+}

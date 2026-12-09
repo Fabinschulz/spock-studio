@@ -73,7 +73,7 @@ function Review({
       >
         {(ask) => (
           <div className={styles.actions}>
-            <Button type="button" onClick={ask}>
+            <Button type="button" variant="contained" onClick={ask}>
               Aplicar correção
             </Button>
             <Button type="button" variant="outlined" color="inherit" onClick={onClose}>

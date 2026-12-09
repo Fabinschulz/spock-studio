@@ -1,38 +1,76 @@
+import { componentRequestState } from '@/features/configure-project';
 import type { EngineClient } from '@/shared/api';
 import {
+  CountBadge,
   EmptyState,
   FilterChip,
   FilterChipRow,
   FilterToolbar,
+  MetricGrid,
+  MetricItem,
   PageSection,
+  PathList,
   ResourceView,
   SearchField,
-  StatusLabel,
-  SurfaceCard
+  StatusLabel
 } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import type { CatalogEntry, HarnessCatalog } from '@/shared/schema';
-import { Button, Drawer } from '@mariliz/ui-kit';
-import { useCallback, useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import {
+  AssignmentIcon,
+  BoltIcon,
+  Button,
+  Drawer,
+  InfoIcon,
+  LayersIcon,
+  PlugIcon,
+  RobotIcon,
+  SettingIcon,
+  SparkIcon,
+  WorkflowIcon
+} from '@mariliz/ui-kit';
+import { useCallback, useId, useMemo, useState, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router';
 
-import { countCatalogByKind, filterCatalogEntries, formatCatalogMeta } from '../domain/catalog-filter';
+import {
+  countCatalogByKind,
+  filterCatalogEntries,
+  formatCatalogMeta,
+  summarizeCatalog
+} from '../domain/catalog-filter';
 import { HARNESS_STATE } from '../domain/harness-state';
-import styles from '../project-page.module.scss';
-import workspace from './harness-workspace.module.scss';
 import { readCatalog } from '../service/project-api';
+import styles from './catalog-library.module.scss';
+
+interface KindInfo {
+  kind: string;
+  /** O título do grupo, com a explicação entre parênteses. */
+  title: string;
+  icon: ReactNode;
+}
 
 /** Um tipo novo do motor aparece depois, com o nome que veio. */
-const GROUPS: { kind: string; title: string }[] = [
-  { kind: 'agent', title: 'Agentes (assistentes de IA)' },
-  { kind: 'skill', title: 'Skills (instruções prontas)' },
-  { kind: 'rule', title: 'Regras' },
-  { kind: 'hook', title: 'Hooks (checagens automáticas)' },
-  { kind: 'tool', title: 'Conexões com a IDE' },
-  { kind: 'specification', title: 'Ciclo de especificação' },
-  { kind: 'config', title: 'Declaração do projeto' }
+const GROUPS: KindInfo[] = [
+  { kind: 'agent', title: 'Agentes (assistentes de IA)', icon: <RobotIcon /> },
+  { kind: 'skill', title: 'Skills (instruções prontas)', icon: <SparkIcon /> },
+  { kind: 'rule', title: 'Regras', icon: <AssignmentIcon /> },
+  { kind: 'hook', title: 'Hooks (checagens automáticas)', icon: <BoltIcon /> },
+  { kind: 'tool', title: 'Conexões com a IDE', icon: <PlugIcon /> },
+  { kind: 'specification', title: 'Ciclo de especificação', icon: <WorkflowIcon /> },
+  { kind: 'config', title: 'Declaração do projeto', icon: <SettingIcon /> }
 ];
+
+const kindInfo = (kind: string): KindInfo =>
+  GROUPS.find((group) => group.kind === kind) ?? { kind, title: kind, icon: <LayersIcon /> };
+
+/** "Agentes (assistentes de IA)" vira o nome curto e a explicação, para pesos diferentes no título. */
+function splitTitle(title: string): { name: string; aside: string | null } {
+  const match = /^(.+?) \((.+)\)$/.exec(title);
+  return match ? { name: match[1] ?? title, aside: match[2] ?? null } : { name: title, aside: null };
+}
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 const SEARCH_ID = 'catalog-search';
 
@@ -44,10 +82,11 @@ export function CatalogLibrary({ client, projectId }: { client: EngineClient; pr
   return (
     <PageSection
       title="Biblioteca de capacidades"
-      description={
-        catalog.status === 'ready'
-          ? `${formatCatalogMeta(catalog.value.entries.length, catalog.value.applied)}. Só leitura: o que muda no projeto muda pela jornada Configurar, com diferença, aprovação e reversão.`
-          : 'O que cada componente do Harness faz, lê e pode alterar.'
+      description="O que cada componente do Harness faz, lê e pode alterar."
+      action={
+        catalog.status === 'ready' ? (
+          <span className={styles.total}>{formatCatalogMeta(catalog.value.entries.length, catalog.value.applied)}</span>
+        ) : null
       }
     >
       <ResourceView resource={catalog} loading="Lendo o catálogo…" fallbackError="Não foi possível ler o catálogo.">
@@ -63,13 +102,14 @@ function CatalogBody({ catalog, projectOpen }: { catalog: HarnessCatalog; projec
   const [opened, setOpened] = useState<CatalogEntry | null>(null);
   const kindCounts = useMemo(() => countCatalogByKind(catalog.entries, query), [catalog.entries, query]);
   const filtered = useMemo(() => filterCatalogEntries(catalog.entries, query, kind), [catalog.entries, query, kind]);
+  const filtering = query.trim() !== '' || kind !== 'all';
 
   const known = new Set(GROUPS.map((group) => group.kind));
   const groups = [
     ...GROUPS,
     ...[...new Set(catalog.entries.map((entry) => entry.sheet.kind))]
       .filter((groupKind) => !known.has(groupKind))
-      .map((groupKind) => ({ kind: groupKind, title: groupKind }))
+      .map(kindInfo)
   ]
     .map((group) => ({ ...group, entries: filtered.filter((entry) => entry.sheet.kind === group.kind) }))
     .filter((group) => group.entries.length > 0);
@@ -78,9 +118,14 @@ function CatalogBody({ catalog, projectOpen }: { catalog: HarnessCatalog; projec
     { id: 'all', label: 'Todos' },
     ...GROUPS.filter((group) => (kindCounts[group.kind] ?? 0) > 0 || kind === group.kind).map((group) => ({
       id: group.kind,
-      label: group.title.split(' (')[0] ?? group.title
+      label: splitTitle(group.title).name
     }))
   ];
+
+  const clear = () => {
+    setQuery('');
+    setKind('all');
+  };
 
   return (
     <>
@@ -96,10 +141,22 @@ function CatalogBody({ catalog, projectOpen }: { catalog: HarnessCatalog; projec
         </EmptyState>
       ) : null}
 
+      {projectOpen && catalog.applied === true ? <CatalogSummary entries={catalog.entries} /> : null}
+
+      <p className={styles.readOnly}>
+        <InfoIcon sx={{ fontSize: 16 }} aria-hidden="true" />
+        <span>
+          Só leitura: o que muda no projeto muda pela jornada Configurar, com diferença, aprovação e reversão.
+        </span>
+      </p>
+
       <FilterToolbar
+        layout="inline"
+        className={styles.toolbar}
         search={
           <SearchField
             id={SEARCH_ID}
+            density="compact"
             label="Buscar capacidades"
             placeholder="Buscar por nome ou descrição"
             value={query}
@@ -119,28 +176,83 @@ function CatalogBody({ catalog, projectOpen }: { catalog: HarnessCatalog; projec
           ))}
         </FilterChipRow>
       </FilterToolbar>
+      <p role="status" className="visually-hidden">
+        {filtering ? plural(filtered.length, 'capacidade encontrada', 'capacidades encontradas') : ''}
+      </p>
 
       {groups.length === 0 ? (
-        <EmptyState title="Nenhuma capacidade neste filtro">Ajuste a busca ou o tipo.</EmptyState>
+        <EmptyState
+          title="Nenhuma capacidade neste filtro"
+          action={
+            <Button type="button" variant="outlined" size="small" onClick={clear}>
+              Limpar busca e tipo
+            </Button>
+          }
+        >
+          Ajuste a busca ou o tipo.
+        </EmptyState>
       ) : (
-        <div className={workspace.canvas}>
-          {groups.map((group) => (
-            <section key={group.kind} aria-labelledby={`catalog-group-${group.kind}`} className={workspace.group}>
-              <h3 id={`catalog-group-${group.kind}`} className={workspace.groupTitle}>
-                {group.title}
-              </h3>
-              <ul className={styles.catalogGrid} aria-label={group.title}>
-                {group.entries.map((entry) => (
-                  <EntryCard key={entry.sheet.id} entry={entry} onOpen={() => setOpened(entry)} />
-                ))}
-              </ul>
-            </section>
-          ))}
+        <div className={styles.groups}>
+          {groups.map((group) => {
+            const { name, aside } = splitTitle(group.title);
+            return (
+              <section key={group.kind} aria-labelledby={`catalog-group-${group.kind}`} className={styles.group}>
+                <div className={styles.groupHead}>
+                  <span className={styles.kindIcon} aria-hidden="true">
+                    {group.icon}
+                  </span>
+                  <h3 id={`catalog-group-${group.kind}`} className={styles.groupTitle}>
+                    {name}
+                    {aside ? (
+                      <>
+                        {' '}
+                        <span className={styles.groupAside}>({aside})</span>
+                      </>
+                    ) : null}
+                  </h3>
+                  <CountBadge
+                    count={group.entries.length}
+                    label={plural(group.entries.length, 'capacidade', 'capacidades')}
+                  />
+                </div>
+                <ul className={styles.grid} aria-label={group.title}>
+                  {group.entries.map((entry) => (
+                    <EntryCard key={entry.sheet.id} entry={entry} icon={group.icon} onOpen={() => setOpened(entry)} />
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
         </div>
       )}
 
-      <CatalogEntryDrawer entry={opened} onClose={() => setOpened(null)} />
+      <CatalogEntryDrawer entry={opened} projectOpen={projectOpen} onClose={() => setOpened(null)} />
     </>
+  );
+}
+
+function CatalogSummary({ entries }: { entries: readonly CatalogEntry[] }) {
+  const summary = summarizeCatalog(entries);
+  return (
+    <MetricGrid aria-label="Resumo da biblioteca">
+      <MetricItem
+        label="No catálogo"
+        value={summary.total}
+        hint={plural(new Set(entries.map((entry) => entry.sheet.kind)).size, 'tipo', 'tipos')}
+      />
+      <MetricItem label="Aplicadas" value={summary.applied} hint="Com arquivos neste projeto" />
+      <MetricItem
+        label="Modificadas à mão"
+        value={summary.modified}
+        tone={summary.modified > 0 ? 'warning' : 'neutral'}
+        hint={summary.modified > 0 ? 'Viram conflito no próximo plano' : 'Nenhuma'}
+      />
+      <MetricItem
+        label="Fora do projeto"
+        value={summary.notApplied + summary.excluded}
+        hint={`${summary.notApplied} não ${summary.notApplied === 1 ? 'aplicada' : 'aplicadas'} · ${summary.excluded} ${summary.excluded === 1 ? 'dispensada' : 'dispensadas'}`}
+      />
+    </MetricGrid>
   );
 }
 
@@ -167,29 +279,64 @@ function Presence({ entry }: { entry: CatalogEntry }) {
   return null;
 }
 
-function EntryCard({ entry, onOpen }: { entry: CatalogEntry; onOpen: () => void }) {
+function facts(entry: CatalogEntry): string {
   const { sheet } = entry;
+  return [
+    sheet.version ? `v${sheet.version}` : null,
+    sheet.files.length > 0 ? plural(sheet.files.length, 'arquivo', 'arquivos') : null,
+    sheet.tools.length > 0 ? plural(sheet.tools.length, 'ferramenta', 'ferramentas') : null
+  ]
+    .filter((fact): fact is string => fact !== null)
+    .join(' · ');
+}
+
+// O cartão inteiro abre o detalhe: o botão "Ver detalhes" se estende por cima dele, e o título continua fora do botão.
+function EntryCard({ entry, icon, onOpen }: { entry: CatalogEntry; icon: ReactNode; onOpen: () => void }) {
+  const { sheet } = entry;
+  const titleId = useId();
+  const meta = facts(entry);
   return (
-    <li>
-      <SurfaceCard className={styles.catalogSurface}>
-        <div className={styles.catalogHead}>
-          <h3 className={styles.catalogTitle}>{sheet.title}</h3>
-          <span className={styles.catalogChips}>
-            <Presence entry={entry} />
-          </span>
+    <li className={styles.card}>
+      <div className={styles.cardHead}>
+        <span className={styles.cardIcon} aria-hidden="true">
+          {icon}
+        </span>
+        <div className={styles.cardTitles}>
+          <h4 id={titleId} className={styles.cardTitle}>
+            {sheet.title}
+          </h4>
+          {meta ? <span className={styles.cardMeta}>{meta}</span> : null}
         </div>
-        <p className={styles.catalogBlurb}>{sheet.whatItDoes}</p>
-        <div className={styles.catalogActions}>
-          <Button type="button" variant="text" color="inherit" size="small" onClick={onOpen}>
-            Ver detalhes
-          </Button>
-        </div>
-      </SurfaceCard>
+      </div>
+      <p className={styles.cardBlurb}>{sheet.whatItDoes}</p>
+      <div className={styles.cardFooter}>
+        <span className={styles.cardStatus}>
+          <Presence entry={entry} />
+        </span>
+        <Button
+          type="button"
+          variant="text"
+          size="small"
+          className={styles.open}
+          aria-describedby={titleId}
+          onClick={onOpen}
+        >
+          Ver detalhes
+        </Button>
+      </div>
     </li>
   );
 }
 
-function CatalogEntryDrawer({ entry, onClose }: { entry: CatalogEntry | null; onClose: () => void }) {
+function CatalogEntryDrawer({
+  entry,
+  projectOpen,
+  onClose
+}: {
+  entry: CatalogEntry | null;
+  projectOpen: boolean;
+  onClose: () => void;
+}) {
   return (
     <Drawer
       anchor="right"
@@ -199,64 +346,119 @@ function CatalogEntryDrawer({ entry, onClose }: { entry: CatalogEntry | null; on
       description={entry?.sheet.whatItDoes}
       closeLabel="Fechar o detalhe"
     >
-      {entry ? <EntryDetail key={entry.sheet.id} entry={entry} /> : null}
+      {entry ? <EntryDetail key={entry.sheet.id} entry={entry} projectOpen={projectOpen} /> : null}
     </Drawer>
   );
 }
 
-function EntryDetail({ entry }: { entry: CatalogEntry }) {
+function EntryDetail({ entry, projectOpen }: { entry: CatalogEntry; projectOpen: boolean }) {
   const { sheet } = entry;
+  const info = kindInfo(sheet.kind);
   return (
-    <div className={styles.entryDetail}>
-      <div className={styles.entryPresence}>
-        <Presence entry={entry} />
+    <div className={styles.detail}>
+      <div className={styles.detailTags}>
+        <span className={styles.kindTag}>
+          <span className={styles.kindTagIcon} aria-hidden="true">
+            {info.icon}
+          </span>
+          {splitTitle(info.title).name}
+        </span>
+        {sheet.version ? <span className={styles.detailVersion}>versão {sheet.version}</span> : null}
       </div>
-      <dl className={styles.sheet}>
-        <dt>Quando age</dt>
-        <dd>{sheet.whenItActs}</dd>
-        <dt>O que lê</dt>
-        <dd>
-          <ul className={styles.plainList}>
-            {sheet.reads.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </dd>
-        <dt>O que pode alterar</dt>
-        <dd>
-          <ul className={styles.plainList}>
-            {sheet.canChange.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </dd>
-        {sheet.tools.length > 0 ? (
-          <>
-            <dt>Ferramentas</dt>
-            <dd>
-              <ul className={styles.plainList}>
-                {sheet.tools.map((tool) => (
-                  <li key={tool.name}>
-                    <span className={styles.mono}>{tool.name}</span>: {tool.plain}
-                  </li>
-                ))}
-              </ul>
-            </dd>
-          </>
+
+      {entry.presence !== null ? (
+        <div className={styles.detailBlock}>
+          <h3 className={styles.detailHeading}>Estado neste projeto</h3>
+          <div className={styles.detailPresence}>
+            <Presence entry={entry} />
+          </div>
+        </div>
+      ) : null}
+
+      <div className={styles.detailBlock}>
+        <h3 className={styles.detailHeading}>Como funciona</h3>
+        <dl className={styles.sheet}>
+          <dt>Quando age</dt>
+          <dd>{sheet.whenItActs}</dd>
+          <dt>O que lê</dt>
+          <dd>
+            <ul className={styles.bullets}>
+              {sheet.reads.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </dd>
+          <dt>O que pode alterar</dt>
+          <dd>
+            <ul className={styles.bullets}>
+              {sheet.canChange.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </dd>
+          {sheet.tools.length > 0 ? (
+            <>
+              <dt>Ferramentas</dt>
+              <dd>
+                <ul className={styles.tools}>
+                  {sheet.tools.map((tool) => (
+                    <li key={tool.name}>
+                      <code className={styles.toolName}>{tool.name}</code>: {tool.plain}
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </>
+          ) : null}
+        </dl>
+      </div>
+
+      <div className={styles.detailBlock}>
+        <h3 className={styles.detailHeading}>Onde fica</h3>
+        <dl className={styles.sheet}>
+          <dt>Onde fica no projeto</dt>
+          <dd>
+            <PathList aria-label={`Arquivos de ${sheet.title}`} items={sheet.files.map((file) => ({ path: file }))} />
+          </dd>
+          <dt>De onde veio</dt>
+          <dd>{sheet.origin}</dd>
+        </dl>
+      </div>
+
+      {projectOpen ? <EntryActions entry={entry} /> : null}
+    </div>
+  );
+}
+
+/** As mesmas ações de Estado e revisões: cada uma só abre o plano em Configurar, que pede aprovação. */
+function EntryActions({ entry }: { entry: CatalogEntry }) {
+  const navigate = useNavigate();
+  const { sheet } = entry;
+  const item = { id: sheet.id, label: sheet.title };
+  const request = (kind: 'exclude' | 'include') =>
+    void navigate(pathTo('configure'), { state: componentRequestState({ [kind]: [item] }) });
+
+  return (
+    <div className={styles.detailBlock}>
+      <h3 className={styles.detailHeading}>Ações</h3>
+      <div className={styles.actions}>
+        {sheet.manageable && entry.presence === 'applied' ? (
+          <Button type="button" variant="outlined" size="small" onClick={() => request('exclude')}>
+            Dispensar
+          </Button>
         ) : null}
-        <dt>De onde veio</dt>
-        <dd>{sheet.origin}</dd>
-        <dt>Onde fica no projeto</dt>
-        <dd>
-          <ul className={styles.plainList}>
-            {sheet.files.map((file) => (
-              <li key={file} className={styles.mono}>
-                {file}
-              </li>
-            ))}
-          </ul>
-        </dd>
-      </dl>
+        {sheet.manageable && entry.presence === 'excluded' ? (
+          <Button type="button" variant="outlined" size="small" onClick={() => request('include')}>
+            Voltar a aplicar
+          </Button>
+        ) : null}
+        <Button type="button" variant="text" size="small" onClick={() => void navigate(pathTo('configure'))}>
+          Abrir Configurar
+        </Button>
+      </div>
+      <p className={styles.actionsHint}>
+        Abre o plano em Configurar: nada muda sem a sua aprovação, e a aplicação pode ser revertida.
+      </p>
     </div>
   );
 }

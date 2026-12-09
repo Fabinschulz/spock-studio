@@ -17,6 +17,7 @@ export {
 } from '@mariliz/ui-kit';
 
 export * from './action-card';
+export * from './agent-prompt';
 export * from './catalog-card';
 export * from './collapsible-section';
 export * from './confirm-action';
@@ -36,6 +37,7 @@ export * from './scroll-region';
 export * from './section-card';
 export * from './splitter';
 export * from './stage-timeline';
+export * from './step-list';
 export * from './surface-card';
 export * from './tab-strip';
 export * from './tree-view';

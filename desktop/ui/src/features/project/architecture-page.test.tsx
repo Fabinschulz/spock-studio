@@ -11,6 +11,7 @@ import { AppProviders } from '@/shared/components';
 import { expectNoA11yViolations } from '@/test/a11y';
 
 import { ArchitecturePage } from './architecture-page';
+import { assessmentAgentPrompt } from './components/architecture-assessment-section';
 
 const project = { projectId: 'p-000000000001', displayName: 'Svc', displayPath: '~\\Svc' };
 
@@ -54,10 +55,17 @@ describe('Arquitetura do projeto', () => {
     const { client, request } = clientWith([withoutAssessment]);
     const { container } = renderPage(client);
 
-    expect(((await screen.findByLabelText('Pedido para o agente')) as HTMLTextAreaElement).value).toContain(
+    expect(await screen.findByLabelText('Pedido para o agente')).toHaveTextContent(
       'spock_architecture_assessment_prepare'
     );
     expect(screen.getByText('.spock/architecture-assessment.json')).toBeInTheDocument();
+    const steps = within(screen.getByRole('list', { name: 'Passos para pedir a avaliação' })).getAllByRole('listitem');
+    expect(steps.map((step) => step.querySelector('p')?.textContent)).toEqual([
+      'Abra o seu agente',
+      'Cole este pedido',
+      'O agente grava a avaliação',
+      'Confira o resultado aqui'
+    ]);
     expect(screen.queryByLabelText('Avaliação gravada')).not.toBeInTheDocument();
     expect(request).toHaveBeenCalledWith('project.architecture', { projectId: project.projectId }, expect.anything());
     await expectNoA11yViolations(container);
@@ -73,9 +81,72 @@ describe('Arquitetura do projeto', () => {
 
     const violations = await screen.findByLabelText('Violações de direção');
     expect(violations).toHaveTextContent('Svc.Application (aplicação) depende de Svc.Infrastructure (infraestrutura)');
-    expect(violations).toHaveTextContent('[dependency-direction]');
+    expect(violations).toHaveTextContent('Direção de dependência');
+    expect(violations).toHaveTextContent('dependency-direction');
     expect(screen.queryByLabelText('Pedido para o agente')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('a análise abre com o resumo e cada violação mostra origem, destino e o arquivo com a referência', async () => {
+    const { client } = clientWith([withoutAssessment]);
+    renderPage(client);
+    await openArea('Análise do Spock');
+
+    const summary = await screen.findByRole('list', { name: 'Resumo da análise' });
+    const [projects, violations, facts] = within(summary).getAllByRole('listitem');
+    expect(projects).toHaveTextContent('Projetos analisados4');
+    expect(projects).toHaveTextContent('4 .NET · 0 frontends');
+    expect(violations).toHaveTextContent('Violações de direção1');
+    expect(violations).toHaveTextContent('1 regra · 1 arquivo');
+    expect(facts).toHaveTextContent('Tamanho e testes1');
+
+    const card = within(screen.getByLabelText('Violações de direção')).getAllByRole('listitem')[0]!;
+    expect(card).toHaveTextContent('OrigemSvc.Applicationaplicação');
+    expect(card).toHaveTextContent('DestinoSvc.Infrastructureinfraestrutura');
+    const files = within(card).getByRole('list', { name: /^Arquivos envolvidos/ });
+    expect(files).toHaveTextContent('Svc.Application/Svc.Application.csproj');
+    expect(files).toHaveTextContent('ProjectReference=Svc.Infrastructure/Svc.Infrastructure.csproj');
+
+    expect(screen.getByLabelText('Tamanho e testes')).toHaveTextContent('Nenhum projeto de teste .NET');
+    expect(screen.getByLabelText('Projetos .NET')).toHaveTextContent('Svc.Apihost');
+  });
+
+  it('a busca e o filtro por regra recortam os achados, e limpar devolve tudo', async () => {
+    const { client } = clientWith([withoutAssessment]);
+    renderPage(client);
+    await openArea('Análise do Spock');
+    await screen.findByLabelText('Violações de direção');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Projeto sem teste 1' }));
+    expect(screen.queryByLabelText('Violações de direção')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Tamanho e testes')).toBeInTheDocument();
+    expect(screen.getByText('1 achado neste filtro')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Todas 2' }));
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar nos achados' }), 'ProjectReference');
+    expect(screen.getByLabelText('Violações de direção')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Tamanho e testes')).not.toBeInTheDocument();
+
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar nos achados' }), ' inexistente');
+    expect(screen.getByText('Nenhum achado neste filtro')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(screen.getByLabelText('Violações de direção')).toBeInTheDocument();
+    expect(screen.getByLabelText('Tamanho e testes')).toBeInTheDocument();
+  });
+
+  it('copiar o pedido confirma na tela; se a área de transferência recusa, diz como copiar à mão', async () => {
+    const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('negado'));
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    const { client } = clientWith([withoutAssessment]);
+    renderPage(client);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Copiar pedido' }));
+    expect(writeText).toHaveBeenLastCalledWith(assessmentAgentPrompt);
+    expect(await screen.findByRole('button', { name: 'Copiado' })).toBeInTheDocument();
+    expect(screen.getByText('Pedido copiado. Cole no seu agente.')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Copiado' }));
+    expect(await screen.findByText(/Não foi possível copiar sozinho/)).toBeInTheDocument();
   });
 
   it('a lista lateral diz o que cada leitura trouxe, e só depois de lida', async () => {
@@ -114,10 +185,15 @@ describe('Arquitetura do projeto', () => {
     const assessment = await screen.findByLabelText('Avaliação gravada');
     expect(assessment).toHaveTextContent('Conferida pelo Spock');
     const risks = within(assessment).getByLabelText('Divergências de risco');
-    expect(risks).toHaveTextContent('Aplicação referencia a infraestrutura');
-    expect(risks).toHaveTextContent('Próximo passo: Criar a interface do repositório');
-    expect(risks).toHaveTextContent('Svc.Application/Pedidos/CriarPedido.cs:2 · REF-N1 · [dependency-direction]');
-    expect(risks).toHaveTextContent('D1 · Aplicação referencia a infraestrutura');
+    expect(within(risks).getByRole('heading', { name: 'Aplicação referencia a infraestrutura' })).toBeInTheDocument();
+    expect(risks).toHaveTextContent('D1Aplicação referencia a infraestrutura');
+    expect(risks).toHaveTextContent('Próximo passoCriar a interface do repositório');
+    expect(within(risks).getByText('Svc.Application/Pedidos/CriarPedido.cs:2')).toBeInTheDocument();
+    expect(within(risks).getByText('REF-N1')).toBeInTheDocument();
+    expect(within(risks).getByText('dependency-direction')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('list', { name: 'Resumo da avaliação' })).getAllByRole('listitem')[0]
+    ).toHaveTextContent('Risco11 divergência');
     expect(within(assessment).queryByLabelText('Divergências de custo')).not.toBeInTheDocument();
     expect(within(assessment).getByLabelText('Convenções do projeto')).toHaveTextContent('Um projeto por camada');
   });
@@ -166,9 +242,7 @@ describe('Plano de modernização', () => {
     await openArea('Plano de modernização');
 
     expect(await screen.findByText('.spock/modernization-plan.json')).toBeInTheDocument();
-    expect((screen.getByLabelText('Pedido para o agente') as HTMLTextAreaElement).value).toContain(
-      'spock_modernization_plan_prepare'
-    );
+    expect(screen.getByLabelText('Pedido para o agente')).toHaveTextContent('spock_modernization_plan_prepare');
     expect(screen.queryByLabelText('Plano gravado')).not.toBeInTheDocument();
   });
 

@@ -1,10 +1,20 @@
-import { CollapsibleSection, PageSection, ResourceView, StatusLabel } from '@/shared/components';
-import { useCopyToClipboard } from '@/shared/hooks';
+import {
+  AgentPrompt,
+  CollapsibleSection,
+  InlineNotice,
+  MetricGrid,
+  MetricItem,
+  PageSection,
+  ResourceView,
+  StatusLabel,
+  StepList
+} from '@/shared/components';
 import type { ProjectArchitecture } from '@/shared/schema';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { cn } from '@/shared/utils';
+import { Button } from '@mariliz/ui-kit';
 
 import type { ArchitectureResource } from '../hooks/use-architecture';
-import styles from '../project-page.module.scss';
+import styles from './architecture.module.scss';
 
 type Assessment = NonNullable<ProjectArchitecture['assessment']>;
 type Divergence = Assessment['divergences'][number];
@@ -14,6 +24,8 @@ const CLASSIFICATIONS: readonly { id: string; label: string; tone: 'danger' | 'w
   { id: 'cost', label: 'Custo', tone: 'warning' },
   { id: 'style', label: 'Estilo', tone: 'neutral' }
 ];
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** Pedido pronto para colar no agente que tem o MCP do Spock; o roteiro completo vem da ferramenta. */
 export const assessmentAgentPrompt = [
@@ -27,11 +39,10 @@ export const assessmentAgentPrompt = [
  * grava no projeto, e este painel mostra a avaliação conferida. Nada aqui muda o código.
  */
 export function AssessmentSection({ architecture }: { architecture: ArchitectureResource }) {
-  const { state: copyState, copy } = useCopyToClipboard();
-
   return (
     <PageSection
       title="Avaliação do seu agente"
+      description="Seu agente avalia o código contra as referências da pasta Organização e grava no projeto; o Spock confere o que ele citou. Nada aqui muda o código."
       action={
         <Button type="button" variant="outlined" size="small" onClick={architecture.reload}>
           Ler de novo
@@ -43,61 +54,123 @@ export function AssessmentSection({ architecture }: { architecture: Architecture
         loading="Lendo a arquitetura do projeto…"
         fallbackError="Não foi possível ler a arquitetura do projeto."
       >
-        {(value) => (
-          <>
-            {value.assessment ? <AssessmentView assessment={value.assessment} /> : null}
-            <CollapsibleSection
-              title={value.assessment ? 'Pedir uma nova avaliação' : 'Pedir a avaliação ao agente'}
-              defaultOpen={!value.assessment}
-            >
-              <p className={styles.meta}>
-                Sem chave de IA no Spock: no Claude Code ou em outro agente com o MCP do Spock, cole o pedido abaixo. O
-                agente avalia o código contra as referências da pasta Organização e grava em{' '}
-                <span className={styles.mono}>{value.assessmentPath}</span>; o Spock confere cada arquivo, referência e
-                achado citado.
-              </p>
-              <TextField
-                label="Pedido para o agente"
-                multiline
-                minRows={3}
-                fullWidth
-                value={assessmentAgentPrompt}
-                onFocus={(event) => event.target.select()}
-                slotProps={{ input: { readOnly: true } }}
-              />
-              <Button type="button" variant="outlined" color="inherit" onClick={() => void copy(assessmentAgentPrompt)}>
-                {copyState === 'copied' ? 'Copiado' : 'Copiar pedido'}
-              </Button>
-            </CollapsibleSection>
-          </>
-        )}
+        {(value) =>
+          value.assessment ? (
+            <>
+              <AssessmentView assessment={value.assessment} />
+              <CollapsibleSection title="Pedir uma nova avaliação">
+                <RequestSteps path={value.assessmentPath} />
+              </CollapsibleSection>
+            </>
+          ) : (
+            <>
+              <InlineNotice tone="info" title="Ainda não há avaliação gravada">
+                Peça a avaliação ao seu agente seguindo os passos abaixo. Ela aparece aqui assim que for gravada.
+              </InlineNotice>
+              <div className={styles.group}>
+                <h3 className={styles.groupTitle}>Como pedir a avaliação</h3>
+                <RequestSteps path={value.assessmentPath} />
+              </div>
+            </>
+          )
+        }
       </ResourceView>
     </PageSection>
   );
 }
 
+function RequestSteps({ path }: { path: string }) {
+  return (
+    <StepList
+      aria-label="Passos para pedir a avaliação"
+      steps={[
+        {
+          id: 'agent',
+          title: 'Abra o seu agente',
+          description: <p>No Claude Code ou em outro agente com o MCP do Spock. Não precisa de chave de IA no Spock.</p>
+        },
+        {
+          id: 'prompt',
+          title: 'Cole este pedido',
+          description: <p>O roteiro completo vem da ferramenta do Spock; o agente não muda o código.</p>,
+          content: <AgentPrompt prompt={assessmentAgentPrompt} />
+        },
+        {
+          id: 'save',
+          title: 'O agente grava a avaliação',
+          description: (
+            <p>
+              Ele avalia o código contra as referências da pasta Organização, grava em{' '}
+              <code className={styles.inlinePath}>{path}</code> e confere com{' '}
+              <code className={styles.tool}>spock_architecture_assessment_check</code> até passar.
+            </p>
+          )
+        },
+        {
+          id: 'check',
+          title: 'Confira o resultado aqui',
+          description: (
+            <p>
+              O Spock confere cada arquivo, referência e achado citado. Use <strong>Ler de novo</strong>: a avaliação
+              aparece com o selo Conferida pelo Spock ou com as verificações que não passaram.
+            </p>
+          )
+        }
+      ]}
+    />
+  );
+}
+
 function AssessmentView({ assessment }: { assessment: Assessment }) {
   const failed = assessment.checks.filter((check) => !check.passed);
+  const passed = assessment.checks.length - failed.length;
   return (
-    <div aria-label="Avaliação gravada">
-      <p className={styles.meta}>
+    <section aria-label="Avaliação gravada" className={styles.assessment}>
+      <div className={styles.resultHead}>
         {assessment.valid ? (
           <StatusLabel tone="success">Conferida pelo Spock</StatusLabel>
         ) : (
           <StatusLabel tone="warning">{failed.length} verificação(ões) falhando</StatusLabel>
-        )}{' '}
-        {assessment.summary}
-      </p>
+        )}
+        <code className={styles.resultPath}>{assessment.path}</code>
+      </div>
+      {assessment.summary ? <p className={styles.lead}>{assessment.summary}</p> : null}
+
+      <MetricGrid aria-label="Resumo da avaliação">
+        {CLASSIFICATIONS.map((kind) => {
+          const count = assessment.divergences.filter((divergence) => divergence.classification === kind.id).length;
+          return (
+            <MetricItem
+              key={kind.id}
+              label={kind.label}
+              value={count}
+              tone={count > 0 && kind.tone !== 'neutral' ? kind.tone : 'neutral'}
+              hint={plural(count, 'divergência', 'divergências')}
+            />
+          );
+        })}
+        <MetricItem label="Convenções" value={assessment.conventions.length} hint="O que o projeto faz de propósito" />
+        <MetricItem
+          label="Verificações"
+          value={`${passed}/${assessment.checks.length}`}
+          tone={failed.length > 0 ? 'warning' : 'neutral'}
+          hint={failed.length > 0 ? 'Nem todas passaram' : 'Todas passaram'}
+        />
+      </MetricGrid>
+
       {failed.length > 0 ? (
-        <ul className={styles.plainList} aria-label="Verificações da avaliação">
-          {failed.map((check) => (
-            <li key={check.id} className={styles.warning}>
-              {check.description}
-              {check.detail ? ` (${check.detail})` : ''}
-            </li>
-          ))}
-        </ul>
+        <InlineNotice tone="warning" title="O que o Spock não conseguiu conferir">
+          <ul className={styles.checks} aria-label="Verificações da avaliação">
+            {failed.map((check) => (
+              <li key={check.id}>
+                {check.description}
+                {check.detail ? ` (${check.detail})` : ''}
+              </li>
+            ))}
+          </ul>
+        </InlineNotice>
       ) : null}
+
       {CLASSIFICATIONS.map((kind) => (
         <DivergenceGroup
           key={kind.id}
@@ -106,19 +179,24 @@ function AssessmentView({ assessment }: { assessment: Assessment }) {
           divergences={assessment.divergences.filter((divergence) => divergence.classification === kind.id)}
         />
       ))}
+
       {assessment.conventions.length > 0 ? (
-        <>
-          <h3 className={styles.subsection}>Convenções do projeto</h3>
-          <ul className={styles.plainList} aria-label="Convenções do projeto">
+        <div className={styles.group}>
+          <div className={styles.groupHead}>
+            <h3 className={styles.groupTitle}>Convenções do projeto</h3>
+            <span className={styles.groupHint}>O que o projeto faz de propósito e deve continuar.</span>
+          </div>
+          <ul className={styles.conventions} aria-label="Convenções do projeto">
             {assessment.conventions.map((convention) => (
-              <li key={convention.title}>
-                {convention.title} <span className={styles.meta}>· {convention.files.join(', ')}</span>
+              <li key={convention.title} className={styles.convention}>
+                <span className={styles.conventionTitle}>{convention.title}</span>
+                <Citations items={convention.files} mono />
               </li>
             ))}
           </ul>
-        </>
+        </div>
       ) : null}
-    </div>
+    </section>
   );
 }
 
@@ -133,32 +211,73 @@ function DivergenceGroup({
 }) {
   if (divergences.length === 0) return null;
   return (
-    <>
-      <h3 className={styles.subsection}>
-        <StatusLabel tone={tone}>{label}</StatusLabel> {divergences.length} divergência(s)
-      </h3>
-      <ul className={styles.rows} aria-label={`Divergências de ${label.toLowerCase()}`}>
+    <div className={styles.group}>
+      <div className={styles.groupHead}>
+        <h3 className={styles.groupTitle}>
+          <StatusLabel tone={tone}>{label}</StatusLabel>
+        </h3>
+        <span className={styles.groupHint}>{plural(divergences.length, 'divergência', 'divergências')}</span>
+      </div>
+      <ul className={styles.findings} aria-label={`Divergências de ${label.toLowerCase()}`}>
         {divergences.map((divergence) => (
-          <li key={divergence.title} className={styles.row}>
-            <span>
-              <span className={styles.rowTitle}>
-                {divergence.id} · {divergence.title}
-              </span>
-              <span className={styles.meta}> · {divergence.description}</span>
-              <br />
-              <span className={styles.meta}>Próximo passo: {divergence.recommendation}</span>
-              <br />
-              <span className={styles.mono}>
-                {[
-                  ...divergence.files,
-                  ...divergence.references,
-                  ...divergence.findings.map((code) => `[${code}]`)
-                ].join(' · ')}
-              </span>
-            </span>
+          <li
+            key={divergence.title}
+            className={cn(
+              styles.finding,
+              tone === 'danger' && styles.findingDanger,
+              tone === 'warning' && styles.findingWarning
+            )}
+          >
+            <div className={styles.divergenceHead}>
+              <span className={styles.idBadge}>{divergence.id}</span>
+              <h4 className={styles.findingTitle}>{divergence.title}</h4>
+            </div>
+            <p className={styles.description}>{divergence.description}</p>
+            <div className={styles.nextStep}>
+              <span className={styles.nextLabel}>Próximo passo</span>
+              <p>{divergence.recommendation}</p>
+            </div>
+            <dl className={styles.citations}>
+              {divergence.files.length > 0 ? (
+                <div>
+                  <dt>Arquivos</dt>
+                  <dd>
+                    <Citations items={divergence.files} mono />
+                  </dd>
+                </div>
+              ) : null}
+              {divergence.references.length > 0 ? (
+                <div>
+                  <dt>Referências</dt>
+                  <dd>
+                    <Citations items={divergence.references} />
+                  </dd>
+                </div>
+              ) : null}
+              {divergence.findings.length > 0 ? (
+                <div>
+                  <dt>Achados do Spock</dt>
+                  <dd>
+                    <Citations items={divergence.findings} mono />
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
           </li>
         ))}
       </ul>
-    </>
+    </div>
+  );
+}
+
+function Citations({ items, mono = false }: { items: readonly string[]; mono?: boolean }) {
+  return (
+    <ul className={styles.citationList}>
+      {items.map((item) => (
+        <li key={item} className={cn(styles.citation, mono && styles.citationMono)}>
+          {item}
+        </li>
+      ))}
+    </ul>
   );
 }

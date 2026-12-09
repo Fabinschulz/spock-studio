@@ -1,0 +1,48 @@
+@use '@/shared/styles/abstracts' as *;
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-xs);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 1.5rem;
+  padding: 0 2px 0 var(--space-2);
+  border: var(--border-width) solid var(--color-border-field);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-subtle);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+
+    @include hover {
+      background: var(--color-menu-hover);
+      color: var(--color-text);
+    }
+
+    &:focus-visible {
+      @include focus-ring(1px);
+    }
+  }
+}

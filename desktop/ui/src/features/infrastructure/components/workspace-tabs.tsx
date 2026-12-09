@@ -1,14 +1,15 @@
-import { TabStrip } from '@/shared/components';
+import { TabStrip, type TabStripItem } from '@/shared/components';
+import { DashboardIcon, PenIcon, ServerIcon } from '@mariliz/ui-kit';
 
 export type InfrastructureWorkspace = 'overview' | 'design' | 'operate';
 
 /** O prefixo que liga cada aba ao seu painel (`tabId` e `tabPanelId`). */
 export const INFRA_TABS_ID = 'infra';
 
-const TABS: readonly { id: InfrastructureWorkspace; label: string }[] = [
-  { id: 'overview', label: 'Visão geral' },
-  { id: 'design', label: 'Desenhar' },
-  { id: 'operate', label: 'Operar' }
+const TABS: readonly TabStripItem<InfrastructureWorkspace>[] = [
+  { id: 'overview', label: 'Visão geral', icon: <DashboardIcon /> },
+  { id: 'design', label: 'Desenhar', icon: <PenIcon /> },
+  { id: 'operate', label: 'Operar', icon: <ServerIcon /> }
 ];
 
 interface WorkspaceTabsProps {

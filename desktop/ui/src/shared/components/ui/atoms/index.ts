@@ -16,10 +16,14 @@ export {
 } from '@mariliz/ui-kit';
 
 export * from './container';
+export * from './icon-action';
+export * from './link-button';
 export * from './logo';
 export * from './provider-logo';
 export * from './ratio-meter';
 export * from './search-field';
+export * from './skeleton';
+export * from './status-badge';
 export * from './status-label';
 export * from './term';
 export * from './thinking-indicator';

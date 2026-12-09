@@ -1,0 +1,46 @@
+@use '@/shared/styles/abstracts' as *;
+
+// Alvo de 24px (WCAG 2.5.8) mesmo fora de um parágrafo; dentro do texto, a linha herda a fonte de quem está em volta.
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--control-gap);
+  min-height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-primary-text);
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition:
+    color var(--duration-fast) var(--ease),
+    text-decoration-color var(--duration-fast) var(--ease);
+
+  @include hover {
+    color: var(--color-primary-hover);
+    text-decoration-color: currentColor;
+  }
+
+  &:focus-visible {
+    @include focus-ring(2px);
+  }
+
+  &:disabled {
+    color: var(--color-text-subtle);
+    cursor: not-allowed;
+    text-decoration-color: transparent;
+  }
+}
+
+.icon {
+  display: inline-flex;
+  font-size: 1rem;
+}

@@ -1,0 +1,83 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  background: var(--color-surface-sunken);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border-bottom: var(--border-width-divider) solid var(--color-divider);
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+button.copy {
+  flex: none;
+}
+
+// O pedido se lê inteiro, sem rolagem lateral: quebra nas palavras e, se precisar, no meio de um nome comprido.
+.text {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tool {
+  padding: 0.05rem 0.35rem;
+  color: var(--color-primary-text);
+  font-family: inherit;
+  background: var(--color-primary-subtle);
+  border-radius: 4px;
+}
+
+.copied,
+.failed {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-sm);
+  border-top: var(--border-width-divider) solid var(--color-divider);
+  animation: notice-in var(--duration-base) var(--ease);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.copied {
+  color: var(--tone-success-fg);
+}
+
+.failed {
+  color: var(--tone-warning-fg);
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+  }
+}

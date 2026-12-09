@@ -1,0 +1,41 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  font-size: 0.875rem;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.neutral {
+  color: var(--tone-neutral-fg);
+}
+
+.success {
+  color: var(--tone-success-fg);
+}
+
+.warning {
+  color: var(--tone-warning-fg);
+}
+
+.danger {
+  color: var(--tone-danger-fg);
+}
+
+.info {
+  color: var(--tone-info-fg);
+}

@@ -45,7 +45,8 @@ export type GenerateFlowEvent =
   | { type: 'planned'; plan: IacGeneratePlan }
   | { type: 'estimated'; estimate: IacCostEstimate }
   | { type: 'saved'; runId: string }
-  | { type: 'back' };
+  | { type: 'back' }
+  | { type: 'restart' };
 
 export const startFlow = (providers: IacProviderOptions[]): GenerateFlowState => ({
   form: initialForm(providers),
@@ -60,7 +61,7 @@ export const startFlow = (providers: IacProviderOptions[]): GenerateFlowState =>
 /**
  * As três telas do desenho (formulário, revisão e gravado) num estado só. Trocar a nuvem ou usar o desenho do agente
  * descarta as VPCs lidas e a proposta da IA, que eram da nuvem anterior; voltar da revisão descarta o plano e a
- * estimativa, que eram daquele desenho.
+ * estimativa, que eram daquele desenho. Recomeçar depois de gravar volta ao formulário com o desenho que foi gravado.
  */
 export function generateFlow(state: GenerateFlowState, event: GenerateFlowEvent): GenerateFlowState {
   switch (event.type) {
@@ -100,6 +101,8 @@ export function generateFlow(state: GenerateFlowState, event: GenerateFlowEvent)
       return { ...state, savedRun: event.runId };
     case 'back':
       return { ...state, plan: null, estimate: null };
+    case 'restart':
+      return { ...state, plan: null, estimate: null, savedRun: null };
   }
 }
 

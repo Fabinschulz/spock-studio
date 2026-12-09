@@ -1,0 +1,247 @@
+// O desenho da infraestrutura: progresso no topo, passos numerados no formulário, revisão com resumo e diffs por arquivo.
+// Cada passo é uma área sem caixa: quem dá a ordem é o fio do StepList, e as caixas ficam para o que é resultado.
+
+.flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-stack-loose);
+  min-width: 0;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-stack);
+  min-width: 0;
+
+  // O espaço entre os blocos já vem do gap: a margem que o texto seguido de campo ganha (_base.scss) o dobraria.
+  :global(.MuiTextField-root.MuiTextField-root) {
+    margin-top: 0;
+  }
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-stack-tight);
+  min-width: 0;
+
+  p {
+    margin: 0;
+  }
+}
+
+.optional {
+  margin-left: var(--space-2);
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ways {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-stack);
+  min-width: 0;
+}
+
+// Os três momentos do modo Sessão em linha: copiar, o agente grava, ler aqui. Em janela estreita, um embaixo do outro.
+.handoff {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  list-style: none;
+  counter-reset: handoff;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    counter-increment: handoff;
+
+    &::before {
+      display: inline-grid;
+      flex: none;
+      place-content: center;
+      width: 1.25rem;
+      height: 1.25rem;
+      color: var(--color-text-muted);
+      font-size: var(--font-size-badge);
+      font-weight: var(--font-weight-semibold);
+      content: counter(handoff);
+      border: var(--border-width) solid var(--color-border-strong);
+      border-radius: 50%;
+    }
+  }
+}
+
+// Um resultado que a pessoa precisa conferir (proposta lida, desenho da IA): caixa leve com cabeça e corpo.
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-stack-tight);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.resultSuccess {
+  box-shadow: inset 3px 0 0 var(--tone-success-fg);
+}
+
+.resultWarning {
+  box-shadow: inset 3px 0 0 var(--tone-warning-fg);
+}
+
+.resultHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.path {
+  color: var(--color-text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+// Espera por algo de fora do Spock: o ícone e o texto dizem o que falta, e a ação de conferir fica ao lado.
+.waiting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  border: var(--border-width) dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+
+  svg {
+    flex: none;
+    font-size: 1.25rem;
+  }
+
+  p {
+    flex: 1 1 16rem;
+    margin: 0;
+  }
+
+  strong {
+    color: var(--color-text);
+  }
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+}
+
+.labeled {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.label {
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-stack-tight);
+  min-width: 0;
+
+  & + & {
+    padding-top: var(--space-stack);
+    border-top: var(--border-width-divider) solid var(--color-divider);
+  }
+}
+
+.groupTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+
+  svg {
+    color: var(--color-text-muted);
+    font-size: 1.125rem;
+  }
+}
+
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-stack-loose);
+  min-width: 0;
+}
+
+.files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-stack);
+  min-width: 0;
+}
+
+.file {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.fileHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.filePath {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.saved {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-stack-tight);
+}

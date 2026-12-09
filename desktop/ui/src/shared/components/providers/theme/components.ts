@@ -9,6 +9,29 @@ const overlaySurface = {
   '@media (prefers-reduced-transparency: reduce)': { backgroundColor: c.raised, backdropFilter: 'none' }
 };
 
+// Fonte de verdade: --control-height e --control-height-sm em _tokens.scss.
+export const CONTROL_HEIGHT = { small: 28, medium: 34 } as const;
+
+const controlTransition = [
+  'background-color var(--duration-fast) var(--ease)',
+  'border-color var(--duration-fast) var(--ease)',
+  'color var(--duration-fast) var(--ease)'
+].join(', ');
+
+type ButtonOwner = { variant?: string; color?: string };
+
+/**
+ * Secundária é sempre neutra: a borda na cor da marca fazia um botão de apoio parecer a ação principal. Por isso o
+ * `outlined` sem cor (primário) ganha o mesmo visual do `outlined` + `inherit`.
+ */
+const isNeutralOutlined = ({ variant, color }: ButtonOwner) =>
+  variant === 'outlined' && (color === undefined || color === 'inherit' || color === 'primary');
+
+const buttonPadding = (size: 'small' | 'medium', variant: string | undefined) => {
+  const inline = variant === 'text' ? 'var(--space-2)' : size === 'small' ? 'var(--space-3)' : 'var(--space-4)';
+  return `${size === 'small' ? '4px' : '6px'} ${inline}`;
+};
+
 export const components: ThemeOptions['components'] = {
   MuiLink: { defaultProps: { component: RouterLinkBehavior } },
   MuiButtonBase: {
@@ -20,26 +43,44 @@ export const components: ThemeOptions['components'] = {
     }
   },
   MuiButton: {
-    defaultProps: { disableElevation: true },
+    // Com o indicador no início, o rótulo continua visível e lido enquanto a ação roda.
+    defaultProps: { disableElevation: true, loadingPosition: 'start' },
     styleOverrides: {
       root: ({ ownerState }) => ({
         textTransform: 'none',
-        minHeight: 34,
+        minHeight: CONTROL_HEIGHT.medium,
+        borderRadius: 'var(--radius-sm)',
+        fontWeight: 'var(--font-weight-semibold)',
+        transition: controlTransition,
+        '& .MuiButton-startIcon': { marginLeft: 0, marginRight: 'var(--control-gap)' },
+        '& .MuiButton-endIcon': { marginLeft: 'var(--control-gap)', marginRight: 0 },
+        '&.MuiButton-loading': { cursor: 'progress' },
         // No alto contraste do Windows o preenchimento some e o botão principal vira texto solto, sem forma de botão
         // (WCAG 1.4.11): a borda de sistema o mantém reconhecível.
         ...(ownerState.variant === 'contained' && {
           '@media (forced-colors: active)': { border: '1px solid ButtonText' }
         }),
-        ...(ownerState.color === 'inherit' &&
-          ownerState.variant === 'outlined' && {
-            borderColor: c.borderStrong,
-            color: c.text,
-            '&:hover': { borderColor: c.textMuted, backgroundColor: veil.hover }
+        ...(ownerState.variant === 'contained' &&
+          (ownerState.color === undefined || ownerState.color === 'primary') && {
+            '&:active': { backgroundColor: 'var(--color-primary-active)' }
           }),
+        ...(isNeutralOutlined(ownerState) && {
+          borderColor: c.borderStrong,
+          color: c.text,
+          '&:hover': { borderColor: c.textMuted, backgroundColor: veil.hover },
+          '&:active': { backgroundColor: veil.selected }
+        }),
         ...(ownerState.color === 'inherit' &&
           ownerState.variant === 'text' && {
             color: c.textMuted,
-            '&:hover': { backgroundColor: veil.hover, color: c.text }
+            '&:hover': { backgroundColor: veil.hover, color: c.text },
+            '&:active': { backgroundColor: veil.selected }
+          }),
+        ...(ownerState.variant === 'outlined' &&
+          ownerState.color === 'error' && {
+            borderColor: c.error,
+            color: c.error,
+            '&:hover': { borderColor: lighten(c.error, 0.15), backgroundColor: 'var(--tone-danger-bg)' }
           }),
         // O vermelho do tema escuro é claro: o texto branco do MUI fica em 2,8:1. Texto escuro passa de 6:1, e o hover
         // clareia em vez de escurecer para não perder esse contraste.
@@ -47,7 +88,23 @@ export const components: ThemeOptions['components'] = {
           ownerState.variant === 'contained' && {
             color: c.background,
             '&:hover': { backgroundColor: lighten(c.error, 0.15) }
-          })
+          }),
+        '&.Mui-disabled': {
+          ...(ownerState.variant === 'outlined' && { borderColor: veil.disabledFill })
+        }
+      }),
+      sizeSmall: ({ ownerState }) => ({
+        minHeight: CONTROL_HEIGHT.small,
+        padding: buttonPadding('small', ownerState.variant),
+        fontSize: 'var(--font-size-xs)',
+        lineHeight: '16px',
+        '& svg': { fontSize: '14px !important' }
+      }),
+      sizeMedium: ({ ownerState }) => ({
+        padding: buttonPadding('medium', ownerState.variant),
+        fontSize: 'var(--font-size-sm)',
+        lineHeight: '20px',
+        '& svg': { fontSize: '16px !important' }
       })
     }
   },

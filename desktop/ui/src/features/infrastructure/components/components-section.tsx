@@ -1,8 +1,24 @@
-import styles from '../infrastructure-page.module.scss';
+import { ArchiveIcon, DatabaseIcon, NotificationIcon, ServerIcon } from '@mariliz/ui-kit';
+import type { ReactNode } from 'react';
+
+import pageStyles from '../infrastructure-page.module.scss';
 import { sizeValue } from '../domain/blueprint';
 import { ENGINE_LABELS, PROVIDER_FIELDS } from '../domain/provider-fields';
 import type { GenerateFlow } from '../hooks/use-generate-flow';
 import { FormChoice, FormFlag, FormText, storageHint } from './generate-fields';
+import styles from './generate.module.scss';
+
+function Group({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
+  return (
+    <div className={styles.group}>
+      <h3 className={styles.groupTitle}>
+        <span aria-hidden="true">{icon}</span>
+        {title}
+      </h3>
+      <div className={pageStyles.formGrid}>{children}</div>
+    </div>
+  );
+}
 
 /** Serviço, banco, filas, alarmes e state. O que cada nuvem aceita vem do motor; os nomes, da tabela de campos. */
 export function ComponentsSection({ flow }: { flow: GenerateFlow }) {
@@ -10,10 +26,9 @@ export function ComponentsSection({ flow }: { flow: GenerateFlow }) {
   const { service, database } = flow.options;
   const fields = PROVIDER_FIELDS[form.provider];
   return (
-    <section className={styles.consent} aria-label="Componentes">
-      <p className={styles.rowTitle}>Componentes</p>
-      <div className={styles.formGrid}>
-        <div className={styles.formSpan}>
+    <section className={styles.step} aria-label="Componentes">
+      <Group title="Serviço" icon={<ServerIcon />}>
+        <div className={pageStyles.formSpan}>
           <FormFlag flow={flow} field="withService" label={fields.service} />
         </div>
         {form.withService ? (
@@ -24,11 +39,11 @@ export function ComponentsSection({ flow }: { flow: GenerateFlow }) {
             />
             <FormText flow={flow} field={{ key: 'port', label: 'Porta do contêiner' }} />
             <FormText
-              className={styles.formSpan}
+              className={pageStyles.formSpan}
               flow={flow}
               field={{ key: 'healthPath', label: 'Caminho do health check' }}
             />
-            <div className={styles.formSpan}>
+            <div className={pageStyles.formSpan}>
               <FormChoice
                 flow={flow}
                 field="size"
@@ -42,18 +57,21 @@ export function ComponentsSection({ flow }: { flow: GenerateFlow }) {
             <FormText flow={flow} field={{ key: 'desiredCount', label: fields.desiredCount }} />
             {service.certificate ? <FormText flow={flow} field={fields.certificate} /> : null}
             {service.publicIp ? (
-              <div className={styles.formSpan}>
+              <div className={pageStyles.formSpan}>
                 <FormFlag flow={flow} field="publicIp" label="Tarefas com IP público (subnets públicas, sem NAT)" />
               </div>
             ) : null}
           </>
         ) : null}
-        <div className={styles.formSpan}>
+      </Group>
+
+      <Group title="Banco de dados" icon={<DatabaseIcon />}>
+        <div className={pageStyles.formSpan}>
           <FormFlag flow={flow} field="withDatabase" label={fields.database} />
         </div>
         {form.withDatabase ? (
           <>
-            <div className={styles.formSpan}>
+            <div className={pageStyles.formSpan}>
               <FormChoice
                 flow={flow}
                 field="engine"
@@ -70,13 +88,16 @@ export function ComponentsSection({ flow }: { flow: GenerateFlow }) {
               flow={flow}
               field={{ key: 'storageGb', label: 'Armazenamento (GB)', hint: storageHint(database.storage) }}
             />
-            <div className={styles.formSpan}>
+            <div className={pageStyles.formSpan}>
               <FormFlag flow={flow} field="multiAz" label={fields.multiAz} />
             </div>
           </>
         ) : null}
+      </Group>
+
+      <Group title="Filas e alarmes" icon={<NotificationIcon />}>
         <FormText
-          className={styles.formSpan}
+          className={pageStyles.formSpan}
           flow={flow}
           field={{
             key: 'queues',
@@ -85,7 +106,11 @@ export function ComponentsSection({ flow }: { flow: GenerateFlow }) {
           }}
         />
         <FormText flow={flow} field={{ key: 'alarmEmail', label: 'E-mail dos alarmes (opcional)' }} />
+      </Group>
+
+      <Group title="State remoto" icon={<ArchiveIcon />}>
         <FormText
+          className={pageStyles.formSpan}
           flow={flow}
           field={{
             key: 'bucket',
@@ -102,7 +127,7 @@ export function ComponentsSection({ flow }: { flow: GenerateFlow }) {
             <FormText flow={flow} field={{ key: 'bucketContainer', label: 'Container do state' }} />
           </>
         ) : null}
-      </div>
+      </Group>
     </section>
   );
 }
