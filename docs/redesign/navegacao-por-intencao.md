@@ -41,8 +41,8 @@ Decisões de desenho:
 - **O selo de pendências foi para Trabalho.** É onde a pessoa age sobre o que está pendente.
 - **Não existe menu para o que não existe.** Quando uma área não tem tela, ela não aparece. O grupo "Mais" foi
   removido por não ter assunto.
-- **Conteúdo alinhado à esquerda.** `--page-width` é 60 rem e a página não centraliza: o título fica no mesmo lugar
-  em toda tela.
+- **Conteúdo centralizado.** `--page-width` é 60 rem (`wide` 90 rem): a coluna do `Page` fica no centro da área útil.
+  Telas de trabalho full-bleed (`Workspace` / `Container fill`) ocupam a área inteira e não centralizam.
 
 ## 3. Início
 

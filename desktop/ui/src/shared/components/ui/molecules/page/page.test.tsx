@@ -89,6 +89,16 @@ describe('Page', () => {
 
     expect(screen.getByRole('button', { name: 'Atualizar' })).toBeInTheDocument();
   });
+
+  it('usa a coluna larga quando a tela pede width wide', () => {
+    const { container } = renderInApp(
+      <Page title="Execuções" width="wide">
+        <p>lista</p>
+      </Page>
+    );
+
+    expect(container.querySelector('[class*="wide"]')).not.toBeNull();
+  });
 });
 
 describe('PageSection', () => {

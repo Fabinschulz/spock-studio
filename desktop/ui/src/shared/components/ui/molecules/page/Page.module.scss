@@ -1,11 +1,12 @@
-// A coluna encosta na margem esquerda da área de trabalho, qualquer que seja a largura dela: o título e as abas ficam no
-// mesmo lugar ao trocar de tela, em vez de saltar entre uma coluna de leitura centrada e uma tabela larga.
+// Coluna centralizada na área de trabalho: o respiro sobrando fica dos dois lados, e text/wide só mudam o teto de largura.
+// Telas full-bleed (Workspace / Container fill) não usam Page — ocupam a área inteira e não devem centralizar.
 .page {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
   width: 100%;
   max-width: var(--page-width);
+  margin-inline: auto;
 }
 
 .wide {
