@@ -58,9 +58,10 @@ function clientWith(
   runs: unknown[],
   saved = true,
   knowledge: unknown = knowledgeFixture,
-  compatibility: unknown = null
+  compatibility: unknown = null,
+  profile: unknown = profileFixture.profile
 ): EngineClient {
-  let stored: unknown = saved ? profileFixture.profile : null;
+  let stored: unknown = saved ? profile : null;
   const refreshed = {
     ...profileFixture.profile,
     analyzedAt: '2026-11-12T12:00:00+00:00',
@@ -178,6 +179,32 @@ describe('Projeto · visão geral', () => {
     expect(versions).toHaveTextContent('Legado sem suporte');
     expect(versions).toHaveTextContent('Fim do suporte oficial em 2024-11-12.');
     expect(within(detail).getByText(/Os agentes trabalham nas versões do projeto/)).toBeTruthy();
+  });
+
+  it('o resumo rápido lê o git e a stack em palavras, não só em contagem', async () => {
+    renderPage(clientWith([]));
+
+    const summary = await screen.findByRole('list', { name: 'Resumo rápido' });
+    expect(summary).toHaveTextContent('Limpo');
+    expect(summary).toHaveTextContent('Stack');
+    expect(summary).toHaveTextContent('.NET');
+    expect(summary).toHaveTextContent('10.0');
+  });
+
+  it('com mais tecnologias que chips, o "+N" é um botão que abre o detalhe do perfil', async () => {
+    const technologies = Array.from({ length: 11 }, (_, index) => ({
+      ...profileFixture.profile.technologies[0],
+      id: `tech-${index}`,
+      name: `Tecnologia ${index}`
+    }));
+    renderPage(clientWith([], true, knowledgeFixture, null, { ...profileFixture.profile, technologies }));
+
+    const profile = (await screen.findByRole('heading', { name: 'Perfil tecnológico' })).closest('section')!;
+    const chips = await within(profile).findByRole('list', { name: 'Tecnologias em destaque' });
+    expect(within(chips).getAllByRole('listitem')).toHaveLength(9);
+
+    await userEvent.click(within(chips).getByRole('button', { name: /Mais 3 tecnologias/ }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
   });
 
   it('sem execuções, diz isso em vez de mostrar uma lista vazia', async () => {

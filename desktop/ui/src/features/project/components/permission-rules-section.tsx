@@ -1,10 +1,10 @@
 import type { EngineClient } from '@/shared/api';
-import { EmptyState, PageSection, ResourceView } from '@/shared/components';
+import { EmptyPanel, PageSection, ResourceView } from '@/shared/components';
 import { ConfirmAction, InlineNotice } from '@/shared/components/ui';
 import { runningOn, useAction, useAsyncResource } from '@/shared/hooks';
 import type { PermissionRule } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import { Button } from '@mariliz/ui-kit';
+import { Button, ShieldCheckIcon } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 
 import { permissionRuleLabel } from '../domain/permission-labels';
@@ -32,6 +32,7 @@ export function PermissionRulesSection({ client, projectId }: { client: EngineCl
 
   return (
     <PageSection
+      variant="panel"
       title="Aprovações automáticas"
       description="Ações que você deixou em “sempre permitir” neste projeto. Cada uso fica na auditoria."
     >
@@ -44,9 +45,10 @@ export function PermissionRulesSection({ client, projectId }: { client: EngineCl
       >
         {(value) =>
           value.length === 0 ? (
-            <EmptyState title="Nenhuma regra ainda">
-              Para criar uma, marque “Sempre permitir este tipo de ação neste projeto” ao aprovar uma ação proposta.
-            </EmptyState>
+            <EmptyPanel compact icon={<ShieldCheckIcon fontSize="small" />} title="Nenhuma regra ainda">
+              Toda ação proposta espera a sua aprovação. Para liberar um tipo de ação neste projeto, marque “Sempre
+              permitir este tipo de ação neste projeto” ao aprovar uma.
+            </EmptyPanel>
           ) : (
             <ul className={styles.rows} aria-label="Regras sempre permitir">
               {value.map((rule) => (

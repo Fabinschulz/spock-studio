@@ -43,8 +43,9 @@ export function ProfileSection({ client, projectId }: { client: EngineClient; pr
 
   return (
     <PageSection
+      variant="panel"
       title="Perfil tecnológico"
-      description="Leitura do que o projeto usa hoje. Detalhe longo fica no painel lateral."
+      description="O que o projeto usa hoje: linguagens, frameworks e bibliotecas. É só leitura, nada é alterado."
       action={
         profile.status === 'ready' ? (
           <Button type="button" variant="outlined" size="small" disabled={busy} onClick={() => void refresh()}>
@@ -117,30 +118,42 @@ function ProfileContent({
 
   return (
     <>
-      <p className={styles.meta}>Analisado {formatEngineDate(profile.analyzedAt)}. Só leitura: nada é alterado.</p>
       {empty ? <p>A análise não identificou nenhuma tecnologia.</p> : null}
       {!empty ? (
         <ul className={styles.techChips} aria-label="Tecnologias em destaque">
           {profile.technologies.slice(0, CHIP_LIMIT).map((technology) => (
             <li key={technology.id}>
-              <StatusChip tone="info">
+              <StatusChip tone="neutral">
                 {technology.name}
-                {technology.versions[0] ? ` ${technology.versions[0]}` : ''}
+                {technology.versions[0] ? (
+                  <>
+                    {' '}
+                    <span className={styles.techVersion}>{technology.versions[0]}</span>
+                  </>
+                ) : null}
               </StatusChip>
             </li>
           ))}
           {techCount > CHIP_LIMIT ? (
             <li>
-              <StatusChip tone="neutral">+{techCount - CHIP_LIMIT}</StatusChip>
+              <button
+                type="button"
+                className={styles.moreChip}
+                aria-label={`Mais ${techCount - CHIP_LIMIT} tecnologias: ver detalhes do perfil`}
+                onClick={() => setOpen(true)}
+              >
+                +{techCount - CHIP_LIMIT}
+              </button>
             </li>
           ) : null}
         </ul>
       ) : null}
 
-      <div className={styles.rowActions}>
+      <div className={styles.profileFoot}>
         <Button type="button" variant="outlined" size="small" onClick={() => setOpen(true)}>
           Ver detalhes do perfil
         </Button>
+        <span className={styles.meta}>Analisado {formatEngineDate(profile.analyzedAt)}</span>
       </div>
 
       <Drawer

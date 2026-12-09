@@ -135,6 +135,7 @@ const PROJECT: NavArea = {
     },
     {
       id: 'harness',
+      group: 'Preparar a IA',
       label: 'Regras e assistentes',
       needsProject: true,
       summary: 'Prepare e confira as regras da IA',
@@ -162,30 +163,8 @@ const PROJECT: NavArea = {
       ]
     },
     {
-      id: 'architecture',
-      label: 'Arquitetura',
-      needsProject: true,
-      summary: 'Avaliação e plano de modernização',
-      keywords: 'camadas dependências divergências referências versões atualizar saltos de versão',
-      icon: <LayersIcon fontSize="small" />,
-      description: 'O que o código é hoje, a avaliação do seu agente contra as referências e o plano de modernização.',
-      to: pathTo('projectArchitecture'),
-      layout: 'workspace'
-    },
-    {
-      id: 'database',
-      label: 'Banco de dados',
-      needsProject: true,
-      summary: 'Consultas, diagrama e conexões',
-      technical: 'SQL DBA ER',
-      keywords: 'banco credenciais senha cofre consulta SQL postgres mysql dbhub MCP somente leitura esquema tabelas',
-      icon: <DatabaseIcon fontSize="small" />,
-      description: 'Explore o esquema, rode consultas de leitura, veja o diagrama de relações e ligue o banco à IDE.',
-      to: pathTo('projectDatabase'),
-      layout: 'workspace'
-    },
-    {
       id: 'knowledge',
+      group: 'Preparar a IA',
       label: 'Conhecimento',
       needsProject: true,
       summary: 'O que a IA pode ler do projeto',
@@ -197,7 +176,33 @@ const PROJECT: NavArea = {
       layout: 'workspace'
     },
     {
+      id: 'architecture',
+      group: 'Entender o código',
+      label: 'Arquitetura',
+      needsProject: true,
+      summary: 'Avaliação e plano de modernização',
+      keywords: 'camadas dependências divergências referências versões atualizar saltos de versão',
+      icon: <LayersIcon fontSize="small" />,
+      description: 'O que o código é hoje, a avaliação do seu agente contra as referências e o plano de modernização.',
+      to: pathTo('projectArchitecture'),
+      layout: 'workspace'
+    },
+    {
+      id: 'database',
+      group: 'Entender o código',
+      label: 'Banco de dados',
+      needsProject: true,
+      summary: 'Consultas, diagrama e conexões',
+      technical: 'SQL DBA ER',
+      keywords: 'banco credenciais senha cofre consulta SQL postgres mysql dbhub MCP somente leitura esquema tabelas',
+      icon: <DatabaseIcon fontSize="small" />,
+      description: 'Explore o esquema, rode consultas de leitura, veja o diagrama de relações e ligue o banco à IDE.',
+      to: pathTo('projectDatabase'),
+      layout: 'workspace'
+    },
+    {
       id: 'security',
+      group: 'Proteger e acompanhar',
       label: 'Segurança',
       needsProject: true,
       summary: 'Procura segredos e riscos',
@@ -208,6 +213,7 @@ const PROJECT: NavArea = {
     // A infraestrutura é do projeto (os .tf dele, a nuvem dele), não do computador: fica com o Projeto.
     {
       id: 'infrastructure',
+      group: 'Proteger e acompanhar',
       label: 'Infraestrutura',
       summary: 'Arquivos de infraestrutura do projeto',
       technical: 'IaC OpenTofu Terraform',
@@ -217,6 +223,7 @@ const PROJECT: NavArea = {
     },
     {
       id: 'history',
+      group: 'Proteger e acompanhar',
       label: 'Histórico do projeto',
       keywords: 'atividade linha do tempo auditoria',
       summary: 'A linha do tempo e a auditoria',
