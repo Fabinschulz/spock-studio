@@ -101,7 +101,7 @@ public sealed class SyncService(
         try
         {
             var connection = connections.Require(integration.ConnectionId);
-            var access = connections.AccessFor(connection);
+            var access = await connections.AccessForAsync(connection, ct);
             var connector = connectors.Require(integration.Provider);
             var cursor = new SyncCursor(synced.Checkpoint, Page: null);
 

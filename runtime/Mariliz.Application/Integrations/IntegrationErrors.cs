@@ -11,6 +11,20 @@ public static class IntegrationErrors
     public static EngineException VaultUnavailable() =>
         new("CREDENTIAL_VAULT_UNAVAILABLE", "Este sistema não oferece armazenamento protegido de credenciais. A conexão não foi criada.");
 
+    public const string CliNotSignedInCode = "INTEGRATION_CLI_NOT_SIGNED_IN";
+
+    public static EngineException CliUnsupported() =>
+        new("INTEGRATION_CLI_UNSUPPORTED", "Este provedor não se conecta pelo login de uma ferramenta de linha de comando.");
+
+    public static EngineException CliNotInstalled() =>
+        new("INTEGRATION_CLI_NOT_INSTALLED", "O GitHub CLI (gh) não foi encontrado neste computador. Instale-o em https://cli.github.com e tente de novo.");
+
+    public static EngineException CliNotSignedIn() =>
+        new(CliNotSignedInCode, "O gh não está logado no github.com. Rode «gh auth login» num terminal e tente de novo.");
+
+    public static EngineException CliFailed() =>
+        new("INTEGRATION_CLI_FAILED", "O gh não devolveu uma credencial utilizável. Confira o login com «gh auth status».");
+
     public static EngineException ProviderUnknown() =>
         new("INTEGRATION_PROVIDER_UNKNOWN", "Não há conector para este provedor.");
 

@@ -271,6 +271,8 @@ limite de gasto, ou uma pessoa na frente da tela:
 ## 5. Implementado, mas nunca validado de verdade
 
 - **Integrações**: GitHub e Jira de ponta a ponta (o E2 espera a credencial de teste do Jira); conferência da chave OpenAI.
+- **GitHub pelo login do `gh`** (segunda forma de conectar, ao lado do token): coberto por testes do motor e da tela e visto ao vivo no Windows; falta o Linux/macOS (o `gh` pode guardar o login num cofre que o motor não alcança).
+- **Tela Conexões › Serviços e formulário de conexão redesenhados** (cartões de integração em blocos, filtros e busca, serviços disponíveis, formulário em duas colunas com painel de ajuda): visto ao vivo em 1920, 1366 e celular. Fora desta entrega: testar a credencial antes de salvar (o motor só confere ao salvar), botão de copiar token e branch do repositório (não vem nos dados).
 - **Nuvem**: Azure e Google sem uma identidade de leitura real (a AWS foi validada).
 - **Cofre** no Linux e no macOS.
 - **IDEs**: Codex e Cursor reais (C3); C2 sem a resposta de um modelo em sessão logada, sem o instalador real e sem o

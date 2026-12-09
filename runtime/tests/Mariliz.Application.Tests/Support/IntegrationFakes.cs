@@ -65,6 +65,22 @@ internal sealed class FakeConnectorTransport : IConnectorTransport
         new(200, Headers(headers), body.ToJsonString());
 }
 
+// O login do gh deste computador: lido a cada uso, nunca guardado. `Failure` é o gh ausente ou deslogado.
+internal sealed class FakeCliCredentialReader : ICliCredentialReader
+{
+    public string Token { get; set; } = FakeGitHub.Token;
+    public Exception? Failure { get; set; }
+    public int Reads { get; private set; }
+
+    public bool Supports(string provider) => provider == IntegrationProviders.GitHub;
+
+    public Task<string> ReadAsync(string provider, CancellationToken ct)
+    {
+        Reads++;
+        return Failure is null ? Task.FromResult(Token) : Task.FromException<string>(Failure);
+    }
+}
+
 internal sealed class FakeGitHub
 {
     public const string Token = "ghp_token-de-teste-0001";
@@ -288,6 +304,7 @@ internal sealed class IntegrationHarness : IDisposable
     public FakeConnectorTransport Transport { get; } = new();
     public FakeGitHub GitHub { get; } = new();
     public FakeJira Jira { get; } = new();
+    public FakeCliCredentialReader Cli { get; } = new();
     public List<TimeSpan> Delays { get; } = [];
     public List<(string RunId, int Seq, string Type, JsonObject Data)> Events { get; } = [];
 
@@ -324,7 +341,7 @@ internal sealed class IntegrationHarness : IDisposable
                 if (EmitFailure is not null) throw EmitFailure;
                 OnEvent?.Invoke(type);
                 lock (Events) Events.Add((runId, seq, type, data));
-            });
+            }, Cli);
         Management = new ManagementService(workspace, Hub, Clock);
         Session = new EngineSession("test", integrations: Hub, management: Management);
     }

@@ -13,7 +13,8 @@ public sealed class IntegrationHub
         WorkspaceAuthorizer workspace,
         IClock clock,
         IAuditLog audit,
-        Action<string, int, string, System.Text.Json.Nodes.JsonObject, DateTimeOffset>? emit = null)
+        Action<string, int, string, System.Text.Json.Nodes.JsonObject, DateTimeOffset>? emit = null,
+        ICliCredentialReader? cliCredentials = null)
     {
         var activity = new SyncActivity();
         Audit = audit;
@@ -22,7 +23,7 @@ public sealed class IntegrationHub
         VaultAvailable = vault.Available;
         VaultName = vault.Name;
         VaultHint = vault.Available ? null : vault.UnavailableHint;
-        Connections = new ConnectionService(store, vault, connectors, clock, audit);
+        Connections = new ConnectionService(store, vault, connectors, clock, audit, cliCredentials);
         Projects = new ProjectIntegrationService(store, data, Connections, connectors, workspace, activity, clock, audit);
         Reach = new ConnectionReachService(store, connectors, workspace);
         ExternalKnowledge = new ExternalKnowledge(store, data, connectors, workspace);

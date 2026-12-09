@@ -1,11 +1,13 @@
 import { useReloadable } from '@/shared/hooks';
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage, type EngineClient } from '@/shared/api';
-import { ErrorState, InlineNotice, LoadingState, Page } from '@/shared/components';
-import { useCallback, useMemo } from 'react';
+import { ErrorState, InlineNotice, LoadingState, Page, StatusLabel } from '@/shared/components';
+import { useCallback, useMemo, useRef } from 'react';
 
 import { ConnectionsSection } from './components/connections-section';
+import { IntegrationsOverview } from './components/integrations-overview';
 import { ProjectIntegrationsSection } from './components/project-integrations-section';
+import { needsAttention } from './domain/catalog-view';
 import { formatConnectionsMeta } from './domain/labels';
 import styles from './integrations-page.module.scss';
 import { createIntegrationApi } from './service/integration-api';
@@ -22,12 +24,33 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
     return { catalog, connections, reach };
   }, [api]);
   const hub = useReloadable(load);
+  const linksSection = useRef<HTMLDivElement>(null);
+  const manageLinks = useCallback(() => {
+    linksSection.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
 
   return (
     <Page
       title="Serviços"
-      meta={hub.value ? formatConnectionsMeta(hub.value.connections) : undefined}
-      description="Ferramentas da equipe (GitHub, Jira) e o que cada projeto pode ler."
+      width="wide"
+      meta={
+        hub.value ? (
+          <>
+            {formatConnectionsMeta(hub.value.connections)}
+            {hub.value.connections.length > 0 ? (
+              <>
+                {' · '}
+                {hub.value.connections.some(needsAttention) ? (
+                  <StatusLabel tone="warning">Requer atenção</StatusLabel>
+                ) : (
+                  <StatusLabel tone="success">Tudo funcionando</StatusLabel>
+                )}
+              </>
+            ) : null}
+          </>
+        ) : undefined
+      }
+      description="Gerencie as conexões e os serviços externos vinculados ao seu projeto."
       details="As credenciais ficam só neste computador, no cofre do sistema, e não aparecem em nenhuma tela."
     >
       {!hub.settled ? <LoadingState>Lendo as integrações…</LoadingState> : null}
@@ -40,26 +63,36 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
           {!hub.value.catalog.vaultAvailable ? (
             <InlineNotice tone="warning" title="Armazenamento protegido indisponível">
               O Spock Studio não encontrou um cofre do sistema para guardar credenciais com proteção. Para não gravá-las
-              em texto puro, novas conexões ficam desativadas.
+              em texto puro, novas conexões com token ficam desativadas. Conexões que usam o login do gh, que não
+              guardam nada, seguem disponíveis.
               {hub.value.catalog.vaultHint ? ` ${hub.value.catalog.vaultHint}` : ''}
             </InlineNotice>
           ) : (
             <p className={styles.hint}>Cofre das credenciais: {hub.value.catalog.vaultName}.</p>
           )}
+          <IntegrationsOverview
+            project={project}
+            connections={hub.value.connections}
+            catalogSize={hub.value.catalog.connectors.length}
+          />
           <ConnectionsSection
             api={api}
             catalog={hub.value.catalog}
             connections={hub.value.connections}
             reach={hub.value.reach}
+            projectId={project?.projectId ?? null}
+            onManageLinks={manageLinks}
             onChanged={hub.reload}
           />
-          <ProjectIntegrationsSection
-            api={api}
-            project={project}
-            catalog={hub.value.catalog}
-            connections={hub.value.connections}
-            onChanged={hub.reload}
-          />
+          <div ref={linksSection}>
+            <ProjectIntegrationsSection
+              api={api}
+              project={project}
+              catalog={hub.value.catalog}
+              connections={hub.value.connections}
+              onChanged={hub.reload}
+            />
+          </div>
         </>
       ) : null}
     </Page>

@@ -29,7 +29,11 @@
         }
       ],
       "scopesNote": "Tokens clássicos informam os escopos. Tokens de acesso refinado não informam: o alcance é o configurado no GitHub.",
-      "impact": "read"
+      "impact": "read",
+      "cli": {
+        "label": "GitHub CLI (gh)",
+        "hint": "Usa o login do gh deste computador: o Spock pede o token ao gh a cada leitura e não o guarda. O Spock só lê, mas o login do gh costuma ter mais permissões do que a leitura de issues e pull requests."
+      }
     },
     {
       "provider": "jira",
@@ -64,7 +68,8 @@
         }
       ],
       "scopesNote": "O token de API não informa escopos: o alcance é o da conta no Jira.",
-      "impact": "read"
+      "impact": "read",
+      "cli": null
     }
   ]
 }

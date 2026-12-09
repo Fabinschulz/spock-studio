@@ -17,7 +17,9 @@ export const connectorSchema = z.object({
   dataKinds: z.array(z.object({ id: z.string(), label: z.string() })),
   scopesNote: z.string(),
   /** O que o conector pode fazer no provedor: `read` (só lê) ou `write` (altera dados). */
-  impact: z.string()
+  impact: z.string(),
+  /** Nulo quando o conector só se conecta com uma credencial colada; senão, a ferramenta de linha de comando cujo login ele pode usar. */
+  cli: z.object({ label: z.string(), hint: z.string() }).nullable()
 });
 
 export const integrationCatalogSchema = z.object({
@@ -33,6 +35,10 @@ const integrationErrorSchema = z.object({ code: z.string(), message: z.string(),
 
 export const connectionStatusSchema = z.enum(['connected', 'error', 'disconnected']);
 
+/** De onde vem a credencial: colada e guardada no cofre (`token`) ou o login de uma ferramenta de linha de comando, lido a cada uso (`cli`). */
+export const credentialSourceSchema = z.enum(['token', 'cli']);
+export type CredentialSource = z.infer<typeof credentialSourceSchema>;
+
 /** A credencial nunca faz parte da resposta. */
 export const connectionSchema = z.object({
   id: z.string(),
@@ -47,6 +53,7 @@ export const connectionSchema = z.object({
   lastSyncAt: z.string().nullable(),
   lastError: integrationErrorSchema.nullable(),
   connectorVersion: z.string(),
+  credentialSource: credentialSourceSchema,
   projects: z.number()
 });
 

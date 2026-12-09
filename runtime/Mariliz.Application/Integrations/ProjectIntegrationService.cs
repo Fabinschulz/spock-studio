@@ -47,7 +47,7 @@ public sealed class ProjectIntegrationService(
         if (List(projectId).Count >= MaxPerProject)
             throw IntegrationErrors.LimitReached("O limite de integrações deste projeto foi atingido.");
 
-        var probe = await connector.ProbeResourceAsync(connections.AccessFor(connection), normalized, ct);
+        var probe = await connector.ProbeResourceAsync(await connections.AccessForAsync(connection, ct), normalized, ct);
         if (List(projectId).Any(i => i.ConnectionId == connectionId && string.Equals(i.Scope.Resource, probe.Resource, StringComparison.OrdinalIgnoreCase)))
             throw IntegrationErrors.AlreadyLinked();
 

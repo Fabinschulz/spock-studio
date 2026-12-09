@@ -345,7 +345,9 @@ describe('contrato da central de integrações (fixtures do motor)', () => {
   it('conexões sem nenhum campo de credencial', () => {
     const parsed = connectionListSchema.parse(integrationConnections);
     expect(parsed.connections[0]).toMatchObject({ provider: 'github', status: 'connected', projects: 1 });
-    expect(JSON.stringify(integrationConnections)).not.toMatch(/secret|token|password/i);
+    // `credentialSource: "token"` diz de onde vem a credencial, não a carrega: o que não pode aparecer é um campo dela.
+    const withoutSource = JSON.stringify(integrationConnections).replaceAll(/"credentialSource":"\w+"/g, '');
+    expect(withoutSource).not.toMatch(/secret|token|password/i);
   });
 
   it('vínculo do projeto com recorte, política fechada e resumo do sincronizado', () => {

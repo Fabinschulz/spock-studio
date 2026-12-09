@@ -1,26 +1,47 @@
-import type { Connector } from '@/shared/schema';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { ConfirmAction, ProviderLogo, Radio, StatusChip } from '@/shared/components';
+import type { Connector, CredentialSource } from '@/shared/schema';
+import {
+  Button,
+  EyeDisableIcon,
+  EyeShowIcon,
+  KeyIcon,
+  LoadingState,
+  SecureLockIcon,
+  ShieldCheckIcon,
+  TextField
+} from '@mariliz/ui-kit';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { fieldProblem, guideFor, normalizeJiraSite } from '../domain/connector-guide';
-import styles from '../integrations-page.module.scss';
 import type { NewConnection } from '../service/integration-api';
-import { ConnectorGuide } from './connector-guide';
+import styles from './connection-form.module.scss';
+import { FormSection } from './form-section';
+import { GuidePanel } from './guide-panel';
 
 interface ConnectionFormProps {
   connector: Connector;
   busy: boolean;
+  /** O motivo da recusa da última tentativa de conectar, para aparecer onde a pessoa está olhando. */
+  error: string | null;
   onSubmit: (input: NewConnection) => void;
   onCancel: () => void;
 }
 
 /** Os campos vêm do conector. A credencial só existe neste estado, até o envio. */
-export function ConnectionForm({ connector, busy, onSubmit, onCancel }: ConnectionFormProps) {
+export function ConnectionForm({ connector, busy, error, onSubmit, onCancel }: ConnectionFormProps) {
   const [name, setName] = useState(connector.name);
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [secret, setSecret] = useState('');
+  const [showSecret, setShowSecret] = useState(false);
+  // Só os conectores que o motor diz que leem o login de uma ferramenta oferecem a segunda forma.
+  const [source, setSource] = useState<CredentialSource>('token');
+  const cli = connector.cli;
+  const viaCli = cli !== null && source === 'cli';
   // O erro de um campo só aparece depois que a pessoa sai dele: digitar um e-mail não grita a cada letra.
   const [touched, setTouched] = useState<Record<string, boolean>>({});
+  // O motivo de uma recusa só é desta tela depois de uma tentativa dela: um erro antigo de outra ação não entra aqui.
+  const [attempted, setAttempted] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
   const guide = guideFor(connector.provider);
   // O botão que abriu o formulário saiu da tela: o foco vai ao primeiro campo em vez de cair no <body>.
   const firstField = useRef<HTMLInputElement>(null);
@@ -33,12 +54,20 @@ export function ConnectionForm({ connector, busy, onSubmit, onCancel }: Connecti
 
   const complete =
     name.trim().length > 0 &&
-    valid(connector.secret.name, secret) &&
-    connector.settings.every((field) => valid(field.name, settings[field.name] ?? ''));
+    (viaCli ||
+      (valid(connector.secret.name, secret) &&
+        connector.settings.every((field) => valid(field.name, settings[field.name] ?? ''))));
+  const dirty = name !== connector.name || secret !== '' || Object.values(settings).some((value) => value !== '');
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!complete) return;
+    // Um segundo envio enquanto o primeiro confere com o provedor criaria a conexão duas vezes.
+    if (!complete || busy) return;
+    setAttempted(true);
+    if (viaCli) {
+      onSubmit({ provider: connector.provider, name: name.trim(), credentialSource: 'cli' });
+      return;
+    }
     const normalized = Object.fromEntries(
       Object.entries(settings).map(([key, value]) => [
         key,
@@ -50,59 +79,172 @@ export function ConnectionForm({ connector, busy, onSubmit, onCancel }: Connecti
 
   const touch = (field: string) => setTouched((current) => ({ ...current, [field]: true }));
   const secretProblem = problem(connector.secret.name, secret);
+  const cancel = () => (dirty ? setDiscarding(true) : onCancel());
 
   return (
     <form className={styles.form} aria-label={`Nova conexão com ${connector.name}`} onSubmit={submit}>
-      {guide ? <ConnectorGuide guide={guide} /> : null}
-      <TextField
-        label="Nome da conexão"
-        inputRef={firstField}
-        fullWidth
-        value={name}
-        disabled={busy}
-        onChange={(event) => setName(event.target.value)}
-        helperText="Como ela aparece para quem for vincular projetos."
-      />
-      {connector.settings.map((field) => {
-        const message = problem(field.name, settings[field.name] ?? '');
-        return (
+      <div className={styles.main}>
+        <header className={styles.intro}>
+          <ProviderLogo provider={connector.provider} />
+          <div>
+            <h3 className={styles.heading}>{`Conectar ${connector.name}`}</h3>
+            <p className={styles.lead}>{guide?.summary ?? 'Conecte esta ferramenta.'}</p>
+          </div>
+          <StatusChip tone="success">
+            <span className={styles.secure}>
+              <SecureLockIcon sx={{ fontSize: 14 }} aria-hidden="true" />
+              Configuração segura
+            </span>
+          </StatusChip>
+        </header>
+
+        {cli ? (
+          <fieldset className={styles.choices}>
+            <legend>Como conectar</legend>
+            <Radio
+              name={`source-${connector.provider}`}
+              value="token"
+              checked={source === 'token'}
+              disabled={busy}
+              onChange={() => setSource('token')}
+              label="Token de acesso"
+            />
+            <Radio
+              name={`source-${connector.provider}`}
+              value="cli"
+              checked={source === 'cli'}
+              disabled={busy}
+              onChange={() => setSource('cli')}
+              label={`Login do ${cli.label}`}
+            />
+          </fieldset>
+        ) : null}
+
+        <FormSection
+          step={1}
+          done={name.trim().length > 0}
+          title="Identificação"
+          description="O nome com que a conexão aparece na lista e no vínculo dos projetos."
+        >
           <TextField
-            key={field.name}
-            label={field.label}
+            label="Nome da conexão"
+            inputRef={firstField}
             fullWidth
-            value={settings[field.name] ?? ''}
+            value={name}
             disabled={busy}
-            error={message !== null}
-            onChange={(event) => setSettings((current) => ({ ...current, [field.name]: event.target.value }))}
-            onBlur={() => touch(field.name)}
-            helperText={message ?? field.hint}
-            slotProps={{ htmlInput: { spellCheck: false } }}
+            onChange={(event) => setName(event.target.value)}
+            helperText="Como ela aparece para quem for vincular projetos."
           />
-        );
-      })}
-      <TextField
-        label={connector.secret.label}
-        type="password"
-        autoComplete="off"
-        fullWidth
-        value={secret}
-        disabled={busy}
-        error={secretProblem !== null}
-        onChange={(event) => setSecret(event.target.value)}
-        onBlur={() => touch(connector.secret.name)}
-        helperText={secretProblem ?? connector.secret.hint}
-        slotProps={{ htmlInput: { spellCheck: false } }}
-      />
-      <p className={styles.hint}>{connector.scopesNote}</p>
-      {complete ? null : <p className={styles.hint}>Para conectar, preencha todos os campos acima.</p>}
-      <div className={styles.actions}>
-        <Button type="submit" variant="contained" disabled={busy || !complete}>
-          {busy ? 'Conectando…' : 'Conectar'}
-        </Button>
-        <Button type="button" variant="outlined" disabled={busy} onClick={onCancel}>
-          Cancelar
-        </Button>
+        </FormSection>
+
+        {viaCli ? null : (
+          <FormSection
+            step={2}
+            icon={KeyIcon}
+            done={complete}
+            title="Credenciais"
+            description="Os dados da conta e o token de acesso. O token vai para o cofre; o resto fica na conexão."
+          >
+            {connector.settings.map((field) => {
+              const message = problem(field.name, settings[field.name] ?? '');
+              return (
+                <TextField
+                  key={field.name}
+                  label={field.label}
+                  fullWidth
+                  value={settings[field.name] ?? ''}
+                  disabled={busy}
+                  error={message !== null}
+                  onChange={(event) => setSettings((current) => ({ ...current, [field.name]: event.target.value }))}
+                  onBlur={() => touch(field.name)}
+                  helperText={message ?? field.hint}
+                  slotProps={{ htmlInput: { spellCheck: false } }}
+                />
+              );
+            })}
+            <TextField
+              label={connector.secret.label}
+              type={showSecret ? 'text' : 'password'}
+              autoComplete="off"
+              fullWidth
+              value={secret}
+              disabled={busy}
+              error={secretProblem !== null}
+              onChange={(event) => setSecret(event.target.value)}
+              onBlur={() => touch(connector.secret.name)}
+              helperText={secretProblem ?? connector.secret.hint}
+              slotProps={{
+                htmlInput: { spellCheck: false },
+                input: {
+                  endAdornment: (
+                    <Button
+                      type="button"
+                      variant="text"
+                      size="small"
+                      color="inherit"
+                      aria-pressed={showSecret}
+                      aria-label={`${showSecret ? 'Ocultar' : 'Mostrar'} ${connector.secret.label}`}
+                      title={showSecret ? 'Ocultar' : 'Mostrar'}
+                      onClick={() => setShowSecret((shown) => !shown)}
+                    >
+                      {showSecret ? <EyeDisableIcon fontSize="small" /> : <EyeShowIcon fontSize="small" />}
+                    </Button>
+                  )
+                }
+              }}
+            />
+            <p className={styles.secure}>
+              <SecureLockIcon sx={{ fontSize: 14 }} aria-hidden="true" />O token fica guardado de forma protegida, no
+              cofre deste computador.
+            </p>
+            <p className={styles.hint}>{connector.scopesNote}</p>
+          </FormSection>
+        )}
+
+        <FormSection
+          step={viaCli ? 2 : 3}
+          icon={ShieldCheckIcon}
+          title="Verificação da conexão"
+          description={`Ao conectar, o Spock confere a credencial com ${connector.name} antes de guardar qualquer coisa.`}
+        >
+          {busy ? (
+            <LoadingState>{`Conferindo com ${connector.name}…`}</LoadingState>
+          ) : attempted && error ? (
+            <p className={styles.failure} role="alert">
+              {error}
+            </p>
+          ) : complete ? (
+            <p className={styles.hint}>Tudo preenchido. Clique em Salvar conexão para conferir e guardar.</p>
+          ) : (
+            <p className={styles.hint}>
+              {viaCli ? 'Para conectar, dê um nome à conexão.' : 'Para conectar, preencha todos os campos acima.'}
+            </p>
+          )}
+        </FormSection>
+
+        {discarding ? (
+          <ConfirmAction
+            label={`Descartar a conexão com ${connector.name}`}
+            confirmLabel="Descartar"
+            cancelLabel="Continuar editando"
+            onConfirm={onCancel}
+            onCancel={() => setDiscarding(false)}
+          >
+            O que foi preenchido não foi salvo e será perdido.
+          </ConfirmAction>
+        ) : (
+          <div className={styles.actions}>
+            <Button type="button" variant="text" color="inherit" disabled={busy} onClick={cancel}>
+              Cancelar
+            </Button>
+            <Button type="submit" variant="contained" disabled={busy || !complete}>
+              {busy ? 'Salvando…' : 'Salvar conexão'}
+            </Button>
+          </div>
+        )}
       </div>
+
+      <GuidePanel connector={connector} guide={guide} viaCli={viaCli} />
     </form>
   );
 }

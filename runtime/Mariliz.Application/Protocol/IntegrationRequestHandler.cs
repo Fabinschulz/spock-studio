@@ -12,10 +12,10 @@ internal sealed class IntegrationRequestHandler(IntegrationHub hub) : IRequestHa
     {
         ProtocolMethods.IntegrationCatalog => Catalog(),
         ProtocolMethods.ConnectionList => new JsonObject { ["connections"] = Array(hub.Connections.List().Select(ConnectionJson)) },
-        ProtocolMethods.ConnectionCreate => Connection(await hub.Connections.CreateAsync(
-            p.Str("provider"), p.Str("name"), p.StringMap("settings"), p.Str("secret"), ct)),
+        ProtocolMethods.ConnectionCreate => Connection(await CreateAsync(p, ct)),
         ProtocolMethods.ConnectionTest => Connection(await hub.Connections.TestAsync(p.Str("connectionId"), ct)),
-        ProtocolMethods.ConnectionRotate => Connection(await hub.Connections.RotateAsync(p.Str("connectionId"), p.Str("secret"), ct)),
+        // Numa conexão que usa o login de uma ferramenta não há credencial a enviar: `secret` pode faltar.
+        ProtocolMethods.ConnectionRotate => Connection(await hub.Connections.RotateAsync(p.Str("connectionId"), p.OptionalStr("secret") ?? "", ct)),
         ProtocolMethods.ConnectionDisconnect => Connection(hub.Connections.Disconnect(p.Str("connectionId"))),
         ProtocolMethods.ConnectionRemove => Removed(() => hub.Connections.Remove(p.Str("connectionId"))),
         ProtocolMethods.ConnectionReach => new JsonObject { ["connections"] = Array(hub.Reach.List().Select(reach => IntegrationJson.Node(reach))) },
@@ -48,6 +48,16 @@ internal sealed class IntegrationRequestHandler(IntegrationHub hub) : IRequestHa
         ["vaultHint"] = hub.VaultHint,
         ["connectors"] = Array(hub.Connectors.Catalog().Select(d => IntegrationJson.Node(d)))
     };
+
+    // `credentialSource` ausente vale `token`, como antes.
+    private Task<IntegrationConnection> CreateAsync(RequestParams p, CancellationToken ct)
+    {
+        var source = p.OptionalStr("credentialSource") ?? CredentialSources.Token;
+        if (!CredentialSources.IsKnown(source)) throw new ParamException("'credentialSource' deve ser 'token' ou 'cli'.");
+        return source == CredentialSources.Cli
+            ? hub.Connections.CreateFromCliAsync(p.Str("provider"), p.Str("name"), ct)
+            : hub.Connections.CreateAsync(p.Str("provider"), p.Str("name"), p.StringMap("settings"), p.Str("secret"), ct);
+    }
 
     private JsonObject Connection(IntegrationConnection connection) => new() { ["connection"] = ConnectionJson(connection) };
 
