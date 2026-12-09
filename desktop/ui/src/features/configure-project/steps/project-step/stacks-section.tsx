@@ -1,3 +1,4 @@
+import { StackIcon } from '@/shared/components';
 import { EvidenceDisclosure } from '@/shared/components/ui';
 import type { Discovery } from '@/shared/schema';
 
@@ -36,11 +37,14 @@ export function StacksSection({ stacks }: { stacks: Discovery['stacks'] }) {
           {stacks.map((stack) => (
             <li key={stack.id + stack.root}>
               <div className={styles.line}>
-                <span>
-                  <span className={styles.name}>{stack.name}</span>
-                  <span className={styles.meta}>
-                    {' '}
-                    {stack.version ?? 'versão desconhecida'} · em {stack.root === '' ? 'raiz do projeto' : stack.root}
+                <span className={styles.stackHead}>
+                  <StackIcon id={stack.id} />
+                  <span>
+                    <span className={styles.name}>{stack.name}</span>
+                    <span className={styles.meta}>
+                      {' '}
+                      {stack.version ?? 'versão desconhecida'} · em {stack.root === '' ? 'raiz do projeto' : stack.root}
+                    </span>
                   </span>
                 </span>
                 <span className={styles.end}>confiança {confidenceLabel[stack.confidence]}</span>

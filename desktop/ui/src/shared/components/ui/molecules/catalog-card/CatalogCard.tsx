@@ -1,4 +1,5 @@
 import { cn } from '@/shared/utils';
+import type { Tone } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 
 import styles from './CatalogCard.module.scss';
@@ -6,6 +7,10 @@ import styles from './CatalogCard.module.scss';
 export interface CatalogCardProps {
   /** Normalmente um `ProviderLogo`; o item reserva a área à esquerda para ele. */
   icon?: ReactNode;
+  /**
+   * Tinta do ícone genérico (categoria, tipo). Logos de provedor já trazem a própria cor: deixe neutro.
+   */
+  iconTone?: Tone;
   title: ReactNode;
   description?: ReactNode;
   /** O estado do item, à direita do texto. */
@@ -27,6 +32,7 @@ export interface CatalogCardProps {
  */
 export function CatalogCard({
   icon,
+  iconTone = 'neutral',
   title,
   description,
   badge,
@@ -43,7 +49,14 @@ export function CatalogCard({
     <>
       <div className={styles.head}>
         {icon ? (
-          <span className={styles.icon} aria-hidden="true">
+          <span
+            className={cn(
+              styles.icon,
+              iconTone !== 'neutral' && styles.tinted,
+              iconTone !== 'neutral' && styles[`tone_${iconTone}`]
+            )}
+            aria-hidden="true"
+          >
             {icon}
           </span>
         ) : null}

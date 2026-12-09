@@ -72,6 +72,42 @@
 .icon {
   display: inline-flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
+}
+
+// Tile só para ícones genéricos com tinta; logos de provedor ficam sem caixa.
+.tinted {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+
+.tone_success {
+  color: var(--tone-success-fg);
+  background: var(--tone-success-bg);
+}
+
+.tone_warning {
+  color: var(--tone-warning-fg);
+  background: var(--tone-warning-bg);
+}
+
+.tone_danger {
+  color: var(--tone-danger-fg);
+  background: var(--tone-danger-bg);
+}
+
+.tone_info {
+  color: var(--tone-info-fg);
+  background: var(--tone-info-bg);
 }
 
 .titles {

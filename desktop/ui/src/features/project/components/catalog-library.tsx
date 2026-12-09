@@ -281,7 +281,7 @@ function GroupList({ groups, onOpen }: { groups: readonly KindGroup[]; onOpen: (
         return (
           <section key={group.kind} aria-labelledby={`catalog-group-${group.kind}`} className={styles.group}>
             <div className={styles.groupHead}>
-              <span className={styles.kindIcon} aria-hidden="true">
+              <span className={styles.kindIcon} data-kind={group.kind} aria-hidden="true">
                 {group.icon}
               </span>
               <h3 id={`catalog-group-${group.kind}`} className={styles.groupTitle}>
@@ -300,7 +300,13 @@ function GroupList({ groups, onOpen }: { groups: readonly KindGroup[]; onOpen: (
             </div>
             <ul className={styles.grid} aria-label={group.title}>
               {group.entries.map((entry) => (
-                <EntryCard key={entry.sheet.id} entry={entry} icon={group.icon} onOpen={() => onOpen(entry)} />
+                <EntryCard
+                  key={entry.sheet.id}
+                  entry={entry}
+                  kind={group.kind}
+                  icon={group.icon}
+                  onOpen={() => onOpen(entry)}
+                />
               ))}
             </ul>
           </section>
@@ -316,18 +322,30 @@ function CatalogSummary({ entries }: { entries: readonly CatalogEntry[] }) {
     <MetricGrid aria-label="Resumo da biblioteca">
       <MetricItem
         label="No catálogo"
+        icon={<LayersIcon fontSize="inherit" />}
+        iconTone="info"
         value={summary.total}
         hint={plural(new Set(entries.map((entry) => entry.sheet.kind)).size, 'tipo', 'tipos')}
       />
-      <MetricItem label="Aplicadas" value={summary.applied} hint="Com arquivos neste projeto" />
+      <MetricItem
+        label="Aplicadas"
+        icon={<SparkIcon fontSize="inherit" />}
+        iconTone={summary.applied > 0 ? 'success' : 'info'}
+        value={summary.applied}
+        hint="Com arquivos neste projeto"
+      />
       <MetricItem
         label="Modificadas à mão"
+        icon={<BoltIcon fontSize="inherit" />}
         value={summary.modified}
         tone={summary.modified > 0 ? 'warning' : 'neutral'}
+        iconTone={summary.modified > 0 ? 'warning' : 'info'}
         hint={summary.modified > 0 ? 'Viram conflito no próximo plano' : 'Nenhuma'}
       />
       <MetricItem
         label="Fora do projeto"
+        icon={<InfoIcon fontSize="inherit" />}
+        iconTone="info"
         value={summary.notApplied + summary.excluded}
         hint={`${summary.notApplied} não ${summary.notApplied === 1 ? 'aplicada' : 'aplicadas'} · ${summary.excluded} ${summary.excluded === 1 ? 'dispensada' : 'dispensadas'}`}
       />
@@ -370,14 +388,24 @@ function facts(entry: CatalogEntry): string {
 }
 
 // O cartão inteiro abre o detalhe: o botão "Ver detalhes" se estende por cima dele, e o título continua fora do botão.
-function EntryCard({ entry, icon, onOpen }: { entry: CatalogEntry; icon: ReactNode; onOpen: () => void }) {
+function EntryCard({
+  entry,
+  kind,
+  icon,
+  onOpen
+}: {
+  entry: CatalogEntry;
+  kind: string;
+  icon: ReactNode;
+  onOpen: () => void;
+}) {
   const { sheet } = entry;
   const titleId = useId();
   const meta = facts(entry);
   return (
     <li className={styles.card}>
       <div className={styles.cardHead}>
-        <span className={styles.cardIcon} aria-hidden="true">
+        <span className={styles.cardIcon} data-kind={kind} aria-hidden="true">
           {icon}
         </span>
         <div className={styles.cardTitles}>
@@ -437,7 +465,7 @@ function EntryDetail({ entry, projectOpen }: { entry: CatalogEntry; projectOpen:
     <div className={styles.detail}>
       <div className={styles.detailTags}>
         <span className={styles.kindTag}>
-          <span className={styles.kindTagIcon} aria-hidden="true">
+          <span className={styles.kindTagIcon} data-kind={info.kind} aria-hidden="true">
             {info.icon}
           </span>
           {splitTitle(info.title).name}

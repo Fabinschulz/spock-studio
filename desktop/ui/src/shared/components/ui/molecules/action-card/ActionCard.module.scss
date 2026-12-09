@@ -38,18 +38,21 @@ button.compact {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  color: var(--color-text-muted);
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-primary-subtle);
+  color: var(--color-primary-text);
 
   svg {
-    width: 1.25rem;
-    height: 1.25rem;
+    width: 1.125rem;
+    height: 1.125rem;
   }
 }
 
 .primary {
   .icon {
+    background-color: var(--color-primary-subtle);
     color: var(--color-primary-text);
   }
 
@@ -61,6 +64,11 @@ button.compact {
 .unavailable {
   cursor: default;
   color: var(--color-text-subtle);
+
+  .icon {
+    background-color: var(--color-surface-raised);
+    color: var(--color-text-subtle);
+  }
 
   .title {
     color: var(--color-text-muted);
