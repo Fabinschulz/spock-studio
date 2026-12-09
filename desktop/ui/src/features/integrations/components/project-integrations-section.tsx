@@ -7,7 +7,7 @@ import { Button } from '@mariliz/ui-kit';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 
-import { ErrorState, LoadingState, PageSection, SuccessState } from '@/shared/components';
+import { ErrorState, LoadingState, PageSection, SuccessState, Term } from '@/shared/components';
 import styles from '../integrations-page.module.scss';
 import type { IntegrationApi } from '../service/integration-api';
 import { IntegrationRow } from './integration-row';
@@ -28,23 +28,21 @@ interface ProjectIntegrationsSectionProps {
 }
 
 export function ProjectIntegrationsSection({ project, ...rest }: ProjectIntegrationsSectionProps) {
-  return (
-    <PageSection
-      title={project ? `Neste projeto: ${project.displayName}` : 'Neste projeto'}
-      description="O que este projeto pode ler de cada conexão. Fora do recorte marcado, nada é consultado."
-    >
-      {project ? (
-        // A chave remonta a lista ao trocar de projeto: nenhum vínculo de um projeto aparece, nem por um instante, em outro.
-        <ProjectIntegrations key={project.projectId} project={project} {...rest} />
-      ) : (
+  if (!project)
+    return (
+      <PageSection title="Neste projeto" description={SECTION_DESCRIPTION}>
         <p>
           Nenhum projeto selecionado. Escolha uma pasta na <Link to={pathTo('home')}>tela inicial</Link> para vincular
           conexões a ela.
         </p>
-      )}
-    </PageSection>
-  );
+      </PageSection>
+    );
+
+  // A chave remonta a lista ao trocar de projeto: nenhum vínculo de um projeto aparece, nem por um instante, em outro.
+  return <ProjectIntegrations key={project.projectId} project={project} {...rest} />;
 }
+
+const SECTION_DESCRIPTION = 'O que este projeto pode ler de cada conexão. Fora do recorte marcado, nada é consultado.';
 
 function ProjectIntegrations({
   api,
@@ -92,44 +90,70 @@ function ProjectIntegrations({
     return () => clearTimeout(timer);
   }, [syncing, integrations, reload]);
 
-  if (!list.settled) return <LoadingState>Lendo os vínculos do projeto…</LoadingState>;
+  const title = `Neste projeto: ${project.displayName}`;
+  if (!list.settled)
+    return (
+      <PageSection title={title} description={SECTION_DESCRIPTION}>
+        <LoadingState>Lendo os vínculos do projeto…</LoadingState>
+      </PageSection>
+    );
   if (integrations === null)
     return (
-      <ErrorState onRetry={reloadList}>
-        {errorMessage(list.error, 'Não foi possível ler os vínculos do projeto.')}
-      </ErrorState>
+      <PageSection title={title} description={SECTION_DESCRIPTION}>
+        <ErrorState onRetry={reloadList}>
+          {errorMessage(list.error, 'Não foi possível ler os vínculos do projeto.')}
+        </ErrorState>
+      </PageSection>
     );
 
   const linkable = connections.filter((connection) => connection.status === 'connected');
   const linkingConnection = linkable.find((connection) => connection.id === linking);
   const linkingConnector = catalog.connectors.find((connector) => connector.provider === linkingConnection?.provider);
 
+  // O projeto sem vínculo e com conexão pronta é o que trava o fluxo: o convite vai ao topo da tela, num painel.
+  const needsLink = integrations.length === 0 && linkable.length > 0;
+
   return (
-    <>
-      {integrations.length === 0 ? <p>Nenhuma conexão vinculada a este projeto.</p> : null}
-      <ul className={styles.rows}>
-        {integrations.map((integration) => (
-          <IntegrationRow
-            key={integration.id}
-            integration={integration}
-            connector={catalog.connectors.find((connector) => connector.provider === integration.provider)}
-            busy={busy}
-            onSync={() => void run(() => api.sync(projectId, integration.id), 'Não foi possível sincronizar.')}
-            onConfigure={(change) =>
-              void run(
-                () => api.configure({ projectId, integrationId: integration.id, ...change }),
-                'Não foi possível mudar o recorte.'
-              )
-            }
-            onUnlink={() =>
-              void run(() => api.unlink(projectId, integration.id), 'Não foi possível desvincular.', {
-                success: () => `Vínculo com ${integration.scope.resourceName} removido.`
-              })
-            }
-            loadHistory={() => api.history(projectId, integration.id)}
-          />
-        ))}
-      </ul>
+    <PageSection
+      title={needsLink ? 'Vincule uma ferramenta a este projeto' : title}
+      variant={needsLink ? 'panel' : 'plain'}
+      description={
+        needsLink ? (
+          <>
+            Este projeto ainda não lê dados de nenhuma ferramenta. Escolha uma conexão ativa para criar o{' '}
+            <Term id="projectLink" />: você indica o recurso e quais dados ele pode ler.
+          </>
+        ) : (
+          SECTION_DESCRIPTION
+        )
+      }
+    >
+      {integrations.length === 0 && !needsLink ? <p>Nenhuma conexão vinculada a este projeto.</p> : null}
+      {integrations.length > 0 ? (
+        <ul className={styles.rows}>
+          {integrations.map((integration) => (
+            <IntegrationRow
+              key={integration.id}
+              integration={integration}
+              connector={catalog.connectors.find((connector) => connector.provider === integration.provider)}
+              busy={busy}
+              onSync={() => void run(() => api.sync(projectId, integration.id), 'Não foi possível sincronizar.')}
+              onConfigure={(change) =>
+                void run(
+                  () => api.configure({ projectId, integrationId: integration.id, ...change }),
+                  'Não foi possível mudar o recorte.'
+                )
+              }
+              onUnlink={() =>
+                void run(() => api.unlink(projectId, integration.id), 'Não foi possível desvincular.', {
+                  success: () => `Vínculo com ${integration.scope.resourceName} removido.`
+                })
+              }
+              loadHistory={() => api.history(projectId, integration.id)}
+            />
+          ))}
+        </ul>
+      ) : null}
 
       {notice ? <SuccessState>{notice.text}</SuccessState> : null}
       {error ? <ErrorState>{error}</ErrorState> : null}
@@ -169,8 +193,8 @@ function ProjectIntegrations({
           ))}
         </div>
       ) : (
-        <p className={styles.meta}>Para vincular, é preciso ter uma conexão ativa acima.</p>
+        <p className={styles.meta}>Para vincular, é preciso ter uma conexão ativa: conecte um serviço logo abaixo.</p>
       )}
-    </>
+    </PageSection>
   );
 }

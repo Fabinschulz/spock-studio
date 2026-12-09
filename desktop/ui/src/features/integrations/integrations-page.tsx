@@ -29,6 +29,18 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
     linksSection.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
+  const projectSection = hub.value ? (
+    <div ref={linksSection}>
+      <ProjectIntegrationsSection
+        api={api}
+        project={project}
+        catalog={hub.value.catalog}
+        connections={hub.value.connections}
+        onChanged={hub.reload}
+      />
+    </div>
+  ) : null;
+
   return (
     <Page
       title="Serviços"
@@ -60,11 +72,13 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
 
       {hub.value ? (
         <>
+          {/* O que destrava o fluxo do projeto aberto vem antes de tudo: quem chega daqui quase não rola a página. */}
+          {project ? projectSection : null}
           {!hub.value.catalog.vaultAvailable ? (
             <InlineNotice tone="warning" title="Armazenamento protegido indisponível">
               O Spock Studio não encontrou um cofre do sistema para guardar credenciais com proteção. Para não gravá-las
-              em texto puro, novas conexões com token ou com login pela conta ficam desativadas. Conexões que usam o login do gh, que não
-              guardam nada, seguem disponíveis.
+              em texto puro, novas conexões com token ou com login pela conta ficam desativadas. Conexões que usam o
+              login do gh, que não guardam nada, seguem disponíveis.
               {hub.value.catalog.vaultHint ? ` ${hub.value.catalog.vaultHint}` : ''}
             </InlineNotice>
           ) : (
@@ -84,15 +98,7 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
             onManageLinks={manageLinks}
             onChanged={hub.reload}
           />
-          <div ref={linksSection}>
-            <ProjectIntegrationsSection
-              api={api}
-              project={project}
-              catalog={hub.value.catalog}
-              connections={hub.value.connections}
-              onChanged={hub.reload}
-            />
-          </div>
+          {project ? null : projectSection}
         </>
       ) : null}
     </Page>
