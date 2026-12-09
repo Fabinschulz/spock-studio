@@ -1,3 +1,5 @@
+@use '@/shared/styles/abstracts' as *;
+
 .sectionLead {
   margin: 0 0 var(--space-2);
   color: var(--color-text-muted);
@@ -44,9 +46,7 @@
 }
 
 .actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  @include action-row;
 }
 
 .form {

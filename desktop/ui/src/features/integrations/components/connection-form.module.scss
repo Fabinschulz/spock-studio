@@ -81,10 +81,7 @@
 
 // Cancelar à esquerda e a ação principal à direita; no celular as duas ocupam a largura toda e a principal vem primeiro.
 .actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2);
+  @include action-row;
 
   @media (max-width: 36rem) {
     flex-direction: column-reverse;

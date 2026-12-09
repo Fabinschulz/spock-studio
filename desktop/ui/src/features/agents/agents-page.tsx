@@ -4,28 +4,29 @@ import { NoProjectState } from '@/features/project-selection';
 import {
   Disclosure,
   ErrorState,
+  FormSection,
   InlineNotice,
   LoadingState,
   Page,
   PageSection,
-  Radio,
   ResourceView,
   StatusChip,
+  SurfaceCard,
   Term
 } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import { pathTo, readHandoff } from '@/shared/routing';
-import type { AiTool } from '@/shared/schema';
 import { runStateLabel } from '@/shared/utils';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 
 import styles from './agents-page.module.scss';
+import { MAX_PROMPT, RequestField } from './components/request-field';
+import { ToolPicker } from './components/tool-picker';
+import { describeReadiness } from './domain/tool-view';
 import { useAgentRun, type AgentRun } from './hooks/use-agent-run';
 import { createAgentApi, type AgentApi } from './service/agent-api';
-
-export const MAX_PROMPT = 8000;
 
 const FAILURE: Record<string, string> = {
   AGENT_NOT_INSTALLED: 'A ferramenta não foi encontrada neste computador.',
@@ -55,10 +56,16 @@ function ProjectAgents({ api, project }: { api: AgentApi; project: SelectedProje
   const { state } = useLocation();
   const [prompt, setPrompt] = useState(() => readHandoff(state)?.slice(0, MAX_PROMPT) ?? '');
   const busy = run.status === 'starting' || run.status === 'running';
+  const chosenName = (tools.status === 'ready' && tools.value.find((tool) => tool.id === chosen)?.name) || null;
+  const ready = Boolean(chosen) && prompt.trim().length > 0;
+
+  const send = () => {
+    if (!busy && chosen && prompt.trim()) void start(project.projectId, chosen, prompt);
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (chosen && prompt.trim()) void start(project.projectId, chosen, prompt);
+    send();
   };
 
   return (
@@ -74,88 +81,59 @@ function ProjectAgents({ api, project }: { api: AgentApi; project: SelectedProje
       }
     >
       <form className={styles.form} aria-label="Pedido a um agente" onSubmit={submit}>
-        <ResourceView
-          resource={tools}
-          loading="Procurando as ferramentas…"
-          fallbackError="Não foi possível listar as ferramentas."
+        <FormSection
+          step={1}
+          level={2}
+          done={Boolean(chosen)}
+          title="Escolha a ferramenta"
+          description="Ela lê o projeto e responde com a conta dela, que já deve estar com login feito."
         >
-          {(list) => <ToolChoice tools={list} chosen={chosen} disabled={busy} onChoose={setChosen} />}
-        </ResourceView>
-        <TextField
-          label="O que você quer saber"
-          multiline
-          minRows={3}
-          fullWidth
-          value={prompt}
-          disabled={busy}
-          onChange={(event) => setPrompt(event.target.value)}
-          helperText={`Até ${MAX_PROMPT.toLocaleString('pt-BR')} caracteres. O pedido vai para a ferramenta escolhida, que usa a conta dela.`}
-          slotProps={{ htmlInput: { maxLength: MAX_PROMPT } }}
-        />
-        {!chosen || !prompt.trim() ? (
-          <p className={styles.hint}>Escolha uma ferramenta instalada e escreva o pedido para enviar.</p>
-        ) : null}
-        <div className={styles.actions}>
-          <Button type="submit" variant="contained" disabled={busy || !chosen || !prompt.trim()}>
-            {busy ? 'Pedindo…' : 'Pedir ao agente'}
-          </Button>
-          {run.status === 'running' ? (
-            <Button type="button" variant="outlined" color="inherit" onClick={() => void cancel()}>
-              Cancelar
+          <ResourceView
+            resource={tools}
+            loading="Procurando as ferramentas…"
+            fallbackError="Não foi possível listar as ferramentas."
+          >
+            {(list) => (
+              <ToolPicker
+                tools={list}
+                chosen={chosen}
+                disabled={busy}
+                onChoose={setChosen}
+                onRescan={() => tools.reload()}
+              />
+            )}
+          </ResourceView>
+        </FormSection>
+
+        <FormSection
+          step={2}
+          level={2}
+          done={prompt.trim().length > 0}
+          title="Escreva o pedido"
+          description="Uma pergunta sobre o projeto aberto. O pedido vai como está para a ferramenta escolhida."
+        >
+          <RequestField value={prompt} disabled={busy} onChange={setPrompt} onSubmit={send} />
+        </FormSection>
+
+        <div className={styles.submitBar}>
+          <p className={styles.readiness} aria-live="polite">
+            {describeReadiness(chosenName, prompt)}
+          </p>
+          <div className={styles.actions}>
+            {run.status === 'running' ? (
+              <Button type="button" variant="outlined" color="inherit" onClick={() => void cancel()}>
+                Cancelar
+              </Button>
+            ) : null}
+            <Button type="submit" variant="contained" disabled={busy || !ready}>
+              {busy ? 'Pedindo…' : 'Pedir ao agente'}
             </Button>
-          ) : null}
+          </div>
         </div>
       </form>
 
       <RunView run={run} />
     </Page>
-  );
-}
-
-function ToolChoice({
-  tools,
-  chosen,
-  disabled,
-  onChoose
-}: {
-  tools: AiTool[];
-  chosen: string | null;
-  disabled: boolean;
-  onChoose: (id: string) => void;
-}) {
-  const installed = tools.filter((tool) => tool.installed);
-  return (
-    <fieldset className={styles.tools} disabled={disabled}>
-      <legend>Ferramenta</legend>
-      {tools.map((tool) => (
-        <Radio
-          key={tool.id}
-          name="agente"
-          value={tool.id}
-          checked={chosen === tool.id}
-          disabled={!tool.installed}
-          onChange={() => onChoose(tool.id)}
-          label={
-            <span className={styles.toolLabel}>
-              {tool.name}
-              <span className={styles.toolMeta}>
-                {tool.installed
-                  ? tool.version
-                    ? `versão ${tool.version}`
-                    : 'instalada'
-                  : 'não instalada neste computador'}
-              </span>
-            </span>
-          }
-        />
-      ))}
-      {installed.length === 0 ? (
-        <p className={styles.hint}>
-          Nenhuma ferramenta de IA foi encontrada. Instale uma delas (por exemplo, Claude Code ou Codex) e faça o login
-          dela; depois, volte a esta tela.
-        </p>
-      ) : null}
-    </fieldset>
   );
 }
 
@@ -179,7 +157,11 @@ function RunView({ run }: { run: AgentRun }) {
           {FAILURE[run.result.error] ?? 'A ferramenta não concluiu o pedido.'}
         </InlineNotice>
       ) : null}
-      {finished && run.result?.answer ? <p className={styles.answer}>{run.result.answer}</p> : null}
+      {finished && run.result?.answer ? (
+        <SurfaceCard tone="quiet">
+          <p className={styles.answer}>{run.result.answer}</p>
+        </SurfaceCard>
+      ) : null}
       <Disclosure
         className={styles.output}
         defaultOpen={!finished}

@@ -82,11 +82,11 @@ export function CloudConnectionForm({ provider, busy, onSubmit, onCancel }: Clou
         criado nem alterado na conta: as leituras são só de consulta.
       </p>
       <div className={styles.actions}>
-        <Button type="submit" variant="contained" disabled={busy || !complete}>
-          {busy ? 'Conectando e validando…' : 'Conectar e validar'}
-        </Button>
         <Button type="button" variant="outlined" disabled={busy} onClick={onCancel}>
           Cancelar
+        </Button>
+        <Button type="submit" variant="contained" disabled={busy || !complete}>
+          {busy ? 'Conectando e validando…' : 'Conectar e validar'}
         </Button>
       </div>
     </form>

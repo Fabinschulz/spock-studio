@@ -1,7 +1,6 @@
 import type { EngineClient } from '@/shared/api';
 import {
-  Disclosure,
-  EmptyState,
+  EmptyPanel,
   ErrorState,
   FilterChip,
   FilterChipRow,
@@ -11,38 +10,26 @@ import {
   PageSection,
   Term
 } from '@/shared/components';
-import type { ProviderConnection } from '@/shared/schema';
+import { PlugIcon } from '@mariliz/ui-kit';
 import { useMemo, useState } from 'react';
 
 import { BudgetsSection } from './components/budgets-section';
-import { ConnectProvider } from './components/connect-provider';
 import { LocalModelsSection } from './components/local-models-section';
-import { ProviderRow } from './components/provider-row';
+import { ProvidersSection } from './components/providers-section';
 import { RestartEngine } from './components/restart-engine';
 import { PurposesSection } from './components/purposes-section';
 import { formatProvidersMeta } from './domain/provider-labels';
 import { useModelSettings } from './hooks/use-model-settings';
-import styles from './model-settings-page.module.scss';
 import { createModelApi } from './service/model-api';
 
 export function ModelSettingsPage({ client }: { client: EngineClient }) {
   const api = useMemo(() => createModelApi(client), [client]);
   const { connection, busy, loadError, reload, feedback, save, test, choose, setBudget, remove, setDefault } =
     useModelSettings(api);
-  const [justConnected, setJustConnected] = useState<string | null>(null);
   const [panel, setPanel] = useState<'providers' | 'local' | 'purposes' | 'budgets'>('providers');
 
   const connected = connection?.providers.filter((provider) => provider.configured) ?? [];
-  const missing = connection?.providers.filter((provider) => !provider.configured) ?? [];
   const total = connection?.providers.length ?? 0;
-
-  const connect = async (provider: ProviderConnection, key: string, gateway?: string) => {
-    const done = await save(provider.id, provider.name, key, gateway);
-    if (done) setJustConnected(provider.id);
-    return done;
-  };
-
-  const connectBlock = <ConnectProvider providers={missing} busy={busy} feedback={feedback} onConnect={connect} />;
 
   return (
     <Page
@@ -71,39 +58,24 @@ export function ModelSettingsPage({ client }: { client: EngineClient }) {
       </FilterToolbar>
 
       {connection && connected.length === 0 && panel === 'providers' ? (
-        <EmptyState title="Nenhum modelo conectado">
+        <EmptyPanel compact icon={<PlugIcon />} title="Nenhum modelo conectado">
           Leituras e verificações locais seguem funcionando. Com um provedor, o Spock explica análises, responde e
-          planeja pedidos.
-        </EmptyState>
+          planeja pedidos. Escolha um provedor abaixo e cole a chave dele.
+        </EmptyPanel>
       ) : null}
 
       {panel === 'providers' ? (
         <PageSection title="Provedores" description="Cada um tem a sua chave, guardada só neste computador.">
           {connection ? (
-            <>
-              {connected.length > 0 ? (
-                <ul className={styles.providers}>
-                  {connected.map((provider) => (
-                    <ProviderRow
-                      key={provider.id}
-                      provider={provider}
-                      busy={busy}
-                      feedback={feedback}
-                      announce={provider.id === justConnected}
-                      onSave={(entry, key) => save(entry.id, entry.name, key)}
-                      onTest={(entry) => test(entry.id, entry.name)}
-                      onSetDefault={(entry) => setDefault(entry.id, entry.name)}
-                      onRemove={(entry) => remove(entry.id, entry.name)}
-                    />
-                  ))}
-                </ul>
-              ) : (
-                connectBlock
-              )}
-              {connected.length > 0 && missing.length > 0 ? (
-                <Disclosure summary="Conectar outro provedor">{connectBlock}</Disclosure>
-              ) : null}
-            </>
+            <ProvidersSection
+              providers={connection.providers}
+              busy={busy}
+              feedback={feedback}
+              onSave={(provider, key, gateway) => save(provider.id, provider.name, key, gateway)}
+              onTest={(provider) => test(provider.id, provider.name)}
+              onSetDefault={(provider) => setDefault(provider.id, provider.name)}
+              onRemove={(provider) => remove(provider.id, provider.name)}
+            />
           ) : loadError ? (
             <>
               <ErrorState onRetry={reload}>{loadError}</ErrorState>

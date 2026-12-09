@@ -86,11 +86,11 @@ export function SavePanel({ plan, saved, reverted, busy, onReview, onSave, onCan
         </ConfirmAction>
       ) : (
         <div className={styles.actions}>
-          <Button type="button" variant="contained" disabled={busy} onClick={() => setConfirming('save')}>
-            Gravar documentos
-          </Button>
           <Button type="button" variant="outlined" color="inherit" disabled={busy} onClick={onCancel}>
             Agora não
+          </Button>
+          <Button type="button" variant="contained" disabled={busy} onClick={() => setConfirming('save')}>
+            Gravar documentos
           </Button>
         </div>
       )}

@@ -1,0 +1,18 @@
+// A dica à esquerda e o contador à direita, na mesma linha enquanto couberem.
+.helper {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.counter,
+.nearLimit {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.nearLimit {
+  color: var(--tone-warning-fg);
+  font-weight: var(--font-weight-semibold);
+}

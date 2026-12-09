@@ -1,0 +1,91 @@
+// Centrado e com respiro: é o conteúdo da tela, não um aviso no canto. Em tela estreita o ícone sobe para cima do texto.
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-5);
+  text-align: center;
+  background: var(--color-surface);
+  border: var(--border-width) dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  color: var(--color-primary);
+  background: var(--color-primary-subtle);
+  border-radius: 50%;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 34rem;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+}
+
+.text {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+
+  p {
+    margin: 0;
+  }
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding-left: 1.25rem;
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  text-align: left;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+}
+
+// Compacto: ícone ao lado, sem moldura tracejada. Cabe num cabeçalho de seção sem empurrar o conteúdo para baixo.
+.compact {
+  flex-direction: row;
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  border-style: solid;
+  border-color: var(--color-border);
+
+  .icon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .body {
+    align-items: flex-start;
+    max-width: none;
+  }
+}
