@@ -8,10 +8,7 @@ type Trigger = NonNullable<RoutineDraftInput['trigger']>;
 type EventKind = NonNullable<RoutineDraftInput['eventKind']>;
 type Translate = (key: string, vars?: Record<string, string>) => string;
 
-export function triggerLabel(
-  routine: Pick<Routine, 'trigger' | 'intervalHours' | 'eventKind'>,
-  t: Translate
-): string {
+export function triggerLabel(routine: Pick<Routine, 'trigger' | 'intervalHours' | 'eventKind'>, t: Translate): string {
   if (routine.trigger === 'interval') {
     return t('routines.triggerIntervalShort', { hours: String(routine.intervalHours ?? '?') });
   }

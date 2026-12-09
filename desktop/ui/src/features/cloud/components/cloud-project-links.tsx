@@ -167,6 +167,9 @@ function LinkRow({ link, connection, provider, busy, onSave, onUnlink }: LinkRow
       >
         {(ask) => (
           <div className={styles.actions}>
+            <Button type="button" variant="text" disabled={busy} onClick={ask}>
+              Desvincular
+            </Button>
             <Button
               type="button"
               variant="contained"
@@ -174,9 +177,6 @@ function LinkRow({ link, connection, provider, busy, onSave, onUnlink }: LinkRow
               onClick={() => onSave(capabilities, agentAccess)}
             >
               Salvar
-            </Button>
-            <Button type="button" variant="text" disabled={busy} onClick={ask}>
-              Desvincular
             </Button>
           </div>
         )}

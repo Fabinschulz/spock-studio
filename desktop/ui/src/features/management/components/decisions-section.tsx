@@ -160,6 +160,11 @@ function DecisionForm({
       </fieldset>
       {error ? <InlineNotice tone="danger">{error}</InlineNotice> : null}
       <div className={styles.actions}>
+        {missing ? (
+          <p id={hintId} className={styles.hint}>
+            Preencha o título e o que foi decidido.
+          </p>
+        ) : null}
         <Button
           type="submit"
           variant="contained"
@@ -168,11 +173,6 @@ function DecisionForm({
         >
           {busy ? 'Registrando…' : 'Registrar decisão'}
         </Button>
-        {missing ? (
-          <p id={hintId} className={styles.hint}>
-            Preencha o título e o que foi decidido.
-          </p>
-        ) : null}
       </div>
     </form>
   );
