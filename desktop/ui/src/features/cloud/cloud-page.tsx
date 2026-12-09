@@ -6,10 +6,10 @@ import {
   EmptyState,
   ErrorState,
   InlineNotice,
-  LoadingState,
   Page,
   PageSection,
   ProviderLogo,
+  SkeletonCards,
   SuccessState
 } from '@/shared/components';
 import type { CloudProvider, CloudRead } from '@/shared/schema';
@@ -52,7 +52,7 @@ export function CloudPage({ client, project }: { client: EngineClient; project: 
       description="AWS, Azure ou Google Cloud: o Spock consulta o que o projeto usa."
       details="Usa os mecanismos oficiais de cada provedor. Você decide, projeto a projeto, o que pode ser lido. Só leitura: nada é criado, alterado ou apagado nas contas."
     >
-      {!hub.settled ? <LoadingState>Lendo as conexões cloud…</LoadingState> : null}
+      {!hub.settled ? <SkeletonCards label="Lendo as conexões cloud…" cards={6} /> : null}
       {hub.settled && hub.value === null ? (
         <ErrorState onRetry={hub.reload}>
           {errorMessage(hub.error, 'Não foi possível ler as conexões cloud.')}

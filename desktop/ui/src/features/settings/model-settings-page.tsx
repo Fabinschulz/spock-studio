@@ -5,9 +5,9 @@ import {
   FilterChip,
   FilterChipRow,
   FilterToolbar,
-  LoadingState,
   Page,
   PageSection,
+  SkeletonCards,
   Term
 } from '@/shared/components';
 import { PlugIcon } from '@mariliz/ui-kit';
@@ -82,7 +82,7 @@ export function ModelSettingsPage({ client }: { client: EngineClient }) {
               <RestartEngine onReady={reload} />
             </>
           ) : (
-            <LoadingState>Lendo a configuração…</LoadingState>
+            <SkeletonCards label="Lendo a configuração…" cards={4} />
           )}
         </PageSection>
       ) : null}

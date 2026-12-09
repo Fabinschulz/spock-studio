@@ -1,6 +1,6 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { FilterChip, FilterChipRow, FilterToolbar, Page, ResourceView } from '@/shared/components';
+import { FilterChip, FilterChipRow, FilterToolbar, Page, ResourceView, SkeletonList } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -73,6 +73,7 @@ export function UsagePage({ client, project }: { client: EngineClient; project: 
         resource={usage}
         loading="Lendo o uso de modelos…"
         fallbackError="Não foi possível ler o uso de modelos."
+        skeleton={<SkeletonList label="Lendo o uso de modelos…" metrics={4} rows={6} />}
       >
         {(value) => <UsageReport usage={value} />}
       </ResourceView>

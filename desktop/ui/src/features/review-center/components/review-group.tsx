@@ -1,4 +1,4 @@
-import { Disclosure, ErrorState, LoadingState, PageSection } from '@/shared/components';
+import { Disclosure, ErrorState, PageSection, SkeletonList } from '@/shared/components';
 import { Link } from 'react-router';
 
 import type { ReviewItem, ReviewSource } from '../domain/review-item';
@@ -25,7 +25,7 @@ export function ReviewGroup({ source, view, description }: ReviewGroupProps) {
       {description && state.status === 'ready' && state.items.length > 0 ? (
         <Disclosure summary="Como esta leitura funciona">{description}</Disclosure>
       ) : null}
-      {state.status === 'loading' ? <LoadingState>Lendo {title.toLowerCase()}…</LoadingState> : null}
+      {state.status === 'loading' ? <SkeletonList label={`Lendo ${title.toLowerCase()}…`} rows={4} /> : null}
       {state.status === 'error' ? <ErrorState onRetry={view.reload}>{state.message}</ErrorState> : null}
       {state.status === 'ready' && state.items.length > 0 ? (
         <ul className={styles.list} role="list" aria-label={title}>

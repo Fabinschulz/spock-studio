@@ -1,5 +1,13 @@
 import { errorMessage, type EngineClient } from '@/shared/api';
-import { Disclosure, EmptyState, ErrorState, InlineNotice, LoadingState, Page, PageSection } from '@/shared/components';
+import {
+  Disclosure,
+  EmptyState,
+  ErrorState,
+  InlineNotice,
+  Page,
+  PageSection,
+  SkeletonCards
+} from '@/shared/components';
 import { useReturnFocus } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import { cn } from '@/shared/utils';
@@ -46,7 +54,7 @@ export function ConnectionsHubPage({ client }: { client: EngineClient }) {
       }
       width="wide"
     >
-      {!hub.settled ? <LoadingState>Lendo as conexões…</LoadingState> : null}
+      {!hub.settled ? <SkeletonCards label="Lendo as conexões…" cards={8} /> : null}
       {hub.settled && hub.value === null ? (
         <ErrorState onRetry={hub.reload}>{errorMessage(hub.error, 'Não foi possível ler as conexões.')}</ErrorState>
       ) : null}

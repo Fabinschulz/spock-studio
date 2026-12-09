@@ -1,7 +1,7 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { NoProjectState } from '@/features/project-selection';
-import { EmptyState, ErrorState, LoadingState, Page, PageSection } from '@/shared/components';
+import { EmptyState, ErrorState, Page, PageSection, SkeletonList } from '@/shared/components';
 import { Button } from '@mariliz/ui-kit';
 import { Fragment, useState } from 'react';
 
@@ -48,7 +48,7 @@ function TimelineView({ client, projectId }: { client: EngineClient; projectId: 
         ) : null
       }
     >
-      {state.status === 'loading' ? <LoadingState>Lendo a linha do tempo…</LoadingState> : null}
+      {state.status === 'loading' ? <SkeletonList label="Lendo a linha do tempo…" rows={8} /> : null}
       {state.status === 'error' ? <ErrorState onRetry={reload}>{state.message}</ErrorState> : null}
       {state.status === 'ready' ? (
         <>

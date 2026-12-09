@@ -2,7 +2,7 @@ import { formatEngineDate } from '@/shared/utils';
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { NoProjectState } from '@/features/project-selection';
-import { EmptyState, ErrorState, LoadingState, Page, PageSection, StatusChip } from '@/shared/components';
+import { EmptyState, ErrorState, Page, PageSection, SkeletonList, StatusChip } from '@/shared/components';
 import { useCopyToClipboard } from '@/shared/hooks';
 import { executionPath } from '@/shared/routing';
 import type { ProjectAuditEntry } from '@/shared/schema';
@@ -68,7 +68,7 @@ function AuditView({ client, projectId }: { client: EngineClient; projectId: str
         ) : null
       }
     >
-      {state.status === 'loading' ? <LoadingState>Lendo a trilha de auditoria…</LoadingState> : null}
+      {state.status === 'loading' ? <SkeletonList label="Lendo a trilha de auditoria…" rows={8} /> : null}
       {state.status === 'error' ? <ErrorState onRetry={reload}>{state.message}</ErrorState> : null}
       {state.status === 'ready' ? (
         <>

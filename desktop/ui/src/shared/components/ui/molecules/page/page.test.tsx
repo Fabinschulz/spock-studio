@@ -262,11 +262,27 @@ describe('ResourceView', () => {
       </ResourceView>
     );
 
-  it('lendo: diz o que está lendo e não chama o conteúdo', () => {
+  it('lendo: mostra o esqueleto com o que está lendo e não chama o conteúdo', () => {
     view({ status: 'loading' });
 
     expect(screen.getByRole('status')).toHaveTextContent('Lendo…');
+    expect(screen.getByRole('status').querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThan(0);
     expect(screen.queryByText(/pronto/)).not.toBeInTheDocument();
+  });
+
+  it('lendo com skeleton customizado: usa o que a tela passou', () => {
+    renderInApp(
+      <ResourceView
+        resource={{ status: 'loading' }}
+        loading="Lendo…"
+        fallbackError="Falhou."
+        skeleton={<p role="status">Esqueleto da tela</p>}
+      >
+        {() => <p>pronto</p>}
+      </ResourceView>
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('Esqueleto da tela');
   });
 
   it('pronto: entrega o valor ao conteúdo', () => {
