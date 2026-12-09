@@ -27,7 +27,7 @@ export function GuidePanel({ connector, guide, viaCli }: GuidePanelProps) {
   return (
     <aside className={styles.panel} aria-label="Ajuda para conectar">
       <Disclosure
-        key={cliMode ? 'cli' : 'token'}
+        key={cliMode ? 'cli' : (guide?.title ?? 'token')}
         defaultOpen={openByDefault()}
         summary={<span className={styles.summary}>Como obter suas credenciais?</span>}
       >

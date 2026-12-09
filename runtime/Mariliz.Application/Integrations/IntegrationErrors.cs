@@ -38,8 +38,12 @@ public static class IntegrationErrors
     public static EngineException AuthFailed() =>
         new(AuthFailedCode, "O provedor recusou a credencial. Confira se ela está correta e ainda é válida.");
 
+    public static EngineException AuthFailed(string message) => new(AuthFailedCode, message);
+
     public static EngineException Forbidden() =>
         new("INTEGRATION_FORBIDDEN", "A credencial não tem permissão para este recurso.");
+
+    public static EngineException Forbidden(string message) => new("INTEGRATION_FORBIDDEN", message);
 
     public static EngineException ResourceNotFound() =>
         new("INTEGRATION_RESOURCE_NOT_FOUND", "O recurso não existe ou a credencial não o alcança.");

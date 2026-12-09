@@ -26,12 +26,16 @@ export function ConnectionForm({ connector, busy, error, onSubmit, onCancel }: C
   const [source, setSource] = useState<CredentialSource>('token');
   const cli = connector.cli;
   const viaCli = cli !== null && source === 'cli';
+  // O token com escopos é o recomendado: quem já tem um token clássico escolhe o outro.
+  const scopedOffer = connector.scopedToken;
+  const [tokenKind, setTokenKind] = useState<'scoped' | 'classic'>('scoped');
+  const scoped = scopedOffer !== null && !viaCli && tokenKind === 'scoped';
   // O erro de um campo só aparece depois que a pessoa sai dele: digitar um e-mail não grita a cada letra.
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   // O motivo de uma recusa só é desta tela depois de uma tentativa dela: um erro antigo de outra ação não entra aqui.
   const [attempted, setAttempted] = useState(false);
   const [discarding, setDiscarding] = useState(false);
-  const guide = guideFor(connector.provider);
+  const guide = guideFor(connector.provider, scoped);
   // O botão que abriu o formulário saiu da tela: o foco vai ao primeiro campo em vez de cair no <body>.
   const firstField = useRef<HTMLInputElement>(null);
   useEffect(() => firstField.current?.focus(), []);
@@ -63,6 +67,7 @@ export function ConnectionForm({ connector, busy, error, onSubmit, onCancel }: C
         connector.provider === 'jira' && key === 'site' ? normalizeJiraSite(value) : value.trim()
       ])
     );
+    if (scopedOffer) normalized.accessMode = scoped ? 'scoped' : 'classic';
     onSubmit({ provider: connector.provider, name: name.trim(), settings: normalized, secret: secret.trim() });
   };
 
@@ -105,6 +110,28 @@ export function ConnectionForm({ connector, busy, error, onSubmit, onCancel }: C
               disabled={busy}
               onChange={() => setSource('cli')}
               label={`Login do ${cli.label}`}
+            />
+          </fieldset>
+        ) : null}
+
+        {scopedOffer && !viaCli ? (
+          <fieldset className={styles.choices}>
+            <legend>Tipo de token</legend>
+            <Radio
+              name={`token-kind-${connector.provider}`}
+              value="scoped"
+              checked={tokenKind === 'scoped'}
+              disabled={busy}
+              onChange={() => setTokenKind('scoped')}
+              label={`${scopedOffer.label} (recomendado)`}
+            />
+            <Radio
+              name={`token-kind-${connector.provider}`}
+              value="classic"
+              checked={tokenKind === 'classic'}
+              disabled={busy}
+              onChange={() => setTokenKind('classic')}
+              label="Token clássico"
             />
           </fieldset>
         ) : null}
@@ -165,7 +192,7 @@ export function ConnectionForm({ connector, busy, error, onSubmit, onCancel }: C
               <SecureLockIcon sx={{ fontSize: 14 }} aria-hidden="true" />O token fica guardado de forma protegida, no
               cofre deste computador.
             </p>
-            <p className={styles.hint}>{connector.scopesNote}</p>
+            <p className={styles.hint}>{scoped ? scopedOffer.hint : connector.scopesNote}</p>
           </FormSection>
         )}
 

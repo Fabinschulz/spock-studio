@@ -70,7 +70,7 @@ Desvios conhecidos da regra "a Application nunca acessa disco": `InvestigationMe
 - Um método faz uma coisa. Uma sequência de fases vira uma classe com um método por fase (`ApplyExecution`).
 - Adicionar uma verificação de validação é criar um `IEvalCheck` e uma entrada em `EvalCatalog`, sem mexer em `EvalRunner`.
 - Adicionar um provedor de integração é criar um `IIntegrationConnector` e registrá-lo em `LocalIntegrationHub`, sem mexer nos
-  serviços nem na interface (ela desenha os campos a partir do `ConnectorDescriptor`). A credencial só passa por `ISecretVault`, ou, numa conexão com `credentialSource` `cli`, pelo login que o `ICliCredentialReader` pede à ferramenta a cada uso e que o Spock nunca grava.
+  serviços nem na interface (ela desenha os campos a partir do `ConnectorDescriptor`). A credencial só passa por `ISecretVault`, ou, numa conexão com `credentialSource` `cli`, pelo login que o `ICliCredentialReader` pede à ferramenta a cada uso e que o Spock nunca grava. Um conector com mais de um tipo de token o declara em `ConnectorDescriptor.ScopedToken` (o Jira: `accessMode` `scoped` guarda só o modo na conexão e muda o endereço chamado, para o gateway da Atlassian).
 - Toda regra por tecnologia sai de `Discovery/Technologies.cs` (id, nome, categoria, família de regras, área, como a arquitetura
   a nomeia). Uma stack nova é uma linha ali mais o detector; nenhum outro arquivo repete id de stack. O mapa de áreas do
   Python (`AREA_BY_STACK`) espelha o registro, e `TechnologiesTests` confere.

@@ -13,6 +13,16 @@ describe('guia de conexão', () => {
     expect(guideFor('desconhecida')).toBeUndefined();
   });
 
+  it('o Jira tem um guia próprio para o token com escopos, e as outras ferramentas seguem no guia único', () => {
+    const scoped = guideFor('jira', true);
+    expect(scoped?.title).toMatch(/com escopos/);
+    expect(scoped?.steps.join(' ')).toMatch(/read:jira-work.*read:jira-user/);
+    expect(scoped?.afterNote).toMatch(/90 dias/);
+    expect(scoped?.link.url).toMatch(/^https:\/\//);
+    expect(guideFor('jira')?.title).toBe('Como criar o token do Jira');
+    expect(guideFor('github', true)).toBe(guideFor('github'));
+  });
+
   it('o endereço do Jira vira só o endereço do site', () => {
     expect(normalizeJiraSite('  Portal-Easymart.atlassian.net/jira/projects ')).toBe(
       'https://portal-easymart.atlassian.net'
