@@ -23,12 +23,30 @@
   font-size: var(--font-size-sm);
 }
 
-// Quatro opções cabem numa linha em tela larga; com menos largura descem em vez de espremer o texto.
+// A grade mede a largura do próprio grupo, não a da janela: o painel de área e o de atividade comem espaço sem a janela mudar.
+.box {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+// As opções descem em vez de espremer o texto.
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
   gap: var(--space-3);
   margin-top: var(--space-2);
+}
+
+// Quatro opções ficam em quatro colunas ou em duas por duas; o auto-fill deixaria uma sozinha na segunda linha (3 + 1).
+// Os limites são 2 x 13,5rem e 4 x 12,5rem, mais os vãos de 0,75rem.
+.grid[data-count='4'] {
+  @container (min-width: 27.75rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @container (min-width: 52.25rem) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .card {

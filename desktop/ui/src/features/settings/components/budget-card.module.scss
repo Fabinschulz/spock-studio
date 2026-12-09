@@ -62,6 +62,13 @@
   line-height: 1.2;
 }
 
+// O campo, o medidor e as ações formam um formulário: Enter no campo salva, como o botão.
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .editor {
   display: flex;
   align-items: flex-start;

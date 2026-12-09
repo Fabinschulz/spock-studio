@@ -5,9 +5,11 @@
   padding: var(--space-5) var(--space-5) var(--space-6);
 }
 
-// Tela de trabalho: ocupa a área inteira e cada região rola por si; o `<main>` do shell não chega a rolar.
+// Tela de trabalho: ocupa a área inteira e cada região rola por si; o `<main>` do shell não chega a rolar. O `clip` garante isso
+// mesmo que algo posicionado escape das regiões: sem ele, o <main> ganha rolagem e a tela sobe, deixando um vazio embaixo.
 .fill {
   height: 100%;
   min-height: 0;
   padding: 0;
+  overflow: clip;
 }

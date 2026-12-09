@@ -151,7 +151,7 @@ Portfólio, indicadores, previsão, riscos, marcos, relatório e linha do tempo 
 | Capacidade | Situação | Evidência e observações |
 | --- | --- | --- |
 | GitHub | Implementado, validado | Conexão, vínculo, sincronização completa e incremental, merge, idempotência e erros reais (token, repositório, formato, rede fora, encerramento no meio). O token só existe no cofre. |
-| Jira Cloud | Implementado, validado só nos erros | Credencial inválida e site fora do padrão contra o Atlassian real. O ciclo completo nunca rodou: falta projeto de teste e token. Só e-mail e token de API; OAuth 2.0 (3LO) é decisão pendente. |
+| Jira Cloud | Implementado, validado só nos erros | Credencial inválida e site fora do padrão contra o Atlassian real. O ciclo completo nunca rodou: falta projeto de teste e token. E-mail e token de API, clássico ou com escopos (pelo gateway `api.atlassian.com`); OAuth 2.0 (3LO) é decisão pendente. |
 | Cofre | Implementado | DPAPI no Windows (validado), Keychain no macOS e Secret Service no Linux (`Integrations/SecretVaults.cs`), os dois últimos nunca rodados em máquina real (`UnixVaultRealityTests` pronto). |
 | Provedor de IA como conexão | Parcial | A chave fica no mesmo cofre, com ids reservados (`ReservedSecretIds.cs`), mas é configurada em Configurações, fora da central. |
 | Política de contextualização | Implementado | Nasce fechada. Consumidores: índice, workflows, investigação e assistente. O MCP retém os trechos externos de propósito e o resumo do MCP mostra só números do motor. |

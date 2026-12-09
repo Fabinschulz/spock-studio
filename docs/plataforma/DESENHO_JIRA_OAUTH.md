@@ -1,0 +1,240 @@
+# Desenho: conectar o Jira por login (OAuth), como o Claude faz
+
+> Proposta de 2026-12-09. **Nada disto está implementado.** Os fatos sobre a Atlassian vêm das páginas oficiais lidas hoje
+> (links na seção 9), de duas leituras públicas dos documentos de metadados do servidor (seção 2) e de uma **prova de
+> viabilidade rodada no mesmo dia** (seção 2.1). O que não foi possível provar está marcado **não verificado**.
+
+## 1. O problema
+
+Hoje o Jira entra no Spock por **token de API colado** (e-mail + token), no modo clássico ou com escopos
+([`JiraConnector`](../../runtime/Mariliz.Application/Integrations/Connectors/JiraConnector.cs)). Isso tem três custos:
+
+- a pessoa cria e cola um segredo de longa vida;
+- o token pessoal parado por 90 dias passa a ser revogado em 1º/03/2027 (a regra não vale para OAuth 2.0);
+- o alcance do token clássico é o da conta inteira.
+
+O Claude não usa token colado. Ele é cliente **MCP** do servidor `mcp.atlassian.com`, e a autorização é **OAuth 2.1 no
+navegador**: a pessoa entra na conta Atlassian, escolhe o site e os escopos na tela de consentimento, e o cliente recebe um
+token de acesso e um de renovação. Nada é colado. É esse fluxo que se quer no Spock.
+
+## 2. O que existe do lado da Atlassian
+
+São **duas portas de OAuth diferentes**. Elas não dão o mesmo token e não chamam a mesma API.
+
+| | **A. Servidor MCP (Rovo)** | **B. App OAuth 2.0 (3LO)** |
+| --- | --- | --- |
+| O que o token acessa | Só `https://mcp.atlassian.com/v2/mcp`, por ferramentas MCP (JSON-RPC) | A API REST do Jira em `api.atlassian.com/ex/jira/{cloudId}`, a mesma que o conector já chama |
+| Identidade do cliente | Registro dinâmico de cliente (DCR) ou documento de metadados de cliente | `client_id` e `client_secret` de um app registrado no console de desenvolvedor da Atlassian |
+| Segredo do cliente | Não precisa: o servidor anuncia autenticação `none` e PKCE `S256` | **Exigido** na troca do código e na renovação |
+| Escopos | `read:jira:agent-interface`, `search:jira:agent-interface`, `write:...`, `offline_access`, entre outros; leitura e escrita são escopos separados | `read:jira-work`, `read:jira-user`, `offline_access` (e os de escrita) |
+| URL de retorno | Não documentada para clientes de terceiros (ver abaixo) | Fixa, cadastrada no app; porta aleatória não documentada |
+
+### Verificado hoje (leitura pública, sem credencial)
+
+- `https://mcp.atlassian.com/.well-known/oauth-protected-resource/v2/mcp` lista os escopos acima e aponta o servidor de
+  autorização `auth.atlassian.com/<id>`.
+- O documento de metadados desse servidor de autorização anuncia `registration_endpoint` (DCR), `code_challenge_methods_supported:
+  ["S256"]`, `token_endpoint_auth_methods_supported` com `none`, `client_id_metadata_document_supported: true` e os fluxos
+  `authorization_code` e `refresh_token`.
+
+Ou seja: **tecnicamente a porta A aceita um cliente público com PKCE e sem segredo**, que é o que um app de desktop precisa.
+
+### Lido na documentação
+
+- **A:** a página de autorização do MCP diz que a tela de consentimento define quais apps e escopos o cliente alcança, e que o
+  token vale "tipicamente" para um site (cloud ID). A lista de clientes suportados cita ChatGPT, Claude, Docker, Gemini e
+  outros, sem dizer que é exaustiva nem como um cliente próprio entra. A solicitação ROVO-870 (app OAuth próprio e URLs de
+  retorno próprias) está "Gathering Interest", sem resolução; o texto dela afirma que o servidor só aceita `localhost` e
+  domínios de parceiros. Isso é fala de quem abriu o pedido, não da Atlassian.
+- **B:** a troca e a renovação exigem `client_secret`; o fluxo é só de código de autorização; PKCE não aparece nos exemplos;
+  a página diz que apps JavaScript e Electron autônomos ficam bloqueados pela falta de fluxo implícito; **o refresh token
+  rotaciona** (cada uso emite um novo e desativa o anterior, com folga de reuso de 10 minutos) e expira por **90 dias de
+  inatividade**. Um app é privado por padrão; para outras pessoas usarem é preciso ligar o compartilhamento, e o usuário vê um
+  aviso de "não revisado" até a Atlassian revisar pelo processo do Marketplace. A página desaconselha instruir cada cliente a
+  criar o próprio app.
+- **Versão:** o endereço novo é `https://mcp.atlassian.com/v2/mcp`. A partir de 1º/03/2027 o uso do v1 passa a expor as
+  ferramentas do v2, e **a credencial do v1 não vale no v2** (é outro recurso OAuth).
+
+### 2.1 Prova de viabilidade (2026-12-09, script descartável, fora do produto)
+
+Rodada com a autorização do dono, contra o site Jira dele e um projeto, **só leitura**. Registro do cliente, token e amostra
+de itens foram apagados no fim; o token foi revogado no servidor (o `initialize` seguinte deu 401).
+
+| Pergunta | Resultado |
+| --- | --- |
+| O DCR aceita retorno em `http://127.0.0.1:<porta>/callback` de um cliente de fora da lista? | **Sim** (HTTP 201). O registro devolveu um `client_secret` mesmo com `token_endpoint_auth_method: none`; a troca do código **não o usou** |
+| Dá para entrar como cliente público, com PKCE e sem segredo? | **Sim.** Troca do código com `code_verifier`, HTTP 200 |
+| Dá para pedir só leitura? | **Sim.** Pedidos `read:jira:agent-interface`, `search:jira:agent-interface`, `read:me`, `offline_access`; o token veio exatamente com esses |
+| Validade e renovação | Acesso: **8 horas**. Refresh token: veio, **rotaciona** a cada uso, e o novo funcionou no MCP |
+| Revogação | `POST https://auth.atlassian.com/oauth/revoke` com o refresh token: HTTP 200, e o token deixa de valer |
+| O servidor MCP aceita o token? | **Sim.** `initialize` e `tools/list` (9 ferramentas: `getAccessibleAtlassianResources`, `atlassianUserInfo`, `getJiraIssue`, `listJiraIssueComments`, `searchJiraIssuesUsingJql`, `discover`, `executeRead`, `executeWrite`, `executeDestructive`) |
+| A busca devolve o que o Spock usa? | **Quase tudo.** Veja abaixo |
+
+**Busca (`searchJiraIssuesUsingJql`, `maxResults` 5, visões `full` e `evidence`)**
+
+- Devolve `status` com categoria, `issuetype`, `assignee`, `labels`, `created`, `updated`, `description` em Markdown,
+  `priority`, `fixVersions`, `issuelinks` (com tipo, `inward`/`outward` e a direção) e o **`changelog` completo**
+  (`total` igual ao número de históricos; cada item de status com `fromString` e `toString`). É o mesmo formato que
+  [`JiraConnector`](../../runtime/Mariliz.Application/Integrations/Connectors/JiraConnector.cs) lê pela REST.
+- Paginação por `nextPageToken` e `isLast`, como na REST.
+- A resposta vem embrulhada em `data`. O servidor **omite campos nulos**: `parent` só aparece no item que tem pai.
+- **`resolutiondate` não apareceu em nenhum item, nem nos concluídos** (5 itens com categoria Done, nas duas visões), e
+  `duedate` também não. Pode ser que o projeto não preencha resolução, ou que a ferramenta não exponha o campo; a prova não
+  separa os dois casos, porque este token não chama a REST. Hoje o conector usa `resolutiondate` como data de fechamento.
+- Descobrir o `cloudId` pela API (`getAccessibleAtlassianResources`) exige o escopo `read:account`, que a prova não pediu. O
+  `cloudId` também aceita o endereço do site, que a pessoa já informa no formulário.
+
+**O que a prova não cobre:** um único projeto e cinco itens por busca; nenhuma medição de tempo ou de limite de chamadas; a
+URL de retorno fixa (a porta variável não foi testada); nenhum site com muitos itens; nenhuma conta sem permissão no projeto.
+
+### Ainda não verificado
+
+1. **Data de fechamento.** Se o MCP expõe `resolutiondate` por algum outro caminho (`discover`/`executeRead`, ou o campo em
+   `fields` com outro nome). Sem ele, o fechamento teria de vir da última transição para uma categoria Done, e o
+   `changelog` só traz o nome do status, não a categoria. Pode custar precisão nas métricas de tempo de ciclo.
+2. **`duedate`** (o conector lê para prazos): idem.
+3. Se uma **porta variável** no retorno é aceita pelo DCR (RFC 8252). O desenho abaixo registra a porta fixa por instalação
+   até isso ser provado.
+4. Se o PKCE vale no app 3LO da porta B (a prova não tocou a porta B).
+5. Limite de chamadas do servidor MCP e comportamento em projetos grandes.
+
+## 3. Opções
+
+**A. Spock como cliente MCP da Atlassian (recomendada para tentar primeiro).** Sem segredo no app, mesmo modelo do Claude,
+leitura e escrita por escopo. Custo: o conector deixa de falar REST e passa a falar MCP, e o resultado depende do item 2
+acima. Risco: a Atlassian pode restringir clientes (item 1).
+
+**B. App 3LO do Spock + REST.** Reaproveita quase todo o `JiraConnector` (muda só a autenticação: `Bearer` no lugar de
+`Basic`, e o gateway já existe no modo com escopos). Custo: o `client_secret` precisa existir em algum lugar. Dentro de um app
+instalado ele **não é segredo** (qualquer um extrai). Saídas: (i) embutir e aceitar isso, com PKCE se a Atlassian aceitar;
+(ii) um pequeno intermediário hospedado que guarda o segredo, o que contraria "tudo fica neste computador" e cria
+infraestrutura para manter; (iii) cada pessoa registra o próprio app, que é só um token com mais passos e a própria
+Atlassian desaconselha. Também traz o aviso de "app não revisado".
+
+**C. Manter só o token.** O token com escopos já cobre leitura segura e vale enquanto for usado; fica como o caminho de quem
+não pode ou não quer fazer login.
+
+**Recomendação (atualizada após a prova, seção 2.1):** seguir com A. O registro com retorno local, o login sem segredo, a
+leitura só com escopos de leitura, a renovação, a revogação e o formato dos itens funcionaram. A questão que sobra é a data de
+fechamento (`resolutiondate`): resolver antes de tornar o modo OAuth o padrão. B só volta à mesa se essa lacuna se mostrar
+sem saída, porque B carrega o problema do segredo no app. C continua como caminho de quem não quer fazer login.
+
+## 4. Desenho da opção A
+
+### 4.1 Fluxo
+
+1. A tela de Serviços ganha, no Jira, o tipo **Entrar com a conta Atlassian** (ao lado de token com escopos e clássico). Sem
+   campos de segredo.
+2. O motor descobre os metadados (`.well-known` do recurso e do servidor de autorização) e registra o cliente (DCR) com a
+   URL de retorno da porta livre escolhida para esta entrada. A prova só validou porta fixa por registro; enquanto a porta
+   variável não for provada, cada entrada faz um registro novo, e o `client_id` fica no cofre com a conexão. O motor **ignora
+   o `client_secret` que o registro devolve** (o cliente é público).
+3. O motor gera `code_verifier`/`state`, sobe um ouvinte HTTP **só em `127.0.0.1`, na porta registrada, vida curta e uma
+   única chamada**, e devolve a URL de autorização (com `resource=https://mcp.atlassian.com/v2/mcp`). O host abre no navegador do sistema (nunca numa janela embutida).
+4. Atlassian autentica, a pessoa escolhe o site e os escopos, e volta para o ouvinte com `code` e `state`.
+5. O motor confere o `state`, troca o código (PKCE, sem segredo), guarda os tokens e chama `tools/list` para provar a
+   conexão e ler o nome da conta e o `cloudId`.
+6. A tela mostra a conexão como as outras. O motor emite o evento de conclusão; a UI não espera a resposta da chamada.
+
+### 4.2 O que muda no motor
+
+- **Segredo estruturado.** [`ISecretVault`](../../runtime/Mariliz.Application/Integrations/Interfaces/ISecretVault.cs) guarda
+  uma `string` por conexão. O OAuth guarda um JSON (`access_token`, `refresh_token`, `expires_at`, `client_id`, `cloud_id`,
+  escopos concedidos) na mesma entrada. Nenhum campo desse JSON sai do motor nem aparece em log, em evento ou na auditoria.
+- **Renovação com trava.** O refresh token **rotaciona**, então duas leituras simultâneas que renovam ao mesmo tempo
+  invalidam uma à outra. A renovação passa por uma trava por conexão: quem chega depois reusa o resultado de quem renovou.
+  Gravar o par novo no cofre acontece **antes** de usar o access token novo. Se a renovação falhar por `invalid_grant`, a
+  conexão vira "precisa entrar de novo" (não "token inválido") e nenhuma sincronização tenta de novo sozinha.
+- **Transporte.** [`ConnectorClient`](../../runtime/Mariliz.Application/Integrations/Connectors/ConnectorClient.cs) só faz
+  GET e exige HTTPS. OAuth precisa de POST (registro, troca, renovação, MCP). Entra um cliente de autorização separado, para
+  não afrouxar as regras do cliente de leitura de dados (destino fixo, só HTTPS, sem seguir redirecionamento para outro host).
+- **Cliente MCP mínimo.** Só o necessário: `initialize`, `tools/list`, `tools/call` sobre HTTP, com `Bearer`. Sem
+  streaming de servidor. As ferramentas chamadas ficam numa lista fixa de leitura; o Spock não repassa nome de ferramenta
+  recebido de fora.
+- **Conector.** `JiraConnector` ganha um modo `oauth` que, em vez de montar `/rest/api/3/...`, chama as ferramentas de busca e de
+  leitura de item e converte a resposta no mesmo `WorkItem`. Os testes de conversão ganham fixtures do formato real.
+- **Auditoria.** Entrar, renovar, perder a sessão e sair viram eventos de auditoria, sem token.
+
+### 4.3 Escopos e leitura
+
+O Spock pede **só os escopos de leitura e busca de Jira** mais `offline_access` (para o token de renovação) e `read:me`
+(nome da conta); foi o conjunto da prova. O `cloudId` vem do endereço do site (`/_edge/tenant_info`, como no modo com
+escopos), e não do `read:account`. Escrita (BP-14) fica para quando essa decisão for tomada, e aí exige novo consentimento explícito, com o
+alcance dito na tela. O cartão da conexão mostra os escopos concedidos, como o modo com escopos já faz.
+
+### 4.4 O que muda na tela
+
+- Seletor do tipo de acesso: *Entrar com a conta Atlassian* (padrão, se a prova passar), *Token com escopos*, *Token clássico*.
+- No lugar do formulário de segredo: um botão **Entrar com a Atlassian**, o estado "Aguardando você no navegador…" com
+  **Cancelar**, e o erro dito por extenso se o navegador não abrir ou o retorno não vier em 5 minutos.
+- Conexão perdida: o cartão passa a "Entrar de novo", sem apagar os vínculos de projeto nem o histórico sincronizado.
+- O texto "As credenciais ficam só neste computador" continua verdadeiro e passa a dizer que o Spock guarda uma autorização
+  renovável, que a pessoa pode revogar em `id.atlassian.com`, em Aplicativos conectados, e no próprio Spock em *Desconectar*.
+- **Desconectar** chama a revogação no servidor da Atlassian (há `revocation_endpoint`) além de apagar do cofre.
+
+### 4.5 Contrato
+
+`connection.oauth.begin`, `connection.oauth.cancel` e o evento `connection.oauth.completed` entram em `contracts/` com
+fixtures, e o esquema da tela os valida, como nos demais métodos. O motor e a tela mudam juntos: a falha de hoje na tela de
+Serviços (esquema novo, motor antigo) mostra o que acontece quando só um lado é reconstruído.
+
+## 5. Segurança
+
+| Ameaça | Resposta |
+| --- | --- |
+| Outro programa do computador usa o retorno local | `state` aleatório e conferido; ouvinte só em `127.0.0.1`, uma chamada, expira em 5 min; PKCE `S256` |
+| Interceptação do código | PKCE; o `code_verifier` nunca sai do motor |
+| Token no disco ou em log | Só no cofre do sistema (mesmo `ISecretVault`); sem cofre, a opção fica desligada como hoje; nunca em log, evento, auditoria ou mensagem de erro |
+| Servidor de autorização falso | Endereços vêm só dos metadados em `mcp.atlassian.com` e `auth.atlassian.com`, com lista fechada de hosts; HTTPS obrigatório; sem seguir redirecionamento para fora |
+| Alcance maior que o necessário | Escopos de leitura; o cartão mostra o que foi concedido |
+| Sessão esquecida | Aviso quando o token de renovação estiver perto dos 90 dias sem uso; **Desconectar** revoga no servidor |
+| Registro de cliente falso na instalação | O `client_id` fica no cofre junto da conexão e só é reaproveitado para o mesmo servidor |
+
+## 6. Riscos
+
+1. **Restrição de clientes na Atlassian.** A prova passou hoje, mas a Atlassian pode passar a restringir clientes de terceiros
+   (o pedido ROVO-870 sugere que a política ainda está em discussão). Mitigação: o modo com token continua disponível.
+2. **Data de fechamento e prazo.** `resolutiondate` e `duedate` não vieram na prova. Se não houver outro caminho, o tempo de
+   ciclo dos itens concluídos perde precisão no modo OAuth. Decidir entre derivar do histórico, complementar com REST (só na
+   opção B) ou manter o token como padrão para quem usa essas métricas.
+   O histórico de transições, os links, as versões e a prioridade **vieram**.
+3. **Servidor mudando.** O MCP v2 é novo (v1 migra em 1º/03/2027); nomes de ferramentas e formatos podem mudar. Mitigação:
+   lista fixa, validação estrita da resposta (como o resto do contrato) e erro claro de "formato inesperado do provedor".
+4. **Teste sem Jira real.** Hoje não há credencial de teste do Jira (ROADMAP §5). Sem uma conta de teste, o modo OAuth ficaria
+   "implementado e nunca validado" como o modo com escopos.
+5. **Linux e macOS.** O cofre nessas plataformas ainda não foi validado ao vivo; o OAuth herda essa pendência.
+
+## 7. Plano
+
+| Passo | O quê | Saída | Precisa de você |
+| --- | --- | --- | --- |
+| 0 | **Prova de viabilidade** (feita em 2026-12-09, seção 2.1): registro com retorno local, login, `tools/list`, busca só leitura, renovação e revogação | Registro aceito; formato dos itens bate, salvo `resolutiondate` e `duedate` | Feito |
+| 0b | Procurar `resolutiondate` e `duedate` por `discover`/`executeRead` ou outro nome de campo; provar porta variável no DCR | Decide se o modo OAuth pode ser o padrão | Mesma conta |
+| 1 | Cliente de autorização, cofre com segredo estruturado, renovação com trava, testes com servidor falso | Entrega só do motor, sem tela | Não |
+| 2 | Conector no modo `oauth` e conversão para `WorkItem` | Sincronização por OAuth em teste | Não |
+| 3 | Contrato, tela (seletor, entrar, cancelar, entrar de novo, desconectar com revogação) | Fluxo completo | Não |
+| 4 | Rodada real, depois documentação (ROADMAP §5, `transparencia-de-dados`, guia do conector) | Validação com Jira real | Conta de teste |
+
+O passo 0 passou; o 0b decide só se o OAuth vira padrão ou fica ao lado do token. Os passos 1 a 3 podem começar sem ele.
+
+## 8. Decisões
+
+| # | Decisão | Recomendação |
+| --- | --- | --- |
+| DD-JO-1 | Autorizar a prova de viabilidade (cria um registro de cliente na Atlassian) | **Decidida e feita** em 2026-12-09, com a conta do dono |
+| DD-JO-2 | Qual conta usar para a rodada real do passo 4 | Uma de teste, se existir |
+| DD-JO-3 | Se a lacuna de `resolutiondate` não tiver saída, ir para B com PKCE ou ficar em C | Decide-se com o resultado do passo 0b |
+| DD-JO-4 | OAuth vira o padrão da tela ou fica ao lado do token com escopos | Padrão só depois da rodada real |
+| DD-JO-5 | Escrita no Jira (BP-14) entra neste desenho ou fica separada | Separada |
+
+## 9. Fontes
+
+- Servidor MCP da Atlassian, [autenticação e autorização](https://developer.atlassian.com/cloud/rovo-mcp/guides/authentication-and-authorization/),
+  [OAuth 2.1](https://developer.atlassian.com/cloud/rovo-mcp/guides/configuring-oauth-2-1/),
+  [clientes suportados](https://support.atlassian.com/atlassian-rovo-mcp-server/docs/setting-up-clients/),
+  [migração v1 para v2](https://support.atlassian.com/atlassian-ai-gateway/docs/how-to-upgrade-from-atlassian-mcp-v1-to-atlassian-mcp-v2/).
+- Pedidos em aberto: [ROVO-870](https://jira.atlassian.com/browse/ROVO-870) e [ROVO-1202](https://jira.atlassian.com/browse/ROVO-1202).
+- OAuth 2.0 (3LO): [apps 3LO](https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/) e
+  [refresh tokens](https://developer.atlassian.com/cloud/oauth/getting-started/refresh-tokens).
+- Metadados lidos em 2026-12-09: `mcp.atlassian.com/.well-known/oauth-protected-resource/v2/mcp` e o `oauth-authorization-server`
+  do servidor de autorização que ele indica.

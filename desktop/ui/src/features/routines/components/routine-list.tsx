@@ -45,9 +45,11 @@ export function RoutineList({
     return (
       <EmptyState title={t('routines.empty')}>
         {t('routines.emptyHint')}
-        <Button type="button" variant="outlined" color="inherit" onClick={onBrowseTemplates}>
-          {t('routines.browseTemplates')}
-        </Button>
+        <div className={styles.emptyAction}>
+          <Button type="button" variant="outlined" color="inherit" onClick={onBrowseTemplates}>
+            {t('routines.browseTemplates')}
+          </Button>
+        </div>
       </EmptyState>
     );
   }
@@ -76,7 +78,13 @@ export function RoutineList({
                 <Button type="button" disabled={busy || !routine.enabled} onClick={() => onRun(routine)}>
                   {isRunning ? t('routines.running') : t('routines.run')}
                 </Button>
-                <Button type="button" variant="outlined" color="inherit" disabled={busy} onClick={() => onEdit(routine)}>
+                <Button
+                  type="button"
+                  variant="outlined"
+                  color="inherit"
+                  disabled={busy}
+                  onClick={() => onEdit(routine)}
+                >
                   {t('routines.edit')}
                 </Button>
                 <Button

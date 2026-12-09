@@ -33,7 +33,8 @@
       "cli": {
         "label": "GitHub CLI (gh)",
         "hint": "Usa o login do gh deste computador: o Spock pede o token ao gh a cada leitura e não o guarda. O Spock só lê, mas o login do gh costuma ter mais permissões do que a leitura de issues e pull requests."
-      }
+      },
+      "scopedToken": null
     },
     {
       "provider": "jira",
@@ -69,7 +70,15 @@
       ],
       "scopesNote": "O token de API não informa escopos: o alcance é o da conta no Jira.",
       "impact": "read",
-      "cli": null
+      "cli": null,
+      "scopedToken": {
+        "label": "Token com escopos",
+        "hint": "O token só alcança o que os escopos permitem (leitura de tarefas e de perfis). É o tipo que a Atlassian recomenda: o clássico tem o alcance inteiro da sua conta.",
+        "scopes": [
+          "read:jira-work",
+          "read:jira-user"
+        ]
+      }
     }
   ]
 }

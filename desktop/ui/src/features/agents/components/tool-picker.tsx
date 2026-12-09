@@ -21,35 +21,42 @@ export function ToolPicker({ tools, chosen, disabled, onChoose, onRescan }: Tool
   if (!tools.some((tool) => tool.installed)) return <NoToolsState tools={tools} onRescan={onRescan} />;
 
   return (
-    <OptionCardGroup
-      legend="Ferramenta"
-      hideLegend
-      hint="Só as ferramentas encontradas neste computador podem ser escolhidas."
-      disabled={disabled}
-    >
-      {tools.map((tool) => {
-        const availability = describeToolAvailability(tool);
-        return (
-          <OptionCard
-            key={tool.id}
-            name="agente"
-            value={tool.id}
-            checked={chosen === tool.id}
-            disabled={!tool.installed}
-            onSelect={onChoose}
-            icon={<ProviderLogo provider={toolLogoProvider(tool)} fallback={<CursorIcon sx={{ fontSize: 18 }} />} />}
-            title={tool.name}
-            description={toolBlurb(tool)}
-            status={
-              <>
-                <StatusChip tone={availability.tone}>{availability.label}</StatusChip>
-                <span className={styles.detail}>{availability.detail}</span>
-              </>
-            }
-          />
-        );
-      })}
-    </OptionCardGroup>
+    <div className={styles.picker}>
+      <OptionCardGroup
+        legend="Ferramenta"
+        hideLegend
+        hint="Só as ferramentas encontradas neste computador podem ser escolhidas."
+        disabled={disabled}
+      >
+        {tools.map((tool) => {
+          const availability = describeToolAvailability(tool);
+          return (
+            <OptionCard
+              key={tool.id}
+              name="agente"
+              value={tool.id}
+              checked={chosen === tool.id}
+              disabled={!tool.installed}
+              onSelect={onChoose}
+              icon={<ProviderLogo provider={toolLogoProvider(tool)} fallback={<CursorIcon sx={{ fontSize: 18 }} />} />}
+              title={tool.name}
+              description={toolBlurb(tool)}
+              status={
+                <>
+                  <StatusChip tone={availability.tone}>{availability.label}</StatusChip>
+                  <span className={styles.detail}>{availability.detail}</span>
+                </>
+              }
+            />
+          );
+        })}
+      </OptionCardGroup>
+      <div className={styles.rescan}>
+        <Button type="button" variant="text" color="inherit" size="small" disabled={disabled} onClick={onRescan}>
+          Procurar de novo
+        </Button>
+      </div>
+    </div>
   );
 }
 

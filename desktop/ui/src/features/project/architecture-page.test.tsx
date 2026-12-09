@@ -82,7 +82,7 @@ describe('Arquitetura do projeto', () => {
     const violations = await screen.findByLabelText('Violações de direção');
     expect(violations).toHaveTextContent('Svc.Application (aplicação) depende de Svc.Infrastructure (infraestrutura)');
     expect(violations).toHaveTextContent('Direção de dependência');
-    expect(violations).toHaveTextContent('dependency-direction');
+    expect(violations).not.toHaveTextContent('dependency-direction');
     expect(screen.queryByLabelText('Pedido para o agente')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
@@ -190,7 +190,8 @@ describe('Arquitetura do projeto', () => {
     expect(risks).toHaveTextContent('Próximo passoCriar a interface do repositório');
     expect(within(risks).getByText('Svc.Application/Pedidos/CriarPedido.cs:2')).toBeInTheDocument();
     expect(within(risks).getByText('REF-N1')).toBeInTheDocument();
-    expect(within(risks).getByText('dependency-direction')).toBeInTheDocument();
+    expect(within(risks).getByText('Direção de dependência')).toBeInTheDocument();
+    expect(within(risks).queryByText('dependency-direction')).not.toBeInTheDocument();
     expect(
       within(screen.getByRole('list', { name: 'Resumo da avaliação' })).getAllByRole('listitem')[0]
     ).toHaveTextContent('Risco11 divergência');
@@ -241,8 +242,10 @@ describe('Plano de modernização', () => {
     await screen.findByLabelText('Avaliação gravada');
     await openArea('Plano de modernização');
 
-    expect(await screen.findByText('.spock/modernization-plan.json')).toBeInTheDocument();
+    expect(await screen.findByText('Não criado')).toBeInTheDocument();
+    expect(screen.getAllByText('.spock/modernization-plan.json').length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Pedido para o agente')).toHaveTextContent('spock_modernization_plan_prepare');
+    expect(screen.getByLabelText('Como pedir o plano')).toBeInTheDocument();
     expect(screen.queryByLabelText('Plano gravado')).not.toBeInTheDocument();
   });
 
@@ -251,13 +254,15 @@ describe('Plano de modernização', () => {
     const { container } = renderPage(client);
     await openArea('Plano de modernização');
 
+    expect(await screen.findByText('Aguardando aprovação')).toBeInTheDocument();
     const plan = await screen.findByLabelText('Plano gravado');
     expect(plan).toHaveTextContent('Conferido pelo Spock');
     expect(within(plan).getByLabelText('Caracterização')).toHaveTextContent('POST /pedidos cria o pedido');
     const first = within(plan).getByLabelText('Passo S1');
     expect(first).toHaveTextContent('Aprovado');
-    expect(first).toHaveTextContent('Trata: D2 Sem testes');
-    expect(first).toHaveTextContent('Desfazer: Apagar o projeto Svc.Tests.');
+    await userEvent.click(within(first).getByText('Prender o comportamento de hoje'));
+    expect(first).toHaveTextContent('D2 Sem testes');
+    expect(first).toHaveTextContent('Apagar o projeto Svc.Tests.');
     const second = within(plan).getByLabelText('Passo S2');
     expect(second).toHaveTextContent('Aguardando você');
     expect(second).toHaveTextContent('depende de S1');
@@ -310,15 +315,25 @@ describe('Saltos de versão no plano (MV-7)', () => {
     const { container } = renderPage(client);
     await openArea('Plano de modernização');
 
-    const versions = await screen.findByRole('list', { name: 'Versões atrás da recomendada' });
-    expect(versions).toHaveTextContent('V1 · api: .NET net6.0');
-    expect(versions).toHaveTextContent('caminho 6.0 → 8.0 → 10.0 (recomendada 10.0)');
+    const summary = await screen.findByLabelText('Resumo das versões');
+    expect(summary).toHaveTextContent('Total');
+    expect(summary).toHaveTextContent('Sem suporte');
+    const versions = screen.getByRole('table', { name: 'Versões atrás da recomendada' });
+    expect(versions).toHaveTextContent('api');
+    expect(versions).toHaveTextContent('.NET');
+    expect(versions).toHaveTextContent('net6.0');
+    expect(versions).toHaveTextContent('Legado sem suporte');
+    expect(versions).toHaveTextContent('10.0');
+    await userEvent.click(within(versions).getByRole('button', { name: /V1/ }));
+    expect(screen.getByLabelText('Guias de salto de V1')).toHaveTextContent(
+      'https://learn.microsoft.com/dotnet/core/compatibility/8.0'
+    );
+
     const second = screen.getByRole('listitem', { name: 'Passo U2' });
     expect(within(second).getByText('Salto de versão')).toBeInTheDocument();
-    expect(second).toHaveTextContent('Salto: V1 8.0 → 10.0 · depende de U1');
-    expect(second).toHaveTextContent(
-      'Mudanças incompatíveis: https://learn.microsoft.com/dotnet/core/compatibility/10.0'
-    );
+    expect(second).toHaveTextContent('depende de U1');
+    expect(second).toHaveTextContent('V1 8.0 → 10.0');
+    expect(second).toHaveTextContent('https://learn.microsoft.com/dotnet/core/compatibility/10.0');
     expect(within(screen.getByRole('listitem', { name: 'Passo U1' })).getByText('Aprovado')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });

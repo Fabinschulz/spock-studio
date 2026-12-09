@@ -1,5 +1,21 @@
-import { FilterChip, FilterChipRow, SearchField } from '@/shared/components';
-import { Checkbox, CloseIcon, FilterIcon, SelectField } from '@mariliz/ui-kit';
+import {
+  ActiveFilters,
+  FilterChip,
+  FilterChipRow,
+  FilterToolbar,
+  SearchField,
+  SegmentedControl,
+  type ActiveFilter
+} from '@/shared/components';
+import {
+  BarChartIcon,
+  Checkbox,
+  FilterIcon,
+  ListViewRectangleIcon,
+  MenuLineHorizontalIcon,
+  SelectField,
+  ShareIcon
+} from '@mariliz/ui-kit';
 import { useState, type ReactNode } from 'react';
 
 import { periodText, type ActivityScope } from '../../domain/brain/brain-activity';
@@ -9,7 +25,8 @@ import {
   isFiltering,
   NO_FILTERS,
   VIEW_MODES,
-  type BrainFilters
+  type BrainFilters,
+  type BrainViewMode
 } from '../../domain/brain/brain-filters';
 import {
   BRAIN_CATEGORIES,
@@ -22,6 +39,8 @@ import { CATEGORY_PLURAL, RELATION_LABEL } from '../../domain/brain/brain-text';
 import { count } from '../../domain/knowledge-text';
 import styles from './brain.module.scss';
 
+export type BrainViewKind = 'map' | 'list' | 'table' | 'evolution';
+
 interface ToolbarProps {
   query: string;
   onQuery: (query: string) => void;
@@ -33,8 +52,11 @@ interface ToolbarProps {
   hasSelection: boolean;
   matching: number;
   total: number;
-  /** O que fica à direita dos modos: a escolha entre mapa, lista e tabela. */
-  trailing?: ReactNode;
+  /** Como ver o mesmo mapa: mapa, lista, tabela ou evolução. */
+  view: BrainViewKind;
+  onView: (view: BrainViewKind) => void;
+  /** Sem canvas, o mapa desenhado não entra no seletor. */
+  canDraw: boolean;
   activity?: ActivityControl;
   /** A busca no conteúdo dos arquivos, que depende do índice: ligada ou não, e como ligar. */
   content?: {
@@ -67,6 +89,29 @@ const DEPTHS = [
   { value: '3', label: '3 saltos' }
 ];
 
+const VIEW_OPTIONS: {
+  value: BrainViewKind;
+  label: string;
+  icon: ReactNode;
+  hint: string;
+  needsDraw?: boolean;
+}[] = [
+  { value: 'map', label: 'Mapa', icon: <ShareIcon fontSize="inherit" />, hint: 'Grafo desenhado', needsDraw: true },
+  { value: 'list', label: 'Lista', icon: <MenuLineHorizontalIcon fontSize="inherit" />, hint: 'Árvore navegável' },
+  {
+    value: 'table',
+    label: 'Tabela',
+    icon: <ListViewRectangleIcon fontSize="inherit" />,
+    hint: 'Linhas ordenáveis'
+  },
+  {
+    value: 'evolution',
+    label: 'Evolução',
+    icon: <BarChartIcon fontSize="inherit" />,
+    hint: 'Commits e marcos no tempo'
+  }
+];
+
 const toggled = <T,>(set: ReadonlySet<T>, value: T): Set<T> => {
   const next = new Set(set);
   if (next.has(value)) next.delete(value);
@@ -74,14 +119,8 @@ const toggled = <T,>(set: ReadonlySet<T>, value: T): Set<T> => {
   return next;
 };
 
-interface ActiveFilter {
-  key: string;
-  label: string;
-  remove: () => void;
-}
-
 /**
- * Os filtros em vigor, um chip cada. Com um modo de visão escolhido, as categorias e relações dele já aparecem no chip do modo, e
+ * Os filtros em vigor, um chip cada. Com um recorte escolhido, as categorias e relações dele já aparecem no seletor, e
  * repeti-las aqui só faria barulho.
  */
 function activeFilters(
@@ -95,20 +134,20 @@ function activeFilters(
   const list: ActiveFilter[] = [];
   const set = (patch: Partial<BrainFilters>) => onFilters({ ...filters, ...patch });
   const mode = currentViewMode(filters);
-  if (query.trim() !== '') list.push({ key: 'query', label: `Busca: ${query.trim()}`, remove: () => onQuery('') });
+  if (query.trim() !== '') list.push({ key: 'query', label: `Busca: ${query.trim()}`, onRemove: () => onQuery('') });
   if (mode === null) {
     for (const category of filters.categories) {
       list.push({
         key: `category:${category}`,
         label: CATEGORY_PLURAL[category],
-        remove: () => set({ categories: toggled(filters.categories, category) })
+        onRemove: () => set({ categories: toggled(filters.categories, category) })
       });
     }
     for (const relation of filters.relations) {
       list.push({
         key: `relation:${relation}`,
         label: `Só ${RELATION_LABEL[relation]}`,
-        remove: () => set({ relations: toggled(filters.relations, relation) })
+        onRemove: () => set({ relations: toggled(filters.relations, relation) })
       });
     }
   }
@@ -117,32 +156,67 @@ function activeFilters(
     list.push({
       key: 'module',
       label: `Módulo: ${module?.label ?? filters.module}`,
-      remove: () => set({ module: null })
+      onRemove: () => set({ module: null })
     });
   }
   if (filters.maxDepth !== null) {
     list.push({
       key: 'depth',
       label: `Até ${count(filters.maxDepth, 'salto', 'saltos')}`,
-      remove: () => set({ maxDepth: null })
+      onRemove: () => set({ maxDepth: null })
     });
   }
   if (filters.onlyOutdated)
-    list.push({ key: 'outdated', label: 'Só desatualizados', remove: () => set({ onlyOutdated: false }) });
-  if (filters.onlyGaps) list.push({ key: 'gaps', label: 'Só com lacuna', remove: () => set({ onlyGaps: false }) });
+    list.push({ key: 'outdated', label: 'Só desatualizados', onRemove: () => set({ onlyOutdated: false }) });
+  if (filters.onlyGaps) list.push({ key: 'gaps', label: 'Só com lacuna', onRemove: () => set({ onlyGaps: false }) });
   if (activity?.period) {
     list.push({
       key: 'activity',
       label: `Com commit ${periodText(activity.period)}`,
-      remove: () => activity.onPeriod(null)
+      onRemove: () => activity.onPeriod(null)
     });
   }
   return list;
 }
 
+/** Contador curto na barra; o detalhe longo vai na dica, para não empurrar o mapa. */
+export function brainCounterText(
+  matching: number,
+  total: number,
+  narrowed: boolean,
+  extras: { scope: ActivityScope | null; period: Period | null; outsideMap: number; contentEnabled: boolean }
+): { count: string; tip: string } {
+  const countLabel = narrowed
+    ? `${matching.toLocaleString('pt-BR')} de ${total.toLocaleString('pt-BR')} itens`
+    : `${total.toLocaleString('pt-BR')} itens no mapa`;
+  const tips: string[] = [];
+  const { scope, period, outsideMap, contentEnabled } = extras;
+  if (scope && period) {
+    tips.push(
+      `${scope.passing} de ${count(scope.total, 'módulo', 'módulos')} ${scope.passing === 1 ? 'teve' : 'tiveram'} commit ${periodText(period)}; os outros ficam esmaecidos no mapa, sem sair dele. Só contam os commits que tocaram arquivos do índice.`
+    );
+  }
+  if (scope && scope.unknown > 0) {
+    tips.push(
+      `${count(scope.unknown, 'módulo ficou', 'módulos ficaram')} fora da série (ela traz só os de mais commits) e não ${scope.unknown === 1 ? 'foi esmaecido' : 'foram esmaecidos'}.`
+    );
+  }
+  if (outsideMap > 0) {
+    tips.push(
+      `Além disso, a busca no conteúdo achou ${count(outsideMap, 'trecho', 'trechos')} em arquivos que ainda não são itens do mapa (módulo fechado ou fora do recorte), na lista logo abaixo.`
+    );
+  }
+  tips.push(
+    contentEnabled
+      ? 'A busca por nome olha o que está aberto; a de conteúdo olha todos os arquivos do índice.'
+      : 'A busca olha o que está aberto: abra um módulo para buscar nos arquivos dele.'
+  );
+  return { count: countLabel, tip: tips.join(' ') };
+}
+
 /**
- * Busca, modos de visão e filtros. O que é avançado mora num painel que recolhe, e o que está valendo aparece como chips que se
- * removem um a um. Filtrar esconde, nunca apaga: o contador diz quantos itens passam.
+ * Busca, recorte, visualização e filtros num só lugar. O recorte (presets) e a visualização (mapa/lista/…) têm
+ * aparências diferentes de propósito: um filtra o conteúdo, o outro só muda a forma de ver.
  */
 export function BrainToolbar({
   query,
@@ -153,7 +227,9 @@ export function BrainToolbar({
   hasSelection,
   matching,
   total,
-  trailing,
+  view,
+  onView,
+  canDraw,
   activity,
   content
 }: ToolbarProps) {
@@ -163,53 +239,74 @@ export function BrainToolbar({
   const active = activeFilters(query, onQuery, filters, onFilters, modules, activity);
   const mode = currentViewMode(filters);
   const outsideMap = content?.enabled ? (content.outsideMap ?? 0) : 0;
+  const { count: countLabel, tip } = brainCounterText(matching, total, narrowed, {
+    scope,
+    period: activity?.period ?? null,
+    outsideMap,
+    contentEnabled: Boolean(content?.enabled)
+  });
   const clear = () => {
     onFilters(NO_FILTERS);
     onQuery('');
     activity?.onPeriod(null);
   };
+  const viewOptions = VIEW_OPTIONS.filter((option) => canDraw || !option.needsDraw);
 
   return (
-    <div className={styles.toolbar}>
-      <div className={styles.searchRow}>
-        <SearchField
-          id={BRAIN_SEARCH_ID}
-          density="compact"
-          label="Buscar no mapa do projeto"
-          placeholder="Buscar por nome, caminho ou categoria"
-          shortcut="/"
-          value={query}
-          onChange={(event) => onQuery(event.target.value)}
-        />
-        {content ? (
-          <span title="Busca também o texto de dentro dos arquivos indexados (precisa da inteligência local ligada)">
-            <FilterChip label="No conteúdo" selected={content.enabled} onClick={content.onToggle} />
-          </span>
-        ) : null}
-        <button
-          type="button"
-          className={styles.filterToggle}
-          aria-expanded={open}
-          aria-controls="brain-filter-panel"
-          onClick={() => setOpen(!open)}
-        >
-          <FilterIcon fontSize="small" aria-hidden="true" />
-          Filtros
-          {active.length > 0 ? <span className={styles.filterCount}>{active.length}</span> : null}
-        </button>
-      </div>
-
-      <div className={styles.modeRow}>
-        <FilterChipRow aria-label="Modo de visão do mapa">
-          {VIEW_MODES.map(({ id, label, hint }) => (
-            <span key={id} title={hint}>
-              <FilterChip label={label} selected={mode === id} onClick={() => onFilters(applyViewMode(filters, id))} />
+    <FilterToolbar
+      layout="inline"
+      search={
+        <div className={styles.searchCluster}>
+          <SearchField
+            id={BRAIN_SEARCH_ID}
+            density="compact"
+            label="Buscar no mapa do projeto"
+            placeholder="Buscar por nome, caminho ou categoria"
+            shortcut="/"
+            value={query}
+            onChange={(event) => onQuery(event.target.value)}
+          />
+          {content ? (
+            <span title="Busca também o texto de dentro dos arquivos indexados (precisa da inteligência local ligada)">
+              <FilterChip label="No conteúdo" selected={content.enabled} onClick={content.onToggle} />
             </span>
-          ))}
-        </FilterChipRow>
-        {trailing}
-      </div>
-
+          ) : null}
+          <button
+            type="button"
+            className={styles.filterToggle}
+            aria-expanded={open}
+            aria-controls="brain-filter-panel"
+            onClick={() => setOpen(!open)}
+          >
+            <FilterIcon fontSize="small" aria-hidden="true" />
+            Filtros
+            {active.length > 0 ? <span className={styles.filterCount}>{active.length}</span> : null}
+          </button>
+        </div>
+      }
+      trailing={
+        <>
+          <SelectField
+            label="Recorte"
+            size="small"
+            fullWidth={false}
+            value={mode ?? ''}
+            onChange={(event) => {
+              const value = String(event.target.value) as BrainViewMode | '';
+              if (value === '') onFilters({ ...filters, categories: new Set(), relations: new Set() });
+              else onFilters(applyViewMode(filters, value));
+            }}
+            options={[
+              ...(mode === null ? [{ value: '', label: 'Personalizado' }] : []),
+              ...VIEW_MODES.map(({ id, label }) => ({ value: id, label }))
+            ]}
+          />
+          <SegmentedControl<BrainViewKind> label="Visualização" value={view} options={viewOptions} onChange={onView} />
+        </>
+      }
+      count={<span title={tip}>{countLabel}</span>}
+      footer={<ActiveFilters filters={active} onClear={clear} clearLabel="Limpar busca e filtros" />}
+    >
       {open ? (
         <div id="brain-filter-panel" className={styles.filterPanel} role="group" aria-label="Filtros do mapa">
           <fieldset className={styles.filterGroup}>
@@ -314,46 +411,6 @@ export function BrainToolbar({
           ) : null}
         </div>
       ) : null}
-
-      {active.length > 0 ? (
-        <ul className={styles.activeChips} aria-label="Filtros em vigor">
-          {active.map((filter) => (
-            <li key={filter.key}>
-              <span className={styles.activeChip}>
-                {filter.label}
-                <button type="button" aria-label={`Remover filtro: ${filter.label}`} onClick={filter.remove}>
-                  <CloseIcon fontSize="inherit" aria-hidden="true" />
-                </button>
-              </span>
-            </li>
-          ))}
-          <li>
-            <button type="button" className={styles.link} onClick={clear}>
-              Limpar busca e filtros
-            </button>
-          </li>
-        </ul>
-      ) : narrowed ? (
-        <button type="button" className={styles.link} onClick={clear}>
-          Limpar busca e filtros
-        </button>
-      ) : null}
-
-      <p className={styles.counter} role="status">
-        {narrowed ? `${count(matching, 'item passa', 'itens passam')} de ${total}.` : `${total} itens no mapa.`}
-        {scope && activity?.period
-          ? ` ${scope.passing} de ${count(scope.total, 'módulo', 'módulos')} ${scope.passing === 1 ? 'teve' : 'tiveram'} commit ${periodText(activity.period)}; os outros ficam esmaecidos no mapa, sem sair dele. Só contam os commits que tocaram arquivos do índice.`
-          : ''}
-        {scope && scope.unknown > 0
-          ? ` ${count(scope.unknown, 'módulo ficou', 'módulos ficaram')} fora da série (ela traz só os de mais commits) e não ${scope.unknown === 1 ? 'foi esmaecido' : 'foram esmaecidos'}.`
-          : ''}
-        {outsideMap > 0
-          ? ` Além disso, a busca no conteúdo achou ${count(outsideMap, 'trecho', 'trechos')} em arquivos que ainda não são itens do mapa (módulo fechado ou fora do recorte), na lista logo abaixo.`
-          : ''}
-        {content?.enabled
-          ? ' A busca por nome olha o que está aberto; a de conteúdo olha todos os arquivos do índice.'
-          : ' A busca olha o que está aberto: abra um módulo para buscar nos arquivos dele.'}
-      </p>
-    </div>
+    </FilterToolbar>
   );
 }

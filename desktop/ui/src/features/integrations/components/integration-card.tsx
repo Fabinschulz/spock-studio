@@ -68,6 +68,8 @@ export function IntegrationCard({
   // Numa conexão que usa o login de uma ferramenta não há credencial guardada nem para trocar: só se lê o login de novo.
   const viaCli = connection.credentialSource === 'cli';
   const cliLabel = connector?.cli?.label ?? 'login da ferramenta';
+  // O modo fica na conexão: um token com escopos é dito pelos escopos marcados, não pelo alcance da conta.
+  const scopedToken = connection.settings.accessMode === 'scoped' ? (connector?.scopedToken ?? null) : null;
   const links = [...(reach?.projects ?? [])].sort(
     (a, b) => Number(b.projectId === projectId) - Number(a.projectId === projectId)
   );
@@ -113,7 +115,9 @@ export function IntegrationCard({
               <dd>
                 {connection.scopes.length > 0
                   ? `Escopos: ${connection.scopes.join(', ')}`
-                  : (connector?.scopesNote ?? 'O provedor não informa escopos.')}
+                  : scopedToken
+                    ? `${scopedToken.label}: ${scopedToken.scopes.join(', ')}.`
+                    : (connector?.scopesNote ?? 'O provedor não informa escopos.')}
               </dd>
               <dt>Conferida</dt>
               <dd>{formatEngineDate(connection.checkedAt)}</dd>

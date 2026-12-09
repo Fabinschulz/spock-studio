@@ -76,8 +76,8 @@ const ROUTINE = {
 
 function fakeEngine() {
   const calls: { method: string; params: Record<string, unknown> }[] = [];
-  let finished = false;
-  let seq = 1;
+  const finished = false;
+  const seq = 1;
 
   const client: EngineClient = {
     async request(method, params, schema) {

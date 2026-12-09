@@ -26,11 +26,19 @@ export function ProviderConnectForm({ provider, busy, onConnect }: ProviderConne
   const target = gateway?.name ?? provider.name;
 
   const connect = async () => {
-    if (ready && (await after(onConnect(provider, input.key, gateway?.id)))) setText('');
+    if (ready && !busy && (await after(onConnect(provider, input.key, gateway?.id)))) setText('');
   };
 
+  // Um formulário de verdade: Enter no campo da chave faz o mesmo que o botão.
   return (
-    <div className={styles.form}>
+    <form
+      className={styles.form}
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        void connect();
+      }}
+    >
       {needsGateway ? (
         <OptionCardGroup legend="Qual destino da lista permitida?" disabled={busy}>
           {gateways.map((entry) => (
@@ -80,15 +88,14 @@ export function ProviderConnectForm({ provider, busy, onConnect }: ProviderConne
           )}
         </p>
         <Button
-          type="button"
+          type="submit"
           variant="contained"
           disabled={busy || !ready}
           aria-label={`Conferir e guardar a chave de ${target}`}
-          onClick={() => void connect()}
         >
           {busy ? 'Conferindo a chave…' : 'Conferir e guardar'}
         </Button>
       </div>
-    </div>
+    </form>
   );
 }

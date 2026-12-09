@@ -9,10 +9,12 @@ import {
   StatusLabel,
   StepList
 } from '@/shared/components';
+import { useLocale } from '@/shared/i18n';
 import type { ProjectArchitecture } from '@/shared/schema';
 import { cn } from '@/shared/utils';
 import { Button } from '@mariliz/ui-kit';
 
+import { ruleLabel } from '../domain/architecture-findings';
 import type { ArchitectureResource } from '../hooks/use-architecture';
 import styles from './architecture.module.scss';
 
@@ -209,6 +211,7 @@ function DivergenceGroup({
   tone: 'danger' | 'warning' | 'neutral';
   divergences: Divergence[];
 }) {
+  const { t } = useLocale();
   if (divergences.length === 0) return null;
   return (
     <div className={styles.group}>
@@ -258,7 +261,7 @@ function DivergenceGroup({
                 <div>
                   <dt>Achados do Spock</dt>
                   <dd>
-                    <Citations items={divergence.findings} mono />
+                    <Citations items={divergence.findings.map((code) => ruleLabel(code, t))} />
                   </dd>
                 </div>
               ) : null}

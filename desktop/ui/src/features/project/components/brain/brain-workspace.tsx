@@ -1,7 +1,8 @@
 import type { EngineClient } from '@/shared/api';
-import { FilterChip, FilterChipRow } from '@/shared/components';
+import { CollapsibleSection, EmptyState, IconAction, LinkButton } from '@/shared/components';
 import { useMediaQuery, useNarrowContainer } from '@/shared/hooks';
 import type { KnowledgeMap, ProjectKnowledge } from '@/shared/schema';
+import { CloseIcon, RightIcon } from '@mariliz/ui-kit';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { buildBrainGraph, type MapOverview } from '../../domain/brain/brain-adapter';
@@ -24,6 +25,7 @@ import {
 import { brainRows } from '../../domain/brain/brain-table';
 import { BRAIN_CATEGORIES, nodeIds, type BrainCategory } from '../../domain/brain/brain-model';
 import type { KnowledgeAreaId } from '../../domain/knowledge-areas';
+import { count } from '../../domain/knowledge-text';
 import type { BrainSourcesState } from '../../hooks/use-brain-sources';
 import { useContentSearch } from '../../hooks/use-content-search';
 import { canvasSupported } from '../../render/canvas-support';
@@ -36,7 +38,7 @@ import { BrainIndicatorsView } from './brain-indicators-view';
 import { BrainOutline } from './brain-outline';
 import { BrainPanel } from './brain-panel';
 import { BrainTable } from './brain-table';
-import { BRAIN_SEARCH_ID, BrainToolbar } from './brain-toolbar';
+import { BRAIN_SEARCH_ID, BrainToolbar, type BrainViewKind } from './brain-toolbar';
 
 interface WorkspaceProps {
   projectName: string;
@@ -52,8 +54,6 @@ interface WorkspaceProps {
   projectId: string;
   indexToken: string;
 }
-
-type ViewKind = 'map' | 'list' | 'table' | 'evolution';
 
 const MODULE_PREFIX = 'module:';
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
@@ -74,6 +74,14 @@ const notes = (context: BrainContext | null): string[] => {
       ? 'Não foi possível ler as revisões do Harness: os componentes aparecem sem o histórico.'
       : null
   ].filter((note): note is string => note !== null);
+};
+
+const readingNotes = (context: BrainContext | null, trimmed: string | null, drawNote: string | null): string[] => {
+  const list = notes(context);
+  if (trimmed)
+    list.push(`A cena passou do limite de itens, então recolhi ${trimmed}. Recolha módulos para ver outros.`);
+  if (drawNote) list.push(`${drawNote} A lista mostra o mesmo mapa.`);
+  return list;
 };
 
 const editable = (target: EventTarget | null) =>
@@ -109,7 +117,7 @@ export function BrainWorkspace({
   const [focusTarget, setFocusTarget] = useState<{ id: string; seq: number } | null>(null);
   const reducedMotion = useMediaQuery(REDUCED_MOTION);
   const canDraw = useMemo(() => canvasSupported(), []);
-  const [view, setView] = useState<ViewKind>(() => (canDraw && !reducedMotion ? 'map' : 'list'));
+  const [view, setView] = useState<BrainViewKind>(() => (canDraw && !reducedMotion ? 'map' : 'list'));
   const [drawNote, setDrawNote] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>(WHOLE_PERIOD);
   // O período do mapa é só um realce: esmaece módulos sem commit, nunca esconde nem altera o grafo.
@@ -301,22 +309,12 @@ export function BrainWorkspace({
           }}
         >
           <div className={styles.inspectorBar}>
-            <button
-              type="button"
-              aria-label="Recolher o painel"
-              title="Recolher o painel"
-              onClick={() => setInspector('closed')}
-            >
-              ›
-            </button>
-            <button
-              type="button"
-              aria-label="Fechar o painel"
-              title="Fechar o painel (Esc)"
-              onClick={() => select(null)}
-            >
-              ×
-            </button>
+            <IconAction label="Recolher o painel" onClick={() => setInspector('closed')}>
+              <RightIcon fontSize="small" aria-hidden="true" />
+            </IconAction>
+            <IconAction label="Fechar o painel" shortcut="Esc" onClick={() => select(null)}>
+              <CloseIcon fontSize="small" aria-hidden="true" />
+            </IconAction>
           </div>
           {panel}
         </aside>
@@ -338,13 +336,76 @@ export function BrainWorkspace({
     </div>
   );
 
-  const viewSwitch = (
-    <FilterChipRow aria-label="Como ver o mapa">
-      {canDraw ? <FilterChip label="Mapa" selected={view === 'map'} onClick={() => setView('map')} /> : null}
-      <FilterChip label="Lista" selected={view === 'list'} onClick={() => setView('list')} />
-      <FilterChip label="Tabela" selected={view === 'table'} onClick={() => setView('table')} />
-      <FilterChip label="Evolução" selected={view === 'evolution'} onClick={() => setView('evolution')} />
-    </FilterChipRow>
+  const narrowed = isFiltering(filters) || hits !== null;
+  const emptyByFilter = result.matching.size === 0 && narrowed;
+  const clearFilters = () => {
+    setFilters(NO_FILTERS);
+    setQuery('');
+    setActivityPeriod(null);
+  };
+  const readNotes = readingNotes(context, sources.trimmed, drawNote);
+
+  const viewMain = emptyByFilter ? (
+    <EmptyState title="Nenhum item com este filtro">
+      A busca e os filtros não deixaram passar nenhum item do mapa.{' '}
+      <LinkButton onClick={clearFilters}>Limpar filtros</LinkButton>
+    </EmptyState>
+  ) : view === 'map' ? (
+    <BrainCanvas
+      index={index}
+      visible={result.visible}
+      faded={activity?.faded ?? null}
+      selectedId={selected?.id ?? null}
+      onSelect={select}
+      onActivate={activate}
+      reducedMotion={reducedMotion}
+      summary={brainSummary(graph, indicators.relations?.total ?? null)}
+      categories={filters.categories}
+      onToggleCategory={(category: BrainCategory) =>
+        setFilters({ ...filters, categories: toggleCategory(filters.categories, category, available) })
+      }
+      focusTarget={focusTarget}
+      onFailure={(reason) => {
+        setDrawNote(reason);
+        setView('list');
+      }}
+    />
+  ) : view === 'table' ? (
+    <BrainTable
+      rows={rows}
+      selectedId={selected?.id ?? null}
+      onSelect={select}
+      onViewInMap={canDraw ? viewInMap : undefined}
+    />
+  ) : view === 'evolution' ? (
+    context === null || evolution === null ? (
+      <p className={styles.counter}>Lendo os commits e os marcos do projeto…</p>
+    ) : (
+      <BrainEvolution
+        evolution={evolution}
+        notes={coverageNotes(context.series)}
+        period={period}
+        onPeriod={setPeriod}
+        selectable={(id) => index.byId.has(nodeIds.module(id))}
+        selectedModuleId={selected?.id.startsWith(MODULE_PREFIX) ? selected.id.slice(MODULE_PREFIX.length) : null}
+        onSelectModule={(id) => select(nodeIds.module(id))}
+        onViewInMap={canDraw ? viewPeriodInMap : undefined}
+      />
+    )
+  ) : (
+    <div className={styles.outline}>
+      <BrainOutline
+        index={index}
+        visible={result.visible}
+        faded={activity?.faded ?? null}
+        selectedId={selected?.id ?? null}
+        narrowed={narrowed}
+        opening={new Set([...sources.opening].map((id) => `${MODULE_PREFIX}${id}`))}
+        select={select}
+        open={(id) => void sources.open(id)}
+        close={sources.close}
+      />
+    </div>
   );
 
   return (
@@ -354,21 +415,21 @@ export function BrainWorkspace({
         onShowOutdated={() => setFilters({ ...filters, onlyOutdated: true })}
         onShowGaps={() => setFilters({ ...filters, onlyGaps: true })}
         onOpenArea={onOpenArea}
+        outdatedSelected={filters.onlyOutdated}
       />
-      {notes(context).map((note) => (
-        <p key={note} className={styles.warning} role="status">
-          {note}
-        </p>
-      ))}
-      {sources.trimmed ? (
-        <p className={styles.warning} role="status">
-          A cena passou do limite de itens, então recolhi {sources.trimmed}. Recolha módulos para ver outros.
-        </p>
-      ) : null}
-      {drawNote ? (
-        <p className={styles.warning} role="status">
-          {drawNote} A lista mostra o mesmo mapa.
-        </p>
+      {readNotes.length > 0 ? (
+        <CollapsibleSection
+          title="Notas de leitura"
+          count={readNotes.length}
+          countLabel={count(readNotes.length, 'nota de leitura', 'notas de leitura')}
+          tone="warning"
+        >
+          <ul className={styles.notes}>
+            {readNotes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+        </CollapsibleSection>
       ) : null}
       {sources.openError ? (
         <p className={styles.warning} role="alert">
@@ -387,7 +448,9 @@ export function BrainWorkspace({
         hasSelection={selected !== null}
         matching={result.matching.size}
         total={result.total}
-        trailing={viewSwitch}
+        view={view}
+        onView={setView}
+        canDraw={canDraw}
         activity={{ period: activityPeriod, onPeriod: setActivityPeriod, months: seriesMonths, scope: activity }}
         content={{
           enabled: inContent,
@@ -396,71 +459,7 @@ export function BrainWorkspace({
         }}
       />
       <BrainContentHits state={content} hits={located} opening={sources.opening} onChoose={chooseHit} />
-      {view === 'map'
-        ? dock(
-            <BrainCanvas
-              index={index}
-              visible={result.visible}
-              faded={activity?.faded ?? null}
-              selectedId={selected?.id ?? null}
-              onSelect={select}
-              onActivate={activate}
-              reducedMotion={reducedMotion}
-              summary={brainSummary(graph, indicators.relations?.total ?? null)}
-              categories={filters.categories}
-              onToggleCategory={(category: BrainCategory) =>
-                setFilters({ ...filters, categories: toggleCategory(filters.categories, category, available) })
-              }
-              focusTarget={focusTarget}
-              onFailure={(reason) => {
-                setDrawNote(reason);
-                setView('list');
-              }}
-            />
-          )
-        : view === 'table'
-          ? dock(
-              <BrainTable
-                rows={rows}
-                selectedId={selected?.id ?? null}
-                onSelect={select}
-                onViewInMap={canDraw ? viewInMap : undefined}
-              />
-            )
-          : view === 'evolution'
-            ? dock(
-                context === null || evolution === null ? (
-                  <p className={styles.counter}>Lendo os commits e os marcos do projeto…</p>
-                ) : (
-                  <BrainEvolution
-                    evolution={evolution}
-                    notes={coverageNotes(context.series)}
-                    period={period}
-                    onPeriod={setPeriod}
-                    selectable={(id) => index.byId.has(nodeIds.module(id))}
-                    selectedModuleId={
-                      selected?.id.startsWith(MODULE_PREFIX) ? selected.id.slice(MODULE_PREFIX.length) : null
-                    }
-                    onSelectModule={(id) => select(nodeIds.module(id))}
-                    onViewInMap={canDraw ? viewPeriodInMap : undefined}
-                  />
-                )
-              )
-            : dock(
-                <div className={styles.outline}>
-                  <BrainOutline
-                    index={index}
-                    visible={result.visible}
-                    faded={activity?.faded ?? null}
-                    selectedId={selected?.id ?? null}
-                    narrowed={isFiltering(filters) || hits !== null}
-                    opening={new Set([...sources.opening].map((id) => `${MODULE_PREFIX}${id}`))}
-                    select={select}
-                    open={(id) => void sources.open(id)}
-                    close={sources.close}
-                  />
-                </div>
-              )}
+      {dock(viewMain)}
     </div>
   );
 }

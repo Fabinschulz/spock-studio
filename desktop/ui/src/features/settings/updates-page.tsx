@@ -104,7 +104,7 @@ export function UpdatesPage() {
       <ResourceView resource={prefs} loading={t('updates.checking')} fallbackError={t('updates.checking')}>
         {(value) => (
           <PageSection title={t('updates.autoCheck')} description={t('updates.autoCheckHint')}>
-            <div className={styles.actions}>
+            <div className={styles.preferences}>
               <Button
                 type="button"
                 variant={value.autoCheck ? 'contained' : 'outlined'}

@@ -8,70 +8,20 @@
   min-width: 0;
 }
 
-// Os indicadores: uma faixa de blocos compactos, o número em destaque e o resto em texto pequeno.
-.indicators {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+.indicatorsBlock {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
-.indicator {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-inline-start-width: 3px;
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-
-  &[data-tone='warning'] {
-    border-inline-start-color: var(--tone-warning-fg);
-  }
-}
-
-.indicatorLabel {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
+.indicatorsMeta {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-size: var(--font-size-sm);
 }
 
-.indicatorValue {
-  margin: 0;
-  font-size: var(--font-size-heading);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.indicatorHint {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-}
-
-.gapBlock {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.gapHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-  margin: 0;
+.gapActions {
+  margin: 0 0 var(--space-2);
 }
 
 .gaps {
@@ -81,16 +31,19 @@
   font-size: var(--font-size-sm);
 }
 
-.toolbar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+.notes {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  color: var(--tone-warning-fg);
+  font-size: var(--font-size-sm);
 }
 
-.searchRow {
+.searchCluster {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: var(--space-2);
+  min-width: 0;
 
   > :first-child {
     flex: 1;
@@ -139,18 +92,11 @@
   text-align: center;
 }
 
-.modeRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
-}
-
 // O painel de filtros avançados: só aparece quando a pessoa o abre, e agrupa o que é do mesmo assunto.
 .filterPanel {
   display: flex;
   flex-wrap: wrap;
+  width: 100%;
   gap: var(--space-3) var(--space-5);
   padding: var(--space-3);
   border: 1px solid var(--color-border);
@@ -184,49 +130,6 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-}
-
-.activeChips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.activeChip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 0 var(--space-1) 0 var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
-  font-size: var(--font-size-xs);
-  line-height: 1.5rem;
-
-  button {
-    all: unset;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.25rem;
-    height: 1.25rem;
-    border-radius: 50%;
-    color: var(--color-text-muted);
-    cursor: pointer;
-
-    &:hover {
-      background: var(--color-border);
-      color: var(--color-text);
-    }
-
-    &:focus-visible {
-      box-shadow: 0 0 0 2px var(--color-primary);
-    }
-  }
 }
 
 .counter {
@@ -294,30 +197,6 @@
   gap: var(--space-1);
   padding: var(--space-1) var(--space-2) 0;
   background: var(--color-surface);
-
-  button {
-    all: unset;
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    border-radius: var(--radius-sm);
-    color: var(--color-text-muted);
-    font-size: 1.1rem;
-    line-height: 1;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--color-border);
-      color: var(--color-text);
-    }
-
-    &:focus-visible {
-      box-shadow: inset 0 0 0 2px var(--color-primary);
-    }
-  }
 }
 
 .inspectorTab {
@@ -543,25 +422,6 @@
   padding: 0;
   list-style: none;
   font-size: var(--font-size-sm);
-}
-
-.link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-primary-text);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-  overflow-wrap: anywhere;
-
-  &:hover {
-    text-decoration: underline;
-  }
-
-  &:focus-visible {
-    @include focus-ring(2px);
-  }
 }
 
 .actions {
@@ -1045,22 +905,6 @@
     background: var(--color-surface);
     color: var(--color-text);
     font: inherit;
-  }
-}
-
-.linkButton {
-  all: unset;
-  color: var(--color-primary-text);
-  font-size: var(--font-size-sm);
-  cursor: pointer;
-
-  &:hover {
-    text-decoration: underline;
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--color-primary);
   }
 }
 

@@ -43,6 +43,10 @@ export function BudgetCard({ budget, busy, feedback, onSave }: BudgetCardProps) 
   const pending = text.trim() !== String(budget.tokens);
   const range = describeRange(budget);
 
+  const save = () => {
+    if (valid && pending && !busy) void after(onSave(budget, tokens === budget.defaultTokens ? null : tokens));
+  };
+
   return (
     <li>
       <SurfaceCard className={styles.card} aria-label={budget.label}>
@@ -75,72 +79,80 @@ export function BudgetCard({ budget, busy, feedback, onSave }: BudgetCardProps) 
           </div>
         </dl>
 
-        <div className={styles.editor}>
-          <Button
-            type="button"
-            variant="outlined"
-            color="inherit"
-            disabled={busy}
-            aria-label={`Diminuir o teto de ${budget.label}`}
-            onClick={() => setText(String(stepTokens(text, budget, -1)))}
-          >
-            <MinusIcon fontSize="small" />
-          </Button>
-          <TextField
-            className={styles.field}
-            label={`${budget.label} (tokens por execução)`}
-            size="small"
-            fullWidth
-            inputMode="numeric"
-            inputRef={target}
-            value={text}
-            disabled={busy}
-            error={!valid}
-            helperText={valid ? undefined : `Use um número inteiro. ${range}`}
-            onChange={(event) => setText(event.target.value)}
-          />
-          <Button
-            type="button"
-            variant="outlined"
-            color="inherit"
-            disabled={busy}
-            aria-label={`Aumentar o teto de ${budget.label}`}
-            onClick={() => setText(String(stepTokens(text, budget, 1)))}
-          >
-            <PlusIcon fontSize="small" />
-          </Button>
-        </div>
-
-        <RatioMeter
-          value={positionInRange(valid ? tokens : budget.tokens, budget)}
-          label={`Posição do teto de ${budget.label} na faixa permitida`}
-          valueText={`${formatTokens(valid ? tokens : budget.tokens)} tokens`}
-          startLabel={formatTokens(budget.minTokens)}
-          endLabel={formatTokens(budget.maxTokens)}
-        />
-
-        <div className={styles.actions}>
-          {budget.isDefault ? null : (
+        <form
+          className={styles.form}
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            save();
+          }}
+        >
+          <div className={styles.editor}>
             <Button
               type="button"
               variant="outlined"
+              color="inherit"
               disabled={busy}
-              aria-label={`Voltar o teto de ${budget.label} ao padrão`}
-              onClick={() => void after(onSave(budget, null))}
+              aria-label={`Diminuir o teto de ${budget.label}`}
+              onClick={() => setText(String(stepTokens(text, budget, -1)))}
             >
-              Voltar ao padrão
+              <MinusIcon fontSize="small" />
             </Button>
-          )}
-          <Button
-            type="button"
-            variant="contained"
-            disabled={busy || !valid || !pending}
-            aria-label={`Salvar o teto de ${budget.label}`}
-            onClick={() => void after(onSave(budget, tokens === budget.defaultTokens ? null : tokens))}
-          >
-            Salvar teto
-          </Button>
-        </div>
+            <TextField
+              className={styles.field}
+              label={`${budget.label} (tokens por execução)`}
+              size="small"
+              fullWidth
+              inputMode="numeric"
+              inputRef={target}
+              value={text}
+              disabled={busy}
+              error={!valid}
+              helperText={valid ? undefined : `Use um número inteiro. ${range}`}
+              onChange={(event) => setText(event.target.value)}
+            />
+            <Button
+              type="button"
+              variant="outlined"
+              color="inherit"
+              disabled={busy}
+              aria-label={`Aumentar o teto de ${budget.label}`}
+              onClick={() => setText(String(stepTokens(text, budget, 1)))}
+            >
+              <PlusIcon fontSize="small" />
+            </Button>
+          </div>
+
+          <RatioMeter
+            value={positionInRange(valid ? tokens : budget.tokens, budget)}
+            label={`Posição do teto de ${budget.label} na faixa permitida`}
+            valueText={`${formatTokens(valid ? tokens : budget.tokens)} tokens`}
+            startLabel={formatTokens(budget.minTokens)}
+            endLabel={formatTokens(budget.maxTokens)}
+          />
+
+          <div className={styles.actions}>
+            {budget.isDefault ? null : (
+              <Button
+                type="button"
+                variant="outlined"
+                disabled={busy}
+                aria-label={`Voltar o teto de ${budget.label} ao padrão`}
+                onClick={() => void after(onSave(budget, null))}
+              >
+                Voltar ao padrão
+              </Button>
+            )}
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={busy || !valid || !pending}
+              aria-label={`Salvar o teto de ${budget.label}`}
+            >
+              Salvar teto
+            </Button>
+          </div>
+        </form>
 
         <ActionFeedback feedback={feedback} target={`budget:${budget.purpose}`} />
 

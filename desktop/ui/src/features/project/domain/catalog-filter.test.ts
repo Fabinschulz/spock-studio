@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { harnessCatalogSchema } from '@/shared/schema';
 
+import { detectedStackIds, stackOptionsOf } from './catalog-stacks';
 import { countCatalogByKind, filterCatalogEntries, formatCatalogMeta, summarizeCatalog } from './catalog-filter';
 
 const catalog = harnessCatalogSchema.parse(catalogFixture);
@@ -40,5 +41,34 @@ describe('filtro e meta da biblioteca', () => {
     expect(summary.modified).toBe(1);
     expect(summary.excluded).toBe(1);
     expect(summary.applied + summary.notApplied + summary.excluded).toBe(summary.total);
+  });
+});
+
+describe('stacks da biblioteca', () => {
+  it('lista as stacks que o catálogo tem, na ordem do produto, e separa o que vale para qualquer projeto', () => {
+    expect(stackOptionsOf(catalog.entries).map((option) => option.id)).toEqual([
+      'dotnet',
+      'react',
+      'angular',
+      'javascript'
+    ]);
+    const general = filterCatalogEntries(catalog.entries, '', 'all', 'general');
+    expect(general.every((entry) => entry.sheet.stacks.length === 0)).toBe(true);
+    expect(general.map((entry) => entry.sheet.id)).toContain('mariliz.agent.verifier');
+  });
+
+  it('a stack escolhida e o tipo se combinam, e a contagem por tipo respeita a stack', () => {
+    const skills = filterCatalogEntries(catalog.entries, '', 'skill', 'react');
+    expect(skills.map((entry) => entry.sheet.id)).toEqual(['mariliz.skill.stack-react']);
+    expect(countCatalogByKind(catalog.entries, '', 'react').rule).toBe(
+      filterCatalogEntries(catalog.entries, '', 'rule', 'react').length
+    );
+  });
+
+  it('traduz o que a descoberta achou para as stacks da biblioteca', () => {
+    expect(detectedStackIds(['dotnet']).sort()).toEqual(['dotnet']);
+    expect(detectedStackIds(['nextjs']).sort()).toEqual(['javascript', 'react']);
+    expect(detectedStackIds(['angular', 'dotnet']).sort()).toEqual(['angular', 'dotnet', 'javascript']);
+    expect(detectedStackIds(['node']).sort()).toEqual(['javascript', 'node']);
   });
 });

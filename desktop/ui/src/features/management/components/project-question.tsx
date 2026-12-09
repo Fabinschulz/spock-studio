@@ -93,6 +93,11 @@ export function ProjectQuestion({ api, project, configured, question, onQuestion
           onChange={setMode}
         />
         <div className={styles.actions}>
+          {blocked && !busy ? (
+            <p id={hintId} className={styles.hint}>
+              {blocked}
+            </p>
+          ) : null}
           <Button
             type="submit"
             variant="contained"
@@ -107,11 +112,6 @@ export function ProjectQuestion({ api, project, configured, question, onQuestion
                 ? 'Investigar'
                 : 'Perguntar'}
           </Button>
-          {blocked && !busy ? (
-            <p id={hintId} className={styles.hint}>
-              {blocked}
-            </p>
-          ) : null}
         </div>
       </form>
 

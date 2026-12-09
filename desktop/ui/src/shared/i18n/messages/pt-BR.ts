@@ -171,5 +171,18 @@ export const ptBR: MessageTree = {
     hours12: '12 horas',
     hours24: '24 horas',
     hours168: '7 dias'
+  },
+  architecture: {
+    rules: {
+      'dependency-direction': 'Direção de dependência',
+      'framework-in-domain': 'Framework no domínio',
+      'infrastructure-in-application': 'Infraestrutura na aplicação',
+      'feature-cross-import': 'Import entre features',
+      'shared-imports-feature': 'shared importa feature',
+      'no-layer-lint': 'Sem lint de camadas',
+      'large-file': 'Arquivo grande',
+      'untested-project': 'Projeto sem teste',
+      'untested-feature': 'Feature sem teste'
+    }
   }
 };

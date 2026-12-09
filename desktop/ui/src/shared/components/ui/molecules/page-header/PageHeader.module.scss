@@ -30,6 +30,8 @@
 
 .title {
   margin: 0;
+  // Nome de projeto é um identificador sem espaços (Empresa.Produto.Api): sem isto passa da janela estreita.
+  overflow-wrap: anywhere;
   font-size: var(--font-size-display);
   font-weight: var(--font-weight-semibold);
   letter-spacing: var(--letter-spacing-display);
