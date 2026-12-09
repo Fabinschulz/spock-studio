@@ -131,7 +131,7 @@ Avaliação pelos mesmos critérios da [avaliação dos MCPs externos](MCP_QUALI
 
 | Conector | Leitura | Escrita | Paginação | Lacuna |
 | --- | --- | --- | --- | --- |
-| Jira Cloud | Issues com status, tipo, responsável, labels, datas, pai, links, changelog | Não | `nextPageToken`, 100/página | Sem `description` nem comentários; só token de API (sem OAuth); Server/DC fora |
+| Jira Cloud | Issues com status, tipo, responsável, labels, datas, pai, links, changelog | Não | `nextPageToken`, 100/página | Sem `description` nem comentários; só token de API, clássico ou com escopos (sem OAuth); Server/DC fora |
 | GitHub | Issues e PRs | Não | `page` + `Link` | Sem commits, reviews, checks, diff |
 | Git local | `git status` | Não | — | Só status |
 | AWS | 12 leituras | Não (a IaC aplica com aprovação) | `NextToken` | Validado em conta real |

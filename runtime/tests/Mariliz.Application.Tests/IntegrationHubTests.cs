@@ -403,6 +403,74 @@ public class IntegrationHubTests
     }
 
     [Fact]
+    public async Task Jira_com_token_com_escopos_chama_o_gateway_e_guarda_o_modo_sem_o_token()
+    {
+        using var h = new IntegrationHarness();
+        h.Jira.Issues.Add(FakeJira.Issue("APP-2", "2026-11-08T15:30:00.000-0300", "indeterminate", "Em andamento"));
+        var connection = await h.ConnectJiraAsync("scoped");
+
+        Assert.Equal("scoped", connection.Settings["accessMode"]);
+        Assert.Equal(FakeJira.Site, connection.Settings["site"]);
+        var integration = await h.Hub.Projects.LinkAsync(h.ProjectId, connection.Id, "app", [DataKinds.Issues], CancellationToken.None);
+        var sync = await h.SyncAsync(integration);
+
+        Assert.Equal((SyncStatus.Succeeded, 1), (sync.Status, sync.Created));
+        // O site só é consultado para o identificador, uma vez; todo o resto vai ao gateway.
+        Assert.Equal(1, h.Jira.TenantLookups);
+        Assert.Equal(["acme.atlassian.net"], h.Jira.Hosts.Where(host => host != "api.atlassian.com").Distinct());
+        Assert.Contains(h.Transport.Requests, r => r.Url.AbsolutePath.StartsWith("/ex/jira/" + FakeJira.CloudId + "/rest/api/3/search/jql", StringComparison.Ordinal));
+        Assert.Equal("https://acme.atlassian.net/browse/APP-2", h.Hub.Projects.Data(integration).Items["issues:APP-2"].Item.Url);
+        Assert.DoesNotContain(FakeJira.Token, h.EverythingOnDisk());
+    }
+
+    [Fact]
+    public async Task Jira_classico_continua_no_proprio_site_e_sem_o_campo_de_modo()
+    {
+        using var h = new IntegrationHarness();
+        var connection = await h.ConnectJiraAsync("classic");
+
+        Assert.False(connection.Settings.ContainsKey("accessMode"));
+        Assert.Equal(0, h.Jira.TenantLookups);
+        Assert.DoesNotContain("api.atlassian.com", h.Jira.Hosts);
+    }
+
+    [Fact]
+    public async Task Jira_com_escopos_recusa_modo_desconhecido_site_inexistente_e_identificador_fora_do_formato()
+    {
+        using var h = new IntegrationHarness();
+        var unknown = await Assert.ThrowsAsync<EngineException>(() => h.ConnectJiraAsync("oauth"));
+        Assert.Equal("INTEGRATION_SETTINGS_INVALID", unknown.Code);
+
+        h.Jira.TenantCloudId = null;
+        var missing = await Assert.ThrowsAsync<EngineException>(() => h.ConnectJiraAsync("scoped"));
+        Assert.Equal("INTEGRATION_SETTINGS_INVALID", missing.Code);
+
+        // O identificador entra no caminho de uma URL que leva a credencial: o que não é identificador não passa.
+        h.Jira.TenantCloudId = "../../evil";
+        var invalid = await Assert.ThrowsAsync<EngineException>(() => h.ConnectJiraAsync("scoped"));
+        Assert.Equal("INTEGRATION_INVALID_RESPONSE", invalid.Code);
+        Assert.DoesNotContain(h.Transport.Requests, r => r.Url.Host == "api.atlassian.com");
+    }
+
+    [Fact]
+    public async Task Jira_recusado_explica_a_revogacao_por_inatividade_e_os_escopos()
+    {
+        using var h = new IntegrationHarness();
+        var connection = await h.ConnectJiraAsync("scoped");
+        var classic = await h.ConnectJiraAsync();
+        h.Transport.Handler = _ => new ConnectorResponse(401, FakeConnectorTransport.Headers(), "{}");
+
+        var scoped = (await h.Hub.Connections.TestAsync(connection.Id, CancellationToken.None)).LastError!;
+        Assert.Equal(IntegrationErrors.AuthFailedCode, scoped.Code);
+        Assert.Contains("90 dias", scoped.Message);
+        Assert.Contains("read:jira-work", scoped.Message);
+
+        var refused = (await h.Hub.Connections.TestAsync(classic.Id, CancellationToken.None)).LastError!;
+        Assert.Contains("90 dias", refused.Message);
+        Assert.Contains("Token com escopos", refused.Message);
+    }
+
+    [Fact]
     public void Cofre_do_windows_guarda_cifrado_e_devolve_a_mesma_credencial()
     {
         if (!OperatingSystem.IsWindows()) return;

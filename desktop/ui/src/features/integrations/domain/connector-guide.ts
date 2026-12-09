@@ -48,8 +48,32 @@ const GUIDES: Readonly<Record<string, ConnectorGuide>> = {
   }
 };
 
-export function guideFor(provider: string): ConnectorGuide | undefined {
-  return GUIDES[provider];
+/** O token com escopos tem passos próprios: o mesmo formulário, mas outra página de criação e outros escopos a marcar. */
+const SCOPED_GUIDES: Readonly<Record<string, ConnectorGuide>> = {
+  jira: {
+    summary: 'Deixa o Spock Studio ler as tarefas e o andamento dos seus projetos no Jira.',
+    title: 'Como criar o token do Jira com escopos',
+    estimate: 'cerca de 1 minuto',
+    link: {
+      label: 'Abrir a página de tokens da Atlassian',
+      url: 'https://id.atlassian.com/manage-profile/security/api-tokens'
+    },
+    steps: [
+      'Clique em “Abrir a página de tokens da Atlassian” abaixo e entre com a conta que você usa no Jira.',
+      'Clique em “Create API token with scopes”, dê o nome Spock Studio e escolha a validade (até 1 ano).',
+      'Escolha o app Jira e marque os escopos read:jira-work e read:jira-user. Não precisa de mais nenhum.',
+      'Clique em “Create” e depois em “Copy”. A Atlassian só mostra o token uma vez.',
+      'Preencha o endereço do site: é o endereço que você usa para abrir o Jira, como https://sua-empresa.atlassian.net.',
+      'Preencha o e-mail da mesma conta Atlassian, cole o token no campo “Token de API” e clique em Salvar conexão.'
+    ],
+    afterNote:
+      'O token só alcança o que os escopos permitem e o Spock Studio só lê. Ele fica guardado no cofre deste computador e você pode revogá-lo na mesma página de tokens. A Atlassian revoga tokens pessoais sem uso por 90 dias (a partir de 1º de março de 2027): se isso acontecer, crie outro e use “Atualizar credencial”.'
+  }
+};
+
+/** O guia da ferramenta; com `scoped`, o do token com escopos quando a ferramenta tiver um. */
+export function guideFor(provider: string, scoped = false): ConnectorGuide | undefined {
+  return (scoped ? SCOPED_GUIDES[provider] : undefined) ?? GUIDES[provider];
 }
 
 /** O que fazer antes de conectar pelo login da ferramenta de linha de comando, por provedor. */

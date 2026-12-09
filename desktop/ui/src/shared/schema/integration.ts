@@ -19,7 +19,9 @@ export const connectorSchema = z.object({
   /** O que o conector pode fazer no provedor: `read` (só lê) ou `write` (altera dados). */
   impact: z.string(),
   /** Nulo quando o conector só se conecta com uma credencial colada; senão, a ferramenta de linha de comando cujo login ele pode usar. */
-  cli: z.object({ label: z.string(), hint: z.string() }).nullable()
+  cli: z.object({ label: z.string(), hint: z.string() }).nullable(),
+  /** Nulo quando o provedor só tem um tipo de token; senão, o token com escopos, que a pessoa escolhe ao lado do clássico. */
+  scopedToken: z.object({ label: z.string(), hint: z.string(), scopes: z.array(z.string()) }).nullable()
 });
 
 export const integrationCatalogSchema = z.object({

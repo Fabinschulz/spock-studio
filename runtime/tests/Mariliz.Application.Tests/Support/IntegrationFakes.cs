@@ -239,18 +239,43 @@ internal sealed class FakeJira
     public const string Site = "https://acme.atlassian.net";
     public const string Email = "ana@example.com";
     public const string Token = "jira-token-de-teste-0001";
+    public const string CloudId = "0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d";
 
     public List<string> SeenJql { get; } = [];
     public List<JsonObject> Issues { get; } = [];
+    public List<string> Hosts { get; } = [];
+    public int TenantLookups { get; private set; }
+
+    /// <summary>O que o site publica em /_edge/tenant_info; nulo é um site que não existe.</summary>
+    public string? TenantCloudId { get; set; } = CloudId;
 
     public ConnectorResponse Respond(ConnectorRequest request)
     {
-        Assert.Equal("acme.atlassian.net", request.Url.Host);
+        var host = request.Url.Host;
+        Hosts.Add(host);
+        if (host == "acme.atlassian.net" && request.Url.AbsolutePath == "/_edge/tenant_info")
+        {
+            // O identificador é público: pedir não leva credencial.
+            Assert.False(request.Headers.ContainsKey("Authorization"));
+            TenantLookups++;
+            return TenantCloudId is null
+                ? new ConnectorResponse(404, FakeConnectorTransport.Headers(), "")
+                : FakeConnectorTransport.Json(new JsonObject { ["cloudId"] = TenantCloudId });
+        }
+
+        var gateway = host == "api.atlassian.com";
+        Assert.True(gateway || host == "acme.atlassian.net");
         var expected = "Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes($"{Email}:{Token}"));
         if (request.Headers.GetValueOrDefault("Authorization") != expected)
             return new ConnectorResponse(401, FakeConnectorTransport.Headers(), "{}");
 
         var path = request.Url.AbsolutePath;
+        if (gateway)
+        {
+            var prefix = "/ex/jira/" + CloudId;
+            if (!path.StartsWith(prefix + "/", StringComparison.Ordinal)) return new ConnectorResponse(404, FakeConnectorTransport.Headers(), "{}");
+            path = path[prefix.Length..];
+        }
         if (path == "/rest/api/3/myself") return FakeConnectorTransport.Json(new JsonObject { ["displayName"] = "Ana Souza" });
         if (path == "/rest/api/3/project/APP") return FakeConnectorTransport.Json(new JsonObject { ["key"] = "APP", ["name"] = "Aplicativo" });
         if (path != "/rest/api/3/search/jql") return new ConnectorResponse(404, FakeConnectorTransport.Headers(), "{}");
@@ -349,9 +374,12 @@ internal sealed class IntegrationHarness : IDisposable
     public Task<IntegrationConnection> ConnectGitHubAsync(string name = "GitHub da equipe") =>
         Hub.Connections.CreateAsync(IntegrationProviders.GitHub, name, new Dictionary<string, string>(), FakeGitHub.Token, CancellationToken.None);
 
-    public Task<IntegrationConnection> ConnectJiraAsync() =>
+    public Task<IntegrationConnection> ConnectJiraAsync(string? accessMode = null) =>
         Hub.Connections.CreateAsync(IntegrationProviders.Jira, "Jira da equipe",
-            new Dictionary<string, string> { ["site"] = FakeJira.Site + "/", ["email"] = FakeJira.Email }, FakeJira.Token, CancellationToken.None);
+            new Dictionary<string, string> { ["site"] = FakeJira.Site + "/", ["email"] = FakeJira.Email }
+                .Concat(accessMode is null ? [] : [new KeyValuePair<string, string>("accessMode", accessMode)])
+                .ToDictionary(pair => pair.Key, pair => pair.Value),
+            FakeJira.Token, CancellationToken.None);
 
     public async Task<ProjectIntegration> LinkGitHubAsync(params string[] kinds)
     {

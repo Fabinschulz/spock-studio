@@ -27,7 +27,13 @@ public sealed record ConnectorDataKind(string Id, string Label);
 /// <param name="Hint">O que a pessoa precisa ter feito antes e o que o Spock faz com o login.</param>
 public sealed record ConnectorCli(string Label, string Hint);
 
+/// <param name="Label">Como a pessoa chama este tipo de token.</param>
+/// <param name="Hint">O que o token alcança e o que o Spock faz com ele.</param>
+/// <param name="Scopes">Os escopos que a pessoa precisa marcar ao criar o token.</param>
+public sealed record ConnectorScopedToken(string Label, string Hint, IReadOnlyList<string> Scopes);
+
 /// <param name="Cli">Nulo quando o conector só se conecta com uma credencial colada.</param>
+/// <param name="ScopedToken">Nulo quando o provedor só tem um tipo de token; senão, o token com escopos, que a pessoa escolhe ao lado do clássico.</param>
 public sealed record ConnectorDescriptor(
     string Provider,
     string Name,
@@ -38,4 +44,5 @@ public sealed record ConnectorDescriptor(
     IReadOnlyList<ConnectorDataKind> DataKinds,
     string ScopesNote,
     string Impact = ImpactKinds.Read,
-    ConnectorCli? Cli = null);
+    ConnectorCli? Cli = null,
+    ConnectorScopedToken? ScopedToken = null);

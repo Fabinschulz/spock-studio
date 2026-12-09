@@ -253,6 +253,74 @@ describe('Integrações · conexões', () => {
     expect(help.getByText('Segurança')).toBeInTheDocument();
   });
 
+  it('o Jira oferece o token com escopos como padrão, com os passos e os escopos a marcar', async () => {
+    const engine = fakeIntegrationEngine();
+    render(page(engine.client, null));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Conectar Jira Cloud' }));
+    const form = screen.getByRole('form', { name: 'Nova conexão com Jira Cloud' });
+    const kinds = within(form).getByRole('group', { name: 'Tipo de token' });
+    expect(within(kinds).getByRole('radio', { name: 'Token com escopos (recomendado)' })).toBeChecked();
+    expect(within(kinds).getByRole('radio', { name: 'Token clássico' })).not.toBeChecked();
+
+    const guide = within(form).getByRole('region', { name: 'Como criar o token do Jira com escopos' });
+    expect(within(guide).getByText(/read:jira-work e read:jira-user/)).toBeInTheDocument();
+    expect(within(guide).getByText(/revoga tokens pessoais sem uso por 90 dias/)).toBeInTheDocument();
+
+    await userEvent.type(within(form).getByLabelText('Endereço do site'), 'acme.atlassian.net');
+    await userEvent.type(within(form).getByLabelText('E-mail da conta'), 'ana@empresa.com.br');
+    await userEvent.type(within(form).getByLabelText('Token de API'), 'token-com-escopos-1234');
+    await userEvent.click(within(form).getByRole('button', { name: 'Salvar conexão' }));
+
+    await waitFor(() =>
+      expect(engine.calls.find((call) => call.method === 'connection.create')?.params).toEqual({
+        provider: 'jira',
+        name: 'Jira Cloud',
+        settings: { site: 'https://acme.atlassian.net', email: 'ana@empresa.com.br', accessMode: 'scoped' },
+        secret: 'token-com-escopos-1234'
+      })
+    );
+  });
+
+  it('escolher o token clássico do Jira troca o guia e envia o modo clássico', async () => {
+    const engine = fakeIntegrationEngine();
+    render(page(engine.client, null));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Conectar Jira Cloud' }));
+    const form = screen.getByRole('form', { name: 'Nova conexão com Jira Cloud' });
+    await userEvent.click(within(form).getByRole('radio', { name: 'Token clássico' }));
+
+    expect(within(form).getByRole('region', { name: 'Como criar o token do Jira' })).toBeInTheDocument();
+    expect(within(form).getByText(/O token de API não informa escopos/)).toBeInTheDocument();
+    await userEvent.type(within(form).getByLabelText('Endereço do site'), 'acme.atlassian.net');
+    await userEvent.type(within(form).getByLabelText('E-mail da conta'), 'ana@empresa.com.br');
+    await userEvent.type(within(form).getByLabelText('Token de API'), 'token-classico-1234');
+    await userEvent.click(within(form).getByRole('button', { name: 'Salvar conexão' }));
+
+    await waitFor(() =>
+      expect(engine.calls.find((call) => call.method === 'connection.create')?.params).toMatchObject({
+        settings: { accessMode: 'classic' }
+      })
+    );
+  });
+
+  it('o cartão de uma conexão do Jira com escopos diz os escopos, e o GitHub não oferece tipo de token', async () => {
+    const jira = {
+      ...githubConnection,
+      id: 'conn-jira',
+      name: 'Jira da equipe',
+      provider: 'jira',
+      scopes: [],
+      settings: { site: 'https://acme.atlassian.net', email: 'ana@empresa.com.br', accessMode: 'scoped' }
+    };
+    render(page(fakeIntegrationEngine({ connections: [jira] }).client, null));
+
+    const row = (await screen.findByText('Jira da equipe')).closest('li')!;
+    expect(within(row).getByText('Token com escopos: read:jira-work, read:jira-user.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Conectar GitHub' }));
+    expect(screen.queryByRole('group', { name: 'Tipo de token' })).not.toBeInTheDocument();
+  });
+
   it('o GitHub oferece o login do gh como segunda forma de conectar, e o Jira não', async () => {
     render(page(fakeIntegrationEngine().client, null));
 
