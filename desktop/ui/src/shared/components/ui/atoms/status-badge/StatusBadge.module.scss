@@ -1,4 +1,6 @@
-.chip {
+// Repetido de propósito: o StatusChip do ui-kit declara `display: inline-block` com a mesma especificidade, e o ícone
+// só alinha e se afasta do texto com o flex.
+.chip.chip {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);

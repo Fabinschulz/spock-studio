@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
+import { catalogs, lookup } from '@/shared/i18n/catalog';
 import type { ArchitectureFinding } from '@/shared/schema';
 
 import { affectedFiles, matchesFinding, rulesOf, ruleLabel, viewFinding } from './architecture-findings';
+
+const tPt = (key: string) => lookup(catalogs['pt-BR'], key) ?? key;
+const tEn = (key: string) => lookup(catalogs.en, key) ?? lookup(catalogs['pt-BR'], key) ?? key;
+const describeFinding = (item: ArchitectureFinding) => viewFinding(item, tPt);
 
 const finding = (code: string, title: string, evidence: ArchitectureFinding['evidence'] = []): ArchitectureFinding => ({
   code,
@@ -14,7 +19,7 @@ const finding = (code: string, title: string, evidence: ArchitectureFinding['evi
 describe('achados da análise do Spock', () => {
   it('lê origem e destino de cada título no formato que o motor escreve', () => {
     expect(
-      viewFinding(
+      describeFinding(
         finding('dependency-direction', 'Svc.Application (aplicação) depende de Svc.Infrastructure (infraestrutura)')
       ).flow
     ).toEqual({
@@ -22,13 +27,13 @@ describe('achados da análise do Spock', () => {
       relation: 'depende de',
       to: { name: 'Svc.Infrastructure', kind: 'infraestrutura' }
     });
-    expect(viewFinding(finding('framework-in-domain', 'Svc.Domain (domínio) usa EF Core, Dapper')).flow).toEqual({
+    expect(describeFinding(finding('framework-in-domain', 'Svc.Domain (domínio) usa EF Core, Dapper')).flow).toEqual({
       from: { name: 'Svc.Domain', kind: 'domínio' },
       relation: 'usa',
       to: { name: 'EF Core, Dapper' }
     });
     expect(
-      viewFinding(
+      describeFinding(
         finding('feature-cross-import', 'A feature vagas importa o interior da feature candidaturas (3 imports)')
       ).flow
     ).toEqual({
@@ -36,7 +41,9 @@ describe('achados da análise do Spock', () => {
       relation: 'importa o interior de',
       to: { name: 'candidaturas', kind: 'feature' }
     });
-    expect(viewFinding(finding('shared-imports-feature', 'shared importa a feature vagas (1 import)')).flow).toEqual({
+    expect(
+      describeFinding(finding('shared-imports-feature', 'shared importa a feature vagas (1 import)')).flow
+    ).toEqual({
       from: { name: 'shared' },
       relation: 'importa',
       to: { name: 'vagas', kind: 'feature' }
@@ -44,12 +51,12 @@ describe('achados da análise do Spock', () => {
   });
 
   it('título em outro formato não vira origem e destino inventados', () => {
-    expect(viewFinding(finding('dependency-direction', 'Outra frase qualquer')).flow).toBeNull();
-    expect(viewFinding(finding('large-file', 'src/a.ts tem 900 linhas')).flow).toBeNull();
+    expect(describeFinding(finding('dependency-direction', 'Outra frase qualquer')).flow).toBeNull();
+    expect(describeFinding(finding('large-file', 'src/a.ts tem 900 linhas')).flow).toBeNull();
   });
 
   it('o total de imports é o do título; a evidência pode trazer só os primeiros', () => {
-    const view = viewFinding(
+    const view = describeFinding(
       finding('feature-cross-import', 'A feature a importa o interior da feature b (12 imports)', [
         { path: 'src/features/a/x.ts', detail: 'import @/features/b/detail/card' },
         { path: 'src/features/a/x.ts', detail: 'import @/features/b/detail/list' },
@@ -62,11 +69,11 @@ describe('achados da análise do Spock', () => {
       { path: 'src/features/a/x.ts', details: ['import @/features/b/detail/card', 'import @/features/b/detail/list'] },
       { path: 'src/features/a/y.ts', details: ['import @/features/b/detail/card'] }
     ]);
-    expect(viewFinding(finding('dependency-direction', 'x')).imports).toBeNull();
+    expect(describeFinding(finding('dependency-direction', 'x')).imports).toBeNull();
   });
 
   it('a busca olha título, regra, código, caminho e detalhe', () => {
-    const view = viewFinding(
+    const view = describeFinding(
       finding('dependency-direction', 'Svc.Application (aplicação) depende de Svc.Infrastructure (infraestrutura)', [
         {
           path: 'Svc.Application/Svc.Application.csproj',
@@ -90,11 +97,14 @@ describe('achados da análise do Spock', () => {
       finding('regra-nova', 'c')
     ];
 
-    expect(rulesOf(findings)).toEqual([
+    expect(rulesOf(findings, tPt)).toEqual([
       { code: 'dependency-direction', label: 'Direção de dependência', count: 2 },
       { code: 'regra-nova', label: 'regra-nova', count: 1 }
     ]);
     expect(affectedFiles(findings)).toBe(2);
-    expect(ruleLabel('large-file')).toBe('Arquivo grande');
+    expect(ruleLabel('large-file', tPt)).toBe('Arquivo grande');
+    expect(ruleLabel('large-file', tEn)).toBe('Large file');
+    expect(ruleLabel('untested-project', tPt)).toBe('Projeto sem teste');
+    expect(ruleLabel('untested-project', tEn)).toBe('Untested project');
   });
 });

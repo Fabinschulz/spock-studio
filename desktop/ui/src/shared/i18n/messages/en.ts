@@ -169,5 +169,18 @@ export const en: MessageTree = {
     hours12: '12 hours',
     hours24: '24 hours',
     hours168: '7 days'
+  },
+  architecture: {
+    rules: {
+      'dependency-direction': 'Dependency direction',
+      'framework-in-domain': 'Framework in the domain',
+      'infrastructure-in-application': 'Infrastructure in the application',
+      'feature-cross-import': 'Cross-feature import',
+      'shared-imports-feature': 'shared imports a feature',
+      'no-layer-lint': 'No layer lint',
+      'large-file': 'Large file',
+      'untested-project': 'Untested project',
+      'untested-feature': 'Untested feature'
+    }
   }
 };
