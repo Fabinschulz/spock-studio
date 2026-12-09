@@ -29,11 +29,11 @@ export function HelpSheet({ open, onClose, onShowSetup, onShowShortcuts }: HelpS
           ))}
         </dl>
         <div className={styles.actions}>
-          <Button variant="contained" onClick={onShowSetup}>
-            Ver os primeiros passos
-          </Button>
           <Button variant="text" color="inherit" onClick={onShowShortcuts}>
             Ver os atalhos de teclado
+          </Button>
+          <Button variant="contained" onClick={onShowSetup}>
+            Ver os primeiros passos
           </Button>
         </div>
       </div>

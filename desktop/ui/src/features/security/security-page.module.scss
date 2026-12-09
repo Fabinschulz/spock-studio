@@ -1,3 +1,5 @@
+@use '@/shared/styles/abstracts' as *;
+
 .summary {
   margin: 0;
 }
@@ -64,7 +66,6 @@
 }
 
 .actions {
-  display: flex;
-  gap: var(--space-2);
+  @include action-row;
   margin-top: var(--space-2);
 }

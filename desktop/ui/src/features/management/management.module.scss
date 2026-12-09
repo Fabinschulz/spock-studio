@@ -1,3 +1,5 @@
+@use '@/shared/styles/abstracts' as *;
+
 .section {
   margin: 0 0 var(--space-2);
   font-size: var(--font-size-sm);
@@ -131,12 +133,10 @@
 }
 
 .actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
+  @include action-row;
 
+  // O texto de apoio fica à esquerda; os botões seguem à direita.
   .hint {
-    margin: 0;
+    margin: 0 auto 0 0;
   }
 }

@@ -51,11 +51,11 @@ export function LinkForm({ connection, connector, busy, onSubmit, onCancel }: Li
         <p className={styles.hint}>Para vincular, informe o recurso e marque pelo menos um tipo de dado.</p>
       )}
       <div className={styles.actions}>
-        <Button type="submit" variant="contained" disabled={busy || !complete}>
-          {busy ? 'Vinculando…' : 'Vincular'}
-        </Button>
         <Button type="button" variant="outlined" disabled={busy} onClick={onCancel}>
           Cancelar
+        </Button>
+        <Button type="submit" variant="contained" disabled={busy || !complete}>
+          {busy ? 'Vinculando…' : 'Vincular'}
         </Button>
       </div>
     </form>

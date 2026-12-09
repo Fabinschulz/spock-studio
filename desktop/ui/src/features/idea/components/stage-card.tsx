@@ -67,14 +67,14 @@ export function StageCard({
       {draft.artifact ? <ArtifactView stage={draft.stage} artifact={draft.artifact} /> : null}
       {approved ? null : (
         <div className={styles.actions}>
+          <Button type="button" variant="outlined" color="inherit" disabled={busy} onClick={onRetry}>
+            {bySession ? 'Ler de novo' : 'Gerar de novo'}
+          </Button>
           {draft.valid ? (
             <Button type="button" variant="contained" disabled={busy || !canApprove} onClick={onApprove}>
               Aprovar e seguir
             </Button>
           ) : null}
-          <Button type="button" variant="outlined" color="inherit" disabled={busy} onClick={onRetry}>
-            {bySession ? 'Ler de novo' : 'Gerar de novo'}
-          </Button>
         </div>
       )}
     </PageSection>

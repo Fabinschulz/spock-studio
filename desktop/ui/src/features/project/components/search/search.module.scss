@@ -1,3 +1,5 @@
+@use '@/shared/styles/abstracts' as *;
+
 .stack {
   display: flex;
   flex-direction: column;
@@ -267,10 +269,7 @@
 }
 
 .settingsActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
+  @include action-row(var(--space-3));
 }
 
 // Moldura de um gráfico: a mesma superfície das tabelas, contra a qual as cores das séries foram conferidas.

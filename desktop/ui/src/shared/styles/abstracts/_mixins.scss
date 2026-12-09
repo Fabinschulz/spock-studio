@@ -71,6 +71,17 @@
   text-transform: none;
 }
 
+// Linha de botões de ação (salvar, cancelar, testar...). Fica sempre à direita, com a ação principal por último, e
+// quebra de linha em telas estreitas. Contextos que centralizam ou espalham o conteúdo (estado vazio, barra com texto
+// à esquerda) têm o próprio layout.
+@mixin action-row($gap: var(--space-2)) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: $gap;
+}
+
 // Camada que flutua sobre o conteúdo: translúcida e desfocada, para que o contexto de trás continue perceptível sem
 // competir com a leitura. Quem pede menos transparência ao sistema recebe a superfície opaca.
 @mixin overlay-surface {

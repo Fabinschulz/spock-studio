@@ -54,11 +54,11 @@ export function ConfirmAction({
     <div ref={group} id={id} className={styles.confirm} role="group" aria-label={label}>
       <p className={styles.message}>{children}</p>
       <div className={styles.actions}>
-        <Button type="button" variant="contained" color="error" disabled={busy} onClick={onConfirm}>
-          {confirmLabel}
-        </Button>
         <Button ref={cancel} type="button" variant="outlined" disabled={busy} onClick={onCancel}>
           {cancelLabel}
+        </Button>
+        <Button type="button" variant="contained" color="error" disabled={busy} onClick={onConfirm}>
+          {confirmLabel}
         </Button>
       </div>
     </div>

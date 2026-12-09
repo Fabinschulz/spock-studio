@@ -1,0 +1,64 @@
+@use '@/shared/styles/abstracts' as *;
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+
+  :global(.MuiTextField-root.MuiTextField-root) {
+    margin-top: 0;
+  }
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  font-size: var(--font-size-sm);
+
+  dt {
+    color: var(--color-text-muted);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.mono {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+// O ícone acompanha o texto: o erro nunca depende só da cor.
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--tone-danger-fg);
+  font-size: var(--font-size-sm);
+}
+
+.errorIcon {
+  flex: none;
+  margin-top: 1px;
+}
+
+// A ação principal e as secundárias primeiro; o que apaga fica no fim da linha e só age depois de confirmar.
+.actions {
+  @include action-row;
+}
+
+// A ação que apaga fica isolada no começo da linha, longe da ação principal, que é a última à direita.
+.destructive {
+  margin-right: auto;
+}
+
+.replace {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 32rem;
+}
