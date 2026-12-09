@@ -1,6 +1,8 @@
 import catalogFixture from '@contracts/fixtures/integrations/catalog.json';
 import connectionsFixture from '@contracts/fixtures/integrations/connections.json';
 import integrationsFixture from '@contracts/fixtures/integrations/integrations.json';
+import oauthConnectionFixture from '@contracts/fixtures/integrations/oauth-connection.json';
+import oauthLoginFixture from '@contracts/fixtures/integrations/oauth-login.json';
 import answerFixture from '@contracts/fixtures/management/assistant-answer.json';
 import investigationFixture from '@contracts/fixtures/management/investigation.json';
 import portfolioAnswerFixture from '@contracts/fixtures/management/portfolio-answer.json';
@@ -29,6 +31,11 @@ type Call = { method: string; params: Record<string, unknown> };
 /** Uma conexão e um vínculo já sincronizado, exatamente como o motor real os devolve (fixtures do contrato). */
 export const githubConnection = connectionsFixture.connections[0] as Connection;
 export const syncedIntegration = integrationsFixture.integrations[0] as ProjectIntegration;
+/** Uma conexão que entrou pela conta do provedor, como o motor a devolve. */
+export const oauthConnection = oauthConnectionFixture.connection as Connection;
+
+/** Como o login pela conta termina, do ponto de vista do motor. */
+export type OAuthOutcome = 'connected' | 'cancelled' | { code: string; message: string };
 
 const NEVER_SYNCED = { total: 0, byKind: {}, byStatusCategory: {}, lastSyncedAt: null };
 
@@ -49,6 +56,8 @@ export function fakeIntegrationEngine(
     cliFailure?: { code: string; message: string };
     /** O resumo das conexões: o que o teste quer que o motor diga, ou `fails` para o motor não conseguir. Sem isto, é derivado do que está em memória. */
     reach?: ConnectionReach[] | 'fails';
+    /** O motor recusa abrir o login pela conta com este código (por exemplo, o provedor não aceitou registrar o aplicativo). */
+    oauthBeginFailure?: { code: string; message: string };
   } = {}
 ) {
   const calls: Call[] = [];
@@ -63,6 +72,20 @@ export function fakeIntegrationEngine(
     for (const listener of listeners) listener(event);
   };
   const nextId = (prefix: string) => `${prefix}-${String(++sequence).padStart(12, '0')}`;
+  // O motor tem um só login pendente por vez, e ele termina por um aviso, não pela resposta do pedido.
+  let pendingLogin: { loginId: string; params: Record<string, unknown> } | null = null;
+  const completedEvent = (
+    loginId: string,
+    status: 'connected' | 'cancelled' | 'failed',
+    extra: { connectionId?: string; error?: string; message?: string } = {}
+  ) =>
+    publish('connection.oauth.completed', loginId, {
+      loginId,
+      status,
+      connectionId: extra.connectionId ?? null,
+      error: extra.error ?? null,
+      message: extra.message ?? null
+    });
 
   const finishRunningSyncs = () => {
     integrations = integrations.map((integration) =>
@@ -126,6 +149,25 @@ export function fakeIntegrationEngine(
       };
       connections = [...connections, connection];
       return { connection };
+    },
+    'connection.oauth.begin': (params) => {
+      if (initial.oauthBeginFailure) throw new EngineError(initial.oauthBeginFailure.code, initial.oauthBeginFailure.message);
+      const loginId = nextId('login');
+      pendingLogin = { loginId, params };
+      return {
+        login: {
+          ...oauthLoginFixture.login,
+          loginId,
+          expiresAt: new Date(Date.now() + 5 * 60_000).toISOString()
+        }
+      };
+    },
+    'connection.oauth.cancel': (params) => {
+      const pending = pendingLogin;
+      if (!pending || pending.loginId !== params.loginId) return { cancelled: false };
+      pendingLogin = null;
+      completedEvent(pending.loginId, 'cancelled');
+      return { cancelled: true };
     },
     'connection.test': (params) => {
       const connection = connections.find((entry) => entry.id === params.connectionId);
@@ -329,6 +371,29 @@ export function fakeIntegrationEngine(
     },
     /** Publica um aviso do motor, como se ele o tivesse enviado. */
     emit: publish,
+    /** O navegador voltou (ou não): termina o login pendente como o motor termina, gravando a conexão e avisando. */
+    finishOAuth(outcome: OAuthOutcome) {
+      const pending = pendingLogin;
+      if (!pending) throw new Error('Não há login pendente no dublê.');
+      pendingLogin = null;
+      if (outcome === 'cancelled') return completedEvent(pending.loginId, 'cancelled');
+      if (typeof outcome === 'object') {
+        return completedEvent(pending.loginId, 'failed', { error: outcome.code, message: outcome.message });
+      }
+      const existing = connections.find((entry) => entry.id === pending.params.connectionId);
+      const connection: Connection = existing
+        ? { ...existing, status: 'connected', lastError: null, checkedAt: '2026-11-12T12:00:00+00:00' }
+        : {
+            ...oauthConnection,
+            id: nextId('conn'),
+            name: String(pending.params.name),
+            settings: { ...(pending.params.settings as Record<string, string>), accessMode: 'oauth' }
+          };
+      connections = existing
+        ? connections.map((entry) => (entry.id === connection.id ? connection : entry))
+        : [...connections, connection];
+      completedEvent(pending.loginId, 'connected', { connectionId: connection.id });
+    },
     /** Coloca um vínculo já sincronizado num projeto, sem passar pela tela. */
     seed(projectId: string, integration: ProjectIntegration = syncedIntegration) {
       integrations = [...integrations, { ...integration, projectId }];

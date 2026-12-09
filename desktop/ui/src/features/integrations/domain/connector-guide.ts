@@ -89,6 +89,20 @@ export function cliStepsFor(provider: string): readonly string[] {
   return CLI_STEPS[provider] ?? [];
 }
 
+/** O que acontece ao entrar com a conta do provedor, por provedor: não há credencial a criar nem a colar. */
+const OAUTH_STEPS: Readonly<Record<string, readonly string[]>> = {
+  jira: [
+    'Preencha o endereço do site: é o endereço que você usa para abrir o Jira, como https://sua-empresa.atlassian.net.',
+    'Clique em “Entrar com a conta Atlassian”. O navegador do sistema abre a página da Atlassian.',
+    'Entre com a conta que você usa no Jira, confira o que o Spock Studio pede (só leitura) e aceite.',
+    'Volte ao Spock Studio: ele confere o acesso e a conexão aparece na lista. Se mudar de ideia, clique em Cancelar.'
+  ]
+};
+
+export function oauthStepsFor(provider: string): readonly string[] {
+  return OAUTH_STEPS[provider] ?? [];
+}
+
 const SITE_EXAMPLE = 'Use o endereço do seu Jira, como https://sua-empresa.atlassian.net.';
 
 /** “empresa.atlassian.net/jira/projects” vira “https://empresa.atlassian.net”: só o endereço do site conta. */

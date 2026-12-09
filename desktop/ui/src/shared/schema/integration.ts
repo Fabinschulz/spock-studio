@@ -21,7 +21,20 @@ export const connectorSchema = z.object({
   /** Nulo quando o conector só se conecta com uma credencial colada; senão, a ferramenta de linha de comando cujo login ele pode usar. */
   cli: z.object({ label: z.string(), hint: z.string() }).nullable(),
   /** Nulo quando o provedor só tem um tipo de token; senão, o token com escopos, que a pessoa escolhe ao lado do clássico. */
-  scopedToken: z.object({ label: z.string(), hint: z.string(), scopes: z.array(z.string()) }).nullable()
+  scopedToken: z.object({ label: z.string(), hint: z.string(), scopes: z.array(z.string()) }).nullable(),
+  /**
+   * Nulo quando o conector não entra pela conta do provedor. `settings` são os campos que esse acesso pede (não há credencial a
+   * colar) e `limits` o que ele não entrega, dito antes de a pessoa escolher.
+   */
+  oauth: z
+    .object({
+      label: z.string(),
+      hint: z.string(),
+      settings: z.array(connectorFieldSchema),
+      scopes: z.array(z.string()),
+      limits: z.array(z.string())
+    })
+    .nullable()
 });
 
 export const integrationCatalogSchema = z.object({
@@ -37,8 +50,11 @@ const integrationErrorSchema = z.object({ code: z.string(), message: z.string(),
 
 export const connectionStatusSchema = z.enum(['connected', 'error', 'disconnected']);
 
-/** De onde vem a credencial: colada e guardada no cofre (`token`) ou o login de uma ferramenta de linha de comando, lido a cada uso (`cli`). */
-export const credentialSourceSchema = z.enum(['token', 'cli']);
+/**
+ * De onde vem a credencial: colada e guardada no cofre (`token`), o login de uma ferramenta de linha de comando, lido a cada uso
+ * (`cli`), ou a autorização renovável do login com a conta do provedor, também no cofre (`oauth`).
+ */
+export const credentialSourceSchema = z.enum(['token', 'cli', 'oauth']);
 export type CredentialSource = z.infer<typeof credentialSourceSchema>;
 
 /** A credencial nunca faz parte da resposta. */
@@ -141,6 +157,26 @@ export type SyncEvent = {
   syncId: string;
   data: z.infer<typeof syncEventDataSchema>;
 };
+
+/** O endereço que a pessoa abre no navegador. O motor só espera o retorno: o término chega como `connection.oauth.completed`. */
+export const oauthLoginSchema = z.object({
+  login: z.object({ loginId: z.string(), authorizationUrl: z.string(), expiresAt: z.string() })
+});
+export const oauthCancelSchema = z.object({ cancelled: z.boolean() });
+
+export const OAUTH_COMPLETED_EVENT = 'connection.oauth.completed';
+
+/** Só estado e código: nenhum endereço, código de autorização ou token. O `runId` do aviso é o `loginId`. */
+export const oauthCompletedDataSchema = z.object({
+  loginId: z.string(),
+  status: z.enum(['connected', 'cancelled', 'failed']),
+  connectionId: z.string().nullable(),
+  error: z.string().nullable(),
+  message: z.string().nullable()
+});
+
+export type OAuthLogin = z.infer<typeof oauthLoginSchema>['login'];
+export type OAuthCompleted = z.infer<typeof oauthCompletedDataSchema>;
 
 export const syncResultSchema = z.object({ sync: syncExecutionSchema });
 export const syncHistorySchema = z.object({ syncs: z.array(syncExecutionSchema) });

@@ -93,6 +93,10 @@ import integrationCatalog from '@contracts/fixtures/integrations/catalog.json';
 import integrationConnections from '@contracts/fixtures/integrations/connections.json';
 import integrationHistory from '@contracts/fixtures/integrations/history.json';
 import integrationList from '@contracts/fixtures/integrations/integrations.json';
+import integrationOAuthCompleted from '@contracts/fixtures/integrations/oauth-completed.json';
+import integrationOAuthCompletedTimeout from '@contracts/fixtures/integrations/oauth-completed-timeout.json';
+import integrationOAuthConnection from '@contracts/fixtures/integrations/oauth-connection.json';
+import integrationOAuthLogin from '@contracts/fixtures/integrations/oauth-login.json';
 import integrationReach from '@contracts/fixtures/integrations/reach.json';
 import modelConnectionError from '@contracts/fixtures/models/connection-error.json';
 import modelConnectionMulti from '@contracts/fixtures/models/connection-multi.json';
@@ -148,6 +152,10 @@ import {
   assistantAnswerSchema,
   connectionListSchema,
   connectionReachListSchema,
+  connectionSchema,
+  OAUTH_COMPLETED_EVENT,
+  oauthCompletedDataSchema,
+  oauthLoginSchema,
   discoverySchema,
   evidencePackSchema,
   harnessCatalogSchema,
@@ -342,6 +350,34 @@ describe('contrato da central de integrações (fixtures do motor)', () => {
     const parsed = integrationCatalogSchema.parse(integrationCatalog);
     expect(parsed.connectors.map((connector) => connector.provider)).toEqual(['github', 'jira']);
     expect(parsed.connectors[1]?.settings.map((field) => field.name)).toEqual(['site', 'email']);
+  });
+
+  it('o login pela conta só existe no Jira e avisa o que ele não traz', () => {
+    const [github, jira] = integrationCatalogSchema.parse(integrationCatalog).connectors;
+    expect(github?.oauth).toBeNull();
+    expect(jira?.oauth?.label).toBe('Entrar com a conta Atlassian');
+    expect(jira?.oauth?.settings.map((field) => field.name)).toEqual(['site']);
+    expect(jira?.oauth?.scopes).toContain('offline_access');
+    expect(jira?.oauth?.limits.join(' ')).toContain('prazo');
+  });
+
+  it('o login pela conta: conexão criada, endereço de autorização e avisos de término', () => {
+    expect(connectionSchema.parse(integrationOAuthConnection.connection)).toMatchObject({
+      credentialSource: 'oauth',
+      status: 'connected',
+      settings: { accessMode: 'oauth' }
+    });
+    const login = oauthLoginSchema.parse(integrationOAuthLogin).login;
+    expect(new URL(login.authorizationUrl).host).toBe('auth.atlassian.com');
+    expect(oauthCompletedDataSchema.parse(integrationOAuthCompleted.data)).toMatchObject({ status: 'connected' });
+    expect(oauthCompletedDataSchema.parse(integrationOAuthCompletedTimeout.data)).toMatchObject({
+      status: 'failed',
+      error: 'INTEGRATION_OAUTH_TIMEOUT'
+    });
+    expect(integrationOAuthCompleted.type).toBe(OAUTH_COMPLETED_EVENT);
+    // Nenhum aviso nem resposta do login carrega token, código ou verificador.
+    const text = JSON.stringify([integrationOAuthCompleted, integrationOAuthCompletedTimeout, integrationOAuthConnection]);
+    expect(text).not.toMatch(/access-|refresh-|code_verifier|client_secret/i);
   });
 
   it('conexões sem nenhum campo de credencial', () => {

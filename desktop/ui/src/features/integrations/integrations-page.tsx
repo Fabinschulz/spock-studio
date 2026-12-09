@@ -63,7 +63,7 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
           {!hub.value.catalog.vaultAvailable ? (
             <InlineNotice tone="warning" title="Armazenamento protegido indisponível">
               O Spock Studio não encontrou um cofre do sistema para guardar credenciais com proteção. Para não gravá-las
-              em texto puro, novas conexões com token ficam desativadas. Conexões que usam o login do gh, que não
+              em texto puro, novas conexões com token ou com login pela conta ficam desativadas. Conexões que usam o login do gh, que não
               guardam nada, seguem disponíveis.
               {hub.value.catalog.vaultHint ? ` ${hub.value.catalog.vaultHint}` : ''}
             </InlineNotice>

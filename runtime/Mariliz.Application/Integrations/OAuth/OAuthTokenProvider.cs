@@ -6,7 +6,7 @@ namespace Mariliz.Application.Integrations;
 
 // O único que lê e grava a sessão de uma conexão por login. O token de renovação rotaciona, então duas renovações ao mesmo tempo
 // invalidariam uma à outra: a renovação passa por uma trava por conexão, e quem espera reaproveita o resultado de quem renovou.
-public sealed class OAuthTokenProvider(OAuthClient client, ISecretVault vault, IClock clock)
+public sealed class OAuthTokenProvider(OAuthClient client, ISecretVault vault, IClock clock, Action<string>? onRenewed = null)
 {
     /// <summary>Renova um pouco antes de vencer, para que uma chamada longa não comece com um acesso a segundos de acabar.</summary>
     public static readonly TimeSpan RefreshMargin = TimeSpan.FromMinutes(2);
@@ -26,7 +26,7 @@ public sealed class OAuthTokenProvider(OAuthClient client, ISecretVault vault, I
         await gate.WaitAsync(ct);
         try
         {
-            session = Current(connectionId);
+            session = Latest(connectionId);
             if (IsFresh(session)) return session.AccessToken;
             if (!session.CanRefresh) throw IntegrationErrors.ReauthRequired();
 
@@ -48,6 +48,7 @@ public sealed class OAuthTokenProvider(OAuthClient client, ISecretVault vault, I
             }
 
             Save(connectionId, renewed);
+            Notify(connectionId);
             return renewed.AccessToken;
         }
         finally
@@ -94,7 +95,27 @@ public sealed class OAuthTokenProvider(OAuthClient client, ISecretVault vault, I
         return revoked;
     }
 
+    // A trilha é cortesia: uma falha ao gravá-la não pode perder a sessão renovada.
+    private void Notify(string connectionId)
+    {
+        try { onRenewed?.Invoke(connectionId); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { }
+    }
+
     private bool IsFresh(OAuthSession session) => session.ExpiresAt - clock.UtcNow > RefreshMargin;
+
+    // O motor e o servidor MCP de uma IDE são processos diferentes e dividem o mesmo cofre: se o outro renovou (e rotacionou o token de
+    // renovação), a cópia em memória daqui é velha, e usá-la faria o servidor recusar o token antigo. Conferido só antes de renovar.
+    private OAuthSession Latest(string connectionId)
+    {
+        var cached = Current(connectionId);
+        if (vault.TryRead(connectionId, out var text) && OAuthSession.TryParse(text, out var stored) && stored.ExpiresAt > cached.ExpiresAt)
+        {
+            _latest[connectionId] = stored;
+            return stored;
+        }
+        return cached;
+    }
 
     private OAuthSession Current(string connectionId) =>
         TryCurrent(connectionId, out var session) ? session : throw IntegrationErrors.ConnectionDisconnected();

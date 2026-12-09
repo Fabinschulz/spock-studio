@@ -321,11 +321,13 @@ describe('Integrações · conexões', () => {
     expect(screen.queryByRole('group', { name: 'Tipo de token' })).not.toBeInTheDocument();
   });
 
-  it('o GitHub oferece o login do gh como segunda forma de conectar, e o Jira não', async () => {
+  it('o GitHub oferece o login do gh como segunda forma de conectar, e o Jira oferece a conta Atlassian, não o gh', async () => {
     render(page(fakeIntegrationEngine().client, null));
 
     await userEvent.click(await screen.findByRole('button', { name: 'Conectar Jira Cloud' }));
-    expect(screen.queryByRole('group', { name: 'Como conectar' })).not.toBeInTheDocument();
+    const jiraChoices = screen.getByRole('group', { name: 'Como conectar' });
+    expect(within(jiraChoices).getByRole('radio', { name: 'Entrar com a conta Atlassian' })).toBeInTheDocument();
+    expect(within(jiraChoices).queryByRole('radio', { name: 'Login do GitHub CLI (gh)' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
 
     await userEvent.click(screen.getByRole('button', { name: 'Conectar GitHub' }));

@@ -62,7 +62,18 @@ public sealed partial class JiraConnector(ConnectorClient client, IClock clock, 
             "Token com escopos",
             "O token só alcança o que os escopos permitem (leitura de tarefas e de perfis). É o tipo que a Atlassian recomenda: " +
             "o clássico tem o alcance inteiro da sua conta.",
-            RequiredScopes));
+            RequiredScopes),
+        OAuth: new ConnectorOAuth(
+            "Entrar com a conta Atlassian",
+            "Você entra pelo navegador, na página da Atlassian, e escolhe o que o Spock pode ler. O Spock guarda uma autorização " +
+            "renovável, não a sua senha, e só lê. Dá para revogá-la a qualquer momento em id.atlassian.com, em «Aplicativos " +
+            "conectados», ou aqui, em «Desconectar».",
+            [new ConnectorField(SiteSetting, "Endereço do site", "Por exemplo https://sua-empresa.atlassian.net.")],
+            AtlassianOAuth.Profile.Scopes,
+            [
+                "O prazo (data de vencimento) das tarefas não chega por este acesso.",
+                "A data de conclusão é aproximada: vem da última mudança de categoria do status."
+            ]));
 
     public IReadOnlyDictionary<string, string> NormalizeSettings(IReadOnlyDictionary<string, string> settings)
     {

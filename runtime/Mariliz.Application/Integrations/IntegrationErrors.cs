@@ -52,6 +52,15 @@ public static class IntegrationErrors
     public static EngineException OAuthTimeout() =>
         new("INTEGRATION_OAUTH_TIMEOUT", "O navegador não voltou com a autorização a tempo. Tente entrar de novo.");
 
+    public static EngineException OAuthNoSecret() =>
+        new("INTEGRATION_OAUTH_NO_SECRET", "Esta conexão entra pela conta do provedor: não há credencial para trocar. Use «Entrar de novo».");
+
+    public static EngineException OAuthUnsupported() =>
+        new("INTEGRATION_OAUTH_UNSUPPORTED", "Este provedor não oferece o login com a conta.");
+
+    public static EngineException OAuthLoginUnknown() =>
+        new("INTEGRATION_OAUTH_LOGIN_UNKNOWN", "Este login já terminou ou não existe.");
+
     public static EngineException OAuthRejected() =>
         new("INTEGRATION_OAUTH_REJECTED", "O provedor não aceitou registrar o aplicativo para o login.");
 

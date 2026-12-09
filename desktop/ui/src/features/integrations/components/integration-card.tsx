@@ -13,6 +13,7 @@ import { useState, type FormEvent } from 'react';
 
 import { splitResource } from '../domain/catalog-view';
 import { CONNECTION_STATUS } from '../domain/labels';
+import type { OAuthState } from '../hooks/use-oauth-login';
 import { ConnectionReachSummary } from './connection-reach';
 import styles from './integration-card.module.scss';
 
@@ -27,6 +28,11 @@ interface IntegrationCardProps {
   /** A ação desta conexão que está rodando, para o botão dela dizer o que faz. */
   running?: string | null;
   notice?: string | null;
+  /** O login com a conta do provedor, que é um só por vez: este cartão só mostra o que é dele. */
+  oauth: OAuthState;
+  /** Entrar de novo com a conta: refaz só a autorização, e os vínculos e o histórico ficam. */
+  onReauth: () => void;
+  onCancelReauth: () => void;
   onTest: () => void;
   /** Devolve verdadeiro quando o provedor aceitou a nova credencial. */
   onRotate: (secret: string) => Promise<boolean>;
@@ -53,6 +59,9 @@ export function IntegrationCard({
   busy,
   running = null,
   notice,
+  oauth,
+  onReauth,
+  onCancelReauth,
   onTest,
   onRotate,
   onDisconnect,
@@ -68,6 +77,12 @@ export function IntegrationCard({
   // Numa conexão que usa o login de uma ferramenta não há credencial guardada nem para trocar: só se lê o login de novo.
   const viaCli = connection.credentialSource === 'cli';
   const cliLabel = connector?.cli?.label ?? 'login da ferramenta';
+  // Entrou com a conta do provedor: não há credencial a trocar. Perdida a autorização, só entrar de novo resolve.
+  const viaOAuth = connection.credentialSource === 'oauth';
+  const needsLogin = viaOAuth && connection.status !== 'connected';
+  const mine = oauth.connectionId === connection.id;
+  const loginPending = oauth.phase !== 'idle';
+  const loginError = mine && oauth.phase === 'idle' ? oauth.error : null;
   // O modo fica na conexão: um token com escopos é dito pelos escopos marcados, não pelo alcance da conta.
   const scopedToken = connection.settings.accessMode === 'scoped' ? (connector?.scopedToken ?? null) : null;
   const links = [...(reach?.projects ?? [])].sort(
@@ -109,7 +124,9 @@ export function IntegrationCard({
               <dd>
                 {viaCli
                   ? `${cliLabel} deste computador, lida a cada uso. O Spock não guarda o token.`
-                  : 'Guardada no cofre deste computador.'}
+                  : viaOAuth
+                    ? 'Autorização renovável da sua conta, guardada no cofre deste computador. Você a revoga em «Desconectar» ou na página de aplicativos conectados da conta do provedor.'
+                    : 'Guardada no cofre deste computador.'}
               </dd>
               <dt>Permissões</dt>
               <dd>
@@ -161,9 +178,25 @@ export function IntegrationCard({
           </p>
         ) : null}
 
+        {needsLogin ? (
+          <p className={styles.muted}>
+            Os vínculos dos projetos e o que já foi sincronizado continuam aqui. Entre de novo para voltar a ler.
+          </p>
+        ) : null}
+        {mine && oauth.phase === 'waiting' ? (
+          <p className={styles.muted} role="status">
+            Aguardando você no navegador… Termine o login na página que abriu.
+          </p>
+        ) : null}
+        {loginError ? (
+          <p className={styles.error} role="alert">
+            {loginError}
+          </p>
+        ) : null}
+
         <ConnectionReachSummary connection={connection} connector={connector} reach={reach} />
 
-        {viaCli ? null : (
+        {viaCli || viaOAuth ? null : (
           <Disclosure summary={`Atualizar credencial de ${connection.name}`}>
             <form className={styles.form} aria-label={`Nova credencial de ${connection.name}`} onSubmit={rotate}>
               <TextField
@@ -189,7 +222,7 @@ export function IntegrationCard({
         {mode === 'confirming-disconnect' ? (
           <ConfirmAction
             label={`Desconectar ${connection.name}`}
-            confirmLabel={viaCli ? 'Desconectar' : 'Apagar credencial'}
+            confirmLabel={viaCli || viaOAuth ? 'Desconectar' : 'Apagar credencial'}
             busy={busy}
             onConfirm={() => {
               setMode('idle');
@@ -199,7 +232,9 @@ export function IntegrationCard({
           >
             {viaCli
               ? 'O Spock deixa de usar o login do gh para esta conexão. O login do gh não é alterado. O que já foi sincronizado continua disponível, sem novas leituras.'
-              : 'A credencial será apagada deste computador. O que já foi sincronizado continua disponível, sem novas leituras.'}
+              : viaOAuth
+                ? 'A autorização será revogada no provedor e apagada deste computador. O que já foi sincronizado continua disponível, sem novas leituras. Para voltar a ler, use «Entrar de novo».'
+                : 'A credencial será apagada deste computador. O que já foi sincronizado continua disponível, sem novas leituras.'}
           </ConfirmAction>
         ) : null}
 
@@ -216,7 +251,9 @@ export function IntegrationCard({
           >
             {viaCli
               ? 'A conexão sai da lista. O login do gh não é alterado. Para usá-la de novo, será preciso conectar outra vez.'
-              : 'A conexão sai da lista e a credencial é apagada deste computador. Para usá-la de novo, será preciso conectar outra vez, com uma credencial nova.'}
+              : viaOAuth
+                ? 'A conexão sai da lista e a autorização é revogada no provedor e apagada deste computador. Para usá-la de novo, será preciso entrar outra vez com a conta.'
+                : 'A conexão sai da lista e a credencial é apagada deste computador. Para usá-la de novo, será preciso conectar outra vez, com uma credencial nova.'}
           </ConfirmAction>
         ) : null}
 
@@ -254,6 +291,15 @@ export function IntegrationCard({
             <Button type="button" variant="outlined" disabled={busy} onClick={onManageLinks}>
               Gerenciar vínculo
             </Button>
+            {needsLogin && mine && loginPending ? (
+              <Button type="button" variant="outlined" onClick={onCancelReauth}>
+                Cancelar o login
+              </Button>
+            ) : needsLogin ? (
+              <Button type="button" variant="contained" disabled={busy || loginPending} onClick={onReauth}>
+                Entrar de novo
+              </Button>
+            ) : null}
             {connected ? (
               <Button type="button" variant="contained" disabled={busy} onClick={onTest}>
                 {running === 'test' ? 'Testando…' : 'Testar conexão'}

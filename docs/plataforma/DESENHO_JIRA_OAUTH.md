@@ -233,7 +233,7 @@ Serviços (esquema novo, motor antigo) mostra o que acontece quando só um lado 
 | 0c | Provar porta variável no DCR e medir a visão `full` em projeto grande | Fecha os itens 1 e 3 de "Ainda não verificado" | Mesma conta |
 | 1 | Cliente de autorização, cofre com segredo estruturado, renovação com trava, testes com servidor falso | Entrega só do motor, sem tela | Não |
 | 2 | Conector no modo `oauth` e conversão para `WorkItem` | Sincronização por OAuth em teste (**feito**, ver a nota abaixo da tabela) | Não |
-| 3 | Contrato, tela (seletor, entrar, cancelar, entrar de novo, desconectar com revogação) | Fluxo completo | Não |
+| 3 | Contrato, tela (seletor, entrar, cancelar, entrar de novo, desconectar com revogação) | Fluxo completo em teste (**feito**, ver a nota abaixo da tabela) | Não |
 | 4 | Rodada real, depois documentação (ROADMAP §5, `transparencia-de-dados`, guia do conector) | Validação com Jira real | Conta de teste |
 
 **Passo 2 (motor, com servidor MCP falso).** `McpClient` (`initialize`, `notifications/initialized`, `tools/call`; JSON ou fluxo de
@@ -252,6 +252,26 @@ login). O conector recebe o Bearer no lugar do segredo; quem renova o acesso é 
 - **Tamanho da página.** 50 itens (o modo com token usa 100), pela visão `full` ainda não medida em projeto grande.
 - **Não verificado contra o servidor real:** se `fields` junto com `view: "full"` entrega `statuscategorychangedate` e o
   `changelog`; se `maxResults` 50 é aceito; o formato do erro de uma consulta inválida. Tudo isso é conferido na rodada do passo 4.
+
+**Passo 3 (contrato, motor, host e tela).** Métodos `connection.oauth.begin` (devolve só `{loginId, authorizationUrl, expiresAt}`) e
+`connection.oauth.cancel`; o resultado chega pelo aviso `connection.oauth.completed` (`connected`, `cancelled` ou `failed`, com
+código e mensagem, nunca token, código de autorização nem verificador). O que a implementação decidiu:
+
+- **Um login por vez.** Um segundo pedido cancela o primeiro. O prazo de espera é do motor; a tela desiste 15 s depois dele se o
+  aviso se perder, e cancela no motor ao sair da tela.
+- **Entrar de novo** mantém o registro, os vínculos e o histórico e só troca a autorização (a antiga é revogada antes). Se a
+  conferência depois do login falha, a autorização nova também é revogada: não fica conexão pela metade.
+- **Desconectar e remover** revogam no provedor; com o provedor fora do ar, a autorização é apagada do computador do mesmo jeito e
+  a trilha diz que a revogação não foi confirmada.
+- **Trilha.** `connection.oauth_renewed` (renovação silenciosa) e `connection.auth_lost` (só na primeira falha que tira a conexão
+  do ar); nenhuma carrega token.
+- **Renovação entre processos.** O motor do aplicativo e o processo MCP da IDE leem o mesmo cofre: antes de renovar, quem renova
+  confere se o outro já gravou uma sessão mais nova, porque o refresh token rotativo só vale uma vez.
+- **Navegador.** A página abre sempre no navegador do sistema (`open_external_link`, com `auth.atlassian.com` na lista de
+  endereços permitidos), nunca numa janela embutida. As fixtures `oauth-*.json` saem do motor (`OAuthConnectionTests`, com
+  `MARILIZ_UPDATE_GOLDEN=1`) e a interface as confere com o Zod.
+- **Aviso na tela.** O formulário diz que o prazo (data de vencimento) não chega por este acesso e que a data de conclusão é
+  aproximada; vem do catálogo (`oauth.limits`), não de texto fixo da tela.
 
 Os passos 0 e 0b passaram. O OAuth entra **ao lado** do token, não no lugar dele, enquanto o prazo (`duedate`) não chegar pelo
 MCP. Os passos 1 a 3 podem começar sem o 0c.

@@ -118,7 +118,7 @@ public class IntegrationCliCredentialTests
         var other = await h.ConnectGitHubAsync("GitHub com token");
         var connection = await h.Hub.Connections.CreateFromCliAsync(IntegrationProviders.GitHub, "GitHub pelo gh", CancellationToken.None);
 
-        var disconnected = h.Hub.Connections.Disconnect(connection.Id);
+        var disconnected = await h.Hub.Connections.DisconnectAsync(connection.Id, CancellationToken.None);
 
         Assert.Equal(ConnectionStatus.Disconnected, disconnected.Status);
         Assert.Equal(FakeGitHub.Token, h.Vault.Secrets[other.Id]);

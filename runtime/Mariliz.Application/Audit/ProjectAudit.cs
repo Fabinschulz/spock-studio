@@ -207,7 +207,14 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
                 yield return Entry("", AuditCategories.Credential, $"Credencial atualizada: {Clean(Text(d, "name"))}", "A nova credencial foi conferida com o provedor antes de substituir a antiga.");
                 break;
             case AuditActions.ConnectionDisconnected:
-                yield return Entry("", AuditCategories.Credential, $"Conexão desconectada: {Clean(Text(d, "name"))}", "A credencial foi apagada deste computador.");
+                yield return Entry("", AuditCategories.Credential, $"Conexão desconectada: {Clean(Text(d, "name"))}",
+                    Flag(d, "revoked") ? "A autorização foi revogada no provedor e apagada deste computador." : "A credencial foi apagada deste computador.");
+                break;
+            case AuditActions.ConnectionOAuthRenewed:
+                yield return Entry("", AuditCategories.Credential, $"Autorização renovada: {Clean(Text(d, "name"))}", "O acesso concedido pelo login com a conta foi renovado sem a pessoa entrar de novo.");
+                break;
+            case AuditActions.ConnectionAuthLost:
+                yield return Entry("", AuditCategories.Credential, $"Autorização perdida: {Clean(Text(d, "name"))}", "O provedor não aceita mais a autorização. É preciso entrar de novo; os vínculos e o histórico sincronizado ficam.");
                 break;
             case AuditActions.ConnectionRemoved:
                 yield return Entry("", AuditCategories.Credential, $"Conexão removida: {Clean(Text(d, "name"))}", "A conexão e a credencial saíram deste computador.");

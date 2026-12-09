@@ -3,7 +3,8 @@ using Mariliz.Application.Integrations;
 
 namespace Mariliz.Application.Protocol;
 
-// A credencial entra em connection.create e connection.rotate e nunca volta: nenhuma resposta daqui a contém.
+// A credencial entra em connection.create e connection.rotate e nunca volta: nenhuma resposta daqui a contém. No login com a conta
+// não há credencial no pedido: o que volta de connection.oauth.begin é o endereço de autorização, que não leva segredo.
 internal sealed class IntegrationRequestHandler(IntegrationHub hub) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.Integrations;
@@ -16,8 +17,10 @@ internal sealed class IntegrationRequestHandler(IntegrationHub hub) : IRequestHa
         ProtocolMethods.ConnectionTest => Connection(await hub.Connections.TestAsync(p.Str("connectionId"), ct)),
         // Numa conexão que usa o login de uma ferramenta não há credencial a enviar: `secret` pode faltar.
         ProtocolMethods.ConnectionRotate => Connection(await hub.Connections.RotateAsync(p.Str("connectionId"), p.OptionalStr("secret") ?? "", ct)),
-        ProtocolMethods.ConnectionDisconnect => Connection(hub.Connections.Disconnect(p.Str("connectionId"))),
-        ProtocolMethods.ConnectionRemove => Removed(() => hub.Connections.Remove(p.Str("connectionId"))),
+        ProtocolMethods.ConnectionDisconnect => Connection(await hub.Connections.DisconnectAsync(p.Str("connectionId"), ct)),
+        ProtocolMethods.ConnectionRemove => await RemovedAsync(hub.Connections.RemoveAsync(p.Str("connectionId"), ct)),
+        ProtocolMethods.ConnectionOAuthBegin => await BeginOAuthAsync(p, ct),
+        ProtocolMethods.ConnectionOAuthCancel => new JsonObject { ["cancelled"] = OAuth().Cancel(p.Str("loginId")) },
         ProtocolMethods.ConnectionReach => new JsonObject { ["connections"] = Array(hub.Reach.List().Select(reach => IntegrationJson.Node(reach))) },
         ProtocolMethods.IntegrationList => new JsonObject
         {
@@ -58,6 +61,24 @@ internal sealed class IntegrationRequestHandler(IntegrationHub hub) : IRequestHa
             ? hub.Connections.CreateFromCliAsync(p.Str("provider"), p.Str("name"), ct)
             : hub.Connections.CreateAsync(p.Str("provider"), p.Str("name"), p.StringMap("settings"), p.Str("secret"), ct);
     }
+
+    // O motor só abre a espera: o navegador é aberto pelo host, e o término chega como o evento connection.oauth.completed.
+    // `connectionId` refaz a autorização de uma conexão que já existe; sem ele nasce uma conexão nova.
+    private async Task<JsonObject> BeginOAuthAsync(RequestParams p, CancellationToken ct)
+    {
+        var start = await OAuth().BeginAsync(
+            p.Str("provider"), p.OptionalStr("name") ?? "", p.Has("settings") ? p.StringMap("settings") : new Dictionary<string, string>(),
+            p.OptionalStr("connectionId"), ct);
+        return new JsonObject
+        {
+            ["login"] = new JsonObject
+            {
+                ["loginId"] = start.LoginId, ["authorizationUrl"] = start.AuthorizationUrl, ["expiresAt"] = IntegrationJson.Node(start.ExpiresAt)
+            }
+        };
+    }
+
+    private OAuthConnectionService OAuth() => hub.OAuth ?? throw IntegrationErrors.OAuthUnsupported();
 
     private JsonObject Connection(IntegrationConnection connection) => new() { ["connection"] = ConnectionJson(connection) };
 
@@ -104,6 +125,12 @@ internal sealed class IntegrationRequestHandler(IntegrationHub hub) : IRequestHa
     private static JsonObject Removed(Action remove)
     {
         remove();
+        return new JsonObject { ["removed"] = true };
+    }
+
+    private static async Task<JsonObject> RemovedAsync(Task remove)
+    {
+        await remove;
         return new JsonObject { ["removed"] = true };
     }
 

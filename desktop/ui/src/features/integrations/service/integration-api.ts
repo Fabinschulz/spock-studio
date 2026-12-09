@@ -6,6 +6,10 @@ import {
   integrationCatalogSchema,
   integrationListSchema,
   integrationResultSchema,
+  OAUTH_COMPLETED_EVENT,
+  oauthCancelSchema,
+  oauthCompletedDataSchema,
+  oauthLoginSchema,
   removedSchema,
   syncHistorySchema,
   syncEventDataSchema,
@@ -15,6 +19,8 @@ import {
   type ConnectionReach,
   type IdeLevel,
   type IntegrationCatalog,
+  type OAuthCompleted,
+  type OAuthLogin,
   type ProjectIntegration,
   type SyncEvent,
   type SyncExecution
@@ -24,7 +30,14 @@ import {
 export type NewConnection =
   | { provider: string; name: string; settings: Record<string, string>; secret: string; credentialSource?: 'token' }
   | { provider: string; name: string; credentialSource: 'cli' };
-export type NewLink = { projectId: string; connectionId: string; resource: string; dataKinds: string[] };
+/**
+ * O login com a conta do provedor não envia credencial: o motor abre a espera e a pessoa entra no navegador. Com `connectionId`,
+ * refaz a autorização de uma conexão que já existe (vínculos e histórico ficam).
+ */
+export type NewOAuthLogin =
+  | { provider: string; name: string; settings: Record<string, string> }
+  | { provider: string; connectionId: string };
+export type NewLink ={ projectId: string; connectionId: string; resource: string; dataKinds: string[] };
 export type ScopeChange = {
   projectId: string;
   integrationId: string;
@@ -43,6 +56,12 @@ export type IntegrationApi = {
   rotate(connectionId: string, secret: string): Promise<Connection>;
   disconnect(connectionId: string): Promise<Connection>;
   remove(connectionId: string): Promise<void>;
+  /** Devolve o endereço de autorização; o término chega por `onOAuthCompleted`. */
+  beginOAuth(input: NewOAuthLogin): Promise<OAuthLogin>;
+  /** Idempotente: um login que já terminou não é erro. */
+  cancelOAuth(loginId: string): Promise<void>;
+  /** Devolve como parar de ouvir. */
+  onOAuthCompleted(handler: (completed: OAuthCompleted) => void): Promise<() => void>;
   integrations(projectId: string): Promise<ProjectIntegration[]>;
   link(input: NewLink): Promise<ProjectIntegration>;
   configure(input: ScopeChange): Promise<ProjectIntegration>;
@@ -69,6 +88,17 @@ export function createIntegrationApi(client: EngineClient): IntegrationApi {
     remove: async (connectionId) => {
       await client.request('connection.remove', { connectionId }, removedSchema);
     },
+    beginOAuth: (input) => client.request('connection.oauth.begin', input, oauthLoginSchema).then((r) => r.login),
+    cancelOAuth: async (loginId) => {
+      await client.request('connection.oauth.cancel', { loginId }, oauthCancelSchema);
+    },
+    onOAuthCompleted: (handler) =>
+      client.onEvent((event) => {
+        if (event.type !== OAUTH_COMPLETED_EVENT) return;
+        // Fora do formato é desvio de contrato: ignorado, e o prazo do login na tela cobre o que ele traria.
+        const data = oauthCompletedDataSchema.safeParse(event.data);
+        if (data.success) handler(data.data);
+      }),
     integrations: (projectId) =>
       client.request('integration.list', { projectId }, integrationListSchema).then((r) => r.integrations),
     link: (input) => client.request('integration.link', input, integrationResultSchema).then((r) => r.integration),
