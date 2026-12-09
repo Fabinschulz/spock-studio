@@ -14,15 +14,7 @@ import {
 
 /** Domínio do Boot: a categoria do modelo vem da capacidade real do catálogo, não de texto inventado. */
 export type RoutineCategoryId =
-  | 'engineering'
-  | 'management'
-  | 'platform'
-  | 'infrastructure'
-  | 'standards'
-  | 'ideas'
-  | 'ai'
-  | 'connections'
-  | 'other';
+  'engineering' | 'management' | 'platform' | 'infrastructure' | 'standards' | 'ideas' | 'ai' | 'connections' | 'other';
 
 export type RoutineCategory = {
   id: RoutineCategoryId;

@@ -126,7 +126,14 @@ export function ProviderDetails({
       )}
 
       <Disclosure summary={`Trocar a chave de ${provider.name}`}>
-        <div className={styles.replace}>
+        <form
+          className={styles.replace}
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!busy) void replaceKey();
+          }}
+        >
           <SecretField
             inputRef={field}
             label={`Chave de API (${provider.name})`}
@@ -139,18 +146,17 @@ export function ProviderDetails({
           />
           <div className={styles.actions}>
             <Button
-              type="button"
+              type="submit"
               variant="outlined"
               disabled={busy || !input.ready}
               aria-label={
                 doing === 'save' ? `Salvando a chave de ${provider.name}…` : `Trocar a chave de ${provider.name}`
               }
-              onClick={() => void replaceKey()}
             >
               {doing === 'save' ? 'Salvando…' : 'Trocar chave'}
             </Button>
           </div>
-        </div>
+        </form>
       </Disclosure>
     </div>
   );

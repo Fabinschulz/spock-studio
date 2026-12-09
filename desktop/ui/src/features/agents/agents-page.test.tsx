@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -256,6 +256,17 @@ describe('Agentes de IA · Pedir', () => {
     expect(await screen.findByRole('radio', { name: /Claude Code/ })).toBeEnabled();
     expect(screen.queryByText('Nenhuma ferramenta de IA foi encontrada')).not.toBeInTheDocument();
     expect(engine.calls.filter((call) => call.method === 'aitool.list')).toHaveLength(3);
+  });
+
+  it('com ferramentas instaladas, "Procurar de novo" também relê a lista sem sair da tela', async () => {
+    const engine = fakeEngine();
+    renderPage(engine.client);
+
+    await screen.findByRole('radio', { name: /Claude Code/ });
+    await userEvent.click(screen.getByRole('button', { name: 'Procurar de novo' }));
+
+    await waitFor(() => expect(engine.calls.filter((call) => call.method === 'aitool.list')).toHaveLength(2));
+    expect(screen.getByRole('radio', { name: /Claude Code/ })).toBeEnabled();
   });
 
   it('sem projeto, aponta para a aba Usar na IDE', () => {

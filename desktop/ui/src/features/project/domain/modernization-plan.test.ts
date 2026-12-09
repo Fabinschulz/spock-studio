@@ -4,13 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { projectModernizationSchema } from '@/shared/schema';
 
-import {
-  planLifecycle,
-  scopeLabel,
-  supportTone,
-  upgradePath,
-  versionSummary
-} from './modernization-plan';
+import { planLifecycle, scopeLabel, supportTone, upgradePath, versionSummary } from './modernization-plan';
 
 const withPlan = projectModernizationSchema.parse(modernizationFixture).modernization;
 const withUpgrades = projectModernizationSchema.parse(upgradeFixture).modernization;

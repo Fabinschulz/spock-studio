@@ -283,6 +283,24 @@ describe('Modelos de IA · provedores', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('Enter no campo da chave faz o mesmo que o botão, e só quando a chave é aceitável', async () => {
+    const api = client(none);
+    renderPage(api);
+
+    const panel = await chooseProvider('OpenAI');
+    const field = within(panel).getByLabelText('Chave de API (OpenAI)');
+    await userEvent.type(field, 'curta demais{Enter}');
+    expect(modelCalls(api)).not.toContain('model.save');
+
+    await userEvent.clear(field);
+    await userEvent.type(field, `${testKey}{Enter}`);
+
+    expect(
+      await within(await panelOf('OpenAI')).findByText('Chave de OpenAI guardada: o provedor a aceitou.')
+    ).toBeInTheDocument();
+    expect(modelCalls(api)).toContain('model.save');
+  });
+
   it('se o provedor recusa ao guardar, diz o motivo ali mesmo e nada fica conectado', async () => {
     renderPage(client(none, { refuseSave: true }));
 
@@ -670,6 +688,25 @@ describe('Modelos de IA · teto de tokens por finalidade', () => {
     ).toBeInTheDocument();
     expect(within(card).queryByText('Alteração não salva')).not.toBeInTheDocument();
     expect(within(card).getByText('Personalizado')).toBeInTheDocument();
+  });
+
+  it('Enter no campo do teto salva o valor digitado, e não salva um valor fora da faixa', async () => {
+    const api = client(connected);
+    renderPage(api);
+    await openPanel('Tetos');
+
+    const field = await fieldOf('Fluxos de engenharia');
+    await userEvent.clear(field);
+    await userEvent.type(field, '999999{Enter}');
+    expect(modelCalls(api)).not.toContain('model.budget');
+
+    await userEvent.clear(field);
+    await userEvent.type(field, '17000{Enter}');
+
+    expect(
+      await within(field.closest('li')!).findByText('Teto de fluxos de engenharia: 17.000 tokens por execução.')
+    ).toBeInTheDocument();
+    expect(modelCalls(api)).toContain('model.budget');
   });
 
   it('os passos não saem da faixa permitida', async () => {

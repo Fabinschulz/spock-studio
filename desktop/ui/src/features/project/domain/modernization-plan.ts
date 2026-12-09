@@ -5,10 +5,7 @@ export type PlanLifecycle = 'not-created' | 'preparing' | 'awaiting-approval' | 
 
 export type VersionFinding = ProjectModernization['versions'][number];
 
-export const PLAN_LIFECYCLE: Record<
-  PlanLifecycle,
-  { label: string; tone: Tone; hint: string }
-> = {
+export const PLAN_LIFECYCLE: Record<PlanLifecycle, { label: string; tone: Tone; hint: string }> = {
   'not-created': {
     label: 'Não criado',
     tone: 'neutral',

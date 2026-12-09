@@ -17,14 +17,7 @@ import {
 import { useAction } from '@/shared/hooks';
 import type { ModernizationStep, ProjectModernization } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import {
-  Drawer,
-  Button,
-  SeverityErrorIcon,
-  SeverityInfoIcon,
-  SeverityWarningIcon,
-  TextField
-} from '@mariliz/ui-kit';
+import { Drawer, Button, SeverityErrorIcon, SeverityInfoIcon, SeverityWarningIcon, TextField } from '@mariliz/ui-kit';
 import { useState, type ReactNode } from 'react';
 
 import type { ModernizationResource } from './hooks/use-architecture';
@@ -98,7 +91,9 @@ export function ModernizationSection({
         loading="Lendo o plano de modernização…"
         fallbackError="Não foi possível ler o plano de modernização."
       >
-        {(value) => <ModernizationView client={client} projectId={projectId} value={value} onChange={modernization.reload} />}
+        {(value) => (
+          <ModernizationView client={client} projectId={projectId} value={value} onChange={modernization.reload} />
+        )}
       </ResourceView>
     </PageSection>
   );
@@ -538,14 +533,7 @@ function StepRow({
                   onConfirm={() => void submit('rejected')}
                 >
                   {(ask) => (
-                    <Button
-                      type="button"
-                      variant="outlined"
-                      color="inherit"
-                      size="small"
-                      disabled={busy}
-                      onClick={ask}
-                    >
+                    <Button type="button" variant="outlined" color="inherit" size="small" disabled={busy} onClick={ask}>
                       {deciding === 'rejected' ? `Recusando ${step.id}…` : `Recusar ${step.id}`}
                     </Button>
                   )}
