@@ -1,9 +1,4 @@
-import {
-  CollapsibleSection,
-  LinkButton,
-  MetricGrid,
-  MetricItem
-} from '@/shared/components';
+import { CollapsibleSection, LinkButton, MetricGrid, MetricItem } from '@/shared/components';
 import { formatEngineDate } from '@/shared/utils';
 import { FileIcon, SeverityWarningIcon, ShareIcon } from '@mariliz/ui-kit';
 
@@ -34,7 +29,7 @@ interface ViewProps {
 }
 
 /**
- * Três números decisivos — cobertura, frescor e relações — e o resto no meta ou recolhido. Domínios e última leitura
+ * Três números decisivos (cobertura, frescor e relações) e o resto no meta ou recolhido. Domínios e última leitura
  * não decidem o próximo passo, então ficam fora da grade. Lacunas começam fechadas, com a contagem no título.
  */
 export function BrainIndicatorsView({

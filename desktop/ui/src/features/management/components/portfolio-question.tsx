@@ -75,6 +75,11 @@ export function PortfolioQuestion({ api, projects, configured, question, onQuest
           autorizaram servir de contexto.
         </p>
         <div className={styles.actions}>
+          {blocked && !busy ? (
+            <p id={hintId} className={styles.hint}>
+              {blocked}
+            </p>
+          ) : null}
           <Button
             type="submit"
             variant="contained"
@@ -83,11 +88,6 @@ export function PortfolioQuestion({ api, projects, configured, question, onQuest
           >
             {busy ? 'Perguntando…' : 'Perguntar aos projetos'}
           </Button>
-          {blocked && !busy ? (
-            <p id={hintId} className={styles.hint}>
-              {blocked}
-            </p>
-          ) : null}
         </div>
       </form>
 

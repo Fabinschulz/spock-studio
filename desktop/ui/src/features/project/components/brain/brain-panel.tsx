@@ -75,9 +75,7 @@ export function BrainPanel({ index, node, onSelect, onOpenArea, modules, onViewI
   const ask = askText(index, node);
   const copyable = node.category === 'file' ? node.detail : node.category === 'module' ? node.label : null;
 
-  const linkButton = (target: BrainNode) => (
-    <LinkButton onClick={() => onSelect(target.id)}>{target.label}</LinkButton>
-  );
+  const linkButton = (target: BrainNode) => <LinkButton onClick={() => onSelect(target.id)}>{target.label}</LinkButton>;
 
   return (
     <section className={styles.panel} aria-label={`Detalhe de ${node.label}`}>

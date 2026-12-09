@@ -104,7 +104,12 @@ const VIEW_OPTIONS: {
     icon: <ListViewRectangleIcon fontSize="inherit" />,
     hint: 'Linhas ordenáveis'
   },
-  { value: 'evolution', label: 'Evolução', icon: <BarChartIcon fontSize="inherit" />, hint: 'Commits e marcos no tempo' }
+  {
+    value: 'evolution',
+    label: 'Evolução',
+    icon: <BarChartIcon fontSize="inherit" />,
+    hint: 'Commits e marcos no tempo'
+  }
 ];
 
 const toggled = <T,>(set: ReadonlySet<T>, value: T): Set<T> => {
@@ -296,12 +301,7 @@ export function BrainToolbar({
               ...VIEW_MODES.map(({ id, label }) => ({ value: id, label }))
             ]}
           />
-          <SegmentedControl<BrainViewKind>
-            label="Visualização"
-            value={view}
-            options={viewOptions}
-            onChange={onView}
-          />
+          <SegmentedControl<BrainViewKind> label="Visualização" value={view} options={viewOptions} onChange={onView} />
         </>
       }
       count={<span title={tip}>{countLabel}</span>}

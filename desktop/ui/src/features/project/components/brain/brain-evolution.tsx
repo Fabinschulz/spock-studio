@@ -331,8 +331,8 @@ export function BrainEvolution({
           <PeriodPicker evolution={evolution} period={period} onPeriod={onPeriod} />
           {onViewInMap && evolution.hasCommits ? (
             <p className={styles.counter}>
-              <LinkButton onClick={onViewInMap}>Ver no mapa</LinkButton> este período: os módulos sem commit nele
-              ficam esmaecidos, e nada sai do mapa.
+              <LinkButton onClick={onViewInMap}>Ver no mapa</LinkButton> este período: os módulos sem commit nele ficam
+              esmaecidos, e nada sai do mapa.
             </p>
           ) : null}
           <Timeline evolution={evolution} />

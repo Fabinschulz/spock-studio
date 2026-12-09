@@ -5,6 +5,13 @@
   flex-wrap: wrap;
   gap: var(--space-3);
   align-items: flex-start;
+  // O campo ocupa o que sobra da linha: com o texto de apoio longo ele não empurra o botão para baixo, à esquerda.
+  justify-content: flex-end;
+
+  > :first-child {
+    flex: 1 1 18rem;
+    min-width: 0;
+  }
 }
 
 .otherReviews {

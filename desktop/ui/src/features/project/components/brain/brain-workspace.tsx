@@ -76,13 +76,10 @@ const notes = (context: BrainContext | null): string[] => {
   ].filter((note): note is string => note !== null);
 };
 
-const readingNotes = (
-  context: BrainContext | null,
-  trimmed: string | null,
-  drawNote: string | null
-): string[] => {
+const readingNotes = (context: BrainContext | null, trimmed: string | null, drawNote: string | null): string[] => {
   const list = notes(context);
-  if (trimmed) list.push(`A cena passou do limite de itens, então recolhi ${trimmed}. Recolha módulos para ver outros.`);
+  if (trimmed)
+    list.push(`A cena passou do limite de itens, então recolhi ${trimmed}. Recolha módulos para ver outros.`);
   if (drawNote) list.push(`${drawNote} A lista mostra o mesmo mapa.`);
   return list;
 };
