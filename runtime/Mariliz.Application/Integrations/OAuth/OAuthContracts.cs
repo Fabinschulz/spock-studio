@@ -2,7 +2,8 @@ namespace Mariliz.Application.Integrations;
 
 /// <param name="Method">GET ou POST.</param>
 /// <param name="JsonBody">Corpo JSON; nulo em GET.</param>
-public sealed record OAuthRequest(string Method, Uri Url, string? JsonBody = null);
+/// <param name="Headers">Só os cabeçalhos que o transporte aceita (a credencial do servidor MCP e os do protocolo); outro nome é recusado.</param>
+public sealed record OAuthRequest(string Method, Uri Url, string? JsonBody = null, IReadOnlyDictionary<string, string>? Headers = null);
 
 // Separada de IConnectorTransport de propósito: aquela só lê dados dos provedores (um teste garante que só tem GET); esta fala com o
 // servidor de autorização e precisa de POST.

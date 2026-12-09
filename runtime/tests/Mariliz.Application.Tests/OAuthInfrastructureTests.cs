@@ -128,6 +128,38 @@ public class HttpsOAuthTransportTests
         Assert.Equal("application/json", handler.Last.Content!.Headers.ContentType!.MediaType);
     }
 
+    [Fact]
+    public async Task Envia_so_os_cabecalhos_do_servidor_MCP_e_aceita_resposta_em_fluxo_de_eventos()
+    {
+        var handler = new Handler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("data: {}\n\n") });
+        using var transport = new HttpsOAuthTransport(handler);
+        var headers = new Dictionary<string, string>
+        {
+            ["Authorization"] = "Bearer abc", ["MCP-Protocol-Version"] = "2025-06-18", ["Mcp-Session-Id"] = "s-1"
+        };
+
+        await transport.SendAsync(new OAuthRequest("POST", new Uri("https://mcp.atlassian.com/v2/mcp"), "{}", headers), default);
+
+        Assert.Equal("Bearer abc", handler.Last!.Headers.GetValues("Authorization").Single());
+        Assert.Equal("s-1", handler.Last.Headers.GetValues("Mcp-Session-Id").Single());
+        Assert.Contains("text/event-stream", string.Join(",", handler.Last.Headers.GetValues("Accept")));
+    }
+
+    [Theory]
+    [InlineData("Cookie")]
+    [InlineData("Host")]
+    [InlineData("X-Forwarded-For")]
+    public async Task Cabecalho_fora_da_lista_e_recusado_sem_enviar_nada(string name)
+    {
+        var handler = new Handler(_ => new HttpResponseMessage(HttpStatusCode.OK));
+        using var transport = new HttpsOAuthTransport(handler);
+
+        await Assert.ThrowsAsync<ConnectorTransportException>(() => transport.SendAsync(
+            new OAuthRequest("POST", new Uri("https://mcp.atlassian.com/v2/mcp"), "{}", new Dictionary<string, string> { [name] = "x" }), default));
+
+        Assert.Null(handler.Last);
+    }
+
     [Theory]
     [InlineData("http://auth.atlassian.com/oauth/token", "POST")]
     [InlineData("https://auth.atlassian.com/oauth/token", "DELETE")]
