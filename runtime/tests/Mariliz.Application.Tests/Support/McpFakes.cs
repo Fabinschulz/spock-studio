@@ -17,6 +17,10 @@ internal sealed class FakeAtlassianMcp : IOAuthTransport
     public List<JsonObject> Bodies { get; } = [];
 
     public List<JsonObject> Issues { get; } = [];
+
+    /// <summary>Quais Bearer o servidor aceita: por padrão só o fixo; os testes que passam pelo servidor de autorização aceitam os que ele emite.</summary>
+    public Func<string, bool> AcceptsToken { get; set; } = token => token == AccessToken;
+
     public bool EventStream { get; set; }
     public bool Unreachable { get; set; }
     public int? FailWith { get; set; }
@@ -35,7 +39,8 @@ internal sealed class FakeAtlassianMcp : IOAuthTransport
         if (FailWith is { } status) return Task.FromResult(Reply(status, ""));
 
         var headers = request.Headers ?? new Dictionary<string, string>();
-        if (headers.GetValueOrDefault("Authorization") != "Bearer " + AccessToken) return Task.FromResult(Reply(401, ""));
+        var bearer = headers.GetValueOrDefault("Authorization") ?? "";
+        if (!bearer.StartsWith("Bearer ", StringComparison.Ordinal) || !AcceptsToken(bearer["Bearer ".Length..])) return Task.FromResult(Reply(401, ""));
 
         var body = JsonNode.Parse(request.JsonBody!)!.AsObject();
         Bodies.Add(body);

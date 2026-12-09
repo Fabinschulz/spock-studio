@@ -34,7 +34,8 @@
         "label": "GitHub CLI (gh)",
         "hint": "Usa o login do gh deste computador: o Spock pede o token ao gh a cada leitura e não o guarda. O Spock só lê, mas o login do gh costuma ter mais permissões do que a leitura de issues e pull requests."
       },
-      "scopedToken": null
+      "scopedToken": null,
+      "oauth": null
     },
     {
       "provider": "jira",
@@ -77,6 +78,27 @@
         "scopes": [
           "read:jira-work",
           "read:jira-user"
+        ]
+      },
+      "oauth": {
+        "label": "Entrar com a conta Atlassian",
+        "hint": "Você entra pelo navegador, na página da Atlassian, e escolhe o que o Spock pode ler. O Spock guarda uma autorização renovável, não a sua senha, e só lê. Dá para revogá-la a qualquer momento em id.atlassian.com, em «Aplicativos conectados», ou aqui, em «Desconectar».",
+        "settings": [
+          {
+            "name": "site",
+            "label": "Endereço do site",
+            "hint": "Por exemplo https://sua-empresa.atlassian.net."
+          }
+        ],
+        "scopes": [
+          "read:jira:agent-interface",
+          "search:jira:agent-interface",
+          "read:me",
+          "offline_access"
+        ],
+        "limits": [
+          "O prazo (data de vencimento) das tarefas não chega por este acesso.",
+          "A data de conclusão é aproximada: vem da última mudança de categoria do status."
         ]
       }
     }

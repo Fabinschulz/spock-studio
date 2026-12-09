@@ -1,0 +1,7 @@
+{
+  "login": {
+    "loginId": "login-0123456789ab",
+    "authorizationUrl": "https://auth.atlassian.com/authorize?response_type=code&client_id=client-id-de-teste-0001&redirect_uri=http%3A%2F%2F127.0.0.1%3A53682%2Fcallback&scope=read%3Ajira%3Aagent-interface%20search%3Ajira%3Aagent-interface%20read%3Ame%20offline_access&state=state-1&code_challenge=challenge-1&code_challenge_method=S256&resource=https%3A%2F%2Fmcp.atlassian.com%2Fv2%2Fmcp&prompt=consent",
+    "expiresAt": "2026-11-10T12:05:00+00:00"
+  }
+}

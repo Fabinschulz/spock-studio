@@ -48,6 +48,8 @@ public static class ProtocolMethods
     public const string ConnectionDisconnect = "connection.disconnect";
     public const string ConnectionRemove = "connection.remove";
     public const string ConnectionReach = "connection.reach";
+    public const string ConnectionOAuthBegin = "connection.oauth.begin";
+    public const string ConnectionOAuthCancel = "connection.oauth.cancel";
     public const string IntegrationList = "integration.list";
     public const string IntegrationLink = "integration.link";
     public const string IntegrationConfigure = "integration.configure";
@@ -264,6 +266,7 @@ public static class ProtocolMethods
     public static readonly IReadOnlyList<string> Integrations =
     [
         IntegrationCatalog, ConnectionList, ConnectionCreate, ConnectionTest, ConnectionRotate, ConnectionDisconnect, ConnectionRemove, ConnectionReach,
+        ConnectionOAuthBegin, ConnectionOAuthCancel,
         IntegrationList, IntegrationLink, IntegrationConfigure, IntegrationUnlink, IntegrationSync, IntegrationHistory
     ];
 
@@ -276,6 +279,8 @@ public static class ProtocolMethods
         // Perguntam ao motor local na rede de loopback (no máximo 2 s) antes de responder.
         LocalModelStatus, LocalModelPull, LocalModelCancel, LocalModelRemove, LocalModelActivate,
         ConnectionCreate, ConnectionTest, ConnectionRotate, ConnectionReach, IntegrationLink,
+        // Descoberta e registro no servidor de autorização; desconectar e remover revogam a autorização no provedor.
+        ConnectionOAuthBegin, ConnectionDisconnect, ConnectionRemove,
         ManagementAsk, ManagementInvestigate, ManagementPortfolioAsk,
         AiToolList, ContextReview, ContextPromptBrief,
         // Os três leem o projeto inteiro antes de responder.

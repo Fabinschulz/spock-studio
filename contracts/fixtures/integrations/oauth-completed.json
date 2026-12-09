@@ -1,0 +1,11 @@
+{
+  "type": "connection.oauth.completed",
+  "runId": "login-0123456789ab",
+  "data": {
+    "loginId": "login-0123456789ab",
+    "status": "connected",
+    "connectionId": "conn-000000000003",
+    "error": null,
+    "message": null
+  }
+}

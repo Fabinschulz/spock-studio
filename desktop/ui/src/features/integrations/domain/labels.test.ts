@@ -19,7 +19,8 @@ const github = {
   scopesNote: '',
   impact: 'read',
   cli: null,
-  scopedToken: null
+  scopedToken: null,
+  oauth: null
 };
 
 describe('rótulos da central de integrações', () => {

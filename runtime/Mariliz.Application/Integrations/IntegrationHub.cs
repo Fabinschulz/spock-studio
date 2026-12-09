@@ -14,7 +14,10 @@ public sealed class IntegrationHub
         IClock clock,
         IAuditLog audit,
         Action<string, int, string, System.Text.Json.Nodes.JsonObject, DateTimeOffset>? emit = null,
-        ICliCredentialReader? cliCredentials = null)
+        ICliCredentialReader? cliCredentials = null,
+        OAuthLogin? oauthLogin = null,
+        OAuthTokenProvider? oauthTokens = null,
+        TimeSpan? oauthTimeout = null)
     {
         var activity = new SyncActivity();
         Audit = audit;
@@ -23,7 +26,9 @@ public sealed class IntegrationHub
         VaultAvailable = vault.Available;
         VaultName = vault.Name;
         VaultHint = vault.Available ? null : vault.UnavailableHint;
-        Connections = new ConnectionService(store, vault, connectors, clock, audit, cliCredentials);
+        Connections = new ConnectionService(store, vault, connectors, clock, audit, cliCredentials, oauthTokens);
+        if (oauthLogin is not null && oauthTokens is not null)
+            OAuth = new OAuthConnectionService(Connections, connectors, oauthLogin, oauthTokens, vault, clock, emit, oauthTimeout);
         Projects = new ProjectIntegrationService(store, data, Connections, connectors, workspace, activity, clock, audit);
         Reach = new ConnectionReachService(store, connectors, workspace);
         ExternalKnowledge = new ExternalKnowledge(store, data, connectors, workspace);
@@ -32,6 +37,9 @@ public sealed class IntegrationHub
 
     public ConnectorRegistry Connectors { get; }
     public ConnectionService Connections { get; }
+
+    /// <summary>Nulo quando o motor foi montado sem login pela conta (os MCPs só leem conexões que já existem).</summary>
+    public OAuthConnectionService? OAuth { get; }
     public ProjectIntegrationService Projects { get; }
     public ConnectionReachService Reach { get; }
 

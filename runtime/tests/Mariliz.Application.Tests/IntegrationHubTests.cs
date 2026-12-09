@@ -96,7 +96,7 @@ public class IntegrationHubTests
         await h.SyncAsync(integration);
         var calls = h.Transport.Requests.Count;
 
-        var disconnected = h.Hub.Connections.Disconnect(integration.ConnectionId);
+        var disconnected = await h.Hub.Connections.DisconnectAsync(integration.ConnectionId, CancellationToken.None);
         var sync = await h.SyncAsync(integration);
 
         Assert.Equal(ConnectionStatus.Disconnected, disconnected.Status);

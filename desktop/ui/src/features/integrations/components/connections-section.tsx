@@ -1,4 +1,5 @@
 import { runningOn, useAction, useReturnFocus } from '@/shared/hooks';
+import { useOAuthLogin } from '../hooks/use-oauth-login';
 import type { Connection, ConnectionReach, IntegrationCatalog } from '@/shared/schema';
 import { useMemo, useState } from 'react';
 
@@ -48,8 +49,29 @@ export function ConnectionsSection({
   onManageLinks,
   onChanged
 }: ConnectionsSectionProps) {
-  const { busy, error, notice, running, run } = useAction(onChanged);
+  const action = useAction(onChanged);
+  const { busy, error, notice, running } = action;
   const [adding, setAdding] = useState<string | null>(null);
+  // O login termina por um aviso do motor, não pela resposta do pedido: o formulário fecha e o cartão ganha a mensagem. O texto
+  // sai da conexão já relida, que é quem sabe a conta com que a pessoa entrou.
+  const [signedIn, setSignedIn] = useState<{ connectionId: string; again: boolean } | null>(null);
+  const oauth = useOAuthLogin(api, (completed) => {
+    setAdding(null);
+    if (completed.connectionId !== null) {
+      setSignedIn({ connectionId: completed.connectionId, again: connections.some((c) => c.id === completed.connectionId) });
+    }
+    onChanged();
+  });
+  const run: typeof action.run = (...args) => {
+    setSignedIn(null);
+    return action.run(...args);
+  };
+  const signedInNotice = (connection: Connection): string | null =>
+    signedIn?.connectionId === connection.id
+      ? signedIn.again
+        ? `${connection.name}: entrou de novo como ${connection.account}.`
+        : `${connection.name} conectada como ${connection.account}.`
+      : null;
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<CatalogFilter>('todas');
   const triggerRef = useReturnFocus(adding);
@@ -116,7 +138,10 @@ export function ConnectionsSection({
                   projectId={projectId}
                   busy={busy}
                   running={runningOn(running, connection.id)}
-                  notice={notice?.target === connection.id ? notice.text : null}
+                  notice={notice?.target === connection.id ? notice.text : signedInNotice(connection)}
+                  oauth={oauth.state}
+                  onReauth={() => void oauth.begin({ provider: connection.provider, connectionId: connection.id })}
+                  onCancelReauth={() => void oauth.cancel()}
                   onManageLinks={onManageLinks}
                   onTest={() =>
                     void run(() => api.test(connection.id), 'Não foi possível testar a conexão.', {
@@ -144,7 +169,9 @@ export function ConnectionsSection({
                       success: () =>
                         connection.credentialSource === 'cli'
                           ? `${connection.name} desconectada: o Spock não usa mais o login do gh.`
-                          : `${connection.name} desconectada: a credencial foi apagada deste computador.`
+                          : connection.credentialSource === 'oauth'
+                            ? `${connection.name} desconectada: a autorização foi revogada no provedor e apagada deste computador.`
+                            : `${connection.name} desconectada: a credencial foi apagada deste computador.`
                     })
                   }
                   onRemove={() =>
@@ -152,7 +179,9 @@ export function ConnectionsSection({
                       success: () =>
                         connection.credentialSource === 'cli'
                           ? `${connection.name} removida.`
-                          : `${connection.name} removida: a credencial foi apagada deste computador.`
+                          : connection.credentialSource === 'oauth'
+                            ? `${connection.name} removida: a autorização foi revogada no provedor e apagada deste computador.`
+                            : `${connection.name} removida: a credencial foi apagada deste computador.`
                     })
                   }
                 />
@@ -171,6 +200,9 @@ export function ConnectionsSection({
           connector={addingConnector}
           busy={busy}
           error={error}
+          oauth={oauth.state}
+          onOAuthBegin={(input) => void oauth.begin(input)}
+          onOAuthCancel={() => void oauth.cancel()}
           onCancel={() => setAdding(null)}
           onSubmit={(input) =>
             void run(() => api.connect(input), 'Não foi possível conectar.', {

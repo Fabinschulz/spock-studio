@@ -1,0 +1,11 @@
+{
+  "type": "connection.oauth.completed",
+  "runId": "login-0123456789ab",
+  "data": {
+    "loginId": "login-0123456789ab",
+    "status": "failed",
+    "connectionId": null,
+    "error": "INTEGRATION_OAUTH_TIMEOUT",
+    "message": "O navegador não voltou com a autorização a tempo. Tente entrar de novo."
+  }
+}

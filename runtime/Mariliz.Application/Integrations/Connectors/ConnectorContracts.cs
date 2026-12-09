@@ -32,8 +32,16 @@ public sealed record ConnectorCli(string Label, string Hint);
 /// <param name="Scopes">Os escopos que a pessoa precisa marcar ao criar o token.</param>
 public sealed record ConnectorScopedToken(string Label, string Hint, IReadOnlyList<string> Scopes);
 
+/// <param name="Label">Como a pessoa chama o login com a conta do provedor.</param>
+/// <param name="Hint">O que o login faz e o que o Spock guarda.</param>
+/// <param name="Settings">Os campos do formulário que este acesso pede: não há credencial a colar.</param>
+/// <param name="Scopes">Os escopos que o Spock pede ao entrar.</param>
+/// <param name="Limits">O que este acesso não entrega, dito na tela antes de a pessoa escolher.</param>
+public sealed record ConnectorOAuth(string Label, string Hint, IReadOnlyList<ConnectorField> Settings, IReadOnlyList<string> Scopes, IReadOnlyList<string> Limits);
+
 /// <param name="Cli">Nulo quando o conector só se conecta com uma credencial colada.</param>
 /// <param name="ScopedToken">Nulo quando o provedor só tem um tipo de token; senão, o token com escopos, que a pessoa escolhe ao lado do clássico.</param>
+/// <param name="OAuth">Nulo quando o conector não entra pela conta do provedor.</param>
 public sealed record ConnectorDescriptor(
     string Provider,
     string Name,
@@ -45,4 +53,6 @@ public sealed record ConnectorDescriptor(
     string ScopesNote,
     string Impact = ImpactKinds.Read,
     ConnectorCli? Cli = null,
-    ConnectorScopedToken? ScopedToken = null);
+    ConnectorScopedToken? ScopedToken = null,
+    // A política de nomes tiraria o «A» maiúsculo do meio («oAuth»); o contrato diz `oauth`, como `credentialSource: "oauth"`.
+    [property: System.Text.Json.Serialization.JsonPropertyName("oauth")] ConnectorOAuth? OAuth = null);

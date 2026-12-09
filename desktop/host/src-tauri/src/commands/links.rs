@@ -3,11 +3,13 @@
 use tauri::AppHandle;
 use tauri_plugin_shell::ShellExt;
 
-/// As páginas onde a pessoa cria as credenciais que o Spock Studio pede e a de download do motor de modelos locais.
+/// As páginas onde a pessoa cria as credenciais que o Spock Studio pede, a de download do motor de modelos locais e a de
+/// autorização da Atlassian (o login com a conta abre no navegador do sistema, nunca numa janela do aplicativo).
 const ALLOWED_HOSTS: &[&str] = &[
     "github.com",
     "docs.github.com",
     "id.atlassian.com",
+    "auth.atlassian.com",
     "support.atlassian.com",
     "ollama.com",
 ];
@@ -51,6 +53,15 @@ mod tests {
             "https://id.atlassian.com/manage-profile/security/api-tokens"
         ));
         assert!(is_allowed("https://ollama.com/download"));
+    }
+
+    #[test]
+    fn aceita_a_pagina_de_autorizacao_da_atlassian_com_a_consulta() {
+        assert!(is_allowed(
+            "https://auth.atlassian.com/authorize?response_type=code&client_id=x&redirect_uri=http%3A%2F%2F127.0.0.1%3A5000%2Fcallback&state=s"
+        ));
+        assert!(!is_allowed("https://auth.atlassian.com.evil.example/authorize"));
+        assert!(!is_allowed("http://auth.atlassian.com/authorize"));
     }
 
     #[test]

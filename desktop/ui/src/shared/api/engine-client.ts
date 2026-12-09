@@ -60,6 +60,8 @@ export const ENGINE_METHODS = [
   'connection.disconnect',
   'connection.remove',
   'connection.reach',
+  'connection.oauth.begin',
+  'connection.oauth.cancel',
   'integration.list',
   'integration.link',
   'integration.configure',

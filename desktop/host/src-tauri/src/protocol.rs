@@ -50,6 +50,8 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "connection.disconnect",
     "connection.remove",
     "connection.reach",
+    "connection.oauth.begin",
+    "connection.oauth.cancel",
     "integration.list",
     "integration.link",
     "integration.configure",

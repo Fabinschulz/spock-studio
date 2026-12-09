@@ -15,6 +15,8 @@ public static class AuditActions
     public const string ConnectionCredentialUpdated = "connection.credential_updated";
     public const string ConnectionDisconnected = "connection.disconnected";
     public const string ConnectionRemoved = "connection.removed";
+    public const string ConnectionOAuthRenewed = "connection.oauth_renewed";
+    public const string ConnectionAuthLost = "connection.auth_lost";
 
     public const string CloudLinked = "cloud.linked";
     public const string CloudScopeChanged = "cloud.scope_changed";
