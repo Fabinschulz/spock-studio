@@ -1,4 +1,4 @@
-import { runUntilDone, type EngineClient } from '@/shared/api';
+import { engineRunSource, followRun, type EngineClient } from '@/shared/api';
 import {
   routineDeletedSchema,
   routineGetSchema,
@@ -6,10 +6,12 @@ import {
   routineStepCatalogSchema,
   routineTemplatesSchema,
   runStartedSchema,
+  snapshotOf,
   type Routine,
   type RoutineStepOption,
   type RoutineTemplate
 } from '@/shared/schema';
+import { z } from 'zod';
 
 export type RoutineDraftInput = {
   id?: string;
@@ -28,6 +30,12 @@ export type RoutineDraftInput = {
   }>;
 };
 
+/** Resultado real da execução: o id e o estado terminal do retrato. */
+export type RoutineRunResult = {
+  runId: string;
+  state: string;
+};
+
 export interface RoutineApi {
   list(projectId: string): Promise<Routine[]>;
   get(projectId: string, routineId: string): Promise<Routine>;
@@ -35,11 +43,13 @@ export interface RoutineApi {
   remove(projectId: string, routineId: string): Promise<void>;
   duplicate(projectId: string, routineId: string): Promise<Routine>;
   setEnabled(projectId: string, routineId: string, enabled: boolean): Promise<Routine>;
-  run(projectId: string, routineId: string): Promise<string>;
+  run(projectId: string, routineId: string): Promise<RoutineRunResult>;
   templates(): Promise<RoutineTemplate[]>;
   stepCatalog(): Promise<RoutineStepOption[]>;
   fromTemplate(projectId: string, templateId: string): Promise<Routine>;
 }
+
+const anySnapshotSchema = snapshotOf(z.unknown());
 
 export function createRoutineApi(client: EngineClient): RoutineApi {
   return {
@@ -55,11 +65,13 @@ export function createRoutineApi(client: EngineClient): RoutineApi {
       (await client.request('routine.duplicate', { projectId, routineId }, routineGetSchema)).routine,
     setEnabled: async (projectId, routineId, enabled) =>
       (await client.request('routine.setEnabled', { projectId, routineId, enabled }, routineGetSchema)).routine,
-    run: async (projectId, routineId) =>
-      runUntilDone(
-        client,
+    run: async (projectId, routineId) => {
+      const snapshot = await followRun(
+        engineRunSource(client, anySnapshotSchema),
         async () => (await client.request('routine.run', { projectId, routineId }, runStartedSchema)).runId
-      ),
+      ).done;
+      return { runId: snapshot.runId, state: snapshot.state };
+    },
     templates: async () => (await client.request('routine.templates', {}, routineTemplatesSchema)).templates,
     stepCatalog: async () => (await client.request('routine.steps.catalog', {}, routineStepCatalogSchema)).steps,
     fromTemplate: async (projectId, templateId) =>

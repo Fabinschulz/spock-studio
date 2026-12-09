@@ -1,3 +1,19 @@
+@use '@/shared/styles/abstracts' as *;
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-stack-loose);
+  min-width: 0;
+  margin-top: var(--space-4);
+}
+
+.catalog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-stack);
+}
+
 .cardList {
   display: grid;
   gap: var(--space-3);
@@ -10,64 +26,71 @@
   min-width: 0;
 }
 
-// Seis modelos em uma coluna passavam de 700 px antes do formulário; em grade, se escolhe de relance.
-.templateGrid {
-  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
-}
-
-.templateCard {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  height: 100%;
-  gap: var(--space-3);
-}
-
-.card {
-  flex-direction: row;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-
-.cardBody {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.cardTitle {
+.stepPreview {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
+  flex-direction: column;
+  gap: 2px;
+  margin: var(--space-2) 0 0;
+  padding-left: 1.25rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
 }
 
-.card p,
 .meta {
-  margin: 0;
+  margin: var(--space-2) 0 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
 
 .cardActions,
-.actions,
-.steps {
+.actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  align-items: flex-end;
+  align-items: center;
+  margin-top: var(--space-3);
 }
 
 .editor {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-stack);
+  max-width: 44rem;
+  min-width: 0;
+
+  :global(.MuiTextField-root.MuiTextField-root) {
+    margin-top: 0;
+  }
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-3);
-  max-width: 40rem;
 }
 
 .stepRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 14rem) auto;
   gap: var(--space-2);
   align-items: end;
+
+  @include down(md) {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+}
+
+.runs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-stack);
+}
+
+.originList {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
 }
