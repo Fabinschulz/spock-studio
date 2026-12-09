@@ -1,4 +1,12 @@
-import { ConfirmAction, Disclosure, ProviderLogo, StatusChip, SuccessState, SurfaceCard } from '@/shared/components';
+import {
+  CollapsibleSection,
+  ConfirmAction,
+  Disclosure,
+  ProviderLogo,
+  StatusChip,
+  SuccessState,
+  SurfaceCard
+} from '@/shared/components';
 import type { Connection, ConnectionReach, Connector } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
 import {
@@ -114,64 +122,6 @@ export function IntegrationCard({
           </StatusChip>
         </header>
 
-        <div className={styles.blocks}>
-          <section className={styles.block} aria-label="Conta">
-            <h4 className={styles.blockTitle}>Conta</h4>
-            <dl className={styles.facts}>
-              <dt>Conta conectada</dt>
-              <dd className={styles.account}>{connection.account}</dd>
-              <dt>Credencial</dt>
-              <dd>
-                {viaCli
-                  ? `${cliLabel} deste computador, lida a cada uso. O Spock não guarda o token.`
-                  : viaOAuth
-                    ? 'Autorização renovável da sua conta, guardada no cofre deste computador. Você a revoga em «Desconectar» ou na página de aplicativos conectados da conta do provedor.'
-                    : 'Guardada no cofre deste computador.'}
-              </dd>
-              <dt>Permissões</dt>
-              <dd>
-                {connection.scopes.length > 0
-                  ? `Escopos: ${connection.scopes.join(', ')}`
-                  : scopedToken
-                    ? `${scopedToken.label}: ${scopedToken.scopes.join(', ')}.`
-                    : (connector?.scopesNote ?? 'O provedor não informa escopos.')}
-              </dd>
-              <dt>Conferida</dt>
-              <dd>{formatEngineDate(connection.checkedAt)}</dd>
-            </dl>
-          </section>
-
-          <section className={styles.block} aria-label="Vínculos">
-            <h4 className={styles.blockTitle}>Vínculos</h4>
-            {reach === null ? (
-              <p className={styles.muted}>Os vínculos não puderam ser lidos agora.</p>
-            ) : links.length === 0 ? (
-              <p className={styles.muted}>Nenhum projeto vinculado.</p>
-            ) : (
-              <ul className={styles.links}>
-                {links.map((link) => {
-                  const { owner, name } = splitResource(link.resourceName);
-                  return (
-                    <li key={`${link.projectId}:${link.resource}`} className={styles.link}>
-                      <GitBranchIcon sx={{ fontSize: 18 }} aria-hidden="true" className={styles.linkIcon} />
-                      <span className={styles.linkText}>
-                        <span className={styles.resource}>
-                          {owner ? <span className={styles.owner}>{owner}/</span> : null}
-                          {name}
-                        </span>
-                        <span className={styles.muted}>
-                          {link.dataKinds.map((kind) => kind.label).join(', ')}
-                          {link.projectId === projectId ? ' · Neste projeto' : null}
-                        </span>
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        </div>
-
         {connection.lastError ? (
           <p className={styles.error}>
             {connection.lastError.message} ({formatEngineDate(connection.lastError.at)})
@@ -194,30 +144,95 @@ export function IntegrationCard({
           </p>
         ) : null}
 
-        <ConnectionReachSummary connection={connection} connector={connector} reach={reach} />
+        {/* Conta, credencial e vínculos só decidem algo quando a conexão falhou: aí o cartão já abre com eles à vista. */}
+        <CollapsibleSection
+          title="Detalhes da conexão"
+          hint="Conta, credencial, permissões e vínculos"
+          defaultOpen={connection.status !== 'connected'}
+        >
+          <div className={styles.blocks}>
+            <section className={styles.block} aria-label="Conta">
+              <h4 className={styles.blockTitle}>Conta</h4>
+              <dl className={styles.facts}>
+                <dt>Conta conectada</dt>
+                <dd className={styles.account}>{connection.account}</dd>
+                <dt>Credencial</dt>
+                <dd>
+                  {viaCli
+                    ? `${cliLabel} deste computador, lida a cada uso. O Spock não guarda o token.`
+                    : viaOAuth
+                      ? 'Autorização renovável da sua conta, guardada no cofre deste computador. Você a revoga em «Desconectar» ou na página de aplicativos conectados da conta do provedor.'
+                      : 'Guardada no cofre deste computador.'}
+                </dd>
+                <dt>Permissões</dt>
+                <dd>
+                  {connection.scopes.length > 0
+                    ? `Escopos: ${connection.scopes.join(', ')}`
+                    : scopedToken
+                      ? `${scopedToken.label}: ${scopedToken.scopes.join(', ')}.`
+                      : (connector?.scopesNote ?? 'O provedor não informa escopos.')}
+                </dd>
+                <dt>Conferida</dt>
+                <dd>{formatEngineDate(connection.checkedAt)}</dd>
+              </dl>
+            </section>
 
-        {viaCli || viaOAuth ? null : (
-          <Disclosure summary={`Atualizar credencial de ${connection.name}`}>
-            <form className={styles.form} aria-label={`Nova credencial de ${connection.name}`} onSubmit={rotate}>
-              <TextField
-                label={connector?.secret.label ?? 'Credencial'}
-                type="password"
-                autoComplete="off"
-                fullWidth
-                value={secret}
-                disabled={busy}
-                onChange={(event) => setSecret(event.target.value)}
-                helperText="Pelo menos 8 caracteres. A nova credencial é conferida com o provedor antes de substituir a atual."
-                slotProps={{ htmlInput: { spellCheck: false } }}
-              />
-              <div className={styles.actions}>
-                <Button type="submit" variant="contained" disabled={busy || secret.trim().length < 8}>
-                  {running === 'rotate' ? 'Salvando…' : 'Salvar credencial'}
-                </Button>
-              </div>
-            </form>
-          </Disclosure>
-        )}
+            <section className={styles.block} aria-label="Vínculos">
+              <h4 className={styles.blockTitle}>Vínculos</h4>
+              {reach === null ? (
+                <p className={styles.muted}>Os vínculos não puderam ser lidos agora.</p>
+              ) : links.length === 0 ? (
+                <p className={styles.muted}>Nenhum projeto vinculado.</p>
+              ) : (
+                <ul className={styles.links}>
+                  {links.map((link) => {
+                    const { owner, name } = splitResource(link.resourceName);
+                    return (
+                      <li key={`${link.projectId}:${link.resource}`} className={styles.link}>
+                        <GitBranchIcon sx={{ fontSize: 18 }} aria-hidden="true" className={styles.linkIcon} />
+                        <span className={styles.linkText}>
+                          <span className={styles.resource}>
+                            {owner ? <span className={styles.owner}>{owner}/</span> : null}
+                            {name}
+                          </span>
+                          <span className={styles.muted}>
+                            {link.dataKinds.map((kind) => kind.label).join(', ')}
+                            {link.projectId === projectId ? ' · Neste projeto' : null}
+                          </span>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          </div>
+
+          <ConnectionReachSummary connection={connection} connector={connector} reach={reach} />
+
+          {viaCli || viaOAuth ? null : (
+            <Disclosure summary={`Atualizar credencial de ${connection.name}`}>
+              <form className={styles.form} aria-label={`Nova credencial de ${connection.name}`} onSubmit={rotate}>
+                <TextField
+                  label={connector?.secret.label ?? 'Credencial'}
+                  type="password"
+                  autoComplete="off"
+                  fullWidth
+                  value={secret}
+                  disabled={busy}
+                  onChange={(event) => setSecret(event.target.value)}
+                  helperText="Pelo menos 8 caracteres. A nova credencial é conferida com o provedor antes de substituir a atual."
+                  slotProps={{ htmlInput: { spellCheck: false } }}
+                />
+                <div className={styles.actions}>
+                  <Button type="submit" variant="contained" disabled={busy || secret.trim().length < 8}>
+                    {running === 'rotate' ? 'Salvando…' : 'Salvar credencial'}
+                  </Button>
+                </div>
+              </form>
+            </Disclosure>
+          )}
+        </CollapsibleSection>
 
         {mode === 'confirming-disconnect' ? (
           <ConfirmAction

@@ -22,7 +22,8 @@ const token = 'ghp_token-digitado-na-tela-0001';
 const reachFromEngine = connectionReachListSchema.parse(reachFixture).connections;
 
 // O resumo de cada conexão também cita o repositório. Estas buscas ficam na seção do projeto, onde mora o vínculo.
-const projectRegion = async () => within(await screen.findByRole('region', { name: /^Neste projeto/ }));
+const projectRegion = async () =>
+  within(await screen.findByRole('region', { name: /^(Neste projeto|Vincule uma ferramenta)/ }));
 const linkedRow = async () => (await (await projectRegion()).findByText('acme/app')).closest('li')!;
 
 const page = (client: EngineClient, project: SelectedProject | null) => (
@@ -556,7 +557,7 @@ describe('Integrações · vínculo com o projeto', () => {
     const engine = fakeIntegrationEngine({ connections: [githubConnection] });
     const { container } = render(page(engine.client, loja));
 
-    expect(await screen.findByText('Nenhuma conexão vinculada a este projeto.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Vincule uma ferramenta a este projeto' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Vincular GitHub da equipe' }));
     const form = screen.getByRole('form', { name: 'Vincular GitHub da equipe a este projeto' });
     await userEvent.type(within(form).getByLabelText('Repositório'), 'acme/app');
@@ -648,8 +649,8 @@ describe('Integrações · vínculo com o projeto', () => {
     rerender(page(engine.client, portal));
 
     expect((await projectRegion()).queryByText('acme/app')).not.toBeInTheDocument();
-    expect(await screen.findByText('Nenhuma conexão vinculada a este projeto.')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Neste projeto: Portal' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Vincule uma ferramenta a este projeto' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Neste projeto: Loja' })).not.toBeInTheDocument();
     expect(
       engine.calls.filter((call) => call.method === 'integration.list').map((call) => call.params.projectId)
     ).toEqual([loja.projectId, portal.projectId]);
@@ -669,7 +670,89 @@ describe('Integrações · vínculo com o projeto', () => {
 
     await userEvent.click(within(confirm).getByRole('button', { name: 'Desvincular e apagar' }));
 
-    expect(await screen.findByText('Nenhuma conexão vinculada a este projeto.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Vincule uma ferramenta a este projeto' })).toBeInTheDocument();
+  });
+});
+
+describe('Integrações · o que destrava o projeto fica no topo', () => {
+  const precedes = (first: HTMLElement, second: HTMLElement) =>
+    Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const connectedHeading = () => screen.findByRole('heading', { name: 'Integrações conectadas' });
+
+  it('projeto sem vínculo e com conexão ativa mostra o convite e o botão antes das conexões', async () => {
+    render(page(fakeIntegrationEngine({ connections: [githubConnection] }).client, loja));
+
+    const invite = await screen.findByRole('heading', { name: 'Vincule uma ferramenta a este projeto' });
+    const panel = within(screen.getByRole('region', { name: 'Vincule uma ferramenta a este projeto' }));
+    expect(panel.getByRole('button', { name: 'Vincular GitHub da equipe' })).toBeInTheDocument();
+    expect(precedes(invite, await connectedHeading())).toBe(true);
+    // O termo técnico é explicado ali mesmo, sem mandar a pessoa a outra tela.
+    expect(panel.getByRole('button', { name: 'vínculo' })).toBeInTheDocument();
+  });
+
+  it('o formulário de vínculo abre no topo, acima das conexões, e vincula de lá', async () => {
+    const engine = fakeIntegrationEngine({ connections: [githubConnection] });
+    render(page(engine.client, loja));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Vincular GitHub da equipe' }));
+    const form = screen.getByRole('form', { name: 'Vincular GitHub da equipe a este projeto' });
+    expect(precedes(form, await connectedHeading())).toBe(true);
+    await userEvent.type(within(form).getByLabelText('Repositório'), 'acme/app');
+    await userEvent.click(within(form).getByRole('button', { name: 'Vincular' }));
+
+    expect(
+      await screen.findByText('acme/app vinculado a este projeto. Sincronize para trazer os dados.')
+    ).toBeInTheDocument();
+    expect(engine.calls.some((call) => call.method === 'integration.link')).toBe(true);
+  });
+
+  it('com vínculo, o estado e o Sincronizar do projeto também ficam acima das conexões', async () => {
+    const engine = fakeIntegrationEngine({ connections: [githubConnection] });
+    engine.seed(loja.projectId);
+    render(page(engine.client, loja));
+
+    const row = await linkedRow();
+    expect(screen.queryByRole('heading', { name: 'Vincule uma ferramenta a este projeto' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Neste projeto: Loja' })).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Sincronizar' })).toBeInTheDocument();
+    expect(precedes(row, await connectedHeading())).toBe(true);
+  });
+
+  it('sem conexão ativa, não convida a vincular: manda conectar um serviço', async () => {
+    render(page(fakeIntegrationEngine().client, loja));
+
+    expect(await screen.findByText(/conecte um serviço logo abaixo/)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Vincule uma ferramenta a este projeto' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Vincular/ })).not.toBeInTheDocument();
+  });
+
+  it('sem projeto aberto, o aviso fica depois das conexões', async () => {
+    render(page(fakeIntegrationEngine({ connections: [githubConnection] }).client, null));
+
+    const notice = await screen.findByText(/Nenhum projeto selecionado/);
+    expect(precedes(await connectedHeading(), notice)).toBe(true);
+  });
+
+  it('o cartão da conexão guarda conta, credencial e vínculos numa seção fechada por padrão', async () => {
+    render(page(fakeIntegrationEngine({ connections: [githubConnection] }).client, null));
+
+    const row = (await screen.findByText('GitHub da equipe')).closest('li')!;
+    const details = within(row).getByText('Detalhes da conexão').closest('details')!;
+    expect(details).not.toHaveAttribute('open');
+    // Nada sumiu: o que estava no cartão segue dentro da seção.
+    expect(within(details).getByText(/Escopos: repo, read:org/)).toBeInTheDocument();
+    expect(within(details).getByText(/Atualizar credencial de GitHub da equipe/)).toBeInTheDocument();
+    expect(within(details).getByText('O que esta conexão alcança')).toBeInTheDocument();
+    // O que se faz com a conexão continua à mostra.
+    expect(within(row).getByRole('button', { name: 'Testar conexão' })).toBeVisible();
+  });
+
+  it('conexão com problema abre os detalhes para a pessoa ver a conta e trocar a credencial', async () => {
+    const broken = { ...githubConnection, status: 'error' as const };
+    render(page(fakeIntegrationEngine({ connections: [broken] }).client, null));
+
+    const row = (await screen.findByText('GitHub da equipe')).closest('li')!;
+    expect(within(row).getByText('Detalhes da conexão').closest('details')).toHaveAttribute('open');
   });
 });
 

@@ -112,6 +112,10 @@ export const GLOSSARY = {
     label: 'BM25',
     text: 'A fórmula que ordena os trechos pelo texto: vale mais o trecho em que os termos da consulta aparecem mais, sobretudo os raros no projeto. No Spock o valor é negativo, e menor é melhor.'
   },
+  projectLink: {
+    label: 'vínculo',
+    text: 'A escolha de qual recurso de uma conexão (um repositório, um projeto do Jira) este projeto pode ler, e de quais dados. Sem vínculo, o Spock Studio não lê nada daquela ferramenta.'
+  },
   rrf: {
     label: 'RRF',
     text: 'Reciprocal Rank Fusion: junta listas ordenadas por mecanismos diferentes usando só a posição de cada item em cada lista. A nota que sai não é percentual nem similaridade.'
