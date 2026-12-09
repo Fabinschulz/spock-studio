@@ -31,8 +31,9 @@ export const isFiltering = (filters: BrainFilters) =>
   filters.maxDepth !== null;
 
 /**
- * Os modos de ver o mapa. Cada um é só uma combinação dos filtros que já existem, então não muda o grafo nem inventa relação:
- * escolher um modo e mexer nos filtros à mão são a mesma coisa.
+ * Recortes do mapa (presets). Cada um é só uma combinação dos filtros que já existem, então não muda o grafo nem inventa
+ * relação: escolher um recorte e mexer nos filtros à mão são a mesma coisa. A visualização (mapa/lista/tabela/evolução) é
+ * outra escolha, à parte.
  */
 export type BrainViewMode = 'overview' | 'modules' | 'dependencies' | 'files' | 'full';
 

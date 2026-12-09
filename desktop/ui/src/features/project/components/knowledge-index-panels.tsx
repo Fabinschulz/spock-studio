@@ -44,7 +44,14 @@ function IndexPanel({ index, title, description, children }: IndexPanelProps) {
       action={
         knowledge.status !== 'loading' ? (
           <span className={styles.rowActions}>
-            <Button type="button" variant="text" color="inherit" size="small" disabled={action.busy} onClick={reload}>
+            <Button
+              type="button"
+              variant="outlined"
+              color="inherit"
+              size="small"
+              disabled={action.busy}
+              onClick={reload}
+            >
               Ler de novo
             </Button>
             <Button type="button" variant="contained" size="small" disabled={refreshing} onClick={refresh}>
