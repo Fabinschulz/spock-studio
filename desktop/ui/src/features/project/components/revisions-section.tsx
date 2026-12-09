@@ -1,6 +1,6 @@
 import { formatEngineDate } from '@/shared/utils';
 import type { EngineClient } from '@/shared/api';
-import { PageSection, ResourceView, StatusChip } from '@/shared/components';
+import { PageSection, ResourceView, StatusLabel } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { HarnessRevision, HarnessRevisions } from '@/shared/schema';
 import { Button, Drawer } from '@mariliz/ui-kit';
@@ -52,10 +52,7 @@ export function RevisionsSection({ client, projectId }: { client: EngineClient; 
   const [showAll, setShowAll] = useState(false);
 
   return (
-    <PageSection
-      title="Revisões do Harness"
-      description="Histórico das aplicações. Arquivos de cada revisão abrem no painel."
-    >
+    <PageSection title="Revisões do Harness" description="Histórico das aplicações no projeto.">
       <ResourceView resource={revisions} loading="Lendo as revisões…" fallbackError="Não foi possível ler as revisões.">
         {(data) => <RevisionList data={data} showAll={showAll} onShowAll={() => setShowAll(true)} />}
       </ResourceView>
@@ -105,14 +102,14 @@ function RevisionList({
                 </span>
               </span>
               {revision.rolledBack ? (
-                <StatusChip tone="danger">Falhou e foi desfeita na hora</StatusChip>
+                <StatusLabel tone="danger">Falhou e foi desfeita na hora</StatusLabel>
               ) : revision.revertedByRunId ? (
-                <StatusChip tone="neutral">
+                <StatusLabel tone="neutral">
                   Revertida
                   {numberOf.has(revision.revertedByRunId)
                     ? ` na revisão ${numberOf.get(revision.revertedByRunId)}`
                     : ''}
-                </StatusChip>
+                </StatusLabel>
               ) : null}
             </div>
             <p className={styles.meta}>{summaryOf(revision)}</p>

@@ -11,6 +11,8 @@ import styles from './Workspace.module.scss';
 
 export interface WorkspaceProps {
   title: ReactNode;
+  /** A área escolhida na lista: aparece depois do título, como o último nível de onde a pessoa está. */
+  section?: ReactNode;
   /** Contagem ou estado curto ao lado do título. */
   meta?: ReactNode;
   /** Ações da tela inteira, à direita do cabeçalho. */
@@ -34,6 +36,7 @@ const NARROW_WINDOW = '(max-width: 863.98px)';
  */
 export function Workspace({
   title,
+  section,
   meta,
   actions,
   sidebar,
@@ -92,6 +95,7 @@ export function Workspace({
             </nav>
           ) : null}
           <h1 className={styles.title}>{title}</h1>
+          {section ? <p className={styles.section}>{section}</p> : null}
           {meta ? <p className={styles.meta}>{meta}</p> : null}
         </div>
         {actions ? <div className={styles.actions}>{actions}</div> : null}

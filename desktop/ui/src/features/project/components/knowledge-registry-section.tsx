@@ -40,7 +40,7 @@ export function KnowledgeRegistrySection({ client, projectId }: { client: Engine
   return (
     <PageSection
       title="Conhecimento aprovado"
-      description="Padrões, problemas conhecidos, regras de negócio e convenções que você confirmou. Só o aprovado chega ao contexto dos agentes."
+      description="O que você confirmou sobre o projeto. Só o aprovado chega ao contexto dos agentes."
       action={
         <Button type="button" variant="outlined" size="small" onClick={reload}>
           Ler de novo

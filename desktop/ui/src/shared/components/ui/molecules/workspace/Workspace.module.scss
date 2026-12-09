@@ -79,6 +79,19 @@ button.toggle {
   line-height: var(--line-height-heading);
 }
 
+.section {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-heading);
+  line-height: var(--line-height-heading);
+
+  &::before {
+    margin-right: var(--space-2);
+    content: '/';
+    color: var(--color-text-subtle);
+  }
+}
+
 .meta {
   margin: 0;
   color: var(--color-text-muted);

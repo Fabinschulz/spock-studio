@@ -1,9 +1,9 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
+import { InlineNotice, PageSection, ResourceView, StatusLabel } from '@/shared/components';
 import { runningOn, useAction, useAsyncResource } from '@/shared/hooks';
 import type { SharedConsumption, SharedView } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import { Button, Checkbox, TextField } from '@mariliz/ui-kit';
+import { Button, Checkbox, Disclosure, TextField } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 
 import styles from '../project-page.module.scss';
@@ -174,29 +174,18 @@ function LibraryRow({
   return (
     <li className={styles.row} aria-label={`Biblioteca ${entry.title}`}>
       <div>
-        <span className={styles.rowTitle}>{entry.title}</span>{' '}
-        <StatusChip tone="info">{kindLabel(entry.kind)}</StatusChip>{' '}
-        <StatusChip tone={active ? 'success' : 'neutral'}>{active ? 'Ativo' : 'Despromovido'}</StatusChip>
-        {entry.technologies.map((id) => (
-          <span key={id}>
-            {' '}
-            <StatusChip tone="neutral">{id}</StatusChip>
-          </span>
-        ))}
+        <span className={styles.rowHead}>
+          <span className={styles.rowTitle}>{entry.title}</span>
+          <span className={styles.meta}>{kindLabel(entry.kind)}</span>
+          <StatusLabel tone={active ? 'success' : 'neutral'}>{active ? 'Ativo' : 'Despromovido'}</StatusLabel>
+          {entry.technologies.map((id) => (
+            <span key={id} className={styles.meta}>
+              {id}
+            </span>
+          ))}
+        </span>
         <br />
         <span>{entry.whatIs}</span>
-        <br />
-        <span className={styles.meta}>Problema: {entry.problem}</span>
-        <br />
-        <span className={styles.meta}>
-          Usar quando: {entry.whenToUse} · Evitar quando: {entry.whenToAvoid}
-        </span>
-        <br />
-        <span className={styles.meta}>
-          Promovido de {thisProject ? 'este projeto' : entry.sourceProject} em {formatEngineDate(entry.promotedAt)}
-          {entry.demotedAt ? ` · despromovido em ${formatEngineDate(entry.demotedAt)}` : ''}
-          {entry.note ? ` · ${entry.note}` : ''}
-        </span>
         {active && entry.sourceState !== 'valid' ? (
           <>
             <br />
@@ -208,26 +197,39 @@ function LibraryRow({
             </span>
           </>
         ) : null}
+        <Disclosure summary="Detalhes">
+          <p className={styles.meta}>Problema: {entry.problem}</p>
+          <p className={styles.meta}>
+            Usar quando: {entry.whenToUse} · Evitar quando: {entry.whenToAvoid}
+          </p>
+          <p className={styles.meta}>
+            Promovido de {thisProject ? 'este projeto' : entry.sourceProject} em {formatEngineDate(entry.promotedAt)}
+            {entry.demotedAt ? ` · despromovido em ${formatEngineDate(entry.demotedAt)}` : ''}
+            {entry.note ? ` · ${entry.note}` : ''}
+          </p>
+        </Disclosure>
         {active ? (
-          <div className={styles.meta}>
-            <TextField
-              label={`Nota para despromover ${entry.title} (opcional)`}
-              size="small"
-              fullWidth
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-            />
-            <Button
-              type="button"
-              variant="outlined"
-              color="inherit"
-              size="small"
-              disabled={busy}
-              onClick={() => void onDemote(note)}
-            >
-              {running === 'demote' ? 'Despromovendo…' : `Despromover ${entry.title}`}
-            </Button>
-          </div>
+          <Disclosure summary="Despromover">
+            <div className={styles.meta}>
+              <TextField
+                label={`Nota para despromover ${entry.title} (opcional)`}
+                size="small"
+                fullWidth
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+              />
+              <Button
+                type="button"
+                variant="outlined"
+                color="inherit"
+                size="small"
+                disabled={busy}
+                onClick={() => void onDemote(note)}
+              >
+                {running === 'demote' ? 'Despromovendo…' : `Despromover ${entry.title}`}
+              </Button>
+            </div>
+          </Disclosure>
         ) : null}
         {notice ? <InlineNotice tone="success">{notice}</InlineNotice> : null}
       </div>

@@ -61,6 +61,23 @@ describe('Workspace · trilha', () => {
   });
 });
 
+describe('Workspace · área escolhida', () => {
+  it('diz a área escolhida depois do título, sem mudar o título', () => {
+    render(
+      <AppProviders>
+        <MemoryRouter>
+          <Workspace title="Conhecimento" section="Busca" sidebar={<p>Áreas</p>} panelKey="area">
+            <p>Área central</p>
+          </Workspace>
+        </MemoryRouter>
+      </AppProviders>
+    );
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Conhecimento' })).toBeVisible();
+    expect(screen.getByText('Busca')).toBeVisible();
+  });
+});
+
 describe('Workspace', () => {
   it('mostra o título, a trilha dos níveis acima, as ações, a lista e a área central', () => {
     renderWorkspace();

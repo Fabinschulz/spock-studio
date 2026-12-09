@@ -1,8 +1,8 @@
-import { InlineNotice, Radio, StatusChip } from '@/shared/components';
+import { InlineNotice, Radio, StatusLabel } from '@/shared/components';
 import { runningOn, type RunningAction } from '@/shared/hooks';
 import type { KnowledgeView } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
-import { Button, TextField } from '@mariliz/ui-kit';
+import { Button, Disclosure, TextField } from '@mariliz/ui-kit';
 import { useId, useState, type ReactNode } from 'react';
 
 import styles from '../project-page.module.scss';
@@ -24,13 +24,13 @@ function Header({ entry }: { entry: KnowledgeView }) {
   const state = STATE_LABELS[entry.state] ?? { label: entry.state, tone: 'neutral' as const };
   const freshness = FRESHNESS_LABELS[entry.freshness];
   return (
-    <>
-      <span className={styles.rowTitle}>{entry.title}</span>{' '}
-      <StatusChip tone="info">{kindLabel(entry.kind)}</StatusChip>{' '}
-      <StatusChip tone={state.tone}>{state.label}</StatusChip>{' '}
-      {freshness ? <StatusChip tone={freshness.tone}>{freshness.label}</StatusChip> : null}
-      {entry.shareable ? <StatusChip tone="info">Na biblioteca</StatusChip> : null}
-    </>
+    <span className={styles.rowHead}>
+      <span className={styles.rowTitle}>{entry.title}</span>
+      <span className={styles.meta}>{kindLabel(entry.kind)}</span>
+      <StatusLabel tone={state.tone}>{state.label}</StatusLabel>
+      {freshness ? <StatusLabel tone={freshness.tone}>{freshness.label}</StatusLabel> : null}
+      {entry.shareable ? <StatusLabel tone="info">Na biblioteca</StatusLabel> : null}
+    </span>
   );
 }
 
@@ -180,25 +180,27 @@ export function ValidRow({ entry, actions, extra }: { entry: KnowledgeView; acti
             <span className={styles.warning}>{freshness.hint}</span>
           </>
         ) : null}
-        <div className={styles.meta}>
-          <TextField
-            label={`Nota para invalidar ${entry.title} (opcional)`}
-            size="small"
-            fullWidth
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-          />
-          <Button
-            type="button"
-            variant="outlined"
-            color="inherit"
-            size="small"
-            disabled={actions.busy}
-            onClick={() => void actions.invalidate(entry, note)}
-          >
-            {running === 'invalidate' ? 'Invalidando…' : `Invalidar ${entry.title}`}
-          </Button>
-        </div>
+        <Disclosure summary="Invalidar este conhecimento">
+          <div className={styles.meta}>
+            <TextField
+              label={`Nota para invalidar ${entry.title} (opcional)`}
+              size="small"
+              fullWidth
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+            <Button
+              type="button"
+              variant="outlined"
+              color="inherit"
+              size="small"
+              disabled={actions.busy}
+              onClick={() => void actions.invalidate(entry, note)}
+            >
+              {running === 'invalidate' ? 'Invalidando…' : `Invalidar ${entry.title}`}
+            </Button>
+          </div>
+        </Disclosure>
         {extra}
         {actions.notice?.target === entry.id ? <InlineNotice tone="success">{actions.notice.text}</InlineNotice> : null}
       </div>

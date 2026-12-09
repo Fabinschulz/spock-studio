@@ -25,10 +25,7 @@ export function PortfolioPage({ client }: { client: EngineClient }) {
   }
 
   return (
-    <Page
-      title="Portfólio"
-      description="Os projetos abertos neste computador e o que as ferramentas vinculadas a cada um mostram. Quem pede atenção aparece primeiro."
-    >
+    <Page title="Portfólio" description="Os projetos abertos neste computador, com quem pede atenção primeiro.">
       <ResourceView resource={portfolio} loading="Lendo o portfólio…" fallbackError="Não foi possível ler o portfólio.">
         {(value) =>
           value.projects.length === 0 ? (

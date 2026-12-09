@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { expectNoA11yViolations } from '@/test/a11y';
 
-import { WorkspaceList } from './WorkspaceList';
+import { labelOfItem, WorkspaceList } from './WorkspaceList';
 
 const groups = [
   {
@@ -49,5 +49,13 @@ describe('WorkspaceList', () => {
     const { container } = render(<WorkspaceList label="Áreas" groups={groups} value="files" onChange={() => {}} />);
 
     await expectNoA11yViolations(container);
+  });
+});
+
+describe('labelOfItem', () => {
+  it('devolve o nome do item escolhido e nada quando o item não existe', () => {
+    const id = groups[0]?.items[0]?.id ?? '';
+    expect(labelOfItem(groups, id)).toBe(groups[0]?.items[0]?.label);
+    expect(labelOfItem(groups, 'inexistente')).toBeUndefined();
   });
 });

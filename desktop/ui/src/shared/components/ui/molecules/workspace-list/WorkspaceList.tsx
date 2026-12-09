@@ -15,6 +15,11 @@ export interface WorkspaceListGroup {
   items: readonly WorkspaceListItem[];
 }
 
+/** O nome do item escolhido, para o cabeçalho dizer em que área da tela a pessoa está. */
+export function labelOfItem(groups: readonly WorkspaceListGroup[], id: string): string | undefined {
+  return groups.flatMap((group) => group.items).find((item) => item.id === id)?.label;
+}
+
 export interface WorkspaceListProps {
   /** O nome da navegação: o leitor de tela anuncia "Áreas, navegação". */
   label: string;

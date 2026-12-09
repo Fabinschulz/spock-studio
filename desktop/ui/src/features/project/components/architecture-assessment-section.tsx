@@ -1,4 +1,4 @@
-import { PageSection, ResourceView, StatusChip } from '@/shared/components';
+import { CollapsibleSection, PageSection, ResourceView, StatusLabel } from '@/shared/components';
 import { useCopyToClipboard } from '@/shared/hooks';
 import type { ProjectArchitecture } from '@/shared/schema';
 import { Button, TextField } from '@mariliz/ui-kit';
@@ -45,25 +45,30 @@ export function AssessmentSection({ architecture }: { architecture: Architecture
       >
         {(value) => (
           <>
-            <p className={styles.meta}>
-              Sem chave de IA no Spock: no Claude Code ou em outro agente com o MCP do Spock, cole o pedido abaixo. O
-              agente avalia o código contra as referências da pasta Organização e grava em{' '}
-              <span className={styles.mono}>{value.assessmentPath}</span>; o Spock confere cada arquivo, referência e
-              achado citado.
-            </p>
-            <TextField
-              label="Pedido para o agente"
-              multiline
-              minRows={3}
-              fullWidth
-              value={assessmentAgentPrompt}
-              onFocus={(event) => event.target.select()}
-              slotProps={{ input: { readOnly: true } }}
-            />
-            <Button type="button" variant="outlined" color="inherit" onClick={() => void copy(assessmentAgentPrompt)}>
-              {copyState === 'copied' ? 'Copiado' : 'Copiar pedido'}
-            </Button>
             {value.assessment ? <AssessmentView assessment={value.assessment} /> : null}
+            <CollapsibleSection
+              title={value.assessment ? 'Pedir uma nova avaliação' : 'Pedir a avaliação ao agente'}
+              defaultOpen={!value.assessment}
+            >
+              <p className={styles.meta}>
+                Sem chave de IA no Spock: no Claude Code ou em outro agente com o MCP do Spock, cole o pedido abaixo. O
+                agente avalia o código contra as referências da pasta Organização e grava em{' '}
+                <span className={styles.mono}>{value.assessmentPath}</span>; o Spock confere cada arquivo, referência e
+                achado citado.
+              </p>
+              <TextField
+                label="Pedido para o agente"
+                multiline
+                minRows={3}
+                fullWidth
+                value={assessmentAgentPrompt}
+                onFocus={(event) => event.target.select()}
+                slotProps={{ input: { readOnly: true } }}
+              />
+              <Button type="button" variant="outlined" color="inherit" onClick={() => void copy(assessmentAgentPrompt)}>
+                {copyState === 'copied' ? 'Copiado' : 'Copiar pedido'}
+              </Button>
+            </CollapsibleSection>
           </>
         )}
       </ResourceView>
@@ -77,9 +82,9 @@ function AssessmentView({ assessment }: { assessment: Assessment }) {
     <div aria-label="Avaliação gravada">
       <p className={styles.meta}>
         {assessment.valid ? (
-          <StatusChip tone="success">Conferida pelo Spock</StatusChip>
+          <StatusLabel tone="success">Conferida pelo Spock</StatusLabel>
         ) : (
-          <StatusChip tone="warning">{failed.length} verificação(ões) falhando</StatusChip>
+          <StatusLabel tone="warning">{failed.length} verificação(ões) falhando</StatusLabel>
         )}{' '}
         {assessment.summary}
       </p>
@@ -130,7 +135,7 @@ function DivergenceGroup({
   return (
     <>
       <h3 className={styles.subsection}>
-        <StatusChip tone={tone}>{label}</StatusChip> {divergences.length} divergência(s)
+        <StatusLabel tone={tone}>{label}</StatusLabel> {divergences.length} divergência(s)
       </h3>
       <ul className={styles.rows} aria-label={`Divergências de ${label.toLowerCase()}`}>
         {divergences.map((divergence) => (
