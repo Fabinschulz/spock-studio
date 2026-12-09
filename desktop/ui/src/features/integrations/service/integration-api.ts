@@ -35,9 +35,8 @@ export type NewConnection =
  * refaz a autorização de uma conexão que já existe (vínculos e histórico ficam).
  */
 export type NewOAuthLogin =
-  | { provider: string; name: string; settings: Record<string, string> }
-  | { provider: string; connectionId: string };
-export type NewLink ={ projectId: string; connectionId: string; resource: string; dataKinds: string[] };
+  { provider: string; name: string; settings: Record<string, string> } | { provider: string; connectionId: string };
+export type NewLink = { projectId: string; connectionId: string; resource: string; dataKinds: string[] };
 export type ScopeChange = {
   projectId: string;
   integrationId: string;

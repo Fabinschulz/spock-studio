@@ -3,21 +3,13 @@ import { useOAuthLogin } from '../hooks/use-oauth-login';
 import type { Connection, ConnectionReach, IntegrationCatalog } from '@/shared/schema';
 import { useMemo, useState } from 'react';
 
-import {
-  EmptyState,
-  ErrorState,
-  FilterChip,
-  FilterChipRow,
-  FilterToolbar,
-  PageSection,
-  SearchField,
-  SuccessState
-} from '@/shared/components';
+import { EmptyState, FilterChip, FilterChipRow, FilterToolbar, PageSection, SearchField } from '@/shared/components';
 import { viewCatalog, type CatalogFilter } from '../domain/catalog-view';
 import styles from '../integrations-page.module.scss';
 import type { IntegrationApi } from '../service/integration-api';
 import { AvailableServiceCard } from './available-service-card';
 import { ConnectionForm } from './connection-form';
+import { Feedback } from './feedback';
 import { IntegrationCard } from './integration-card';
 
 interface ConnectionsSectionProps {
@@ -58,7 +50,10 @@ export function ConnectionsSection({
   const oauth = useOAuthLogin(api, (completed) => {
     setAdding(null);
     if (completed.connectionId !== null) {
-      setSignedIn({ connectionId: completed.connectionId, again: connections.some((c) => c.id === completed.connectionId) });
+      setSignedIn({
+        connectionId: completed.connectionId,
+        again: connections.some((c) => c.id === completed.connectionId)
+      });
     }
     onChanged();
   });
@@ -114,6 +109,9 @@ export function ConnectionsSection({
         </FilterChipRow>
       </FilterToolbar>
 
+      {notice && !rowOwnsNotice ? <Feedback kind="success">{notice.text}</Feedback> : null}
+      {error && !addingConnector ? <Feedback kind="error">{error}</Feedback> : null}
+
       {showConnected ? (
         <PageSection
           title="Integrações conectadas"
@@ -138,7 +136,8 @@ export function ConnectionsSection({
                   projectId={projectId}
                   busy={busy}
                   running={runningOn(running, connection.id)}
-                  notice={notice?.target === connection.id ? notice.text : signedInNotice(connection)}
+                  // O login só termina depois de qualquer ação anterior, e `run` apaga `signedIn`: se ele existe, é o mais novo.
+                  notice={signedInNotice(connection) ?? (notice?.target === connection.id ? notice.text : null)}
                   oauth={oauth.state}
                   onReauth={() => void oauth.begin({ provider: connection.provider, connectionId: connection.id })}
                   onCancelReauth={() => void oauth.cancel()}
@@ -190,9 +189,6 @@ export function ConnectionsSection({
           )}
         </PageSection>
       ) : null}
-
-      {notice && !rowOwnsNotice ? <SuccessState>{notice.text}</SuccessState> : null}
-      {error && !addingConnector ? <ErrorState>{error}</ErrorState> : null}
 
       {addingConnector ? (
         <ConnectionForm

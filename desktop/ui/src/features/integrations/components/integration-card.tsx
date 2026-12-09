@@ -4,7 +4,6 @@ import {
   Disclosure,
   ProviderLogo,
   StatusChip,
-  SuccessState,
   SurfaceCard
 } from '@/shared/components';
 import type { Connection, ConnectionReach, Connector } from '@/shared/schema';
@@ -23,6 +22,7 @@ import { splitResource } from '../domain/catalog-view';
 import { CONNECTION_STATUS } from '../domain/labels';
 import type { OAuthState } from '../hooks/use-oauth-login';
 import { ConnectionReachSummary } from './connection-reach';
+import { Feedback } from './feedback';
 import styles from './integration-card.module.scss';
 
 interface IntegrationCardProps {
@@ -122,6 +122,7 @@ export function IntegrationCard({
           </StatusChip>
         </header>
 
+        {notice ? <Feedback kind="success">{notice}</Feedback> : null}
         {connection.lastError ? (
           <p className={styles.error}>
             {connection.lastError.message} ({formatEngineDate(connection.lastError.at)})
@@ -322,8 +323,6 @@ export function IntegrationCard({
             ) : null}
           </div>
         ) : null}
-
-        {notice ? <SuccessState>{notice}</SuccessState> : null}
       </SurfaceCard>
     </li>
   );

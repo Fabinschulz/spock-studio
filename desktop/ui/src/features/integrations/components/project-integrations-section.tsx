@@ -7,9 +7,10 @@ import { Button } from '@mariliz/ui-kit';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 
-import { ErrorState, LoadingState, PageSection, SuccessState, Term } from '@/shared/components';
+import { ErrorState, LoadingState, PageSection, Term } from '@/shared/components';
 import styles from '../integrations-page.module.scss';
 import type { IntegrationApi } from '../service/integration-api';
+import { Feedback } from './feedback';
 import { IntegrationRow } from './integration-row';
 import { LinkForm } from './link-form';
 
@@ -128,6 +129,8 @@ function ProjectIntegrations({
         )
       }
     >
+      {notice ? <Feedback kind="success">{notice.text}</Feedback> : null}
+      {error ? <Feedback kind="error">{error}</Feedback> : null}
       {integrations.length === 0 && !needsLink ? <p>Nenhuma conexão vinculada a este projeto.</p> : null}
       {integrations.length > 0 ? (
         <ul className={styles.rows}>
@@ -154,9 +157,6 @@ function ProjectIntegrations({
           ))}
         </ul>
       ) : null}
-
-      {notice ? <SuccessState>{notice.text}</SuccessState> : null}
-      {error ? <ErrorState>{error}</ErrorState> : null}
 
       {linkingConnection && linkingConnector ? (
         <LinkForm

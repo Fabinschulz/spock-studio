@@ -114,10 +114,13 @@ usa `view: "full"`. O custo de tamanho da resposta nessa visão não foi medido.
 ### Ainda não verificado
 
 1. Se uma **porta variável** no retorno é aceita pelo DCR (RFC 8252). O desenho abaixo registra a porta fixa por instalação
-   até isso ser provado.
+   até isso ser provado. A rodada do passo 4 não separou esta pergunta.
 2. Se o PKCE vale no app 3LO da porta B (a prova não tocou a porta B).
-3. Limite de chamadas do servidor MCP e tamanho/tempo da resposta na visão `full` em projetos grandes.
+3. ~~Tamanho/tempo da resposta na visão `full`~~ **medido no passo 4** (seção 7): 4 páginas de 50 itens em cerca de 6 s num
+   projeto de 194 itens. O **limite de chamadas** do servidor continua sem medida.
 4. Se o servidor passa a expor `resolutiondate` e `duedate` em outra versão: o MCP v2 é novo e os conjuntos de campos podem mudar.
+5. A **renovação silenciosa** depois de 8 horas (o acesso dura 8 h): a rodada durou menos que isso, então a troca do refresh token
+   rotativo só foi provada na prova de viabilidade e nos testes do motor, não no aplicativo ao vivo.
 
 ## 3. Opções
 
@@ -234,7 +237,7 @@ Serviços (esquema novo, motor antigo) mostra o que acontece quando só um lado 
 | 1 | Cliente de autorização, cofre com segredo estruturado, renovação com trava, testes com servidor falso | Entrega só do motor, sem tela | Não |
 | 2 | Conector no modo `oauth` e conversão para `WorkItem` | Sincronização por OAuth em teste (**feito**, ver a nota abaixo da tabela) | Não |
 | 3 | Contrato, tela (seletor, entrar, cancelar, entrar de novo, desconectar com revogação) | Fluxo completo em teste (**feito**, ver a nota abaixo da tabela) | Não |
-| 4 | Rodada real, depois documentação (ROADMAP §5, `transparencia-de-dados`, guia do conector) | Validação com Jira real | Conta de teste |
+| 4 | Rodada real, depois documentação (ROADMAP §5, `transparencia-de-dados`, guia do conector) | Validação com Jira real (**feito**, ver a nota abaixo da tabela) | Conta de teste |
 
 **Passo 2 (motor, com servidor MCP falso).** `McpClient` (`initialize`, `notifications/initialized`, `tools/call`; JSON ou fluxo de
 eventos de uma resposta; lista fixa de ferramentas de leitura: `searchJiraIssuesUsingJql` e `atlassianUserInfo`) e o modo
@@ -272,6 +275,27 @@ código e mensagem, nunca token, código de autorização nem verificador). O qu
   `MARILIZ_UPDATE_GOLDEN=1`) e a interface as confere com o Zod.
 - **Aviso na tela.** O formulário diz que o prazo (data de vencimento) não chega por este acesso e que a data de conclusão é
   aproximada; vem do catálogo (`oauth.limits`), não de texto fixo da tela.
+
+**Passo 4 (rodada real, 2026-12-09).** Aplicativo completo (`tauri dev`, identificador e dados à parte), com a conta de trabalho
+do dono, só leitura, um site e um projeto. O que passou, de ponta a ponta pela tela:
+
+- Login pelo navegador do sistema, com os escopos `read:jira-agent-interface`, `search:jira-agent-interface`, `read:me` e
+  `offline_access`; o teste da conexão e o nome do projeto no vínculo.
+- Sincronização de **194 itens** em 4 páginas de 50, em cerca de 6 s. `view: "full"` junto com `fields` entrega
+  `statuscategorychangedate` e o `changelog`, e `maxResults` 50 é aceito. O fechamento por `statuscategorychangedate` bateu com
+  a data da última transição do histórico em 184 de 184 itens concluídos. Nenhum item trouxe `duedate`.
+- Projeto inexistente: o motor mostra «O recurso não existe ou a credencial não o alcança».
+- **Desconectar** revogou no provedor (`revoked: true` na trilha) e esvaziou o cofre, com o vínculo e os dados mantidos.
+  **Entrar de novo** manteve o vínculo e registrou `credential_updated`. **Remover** apagou a conexão e revogou a autorização.
+  A trilha não carrega token.
+
+A rodada achou dois defeitos de tela, já corrigidos: a mensagem antiga de «desconectada» continuava no cartão depois de «Entrar
+de novo», e os avisos (espera do navegador, recusa, sucesso, erro de vínculo) ficavam no fim do formulário ou da seção, fora do
+olhar de quem clicou. Agora o andamento do login fica no topo do formulário, com «Cancelar o login» dentro dele, e o resultado
+de uma ação aparece no topo do cartão ou da seção e rola até a altura do olhar.
+
+Não coberto: renovação silenciosa depois de 8 h no aplicativo, porta variável no DCR, o teste de Rust do host (`links`, o
+compilador caiu por falta de memória na máquina da rodada) e o cofre no Linux e no macOS.
 
 Os passos 0 e 0b passaram. O OAuth entra **ao lado** do token, não no lugar dele, enquanto o prazo (`duedate`) não chegar pelo
 MCP. Os passos 1 a 3 podem começar sem o 0c.

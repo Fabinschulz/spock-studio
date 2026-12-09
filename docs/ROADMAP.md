@@ -274,7 +274,7 @@ limite de gasto, ou uma pessoa na frente da tela:
 
 ## 5. Implementado, mas nunca validado de verdade
 
-- **Integrações**: GitHub e Jira de ponta a ponta (o E2 espera a credencial de teste do Jira); conferência da chave OpenAI.
+- **Integrações**: GitHub e Jira de ponta a ponta (o E2 espera um token com escopos do Jira; o login pela conta já foi visto ao vivo, abaixo); conferência da chave OpenAI.
 - **GitHub pelo login do `gh`** (segunda forma de conectar, ao lado do token): coberto por testes do motor e da tela e visto ao vivo no Windows; falta o Linux/macOS (o `gh` pode guardar o login num cofre que o motor não alcança).
 - **Tela Conexões › Serviços e formulário de conexão redesenhados** (cartões de integração em blocos, filtros e busca, serviços disponíveis, formulário em duas colunas com painel de ajuda): visto ao vivo em 1920, 1366 e celular. Fora desta entrega: testar a credencial antes de salvar (o motor só confere ao salvar), botão de copiar token e branch do repositório (não vem nos dados).
 - **Jira com token com escopos** (terceiro formato de conexão, `accessMode` `scoped`, padrão na tela): o motor chama o gateway
@@ -283,10 +283,14 @@ limite de gasto, ou uma pessoa na frente da tela:
   escopos** (falta um token `read:jira-work` + `read:jira-user`). Motivo: a Atlassian revoga token pessoal sem uso por 90 dias a
   partir de 1º/03/2027 (changelog de 4/12/2026; fora da regra: conta de serviço e OAuth 2.0). Fora desta entrega: token de conta de
   serviço (não confirmado se aceita Basic com e-mail) e o login por OAuth, e avisar na conexão que o token está perto de ser
-  revogado. O login por OAuth tem [desenho proposto](plataforma/DESENHO_JIRA_OAUTH.md) (cliente do servidor MCP da Atlassian,
-  sem segredo no app). A prova de viabilidade de 2026-12-09 passou (registro com retorno local, login com PKCE, escopos só de
-  leitura, renovação, revogação e itens com histórico). O MCP não expõe `resolutiondate` nem `duedate`; o fechamento sai de
-  `statuscategorychangedate` (bateu com o histórico em 10 de 10 itens) e o prazo não chega. Nada implementado.
+  revogado.
+- **Jira por login com a conta Atlassian** (quarta forma de conectar, ao lado do token; cliente do servidor MCP da Atlassian, sem
+  segredo no app, [desenho](plataforma/DESENHO_JIRA_OAUTH.md)): motor, contrato, host e tela implementados (passos 1 a 3) e
+  **validado ao vivo em 2026-12-09** com uma conta de trabalho, um site e um projeto: login, teste, vínculo, 194 itens
+  sincronizados, desconectar com revogação, entrar de novo e remover. O MCP não expõe `resolutiondate` nem `duedate`: o
+  fechamento sai de `statuscategorychangedate` (184 de 184 conferidos com o histórico) e o prazo não chega, e a tela diz isso.
+  Falta: renovação silenciosa depois de 8 h no aplicativo, porta variável no registro, o limite de chamadas do servidor, o teste
+  de Rust do host e o cofre no Linux e no macOS. Decisão aberta: se o login passa a ser o padrão da tela (DD-JO-4).
 - **Nuvem**: Azure e Google sem uma identidade de leitura real (a AWS foi validada).
 - **Cofre** no Linux e no macOS.
 - **IDEs**: Codex e Cursor reais (C3); C2 sem a resposta de um modelo em sessão logada, sem o instalador real e sem o

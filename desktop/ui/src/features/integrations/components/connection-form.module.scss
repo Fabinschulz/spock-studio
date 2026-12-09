@@ -79,6 +79,37 @@
   color: var(--tone-danger-fg);
 }
 
+// O que está acontecendo com o envio fica logo abaixo do título, onde a pessoa olha: o botão que ela clicou está lá embaixo.
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-left-width: 4px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised, transparent);
+  scroll-margin-top: var(--space-6);
+
+  p {
+    margin: 0;
+  }
+}
+
+.bannerDanger {
+  border-color: var(--tone-danger-fg);
+}
+
+.bannerText {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.bannerTitle {
+  font-weight: var(--font-weight-semibold, 600);
+}
+
 // O que o acesso por conta não entrega: dito antes de a pessoa escolher, em lista curta.
 .limits {
   display: grid;
