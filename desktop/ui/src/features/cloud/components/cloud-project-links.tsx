@@ -1,7 +1,7 @@
 import { useAction, useReloadable } from '@/shared/hooks';
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage } from '@/shared/api';
-import { ConfirmGate, ErrorState, InlineNotice, LoadingState, PageSection } from '@/shared/components';
+import { ConfirmGate, ErrorState, InlineNotice, LoadingState, PageSection, SuccessState } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
 import type { CloudConnection, CloudLink, CloudProvider } from '@/shared/schema';
 import { Button, Checkbox } from '@mariliz/ui-kit';
@@ -75,10 +75,14 @@ function ProjectLinks({
             connection={connections.find((connection) => connection.id === link.connectionId)}
             provider={providers.find((provider) => provider.provider === link.provider)}
             busy={action.busy}
+            // O botão de salvar se desabilita sozinho quando não há mais o que salvar; sem este aviso, salvar e não
+            // fazer nada ficam iguais para quem olha, e o aviso fica na linha, junto do botão.
+            notice={action.notice?.target === link.id ? action.notice.text : null}
             onSave={(capabilities, agentAccess) =>
               action.run(
                 () => api.configure({ projectId, linkId: link.id, capabilities, agentAccess }),
-                'Não foi possível salvar o vínculo.'
+                'Não foi possível salvar o vínculo.',
+                { target: link.id, success: () => 'Leituras salvas.' }
               )
             }
             onUnlink={() => action.run(() => api.unlink(projectId, link.id), 'Não foi possível desvincular.')}
@@ -114,11 +118,12 @@ interface LinkRowProps {
   connection: CloudConnection | undefined;
   provider: CloudProvider | undefined;
   busy: boolean;
+  notice: string | null;
   onSave: (capabilities: string[], agentAccess: boolean) => void;
   onUnlink: () => void;
 }
 
-function LinkRow({ link, connection, provider, busy, onSave, onUnlink }: LinkRowProps) {
+function LinkRow({ link, connection, provider, busy, notice, onSave, onUnlink }: LinkRowProps) {
   const [capabilities, setCapabilities] = useState(link.capabilities);
   const [agentAccess, setAgentAccess] = useState(link.agentAccess);
   const changed =
@@ -158,6 +163,7 @@ function LinkRow({ link, connection, provider, busy, onSave, onUnlink }: LinkRow
         disabled={busy}
         onChange={(_, checked) => setAgentAccess(checked)}
       />
+      {notice && !changed ? <SuccessState>{notice}</SuccessState> : null}
       <ConfirmGate
         label={`Desvincular ${connection?.name ?? 'conexão'}`}
         confirmLabel="Desvincular"

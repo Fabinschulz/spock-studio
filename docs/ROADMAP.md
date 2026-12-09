@@ -278,8 +278,11 @@ limite de gasto, ou uma pessoa na frente da tela:
   no site público ecosystem.atlassian.net). Coberto por testes do motor e da tela; **nunca rodou contra o Jira real com um token com
   escopos** (falta um token `read:jira-work` + `read:jira-user`). Motivo: a Atlassian revoga token pessoal sem uso por 90 dias a
   partir de 1º/03/2027 (changelog de 4/12/2026; fora da regra: conta de serviço e OAuth 2.0). Fora desta entrega: token de conta de
-  serviço (não confirmado se aceita Basic com e-mail) e OAuth 2.0 (3LO, exige app do Spock registrado na Atlassian), e avisar na
-  conexão que o token está perto de ser revogado.
+  serviço (não confirmado se aceita Basic com e-mail) e o login por OAuth, e avisar na conexão que o token está perto de ser
+  revogado. O login por OAuth tem [desenho proposto](plataforma/DESENHO_JIRA_OAUTH.md) (cliente do servidor MCP da Atlassian,
+  sem segredo no app). A prova de viabilidade de 2026-12-09 passou (registro com retorno local, login com PKCE, escopos só de
+  leitura, renovação, revogação e itens com histórico); sobra descobrir como obter `resolutiondate` e `duedate` pelo MCP.
+  Nada implementado.
 - **Nuvem**: Azure e Google sem uma identidade de leitura real (a AWS foi validada).
 - **Cofre** no Linux e no macOS.
 - **IDEs**: Codex e Cursor reais (C3); C2 sem a resposta de um modelo em sessão logada, sem o instalador real e sem o
