@@ -16,8 +16,8 @@ interface PageProps {
   breadcrumb?: readonly Crumb[];
   actions?: ReactNode;
   /**
-   * `text` (padrão) limita a largura a uma coluna de leitura. `wide` usa a largura disponível, para listas e tabelas
-   * que ganham com ela.
+   * `text` (padrão) limita a largura a uma coluna de leitura centralizada. `wide` amplia o teto para listas e tabelas;
+   * a coluna continua centralizada na área útil. Telas que ocupam a área inteira usam Workspace, não Page.
    */
   width?: 'text' | 'wide';
   children?: ReactNode;
