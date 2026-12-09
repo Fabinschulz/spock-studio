@@ -29,11 +29,11 @@ public class BootNextStepTests
     public void Com_tudo_pronto_o_passo_e_pedir_ou_consultar() =>
         Assert.StartsWith("O projeto está preparado", NextStep(harnessApplied: true, integrationLinks: 1, modelConfigured: true), StringComparison.Ordinal);
 
-    private static BootResult TaskResult(bool harness)
+    private static BootResult TaskResult(bool harness, bool model = true, params string[] agents)
     {
         var registry = new CapabilityRegistry();
-        var facts = new BootFacts("p-1", true, "loja", new HashSet<string>(registry.All.SelectMany(capability => capability.Methods)), true, 1, 1, 0, harness,
-            DateTimeOffset.UtcNow, []);
+        var facts = new BootFacts("p-1", true, "loja", new HashSet<string>(registry.All.SelectMany(capability => capability.Methods)), model, 1, 1, 0, harness,
+            DateTimeOffset.UtcNow, [], agents);
         var intent = new IntentResult(IntentResolution.Resolved, "composite.task_to_development", "text", "engineering", [], null, "atue nas tarefas");
         var record = new BootRecord { Mode = BootMode.Request, Autonomy = AutonomyLevel.Preparation, Intent = intent };
         return BootResults.Build(record, facts, registry, null, null, null);
@@ -61,6 +61,33 @@ public class BootNextStepTests
         Assert.StartsWith("Escolha a tarefa", result.NextStep, StringComparison.Ordinal);
         Assert.Equal(["Depois: Pedido de engenharia, só quando a etapa anterior terminar e você aprovar."], result.Pending);
     }
+
+    [Fact]
+    public void Tarefa_sem_provedor_de_IA_segue_e_nao_manda_configurar_chave()
+    {
+        var result = TaskResult(harness: true, model: false);
+
+        Assert.Equal(BootOutcomes.Handoff, result.Outcome);
+        Assert.Null(result.Route);
+        Assert.StartsWith("Escolha a tarefa", result.NextStep, StringComparison.Ordinal);
+        var note = Assert.Single(result.Problems, problem => problem.StartsWith("Nenhum provedor de IA configurado", StringComparison.Ordinal));
+        Assert.Contains("regras do motor", note, StringComparison.Ordinal);
+        Assert.Contains("instale um agente", note, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Tarefa_sem_provedor_e_com_agente_instalado_diz_qual_agente_trabalha_sem_chave()
+    {
+        var note = Assert.Single(TaskResult(harness: true, model: false, "Claude Code", "Codex CLI").Problems,
+            problem => problem.StartsWith("Nenhum provedor de IA configurado", StringComparison.Ordinal));
+
+        Assert.Contains("Agentes instalados neste computador: Claude Code, Codex CLI", note, StringComparison.Ordinal);
+        Assert.Contains("sem chave", note, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Tarefa_com_provedor_nao_traz_o_aviso_de_modelo() =>
+        Assert.DoesNotContain(TaskResult(harness: true).Problems, problem => problem.Contains("provedor de IA", StringComparison.Ordinal));
 
     private static IntentResult Clarify(params string[] ids) =>
         new(IntentResolution.NeedsClarification, null, "text", "management", [.. ids.Select(id => new IntentCandidate(id, 5, 0.5, []))], "Qual delas?", "pedido");

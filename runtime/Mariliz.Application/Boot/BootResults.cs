@@ -112,6 +112,14 @@ public static class BootResults
 
     // O que o Spock já deixou pronto no projeto não vira etapa de novo: configurar o ambiente de um projeto que já tem o Harness aplicado
     // só faria a pessoa passar por uma tela sem nada a mudar.
+    public const string RequestId = "engineering.request";
+
+    // O pedido de engenharia não exige provedor: sem ele segue pelas regras do motor. Dizer isso (e o que há instalado) evita a pessoa
+    // achar que precisa de uma chave para começar, e mostra o outro caminho: o agente que ela já usa.
+    private static string WithoutModel(BootFacts facts) => facts.Agents.Count > 0
+        ? $"Nenhum provedor de IA configurado: o pedido segue pelas regras do motor, sem planejamento nem análise por modelo. Agentes instalados neste computador: {string.Join(", ", facts.Agents)}; o Spock trabalha com eles pela tela Agentes de IA e pelo MCP do projeto, sem chave."
+        : "Nenhum provedor de IA configurado: o pedido segue pelas regras do motor, sem planejamento nem análise por modelo. Para ter modelo, configure a chave de um provedor em Modelos de IA, ou instale um agente (Claude Code, Cursor ou Codex) para o Spock trabalhar com ele pelo MCP do projeto.";
+
     private static string? AlreadyReady(Capability member, BootFacts facts) =>
         member.Id == "engineering.configure" && facts.HarnessApplied ? "o Harness do Spock já está aplicado neste projeto" : null;
 
@@ -122,6 +130,8 @@ public static class BootResults
         result.Done.Add($"Reconheci o pedido como \"{capability.Name}\".");
         if (record.Intent!.Source == "model") result.Done.Add(ModelNote);
         result.Done.Add("Conferi o projeto, a disponibilidade e a permissão.");
+        if (!facts.ModelConfigured && (capability.Id == RequestId || capability.IsComposite && capability.Composes.Contains(RequestId)))
+            result.Problems.Add(WithoutModel(facts));
 
         if (capability.IsComposite)
         {
@@ -222,7 +232,10 @@ public static class BootResults
         if (!facts.HarnessApplied) result.Pending.Add("O Harness ainda não foi aplicado: o projeto não tem as regras gerenciadas pelo Spock.");
         if (firstTime && record.Autonomy < AutonomyLevel.Preparation) result.Pending.Add("O projeto ainda não foi analisado; no nível de observação o Spock não grava o perfil.");
         if (facts.IntegrationLinks == 0) result.Pending.Add("Nenhum GitHub ou Jira vinculado: a gestão não terá dados.");
-        if (!facts.ModelConfigured) result.Pending.Add("Nenhum provedor de IA configurado: assistentes e pedidos com IA ficam indisponíveis.");
+        if (!facts.ModelConfigured)
+            result.Pending.Add(facts.Agents.Count > 0
+                ? $"Nenhum provedor de IA configurado: os assistentes do Spock ficam indisponíveis, mas o pedido de engenharia segue sem modelo e os agentes instalados ({string.Join(", ", facts.Agents)}) podem trabalhar no projeto pelo MCP."
+                : "Nenhum provedor de IA configurado: assistentes e pedidos com IA ficam indisponíveis.");
 
         var statuses = registry.Resolve(facts);
         var ready = statuses.Count(status => status.Availability is CapabilityAvailability.Available or CapabilityAvailability.Partial);
@@ -238,7 +251,9 @@ public static class BootResults
             ? "Configure o ambiente para o Spock gerenciar as regras dos agentes."
             : firstTime && record.Autonomy < AutonomyLevel.Preparation ? result.Pending[0]
             : facts.IntegrationLinks == 0 ? "Para ver prazos e riscos, conecte o GitHub ou o Jira em Serviços e vincule ao projeto."
-            : !facts.ModelConfigured ? "Para usar assistentes e pedidos com IA, escolha um provedor em Modelos de IA."
+            : !facts.ModelConfigured ? facts.Agents.Count > 0
+                ? "Faça um pedido de engenharia; para ter também os assistentes do Spock, escolha um provedor em Modelos de IA."
+                : "Para usar assistentes e pedidos com IA, escolha um provedor em Modelos de IA ou instale um agente (Claude Code, Cursor ou Codex)."
             : "O projeto está preparado. Faça um pedido de engenharia ou consulte a gestão.";
         return result;
     }

@@ -174,15 +174,25 @@ public sealed class BootServiceTests : IDisposable
     public async Task Dependencia_de_integracao_e_de_modelo_aparecem_como_o_que_falta_e_nao_como_erro()
     {
         var gestao = await Start("Quais riscos o projeto tem?");
-        var pedido = await Start("Corrigir o bug do cálculo de frete");
+        var ideia = await Start("Transformar a minha ideia de aplicativo em projeto", hint: "idea");
 
         Assert.Equal(BootOutcomes.NeedsInput, gestao.Result!.Outcome);
         Assert.Equal("/integracoes", gestao.Result.Route);
-        Assert.Equal(BootOutcomes.NeedsInput, pedido.Result!.Outcome);
-        Assert.Equal("/configuracoes/ia", pedido.Result.Route);
+        Assert.Equal(BootOutcomes.NeedsInput, ideia.Result!.Outcome);
+        Assert.Equal("/configuracoes/ia", ideia.Result.Route);
         Assert.Empty(_calls);
         // Um Boot encerrado não deixa passo "aguardando": o que não rodou fica fora do plano.
-        Assert.DoesNotContain(gestao.Steps.Concat(pedido.Steps), step => step.Status == StepStatuses.Pending);
+        Assert.DoesNotContain(gestao.Steps.Concat(ideia.Steps), step => step.Status == StepStatuses.Pending);
+    }
+
+    [Fact]
+    public async Task Pedido_de_engenharia_sem_provedor_segue_e_diz_o_que_muda_sem_modelo()
+    {
+        var pedido = await Start("Corrigir o bug do cálculo de frete");
+
+        Assert.Equal(BootOutcomes.Handoff, pedido.Result!.Outcome);
+        Assert.Equal("/pedido", pedido.Result.Route);
+        Assert.Contains(pedido.Result.Problems, problem => problem.StartsWith("Nenhum provedor de IA configurado", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -603,7 +613,9 @@ public sealed class BootServiceTests : IDisposable
 
         Assert.Equal(CapabilityCatalog.All.Count, all.Count);
         Assert.Equal(CapabilityAvailability.Available, all.Single(e => e.Status.Capability.Id == "engineering.harness_status").Status.Availability);
-        Assert.Equal(CapabilityAvailability.NotConfigured, all.Single(e => e.Status.Capability.Id == "engineering.request").Status.Availability);
+        // O pedido de engenharia não exige provedor (a tela segue sem modelo); a ideia ao projeto exige.
+        Assert.Equal(CapabilityAvailability.Available, all.Single(e => e.Status.Capability.Id == "engineering.request").Status.Availability);
+        Assert.Equal(CapabilityAvailability.NotConfigured, all.Single(e => e.Status.Capability.Id == "ideas.idea_to_project").Status.Availability);
         Assert.Equal(CapabilityAvailability.DependsOnIntegration, all.Single(e => e.Status.Capability.Id == "management.risks").Status.Availability);
         Assert.Equal(PermissionVerdict.Denied, all.Single(e => e.Status.Capability.Id == "management.risks").Decision.Verdict);
         Assert.Equal(PermissionVerdict.HandoffOnly, all.Single(e => e.Status.Capability.Id == "engineering.configure").Decision.Verdict);

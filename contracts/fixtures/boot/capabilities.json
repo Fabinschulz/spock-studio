@@ -271,8 +271,7 @@
       "preconditions": [],
       "parameters": [],
       "needs": [
-        "Project",
-        "Model"
+        "Project"
       ],
       "availability": "unavailable",
       "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
