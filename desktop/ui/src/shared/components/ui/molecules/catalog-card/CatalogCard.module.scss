@@ -103,12 +103,22 @@
   flex: none;
 }
 
+// Pode encolher até a largura do cartão: um botão de rótulo longo ("Adicionar conexão Microsoft Azure") quebra a linha em vez
+// de estourar o cartão numa janela estreita.
 .footer {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
   margin-left: auto;
+
+  > button,
+  > a {
+    max-width: 100%;
+    white-space: normal;
+  }
 }

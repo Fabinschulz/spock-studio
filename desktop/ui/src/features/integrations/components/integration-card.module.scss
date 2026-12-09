@@ -5,16 +5,18 @@
   gap: var(--space-3);
 }
 
+// O nome quebra por palavra enquanto tem largura mínima; sem ela o estado desce em vez de espremê-lo letra por letra.
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
   min-width: 0;
 }
 
 .titles {
   display: flex;
-  flex: 1;
+  flex: 1 1 8rem;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
