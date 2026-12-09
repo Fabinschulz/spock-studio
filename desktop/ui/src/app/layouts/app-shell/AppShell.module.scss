@@ -131,6 +131,12 @@ button.area {
   &:focus-visible {
     @include focus-ring(-2px);
   }
+
+  // Janela baixa (o mínimo do app é 600 px): sem esse respiro a lista passa da altura e Configurações some.
+  @media (max-height: 40rem) {
+    min-height: 2.75rem;
+    padding-block: var(--space-1);
+  }
 }
 
 // A área atual se marca por forma (fundo e filete) e pelo estado que o link anuncia, não só por cor.
@@ -177,12 +183,15 @@ button.area {
   right: 4px;
 }
 
-// Rodapé da barra: ferramentas fixadas (se houver), o menu de todas e Configurações.
+// Rodapé da barra: ferramentas fixadas (se houver), o menu de todas e Configurações. Se a lista rolar, ele fica à vista.
 .areasFoot {
+  position: sticky;
+  bottom: 0;
   display: flex;
   flex: none;
   flex-direction: column;
   gap: 2px;
+  background-color: var(--color-sidebar);
 }
 
 .toolsWrap {

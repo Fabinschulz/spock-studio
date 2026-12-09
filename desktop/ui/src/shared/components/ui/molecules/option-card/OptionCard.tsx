@@ -1,6 +1,6 @@
 import { cn } from '@/shared/utils';
 import { CheckCircleIcon } from '@mariliz/ui-kit';
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 
 import styles from './OptionCard.module.scss';
 
@@ -30,7 +30,11 @@ export function OptionCardGroup({
     <fieldset className={cn(styles.group, className)} disabled={disabled}>
       <legend className={cn(styles.legend, hideLegend && styles.hiddenLegend)}>{legend}</legend>
       {hint ? <p className={styles.hint}>{hint}</p> : null}
-      <div className={styles.grid}>{children}</div>
+      <div className={styles.box}>
+        <div className={styles.grid} data-count={Children.toArray(children).length}>
+          {children}
+        </div>
+      </div>
     </fieldset>
   );
 }
