@@ -180,11 +180,11 @@ export function StepForm({ scenarioTitle, onAdd, onCancel }: StepFormProps) {
         />
       ) : null}
       <div className={styles.actions}>
-        <Button type="submit" variant="contained" size="small" disabled={!ready}>
-          Acrescentar passo
-        </Button>
         <Button type="button" variant="outlined" size="small" onClick={onCancel}>
           Desistir
+        </Button>
+        <Button type="submit" variant="contained" size="small" disabled={!ready}>
+          Acrescentar passo
         </Button>
       </div>
     </form>

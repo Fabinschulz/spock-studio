@@ -110,17 +110,17 @@ export function HubDetail({ id, entry, now, busy, checking, onRecheck, onClose }
       ) : null}
 
       <div className={styles.detailActions}>
-        {entry.recheck ? (
-          <Button type="button" variant="contained" disabled={busy} onClick={onRecheck}>
-            {checking ? 'Conferindo…' : 'Conferir agora'}
+        {entry.failure ? (
+          <Button type="button" variant="text" color="inherit" onClick={() => void copy(formatEntryReport(entry, now))}>
+            Copiar relatório
           </Button>
         ) : null}
         <Button variant="outlined" color="inherit" href={entry.manageTo}>
           {manageLabel(entry)}
         </Button>
-        {entry.failure ? (
-          <Button type="button" variant="text" color="inherit" onClick={() => void copy(formatEntryReport(entry, now))}>
-            Copiar relatório
+        {entry.recheck ? (
+          <Button type="button" variant="contained" disabled={busy} onClick={onRecheck}>
+            {checking ? 'Conferindo…' : 'Conferir agora'}
           </Button>
         ) : null}
       </div>

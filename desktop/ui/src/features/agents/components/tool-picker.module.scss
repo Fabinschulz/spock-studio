@@ -1,0 +1,35 @@
+.detail {
+  align-self: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.supported {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 2px var(--space-3);
+    color: var(--color-text);
+    font-size: var(--font-size-xs);
+    background: var(--color-surface-sunken);
+    border: var(--border-width) solid var(--color-divider);
+    border-radius: var(--radius-pill);
+  }
+
+  code {
+    margin-left: var(--space-1);
+    color: var(--color-text-muted);
+    font-family: var(--font-mono);
+  }
+}
+
+.alternative {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

@@ -61,8 +61,8 @@ function FormActions({
 
   return (
     <div className={styles.actions}>
-      <Button type="submit" variant="contained" disabled={disabled}>
-        {busy || submitting ? 'Iniciando…' : 'Iniciar pedido'}
+      <Button type="button" variant="text" color="inherit" onClick={() => navigate(pathTo('configure'))}>
+        Configurar projeto
       </Button>
       <Button
         type="button"
@@ -73,8 +73,8 @@ function FormActions({
       >
         {reviewing ? 'Revisando…' : 'Revisar contexto'}
       </Button>
-      <Button type="button" variant="text" color="inherit" onClick={() => navigate(pathTo('configure'))}>
-        Configurar projeto
+      <Button type="submit" variant="contained" disabled={disabled}>
+        {busy || submitting ? 'Iniciando…' : 'Iniciar pedido'}
       </Button>
     </div>
   );

@@ -1,3 +1,5 @@
+@use '@/shared/styles/abstracts' as *;
+
 .branchForm {
   display: flex;
   flex-wrap: wrap;
@@ -110,10 +112,7 @@
 
 // A margem separa os botões do texto de apoio do campo de cima e da nota de baixo.
 .decideActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
+  @include action-row;
   margin-block: var(--space-3);
 }
 
@@ -138,9 +137,7 @@
 }
 
 .itemActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  @include action-row;
 }
 
 .itemList {

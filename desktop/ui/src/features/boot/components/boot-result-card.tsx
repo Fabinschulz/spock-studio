@@ -106,14 +106,14 @@ export function BootResultCard({ record, onOpen, onChoose, onDismiss }: BootResu
       <footer className={styles.footer}>
         {result.nextStep ? <p className={styles.next}>Próximo passo: {result.nextStep}</p> : null}
         <div className={styles.actions}>
+          <Button variant="text" color="inherit" onClick={onDismiss}>
+            Fechar
+          </Button>
           {result.route ? (
             <Button variant="contained" onClick={() => onOpen(result.route!)}>
               {result.routeLabel ?? 'Abrir'}
             </Button>
           ) : null}
-          <Button variant="text" color="inherit" onClick={onDismiss}>
-            Fechar
-          </Button>
         </div>
       </footer>
 

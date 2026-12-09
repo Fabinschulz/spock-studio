@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -30,6 +30,7 @@ const IDE = {
 
 /** Um motor que inicia a execução e deixa o teste emitir as linhas e o fim, na ordem do motor real. */
 function fakeEngine(
+  // Lido a cada pedido: o teste pode "instalar" uma ferramenta trocando `tools` depois de montar a tela.
   options: {
     tools?: typeof TOOLS;
     error?: string | null;
@@ -113,11 +114,60 @@ describe('Agentes de IA · Pedir', () => {
   it('só deixa escolher o que está instalado e diz por que o resto não está', async () => {
     const { container } = renderPage(fakeEngine().client);
 
-    expect(await screen.findByRole('radio', { name: /Claude Code.*versão 2\.1\.0/ })).toBeEnabled();
-    expect(screen.getByRole('radio', { name: /Codex CLI.*não instalada neste computador/ })).toBeDisabled();
+    expect(await screen.findByRole('radio', { name: /Claude Code.*Instalada.*versão 2\.1\.0/ })).toBeEnabled();
+    expect(
+      screen.getByRole('radio', { name: /Codex CLI.*Não encontrada.*comando codex não encontrado neste computador/ })
+    ).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Pedir ao agente' })).toBeDisabled();
     expect(screen.getByText('Escolha uma ferramenta instalada e escreva o pedido para enviar.')).toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('a ferramenta escolhida fica marcada, e o que falta para enviar vai mudando conforme a pessoa avança', async () => {
+    renderPage(fakeEngine().client);
+
+    const claude = await screen.findByRole('radio', { name: /Claude Code/ });
+    await userEvent.click(claude);
+    expect(claude).toBeChecked();
+    expect(screen.getByText('Escreva o pedido para enviar.')).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText(/O que você quer saber/), 'Oi');
+    expect(screen.getByText('Pronto: o pedido vai para Claude Code. Ctrl+Enter também envia.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pedir ao agente' })).toBeEnabled();
+  });
+
+  it('o contador mostra quantos caracteres cabem e avisa perto do limite', async () => {
+    renderPage(fakeEngine().client);
+
+    const field = await screen.findByLabelText(/O que você quer saber/);
+    expect(screen.getByText('0 / 8.000')).toBeInTheDocument();
+    expect(field).toHaveAttribute('maxlength', '8000');
+
+    await userEvent.type(field, 'Como funciona?');
+    expect(screen.getByText('14 / 8.000')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    fireEvent.change(field, { target: { value: 'a'.repeat(7300) } });
+    expect(screen.getByRole('status')).toHaveTextContent('7.300 / 8.000');
+  });
+
+  it('Ctrl+Enter envia o pedido, desde que haja ferramenta e texto', async () => {
+    const engine = fakeEngine();
+    renderPage(engine.client);
+
+    const field = await screen.findByLabelText(/O que você quer saber/);
+    await userEvent.type(field, 'Sem ferramenta{Control>}{Enter}{/Control}');
+    expect(engine.calls.some((call) => call.method === 'agent.run')).toBe(false);
+
+    await userEvent.click(await screen.findByRole('radio', { name: /Claude Code/ }));
+    await userEvent.type(field, '{Control>}{Enter}{/Control}');
+
+    expect(await screen.findByText('A ferramenta está escrevendo…')).toBeInTheDocument();
+    expect(engine.calls.find((call) => call.method === 'agent.run')?.params).toEqual({
+      projectId: 'p-1',
+      tool: 'claude-code',
+      prompt: 'Sem ferramenta'
+    });
   });
 
   it('quem chega pela entrada de pedidos encontra a pergunta preenchida, e nada é enviado sem o clique', async () => {
@@ -172,15 +222,40 @@ describe('Agentes de IA · Pedir', () => {
     expect(engine.calls.some((call) => call.method === 'run.cancel' && call.params.runId === 'run-1')).toBe(true);
   });
 
-  it('sem ferramenta instalada, diz o que fazer', async () => {
-    renderPage(fakeEngine({ tools: TOOLS.map((tool) => ({ ...tool, installed: false })) }).client);
+  it('sem ferramenta instalada, o vazio explica o que houve, lista as compatíveis e mostra a saída', async () => {
+    const { container } = renderPage(
+      fakeEngine({ tools: TOOLS.map((tool) => ({ ...tool, installed: false })) }).client
+    );
 
-    expect(await screen.findByText(/Nenhuma ferramenta de IA foi encontrada/)).toBeInTheDocument();
-    expect(
-      within(screen.getByRole('group', { name: 'Ferramenta' }))
-        .getAllByRole('radio')
-        .every((radio) => (radio as HTMLInputElement).disabled)
-    ).toBe(true);
+    expect(await screen.findByText('Nenhuma ferramenta de IA foi encontrada')).toBeInTheDocument();
+    expect(screen.getByText(/não achou nenhum/)).toBeInTheDocument();
+    expect(screen.getByText(/Faça o login nela/)).toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Ferramentas compatíveis' })).getAllByRole('listitem')).toHaveLength(
+      2
+    );
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pedir ao agente' })).toBeDisabled();
+    // Um no texto do cabeçalho e outro no vazio, como saída para quem prefere a IDE.
+    const links = screen.getAllByRole('link', { name: 'Usar na IDE' });
+    expect(links).toHaveLength(2);
+    links.forEach((link) => expect(link).toHaveAttribute('href', '/agentes/ide'));
+    await expectNoA11yViolations(container);
+  });
+
+  it('depois de instalar a ferramenta, "Procurar de novo" a encontra sem sair da tela', async () => {
+    const options = { tools: TOOLS.map((tool) => ({ ...tool, installed: false })) };
+    const engine = fakeEngine(options);
+    renderPage(engine.client);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Procurar de novo' }));
+    expect(await screen.findByText('Nenhuma ferramenta de IA foi encontrada')).toBeInTheDocument();
+
+    options.tools = TOOLS;
+    await userEvent.click(screen.getByRole('button', { name: 'Procurar de novo' }));
+
+    expect(await screen.findByRole('radio', { name: /Claude Code/ })).toBeEnabled();
+    expect(screen.queryByText('Nenhuma ferramenta de IA foi encontrada')).not.toBeInTheDocument();
+    expect(engine.calls.filter((call) => call.method === 'aitool.list')).toHaveLength(3);
   });
 
   it('sem projeto, aponta para a aba Usar na IDE', () => {

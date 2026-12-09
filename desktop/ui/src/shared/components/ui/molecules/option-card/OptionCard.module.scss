@@ -1,0 +1,143 @@
+@use '@/shared/styles/abstracts' as *;
+
+.group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-weight: var(--font-weight-semibold);
+}
+
+.hiddenLegend {
+  @include visually-hidden;
+}
+
+.hint {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+// Quatro opções cabem numa linha em tela larga; com menos largura descem em vez de espremer o texto.
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease);
+
+  @include hover {
+    background: var(--color-card-hover);
+  }
+
+  // O foco do teclado vai ao cartão inteiro, que é o que a pessoa vê como "o item".
+  &:has(.input:focus-visible) {
+    @include focus-ring(2px);
+  }
+}
+
+.checked {
+  background: var(--color-card-selected);
+  @include selected-border;
+
+  @include hover {
+    background: var(--color-card-selected);
+  }
+}
+
+// Indisponível: sem cursor de clique e sem hover; o texto continua legível, só mais quieto.
+.disabled {
+  cursor: not-allowed;
+
+  .icon,
+  .text {
+    opacity: 0.6;
+  }
+
+  @include hover {
+    background: var(--color-surface);
+  }
+}
+
+// O rádio real fica sobre o cartão, invisível: recebe foco, setas e o clique de qualquer ponto.
+.input {
+  @include visually-hidden;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.mark {
+  display: inline-flex;
+  flex: none;
+  color: var(--color-primary);
+}
+
+.ring {
+  width: 1.125rem;
+  height: 1.125rem;
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: 50%;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+  overflow-wrap: anywhere;
+}
+
+.description {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+}
+
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin-top: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}

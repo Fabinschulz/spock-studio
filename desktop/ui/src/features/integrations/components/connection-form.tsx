@@ -1,21 +1,11 @@
-import { ConfirmAction, ProviderLogo, Radio, StatusChip } from '@/shared/components';
+import { ConfirmAction, FormSection, ProviderLogo, Radio, SecretField, StatusChip } from '@/shared/components';
 import type { Connector, CredentialSource } from '@/shared/schema';
-import {
-  Button,
-  EyeDisableIcon,
-  EyeShowIcon,
-  KeyIcon,
-  LoadingState,
-  SecureLockIcon,
-  ShieldCheckIcon,
-  TextField
-} from '@mariliz/ui-kit';
+import { Button, KeyIcon, LoadingState, SecureLockIcon, ShieldCheckIcon, TextField } from '@mariliz/ui-kit';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { fieldProblem, guideFor, normalizeJiraSite } from '../domain/connector-guide';
 import type { NewConnection } from '../service/integration-api';
 import styles from './connection-form.module.scss';
-import { FormSection } from './form-section';
 import { GuidePanel } from './guide-panel';
 
 interface ConnectionFormProps {
@@ -32,7 +22,6 @@ export function ConnectionForm({ connector, busy, error, onSubmit, onCancel }: C
   const [name, setName] = useState(connector.name);
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [secret, setSecret] = useState('');
-  const [showSecret, setShowSecret] = useState(false);
   // Só os conectores que o motor diz que leem o login de uma ferramenta oferecem a segunda forma.
   const [source, setSource] = useState<CredentialSource>('token');
   const cli = connector.cli;
@@ -162,10 +151,8 @@ export function ConnectionForm({ connector, busy, error, onSubmit, onCancel }: C
                 />
               );
             })}
-            <TextField
+            <SecretField
               label={connector.secret.label}
-              type={showSecret ? 'text' : 'password'}
-              autoComplete="off"
               fullWidth
               value={secret}
               disabled={busy}
@@ -173,25 +160,6 @@ export function ConnectionForm({ connector, busy, error, onSubmit, onCancel }: C
               onChange={(event) => setSecret(event.target.value)}
               onBlur={() => touch(connector.secret.name)}
               helperText={secretProblem ?? connector.secret.hint}
-              slotProps={{
-                htmlInput: { spellCheck: false },
-                input: {
-                  endAdornment: (
-                    <Button
-                      type="button"
-                      variant="text"
-                      size="small"
-                      color="inherit"
-                      aria-pressed={showSecret}
-                      aria-label={`${showSecret ? 'Ocultar' : 'Mostrar'} ${connector.secret.label}`}
-                      title={showSecret ? 'Ocultar' : 'Mostrar'}
-                      onClick={() => setShowSecret((shown) => !shown)}
-                    >
-                      {showSecret ? <EyeDisableIcon fontSize="small" /> : <EyeShowIcon fontSize="small" />}
-                    </Button>
-                  )
-                }
-              }}
             />
             <p className={styles.secure}>
               <SecureLockIcon sx={{ fontSize: 14 }} aria-hidden="true" />O token fica guardado de forma protegida, no
