@@ -1,0 +1,95 @@
+.tile {
+  --stack-fg: var(--color-text-muted);
+  --stack-bg: var(--color-surface-raised);
+
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--stack-fg);
+  background: var(--stack-bg);
+
+  svg {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  @media (forced-colors: active) {
+    color: CanvasText;
+    background: Canvas;
+  }
+
+  &[data-stack='all'] {
+    --stack-fg: var(--color-primary-text);
+    --stack-bg: var(--color-primary-subtle);
+  }
+
+  &[data-stack='general'] {
+    --stack-fg: var(--tone-info-fg);
+    --stack-bg: var(--tone-info-bg);
+  }
+
+  &[data-stack='react'],
+  &[data-stack='nextjs'] {
+    --stack-fg: #61dafb;
+    --stack-bg: rgb(97 218 251 / 0.14);
+  }
+
+  &[data-stack='angular'] {
+    --stack-fg: #ff6b6b;
+    --stack-bg: rgb(221 0 49 / 0.16);
+  }
+
+  &[data-stack='dotnet'] {
+    --stack-fg: #a78bfa;
+    --stack-bg: rgb(81 43 212 / 0.22);
+  }
+
+  &[data-stack='javascript'] {
+    --stack-fg: #f7df1e;
+    --stack-bg: rgb(247 223 30 / 0.16);
+  }
+
+  &[data-stack='node'] {
+    --stack-fg: #5bd67a;
+    --stack-bg: rgb(51 153 51 / 0.18);
+  }
+
+  &[data-stack='python'] {
+    --stack-fg: #6cb6f0;
+    --stack-bg: rgb(55 118 171 / 0.22);
+  }
+
+  &[data-stack='java'] {
+    --stack-fg: #f0a35a;
+    --stack-bg: rgb(237 139 0 / 0.18);
+  }
+
+  &[data-stack='go'] {
+    --stack-fg: #5ed0e6;
+    --stack-bg: rgb(0 173 216 / 0.16);
+  }
+
+  &[data-stack='rust'] {
+    --stack-fg: #e6b089;
+    --stack-bg: rgb(222 165 132 / 0.16);
+  }
+
+  &[data-stack='flutter'] {
+    --stack-fg: #54c5f8;
+    --stack-bg: rgb(2 86 155 / 0.28);
+  }
+
+  &[data-stack='php'] {
+    --stack-fg: #9ba4f0;
+    --stack-bg: rgb(119 123 180 / 0.22);
+  }
+
+  &[data-stack='ruby'] {
+    --stack-fg: #f07178;
+    --stack-bg: rgb(204 52 45 / 0.18);
+  }
+}

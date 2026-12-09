@@ -23,6 +23,7 @@ export * from './provider-logo';
 export * from './ratio-meter';
 export * from './search-field';
 export * from './skeleton';
+export * from './stack-icon';
 export * from './status-badge';
 export * from './status-label';
 export * from './term';
