@@ -16,6 +16,7 @@
       "lastSyncAt": "2026-11-10T12:00:00+00:00",
       "lastError": null,
       "connectorVersion": "1.0.0",
+      "credentialSource": "token",
       "projects": 1
     },
     {
@@ -34,6 +35,7 @@
       "lastSyncAt": null,
       "lastError": null,
       "connectorVersion": "1.0.0",
+      "credentialSource": "token",
       "projects": 0
     }
   ]

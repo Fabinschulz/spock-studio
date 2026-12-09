@@ -15,7 +15,7 @@ public static class LocalIntegrationHub
         var connectors = new ConnectorRegistry([new GitHubConnector(client), new JiraConnector(client, clock)]);
         return new IntegrationHub(
             new FileIntegrationStore(dataRoot), new FileSyncedDataStore(dataRoot), SecretVault(dataRoot), connectors, workspace, clock,
-            new FileAuditLog(dataRoot, clock), emit);
+            new FileAuditLog(dataRoot, clock), emit, new CliCredentialReader(new SystemProcessRunner()));
     }
 
     public static ISecretVault SecretVault(string dataRoot) => SecretVaults.For(SecretVaults.CurrentPlatform(), dataRoot, new SystemProcessRunner());

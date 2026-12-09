@@ -21,7 +21,11 @@ public sealed partial class GitHubConnector(ConnectorClient client) : IIntegrati
             "Um token com leitura de issues e pull requests dos repositórios que você vai vincular."),
         Resource: new ConnectorField("repository", "Repositório", "No formato dono/repositório."),
         DataKinds: [new ConnectorDataKind(DataKinds.Issues, "Issues"), new ConnectorDataKind(DataKinds.PullRequests, "Pull requests")],
-        ScopesNote: "Tokens clássicos informam os escopos. Tokens de acesso refinado não informam: o alcance é o configurado no GitHub.");
+        ScopesNote: "Tokens clássicos informam os escopos. Tokens de acesso refinado não informam: o alcance é o configurado no GitHub.",
+        Cli: new ConnectorCli(
+            "GitHub CLI (gh)",
+            "Usa o login do gh deste computador: o Spock pede o token ao gh a cada leitura e não o guarda. O Spock só lê, " +
+            "mas o login do gh costuma ter mais permissões do que a leitura de issues e pull requests."));
 
     public IReadOnlyDictionary<string, string> NormalizeSettings(IReadOnlyDictionary<string, string> settings) =>
         new Dictionary<string, string>();

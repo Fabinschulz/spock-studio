@@ -23,6 +23,11 @@ public sealed record ConnectorField(string Name, string Label, string Hint);
 
 public sealed record ConnectorDataKind(string Id, string Label);
 
+/// <param name="Label">Como a pessoa chama a ferramenta de linha de comando cujo login o conector pode usar.</param>
+/// <param name="Hint">O que a pessoa precisa ter feito antes e o que o Spock faz com o login.</param>
+public sealed record ConnectorCli(string Label, string Hint);
+
+/// <param name="Cli">Nulo quando o conector só se conecta com uma credencial colada.</param>
 public sealed record ConnectorDescriptor(
     string Provider,
     string Name,
@@ -32,4 +37,5 @@ public sealed record ConnectorDescriptor(
     ConnectorField Resource,
     IReadOnlyList<ConnectorDataKind> DataKinds,
     string ScopesNote,
-    string Impact = ImpactKinds.Read);
+    string Impact = ImpactKinds.Read,
+    ConnectorCli? Cli = null);

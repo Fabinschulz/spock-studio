@@ -30,7 +30,7 @@ A Application nunca acessa disco nem processos diretamente: usa as portas.
 | `Validation/` | Evals: `EvalRunner` roda o catálogo; cada verificação é um `IEvalCheck` em `Checks/` |
 | `Protocol/` | `EngineSession` (laço e envelope), `ConfigureRequestHandler` (casos de uso), `RequestParams`, `ProtocolMethods` |
 | `Workspace/` | Autorização de pastas |
-| `Integrations/` | Central de integrações: `ConnectionService` (credencial e ciclo de vida), `ProjectIntegrationService` (vínculo e recorte por projeto), `SyncService` (sincronização incremental), e um `IIntegrationConnector` por provedor em `Connectors/`. Portas: `ISecretVault`, `IIntegrationStore`, `ISyncedDataStore`, `IConnectorTransport`, `IAuditLog`. Ver [evolucao-engineering-management.md](../plataforma/evolucao-engineering-management.md) |
+| `Integrations/` | Central de integrações: `ConnectionService` (credencial e ciclo de vida), `ProjectIntegrationService` (vínculo e recorte por projeto), `SyncService` (sincronização incremental), e um `IIntegrationConnector` por provedor em `Connectors/`. Portas: `ISecretVault`, `ICliCredentialReader` (o login da ferramenta de linha de comando, hoje o `gh` do GitHub, lido a cada uso, sem guardar), `IIntegrationStore`, `ISyncedDataStore`, `IConnectorTransport`, `IAuditLog`. Ver [evolucao-engineering-management.md](../plataforma/evolucao-engineering-management.md) |
 | `Cloud/` | Conexões de nuvem e leitura por projeto: `CloudConnectionService`, `CloudProjectService`, `CloudHub`; os provedores ficam em `Mariliz.Infrastructure.Cloud` |
 | `Iac/` | OpenTofu/Terraform: geração por provedor, validação, plano, aplicação com aprovação, drift, state e runtimes |
 | `Workflows/` | Fluxos com o Python: `WorkflowService`, `ApprovalGate`, `ActionGovernance`, `KnowledgeSources` (o que vai ao índice) |
@@ -70,7 +70,7 @@ Desvios conhecidos da regra "a Application nunca acessa disco": `InvestigationMe
 - Um método faz uma coisa. Uma sequência de fases vira uma classe com um método por fase (`ApplyExecution`).
 - Adicionar uma verificação de validação é criar um `IEvalCheck` e uma entrada em `EvalCatalog`, sem mexer em `EvalRunner`.
 - Adicionar um provedor de integração é criar um `IIntegrationConnector` e registrá-lo em `LocalIntegrationHub`, sem mexer nos
-  serviços nem na interface (ela desenha os campos a partir do `ConnectorDescriptor`). A credencial só passa por `ISecretVault`.
+  serviços nem na interface (ela desenha os campos a partir do `ConnectorDescriptor`). A credencial só passa por `ISecretVault`, ou, numa conexão com `credentialSource` `cli`, pelo login que o `ICliCredentialReader` pede à ferramenta a cada uso e que o Spock nunca grava.
 - Toda regra por tecnologia sai de `Discovery/Technologies.cs` (id, nome, categoria, família de regras, área, como a arquitetura
   a nomeia). Uma stack nova é uma linha ali mais o detector; nenhum outro arquivo repete id de stack. O mapa de áreas do
   Python (`AREA_BY_STACK`) espelha o registro, e `TechnologiesTests` confere.

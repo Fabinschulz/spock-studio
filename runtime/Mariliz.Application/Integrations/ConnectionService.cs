@@ -6,7 +6,9 @@ using Mariliz.Application.Audit;
 namespace Mariliz.Application.Integrations;
 
 // Uma conexão só é gravada depois que o provedor aceita a credencial, e a credencial só existe no cofre.
-public sealed class ConnectionService(IIntegrationStore store, ISecretVault vault, ConnectorRegistry connectors, IClock clock, IAuditLog audit)
+public sealed class ConnectionService(
+    IIntegrationStore store, ISecretVault vault, ConnectorRegistry connectors, IClock clock, IAuditLog audit,
+    ICliCredentialReader? cli = null)
 {
     public const int MaxConnections = 32;
     public const int MaxNameLength = 60;
@@ -47,6 +49,31 @@ public sealed class ConnectionService(IIntegrationStore store, ISecretVault vaul
         return connection;
     }
 
+    // A credencial é o login que a ferramenta de linha de comando já guarda: lida agora para conferir com o provedor e depois a
+    // cada uso. Nada vai ao cofre, e por isso o cofre indisponível não impede esta conexão.
+    public async Task<IntegrationConnection> CreateFromCliAsync(string provider, string name, CancellationToken ct)
+    {
+        var connector = connectors.Require(provider);
+        if (connector.Descriptor.Cli is null) throw IntegrationErrors.CliUnsupported();
+        var cleanName = CleanName(name);
+        if (store.Connections().Count >= MaxConnections)
+            throw IntegrationErrors.LimitReached("O limite de conexões foi atingido. Remova uma conexão que não é mais usada.");
+
+        var normalized = connector.NormalizeSettings(new Dictionary<string, string>());
+        var probe = await connector.ProbeAsync(new ConnectorAccess(normalized, await ReadCliAsync(provider, ct)), ct);
+        var now = clock.UtcNow;
+        var connection = new IntegrationConnection(
+            NewConnectionId(), provider, cleanName, probe.Account, ConnectionStatus.Connected, probe.Scopes,
+            normalized, now, now, LastSyncAt: null, LastError: null, connector.Descriptor.Version, CredentialSources.Cli);
+
+        lock (_gate) store.SaveConnection(connection);
+        Audit(AuditActions.ConnectionCreated, connection);
+        return connection;
+    }
+
+    private Task<string> ReadCliAsync(string provider, CancellationToken ct) =>
+        cli is { } reader && reader.Supports(provider) ? reader.ReadAsync(provider, ct) : throw IntegrationErrors.CliUnsupported();
+
     // Nunca um dos identificadores reservados para segredos do próprio aplicativo.
     private static string NewConnectionId()
     {
@@ -60,9 +87,9 @@ public sealed class ConnectionService(IIntegrationStore store, ISecretVault vaul
     public async Task<IntegrationConnection> TestAsync(string connectionId, CancellationToken ct)
     {
         var connection = Require(connectionId);
-        var access = AccessFor(connection);
         try
         {
+            var access = await AccessForAsync(connection, ct);
             var probe = await connectors.Require(connection.Provider).ProbeAsync(access, ct);
             return Update(connectionId, c => c with
             {
@@ -78,11 +105,14 @@ public sealed class ConnectionService(IIntegrationStore store, ISecretVault vaul
         }
     }
 
-    // A nova credencial é conferida antes: se o provedor a recusar, a antiga continua valendo.
+    // A nova credencial é conferida antes: se o provedor a recusar, a antiga continua valendo. Numa conexão que usa o login de uma
+    // ferramenta não há o que trocar: o login é lido de novo, o que também reconecta uma conexão desconectada.
     public async Task<IntegrationConnection> RotateAsync(string connectionId, string secret, CancellationToken ct)
     {
-        if (!vault.Available) throw IntegrationErrors.VaultUnavailable();
         var connection = Require(connectionId);
+        if (connection.CredentialSource == CredentialSources.Cli) return await ReconnectCliAsync(connection, ct);
+
+        if (!vault.Available) throw IntegrationErrors.VaultUnavailable();
         var cleanSecret = CleanSecret(secret);
         var probe = await connectors.Require(connection.Provider).ProbeAsync(new ConnectorAccess(connection.Settings, cleanSecret), ct);
 
@@ -99,14 +129,26 @@ public sealed class ConnectionService(IIntegrationStore store, ISecretVault vaul
         return updated;
     }
 
+    private async Task<IntegrationConnection> ReconnectCliAsync(IntegrationConnection connection, CancellationToken ct)
+    {
+        var probe = await connectors.Require(connection.Provider)
+            .ProbeAsync(new ConnectorAccess(connection.Settings, await ReadCliAsync(connection.Provider, ct)), ct);
+        var updated = Update(connection.Id, c => c with
+        {
+            Status = ConnectionStatus.Connected, Account = probe.Account, Scopes = probe.Scopes, CheckedAt = clock.UtcNow, LastError = null
+        });
+        Audit(AuditActions.ConnectionCredentialUpdated, updated);
+        return updated;
+    }
+
     // Mantém o registro: o que já foi sincronizado continua disponível, com a data da leitura.
     public IntegrationConnection Disconnect(string connectionId)
     {
         IntegrationConnection updated;
         lock (_gate)
         {
-            Require(connectionId);
-            vault.Remove(connectionId);
+            var connection = Require(connectionId);
+            if (connection.CredentialSource == CredentialSources.Token) vault.Remove(connectionId);
             updated = Update(connectionId, c => c with { Status = ConnectionStatus.Disconnected, Scopes = [], LastError = null });
         }
         Audit(AuditActions.ConnectionDisconnected, updated);
@@ -120,17 +162,19 @@ public sealed class ConnectionService(IIntegrationStore store, ISecretVault vaul
         {
             connection = Require(connectionId);
             if (store.Integrations().Any(i => i.ConnectionId == connectionId)) throw IntegrationErrors.ConnectionInUse();
-            vault.Remove(connectionId);
+            if (connection.CredentialSource == CredentialSources.Token) vault.Remove(connectionId);
             store.RemoveConnection(connectionId);
         }
         Audit(AuditActions.ConnectionRemoved, connection);
     }
 
-    // A credencial sai do cofre só aqui.
-    internal ConnectorAccess AccessFor(IntegrationConnection connection)
+    // A credencial sai do cofre, ou do login da ferramenta, só aqui.
+    internal async Task<ConnectorAccess> AccessForAsync(IntegrationConnection connection, CancellationToken ct)
     {
-        if (connection.Status == ConnectionStatus.Disconnected || !vault.TryRead(connection.Id, out var secret))
-            throw IntegrationErrors.ConnectionDisconnected();
+        if (connection.Status == ConnectionStatus.Disconnected) throw IntegrationErrors.ConnectionDisconnected();
+        if (connection.CredentialSource == CredentialSources.Cli)
+            return new ConnectorAccess(connection.Settings, await ReadCliAsync(connection.Provider, ct));
+        if (!vault.TryRead(connection.Id, out var secret)) throw IntegrationErrors.ConnectionDisconnected();
         return new ConnectorAccess(connection.Settings, secret);
     }
 
@@ -140,7 +184,11 @@ public sealed class ConnectionService(IIntegrationStore store, ISecretVault vaul
         if (store.Connections().All(c => c.Id != connectionId)) return;
         Update(connectionId, c => error is null
             ? c with { LastSyncAt = at, LastError = null, Status = c.Status == ConnectionStatus.Error ? ConnectionStatus.Connected : c.Status }
-            : c with { LastError = error, Status = error.Code == IntegrationErrors.AuthFailedCode ? ConnectionStatus.Error : c.Status });
+            : c with
+            {
+                LastError = error,
+                Status = error.Code is IntegrationErrors.AuthFailedCode or IntegrationErrors.CliNotSignedInCode ? ConnectionStatus.Error : c.Status
+            });
     }
 
     private IntegrationConnection Update(string connectionId, Func<IntegrationConnection, IntegrationConnection> change)
@@ -154,7 +202,11 @@ public sealed class ConnectionService(IIntegrationStore store, ISecretVault vaul
     }
 
     private void Audit(string action, IntegrationConnection connection) =>
-        audit.Record(action, new JsonObject { ["connectionId"] = connection.Id, ["provider"] = connection.Provider, ["name"] = connection.Name });
+        audit.Record(action, new JsonObject
+        {
+            ["connectionId"] = connection.Id, ["provider"] = connection.Provider, ["name"] = connection.Name,
+            ["credentialSource"] = connection.CredentialSource
+        });
 
     private static string CleanName(string name)
     {
