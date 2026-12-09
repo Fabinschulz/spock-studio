@@ -95,6 +95,32 @@ public sealed class ManagementService(WorkspaceAuthorizer workspace, Integration
             MilestoneCalculator.Assumptions, MilestoneCalculator.Limitations);
     }
 
+    /// <summary>
+    /// As tarefas abertas que o Spock já sincronizou, para a pessoa escolher em qual trabalhar. Só issues e itens de trabalho: pull
+    /// request não é tarefa a começar. Lê o que está guardado, sem chamar o provedor.
+    /// </summary>
+    public ProjectOpenItems OpenItems(string projectId)
+    {
+        var sources = Sources(projectId);
+        // Chave e título só saem de fonte que o consumidor pode ver; a tela da pessoa vê todas.
+        var open = sources
+            .Where(source => revealItems is null || revealItems(source.Integration))
+            .SelectMany(source => source.Data.Items.Values.Select(stored => (source.Integration, Item: stored.Item)))
+            .Where(entry => entry.Item.Kind == DataKinds.Issues && DeliveryRules.IsOpen(entry.Item))
+            .OrderByDescending(entry => entry.Item.UpdatedAt)
+            .ThenBy(entry => entry.Item.ExternalId, StringComparer.Ordinal)
+            .ToList();
+
+        var limitations = new List<string>();
+        var complete = Complete(sources);
+        if (sources.Count > 0 && !complete) limitations.Add("A última sincronização de alguma fonte não terminou: a lista pode estar desatualizada.");
+        if (open.Count > ProjectOpenItems.MaxItems) limitations.Add($"Só as {ProjectOpenItems.MaxItems} mais recentes de {open.Count} aparecem.");
+
+        var items = open.Take(ProjectOpenItems.MaxItems).Select(entry => new OpenWorkItem(entry.Integration.Provider, entry.Item.ExternalId, entry.Item.Title,
+            entry.Item.Type, entry.Item.Status, entry.Item.StatusCategory, entry.Item.Priority, entry.Item.Url, entry.Item.UpdatedAt, entry.Item.Assignees)).ToList();
+        return new ProjectOpenItems(projectId, clock.UtcNow, complete, open.Count, items, limitations);
+    }
+
     public ProjectRisks Risks(string projectId)
     {
         var now = clock.UtcNow;

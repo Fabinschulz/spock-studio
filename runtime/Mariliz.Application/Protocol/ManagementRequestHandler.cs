@@ -25,7 +25,8 @@ internal sealed class ManagementRequestHandler(ManagementService service, Manage
         ProtocolMethods.ManagementReport => IntegrationJson.Node(Report().Build(p.Str("projectId"), p.OptionalInt("weeks")))!.AsObject(),
         ProtocolMethods.ManagementRiskHistory => IntegrationJson.Node(service.RiskHistory(p.Str("projectId")))!.AsObject(),
         ProtocolMethods.ManagementMilestones => IntegrationJson.Node(service.Milestones(p.Str("projectId")))!.AsObject(),
-        ProtocolMethods.ManagementRisks => IntegrationJson.Node(service.Risks(p.Str("projectId")))!.AsObject(),
+        ProtocolMethods.ManagementWorkItems => IntegrationJson.Node(service.OpenItems(p.Str("projectId")))!.AsObject(),
+        ProtocolMethods.ManagementRisks =>IntegrationJson.Node(service.Risks(p.Str("projectId")))!.AsObject(),
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
 

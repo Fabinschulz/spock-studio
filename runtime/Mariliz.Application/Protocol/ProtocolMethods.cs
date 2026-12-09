@@ -59,6 +59,7 @@ public static class ProtocolMethods
     public const string ManagementForecast = "management.forecast";
     public const string ManagementRisks = "management.risks";
     public const string ManagementMilestones = "management.milestones";
+    public const string ManagementWorkItems = "management.workitems";
     public const string ManagementRiskHistory = "management.riskhistory";
     public const string ManagementReport = "management.report";
     public const string ManagementEvidence = "management.evidence";
@@ -266,7 +267,7 @@ public static class ProtocolMethods
         IntegrationList, IntegrationLink, IntegrationConfigure, IntegrationUnlink, IntegrationSync, IntegrationHistory
     ];
 
-    public static readonly IReadOnlyList<string> Management = [ManagementPortfolio, ManagementMetrics, ManagementForecast, ManagementRisks, ManagementRiskHistory, ManagementMilestones, ManagementReport, ManagementEvidence, ManagementAsk, ManagementInvestigate, ManagementPortfolioEvidence, ManagementPortfolioAsk];
+    public static readonly IReadOnlyList<string> Management = [ManagementPortfolio, ManagementMetrics, ManagementForecast, ManagementRisks, ManagementRiskHistory, ManagementMilestones, ManagementWorkItems, ManagementReport, ManagementEvidence, ManagementAsk, ManagementInvestigate, ManagementPortfolioEvidence, ManagementPortfolioAsk];
 
     // O laço da sessão despacha estes pedidos sem esperar por eles: enquanto um roda, o motor segue respondendo e consegue cancelar, aprovar ou encerrar.
     public static readonly IReadOnlySet<string> Slow = new HashSet<string>(StringComparer.Ordinal)

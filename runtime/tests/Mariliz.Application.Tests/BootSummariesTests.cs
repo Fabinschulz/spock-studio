@@ -42,6 +42,8 @@ public class BootSummariesTests
              "Pull requests: sem previsão (1 semana de histórico).",
              "Calculado em 2026-11-10 com os itens da última sincronização de cada fonte; as fontes e as datas estão em management.tracking.",
              Defined("forecast"), $"[forecast] {MetricCatalog.Get("forecast").Formula}"]),
+        new("management.open_items", "management", "workitems.json", "2 tarefas abertas nas fontes do projeto.",
+            ["Lista lida do que o Spock já sincronizou, em 2026-11-12."]),
         new("management.milestones", "management", "milestones.json", "2 marcos no projeto.",
             ["Situação: 1 no prazo, 1 sem prazo.", "4 itens entregues e 7 em aberto nos marcos.", "21 itens sem marco.",
              "Calculado em 2026-11-12 com os itens da última sincronização de cada fonte; as fontes e as datas estão em management.tracking.",

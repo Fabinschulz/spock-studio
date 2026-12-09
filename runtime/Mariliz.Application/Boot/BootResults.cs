@@ -90,7 +90,7 @@ public static class BootResults
         string? previousContextVersion)
     {
         // Sem intenção reconhecida é o Project Boot, também quando é a recuperação dele.
-        var result = record.Intent is null ? Project(record, facts, registry) : Request(record, registry, capability, decision);
+        var result = record.Intent is null ? Project(record, facts, registry) : Request(record, facts, registry, capability, decision);
 
         if (previousContextVersion is not null && record.ContextVersion is not null)
             result.Validations.Add(previousContextVersion == record.ContextVersion
@@ -107,7 +107,15 @@ public static class BootResults
     private static string RouteLabel(string name) =>
         name.Split(' ')[0] is { Length: > 2 } first && first[^2..] is "ar" or "er" or "ir" ? name : $"Abrir {name}";
 
-    private static BootResult Request(BootRecord record, CapabilityRegistry registry, Capability? capability, PermissionDecision? decision)
+    // A escolha da tarefa é feita no cartão do Início, que lê a lista pelo motor; por isso estas etapas não abrem uma tela por si.
+    public const string OpenItemsId = "management.open_items";
+
+    // O que o Spock já deixou pronto no projeto não vira etapa de novo: configurar o ambiente de um projeto que já tem o Harness aplicado
+    // só faria a pessoa passar por uma tela sem nada a mudar.
+    private static string? AlreadyReady(Capability member, BootFacts facts) =>
+        member.Id == "engineering.configure" && facts.HarnessApplied ? "o Harness do Spock já está aplicado neste projeto" : null;
+
+    private static BootResult Request(BootRecord record, BootFacts facts, CapabilityRegistry registry, Capability? capability, PermissionDecision? decision)
     {
         capability ??= registry.Find(record.Intent!.CapabilityId!)!;
         var result = new BootResult { Changes = [], Route = capability.Route, RouteLabel = capability.Route is null ? null : RouteLabel(capability.Name) };
@@ -117,13 +125,18 @@ public static class BootResults
 
         if (capability.IsComposite)
         {
-            var members = capability.Composes.Select(id => registry.Find(id)!).ToList();
+            var all = capability.Composes.Select(id => registry.Find(id)!).ToList();
+            var members = all.Where(member => AlreadyReady(member, facts) is null).ToList();
+            foreach (var ready in all.Except(members)) result.Done.Add($"Pulei \"{ready.Name}\": {AlreadyReady(ready, facts)}.");
             result.Outcome = BootOutcomes.Handoff;
             result.Headline = $"\"{capability.Name}\" tem {members.Count} etapas, uma de cada vez: {string.Join(", ", members.Select(member => member.Name))}.";
-            result.Route = members[0].Route;
-            result.RouteLabel = $"Começar por {members[0].Name}";
+            var first = members[0];
+            // Tarefa aberta é a primeira etapa: não há tela a abrir, o cartão mostra a lista.
+            (result.Route, result.RouteLabel) = first.Id == OpenItemsId ? (null, null) : (first.Route, $"Começar por {first.Name}");
             result.Pending = [.. members.Skip(1).Select(member => $"Depois: {member.Name}, só quando a etapa anterior terminar e você aprovar.")];
-            result.NextStep = $"Comece por \"{members[0].Name}\".";
+            result.NextStep = first.Id == OpenItemsId
+                ? "Escolha a tarefa: o Spock abre o pedido de engenharia já com ela e com o contexto do projeto."
+                : $"Comece por \"{first.Name}\": o Spock prepara o ambiente do projeto antes de qualquer tarefa.";
             result.Validations.Add("Cada etapa abre a tela que já existe e pede a própria aprovação.");
             return result;
         }
@@ -139,9 +152,14 @@ public static class BootResults
                 result.Consulted = [.. step.Evidence];
                 result.Validations.Add("O resultado veio do motor; o Spock não escreveu texto sobre ele.");
                 result.Validations.Add("Nada no projeto foi alterado.");
-                result.NextStep = step.Summary == CapabilitySummaries.ProfileMissing
+                if (capability.Id == OpenItemsId) OpenItemsOutcome(result, step.Summary);
+                result.NextStep = capability.Id == OpenItemsId ? result.NextStep
+                    : step.Summary == CapabilitySummaries.ProfileMissing
                     ? "Use \"Analisar o projeto\" na tela inicial para o Spock conhecer as tecnologias."
-                    : $"Abra \"{capability.Name}\" para ver o detalhe.";
+                    : capability.Id == "connections.list"
+                        // O estado de cada conexão já está na resposta; a tela serve a quem vai mudar algo, não a quem só queria saber.
+                        ? "O estado de cada conexão está acima. Para conectar, trocar ou vincular uma ferramenta, abra \"Serviços\"; para agir sobre as tarefas, faça um pedido de engenharia."
+                        : $"Abra \"{capability.Name}\" para ver o detalhe.";
             }
             else
             {
@@ -158,6 +176,16 @@ public static class BootResults
         if (decision?.NeedsApproval == true) result.Pending.Add(decision.Reason);
         result.NextStep = decision?.NeedsApproval == true ? $"Abra \"{capability.Name}\", revise o que muda e aprove." : $"Abra \"{capability.Name}\".";
         return result;
+    }
+
+    // Com tarefas, a pessoa escolhe no cartão; sem nenhuma, o que resta é conferir se a fonte foi sincronizada.
+    private static void OpenItemsOutcome(BootResult result, string summary)
+    {
+        var none = summary.StartsWith("Nenhuma tarefa", StringComparison.Ordinal);
+        (result.Route, result.RouteLabel) = none ? ("/integracoes", "Abrir Serviços") : (null, null);
+        result.NextStep = none
+            ? "Confira em Serviços se a fonte está vinculada e sincronizada; sem tarefas abertas lá, descreva o pedido de engenharia direto."
+            : "Escolha a tarefa: o Spock abre o pedido de engenharia já com ela e com o contexto do projeto.";
     }
 
     private static BootResult Project(BootRecord record, BootFacts facts, CapabilityRegistry registry)

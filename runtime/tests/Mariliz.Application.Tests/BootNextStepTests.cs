@@ -29,6 +29,39 @@ public class BootNextStepTests
     public void Com_tudo_pronto_o_passo_e_pedir_ou_consultar() =>
         Assert.StartsWith("O projeto está preparado", NextStep(harnessApplied: true, integrationLinks: 1, modelConfigured: true), StringComparison.Ordinal);
 
+    private static BootResult TaskResult(bool harness)
+    {
+        var registry = new CapabilityRegistry();
+        var facts = new BootFacts("p-1", true, "loja", new HashSet<string>(registry.All.SelectMany(capability => capability.Methods)), true, 1, 1, 0, harness,
+            DateTimeOffset.UtcNow, []);
+        var intent = new IntentResult(IntentResolution.Resolved, "composite.task_to_development", "text", "engineering", [], null, "atue nas tarefas");
+        var record = new BootRecord { Mode = BootMode.Request, Autonomy = AutonomyLevel.Preparation, Intent = intent };
+        return BootResults.Build(record, facts, registry, null, null, null);
+    }
+
+    [Fact]
+    public void Tarefa_sem_o_Harness_comeca_por_preparar_o_ambiente_do_projeto()
+    {
+        var result = TaskResult(harness: false);
+
+        Assert.Equal(BootOutcomes.Handoff, result.Outcome);
+        Assert.Equal("/configurar", result.Route);
+        Assert.StartsWith("Comece por \"Configurar o ambiente de engenharia\"", result.NextStep, StringComparison.Ordinal);
+        Assert.Equal(["Depois: Tarefas abertas, só quando a etapa anterior terminar e você aprovar.",
+            "Depois: Pedido de engenharia, só quando a etapa anterior terminar e você aprovar."], result.Pending);
+    }
+
+    [Fact]
+    public void Tarefa_com_o_ambiente_ja_pronto_pula_a_configuracao_e_vai_direto_a_escolher_a_tarefa()
+    {
+        var result = TaskResult(harness: true);
+
+        Assert.Null(result.Route);
+        Assert.Contains("Pulei \"Configurar o ambiente de engenharia\"", string.Join(" ", result.Done), StringComparison.Ordinal);
+        Assert.StartsWith("Escolha a tarefa", result.NextStep, StringComparison.Ordinal);
+        Assert.Equal(["Depois: Pedido de engenharia, só quando a etapa anterior terminar e você aprovar."], result.Pending);
+    }
+
     private static IntentResult Clarify(params string[] ids) =>
         new(IntentResolution.NeedsClarification, null, "text", "management", [.. ids.Select(id => new IntentCandidate(id, 5, 0.5, []))], "Qual delas?", "pedido");
 

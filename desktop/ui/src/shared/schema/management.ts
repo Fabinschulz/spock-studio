@@ -184,6 +184,34 @@ export const projectMilestonesSchema = z.object({
   limitations: z.array(z.string())
 });
 
+/** Uma tarefa ainda não concluída, como a fonte a descreve. `key` é o id como a pessoa o escreve (APP-123, #45). */
+export const openWorkItemSchema = z.object({
+  source: z.string(),
+  key: z.string(),
+  title: z.string(),
+  type: z.string(),
+  status: z.string(),
+  statusCategory: z.string(),
+  priority: z.string().nullable(),
+  url: z.string(),
+  updatedAt: z.string(),
+  assignees: z.array(z.string())
+});
+
+export const projectOpenItemsSchema = z.object({
+  projectId: z.string(),
+  generatedAt: z.string(),
+  /** Falso quando alguma fonte não terminou a última sincronização: a lista pode estar atrasada. */
+  complete: z.boolean(),
+  /** Quantas tarefas abertas existem; `items` traz só as mais recentes. */
+  total: z.number(),
+  items: z.array(openWorkItemSchema),
+  limitations: z.array(z.string())
+});
+
+export type OpenWorkItem = z.infer<typeof openWorkItemSchema>;
+export type ProjectOpenItems = z.infer<typeof projectOpenItemsSchema>;
+
 /** Uma mudança na trajetória de um risco. `kind`: observed, appeared, raised, lowered, items_changed ou resolved. */
 export const riskChangeSchema = z.object({
   at: z.string(),

@@ -57,6 +57,8 @@ interface Facts {
   boot?: (method: string, params: Record<string, unknown>) => unknown;
   /** Os Boots anteriores do projeto, no formato do contrato; sem isso a lista vem vazia e o bloco some. */
   bootList?: () => unknown;
+  /** As tarefas abertas que o motor já sincronizou, no formato do contrato. */
+  openItems?: unknown;
 }
 
 function engine(facts: Facts): EngineClient {
@@ -84,6 +86,7 @@ function engine(facts: Facts): EngineClient {
           nextCursor: null,
           summary: { total: 0, running: 0, awaitingApproval: 0, completed: 0, failed: 0 }
         });
+      if (method === 'management.workitems' && facts.openItems) return schema.parse(facts.openItems);
       if (method === 'boot.list') return schema.parse(facts.bootList ? facts.bootList() : { boots: [] });
       if (method.startsWith('boot.') && facts.boot) return schema.parse(facts.boot(method, params));
       throw new Error(`método inesperado: ${method}`);
@@ -567,6 +570,81 @@ describe('Início · o pedido passa pelo Boot', () => {
 
     expect(screen.getByTestId('where')).toHaveTextContent('/configurar');
     expect(screen.getByTestId('handoff')).toHaveTextContent('Configurar meu ambiente');
+  });
+
+  it('"atue na tarefa": com o ambiente pronto o cartão lista as tarefas abertas e escolher uma abre o pedido com ela', async () => {
+    hosted();
+    const taskBoot = {
+      ...bootHandoff,
+      boot: {
+        ...bootHandoff.boot,
+        intent: { ...bootHandoff.boot.intent, capabilityId: 'composite.task_to_development' },
+        result: { ...bootHandoff.boot.result, route: null, routeLabel: null }
+      }
+    };
+    const openItems = {
+      projectId: 'p-1',
+      generatedAt: '2026-12-09T12:00:00Z',
+      complete: true,
+      total: 2,
+      items: [
+        {
+          source: 'jira',
+          key: 'APP-2',
+          title: 'Cobrar frete por região',
+          type: 'Story',
+          status: 'Em andamento',
+          statusCategory: 'inProgress',
+          priority: 'Alta',
+          url: 'https://example.test/APP-2',
+          updatedAt: '2026-12-08T10:00:00Z',
+          assignees: ['ana']
+        },
+        {
+          source: 'jira',
+          key: 'APP-1',
+          title: 'Corrigir arredondamento',
+          type: 'Bug',
+          status: 'A fazer',
+          statusCategory: 'todo',
+          priority: null,
+          url: 'https://example.test/APP-1',
+          updatedAt: '2026-12-05T10:00:00Z',
+          assignees: []
+        }
+      ],
+      limitations: []
+    };
+    renderHome({ picker: withProject, client: engine({ boot: () => taskBoot, openItems }) });
+
+    await userEvent.type(field(), 'Quero que atue nas tarefas disponiveis no Jira{Enter}');
+    const card = await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
+    await userEvent.click(
+      await within(card).findByRole('button', { name: 'Atuar na tarefa APP-2: Cobrar frete por região' })
+    );
+
+    expect(screen.getByTestId('where')).toHaveTextContent('/pedido');
+    expect(screen.getByTestId('handoff')).toHaveTextContent('Atuar na tarefa APP-2: Cobrar frete por região');
+  });
+
+  it('enquanto o motor ainda manda preparar o ambiente, a lista de tarefas não aparece', async () => {
+    hosted();
+    const client = engine({
+      boot: () => ({
+        ...bootHandoff,
+        boot: {
+          ...bootHandoff.boot,
+          intent: { ...bootHandoff.boot.intent, capabilityId: 'composite.task_to_development' }
+        }
+      })
+    });
+    renderHome({ picker: withProject, client });
+
+    await userEvent.type(field(), 'Quero que atue nas tarefas disponiveis no Jira{Enter}');
+    const card = await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
+
+    expect(within(card).queryByText('Em qual tarefa trabalhar?')).not.toBeInTheDocument();
+    expect(client.request).not.toHaveBeenCalledWith('management.workitems', expect.anything(), expect.anything());
   });
 
   it('o tipo marcado de propósito vai como capacidade, sem interpretar o texto', async () => {

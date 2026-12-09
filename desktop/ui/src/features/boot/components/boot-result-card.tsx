@@ -1,6 +1,7 @@
 import { Disclosure, InlineNotice, SurfaceCard } from '@/shared/components';
 import type { BootRecord, BootStep } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
+import type { ReactNode } from 'react';
 
 import { OUTCOME_LABEL } from '../domain/boot-labels';
 import styles from './boot-result-card.module.scss';
@@ -16,6 +17,8 @@ const STEP_LABEL: Record<BootStep['status'], string> = {
 
 interface BootResultCardProps {
   record: BootRecord;
+  /** O que o resultado pede para a pessoa decidir ali mesmo, como a escolha de uma tarefa. */
+  children?: ReactNode;
   onOpen: (route: string) => void;
   onChoose: (capabilityId: string) => void;
   onDismiss: () => void;
@@ -44,7 +47,7 @@ function List({ title, items, empty }: { title: string; items: readonly string[]
  * O que o Spock entendeu e o próximo passo ficam à vista; o detalhe do que foi lido e conferido fica recolhido até a
  * pessoa pedir: o cartão responde primeiro à pergunta "e agora?".
  */
-export function BootResultCard({ record, onOpen, onChoose, onDismiss }: BootResultCardProps) {
+export function BootResultCard({ record, children, onOpen, onChoose, onDismiss }: BootResultCardProps) {
   const result = record.result;
   if (!result) {
     return (
@@ -89,6 +92,8 @@ export function BootResultCard({ record, onOpen, onChoose, onDismiss }: BootResu
           </ul>
         </section>
       ) : null}
+
+      {children}
 
       {result.problems.length > 0 ? (
         <section className={styles.section}>

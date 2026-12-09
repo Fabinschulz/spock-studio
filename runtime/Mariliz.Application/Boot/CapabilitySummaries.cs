@@ -27,6 +27,7 @@ public static class CapabilitySummaries
         "management.tracking" => ManagementSummaries.Tracking(result),
         "management.forecast" => ManagementSummaries.Forecast(result),
         "management.milestones" => ManagementSummaries.Milestones(result),
+        "management.open_items" => ManagementSummaries.OpenItems(result),
         "management.report" => ManagementSummaries.Report(result),
         "management.decisions" => ManagementSummaries.Decisions(result),
         "management.risk_history" => ManagementSummaries.RiskHistory(result),
@@ -37,7 +38,7 @@ public static class CapabilitySummaries
         "infrastructure.layout" => InfrastructureSummaries.Layout(result),
         "ai.model_status" => Models(result),
         "ai.agents_detect" => ConnectionSummaries.Agents(result),
-        "connections.list" => Connections(result),
+        "connections.list" => ConnectionSummaries.Services(result),
         "connections.cloud" => ConnectionSummaries.Cloud(result),
         _ => Generic(result)
     };
@@ -110,15 +111,6 @@ public static class CapabilitySummaries
         if (configured.Count == 0) return new CapabilitySummary("Nenhum provedor de IA configurado.", ["Sem provedor, o Spock trabalha só com o que calcula; as respostas por IA ficam indisponíveis."]);
         var names = configured.Select(provider => Text(provider, "name")).Where(name => name is not null).Cast<string>().ToList();
         return new CapabilitySummary($"{Plural(configured.Count, "provedor configurado", "provedores configurados")}.", [string.Join(", ", names) + "."]);
-    }
-
-    private static CapabilitySummary Connections(JsonObject result)
-    {
-        var connections = Array(result, "connections");
-        var byStatus = connections.GroupBy(item => Text(item, "status") ?? "?").OrderBy(group => group.Key, StringComparer.Ordinal)
-            .Select(group => $"{group.Count()} {group.Key}").ToList();
-        return new CapabilitySummary(connections.Count == 0 ? "Nenhuma conexão cadastrada." : $"{Plural(connections.Count, "conexão", "conexões")}.",
-            byStatus.Count == 0 ? [] : [string.Join(", ", byStatus) + "."]);
     }
 
     // Só contagens das listas de primeiro nível: o que sobra do JSON não vira texto guardado.

@@ -109,6 +109,13 @@ public class BootIntentEvalTests(ITestOutputHelper output)
         new("Quais agentes de IA estão instalados?", "ai.agents_detect"),
         new("Conectar ferramentas", "connections.list"),
         new("Conectar o Jira", "connections.list"),
+        // O Jira aqui é de onde as tarefas vêm; o pedido é trabalhar nelas (o Spock prepara o ambiente, mostra as tarefas e abre o pedido), não ver a conexão.
+        new("Quero que atue nas tarefas disponivel no Jira, use se necessário multiagentes", "composite.task_to_development", Hint: "request"),
+        new("Quero que atue nas tarefas disponivel no Jira, use se necessário multiagentes", "composite.task_to_development"),
+        new("Trabalhe nas issues abertas do GitHub", "composite.task_to_development"),
+        new("Pegue o ticket do Jira e resolva", "composite.task_to_development"),
+        new("Quais tarefas abertas tem no Jira?", "management.open_items"),
+        new("Listar as tarefas disponíveis", "management.open_items"),
         new("Quais contas de nuvem estão conectadas?", "connections.cloud"),
 
         // O que o Spock não faz, ou não dá para saber

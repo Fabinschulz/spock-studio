@@ -839,6 +839,34 @@
       "requiredLevel": 0
     },
     {
+      "id": "management.open_items",
+      "name": "Tarefas abertas",
+      "description": "As tarefas abertas que o Spock já sincronizou do Jira ou do GitHub, para escolher em qual trabalhar.",
+      "domain": "management",
+      "goals": [
+        "Escolher uma tarefa para trabalhar"
+      ],
+      "operation": "read",
+      "mode": "direct",
+      "route": "/pedido",
+      "agents": [],
+      "skills": [],
+      "workflows": [],
+      "composes": [],
+      "expectedResult": "A lista de tarefas abertas, vinda do que já foi sincronizado.",
+      "preconditions": [],
+      "parameters": [],
+      "needs": [
+        "Project",
+        "ProjectIntegration"
+      ],
+      "availability": "unavailable",
+      "reason": "Esta capacidade não está disponível nesta versão do Spock Studio.",
+      "verdict": "denied",
+      "needsApproval": false,
+      "requiredLevel": 0
+    },
+    {
       "id": "management.report",
       "name": "Relatório do projeto",
       "description": "Métricas, previsão, riscos, marcos e decisões do período, em texto do motor.",
@@ -1433,6 +1461,38 @@
       ],
       "availability": "unavailable",
       "reason": "A etapa \"Da ideia ao projeto\" não está disponível: Esta capacidade não está disponível nesta versão do Spock Studio.",
+      "verdict": "denied",
+      "needsApproval": false,
+      "requiredLevel": 2
+    },
+    {
+      "id": "composite.task_to_development",
+      "name": "Da tarefa ao desenvolvimento",
+      "description": "Prepara o ambiente do Spock no projeto, mostra as tarefas abertas para você escolher e abre o pedido de engenharia com a tarefa e o contexto do projeto; cada etapa pede a sua aprovação.",
+      "domain": "engineering",
+      "goals": [
+        "Da tarefa ao desenvolvimento"
+      ],
+      "operation": "internalChange",
+      "mode": "composite",
+      "route": null,
+      "agents": [],
+      "skills": [],
+      "workflows": [],
+      "composes": [
+        "engineering.configure",
+        "management.open_items",
+        "engineering.request"
+      ],
+      "expectedResult": "Três etapas encadeadas, uma por vez.",
+      "preconditions": [],
+      "parameters": [],
+      "needs": [
+        "Project",
+        "Model"
+      ],
+      "availability": "unavailable",
+      "reason": "A etapa \"Tarefas abertas\" não está disponível: Esta capacidade não está disponível nesta versão do Spock Studio.",
       "verdict": "denied",
       "needsApproval": false,
       "requiredLevel": 2

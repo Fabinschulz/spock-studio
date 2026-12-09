@@ -1,5 +1,5 @@
 import type { EngineClient } from '@/shared/api';
-import { bootCapabilitiesSchema, bootListSchema, bootResponseSchema } from '@/shared/schema';
+import { bootCapabilitiesSchema, bootListSchema, bootResponseSchema, projectOpenItemsSchema } from '@/shared/schema';
 
 export type BootHint = 'request' | 'agent' | 'assistant' | 'idea';
 
@@ -27,7 +27,9 @@ export function createBootApi(client: EngineClient) {
       (await client.request('boot.detail', { projectId, bootId }, bootResponseSchema)).boot,
     list: (projectId?: string) => client.request('boot.list', projectId ? { projectId } : {}, bootListSchema),
     capabilities: (projectId?: string) =>
-      client.request('boot.capabilities', projectId ? { projectId } : {}, bootCapabilitiesSchema)
+      client.request('boot.capabilities', projectId ? { projectId } : {}, bootCapabilitiesSchema),
+    /** As tarefas abertas já sincronizadas, para a pessoa escolher em qual trabalhar; o motor não chama o provedor. */
+    openItems: (projectId: string) => client.request('management.workitems', { projectId }, projectOpenItemsSchema)
   };
 }
 
