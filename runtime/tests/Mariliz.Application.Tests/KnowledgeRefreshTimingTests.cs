@@ -61,7 +61,10 @@ public sealed class KnowledgeRefreshTimingTests(ITestOutputHelper output)
             // O texto que viaja até o índice também é custo: o índice descarta pelo hash o que não mudou, mas só depois de receber.
             var texts = index.Requests.Skip(before).SelectMany(request => request["sources"]!.AsArray()).Where(source => source!["text"] is not null)
                 .Select(source => source!["path"]!.GetValue<string>()).ToList();
-            return new Run(result, watch.Elapsed, counter.Read(), index.Requests.Count - before, texts);
+            // Para a falha dizer o que viajou em cada pedido, não só quantos.
+            var detail = string.Join(" | ", index.Requests.Skip(before).Select(request =>
+                $"{request["scope"]?.GetValue<string>() ?? "files"}: {request["sources"]!.AsArray().Count} fontes, textos de [{string.Join(", ", request["sources"]!.AsArray().Where(source => source!["text"] is not null).Select(source => source!["path"]!.GetValue<string>()))}], remove {request["remove"]?.AsArray().Count ?? 0}"));
+            return new Run(result, watch.Elapsed, counter.Read(), index.Requests.Count - before, texts, $"{result.Outcome}, atualizadas {result.Updated}, removidas {result.Removed}, pendentes {result.Pending}: {detail}");
         }
 
         async Task<Run> Repeat(string label, KnowledgeRefreshMode mode, Action<int>? change = null)
@@ -75,7 +78,10 @@ public sealed class KnowledgeRefreshTimingTests(ITestOutputHelper output)
             var shown = runs[^1];
             output.WriteLine($"[atualização do índice] {label}: mediana {Ms(Median(runs.Select(run => run.Elapsed)))} " +
                              $"({string.Join(", ", runs.Select(run => Ms(run.Elapsed)))}), {shown.Reads}, {shown.Requests} pedidos de gravação com {shown.Texts.Count} textos");
-            foreach (var run in runs.SkipLast(1)) Assert.Equal((shown.Result.Outcome, shown.Requests, shown.Texts.Count), (run.Result.Outcome, run.Requests, run.Texts.Count));
+            foreach (var run in runs.SkipLast(1))
+                Assert.True((shown.Result.Outcome, shown.Requests, shown.Texts.Count) == (run.Result.Outcome, run.Requests, run.Texts.Count),
+                    $"{label}: as rodadas deveriam ser iguais.{Environment.NewLine}" +
+                    string.Join(Environment.NewLine, runs.Select((item, i) => $"  rodada {i + 1}: {item.Detail}")));
             return shown;
         }
 
@@ -123,7 +129,7 @@ public sealed class KnowledgeRefreshTimingTests(ITestOutputHelper output)
         Breakdown(project, files, projectId, paths);
     }
 
-    private sealed record Run(KnowledgeRefresh Result, TimeSpan Elapsed, ReadCounter.Snapshot Reads, int Requests, IReadOnlyList<string> Texts);
+    private sealed record Run(KnowledgeRefresh Result, TimeSpan Elapsed, ReadCounter.Snapshot Reads, int Requests, IReadOnlyList<string> Texts, string Detail);
 
     // Onde o tempo de uma atualização sem mudança é gasto. Cada parcela é medida sozinha, com os arquivos já no cache do sistema.
     private void Breakdown(TempProject project, IProjectFilesFactory files, string projectId, IReadOnlyList<string> paths)
