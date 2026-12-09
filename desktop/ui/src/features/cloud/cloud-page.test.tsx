@@ -2,7 +2,7 @@ import catalogFixture from '@contracts/fixtures/cloud/catalog.json';
 import connectionsFixture from '@contracts/fixtures/cloud/connections.json';
 import linksFixture from '@contracts/fixtures/cloud/links.json';
 import readFixture from '@contracts/fixtures/cloud/read.json';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -18,18 +18,20 @@ const aws = connectionsFixture.connections[0]!;
 
 function fakeEngine() {
   const calls: { method: string; params: Record<string, unknown> }[] = [];
+  // O motor guarda o que foi salvo: a releitura depois do salvar devolve o vínculo já alterado.
+  let link = linksFixture.links[0]!;
   const client: EngineClient = {
     async request(method, params, schema) {
       calls.push({ method, params: params as Record<string, unknown> });
-      const link = linksFixture.links[0]!;
+      if (method === 'cloud.configure') link = { ...link, ...(params as object) };
       const reply: Record<string, unknown> = {
         'cloud.catalog': catalogFixture,
         'cloud.list': connectionsFixture,
         'cloud.create': { connection: { ...connectionsFixture.connections[1], name: 'Nova' } },
         'cloud.validate': { connection: aws },
         'cloud.permissions': { connection: aws },
-        'cloud.links': linksFixture,
-        'cloud.configure': { link: { ...link, ...(params as object) } },
+        'cloud.links': { ...linksFixture, links: [link] },
+        'cloud.configure': { link },
         'cloud.link': { link },
         'cloud.read': readFixture
       };
@@ -133,5 +135,30 @@ describe('Conexões cloud', () => {
       projectId: demo.projectId,
       agentAccess: !linksFixture.links[0]!.agentAccess
     });
+  });
+
+  it('avisa que salvou e deixa o botão desabilitado por não haver mais o que salvar', async () => {
+    renderPage(fakeEngine().client);
+
+    await userEvent.click(
+      await screen.findByRole('checkbox', { name: 'Agentes de IA podem pedir estas leituras pelo MCP' })
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByText('Leituras salvas.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled());
+  });
+
+  it('esconde o aviso de salvo quando a escolha volta a mudar', async () => {
+    renderPage(fakeEngine().client);
+
+    const agents = await screen.findByRole('checkbox', { name: 'Agentes de IA podem pedir estas leituras pelo MCP' });
+    await userEvent.click(agents);
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    await screen.findByText('Leituras salvas.');
+
+    await userEvent.click(agents);
+
+    expect(screen.queryByText('Leituras salvas.')).not.toBeInTheDocument();
   });
 });
