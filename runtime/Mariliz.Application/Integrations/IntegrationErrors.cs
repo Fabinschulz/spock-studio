@@ -55,6 +55,12 @@ public static class IntegrationErrors
     public static EngineException OAuthRejected() =>
         new("INTEGRATION_OAUTH_REJECTED", "O provedor não aceitou registrar o aplicativo para o login.");
 
+    // O servidor aceitou a chamada e a ferramenta recusou os argumentos ou a consulta (por exemplo, um projeto que não existe).
+    public const string ToolRejectedCode = "INTEGRATION_TOOL_REJECTED";
+
+    public static EngineException ToolRejected() =>
+        new(ToolRejectedCode, "O provedor recusou a consulta.");
+
     public static EngineException Forbidden() =>
         new("INTEGRATION_FORBIDDEN", "A credencial não tem permissão para este recurso.");
 

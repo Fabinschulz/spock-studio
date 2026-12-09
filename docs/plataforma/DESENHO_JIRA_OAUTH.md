@@ -232,9 +232,26 @@ Serviços (esquema novo, motor antigo) mostra o que acontece quando só um lado 
 | 0b | Procurar `resolutiondate` e `duedate` pelo `discover` (seção 2.2) | Fechamento por `statuscategorychangedate`; prazo indisponível | Feito |
 | 0c | Provar porta variável no DCR e medir a visão `full` em projeto grande | Fecha os itens 1 e 3 de "Ainda não verificado" | Mesma conta |
 | 1 | Cliente de autorização, cofre com segredo estruturado, renovação com trava, testes com servidor falso | Entrega só do motor, sem tela | Não |
-| 2 | Conector no modo `oauth` e conversão para `WorkItem` | Sincronização por OAuth em teste | Não |
+| 2 | Conector no modo `oauth` e conversão para `WorkItem` | Sincronização por OAuth em teste (**feito**, ver a nota abaixo da tabela) | Não |
 | 3 | Contrato, tela (seletor, entrar, cancelar, entrar de novo, desconectar com revogação) | Fluxo completo | Não |
 | 4 | Rodada real, depois documentação (ROADMAP §5, `transparencia-de-dados`, guia do conector) | Validação com Jira real | Conta de teste |
+
+**Passo 2 (motor, com servidor MCP falso).** `McpClient` (`initialize`, `notifications/initialized`, `tools/call`; JSON ou fluxo de
+eventos de uma resposta; lista fixa de ferramentas de leitura: `searchJiraIssuesUsingJql` e `atlassianUserInfo`) e o modo
+`oauth` no `JiraConnector`, que só nasce por `IOAuthConnector.NormalizeOAuthSettings` (uma credencial colada nunca vira conexão por
+login). O conector recebe o Bearer no lugar do segredo; quem renova o acesso é quem monta o `ConnectorAccess` (passo 3, com o
+`OAuthTokenProvider`). O que a implementação decidiu e o que ficou aberto:
+
+- **Conta.** `atlassianUserInfo` devolve só o `accountId`, sem o nome. O cartão mostra «Conta Atlassian em <site>» e o
+  identificador da conta não aparece.
+- **Escopos no cartão.** O conector devolve a lista vazia; os escopos concedidos estão na sessão, e o passo 3 os preenche.
+- **Projeto.** Não há ferramenta de leitura de projeto entre as nove: a sondagem faz uma busca de um item e lê o nome em
+  `fields.project.name` (projeto sem itens usa a chave). Uma recusa da ferramenta vira «recurso não existe ou a credencial não o
+  alcança». O que o servidor devolve para projeto inexistente ou sem permissão **não foi observado**.
+- **Fechamento.** `statuscategorychangedate` quando a categoria é Done; sem o campo, a data da última transição do histórico.
+- **Tamanho da página.** 50 itens (o modo com token usa 100), pela visão `full` ainda não medida em projeto grande.
+- **Não verificado contra o servidor real:** se `fields` junto com `view: "full"` entrega `statuscategorychangedate` e o
+  `changelog`; se `maxResults` 50 é aceito; o formato do erro de uma consulta inválida. Tudo isso é conferido na rodada do passo 4.
 
 Os passos 0 e 0b passaram. O OAuth entra **ao lado** do token, não no lugar dele, enquanto o prazo (`duedate`) não chegar pelo
 MCP. Os passos 1 a 3 podem começar sem o 0c.
