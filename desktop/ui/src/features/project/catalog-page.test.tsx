@@ -452,8 +452,22 @@ describe('Catálogo do Harness', () => {
       expect(within(github).getByText('Credencial escrita no arquivo')).toBeInTheDocument();
       expect(within(github).getAllByText('env.GITHUB_TOKEN').length).toBeGreaterThan(0);
       expect(github).toHaveTextContent('revogue a credencial atual');
-      expect(screen.getByText(/1 com credencial escrita no arquivo/)).toBeInTheDocument();
+      expect(screen.getByText('servidor com credencial escrita no arquivo')).toBeInTheDocument();
       expect(container.textContent).not.toMatch(/ghp_/);
+    });
+
+    it('resume o total por tipo e diz que o arquivo é só lido, sem afirmar que o servidor está conectado', async () => {
+      renderPage(clientWith(parsed).client);
+      await openArea('Servidores MCP');
+
+      const summary = await screen.findByRole('list', { name: 'Resumo dos servidores MCP' });
+      expect(summary).toHaveTextContent('Servidores2');
+      expect(summary).toHaveTextContent('1 local · 1 remoto');
+      expect(summary).toHaveTextContent('.mcp.json');
+      expect(screen.getByText(/só lê o/)).toHaveTextContent(
+        'nunca mostra valores de variáveis, argumentos ou cabeçalhos'
+      );
+      expect(screen.getByText(/não se cada servidor está conectado/)).toBeInTheDocument();
     });
 
     it('sem credencial escrita diz que não há nenhuma', async () => {

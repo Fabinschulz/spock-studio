@@ -1,39 +1,49 @@
 import type { EngineClient } from '@/shared/api';
-import { InlineNotice, PageSection, ResourceView, StatusChip } from '@/shared/components';
+import {
+  EmptyPanel,
+  InlineNotice,
+  MetricGrid,
+  MetricItem,
+  PageSection,
+  ResourceView,
+  SkeletonList,
+  StatusBadge
+} from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
-import type { McpInventory, McpServer } from '@/shared/schema';
+import type { McpInventory } from '@/shared/schema';
+import { FileIcon, SecureLockIcon, ServerIcon, ShieldCheckIcon, ShieldWarningIcon } from '@mariliz/ui-kit';
 import { useCallback } from 'react';
 
-import styles from '../project-page.module.scss';
+import { reachBreakdown, summarizeMcp } from '../domain/mcp-summary';
 import { readMcp } from '../service/project-api';
-
-/** Um tipo novo aparece como veio. */
-const TRANSPORT: Record<string, { label: string; runs: string }> = {
-  stdio: { label: 'Programa local', runs: 'Roda na sua máquina o programa' },
-  http: { label: 'Servidor remoto', runs: 'Conecta no servidor' },
-  sse: { label: 'Servidor remoto (SSE)', runs: 'Conecta no servidor' },
-  unknown: { label: 'Tipo não identificado', runs: 'Declarado como' }
-};
+import { McpServerCard } from './mcp-server-card';
+import styles from './mcp.module.scss';
 
 /**
  * Só leitura: o Spock Studio não grava esse arquivo, e o motor nunca devolve valores de variáveis, argumentos ou
- * cabeçalhos, só onde há uma credencial escrita no arquivo.
+ * cabeçalhos, só onde há uma credencial escrita no arquivo. A lista é o que o arquivo declara: o Spock Studio não testa
+ * se cada servidor está de fato conectado.
  */
 export function McpSection({ client, projectId }: { client: EngineClient; projectId: string }) {
   const load = useCallback(() => readMcp(client, projectId), [client, projectId]);
   const inventory = useAsyncResource(load);
 
   return (
-    <PageSection title="Servidores MCP do projeto">
-      <p className={styles.meta}>
-        Lidos do <span className={styles.mono}>.mcp.json</span> do projeto. O Spock Studio só lê esse arquivo: não o
-        grava e nunca mostra valores de variáveis, argumentos ou cabeçalhos. Servidores da sua conta pessoal não
-        aparecem aqui.
-      </p>
+    <PageSection
+      title="Servidores MCP"
+      description={
+        <>
+          Servidores declarados no <span className={styles.mono}>.mcp.json</span> do projeto. A lista mostra o que está
+          escrito no arquivo, não se cada servidor está conectado.
+        </>
+      }
+      action={<StatusBadge icon={<SecureLockIcon fontSize="inherit" />}>Somente leitura</StatusBadge>}
+    >
       <ResourceView
         resource={inventory}
         loading="Lendo os servidores MCP…"
         fallbackError="Não foi possível ler os servidores MCP."
+        skeleton={<SkeletonList label="Lendo os servidores MCP…" metrics={3} rows={3} />}
       >
         {(value) => <McpBody inventory={value} />}
       </ResourceView>
@@ -42,75 +52,77 @@ export function McpSection({ client, projectId }: { client: EngineClient; projec
 }
 
 function McpBody({ inventory }: { inventory: McpInventory }) {
-  if (!inventory.present)
-    return <p className={styles.meta}>Este projeto não tem .mcp.json: nenhum servidor MCP declarado.</p>;
-  if (!inventory.readable)
+  if (!inventory.present) {
+    return (
+      <EmptyPanel icon={<FileIcon />} title="Nenhum servidor MCP declarado" compact>
+        Este projeto não tem .mcp.json: nenhum servidor MCP declarado.
+      </EmptyPanel>
+    );
+  }
+  if (!inventory.readable) {
     return (
       <InlineNotice tone="warning">
         O .mcp.json existe, mas não é um JSON válido, então os servidores não puderam ser listados. Corrija o arquivo e
         leia de novo.
       </InlineNotice>
     );
-  if (inventory.servers.length === 0) return <p className={styles.meta}>O .mcp.json não declara nenhum servidor.</p>;
+  }
+  if (inventory.servers.length === 0) {
+    return (
+      <EmptyPanel icon={<ServerIcon />} title="Nenhum servidor MCP declarado" compact>
+        O .mcp.json não declara nenhum servidor.
+      </EmptyPanel>
+    );
+  }
 
-  const exposed = inventory.servers.filter((server) => server.literalSecrets.length > 0).length;
-  const total = inventory.servers.length;
   return (
-    <>
-      <p className={exposed > 0 ? styles.warning : styles.meta}>
-        {total} {total === 1 ? 'servidor' : 'servidores'}
-        {exposed > 0 ? `, ${exposed} com credencial escrita no arquivo.` : ': nenhuma credencial escrita no arquivo.'}
+    <div className={styles.body}>
+      <McpMetrics servers={inventory.servers} />
+      <p className={styles.notice}>
+        <ShieldCheckIcon sx={{ fontSize: 16 }} aria-hidden="true" />
+        <span>
+          O Spock Studio só lê o <span className={styles.mono}>.mcp.json</span>: não o grava e nunca mostra valores de
+          variáveis, argumentos ou cabeçalhos. Servidores da sua conta pessoal não aparecem aqui.
+        </span>
       </p>
-      <ul className={styles.rows} aria-label="Servidores MCP">
+      <ul className={styles.grid} aria-label="Servidores MCP">
         {inventory.servers.map((server) => (
-          <ServerCard key={server.name} server={server} />
+          <McpServerCard key={server.name} server={server} />
         ))}
       </ul>
-    </>
+    </div>
   );
 }
 
-function ServerCard({ server }: { server: McpServer }) {
-  const transport = TRANSPORT[server.transport] ?? { label: server.transport, runs: 'Declarado como' };
+function McpMetrics({ servers }: { servers: McpInventory['servers'] }) {
+  const summary = summarizeMcp(servers);
+  const exposed = summary.withLiteralSecrets > 0;
+
   return (
-    <li className={styles.catalogCard}>
-      <div className={styles.catalogHead}>
-        <h3 className={styles.catalogTitle}>{server.name}</h3>
-        <span className={styles.catalogChips}>
-          <StatusChip tone="neutral">{transport.label}</StatusChip>
-          {server.literalSecrets.length > 0 ? (
-            <StatusChip tone="warning">Credencial escrita no arquivo</StatusChip>
-          ) : null}
-        </span>
-      </div>
-      <p>
-        {transport.runs} <span className={styles.mono}>{server.runs}</span>.
-      </p>
-      {server.env.length > 0 ? (
-        <ul className={styles.plainList} aria-label={`Variáveis de ${server.name}`}>
-          {server.env.map((variable) => (
-            <li key={variable.name}>
-              <span className={styles.mono}>{variable.name}</span>:{' '}
-              {variable.referenced ? 'vem do ambiente' : 'valor escrito no arquivo'}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {server.literalSecrets.length > 0 ? (
-        <div className={styles.warning}>
-          <ul className={styles.plainList} aria-label={`Credenciais escritas em ${server.name}`}>
-            {server.literalSecrets.map((secret) => (
-              <li key={secret.where}>
-                <span className={styles.mono}>{secret.where}</span>: {secret.why}
-              </li>
-            ))}
-          </ul>
-          <p>
-            Troque o valor por uma referência ao ambiente, como <span className={styles.mono}>${'{NOME}'}</span>, e
-            revogue a credencial atual: ela já esteve escrita num arquivo do projeto.
-          </p>
-        </div>
-      ) : null}
-    </li>
+    <MetricGrid aria-label="Resumo dos servidores MCP" density="compact">
+      <MetricItem
+        label="Servidores"
+        value={summary.total}
+        hint={reachBreakdown(summary)}
+        icon={<ServerIcon fontSize="inherit" />}
+      />
+      <MetricItem
+        label="Credenciais no arquivo"
+        value={summary.withLiteralSecrets}
+        hint={
+          exposed
+            ? `${summary.withLiteralSecrets === 1 ? 'servidor com' : 'servidores com'} credencial escrita no arquivo`
+            : 'nenhuma credencial escrita no arquivo'
+        }
+        tone={exposed ? 'warning' : 'success'}
+        icon={exposed ? <ShieldWarningIcon fontSize="inherit" /> : <ShieldCheckIcon fontSize="inherit" />}
+      />
+      <MetricItem
+        label="Origem"
+        value={<span className={styles.mono}>.mcp.json</span>}
+        hint="Arquivo do projeto, só leitura"
+        icon={<FileIcon fontSize="inherit" />}
+      />
+    </MetricGrid>
   );
 }
