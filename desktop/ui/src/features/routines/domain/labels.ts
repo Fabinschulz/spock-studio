@@ -56,7 +56,7 @@ export function runOriginLabel(run: Pick<RunItem, 'trigger' | 'triggerDetail'>, 
     if (run.triggerDetail === 'run.completed') return t('routines.eventRunCompleted');
     return run.triggerDetail;
   }
-  if (run.trigger === 'interval') return t('routines.triggerIntervalShort', { hours: '—' });
+  if (run.trigger === 'interval') return t('routines.triggerIntervalShort', { hours: '-' });
   if (run.trigger === 'event') return t('routines.triggerEventShort');
   return t('routines.triggerManualShort');
 }
