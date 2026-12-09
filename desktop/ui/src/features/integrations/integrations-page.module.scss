@@ -45,8 +45,13 @@
   color: var(--tone-danger-fg);
 }
 
+// A ação que apaga fica isolada no começo da linha, longe da principal, que é a última à direita.
 .actions {
   @include action-row;
+}
+
+.destructive {
+  margin-right: auto;
 }
 
 .form {

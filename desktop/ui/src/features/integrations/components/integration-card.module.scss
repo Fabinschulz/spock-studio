@@ -144,7 +144,7 @@
   font-size: var(--font-size-sm);
 }
 
-// Principal e secundárias primeiro; o que apaga fica no fim da linha, separado, e só age depois de confirmar.
+// O que apaga fica isolado no começo da linha e só age depois de confirmar; as secundárias vêm depois e a principal por último, à direita.
 .actions {
   @include action-row;
   margin-top: auto;
@@ -155,7 +155,7 @@
   display: inline-flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  margin-left: auto;
+  margin-right: auto;
 }
 
 .form {

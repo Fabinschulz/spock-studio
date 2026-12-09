@@ -95,9 +95,11 @@ export function IntegrationRow({
       ) : null}
 
       <div className={styles.actions}>
-        <Button type="button" variant="contained" disabled={busy || syncing || !usable} onClick={onSync}>
-          {syncing ? 'Sincronizando…' : 'Sincronizar'}
-        </Button>
+        <span className={styles.destructive}>
+          <Button type="button" variant="text" disabled={busy || syncing} onClick={() => toggle('confirming-unlink')}>
+            Desvincular
+          </Button>
+        </span>
         <Button
           type="button"
           variant="outlined"
@@ -116,8 +118,8 @@ export function IntegrationRow({
         >
           Histórico
         </Button>
-        <Button type="button" variant="text" disabled={busy || syncing} onClick={() => toggle('confirming-unlink')}>
-          Desvincular
+        <Button type="button" variant="contained" disabled={busy || syncing || !usable} onClick={onSync}>
+          {syncing ? 'Sincronizando…' : 'Sincronizar'}
         </Button>
       </div>
 
