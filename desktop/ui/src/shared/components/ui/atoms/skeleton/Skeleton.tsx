@@ -7,7 +7,7 @@ export interface SkeletonProps {
   width?: CSSProperties['width'];
   height?: CSSProperties['height'];
   className?: string;
-  /** Atraso do shimmer, em décimos de segundo (0–9), para o esqueleto “respirar” em sequência. */
+  /** Atraso do shimmer, em décimos de segundo (0-9), para o esqueleto "respirar" em sequência. */
   delay?: number;
 }
 
