@@ -190,7 +190,7 @@ public sealed class SyncService(
             catch (EngineException ex)
             {
                 failed++;
-                if (ex.Code is IntegrationErrors.AuthFailedCode or "INTEGRATION_RATE_LIMITED" or "INTEGRATION_UNAVAILABLE")
+                if (ex.Code is IntegrationErrors.AuthFailedCode or IntegrationErrors.ReauthRequiredCode or "INTEGRATION_RATE_LIMITED" or "INTEGRATION_UNAVAILABLE")
                 {
                     failed += targets.Count - index - 1;
                     break;
