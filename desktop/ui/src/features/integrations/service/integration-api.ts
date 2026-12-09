@@ -20,7 +20,10 @@ import {
   type SyncExecution
 } from '@/shared/schema';
 
-export type NewConnection = { provider: string; name: string; settings: Record<string, string>; secret: string };
+/** Com `credentialSource: 'cli'` não há credencial a enviar: o motor lê o login da ferramenta. */
+export type NewConnection =
+  | { provider: string; name: string; settings: Record<string, string>; secret: string; credentialSource?: 'token' }
+  | { provider: string; name: string; credentialSource: 'cli' };
 export type NewLink = { projectId: string; connectionId: string; resource: string; dataKinds: string[] };
 export type ScopeChange = {
   projectId: string;

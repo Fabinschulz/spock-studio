@@ -17,7 +17,8 @@ const github = {
     { id: 'pullRequests', label: 'Pull requests' }
   ],
   scopesNote: '',
-  impact: 'read'
+  impact: 'read',
+  cli: null
 };
 
 describe('rótulos da central de integrações', () => {

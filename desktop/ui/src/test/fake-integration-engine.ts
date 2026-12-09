@@ -45,6 +45,8 @@ export function fakeIntegrationEngine(
     assistant?: AssistantReply;
     /** O provedor recusa a credencial ao testar. O motor real não falha: marca a conexão com erro. */
     testRefused?: boolean;
+    /** O gh ausente ou deslogado: o motor recusa a conexão pelo login do gh com este código. */
+    cliFailure?: { code: string; message: string };
     /** O resumo das conexões: o que o teste quer que o motor diga, ou `fails` para o motor não conseguir. Sem isto, é derivado do que está em memória. */
     reach?: ConnectionReach[] | 'fails';
   } = {}
@@ -110,12 +112,16 @@ export function fakeIntegrationEngine(
       if (params.secret === 'token-recusado') {
         throw new EngineError('INTEGRATION_AUTH_FAILED', 'O provedor recusou a credencial.');
       }
+      if (params.credentialSource === 'cli' && initial.cliFailure) {
+        throw new EngineError(initial.cliFailure.code, initial.cliFailure.message);
+      }
       const connection: Connection = {
         ...githubConnection,
         id: nextId('conn'),
         provider: String(params.provider),
         name: String(params.name),
         lastSyncAt: null,
+        credentialSource: params.credentialSource === 'cli' ? 'cli' : 'token',
         projects: 0
       };
       connections = [...connections, connection];
@@ -137,6 +143,14 @@ export function fakeIntegrationEngine(
         : { ...connection, status: 'connected', lastError: null };
       connections = connections.map((entry) => (entry.id === tested.id ? tested : entry));
       return { connection: tested };
+    },
+    // Sem credencial a enviar numa conexão pelo login do gh: o motor lê o login de novo e reconecta.
+    'connection.rotate': (params) => {
+      const connection = connections.find((entry) => entry.id === params.connectionId);
+      if (!connection) throw new EngineError('CONNECTION_NOT_FOUND', 'Conexão não encontrada.');
+      const updated: Connection = { ...connection, status: 'connected', lastError: null };
+      connections = connections.map((entry) => (entry.id === updated.id ? updated : entry));
+      return { connection: updated };
     },
     'connection.disconnect': (params) => {
       const connection = connections.find((entry) => entry.id === params.connectionId);

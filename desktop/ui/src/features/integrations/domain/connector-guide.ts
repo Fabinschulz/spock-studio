@@ -3,6 +3,8 @@ export interface ConnectorGuide {
   /** Uma frase na lista de ferramentas: para que serve conectar. */
   summary: string;
   title: string;
+  /** Quanto a pessoa leva para seguir os passos, dito do mesmo jeito que o guia sempre disse. */
+  estimate: string;
   steps: readonly string[];
   link: { label: string; url: string };
   /** O que o Spock Studio faz com a credencial e como revogá-la. */
@@ -12,14 +14,15 @@ export interface ConnectorGuide {
 const GUIDES: Readonly<Record<string, ConnectorGuide>> = {
   github: {
     summary: 'Deixa o Spock Studio ler os pull requests e as issues dos seus repositórios.',
-    title: 'Como criar o token do GitHub (leva cerca de 1 minuto)',
+    title: 'Como criar o token do GitHub',
+    estimate: 'cerca de 1 minuto',
     steps: [
       'Clique em “Abrir o GitHub” abaixo. Se o GitHub pedir, entre na sua conta.',
       'Em “Token name”, escreva Spock Studio. Em “Expiration”, escolha a validade (30 dias é um bom começo).',
       'Em “Repository access”, escolha “Only select repositories” e marque os repositórios que o Spock vai ler. Um repositório que ainda não existe você adiciona depois.',
       'Em “Permissions”, abra “Repository permissions” e deixe “Issues” e “Pull requests” como “Read-only”.',
       'Clique em “Generate token” e copie o token (começa com github_pat_). O GitHub só mostra o token uma vez.',
-      'Cole o token no campo “Token de acesso pessoal” abaixo e clique em Conectar.'
+      'Cole o token no campo “Token de acesso pessoal” abaixo e clique em Salvar conexão.'
     ],
     link: { label: 'Abrir o GitHub para criar o token', url: 'https://github.com/settings/personal-access-tokens/new' },
     afterNote:
@@ -27,13 +30,14 @@ const GUIDES: Readonly<Record<string, ConnectorGuide>> = {
   },
   jira: {
     summary: 'Deixa o Spock Studio ler as tarefas e o andamento dos seus projetos no Jira.',
-    title: 'Como criar o token do Jira (leva cerca de 1 minuto)',
+    title: 'Como criar o token do Jira',
+    estimate: 'cerca de 1 minuto',
     steps: [
       'Clique em “Abrir a página de tokens da Atlassian” abaixo e entre com a conta que você usa no Jira.',
       'Clique em “Create API token”, dê o nome Spock Studio e escolha a validade.',
       'Clique em “Create” e depois em “Copy”. A Atlassian só mostra o token uma vez.',
       'Preencha o endereço do site: é o endereço que você usa para abrir o Jira, como https://sua-empresa.atlassian.net.',
-      'Preencha o e-mail da mesma conta Atlassian, cole o token no campo “Token de API” e clique em Conectar.'
+      'Preencha o e-mail da mesma conta Atlassian, cole o token no campo “Token de API” e clique em Salvar conexão.'
     ],
     link: {
       label: 'Abrir a página de tokens da Atlassian',
@@ -46,6 +50,19 @@ const GUIDES: Readonly<Record<string, ConnectorGuide>> = {
 
 export function guideFor(provider: string): ConnectorGuide | undefined {
   return GUIDES[provider];
+}
+
+/** O que fazer antes de conectar pelo login da ferramenta de linha de comando, por provedor. */
+const CLI_STEPS: Readonly<Record<string, readonly string[]>> = {
+  github: [
+    'Instale o GitHub CLI (gh) se ainda não tiver: https://cli.github.com.',
+    'Num terminal, rode gh auth login e entre na conta que enxerga os repositórios que o Spock vai ler.',
+    'Volte aqui e clique em Salvar conexão. O Spock pede o token ao gh (gh auth token) na hora de ler e não o guarda.'
+  ]
+};
+
+export function cliStepsFor(provider: string): readonly string[] {
+  return CLI_STEPS[provider] ?? [];
 }
 
 const SITE_EXAMPLE = 'Use o endereço do seu Jira, como https://sua-empresa.atlassian.net.';

@@ -1,24 +1,23 @@
 import { runningOn, useAction, useReturnFocus } from '@/shared/hooks';
 import type { Connection, ConnectionReach, IntegrationCatalog } from '@/shared/schema';
-import { Button, TextField } from '@mariliz/ui-kit';
 import { useMemo, useState } from 'react';
 
 import {
-  CatalogCard,
   EmptyState,
   ErrorState,
   FilterChip,
   FilterChipRow,
   FilterToolbar,
   PageSection,
-  ProviderLogo,
+  SearchField,
   SuccessState
 } from '@/shared/components';
+import { viewCatalog, type CatalogFilter } from '../domain/catalog-view';
 import styles from '../integrations-page.module.scss';
 import type { IntegrationApi } from '../service/integration-api';
-import { guideFor } from '../domain/connector-guide';
+import { AvailableServiceCard } from './available-service-card';
 import { ConnectionForm } from './connection-form';
-import { ConnectionRow } from './connection-row';
+import { IntegrationCard } from './integration-card';
 
 interface ConnectionsSectionProps {
   api: IntegrationApi;
@@ -26,112 +25,152 @@ interface ConnectionsSectionProps {
   connections: Connection[];
   /** Nulo quando o motor não conseguiu ler o resumo das conexões. */
   reach: ConnectionReach[] | null;
+  /** O projeto aberto, para os vínculos dele virem primeiro em cada cartão. */
+  projectId: string | null;
+  /** Leva à seção em que o vínculo do projeto é feito. */
+  onManageLinks: () => void;
   onChanged: () => void;
 }
 
-const CONNECTOR_FOCUS: Record<string, 'codigo' | 'gestao'> = {
-  github: 'codigo',
-  jira: 'gestao'
-};
+const FILTERS: readonly { id: CatalogFilter; label: string }[] = [
+  { id: 'todas', label: 'Todas' },
+  { id: 'conectadas', label: 'Conectadas' },
+  { id: 'disponiveis', label: 'Disponíveis' },
+  { id: 'atencao', label: 'Requer atenção' }
+];
 
-type CatalogFilter = 'todas' | 'codigo' | 'gestao';
-
-export function ConnectionsSection({ api, catalog, connections, reach, onChanged }: ConnectionsSectionProps) {
+export function ConnectionsSection({
+  api,
+  catalog,
+  connections,
+  reach,
+  projectId,
+  onManageLinks,
+  onChanged
+}: ConnectionsSectionProps) {
   const { busy, error, notice, running, run } = useAction(onChanged);
   const [adding, setAdding] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [catalogFilter, setCatalogFilter] = useState<CatalogFilter>('todas');
+  const [filter, setFilter] = useState<CatalogFilter>('todas');
   const triggerRef = useReturnFocus(adding);
   const addingConnector = catalog.connectors.find((connector) => connector.provider === adding);
-  // A mensagem vai para a linha da conexão que agiu; se a linha já não existe (removida) ou a ação não é de uma linha
+  // A mensagem vai para o cartão da conexão que agiu; se o cartão já não existe (removida) ou a ação não é de um cartão
   // (conectar), fica na seção.
   const rowOwnsNotice = notice?.target !== undefined && connections.some((entry) => entry.id === notice.target);
 
-  const marketplace = useMemo(() => {
-    const needle = search.trim().toLowerCase();
-    return catalog.connectors.filter((connector) => {
-      const focus = CONNECTOR_FOCUS[connector.provider] ?? 'gestao';
-      if (catalogFilter !== 'todas' && focus !== catalogFilter) return false;
-      if (needle.length === 0) return true;
-      return connector.name.toLowerCase().includes(needle) || connector.provider.includes(needle);
-    });
-  }, [catalog.connectors, catalogFilter, search]);
+  const view = useMemo(
+    () => viewCatalog(catalog.connectors, connections, search, filter),
+    [catalog.connectors, connections, search, filter]
+  );
+  const showConnected = filter !== 'disponiveis';
+  const showAvailable = filter === 'todas' || filter === 'disponiveis';
+  const searching = search.trim().length > 0;
 
   return (
-    <PageSection title="Conexões" description="Credencial de uma conta. O acesso aos dados fica no vínculo do projeto.">
-      <FilterToolbar>
-        <TextField
-          label="Buscar ferramenta"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="GitHub, Jira…"
-        />
-        <FilterChipRow aria-label="Categorias">
-          <FilterChip label="Todas" selected={catalogFilter === 'todas'} onClick={() => setCatalogFilter('todas')} />
-          <FilterChip label="Código" selected={catalogFilter === 'codigo'} onClick={() => setCatalogFilter('codigo')} />
-          <FilterChip label="Gestão" selected={catalogFilter === 'gestao'} onClick={() => setCatalogFilter('gestao')} />
+    <>
+      <FilterToolbar
+        layout="inline"
+        search={
+          <SearchField
+            density="compact"
+            label="Buscar integração"
+            placeholder="Buscar integração"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        }
+      >
+        <FilterChipRow aria-label="Filtrar integrações">
+          {FILTERS.map(({ id, label }) => (
+            <FilterChip
+              key={id}
+              label={`${label} (${view.counts[id]})`}
+              selected={filter === id}
+              onClick={() => setFilter(id)}
+            />
+          ))}
         </FilterChipRow>
       </FilterToolbar>
-      {connections.length === 0 ? (
-        <div className={styles.guide} aria-labelledby="connections-start">
-          <p id="connections-start" className={styles.guideTitle}>
-            Comece por aqui
-          </p>
-          <p className={styles.sectionLead}>
-            Escolha uma ferramenta abaixo. O Spock explica como obter a credencial e guarda tudo só neste computador.
-          </p>
-        </div>
+
+      {showConnected ? (
+        <PageSection
+          title="Integrações conectadas"
+          description="Credencial de uma conta. O acesso aos dados fica no vínculo do projeto."
+        >
+          {view.connected.length === 0 ? (
+            <EmptyState>
+              {connections.length === 0
+                ? 'Nenhuma integração conectada ainda. Escolha um serviço abaixo: o Spock explica como obter a credencial e guarda tudo só neste computador.'
+                : searching
+                  ? 'Nenhuma integração conectada corresponde à busca.'
+                  : 'Nenhuma integração conectada corresponde ao filtro.'}
+            </EmptyState>
+          ) : (
+            <ul className={styles.connectedGrid} aria-label="Integrações conectadas">
+              {view.connected.map((connection) => (
+                <IntegrationCard
+                  key={connection.id}
+                  connection={connection}
+                  connector={catalog.connectors.find((connector) => connector.provider === connection.provider)}
+                  reach={reach === null ? null : (reach.find((entry) => entry.connectionId === connection.id) ?? null)}
+                  projectId={projectId}
+                  busy={busy}
+                  running={runningOn(running, connection.id)}
+                  notice={notice?.target === connection.id ? notice.text : null}
+                  onManageLinks={onManageLinks}
+                  onTest={() =>
+                    void run(() => api.test(connection.id), 'Não foi possível testar a conexão.', {
+                      name: 'test',
+                      target: connection.id,
+                      // O motor não falha quando o provedor recusa: marca a conexão com erro. Só um "conectada" é sucesso.
+                      success: (tested) =>
+                        tested.status === 'connected' ? `${connection.name}: o provedor aceitou a credencial.` : null
+                    })
+                  }
+                  onRotate={(secret) =>
+                    run(() => api.rotate(connection.id, secret), 'Não foi possível atualizar a credencial.', {
+                      name: 'rotate',
+                      target: connection.id,
+                      success: () =>
+                        connection.credentialSource === 'cli'
+                          ? `${connection.name}: o login do gh foi lido de novo e o provedor o aceitou.`
+                          : `Credencial de ${connection.name} atualizada.`
+                    })
+                  }
+                  onDisconnect={() =>
+                    void run(() => api.disconnect(connection.id), 'Não foi possível desconectar.', {
+                      name: 'disconnect',
+                      target: connection.id,
+                      success: () =>
+                        connection.credentialSource === 'cli'
+                          ? `${connection.name} desconectada: o Spock não usa mais o login do gh.`
+                          : `${connection.name} desconectada: a credencial foi apagada deste computador.`
+                    })
+                  }
+                  onRemove={() =>
+                    void run(() => api.remove(connection.id), 'Não foi possível remover a conexão.', {
+                      success: () =>
+                        connection.credentialSource === 'cli'
+                          ? `${connection.name} removida.`
+                          : `${connection.name} removida: a credencial foi apagada deste computador.`
+                    })
+                  }
+                />
+              ))}
+            </ul>
+          )}
+        </PageSection>
       ) : null}
-      <ul className={styles.rows}>
-        {connections.map((connection) => (
-          <ConnectionRow
-            key={connection.id}
-            connection={connection}
-            connector={catalog.connectors.find((connector) => connector.provider === connection.provider)}
-            reach={reach === null ? null : (reach.find((entry) => entry.connectionId === connection.id) ?? null)}
-            busy={busy}
-            running={runningOn(running, connection.id)}
-            notice={notice?.target === connection.id ? notice.text : null}
-            onTest={() =>
-              void run(() => api.test(connection.id), 'Não foi possível testar a conexão.', {
-                name: 'test',
-                target: connection.id,
-                // O motor não falha quando o provedor recusa: marca a conexão com erro. Só um "conectada" é sucesso.
-                success: (tested) =>
-                  tested.status === 'connected' ? `${connection.name}: o provedor aceitou a credencial.` : null
-              })
-            }
-            onRotate={(secret) =>
-              run(() => api.rotate(connection.id, secret), 'Não foi possível atualizar a credencial.', {
-                name: 'rotate',
-                target: connection.id,
-                success: () => `Credencial de ${connection.name} atualizada.`
-              })
-            }
-            onDisconnect={() =>
-              void run(() => api.disconnect(connection.id), 'Não foi possível desconectar.', {
-                name: 'disconnect',
-                target: connection.id,
-                success: () => `${connection.name} desconectada: a credencial foi apagada deste computador.`
-              })
-            }
-            onRemove={() =>
-              void run(() => api.remove(connection.id), 'Não foi possível remover a conexão.', {
-                success: () => `${connection.name} removida: a credencial foi apagada deste computador.`
-              })
-            }
-          />
-        ))}
-      </ul>
 
       {notice && !rowOwnsNotice ? <SuccessState>{notice.text}</SuccessState> : null}
-      {error ? <ErrorState>{error}</ErrorState> : null}
+      {error && !addingConnector ? <ErrorState>{error}</ErrorState> : null}
 
       {addingConnector ? (
         <ConnectionForm
           key={addingConnector.provider}
           connector={addingConnector}
           busy={busy}
+          error={error}
           onCancel={() => setAdding(null)}
           onSubmit={(input) =>
             void run(() => api.connect(input), 'Não foi possível conectar.', {
@@ -141,35 +180,36 @@ export function ConnectionsSection({ api, catalog, connections, reach, onChanged
             })
           }
         />
-      ) : (
-        <ul className={styles.cards} aria-label="Ferramentas que você pode conectar">
-          {marketplace.length === 0 ? (
-            <li>
-              <EmptyState>Nenhuma ferramenta corresponde ao filtro.</EmptyState>
-            </li>
-          ) : null}
-          {marketplace.map((connector) => (
-            <li key={connector.provider}>
-              <CatalogCard
-                icon={<ProviderLogo provider={connector.provider} />}
-                title={connector.name}
-                description={guideFor(connector.provider)?.summary ?? 'Conecte esta ferramenta.'}
-                action={
-                  <Button
-                    ref={triggerRef(connector.provider)}
-                    type="button"
-                    variant="outlined"
-                    disabled={busy || !catalog.vaultAvailable}
-                    onClick={() => setAdding(connector.provider)}
-                  >
-                    Conectar {connector.name}
-                  </Button>
-                }
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-    </PageSection>
+      ) : showAvailable ? (
+        <PageSection
+          title="Serviços disponíveis"
+          description="Ferramentas que o Spock sabe conectar e que ainda não estão conectadas."
+        >
+          {view.available.length === 0 ? (
+            <EmptyState>
+              {searching
+                ? 'Nenhum serviço disponível corresponde à busca.'
+                : view.counts.disponiveis === 0
+                  ? 'Todos os serviços que o Spock conhece já estão conectados.'
+                  : 'Nenhum serviço disponível corresponde ao filtro.'}
+            </EmptyState>
+          ) : (
+            <ul className={styles.cards} aria-label="Ferramentas que você pode conectar">
+              {view.available.map((connector) => (
+                <li key={connector.provider}>
+                  <AvailableServiceCard
+                    connector={connector}
+                    vaultAvailable={catalog.vaultAvailable}
+                    busy={busy}
+                    buttonRef={triggerRef(connector.provider)}
+                    onConnect={() => setAdding(connector.provider)}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </PageSection>
+      ) : null}
+    </>
   );
 }

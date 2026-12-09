@@ -47,11 +47,11 @@ describe('Integrações · conexões', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Conectar GitHub' }));
 
     const form = screen.getByRole('form', { name: 'Nova conexão com GitHub' });
-    expect(within(form).getByRole('button', { name: 'Conectar' })).toBeDisabled();
+    expect(within(form).getByRole('button', { name: 'Salvar conexão' })).toBeDisabled();
     await userEvent.clear(within(form).getByLabelText('Nome da conexão'));
     await userEvent.type(within(form).getByLabelText('Nome da conexão'), 'GitHub da equipe');
     await userEvent.type(within(form).getByLabelText('Token de acesso pessoal'), token);
-    await userEvent.click(within(form).getByRole('button', { name: 'Conectar' }));
+    await userEvent.click(within(form).getByRole('button', { name: 'Salvar conexão' }));
 
     const row = (await screen.findByText('GitHub da equipe')).closest('li')!;
     expect(within(row).getByText(/GitHub · octo/)).toBeInTheDocument();
@@ -86,7 +86,7 @@ describe('Integrações · conexões', () => {
     await userEvent.tab();
     expect(within(form).getByText(/Use o endereço do seu Jira/)).toBeInTheDocument();
     expect(within(form).getByText(/Informe o e-mail completo da conta/)).toBeInTheDocument();
-    expect(within(form).getByRole('button', { name: 'Conectar' })).toBeDisabled();
+    expect(within(form).getByRole('button', { name: 'Salvar conexão' })).toBeDisabled();
   });
 
   it('aceita o endereço do Jira sem https e com caminho, e envia só o endereço do site', async () => {
@@ -101,7 +101,7 @@ describe('Integrações · conexões', () => {
     );
     await userEvent.type(within(form).getByLabelText('E-mail da conta'), 'ana@empresa.com.br');
     await userEvent.type(within(form).getByLabelText('Token de API'), 'token-de-teste-1234');
-    await userEvent.click(within(form).getByRole('button', { name: 'Conectar' }));
+    await userEvent.click(within(form).getByRole('button', { name: 'Salvar conexão' }));
 
     await waitFor(() =>
       expect(engine.calls.find((call) => call.method === 'connection.create')?.params).toMatchObject({
@@ -127,7 +127,7 @@ describe('Integrações · conexões', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Conectar GitHub' }));
     await userEvent.type(screen.getByLabelText('Token de acesso pessoal'), 'token-recusado');
-    await userEvent.click(screen.getByRole('button', { name: 'Conectar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar conexão' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('O provedor recusou a credencial.');
     expect(screen.getByRole('form', { name: 'Nova conexão com GitHub' })).toBeInTheDocument();
@@ -138,8 +138,190 @@ describe('Integrações · conexões', () => {
     render(page(engine.client, null));
 
     expect(await screen.findByText('Armazenamento protegido indisponível')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Conectar GitHub' })).toBeDisabled();
+    // O GitHub segue disponível pelo login do gh, que não grava nada; o Jira só se conecta com token.
+    expect(screen.getByRole('button', { name: 'Conectar GitHub' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Conectar Jira Cloud' })).toBeDisabled();
+  });
+
+  it('quem já está conectado sai dos serviços disponíveis e aparece nas integrações conectadas', async () => {
+    render(page(fakeIntegrationEngine({ connections: [githubConnection] }).client, null));
+
+    const available = within(await screen.findByRole('list', { name: 'Ferramentas que você pode conectar' }));
+    expect(available.queryByRole('button', { name: 'Conectar GitHub' })).not.toBeInTheDocument();
+    expect(available.getByRole('button', { name: 'Conectar Jira Cloud' })).toBeInTheDocument();
+    const connected = within(screen.getByRole('list', { name: 'Integrações conectadas' }));
+    expect(connected.getByText('Conectada')).toBeInTheDocument();
+    expect(connected.getByText(/GitHub · octo/)).toBeInTheDocument();
+  });
+
+  it('desconectada, a ferramenta volta a oferecer conectar', async () => {
+    const off = { ...githubConnection, status: 'disconnected' as const };
+    render(page(fakeIntegrationEngine({ connections: [off] }).client, null));
+
+    expect(await screen.findByRole('button', { name: 'Conectar GitHub' })).toBeInTheDocument();
+  });
+
+  it('a busca e os filtros separam o que está conectado do que está disponível', async () => {
+    const jira = {
+      ...githubConnection,
+      id: 'conn-jira',
+      name: 'Jira da equipe',
+      provider: 'jira',
+      status: 'error' as const
+    };
+    render(page(fakeIntegrationEngine({ connections: [githubConnection, jira] }).client, null));
+    const connected = () => screen.queryByRole('list', { name: 'Integrações conectadas' });
+    await screen.findByText('GitHub da equipe');
+
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar integração' }), 'jira');
+    expect(screen.queryByText('GitHub da equipe')).not.toBeInTheDocument();
+    expect(screen.getByText('Jira da equipe')).toBeInTheDocument();
+    await userEvent.clear(screen.getByRole('searchbox', { name: 'Buscar integração' }));
+
+    await userEvent.click(screen.getByRole('button', { name: /^Requer atenção \(1\)/ }));
+    expect(screen.queryByText('GitHub da equipe')).not.toBeInTheDocument();
+    expect(screen.getByText('Jira da equipe')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Serviços disponíveis' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /^Disponíveis \(0\)/ }));
+    expect(connected()).not.toBeInTheDocument();
+    expect(screen.getByText(/Todos os serviços que o Spock conhece já estão conectados/)).toBeInTheDocument();
+  });
+
+  it('mostra o repositório vinculado e marca o que é do projeto aberto', async () => {
+    const reach: ConnectionReach[] = [
+      {
+        connectionId: githubConnection.id,
+        impact: 'read',
+        projects: [
+          {
+            projectId: loja.projectId,
+            projectName: 'Loja',
+            resource: 'acme/app',
+            resourceName: 'acme/app',
+            dataKinds: [{ id: 'issues', label: 'Issues' }],
+            feedsKnowledge: false,
+            ide: 'none',
+            linkedAt: '2026-11-12T12:00:00+00:00'
+          }
+        ]
+      }
+    ];
+    render(page(fakeIntegrationEngine({ connections: [githubConnection], reach }).client, loja));
+
+    const links = within(await screen.findByRole('region', { name: 'Vínculos' }));
+    expect(links.getByText('app')).toBeInTheDocument();
+    expect(links.getByText('acme/')).toBeInTheDocument();
+    expect(links.getByText(/Issues · Neste projeto/)).toBeInTheDocument();
+  });
+
+  it('o token pode ser mostrado e ocultado, e começa oculto', async () => {
+    render(page(fakeIntegrationEngine().client, null));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Conectar GitHub' }));
+    const field = screen.getByLabelText('Token de acesso pessoal');
+    expect(field).toHaveAttribute('type', 'password');
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar Token de acesso pessoal' }));
+    expect(field).toHaveAttribute('type', 'text');
+    await userEvent.click(screen.getByRole('button', { name: 'Ocultar Token de acesso pessoal' }));
+    expect(field).toHaveAttribute('type', 'password');
+  });
+
+  it('cancelar com algo preenchido pede confirmação, e continuar editando mantém o que foi digitado', async () => {
+    render(page(fakeIntegrationEngine().client, null));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Conectar GitHub' }));
+    await userEvent.type(screen.getByLabelText('Token de acesso pessoal'), token);
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    const confirm = screen.getByRole('group', { name: 'Descartar a conexão com GitHub' });
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Continuar editando' }));
+    expect(screen.getByLabelText('Token de acesso pessoal')).toHaveValue(token);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+    expect(screen.queryByRole('form', { name: 'Nova conexão com GitHub' })).not.toBeInTheDocument();
+  });
+
+  it('o guia fica ao lado do formulário, com o tempo, os passos e o aviso de segurança', async () => {
+    render(page(fakeIntegrationEngine().client, null));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Conectar GitHub' }));
+    const help = within(screen.getByRole('complementary', { name: 'Ajuda para conectar' }));
+    expect(help.getByText('Como obter suas credenciais?')).toBeInTheDocument();
+    expect(help.getByText('Leva cerca de 1 minuto.')).toBeInTheDocument();
+    expect(help.getByText('Segurança')).toBeInTheDocument();
+  });
+
+  it('o GitHub oferece o login do gh como segunda forma de conectar, e o Jira não', async () => {
+    render(page(fakeIntegrationEngine().client, null));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Conectar Jira Cloud' }));
+    expect(screen.queryByRole('group', { name: 'Como conectar' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Conectar GitHub' }));
+    const choices = screen.getByRole('group', { name: 'Como conectar' });
+    expect(within(choices).getByRole('radio', { name: 'Token de acesso' })).toBeChecked();
+    expect(within(choices).getByRole('radio', { name: 'Login do GitHub CLI (gh)' })).not.toBeChecked();
+    expect(screen.getByLabelText('Token de acesso pessoal')).toBeInTheDocument();
+  });
+
+  it('conecta pelo login do gh sem pedir token e sem enviar credencial', async () => {
+    const engine = fakeIntegrationEngine();
+    const { container } = render(page(engine.client, null));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Conectar GitHub' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Login do GitHub CLI (gh)' }));
+
+    const form = screen.getByRole('form', { name: 'Nova conexão com GitHub' });
+    expect(within(form).queryByLabelText('Token de acesso pessoal')).not.toBeInTheDocument();
+    expect(within(form).getByText(/gh auth login/)).toBeInTheDocument();
+    expect(within(form).getByText(/o login do gh costuma ter mais permissões/)).toBeInTheDocument();
+    await userEvent.clear(within(form).getByLabelText('Nome da conexão'));
+    await userEvent.type(within(form).getByLabelText('Nome da conexão'), 'GitHub pelo gh');
+    await userEvent.click(within(form).getByRole('button', { name: 'Salvar conexão' }));
+
+    const row = (await screen.findByText('GitHub pelo gh')).closest('li')!;
+    expect(within(row).getByText(/GitHub CLI \(gh\) deste computador, lida a cada uso/)).toBeInTheDocument();
+    expect(within(row).queryByText(/Atualizar credencial de/)).not.toBeInTheDocument();
+    const create = engine.calls.find((call) => call.method === 'connection.create')!;
+    expect(create.params).toEqual({ provider: 'github', name: 'GitHub pelo gh', credentialSource: 'cli' });
+
+    await expectNoA11yViolations(container);
+  });
+
+  it('diz o que fazer quando o gh não está instalado ou logado e mantém o formulário', async () => {
+    const engine = fakeIntegrationEngine({
+      cliFailure: { code: 'INTEGRATION_CLI_NOT_SIGNED_IN', message: 'O gh não está logado no github.com.' }
+    });
+    render(page(engine.client, null));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Conectar GitHub' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Login do GitHub CLI (gh)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar conexão' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('O gh não está logado no github.com.');
+    expect(screen.getByRole('form', { name: 'Nova conexão com GitHub' })).toBeInTheDocument();
+  });
+
+  it('numa conexão pelo gh, reconectar lê o login de novo e desconectar não fala em apagar credencial', async () => {
+    const viaCli = { ...githubConnection, credentialSource: 'cli' as const, name: 'GitHub pelo gh' };
+    const engine = fakeIntegrationEngine({ connections: [viaCli] });
+    render(page(engine.client, null));
+    const row = (await screen.findByText('GitHub pelo gh')).closest('li')!;
+
+    await userEvent.click(within(row).getByRole('button', { name: 'Ler o login do gh de novo' }));
+    expect(await within(row).findByText(/o login do gh foi lido de novo/)).toBeInTheDocument();
+    expect(engine.calls.find((call) => call.method === 'connection.rotate')?.params).toEqual({
+      connectionId: viaCli.id,
+      secret: ''
+    });
+
+    await userEvent.click(within(row).getByRole('button', { name: 'Desconectar' }));
+    const confirm = within(row).getByRole('group', { name: 'Desconectar GitHub pelo gh' });
+    expect(confirm).toHaveTextContent('O login do gh não é alterado');
+    expect(confirm).not.toHaveTextContent('apagada');
   });
 
   it('sem cofre, mostra o que falta neste sistema, como o motor diz', async () => {
@@ -235,7 +417,7 @@ describe('Integrações · conexões', () => {
     const github = (await screen.findByText('GitHub da equipe')).closest('li')!;
     const other = screen.getByText('Jira da equipe').closest('li')!;
 
-    await userEvent.click(within(github).getByRole('button', { name: 'Testar' }));
+    await userEvent.click(within(github).getByRole('button', { name: 'Testar conexão' }));
 
     expect(await within(github).findByText(/o provedor aceitou a credencial/)).toBeInTheDocument();
     expect(within(other).queryByText(/o provedor aceitou a credencial/)).not.toBeInTheDocument();
@@ -247,7 +429,7 @@ describe('Integrações · conexões', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Conectar GitHub' }));
     await userEvent.type(screen.getByLabelText('Token de acesso pessoal'), token);
-    await userEvent.click(screen.getByRole('button', { name: 'Conectar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar conexão' }));
 
     const notice = await screen.findByText('GitHub conectada como octo.');
     expect(notice.closest('li')).toBeNull();
@@ -258,7 +440,7 @@ describe('Integrações · conexões', () => {
     render(page(engine.client, null));
     const row = (await screen.findByText('GitHub da equipe')).closest('li')!;
 
-    await userEvent.click(within(row).getByRole('button', { name: 'Testar' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Testar conexão' }));
 
     expect(await within(row).findByText('GitHub da equipe: o provedor aceitou a credencial.')).toBeInTheDocument();
   });
@@ -268,7 +450,7 @@ describe('Integrações · conexões', () => {
     render(page(engine.client, null));
     const row = (await screen.findByText('GitHub da equipe')).closest('li')!;
 
-    await userEvent.click(within(row).getByRole('button', { name: 'Testar' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Testar conexão' }));
 
     expect(await within(row).findByText(/O provedor recusou a credencial\./)).toBeInTheDocument();
     expect(engine.calls.some((call) => call.method === 'connection.test')).toBe(true);
@@ -279,7 +461,7 @@ describe('Integrações · conexões', () => {
     const engine = fakeIntegrationEngine({ connections: [githubConnection] });
     render(page(engine.client, null));
     const row = (await screen.findByText('GitHub da equipe')).closest('li')!;
-    await userEvent.click(within(row).getByRole('button', { name: 'Testar' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Testar conexão' }));
     expect(await screen.findByText(/o provedor aceitou a credencial/)).toBeInTheDocument();
 
     await userEvent.click(within(row).getByRole('button', { name: 'Desconectar' }));
@@ -613,7 +795,7 @@ describe('Integrações · o que a conexão alcança', () => {
     const row = await rowOf();
 
     expect(within(row).getByText('O resumo do que esta conexão alcança não pôde ser lido agora.')).toBeInTheDocument();
-    expect(within(row).getByRole('button', { name: 'Testar' })).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Testar conexão' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
