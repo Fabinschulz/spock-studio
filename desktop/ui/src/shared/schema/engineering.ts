@@ -531,7 +531,12 @@ export const componentSheetSchema = z.object({
   tools: z.array(harnessToolSchema),
   origin: z.string(),
   files: z.array(z.string()),
-  manageable: z.boolean()
+  manageable: z.boolean(),
+  /** As stacks a que o componente se dirige (dotnet, react, angular, javascript); vazio vale para qualquer projeto. Um motor anterior não manda o campo: vale como vazio. */
+  stacks: z
+    .array(z.string())
+    .nullish()
+    .transform((stacks) => stacks ?? [])
 });
 
 /**

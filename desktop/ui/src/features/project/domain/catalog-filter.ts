@@ -1,5 +1,7 @@
 import type { CatalogEntry } from '@/shared/schema';
 
+import { matchesStack, type StackChoice } from './catalog-stacks';
+
 export function formatCatalogMeta(total: number, applied: boolean | null): string {
   if (total === 0) return 'Nenhuma capacidade';
   if (applied === false) return `${total} no catálogo · Harness não aplicado`;
@@ -7,15 +9,17 @@ export function formatCatalogMeta(total: number, applied: boolean | null): strin
   return `${total} no catálogo`;
 }
 
-/** Busca por título/descrição e filtro opcional por tipo (kind). */
+/** Busca por título/descrição e filtros opcionais por tipo (kind) e por stack. */
 export function filterCatalogEntries(
   entries: readonly CatalogEntry[],
   query: string,
-  kind: string | 'all'
+  kind: string | 'all',
+  stack: StackChoice = 'all'
 ): CatalogEntry[] {
   const needle = query.trim().toLocaleLowerCase('pt-BR');
   return entries.filter((entry) => {
     if (kind !== 'all' && entry.sheet.kind !== kind) return false;
+    if (!matchesStack(entry, stack)) return false;
     if (!needle) return true;
     const hay = `${entry.sheet.title} ${entry.sheet.whatItDoes}`.toLocaleLowerCase('pt-BR');
     return hay.includes(needle);
@@ -43,8 +47,12 @@ export function summarizeCatalog(entries: readonly CatalogEntry[]): CatalogSumma
   };
 }
 
-export function countCatalogByKind(entries: readonly CatalogEntry[], query: string): Record<string, number> {
-  const filtered = filterCatalogEntries(entries, query, 'all');
+export function countCatalogByKind(
+  entries: readonly CatalogEntry[],
+  query: string,
+  stack: StackChoice = 'all'
+): Record<string, number> {
+  const filtered = filterCatalogEntries(entries, query, 'all', stack);
   const counts: Record<string, number> = { all: filtered.length };
   for (const entry of filtered) {
     counts[entry.sheet.kind] = (counts[entry.sheet.kind] ?? 0) + 1;

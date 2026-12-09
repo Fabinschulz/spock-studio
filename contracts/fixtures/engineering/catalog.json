@@ -40,7 +40,8 @@
           ".claude/agents/spock-harness-engineer.md",
           ".spock/schemas/harness-proposal.v1.schema.json"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "applied",
       "state": "intact"
@@ -83,7 +84,8 @@
         "files": [
           ".claude/agents/spock-code-reviewer.md"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "applied",
       "state": "intact"
@@ -130,7 +132,8 @@
         "files": [
           ".claude/agents/spock-verifier.md"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "excluded",
       "state": "intact"
@@ -154,7 +157,8 @@
         "files": [
           ".claude/skills/spock-harness-contract/SKILL.md"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "applied",
       "state": "intact"
@@ -178,7 +182,8 @@
         "files": [
           ".claude/rules/spock-general.md"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "applied",
       "state": "intact"
@@ -202,7 +207,10 @@
         "files": [
           ".claude/rules/spock-stack-dotnet.md"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": [
+          "dotnet"
+        ]
       },
       "presence": "applied",
       "state": "intact"
@@ -226,7 +234,12 @@
         "files": [
           ".claude/rules/spock-stack-javascript.md"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": [
+          "javascript",
+          "react",
+          "angular"
+        ]
       },
       "presence": "not_applied",
       "state": null
@@ -250,7 +263,8 @@
         "files": [
           ".claude/rules/spock-repo.md"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "applied",
       "state": "intact"
@@ -274,7 +288,8 @@
         "files": [
           ".claude/rules/spock-architecture.md"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "not_applied",
       "state": null
@@ -298,7 +313,10 @@
         "files": [
           ".claude/rules/spock-patterns-react.md"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": [
+          "react"
+        ]
       },
       "presence": "not_applied",
       "state": null
@@ -322,7 +340,10 @@
         "files": [
           ".claude/rules/spock-patterns-angular.md"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": [
+          "angular"
+        ]
       },
       "presence": "not_applied",
       "state": null
@@ -346,7 +367,10 @@
         "files": [
           ".claude/rules/spock-patterns-dotnet.md"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": [
+          "dotnet"
+        ]
       },
       "presence": "applied",
       "state": "intact"
@@ -370,7 +394,8 @@
         "files": [
           ".claude/rules/spock-patterns-fullstack.md"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "not_applied",
       "state": null
@@ -394,7 +419,8 @@
         "files": [
           ".claude/rules/spock-project-conventions.md"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "applied",
       "state": "intact"
@@ -418,7 +444,10 @@
         "files": [
           ".claude/skills/spock-stack-react/SKILL.md"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": [
+          "react"
+        ]
       },
       "presence": "not_applied",
       "state": null
@@ -442,7 +471,10 @@
         "files": [
           ".claude/skills/spock-stack-angular/SKILL.md"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": [
+          "angular"
+        ]
       },
       "presence": "not_applied",
       "state": null
@@ -466,7 +498,10 @@
         "files": [
           ".claude/skills/spock-stack-dotnet/SKILL.md"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": [
+          "dotnet"
+        ]
       },
       "presence": "applied",
       "state": "intact"
@@ -491,7 +526,8 @@
           ".claude/hooks/spock-policy.py",
           ".claude/settings.json"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "applied",
       "state": "intact"
@@ -515,7 +551,8 @@
         "files": [
           ".claude/settings.json"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "not_applied",
       "state": null
@@ -539,7 +576,8 @@
         "files": [
           ".claude/settings.json"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "not_applied",
       "state": null
@@ -563,7 +601,8 @@
         "files": [
           "CLAUDE.md"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "applied",
       "state": "intact"
@@ -587,7 +626,8 @@
         "files": [
           ".mcp.json"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "not_applied",
       "state": null
@@ -611,7 +651,8 @@
         "files": [
           "AGENTS.md"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "not_applied",
       "state": null
@@ -635,7 +676,8 @@
         "files": [
           ".codex/config.toml"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "not_applied",
       "state": null
@@ -659,7 +701,8 @@
         "files": [
           ".codex/hooks.json"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "not_applied",
       "state": null
@@ -683,7 +726,8 @@
         "files": [
           ".codex/hooks.json"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "not_applied",
       "state": null
@@ -707,7 +751,8 @@
         "files": [
           ".cursor/rules/spock.mdc"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "not_applied",
       "state": null
@@ -731,7 +776,8 @@
         "files": [
           ".cursor/mcp.json"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "not_applied",
       "state": null
@@ -755,7 +801,8 @@
         "files": [
           ".cursor/hooks.json"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "not_applied",
       "state": null
@@ -779,7 +826,8 @@
         "files": [
           ".agents/skills/spock-harness-contract/SKILL.md"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "not_applied",
       "state": null
@@ -803,7 +851,8 @@
         "files": [
           ".spock/dbhub.toml"
         ],
-        "manageable": false
+        "manageable": false,
+        "stacks": []
       },
       "presence": "not_applied",
       "state": null
@@ -827,7 +876,8 @@
         "files": [
           ".mcp.json"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "not_applied",
       "state": null
@@ -851,7 +901,8 @@
         "files": [
           ".codex/config.toml"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "not_applied",
       "state": null
@@ -875,7 +926,8 @@
         "files": [
           ".cursor/mcp.json"
         ],
-        "manageable": true
+        "manageable": true,
+        "stacks": []
       },
       "presence": "not_applied",
       "state": null
@@ -899,7 +951,8 @@
         "files": [
           ".specs/"
         ],
-        "manageable": false
+        "manageable": false,
+        "stacks": []
       },
       "presence": "not_applied",
       "state": null
@@ -924,7 +977,8 @@
           "spock.yaml",
           "spock.lock"
         ],
-        "manageable": false
+        "manageable": false,
+        "stacks": []
       },
       "presence": "not_applied",
       "state": null

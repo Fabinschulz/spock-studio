@@ -1,6 +1,7 @@
 import catalogFixture from '@contracts/fixtures/engineering/catalog.json';
 import mcpFixture from '@contracts/fixtures/engineering/mcp.json';
 import policyFixture from '@contracts/fixtures/engineering/policy.json';
+import discoveryFixture from '@contracts/fixtures/golden/discovery.json';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -11,6 +12,7 @@ import { EngineError } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
 import {
   agentPolicySchema,
+  discoverySchema,
   harnessCatalogSchema,
   mcpInventorySchema,
   type AgentPolicy,
@@ -25,15 +27,24 @@ const project = { projectId: 'p-000000000001', displayName: 'Loja', displayPath:
 const parsed = harnessCatalogSchema.parse(catalogFixture);
 const parsedMcp = mcpInventorySchema.parse(mcpFixture);
 const parsedPolicy = agentPolicySchema.parse(policyFixture);
+const parsedDiscovery = discoverySchema.parse(discoveryFixture);
 
 /** O catálogo, a política e o inventário de MCP são três pedidos: cada um responde (ou falha) por conta própria. */
 function clientWith(
   catalog: HarnessCatalog | Error,
   mcp: McpInventory | Error = parsedMcp,
-  policy: AgentPolicy | Error = parsedPolicy
+  policy: AgentPolicy | Error = parsedPolicy,
+  discovery: typeof parsedDiscovery | Error = new Error('A descoberta não respondeu.')
 ) {
   const request = vi.fn(async (method: string, _params: unknown, schema: { parse(value: unknown): unknown }) => {
-    const answer = method === 'engineering.mcp' ? mcp : method === 'engineering.policy' ? policy : catalog;
+    const answer =
+      method === 'engineering.mcp'
+        ? mcp
+        : method === 'engineering.policy'
+          ? policy
+          : method === 'project.discover'
+            ? discovery
+            : catalog;
     if (answer instanceof Error) throw answer;
     return schema.parse(answer);
   });
@@ -197,8 +208,80 @@ describe('Catálogo do Harness', () => {
     expect(screen.getByText('Nenhuma capacidade neste filtro')).toBeInTheDocument();
     expect(screen.getByText('0 capacidades encontradas')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Limpar busca e tipo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
     expect(await screen.findByRole('heading', { name: 'Agente verificador' })).toBeInTheDocument();
+  });
+
+  describe('filtro por stack', () => {
+    const stackButton = (name: RegExp) => screen.getByRole('button', { name });
+
+    it('oferece as stacks do catálogo, cada uma com a sua contagem, e Todas começa escolhida', async () => {
+      renderPage(clientWith(parsed).client);
+      await screen.findByRole('heading', { name: 'Agente verificador' });
+
+      const picker = screen.getByRole('group', { name: 'Filtrar por stack' });
+      expect(
+        within(picker)
+          .getAllByRole('button')
+          .map((button) => button.querySelector('.label')?.textContent)
+      ).toEqual(['Todas', 'Geral', '.NET', 'React', 'Angular', 'JavaScript e TypeScript']);
+      expect(stackButton(/^Todas/)).toHaveAttribute('aria-pressed', 'true');
+      expect(stackButton(/^\.NET/)).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it('escolher uma stack deixa só o que é dela e recolhe o que vale para qualquer projeto', async () => {
+      renderPage(clientWith(parsed).client);
+      await screen.findByRole('heading', { name: 'Agente verificador' });
+
+      await userEvent.click(stackButton(/^React/));
+
+      expect(stackButton(/^React/)).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('heading', { name: 'Skill React: o que não copiar e checklist' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Regras da stack JavaScript e TypeScript' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Skill Angular: o que não copiar e checklist' })).toBeNull();
+      expect(screen.queryByRole('heading', { name: 'Regras da stack .NET' })).toBeNull();
+      expect(screen.getByText('Vale para qualquer stack')).toBeInTheDocument();
+    });
+
+    it('Geral mostra só o que vale para qualquer projeto', async () => {
+      renderPage(clientWith(parsed).client);
+      await screen.findByRole('heading', { name: 'Agente verificador' });
+
+      await userEvent.click(stackButton(/^Geral/));
+
+      expect(screen.getByRole('heading', { name: 'Agente verificador' })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Skill React: o que não copiar e checklist' })).toBeNull();
+      expect(screen.queryByText('Vale para qualquer stack')).toBeNull();
+    });
+
+    it('marca "No projeto" nas stacks que a descoberta achou', async () => {
+      renderPage(clientWith(parsed, parsedMcp, parsedPolicy, parsedDiscovery).client);
+
+      expect(
+        await within(await screen.findByRole('group', { name: 'Filtrar por stack' })).findByText('No projeto')
+      ).toBeInTheDocument();
+      expect(stackButton(/^\.NET/)).toHaveTextContent('No projeto');
+      expect(stackButton(/^Angular/)).not.toHaveTextContent('No projeto');
+    });
+
+    it('se a descoberta falha, a biblioteca aparece do mesmo jeito, sem a marca', async () => {
+      renderPage(clientWith(parsed).client);
+
+      expect(await screen.findByRole('heading', { name: 'Agente verificador' })).toBeInTheDocument();
+      expect(screen.queryByText('No projeto')).toBeNull();
+    });
+
+    it('limpar os filtros volta para Todas', async () => {
+      renderPage(clientWith(parsed).client);
+      await screen.findByRole('heading', { name: 'Agente verificador' });
+      await userEvent.click(stackButton(/^Angular/));
+      await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar capacidades' }), 'nada-com-esse-nome');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+
+      expect(stackButton(/^Todas/)).toHaveAttribute('aria-pressed', 'true');
+      expect(await screen.findByRole('heading', { name: 'Agente verificador' })).toBeInTheDocument();
+    });
   });
 
   it('o detalhe mostra as ações que cabem ao estado: dispensar o aplicado, voltar a aplicar o dispensado', async () => {

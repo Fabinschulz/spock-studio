@@ -10,6 +10,7 @@ public sealed record HarnessTool(string Name, string Plain);
 
 // Texto escrito à mão junto do ativo (Assets/catalog/components.json) e fora dos arquivos que vão para o projeto: mudar uma ficha não muda o hash do Harness aplicado em ninguém.
 /// <param name="Tools">Lidas do próprio arquivo do agente, não digitadas à mão.</param>
+/// <param name="Stacks">As stacks a que o componente se dirige (dotnet, react, angular, javascript); vazio vale para qualquer projeto.</param>
 public sealed record ComponentSheet(
     string Id,
     string Kind,
@@ -22,7 +23,8 @@ public sealed record ComponentSheet(
     IReadOnlyList<HarnessTool> Tools,
     string Origin,
     IReadOnlyList<string> Files,
-    bool Manageable);
+    bool Manageable,
+    IReadOnlyList<string> Stacks);
 
 // Presence: applied (está no lock), excluded (mariliz.yaml pede para não aplicar) ou not_applied. State é o do pior dos arquivos e só existe com o componente no lock; num excluído, indica que os arquivos ainda estão no projeto até a próxima aplicação.
 public sealed record CatalogEntry(ComponentSheet Sheet, string? Presence, string? State);
@@ -96,7 +98,8 @@ public sealed class HarnessCatalogService(HarnessStatusService? status)
         [],
         "Proposta pelo Harness Engineer a partir do seu projeto e aprovada por você.",
         files,
-        true);
+        true,
+        []);
 
     private static List<ComponentSheet> LoadSheets()
     {
@@ -121,8 +124,27 @@ public sealed class HarnessCatalogService(HarnessStatusService? status)
                 ToolsOf(component.Id),
                 Text(sheet, "origin"),
                 FilesOf(component.Id, HarnessNaming.Spock),
-                ComponentRequest.IsManageable(component.Id));
+                ComponentRequest.IsManageable(component.Id),
+                StacksOf.GetValueOrDefault(component.Id, []));
         }).ToList();
+    }
+
+    // Vem dos perfis que já decidem quando cada regra e skill é proposta, para a tela agrupar por stack sem ler o id. A regra de
+    // JavaScript e TypeScript vale também para React e Angular, que são código JavaScript; o que não está aqui vale para qualquer projeto.
+    private static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> StacksOf = BuildStacks();
+
+    private static Dictionary<string, IReadOnlyList<string>> BuildStacks()
+    {
+        var map = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+        {
+            [Catalog.RuleStackDotnet] = ["dotnet"],
+            [Catalog.RuleStackJavascript] = ["javascript", "react", "angular"]
+        };
+        foreach (var profile in PatternRuleProfiles.All.Where(profile => profile != PatternRuleProfiles.Fullstack))
+            map[profile.Component] = [profile.Stack];
+        foreach (var profile in StackSkillProfiles.All)
+            map[profile.Component] = [profile.Stack];
+        return map;
     }
 
     private static List<HarnessTool> ToolsOf(string id)

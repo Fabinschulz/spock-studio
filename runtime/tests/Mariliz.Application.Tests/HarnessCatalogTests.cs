@@ -35,6 +35,23 @@ public class HarnessCatalogTests
     }
 
     [Fact]
+    public void Cada_regra_e_skill_de_stack_declara_a_sua_stack_e_o_resto_vale_para_qualquer_projeto()
+    {
+        var byId = HarnessCatalogService.AllSheets.ToDictionary(sheet => sheet.Id);
+
+        Assert.Equal(["dotnet"], byId[Catalog.RuleStackDotnet].Stacks);
+        Assert.Equal(["javascript", "react", "angular"], byId[Catalog.RuleStackJavascript].Stacks);
+        Assert.Equal(["react"], byId[Catalog.RulePatternsReact].Stacks);
+        Assert.Equal(["angular"], byId[Catalog.SkillStackAngular].Stacks);
+        Assert.Equal(["dotnet"], byId[Catalog.SkillStackDotnet].Stacks);
+        Assert.Empty(byId[Catalog.AgentVerifier].Stacks);
+        Assert.Empty(byId[Catalog.RuleGeneral].Stacks);
+        Assert.Empty(byId[Catalog.RulePatternsFullstack].Stacks);
+        // Todo perfil de stack do motor aparece na tela: uma stack nova não pode ficar sem agrupamento.
+        Assert.All(StackSkillProfiles.All, profile => Assert.Contains(profile.Stack, byId[profile.Component].Stacks));
+    }
+
+    [Fact]
     public void Nenhuma_ficha_tem_campo_vazio_nem_travessao()
     {
         foreach (var sheet in HarnessCatalogService.AllSheets)
