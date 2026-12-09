@@ -56,7 +56,8 @@ public static class CapabilityCatalog
             method: ProtocolMethods.Plan),
         Handoff("engineering.request", "Pedido de engenharia", "Revisa o contexto e inicia o fluxo de engenharia, que pausa para aprovação antes de gravar.",
             BootDomains.Engineering, [ProtocolMethods.ContextReview, ProtocolMethods.WorkflowStart, ProtocolMethods.WorkflowResume],
-            "/pedido", OperationClass.InternalChange, CapabilityNeeds.Project | CapabilityNeeds.Model,
+            // O modelo é opcional na tela: sem provedor o fluxo segue pelas regras do motor, sem planejamento nem análise por modelo.
+            "/pedido", OperationClass.InternalChange, CapabilityNeeds.Project,
             "Uma execução de engenharia aguardando a sua decisão.", ["Implementar, corrigir ou alterar o projeto"],
             [T("implementar", 4), T("desenvolver", 4), T("criar funcionalidade", 5), T("nova funcionalidade", 5), T("funcionalidade", 3), T("corrigir", 4), T("bug", 4),
              T("refator*", 4), T("pedido de engenharia", 6), T("adicionar", 3), T("alterar", 3), T("user story", 4), T("tarefa de codigo", 4)],

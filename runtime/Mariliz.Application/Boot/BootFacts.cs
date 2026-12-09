@@ -1,7 +1,10 @@
+using Mariliz.Application.AiTools;
+using Mariliz.Application.Discovery;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Cloud;
 using Mariliz.Application.Models;
+using Mariliz.Application.Ports;
 using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Boot;
@@ -18,7 +21,12 @@ public sealed record BootFacts(
     int CloudLinks,
     bool HarnessApplied,
     DateTimeOffset? ProfileAnalyzedAt,
-    IReadOnlyList<string> Unknown);
+    IReadOnlyList<string> Unknown,
+    IReadOnlyList<string>? AgentTools = null)
+{
+    /// <summary>Os agentes de IA com suporte do Harness que estão instalados neste computador (Claude Code, Cursor Agent, Codex).</summary>
+    public IReadOnlyList<string> Agents => AgentTools ?? [];
+}
 
 /// <summary>
 /// Lê os serviços que já existem; não guarda nada. Um serviço ausente nesta sessão do motor vira "desconhecido" nos fatos, e
@@ -31,7 +39,8 @@ public sealed class BootFactsProbe(
     CloudHub? cloud = null,
     HarnessStatusService? harness = null,
     ITechnologyProfileStore? profiles = null,
-    bool modelDecidedByScreen = false)
+    bool modelDecidedByScreen = false,
+    IExecutableLocator? executables = null)
 {
     public BootFacts Read(string? projectId, IReadOnlySet<string> routedMethods)
     {
@@ -69,6 +78,12 @@ public sealed class BootFactsProbe(
         if (profiles is null) unknown.Add("profile");
         else if (authorized) analyzed = profiles.Read(projectId!)?.AnalyzedAt;
 
-        return new BootFacts(projectId, authorized, name, routedMethods, modelConfigured, links, portfolio, cloudLinks, harnessApplied, analyzed, unknown);
+        return new BootFacts(projectId, authorized, name, routedMethods, modelConfigured, links, portfolio, cloudLinks, harnessApplied, analyzed, unknown, InstalledAgents());
     }
+
+    // Só procura o executável no PATH, sem rodá-lo: os fatos são lidos a cada pedido e não podem esperar um processo.
+    private List<string> InstalledAgents() =>
+        executables is null
+            ? []
+            : [.. AiToolCatalog.All.Where(tool => AiEnvironments.Supported.Contains(tool.Id) && executables.Find(tool.Binary) is not null).Select(tool => tool.Name)];
 }

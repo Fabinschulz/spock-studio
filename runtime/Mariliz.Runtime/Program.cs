@@ -162,7 +162,8 @@ if (BootService.MarkInterrupted(bootStore, engine.Clock, Console.Error.WriteLine
 BootRetention.Apply(bootStore);
 var bootRegistry = new CapabilityRegistry();
 var boot = new BootService(engine.Workspace, bootRegistry, new IntentRecognizer(bootRegistry),
-    new BootFactsProbe(engine.Workspace, models, integrations, cloud, harnessStatus, profileStore), new BootPlanner(bootRegistry), bootStore, engine.Clock,
+    new BootFactsProbe(engine.Workspace, models, integrations, cloud, harnessStatus, profileStore, executables: ExecutableLocator.FromEnvironment()),
+    new BootPlanner(bootRegistry), bootStore, engine.Clock,
     integrations.Audit, contextEngine,
     new ModelIntentStage(models, bootRegistry));
 var routineStore = new FileRoutineStore(engine.DataRoot);
