@@ -132,7 +132,9 @@ button.toggle {
   box-shadow: var(--shadow-raised);
 }
 
+// O mesmo do painel central: quem é absoluto na lista rola com ela, em vez de escapar para a janela.
 .sidebarBody {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
