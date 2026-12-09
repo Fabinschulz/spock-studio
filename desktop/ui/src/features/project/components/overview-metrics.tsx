@@ -14,12 +14,14 @@ export function OverviewMetrics({ discovery, runs }: { discovery: Discovery; run
       <MetricItem
         label="Capacidades"
         icon={<LayersIcon fontSize="inherit" />}
+        iconTone="info"
         value={countCapabilities(discovery)}
         hint={`${countManaged(discovery)} gerenciadas pelo Spock`}
       />
       <MetricItem
         label="Execuções"
         icon={<PlayIcon fontSize="inherit" />}
+        iconTone={runs > 0 ? 'success' : 'info'}
         value={runs}
         hint={runs === 0 ? 'Nenhuma ainda' : 'Na lista abaixo'}
       />
@@ -29,8 +31,15 @@ export function OverviewMetrics({ discovery, runs }: { discovery: Discovery; run
         value={git.value}
         hint={git.hint}
         tone={git.warn ? 'warning' : 'neutral'}
+        iconTone={git.warn ? 'warning' : 'info'}
       />
-      <MetricItem label="Stack" icon={<CodeIcon fontSize="inherit" />} value={stack.value} hint={stack.hint} />
+      <MetricItem
+        label="Stack"
+        icon={<CodeIcon fontSize="inherit" />}
+        iconTone="info"
+        value={stack.value}
+        hint={stack.hint}
+      />
     </MetricGrid>
   );
 }

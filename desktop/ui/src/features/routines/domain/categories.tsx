@@ -1,4 +1,5 @@
 import type { RoutineStepOption, RoutineTemplate } from '@/shared/schema';
+import type { Tone } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 import {
   ChartBarIcon,
@@ -20,18 +21,20 @@ export type RoutineCategory = {
   id: RoutineCategoryId;
   label: string;
   icon: ReactNode;
+  /** Tinta do ícone no cartão: só categorias com identidade própria saem do neutro. */
+  tone: Tone;
 };
 
 const CATEGORY_META: Record<RoutineCategoryId, Omit<RoutineCategory, 'id'>> = {
-  engineering: { label: 'Engenharia', icon: <CodeIcon fontSize="inherit" /> },
-  management: { label: 'Gestão', icon: <ChartBarIcon fontSize="inherit" /> },
-  platform: { label: 'Plataforma', icon: <ShieldCheckIcon fontSize="inherit" /> },
-  infrastructure: { label: 'Infraestrutura', icon: <ServerIcon fontSize="inherit" /> },
-  standards: { label: 'Padrões', icon: <TargetIcon fontSize="inherit" /> },
-  ideas: { label: 'Ideias', icon: <SparkIcon fontSize="inherit" /> },
-  ai: { label: 'IA', icon: <SparkIcon fontSize="inherit" /> },
-  connections: { label: 'Conexões', icon: <PlugIcon fontSize="inherit" /> },
-  other: { label: 'Outros', icon: <FolderIcon fontSize="inherit" /> }
+  engineering: { label: 'Engenharia', icon: <CodeIcon fontSize="inherit" />, tone: 'info' },
+  management: { label: 'Gestão', icon: <ChartBarIcon fontSize="inherit" />, tone: 'warning' },
+  platform: { label: 'Plataforma', icon: <ShieldCheckIcon fontSize="inherit" />, tone: 'success' },
+  infrastructure: { label: 'Infraestrutura', icon: <ServerIcon fontSize="inherit" />, tone: 'info' },
+  standards: { label: 'Padrões', icon: <TargetIcon fontSize="inherit" />, tone: 'warning' },
+  ideas: { label: 'Ideias', icon: <SparkIcon fontSize="inherit" />, tone: 'info' },
+  ai: { label: 'IA', icon: <SparkIcon fontSize="inherit" />, tone: 'info' },
+  connections: { label: 'Conexões', icon: <PlugIcon fontSize="inherit" />, tone: 'success' },
+  other: { label: 'Outros', icon: <FolderIcon fontSize="inherit" />, tone: 'neutral' }
 };
 
 const KNOWN = new Set<string>(Object.keys(CATEGORY_META));
@@ -94,4 +97,14 @@ export function routineIcon(
   if (!capabilityId) return <DatabaseIcon fontSize="inherit" />;
   const option = stepsByCapability.get(capabilityId);
   return categoryOf(categoryIdOf(capabilityId, option?.domain)).icon;
+}
+
+/** Tinta do ícone de domínio para um cartão de rotina salva. */
+export function routineTone(
+  capabilityId: string | undefined,
+  stepsByCapability: ReadonlyMap<string, RoutineStepOption>
+): Tone {
+  if (!capabilityId) return 'neutral';
+  const option = stepsByCapability.get(capabilityId);
+  return categoryOf(categoryIdOf(capabilityId, option?.domain)).tone;
 }

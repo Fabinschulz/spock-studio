@@ -29,6 +29,8 @@ export interface MetricItemProps {
   tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /** Ícone ao lado do rótulo. Decorativo. */
   icon?: ReactNode;
+  /** Tinta do ícone; por omissão segue `tone`. Use para dar cor sem pintar o número. */
+  iconTone?: 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   /**
    * O número vira filtro: clicar mostra só o que ele conta. O estado vai em `selected` (`aria-pressed`), e `actionLabel`
    * diz o que o clique faz, para o leitor de tela.
@@ -44,15 +46,20 @@ export function MetricItem({
   hint,
   tone = 'neutral',
   icon,
+  iconTone,
   onSelect,
   selected,
   actionLabel
 }: MetricItemProps) {
+  const resolvedIconTone = iconTone ?? tone;
   const content = (
     <>
       <span className={styles.label}>
         {icon ? (
-          <span className={styles.icon} aria-hidden="true">
+          <span
+            className={cn(styles.icon, resolvedIconTone !== 'neutral' && styles[resolvedIconTone])}
+            aria-hidden="true"
+          >
             {icon}
           </span>
         ) : null}

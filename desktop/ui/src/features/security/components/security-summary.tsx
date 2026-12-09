@@ -22,6 +22,8 @@ export function SecuritySummary({ report, severity, onSeverity }: SecuritySummar
     <MetricGrid aria-label="Resumo da varredura" density="compact">
       <MetricItem
         label="Achados"
+        icon={<FileIcon fontSize="inherit" />}
+        iconTone="info"
         value={summary.total}
         hint={`${summary.fixable} o Spock corrige`}
         onSelect={() => onSeverity(ALL)}
@@ -33,6 +35,7 @@ export function SecuritySummary({ report, severity, onSeverity }: SecuritySummar
         icon={<SeverityErrorIcon fontSize="inherit" />}
         value={summary.high}
         tone={summary.high > 0 ? 'danger' : 'neutral'}
+        iconTone={summary.high > 0 ? 'danger' : 'info'}
         onSelect={() => toggle('high')}
         selected={severity === 'high'}
         actionLabel={severity === 'high' ? 'Voltar a mostrar todos' : 'Mostrar só os graves'}
@@ -42,6 +45,7 @@ export function SecuritySummary({ report, severity, onSeverity }: SecuritySummar
         icon={<SeverityWarningIcon fontSize="inherit" />}
         value={summary.medium}
         tone={summary.medium > 0 ? 'warning' : 'neutral'}
+        iconTone={summary.medium > 0 ? 'warning' : 'info'}
         onSelect={() => toggle('medium')}
         selected={severity === 'medium'}
         actionLabel={severity === 'medium' ? 'Voltar a mostrar todos' : 'Mostrar só os de atenção'}
@@ -49,6 +53,7 @@ export function SecuritySummary({ report, severity, onSeverity }: SecuritySummar
       <MetricItem
         label="Arquivos afetados"
         icon={<FileIcon fontSize="inherit" />}
+        iconTone="info"
         value={summary.files}
         hint={`de ${plural(report.filesScanned, 'lido', 'lidos')}`}
       />
@@ -58,6 +63,7 @@ export function SecuritySummary({ report, severity, onSeverity }: SecuritySummar
         value={<time dateTime={report.scannedAt}>{formatEngineDate(report.scannedAt)}</time>}
         hint={report.truncated ? 'Parte do projeto ficou de fora' : 'O projeto inteiro foi lido'}
         tone={report.truncated ? 'warning' : 'neutral'}
+        iconTone={report.truncated ? 'warning' : 'info'}
       />
     </MetricGrid>
   );

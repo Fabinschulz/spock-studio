@@ -187,6 +187,10 @@ limite de gasto, ou uma pessoa na frente da tela:
   diagnóstico, leitura de `.specs`, coluna "conferido pelo Spock", Azure DevOps, mapa de etapas, escrita em GitHub e Jira,
   bancos, identidade.
 
+### Interface e `@mariliz/ui-kit`
+
+- **Ajuste na biblioteca para limpar o app (2026-12-09):** a UI ganhou skeleton na carga e tinta seletiva nos ícones de conteúdo (métricas com `iconTone`, tile por tipo na biblioteca de capacidades, categorias de Rotinas, tile teal no `ActionCard`), sem mexer nos ícones do menu. Parte disso ficou no Spock (`MetricItem.iconTone`, `CatalogCard.iconTone`, SCSS por `data-kind`) porque a ui-kit ainda não oferece o vocabulário canônico. **Pendente na lib:** ícone com tom (`Tone`) e tile opcional; `EmptyState` com slot de ícone; alinhar `LoadingState` vs skeleton de carga inicial (REF-R10); rever a cor da ajuda do `TextField` (já citada em Configurações). Depois disso, o app só consome a API da lib e remove o SCSS/props locais equivalentes. Fonte: [workspace-unificado.md §10](redesign/workspace-unificado.md).
+
 ### Nuvem
 
 - Login por código de dispositivo; `tools/list` dinâmico.

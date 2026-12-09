@@ -41,6 +41,7 @@ export function TemplateCatalog({
                 <li key={template.id} className={styles.cardItem}>
                   <CatalogCard
                     icon={group.category.icon}
+                    iconTone={group.category.tone}
                     title={template.name}
                     description={template.description}
                     badge={

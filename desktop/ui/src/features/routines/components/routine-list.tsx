@@ -5,7 +5,7 @@ import type { Routine, RoutineStepOption } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { useMemo } from 'react';
 
-import { routineIcon } from '../domain/categories';
+import { routineIcon, routineTone } from '../domain/categories';
 import { triggerLabel } from '../domain/labels';
 import styles from '../routines-page.module.scss';
 
@@ -62,6 +62,7 @@ export function RoutineList({
           <li key={routine.id} className={styles.cardItem}>
             <CatalogCard
               icon={routineIcon(routine.steps[0]?.capabilityId, byCapability)}
+              iconTone={routineTone(routine.steps[0]?.capabilityId, byCapability)}
               title={routine.name}
               description={routine.description || undefined}
               badge={
