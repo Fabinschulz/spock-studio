@@ -1,3 +1,4 @@
+import { AiWaysCard, useAiToolList } from '@/features/agents';
 import type { EngineClient } from '@/shared/api';
 import {
   EmptyPanel,
@@ -10,6 +11,7 @@ import {
   SkeletonCards,
   Term
 } from '@/shared/components';
+import { paths } from '@/shared/routing';
 import { PlugIcon } from '@mariliz/ui-kit';
 import { useMemo, useState } from 'react';
 
@@ -27,6 +29,7 @@ export function ModelSettingsPage({ client }: { client: EngineClient }) {
   const { connection, busy, loadError, reload, feedback, save, test, choose, setBudget, remove, setDefault } =
     useModelSettings(api);
   const [panel, setPanel] = useState<'providers' | 'local' | 'purposes' | 'budgets'>('providers');
+  const tools = useAiToolList(client, true);
 
   const connected = connection?.providers.filter((provider) => provider.configured) ?? [];
   const total = connection?.providers.length ?? 0;
@@ -48,6 +51,13 @@ export function ModelSettingsPage({ client }: { client: EngineClient }) {
         </>
       }
     >
+      <AiWaysCard
+        modelConfigured={connection ? connected.length > 0 : null}
+        tools={tools}
+        keyTo={panel === 'providers' ? undefined : paths.connectionsModels}
+        agentTo={paths.agentsIde}
+      />
+
       <FilterToolbar>
         <FilterChipRow aria-label="Áreas de modelos">
           <FilterChip label="Provedores" selected={panel === 'providers'} onClick={() => setPanel('providers')} />

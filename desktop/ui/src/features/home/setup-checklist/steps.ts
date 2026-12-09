@@ -34,10 +34,10 @@ export const SETUP_STEPS: readonly SetupStep[] = [
   },
   {
     id: 'model',
-    title: 'Conectar um modelo de IA',
+    title: 'Escolher como usar a IA',
     description:
-      'Com ele, o Spock Studio explica análises e responde perguntas. Sem ele, as leituras e verificações locais continuam funcionando.',
-    action: 'Conectar modelo',
+      'Com a chave de um provedor, ou com um agente que você já tem instalado (Claude Code, Cursor, Codex). Sem nenhum dos dois, as leituras e verificações locais continuam funcionando.',
+    action: 'Ver as opções',
     to: paths.connectionsModels,
     optional: true
   },

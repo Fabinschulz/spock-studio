@@ -1,4 +1,4 @@
-import { useAgentInstalled } from '@/features/agents';
+import { AiWaysCard, hasAiWay, useAiToolList, usableAgents } from '@/features/agents';
 import {
   ASK_STARTERS,
   RequestComposer,
@@ -20,7 +20,7 @@ import {
 import { ErrorReportingNotice } from '@/features/error-reporting';
 import { RecentShortcuts, useProjectSelectionContext } from '@/features/project-selection';
 import { isTauriRuntime, type EngineClient } from '@/shared/api';
-import { handoffState, pathTo } from '@/shared/routing';
+import { handoffState, pathTo, paths } from '@/shared/routing';
 import { InlineNotice, LoadingState } from '@/shared/components';
 import { useEngineStatus } from '@/shared/hooks';
 import { Button } from '@mariliz/ui-kit';
@@ -68,7 +68,8 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
   const engine = useEngineStatus();
   const engineReady = isTauriRuntime() && engine.status === 'ready';
   const setup = useSetupStatus(client, selected?.projectId ?? null, engineReady);
-  const agentInstalled = useAgentInstalled(client, engineReady);
+  const aiTools = useAiToolList(client, engineReady);
+  const agentInstalled = aiTools ? aiTools.some((tool) => tool.installed) : null;
   const setupGuide = useSetupGuidePreference();
   const bootApi = useMemo(() => (engineReady ? createBootApi(client) : null), [client, engineReady]);
   const boot = useBoot(bootApi);
@@ -167,15 +168,18 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
     setSetupGuideVisible(true);
   };
 
-  const setupPending = countDone(setup) < SETUP_STEPS.length;
+  // O passo da IA vale por qualquer das duas vias; o aviso do compositor segue olhando só a chave (`setup.model`),
+  // porque o assistente de gestão ainda precisa de provedor.
+  const guide = { ...setup, model: hasAiWay(setup.model, usableAgents(aiTools)) };
+  const setupPending = countDone(guide) < SETUP_STEPS.length;
   // Quem pediu o guia (pelo botão Ajuda, por exemplo) o vê mesmo com tudo feito; sem escolha, ele só aparece enquanto falta passo.
   const setupVisible = setupGuide === 'shown' || (setupGuide !== 'hidden' && setupPending);
-  const nextStep = setupVisible ? nextSetupStep(setup) : null;
+  const nextStep = setupVisible ? nextSetupStep(guide) : null;
   // Lista completa: sob pedido explícito, ou quando a pessoa pediu o guia pelo Ajuda.
   const showFullChecklist = setupVisible && (checklistOpen || setupGuide === 'shown');
 
   const heroMeta =
-    setupVisible && setupPending ? `${countDone(setup)} de ${SETUP_STEPS.length} primeiros passos` : null;
+    setupVisible && setupPending ? `${countDone(guide)} de ${SETUP_STEPS.length} primeiros passos` : null;
 
   return (
     <div className={styles.page}>
@@ -229,17 +233,37 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
         <div className={styles.secondary}>
           {nextStep && !showFullChecklist ? (
             <div className={styles.wide}>
-              <NextStepCard
-                step={nextStep}
-                onPickProject={() => void pickAndConfigure()}
-                onDismiss={dismissSetup}
-                onShowAll={() => setChecklistOpen(true)}
-              />
+              {nextStep.id === 'model' ? (
+                // As duas vias lado a lado, no lugar do cartão de um botão só: é a escolha que destrava o pedido.
+                <AiWaysCard
+                  modelConfigured={setup.model}
+                  tools={aiTools}
+                  keyTo={paths.connectionsModels}
+                  agentTo={paths.agentsIde}
+                  footer={
+                    <>
+                      <Button variant="text" color="inherit" size="small" onClick={() => setChecklistOpen(true)}>
+                        Ver todos os primeiros passos
+                      </Button>
+                      <Button variant="text" color="inherit" size="small" onClick={dismissSetup}>
+                        Ocultar
+                      </Button>
+                    </>
+                  }
+                />
+              ) : (
+                <NextStepCard
+                  step={nextStep}
+                  onPickProject={() => void pickAndConfigure()}
+                  onDismiss={dismissSetup}
+                  onShowAll={() => setChecklistOpen(true)}
+                />
+              )}
             </div>
           ) : null}
           {showFullChecklist ? (
             <div className={styles.wide}>
-              <SetupChecklist status={setup} onPickProject={() => void pickAndConfigure()} onDismiss={dismissSetup} />
+              <SetupChecklist status={guide} onPickProject={() => void pickAndConfigure()} onDismiss={dismissSetup} />
             </div>
           ) : null}
           {setupPending && setupGuide === 'hidden' ? (

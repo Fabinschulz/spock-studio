@@ -191,7 +191,7 @@ describe('Início · quem ainda não tem projeto', () => {
     expect(within(steps).getAllByRole('listitem')).toHaveLength(4);
     expect(within(steps).getByRole('button', { name: 'Selecionar pasta' })).toBeInTheDocument();
     expect(within(steps).getByText('Depois de abrir um projeto')).toBeInTheDocument();
-    expect(within(steps).getByRole('link', { name: 'Conectar modelo' })).toHaveAttribute('href', '/conexoes/modelos');
+    expect(within(steps).getByRole('link', { name: 'Ver as opções' })).toHaveAttribute('href', '/conexoes/modelos');
   });
 
   it('quem já abriu projetos antes é convidado a abrir um, não a conectar o primeiro', async () => {
@@ -269,6 +269,35 @@ describe('Início · próximo passo', () => {
 
     expect(card).toHaveTextContent('Seu próximo passo · 4 de 4 · opcional');
     expect(within(card).getByRole('link', { name: 'Conectar' })).toHaveAttribute('href', '/integracoes');
+  });
+
+  async function openReadyProject(facts: Facts) {
+    hosted();
+    renderHome({ picker: withProject, client: engine({ applied: true, ...facts }) });
+    await userEvent.click(screen.getByRole('button', { name: /Abrir um projeto|Conectar meu primeiro projeto/ }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/configurar'));
+  }
+
+  it('sem chave nem agente, o passo da IA mostra as duas maneiras lado a lado, com um botão para cada', async () => {
+    await openReadyProject({ model: false, agent: false });
+
+    const card = await screen.findByRole('region', { name: 'Duas maneiras de usar IA no Spock' });
+
+    expect(within(card).getByText('Sem chave')).toBeInTheDocument();
+    expect(within(card).getByText('Nenhum agente encontrado')).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: 'Configurar a chave' })).toHaveAttribute('href', '/conexoes/modelos');
+    expect(within(card).getByRole('link', { name: 'Ver como instalar e ligar' })).toHaveAttribute(
+      'href',
+      '/agentes/ide'
+    );
+    expect(within(card).getByRole('button', { name: 'Ocultar' })).toBeInTheDocument();
+  });
+
+  it('um agente instalado já vale como maneira de usar IA: o passo é dado como feito e o cartão não aparece', async () => {
+    await openReadyProject({ model: false, agent: true, connections: 0 });
+
+    expect(await screen.findByRole('region', { name: 'Conectar ferramentas' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Duas maneiras de usar IA no Spock' })).not.toBeInTheDocument();
   });
 
   it('com os primeiros passos ocultos, o cartão também some', async () => {

@@ -3,6 +3,7 @@ import connectedFixture from '@contracts/fixtures/models/connection.json';
 import multiFixture from '@contracts/fixtures/models/connection-multi.json';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import { EngineError, type EngineClient } from '@/shared/api';
@@ -172,7 +173,9 @@ function client(initial: ModelConnection, behavior: Behavior = {}): Fake {
 const renderPage = (api: EngineClient) =>
   render(
     <AppProviders>
-      <ModelSettingsPage client={api} />
+      <MemoryRouter>
+        <ModelSettingsPage client={api} />
+      </MemoryRouter>
     </AppProviders>
   );
 
@@ -208,6 +211,30 @@ describe('Modelos de IA · provedores', () => {
   it('a tela se chama Modelos de IA, o mesmo nome nos dois menus que a abrem', async () => {
     renderPage(client(none));
     expect(await screen.findByRole('heading', { level: 1, name: 'Modelos de IA' })).toBeInTheDocument();
+  });
+
+  it('mostra no topo as duas maneiras de usar IA, com o estado de cada uma', async () => {
+    renderPage(client(none));
+
+    const card = await screen.findByRole('region', { name: 'Duas maneiras de usar IA no Spock' });
+    expect(within(card).getByText('Chave de um provedor')).toBeInTheDocument();
+    expect(within(card).getByText('Sem chave')).toBeInTheDocument();
+    // Só entram os agentes que o Spock liga ao projeto: o Gemini CLI está instalado, mas sem suporte do Harness.
+    expect(await within(card).findByText('Claude Code, Codex CLI')).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: 'Ligar o agente ao projeto' })).toHaveAttribute(
+      'href',
+      '/agentes/ide'
+    );
+    // A chave se cola logo abaixo, na própria tela: o cartão não repete o botão.
+    expect(within(card).queryByRole('link', { name: 'Configurar a chave' })).not.toBeInTheDocument();
+  });
+
+  it('com a chave guardada, o cartão diz que está configurada e o agente continua disponível', async () => {
+    renderPage(client(connected));
+
+    const card = await screen.findByRole('region', { name: 'Duas maneiras de usar IA no Spock' });
+    expect(await within(card).findByText('Chave configurada')).toBeInTheDocument();
+    expect(await within(card).findByText('Claude Code, Codex CLI')).toBeInTheDocument();
   });
 
   it('no primeiro uso, diz que nada depende de IA e pede um provedor só, não três chaves', async () => {
