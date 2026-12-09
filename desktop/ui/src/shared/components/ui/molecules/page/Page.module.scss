@@ -1,5 +1,5 @@
 // Coluna centralizada na área de trabalho: o respiro sobrando fica dos dois lados, e text/wide só mudam o teto de largura.
-// Telas full-bleed (Workspace / Container fill) não usam Page — ocupam a área inteira e não devem centralizar.
+// Telas full-bleed (Workspace / Container fill) não usam Page: ocupam a área inteira e não devem centralizar.
 .page {
   display: flex;
   flex-direction: column;
