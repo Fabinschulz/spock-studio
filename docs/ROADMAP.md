@@ -281,8 +281,8 @@ limite de gasto, ou uma pessoa na frente da tela:
   serviço (não confirmado se aceita Basic com e-mail) e o login por OAuth, e avisar na conexão que o token está perto de ser
   revogado. O login por OAuth tem [desenho proposto](plataforma/DESENHO_JIRA_OAUTH.md) (cliente do servidor MCP da Atlassian,
   sem segredo no app). A prova de viabilidade de 2026-12-09 passou (registro com retorno local, login com PKCE, escopos só de
-  leitura, renovação, revogação e itens com histórico); sobra descobrir como obter `resolutiondate` e `duedate` pelo MCP.
-  Nada implementado.
+  leitura, renovação, revogação e itens com histórico). O MCP não expõe `resolutiondate` nem `duedate`; o fechamento sai de
+  `statuscategorychangedate` (bateu com o histórico em 10 de 10 itens) e o prazo não chega. Nada implementado.
 - **Nuvem**: Azure e Google sem uma identidade de leitura real (a AWS foi validada).
 - **Cofre** no Linux e no macOS.
 - **IDEs**: Codex e Cursor reais (C3); C2 sem a resposta de um modelo em sessão logada, sem o instalador real e sem o

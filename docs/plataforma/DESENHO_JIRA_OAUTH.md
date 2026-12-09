@@ -87,16 +87,37 @@ de itens foram apagados no fim; o token foi revogado no servidor (o `initialize`
 **O que a prova não cobre:** um único projeto e cinco itens por busca; nenhuma medição de tempo ou de limite de chamadas; a
 URL de retorno fixa (a porta variável não foi testada); nenhum site com muitos itens; nenhuma conta sem permissão no projeto.
 
+### 2.2 `resolutiondate` e `duedate` (segunda rodada, 2026-12-09)
+
+Mesma conta e mesmo projeto, só leitura; token revogado e dados apagados no fim.
+
+- **`resolutiondate`, `duedate` e `resolution` não são expostos.** Pedidos pelo nome em `fields` (na busca e em
+  `getJiraIssue`, com e sem `fieldsByKeys`), nas visões `compact`, `evidence` e `full`, e com `["*all"]`: nenhum voltou. O
+  servidor devolve um **conjunto fixo de campos por visão** e descarta o resto sem erro (`getJiraIssue` com campos explícitos
+  devolve `fields: {}`). A visão `full` traz 20 campos: `assignee`, `comment`, `components`, `created`, `customFields`,
+  `description`, `fixVersions`, `issuelinks`, `issuetype`, `labels`, `lastViewed`, `priority`, `project`, `reporter`,
+  `status`, `statuscategorychangedate`, `summary`, `updated`, `versions` e `watches`.
+- **`discover` não ajuda.** Nas consultas feitas ele devolveu operações de worklog, changelog, links remotos e metadados de
+  tipo de item; nenhuma devolve o item cru nem esses campos. Não achei uma operação de "requisição REST" no catálogo.
+- **Substituto para a data de fechamento: `statuscategorychangedate`**, presente na visão `full` (busca e `getJiraIssue`).
+  Em 10 itens com categoria Done ele **coincidiu ao segundo** com a data da última transição de status do `changelog`. É a
+  data em que o item entrou na categoria atual; para um item Done, é o fechamento (e, se foi reaberto e fechado de novo, o
+  último). Difere de `resolutiondate` quando um item muda de status dentro da categoria Done sem passar por outra, o que não
+  muda esta data, e quando a resolução é preenchida em outro momento que a transição; nenhum desses casos apareceu na amostra.
+- **`duedate` não tem substituto.** O prazo do item não chega pelo MCP. Quem usa prazo no Jira perde esse dado no modo OAuth.
+  Se o projeto da prova usa prazo, a prova não diz: nenhum item o devolveu, e o campo é filtrado de qualquer forma.
+
+**Consequência para o conector:** no modo `oauth`, `ClosedAt` = `statuscategorychangedate` quando a categoria é Done, e
+`DueDate` = nulo. A visão `full` é a que traz `changelog` e `statuscategorychangedate` juntos, então a busca de sincronização
+usa `view: "full"`. O custo de tamanho da resposta nessa visão não foi medido.
+
 ### Ainda não verificado
 
-1. **Data de fechamento.** Se o MCP expõe `resolutiondate` por algum outro caminho (`discover`/`executeRead`, ou o campo em
-   `fields` com outro nome). Sem ele, o fechamento teria de vir da última transição para uma categoria Done, e o
-   `changelog` só traz o nome do status, não a categoria. Pode custar precisão nas métricas de tempo de ciclo.
-2. **`duedate`** (o conector lê para prazos): idem.
-3. Se uma **porta variável** no retorno é aceita pelo DCR (RFC 8252). O desenho abaixo registra a porta fixa por instalação
+1. Se uma **porta variável** no retorno é aceita pelo DCR (RFC 8252). O desenho abaixo registra a porta fixa por instalação
    até isso ser provado.
-4. Se o PKCE vale no app 3LO da porta B (a prova não tocou a porta B).
-5. Limite de chamadas do servidor MCP e comportamento em projetos grandes.
+2. Se o PKCE vale no app 3LO da porta B (a prova não tocou a porta B).
+3. Limite de chamadas do servidor MCP e tamanho/tempo da resposta na visão `full` em projetos grandes.
+4. Se o servidor passa a expor `resolutiondate` e `duedate` em outra versão: o MCP v2 é novo e os conjuntos de campos podem mudar.
 
 ## 3. Opções
 
@@ -116,8 +137,8 @@ não pode ou não quer fazer login.
 
 **Recomendação (atualizada após a prova, seção 2.1):** seguir com A. O registro com retorno local, o login sem segredo, a
 leitura só com escopos de leitura, a renovação, a revogação e o formato dos itens funcionaram. A questão que sobra é a data de
-fechamento (`resolutiondate`): resolver antes de tornar o modo OAuth o padrão. B só volta à mesa se essa lacuna se mostrar
-sem saída, porque B carrega o problema do segredo no app. C continua como caminho de quem não quer fazer login.
+fechamento resolvido por `statuscategorychangedate` (seção 2.2); sobra o prazo (`duedate`), que não chega pelo MCP. B só volta
+à mesa se perder o prazo for inaceitável, porque B carrega o problema do segredo no app. C continua como caminho de quem não quer fazer login.
 
 ## 4. Desenho da opção A
 
@@ -194,10 +215,9 @@ Serviços (esquema novo, motor antigo) mostra o que acontece quando só um lado 
 
 1. **Restrição de clientes na Atlassian.** A prova passou hoje, mas a Atlassian pode passar a restringir clientes de terceiros
    (o pedido ROVO-870 sugere que a política ainda está em discussão). Mitigação: o modo com token continua disponível.
-2. **Data de fechamento e prazo.** `resolutiondate` e `duedate` não vieram na prova. Se não houver outro caminho, o tempo de
-   ciclo dos itens concluídos perde precisão no modo OAuth. Decidir entre derivar do histórico, complementar com REST (só na
-   opção B) ou manter o token como padrão para quem usa essas métricas.
-   O histórico de transições, os links, as versões e a prioridade **vieram**.
+2. **Prazo (`duedate`).** Não chega pelo MCP (seção 2.2). No modo OAuth o prazo do item fica vazio; quem depende dele deve
+   continuar com o token, e a tela precisa dizer isso ao escolher o tipo de acesso. A data de fechamento sai de
+   `statuscategorychangedate`. O histórico de transições, os links, as versões e a prioridade **vieram**.
 3. **Servidor mudando.** O MCP v2 é novo (v1 migra em 1º/03/2027); nomes de ferramentas e formatos podem mudar. Mitigação:
    lista fixa, validação estrita da resposta (como o resto do contrato) e erro claro de "formato inesperado do provedor".
 4. **Teste sem Jira real.** Hoje não há credencial de teste do Jira (ROADMAP §5). Sem uma conta de teste, o modo OAuth ficaria
@@ -209,13 +229,15 @@ Serviços (esquema novo, motor antigo) mostra o que acontece quando só um lado 
 | Passo | O quê | Saída | Precisa de você |
 | --- | --- | --- | --- |
 | 0 | **Prova de viabilidade** (feita em 2026-12-09, seção 2.1): registro com retorno local, login, `tools/list`, busca só leitura, renovação e revogação | Registro aceito; formato dos itens bate, salvo `resolutiondate` e `duedate` | Feito |
-| 0b | Procurar `resolutiondate` e `duedate` por `discover`/`executeRead` ou outro nome de campo; provar porta variável no DCR | Decide se o modo OAuth pode ser o padrão | Mesma conta |
+| 0b | Procurar `resolutiondate` e `duedate` pelo `discover` (seção 2.2) | Fechamento por `statuscategorychangedate`; prazo indisponível | Feito |
+| 0c | Provar porta variável no DCR e medir a visão `full` em projeto grande | Fecha os itens 1 e 3 de "Ainda não verificado" | Mesma conta |
 | 1 | Cliente de autorização, cofre com segredo estruturado, renovação com trava, testes com servidor falso | Entrega só do motor, sem tela | Não |
 | 2 | Conector no modo `oauth` e conversão para `WorkItem` | Sincronização por OAuth em teste | Não |
 | 3 | Contrato, tela (seletor, entrar, cancelar, entrar de novo, desconectar com revogação) | Fluxo completo | Não |
 | 4 | Rodada real, depois documentação (ROADMAP §5, `transparencia-de-dados`, guia do conector) | Validação com Jira real | Conta de teste |
 
-O passo 0 passou; o 0b decide só se o OAuth vira padrão ou fica ao lado do token. Os passos 1 a 3 podem começar sem ele.
+Os passos 0 e 0b passaram. O OAuth entra **ao lado** do token, não no lugar dele, enquanto o prazo (`duedate`) não chegar pelo
+MCP. Os passos 1 a 3 podem começar sem o 0c.
 
 ## 8. Decisões
 
@@ -223,7 +245,7 @@ O passo 0 passou; o 0b decide só se o OAuth vira padrão ou fica ao lado do tok
 | --- | --- | --- |
 | DD-JO-1 | Autorizar a prova de viabilidade (cria um registro de cliente na Atlassian) | **Decidida e feita** em 2026-12-09, com a conta do dono |
 | DD-JO-2 | Qual conta usar para a rodada real do passo 4 | Uma de teste, se existir |
-| DD-JO-3 | Se a lacuna de `resolutiondate` não tiver saída, ir para B com PKCE ou ficar em C | Decide-se com o resultado do passo 0b |
+| DD-JO-3 | Perder o prazo (`duedate`) no modo OAuth é aceitável, ou vale ir para B com PKCE | Aceitar e manter o token ao lado, com aviso na tela |
 | DD-JO-4 | OAuth vira o padrão da tela ou fica ao lado do token com escopos | Padrão só depois da rodada real |
 | DD-JO-5 | Escrita no Jira (BP-14) entra neste desenho ou fica separada | Separada |
 
