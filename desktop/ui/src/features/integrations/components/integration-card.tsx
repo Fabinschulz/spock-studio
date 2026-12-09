@@ -218,19 +218,6 @@ export function IntegrationCard({
 
         {mode === 'idle' ? (
           <div className={styles.actions}>
-            {connected ? (
-              <Button type="button" variant="contained" disabled={busy} onClick={onTest}>
-                {running === 'test' ? 'Testando…' : 'Testar conexão'}
-              </Button>
-            ) : null}
-            {viaCli ? (
-              <Button type="button" variant="outlined" disabled={busy} onClick={() => void onRotate('')}>
-                {running === 'rotate' ? 'Lendo o login…' : 'Ler o login do gh de novo'}
-              </Button>
-            ) : null}
-            <Button type="button" variant="outlined" disabled={busy} onClick={onManageLinks}>
-              Gerenciar vínculo
-            </Button>
             <span className={styles.destructive}>
               {connected ? (
                 <Button
@@ -255,6 +242,19 @@ export function IntegrationCard({
                 </Button>
               ) : null}
             </span>
+            {viaCli ? (
+              <Button type="button" variant="outlined" disabled={busy} onClick={() => void onRotate('')}>
+                {running === 'rotate' ? 'Lendo o login…' : 'Ler o login do gh de novo'}
+              </Button>
+            ) : null}
+            <Button type="button" variant="outlined" disabled={busy} onClick={onManageLinks}>
+              Gerenciar vínculo
+            </Button>
+            {connected ? (
+              <Button type="button" variant="contained" disabled={busy} onClick={onTest}>
+                {running === 'test' ? 'Testando…' : 'Testar conexão'}
+              </Button>
+            ) : null}
           </div>
         ) : null}
 
