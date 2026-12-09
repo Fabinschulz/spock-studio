@@ -1,16 +1,18 @@
+import { SurfaceCard } from '@/shared/components';
 import { Button } from '@mariliz/ui-kit';
 import { useId } from 'react';
 
 import type { OverviewNextStep } from '../domain/next-step';
 import styles from '../project-page.module.scss';
 
-/** Uma sugestão só, com um botão: o resumo diz o que há e o que fazer com isso. */
+/** Uma sugestão só, com um botão: o resumo diz o que há e o que fazer com isso. É o único card com a assinatura da marca. */
 export function OverviewNextStepBanner({ step }: { step: OverviewNextStep }) {
   const titleId = useId();
 
   return (
-    <section className={styles.nextStep} aria-labelledby={titleId}>
+    <SurfaceCard as="section" tone="raised" className={styles.nextStep} aria-labelledby={titleId}>
       <div className={styles.nextStepText}>
+        <p className={styles.nextStepKicker}>Próximo passo</p>
         <h2 id={titleId} className={styles.nextStepTitle}>
           {step.title}
         </h2>
@@ -19,6 +21,6 @@ export function OverviewNextStepBanner({ step }: { step: OverviewNextStep }) {
       <Button variant="contained" href={step.to}>
         {step.action}
       </Button>
-    </section>
+    </SurfaceCard>
   );
 }

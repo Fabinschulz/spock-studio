@@ -43,18 +43,11 @@
   overflow-wrap: anywhere;
 }
 
-.inventoryGrid {
+// Execuções e aprovações têm o mesmo peso: lado a lado enquanto couberem, uma sobre a outra quando a janela estreita.
+.pair {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: var(--space-3);
-  margin: var(--space-3) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.inventoryCard {
-  height: 100%;
-  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: var(--space-5);
 }
 
 .moreLinks {
@@ -66,16 +59,13 @@
   list-style: none;
 }
 
+// O cartão é o SurfaceCard da marca; aqui só a linha: texto à esquerda, o botão à direita e embaixo quando falta largura.
 .nextStep {
-  display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3) var(--space-5);
-  padding: var(--space-4);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background-color: var(--color-surface);
 }
 
 .nextStepText {
@@ -85,10 +75,18 @@
   min-width: 0;
 }
 
+.nextStepKicker {
+  @include eyebrow;
+
+  margin: 0;
+  color: var(--color-primary-text);
+}
+
 .nextStepTitle {
   margin: 0;
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-xl);
   font-weight: var(--font-weight-semibold);
+  line-height: 1.25;
 }
 
 .nextStepHint {
@@ -96,43 +94,58 @@
   color: var(--color-text-muted);
 }
 
-.inventoryHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.inventoryTitle {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.inventoryHint {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.inventoryNames {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
-}
-
 .techChips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin: 0 0 var(--space-3);
+  margin: 0;
   padding: 0;
   list-style: none;
+}
+
+// A versão fica em cinza e em fonte de código: o nome é o que se lê primeiro, o número é a conferência.
+.techVersion {
+  margin-left: var(--space-1);
+  color: var(--color-text-subtle);
+  font-family: var(--font-mono);
+  font-weight: var(--font-weight-regular);
+}
+
+// O "+N" abre o detalhe: é botão de verdade, com a mesma forma do chip ao lado.
+.moreChip {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 var(--space-2);
+  border: var(--border-width) dashed var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition:
+    color var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease);
+
+  @include hover {
+    color: var(--color-primary-text);
+    border-color: var(--color-primary-text);
+  }
+
+  &:focus-visible {
+    @include focus-ring(2px);
+  }
+}
+
+.profileFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--color-divider);
 }
 
 .rows {

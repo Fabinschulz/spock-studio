@@ -145,13 +145,17 @@ describe('AppShell · áreas', () => {
     expect(within(panel).getAllByRole('link').map(labelOf)).toEqual([
       'Resumo do projeto',
       'Regras e assistentes',
+      'Conhecimento',
       'Arquitetura',
       'Banco de dados',
-      'Conhecimento',
       'Segurança',
       'Infraestrutura',
       'Histórico do projeto'
     ]);
+    // As oito telas se agrupam pelo que a pessoa vem fazer: preparar a IA, entender o código, proteger e acompanhar.
+    for (const group of ['Preparar a IA', 'Entender o código', 'Proteger e acompanhar']) {
+      expect(within(panel).getByText(group)).toBeInTheDocument();
+    }
     // O painel diz de qual projeto são as telas, sob o título da área.
     expect(within(panel).getByText('EmpregaNetAPI')).toBeInTheDocument();
     expect(within(panel).getByRole('link', { name: 'Resumo do projeto' })).toHaveAttribute('aria-current', 'page');
@@ -257,9 +261,9 @@ describe('AppShell · áreas', () => {
       'Infraestrutura',
       'Resumo do projeto',
       'Regras e assistentes',
+      'Conhecimento',
       'Arquitetura',
       'Banco de dados',
-      'Conhecimento',
       'Segurança',
       'Histórico do projeto'
     ]);
@@ -327,9 +331,9 @@ describe('AppShell · áreas', () => {
           'Infraestrutura',
           'Resumo do projeto',
           'Regras e assistentes',
+          'Conhecimento',
           'Arquitetura',
           'Banco de dados',
-          'Conhecimento',
           'Segurança',
           'Histórico do projeto'
         ]

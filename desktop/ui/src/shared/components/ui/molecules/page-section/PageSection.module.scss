@@ -29,4 +29,25 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-stack);
+  min-width: 0;
+}
+
+// Mesma superfície e borda do SurfaceCard quieto: o painel agrupa sem competir com o que está dentro dele.
+.panel {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+
+  // A linha do título tem a altura de um botão pequeno com ou sem ação: o título não pula de lugar entre painéis.
+  .header {
+    align-items: center;
+    min-height: var(--control-height-sm);
+  }
+
+  // O texto de apoio pertence ao título: o espaço da seção vai entre o par e o conteúdo, não entre os dois.
+  .header + .description {
+    max-width: 72ch;
+    margin-top: calc(-1 * var(--space-2));
+  }
 }
