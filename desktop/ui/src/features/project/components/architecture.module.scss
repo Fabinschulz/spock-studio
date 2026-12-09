@@ -96,17 +96,6 @@
   color: var(--tone-warning-fg);
 }
 
-.code {
-  padding: 0.1rem 0.4rem;
-  color: var(--color-text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  background: var(--color-surface-sunken);
-  border: var(--border-width) solid var(--color-divider);
-  border-radius: 4px;
-  overflow-wrap: anywhere;
-}
-
 .findingTitle {
   margin: 0;
   font-size: var(--font-size-base);

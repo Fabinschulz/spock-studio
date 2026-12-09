@@ -82,7 +82,7 @@ describe('Arquitetura do projeto', () => {
     const violations = await screen.findByLabelText('Violações de direção');
     expect(violations).toHaveTextContent('Svc.Application (aplicação) depende de Svc.Infrastructure (infraestrutura)');
     expect(violations).toHaveTextContent('Direção de dependência');
-    expect(violations).toHaveTextContent('dependency-direction');
+    expect(violations).not.toHaveTextContent('dependency-direction');
     expect(screen.queryByLabelText('Pedido para o agente')).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
@@ -190,7 +190,8 @@ describe('Arquitetura do projeto', () => {
     expect(risks).toHaveTextContent('Próximo passoCriar a interface do repositório');
     expect(within(risks).getByText('Svc.Application/Pedidos/CriarPedido.cs:2')).toBeInTheDocument();
     expect(within(risks).getByText('REF-N1')).toBeInTheDocument();
-    expect(within(risks).getByText('dependency-direction')).toBeInTheDocument();
+    expect(within(risks).getByText('Direção de dependência')).toBeInTheDocument();
+    expect(within(risks).queryByText('dependency-direction')).not.toBeInTheDocument();
     expect(
       within(screen.getByRole('list', { name: 'Resumo da avaliação' })).getAllByRole('listitem')[0]
     ).toHaveTextContent('Risco11 divergência');

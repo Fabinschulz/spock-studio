@@ -1,19 +1,14 @@
 import type { ArchitectureFinding, ProjectArchitecture } from '@/shared/schema';
 
-/** O nome curto de cada regra da análise; um código novo do motor aparece com o próprio código. */
-const RULE_LABELS: Record<string, string> = {
-  'dependency-direction': 'Direção de dependência',
-  'framework-in-domain': 'Framework no domínio',
-  'infrastructure-in-application': 'Infraestrutura na aplicação',
-  'feature-cross-import': 'Import entre features',
-  'shared-imports-feature': 'shared importa feature',
-  'no-layer-lint': 'Sem lint de camadas',
-  'large-file': 'Arquivo grande',
-  'untested-project': 'Projeto sem teste',
-  'untested-feature': 'Feature sem teste'
-};
+/** A tradução do idioma escolhido (o `t` do LocaleProvider); devolve a própria chave quando ela não existe. */
+export type Translate = (key: string) => string;
 
-export const ruleLabel = (code: string) => RULE_LABELS[code] ?? code;
+/** O nome curto de cada regra da análise, no idioma da interface; um código novo do motor aparece com o próprio código. */
+export function ruleLabel(code: string, t: Translate): string {
+  const key = `architecture.rules.${code}`;
+  const text = t(key);
+  return text === key ? code : text;
+}
 
 /** As camadas como o motor as escreve nos títulos dos achados. */
 const LAYER_LABELS: Record<string, string> = {
@@ -113,10 +108,10 @@ function filesOf(finding: ArchitectureFinding): FindingFile[] {
   return [...files].map(([path, details]) => ({ path, details }));
 }
 
-export function viewFinding(finding: ArchitectureFinding): FindingView {
+export function viewFinding(finding: ArchitectureFinding, t: Translate): FindingView {
   return {
     finding,
-    rule: ruleLabel(finding.code),
+    rule: ruleLabel(finding.code, t),
     flow: flowOf(finding),
     imports: importsOf(finding),
     files: filesOf(finding)
@@ -140,10 +135,13 @@ export function matchesFinding(view: FindingView, query: string): boolean {
 }
 
 /** As regras presentes na análise, na ordem em que aparecem, com quantos achados cada uma tem. */
-export function rulesOf(findings: readonly ArchitectureFinding[]): { code: string; label: string; count: number }[] {
+export function rulesOf(
+  findings: readonly ArchitectureFinding[],
+  t: Translate
+): { code: string; label: string; count: number }[] {
   const counts = new Map<string, number>();
   for (const finding of findings) counts.set(finding.code, (counts.get(finding.code) ?? 0) + 1);
-  return [...counts].map(([code, count]) => ({ code, label: ruleLabel(code), count }));
+  return [...counts].map(([code, count]) => ({ code, label: ruleLabel(code, t), count }));
 }
 
 /** Quantos arquivos diferentes aparecem na evidência dos achados. */

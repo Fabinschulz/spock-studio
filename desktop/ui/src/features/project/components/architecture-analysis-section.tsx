@@ -15,6 +15,7 @@ import {
   SearchField,
   StatusLabel
 } from '@/shared/components';
+import { useLocale } from '@/shared/i18n';
 import type { ProjectArchitecture } from '@/shared/schema';
 import { cn, formatEngineDate } from '@/shared/utils';
 import { ArrowRightIcon, Button, SeverityInfoIcon, SeverityWarningIcon } from '@mariliz/ui-kit';
@@ -66,9 +67,10 @@ export function AnalysisSection({ architecture }: { architecture: ArchitectureRe
 function AnalysisBody({ report }: { report: Report }) {
   const [query, setQuery] = useState('');
   const [rule, setRule] = useState<string>('all');
-  const views = useMemo(() => report.findings.map(viewFinding), [report.findings]);
+  const { t } = useLocale();
+  const views = useMemo(() => report.findings.map((finding) => viewFinding(finding, t)), [report.findings, t]);
   const warnings = violationsOf(report);
-  const rules = rulesOf(report.findings);
+  const rules = rulesOf(report.findings, t);
 
   if (analysedProjects(report) === 0 && report.findings.length === 0) {
     return (
@@ -165,7 +167,7 @@ function AnalysisSummary({ report }: { report: Report }) {
   const warnings = violationsOf(report);
   const info = report.findings.length - warnings.length;
   const files = affectedFiles(warnings);
-  const rules = rulesOf(warnings).length;
+  const rules = new Set(warnings.map((finding) => finding.code)).size;
 
   return (
     <div className={styles.summary}>
@@ -248,10 +250,6 @@ function FindingCard({ view, tone, open }: { view: FindingView; tone: 'warning' 
           )}
           {view.rule}
         </span>
-        <code className={styles.code}>
-          <span className="visually-hidden">Regra </span>
-          {finding.code}
-        </code>
       </div>
       <h4 className={styles.findingTitle}>{finding.title}</h4>
       {flow ? <Flow flow={flow} /> : null}
