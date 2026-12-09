@@ -1,11 +1,5 @@
 import { cn } from '@/shared/utils';
-import {
-  SeverityErrorIcon,
-  SeverityInfoIcon,
-  SeverityWarningIcon,
-  StatusChip,
-  type Tone
-} from '@mariliz/ui-kit';
+import { SeverityErrorIcon, SeverityInfoIcon, SeverityWarningIcon, StatusChip, type Tone } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 
 import styles from './StatusBadge.module.scss';

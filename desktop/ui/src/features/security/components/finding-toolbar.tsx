@@ -38,7 +38,12 @@ const GROUP_OPTIONS: { value: FindingGrouping; label: string }[] = [
 ];
 
 const DENSITY_OPTIONS = [
-  { value: 'compact', label: 'Compacta', icon: <MenuLineHorizontalIcon fontSize="inherit" />, hint: 'Uma linha por achado' },
+  {
+    value: 'compact',
+    label: 'Compacta',
+    icon: <MenuLineHorizontalIcon fontSize="inherit" />,
+    hint: 'Uma linha por achado'
+  },
   {
     value: 'detailed',
     label: 'Detalhada',
@@ -73,9 +78,15 @@ export function FindingToolbar({ findings, view, shown, onChange, ref }: Finding
   };
 
   const active: ActiveFilter[] = [
-    view.query.trim() ? { key: 'query', label: `Busca: ${view.query.trim()}`, onRemove: () => onChange({ query: '' }) } : null,
+    view.query.trim()
+      ? { key: 'query', label: `Busca: ${view.query.trim()}`, onRemove: () => onChange({ query: '' }) }
+      : null,
     view.severity !== ALL
-      ? { key: 'severity', label: `Gravidade: ${SEVERITY_LABEL[view.severity]}`, onRemove: () => onChange({ severity: ALL }) }
+      ? {
+          key: 'severity',
+          label: `Gravidade: ${SEVERITY_LABEL[view.severity]}`,
+          onRemove: () => onChange({ severity: ALL })
+        }
       : null,
     view.kind !== ALL
       ? { key: 'kind', label: `Categoria: ${KIND_LABEL[view.kind]}`, onRemove: () => onChange({ kind: ALL }) }

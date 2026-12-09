@@ -15,7 +15,14 @@ interface ResourceViewProps<T> {
   children: (value: T) => ReactNode;
 }
 
-export function ResourceView<T>({ resource, loading, fallbackError, onRetry, skeleton, children }: ResourceViewProps<T>) {
+export function ResourceView<T>({
+  resource,
+  loading,
+  fallbackError,
+  onRetry,
+  skeleton,
+  children
+}: ResourceViewProps<T>) {
   if (resource.status === 'loading') return skeleton ?? <LoadingState>{loading}</LoadingState>;
   if (resource.status === 'error') {
     return <ErrorState onRetry={onRetry ?? resource.reload}>{errorMessage(resource.error, fallbackError)}</ErrorState>;

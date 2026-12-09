@@ -68,7 +68,13 @@ export const DEFAULT_VIEW: FindingView = {
   selected: null
 };
 
-export const FILTER_KEYS = ['query', 'severity', 'kind', 'owner', 'directory'] as const satisfies readonly (keyof FindingFilters)[];
+export const FILTER_KEYS = [
+  'query',
+  'severity',
+  'kind',
+  'owner',
+  'directory'
+] as const satisfies readonly (keyof FindingFilters)[];
 
 function matchesQuery(finding: SecurityFinding, query: string): boolean {
   const needle = query.trim().toLocaleLowerCase('pt-BR');
@@ -216,8 +222,7 @@ export function summarize(findings: readonly SecurityFinding[]): FindingSummary 
   };
 }
 
-export const hasFilters = (filters: FindingFilters) =>
-  FILTER_KEYS.some((key) => filters[key] !== DEFAULT_VIEW[key]);
+export const hasFilters = (filters: FindingFilters) => FILTER_KEYS.some((key) => filters[key] !== DEFAULT_VIEW[key]);
 
 /** Nomes curtos na URL: a tela volta com os mesmos filtros, a mesma forma e o mesmo achado aberto. */
 const PARAM: Record<keyof FindingView, string> = {

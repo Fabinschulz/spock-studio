@@ -15,7 +15,15 @@ export interface IconActionProps extends Omit<ButtonProps, 'aria-label' | 'child
 }
 
 /** Ação compacta só com ícone, sempre com nome acessível e dica. */
-export function IconAction({ label, shortcut, size = 'small', className, disabled, children, ...rest }: IconActionProps) {
+export function IconAction({
+  label,
+  shortcut,
+  size = 'small',
+  className,
+  disabled,
+  children,
+  ...rest
+}: IconActionProps) {
   const button = (
     <Button
       {...rest}

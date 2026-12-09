@@ -36,7 +36,10 @@ describe('achados de segurança', () => {
 
   it('filtra por busca, gravidade, categoria, quem resolve e pasta, juntos', () => {
     const view = { ...DEFAULT_VIEW, severity: 'high', owner: 'you' } as const;
-    expect(filterFindings(findings, view).map((finding) => finding.rule)).toEqual(['codex-full-access', 'github-token']);
+    expect(filterFindings(findings, view).map((finding) => finding.rule)).toEqual([
+      'codex-full-access',
+      'github-token'
+    ]);
     expect(filterFindings(findings, { ...DEFAULT_VIEW, query: 'GITIGNORE' })).toHaveLength(2);
     expect(filterFindings(findings, { ...DEFAULT_VIEW, query: 'senha' })).toHaveLength(0);
     expect(filterFindings(findings, { ...DEFAULT_VIEW, query: 'codex' })).toHaveLength(2);

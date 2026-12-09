@@ -83,10 +83,11 @@ describe('Segurança', () => {
     expect(screen.getByText('7 achados')).toBeInTheDocument();
 
     const unprotected = screen.getByRole('list', { name: /Arquivo sensível fora do \.gitignore/ });
-    expect(within(unprotected).getAllByRole('button').map((row) => row.textContent)).toEqual([
-      expect.stringContaining('.env'),
-      expect.stringContaining('certs/ca.pem')
-    ]);
+    expect(
+      within(unprotected)
+        .getAllByRole('button')
+        .map((row) => row.textContent)
+    ).toEqual([expect.stringContaining('.env'), expect.stringContaining('certs/ca.pem')]);
     expect(screen.getAllByText(/acrescenta o caminho ao \.gitignore/)).toHaveLength(1);
     expect(await findRow(/src\/config\.ts:2/)).toHaveTextContent('Precisa de você');
     expect(container).not.toHaveTextContent(/ghp_/);

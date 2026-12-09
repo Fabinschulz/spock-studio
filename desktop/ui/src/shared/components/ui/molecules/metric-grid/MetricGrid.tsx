@@ -38,7 +38,16 @@ export interface MetricItemProps {
   actionLabel?: string;
 }
 
-export function MetricItem({ label, value, hint, tone = 'neutral', icon, onSelect, selected, actionLabel }: MetricItemProps) {
+export function MetricItem({
+  label,
+  value,
+  hint,
+  tone = 'neutral',
+  icon,
+  onSelect,
+  selected,
+  actionLabel
+}: MetricItemProps) {
   const content = (
     <>
       <span className={styles.label}>

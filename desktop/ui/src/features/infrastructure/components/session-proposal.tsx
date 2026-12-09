@@ -114,8 +114,8 @@ function ProposalResult({ proposal, busy, used, reread, onUse }: ProposalResultP
     return (
       <InlineNotice tone="warning" title="A proposta não está no formato esperado">
         <p className={styles.hint}>
-          O arquivo <code className={styles.path}>{proposal.path}</code> não tem o desenho que o Spock lê. Peça ao agente
-          para gravar de novo e leia outra vez.
+          O arquivo <code className={styles.path}>{proposal.path}</code> não tem o desenho que o Spock lê. Peça ao
+          agente para gravar de novo e leia outra vez.
         </p>
         <div className={styles.actions}>{reread}</div>
       </InlineNotice>

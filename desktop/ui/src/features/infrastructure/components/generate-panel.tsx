@@ -1,13 +1,7 @@
 import { createCloudApi } from '@/features/cloud';
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import {
-  CollapsibleSection,
-  InlineNotice,
-  PrimaryActionFooter,
-  ResourceView,
-  StepList
-} from '@/shared/components';
+import { CollapsibleSection, InlineNotice, PrimaryActionFooter, ResourceView, StepList } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import type { CloudConnection, IacProviderOptions } from '@/shared/schema';
 import { ArrowRightIcon, Button, PenIcon } from '@mariliz/ui-kit';
@@ -182,7 +176,9 @@ function DesignForm({ flow, api, projectId, providers, connection, linked }: Des
           {
             id: 'account',
             title: 'Informe conta e rede',
-            description: <p>A rede já existe na conta: o Spock não cria VPC. Nada deste passo vai para modelos de IA.</p>,
+            description: (
+              <p>A rede já existe na conta: o Spock não cria VPC. Nada deste passo vai para modelos de IA.</p>
+            ),
             content: <AccountSection flow={flow} connection={connection} linked={linked} />
           },
           {

@@ -16,7 +16,14 @@ import {
   useFormContext
 } from '@mariliz/ui-kit';
 
-import { CollapsibleSection, Disclosure, InlineNotice, PrimaryActionFooter, StatusLabel, Term } from '@/shared/components';
+import {
+  CollapsibleSection,
+  Disclosure,
+  InlineNotice,
+  PrimaryActionFooter,
+  StatusLabel,
+  Term
+} from '@/shared/components';
 import { pathTo, readHandoff } from '@/shared/routing';
 import { useId, useMemo, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -153,7 +160,10 @@ function ModelOption({ configured }: { configured: boolean | null }) {
 
 function RequestOptions() {
   const { watch } = useFormContext();
-  const summary = optionsSummary({ impact: Boolean(watch('impact')), requiresApproval: Boolean(watch('requiresApproval')) });
+  const summary = optionsSummary({
+    impact: Boolean(watch('impact')),
+    requiresApproval: Boolean(watch('requiresApproval'))
+  });
   return (
     <CollapsibleSection title="Opções do pedido" hint={summary}>
       <div className={styles.options}>
@@ -209,7 +219,10 @@ function FormActions({
 
   return (
     <PrimaryActionFooter hint={isValid ? undefined : 'Descreva o objetivo para iniciar ou revisar o pedido.'}>
-      <Tooltip title="Mostra o que iria ao modelo e quanto custaria, sem iniciar nada." disabled={disabled || reviewing}>
+      <Tooltip
+        title="Mostra o que iria ao modelo e quanto custaria, sem iniciar nada."
+        disabled={disabled || reviewing}
+      >
         <Button
           type="button"
           variant="outlined"
@@ -283,7 +296,9 @@ export function EngineeringRequestForm({
         {error ? (
           <InlineNotice tone="danger" title="Não foi possível iniciar">
             <p className={styles.noticeBody}>{error}</p>
-            <p className={styles.noticeBody}>O objetivo e as opções continuam aqui: corrija o que for preciso e tente de novo.</p>
+            <p className={styles.noticeBody}>
+              O objetivo e as opções continuam aqui: corrija o que for preciso e tente de novo.
+            </p>
           </InlineNotice>
         ) : null}
 
