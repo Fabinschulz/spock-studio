@@ -4,11 +4,11 @@ import {
   Disclosure,
   EmptyState,
   ErrorState,
-  LoadingState,
   MetricGrid,
   MetricItem,
   Page,
   PageSection,
+  SkeletonList,
   StatusChip,
   SurfaceCard
 } from '@/shared/components';
@@ -85,7 +85,7 @@ function ProjectOverview({ client, project }: { client: EngineClient; project: S
       description={<span className={styles.path}>{project.displayPath}</span>}
       width="wide"
     >
-      {overview.status === 'loading' ? <LoadingState>Lendo o projeto…</LoadingState> : null}
+      {overview.status === 'loading' ? <SkeletonList label="Lendo o projeto…" metrics={4} rows={5} /> : null}
       {overview.status === 'error' ? <ErrorState onRetry={overview.retry}>{overview.message}</ErrorState> : null}
       {overview.status === 'ready' ? (
         <>

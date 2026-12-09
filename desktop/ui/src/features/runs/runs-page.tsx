@@ -6,10 +6,10 @@ import {
   FilterChip,
   FilterChipRow,
   FilterToolbar,
-  LoadingState,
   Page,
   PageSection,
   SearchField,
+  SkeletonList,
   StatusChip
 } from '@/shared/components';
 import { pathTo } from '@/shared/routing';
@@ -132,7 +132,7 @@ export function RunsPage({ client, project }: { client: EngineClient; project: S
           </div>
         </FilterToolbar>
 
-        {list.status === 'loading' ? <LoadingState>Lendo as execuções…</LoadingState> : null}
+        {list.status === 'loading' ? <SkeletonList label="Lendo as execuções…" metrics={3} rows={8} /> : null}
         {list.status === 'error' ? <ErrorState onRetry={reload}>{list.message}</ErrorState> : null}
         {list.status === 'ready' ? (
           <>

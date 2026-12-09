@@ -1,6 +1,6 @@
 import { useProjectSelectionContext } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
-import { EmptyState, Page, ResourceView } from '@/shared/components';
+import { EmptyState, Page, ResourceView, SkeletonList } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
 import { pathTo } from '@/shared/routing';
 import { Button } from '@mariliz/ui-kit';
@@ -26,7 +26,12 @@ export function PortfolioPage({ client }: { client: EngineClient }) {
 
   return (
     <Page title="Portfólio" description="Os projetos abertos neste computador, com quem pede atenção primeiro.">
-      <ResourceView resource={portfolio} loading="Lendo o portfólio…" fallbackError="Não foi possível ler o portfólio.">
+      <ResourceView
+        resource={portfolio}
+        loading="Lendo o portfólio…"
+        fallbackError="Não foi possível ler o portfólio."
+        skeleton={<SkeletonList label="Lendo o portfólio…" rows={7} />}
+      >
         {(value) =>
           value.projects.length === 0 ? (
             <EmptyState

@@ -3,13 +3,15 @@
   flex: none;
   border-radius: var(--radius-sm);
   background: linear-gradient(
-    90deg,
+    100deg,
     var(--color-surface-raised) 0%,
+    var(--color-surface-raised) 35%,
     var(--color-badge-bg) 50%,
+    var(--color-surface-raised) 65%,
     var(--color-surface-raised) 100%
   );
-  background-size: 200% 100%;
-  animation: shimmer 1.4s var(--ease) infinite;
+  background-size: 220% 100%;
+  animation: shimmer 1.6s var(--ease) infinite;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
@@ -49,6 +51,41 @@
   gap: var(--space-4);
   min-height: 2.25rem;
   border-bottom: var(--border-width-divider) solid var(--color-divider);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-3);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-divider);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.avatar {
+  border-radius: var(--radius-pill);
+  flex: none;
+}
+
+.cardTitles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 @keyframes shimmer {

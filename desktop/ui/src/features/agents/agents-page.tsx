@@ -10,6 +10,7 @@ import {
   Page,
   PageSection,
   ResourceView,
+  SkeletonCards,
   StatusChip,
   SurfaceCard,
   Term
@@ -92,6 +93,7 @@ function ProjectAgents({ api, project }: { api: AgentApi; project: SelectedProje
             resource={tools}
             loading="Procurando as ferramentas…"
             fallbackError="Não foi possível listar as ferramentas."
+            skeleton={<SkeletonCards label="Procurando as ferramentas…" cards={4} />}
           >
             {(list) => (
               <ToolPicker

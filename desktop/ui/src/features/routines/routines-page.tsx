@@ -6,6 +6,7 @@ import {
   Page,
   PageSection,
   ResourceView,
+  SkeletonList,
   TabStrip,
   tabId,
   tabPanelId,
@@ -80,7 +81,12 @@ function ProjectRoutines({ client, project }: { client: EngineClient; project: S
 
       <TabStrip id={STRIP} aria-label={t('routines.tabs')} tabs={tabs} value={tab} onChange={setTab} />
 
-      <ResourceView resource={hub} loading={t('routines.loading')} fallbackError={t('routines.loadError')}>
+      <ResourceView
+        resource={hub}
+        loading={t('routines.loading')}
+        fallbackError={t('routines.loadError')}
+        skeleton={<SkeletonList label={t('routines.loading')} rows={6} />}
+      >
         {(value) => (
           <>
             <div

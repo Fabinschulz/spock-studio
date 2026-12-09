@@ -6,9 +6,9 @@ import {
   EmptyState,
   ErrorState,
   InlineNotice,
-  LoadingState,
   Page,
   PageSection,
+  SkeletonList,
   SuccessState,
   tabId,
   tabPanelId
@@ -85,7 +85,9 @@ export function InfrastructurePage({ client, project }: { client: EngineClient; 
       description="Valide, planeje e aplique os arquivos de infraestrutura do projeto, com OpenTofu ou Terraform."
       details="O OpenTofu é gratuito e o padrão. Conectar uma conta não autoriza criar recursos; gerar arquivos não autoriza executá-los; um plano não autoriza a aplicação."
     >
-      {!hub.settled ? <LoadingState>Procurando OpenTofu e Terraform nesta máquina…</LoadingState> : null}
+      {!hub.settled ? (
+        <SkeletonList label="Procurando OpenTofu e Terraform nesta máquina…" metrics={3} rows={4} />
+      ) : null}
       {hub.settled && hub.value === null ? (
         <ErrorState onRetry={hub.reload}>
           {errorMessage(hub.error, 'Não foi possível ler o estado da infraestrutura.')}

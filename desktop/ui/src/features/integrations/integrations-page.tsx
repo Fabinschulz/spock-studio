@@ -1,7 +1,7 @@
 import { useReloadable } from '@/shared/hooks';
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage, type EngineClient } from '@/shared/api';
-import { ErrorState, InlineNotice, LoadingState, Page, StatusLabel } from '@/shared/components';
+import { ErrorState, InlineNotice, Page, SkeletonCards, StatusLabel } from '@/shared/components';
 import { useCallback, useMemo, useRef } from 'react';
 
 import { ConnectionsSection } from './components/connections-section';
@@ -53,7 +53,7 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
       description="Gerencie as conexões e os serviços externos vinculados ao seu projeto."
       details="As credenciais ficam só neste computador, no cofre do sistema, e não aparecem em nenhuma tela."
     >
-      {!hub.settled ? <LoadingState>Lendo as integrações…</LoadingState> : null}
+      {!hub.settled ? <SkeletonCards label="Lendo as integrações…" cards={6} /> : null}
       {hub.settled && hub.value === null ? (
         <ErrorState onRetry={hub.reload}>{errorMessage(hub.error, 'Não foi possível ler as integrações.')}</ErrorState>
       ) : null}
