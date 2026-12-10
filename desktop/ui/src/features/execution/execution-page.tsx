@@ -240,6 +240,8 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           }
           onHandedOff={onHandedOff}
           onConnectAgent={() => leaveAndReturn(pathTo('agentsIde'))}
+          harness={harness}
+          onConfigureHarness={() => leaveAndReturn(pathTo('projectHarness'))}
           onCheckDelivery={() => leaveAndReturn(pathTo('quality'))}
         />
       ) : null}
