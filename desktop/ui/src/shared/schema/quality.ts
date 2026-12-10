@@ -157,6 +157,20 @@ export const reviewOriginSchema = z.object({
   syncedAsOf: z.string().nullable()
 });
 
+/** O que a revisão leu do harness do projeto e do diff: só fatos; o Spock não roda os gates do projeto. */
+export const projectHarnessReportSchema = z.object({
+  detected: z.enum(['configured', 'minimal', 'absent']),
+  instructions: z.number(),
+  skills: z.number(),
+  agents: z.number(),
+  rules: z.number(),
+  gates: z.array(z.string()),
+  specCycle: z.boolean(),
+  touched: z.array(z.string()),
+  removed: z.array(z.string()),
+  specCycleTouched: z.boolean()
+});
+
 export const reviewSchema = z.object({
   contract: z.string(),
   id: z.string(),
@@ -187,7 +201,9 @@ export const reviewSchema = z.object({
   /** Só existe quando a pessoa pediu a consulta de vulnerabilidades das dependências. */
   dependencyScan: dependencyScanSchema.nullish(),
   /** Só existe quando a pessoa partiu de um item sincronizado (Jira, GitHub). */
-  origin: reviewOriginSchema.nullish()
+  origin: reviewOriginSchema.nullish(),
+  /** O que a revisão mediu do harness que o projeto já tinha; o texto chega pronto em `harnessFollow` da resposta. */
+  projectHarness: projectHarnessReportSchema.nullish()
 });
 
 export const findingDecisionSchema = z.object({
@@ -222,11 +238,20 @@ export const conformanceLineSchema = z.object({
   notice: z.string()
 });
 
+/** Nunca diz "seguido": o Spock só mede o que leu do disco e do diff. */
+export const harnessFollowLineSchema = z.object({
+  state: z.enum(['no_harness', 'not_measured', 'not_followed']),
+  headline: z.string(),
+  details: z.array(z.string()),
+  notice: z.string()
+});
+
 export const reviewResponseSchema = z.object({
   review: reviewSchema,
   decisions: z.array(findingDecisionSchema),
   status: reviewStatusSchema,
-  conformanceLine: conformanceLineSchema
+  conformanceLine: conformanceLineSchema,
+  harnessFollow: harnessFollowLineSchema
 });
 
 export const gateCandidateSchema = z.object({

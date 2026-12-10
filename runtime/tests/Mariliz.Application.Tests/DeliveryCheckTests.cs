@@ -202,8 +202,8 @@ public sealed class DeliveryCheckTests : IDisposable
         Assert.Empty(structured["pending"]!.AsArray());
         Assert.Equal([JudgeIds.Security, JudgeIds.Architecture, JudgeIds.CodeQuality, JudgeIds.Regression], Ids(structured["verified"]!));
         var unverifiable = Ids(structured["unverifiable"]!);
-        Assert.Equal([JudgeIds.Requirements, JudgeIds.Dependency, JudgeIds.Model, JudgeIds.Execution, "conformance", "conformance-notice", "files-skipped", "limit-1", "limit-2"], unverifiable);
-        Assert.Contains("1 binário(s)", structured["unverifiable"]![6]!["detail"]!.GetValue<string>());
+        Assert.Equal([JudgeIds.Requirements, JudgeIds.Dependency, JudgeIds.Model, JudgeIds.Execution, "conformance", "conformance-notice", "project-harness", "project-harness-notice", "files-skipped", "limit-1", "limit-2"], unverifiable);
+        Assert.Contains("1 binário(s)", structured["unverifiable"]![8]!["detail"]!.GetValue<string>());
         Assert.Equal("pending_signature", structured["deliveryState"]!.GetValue<string>());
         Assert.Contains("não a trate como aprovada", TextOf(result));
     }
@@ -459,7 +459,7 @@ public sealed class DeliveryCheckTests : IDisposable
         Assert.Equal(25, structured["pending"]!.AsArray().Count);
         Assert.Equal(30, structured["totals"]!["pending"]!.GetValue<int>());
         Assert.Equal(25, structured["unverifiable"]!.AsArray().Count);
-        Assert.Equal(46, structured["totals"]!["unverifiable"]!.GetValue<int>());
+        Assert.Equal(48, structured["totals"]!["unverifiable"]!.GetValue<int>());
         Assert.Contains("e mais 5", TextOf(result));
         Assert.Contains("até 25 entradas", string.Join(' ', structured["limitations"]!.AsArray().Select(node => node!.GetValue<string>())));
     }
@@ -644,6 +644,57 @@ public sealed class DeliveryCheckTests : IDisposable
 
         Assert.Contains("não rodou", ConformanceEntry(structured, "unverifiable")["title"]!.GetValue<string>());
         Assert.DoesNotContain("conformance", Ids(structured["verified"]!));
+    }
+
+    // Harness do projeto (BP-23, fatia 5b)
+
+    private ReviewRecord SaveWithHarness(Mariliz.Application.Quality.Conformance.ProjectHarnessReport? report)
+    {
+        var record = Save() with { ProjectHarness = report };
+        _store.Save(record);
+        return record;
+    }
+
+    private static Mariliz.Application.Quality.Conformance.ProjectHarnessReport HarnessReport(params string[] removed) =>
+        new("configured", 1, 1, 1, 1, ["scripts/check_commit.py"], true, removed, removed, false);
+
+    private static JsonNode HarnessEntry(JsonNode structured, string list) =>
+        structured[list]!.AsArray().Single(entry => entry!["id"]!.GetValue<string>() == "project-harness")!;
+
+    [Fact]
+    public void O_harness_do_projeto_nunca_entra_como_conferido_e_aparece_como_nao_medido()
+    {
+        SaveWithHarness(HarnessReport());
+
+        var structured = Structured(Call());
+
+        Assert.Contains("não medido", HarnessEntry(structured, "unverifiable")["title"]!.GetValue<string>());
+        Assert.DoesNotContain("project-harness", Ids(structured["verified"]!));
+        Assert.DoesNotContain("project-harness", Ids(structured["pending"]!));
+        var notice = structured["unverifiable"]!.AsArray().Single(item => item!["id"]!.GetValue<string>() == "project-harness-notice")!["detail"]!.GetValue<string>();
+        Assert.Contains("não quer dizer que o harness do projeto foi seguido", notice);
+        Assert.True(ContractFiles.IsValid(ContractFiles.Schema("mcp", "spock_delivery_check.output.schema.json"), structured), structured.ToJsonString());
+    }
+
+    [Fact]
+    public void Revisao_que_nao_leu_o_harness_tambem_aparece_como_nao_medida()
+    {
+        SaveWithHarness(null);
+
+        var structured = Structured(Call());
+
+        Assert.Contains("não medido", HarnessEntry(structured, "unverifiable")["title"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Apagar_parte_do_harness_e_pendencia()
+    {
+        SaveWithHarness(HarnessReport("scripts/check_commit.py"));
+
+        var structured = Structured(Call());
+
+        Assert.Contains("não seguido", HarnessEntry(structured, "pending")["title"]!.GetValue<string>());
+        Assert.DoesNotContain("project-harness", Ids(structured["verified"]!));
     }
 
     [Fact]
