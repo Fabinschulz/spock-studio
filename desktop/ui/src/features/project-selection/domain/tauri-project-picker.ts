@@ -48,5 +48,23 @@ export const tauriProjectPicker: ProjectPickerPort = {
     } catch (error) {
       throw toPickError(error, 'Não foi possível abrir o projeto.');
     }
+  },
+
+  async forgetRecent(id: string): Promise<void> {
+    const { invoke } = await import('@tauri-apps/api/core');
+    try {
+      await invoke('forget_recent_project', { id });
+    } catch (error) {
+      throw toPickError(error, 'Não foi possível tirar o projeto da lista.');
+    }
+  },
+
+  async restoreRecent(id: string): Promise<void> {
+    const { invoke } = await import('@tauri-apps/api/core');
+    try {
+      await invoke('restore_recent_project', { id });
+    } catch (error) {
+      throw toPickError(error, 'Não foi possível desfazer.');
+    }
   }
 };

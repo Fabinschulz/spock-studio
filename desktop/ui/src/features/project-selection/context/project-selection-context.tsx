@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { isTauriRuntime, tauriProjectPicker } from '../domain/tauri-project-picker';
-import type { ProjectPickerPort, RecentProject, SelectedProject } from '../domain/types';
+import type { ProjectPickerPort, RecentChange, RecentProject, SelectedProject } from '../domain/types';
 import { useProjectSelection } from '../hooks/use-project-selection';
 
 const HOST_UNAVAILABLE = 'Disponível apenas no aplicativo desktop.';
@@ -17,6 +17,10 @@ export interface ProjectSelectionValue {
   pick: () => Promise<SelectedProject | null>;
   recents: RecentProject[];
   openRecent: (id: string) => Promise<SelectedProject | null>;
+  /** Tira o projeto só da lista de recentes; a pasta e os dados dele não mudam. Recusado, o projeto volta à lista. */
+  forgetRecent: (id: string) => Promise<RecentChange>;
+  /** Desfaz `forgetRecent`; recusado quando já não há o que desfazer. */
+  restoreRecent: (id: string) => Promise<RecentChange>;
   unavailableReason?: string;
   /** O seletor do topo: outra tela pode abri-lo em vez de repetir a escolha de pasta e a lista de recentes. */
   switcherOpen: boolean;
@@ -40,10 +44,8 @@ export function ProjectSelectionProvider({
   children
 }: ProjectSelectionProviderProps) {
   const reason = unavailableReason ?? (picker || isTauriRuntime() ? undefined : HOST_UNAVAILABLE);
-  const { selected, restoring, busy, error, cancelled, recents, pick, openRecent } = useProjectSelection(
-    picker ?? tauriProjectPicker,
-    { restoreLast }
-  );
+  const { selected, restoring, busy, error, cancelled, recents, pick, openRecent, forgetRecent, restoreRecent } =
+    useProjectSelection(picker ?? tauriProjectPicker, { restoreLast });
   const [switcherOpen, setSwitcherOpen] = useState(false);
 
   const value = useMemo<ProjectSelectionValue>(
@@ -56,11 +58,26 @@ export function ProjectSelectionProvider({
       recents,
       pick,
       openRecent,
+      forgetRecent,
+      restoreRecent,
       unavailableReason: reason,
       switcherOpen,
       setSwitcherOpen
     }),
-    [selected, restoring, busy, error, cancelled, recents, pick, openRecent, reason, switcherOpen]
+    [
+      selected,
+      restoring,
+      busy,
+      error,
+      cancelled,
+      recents,
+      pick,
+      openRecent,
+      forgetRecent,
+      restoreRecent,
+      reason,
+      switcherOpen
+    ]
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

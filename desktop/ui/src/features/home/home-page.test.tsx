@@ -8,7 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ProjectSelectionProvider, type ProjectPickerPort } from '@/features/project-selection';
+import { ProjectPickError, ProjectSelectionProvider, type ProjectPickerPort } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
 import { readHandoff } from '@/shared/routing';
@@ -202,6 +202,83 @@ describe('Início · quem ainda não tem projeto', () => {
   });
 });
 
+describe('Início · tirar da lista', () => {
+  /** O host de mentira guarda a lista: depois de esquecer, a próxima leitura já vem sem o projeto. */
+  function pickerWithRecents(options: { forgetFails?: boolean } = {}) {
+    let listed = [recent];
+    const forgetRecent = vi.fn(async () => {
+      if (options.forgetFails) throw new ProjectPickError('RECENT_SAVE_FAILED', 'Não foi possível atualizar a lista.');
+      listed = [];
+    });
+    const restoreRecent = vi.fn(async () => {
+      listed = [recent];
+    });
+    return { picker: { recents: vi.fn(async () => listed), forgetRecent, restoreRecent }, forgetRecent, restoreRecent };
+  }
+
+  it('a lixeira tira o projeto só da lista, avisa que ele não foi excluído e Desfazer o traz de volta', async () => {
+    const { picker, forgetRecent, restoreRecent } = pickerWithRecents();
+    renderHome({ picker });
+
+    const region = await screen.findByRole('region', { name: 'Projetos recentes' });
+    await userEvent.click(within(region).getByRole('button', { name: 'Remover da lista: loja-api' }));
+
+    expect(forgetRecent).toHaveBeenCalledWith('r-1');
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Projetos recentes' })).not.toBeInTheDocument());
+    expect(screen.getByRole('status')).toHaveTextContent('O projeto não foi excluído');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
+
+    expect(restoreRecent).toHaveBeenCalledWith('r-1');
+    expect(await screen.findByRole('region', { name: 'Projetos recentes' })).toBeInTheDocument();
+  });
+
+  it('se o host não consegue guardar a remoção, o projeto continua na lista e a pessoa é avisada', async () => {
+    const { picker } = pickerWithRecents({ forgetFails: true });
+    renderHome({ picker });
+
+    const region = await screen.findByRole('region', { name: 'Projetos recentes' });
+    await userEvent.click(within(region).getByRole('button', { name: 'Remover da lista: loja-api' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Não foi possível atualizar a lista. O projeto continua na lista.'
+      )
+    );
+    expect(screen.getByRole('region', { name: 'Projetos recentes' })).toBeInTheDocument();
+  });
+
+  it('só as execuções que terminaram têm lixeira, e tirar uma não apaga a execução', async () => {
+    hosted();
+    const client = engine({ runs: [run('r-1', 'failed'), run('r-2', 'completed')] });
+    renderHome({ client });
+
+    const activity = await screen.findByRole('region', { name: 'Atividade recente' });
+    const [firstTrash] = within(activity).getAllByRole('button', { name: /^Remover da lista/ });
+    await userEvent.click(firstTrash!);
+
+    expect(within(activity).getAllByRole('button', { name: /^Remover da lista/ })).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveTextContent('A execução continua registrada');
+    expect(JSON.parse(window.localStorage.getItem('spock.home.hidden.runs') ?? '[]')).toHaveLength(1);
+    expect(client.request).not.toHaveBeenCalledWith(
+      expect.stringMatching(/delete|remove|forget/i),
+      expect.anything(),
+      expect.anything()
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
+    expect(within(activity).getAllByRole('button', { name: /^Remover da lista/ })).toHaveLength(2);
+  });
+
+  it('a Home continua sem violações de acessibilidade com a lista de recentes', async () => {
+    const { picker } = pickerWithRecents();
+    renderHome({ picker });
+    await screen.findByRole('region', { name: 'Projetos recentes' });
+
+    await expectNoA11yViolations(document.body);
+  });
+});
+
 describe('Início · cartões de começo', () => {
   const withProject = { pick: vi.fn().mockResolvedValue(project), recents: vi.fn().mockResolvedValue([recent]) };
   const entry = () => screen.getByLabelText('O que você deseja fazer?') as HTMLTextAreaElement;
@@ -386,7 +463,8 @@ describe('Início · com projeto aberto', () => {
     renderHome({ client: engine({ runs: [run('r-1', 'failed'), run('r-2', 'completed')] }) });
 
     const activity = await screen.findByRole('region', { name: 'Atividade recente' });
-    expect(within(activity).getAllByRole('button')).toHaveLength(2);
+    expect(within(activity).getAllByRole('button', { name: /^(?!Remover)/ })).toHaveLength(2);
+    expect(within(activity).getAllByRole('button', { name: /^Remover da lista/ })).toHaveLength(2);
     expect(within(activity).getByRole('button', { name: /Validação.*Falhou/ })).toHaveAttribute(
       'aria-haspopup',
       'dialog'
@@ -656,6 +734,57 @@ describe('Início · o pedido passa pelo Boot', () => {
     expect(screen.getByTestId('handoff')).toHaveTextContent('Atuar na tarefa APP-2: Cobrar frete por região');
   });
 
+  it('tirar uma tarefa da lista só a esconde daqui: ela continua no Jira, e dá para desfazer ou mostrar de novo', async () => {
+    hosted();
+    const taskBoot = {
+      ...bootHandoff,
+      boot: {
+        ...bootHandoff.boot,
+        intent: { ...bootHandoff.boot.intent, capabilityId: 'composite.task_to_development' },
+        result: { ...bootHandoff.boot.result, route: null, routeLabel: null }
+      }
+    };
+    const item = (key: string, title: string, statusCategory: string) => ({
+      source: 'jira',
+      key,
+      title,
+      type: 'Story',
+      status: statusCategory === 'inProgress' ? 'Em andamento' : 'A fazer',
+      statusCategory,
+      priority: null,
+      url: `https://example.test/${key}`,
+      updatedAt: '2026-12-08T10:00:00Z',
+      assignees: []
+    });
+    const openItems = {
+      projectId: 'p-1',
+      generatedAt: '2026-12-09T12:00:00Z',
+      complete: true,
+      total: 2,
+      items: [item('APP-2', 'Cobrar frete por região', 'inProgress'), item('APP-1', 'Corrigir arredondamento', 'todo')],
+      limitations: []
+    };
+    const client = engine({ boot: () => taskBoot, openItems });
+    renderHome({ picker: withProject, client });
+
+    await userEvent.type(field(), 'Quero que atue nas tarefas disponiveis no Jira{Enter}');
+    const card = await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
+    await userEvent.click(
+      await within(card).findByRole('button', { name: 'Remover da lista: APP-1: Corrigir arredondamento' })
+    );
+
+    expect(within(card).queryByRole('button', { name: /Atuar na tarefa APP-1/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Tarefa APP-1 removida da lista. Ela continua no Jira.')).toBeInTheDocument();
+    expect(client.request).not.toHaveBeenCalledWith(
+      expect.stringMatching(/delete|remove|transition/i),
+      expect.anything(),
+      expect.anything()
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
+    expect(await within(card).findByRole('button', { name: /Atuar na tarefa APP-1/ })).toBeInTheDocument();
+  });
+
   it('enquanto o motor ainda manda preparar o ambiente, a lista de tarefas não aparece', async () => {
     hosted();
     const client = engine({
@@ -759,8 +888,7 @@ describe('Início · o pedido passa pelo Boot', () => {
     renderHome({ picker: withProject, client });
 
     await userEvent.type(field(), 'Quais tecnologias o projeto usa?{Enter}');
-    await screen.findByText(/Entendendo o pedido|Preparando|em andamento|…/i);
-    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled());
     await userEvent.keyboard('{Enter}');
     release();
 

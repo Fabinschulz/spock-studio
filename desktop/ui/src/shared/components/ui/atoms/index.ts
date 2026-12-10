@@ -21,6 +21,7 @@ export * from './link-button';
 export * from './logo';
 export * from './provider-logo';
 export * from './ratio-meter';
+export * from './remove-from-list-action';
 export * from './search-field';
 export * from './skeleton';
 export * from './stack-icon';

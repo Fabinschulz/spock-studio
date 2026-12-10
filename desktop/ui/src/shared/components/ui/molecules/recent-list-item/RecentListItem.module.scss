@@ -1,0 +1,137 @@
+@use '@/shared/styles/abstracts' as *;
+
+.item {
+  min-width: 0;
+
+  & + & {
+    box-shadow: 0 -1px 0 var(--color-divider);
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--duration-fast) var(--ease);
+
+  @include hover {
+    background-color: var(--color-card-hover);
+  }
+
+  // O foco dentro da linha (no texto ou na lixeira) também a acende: no teclado não há hover.
+  &:focus-within {
+    background-color: var(--color-card-hover);
+  }
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+button.main {
+  cursor: pointer;
+
+  &:focus-visible {
+    @include focus-ring(-2px);
+  }
+
+  &[aria-disabled='true'] {
+    cursor: default;
+    color: var(--color-text-subtle);
+  }
+}
+
+.current .icon {
+  background: var(--color-primary-subtle);
+  color: var(--color-primary-text);
+}
+
+.icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+
+  svg {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title {
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  overflow: hidden;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  padding-right: var(--space-1);
+}
+
+// Em tela estreita o estado desce para baixo do texto, para o título não virar só reticências.
+@media (max-width: 30rem) {
+  .main {
+    flex-wrap: wrap;
+  }
+
+  // Sem um piso o texto encolhe até sumir antes de o estado descer; com ele o estado quebra de linha primeiro.
+  .text {
+    min-width: 10rem;
+  }
+
+  // O apoio (tipo, prioridade, idade) é o que ajuda a decidir: em tela estreita ele quebra em vez de ser cortado.
+  .meta {
+    white-space: normal;
+  }
+
+  .status {
+    margin-left: calc(1.75rem + var(--space-3));
+  }
+}

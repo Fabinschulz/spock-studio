@@ -11,6 +11,8 @@ fn main() {
         "restart_engine",
         "list_recent_projects",
         "open_recent_project",
+        "forget_recent_project",
+        "restore_recent_project",
         "open_external_link",
         "diagnostic_log",
         "set_error_reporting",

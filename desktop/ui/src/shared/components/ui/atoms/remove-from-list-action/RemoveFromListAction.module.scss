@@ -1,0 +1,29 @@
+@use '@/shared/styles/abstracts' as *;
+
+// A classe repetida ganha do tamanho e do padding que o tema dá a todo botão, sem `!important`.
+.action.action {
+  flex: none;
+  width: var(--target-min);
+  min-width: var(--target-min);
+  min-height: var(--target-min);
+  padding: 0;
+  color: var(--color-text-subtle);
+  transition:
+    color var(--duration-fast) var(--ease),
+    background-color var(--duration-fast) var(--ease);
+
+  @include hover {
+    background-color: var(--color-menu-hover);
+    color: var(--color-error);
+  }
+
+  &:focus-visible {
+    @include focus-ring(-2px);
+
+    color: var(--color-error);
+  }
+}
+
+.wrap {
+  display: inline-flex;
+}

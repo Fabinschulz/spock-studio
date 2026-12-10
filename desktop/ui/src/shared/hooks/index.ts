@@ -5,6 +5,7 @@ export { useCopyToClipboard, type CopyState } from './use-copy-to-clipboard';
 export { useElementHeight } from './use-element-height';
 export { useEngineBusy } from './use-engine-busy';
 export { useEngineStatus, type AiRuntimeStatus, type EngineReport, type EngineStatus } from './use-engine-status';
+export { useHiddenItems, type HiddenItems } from './use-hidden-items';
 export { useIncrementalList, type IncrementalList } from './use-incremental-list';
 export { useMediaQuery } from './use-media-query';
 export { useNarrowContainer } from './use-narrow-container';
@@ -14,4 +15,5 @@ export { useResizablePanel, type ResizablePanelOptions } from './use-resizable-p
 export { useReturnFocus } from './use-return-focus';
 export { useScrollToTop } from './use-scroll-to-top';
 export { useSlashFocusSearch } from './use-slash-focus-search';
+export { useUndoFeedback, type UndoFeedback, type UndoNotice } from './use-undo-feedback';
 export { useRevealReadOnlyFocus } from './use-reveal-read-only-focus';
