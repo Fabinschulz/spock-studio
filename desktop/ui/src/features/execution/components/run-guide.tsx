@@ -36,11 +36,15 @@ const ACTION_LABEL: Record<GuideActionId, string> = {
   implement: 'Implementar com o agente',
   'show-handoff': 'Ver o pedido ao agente',
   'check-delivery': 'Conferir a entrega',
+  'find-pr': 'Procurar o PR',
+  'open-pr': 'Abrir o PR',
   'configure-model': 'Configurar modelo de IA',
   'retry-with-model': 'Refazer com modelo',
   retry: 'Tentar de novo',
   'new-request': 'Novo pedido'
 };
+
+const BUSY_LABEL: Partial<Record<GuideActionId, string>> = { 'find-pr': 'Procurando o PR…' };
 
 const CHECK_LABEL: Record<CheckState, string> = { ok: 'Confere', info: 'Nota', warning: 'Atenção' };
 
@@ -53,13 +57,15 @@ interface RunGuideProps {
   guide: Guide;
   request: RememberedRequest | null;
   onAction: (action: GuideActionId) => void;
+  /** A ação que está rodando: o botão fica parado e diz que está procurando. */
+  busyAction?: GuideActionId | null;
 }
 
 /**
  * O estado do pedido de relance: a frase do momento, a trilha de etapas, o resultado em chips e as ações que a pessoa
  * pode tomar. O texto explicativo fica no painel lateral, para quem quiser ler.
  */
-export function RunGuide({ guide, request, onAction }: RunGuideProps) {
+export function RunGuide({ guide, request, onAction, busyAction = null }: RunGuideProps) {
   return (
     <SurfaceCard as="section" aria-label="Onde estamos" className={styles.root} data-tone={guide.tone}>
       <div className={styles.headline} data-testid="execution-presence">
@@ -102,9 +108,10 @@ export function RunGuide({ guide, request, onAction }: RunGuideProps) {
             size="small"
             variant={index === 0 ? 'contained' : 'outlined'}
             color={index === 0 ? 'primary' : 'inherit'}
+            disabled={busyAction === action}
             onClick={() => onAction(action)}
           >
-            {ACTION_LABEL[action]}
+            {busyAction === action ? (BUSY_LABEL[action] ?? ACTION_LABEL[action]) : ACTION_LABEL[action]}
           </Button>
         ))}
         <DetailsDrawer trigger="Entender esta execução" title="Entender esta execução" description={guide.detail}>

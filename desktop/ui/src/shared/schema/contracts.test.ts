@@ -112,6 +112,7 @@ import decisionList from '@contracts/fixtures/management/decision-list.json';
 import decisionRecord from '@contracts/fixtures/management/decision-record.json';
 import managementMilestones from '@contracts/fixtures/management/milestones.json';
 import managementWorkItems from '@contracts/fixtures/management/workitems.json';
+import managementTaskDelivery from '@contracts/fixtures/management/taskdelivery.json';
 import managementReport from '@contracts/fixtures/management/report.json';
 import managementRiskHistory from '@contracts/fixtures/management/risk-history.json';
 import managementRisks from '@contracts/fixtures/management/risks.json';
@@ -177,6 +178,7 @@ import {
   decisionRecordResultSchema,
   projectMilestonesSchema,
   projectOpenItemsSchema,
+  projectTaskDeliverySchema,
   projectReportSchema,
   projectRiskHistorySchema,
   projectMetricsSchema,
@@ -760,6 +762,22 @@ describe('contrato das tarefas abertas (fixture do motor)', () => {
       source: 'github'
     });
     expect(parsed.items[1]!.priority).toBeNull();
+  });
+});
+
+describe('contrato da entrega da tarefa (fixture do motor)', () => {
+  it('o pull request achado traz estado, checks contados e revisões', () => {
+    const parsed = projectTaskDeliverySchema.parse(managementTaskDelivery);
+
+    expect(parsed).toMatchObject({ complete: true, hasPullRequestSource: true, limitations: [] });
+    expect(parsed.pullRequests[0]).toMatchObject({
+      number: '11',
+      state: 'open',
+      matchedBy: 'branch',
+      headBranch: 'spock/app-123-corrigir-timeout',
+      checks: { read: true, total: 2, passed: 1, failed: 0, running: 1 },
+      reviews: { approved: 1, changesRequested: 0, pending: 0 }
+    });
   });
 });
 

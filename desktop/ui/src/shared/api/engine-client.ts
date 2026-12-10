@@ -76,6 +76,7 @@ export const ENGINE_METHODS = [
   'management.report',
   'management.milestones',
   'management.workitems',
+  'management.taskdelivery',
   'management.evidence',
   'management.ask',
   'management.investigate',

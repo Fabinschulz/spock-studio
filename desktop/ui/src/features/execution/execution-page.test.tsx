@@ -33,10 +33,13 @@ const done: WorkflowSnapshot = {
   }
 };
 
+/** Uma resposta pode ser fixa ou calculada a cada chamada (a busca do PR muda depois da sincronização). */
+type Reply = unknown | ((params: unknown) => unknown);
+
 function clientFor(
   first: WorkflowSnapshot,
   second?: WorkflowSnapshot,
-  replies: Record<string, unknown> = {}
+  replies: Record<string, Reply> = {}
 ): EngineClient & { calls: string[]; resumes: unknown[] } {
   const calls: string[] = [];
   const resumes: unknown[] = [];
@@ -46,7 +49,10 @@ function clientFor(
     resumes,
     async request(method, params, schema) {
       if (method !== 'model.status' && method !== 'aitool.list') calls.push(method);
-      if (method in replies) return schema.parse(replies[method]);
+      if (method in replies) {
+        const reply = replies[method];
+        return schema.parse(typeof reply === 'function' ? reply(params) : reply);
+      }
       if (method === 'workflow.resume') resumes.push(params);
       if (method === 'run.snapshot') {
         reads += 1;
@@ -564,9 +570,64 @@ describe('Execução', () => {
       version: null,
       harnessSupport: true
     };
+    const delivery = (pullRequests: unknown[], limitations: string[] = []) => ({
+      projectId: 'p-aaaaaaaaaaaa',
+      generatedAt: '2026-12-10T12:00:00+00:00',
+      complete: true,
+      hasPullRequestSource: true,
+      pullRequests,
+      limitations
+    });
+    const pullRequest = {
+      source: 'github',
+      number: '11',
+      title: 'APP-123 Corrigir o timeout',
+      state: 'open',
+      url: 'https://example.test/pull/11',
+      headBranch: 'spock/app-123-corrigir-o-timeout',
+      baseBranch: 'master',
+      updatedAt: '2026-12-10T12:00:00+00:00',
+      matchedBy: 'branch',
+      mergeableState: 'clean',
+      changedFiles: 3,
+      checks: { read: true, total: 2, passed: 2, failed: 0, running: 0, combinedStatus: null },
+      reviews: { approved: 0, changesRequested: 0, pending: 1 }
+    };
+    const NOT_FOUND = delivery([], ['Nenhuma fonte com pull requests está ligada a este projeto.']);
+    const syncedLink = {
+      id: 'int-1',
+      projectId: 'p-aaaaaaaaaaaa',
+      connectionId: 'conn-1',
+      provider: 'github',
+      scope: { resource: 'org/repo', resourceName: 'org/repo', dataKinds: ['issues', 'pullRequests'] },
+      policy: { feedsKnowledge: false, ide: 'none' },
+      linkedAt: '2026-12-01T00:00:00+00:00',
+      connectionName: 'GitHub',
+      connectionStatus: 'connected',
+      checkpoint: null,
+      syncing: false,
+      lastSync: null,
+      items: { total: 0, byKind: {}, byStatusCategory: {}, lastSyncedAt: null }
+    };
+    const SYNCED = {
+      sync: {
+        id: 's-1',
+        startedAt: '2026-12-10T12:00:00+00:00',
+        finishedAt: '2026-12-10T12:00:01+00:00',
+        status: 'succeeded',
+        incremental: true,
+        pages: 1,
+        fetched: 1,
+        created: 0,
+        updated: 1,
+        unchanged: 0,
+        error: null
+      }
+    };
 
-    function open(tools: unknown[]) {
+    function open(tools: unknown[], replies: Record<string, Reply> = {}, handedOff = false) {
       window.localStorage.clear();
+      if (handedOff) window.localStorage.setItem('spock.run-handoffs.v1', JSON.stringify(['run-1']));
       window.localStorage.setItem(
         'spock.run-requests.v1',
         JSON.stringify([
@@ -584,7 +645,14 @@ describe('Execução', () => {
       render(
         <AppProviders>
           <MemoryRouter>
-            <ExecutionPage runId="run-1" client={clientFor(done, undefined, { 'aitool.list': { tools } })} />
+            <ExecutionPage
+              runId="run-1"
+              client={clientFor(done, undefined, {
+                'aitool.list': { tools },
+                'management.taskdelivery': NOT_FOUND,
+                ...replies
+              })}
+            />
           </MemoryRouter>
         </AppProviders>
       );
@@ -611,6 +679,7 @@ describe('Execução', () => {
       expect(
         await screen.findByRole('heading', { name: 'Entregue ao agente: falta conferir a entrega' })
       ).toBeInTheDocument();
+      expect(guide.getByRole('button', { name: 'Procurar o PR' })).toBeInTheDocument();
       expect(guide.getByRole('button', { name: 'Conferir a entrega' })).toBeInTheDocument();
       expect(window.localStorage.getItem('spock.run-handoffs.v1')).toContain('run-1');
       window.localStorage.clear();
@@ -635,7 +704,13 @@ describe('Execução', () => {
       render(
         <AppProviders>
           <MemoryRouter>
-            <ExecutionPage runId="run-1" client={clientFor(done, undefined, { 'aitool.list': { tools: [claude] } })} />
+            <ExecutionPage
+              runId="run-1"
+              client={clientFor(done, undefined, {
+                'aitool.list': { tools: [claude] },
+                'management.taskdelivery': NOT_FOUND
+              })}
+            />
             <Probe />
           </MemoryRouter>
         </AppProviders>
@@ -659,13 +734,89 @@ describe('Execução', () => {
       render(
         <AppProviders>
           <MemoryRouter>
-            <ExecutionPage runId="run-1" client={clientFor(done)} />
+            <ExecutionPage
+              runId="run-1"
+              client={clientFor(done, undefined, { 'management.taskdelivery': NOT_FOUND })}
+            />
           </MemoryRouter>
         </AppProviders>
       );
       expect(
         await screen.findByRole('heading', { name: 'Entregue ao agente: falta conferir a entrega' })
       ).toBeInTheDocument();
+      window.localStorage.clear();
+    });
+
+    it('já entregue, procura o PR da tarefa pela branch e pela chave do Jira e mostra o que achou', async () => {
+      const asked: unknown[] = [];
+      open(
+        [claude],
+        {
+          'management.taskdelivery': (params: unknown) => {
+            asked.push(params);
+            return delivery([pullRequest]);
+          }
+        },
+        true
+      );
+      const guide = within(await screen.findByRole('region', { name: 'Onde estamos' }));
+      expect(
+        await screen.findByRole('heading', { name: 'PR #11 aberto: falta conferir e mesclar' })
+      ).toBeInTheDocument();
+      expect(asked[0]).toEqual({
+        projectId: 'p-aaaaaaaaaaaa',
+        key: 'APP-123',
+        branch: 'spock/app-123-corrigir-o-timeout'
+      });
+      expect(guide.getByText('PR #11 aberto')).toBeInTheDocument();
+      expect(guide.getByText('Checks passaram')).toBeInTheDocument();
+      expect(guide.getByRole('button', { name: 'Abrir o PR' })).toBeInTheDocument();
+      expect(guide.queryByRole('button', { name: 'Procurar o PR' })).not.toBeInTheDocument();
+      window.localStorage.clear();
+    });
+
+    it('Procurar o PR sincroniza o GitHub do projeto e lê de novo', async () => {
+      let synced = false;
+      const issuesOnly = { ...syncedLink, id: 'int-2', scope: { ...syncedLink.scope, dataKinds: ['issues'] } };
+      const syncs: unknown[] = [];
+      open(
+        [claude],
+        {
+          'management.taskdelivery': () => (synced ? delivery([pullRequest]) : NOT_FOUND),
+          'integration.list': { integrations: [syncedLink, issuesOnly] },
+          'integration.sync': (params: unknown) => {
+            syncs.push(params);
+            synced = true;
+            return SYNCED;
+          }
+        },
+        true
+      );
+      const user = userEvent.setup();
+      const guide = within(await screen.findByRole('region', { name: 'Onde estamos' }));
+      expect(await screen.findByText(/Nenhuma fonte com pull requests/)).toBeInTheDocument();
+      await user.click(guide.getByRole('button', { name: 'Procurar o PR' }));
+
+      expect(
+        await screen.findByRole('heading', { name: 'PR #11 aberto: falta conferir e mesclar' })
+      ).toBeInTheDocument();
+      // Só a fonte que traz pull requests é sincronizada.
+      expect(syncs).toEqual([{ projectId: 'p-aaaaaaaaaaaa', integrationId: 'int-1' }]);
+      window.localStorage.clear();
+    });
+
+    it('se a busca falha, diz isso e deixa tentar de novo sem perder o que já se sabe', async () => {
+      open(
+        [claude],
+        {
+          'management.taskdelivery': () => {
+            throw new Error('motor ocupado');
+          }
+        },
+        true
+      );
+      expect(await screen.findByText(/Não consegui procurar o PR agora/)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Entregue ao agente: falta conferir a entrega' })).toBeInTheDocument();
       window.localStorage.clear();
     });
   });

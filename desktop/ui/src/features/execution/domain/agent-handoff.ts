@@ -28,6 +28,13 @@ export function taskOf(goal: string): HandoffTask {
   return { key: key.replace(/^#/, ''), title: (title ?? '').trim() || goal.trim() };
 }
 
+const JIRA_KEY = /^[A-Za-z][A-Za-z0-9]*-\d+$/;
+
+/** A chave que serve para procurar o PR: só a do Jira. O número solto de uma issue do GitHub aparece em qualquer título. */
+export function searchKey(task: HandoffTask): string | null {
+  return task.key && JIRA_KEY.test(task.key) ? task.key : null;
+}
+
 function slug(text: string): string {
   return text
     .normalize('NFD')

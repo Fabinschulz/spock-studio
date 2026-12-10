@@ -7,6 +7,13 @@
   }
 }
 
+.deliveryNote {
+  margin: var(--space-2) 0 var(--space-3);
+  padding-left: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
 .metrics {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));

@@ -121,6 +121,47 @@ public sealed class ManagementService(WorkspaceAuthorizer workspace, Integration
         return new ProjectOpenItems(projectId, clock.UtcNow, complete, open.Count, items, limitations);
     }
 
+    /// <summary>
+    /// O pull request que o agente abriu para a tarefa: o que tem a branch combinada como cabeça ou a chave da tarefa na branch ou no
+    /// título. Lê o que a sincronização guardou, sem chamar o provedor: o pull request só aparece depois da próxima sincronização.
+    /// </summary>
+    public ProjectTaskDelivery TaskDelivery(string projectId, string? key, string? branch)
+    {
+        if (key is null && branch is null) throw new ParamException("Informe 'key' ou 'branch' da tarefa.");
+        if (key is not null && !TaskDeliveryMatcher.IsKey(key)) throw new ParamException("'key' não tem o formato de uma chave de tarefa (APP-123).");
+        if (branch is not null && !TaskDeliveryMatcher.IsBranch(branch)) throw new ParamException("'branch' não tem o formato de um nome de branch.");
+
+        var sources = Sources(projectId)
+            .Where(source => revealItems is null || revealItems(source.Integration))
+            .Where(source => source.Integration.Scope.DataKinds.Contains(DataKinds.PullRequests))
+            .ToList();
+
+        var found = sources
+            .SelectMany(source => source.Data.Items.Values.Select(stored => (source.Integration, Item: stored.Item)))
+            .Where(entry => entry.Item.Kind == DataKinds.PullRequests)
+            .Select(entry => (entry.Integration, entry.Item, By: TaskDeliveryMatcher.MatchedBy(entry.Item, branch, key)))
+            .Where(entry => entry.By is not null)
+            .OrderBy(entry => entry.By == TaskDeliveryMatcher.ByBranch ? 0 : 1)
+            .ThenByDescending(entry => entry.Item.UpdatedAt)
+            .ThenBy(entry => entry.Item.ExternalId, StringComparer.Ordinal)
+            .ToList();
+
+        var limitations = new List<string>();
+        var complete = Complete(sources);
+        if (sources.Count == 0) limitations.Add("Nenhuma fonte com pull requests está ligada a este projeto.");
+        else if (!complete) limitations.Add("A última sincronização de alguma fonte não terminou: o pull request pode existir e ainda não ter chegado.");
+        if (sources.Count > 0 && found.Count == 0)
+            limitations.Add($"A branch só é lida nos {SyncService.MaxPullRequestDetails} pull requests abertos atualizados mais recentemente; os outros só são achados pela chave no título.");
+        if (found.Count > ProjectTaskDelivery.MaxPullRequests) limitations.Add($"Só os {ProjectTaskDelivery.MaxPullRequests} mais prováveis de {found.Count} aparecem.");
+
+        var pullRequests = found.Take(ProjectTaskDelivery.MaxPullRequests).Select(entry => new TaskPullRequest(
+            entry.Integration.Provider, entry.Item.ExternalId, entry.Item.Title, TaskDeliveryMatcher.State(entry.Item), entry.Item.Url,
+            entry.Item.PullRequest?.HeadBranch, entry.Item.PullRequest?.BaseBranch, entry.Item.UpdatedAt, entry.By!,
+            entry.Item.PullRequest?.MergeableState, entry.Item.PullRequest?.ChangedFiles,
+            TaskDeliveryMatcher.ChecksOf(entry.Item.PullRequest), TaskDeliveryMatcher.ReviewsOf(entry.Item.PullRequest))).ToList();
+        return new ProjectTaskDelivery(projectId, clock.UtcNow, complete, sources.Count > 0, pullRequests, limitations);
+    }
+
     public ProjectRisks Risks(string projectId)
     {
         var now = clock.UtcNow;

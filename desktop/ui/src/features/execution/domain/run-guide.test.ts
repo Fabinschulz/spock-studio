@@ -1,10 +1,36 @@
 import { describe, expect, it } from 'vitest';
 
-import type { TimelineEvent, WorkflowSnapshot } from '@/shared/schema';
+import type { ProjectTaskDelivery, TaskPullRequest, TimelineEvent, WorkflowSnapshot } from '@/shared/schema';
 
 import { deriveGuide, type GuideInput } from './run-guide';
 
 type Result = WorkflowSnapshot['result'];
+
+const pr = (over: Partial<TaskPullRequest> = {}): TaskPullRequest => ({
+  source: 'github',
+  number: '11',
+  title: 'APP-123 Corrigir timeout',
+  state: 'open',
+  url: 'https://example.test/pull/11',
+  headBranch: 'spock/app-123-corrigir-timeout',
+  baseBranch: 'master',
+  updatedAt: '2026-12-10T12:00:00+00:00',
+  matchedBy: 'branch',
+  mergeableState: 'clean',
+  changedFiles: 3,
+  checks: null,
+  reviews: { approved: 1, changesRequested: 0, pending: 0 },
+  ...over
+});
+
+const deliveryOf = (pullRequests: TaskPullRequest[], limitations: string[] = []): ProjectTaskDelivery => ({
+  projectId: 'p-1',
+  generatedAt: '2026-12-10T12:00:00+00:00',
+  complete: true,
+  hasPullRequestSource: true,
+  pullRequests,
+  limitations
+});
 
 const ev = (seq: number, type: string, data: Record<string, unknown> = {}): TimelineEvent => ({ seq, type, data });
 const started = (agentId: string) => ev(0, 'agent.started', { agentId });
@@ -312,13 +338,109 @@ describe('deriveGuide · da análise ao PR', () => {
     expect(guide.next).toMatch(/Implementar com o agente/);
   });
 
-  it('depois de entregue ao agente, falta conferir: a ação principal passa a ser conferir', () => {
+  it('depois de entregue ao agente, falta achar o PR: a ação principal passa a ser procurá-lo', () => {
     const guide = deriveGuide(finished({ handedOff: true }));
     expect(guide.headline).toBe('Entregue ao agente: falta conferir a entrega');
     expect(states(guide)).toMatchObject({ result: 'done', implement: 'current', deliver: 'upcoming' });
-    expect(guide.actions.slice(0, 2)).toEqual(['check-delivery', 'show-handoff']);
+    expect(guide.actions.slice(0, 3)).toEqual(['find-pr', 'check-delivery', 'show-handoff']);
     expect(guide.actions).not.toContain('implement');
     expect(guide.chips).toContainEqual({ id: 'handoff', label: 'Entregue ao agente', tone: 'success' });
+  });
+
+  it('procurou e não achou: o motivo vem da busca, sem inventar PR', () => {
+    const guide = deriveGuide(
+      finished({
+        handedOff: true,
+        delivery: deliveryOf([], ['Nenhuma fonte com pull requests está ligada a este projeto.'])
+      })
+    );
+    expect(guide.detail).toMatch(/ainda não achou o PR/);
+    expect(guide.detail).toMatch(/Nenhuma fonte com pull requests/);
+    expect(states(guide)).toMatchObject({ implement: 'current', deliver: 'upcoming' });
+    expect(guide.actions[0]).toBe('find-pr');
+  });
+
+  describe('com o PR achado', () => {
+    const open = deriveGuide(
+      finished({
+        handedOff: true,
+        delivery: deliveryOf([
+          pr({ checks: { read: true, total: 3, passed: 2, failed: 0, running: 1, combinedStatus: null } })
+        ])
+      })
+    );
+
+    it('fecha a implementação e põe a entrega em andamento', () => {
+      expect(states(open)).toMatchObject({ result: 'done', implement: 'done', deliver: 'current' });
+      expect(open.headline).toBe('PR #11 aberto: falta conferir e mesclar');
+      expect(open.actions.slice(0, 2)).toEqual(['check-delivery', 'open-pr']);
+    });
+
+    it('resume estado, checks e revisões em chips, e não repete "Entregue ao agente"', () => {
+      expect(open.chips).toEqual(
+        expect.arrayContaining([
+          { id: 'pr', label: 'PR #11 aberto', tone: 'neutral' },
+          { id: 'checks', label: '1 check rodando', tone: 'neutral' },
+          { id: 'reviews', label: '1 aprovação', tone: 'success' }
+        ])
+      );
+      expect(open.chips.map((chip) => chip.id)).not.toContain('handoff');
+    });
+
+    it('vale como entrega mesmo sem o aviso de que o pedido foi copiado por aqui', () => {
+      const guide = deriveGuide(finished({ delivery: deliveryOf([pr()]) }));
+      expect(states(guide)).toMatchObject({ implement: 'done', deliver: 'current' });
+    });
+
+    it('check que falhou ou revisão que pede mudança chamam atenção', () => {
+      const guide = deriveGuide(
+        finished({
+          delivery: deliveryOf([
+            pr({
+              checks: { read: true, total: 2, passed: 1, failed: 1, running: 0, combinedStatus: null },
+              reviews: { approved: 0, changesRequested: 1, pending: 0 }
+            })
+          ])
+        })
+      );
+      expect(guide.chips).toEqual(
+        expect.arrayContaining([
+          { id: 'checks', label: '1 check falhou', tone: 'warning' },
+          { id: 'reviews', label: 'Mudanças pedidas', tone: 'warning' }
+        ])
+      );
+    });
+
+    it('sem checks lidos, não afirma que passaram', () => {
+      const guide = deriveGuide(finished({ delivery: deliveryOf([pr({ checks: null, reviews: null })]) }));
+      expect(guide.chips.map((chip) => chip.id)).toEqual(['model', 'pr', 'changes']);
+    });
+
+    it('rascunho diz que o agente ainda não terminou', () => {
+      const guide = deriveGuide(finished({ delivery: deliveryOf([pr({ state: 'draft' })]) }));
+      expect(guide.headline).toMatch(/rascunho/);
+      expect(states(guide)).toMatchObject({ deliver: 'current' });
+    });
+
+    it('mesclado conclui a trilha e só oferece abrir o PR', () => {
+      const guide = deriveGuide(finished({ delivery: deliveryOf([pr({ state: 'merged' })]) }));
+      expect(states(guide)).toMatchObject({ implement: 'done', deliver: 'done' });
+      expect(guide.tone).toBe('success');
+      expect(guide.actions[0]).toBe('open-pr');
+      expect(guide.actions).not.toContain('check-delivery');
+    });
+
+    it('fechado sem merge pede atenção e deixa entregar de novo', () => {
+      const guide = deriveGuide(finished({ delivery: deliveryOf([pr({ state: 'closed' })]) }));
+      expect(states(guide)).toMatchObject({ implement: 'done', deliver: 'attention' });
+      expect(guide.actions.slice(0, 2)).toEqual(['open-pr', 'show-handoff']);
+    });
+
+    it('análise que não terminou ignora o PR', () => {
+      const guide = deriveGuide(base({ state: 'failed', delivery: deliveryOf([pr()]) }));
+      expect(guide.actions).toEqual(['retry', 'new-request']);
+      expect(guide.chips).toEqual([]);
+    });
   });
 
   it('execução que não terminou não promete implementação nem aceita entrega', () => {
