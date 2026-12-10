@@ -3,11 +3,15 @@
 //! sessões, e fechar uma sessão encerra a árvore inteira de processos, não só o shell. O registro de diagnóstico guarda
 //! quando cada sessão abre e fecha, nunca o que foi digitado ou mostrado.
 
+mod agent;
 mod env;
+mod ready;
 mod shell;
 mod utf8;
 
+pub use agent::{plan as plan_agent, AgentLaunch};
 pub use env::is_secret as is_secret_variable;
+pub use ready::{Activity, ActivitySink};
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -443,6 +447,33 @@ mod tests {
             notes.contains("aberto") && notes.contains("encerrado"),
             "{notes}"
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_linha_do_agente_e_digitada_depois_que_o_shell_aquieta() {
+        let dir =
+            std::env::temp_dir().join(format!("spock-terminal-agente-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let terminals = Terminals::default();
+        let collected = Arc::new(Collected::default());
+        let activity = Activity::default();
+        let sink = ActivitySink::wrap(collected.clone(), activity.clone());
+
+        let opened = terminals.open(&dir, 120, 30, sink).unwrap();
+        terminals.type_when_quiet(opened.session_id.clone(), PROBE.to_string(), activity);
+        // Na tela, quem responde ao cursor do ConPTY é o xterm.js; aqui responde o teste.
+        if cfg!(windows) && eventually(|| lock(&collected.output).contains("\x1b[6n")) {
+            terminals.write(&opened.session_id, "\x1b[1;1R").unwrap();
+        }
+
+        assert!(
+            eventually(|| lock(&collected.output).contains("spock2")),
+            "{}",
+            lock(&collected.output)
+        );
+        terminals.close(&opened.session_id).unwrap();
+        assert!(eventually(|| lock(&collected.exit).is_some()));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

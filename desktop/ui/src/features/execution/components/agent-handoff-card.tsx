@@ -1,3 +1,4 @@
+import { canOpenInTerminal } from '@/features/terminal';
 import { StatusChip, SurfaceCard } from '@/shared/components/ui';
 import { useCopyToClipboard } from '@/shared/hooks';
 import type { AiTool } from '@/shared/schema';
@@ -17,6 +18,8 @@ interface AgentHandoffCardProps {
   /** O ambiente isolado da tarefa (a worktree que o Spock prepara a pedido da pessoa). */
   environment: TaskEnvironmentState;
   onPrepareEnvironment: () => void;
+  /** Abre o agente no terminal integrado, na pasta do ambiente. Ausente fora do aplicativo desktop. */
+  onOpenAgent?: (agentId: string) => void;
   /** A pessoa copiou o pedido: a entrega aconteceu. */
   onHandedOff: () => void;
   onConnectAgent: () => void;
@@ -34,6 +37,7 @@ export function AgentHandoffCard({
   agents,
   environment,
   onPrepareEnvironment,
+  onOpenAgent,
   onHandedOff,
   onConnectAgent,
   onCheckDelivery
@@ -43,7 +47,9 @@ export function AgentHandoffCard({
   const branchCopy = useCopyToClipboard({ resetAfterMs: 2000 });
   const pathCopy = useCopyToClipboard({ resetAfterMs: 2000 });
   const [confirming, setConfirming] = useState(false);
+  const [opening, setOpening] = useState<AiTool | null>(null);
   const worktree = environment.status === 'ready' ? environment.environment.worktreePath : null;
+  const openable = worktree && onOpenAgent && agents ? agents.filter((agent) => canOpenInTerminal(agent.id)) : [];
 
   useEffect(() => {
     if (clipboard.state === 'copied') onHandedOff();
@@ -160,6 +166,46 @@ export function AgentHandoffCard({
               </Button>
             </div>
           )}
+          {openable.length > 0 && onOpenAgent ? (
+            opening ? (
+              <>
+                <p className={styles.hint}>
+                  O Spock abre o terminal integrado na pasta do ambiente, no lugar do terminal atual, e digita o comando
+                  do {opening.name} com o pedido guardado. O que o agente pode fazer segue as permissões dele.
+                </p>
+                <div className={styles.row}>
+                  <Button
+                    type="button"
+                    size="small"
+                    variant="contained"
+                    onClick={() => {
+                      onOpenAgent(opening.id);
+                      setOpening(null);
+                    }}
+                  >
+                    Abrir agora
+                  </Button>
+                  <Button type="button" size="small" variant="text" onClick={() => setOpening(null)}>
+                    Cancelar
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <div className={styles.row}>
+                {openable.map((agent) => (
+                  <Button
+                    key={agent.id}
+                    type="button"
+                    size="small"
+                    variant="outlined"
+                    onClick={() => setOpening(agent)}
+                  >
+                    {`Abrir ${agent.name} no ambiente`}
+                  </Button>
+                ))}
+              </div>
+            )
+          ) : null}
         </li>
 
         <li className={styles.step}>

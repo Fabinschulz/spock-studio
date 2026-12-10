@@ -281,6 +281,7 @@ pub mod method {
     pub const ENGINE_HELLO: &str = "engine.hello";
     pub const ENGINE_SHUTDOWN: &str = "engine.shutdown";
     pub const AUTHORIZE_WORKSPACE: &str = "workspace.authorize";
+    pub const TASK_ENVIRONMENT_STATUS: &str = "taskenv.status";
     pub const RUNTIME_HEALTH: &str = "runtime.health";
 }
 

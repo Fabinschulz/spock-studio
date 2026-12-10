@@ -1,4 +1,5 @@
 import { usableAgents, useAiToolList } from '@/features/agents';
+import { useAgentLauncher } from '@/features/terminal';
 import { openExternalLink, type EngineClient } from '@/shared/api';
 import { ErrorState, LoadingState, Page, PageSection, StatusChip, SurfaceCard } from '@/shared/components/ui';
 import { executionPath, handoffState, pathTo, returnState } from '@/shared/routing';
@@ -68,6 +69,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const handedOff = useMemo(() => handedNow === runId || wasRunHandedOff(runId), [handedNow, runId]);
   // Só pergunta quais agentes existem quando a pessoa abre a entrega.
   const agents = usableAgents(useAiToolList(client, handoffOpen));
+  const launcher = useAgentLauncher();
   const onHandedOff = useCallback(() => {
     markRunHandedOff(runId);
     setHandedNow(runId);
@@ -223,6 +225,15 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           environment={environment}
           onPrepareEnvironment={() =>
             void prepare((path) => buildAgentPrompt({ ...handoffInput, workspacePath: path }))
+          }
+          onOpenAgent={
+            launcher
+              ? (agentId) => {
+                  launcher.launch({ projectId: snapshot.projectId, branch, agentId });
+                  // Abrir o agente com o pedido é levar a tarefa a ele: o PR passa a ser procurado, como ao copiar o pedido.
+                  onHandedOff();
+                }
+              : undefined
           }
           onHandedOff={onHandedOff}
           onConnectAgent={() => leaveAndReturn(pathTo('agentsIde'))}

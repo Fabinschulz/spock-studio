@@ -4,7 +4,7 @@ import { Terminal } from '@xterm/xterm';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
 import { terminalTheme } from '../domain/terminal-theme';
-import type { TerminalApi } from '../service/terminal-api';
+import type { AgentLaunch, TerminalApi } from '../service/terminal-api';
 
 export type SessionStatus =
   | { kind: 'starting' }
@@ -17,9 +17,14 @@ const ENDED_NOTE = '\r\n\x1b[90m[terminal encerrado]\x1b[0m\r\n';
 /**
  * Uma sessão enquanto o componente existe: quem usa remonta para trocar de projeto ou abrir de novo, e a anterior é
  * encerrada no host. A tela fica escondida quando o painel fecha, mas a sessão continua; só um tamanho visível é
- * repassado ao shell.
+ * repassado ao shell. Com `agent`, a sessão nasce na pasta do ambiente da tarefa e o host digita o comando do agente.
  */
-export function useTerminalSession(api: TerminalApi, recentId: string, container: RefObject<HTMLDivElement | null>) {
+export function useTerminalSession(
+  api: TerminalApi,
+  recentId: string,
+  container: RefObject<HTMLDivElement | null>,
+  agent?: AgentLaunch
+) {
   const [status, setStatus] = useState<SessionStatus>({ kind: 'starting' });
   const terminal = useRef<Terminal | null>(null);
   const fit = useRef<FitAddon | null>(null);
@@ -53,17 +58,22 @@ export function useTerminalSession(api: TerminalApi, recentId: string, container
     let disposed = false;
 
     api
-      .open(recentId, { cols: view.cols, rows: view.rows }, (event) => {
-        // Uma sessão descartada ainda avisa quando termina; o aviso não pode mudar o estado da sessão que a substituiu.
-        if (disposed) return;
-        if (event.kind === 'output') {
-          view.write(event.data);
-          return;
-        }
-        sessionId = null;
-        view.write(ENDED_NOTE);
-        setStatus({ kind: 'exited', code: event.code });
-      })
+      .open(
+        recentId,
+        { cols: view.cols, rows: view.rows },
+        (event) => {
+          // Uma sessão descartada ainda avisa quando termina; o aviso não pode mudar o estado da sessão que a substituiu.
+          if (disposed) return;
+          if (event.kind === 'output') {
+            view.write(event.data);
+            return;
+          }
+          sessionId = null;
+          view.write(ENDED_NOTE);
+          setStatus({ kind: 'exited', code: event.code });
+        },
+        agent
+      )
       .then(
         (opened) => {
           if (disposed) {
@@ -98,7 +108,7 @@ export function useTerminalSession(api: TerminalApi, recentId: string, container
       terminal.current = null;
       fit.current = null;
     };
-  }, [api, recentId, container]);
+  }, [api, recentId, container, agent]);
 
   /** Ao reaparecer, o terminal recalcula o tamanho e recebe o foco para a pessoa já digitar. */
   const focus = useCallback(() => {

@@ -1,9 +1,10 @@
 import runDetailFixture from '@contracts/fixtures/runs/run-detail.json';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { AgentLauncherProvider, type AgentLauncher } from '@/features/terminal';
 import type { EngineClient } from '@/shared/api';
 import type { RunEvent } from '@/shared/schema';
 import { AppProviders } from '@/shared/components';
@@ -625,7 +626,12 @@ describe('Execução', () => {
       }
     };
 
-    function open(tools: unknown[], replies: Record<string, Reply> = {}, handedOff = false) {
+    function open(
+      tools: unknown[],
+      replies: Record<string, Reply> = {},
+      handedOff = false,
+      launcher: AgentLauncher | null = null
+    ) {
       window.localStorage.clear();
       if (handedOff) window.localStorage.setItem('spock.run-handoffs.v1', JSON.stringify(['run-1']));
       window.localStorage.setItem(
@@ -645,14 +651,16 @@ describe('Execução', () => {
       render(
         <AppProviders>
           <MemoryRouter>
-            <ExecutionPage
-              runId="run-1"
-              client={clientFor(done, undefined, {
-                'aitool.list': { tools },
-                'management.taskdelivery': NOT_FOUND,
-                ...replies
-              })}
-            />
+            <AgentLauncherProvider value={launcher}>
+              <ExecutionPage
+                runId="run-1"
+                client={clientFor(done, undefined, {
+                  'aitool.list': { tools },
+                  'management.taskdelivery': NOT_FOUND,
+                  ...replies
+                })}
+              />
+            </AgentLauncherProvider>
           </MemoryRouter>
         </AppProviders>
       );
@@ -918,6 +926,65 @@ describe('Execução', () => {
 
         expect(await card.findByText('Ambiente pronto')).toBeInTheDocument();
         expect(card.queryByRole('button', { name: 'Preparar ambiente' })).not.toBeInTheDocument();
+        window.localStorage.clear();
+      });
+
+      async function openHandoff() {
+        const user = userEvent.setup();
+        await user.click(
+          within(await screen.findByRole('region', { name: 'Onde estamos' })).getByRole('button', {
+            name: 'Implementar com o agente'
+          })
+        );
+        return { user, card: within(await screen.findByTestId('agent-handoff')) };
+      }
+
+      it('abre o agente no terminal integrado só depois de a pessoa ver o que acontece e confirmar', async () => {
+        const launch = vi.fn();
+        open([claude], { 'taskenv.status': environment('ready') }, false, { launch });
+        const { user, card } = await openHandoff();
+
+        await user.click(await card.findByRole('button', { name: 'Abrir Claude Code no ambiente' }));
+        expect(card.getByText(/no lugar do terminal atual/)).toBeInTheDocument();
+        expect(card.getByText(/segue as permissões dele/)).toBeInTheDocument();
+        await user.click(card.getByRole('button', { name: 'Cancelar' }));
+        expect(launch).not.toHaveBeenCalled();
+
+        await user.click(card.getByRole('button', { name: 'Abrir Claude Code no ambiente' }));
+        await user.click(card.getByRole('button', { name: 'Abrir agora' }));
+
+        // A tela manda a tarefa e o agente; a pasta quem descobre é o host, com o motor.
+        expect(launch).toHaveBeenCalledExactlyOnceWith({
+          projectId: 'p-aaaaaaaaaaaa',
+          branch: 'spock/app-123-corrigir-o-timeout',
+          agentId: 'claude-code'
+        });
+        // Abrir o agente com o pedido é levar a tarefa a ele: a execução passa a esperar a entrega.
+        expect(JSON.parse(window.localStorage.getItem('spock.run-handoffs.v1') ?? '[]')).toContain('run-1');
+        window.localStorage.clear();
+      });
+
+      it('não oferece abrir o agente sem ambiente pronto, fora do aplicativo ou para agente sem início interativo', async () => {
+        const launch = vi.fn();
+        open([claude], { 'taskenv.status': environment('absent') }, false, { launch });
+        let handoff = await openHandoff();
+        await handoff.card.findByText(/Pronto para usar: Claude Code/);
+        expect(handoff.card.queryByRole('button', { name: /^Abrir .* no ambiente$/ })).not.toBeInTheDocument();
+        cleanup();
+
+        open([claude], { 'taskenv.status': environment('ready') });
+        handoff = await openHandoff();
+        await handoff.card.findByText('Ambiente pronto');
+        expect(handoff.card.queryByRole('button', { name: /^Abrir .* no ambiente$/ })).not.toBeInTheDocument();
+        cleanup();
+
+        open([{ ...claude, id: 'gemini', name: 'Gemini CLI' }], { 'taskenv.status': environment('ready') }, false, {
+          launch
+        });
+        handoff = await openHandoff();
+        await handoff.card.findByText('Ambiente pronto');
+        expect(handoff.card.queryByRole('button', { name: /^Abrir .* no ambiente$/ })).not.toBeInTheDocument();
+        expect(launch).not.toHaveBeenCalled();
         window.localStorage.clear();
       });
 

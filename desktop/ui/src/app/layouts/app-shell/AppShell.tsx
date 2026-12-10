@@ -4,7 +4,7 @@ import { useIndexRefreshOnOpen } from '@/features/project';
 import { useProjectSelectionContext } from '@/features/project-selection';
 import { ACTIVITY_PANEL_ID, ActivityPanel, useRunActivity } from '@/features/runs';
 import { OutputLog } from '@/features/settings';
-import { TerminalPanel } from '@/features/terminal';
+import { AgentLauncherProvider, TerminalPanel, type AgentLaunch, type AgentRun } from '@/features/terminal';
 import { ProjectFeed } from '@/features/timeline';
 import { tauriEngineClient } from '@/shared/api';
 import { pathTo } from '@/shared/routing';
@@ -92,6 +92,23 @@ export function AppShell({ children }: { children: ReactNode }) {
     panel.show('terminal');
     setTerminalRequests((value) => value + 1);
   };
+  // Abrir o agente de uma tarefa substitui o terminal que estava aberto: o pedido vale só para o projeto aberto agora.
+  const [agentRun, setAgentRun] = useState<AgentRun | null>(null);
+  const recentId = selected?.recentId ?? null;
+  const showPanel = panel.show;
+  const agentLauncher = useMemo(
+    () =>
+      engine.hosted && recentId !== null
+        ? {
+            launch: (launch: AgentLaunch) => {
+              setAgentRun((current) => ({ id: (current?.id ?? 0) + 1, recentId, launch }));
+              showPanel('terminal');
+              setTerminalRequests((value) => value + 1);
+            }
+          }
+        : null,
+    [engine.hosted, recentId, showPanel]
+  );
   const togglePanelTab = (tab: PanelTab) => {
     if (tab === 'terminal' && !(panel.open && panel.tab === 'terminal')) openTerminal();
     else panel.toggleTab(tab);
@@ -179,7 +196,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <ContentAreaProvider value={main}>
             <PageTrailProvider value={trail}>
               <PageTabsProvider value={tabs}>
-                <Container variant={layout === 'workspace' ? 'fill' : 'page'}>{children}</Container>
+                <AgentLauncherProvider value={agentLauncher}>
+                  <Container variant={layout === 'workspace' ? 'fill' : 'page'}>{children}</Container>
+                </AgentLauncherProvider>
               </PageTabsProvider>
             </PageTrailProvider>
           </ContentAreaProvider>
@@ -191,7 +210,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           onSelectTab={panel.selectTab}
           onResize={panel.resize}
           onClose={closePanel}
-          terminal={<TerminalPanel hosted={engine.hosted} focusRequest={terminalRequests} />}
+          terminal={
+            <TerminalPanel
+              hosted={engine.hosted}
+              focusRequest={terminalRequests}
+              agentRun={agentRun}
+              onAgentRunConsumed={() => setAgentRun(null)}
+            />
+          }
           output={<OutputLog hosted={engine.hosted} active={panel.open && panel.tab === 'output'} />}
         />
       </div>
