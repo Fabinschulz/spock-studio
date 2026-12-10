@@ -756,6 +756,66 @@ describe('Integrações · o que destrava o projeto fica no topo', () => {
   });
 });
 
+describe('Integrações · «Gerenciar vínculo» sempre responde', () => {
+  const card = async () => within((await screen.findByText(/GitHub · octo/)).closest('li')!);
+
+  it('sem vínculo no projeto, abre o formulário dessa conexão com o foco no recurso e diz o que informar', async () => {
+    render(page(fakeIntegrationEngine({ connections: [githubConnection] }).client, loja));
+
+    await userEvent.click((await card()).getByRole('button', { name: 'Gerenciar vínculo' }));
+
+    const form = screen.getByRole('form', { name: 'Vincular GitHub da equipe a este projeto' });
+    expect(within(form).getByLabelText('Repositório')).toHaveFocus();
+    expect(screen.getByRole('status')).toHaveTextContent(/Vincular GitHub da equipe a este projeto.*Informe o recurso/);
+  });
+
+  it('com vínculo no projeto, aponta os vínculos e leva o foco à área deles', async () => {
+    const engine = fakeIntegrationEngine({ connections: [githubConnection] });
+    engine.seed(loja.projectId);
+    render(page(engine.client, loja));
+    await linkedRow();
+
+    await userEvent.click((await card()).getByRole('button', { name: 'Gerenciar vínculo' }));
+
+    const guide = screen.getByRole('status');
+    expect(guide).toHaveTextContent('Vínculos de GitHub da equipe neste projeto');
+    expect(guide).toHaveTextContent('Há 1 vínculo abaixo');
+    expect(guide.closest('[tabindex="-1"]')).toHaveFocus();
+  });
+
+  it('cancelar o formulário aberto por ali tira a orientação da frente', async () => {
+    render(page(fakeIntegrationEngine({ connections: [githubConnection] }).client, loja));
+    await userEvent.click((await card()).getByRole('button', { name: 'Gerenciar vínculo' }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: /Vincular GitHub/ })).not.toBeInTheDocument();
+  });
+
+  it('sem projeto aberto, o cartão explica que o vínculo é com um projeto e leva à tela inicial', async () => {
+    const engine = fakeIntegrationEngine({ connections: [githubConnection] });
+    render(page(engine.client, null));
+
+    await userEvent.click((await card()).getByRole('button', { name: 'Gerenciar vínculo' }));
+
+    const notice = screen.getByRole('status');
+    expect(notice).toHaveTextContent('nenhum projeto está aberto');
+    expect(within(notice).getByRole('link', { name: 'tela inicial' })).toBeInTheDocument();
+    expect(engine.calls.some((call) => call.method === 'integration.list')).toBe(false);
+  });
+
+  it('conexão que não está ativa diz como reativá-la antes de vincular', async () => {
+    const broken = { ...githubConnection, status: 'error' as const };
+    render(page(fakeIntegrationEngine({ connections: [broken] }).client, loja));
+
+    await userEvent.click((await card()).getByRole('button', { name: 'Gerenciar vínculo' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent(/não está ativa.*Testar conexão/);
+    expect(screen.queryByRole('form', { name: /Vincular GitHub/ })).not.toBeInTheDocument();
+  });
+});
+
 describe('Integrações · avisos de sincronização', () => {
   const syncData = (projectId: string) => ({
     projectId,

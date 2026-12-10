@@ -5,6 +5,33 @@
   color: var(--color-text-muted);
 }
 
+// A área do projeto recebe o foco quando alguém pede para gerenciar um vínculo; o contorno some logo e só mostra onde olhar.
+.area {
+  position: relative;
+  scroll-margin-top: var(--space-4);
+}
+
+.attention {
+  position: absolute;
+  inset: calc(-1 * var(--space-2));
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  opacity: 0;
+  pointer-events: none;
+  animation: attention 1800ms ease-out;
+}
+
+@keyframes attention {
+  0%,
+  35% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
 .rows {
   display: flex;
   flex-direction: column;

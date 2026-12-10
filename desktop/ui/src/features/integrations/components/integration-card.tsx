@@ -2,10 +2,12 @@ import {
   CollapsibleSection,
   ConfirmAction,
   Disclosure,
+  InlineNotice,
   ProviderLogo,
   StatusChip,
   SurfaceCard
 } from '@/shared/components';
+import { pathTo } from '@/shared/routing';
 import type { Connection, ConnectionReach, Connector } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
 import {
@@ -17,6 +19,7 @@ import {
   TextField
 } from '@mariliz/ui-kit';
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 
 import { splitResource } from '../domain/catalog-view';
 import { CONNECTION_STATUS } from '../domain/labels';
@@ -78,6 +81,8 @@ export function IntegrationCard({
 }: IntegrationCardProps) {
   const [mode, setMode] = useState<Mode>('idle');
   const [secret, setSecret] = useState('');
+  // Quando o vínculo não pode ser feito agora, o clique diz por quê e o que fazer, em vez de não mostrar nada.
+  const [manageAsked, setManageAsked] = useState(false);
   const status = CONNECTION_STATUS[connection.status];
   const StatusIcon = STATUS_ICON[connection.status];
   const connected = connection.status !== 'disconnected';
@@ -96,6 +101,13 @@ export function IntegrationCard({
   const links = [...(reach?.projects ?? [])].sort(
     (a, b) => Number(b.projectId === projectId) - Number(a.projectId === projectId)
   );
+
+  const manageBlocker: 'no-project' | 'not-connected' | null =
+    projectId === null ? 'no-project' : connection.status !== 'connected' ? 'not-connected' : null;
+  const manage = () => {
+    setManageAsked(manageBlocker !== null);
+    if (manageBlocker === null) onManageLinks();
+  };
 
   const rotate = async (event: FormEvent) => {
     event.preventDefault();
@@ -273,6 +285,21 @@ export function IntegrationCard({
           </ConfirmAction>
         ) : null}
 
+        {manageAsked && manageBlocker ? (
+          <InlineNotice tone="info" title={`Antes de vincular ${connection.name}`} role="status">
+            {manageBlocker === 'no-project' ? (
+              <>
+                O vínculo liga a conexão a um projeto, e nenhum projeto está aberto. Escolha uma pasta na{' '}
+                <Link to={pathTo('home')}>tela inicial</Link> e volte aqui para indicar o recurso que ela pode ler.
+              </>
+            ) : needsLogin ? (
+              'A autorização desta conta se perdeu. Use «Entrar de novo» e, com a conexão ativa, gerencie o vínculo.'
+            ) : (
+              'Esta conexão não está ativa. Use «Testar conexão» para ver o motivo e, com ela conectada, gerencie o vínculo.'
+            )}
+          </InlineNotice>
+        ) : null}
+
         {mode === 'idle' ? (
           <div className={styles.actions}>
             <span className={styles.destructive}>
@@ -304,7 +331,7 @@ export function IntegrationCard({
                 {running === 'rotate' ? 'Lendo o login…' : 'Ler o login do gh de novo'}
               </Button>
             ) : null}
-            <Button type="button" variant="outlined" disabled={busy} onClick={onManageLinks}>
+            <Button type="button" variant="outlined" disabled={busy} onClick={manage}>
               Gerenciar vínculo
             </Button>
             {needsLogin && mine && loginPending ? (
