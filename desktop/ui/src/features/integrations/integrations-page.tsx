@@ -2,11 +2,11 @@ import { useReloadable } from '@/shared/hooks';
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage, type EngineClient } from '@/shared/api';
 import { ErrorState, InlineNotice, Page, SkeletonCards, StatusLabel } from '@/shared/components';
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { ConnectionsSection } from './components/connections-section';
 import { IntegrationsOverview } from './components/integrations-overview';
-import { ProjectIntegrationsSection } from './components/project-integrations-section';
+import { ProjectIntegrationsSection, type ManageRequest } from './components/project-integrations-section';
 import { needsAttention } from './domain/catalog-view';
 import { formatConnectionsMeta } from './domain/labels';
 import styles from './integrations-page.module.scss';
@@ -24,21 +24,21 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
     return { catalog, connections, reach };
   }, [api]);
   const hub = useReloadable(load);
-  const linksSection = useRef<HTMLDivElement>(null);
-  const manageLinks = useCallback(() => {
-    linksSection.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Cada clique em «Gerenciar vínculo» é um pedido novo, mesmo para a mesma conexão: o número faz o repetido valer de novo.
+  const [manage, setManage] = useState<ManageRequest | null>(null);
+  const manageLinks = useCallback((connectionId: string) => {
+    setManage((previous) => ({ connectionId, nonce: (previous?.nonce ?? 0) + 1 }));
   }, []);
 
   const projectSection = hub.value ? (
-    <div ref={linksSection}>
-      <ProjectIntegrationsSection
-        api={api}
-        project={project}
-        catalog={hub.value.catalog}
-        connections={hub.value.connections}
-        onChanged={hub.reload}
-      />
-    </div>
+    <ProjectIntegrationsSection
+      api={api}
+      project={project}
+      catalog={hub.value.catalog}
+      connections={hub.value.connections}
+      manage={manage}
+      onChanged={hub.reload}
+    />
   ) : null;
 
   return (

@@ -20,8 +20,8 @@ interface ConnectionsSectionProps {
   reach: ConnectionReach[] | null;
   /** O projeto aberto, para os vínculos dele virem primeiro em cada cartão. */
   projectId: string | null;
-  /** Leva à seção em que o vínculo do projeto é feito. */
-  onManageLinks: () => void;
+  /** Pede à seção do projeto que leve a pessoa ao vínculo desta conexão. */
+  onManageLinks: (connectionId: string) => void;
   onChanged: () => void;
 }
 
@@ -141,7 +141,7 @@ export function ConnectionsSection({
                   oauth={oauth.state}
                   onReauth={() => void oauth.begin({ provider: connection.provider, connectionId: connection.id })}
                   onCancelReauth={() => void oauth.cancel()}
-                  onManageLinks={onManageLinks}
+                  onManageLinks={() => onManageLinks(connection.id)}
                   onTest={() =>
                     void run(() => api.test(connection.id), 'Não foi possível testar a conexão.', {
                       name: 'test',
