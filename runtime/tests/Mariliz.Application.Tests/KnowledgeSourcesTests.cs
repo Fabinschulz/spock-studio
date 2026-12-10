@@ -25,6 +25,32 @@ public class KnowledgeSourcesTests
         Assert.Equal(expected, IgnorePatterns.Parse([pattern]).Matches(path));
     }
 
+    // O prazo de 50 ms é de relógio de parede: uma thread parada pelo escalonador o estoura numa comparação que dura microssegundos.
+    // Aqui o prazo curto (1 tick) estoura sempre, porque o retrocesso do padrão confere o relógio; o prazo largo termina a conta, e o
+    // resultado tem de ser o do padrão, não "casou".
+    [Fact]
+    public void Prazo_estourado_numa_comparacao_que_termina_nao_faz_o_caminho_casar()
+    {
+        var patterns = IgnorePatterns.Parse(["*a*a*a*b"], TimeSpan.FromTicks(1), TimeSpan.FromSeconds(30));
+        Assert.False(patterns.Matches(new string('a', 150)));
+        Assert.True(patterns.Matches(new string('a', 150) + "b"));
+    }
+
+    [Fact]
+    public void Padrao_patologico_estoura_nos_dois_prazos_conta_como_casado_e_so_paga_uma_vez()
+    {
+        // Seis estrelas e um "b" que nunca aparece: o retrocesso cresce com a oitava potência do tamanho do caminho.
+        var patterns = IgnorePatterns.Parse(["*a*a*a*a*a*a*b"], TimeSpan.FromMilliseconds(20), TimeSpan.FromMilliseconds(200));
+        var path = new string('a', 300);
+        var first = System.Diagnostics.Stopwatch.StartNew();
+        Assert.True(patterns.Matches(path));
+        first.Stop();
+        var second = System.Diagnostics.Stopwatch.StartNew();
+        Assert.True(patterns.Matches(path));
+        second.Stop();
+        Assert.True(second.Elapsed < first.Elapsed / 4, $"a segunda comparação deveria pular o prazo: {first.Elapsed.TotalMilliseconds:N0} ms e {second.Elapsed.TotalMilliseconds:N0} ms");
+    }
+
     [Fact]
     public void Fontes_respeitam_curingas_segredos_dependencias_e_a_declaracao()
     {
