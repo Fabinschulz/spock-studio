@@ -693,6 +693,34 @@ describe('Execução', () => {
       window.localStorage.clear();
     });
 
+    it('o pedido copiado torna obrigatório o harness que o projeto já tem', async () => {
+      const harness = {
+        projectId: 'p-aaaaaaaaaaaa',
+        state: 'configured',
+        instructions: ['.claude/CLAUDE.md'],
+        skills: ['tlc-spec-driven'],
+        agents: [],
+        rules: [],
+        gates: ['scripts/check_commit.py'],
+        hooks: false,
+        specCycle: true,
+        managedBySpock: false
+      };
+      open([claude], { 'taskenv.harness': { harness } });
+      const user = userEvent.setup();
+      const guide = within(await screen.findByRole('region', { name: 'Onde estamos' }));
+      await user.click(guide.getByRole('button', { name: 'Implementar com o agente' }));
+      const card = within(await screen.findByTestId('agent-handoff'));
+      expect(await card.findByText(/Pronto para usar: Claude Code/)).toBeInTheDocument();
+
+      await user.click(card.getByRole('button', { name: 'Copiar pedido ao agente' }));
+      const copied = await navigator.clipboard.readText();
+      expect(copied).toContain('HARNESS DO PROJETO (obrigatório');
+      expect(copied).toContain('leia por inteiro as instruções do projeto (.claude/CLAUDE.md)');
+      expect(copied).toContain('scripts/check_commit.py');
+      window.localStorage.clear();
+    });
+
     it('sem agente ligado ao projeto, a entrega oferece ligar um', async () => {
       open([]);
       const user = userEvent.setup();

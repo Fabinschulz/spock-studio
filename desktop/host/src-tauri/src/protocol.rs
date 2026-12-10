@@ -115,6 +115,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "agent.run",
     "taskenv.status",
     "taskenv.prepare",
+    "taskenv.harness",
     "ide.connection",
     "ide.diagnostics",
     "ide.configure",
