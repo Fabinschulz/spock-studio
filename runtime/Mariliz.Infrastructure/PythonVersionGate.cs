@@ -94,6 +94,8 @@ internal static partial class PythonVersionGate
             CreateNoWindow = true
         };
         foreach (var argument in arguments) psi.ArgumentList.Add(argument);
+        // Todo filho do motor sai sem as variáveis com cara de segredo, mesmo este, que só imprime a versão.
+        ChildEnvironment.Apply(psi.Environment, inheritedSecrets: null, explicitValues: null);
 
         Process process;
         try { process = Process.Start(psi) ?? throw new InvalidOperationException(); }
