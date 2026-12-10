@@ -182,7 +182,9 @@ public sealed record ReviewRecord(
     // Nulo quando a pessoa não partiu de um item sincronizado, e nas revisões antigas.
     ReviewOrigin? Origin = null,
     // Só na revisão por modelo (que é quando as regras do Harness vão ao fornecedor); nulo na revisão simples e nas revisões antigas.
-    Conformance.ConformanceReport? Conformance = null);
+    Conformance.ConformanceReport? Conformance = null,
+    // O que a revisão mediu do harness que o projeto já tinha (ver HarnessFollowLine); nulo nas revisões antigas.
+    Conformance.ProjectHarnessReport? ProjectHarness = null);
 
 public static class DependencyScanStates
 {

@@ -127,7 +127,8 @@ public sealed partial class CodeReviewService(
             ReviewContract.Version, reviewId, projectId, changes.Mode, changes.Branch, changes.Base, changes.Head, changes.HeadCommit, startedAt, finished,
             final.Verdict, Summary(final, findings, analyzed), Counts(changes, findings, analyzed), FileList(changes), findings, judges,
             [.. ReviewRules.All.Where(rule => RuleRan(rule, extras)).Select(rule => rule.Id)], consulted, [.. limitations.Distinct(StringComparer.Ordinal)], NextActions(findings, gatesRan: extras.Gates is not null),
-            extras.ModelRuns, extras.Requirements, extras.Gates, extras.DependencyScan, options.Origin, extras.Conformance);
+            extras.ModelRuns, extras.Requirements, extras.Gates, extras.DependencyScan, options.Origin, extras.Conformance,
+            MeasureHarness(projectId, files, changes));
 
         store.Save(record);
         Prune(projectId);
@@ -343,6 +344,19 @@ public sealed partial class CodeReviewService(
         .. changes.Files.Select(file => new ReviewFile(file.Path, file.OldPath, file.Status, file.Added, file.Removed, file.Analyzable, file.SkippedReason)),
         .. changes.Conflicts.Select(path => new ReviewFile(path, null, FileStatuses.Conflicted, 0, 0, false, SkipReasons.Conflict))
     ];
+
+    // Falha de leitura não estraga a revisão: sem medida, a linha do relatório diz "não medido".
+    private static Conformance.ProjectHarnessReport? MeasureHarness(string projectId, IProjectFiles files, ChangeSet changes)
+    {
+        try
+        {
+            return Conformance.ProjectHarnessReport.Measure(TaskEnvironments.ProjectHarnessDetector.Detect(projectId, files), FileList(changes));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     private static string Summary(JudgeResult final, IReadOnlyList<ReviewFinding> findings, int analyzed)
     {
