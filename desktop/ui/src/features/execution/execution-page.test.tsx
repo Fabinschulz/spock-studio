@@ -721,6 +721,57 @@ describe('Execução', () => {
       window.localStorage.clear();
     });
 
+    it('projeto sem harness oferece configurá-lo, com aprovação, e diz isso no pedido', async () => {
+      const harness = {
+        projectId: 'p-aaaaaaaaaaaa',
+        state: 'absent',
+        instructions: [],
+        skills: [],
+        agents: [],
+        rules: [],
+        gates: [],
+        hooks: false,
+        specCycle: false,
+        managedBySpock: false
+      };
+      open([claude], { 'taskenv.harness': { harness } });
+      const user = userEvent.setup();
+      const guide = within(await screen.findByRole('region', { name: 'Onde estamos' }));
+      await user.click(guide.getByRole('button', { name: 'Implementar com o agente' }));
+      const card = within(await screen.findByTestId('agent-handoff'));
+
+      expect(await card.findByText('Projeto sem harness')).toBeInTheDocument();
+      expect(card.getByText(/você revisa e aprova antes de qualquer arquivo ser gravado/)).toBeInTheDocument();
+      expect(card.getByRole('button', { name: 'Configurar o harness do projeto' })).toBeInTheDocument();
+
+      await user.click(card.getByRole('button', { name: 'Copiar pedido ao agente' }));
+      expect(await navigator.clipboard.readText()).toContain('não encontrou instruções para o agente');
+      window.localStorage.clear();
+    });
+
+    it('projeto com harness só avisa que o pedido o torna obrigatório, sem oferecer configurar', async () => {
+      const harness = {
+        projectId: 'p-aaaaaaaaaaaa',
+        state: 'configured',
+        instructions: ['CLAUDE.md'],
+        skills: ['a'],
+        agents: [],
+        rules: [],
+        gates: [],
+        hooks: false,
+        specCycle: false,
+        managedBySpock: false
+      };
+      open([claude], { 'taskenv.harness': { harness } });
+      const user = userEvent.setup();
+      const guide = within(await screen.findByRole('region', { name: 'Onde estamos' }));
+      await user.click(guide.getByRole('button', { name: 'Implementar com o agente' }));
+      const card = within(await screen.findByTestId('agent-handoff'));
+
+      expect(await card.findByText('Harness do projeto achado')).toBeInTheDocument();
+      expect(card.queryByRole('button', { name: 'Configurar o harness do projeto' })).not.toBeInTheDocument();
+    });
+
     it('sem agente ligado ao projeto, a entrega oferece ligar um', async () => {
       open([]);
       const user = userEvent.setup();
