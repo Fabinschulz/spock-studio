@@ -1,4 +1,6 @@
-import type { WorkflowSnapshot } from '@/shared/schema';
+import type { ProjectHarness, WorkflowSnapshot } from '@/shared/schema';
+
+import { harnessBrief } from './harness-brief';
 
 /**
  * A entrega da tarefa a um agente (Claude Code, Cursor, Codex): o texto que a pessoa leva ao agente e o nome da branch
@@ -74,6 +76,8 @@ export type HandoffInput = {
   impact: Impact | null;
   /** A pasta de trabalho que o Spock já preparou para a tarefa; sem ela, o agente cria a branch na pasta do projeto. */
   workspacePath?: string | null;
+  /** O harness que o projeto já tem; nulo quando a leitura falhou (o pedido então só manda seguir as instruções, se houver). */
+  harness?: ProjectHarness | null;
 };
 
 /**
@@ -87,7 +91,8 @@ export function buildAgentPrompt({
   branch,
   summary,
   impact,
-  workspacePath = null
+  workspacePath = null,
+  harness = null
 }: HandoffInput): string {
   const headline = task.key ? `${task.key} - ${task.title}` : task.title;
   const analysis = [
@@ -101,6 +106,8 @@ export function buildAgentPrompt({
     `TAREFA: ${headline}`,
     ...(goal.trim() !== task.title ? ['', 'PEDIDO ORIGINAL:', goal.trim()] : []),
     ...(analysis.length > 0 ? ['', `ANÁLISE DO SPOCK (execução ${runId}):`, ...analysis] : []),
+    '',
+    ...harnessBrief(harness),
     '',
     'COMO TRABALHAR:',
     task.key

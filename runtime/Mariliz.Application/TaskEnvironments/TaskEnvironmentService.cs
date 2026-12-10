@@ -31,7 +31,7 @@ public sealed record TaskEnvironment(
 /// worktree, nunca dentro dela, para não virar arquivo solto no que o agente pode commitar. Repetir o preparo não cria outra
 /// worktree nem recria a branch.
 /// </summary>
-public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace, IProcessRunner runner, string dataRoot, IClock clock)
+public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace, IProcessRunner runner, IProjectFilesFactory files, string dataRoot, IClock clock)
 {
     public const int MaxBriefChars = 30_000;
     public const string Folder = "tasks";
@@ -54,6 +54,9 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
     public static bool IsTaskBranch(string? branch) =>
         branch is not null && BranchPattern().IsMatch(branch) && !branch.Contains("..", StringComparison.Ordinal)
         && !branch.EndsWith('.') && !branch.EndsWith(".lock", StringComparison.Ordinal);
+
+    /// <summary>O harness que o projeto já tem. Só leitura da pasta do projeto; o ambiente da tarefa não entra.</summary>
+    public ProjectHarness HarnessOf(string projectId) => ProjectHarnessDetector.Detect(projectId, files.Open(workspace.RequireRoot(projectId)));
 
     public async Task<TaskEnvironment> StatusAsync(string projectId, string branch, CancellationToken ct)
     {
