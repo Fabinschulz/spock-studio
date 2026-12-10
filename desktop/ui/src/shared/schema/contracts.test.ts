@@ -376,7 +376,11 @@ describe('contrato da central de integrações (fixtures do motor)', () => {
     });
     expect(integrationOAuthCompleted.type).toBe(OAUTH_COMPLETED_EVENT);
     // Nenhum aviso nem resposta do login carrega token, código ou verificador.
-    const text = JSON.stringify([integrationOAuthCompleted, integrationOAuthCompletedTimeout, integrationOAuthConnection]);
+    const text = JSON.stringify([
+      integrationOAuthCompleted,
+      integrationOAuthCompletedTimeout,
+      integrationOAuthConnection
+    ]);
     expect(text).not.toMatch(/access-|refresh-|code_verifier|client_secret/i);
   });
 
