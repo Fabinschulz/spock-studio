@@ -277,6 +277,17 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **Integrações**: GitHub e Jira de ponta a ponta (o E2 espera um token com escopos do Jira; o login pela conta já foi visto ao vivo, abaixo); conferência da chave OpenAI.
 - **GitHub pelo login do `gh`** (segunda forma de conectar, ao lado do token): coberto por testes do motor e da tela e visto ao vivo no Windows; falta o Linux/macOS (o `gh` pode guardar o login num cofre que o motor não alcança).
 - **Tela Conexões › Serviços e formulário de conexão redesenhados** (cartões de integração em blocos, filtros e busca, serviços disponíveis, formulário em duas colunas com painel de ajuda): visto ao vivo em 1920, 1366 e celular. Fora desta entrega: testar a credencial antes de salvar (o motor só confere ao salvar), botão de copiar token e branch do repositório (não vem nos dados).
+- **Início redesenhado, com remoção das listas e destaque de tipo nas tarefas** (#583, mergeada em 2026-12-10): cabeçalho com
+  projeto ativo, indicadores só com dado real, lixeira "Remover da lista" com Desfazer em projetos recentes, atividade,
+  pedidos recentes e tarefas abertas, e resumo das tarefas do Jira por tipo (bugs, funcionalidades, tarefas, épicos) e por
+  sinal de atenção (prioridade alta, sem responsável, paradas há 30+ dias). A remoção só tira da lista: recentes ficam no host
+  (`forget_recent_project` e `restore_recent_project`, o item esquecido fica na memória do host para o Desfazer); atividade,
+  pedidos e tarefas ficam em `localStorage` (`spock.home.hidden.*`). Coberto por testes da tela, do host e do domínio; a lista
+  de tarefas foi vista só numa página temporária com dados de exemplo (desktop e 375 px). **Nunca visto no aplicativo aberto**
+  (Tauri com o motor): falta conferir a remoção e o Desfazer dos recentes de verdade, o botão "Trocar projeto" do cabeçalho
+  (abre o seletor do menu lateral, não conferido) e o resto da Home em tablet e celular. Fora desta entrega: lixeira na
+  página Atividade completa (só a Home tem), e o tipo e a prioridade do Jira são agrupados por palavras conhecidas em português
+  e inglês (nome fora da lista aparece como "Outro tipo" ou sem destaque; vale conferir com os tipos do Jira real).
 - **Jira com token com escopos** (terceiro formato de conexão, `accessMode` `scoped`, padrão na tela): o motor chama o gateway
   `api.atlassian.com/ex/jira/{cloudId}` com e-mail e token em Basic, e acha o `cloudId` em `/_edge/tenant_info` do site (conferido
   no site público ecosystem.atlassian.net). Coberto por testes do motor e da tela; **nunca rodou contra o Jira real com um token com
