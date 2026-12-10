@@ -20,11 +20,13 @@ export function offersOpenItems(record: BootRecord): boolean {
 
 export type TaskGroupId = 'inProgress' | 'todo' | 'other';
 
-const TASK_GROUPS: readonly { id: TaskGroupId; label: string }[] = [
-  { id: 'inProgress', label: 'Em andamento' },
-  { id: 'todo', label: 'A fazer' },
-  { id: 'other', label: 'Outras' }
-];
+export const TASK_GROUP_LABEL: Record<TaskGroupId, string> = {
+  inProgress: 'Em andamento',
+  todo: 'A fazer',
+  other: 'Outras'
+};
+
+const TASK_GROUP_ORDER: readonly TaskGroupId[] = ['inProgress', 'todo', 'other'];
 
 export interface TaskGroup {
   id: TaskGroupId;
@@ -39,16 +41,19 @@ export function taskGroupOf(item: Pick<OpenWorkItem, 'statusCategory'>): TaskGro
 
 /** Os grupos que têm tarefa, na ordem do trabalho (o que já anda vem antes); dentro de cada um, a ordem original. */
 export function groupOpenItems(items: readonly OpenWorkItem[]): TaskGroup[] {
-  return TASK_GROUPS.map((group) => ({
-    ...group,
-    items: items.filter((item) => taskGroupOf(item) === group.id)
+  return TASK_GROUP_ORDER.map((id) => ({
+    id,
+    label: TASK_GROUP_LABEL[id],
+    items: items.filter((item) => taskGroupOf(item) === id)
   })).filter((group) => group.items.length > 0);
 }
 
-/** A identidade da tarefa na lista de removidas: a mesma chave pode existir em dois projetos ou em duas fontes. */
-export function hiddenTaskId(projectId: string, item: Pick<OpenWorkItem, 'source' | 'key'>): string {
-  return `${projectId}:${item.source}:${item.key}`;
-}
+/** A mesma chave pode existir em duas fontes: a tarefa se identifica pela fonte e pela chave. */
+export const taskKeyOf = (item: Pick<OpenWorkItem, 'source' | 'key'>): string => `${item.source}:${item.key}`;
+
+/** A identidade da tarefa na lista de removidas: a mesma chave pode existir em dois projetos. */
+export const hiddenTaskId = (projectId: string, item: Pick<OpenWorkItem, 'source' | 'key'>): string =>
+  `${projectId}:${taskKeyOf(item)}`;
 
 /** O que vai para o pedido de engenharia: a tarefa pela chave e pelo título, para o contexto do projeto ser reunido em volta dela. */
 export function taskGoal(item: Pick<OpenWorkItem, 'key' | 'title'>): string {

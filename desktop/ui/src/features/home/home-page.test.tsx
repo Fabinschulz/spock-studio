@@ -727,8 +727,9 @@ describe('Início · o pedido passa pelo Boot', () => {
     await userEvent.type(field(), 'Quero que atue nas tarefas disponiveis no Jira{Enter}');
     const card = await screen.findByRole('region', { name: 'Resultado do preparo do pedido' });
     await userEvent.click(
-      await within(card).findByRole('button', { name: 'Atuar na tarefa APP-2: Cobrar frete por região' })
+      await within(card).findByRole('button', { name: 'Selecionar a tarefa APP-2: Cobrar frete por região' })
     );
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir pedido com esta tarefa' }));
 
     expect(screen.getByTestId('where')).toHaveTextContent('/pedido');
     expect(screen.getByTestId('handoff')).toHaveTextContent('Atuar na tarefa APP-2: Cobrar frete por região');
@@ -773,7 +774,7 @@ describe('Início · o pedido passa pelo Boot', () => {
       await within(card).findByRole('button', { name: 'Remover da lista: APP-1: Corrigir arredondamento' })
     );
 
-    expect(within(card).queryByRole('button', { name: /Atuar na tarefa APP-1/ })).not.toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /Selecionar a tarefa APP-1/ })).not.toBeInTheDocument();
     expect(screen.getByText('Tarefa APP-1 removida da lista. Ela continua no Jira.')).toBeInTheDocument();
     expect(client.request).not.toHaveBeenCalledWith(
       expect.stringMatching(/delete|remove|transition/i),
@@ -782,7 +783,7 @@ describe('Início · o pedido passa pelo Boot', () => {
     );
 
     await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
-    expect(await within(card).findByRole('button', { name: /Atuar na tarefa APP-1/ })).toBeInTheDocument();
+    expect(await within(card).findByRole('button', { name: /Selecionar a tarefa APP-1/ })).toBeInTheDocument();
   });
 
   it('enquanto o motor ainda manda preparar o ambiente, a lista de tarefas não aparece', async () => {

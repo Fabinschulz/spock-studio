@@ -2,27 +2,22 @@ import { MetricGrid, MetricItem } from '@/shared/components';
 import { FlagIcon, HourglassIcon, NaturalPersonIcon } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 
-import {
-  sameFocus,
-  STALE_AFTER_DAYS,
-  TASK_KIND_PLURAL,
-  type TaskFocus,
-  type TaskSummary
-} from '../domain/task-insights';
+import { clearing, isFilterOn, NO_ASSIGNEE, type TaskFilters } from '../domain/task-filters';
+import { STALE_AFTER_DAYS, TASK_KIND_PLURAL, type TaskSummary } from '../domain/task-insights';
 import { taskKindIcon } from './task-kind-tag';
 
 interface TaskInsightsProps {
   summary: TaskSummary;
-  focus: TaskFocus | null;
-  /** Clicar no número que já está ligado desliga o recorte. */
-  onFocus: (focus: TaskFocus | null) => void;
+  filters: TaskFilters;
+  /** Clicar no número que já está ligado desliga o filtro dele. */
+  onFilter: (patch: Partial<TaskFilters>) => void;
 }
 
 type Tone = 'neutral' | 'warning' | 'danger' | 'info';
 
 interface Metric {
   key: string;
-  focus: TaskFocus;
+  filter: Partial<TaskFilters>;
   label: string;
   /** O que o filtro mostra, em minúsculas, para o nome acessível: "Mostrar só bugs". */
   only: string;
@@ -35,7 +30,7 @@ interface Metric {
 function metricsOf(summary: TaskSummary): Metric[] {
   const kinds = summary.kinds.map(({ kind, count }): Metric => ({
     key: `kind:${kind}`,
-    focus: { by: 'kind', kind },
+    filter: { kind },
     label: TASK_KIND_PLURAL[kind],
     only: TASK_KIND_PLURAL[kind].toLowerCase(),
     value: count,
@@ -45,7 +40,7 @@ function metricsOf(summary: TaskSummary): Metric[] {
   const signals: Metric[] = [
     {
       key: 'highPriority',
-      focus: { by: 'highPriority' },
+      filter: { priority: 'high' },
       label: 'Prioridade alta',
       only: 'as de prioridade alta',
       value: summary.highPriority,
@@ -54,7 +49,7 @@ function metricsOf(summary: TaskSummary): Metric[] {
     },
     {
       key: 'unassigned',
-      focus: { by: 'unassigned' },
+      filter: { assignee: NO_ASSIGNEE },
       label: 'Sem responsável',
       only: 'as sem responsável',
       value: summary.unassigned,
@@ -63,7 +58,7 @@ function metricsOf(summary: TaskSummary): Metric[] {
     },
     {
       key: 'stale',
-      focus: { by: 'stale' },
+      filter: { stale: true },
       label: 'Paradas',
       only: `as sem mudança há ${STALE_AFTER_DAYS} dias ou mais`,
       value: summary.stale,
@@ -77,13 +72,13 @@ function metricsOf(summary: TaskSummary): Metric[] {
 
 /**
  * O retrato das tarefas abertas para decidir em qual atuar: quantas são bugs, funcionalidades ou tarefas e quantas pedem
- * atenção. Cada número vem da lista que o provedor deu, sem nota nem estimativa do Spock, e serve de filtro.
+ * atenção. Cada número vem da lista que o provedor deu, sem nota nem estimativa do Spock, e serve de atalho de filtro.
  */
-export function TaskInsights({ summary, focus, onFocus }: TaskInsightsProps) {
+export function TaskInsights({ summary, filters, onFilter }: TaskInsightsProps) {
   return (
     <MetricGrid density="compact" aria-label="Resumo das tarefas abertas">
       {metricsOf(summary).map((metric) => {
-        const on = sameFocus(focus, metric.focus);
+        const on = isFilterOn(filters, metric.filter);
         return (
           <MetricItem
             key={metric.key}
@@ -93,7 +88,7 @@ export function TaskInsights({ summary, focus, onFocus }: TaskInsightsProps) {
             tone={metric.tone}
             icon={metric.icon}
             selected={on}
-            onSelect={() => onFocus(on ? null : metric.focus)}
+            onSelect={() => onFilter(on ? clearing(metric.filter) : metric.filter)}
             actionLabel={`${metric.label}: ${metric.value}. ${on ? 'Mostrar todas as tarefas' : `Mostrar só ${metric.only}`}`}
           />
         );

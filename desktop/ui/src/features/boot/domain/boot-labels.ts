@@ -63,3 +63,7 @@ export function listedTone(item: Pick<BootListItem, 'state' | 'outcome'>): Tone 
 export function canResume(item: Pick<BootListItem, 'resumable'>): boolean {
   return item.resumable;
 }
+
+const PROVIDER_LABEL: Record<string, string> = { jira: 'Jira', github: 'GitHub' };
+
+export const providerLabel = (source: string): string => PROVIDER_LABEL[source] ?? source;
