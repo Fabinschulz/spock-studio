@@ -79,7 +79,7 @@ export type HandoffInput = {
  * agente ainda recebe a análise e as regras, só não consegue conferir a entrega pelo Spock.
  */
 export function buildAgentPrompt({ runId, goal, task, branch, summary, impact }: HandoffInput): string {
-  const headline = task.key ? `${task.key} — ${task.title}` : task.title;
+  const headline = task.key ? `${task.key} - ${task.title}` : task.title;
   const analysis = [
     ...(summary ? [clip(summary)] : []),
     ...(impact ? [...list('Áreas afetadas', impact.areas), ...list('Riscos', impact.risks)] : [])

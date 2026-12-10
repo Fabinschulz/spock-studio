@@ -672,7 +672,7 @@ describe('Execução', () => {
 
       await user.click(card.getByRole('button', { name: 'Copiar pedido ao agente' }));
       const copied = await navigator.clipboard.readText();
-      expect(copied).toContain('TAREFA: APP-123 — Corrigir o timeout');
+      expect(copied).toContain('TAREFA: APP-123 - Corrigir o timeout');
       expect(copied).toContain('spock_work_item_context (key: APP-123)');
       expect(copied).toContain('Áreas afetadas:');
 
