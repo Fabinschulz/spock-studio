@@ -7,4 +7,5 @@ export * from './general-preferences';
 export * from './plural';
 export * from './preference';
 export * from './run-labels';
+export * from './run-request-memory';
 export * from './run-state-label';

@@ -9,12 +9,22 @@ export interface ReturnTarget {
   to: RouteName;
   /** Completa "Voltar para …" no botão: "o pedido de engenharia". */
   label: string;
+  /**
+   * O endereço exato da tela de origem, quando ela tem um (a execução `/execucao/run-1`). Sem ele volta-se para a tela
+   * de `to`. Só vale um caminho interno do aplicativo.
+   */
+  path?: string;
   /** O que a pessoa já tinha escrito na tela de origem: volta junto, para a configuração não custar o texto. */
   requestText?: string;
 }
 
 export function returnState(target: ReturnTarget): { returnTo: ReturnTarget } {
   return { returnTo: target };
+}
+
+/** Um caminho dentro do aplicativo: começa com uma barra só e não carrega endereço de outro lugar. */
+function isInternalPath(value: unknown): value is string {
+  return typeof value === 'string' && /^\/(?!\/)[^\s\\]*$/.test(value);
 }
 
 /** `null` sem origem ou com um estado que não é o esperado: a tela de destino então não mostra o atalho. */
@@ -25,10 +35,11 @@ export function readReturnTarget(state: unknown): ReturnTarget | null {
   const { to, label } = returnTo as Record<string, unknown>;
   if (typeof to !== 'string' || !Object.hasOwn(paths, to)) return null;
   if (typeof label !== 'string' || label.trim() === '') return null;
-  const { requestText } = returnTo as { requestText?: unknown };
+  const { requestText, path } = returnTo as { requestText?: unknown; path?: unknown };
   return {
     to: to as RouteName,
     label: label.trim(),
+    ...(isInternalPath(path) ? { path } : {}),
     ...(typeof requestText === 'string' && requestText.trim() !== '' ? { requestText: requestText.trim() } : {})
   };
 }
@@ -36,7 +47,7 @@ export function readReturnTarget(state: unknown): ReturnTarget | null {
 /** O destino e o estado com que voltar: o texto escrito antes entra como a entrada de pedidos o entregaria. */
 export function returnDestination(target: ReturnTarget): { path: string; state?: RequestHandoff } {
   return {
-    path: paths[target.to],
+    path: target.path ?? paths[target.to],
     ...(target.requestText ? { state: handoffState(target.requestText) } : {})
   };
 }

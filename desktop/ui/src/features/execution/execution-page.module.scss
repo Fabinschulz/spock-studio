@@ -1,19 +1,10 @@
-.presence {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: var(--space-3) 0;
-  padding: var(--space-3);
-  border: var(--border-width, 1px) solid color-mix(in srgb, var(--color-primary) 28%, var(--color-border));
-  border-radius: var(--radius-md, 8px);
-  background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface));
-}
+// Destino dos botões do painel de cima: recebe o foco sem desenhar nada.
+.anchor {
+  scroll-margin-top: var(--space-4);
 
-.presenceDetail {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  overflow-wrap: anywhere;
+  &:focus {
+    outline: none;
+  }
 }
 
 .metrics {

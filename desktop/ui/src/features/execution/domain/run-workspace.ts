@@ -109,7 +109,7 @@ export function deriveStages(events: readonly TimelineEvent[], state: string): S
       id: 'outcome',
       label: 'Resultado',
       glyph: OUTCOME_GLYPH[state] ?? 'skipped',
-      detail: null
+      detail: OUTCOME_DETAIL[state] ?? null
     });
   }
   return stages;
@@ -120,6 +120,15 @@ const EVAL_OUTCOME: Record<string, string> = {
   failed: 'Abaixo do mínimo em algum critério',
   not_run: 'Não rodou',
   blocked: 'Bloqueada'
+};
+
+/** O triângulo de "com limitações" sozinho parece falha: a etapa diz o que ele quer dizer. */
+const OUTCOME_DETAIL: Record<string, string> = {
+  completed: 'Análise concluída',
+  completed_with_limitations: 'Concluída; veja as limitações no fim da página',
+  failed: 'Parou por uma falha',
+  requires_intervention: 'Parou e precisa de você',
+  cancelled: 'Cancelada antes do fim'
 };
 
 const OUTCOME_GLYPH: Record<string, StatusGlyphState> = {
