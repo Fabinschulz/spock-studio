@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+
+import { branchFor, buildAgentPrompt, taskOf } from './agent-handoff';
+
+describe('tarefa do pedido', () => {
+  it('lê a chave e o título do pedido aberto pela lista de tarefas', () => {
+    expect(taskOf('Atuar na tarefa APP-123: Corrigir o timeout do cliente')).toEqual({
+      key: 'APP-123',
+      title: 'Corrigir o timeout do cliente'
+    });
+    expect(taskOf('Atuar na tarefa #45: Ajustar o login')).toEqual({ key: '45', title: 'Ajustar o login' });
+  });
+
+  it('pedido escrito à mão não tem chave', () => {
+    expect(taskOf('  Adicionar timeout no cliente HTTP  ')).toEqual({
+      key: null,
+      title: 'Adicionar timeout no cliente HTTP'
+    });
+  });
+});
+
+describe('nome da branch', () => {
+  it('junta a chave e as primeiras palavras do título, sem acento nem espaço', () => {
+    expect(branchFor({ key: 'APP-123', title: 'Corrigir o timeout da integração com o ERP' }, 'run-1')).toBe(
+      'spock/app-123-corrigir-o-timeout-da-integracao-com'
+    );
+  });
+
+  it('sem chave usa só o título; sem título usa o fim do número da execução', () => {
+    expect(branchFor({ key: null, title: 'Adicionar cache' }, 'run-1')).toBe('spock/adicionar-cache');
+    expect(branchFor({ key: null, title: '???' }, 'run-ab12cd34ef')).toBe('spock/12cd34ef');
+  });
+
+  it('nunca passa de 60 caracteres nem termina em hífen', () => {
+    const name = branchFor({ key: 'PROJETO-123456', title: 'a'.repeat(200) }, 'run-1');
+    expect(name.length).toBeLessThanOrEqual(60);
+    expect(name.endsWith('-')).toBe(false);
+    expect(name).toMatch(/^spock\/[a-z0-9-]+$/);
+  });
+});
+
+describe('pedido ao agente', () => {
+  const impact = {
+    schema: 'engineering.impact.v1' as const,
+    areas: ['Serviço de pedidos', 'Cliente HTTP'],
+    risks: ['Timeout muito curto derruba lotes grandes'],
+    evidence: []
+  };
+
+  it('leva a tarefa, a análise, a branch e as regras de entrega', () => {
+    const task = taskOf('Atuar na tarefa APP-123: Corrigir o timeout');
+    const text = buildAgentPrompt({
+      runId: 'run-9',
+      goal: 'Atuar na tarefa APP-123: Corrigir o timeout',
+      task,
+      branch: 'spock/app-123-corrigir-o-timeout',
+      summary: '4 etapa(s). Stacks detectadas: 1. Trechos: 5.',
+      impact
+    });
+    expect(text).toContain('TAREFA: APP-123 — Corrigir o timeout');
+    expect(text).toContain('spock_work_item_context (key: APP-123)');
+    expect(text).toContain('execução run-9');
+    expect(text).toContain('- Serviço de pedidos');
+    expect(text).toContain('- Timeout muito curto derruba lotes grandes');
+    expect(text).toContain('Crie a branch spock/app-123-corrigir-o-timeout');
+    expect(text).toContain('spock_review_changes e depois spock_delivery_check');
+    expect(text).toContain('Não faça merge');
+  });
+
+  it('pedido sem chave não cita a ferramenta de tarefa e repete o texto original só quando ele difere do título', () => {
+    const task = taskOf('Adicionar timeout no cliente HTTP');
+    const text = buildAgentPrompt({
+      runId: 'run-1',
+      goal: 'Adicionar timeout no cliente HTTP',
+      task,
+      branch: 'spock/adicionar-timeout',
+      summary: null,
+      impact: null
+    });
+    expect(text).not.toContain('spock_work_item_context');
+    expect(text).not.toContain('PEDIDO ORIGINAL');
+    expect(text).not.toContain('ANÁLISE DO SPOCK');
+    expect(text).toContain('spock_context_bootstrap (intent: development)');
+  });
+
+  it('limita listas longas e frases longas', () => {
+    const text = buildAgentPrompt({
+      runId: 'run-1',
+      goal: 'x',
+      task: taskOf('x'),
+      branch: 'spock/x',
+      summary: null,
+      impact: { ...impact, areas: Array.from({ length: 12 }, (_, i) => `Área ${i}${'z'.repeat(400)}`) }
+    });
+    expect(text).toContain('(mais 4)');
+    expect(text).not.toContain('z'.repeat(300));
+  });
+});

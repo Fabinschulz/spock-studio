@@ -33,6 +33,9 @@ const GLYPH_TEXT: Record<JourneyState, string> = {
 const ACTION_LABEL: Record<GuideActionId, string> = {
   'jump-approval': 'Revisar e aprovar',
   'see-result': 'Ver o resultado',
+  implement: 'Implementar com o agente',
+  'show-handoff': 'Ver o pedido ao agente',
+  'check-delivery': 'Conferir a entrega',
   'configure-model': 'Configurar modelo de IA',
   'retry-with-model': 'Refazer com modelo',
   retry: 'Tentar de novo',

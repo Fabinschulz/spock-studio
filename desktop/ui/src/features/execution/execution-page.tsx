@@ -1,10 +1,13 @@
+import { usableAgents, useAiToolList } from '@/features/agents';
 import type { EngineClient } from '@/shared/api';
 import { ErrorState, LoadingState, Page, PageSection, StatusChip, SurfaceCard } from '@/shared/components/ui';
 import { executionPath, handoffState, pathTo, returnState } from '@/shared/routing';
 import { isTerminalState } from '@/shared/schema';
-import { recallRunRequest, runStateLabel } from '@/shared/utils';
+import { markRunHandedOff, recallRunRequest, runStateLabel, wasRunHandedOff } from '@/shared/utils';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
+import { AgentHandoffCard } from './components/agent-handoff-card';
 import { ApproveButton } from './components/approve-button';
 import { EvaluationSection } from './components/evaluation-section';
 import { EvidenceList } from './components/evidence-list';
@@ -20,6 +23,7 @@ import {
 import { AgentLedger, type LedgerPhase } from './components/agent-ledger';
 import { RunGuide } from './components/run-guide';
 import { UndoActions } from './components/undo-actions';
+import { branchFor, buildAgentPrompt, taskOf } from './domain/agent-handoff';
 import { STATE_TONE } from './domain/labels';
 import { deriveGuide, type GuideActionId } from './domain/run-guide';
 import { describeEvent, pendingApproval } from './domain/run-timeline';
@@ -34,10 +38,14 @@ export { workflowSnapshotSchema, type WorkflowSnapshot } from '@/shared/schema';
 
 const APPROVAL_ANCHOR = 'aprovacao';
 const RESULT_ANCHOR = 'resultado';
+const HANDOFF_ANCHOR = 'implementacao';
+
+/** O motor não guarda o texto do pedido; sem a memória deste computador, o agente é avisado de que falta. */
+const NO_GOAL = '(o texto do pedido não está guardado neste computador: descreva aqui o que a tarefa pede)';
 
 function goToSection(id: string) {
   const target = document.getElementById(id);
-  target?.scrollIntoView({ block: 'start' });
+  target?.scrollIntoView?.({ block: 'start' });
   target?.focus({ preventScroll: true });
 }
 
@@ -53,6 +61,18 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const { undo, revert } = useUndo(client, runId, view);
   const navigate = useNavigate();
   const modelConfigured = useModelConfigured(client, view !== null && isTerminalState(view.snapshot.state));
+  const [handoffOpen, setHandoffOpen] = useState(false);
+  const [handedNow, setHandedNow] = useState<string | null>(null);
+  const handedOff = useMemo(() => handedNow === runId || wasRunHandedOff(runId), [handedNow, runId]);
+  // Só pergunta quais agentes existem quando a pessoa abre a entrega.
+  const agents = usableAgents(useAiToolList(client, handoffOpen));
+  const onHandedOff = useCallback(() => {
+    markRunHandedOff(runId);
+    setHandedNow(runId);
+  }, [runId]);
+  useEffect(() => {
+    if (handoffOpen) goToSection(HANDOFF_ANCHOR);
+  }, [handoffOpen]);
 
   if (error && !view) {
     return (
@@ -98,20 +118,32 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
     result,
     request,
     pendingActions: pending?.actions.length ?? 0,
-    modelConfigured
+    modelConfigured,
+    handedOff
   });
+
+  const goal = request?.goal ?? NO_GOAL;
+  const task = taskOf(goal);
+  const branch = branchFor(task, runId);
+  const canHandoff = guide.actions.includes('implement') || guide.actions.includes('show-handoff');
+  // Quem sai para configurar ou conferir volta a esta execução pela barra de retorno.
+  const leaveAndReturn = (to: string) =>
+    navigate(to, { state: returnState({ to: 'runs', label: 'a execução', path: executionPath(runId) }) });
 
   const onGuideAction = (action: GuideActionId) => {
     switch (action) {
+      case 'implement':
+      case 'show-handoff':
+        return handoffOpen ? goToSection(HANDOFF_ANCHOR) : setHandoffOpen(true);
+      case 'check-delivery':
+        return leaveAndReturn(pathTo('quality'));
       case 'jump-approval':
         return goToSection(APPROVAL_ANCHOR);
       case 'see-result':
         return goToSection(RESULT_ANCHOR);
       case 'configure-model':
         // Configurar um modelo não pode custar o lugar: a barra de retorno leva de volta a esta execução.
-        return navigate(pathTo('connectionsModels'), {
-          state: returnState({ to: 'runs', label: 'a execução', path: executionPath(runId) })
-        });
+        return leaveAndReturn(pathTo('connectionsModels'));
       case 'new-request':
         return navigate(pathTo('engineeringRequest'));
       default:
@@ -133,6 +165,23 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
         Estado: <StatusChip tone={STATE_TONE[snapshot.state] ?? 'neutral'}>{stateLabel}</StatusChip>
       </p>
       <RunGuide guide={guide} request={request} onAction={onGuideAction} />
+      {handoffOpen && canHandoff ? (
+        <AgentHandoffCard
+          prompt={buildAgentPrompt({
+            runId,
+            goal,
+            task,
+            branch,
+            summary: result?.summary ?? null,
+            impact: result?.impact ?? null
+          })}
+          branch={branch}
+          agents={agents}
+          onHandedOff={onHandedOff}
+          onConnectAgent={() => leaveAndReturn(pathTo('agentsIde'))}
+          onCheckDelivery={() => leaveAndReturn(pathTo('quality'))}
+        />
+      ) : null}
       {result?.summary ? <p>{result.summary}</p> : null}
       {error ? <ErrorState onRetry={retry}>{error}</ErrorState> : null}
 
