@@ -21,7 +21,7 @@ export function useTaskEnvironment(
   projectId: string | null,
   branch: string,
   enabled: boolean
-): { state: TaskEnvironmentState; prepare: (brief: string) => Promise<void> } {
+): { state: TaskEnvironmentState; prepare: (briefFor: (workspacePath: string | null) => string) => Promise<void> } {
   const [state, setState] = useState<TaskEnvironmentState>({ status: 'unknown' });
 
   useEffect(() => {
@@ -41,11 +41,21 @@ export function useTaskEnvironment(
   }, [client, projectId, branch, enabled]);
 
   const prepare = useCallback(
-    async (brief: string) => {
+    async (briefFor: (workspacePath: string | null) => string) => {
       if (projectId === null) return;
       setState({ status: 'preparing' });
       try {
-        const environment = await prepareTaskEnvironment(client, projectId, branch, brief);
+        let environment = await prepareTaskEnvironment(client, projectId, branch, briefFor(null));
+        if (environment.worktreePath !== null) {
+          // O caminho só existe depois de criar: o pedido guardado ao lado da pasta passa a mandar trabalhar nela, em vez de
+          // mandar criar a branch. Repetir o preparo só regrava o pedido; se falhar, o ambiente continua pronto.
+          environment = await prepareTaskEnvironment(
+            client,
+            projectId,
+            branch,
+            briefFor(environment.worktreePath)
+          ).catch(() => environment);
+        }
         setState({ status: 'ready', environment });
       } catch (cause) {
         setState({ status: 'failed', message: errorMessage(cause, 'Não foi possível preparar o ambiente.') });

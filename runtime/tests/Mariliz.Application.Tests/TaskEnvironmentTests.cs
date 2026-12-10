@@ -117,10 +117,34 @@ public sealed class TaskEnvironmentTests : IDisposable
     }
 
     [Fact]
+    public void O_caminho_do_ambiente_e_curto_mesmo_com_a_branch_no_tamanho_maximo()
+    {
+        var longest = "spock/" + new string('a', 72) + ".b";
+        var folder = TaskEnvironmentService.EnvironmentFolder("D", "p-e89a65f07963", longest);
+
+        // 20 letras do nome, o hífen e seis de hash: nada do projeto nem o resto da branch entra no caminho.
+        Assert.Equal(Path.Combine("D", "tasks").Length + 1 + 20 + 1 + 6, folder.Length);
+        Assert.DoesNotContain("p-e89a65f07963", folder);
+    }
+
+    [Fact]
+    public void Branches_que_so_diferem_depois_do_trecho_legivel_ou_em_outro_projeto_nao_dividem_a_pasta()
+    {
+        var one = TaskEnvironmentService.EnvironmentFolder("D", "p-1", "spock/app-123-corrigir-o-timeout-do-cliente-a");
+        var other = TaskEnvironmentService.EnvironmentFolder("D", "p-1", "spock/app-123-corrigir-o-timeout-do-cliente-b");
+        var elsewhere = TaskEnvironmentService.EnvironmentFolder("D", "p-2", "spock/app-123-corrigir-o-timeout-do-cliente-a");
+
+        Assert.Equal(3, new[] { one, other, elsewhere }.Distinct().Count());
+        Assert.Equal(one, TaskEnvironmentService.EnvironmentFolder("D", "p-1", "spock/app-123-corrigir-o-timeout-do-cliente-a"));
+        // O trecho legível nunca termina em separador solto: o Windows não aceita pasta com ponto no fim.
+        Assert.DoesNotContain(".-", TaskEnvironmentService.EnvironmentFolder("D", "p-1", "spock/abcdefghijklmnopqrs.-x"));
+    }
+
+    [Fact]
     public async Task Uma_pasta_que_nao_e_worktree_no_lugar_nao_e_apagada()
     {
         Init();
-        var squatter = Path.Combine(_project.DataDir, TaskEnvironmentService.Folder, _projectId, Branch["spock/".Length..], "worktree");
+        var squatter = Path.Combine(TaskEnvironmentService.EnvironmentFolder(_project.DataDir, _projectId, Branch), "worktree");
         Directory.CreateDirectory(squatter);
         File.WriteAllText(Path.Combine(squatter, "de-outra-pessoa.txt"), "nao apague\n");
 
@@ -198,6 +222,8 @@ public sealed class TaskEnvironmentTests : IDisposable
             WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
         }).Replace(_projectId, "p-000000000001").ReplaceLineEndings("\n");
         text = text.Replace(_project.DataDir.Replace("\\", "\\\\"), "<dados>").Replace("\\\\", "/");
+        // O hash da pasta sai do id do projeto, que também muda por máquina.
+        text = text.Replace(Path.GetFileName(TaskEnvironmentService.EnvironmentFolder(_project.DataDir, _projectId, Branch)), "app-123-corrigir-tim-0a1b2c");
 
         var path = ContractFiles.Path_("fixtures", "taskenv", "prepare.json");
         if (Environment.GetEnvironmentVariable("MARILIZ_UPDATE_GOLDEN") == "1" || !File.Exists(path))

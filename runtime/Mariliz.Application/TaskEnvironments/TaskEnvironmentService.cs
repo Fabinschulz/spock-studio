@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -33,7 +34,9 @@ public sealed record TaskEnvironment(
 public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace, IProcessRunner runner, string dataRoot, IClock clock)
 {
     public const int MaxBriefChars = 30_000;
-    public const string Folder = "task-environments";
+    public const string Folder = "tasks";
+    private const string WorktreeFolder = "worktree";
+    private const int MaxSlug = 20;
     private const string BranchPrefix = "spock/";
     private const string RecordFile = "environment.json";
     private static readonly TimeSpan GitTimeout = TimeSpan.FromMinutes(3);
@@ -113,8 +116,23 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
     private Paths PathsFor(string projectId, string branch)
     {
         if (!ProjectIdPattern().IsMatch(projectId)) throw new ParamException("Projeto inválido.");
-        var folder = Path.Combine(dataRoot, Folder, projectId, branch[BranchPrefix.Length..]);
-        return new Paths(folder, Path.Combine(folder, "worktree"), Path.Combine(folder, "pedido-ao-agente.md"), Path.Combine(folder, RecordFile));
+        var folder = EnvironmentFolder(dataRoot, projectId, branch);
+        return new Paths(folder, Path.Combine(folder, WorktreeFolder), Path.Combine(folder, "pedido-ao-agente.md"), Path.Combine(folder, RecordFile));
+    }
+
+    /// <summary>
+    /// A pasta do ambiente: um trecho legível da branch e seis hexadecimais de (projeto, branch). Curta de propósito: no Windows o
+    /// git de quem trabalha na worktree (o agente, o Spock) recusa caminhos acima de 259 caracteres, e só a criação leva a opção que
+    /// os permite. Com o nome inteiro da branch e o projeto no caminho, uma branch de 40 letras já passava do limite num projeto com
+    /// arquivos de 140 caracteres; assim o prefixo fica em cerca de 80 mesmo com um usuário de nome longo.
+    /// </summary>
+    public static string EnvironmentFolder(string dataRoot, string projectId, string branch)
+    {
+        var slug = branch[BranchPrefix.Length..];
+        if (slug.Length > MaxSlug) slug = slug[..MaxSlug];
+        slug = slug.TrimEnd('.', '-', '_');
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{projectId}\n{branch}")))[..6].ToLowerInvariant();
+        return Path.Combine(dataRoot, Folder, $"{slug}-{hash}");
     }
 
     private static string Require(string branch) =>
