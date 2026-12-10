@@ -11,7 +11,7 @@ namespace Mariliz.Application.Context;
 public sealed partial class ContextEngine
 {
     public const int DeliveryPending = 15;
-    public const int DeliveryUnverifiable = 8;
+    public const int DeliveryUnverifiable = 10;
     public const int DeliveryVerified = 8;
     public const int DeliveryDecisions = 5;
     private const int MaxCriterionText = 200;
