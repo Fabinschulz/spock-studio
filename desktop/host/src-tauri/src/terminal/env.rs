@@ -34,9 +34,58 @@ pub fn shell_env(inherited: impl Iterator<Item = (String, String)>) -> Vec<(Stri
         .collect()
 }
 
+/// Põe `dir` no começo do PATH do ambiente (no Windows o nome pode vir como `Path`); sem PATH, cria um só com ela.
+pub fn prepend_path(
+    mut env: Vec<(String, String)>,
+    dir: &std::path::Path,
+) -> Vec<(String, String)> {
+    let same = |name: &str| {
+        if cfg!(windows) {
+            name.eq_ignore_ascii_case("PATH")
+        } else {
+            name == "PATH"
+        }
+    };
+    match env.iter_mut().find(|(name, _)| same(name)) {
+        Some((_, value)) => {
+            let joined = std::env::split_paths(value.as_str()).collect::<Vec<_>>();
+            let paths = std::iter::once(dir.to_path_buf()).chain(joined);
+            if let Ok(updated) = std::env::join_paths(paths) {
+                *value = updated.to_string_lossy().into_owned();
+            }
+        }
+        None => env.push(("PATH".to_string(), dir.to_string_lossy().into_owned())),
+    }
+    env
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_pasta_do_agente_entra_no_comeco_do_path_sem_perder_o_resto() {
+        let first = std::path::PathBuf::from("agente");
+        let rest = std::env::join_paths(["um", "dois"]).unwrap();
+        let name = if cfg!(windows) { "Path" } else { "PATH" };
+        let env = vec![(name.to_string(), rest.to_string_lossy().into_owned())];
+
+        let updated = prepend_path(env, &first);
+
+        let parts: Vec<_> = std::env::split_paths(&updated[0].1).collect();
+        assert_eq!(
+            parts,
+            ["agente", "um", "dois"].map(std::path::PathBuf::from)
+        );
+        assert_eq!(updated.len(), 1);
+    }
+
+    #[test]
+    fn sem_path_no_ambiente_cria_um_so_com_a_pasta_do_agente() {
+        let updated = prepend_path(Vec::new(), std::path::Path::new("agente"));
+
+        assert_eq!(updated, [("PATH".to_string(), "agente".to_string())]);
+    }
 
     fn names(vars: &[(&str, &str)]) -> Vec<String> {
         shell_env(vars.iter().map(|(k, v)| (k.to_string(), v.to_string())))

@@ -25,17 +25,24 @@ pub struct AgentLaunch {
 pub struct AgentStart {
     pub folder: PathBuf,
     pub line: String,
+    /// O executável que a linha chama, para o host conferir se o shell o acha.
+    pub binary: &'static str,
 }
 
-/// Só agentes com início interativo conhecido: o prompt é uma frase fixa, sem texto da tarefa, então nada que a pessoa
-/// ou o Jira escreveu chega ao shell. O pedido é lido pelo agente, a partir da pasta do ambiente (`..`).
+/// Só agentes com início interativo conhecido.
+fn binary_of(agent_id: &str) -> Option<&'static str> {
+    match agent_id {
+        "claude-code" => Some("claude"),
+        "codex" => Some("codex"),
+        "cursor" => Some("cursor-agent"),
+        _ => None,
+    }
+}
+
+/// O prompt é uma frase fixa, sem texto da tarefa, então nada que a pessoa ou o Jira escreveu chega ao shell. O pedido é
+/// lido pelo agente, a partir da pasta do ambiente (`..`).
 fn command_line(agent_id: &str) -> Option<String> {
-    let binary = match agent_id {
-        "claude-code" => "claude",
-        "codex" => "codex",
-        "cursor" => "cursor-agent",
-        _ => return None,
-    };
+    let binary = binary_of(agent_id)?;
     Some(format!(
         "{binary} \"Leia o arquivo ../{BRIEF_FILE} e execute o que ele pede.\"\r"
     ))
@@ -90,6 +97,7 @@ pub fn plan(
     Ok(AgentStart {
         folder: worktree,
         line,
+        binary: binary_of(agent_id).unwrap_or_default(),
     })
 }
 
