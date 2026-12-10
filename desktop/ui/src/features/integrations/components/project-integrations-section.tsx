@@ -13,6 +13,7 @@ import type { IntegrationApi } from '../service/integration-api';
 import { Feedback } from './feedback';
 import { IntegrationRow } from './integration-row';
 import { LinkForm } from './link-form';
+import { ProjectSummary } from './project-summary';
 
 /**
  * Enquanto uma sincronização anda, o motor avisa por evento e a lista se atualiza na hora. Esta leitura periódica é só a
@@ -195,6 +196,7 @@ function ProjectIntegrations({
         )
       }
     >
+      <ProjectSummary project={project} integrations={integrations} connectors={catalog.connectors} />
       {guide ? (
         <InlineNotice tone="info" title={guide.title} role="status">
           {guide.text}

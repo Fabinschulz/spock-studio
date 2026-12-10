@@ -1,7 +1,7 @@
 import type { Connection, Connector } from '@/shared/schema';
 import { describe, expect, it } from 'vitest';
 
-import { splitResource, viewCatalog } from './catalog-view';
+import { splitResource, summarizeConnections, viewCatalog } from './catalog-view';
 
 const connector = (provider: string, name: string) => ({ provider, name }) as Connector;
 const connection = (id: string, provider: string, status: Connection['status'], name = id) =>
@@ -42,6 +42,39 @@ describe('viewCatalog', () => {
     expect(viewCatalog(connectors, all, 'CONTA-B', 'todas').connected.map((entry) => entry.id)).toEqual(['b']);
     expect(viewCatalog(connectors, all, 'jira', 'todas').connected.map((entry) => entry.id)).toEqual(['b']);
     expect(viewCatalog(connectors, [], 'jira', 'todas').available).toEqual([connectors[1]]);
+  });
+});
+
+describe('viewCatalog · categoria', () => {
+  it('filtra conexões e serviços pela categoria, sem mexer nos números dos filtros', () => {
+    const all = [connection('a', 'github', 'connected')];
+    const code = viewCatalog(connectors, all, '', 'todas', 'Código e revisão');
+    expect(code.connected.map((entry) => entry.id)).toEqual(['a']);
+    expect(code.available).toEqual([]);
+
+    const tasks = viewCatalog(connectors, all, '', 'todas', 'Gestão de tarefas');
+    expect(tasks.connected).toEqual([]);
+    expect(tasks.available).toEqual([connectors[1]]);
+    expect(tasks.counts).toEqual(code.counts);
+  });
+
+  it('um provedor que a tela não conhece cai em «Outros»', () => {
+    const unknown = [connector('gitlab', 'GitLab')];
+    expect(viewCatalog(unknown, [], '', 'todas', 'Outros').available).toEqual(unknown);
+    expect(viewCatalog(unknown, [], '', 'todas', 'Código e revisão').available).toEqual([]);
+  });
+});
+
+describe('summarizeConnections', () => {
+  it('separa o que falhou, o que perdeu a credencial e o que está pronto mas ninguém lê', () => {
+    const withProjects = (entry: Connection, projects: number) => ({ ...entry, projects }) as Connection;
+    const summary = summarizeConnections([
+      withProjects(connection('a', 'github', 'connected'), 2),
+      withProjects(connection('b', 'github', 'connected'), 0),
+      withProjects(connection('c', 'jira', 'error'), 1),
+      withProjects(connection('d', 'jira', 'disconnected'), 0)
+    ]);
+    expect(summary).toEqual({ active: 2, failing: 1, withoutCredential: 1, withoutLink: 1 });
   });
 });
 

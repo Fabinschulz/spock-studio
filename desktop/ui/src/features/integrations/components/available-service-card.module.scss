@@ -1,0 +1,14 @@
+.meta {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+// A categoria é um rótulo discreto: texto com borda, sem cor própria, para não competir com o estado.
+.category {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--color-divider);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+}

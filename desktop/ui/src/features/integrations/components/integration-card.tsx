@@ -134,6 +134,22 @@ export function IntegrationCard({
           </StatusChip>
         </header>
 
+        {/* O essencial à vista, sem abrir os detalhes: quando lê, quantos projetos dependem dela e como a conta está. */}
+        <p className={styles.summary}>
+          <span>
+            {connection.lastSyncAt
+              ? `Dados lidos em ${formatEngineDate(connection.lastSyncAt)}`
+              : 'Nenhum dado lido ainda'}
+          </span>
+          <span>
+            {connection.projects === 0
+              ? 'Nenhum projeto vinculado'
+              : connection.projects === 1
+                ? '1 projeto vinculado'
+                : `${connection.projects} projetos vinculados`}
+          </span>
+        </p>
+
         {notice ? <Feedback kind="success">{notice}</Feedback> : null}
         {connection.lastError ? (
           <p className={styles.error}>

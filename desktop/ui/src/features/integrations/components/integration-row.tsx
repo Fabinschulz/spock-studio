@@ -1,5 +1,5 @@
 import { formatEngineDate } from '@/shared/utils';
-import { ConfirmAction, StatusChip } from '@/shared/components';
+import { CollapsibleSection, ConfirmAction, StatusChip } from '@/shared/components';
 import type { Connector, IdeLevel, ProjectIntegration, SyncExecution } from '@/shared/schema';
 import { Button, Checkbox, SelectField } from '@mariliz/ui-kit';
 import { useId, useState } from 'react';
@@ -127,56 +127,72 @@ export function IntegrationRow({
         {panel === 'scope' ? (
           <fieldset className={styles.kinds} disabled={busy || syncing}>
             <legend>Dados que este projeto pode ler de {scope.resourceName}</legend>
-            {(connector?.dataKinds ?? []).map((kind) => {
-              const enabled = scope.dataKinds.includes(kind.id);
-              return (
+            <CollapsibleSection
+              title="Dados lidos"
+              hint={`${scope.dataKinds.length} de ${connector?.dataKinds.length ?? scope.dataKinds.length} tipos`}
+              defaultOpen
+            >
+              <div className={styles.group}>
+                {(connector?.dataKinds ?? []).map((kind) => {
+                  const enabled = scope.dataKinds.includes(kind.id);
+                  return (
+                    <Checkbox
+                      key={kind.id}
+                      label={kind.label}
+                      checked={enabled}
+                      disabled={enabled && scope.dataKinds.length === 1}
+                      onChange={(_, checked) =>
+                        checked ? onConfigure({ dataKinds: [...scope.dataKinds, kind.id] }) : setRemoving(kind)
+                      }
+                    />
+                  );
+                })}
+                {removing ? (
+                  <ConfirmAction
+                    label={`Parar de ler ${removing.label}`}
+                    confirmLabel="Parar de ler e apagar"
+                    busy={busy}
+                    onConfirm={() => {
+                      onConfigure({ dataKinds: scope.dataKinds.filter((id) => id !== removing.id) });
+                      setRemoving(null);
+                    }}
+                    onCancel={() => setRemoving(null)}
+                  >
+                    {removalText(items.byKind[removing.id] ?? 0, removing.label)}
+                  </ConfirmAction>
+                ) : null}
+                <p className={styles.hint}>Pelo menos um tipo fica marcado: para não ler mais nada, desvincule.</p>
+              </div>
+            </CollapsibleSection>
+            <CollapsibleSection
+              title="Compartilhamento com agentes e IDEs"
+              hint="O que sai deste computador"
+              defaultOpen
+            >
+              <div className={styles.group}>
                 <Checkbox
-                  key={kind.id}
-                  label={kind.label}
-                  checked={enabled}
-                  disabled={enabled && scope.dataKinds.length === 1}
-                  onChange={(_, checked) =>
-                    checked ? onConfigure({ dataKinds: [...scope.dataKinds, kind.id] }) : setRemoving(kind)
-                  }
+                  label="Permitir que estes dados sirvam de contexto para os agentes"
+                  checked={policy.feedsKnowledge}
+                  onChange={(_, checked) => onConfigure({ feedsKnowledge: checked })}
                 />
-              );
-            })}
-            {removing ? (
-              <ConfirmAction
-                label={`Parar de ler ${removing.label}`}
-                confirmLabel="Parar de ler e apagar"
-                busy={busy}
-                onConfirm={() => {
-                  onConfigure({ dataKinds: scope.dataKinds.filter((id) => id !== removing.id) });
-                  setRemoving(null);
-                }}
-                onCancel={() => setRemoving(null)}
-              >
-                {removalText(items.byKind[removing.id] ?? 0, removing.label)}
-              </ConfirmAction>
-            ) : null}
-            <p className={styles.hint}>Pelo menos um tipo fica marcado: para não ler mais nada, desvincule.</p>
-            <Checkbox
-              label="Permitir que estes dados sirvam de contexto para os agentes"
-              checked={policy.feedsKnowledge}
-              onChange={(_, checked) => onConfigure({ feedsKnowledge: checked })}
-            />
-            <p className={styles.hint}>
-              Ligado, os itens entram no índice do projeto e podem chegar ao provedor de IA quando um agente ou o
-              assistente os usa, marcados como fonte externa e sem segredos. Desligado, ficam só nas visões de
-              acompanhamento. O detalhe do que vai está em Conhecimento.
-            </p>
-            <SelectField
-              label="O que as IDEs conectadas recebem desta fonte"
-              fullWidth
-              value={policy.ide}
-              onChange={(event) => onConfigure({ ide: String(event.target.value) as IdeLevel })}
-              options={IDE_LEVELS}
-            />
-            <p className={styles.hint}>
-              {IDE_LEVEL_HINT[policy.ide]} A tela do Spock continua vendo tudo, e a descrição de um item, quando
-              liberada, vai marcada como texto de terceiros.
-            </p>
+                <p className={styles.hint}>
+                  Ligado, os itens entram no índice do projeto e podem chegar ao provedor de IA quando um agente ou o
+                  assistente os usa, marcados como fonte externa e sem segredos. Desligado, ficam só nas visões de
+                  acompanhamento. O detalhe do que vai está em Conhecimento.
+                </p>
+                <SelectField
+                  label="O que as IDEs conectadas recebem desta fonte"
+                  fullWidth
+                  value={policy.ide}
+                  onChange={(event) => onConfigure({ ide: String(event.target.value) as IdeLevel })}
+                  options={IDE_LEVELS}
+                />
+                <p className={styles.hint}>
+                  {IDE_LEVEL_HINT[policy.ide]} A tela do Spock continua vendo tudo, e a descrição de um item, quando
+                  liberada, vai marcada como texto de terceiros.
+                </p>
+              </div>
+            </CollapsibleSection>
           </fieldset>
         ) : null}
 

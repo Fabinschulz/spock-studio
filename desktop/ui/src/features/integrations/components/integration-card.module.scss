@@ -166,3 +166,13 @@
   gap: var(--space-3);
   max-width: 32rem;
 }
+
+// Os dois fatos que decidem se a conexão serve, em linha enquanto couberem.
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
