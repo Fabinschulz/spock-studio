@@ -2,8 +2,8 @@ import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage, type EngineClient } from '@/shared/api';
 import { NoProjectState } from '@/features/project-selection';
 import {
+  CollapsibleSection,
   Disclosure,
-  EmptyState,
   InlineNotice,
   LoadingState,
   Page,
@@ -12,27 +12,37 @@ import {
   StatusChip
 } from '@/shared/components';
 import { useAsyncResource } from '@/shared/hooks';
-import type { CorrectionBrief, ReviewFinding, ReviewSummary, ReviewVerdict, ReviewView } from '@/shared/schema';
-import { Button, TextField, type Tone } from '@mariliz/ui-kit';
+import type { CorrectionBrief, ReviewFinding, ReviewSummary, ReviewView } from '@/shared/schema';
+import { Button, TextField } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState, type FormEvent } from 'react';
 
 import { ConformanceRow } from './components/conformance-row';
 import { HarnessFollowRow } from './components/harness-follow-row';
 import { DeliveryPanel } from './components/delivery-panel';
-import { blocksByProjectRule, findingMode } from './domain/finding-mode';
-import { FindingList } from './components/finding-list';
+import { DimensionCards } from './components/dimension-cards';
+import { RecommendationsCenter } from './components/recommendations-center';
+import { CategoryChart, ChecksChart, SeverityChart } from './components/review-charts';
 import { ReviewExtras } from './components/review-extras';
+import { ReviewHistory } from './components/review-history';
+import { ReviewKpis } from './components/review-kpis';
 import { ReviewOptionsForm } from './components/review-options';
+import { ReviewResult } from './components/review-result';
+import { ReviewSkeleton } from './components/review-skeleton';
+import { NO_FILTER, type FindingFilter } from './domain/finding-filter';
+import {
+  categoryCounts,
+  checkTotals,
+  dimensions,
+  historyWith,
+  previousComparable,
+  reviewChecks,
+  severityCounts
+} from './domain/review-metrics';
 import styles from './quality-page.module.scss';
+import dashboard from './review-dashboard.module.scss';
+import { revealSection, SECTION } from './reveal-section';
 import { createQualityApi, SIMPLE_REVIEW, type QualityApi, type ReviewRequest } from './service/quality-api';
-
-const VERDICT: Record<ReviewVerdict, { tone: Tone; label: string }> = {
-  approved: { tone: 'success', label: 'Aprovada' },
-  approved_with_warnings: { tone: 'warning', label: 'Aprovada com ressalvas' },
-  rejected: { tone: 'danger', label: 'Reprovada' },
-  inconclusive: { tone: 'warning', label: 'Inconclusiva' },
-  not_run: { tone: 'neutral', label: 'Não executada' }
-};
+import { VERDICT } from './verdict';
 
 const SKIPPED: Record<string, string> = {
   binary: 'binário',
@@ -44,12 +54,6 @@ const SKIPPED: Record<string, string> = {
 };
 
 const shortHash = (hash: string | null) => (hash ?? '?').slice(0, 7);
-
-function modeLabel(item: ReviewSummary) {
-  if (item.mode === 'branch') return `Branch contra ${item.base ?? '?'}`;
-  if (item.mode === 'commit') return `Commit ${shortHash(item.head)}`;
-  return 'Alterações locais';
-}
 
 // O que a tela diz enquanto cada revisão roda; o botão que a disparou mostra o mesmo texto.
 const REVIEWING = {
@@ -156,6 +160,7 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
   return (
     <Page
       title="Revisão de código"
+      width="wide"
       meta={historyMeta}
       description={`Revise o que mudou em ${project.displayName} e veja os defeitos encontrados, cada um com a sua evidência.`}
       details="A revisão simples não altera nenhum arquivo nem roda comandos do projeto; o modelo de IA e as verificações do projeto só entram se você marcar. Cada achado mostra a evidência e o quanto o Spock consegue provar; o que não foi verificado aparece como limitação."
@@ -170,7 +175,7 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
         </Button>
       }
     >
-      <Disclosure summary="Opções da revisão: modelo de IA, dependências e verificações do projeto">
+      <Disclosure summary="Configurar a revisão: modelo de IA, critérios, verificações e outros alvos">
         <ReviewOptionsForm
           api={api}
           projectId={project.projectId}
@@ -178,6 +183,37 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
           request={request}
           onChange={setRequest}
           disabled={busy}
+          advanced={
+            <div className={styles.otherReviews}>
+              <form className={styles.branchForm} aria-label="Revisar uma branch" onSubmit={submitBranch}>
+                <TextField
+                  label="Comparar com a base"
+                  size="small"
+                  value={base}
+                  disabled={busy}
+                  onChange={(event) => setBase(event.target.value)}
+                  helperText="Uma branch, tag ou commit. O Spock não adivinha a base. As verificações do projeto não rodam numa branch."
+                />
+                <Button type="submit" variant="outlined" color="inherit" disabled={busy || !base.trim()}>
+                  {doing === REVIEWING.branch ? doing : 'Revisar a branch'}
+                </Button>
+              </form>
+
+              <form className={styles.branchForm} aria-label="Revisar um commit" onSubmit={submitCommit}>
+                <TextField
+                  label="Revisar o commit"
+                  size="small"
+                  value={commit}
+                  disabled={busy}
+                  onChange={(event) => setCommit(event.target.value)}
+                  helperText="Um hash ou uma referência (como HEAD~1). Compara com o commit anterior dele; o primeiro commit do repositório não tem anterior. As verificações do projeto não rodam num commit."
+                />
+                <Button type="submit" variant="outlined" color="inherit" disabled={busy || !commit.trim()}>
+                  {doing === REVIEWING.commit ? doing : 'Revisar o commit'}
+                </Button>
+              </form>
+            </div>
+          }
         />
       </Disclosure>
       {gatesNeedApproval ? (
@@ -186,39 +222,12 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
         </InlineNotice>
       ) : null}
 
-      <Disclosure summary="Revisar uma branch ou um commit, em vez das alterações locais">
-        <div className={styles.otherReviews}>
-          <form className={styles.branchForm} aria-label="Revisar uma branch" onSubmit={submitBranch}>
-            <TextField
-              label="Comparar com a base"
-              size="small"
-              value={base}
-              disabled={busy}
-              onChange={(event) => setBase(event.target.value)}
-              helperText="Uma branch, tag ou commit. O Spock não adivinha a base. As verificações do projeto não rodam numa branch."
-            />
-            <Button type="submit" variant="outlined" color="inherit" disabled={busy || !base.trim()}>
-              {doing === REVIEWING.branch ? doing : 'Revisar a branch'}
-            </Button>
-          </form>
-
-          <form className={styles.branchForm} aria-label="Revisar um commit" onSubmit={submitCommit}>
-            <TextField
-              label="Revisar o commit"
-              size="small"
-              value={commit}
-              disabled={busy}
-              onChange={(event) => setCommit(event.target.value)}
-              helperText="Um hash ou uma referência (como HEAD~1). Compara com o commit anterior dele; o primeiro commit do repositório não tem anterior. As verificações do projeto não rodam num commit."
-            />
-            <Button type="submit" variant="outlined" color="inherit" disabled={busy || !commit.trim()}>
-              {doing === REVIEWING.commit ? doing : 'Revisar o commit'}
-            </Button>
-          </form>
-        </div>
-      </Disclosure>
-
-      {run.status === 'running' ? <LoadingState>{run.what}</LoadingState> : null}
+      {run.status === 'running' ? (
+        <>
+          <LoadingState>{run.what}</LoadingState>
+          <ReviewSkeleton />
+        </>
+      ) : null}
       {run.status === 'failed' ? (
         <InlineNotice tone="danger" title="Não foi possível concluir">
           {run.message}
@@ -228,6 +237,7 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
       {view ? (
         <ReviewReport
           view={view}
+          history={history.status === 'ready' ? history.value : []}
           brief={brief}
           busy={busy}
           onDecideFinding={(finding, decision, justification) =>
@@ -256,57 +266,24 @@ function ProjectQuality({ api, project }: { api: QualityApi; project: SelectedPr
 
       <PageSection title="Revisões anteriores" description="O histórico fica só neste computador.">
         <ResourceView resource={history} loading="Lendo o histórico…" fallbackError="Não foi possível ler o histórico.">
-          {(list) => <History list={list} selected={view?.review.id} disabled={busy} onOpen={(id) => void open(id)} />}
+          {(list) => (
+            <ReviewHistory
+              list={list}
+              open={view?.review ?? null}
+              selected={view?.review.id}
+              disabled={busy}
+              onOpen={(id) => void open(id)}
+            />
+          )}
         </ResourceView>
       </PageSection>
     </Page>
   );
 }
 
-function History({
-  list,
-  selected,
-  disabled,
-  onOpen
-}: {
-  list: ReviewSummary[];
-  selected?: string;
-  disabled: boolean;
-  onOpen: (id: string) => void;
-}) {
-  if (list.length === 0) {
-    return (
-      <EmptyState title="Nenhuma revisão ainda">
-        Faça a primeira revisão das alterações locais neste projeto.
-      </EmptyState>
-    );
-  }
-  return (
-    <ul className={styles.history}>
-      {list.map((item) => (
-        <li key={item.id} className={styles.historyRow}>
-          <StatusChip tone={VERDICT[item.verdict].tone}>{VERDICT[item.verdict].label}</StatusChip>
-          <span>
-            {modeLabel(item)} · {new Date(item.createdAt).toLocaleString('pt-BR')} · {item.counts.findings} achados
-          </span>
-          <Button
-            type="button"
-            size="small"
-            variant="text"
-            disabled={disabled || item.id === selected}
-            onClick={() => onOpen(item.id)}
-            aria-label={`Abrir a revisão de ${new Date(item.createdAt).toLocaleString('pt-BR')}`}
-          >
-            {item.id === selected ? 'Aberta' : 'Abrir'}
-          </Button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function ReviewReport({
   view,
+  history,
   brief,
   busy,
   onDecideFinding,
@@ -314,33 +291,31 @@ function ReviewReport({
   onBrief
 }: {
   view: ReviewView;
+  history: ReviewSummary[];
   brief: CorrectionBrief | null;
   busy: boolean;
   onDecideFinding: (finding: ReviewFinding, decision: string, justification?: string) => Promise<void>;
   onDecideDelivery: (decision: 'approved' | 'rejected', justification: string) => Promise<void>;
   onBrief: () => Promise<void>;
 }) {
-  const { review, decisions } = view;
-  // O modo vem do motor (ou da regra de sempre, nas revisões antigas): só informa, pede conferência ou bloqueia.
-  const graded = review.findings.filter((f) => findingMode(f) !== 'informative');
-  const confirmed = graded.filter((f) => f.confidence === 'confirmed');
-  const byProject = graded.filter((f) => blocksByProjectRule(f) && f.confidence !== 'confirmed');
-  const toCheck = graded.filter((f) => f.confidence !== 'confirmed' && !blocksByProjectRule(f));
-  const recommendations = review.findings.filter((f) => findingMode(f) === 'informative');
+  const { review } = view;
+  const [filter, setFilter] = useState<FindingFilter>(NO_FILTER);
   const verdict = VERDICT[review.verdict];
   // O resumo do motor começa pelo veredito ("Reprovada: ..."), que já é o título do aviso.
   const reason = review.summary.startsWith(`${verdict.label}: `)
     ? review.summary.slice(verdict.label.length + 2)
     : review.summary;
-  const list = (findings: ReviewFinding[], empty: string) => (
-    <FindingList findings={findings} decisions={decisions} empty={empty} onDecide={onDecideFinding} disabled={busy} />
-  );
+  const previous = previousComparable(historyWith(history, review), review);
+  const totals = checkTotals(reviewChecks(review));
+
+  const show = (next: FindingFilter) => {
+    setFilter(next);
+    revealSection(SECTION.center);
+  };
 
   return (
-    <>
-      <InlineNotice tone={verdict.tone === 'neutral' ? 'info' : verdict.tone} title={verdict.label}>
-        {reason}
-      </InlineNotice>
+    <div className={dashboard.dashboard}>
+      <ReviewResult view={view} verdict={verdict} reason={reason} />
       <p className={styles.note}>
         {review.mode === 'branch'
           ? `Branch ${review.head ?? review.branch ?? ''} contra ${review.base ?? ''}.`
@@ -350,27 +325,45 @@ function ReviewReport({
         {review.counts.filesAnalyzed} de {review.counts.files} arquivos analisados linha a linha.
       </p>
 
+      <ReviewKpis
+        view={view}
+        previous={previous}
+        targets={{
+          onShowFindings: (partial) => show({ ...NO_FILTER, ...partial }),
+          onShowRecommendations: () => revealSection(SECTION.recommendations),
+          onShowDimensions: () => revealSection(SECTION.dimensions)
+        }}
+      />
+
       <PageSection
-        title="Problemas confirmados"
-        description="O padrão encontrado já é o defeito, e a linha está no que foi alterado."
+        title="Panorama"
+        description="Os mesmos números dos indicadores, em desenho. Cada gráfico tem a tabela ao lado."
       >
-        {list(confirmed, 'Nenhum problema confirmado.')}
+        <div className={dashboard.charts}>
+          <ChecksChart totals={totals} />
+          <SeverityChart counts={severityCounts(review.findings)} />
+          <CategoryChart counts={categoryCounts(review.findings)} />
+        </div>
       </PageSection>
-      {byProject.length > 0 ? (
+
+      <div id={SECTION.dimensions} tabIndex={-1} className={dashboard.anchor}>
         <PageSection
-          title="Bloqueiam por regra do projeto"
-          description="O Spock não provou o defeito: o projeto declarou em rules: que esta regra bloqueia. Corrija, descarte dizendo por que não vale, ou aceite o risco."
+          title="Qualidade por dimensão"
+          description="Cada dimensão é um juiz com critérios escritos. Não há nota por dimensão: vale o estado do juiz."
         >
-          {list(byProject, 'Nenhum.')}
+          <DimensionCards
+            dimensions={dimensions(review)}
+            onShowFindings={(dimension) =>
+              show({
+                ...NO_FILTER,
+                dimension: { id: dimension.id, name: dimension.name, findingIds: dimension.findingIds }
+              })
+            }
+          />
         </PageSection>
-      ) : null}
-      <PageSection
-        title="A conferir"
-        description="O Spock achou o padrão, mas só uma pessoa sabe se é defeito naquele contexto. Não bloqueiam a entrega."
-      >
-        {list(toCheck, 'Nada para conferir.')}
-      </PageSection>
-      <PageSection title="Recomendações">{list(recommendations, 'Nenhuma recomendação.')}</PageSection>
+      </div>
+
+      <RecommendationsCenter view={view} busy={busy} filter={filter} onFilter={setFilter} onDecide={onDecideFinding} />
 
       <PageSection
         title="Decisão sobre a entrega"
@@ -381,56 +374,60 @@ function ReviewReport({
 
       <ReviewExtras review={review} />
 
-      <PageSection
-        title="Quem avaliou"
-        description="Os juízes aplicam critérios escritos. O de revisão por modelo, quando você o pede, só propõe hipóteses."
-      >
-        <ul className={styles.judges}>
-          {review.judges.map((judge) => (
-            <li key={judge.id} className={styles.judge}>
-              <div className={styles.findingHead}>
-                <StatusChip tone={VERDICT[judge.verdict].tone}>{VERDICT[judge.verdict].label}</StatusChip>
-                <strong>{judge.name}</strong>
-              </div>
-              <p className={styles.advice}>{judge.reason}</p>
-            </li>
-          ))}
-          <ConformanceRow view={view} />
-          <HarnessFollowRow view={view} />
-        </ul>
-      </PageSection>
+      <CollapsibleSection title="Detalhes técnicos" hint="Quem avaliou, o que não foi verificado e os arquivos">
+        <div className={dashboard.dashboard}>
+          <PageSection
+            title="Quem avaliou"
+            description="Os juízes aplicam critérios escritos. O de revisão por modelo, quando você o pede, só propõe hipóteses."
+          >
+            <ul className={styles.judges}>
+              {review.judges.map((judge) => (
+                <li key={judge.id} className={styles.judge}>
+                  <div className={styles.findingHead}>
+                    <StatusChip tone={VERDICT[judge.verdict].tone}>{VERDICT[judge.verdict].label}</StatusChip>
+                    <strong>{judge.name}</strong>
+                  </div>
+                  <p className={styles.advice}>{judge.reason}</p>
+                </li>
+              ))}
+              <ConformanceRow view={view} />
+              <HarnessFollowRow view={view} />
+            </ul>
+          </PageSection>
 
-      <PageSection title="O que não foi verificado">
-        <ul className={styles.plain}>
-          {review.limitations.map((text) => (
-            <li key={text}>{text}</li>
-          ))}
-        </ul>
-      </PageSection>
+          <PageSection title="O que não foi verificado">
+            <ul className={styles.plain}>
+              {review.limitations.map((text) => (
+                <li key={text}>{text}</li>
+              ))}
+            </ul>
+          </PageSection>
 
-      {review.nextActions.length > 0 ? (
-        <PageSection title="Próximos passos">
-          <ul className={styles.plain}>
-            {review.nextActions.map((text) => (
-              <li key={text}>{text}</li>
-            ))}
-          </ul>
-        </PageSection>
-      ) : null}
+          {review.nextActions.length > 0 ? (
+            <PageSection title="Próximos passos">
+              <ul className={styles.plain}>
+                {review.nextActions.map((text) => (
+                  <li key={text}>{text}</li>
+                ))}
+              </ul>
+            </PageSection>
+          ) : null}
 
-      <PageSection title={`Arquivos (${review.files.length})`}>
-        <ul className={styles.plain}>
-          {review.files.map((file) => (
-            <li key={`${file.status}:${file.path}`}>
-              <span className={styles.path}>{file.path}</span>
-              {`: ${file.status}`}
-              {file.analyzed
-                ? `, +${file.added} −${file.removed}`
-                : `, não analisado (${SKIPPED[file.skippedReason ?? ''] ?? 'sem leitura'})`}
-            </li>
-          ))}
-        </ul>
-      </PageSection>
-    </>
+          <PageSection title={`Arquivos (${review.files.length})`}>
+            <ul className={styles.plain}>
+              {review.files.map((file) => (
+                <li key={`${file.status}:${file.path}`}>
+                  <span className={styles.path}>{file.path}</span>
+                  {`: ${file.status}`}
+                  {file.analyzed
+                    ? `, +${file.added} −${file.removed}`
+                    : `, não analisado (${SKIPPED[file.skippedReason ?? ''] ?? 'sem leitura'})`}
+                </li>
+              ))}
+            </ul>
+          </PageSection>
+        </div>
+      </CollapsibleSection>
+    </div>
   );
 }
