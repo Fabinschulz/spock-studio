@@ -6,9 +6,9 @@ import { groupOpenItems, taskGroupOf, taskKeyOf } from '../domain/open-items';
 import { facetsOf, matchesFilters } from '../domain/task-filters';
 import { sortForDecision, summarizeTasks } from '../domain/task-insights';
 import { useTaskFilters } from '../hooks/use-task-filters';
+import { TaskCard } from './task-card';
 import { NoMatchingTasks } from './task-empty-states';
 import { TaskInsights } from './task-insights';
-import { TaskListItem } from './task-list-item';
 import { TaskPreview } from './task-preview';
 import { TaskToolbar } from './task-toolbar';
 import styles from './task-board.module.scss';
@@ -85,7 +85,7 @@ export function TaskBoard({ items, limitations, now, onPick, onRemove }: TaskBoa
               </h4>
               <ul className={styles.items} aria-label={`Tarefas abertas do projeto: ${group.label}`}>
                 {group.items.map((item) => (
-                  <TaskListItem
+                  <TaskCard
                     key={taskKeyOf(item)}
                     item={item}
                     now={now}
