@@ -66,6 +66,18 @@ public static class ProjectHarnessDetector
         return new ProjectHarness(projectId, state, instructions, skills, agents, rules, gates, hooks, specCycle, managed);
     }
 
+    /// <summary>
+    /// O arquivo é uma peça do harness (instruções, skills, agentes, regras, hooks, gates) e não código do produto. A pasta
+    /// <c>.specs/</c> fica de fora: é o registro do ciclo de especificação, que cada entrega deve alterar.
+    /// </summary>
+    public static bool IsHarnessFile(string path)
+    {
+        if (InstructionFiles.Contains(path, StringComparer.Ordinal) || GitHookFiles.Contains(path, StringComparer.Ordinal)) return true;
+        if (path.StartsWith(".claude/worktrees/", StringComparison.Ordinal) || path == ".claude/settings.local.json") return false;
+        return path.StartsWith(".claude/", StringComparison.Ordinal) || path.StartsWith(".cursor/rules/", StringComparison.Ordinal)
+            || path.StartsWith(".agents/skills/", StringComparison.Ordinal) || path.StartsWith(".husky/", StringComparison.Ordinal) || IsGate(path);
+    }
+
     private static bool HasText(IProjectFiles files, string path) => files.ReadText(path) is { } text && text.AsSpan().Trim().Length > 0;
 
     private static List<string> Names(IReadOnlyList<string> all, string[] folders, string suffix, bool folderName, string? except = null)
@@ -82,7 +94,7 @@ public static class ProjectHarnessDetector
         return names;
     }
 
-    private static bool IsGate(string path)
+    internal static bool IsGate(string path)
     {
         var name = Path.GetFileNameWithoutExtension(path).Replace('-', '_');
         return GateNames.Contains(name) && Path.HasExtension(path);
