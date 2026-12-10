@@ -6,9 +6,10 @@ import styles from '../quality-page.module.scss';
 
 type Presentation = { tone: Tone; label: string };
 
-// Não existe "seguido": o Spock não roda os gates do projeto. O tom nunca é de sucesso.
+// Não existe "seguido": só o lint do harness, rodado com a sua autorização, é medido. O rótulo diz o que passou, nunca que o harness foi seguido.
 function presentation(state: ReviewView['harnessFollow']['state']): Presentation {
   if (state === 'not_followed') return { tone: 'danger', label: 'Não seguido' };
+  if (state === 'gates_passed') return { tone: 'info', label: 'Lint do harness passou' };
   if (state === 'no_harness') return { tone: 'neutral', label: 'Sem harness' };
   return { tone: 'warning', label: 'Não medido' };
 }

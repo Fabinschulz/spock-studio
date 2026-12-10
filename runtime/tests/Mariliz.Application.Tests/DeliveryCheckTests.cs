@@ -676,6 +676,43 @@ public sealed class DeliveryCheckTests : IDisposable
         Assert.True(ContractFiles.IsValid(ContractFiles.Schema("mcp", "spock_delivery_check.output.schema.json"), structured), structured.ToJsonString());
     }
 
+    private ReviewRecord SaveWithHarnessGate(string state)
+    {
+        var baseRecord = Save();
+        var gate = new GateResult("harness:scripts/harness_lint.py", GateKinds.Harness, "python", "python scripts/harness_lint.py", ".", "gate de lint do harness do projeto", state,
+            state == GateStates.Passed ? 0 : 1, 500, state == GateStates.Passed ? "Terminou sem erro em 0,5 s." : "Terminou com código 1 em 0,5 s.", null);
+        var record = baseRecord with { ProjectHarness = HarnessReport(), Gates = [.. baseRecord.Gates ?? [], gate] };
+        _store.Save(record);
+        return record;
+    }
+
+    [Fact]
+    public void Gate_de_lint_do_harness_que_passou_entra_como_conferido_e_o_aviso_continua_dizendo_o_que_nao_foi_medido()
+    {
+        SaveWithHarnessGate(GateStates.Passed);
+
+        var structured = Structured(Call());
+
+        Assert.Contains("o gate de lint do harness passou", HarnessEntry(structured, "verified")["title"]!.GetValue<string>());
+        Assert.DoesNotContain("project-harness", Ids(structured["pending"]!));
+        Assert.DoesNotContain("project-harness", Ids(structured["unverifiable"]!));
+        Assert.Contains("harness:scripts/harness_lint.py", Ids(structured["verified"]!));
+        var notice = structured["unverifiable"]!.AsArray().Single(item => item!["id"]!.GetValue<string>() == "project-harness-notice")!["detail"]!.GetValue<string>();
+        Assert.Contains("não roda os demais gates", notice);
+        Assert.True(ContractFiles.IsValid(ContractFiles.Schema("mcp", "spock_delivery_check.output.schema.json"), structured), structured.ToJsonString());
+    }
+
+    [Fact]
+    public void Gate_de_lint_do_harness_que_falhou_e_pendencia_e_nao_conferido()
+    {
+        SaveWithHarnessGate(GateStates.Failed);
+
+        var structured = Structured(Call());
+
+        Assert.Contains("o gate de lint do harness falhou", HarnessEntry(structured, "pending")["title"]!.GetValue<string>());
+        Assert.DoesNotContain("project-harness", Ids(structured["verified"]!));
+    }
+
     [Fact]
     public void Revisao_que_nao_leu_o_harness_tambem_aparece_como_nao_medida()
     {

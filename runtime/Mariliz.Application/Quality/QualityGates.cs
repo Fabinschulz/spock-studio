@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
+using Mariliz.Application.TaskEnvironments;
 using Mariliz.Core.Policy;
 
 namespace Mariliz.Application.Quality;
@@ -13,6 +14,9 @@ public static class GateKinds
     public const string Test = "test";
     public const string Lint = "lint";
     public const string Typecheck = "typecheck";
+
+    /// <summary>O gate de lint do harness do projeto (um script <c>harness_lint</c>), não uma verificação do código do produto.</summary>
+    public const string Harness = "harness";
 }
 
 /// <summary>Uma verificação que o próprio projeto define. O comando é montado pelo motor a partir do que achou no projeto, nunca de um texto livre.</summary>
@@ -78,7 +82,56 @@ public sealed partial class QualityGateCatalog(IProjectFilesFactory filesFactory
         AddGo(all, found);
         AddRust(files, all, found);
         AddJava(root, files, all, found);
-        return [.. found.Take(MaxCandidates)];
+        // O gate do harness vem primeiro: o corte em MaxCandidates nunca deve deixá-lo de fora.
+        return [.. HarnessGates(root, files, all).Concat(found).Take(MaxCandidates)];
+    }
+
+    // Scripts do package.json que o projeto dedica ao lint do próprio harness, do mais específico ao mais genérico.
+    private static readonly string[] HarnessScripts = ["harness:lint", "lint:harness", "check:harness", "harness"];
+
+    /// <summary>
+    /// O gate de lint do harness do projeto: só os que rodam sem argumento (<c>harness_lint</c>, <c>lint_harness</c>, <c>check_harness</c>, em
+    /// Python ou Node) e os scripts do package.json com esse fim. Os gates que pedem argumento (a mensagem do commit, a funcionalidade) e os
+    /// hooks de git não entram: o motor não inventa argumento, e um hook pode reescrever arquivos.
+    /// </summary>
+    private static List<GateCandidate> HarnessGates(string root, IProjectFiles files, IReadOnlyList<string> shallow)
+    {
+        var found = new List<GateCandidate>();
+        foreach (var script in files.EnumerateFiles("", 6).Where(ProjectHarnessDetector.IsRunnableHarnessLint).OrderBy(path => path.Count(c => c == '/')).ThenBy(path => path, StringComparer.Ordinal).Take(2))
+        {
+            var isPython = script.EndsWith(".py", StringComparison.OrdinalIgnoreCase);
+            string? venv = null;
+            var tool = isPython ? PythonInterpreter(root, files, out venv) : "node";
+            var executable = venv ?? tool;
+            var where = venv is null ? "do PATH" : "do ambiente virtual do projeto";
+            found.Add(new GateCandidate($"{GateKinds.Harness}:{script}", GateKinds.Harness, tool, $"{tool} {script}", ".",
+                $"gate de lint do harness do projeto ({script}), {where}", executable, [script]));
+        }
+
+        foreach (var manifest in shallow.Where(path => FileName(path) == "package.json").OrderBy(path => path.Count(c => c == '/')).Take(4))
+        {
+            var directory = Directory(manifest);
+            if (files.ReadText(manifest) is not { } text || ParseScripts(text) is not { } scripts) continue;
+            var name = HarnessScripts.FirstOrDefault(scripts.Contains);
+            if (name is null) continue;
+            var manager = ManagerOf(files, directory);
+            found.Add(new GateCandidate($"{GateKinds.Harness}:{directory}:{manager}", GateKinds.Harness, manager, $"{manager} run {name}", directory,
+                $"script \"{name}\" do package.json{InFolder(directory)}, o lint do harness do projeto", manager, ["run", name]));
+        }
+        return found;
+    }
+
+    private static string PythonInterpreter(string root, IProjectFiles files, out string? venv)
+    {
+        venv = null;
+        foreach (var environment in new[] { ".venv", "venv" })
+        {
+            var relative = OperatingSystem.IsWindows() ? $"{environment}/Scripts/python.exe" : $"{environment}/bin/python";
+            if (!files.FileExists(relative)) continue;
+            venv = Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
+            break;
+        }
+        return OperatingSystem.IsWindows() ? "python" : "python3";
     }
 
     private static void AddPython(string root, IProjectFiles files, IReadOnlyList<string> all, List<GateCandidate> found)

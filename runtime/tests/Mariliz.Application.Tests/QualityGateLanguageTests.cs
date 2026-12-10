@@ -1,6 +1,7 @@
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Quality;
+using Mariliz.Application.Quality.Conformance;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Infrastructure;
@@ -101,6 +102,100 @@ public sealed class QualityGateLanguageTests : IDisposable
         Assert.True(Path.IsPathRooted(gate.Executable));
         Assert.StartsWith(Path.Combine(_project.Root, "api"), gate.Executable, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("ambiente virtual", gate.Origin, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Gate_de_lint_do_harness_vem_primeiro_e_so_oferece_o_que_roda_sem_argumento()
+    {
+        _project.Write("scripts/harness_lint.py", "print('ok')\n");
+        _project.Write("scripts/check_commit.py", "pass\n");
+        _project.Write(".claude/skills/tlc/scripts/validate_spec.py", "pass\n");
+        _project.Write(".husky/pre-commit", "npm test\n");
+        _project.Write("go.mod", "module exemplo\n\ngo 1.22\n");
+
+        var gates = Discover();
+
+        var harness = Assert.Single(gates, gate => gate.Kind == GateKinds.Harness);
+        Assert.Equal(gates[0], harness);
+        Assert.Equal("harness:scripts/harness_lint.py", harness.Id);
+        Assert.Equal(["scripts/harness_lint.py"], harness.Arguments);
+        Assert.Equal(".", harness.Directory);
+        Assert.Equal($"{harness.Tool} scripts/harness_lint.py", harness.Command);
+        Assert.Contains("gate de lint do harness do projeto", harness.Origin, StringComparison.Ordinal);
+        Assert.Equal(harness.Tool, harness.Executable);
+        Assert.Equal([harness.Id, "build:.:go", "test:.:go"], gates.Select(gate => gate.Id));
+    }
+
+    [Theory]
+    [InlineData("tools/lint-harness.js", "node")]
+    [InlineData("tools/check_harness.mjs", "node")]
+    public void Gate_de_lint_do_harness_em_node_roda_com_o_node(string path, string tool)
+    {
+        _project.Write(path, "console.log('ok')\n");
+
+        var gate = Assert.Single(Discover());
+
+        Assert.Equal((GateKinds.Harness, tool, "node"), (gate.Kind, gate.Tool, gate.Executable));
+        Assert.Equal([path], gate.Arguments);
+    }
+
+    [Fact]
+    public void Gate_de_lint_do_harness_em_python_prefere_o_interpretador_do_ambiente_virtual()
+    {
+        _project.Write("scripts/lint_harness.py", "print('ok')\n");
+        _project.Write(OperatingSystem.IsWindows() ? ".venv/Scripts/python.exe" : ".venv/bin/python", "x");
+
+        var gate = Assert.Single(Discover());
+
+        Assert.True(Path.IsPathRooted(gate.Executable));
+        Assert.StartsWith(Path.Combine(_project.Root, ".venv"), gate.Executable, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("ambiente virtual", gate.Origin, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Script_do_package_json_dedicado_ao_lint_do_harness_vira_o_gate_e_o_mais_especifico_ganha()
+    {
+        _project.Write("package.json", "{ \"scripts\": { \"harness\": \"node a.js\", \"harness:lint\": \"node b.js\", \"test\": \"vitest\" } }");
+        _project.Write("pnpm-lock.yaml", "lockfileVersion: 9\n");
+
+        var gates = Discover();
+
+        Assert.Equal(["harness:.:pnpm", "test:.:pnpm"], gates.Select(gate => gate.Id));
+        Assert.Equal("pnpm run harness:lint", gates[0].Command);
+        Assert.Equal(["run", "harness:lint"], gates[0].Arguments);
+    }
+
+    [Fact]
+    public void Lint_do_harness_dentro_de_worktree_ou_sem_extensao_conhecida_nao_e_oferecido()
+    {
+        _project.Write(".claude/worktrees/x/scripts/harness_lint.py", "pass\n");
+        _project.Write("scripts/harness_lint.sh", "echo ok\n");
+
+        Assert.Empty(Discover());
+    }
+
+    [Fact]
+    public async Task Gate_do_harness_so_roda_com_autorizacao_e_o_resultado_entra_na_linha_do_harness()
+    {
+        _project.Write("scripts/harness_lint.py", "print('ok')\n");
+        var id = Repo();
+        var processes = new FakeProcesses();
+        var service = Service(processes);
+
+        var denied = await service.ReviewWorkingTreeAsync(id, new ReviewOptions(GateIds: ["harness:scripts/harness_lint.py"]), CancellationToken.None);
+        Assert.Empty(processes.Gates);
+        Assert.Equal(GateStates.NotRun, Assert.Single(denied.Gates!).State);
+        Assert.Equal(HarnessFollowStates.NotMeasured, HarnessFollowLine.Of(denied).State);
+
+        var approved = await service.ReviewWorkingTreeAsync(id, new ReviewOptions(GateIds: ["harness:scripts/harness_lint.py"], GatesApproved: true), CancellationToken.None);
+        var spec = Assert.Single(processes.Gates);
+        Assert.Equal(["scripts/harness_lint.py"], spec.Arguments);
+        Assert.Equal(_project.Root, spec.WorkingDirectory, ignoreCase: true);
+        Assert.Equal(HarnessFollowStates.GatesPassed, HarnessFollowLine.Of(approved).State);
+
+        processes.Reply = _ => new ProcessResult(1, "", "harness_lint: regra R2 violada", false, false);
+        var failed = await service.ReviewWorkingTreeAsync(id, new ReviewOptions(GateIds: ["harness:scripts/harness_lint.py"], GatesApproved: true), CancellationToken.None);
+        Assert.Equal(HarnessFollowStates.NotFollowed, HarnessFollowLine.Of(failed).State);
     }
 
     [Fact]
