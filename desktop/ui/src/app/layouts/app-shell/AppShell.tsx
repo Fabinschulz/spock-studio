@@ -31,6 +31,7 @@ import { areaOf, describeReviewCount, describeRunActivity, layoutOf } from './na
 import { HelpSheet } from './help/HelpSheet';
 import { ShortcutSheet } from './shortcuts/ShortcutSheet';
 import { useShortcuts } from './shortcuts/use-shortcuts';
+import { ReturnBar } from './ReturnBar';
 import { StatusBar } from './StatusBar';
 import { tabSetOf, trailOf } from './trail';
 import { ACTIVITY_WIDTH, maxActivityWidth, useActivityPanel } from './use-activity-panel';
@@ -173,6 +174,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className={styles.column}>
         {working ? <LoadingBar className={styles.workBar} aria-hidden="true" data-testid="engine-working" /> : null}
+        <ReturnBar />
         <main id={MAIN_CONTENT_ID} ref={main} tabIndex={-1} className={styles.main}>
           <ContentAreaProvider value={main}>
             <PageTrailProvider value={trail}>

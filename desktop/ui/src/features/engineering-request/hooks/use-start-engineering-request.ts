@@ -1,6 +1,7 @@
 import type { EngineClient } from '@/shared/api';
 import { errorMessage } from '@/shared/api';
 import { executionPath } from '@/shared/routing';
+import { rememberRunRequest } from '@/shared/utils';
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -21,6 +22,12 @@ export function useStartEngineeringRequest(client: EngineClient, projectId: stri
         const { runId } = await startWorkflow(client, {
           projectId,
           input: toWorkflowStartInput(values)
+        });
+        rememberRunRequest(runId, {
+          goal: values.goal.trim(),
+          impact: values.impact,
+          requiresApproval: values.requiresApproval,
+          useModel: values.useModel
         });
         navigate(executionPath(runId));
       } catch (cause) {

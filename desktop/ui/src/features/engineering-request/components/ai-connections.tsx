@@ -116,14 +116,14 @@ export function AiConnections({ mcp, modelConfigured }: { mcp: McpStatus; modelC
   const modelStatus = modelDisplay(modelConfigured);
 
   // O que já foi escrito volta junto: configurar o MCP não pode custar o objetivo digitado.
-  const configureMcp = () =>
-    navigate(pathTo('agentsIde'), {
-      state: returnState({
-        to: 'engineeringRequest',
-        label: 'o pedido de engenharia',
-        requestText: String(getValues('goal') ?? '')
-      })
+  const backToRequest = () =>
+    returnState({
+      to: 'engineeringRequest',
+      label: 'o pedido de engenharia',
+      requestText: String(getValues('goal') ?? '')
     });
+  const configureMcp = () => navigate(pathTo('agentsIde'), { state: backToRequest() });
+  const configureModel = () => navigate(pathTo('connectionsModels'), { state: backToRequest() });
 
   return (
     <ul className={styles.list} aria-label="Conexões de IA">
@@ -161,7 +161,7 @@ export function AiConnections({ mcp, modelConfigured }: { mcp: McpStatus; modelC
             color="inherit"
             size="small"
             startIcon={<SettingIcon aria-hidden="true" />}
-            onClick={() => navigate(pathTo('connectionsModels'))}
+            onClick={configureModel}
           >
             {modelConfigured ? 'Gerenciar modelos' : 'Configurar modelo'}
           </Button>

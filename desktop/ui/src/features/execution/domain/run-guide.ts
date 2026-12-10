@@ -1,0 +1,369 @@
+import { isTerminalState, type TimelineEvent, type WorkflowSnapshot } from '@/shared/schema';
+import { plural, type RememberedRequest } from '@/shared/utils';
+
+/**
+ * A orientação da tela de Execução: em que ponto o pedido está, o que isso quer dizer e o que a pessoa faz agora. Tudo sai
+ * dos eventos e do resultado que o motor publicou, mais o pedido que a pessoa fez neste computador (quando ainda se
+ * lembra dele). Nada aqui supõe uma etapa que não tenha acontecido.
+ */
+
+type Result = WorkflowSnapshot['result'];
+
+export type StepId = 'request' | 'context' | 'plan' | 'impact' | 'approval' | 'result';
+export type JourneyState = 'done' | 'current' | 'upcoming' | 'attention' | 'failed' | 'skipped';
+export type JourneyStep = { id: StepId; label: string; state: JourneyState };
+export type GuideTone = 'info' | 'success' | 'warning' | 'danger';
+export type CheckState = 'ok' | 'info' | 'warning';
+export type RequestCheck = { id: string; state: CheckState; text: string };
+
+/** O que a pessoa pode fazer a seguir; a tela liga cada um ao gesto certo. A primeira é a principal. */
+export type GuideActionId =
+  'jump-approval' | 'see-result' | 'configure-model' | 'retry-with-model' | 'retry' | 'new-request';
+
+export type GuideChip = { id: string; label: string; tone: 'neutral' | 'success' | 'warning' };
+
+export type RunGuide = {
+  tone: GuideTone;
+  /** O que o Spock está fazendo, ou o que aconteceu, numa frase curta. */
+  headline: string;
+  /** O resto do texto fica no painel de detalhes, não na tela. */
+  detail: string;
+  actions: GuideActionId[];
+  /** O resultado de relance, quando a execução terminou. */
+  chips: GuideChip[];
+  /** Verdadeiro enquanto o motor trabalha ou espera a pessoa: a tela mostra o indicador de atividade. */
+  live: 'working' | 'waiting' | null;
+  /** O que este tipo de execução é, e o que ele não faz. */
+  nature: string;
+  next: string;
+  changes: string;
+  journey: JourneyStep[];
+  checks: RequestCheck[];
+};
+
+const ORDER: readonly StepId[] = ['request', 'context', 'plan', 'impact', 'approval', 'result'];
+
+const STEP_LABEL: Record<StepId, string> = {
+  request: 'Pedido recebido',
+  context: 'Leitura do projeto',
+  plan: 'Plano',
+  impact: 'Impacto técnico',
+  approval: 'Aprovação',
+  result: 'Resultado'
+};
+
+const NATURE =
+  'Esta execução analisa o pedido: o Spock lê o projeto, monta um plano e avalia o impacto técnico. Ela não escreve nem altera código por conta própria; só grava algo se propuser uma ação e você aprovar.';
+
+/** Avisos que o motor dá em toda execução sem modelo: dizem o que ficou de fora, não que algo deu errado. */
+const INFORMATIVE_LIMITATIONS = new Set(['EMBEDDINGS_NOT_READY', 'JUDGE_NOT_RUN']);
+
+type Facts = {
+  state: string;
+  terminal: boolean;
+  awaiting: boolean;
+  planStarted: boolean;
+  impactStarted: boolean;
+  impactDone: boolean;
+  approvalSeen: boolean;
+  /** O modelo entrou em alguma etapa: o plano e o juiz só emitem evento próprio quando o modelo roda. */
+  modelSeen: boolean;
+};
+
+function agentEvent(events: readonly TimelineEvent[], type: string, agentId: string): boolean {
+  return events.some((event) => event.type === type && event.data.agentId === agentId);
+}
+
+function factsOf(events: readonly TimelineEvent[], state: string, result: Result): Facts {
+  return {
+    state,
+    terminal: isTerminalState(state),
+    awaiting: state === 'awaiting_approval',
+    planStarted: agentEvent(events, 'agent.started', 'planning'),
+    impactStarted: agentEvent(events, 'agent.started', 'architecture'),
+    impactDone: agentEvent(events, 'agent.completed', 'architecture'),
+    approvalSeen: events.some((event) => event.type === 'approval.required' || event.type === 'approval.auto_granted'),
+    modelSeen:
+      agentEvent(events, 'agent.started', 'planning') ||
+      events.some((event) => event.type === 'eval.started' && event.data.kind === 'model') ||
+      (result?.usage?.modelCalls ?? 0) > 0
+  };
+}
+
+export function weakLimitations(limitations: readonly { code: string; message: string }[]) {
+  return limitations.filter((item) => !INFORMATIVE_LIMITATIONS.has(item.code));
+}
+
+function stepsOf(facts: Facts, result: Result, request: RememberedRequest | null): StepId[] {
+  const impact = request?.impact === false ? false : !(facts.terminal && !facts.impactStarted && !result?.impact);
+  const approval = facts.approvalSeen || facts.awaiting || request?.requiresApproval === true;
+  return ORDER.filter((id) => (id === 'impact' ? impact : id === 'approval' ? approval : true));
+}
+
+/** A etapa em que a execução está, ou em que parou se terminou antes do fim. */
+function activeStep(facts: Facts, steps: readonly StepId[]): StepId {
+  if (facts.awaiting) return 'approval';
+  if (facts.approvalSeen) return 'result';
+  if (facts.impactDone) return steps.includes('approval') ? 'approval' : 'result';
+  if (facts.impactStarted) return 'impact';
+  if (facts.planStarted) return 'plan';
+  return 'context';
+}
+
+function journeyOf(facts: Facts, steps: readonly StepId[], weak: boolean): JourneyStep[] {
+  const at = steps.indexOf(activeStep(facts, steps));
+  const finished = facts.state === 'completed' || facts.state === 'completed_with_limitations';
+
+  return steps.map((id, index) => {
+    const label = STEP_LABEL[id];
+    if (id === 'request') return { id, label, state: 'done' };
+    if (!facts.terminal) {
+      return { id, label, state: index < at ? 'done' : index === at ? 'current' : 'upcoming' };
+    }
+    if (finished) return { id, label, state: id === 'result' && weak ? 'attention' : 'done' };
+    if (index < at) return { id, label, state: 'done' };
+    const stopped: JourneyState =
+      facts.state === 'failed' ? 'failed' : facts.state === 'requires_intervention' ? 'attention' : 'skipped';
+    if (id === 'result' || index === at) return { id, label, state: stopped };
+    return { id, label, state: 'skipped' };
+  });
+}
+
+type Narrative = Pick<RunGuide, 'tone' | 'headline' | 'detail' | 'live' | 'next'>;
+
+const FINISHED = ['completed', 'completed_with_limitations'];
+
+function actionsOf(facts: Facts, result: Result, modelConfigured: boolean | null): GuideActionId[] {
+  if (!facts.terminal) return facts.awaiting ? ['jump-approval'] : [];
+  if (!FINISHED.includes(facts.state)) return ['retry', 'new-request'];
+  const actions: GuideActionId[] = [];
+  if (result?.impact) actions.push('see-result');
+  if (!facts.modelSeen && modelConfigured !== null)
+    actions.push(modelConfigured ? 'retry-with-model' : 'configure-model');
+  actions.push('new-request');
+  return actions;
+}
+
+function chipsOf(facts: Facts, result: Result): GuideChip[] {
+  if (!facts.terminal || !result) return [];
+  const chips: GuideChip[] = [
+    facts.modelSeen
+      ? { id: 'model', label: 'Com modelo', tone: 'success' }
+      : { id: 'model', label: 'Sem modelo', tone: 'neutral' }
+  ];
+  const executed = (result.actions ?? []).filter((action) => action.status === 'executed').length;
+  chips.push(
+    executed > 0
+      ? { id: 'changes', label: plural(executed, 'ação executada', 'ações executadas'), tone: 'success' }
+      : { id: 'changes', label: 'Nada alterado', tone: 'neutral' }
+  );
+  if (result.evidence.length > 0)
+    chips.push({ id: 'evidence', label: plural(result.evidence.length, 'trecho', 'trechos'), tone: 'neutral' });
+  return chips;
+}
+
+const RUNNING: Record<StepId, { headline: string; detail: string }> = {
+  request: { headline: 'O Spock recebeu o pedido', detail: 'Está preparando a execução.' },
+  context: {
+    headline: 'O Spock está lendo o seu projeto',
+    detail:
+      'Procura nos arquivos do projeto os trechos que têm relação com o pedido. Ainda não montou o plano nem avaliou nada.'
+  },
+  plan: {
+    headline: 'O Spock está montando o plano',
+    detail: 'Define as etapas da análise a partir do pedido e do que encontrou no projeto.'
+  },
+  impact: {
+    headline: 'O Spock está avaliando o impacto técnico',
+    detail:
+      'Cruza o plano com as stacks e os trechos encontrados para dizer quais áreas do projeto são afetadas e onde há risco.'
+  },
+  approval: {
+    headline: 'O Spock está preparando a sua aprovação',
+    detail: 'A análise está pronta e a execução vai pausar para você decidir.'
+  },
+  result: {
+    headline: 'O Spock está concluindo',
+    detail: 'Fecha o resumo e registra o resultado.'
+  }
+};
+
+function narrativeOf(
+  facts: Facts,
+  result: Result,
+  step: StepId,
+  pendingActions: number,
+  weakMessages: string[]
+): Narrative {
+  if (facts.awaiting) {
+    return {
+      tone: 'info',
+      live: 'waiting',
+      headline: 'Aguardando a sua aprovação',
+      detail:
+        pendingActions > 0
+          ? `A análise está pronta e o Spock propôs ${plural(pendingActions, 'ação', 'ações')}. Nada é gravado no projeto sem a sua escolha.`
+          : 'A análise está pronta e pausou para você decidir. Não há ação proposta que grave arquivo: aprovar só libera a conclusão.',
+      next:
+        pendingActions > 0
+          ? 'Marque o que o Spock pode fazer e clique em Aprovar. O que ficar sem marca não é executado.'
+          : 'Clique em Aprovar para concluir a execução.'
+    };
+  }
+
+  if (!facts.terminal) {
+    return {
+      tone: 'info',
+      live: 'working',
+      ...RUNNING[step],
+      next: 'Nada por enquanto. A execução segue no motor mesmo que você troque de tela e fica registrada em Execuções.'
+    };
+  }
+
+  const reviewResult =
+    'Leia o impacto técnico e as evidências abaixo. O Spock não desenvolve a tarefa nesta execução: use a análise como base para quem vai implementá-la.';
+
+  switch (facts.state) {
+    case 'completed':
+      return {
+        tone: 'success',
+        live: null,
+        headline: 'Análise concluída',
+        detail: 'O Spock leu o projeto, montou o plano e avaliou o impacto técnico.',
+        next: reviewResult
+      };
+    case 'completed_with_limitations':
+      return weakMessages.length === 0
+        ? {
+            tone: 'success',
+            live: null,
+            headline: 'Análise concluída',
+            detail:
+              '“Com limitações” aqui é um aviso do que ficou de fora (veja Limitações no fim da página), não uma falha: a análise terminou.',
+            next: reviewResult
+          }
+        : {
+            tone: 'warning',
+            live: null,
+            headline: 'Análise concluída, mas parte dela ficou fraca',
+            detail: weakMessages.join(' '),
+            next: `${reviewResult} Confira as limitações no fim da página antes de confiar no resultado.`
+          };
+    case 'failed':
+      return {
+        tone: 'danger',
+        live: null,
+        headline: 'O Spock não conseguiu terminar',
+        detail: result?.error?.message ?? 'O motor parou antes de terminar a análise.',
+        next: 'Veja o motivo abaixo e inicie o pedido de novo em Pedidos.'
+      };
+    case 'requires_intervention':
+      return {
+        tone: 'warning',
+        live: null,
+        headline: 'O Spock parou e precisa de você',
+        detail: 'A execução não pôde seguir sozinha. As etapas abaixo mostram até onde chegou.',
+        next: 'Resolva o que travou e inicie o pedido de novo em Pedidos.'
+      };
+    default:
+      return {
+        tone: 'info',
+        live: null,
+        headline: 'Execução cancelada',
+        detail: 'A execução foi interrompida antes do fim. Nada foi gravado depois disso.',
+        next: 'Se ainda precisa desta análise, inicie o pedido de novo em Pedidos.'
+      };
+  }
+}
+
+function changesOf(result: Result): string {
+  if (!result) return 'Nada até agora. Enquanto analisa, o Spock só lê o projeto.';
+  const actions = result.actions ?? [];
+  const executed = actions.filter((action) => action.status === 'executed').length;
+  if (executed > 0) return `${plural(executed, 'ação executada', 'ações executadas')}; veja Ações abaixo.`;
+  if (actions.length > 0) return 'Nada foi gravado: as ações propostas não foram executadas.';
+  return 'Nada foi alterado no seu projeto.';
+}
+
+function checksOf(facts: Facts, result: Result, request: RememberedRequest | null): RequestCheck[] {
+  const checks: RequestCheck[] = [];
+  const settled = facts.terminal;
+
+  if (request) {
+    if (request.useModel) {
+      if (facts.modelSeen) checks.push({ id: 'model', state: 'ok', text: 'Usou o modelo, como você pediu.' });
+      else if (settled)
+        checks.push({
+          id: 'model',
+          state: 'warning',
+          text: 'Você pediu o modelo, mas esta execução não registrou chamadas a ele. O plano e o impacto vieram das regras do Spock.'
+        });
+    } else {
+      checks.push({
+        id: 'model',
+        state: 'info',
+        text: 'Sem modelo, como você escolheu: o plano e o impacto vêm das regras do Spock. Para uma análise com modelo, marque “Usar modelo” ao iniciar o pedido.'
+      });
+    }
+    if (request.impact && settled) {
+      checks.push(
+        result?.impact
+          ? { id: 'impact', state: 'ok', text: 'O impacto técnico foi avaliado, como você pediu.' }
+          : { id: 'impact', state: 'warning', text: 'Você pediu o impacto técnico, mas ele não foi gerado.' }
+      );
+    }
+    if (request.requiresApproval) {
+      if (facts.approvalSeen)
+        checks.push({ id: 'approval', state: 'ok', text: 'Pausou para a sua aprovação, como você pediu.' });
+      else if (settled)
+        checks.push({
+          id: 'approval',
+          state: 'warning',
+          text: 'Você pediu aprovação, mas a execução terminou sem pausar.'
+        });
+    }
+  } else if (settled && !facts.modelSeen) {
+    checks.push({
+      id: 'model',
+      state: 'info',
+      text: 'Esta execução rodou sem modelo: o plano e o impacto vieram das regras do Spock.'
+    });
+  }
+  return checks;
+}
+
+export type GuideInput = {
+  events: readonly TimelineEvent[];
+  state: string;
+  result: Result;
+  /** O pedido feito neste computador, se ainda se lembra dele. */
+  request: RememberedRequest | null;
+  /** Ações que esperam a decisão da pessoa. */
+  pendingActions: number;
+  /** Se há modelo de IA configurado; `null` enquanto o motor não respondeu. */
+  modelConfigured?: boolean | null;
+};
+
+export function deriveGuide({
+  events,
+  state,
+  result,
+  request,
+  pendingActions,
+  modelConfigured = null
+}: GuideInput): RunGuide {
+  const facts = factsOf(events, state, result);
+  const steps = stepsOf(facts, result, request);
+  const weakMessages = weakLimitations(result?.limitations ?? []).map((item) => item.message);
+  const step = activeStep(facts, steps);
+
+  return {
+    ...narrativeOf(facts, result, step, pendingActions, weakMessages),
+    actions: actionsOf(facts, result, modelConfigured),
+    chips: chipsOf(facts, result),
+    nature: NATURE,
+    changes: changesOf(result),
+    journey: journeyOf(facts, steps, weakMessages.length > 0),
+    checks: checksOf(facts, result, request)
+  };
+}

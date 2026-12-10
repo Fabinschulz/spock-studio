@@ -1,6 +1,7 @@
 import permissionRuleAdd from '@contracts/fixtures/permissions/rule-add.json';
-import { act, render, renderHook, screen } from '@testing-library/react';
+import { act, render, renderHook, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import { EngineError, type EngineClient } from '@/shared/api';
@@ -40,7 +41,7 @@ function clientFor(first: WorkflowSnapshot, options: { ruleError?: Error; resume
   let resumed = false;
   const client: EngineClient = {
     async request(method, params, schema) {
-      calls.push({ method, params });
+      if (method !== 'model.status') calls.push({ method, params });
       if (method === 'run.snapshot') return schema.parse(resumed ? finished : first);
       if (method === 'permission.rule.add') {
         if (options.ruleError) throw options.ruleError;
@@ -63,7 +64,9 @@ function clientFor(first: WorkflowSnapshot, options: { ruleError?: Error; resume
 const renderPage = (client: EngineClient) =>
   render(
     <AppProviders>
-      <ExecutionPage runId="run-1" client={client} />
+      <MemoryRouter>
+        <ExecutionPage runId="run-1" client={client} />
+      </MemoryRouter>
     </AppProviders>
   );
 
@@ -99,7 +102,11 @@ describe('Execução · aprovada por regra', () => {
     expect(
       await screen.findByText('Aprovada pela regra "sempre permitir" rul-0123456789ab, sem esperar por você')
     ).toBeInTheDocument();
-    expect(screen.getByText('Aprovação').closest('li')).toHaveTextContent('Aprovada pela regra "sempre permitir"');
+    expect(
+      within(screen.getByRole('list', { name: /^Etapas \(/ }))
+        .getByText('Aprovação')
+        .closest('li')
+    ).toHaveTextContent('Aprovada pela regra "sempre permitir"');
     expect(screen.queryByRole('button', { name: /Aprovar/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Ações propostas' })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();

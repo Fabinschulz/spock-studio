@@ -1,16 +1,9 @@
 import type { EngineClient } from '@/shared/api';
-import {
-  ErrorState,
-  LoadingState,
-  Page,
-  PageSection,
-  StatusChip,
-  SurfaceCard,
-  ThinkingIndicator
-} from '@/shared/components/ui';
-import { pathTo } from '@/shared/routing';
-import { runStateLabel } from '@/shared/utils';
-import { Link } from 'react-router';
+import { ErrorState, LoadingState, Page, PageSection, StatusChip, SurfaceCard } from '@/shared/components/ui';
+import { executionPath, handoffState, pathTo, returnState } from '@/shared/routing';
+import { isTerminalState } from '@/shared/schema';
+import { recallRunRequest, runStateLabel } from '@/shared/utils';
+import { Link, useNavigate } from 'react-router';
 
 import { ApproveButton } from './components/approve-button';
 import { EvaluationSection } from './components/evaluation-section';
@@ -25,16 +18,28 @@ import {
   UsageSection
 } from './components/result-sections';
 import { AgentLedger, type LedgerPhase } from './components/agent-ledger';
+import { RunGuide } from './components/run-guide';
 import { UndoActions } from './components/undo-actions';
 import { STATE_TONE } from './domain/labels';
+import { deriveGuide, type GuideActionId } from './domain/run-guide';
 import { describeEvent, pendingApproval } from './domain/run-timeline';
 import { deriveEvidence, deriveStages } from './domain/run-workspace';
 import { useApproval } from './hooks/use-approval';
+import { useModelConfigured } from './hooks/use-model-configured';
 import { useRunFollow } from './hooks/use-run-follow';
 import { useUndo } from './hooks/use-undo';
 import styles from './execution-page.module.scss';
 
 export { workflowSnapshotSchema, type WorkflowSnapshot } from '@/shared/schema';
+
+const APPROVAL_ANCHOR = 'aprovacao';
+const RESULT_ANCHOR = 'resultado';
+
+function goToSection(id: string) {
+  const target = document.getElementById(id);
+  target?.scrollIntoView({ block: 'start' });
+  target?.focus({ preventScroll: true });
+}
 
 export function ExecutionPage({ runId, client }: { runId: string; client: EngineClient }) {
   const { view, error, setError, refresh, retry } = useRunFollow(client, runId);
@@ -46,6 +51,8 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
     setError
   );
   const { undo, revert } = useUndo(client, runId, view);
+  const navigate = useNavigate();
+  const modelConfigured = useModelConfigured(client, view !== null && isTerminalState(view.snapshot.state));
 
   if (error && !view) {
     return (
@@ -78,13 +85,40 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const evidence = deriveEvidence(view.events, result);
   const showEvidence = result !== null || evidence.length > 0;
   const hasActions = pending !== null && pending.actions.length > 0;
-  const activeStage = stages.find((stage) => stage.glyph === 'running') ?? null;
   const livePhase =
     snapshot.state === 'awaiting_approval'
       ? ('waiting' as const)
       : snapshot.state === 'running'
         ? ('working' as const)
         : null;
+  const request = recallRunRequest(runId);
+  const guide = deriveGuide({
+    events: view.events,
+    state: snapshot.state,
+    result,
+    request,
+    pendingActions: pending?.actions.length ?? 0,
+    modelConfigured
+  });
+
+  const onGuideAction = (action: GuideActionId) => {
+    switch (action) {
+      case 'jump-approval':
+        return goToSection(APPROVAL_ANCHOR);
+      case 'see-result':
+        return goToSection(RESULT_ANCHOR);
+      case 'configure-model':
+        // Configurar um modelo não pode custar o lugar: a barra de retorno leva de volta a esta execução.
+        return navigate(pathTo('connectionsModels'), {
+          state: returnState({ to: 'runs', label: 'a execução', path: executionPath(runId) })
+        });
+      case 'new-request':
+        return navigate(pathTo('engineeringRequest'));
+      default:
+        // Refazer e tentar de novo levam o texto do pedido, quando ele ainda está à mão: a pessoa não reescreve nada.
+        return navigate(pathTo('engineeringRequest'), request ? { state: handoffState(request.goal) } : undefined);
+    }
+  };
   const showEvaluation = Boolean(result?.evaluation?.judgment);
   const showUsage = Boolean(result?.usage);
   const showLimitations = Boolean(result && result.limitations.length > 0);
@@ -98,21 +132,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
       <p role="status">
         Estado: <StatusChip tone={STATE_TONE[snapshot.state] ?? 'neutral'}>{stateLabel}</StatusChip>
       </p>
-      {livePhase ? (
-        <div className={styles.presence} data-testid="execution-presence">
-          <ThinkingIndicator
-            phase={livePhase}
-            label={
-              livePhase === 'waiting'
-                ? 'Aguardando a sua aprovação'
-                : activeStage
-                  ? `Em ${activeStage.label}`
-                  : 'Agente a trabalhar nesta execução'
-            }
-          />
-          {activeStage?.detail ? <p className={styles.presenceDetail}>{activeStage.detail}</p> : null}
-        </div>
-      ) : null}
+      <RunGuide guide={guide} request={request} onAction={onGuideAction} />
       {result?.summary ? <p>{result.summary}</p> : null}
       {error ? <ErrorState onRetry={retry}>{error}</ErrorState> : null}
 
@@ -143,8 +163,13 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
 
       {result?.error ? <FailureNotice error={result.error} /> : null}
 
-      {result?.impact ? <ImpactSection impact={result.impact} /> : null}
+      {result?.impact ? (
+        <div id={RESULT_ANCHOR} tabIndex={-1} className={styles.anchor}>
+          <ImpactSection impact={result.impact} />
+        </div>
+      ) : null}
 
+      {awaitingApproval ? <span id={APPROVAL_ANCHOR} tabIndex={-1} className={styles.anchor} /> : null}
       {pending && hasActions ? (
         <ProposedActions
           pending={pending}

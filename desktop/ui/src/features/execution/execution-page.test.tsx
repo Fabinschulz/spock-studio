@@ -1,5 +1,5 @@
 import runDetailFixture from '@contracts/fixtures/runs/run-detail.json';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -44,7 +44,7 @@ function clientFor(
     calls,
     resumes,
     async request(method, params, schema) {
-      calls.push(method);
+      if (method !== 'model.status') calls.push(method);
       if (method === 'workflow.resume') resumes.push(params);
       if (method === 'run.snapshot') {
         reads += 1;
@@ -96,7 +96,9 @@ describe('Execução', () => {
     const client = clientFor(paused);
     const { container } = render(
       <AppProviders>
-        <ExecutionPage runId="run-1" client={client} />
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={client} />
+        </MemoryRouter>
       </AppProviders>
     );
 
@@ -112,7 +114,9 @@ describe('Execução', () => {
     const client = clientFor(paused, done);
     render(
       <AppProviders>
-        <ExecutionPage runId="run-1" client={client} />
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={client} />
+        </MemoryRouter>
       </AppProviders>
     );
     await userEvent.click(await screen.findByRole('button', { name: 'Aprovar' }));
@@ -171,7 +175,9 @@ describe('Execução', () => {
 
     render(
       <AppProviders>
-        <ExecutionPage runId="run-1" client={client} />
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={client} />
+        </MemoryRouter>
       </AppProviders>
     );
     expect(await screen.findByText('Execução iniciada')).toBeInTheDocument();
@@ -205,7 +211,9 @@ describe('Execução', () => {
     };
     render(
       <AppProviders>
-        <ExecutionPage runId="run-1" client={client} />
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={client} />
+        </MemoryRouter>
       </AppProviders>
     );
 
@@ -221,7 +229,9 @@ describe('Execução', () => {
     });
     render(
       <AppProviders>
-        <ExecutionPage runId="run-1" client={empty} />
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={empty} />
+        </MemoryRouter>
       </AppProviders>
     );
 
@@ -236,7 +246,9 @@ describe('Execução', () => {
     });
     const { unmount } = render(
       <AppProviders>
-        <ExecutionPage runId="run-1" client={used} />
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={used} />
+        </MemoryRouter>
       </AppProviders>
     );
 
@@ -246,7 +258,9 @@ describe('Execução', () => {
 
     render(
       <AppProviders>
-        <ExecutionPage runId="run-1" client={clientFor(done)} />
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={clientFor(done)} />
+        </MemoryRouter>
       </AppProviders>
     );
     expect(await screen.findByText('Concluído com limitações')).toBeInTheDocument();
@@ -275,7 +289,9 @@ describe('Execução', () => {
     });
     render(
       <AppProviders>
-        <ExecutionPage runId="run-1" client={judged} />
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={judged} />
+        </MemoryRouter>
       </AppProviders>
     );
 
@@ -305,7 +321,9 @@ describe('Execução', () => {
     });
     render(
       <AppProviders>
-        <ExecutionPage runId="run-1" client={client} />
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={client} />
+        </MemoryRouter>
       </AppProviders>
     );
 
@@ -341,7 +359,9 @@ describe('Execução', () => {
     const client = clientFor(proposing, done);
     render(
       <AppProviders>
-        <ExecutionPage runId="run-1" client={client} />
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={client} />
+        </MemoryRouter>
       </AppProviders>
     );
 
@@ -359,7 +379,9 @@ describe('Execução', () => {
     const client = clientFor(proposing, done);
     render(
       <AppProviders>
-        <ExecutionPage runId="run-1" client={client} />
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={client} />
+        </MemoryRouter>
       </AppProviders>
     );
 
@@ -394,7 +416,9 @@ describe('Execução', () => {
     });
     render(
       <AppProviders>
-        <ExecutionPage runId="run-1" client={finished} />
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={finished} />
+        </MemoryRouter>
       </AppProviders>
     );
 
@@ -416,7 +440,9 @@ describe('Execução', () => {
     });
     const { container } = render(
       <AppProviders>
-        <ExecutionPage runId="run-1" client={clientFor(failed)} />
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={clientFor(failed)} />
+        </MemoryRouter>
       </AppProviders>
     );
 
@@ -432,7 +458,9 @@ describe('Execução', () => {
     const bare = clientFor({ ...paused, state: 'running', events: [], result: null });
     render(
       <AppProviders>
-        <ExecutionPage runId="run-1" client={bare} />
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={bare} />
+        </MemoryRouter>
       </AppProviders>
     );
 
@@ -468,7 +496,9 @@ describe('Execução', () => {
     });
     render(
       <AppProviders>
-        <ExecutionPage runId="run-1" client={live} />
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={live} />
+        </MemoryRouter>
       </AppProviders>
     );
 
@@ -479,9 +509,48 @@ describe('Execução', () => {
     expect(evidence).toHaveTextContent('Trecho docs/nota.md#1 · pontuação 2.35 · versão aaaaaaaaaaaa');
     expect(screen.getByText('O texto de cada trecho aparece quando a execução termina.')).toBeInTheDocument();
     // Nenhum evento de aprovação, avaliação ou fim: nada disso aparece.
-    expect(screen.queryByText('Aprovação')).not.toBeInTheDocument();
-    expect(screen.queryByText('Avaliação')).not.toBeInTheDocument();
-    expect(screen.queryByText('Resultado')).not.toBeInTheDocument();
+    // (A trilha de cima mostra o caminho inteiro, com o que ainda não aconteceu como "Ainda não começou"; o registro não.)
+    const ledger = within(screen.getByRole('list', { name: /^Etapas \(/ }));
+    expect(ledger.queryByText('Aprovação')).not.toBeInTheDocument();
+    expect(ledger.queryByText('Avaliação')).not.toBeInTheDocument();
+    expect(ledger.queryByText('Resultado')).not.toBeInTheDocument();
+  });
+
+  it('o painel de cima diz onde está, mostra o que fazer e guarda a explicação no painel lateral', async () => {
+    window.localStorage.clear();
+    window.localStorage.setItem(
+      'spock.run-requests.v1',
+      JSON.stringify([
+        {
+          runId: 'run-1',
+          request: { goal: 'Adicionar timeout', impact: true, requiresApproval: false, useModel: true }
+        }
+      ])
+    );
+    const client = clientFor({
+      ...done,
+      events: [{ seq: 1, type: 'agent.completed', data: { agentId: 'architecture' } }]
+    });
+    render(
+      <AppProviders>
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={client} />
+        </MemoryRouter>
+      </AppProviders>
+    );
+
+    const guide = within(await screen.findByRole('region', { name: 'Onde estamos' }));
+    expect(guide.getByRole('heading', { name: 'Análise concluída' })).toBeInTheDocument();
+    expect(guide.getByText('Sem modelo')).toBeInTheDocument();
+    expect(guide.getByRole('button', { name: 'Ver o resultado' })).toBeInTheDocument();
+    expect(guide.getByRole('button', { name: 'Novo pedido' })).toBeInTheDocument();
+    // O texto longo não está na tela até a pessoa abrir o painel.
+    expect(screen.queryByText('Adicionar timeout')).not.toBeInTheDocument();
+
+    await userEvent.click(guide.getByRole('button', { name: 'Entender esta execução' }));
+    expect(await screen.findByText('Adicionar timeout')).toBeInTheDocument();
+    expect(screen.getByText(/Você pediu o modelo, mas esta execução não registrou chamadas a ele/)).toBeInTheDocument();
+    window.localStorage.clear();
   });
 
   it('com o resultado, a evidência traz a origem conferida e o risco do impacto tem texto próprio', async () => {
@@ -509,7 +578,9 @@ describe('Execução', () => {
     });
     const { container } = render(
       <AppProviders>
-        <ExecutionPage runId="run-1" client={finished} />
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={finished} />
+        </MemoryRouter>
       </AppProviders>
     );
 
@@ -537,7 +608,9 @@ describe('Execução', () => {
     });
     render(
       <AppProviders>
-        <ExecutionPage runId="run-1" client={finished} />
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={finished} />
+        </MemoryRouter>
       </AppProviders>
     );
 
@@ -557,13 +630,19 @@ describe('Execução', () => {
     });
     const { container } = render(
       <AppProviders>
-        <ExecutionPage runId="run-1" client={full} />
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={full} />
+        </MemoryRouter>
       </AppProviders>
     );
 
     expect(await screen.findByRole('checkbox', { name: /Registrar a decisão de arquitetura/ })).toBeInTheDocument();
     expect(screen.getByText(/^Etapas \(/)).toBeInTheDocument();
-    expect(screen.getByText('Aprovação').closest('li')).toHaveTextContent('Esperando a sua decisão');
+    expect(
+      within(screen.getByRole('list', { name: /^Etapas \(/ }))
+        .getByText('Aprovação')
+        .closest('li')
+    ).toHaveTextContent('Esperando a sua decisão');
     await expectNoA11yViolations(container);
   });
 
@@ -577,7 +656,9 @@ describe('Execução', () => {
     });
     render(
       <AppProviders>
-        <ExecutionPage runId="run-1" client={client} />
+        <MemoryRouter>
+          <ExecutionPage runId="run-1" client={client} />
+        </MemoryRouter>
       </AppProviders>
     );
 
