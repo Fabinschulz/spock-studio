@@ -45,6 +45,22 @@ public class PythonRuntimeLayoutTests : IDisposable
         Assert.Equal([onPath], found);
     }
 
+    [Fact]
+    public void So_o_que_vem_da_busca_no_PATH_e_palpite()
+    {
+        var onPath = Touch(PathExecutableName());
+        var path = Path.GetDirectoryName(onPath);
+        var packaged = Touch(PackagedName());
+        var bundled = Touch(BundledRelative());
+        var app = Path.Combine(_root, "app");
+
+        Assert.True(PythonRuntimeLayout.Resolve(Path.Combine(_root, "vazio"), null, null, path).Searched);
+        Assert.False(PythonRuntimeLayout.Resolve(app, "meu-python", null, path).Searched);
+        Assert.False(PythonRuntimeLayout.Resolve(app, null, packaged, path).Searched);
+        Assert.False(PythonRuntimeLayout.Resolve(app, null, null, path).Searched);
+        Assert.Equal([bundled], PythonRuntimeLayout.Resolve(app, null, null, path).Paths);
+    }
+
     private static string[] PackagedName() =>
         OperatingSystem.IsWindows() ? ["pack", "python.exe"] : ["pack", "python3"];
 

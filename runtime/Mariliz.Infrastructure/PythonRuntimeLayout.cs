@@ -10,29 +10,21 @@ public static class PythonRuntimeLayout
 {
     public const long PackagedInterpreterBudgetBytes = 40L * 1024 * 1024;
 
-    public static IEnumerable<string> Candidates(string baseDirectory, string? overridePath, string? packagedPath, string? pathVariable)
-    {
-        if (!string.IsNullOrWhiteSpace(overridePath))
-        {
-            yield return overridePath;
-            yield break;
-        }
+    /// <param name="Searched">Os interpretadores vieram da busca no PATH, não de uma escolha (override, variável ou instalador).</param>
+    public sealed record Resolution(IReadOnlyList<string> Paths, bool Searched);
 
-        if (IsFile(packagedPath))
-        {
-            yield return packagedPath!;
-            yield break;
-        }
+    public static IEnumerable<string> Candidates(string baseDirectory, string? overridePath, string? packagedPath, string? pathVariable) =>
+        Resolve(baseDirectory, overridePath, packagedPath, pathVariable).Paths;
+
+    public static Resolution Resolve(string baseDirectory, string? overridePath, string? packagedPath, string? pathVariable)
+    {
+        if (!string.IsNullOrWhiteSpace(overridePath)) return new Resolution([overridePath], Searched: false);
+        if (IsFile(packagedPath)) return new Resolution([packagedPath!], Searched: false);
 
         var bundled = Path.Combine(baseDirectory, "python", OperatingSystem.IsWindows() ? "python.exe" : Path.Combine("bin", "python3"));
-        if (File.Exists(bundled))
-        {
-            yield return bundled;
-            yield break;
-        }
+        if (File.Exists(bundled)) return new Resolution([bundled], Searched: false);
 
-        foreach (var found in SearchPath(pathVariable))
-            yield return found;
+        return new Resolution(SearchPath(pathVariable).ToList(), Searched: true);
     }
 
     private static bool IsFile(string? path)

@@ -18,8 +18,10 @@ internal static class AiRuntimeLocator
         return null;
     }
 
-    public static IEnumerable<string> PythonCandidates(string? pythonOverride) =>
-        PythonRuntimeLayout.Candidates(
+    public static IEnumerable<string> PythonCandidates(string? pythonOverride) => ResolvePython(pythonOverride).Paths;
+
+    public static PythonRuntimeLayout.Resolution ResolvePython(string? pythonOverride) =>
+        PythonRuntimeLayout.Resolve(
             AppContext.BaseDirectory,
             pythonOverride,
             Environment.GetEnvironmentVariable("MARILIZ_PYTHON"),
