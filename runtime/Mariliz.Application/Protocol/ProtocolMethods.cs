@@ -112,6 +112,7 @@ public static class ProtocolMethods
     public const string AgentRun = "agent.run";
     public const string IdeConnection = "ide.connection";
     public const string IdeDiagnostics = "ide.diagnostics";
+    public const string IdeConfigure = "ide.configure";
     public const string ContextReview = "context.review";
     public const string ContextPromptBrief = "context.promptBrief";
     public const string ContextDeliveriesList = "context.deliveries.list";
@@ -283,6 +284,8 @@ public static class ProtocolMethods
         ConnectionOAuthBegin, ConnectionDisconnect, ConnectionRemove,
         ManagementAsk, ManagementInvestigate, ManagementPortfolioAsk,
         AiToolList, ContextReview, ContextPromptBrief,
+        // Roda a CLI da ferramenta (no máximo 30 s, duas vezes) ou grava o JSON dela.
+        IdeConfigure,
         // Os três leem o projeto inteiro antes de responder.
         SecurityScan, SecurityPlan, SecurityFix,
         IdeaDraft,
@@ -340,6 +343,9 @@ public static class ProtocolMethods
     public static readonly IReadOnlyList<string> Ide = [IdeConnection];
 
     public static readonly IReadOnlyList<string> IdeDiagnostic = [IdeDiagnostics];
+
+    // Só a interface chama: registrar o Spock numa ferramenta é ação da pessoa na tela, e nenhum destes entra no catálogo do Boot nem no MCP.
+    public static readonly IReadOnlyList<string> IdeSetup = [IdeConfigure];
 
     public static readonly IReadOnlyList<string> Context = [ContextReview, ContextPromptBrief, ContextDeliveriesList, ContextDeliveriesGet];
 

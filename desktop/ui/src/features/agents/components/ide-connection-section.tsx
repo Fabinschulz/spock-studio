@@ -1,4 +1,5 @@
 import type { SelectedProject } from '@/features/project-selection';
+import { errorMessage } from '@/shared/api';
 import {
   CatalogCard,
   DetailsDrawer,
@@ -9,13 +10,15 @@ import {
   WizardSteps
 } from '@/shared/components';
 import { useAsyncResource, useCopyToClipboard } from '@/shared/hooks';
-import type { IdeConnection } from '@/shared/schema';
+import type { IdeConnection, IdeSetupResult } from '@/shared/schema';
 import { Button, DoneIcon } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 
 import {
   IDE_GUIDE_STEPS,
   ideSetups,
+  isRegistered,
+  outcomeTitle,
   RESTART_CHECKS,
   scopedServerName,
   type IdeGuideStepId,
@@ -60,6 +63,7 @@ export function IdeConnectionSection({ api, project = null }: { api: AgentApi; p
                 </InlineNotice>
               )}
               <Setup
+                api={api}
                 connection={value}
                 command={command}
                 projectArgument={value.projectArgument}
@@ -74,13 +78,23 @@ export function IdeConnectionSection({ api, project = null }: { api: AgentApi; p
   );
 }
 
+/** O resultado do clique vale para a ferramenta em que foi pedido: trocar de ferramenta no meio não o empresta à outra. */
+interface AutoSetup {
+  ide: string;
+  running: boolean;
+  result: IdeSetupResult | null;
+  error: string | null;
+}
+
 function Setup({
+  api,
   connection,
   command,
   projectArgument,
   project,
   launcher
 }: {
+  api: AgentApi;
   connection: IdeConnection;
   command: string;
   projectArgument: string;
@@ -94,6 +108,8 @@ function Setup({
   const setup = setups.find((item) => item.id === chosen) ?? setups[0]!;
   const { state, copy } = useCopyToClipboard({ resetAfterMs: 3000 });
   const { state: verifyState, copy: copyVerify } = useCopyToClipboard({ resetAfterMs: 3000 });
+  const [auto, setAuto] = useState<AutoSetup | null>(null);
+  const current = auto?.ide === setup.id ? auto : null;
 
   const selectIde = (id: string) => {
     setChosen(id);
@@ -103,6 +119,18 @@ function Setup({
   const copySnippet = async () => {
     await copy(setup.snippet);
     setStep('restart');
+  };
+
+  const configureAutomatically = async () => {
+    const ide = setup.id;
+    setAuto({ ide, running: true, result: null, error: null });
+    try {
+      const result = await api.ideConfigure(ide, project.projectId, serverName);
+      setAuto({ ide, running: false, result, error: null });
+      if (isRegistered(result.outcome)) setStep('restart');
+    } catch (cause) {
+      setAuto({ ide, running: false, result: null, error: errorMessage(cause, 'Não foi possível configurar agora.') });
+    }
   };
 
   return (
@@ -140,8 +168,39 @@ function Setup({
 
         <section className={styles.block} aria-labelledby="ide-copy-title">
           <h3 id="ide-copy-title" className={styles.blockTitle}>
-            2. Copie para {setup.name}
+            2. Configure no {setup.name}
           </h3>
+          <SurfaceCard className={styles.autoCard}>
+            <div className={styles.snippetHead}>
+              <span className={styles.snippetLabel}>Configuração automática</span>
+              <Button
+                type="button"
+                variant="contained"
+                size="small"
+                disabled={current?.running === true}
+                onClick={() => void configureAutomatically()}
+              >
+                {current?.running ? 'Configurando…' : 'Configurar automaticamente'}
+              </Button>
+            </div>
+            <p className={styles.how}>{setup.auto}</p>
+            <div role="status">
+              {current?.result ? (
+                <InlineNotice
+                  tone={isRegistered(current.result.outcome) ? 'success' : 'warning'}
+                  title={outcomeTitle(current.result.outcome, setup.name)}
+                >
+                  {current.result.message}
+                </InlineNotice>
+              ) : null}
+              {current?.error ? (
+                <InlineNotice tone="danger" title="Não foi possível configurar">
+                  {current.error} Use o passo manual abaixo.
+                </InlineNotice>
+              ) : null}
+            </div>
+          </SurfaceCard>
+          <p className={styles.manualLabel}>Ou faça você mesmo</p>
           <p className={styles.how}>{setup.how}</p>
           {launcher && setup.id === 'claude-code' && (
             <p className={styles.how}>

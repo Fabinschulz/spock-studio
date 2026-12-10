@@ -200,6 +200,10 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
             case AuditActions.IdeIndexRefreshed:
                 yield return Entry("", AuditCategories.Context, "Índice de busca conferido antes de uma busca da IDE", IdeIndexDetail(d));
                 break;
+            case AuditActions.IdeConfigured:
+                yield return Entry("", AuditCategories.Access, "Spock configurado numa ferramenta pela tela",
+                    $"Ferramenta: {Clean(Text(d, "ide"))}. Servidor: {Clean(Text(d, "serverName"))}. Resultado: {Clean(Text(d, "outcome"))}. O servidor lê só este projeto.");
+                break;
             case AuditActions.ConnectionCreated:
                 yield return Entry("", AuditCategories.Credential, $"Conexão criada: {Clean(Text(d, "name"))}", $"Provedor: {Clean(Text(d, "provider"))}. Conexão usada por este projeto.");
                 break;

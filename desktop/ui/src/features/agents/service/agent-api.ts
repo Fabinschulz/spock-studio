@@ -5,10 +5,12 @@ import {
   cancelSchema,
   ideConnectionSchema,
   ideDiagnosticsResponseSchema,
+  ideSetupResponseSchema,
   runStartedSchema,
   type AiTool,
   type IdeConnection,
   type IdeDiagnostics,
+  type IdeSetupResult,
   type RunEvent
 } from '@/shared/schema';
 import type { z } from 'zod';
@@ -23,6 +25,8 @@ export interface AgentApi {
   onEvent(handler: (event: RunEvent) => void): Promise<() => void>;
   ideConnection(): Promise<IdeConnection>;
   ideDiagnostics(projectId: string): Promise<IdeDiagnostics>;
+  /** Registra o servidor do Spock na ferramenta, no lugar de a pessoa copiar o passo. */
+  ideConfigure(ide: string, projectId: string, serverName: string): Promise<IdeSetupResult>;
 }
 
 export function createAgentApi(client: EngineClient): AgentApi {
@@ -38,6 +42,8 @@ export function createAgentApi(client: EngineClient): AgentApi {
     onEvent: (handler) => client.onEvent(handler),
     ideConnection: () => client.request('ide.connection', {}, ideConnectionSchema),
     ideDiagnostics: async (projectId) =>
-      (await client.request('ide.diagnostics', { projectId }, ideDiagnosticsResponseSchema)).diagnostics
+      (await client.request('ide.diagnostics', { projectId }, ideDiagnosticsResponseSchema)).diagnostics,
+    ideConfigure: async (ide, projectId, serverName) =>
+      (await client.request('ide.configure', { ide, projectId, serverName }, ideSetupResponseSchema)).setup
   };
 }
