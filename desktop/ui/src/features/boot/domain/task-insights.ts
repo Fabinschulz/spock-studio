@@ -109,6 +109,17 @@ export const isUnassigned = (item: Pick<OpenWorkItem, 'assignees'>): boolean => 
 export const assigneeLabel = (item: Pick<OpenWorkItem, 'assignees'>): string =>
   isUnassigned(item) ? 'Sem responsável' : item.assignees.join(', ');
 
+/** As iniciais do primeiro responsável (até duas letras); "?" quando não há ninguém. */
+export function initialsOf(item: Pick<OpenWorkItem, 'assignees'>): string {
+  const [first] = item.assignees;
+  const letters = (first ?? '')
+    .split(/[\s._@-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0]);
+  return letters.length > 0 ? letters.join('').toUpperCase() : '?';
+}
+
 export interface TaskSummary {
   total: number;
   /** Só os tipos que têm tarefa, na ordem em que ajudam a decidir: bug, funcionalidade, tarefa, épico, outro. */

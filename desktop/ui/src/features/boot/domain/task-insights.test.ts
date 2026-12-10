@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   daysSinceUpdate,
+  initialsOf,
   isStale,
   priorityLevelOf,
   sortForDecision,
@@ -88,6 +89,19 @@ describe('idade da tarefa', () => {
     expect(updatedAgo(0)).toBe('atualizada hoje');
     expect(updatedAgo(1)).toBe('atualizada há 1 dia');
     expect(updatedAgo(12)).toBe('atualizada há 12 dias');
+  });
+});
+
+describe('initialsOf', () => {
+  it.each([
+    [['Ana Souza'], 'AS'],
+    [['ana.souza'], 'AS'],
+    [['maria'], 'M'],
+    [['Ana Maria Souza'], 'AM'],
+    [['rui', 'ana'], 'R'],
+    [[], '?']
+  ])('%j vira %s', (assignees, expected) => {
+    expect(initialsOf({ assignees })).toBe(expected);
   });
 });
 
