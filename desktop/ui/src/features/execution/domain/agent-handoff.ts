@@ -72,13 +72,23 @@ export type HandoffInput = {
   branch: string;
   summary: string | null;
   impact: Impact | null;
+  /** A pasta de trabalho que o Spock já preparou para a tarefa; sem ela, o agente cria a branch na pasta do projeto. */
+  workspacePath?: string | null;
 };
 
 /**
  * O texto que a pessoa cola no agente. As ferramentas citadas são as do MCP que o Spock grava no projeto; sem ele, o
  * agente ainda recebe a análise e as regras, só não consegue conferir a entrega pelo Spock.
  */
-export function buildAgentPrompt({ runId, goal, task, branch, summary, impact }: HandoffInput): string {
+export function buildAgentPrompt({
+  runId,
+  goal,
+  task,
+  branch,
+  summary,
+  impact,
+  workspacePath = null
+}: HandoffInput): string {
   const headline = task.key ? `${task.key} - ${task.title}` : task.title;
   const analysis = [
     ...(summary ? [clip(summary)] : []),
@@ -96,7 +106,9 @@ export function buildAgentPrompt({ runId, goal, task, branch, summary, impact }:
     task.key
       ? `1. Leia a tarefa completa com a ferramenta spock_work_item_context (key: ${task.key}) e o contexto com spock_context_bootstrap (intent: development).`
       : '1. Leia o contexto do projeto com a ferramenta spock_context_bootstrap (intent: development).',
-    `2. Crie a branch ${branch} a partir da branch principal atualizada e trabalhe só nela.`,
+    workspacePath
+      ? `2. O Spock já preparou uma pasta de trabalho isolada para esta tarefa, na branch ${branch}: ${workspacePath}. Trabalhe só nela, sem criar outra branch nem mexer na pasta principal do projeto. Se as ferramentas do Spock não aparecerem aí, o arquivo de MCP do projeto não está versionado: use a análise abaixo e siga.`
+      : `2. Crie a branch ${branch} a partir da branch principal atualizada e trabalhe só nela.`,
     '3. Faça só o que a tarefa pede, em passos pequenos, e rode os testes do projeto.',
     '4. Antes de abrir o PR, chame spock_review_changes e depois spock_delivery_check; corrija o que apontarem.',
     `5. Abra o PR para a branch principal, com ${task.key ?? 'o título da tarefa'} no título. Não faça merge.`,

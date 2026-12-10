@@ -111,6 +111,8 @@ public static class ProtocolMethods
     public const string AuditRead = "audit.read";
     public const string AiToolList = "aitool.list";
     public const string AgentRun = "agent.run";
+    public const string TaskEnvironmentStatus = "taskenv.status";
+    public const string TaskEnvironmentPrepare = "taskenv.prepare";
     public const string IdeConnection = "ide.connection";
     public const string IdeDiagnostics = "ide.diagnostics";
     public const string IdeConfigure = "ide.configure";
@@ -313,7 +315,9 @@ public static class ProtocolMethods
         // Resolvem nomes (no máximo 15 s) e abrem conexões à aplicação em teste (no máximo 45 s).
         QualityAssessmentCreate, QualityAssessmentCheck,
         // Abre uma conexão de rede ao endereço do banco (no máximo 3 s).
-        DatabaseCheck
+        DatabaseCheck,
+        // Cria a worktree no git, o que faz o checkout do projeto (no máximo 3 min).
+        TaskEnvironmentPrepare
     };
 
     public static readonly IReadOnlyList<string> Decision = [DecisionRecord, DecisionList, DecisionGet];
@@ -340,6 +344,10 @@ public static class ProtocolMethods
     public static readonly IReadOnlyList<string> AiTool = [AiToolList];
 
     public static readonly IReadOnlyList<string> Agent = [AgentRun];
+
+    // Só a interface chama: criar a worktree de uma tarefa é decisão da pessoa na tela, e nenhum destes entra no catálogo do Boot nem no MCP,
+    // para que agente nenhum crie branch e pasta por conta própria.
+    public static readonly IReadOnlyList<string> TaskEnvironment = [TaskEnvironmentStatus, TaskEnvironmentPrepare];
 
     public static readonly IReadOnlyList<string> Ide = [IdeConnection];
 

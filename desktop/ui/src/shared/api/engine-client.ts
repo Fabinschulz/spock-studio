@@ -123,6 +123,8 @@ export const ENGINE_METHODS = [
   'audit.read',
   'aitool.list',
   'agent.run',
+  'taskenv.status',
+  'taskenv.prepare',
   'ide.connection',
   'ide.diagnostics',
   'ide.configure',

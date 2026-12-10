@@ -113,6 +113,7 @@ import decisionRecord from '@contracts/fixtures/management/decision-record.json'
 import managementMilestones from '@contracts/fixtures/management/milestones.json';
 import managementWorkItems from '@contracts/fixtures/management/workitems.json';
 import managementTaskDelivery from '@contracts/fixtures/management/taskdelivery.json';
+import taskEnvironmentPrepare from '@contracts/fixtures/taskenv/prepare.json';
 import managementReport from '@contracts/fixtures/management/report.json';
 import managementRiskHistory from '@contracts/fixtures/management/risk-history.json';
 import managementRisks from '@contracts/fixtures/management/risks.json';
@@ -179,6 +180,7 @@ import {
   projectMilestonesSchema,
   projectOpenItemsSchema,
   projectTaskDeliverySchema,
+  taskEnvironmentResultSchema,
   projectReportSchema,
   projectRiskHistorySchema,
   projectMetricsSchema,
@@ -762,6 +764,37 @@ describe('contrato das tarefas abertas (fixture do motor)', () => {
       source: 'github'
     });
     expect(parsed.items[1]!.priority).toBeNull();
+  });
+});
+
+describe('contrato do ambiente da tarefa (fixture do motor)', () => {
+  it('a worktree preparada traz a branch, a base e os caminhos', () => {
+    const { environment } = taskEnvironmentResultSchema.parse(taskEnvironmentPrepare);
+
+    expect(environment).toMatchObject({
+      state: 'ready',
+      branch: 'spock/app-123-corrigir-timeout',
+      base: 'main',
+      created: true
+    });
+    expect(environment.worktreePath).toMatch(/\/worktree$/);
+    expect(environment.briefPath).toMatch(/pedido-ao-agente\.md$/);
+  });
+
+  it('ausente não traz caminho nem base', () => {
+    const { environment } = taskEnvironmentResultSchema.parse({
+      environment: {
+        projectId: 'p-1',
+        branch: 'spock/x',
+        state: 'absent',
+        base: null,
+        worktreePath: null,
+        briefPath: null,
+        created: false,
+        preparedAt: null
+      }
+    });
+    expect(environment.worktreePath).toBeNull();
   });
 });
 

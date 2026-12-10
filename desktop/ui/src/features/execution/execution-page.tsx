@@ -32,6 +32,7 @@ import { useApproval } from './hooks/use-approval';
 import { useModelConfigured } from './hooks/use-model-configured';
 import { useRunFollow } from './hooks/use-run-follow';
 import { useTaskDelivery } from './hooks/use-task-delivery';
+import { useTaskEnvironment } from './hooks/use-task-environment';
 import { useUndo } from './hooks/use-undo';
 import styles from './execution-page.module.scss';
 
@@ -79,6 +80,13 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const goal = request?.goal ?? NO_GOAL;
   const task = taskOf(goal);
   const branch = branchFor(task, runId);
+  const { state: environment, prepare } = useTaskEnvironment(
+    client,
+    view?.snapshot.projectId ?? null,
+    branch,
+    handoffOpen
+  );
+  const workspacePath = environment.status === 'ready' ? environment.environment.worktreePath : null;
   // O PR só é procurado quando a análise terminou e a tarefa foi levada ao agente (ou quando a pessoa pede).
   const analysisFinished =
     view !== null && (view.snapshot.state === 'completed' || view.snapshot.state === 'completed_with_limitations');
@@ -143,6 +151,14 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   });
 
   const pullRequest = delivery?.pullRequests[0] ?? null;
+  const handoffInput = {
+    runId,
+    goal,
+    task,
+    branch,
+    summary: result?.summary ?? null,
+    impact: result?.impact ?? null
+  };
   const canHandoff = guide.actions.includes('implement') || guide.actions.includes('show-handoff');
   // Quem sai para configurar ou conferir volta a esta execução pela barra de retorno.
   const leaveAndReturn = (to: string) =>
@@ -201,16 +217,12 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
       ) : null}
       {handoffOpen && canHandoff ? (
         <AgentHandoffCard
-          prompt={buildAgentPrompt({
-            runId,
-            goal,
-            task,
-            branch,
-            summary: result?.summary ?? null,
-            impact: result?.impact ?? null
-          })}
+          prompt={buildAgentPrompt({ ...handoffInput, workspacePath })}
           branch={branch}
           agents={agents}
+          environment={environment}
+          // O pedido guardado ao lado da worktree é o que o agente receberia na pasta principal; o caminho entra no que a pessoa copia.
+          onPrepareEnvironment={() => void prepare(buildAgentPrompt(handoffInput))}
           onHandedOff={onHandedOff}
           onConnectAgent={() => leaveAndReturn(pathTo('agentsIde'))}
           onCheckDelivery={() => leaveAndReturn(pathTo('quality'))}

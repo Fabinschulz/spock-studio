@@ -5,8 +5,30 @@ import {
   projectTaskDeliverySchema,
   runDetailSchema,
   runStartedSchema,
-  type ProjectTaskDelivery
+  taskEnvironmentResultSchema,
+  type ProjectTaskDelivery,
+  type TaskEnvironment
 } from '@/shared/schema';
+
+/** O ambiente da tarefa, se já foi preparado. Só lê: quem cria é `prepareTaskEnvironment`, a pedido da pessoa. */
+export async function readTaskEnvironment(
+  client: EngineClient,
+  projectId: string,
+  branch: string
+): Promise<TaskEnvironment> {
+  return (await client.request('taskenv.status', { projectId, branch }, taskEnvironmentResultSchema)).environment;
+}
+
+/** Cria a worktree da tarefa na pasta de dados do Spock; repetir devolve a mesma. `brief` é o pedido guardado ao lado dela. */
+export async function prepareTaskEnvironment(
+  client: EngineClient,
+  projectId: string,
+  branch: string,
+  brief: string
+): Promise<TaskEnvironment> {
+  return (await client.request('taskenv.prepare', { projectId, branch, brief }, taskEnvironmentResultSchema))
+    .environment;
+}
 
 /** O pull request da tarefa, procurado no que o Spock já sincronizou do GitHub. A chave só vale no formato do Jira (APP-123). */
 export function readTaskDelivery(
