@@ -3,12 +3,21 @@ using System.Text.RegularExpressions;
 
 namespace Mariliz.Core.Policy;
 
-// Negação (!) é ignorada de propósito: na dúvida, o arquivo fica de fora.
+// NegaÃ§Ã£o (!) Ã© ignorada de propÃ³sito: na dÃºvida, o arquivo fica de fora.
 public sealed class IgnorePatterns
 {
-    private readonly List<Regex> _rules = [];
+    // O prazo Ã© de relÃ³gio de parede: corta um padrÃ£o patolÃ³gico, mas tambÃ©m estoura quando o escalonador para a thread no meio de uma
+    // comparaÃ§Ã£o curta (a suÃ­te inteira em paralelo no CI chegou a um estouro a cada ~200 mil comparaÃ§Ãµes). Tratar esse estouro como
+    // "casou" tirava um arquivo qualquer do Ã­ndice por uma rodada. Por isso o primeiro estouro Ã© conferido de novo com prazo largo, e sÃ³
+    // o padrÃ£o que estoura nas duas vezes Ã© tratado como casado.
+    private static readonly TimeSpan QuickTimeout = TimeSpan.FromMilliseconds(50);
+    private static readonly TimeSpan PatientTimeout = TimeSpan.FromSeconds(2);
 
-    public static IgnorePatterns Parse(IEnumerable<string> lines)
+    private readonly List<Rule> _rules = [];
+
+    public static IgnorePatterns Parse(IEnumerable<string> lines) => Parse(lines, QuickTimeout, PatientTimeout);
+
+    internal static IgnorePatterns Parse(IEnumerable<string> lines, TimeSpan quick, TimeSpan patient)
     {
         var patterns = new IgnorePatterns();
         foreach (var raw in lines)
@@ -20,7 +29,7 @@ public sealed class IgnorePatterns
             line = line.Trim('/');
             if (line.Length == 0) continue;
             var anchored = raw.TrimStart().StartsWith('/') || line.Contains('/');
-            patterns._rules.Add(new Regex(ToRegex(line, anchored, directoryOnly), RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(50)));
+            patterns._rules.Add(new Rule(ToRegex(line, anchored, directoryOnly), quick, patient));
         }
         return patterns;
     }
@@ -30,17 +39,38 @@ public sealed class IgnorePatterns
     public bool Matches(string path)
     {
         foreach (var rule in _rules)
+            if (rule.Matches(path)) return true;
+        return false;
+    }
+
+    private sealed class Rule(string pattern, TimeSpan quick, TimeSpan patient)
+    {
+        private readonly Regex _quick = new(pattern, RegexOptions.CultureInvariant, quick);
+        private Regex? _patient;
+        // Um padrÃ£o que passou do prazo largo numa comparaÃ§Ã£o nÃ£o vai acabar: os caminhos seguintes casam sem pagar o prazo de novo.
+        private volatile bool _runaway;
+
+        public bool Matches(string path)
         {
+            if (_runaway) return true;
             try
             {
-                if (rule.IsMatch(path)) return true;
+                return _quick.IsMatch(path);
             }
             catch (RegexMatchTimeoutException)
             {
+                // Segue para a conferÃªncia com prazo largo.
+            }
+            try
+            {
+                return (_patient ??= new Regex(pattern, RegexOptions.CultureInvariant, patient)).IsMatch(path);
+            }
+            catch (RegexMatchTimeoutException)
+            {
+                _runaway = true;
                 return true;
             }
         }
-        return false;
     }
 
     private static string ToRegex(string pattern, bool anchored, bool directoryOnly)
@@ -69,7 +99,7 @@ public sealed class IgnorePatterns
         }
 
         var prefix = anchored ? "^" : "^(?:.*/)?";
-        // Pasta casada: o caminho continua depois dela. Arquivo casado: termina nele (ou é uma pasta com coisas dentro).
+        // Pasta casada: o caminho continua depois dela. Arquivo casado: termina nele (ou Ã© uma pasta com coisas dentro).
         var suffix = directoryOnly ? "/.*$" : "(?:/.*)?$";
         return prefix + body + suffix;
     }
