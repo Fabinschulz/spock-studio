@@ -106,27 +106,8 @@ export const isStale = (item: Pick<OpenWorkItem, 'updatedAt'>, now: Date): boole
 
 export const isUnassigned = (item: Pick<OpenWorkItem, 'assignees'>): boolean => item.assignees.length === 0;
 
-/** O recorte que a pessoa escolhe no resumo: um tipo, ou um sinal de atenção. */
-export type TaskFocus = { by: 'kind'; kind: TaskKind } | { by: 'highPriority' | 'unassigned' | 'stale' };
-
-export function matchesFocus(item: OpenWorkItem, focus: TaskFocus | null, now: Date): boolean {
-  if (focus === null) return true;
-  switch (focus.by) {
-    case 'kind':
-      return taskKindOf(item) === focus.kind;
-    case 'highPriority':
-      return isHighPriority(item);
-    case 'unassigned':
-      return isUnassigned(item);
-    case 'stale':
-      return isStale(item, now);
-  }
-}
-
-export function sameFocus(a: TaskFocus | null, b: TaskFocus | null): boolean {
-  if (a === null || b === null) return a === b;
-  return a.by === b.by && (a.by !== 'kind' || (b.by === 'kind' && a.kind === b.kind));
-}
+export const assigneeLabel = (item: Pick<OpenWorkItem, 'assignees'>): string =>
+  isUnassigned(item) ? 'Sem responsável' : item.assignees.join(', ');
 
 export interface TaskSummary {
   total: number;

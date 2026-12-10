@@ -4,9 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   daysSinceUpdate,
   isStale,
-  matchesFocus,
   priorityLevelOf,
-  sameFocus,
   sortForDecision,
   summarizeTasks,
   taskKindOf,
@@ -115,32 +113,6 @@ describe('summarizeTasks', () => {
 
   it('sem tarefas, tudo zero', () => {
     expect(summarizeTasks([], NOW)).toEqual({ total: 0, kinds: [], highPriority: 0, unassigned: 0, stale: 0 });
-  });
-});
-
-describe('recorte do resumo', () => {
-  const bug = item({ type: 'Bug', priority: 'High', assignees: [] });
-  const task = item({ key: 'A-2', type: 'Task', updatedAt: '2026-10-01T12:00:00Z' });
-
-  it('sem recorte, tudo passa', () => {
-    expect(matchesFocus(bug, null, NOW)).toBe(true);
-  });
-
-  it('cada recorte deixa passar só o que conta', () => {
-    expect(matchesFocus(bug, { by: 'kind', kind: 'bug' }, NOW)).toBe(true);
-    expect(matchesFocus(task, { by: 'kind', kind: 'bug' }, NOW)).toBe(false);
-    expect(matchesFocus(bug, { by: 'highPriority' }, NOW)).toBe(true);
-    expect(matchesFocus(task, { by: 'highPriority' }, NOW)).toBe(false);
-    expect(matchesFocus(bug, { by: 'unassigned' }, NOW)).toBe(true);
-    expect(matchesFocus(task, { by: 'stale' }, NOW)).toBe(true);
-  });
-
-  it('compara recortes pelo tipo também', () => {
-    expect(sameFocus({ by: 'kind', kind: 'bug' }, { by: 'kind', kind: 'bug' })).toBe(true);
-    expect(sameFocus({ by: 'kind', kind: 'bug' }, { by: 'kind', kind: 'task' })).toBe(false);
-    expect(sameFocus({ by: 'stale' }, { by: 'stale' })).toBe(true);
-    expect(sameFocus(null, { by: 'stale' })).toBe(false);
-    expect(sameFocus(null, null)).toBe(true);
   });
 });
 
