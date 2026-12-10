@@ -1,0 +1,181 @@
+@use '@/shared/styles/abstracts' as *;
+
+.card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease);
+
+  @include hover {
+    border-color: var(--color-border-strong);
+    background-color: var(--color-card-hover);
+  }
+
+  &:focus-within {
+    border-color: var(--color-border-strong);
+  }
+}
+
+// A seleção ganha contorno além do fundo: no teclado e para quem não distingue cores ela continua evidente.
+.selected {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-subtle);
+  outline: var(--border-width) solid var(--color-primary);
+  outline-offset: -1px;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    @include focus-ring(-2px);
+  }
+}
+
+// O tipo ganha um bloco de cor no ícone: o bug e a funcionalidade se acham de relance; o resto fica neutro.
+.kindIcon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+  background: var(--tone-neutral-bg);
+  color: var(--tone-neutral-fg);
+
+  svg {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+
+.bug .kindIcon {
+  background: var(--tone-danger-bg);
+  color: var(--tone-danger-fg);
+}
+
+.feature .kindIcon {
+  background: var(--tone-info-bg);
+  color: var(--tone-info-fg);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-tight);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-1);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.fact {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.type {
+  font-weight: var(--font-weight-medium);
+}
+
+.bug .type {
+  color: var(--tone-danger-fg);
+}
+
+.feature .type {
+  color: var(--tone-info-fg);
+}
+
+.factIcon {
+  display: inline-flex;
+  font-size: 0.95em;
+}
+
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--color-surface-raised);
+  font-size: 0.625rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.muted .avatar {
+  background: transparent;
+  border: var(--border-width) dashed var(--color-border-strong);
+  color: var(--color-text-subtle);
+}
+
+// O que pede atenção pinta o texto: a cor reforça o que a frase já diz.
+.attention {
+  color: var(--tone-warning-fg);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  padding: var(--space-2) var(--space-2) 0 0;
+}
