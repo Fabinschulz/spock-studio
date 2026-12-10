@@ -89,9 +89,17 @@ public sealed class LoopbackAiRuntime : IAiRuntime, IInvestigationRuntime, ICont
         if (string.IsNullOrWhiteSpace(script) || !File.Exists(script))
             throw EngineErrors.AiRuntimeUnavailable("O runtime de IA não está disponível nesta instalação.");
 
-        var candidates = AiRuntimeLocator.PythonCandidates(_pythonOverride).ToList();
-        if (candidates.Count == 0)
+        var resolved = AiRuntimeLocator.ResolvePython(_pythonOverride);
+        if (resolved.Paths.Count == 0)
             throw EngineErrors.AiRuntimeUnavailable("O runtime de IA não está disponível nesta máquina.");
+
+        var candidates = resolved.Paths;
+        if (resolved.Searched)
+        {
+            var choice = await PythonVersionGate.ChooseAsync(resolved.Paths, ct);
+            if (choice.Usable.Count == 0) throw EngineErrors.AiRuntimeUnavailable(choice.Explain());
+            candidates = choice.Usable;
+        }
 
         foreach (var python in candidates)
         {
