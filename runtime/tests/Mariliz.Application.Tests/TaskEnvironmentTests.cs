@@ -145,6 +145,9 @@ public sealed class TaskEnvironmentTests : IDisposable
         Init();
         var hook = Path.Combine(_project.Root, ".git", "hooks", "post-checkout");
         File.WriteAllText(hook, "#!/bin/sh\ntouch hook-rodou\n");
+        // Fora do Windows o git só roda hook executável; sem isso o controle abaixo não provaria nada.
+        if (!OperatingSystem.IsWindows())
+            File.SetUnixFileMode(hook, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         // Controle: sem o cuidado do Spock, o hook roda e deixa a marca; é isso que o preparo precisa evitar.
         var control = Path.Combine(_project.DataDir, "controle");
         _project.Git("worktree", "add", "-b", "controle", control);
