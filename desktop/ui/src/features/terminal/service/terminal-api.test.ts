@@ -42,6 +42,19 @@ describe('terminal no host', () => {
     ]);
   });
 
+  it('com o agente, manda a tarefa e o agente, nunca uma pasta; sem ele, manda nulo', async () => {
+    invoke.mockResolvedValue({ sessionId: 't-2', shell: 'PowerShell' });
+    const launch = { projectId: 'p-1', branch: 'spock/app-1', agentId: 'claude-code' };
+
+    await tauriTerminalApi.open('r-abc', { cols: 80, rows: 24 }, () => undefined, launch);
+    await tauriTerminalApi.open('r-abc', { cols: 80, rows: 24 }, () => undefined);
+
+    const [withAgent, plain] = invoke.mock.calls.map(([, args]) => args as Record<string, unknown>);
+    expect(withAgent!.agent).toEqual(launch);
+    expect(Object.keys(withAgent!.agent as object).sort()).toEqual(['agentId', 'branch', 'projectId']);
+    expect(plain!.agent).toBeNull();
+  });
+
   it('o erro do host chega com o código e a mensagem dele', async () => {
     invoke.mockRejectedValue({ code: 'TERMINAL_LIMIT', message: 'Já há 4 terminais abertos.' });
 

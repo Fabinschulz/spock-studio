@@ -2,29 +2,51 @@ use tauri::ipc::Channel;
 use tauri::State;
 
 use crate::diagnostic_log::Diagnostics;
-use crate::protocol::HostError;
+use crate::engine::Engine;
+use crate::protocol::{method, HostError};
 use crate::recents::Recents;
-use crate::terminal::{ChannelSink, TerminalEvent, TerminalOpened, Terminals};
+use crate::terminal::{
+    plan_agent, Activity, ActivitySink, AgentLaunch, ChannelSink, TerminalEvent, TerminalOpened,
+    Terminals,
+};
 
 /// Como em `open_recent_project`, a UI manda o id do recente e o host resolve a pasta: o terminal só abre num projeto
-/// que passou pelo diálogo nativo.
+/// que passou pelo diálogo nativo. Com `agent`, o terminal abre na pasta do ambiente isolado da tarefa (o motor diz qual)
+/// e o Spock digita o comando do agente; o projeto precisa continuar sendo um recente.
 #[tauri::command(async)]
+#[allow(clippy::too_many_arguments)]
 pub fn terminal_open(
     recent_id: String,
     cols: u16,
     rows: u16,
+    agent: Option<AgentLaunch>,
     on_event: Channel<TerminalEvent>,
     recents: State<'_, Recents>,
     terminals: State<'_, Terminals>,
     diagnostics: State<'_, Diagnostics>,
+    engine: State<'_, Engine>,
 ) -> Result<TerminalOpened, HostError> {
-    let dir = recents.existing_dir(&recent_id, "Abra o projeto de novo para usar o terminal.")?;
-    terminals.open(
-        &dir,
+    let project_dir =
+        recents.existing_dir(&recent_id, "Abra o projeto de novo para usar o terminal.")?;
+    let sink = ChannelSink::new(on_event, diagnostics.inner().clone());
+    let Some(agent) = agent else {
+        return terminals.open(&project_dir, cols, rows, sink);
+    };
+
+    let environment = tauri::async_runtime::block_on(engine.request(
+        method::TASK_ENVIRONMENT_STATUS,
+        serde_json::json!({ "projectId": agent.project_id, "branch": agent.branch }),
+    ))?;
+    let start = plan_agent(&environment, &agent.agent_id, |path| path.exists())?;
+    let activity = Activity::default();
+    let opened = terminals.open(
+        &start.folder,
         cols,
         rows,
-        ChannelSink::new(on_event, diagnostics.inner().clone()),
-    )
+        ActivitySink::wrap(sink, activity.clone()),
+    )?;
+    terminals.type_when_quiet(opened.session_id.clone(), start.line, activity);
+    Ok(opened)
 }
 
 // Os três abaixo são `async`: síncronos, rodavam na thread principal, e o `taskkill` do fechar ou um PTY que não

@@ -8,7 +8,7 @@ import { ProjectSelectionProvider, useProjectSelectionContext } from '@/features
 import { AppProviders } from '@/shared/components';
 
 import type { TerminalApi, TerminalEvent } from '../service/terminal-api';
-import { TerminalPanel } from './TerminalPanel';
+import { TerminalPanel, type AgentRun } from './TerminalPanel';
 
 // O jsdom não desenha terminal: o xterm de mentira guarda o que a tela receberia e deixa simular o que a pessoa digita.
 const screenText: string[] = [];
@@ -134,7 +134,7 @@ describe('TerminalPanel', () => {
     await renderOpenProject(api);
 
     expect(await screen.findByText('PowerShell em Loja')).toBeInTheDocument();
-    expect(api.open).toHaveBeenCalledWith('r-loja', { cols: 80, rows: 24 }, expect.any(Function));
+    expect(api.open).toHaveBeenCalledWith('r-loja', { cols: 80, rows: 24 }, expect.any(Function), undefined);
 
     emit({ kind: 'output', data: 'PS C:\\Loja> ' });
     act(() => typed('dir\r'));
@@ -165,6 +165,73 @@ describe('TerminalPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
 
     expect(await screen.findByText('PowerShell em Loja')).toBeInTheDocument();
+  });
+
+  describe('agente no ambiente da tarefa', () => {
+    const launch = { projectId: 'p-1', branch: 'spock/app-1', agentId: 'claude-code' };
+
+    function renderWithAgent(api: TerminalApi, run: AgentRun | null, onConsumed = vi.fn()) {
+      return render(
+        <AppProviders>
+          <ProjectSelectionProvider picker={{ pick: vi.fn().mockResolvedValue(loja) }}>
+            <MemoryRouter>
+              <Pick />
+              <TerminalPanel hosted focusRequest={1} api={api} agentRun={run} onAgentRunConsumed={onConsumed} />
+            </MemoryRouter>
+          </ProjectSelectionProvider>
+        </AppProviders>
+      );
+    }
+
+    it('abre a sessão com o pedido do agente e diz que é o ambiente da tarefa', async () => {
+      const { api } = fakeApi();
+      renderWithAgent(api, { id: 1, recentId: 'r-loja', launch });
+      await userEvent.click(screen.getByRole('button', { name: 'escolher' }));
+
+      expect(await screen.findByText('PowerShell no ambiente da tarefa spock/app-1')).toBeInTheDocument();
+      expect(api.open).toHaveBeenCalledWith('r-loja', { cols: 80, rows: 24 }, expect.any(Function), launch);
+    });
+
+    it('o pedido de outro projeto não abre o agente aqui', async () => {
+      const { api } = fakeApi();
+      renderWithAgent(api, { id: 1, recentId: 'r-outro', launch });
+      await userEvent.click(screen.getByRole('button', { name: 'escolher' }));
+
+      expect(await screen.findByText('PowerShell em Loja')).toBeInTheDocument();
+      expect(api.open).toHaveBeenCalledWith('r-loja', { cols: 80, rows: 24 }, expect.any(Function), undefined);
+    });
+
+    it('um novo pedido troca a sessão, e abrir de novo depois do fim volta ao terminal comum', async () => {
+      const { api, emit } = fakeApi();
+      const consumed = vi.fn();
+      const { rerender } = renderWithAgent(api, null, consumed);
+      await userEvent.click(screen.getByRole('button', { name: 'escolher' }));
+      await screen.findByText('PowerShell em Loja');
+
+      rerender(
+        <AppProviders>
+          <ProjectSelectionProvider picker={{ pick: vi.fn().mockResolvedValue(loja) }}>
+            <MemoryRouter>
+              <Pick />
+              <TerminalPanel
+                hosted
+                focusRequest={2}
+                api={api}
+                agentRun={{ id: 1, recentId: 'r-loja', launch }}
+                onAgentRunConsumed={consumed}
+              />
+            </MemoryRouter>
+          </ProjectSelectionProvider>
+        </AppProviders>
+      );
+      await screen.findByText('PowerShell no ambiente da tarefa spock/app-1');
+      expect(api.close).toHaveBeenCalledWith('t-1');
+
+      emit({ kind: 'exit', code: 0 });
+      await userEvent.click(screen.getByRole('button', { name: 'Abrir de novo' }));
+
+      expect(consumed).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('pedido pela pessoa, o terminal recebe o foco assim que fica pronto', async () => {
