@@ -1,13 +1,12 @@
+import type { McpStatus } from '@/features/agents';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Button,
   CheckboxFormField,
   EyeIcon,
   FormProvider,
-  InfoIcon,
   PlayIcon,
   SearchIcon,
-  SettingIcon,
   ShieldCheckIcon,
   SparkIcon,
   TargetIcon,
@@ -16,17 +15,10 @@ import {
   useFormContext
 } from '@mariliz/ui-kit';
 
-import {
-  CollapsibleSection,
-  Disclosure,
-  InlineNotice,
-  PrimaryActionFooter,
-  StatusLabel,
-  Term
-} from '@/shared/components';
-import { pathTo, readHandoff } from '@/shared/routing';
+import { CollapsibleSection, Disclosure, InlineNotice, PrimaryActionFooter, Term } from '@/shared/components';
+import { readHandoff } from '@/shared/routing';
 import { useId, useMemo, type ReactNode } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useLocation } from 'react-router';
 
 import {
   engineeringRequestFormDefaults,
@@ -35,12 +27,15 @@ import {
 } from '../domain/form-schema';
 import { GOAL_EXAMPLES, optionsSummary } from '../domain/goal-examples';
 import styles from '../engineering-request-page.module.scss';
+import { AiConnections } from './ai-connections';
 
 interface EngineeringRequestFormProps {
   busy: boolean;
   error: string | null;
   /** Há modelo configurado? `null` até o motor responder. */
   modelConfigured: boolean | null;
+  /** A ferramenta de IA da pessoa está ligada ao Spock neste projeto? É outra conexão que o modelo do motor. */
+  mcp: McpStatus;
   onSubmit: (values: EngineeringRequestFormValues) => Promise<void>;
   reviewing: boolean;
   onReview: (goal: string) => void;
@@ -105,41 +100,10 @@ function GoalExamples() {
   );
 }
 
-/** Sem modelo o pedido segue normalmente: o aviso informa o impacto e oferece o atalho, sem parecer um bloqueio. */
-function ModelStatus({ configured }: { configured: boolean | null }) {
-  const navigate = useNavigate();
-  if (configured === null) {
-    return <StatusLabel tone="neutral">Conferindo se há modelo de IA configurado…</StatusLabel>;
-  }
-  if (configured) return <StatusLabel tone="success">Modelo de IA configurado</StatusLabel>;
-  return (
-    <div className={styles.modelStatus}>
-      <InfoIcon className={styles.modelStatusIcon} aria-hidden="true" />
-      <p>
-        <strong>Sem modelo de IA configurado</strong>
-        <span>
-          O pedido começa assim mesmo, sem planejamento automático nem análise com modelo, e nada é enviado ao provedor.
-        </span>
-      </p>
-      <Button
-        type="button"
-        variant="outlined"
-        color="inherit"
-        size="small"
-        startIcon={<SettingIcon aria-hidden="true" />}
-        onClick={() => navigate(pathTo('connectionsModels'))}
-      >
-        Configurar modelo
-      </Button>
-    </div>
-  );
-}
-
 /** O que a pessoa precisa saber antes de marcar: o que sai do computador, para onde, e o que o motor faz para limitar. */
 function ModelOption({ configured }: { configured: boolean | null }) {
   return (
     <div className={styles.model}>
-      <ModelStatus configured={configured} />
       <CheckboxFormField
         name="useModel"
         label="Usar o modelo de IA no planejamento e na análise"
@@ -245,6 +209,7 @@ export function EngineeringRequestForm({
   busy,
   error,
   modelConfigured,
+  mcp,
   onSubmit,
   reviewing,
   onReview
@@ -286,8 +251,9 @@ export function EngineeringRequestForm({
           icon={<SparkIcon />}
           title="IA no planejamento"
           tag="optional"
-          hint="Com um modelo configurado, o motor planeja e analisa com IA. Sem ele, o pedido segue pelas regras do motor."
+          hint="São duas conexões diferentes, e nenhuma é obrigatória: ligar a sua ferramenta ao Spock não configura o modelo que o motor usa para planejar, e o contrário também."
         >
+          <AiConnections mcp={mcp} modelConfigured={modelConfigured} />
           <ModelOption configured={modelConfigured} />
         </Block>
 

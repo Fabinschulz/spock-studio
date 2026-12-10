@@ -1,15 +1,17 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
+import { readHandoff, returnState } from '@/shared/routing';
 import { expectNoA11yViolations } from '@/test/a11y';
 import { diagnosticsFixture } from '@/test/ide-diagnostics-fixture';
 
 import { AgentsIdePage } from './agents-ide-page';
 import { scopedServerName } from './domain/ide-setup';
+import { readMcpRegistrations } from './service/mcp-registrations';
 import { ProjectSelectionProvider } from '@/features/project-selection';
 
 const loja = { projectId: 'p-1', displayName: 'Loja', displayPath: '~\\Loja' };
@@ -57,12 +59,21 @@ function fakeEngine(
   return { client, calls };
 }
 
-function renderPage(client: EngineClient, project: typeof loja | null = loja) {
+/** O destino do "Voltar": mostra o que a tela de origem recebe de volta. */
+function PedidoStub() {
+  const { state } = useLocation();
+  return <div data-testid="pedido">{readHandoff(state) ?? 'sem texto'}</div>;
+}
+
+function renderPage(client: EngineClient, project: typeof loja | null = loja, state?: unknown) {
   return render(
     <AppProviders>
       <ProjectSelectionProvider picker={{ pick: vi.fn() }}>
-        <MemoryRouter initialEntries={['/agentes/ide']}>
-          <AgentsIdePage client={client} project={project} />
+        <MemoryRouter initialEntries={[{ pathname: '/agentes/ide', state }]}>
+          <Routes>
+            <Route path="/agentes/ide" element={<AgentsIdePage client={client} project={project} />} />
+            <Route path="/pedido" element={<PedidoStub />} />
+          </Routes>
         </MemoryRouter>
       </ProjectSelectionProvider>
     </AppProviders>
@@ -70,6 +81,8 @@ function renderPage(client: EngineClient, project: typeof loja | null = loja) {
 }
 
 describe('Agentes de IA · Usar na IDE', () => {
+  beforeEach(() => window.localStorage.clear());
+
   it('mostra como ligar o Spock em cada ferramenta e copia o passo', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
@@ -184,6 +197,81 @@ describe('Agentes de IA · Usar na IDE', () => {
       expect(within(section).queryByText('Configurado no Claude Code')).not.toBeInTheDocument();
       expect(within(section).queryByText(/Configurado no Codex/)).not.toBeInTheDocument();
     });
+  });
+
+  describe('voltar', () => {
+    const fromRequest = returnState({
+      to: 'engineeringRequest',
+      label: 'o pedido de engenharia',
+      requestText: 'ajustar o frete'
+    });
+
+    it('quem veio do pedido volta a ele, com o objetivo que já tinha escrito', async () => {
+      renderPage(fakeEngine().client, loja, fromRequest);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Voltar para o pedido de engenharia' }));
+
+      expect(await screen.findByTestId('pedido')).toHaveTextContent('ajustar o frete');
+    });
+
+    it('o mesmo caminho de volta está no fim do passo a passo', async () => {
+      renderPage(fakeEngine().client, loja, fromRequest);
+      const section = await screen.findByRole('region', { name: 'O Spock dentro da sua ferramenta' });
+
+      await userEvent.click(await within(section).findByRole('button', { name: 'Voltar para o pedido de engenharia' }));
+
+      expect(await screen.findByTestId('pedido')).toBeInTheDocument();
+    });
+
+    it('quem chegou pelo menu não vê um atalho para uma tela de onde não veio', async () => {
+      renderPage(fakeEngine().client);
+      await screen.findByRole('region', { name: 'O Spock dentro da sua ferramenta' });
+
+      expect(screen.queryByRole('button', { name: /^Voltar para/ })).not.toBeInTheDocument();
+    });
+
+    it('uma origem que não é de uma tela do aplicativo é ignorada', async () => {
+      renderPage(fakeEngine().client, loja, { returnTo: { to: 'https://exemplo.com', label: 'fora' } });
+      await screen.findByRole('region', { name: 'O Spock dentro da sua ferramenta' });
+
+      expect(screen.queryByRole('button', { name: /^Voltar para/ })).not.toBeInTheDocument();
+    });
+
+    it('de qualquer origem, volta a uma etapa anterior do passo a passo', async () => {
+      renderPage(fakeEngine().client);
+      const section = await screen.findByRole('region', { name: 'O Spock dentro da sua ferramenta' });
+      const steps = within(section).getByRole('list', { name: 'Etapas para ligar o Spock na IDE' });
+      await within(section).findByLabelText('Configuração para Claude Code');
+
+      await userEvent.click(within(section).getByRole('button', { name: /^Cursor/ }));
+      expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent('Configure o Spock');
+
+      await userEvent.click(within(section).getByRole('button', { name: 'Trocar de ferramenta' }));
+      expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent('Escolha a IDE');
+
+      await userEvent.click(within(section).getByRole('button', { name: 'Voltar à configuração' }));
+      expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent('Configure o Spock');
+    });
+  });
+
+  it('guarda que a ferramenta foi configurada por aqui, para o pedido de engenharia mostrar o estado', async () => {
+    renderPage(fakeEngine().client);
+    const section = await screen.findByRole('region', { name: 'O Spock dentro da sua ferramenta' });
+
+    await userEvent.click(await within(section).findByRole('button', { name: 'Configurar automaticamente' }));
+    await within(section).findByText('Configurado no Claude Code');
+
+    expect(readMcpRegistrations(loja.projectId)).toEqual([{ ide: 'claude-code', at: expect.any(String) }]);
+  });
+
+  it('uma tentativa que não deixou o Spock registrado não conta como configurada', async () => {
+    renderPage(fakeEngine({ setup: { outcome: 'tool-missing', message: 'claude não está instalado.' } }).client);
+    const section = await screen.findByRole('region', { name: 'O Spock dentro da sua ferramenta' });
+
+    await userEvent.click(await within(section).findByRole('button', { name: 'Configurar automaticamente' }));
+    await within(section).findByText('Claude Code não encontrado');
+
+    expect(readMcpRegistrations(loja.projectId)).toEqual([]);
   });
 
   // C2 (DD-6): com o lançador instalado, o passo chama "spock", sem o caminho do motor nesta máquina.

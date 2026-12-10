@@ -1,3 +1,4 @@
+import { useMcpStatus } from '@/features/agents';
 import { NoProjectState, useProjectSelectionContext, type SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 
@@ -43,6 +44,7 @@ function EngineeringRequestPageWithProject({
 }) {
   const { submit, busy, error } = useStartEngineeringRequest(client, projectId);
   const modelConfigured = useModelConfigured(client);
+  const mcp = useMcpStatus(client, projectId);
   const context = useContextReview(client, projectId);
 
   return (
@@ -52,6 +54,7 @@ function EngineeringRequestPageWithProject({
         busy={busy}
         error={error}
         modelConfigured={modelConfigured}
+        mcp={mcp}
         onSubmit={submit}
         reviewing={context.state.status === 'loading'}
         onReview={(goal) => void context.review(goal)}
