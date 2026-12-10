@@ -312,7 +312,19 @@
     "gates": null,
     "dependencyScan": null,
     "origin": null,
-    "conformance": null
+    "conformance": null,
+    "projectHarness": {
+      "detected": "absent",
+      "instructions": 0,
+      "skills": 0,
+      "agents": 0,
+      "rules": 0,
+      "gates": [],
+      "specCycle": false,
+      "touched": [],
+      "removed": [],
+      "specCycleTouched": false
+    }
   },
   "decisions": [],
   "status": {
@@ -329,5 +341,13 @@
       "A conferência de conformidade não foi pedida nesta revisão: é uma opção própria, que envia o texto das regras ao provedor de IA, e só ela confere se a alteração seguiu as regras e skills do Harness."
     ],
     "notice": "A conformidade mede a aderência da alteração às regras e skills do Harness gravadas neste projeto (as que a pessoa não editou) e às regras QR-* que o projeto declarou em rules:. Não mede a qualidade das regras (se uma regra ruim for seguida, não há achado), não verifica se o agente entendeu o pedido, é hipótese de um modelo conferida contra o diff e nunca bloqueia o veredito."
+  },
+  "harnessFollow": {
+    "state": "no_harness",
+    "headline": "Harness do projeto: o projeto não tem harness, não há o que seguir.",
+    "details": [
+      "O Spock não achou instruções para o agente, skills, agentes, regras nem gates neste projeto."
+    ],
+    "notice": "Passar pelos juízes do Spock (regras QR-*, arquitetura, critérios de aceite, verificações) não quer dizer que o harness do projeto foi seguido: eles são do Spock, não do projeto. Esta linha só diz o que o Spock leu do disco e do diff; ele não roda os gates do projeto nem lê a conversa do agente, então não sabe se o ciclo e os gates foram cumpridos. Quem o confirma é quem rodou os gates, e o PR deve dizer quais rodou."
   }
 }

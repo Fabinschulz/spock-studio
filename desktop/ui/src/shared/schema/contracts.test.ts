@@ -113,6 +113,7 @@ import decisionRecord from '@contracts/fixtures/management/decision-record.json'
 import managementMilestones from '@contracts/fixtures/management/milestones.json';
 import managementWorkItems from '@contracts/fixtures/management/workitems.json';
 import managementTaskDelivery from '@contracts/fixtures/management/taskdelivery.json';
+import projectHarnessFixture from '@contracts/fixtures/taskenv/harness.json';
 import taskEnvironmentPrepare from '@contracts/fixtures/taskenv/prepare.json';
 import managementReport from '@contracts/fixtures/management/report.json';
 import managementRiskHistory from '@contracts/fixtures/management/risk-history.json';
@@ -180,6 +181,7 @@ import {
   projectMilestonesSchema,
   projectOpenItemsSchema,
   projectTaskDeliverySchema,
+  projectHarnessResultSchema,
   taskEnvironmentResultSchema,
   projectReportSchema,
   projectRiskHistorySchema,
@@ -1944,5 +1946,26 @@ describe('registro de conhecimento e biblioteca compartilhada', () => {
       stacks: ['dotnet'],
       available: 1
     });
+  });
+});
+
+describe('contrato do harness do projeto (fixture do motor)', () => {
+  it('traz o estado, as peças achadas e o que o Spock gravou', () => {
+    const { harness } = projectHarnessResultSchema.parse(projectHarnessFixture);
+
+    expect(harness).toMatchObject({
+      state: 'configured',
+      instructions: ['.claude/CLAUDE.md'],
+      skills: ['tlc-spec-driven'],
+      specCycle: true,
+      managedBySpock: false
+    });
+    expect(harness.gates).toEqual(['.claude/skills/tlc-spec-driven/scripts/check_commit.py']);
+  });
+
+  it('recusa um estado que o motor não diz', () => {
+    expect(() =>
+      projectHarnessResultSchema.parse({ harness: { ...projectHarnessFixture.harness, state: 'ok' } })
+    ).toThrow();
   });
 });

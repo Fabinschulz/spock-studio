@@ -1,9 +1,15 @@
-import type { WorkflowSnapshot } from '@/shared/schema';
+import type { ProjectHarness, WorkflowSnapshot } from '@/shared/schema';
+
+import { harnessBrief } from './harness-brief';
 
 /**
  * A entrega da tarefa a um agente (Claude Code, Cursor, Codex): o texto que a pessoa leva ao agente e o nome da branch
  * em que ele trabalha. O Spock não escreve código nesta execução; ele entrega ao agente a análise que fez e as regras de
- * entrega (branch própria, revisão antes do PR, nada de merge). O agente cria a branch e o PR; o motor só confere.
+ * entrega (branch própria, juízes antes do PR, nada de merge). O agente cria a branch e o PR; o motor só confere.
+ *
+ * O pedido manda o agente conduzir o ciclo inteiro sem pedir autorização entre as etapas e só dar a tarefa por concluída
+ * depois dos juízes que o Spock expõe a ele. É um texto: o Spock não consegue obrigar o agente, e os juízes por modelo e os
+ * evals só rodam na tela, então o pedido os manda registrar como limitação em vez de fingir que passaram.
  */
 
 type Impact = NonNullable<NonNullable<WorkflowSnapshot['result']>['impact']>;
@@ -74,6 +80,8 @@ export type HandoffInput = {
   impact: Impact | null;
   /** A pasta de trabalho que o Spock já preparou para a tarefa; sem ela, o agente cria a branch na pasta do projeto. */
   workspacePath?: string | null;
+  /** O harness que o projeto já tem; nulo quando a leitura falhou (o pedido então só manda seguir as instruções, se houver). */
+  harness?: ProjectHarness | null;
 };
 
 /**
@@ -87,7 +95,8 @@ export function buildAgentPrompt({
   branch,
   summary,
   impact,
-  workspacePath = null
+  workspacePath = null,
+  harness = null
 }: HandoffInput): string {
   const headline = task.key ? `${task.key} - ${task.title}` : task.title;
   const analysis = [
@@ -96,11 +105,18 @@ export function buildAgentPrompt({
   ];
 
   const lines = [
-    'Implemente a tarefa abaixo neste projeto, a partir da análise que o Spock já fez.',
+    'Implemente a tarefa abaixo neste projeto, de ponta a ponta e com autonomia. A análise que o Spock já fez é o ponto de partida, não o fim.',
     '',
     `TAREFA: ${headline}`,
     ...(goal.trim() !== task.title ? ['', 'PEDIDO ORIGINAL:', goal.trim()] : []),
     ...(analysis.length > 0 ? ['', `ANÁLISE DO SPOCK (execução ${runId}):`, ...analysis] : []),
+    '',
+    ...harnessBrief(harness),
+    '',
+    'AUTONOMIA:',
+    'Conduza todas as etapas abaixo até o fim. Não peça autorização para começar a implementar nem para passar de uma etapa à seguinte.',
+    'Pare e pergunte só diante de um bloqueio real: algo que você não obtém nem decide com o contexto do projeto (uma credencial, um requisito ambíguo que muda o resultado) ou uma ação destrutiva ou fora do escopo da tarefa. Nesse caso, diga o que falta e conclua o que for possível.',
+    'A tarefa só está concluída quando as etapas 7 e 8 passaram. Código implementado não basta.',
     '',
     'COMO TRABALHAR:',
     task.key
@@ -109,10 +125,21 @@ export function buildAgentPrompt({
     workspacePath
       ? `2. O Spock já preparou uma pasta de trabalho isolada para esta tarefa, na branch ${branch}: ${workspacePath}. Trabalhe só nela, sem criar outra branch nem mexer na pasta principal do projeto. Se as ferramentas do Spock não aparecerem aí, o arquivo de MCP do projeto não está versionado: use a análise abaixo e siga.`
       : `2. Crie a branch ${branch} a partir da branch principal atualizada e trabalhe só nela.`,
-    '3. Faça só o que a tarefa pede, em passos pequenos, e rode os testes do projeto.',
-    '4. Antes de abrir o PR, chame spock_review_changes e depois spock_delivery_check; corrija o que apontarem.',
-    `5. Abra o PR para a branch principal, com ${task.key ?? 'o título da tarefa'} no título. Não faça merge.`,
-    '6. Termine dizendo o link do PR e o que ficou de fora.'
+    '3. Analise e planeje antes de editar: dependências, impactos e riscos; os critérios de aceite da tarefa; os passos pequenos em que vai trabalhar. Se o projeto tem harness (CLAUDE.md, AGENTS.md, regras, skills, decisões de arquitetura, .specs), ele manda: siga-o e passe por ele.',
+    '4. Implemente respeitando a arquitetura, os padrões e as convenções do projeto. Faça só o que a tarefa pede e escreva testes para o que mudou.',
+    '5. Valide com o que o projeto tem: build, testes, análise estática, lint. Corrija o que falhar e rode de novo até passar.',
+    '6. Revise o que mudou com spock_git_changes e confira versões com spock_version_check.',
+    '7. Juízes do Spock, depois de todas as etapas anteriores: chame spock_review_changes e depois spock_delivery_check. Se um deles reprovar, entenda o motivo, corrija, revalide (etapa 5) e chame de novo, até aprovar. Não declare a tarefa pronta antes disso.',
+    `8. Abra o PR para a branch principal, com ${task.key ?? 'o título da tarefa'} no título. Não faça merge.`,
+    '',
+    'EVIDÊNCIAS:',
+    'Não afirme que algo passou sem ter rodado: cite o comando e o resultado real. O que você não conseguiu rodar (um teste que exige serviço externo, a conferência de conformidade por modelo e os evals, que a pessoa pede na tela do Spock) entra como limitação. Nunca simule uma aprovação.',
+    '',
+    'AO TERMINAR, diga:',
+    '- o link do PR e o estado final da tarefa;',
+    '- as evidências: build, testes e o veredito de cada juiz, com o resultado;',
+    '- o que ficou pendente, os riscos que restam e o que você não pôde validar;',
+    '- se aprendeu algo que valha lembrar neste projeto, proponha com spock_knowledge_propose (a pessoa aprova na tela).'
   ];
   return lines.join('\n');
 }

@@ -125,6 +125,7 @@ export const ENGINE_METHODS = [
   'agent.run',
   'taskenv.status',
   'taskenv.prepare',
+  'taskenv.harness',
   'ide.connection',
   'ide.diagnostics',
   'ide.configure',

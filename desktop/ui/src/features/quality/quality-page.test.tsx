@@ -138,6 +138,38 @@ describe('Revisão de código', () => {
     const notice =
       'A conformidade mede a aderência da alteração às regras e skills do Harness gravadas neste projeto. Nunca bloqueia o veredito.';
 
+    it('o harness do projeto aparece como não medido e nunca como seguido', async () => {
+      const judges = await open({
+        ...reviewFixture,
+        harnessFollow: {
+          state: 'not_measured',
+          headline: 'Harness do projeto: seguimento não medido.',
+          details: ['O Spock não rodou 1 gate do projeto (scripts/check_commit.py): não sabe se passaram.'],
+          notice: 'Passar pelos juízes do Spock não quer dizer que o harness do projeto foi seguido.'
+        }
+      });
+
+      const row = judges.getByLabelText('Harness do projeto');
+      expect(within(row).getByText('Não medido')).toBeInTheDocument();
+      expect(row).toHaveTextContent(/não rodou 1 gate do projeto/);
+      expect(row).toHaveTextContent(/não quer dizer que o harness do projeto foi seguido/);
+      expect(within(row).queryByText('Seguido')).not.toBeInTheDocument();
+    });
+
+    it('apagar parte do harness aparece como não seguido, em tom de perigo', async () => {
+      const judges = await open({
+        ...reviewFixture,
+        harnessFollow: {
+          state: 'not_followed',
+          headline: 'Harness do projeto: não seguido, a entrega apagou parte dele.',
+          details: ['O diff apagou ou renomeou 1 peça do harness: scripts/check_commit.py.'],
+          notice: 'Passar pelos juízes do Spock não quer dizer que o harness do projeto foi seguido.'
+        }
+      });
+
+      expect(within(judges.getByLabelText('Harness do projeto')).getByText('Não seguido')).toBeInTheDocument();
+    });
+
     it('sem a conferência pedida diz que não foi verificada, em vez de calar', async () => {
       const judges = await open(reviewFixture);
 
