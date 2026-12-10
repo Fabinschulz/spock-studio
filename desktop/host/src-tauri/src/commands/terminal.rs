@@ -5,9 +5,11 @@ use crate::diagnostic_log::Diagnostics;
 use crate::engine::Engine;
 use crate::protocol::{method, HostError};
 use crate::recents::Recents;
+use std::path::PathBuf;
+
 use crate::terminal::{
-    plan_agent, Activity, ActivitySink, AgentLaunch, ChannelSink, TerminalEvent, TerminalOpened,
-    Terminals,
+    missing_from_path, plan_agent, Activity, ActivitySink, AgentLaunch, ChannelSink, TerminalEvent,
+    TerminalOpened, Terminals,
 };
 
 /// Como em `open_recent_project`, a UI manda o id do recente e o host resolve a pasta: o terminal só abre num projeto
@@ -38,11 +40,19 @@ pub fn terminal_open(
         serde_json::json!({ "projectId": agent.project_id, "branch": agent.branch }),
     ))?;
     let start = plan_agent(&environment, &agent.agent_id, |path| path.exists())?;
+    let agent_dir = missing_from_path(
+        start.binary,
+        &std::env::var_os("PATH").unwrap_or_default(),
+        std::env::var_os("LOCALAPPDATA")
+            .map(PathBuf::from)
+            .as_deref(),
+    );
     let activity = Activity::default();
-    let opened = terminals.open(
+    let opened = terminals.open_with(
         &start.folder,
         cols,
         rows,
+        agent_dir.as_deref(),
         ActivitySink::wrap(sink, activity.clone()),
     )?;
     terminals.type_when_quiet(opened.session_id.clone(), start.line, activity);

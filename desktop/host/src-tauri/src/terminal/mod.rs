@@ -5,12 +5,14 @@
 
 mod agent;
 mod env;
+mod locate;
 mod ready;
 mod shell;
 mod utf8;
 
 pub use agent::{plan as plan_agent, AgentLaunch};
 pub use env::is_secret as is_secret_variable;
+pub use locate::missing_from_path;
 pub use ready::{Activity, ActivitySink};
 
 use std::collections::HashMap;
@@ -158,6 +160,18 @@ impl Terminals {
         rows: u16,
         sink: Arc<dyn TerminalSink>,
     ) -> Result<TerminalOpened, HostError> {
+        self.open_with(project_dir, cols, rows, None, sink)
+    }
+
+    /// `path_prefix` entra no começo do PATH só desta sessão (onde o agente está, quando o PATH não o acha).
+    pub fn open_with(
+        &self,
+        project_dir: &Path,
+        cols: u16,
+        rows: u16,
+        path_prefix: Option<&Path>,
+        sink: Arc<dyn TerminalSink>,
+    ) -> Result<TerminalOpened, HostError> {
         let slot = self.reserve()?;
 
         let shell = shell::default_shell();
@@ -177,7 +191,11 @@ impl Terminals {
         command.args(&shell.args);
         command.cwd(project_dir);
         command.env_clear();
-        for (name, value) in env::shell_env(std::env::vars()) {
+        let mut shell_env = env::shell_env(std::env::vars());
+        if let Some(dir) = path_prefix {
+            shell_env = env::prepend_path(shell_env, dir);
+        }
+        for (name, value) in shell_env {
             command.env(name, value);
         }
         let child = pair
