@@ -9,7 +9,7 @@ import { plural, type RememberedRequest } from '@/shared/utils';
 
 type Result = WorkflowSnapshot['result'];
 
-export type StepId = 'request' | 'context' | 'plan' | 'impact' | 'approval' | 'result';
+export type StepId = 'request' | 'context' | 'plan' | 'impact' | 'approval' | 'result' | 'implement' | 'deliver';
 export type JourneyState = 'done' | 'current' | 'upcoming' | 'attention' | 'failed' | 'skipped';
 export type JourneyStep = { id: StepId; label: string; state: JourneyState };
 export type GuideTone = 'info' | 'success' | 'warning' | 'danger';
@@ -18,7 +18,15 @@ export type RequestCheck = { id: string; state: CheckState; text: string };
 
 /** O que a pessoa pode fazer a seguir; a tela liga cada um ao gesto certo. A primeira é a principal. */
 export type GuideActionId =
-  'jump-approval' | 'see-result' | 'configure-model' | 'retry-with-model' | 'retry' | 'new-request';
+  | 'jump-approval'
+  | 'see-result'
+  | 'implement'
+  | 'show-handoff'
+  | 'check-delivery'
+  | 'configure-model'
+  | 'retry-with-model'
+  | 'retry'
+  | 'new-request';
 
 export type GuideChip = { id: string; label: string; tone: 'neutral' | 'success' | 'warning' };
 
@@ -41,7 +49,14 @@ export type RunGuide = {
   checks: RequestCheck[];
 };
 
-const ORDER: readonly StepId[] = ['request', 'context', 'plan', 'impact', 'approval', 'result'];
+const ORDER: readonly StepId[] = ['request', 'context', 'plan', 'impact', 'approval', 'result', 'implement', 'deliver'];
+
+/** As etapas depois da análise: quem implementa é um agente, fora desta execução. */
+const AFTER_ANALYSIS: readonly StepId[] = ['implement', 'deliver'];
+
+type AnalysisStep = Exclude<StepId, 'implement' | 'deliver'>;
+
+const FINISHED = ['completed', 'completed_with_limitations'];
 
 const STEP_LABEL: Record<StepId, string> = {
   request: 'Pedido recebido',
@@ -49,7 +64,9 @@ const STEP_LABEL: Record<StepId, string> = {
   plan: 'Plano',
   impact: 'Impacto técnico',
   approval: 'Aprovação',
-  result: 'Resultado'
+  result: 'Análise pronta',
+  implement: 'Implementação',
+  deliver: 'Entrega (PR)'
 };
 
 const NATURE =
@@ -97,11 +114,16 @@ export function weakLimitations(limitations: readonly { code: string; message: s
 function stepsOf(facts: Facts, result: Result, request: RememberedRequest | null): StepId[] {
   const impact = request?.impact === false ? false : !(facts.terminal && !facts.impactStarted && !result?.impact);
   const approval = facts.approvalSeen || facts.awaiting || request?.requiresApproval === true;
-  return ORDER.filter((id) => (id === 'impact' ? impact : id === 'approval' ? approval : true));
+  // O caminho até o PR aparece desde o começo, para a pessoa ver o que vem depois da análise; numa execução que parou
+  // antes do fim ele não faz sentido e some.
+  const afterAnalysis = !facts.terminal || FINISHED.includes(facts.state);
+  return ORDER.filter((id) =>
+    id === 'impact' ? impact : id === 'approval' ? approval : AFTER_ANALYSIS.includes(id) ? afterAnalysis : true
+  );
 }
 
 /** A etapa em que a execução está, ou em que parou se terminou antes do fim. */
-function activeStep(facts: Facts, steps: readonly StepId[]): StepId {
+function activeStep(facts: Facts, steps: readonly StepId[]): AnalysisStep {
   if (facts.awaiting) return 'approval';
   if (facts.approvalSeen) return 'result';
   if (facts.impactDone) return steps.includes('approval') ? 'approval' : 'result';
@@ -110,15 +132,18 @@ function activeStep(facts: Facts, steps: readonly StepId[]): StepId {
   return 'context';
 }
 
-function journeyOf(facts: Facts, steps: readonly StepId[], weak: boolean): JourneyStep[] {
+function journeyOf(facts: Facts, steps: readonly StepId[], weak: boolean, handedOff: boolean): JourneyStep[] {
   const at = steps.indexOf(activeStep(facts, steps));
-  const finished = facts.state === 'completed' || facts.state === 'completed_with_limitations';
+  const finished = FINISHED.includes(facts.state);
 
   return steps.map((id, index) => {
     const label = STEP_LABEL[id];
     if (id === 'request') return { id, label, state: 'done' };
     if (!facts.terminal) {
       return { id, label, state: index < at ? 'done' : index === at ? 'current' : 'upcoming' };
+    }
+    if (finished && AFTER_ANALYSIS.includes(id)) {
+      return { id, label, state: id === 'implement' && handedOff ? 'current' : 'upcoming' };
     }
     if (finished) return { id, label, state: id === 'result' && weak ? 'attention' : 'done' };
     if (index < at) return { id, label, state: 'done' };
@@ -131,12 +156,11 @@ function journeyOf(facts: Facts, steps: readonly StepId[], weak: boolean): Journ
 
 type Narrative = Pick<RunGuide, 'tone' | 'headline' | 'detail' | 'live' | 'next'>;
 
-const FINISHED = ['completed', 'completed_with_limitations'];
-
-function actionsOf(facts: Facts, result: Result, modelConfigured: boolean | null): GuideActionId[] {
+function actionsOf(facts: Facts, result: Result, modelConfigured: boolean | null, handedOff: boolean): GuideActionId[] {
   if (!facts.terminal) return facts.awaiting ? ['jump-approval'] : [];
   if (!FINISHED.includes(facts.state)) return ['retry', 'new-request'];
-  const actions: GuideActionId[] = [];
+  // O gesto principal depois da análise é levar a tarefa ao agente; depois de levada, é conferir o que ele entregou.
+  const actions: GuideActionId[] = handedOff ? ['check-delivery', 'show-handoff'] : ['implement'];
   if (result?.impact) actions.push('see-result');
   if (!facts.modelSeen && modelConfigured !== null)
     actions.push(modelConfigured ? 'retry-with-model' : 'configure-model');
@@ -144,13 +168,15 @@ function actionsOf(facts: Facts, result: Result, modelConfigured: boolean | null
   return actions;
 }
 
-function chipsOf(facts: Facts, result: Result): GuideChip[] {
+function chipsOf(facts: Facts, result: Result, handedOff: boolean): GuideChip[] {
   if (!facts.terminal || !result) return [];
   const chips: GuideChip[] = [
     facts.modelSeen
       ? { id: 'model', label: 'Com modelo', tone: 'success' }
       : { id: 'model', label: 'Sem modelo', tone: 'neutral' }
   ];
+  if (handedOff && FINISHED.includes(facts.state))
+    chips.push({ id: 'handoff', label: 'Entregue ao agente', tone: 'success' });
   const executed = (result.actions ?? []).filter((action) => action.status === 'executed').length;
   chips.push(
     executed > 0
@@ -162,7 +188,7 @@ function chipsOf(facts: Facts, result: Result): GuideChip[] {
   return chips;
 }
 
-const RUNNING: Record<StepId, { headline: string; detail: string }> = {
+const RUNNING: Record<AnalysisStep, { headline: string; detail: string }> = {
   request: { headline: 'O Spock recebeu o pedido', detail: 'Está preparando a execução.' },
   context: {
     headline: 'O Spock está lendo o seu projeto',
@@ -191,7 +217,7 @@ const RUNNING: Record<StepId, { headline: string; detail: string }> = {
 function narrativeOf(
   facts: Facts,
   result: Result,
-  step: StepId,
+  step: AnalysisStep,
   pendingActions: number,
   weakMessages: string[]
 ): Narrative {
@@ -221,7 +247,7 @@ function narrativeOf(
   }
 
   const reviewResult =
-    'Leia o impacto técnico e as evidências abaixo. O Spock não desenvolve a tarefa nesta execução: use a análise como base para quem vai implementá-la.';
+    'Leia o impacto técnico e as evidências abaixo. O Spock não desenvolve a tarefa nesta execução: clique em “Implementar com o agente” para levar a análise a um agente (Claude Code, Cursor, Codex), que trabalha numa branch própria até o PR.';
 
   switch (facts.state) {
     case 'completed':
@@ -342,6 +368,17 @@ export type GuideInput = {
   pendingActions: number;
   /** Se há modelo de IA configurado; `null` enquanto o motor não respondeu. */
   modelConfigured?: boolean | null;
+  /** A pessoa já levou esta análise a um agente para implementar (lembrado só neste computador). */
+  handedOff?: boolean;
+};
+
+/** Depois da entrega ao agente, a frase do momento deixa de ser "análise concluída" e passa a ser "falta conferir". */
+const HANDED_OFF: Pick<Narrative, 'tone' | 'headline' | 'detail' | 'next'> = {
+  tone: 'info',
+  headline: 'Entregue ao agente: falta conferir a entrega',
+  detail:
+    'A análise terminou e o pedido foi levado ao agente. O Spock não acompanha o que o agente faz no editor ou no terminal: quando ele avisar que terminou, confira a entrega aqui.',
+  next: 'Quando o agente terminar, clique em “Conferir a entrega”. O Spock revisa as alterações da branch antes de você aprovar o PR. O merge é sempre seu.'
 };
 
 export function deriveGuide({
@@ -350,20 +387,23 @@ export function deriveGuide({
   result,
   request,
   pendingActions,
-  modelConfigured = null
+  modelConfigured = null,
+  handedOff = false
 }: GuideInput): RunGuide {
   const facts = factsOf(events, state, result);
   const steps = stepsOf(facts, result, request);
   const weakMessages = weakLimitations(result?.limitations ?? []).map((item) => item.message);
   const step = activeStep(facts, steps);
+  const delivered = handedOff && FINISHED.includes(facts.state);
 
   return {
     ...narrativeOf(facts, result, step, pendingActions, weakMessages),
-    actions: actionsOf(facts, result, modelConfigured),
-    chips: chipsOf(facts, result),
+    ...(delivered ? HANDED_OFF : {}),
+    actions: actionsOf(facts, result, modelConfigured, delivered),
+    chips: chipsOf(facts, result, delivered),
     nature: NATURE,
     changes: changesOf(result),
-    journey: journeyOf(facts, steps, weakMessages.length > 0),
+    journey: journeyOf(facts, steps, weakMessages.length > 0, delivered),
     checks: checksOf(facts, result, request)
   };
 }

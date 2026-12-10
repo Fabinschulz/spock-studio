@@ -1,7 +1,7 @@
 import runDetailFixture from '@contracts/fixtures/runs/run-detail.json';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import type { EngineClient } from '@/shared/api';
@@ -35,7 +35,8 @@ const done: WorkflowSnapshot = {
 
 function clientFor(
   first: WorkflowSnapshot,
-  second?: WorkflowSnapshot
+  second?: WorkflowSnapshot,
+  replies: Record<string, unknown> = {}
 ): EngineClient & { calls: string[]; resumes: unknown[] } {
   const calls: string[] = [];
   const resumes: unknown[] = [];
@@ -44,7 +45,8 @@ function clientFor(
     calls,
     resumes,
     async request(method, params, schema) {
-      if (method !== 'model.status') calls.push(method);
+      if (method !== 'model.status' && method !== 'aitool.list') calls.push(method);
+      if (method in replies) return schema.parse(replies[method]);
       if (method === 'workflow.resume') resumes.push(params);
       if (method === 'run.snapshot') {
         reads += 1;
@@ -551,6 +553,121 @@ describe('Execução', () => {
     expect(await screen.findByText('Adicionar timeout')).toBeInTheDocument();
     expect(screen.getByText(/Você pediu o modelo, mas esta execução não registrou chamadas a ele/)).toBeInTheDocument();
     window.localStorage.clear();
+  });
+
+  describe('implementar com o agente', () => {
+    const claude = {
+      id: 'claude-code',
+      name: 'Claude Code',
+      binary: 'claude',
+      installed: true,
+      version: null,
+      harnessSupport: true
+    };
+
+    function open(tools: unknown[]) {
+      window.localStorage.clear();
+      window.localStorage.setItem(
+        'spock.run-requests.v1',
+        JSON.stringify([
+          {
+            runId: 'run-1',
+            request: {
+              goal: 'Atuar na tarefa APP-123: Corrigir o timeout',
+              impact: true,
+              requiresApproval: false,
+              useModel: false
+            }
+          }
+        ])
+      );
+      render(
+        <AppProviders>
+          <MemoryRouter>
+            <ExecutionPage runId="run-1" client={clientFor(done, undefined, { 'aitool.list': { tools } })} />
+          </MemoryRouter>
+        </AppProviders>
+      );
+    }
+
+    it('leva a tarefa ao agente, copia o pedido e passa a pedir a conferência', async () => {
+      open([claude]);
+      const user = userEvent.setup();
+      const guide = within(await screen.findByRole('region', { name: 'Onde estamos' }));
+      expect(guide.getByRole('list', { name: 'Etapas do pedido' })).toHaveTextContent('Implementação');
+      expect(guide.getByRole('list', { name: 'Etapas do pedido' })).toHaveTextContent('Entrega (PR)');
+
+      await user.click(guide.getByRole('button', { name: 'Implementar com o agente' }));
+      const card = within(await screen.findByTestId('agent-handoff'));
+      expect(await card.findByText(/Pronto para usar: Claude Code/)).toBeInTheDocument();
+      expect(card.getByText('Branch: spock/app-123-corrigir-o-timeout')).toBeInTheDocument();
+
+      await user.click(card.getByRole('button', { name: 'Copiar pedido ao agente' }));
+      const copied = await navigator.clipboard.readText();
+      expect(copied).toContain('TAREFA: APP-123 — Corrigir o timeout');
+      expect(copied).toContain('spock_work_item_context (key: APP-123)');
+      expect(copied).toContain('Áreas afetadas:');
+
+      expect(
+        await screen.findByRole('heading', { name: 'Entregue ao agente: falta conferir a entrega' })
+      ).toBeInTheDocument();
+      expect(guide.getByRole('button', { name: 'Conferir a entrega' })).toBeInTheDocument();
+      expect(window.localStorage.getItem('spock.run-handoffs.v1')).toContain('run-1');
+      window.localStorage.clear();
+    });
+
+    it('sem agente ligado ao projeto, a entrega oferece ligar um', async () => {
+      open([]);
+      const user = userEvent.setup();
+      const guide = within(await screen.findByRole('region', { name: 'Onde estamos' }));
+      await user.click(guide.getByRole('button', { name: 'Implementar com o agente' }));
+      const card = within(await screen.findByTestId('agent-handoff'));
+      expect(await card.findByRole('button', { name: 'Ligar o agente ao projeto' })).toBeInTheDocument();
+      window.localStorage.clear();
+    });
+
+    it('conferir a entrega leva à Qualidade e a barra de retorno sabe voltar a esta execução', async () => {
+      function Probe() {
+        const location = useLocation();
+        return <output data-testid="where">{`${location.pathname}|${JSON.stringify(location.state)}`}</output>;
+      }
+      window.localStorage.clear();
+      render(
+        <AppProviders>
+          <MemoryRouter>
+            <ExecutionPage runId="run-1" client={clientFor(done, undefined, { 'aitool.list': { tools: [claude] } })} />
+            <Probe />
+          </MemoryRouter>
+        </AppProviders>
+      );
+      const user = userEvent.setup();
+      const guide = within(await screen.findByRole('region', { name: 'Onde estamos' }));
+      await user.click(guide.getByRole('button', { name: 'Implementar com o agente' }));
+      await user.click(
+        within(await screen.findByTestId('agent-handoff')).getByRole('button', { name: 'Conferir a entrega' })
+      );
+
+      const where = screen.getByTestId('where').textContent ?? '';
+      expect(where.startsWith('/qualidade|')).toBe(true);
+      expect(where).toContain('/execucao/run-1');
+      window.localStorage.clear();
+    });
+
+    it('uma execução já entregue abre direto no "falta conferir"', async () => {
+      window.localStorage.clear();
+      window.localStorage.setItem('spock.run-handoffs.v1', JSON.stringify(['run-1']));
+      render(
+        <AppProviders>
+          <MemoryRouter>
+            <ExecutionPage runId="run-1" client={clientFor(done)} />
+          </MemoryRouter>
+        </AppProviders>
+      );
+      expect(
+        await screen.findByRole('heading', { name: 'Entregue ao agente: falta conferir a entrega' })
+      ).toBeInTheDocument();
+      window.localStorage.clear();
+    });
   });
 
   it('com o resultado, a evidência traz a origem conferida e o risco do impacto tem texto próprio', async () => {

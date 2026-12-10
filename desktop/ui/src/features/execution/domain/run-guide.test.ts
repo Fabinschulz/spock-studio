@@ -233,11 +233,13 @@ describe('deriveGuide · ações e resultado de relance', () => {
 
   it('sem modelo e com modelo configurado, oferece refazer com ele; sem configurar, oferece configurar', () => {
     expect(deriveGuide(finished({ modelConfigured: true })).actions).toEqual([
+      'implement',
       'see-result',
       'retry-with-model',
       'new-request'
     ]);
     expect(deriveGuide(finished({ modelConfigured: false })).actions).toEqual([
+      'implement',
       'see-result',
       'configure-model',
       'new-request'
@@ -245,7 +247,11 @@ describe('deriveGuide · ações e resultado de relance', () => {
   });
 
   it('não adivinha enquanto o motor não disse se há modelo', () => {
-    expect(deriveGuide(finished({ modelConfigured: null })).actions).toEqual(['see-result', 'new-request']);
+    expect(deriveGuide(finished({ modelConfigured: null })).actions).toEqual([
+      'implement',
+      'see-result',
+      'new-request'
+    ]);
   });
 
   it('com modelo já usado não oferece configurar nem refazer', () => {
@@ -256,7 +262,7 @@ describe('deriveGuide · ações e resultado de relance', () => {
         impact: { schema: 'engineering.impact.v1', areas: ['servico'], risks: [], evidence: [] }
       })
     });
-    expect(deriveGuide(used).actions).toEqual(['see-result', 'new-request']);
+    expect(deriveGuide(used).actions).toEqual(['implement', 'see-result', 'new-request']);
   });
 
   it('falha e cancelamento oferecem tentar de novo', () => {
@@ -271,5 +277,62 @@ describe('deriveGuide · ações e resultado de relance', () => {
       { id: 'evidence', label: '1 trecho', tone: 'neutral' }
     ]);
     expect(deriveGuide(base()).chips).toEqual([]);
+  });
+});
+
+describe('deriveGuide · da análise ao PR', () => {
+  const finished = (over: Partial<GuideInput> = {}) =>
+    base({
+      state: 'completed_with_limitations',
+      events: [started('architecture'), completed('architecture')],
+      result: result({
+        impact: { schema: 'engineering.impact.v1', areas: ['servico'], risks: [], evidence: [] }
+      }),
+      ...over
+    });
+
+  it('mostra desde o começo o caminho depois da análise, para a pessoa ver o que vem', () => {
+    const ids = (guide: ReturnType<typeof deriveGuide>) => guide.journey.map((step) => step.id);
+    expect(ids(deriveGuide(base()))).toEqual([
+      'request',
+      'context',
+      'plan',
+      'impact',
+      'result',
+      'implement',
+      'deliver'
+    ]);
+    expect(states(deriveGuide(base()))).toMatchObject({ implement: 'upcoming', deliver: 'upcoming' });
+  });
+
+  it('terminada a análise, o passo seguinte é implementar e a ação principal leva a ele', () => {
+    const guide = deriveGuide(finished());
+    expect(states(guide)).toMatchObject({ result: 'done', implement: 'upcoming', deliver: 'upcoming' });
+    expect(guide.actions[0]).toBe('implement');
+    expect(guide.next).toMatch(/Implementar com o agente/);
+  });
+
+  it('depois de entregue ao agente, falta conferir: a ação principal passa a ser conferir', () => {
+    const guide = deriveGuide(finished({ handedOff: true }));
+    expect(guide.headline).toBe('Entregue ao agente: falta conferir a entrega');
+    expect(states(guide)).toMatchObject({ result: 'done', implement: 'current', deliver: 'upcoming' });
+    expect(guide.actions.slice(0, 2)).toEqual(['check-delivery', 'show-handoff']);
+    expect(guide.actions).not.toContain('implement');
+    expect(guide.chips).toContainEqual({ id: 'handoff', label: 'Entregue ao agente', tone: 'success' });
+  });
+
+  it('execução que não terminou não promete implementação nem aceita entrega', () => {
+    for (const state of ['failed', 'cancelled', 'requires_intervention']) {
+      const guide = deriveGuide(base({ state, handedOff: true }));
+      expect(guide.journey.map((step) => step.id)).not.toContain('implement');
+      expect(guide.actions).toEqual(['retry', 'new-request']);
+      expect(guide.headline).not.toMatch(/Entregue/);
+    }
+  });
+
+  it('esperando aprovação, a implementação ainda não é oferecida', () => {
+    const guide = deriveGuide(base({ state: 'awaiting_approval', handedOff: true }));
+    expect(guide.actions).toEqual(['jump-approval']);
+    expect(states(guide)).toMatchObject({ implement: 'upcoming' });
   });
 });
