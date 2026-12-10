@@ -29,7 +29,6 @@
 
 .findings,
 .judges,
-.history,
 .plain {
   display: flex;
   flex-direction: column;
@@ -51,8 +50,7 @@
   gap: var(--space-1);
 }
 
-.findingHead,
-.historyRow {
+.findingHead {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
