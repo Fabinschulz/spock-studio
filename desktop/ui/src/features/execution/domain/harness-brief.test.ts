@@ -76,7 +76,7 @@ describe('trecho do harness no pedido ao agente', () => {
   });
 
   it('o texto da interface não usa travessão', () => {
-    for (const harness of [null, none, full]) expect(harnessBrief(harness).join('\n')).not.toMatch(/[—–]/);
+    for (const harness of [null, none, full]) expect(harnessBrief(harness).join('\n')).not.toMatch(/[\u2014\u2013]/);
   });
 
   it('entra no pedido ao agente antes das regras de como trabalhar', () => {
