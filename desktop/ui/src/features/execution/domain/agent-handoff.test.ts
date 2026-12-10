@@ -67,6 +67,51 @@ describe('pedido ao agente', () => {
     expect(text).toContain('Não faça merge');
   });
 
+  it('manda conduzir o ciclo inteiro sem pedir autorização e só concluir depois dos juízes', () => {
+    const text = buildAgentPrompt({
+      runId: 'run-9',
+      goal: 'Corrigir o timeout',
+      task: taskOf('Corrigir o timeout'),
+      branch: 'spock/corrigir-o-timeout',
+      summary: null,
+      impact: null
+    });
+    const body = text.split('\n');
+
+    expect(text).toContain('Não peça autorização para começar a implementar nem para passar de uma etapa à seguinte');
+    expect(text).toContain('bloqueio real');
+    expect(text).toContain('Código implementado não basta');
+    // As etapas vêm na ordem do ciclo: planejar, implementar, validar, revisar, juízes, PR.
+    const order = [
+      '3. Analise e planeje',
+      '4. Implemente',
+      '5. Valide',
+      '6. Revise',
+      '7. Juízes do Spock',
+      '8. Abra o PR'
+    ].map((step) => body.findIndex((line) => line.startsWith(step)));
+    expect(order.every((index) => index >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(text).toContain('até aprovar');
+  });
+
+  it('exige evidência real e manda registrar o que não pôde ser validado, sem simular aprovação', () => {
+    const text = buildAgentPrompt({
+      runId: 'run-9',
+      goal: 'x',
+      task: taskOf('x'),
+      branch: 'spock/x',
+      summary: null,
+      impact: null
+    });
+
+    expect(text).toContain('cite o comando e o resultado real');
+    expect(text).toContain('entra como limitação');
+    expect(text).toContain('Nunca simule uma aprovação');
+    expect(text).toContain('riscos que restam');
+    expect(text).toContain('spock_knowledge_propose');
+  });
+
   it('com o ambiente preparado, manda trabalhar só na pasta dele e não pede para criar a branch', () => {
     const task = taskOf('Atuar na tarefa APP-123: Corrigir o timeout');
     const input = {
