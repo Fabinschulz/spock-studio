@@ -221,8 +221,9 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           branch={branch}
           agents={agents}
           environment={environment}
-          // O pedido guardado ao lado da worktree é o que o agente receberia na pasta principal; o caminho entra no que a pessoa copia.
-          onPrepareEnvironment={() => void prepare(buildAgentPrompt(handoffInput))}
+          onPrepareEnvironment={() =>
+            void prepare((path) => buildAgentPrompt({ ...handoffInput, workspacePath: path }))
+          }
           onHandedOff={onHandedOff}
           onConnectAgent={() => leaveAndReturn(pathTo('agentsIde'))}
           onCheckDelivery={() => leaveAndReturn(pathTo('quality'))}

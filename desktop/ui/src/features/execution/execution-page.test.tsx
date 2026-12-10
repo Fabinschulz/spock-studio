@@ -821,7 +821,7 @@ describe('Execução', () => {
     });
 
     describe('ambiente isolado da tarefa', () => {
-      const WORKTREE = 'C:/dados/task-environments/p-aaaaaaaaaaaa/app-123-corrigir-o-timeout/worktree';
+      const WORKTREE = 'C:/dados/tasks/app-123-corrigir-o-t-0a1b2c/worktree';
       const environment = (state: 'ready' | 'absent') => ({
         environment: {
           projectId: 'p-aaaaaaaaaaaa',
@@ -864,17 +864,45 @@ describe('Execução', () => {
 
         expect(await card.findByText('Ambiente pronto')).toBeInTheDocument();
         expect(card.getByText(WORKTREE)).toBeInTheDocument();
-        expect(prepared).toHaveLength(1);
-        const [asked] = prepared as { projectId: string; branch: string; brief: string }[];
+        // O motor só devolve o caminho depois de criar; por isso o pedido é gravado duas vezes, a segunda já com a pasta.
+        expect(prepared).toHaveLength(2);
+        const [asked, rewritten] = prepared as { projectId: string; branch: string; brief: string }[];
         expect(asked).toMatchObject({ projectId: 'p-aaaaaaaaaaaa', branch: 'spock/app-123-corrigir-o-timeout' });
-        // O pedido guardado é o mesmo de antes de existir a pasta; o caminho só entra no que a pessoa copia.
         expect(asked!.brief).toContain('TAREFA: APP-123');
-        expect(asked!.brief).not.toContain(WORKTREE);
+        expect(asked!.brief).toContain('Crie a branch');
+        expect(rewritten!.brief).toContain(WORKTREE);
+        expect(rewritten!.brief).not.toContain('Crie a branch');
 
         await user.click(card.getByRole('button', { name: 'Copiar pedido ao agente' }));
         const copied = await navigator.clipboard.readText();
         expect(copied).toContain(WORKTREE);
         expect(copied).not.toContain('Crie a branch');
+        window.localStorage.clear();
+      });
+
+      it('se só a regravação do pedido falha, o ambiente continua pronto', async () => {
+        let calls = 0;
+        open([claude], {
+          'taskenv.status': environment('absent'),
+          'taskenv.prepare': () => {
+            calls += 1;
+            if (calls > 1) throw new Error('disco cheio');
+            return environment('ready');
+          }
+        });
+        const user = userEvent.setup();
+        await user.click(
+          within(await screen.findByRole('region', { name: 'Onde estamos' })).getByRole('button', {
+            name: 'Implementar com o agente'
+          })
+        );
+        const card = within(await screen.findByTestId('agent-handoff'));
+        await user.click(await card.findByRole('button', { name: 'Preparar ambiente' }));
+        await user.click(card.getByRole('button', { name: 'Criar ambiente' }));
+
+        expect(await card.findByText('Ambiente pronto')).toBeInTheDocument();
+        expect(card.queryByRole('alert')).not.toBeInTheDocument();
+        expect(calls).toBe(2);
         window.localStorage.clear();
       });
 
