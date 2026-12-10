@@ -24,18 +24,29 @@ const IDE = {
   tools: [{ name: 'project_briefing', title: 'Resumo do projeto', description: 'Tecnologias, comandos e decisões.' }]
 };
 
+type SetupReply = { outcome: string; message: string; location?: string | null };
+
 function fakeEngine(
   options: {
     ide?: Omit<typeof IDE, 'projectArgument'> | { command: null };
+    setup?: SetupReply | Error;
   } = {}
 ) {
   const calls: { method: string; params: Record<string, unknown> }[] = [];
   const client: EngineClient = {
     async request(method, params, schema) {
       calls.push({ method, params: params as Record<string, unknown> });
+      if (method === 'ide.configure' && options.setup instanceof Error) throw options.setup;
       const reply: Record<string, unknown> = {
         'ide.connection': { ...IDE, ...options.ide },
-        'ide.diagnostics': { diagnostics: diagnosticsFixture() }
+        'ide.diagnostics': { diagnostics: diagnosticsFixture() },
+        'ide.configure': {
+          setup: {
+            ide: (params as { ide: string }).ide,
+            location: null,
+            ...(options.setup ?? { outcome: 'configured', message: 'Pronto: o servidor foi registrado.' })
+          }
+        }
       };
       return schema.parse(reply[method]);
     },
@@ -86,6 +97,93 @@ describe('Agentes de IA · Usar na IDE', () => {
     expect(writeText).toHaveBeenCalledWith(cursor.textContent);
     expect(within(section).getByRole('button', { name: 'Copiado' })).toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  describe('configuração automática', () => {
+    async function openSection() {
+      return screen.findByRole('region', { name: 'O Spock dentro da sua ferramenta' });
+    }
+
+    it('pede ao motor que configure a ferramenta escolhida e mantém o passo manual ao lado', async () => {
+      const engine = fakeEngine();
+      const { container } = renderPage(engine.client);
+      const section = await openSection();
+      await within(section).findByLabelText('Configuração para Claude Code');
+
+      // O que o clique vai mudar na máquina é dito antes dele.
+      expect(within(section).getByText(/O Spock roda claude mcp add no seu usuário/)).toBeInTheDocument();
+      await userEvent.click(within(section).getByRole('button', { name: 'Configurar automaticamente' }));
+
+      expect(engine.calls.find((call) => call.method === 'ide.configure')?.params).toEqual({
+        ide: 'claude-code',
+        projectId: loja.projectId,
+        serverName: scopedServerName(loja)
+      });
+      expect(await within(section).findByText('Configurado no Claude Code')).toBeInTheDocument();
+      expect(within(section).getByText('Pronto: o servidor foi registrado.')).toBeInTheDocument();
+      // O manual continua disponível, igual ao de antes.
+      expect(within(section).getByLabelText('Configuração para Claude Code')).toBeInTheDocument();
+      expect(within(section).getByRole('button', { name: 'Copiar' })).toBeInTheDocument();
+      await expectNoA11yViolations(container);
+    });
+
+    it('envia a ferramenta que está selecionada', async () => {
+      const engine = fakeEngine();
+      renderPage(engine.client);
+      const section = await openSection();
+
+      await userEvent.click(await within(section).findByRole('button', { name: /^Cursor/ }));
+      await userEvent.click(within(section).getByRole('button', { name: 'Configurar automaticamente' }));
+
+      await within(section).findByText('Configurado no Cursor');
+      expect(engine.calls.find((call) => call.method === 'ide.configure')?.params).toMatchObject({ ide: 'cursor' });
+    });
+
+    it('ferramenta não encontrada vira aviso e manda para o passo manual, sem parecer sucesso', async () => {
+      renderPage(
+        fakeEngine({
+          setup: { outcome: 'tool-missing', message: 'O comando claude não foi encontrado. Use o passo manual abaixo.' }
+        }).client
+      );
+      const section = await openSection();
+
+      await userEvent.click(await within(section).findByRole('button', { name: 'Configurar automaticamente' }));
+
+      expect(await within(section).findByText('Claude Code não encontrado')).toBeInTheDocument();
+      expect(within(section).queryByText('Configurado no Claude Code')).not.toBeInTheDocument();
+      expect(within(section).getByText(/Use o passo manual abaixo/)).toBeInTheDocument();
+    });
+
+    it('já configurado diz que nada mudou', async () => {
+      renderPage(fakeEngine({ setup: { outcome: 'unchanged', message: 'Já estava igual ao desta tela.' } }).client);
+      const section = await openSection();
+
+      await userEvent.click(await within(section).findByRole('button', { name: 'Configurar automaticamente' }));
+
+      expect(await within(section).findByText('Já estava configurado')).toBeInTheDocument();
+    });
+
+    it('erro do motor aparece na tela e o botão volta a poder ser usado', async () => {
+      renderPage(fakeEngine({ setup: new Error('motor indisponível') }).client);
+      const section = await openSection();
+
+      await userEvent.click(await within(section).findByRole('button', { name: 'Configurar automaticamente' }));
+
+      expect(await within(section).findByText('Não foi possível configurar')).toBeInTheDocument();
+      expect(within(section).getByRole('button', { name: 'Configurar automaticamente' })).toBeEnabled();
+    });
+
+    it('o resultado de uma ferramenta não aparece em outra', async () => {
+      renderPage(fakeEngine().client);
+      const section = await openSection();
+
+      await userEvent.click(await within(section).findByRole('button', { name: 'Configurar automaticamente' }));
+      await within(section).findByText('Configurado no Claude Code');
+      await userEvent.click(within(section).getByRole('button', { name: /^Codex CLI/ }));
+
+      expect(within(section).queryByText('Configurado no Claude Code')).not.toBeInTheDocument();
+      expect(within(section).queryByText(/Configurado no Codex/)).not.toBeInTheDocument();
+    });
   });
 
   // C2 (DD-6): com o lançador instalado, o passo chama "spock", sem o caminho do motor nesta máquina.

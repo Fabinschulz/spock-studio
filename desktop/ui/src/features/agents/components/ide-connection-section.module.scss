@@ -78,8 +78,15 @@
   color: var(--color-text-muted);
 }
 
-.snippetCard {
+.snippetCard,
+.autoCard {
   gap: var(--space-2);
+}
+
+.manualLabel {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
 }
 
 .snippetHead {

@@ -124,6 +124,7 @@ export const ENGINE_METHODS = [
   'agent.run',
   'ide.connection',
   'ide.diagnostics',
+  'ide.configure',
   'context.review',
   'context.promptBrief',
   'context.deliveries.list',

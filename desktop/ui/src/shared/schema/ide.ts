@@ -13,6 +13,25 @@ export const ideConnectionSchema = z.object({
 
 export type IdeConnection = z.infer<typeof ideConnectionSchema>;
 
+/**
+ * O que o motor fez ao registrar o Spock numa ferramenta. `tool-missing` e `failed` não são erro de protocolo: o motor
+ * respondeu, e `message` diz à pessoa o que houve e que o passo manual segue valendo.
+ */
+export const ideSetupOutcomeSchema = z.enum(['configured', 'updated', 'unchanged', 'tool-missing', 'failed']);
+
+export const ideSetupResponseSchema = z.object({
+  setup: z.object({
+    ide: z.string(),
+    outcome: ideSetupOutcomeSchema,
+    message: z.string(),
+    /** O arquivo que ficou com o registro, quando a ferramenta o guarda num que a pessoa pode abrir. */
+    location: z.string().nullable()
+  })
+});
+
+export type IdeSetupOutcome = z.infer<typeof ideSetupOutcomeSchema>;
+export type IdeSetupResult = z.infer<typeof ideSetupResponseSchema>['setup'];
+
 export const ideIdSchema = z.enum(['claude-code', 'cursor', 'codex']);
 
 /** O que a IDE fez por último com o Spock: o gancho de sessão, o de cada pedido, uma ferramenta MCP ou um Boot. */

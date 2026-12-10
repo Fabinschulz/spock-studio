@@ -10,6 +10,13 @@ public sealed class IdeConnection(string? enginePath, Func<bool>? launcherAvaila
     public const string ServerArgument = "mcp";
     public const string Launcher = "spock";
 
+    /// <summary>O comando e os argumentos com que a IDE inicia o servidor deste projeto; nulo quando o motor não sabe o próprio caminho.</summary>
+    public (string Command, string[] Args)? Launch(string projectId)
+    {
+        var command = launcherAvailable?.Invoke() == true ? Launcher : enginePath;
+        return command is null ? null : (command, [ServerArgument, McpOptions.ProjectArgument, projectId]);
+    }
+
     public JsonObject Describe() => new()
     {
         ["command"] = enginePath,

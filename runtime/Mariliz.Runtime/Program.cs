@@ -201,6 +201,7 @@ var assessmentExecution = new Mariliz.Application.Quality.Assessment.AssessmentE
     engine.Tracker, engine.Store, assessmentSecrets, engine.Clock, integrations.Audit, assessmentData);
 var assessmentSurface = new Mariliz.Application.Quality.Assessment.AssessmentSurfaceService(assessmentService, engine.Workspace, engine.Files, aiRuntime,
     assessmentStore, engine.Clock, integrations.Audit, assessmentExecutor);
+var ideConnection = new IdeConnection(Environment.ProcessPath, () => LauncherLocator.IsInstalled(Environment.ProcessPath));
 var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, configure: engine.Configure, relay: relay,
     tracker: engine.Tracker, workflows: workflows, models: models, localModels: localModels, runs: runs, integrations: integrations,
     management: management, assistant: assistant,
@@ -222,7 +223,9 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     mcp: new McpInventoryService(engine.Workspace, engine.Files), timeline: timeline, audit: audit, investigation: investigation, portfolioAssistant: portfolioAssistant,
     aiTools: new AiToolService(ExecutableLocator.FromEnvironment(), engine.Runner),
     agents: new AgentRunService(ExecutableLocator.FromEnvironment(), engine.Runner, engine.Workspace, engine.Tracker, engine.Store, engine.Clock),
-    ide: new IdeConnection(Environment.ProcessPath, () => LauncherLocator.IsInstalled(Environment.ProcessPath)),
+    ide: ideConnection,
+    ideSetup: new IdeSetupService(engine.Workspace, ideConnection, ExecutableLocator.FromEnvironment(), engine.Runner, integrations.Audit,
+        () => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),
     contextReview: new ContextReviewService(engine.Workspace, workflowContext, aiRuntime, tokenizers, models, knowledge),
     contextDeliveries: new ContextDeliveryReader(engine.Workspace, contextDeliveries),
     searchExecutions: new SearchExecutionReader(engine.Workspace, searchExecutions),

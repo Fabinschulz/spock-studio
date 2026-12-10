@@ -114,6 +114,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "agent.run",
     "ide.connection",
     "ide.diagnostics",
+    "ide.configure",
     "context.review",
     "context.promptBrief",
     "context.deliveries.list",
