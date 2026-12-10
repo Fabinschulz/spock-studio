@@ -4,6 +4,7 @@ import {
   CatalogCard,
   DetailsDrawer,
   InlineNotice,
+  LinkButton,
   PageSection,
   ResourceView,
   SurfaceCard,
@@ -11,7 +12,7 @@ import {
 } from '@/shared/components';
 import { useAsyncResource, useCopyToClipboard } from '@/shared/hooks';
 import type { IdeConnection, IdeSetupResult } from '@/shared/schema';
-import { Button, DoneIcon } from '@mariliz/ui-kit';
+import { ArrowBackIcon, Button, DoneIcon } from '@mariliz/ui-kit';
 import { useCallback, useState } from 'react';
 
 import {
@@ -25,9 +26,25 @@ import {
   type IdeSetup
 } from '../domain/ide-setup';
 import type { AgentApi } from '../service/agent-api';
+import { recordMcpRegistration } from '../service/mcp-registrations';
 import styles from './ide-connection-section.module.scss';
 
-export function IdeConnectionSection({ api, project = null }: { api: AgentApi; project?: SelectedProject | null }) {
+/** Para onde a pessoa volta ao terminar, quando veio de outra tela configurar o MCP. */
+export interface IdeReturn {
+  /** Completa "Voltar para …". */
+  label: string;
+  go: () => void;
+}
+
+export function IdeConnectionSection({
+  api,
+  project = null,
+  returnTo = null
+}: {
+  api: AgentApi;
+  project?: SelectedProject | null;
+  returnTo?: IdeReturn | null;
+}) {
   const connection = useAsyncResource(useCallback(() => api.ideConnection(), [api]));
   return (
     <PageSection
@@ -69,6 +86,7 @@ export function IdeConnectionSection({ api, project = null }: { api: AgentApi; p
                 projectArgument={value.projectArgument}
                 project={project}
                 launcher={Boolean(value.launcher)}
+                returnTo={returnTo}
               />
             </>
           );
@@ -92,7 +110,8 @@ function Setup({
   command,
   projectArgument,
   project,
-  launcher
+  launcher,
+  returnTo
 }: {
   api: AgentApi;
   connection: IdeConnection;
@@ -100,6 +119,7 @@ function Setup({
   projectArgument: string;
   project: SelectedProject;
   launcher: boolean;
+  returnTo: IdeReturn | null;
 }) {
   const serverName = scopedServerName(project);
   const setups = ideSetups(command, [...connection.args, projectArgument, project.projectId], serverName);
@@ -111,14 +131,19 @@ function Setup({
   const [auto, setAuto] = useState<AutoSetup | null>(null);
   const current = auto?.ide === setup.id ? auto : null;
 
+  const goToStep = (next: IdeGuideStepId) => {
+    setStep(next);
+    document.getElementById(`ide-step-${next}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  };
+
   const selectIde = (id: string) => {
     setChosen(id);
-    setStep('copy');
+    goToStep('copy');
   };
 
   const copySnippet = async () => {
     await copy(setup.snippet);
-    setStep('restart');
+    goToStep('restart');
   };
 
   const configureAutomatically = async () => {
@@ -127,7 +152,10 @@ function Setup({
     try {
       const result = await api.ideConfigure(ide, project.projectId, serverName);
       setAuto({ ide, running: false, result, error: null });
-      if (isRegistered(result.outcome)) setStep('restart');
+      if (isRegistered(result.outcome)) {
+        recordMcpRegistration(project.projectId, ide);
+        goToStep('restart');
+      }
     } catch (cause) {
       setAuto({ ide, running: false, result: null, error: errorMessage(cause, 'Não foi possível configurar agora.') });
     }
@@ -141,7 +169,7 @@ function Setup({
           steps={IDE_GUIDE_STEPS}
           currentId={step}
           label="Etapas para ligar o Spock na IDE"
-          onSelect={(id) => setStep(id as IdeGuideStepId)}
+          onSelect={(id) => goToStep(id as IdeGuideStepId)}
         />
         <p className={styles.trust}>
           <DoneIcon sx={{ fontSize: 14 }} />
@@ -150,7 +178,7 @@ function Setup({
       </aside>
 
       <div className={styles.main}>
-        <section className={styles.block} aria-labelledby="ide-choose-title">
+        <section id="ide-step-choose" className={styles.block} aria-labelledby="ide-choose-title">
           <h3 id="ide-choose-title" className={styles.blockTitle}>
             1. Onde você quer usar o Spock?
           </h3>
@@ -166,68 +194,90 @@ function Setup({
           </ul>
         </section>
 
-        <section className={styles.block} aria-labelledby="ide-copy-title">
-          <h3 id="ide-copy-title" className={styles.blockTitle}>
-            2. Configure no {setup.name}
-          </h3>
-          <SurfaceCard className={styles.autoCard}>
-            <div className={styles.snippetHead}>
-              <span className={styles.snippetLabel}>Configuração automática</span>
-              <Button
-                type="button"
-                variant="contained"
-                size="small"
-                disabled={current?.running === true}
-                onClick={() => void configureAutomatically()}
-              >
-                {current?.running ? 'Configurando…' : 'Configurar automaticamente'}
-              </Button>
-            </div>
-            <p className={styles.how}>{setup.auto}</p>
-            <div role="status">
-              {current?.result ? (
-                <InlineNotice
-                  tone={isRegistered(current.result.outcome) ? 'success' : 'warning'}
-                  title={outcomeTitle(current.result.outcome, setup.name)}
+        <section id="ide-step-copy" className={styles.block} aria-labelledby="ide-copy-title">
+          <div className={styles.blockHead}>
+            <h3 id="ide-copy-title" className={styles.blockTitle}>
+              2. Configure no {setup.name}
+            </h3>
+            <LinkButton icon={<ArrowBackIcon fontSize="inherit" />} onClick={() => goToStep('choose')}>
+              Trocar de ferramenta
+            </LinkButton>
+          </div>
+          <SurfaceCard className={styles.panel}>
+            <div className={styles.part}>
+              <div className={styles.partHead}>
+                <div className={styles.partText}>
+                  <p className={styles.partTitle}>Configuração automática</p>
+                  <p className={styles.how}>{setup.auto}</p>
+                </div>
+                <Button
+                  type="button"
+                  variant="contained"
+                  size="small"
+                  disabled={current?.running === true}
+                  onClick={() => void configureAutomatically()}
                 >
-                  {current.result.message}
-                </InlineNotice>
-              ) : null}
-              {current?.error ? (
-                <InlineNotice tone="danger" title="Não foi possível configurar">
-                  {current.error} Use o passo manual abaixo.
-                </InlineNotice>
-              ) : null}
+                  {current?.running ? 'Configurando…' : 'Configurar automaticamente'}
+                </Button>
+              </div>
+              <div role="status">
+                {current?.result ? (
+                  <InlineNotice
+                    tone={isRegistered(current.result.outcome) ? 'success' : 'warning'}
+                    title={outcomeTitle(current.result.outcome, setup.name)}
+                  >
+                    {current.result.message}
+                  </InlineNotice>
+                ) : null}
+                {current?.error ? (
+                  <InlineNotice tone="danger" title="Não foi possível configurar">
+                    {current.error} Use o passo manual abaixo.
+                  </InlineNotice>
+                ) : null}
+              </div>
             </div>
-          </SurfaceCard>
-          <p className={styles.manualLabel}>Ou faça você mesmo</p>
-          <p className={styles.how}>{setup.how}</p>
-          {launcher && setup.id === 'claude-code' && (
-            <p className={styles.how}>
-              Com o Harness do Spock aplicado neste projeto, o .mcp.json dele já liga o servidor “spock” no Claude Code
-              e este passo não é necessário.
-            </p>
-          )}
-          <SurfaceCard className={styles.snippetCard}>
-            <div className={styles.snippetHead}>
-              <span className={styles.snippetLabel}>Configuração MCP</span>
-              <Button type="button" variant="outlined" color="inherit" size="small" onClick={() => void copySnippet()}>
-                {state === 'copied' ? 'Copiado' : 'Copiar'}
-              </Button>
+
+            <div className={styles.part}>
+              <div className={styles.partHead}>
+                <div className={styles.partText}>
+                  <p className={styles.partTitle}>Ou faça você mesmo</p>
+                  <p className={styles.how}>{setup.how}</p>
+                  {launcher && setup.id === 'claude-code' && (
+                    <p className={styles.how}>
+                      Com o Harness do Spock aplicado neste projeto, o .mcp.json dele já liga o servidor “spock” no
+                      Claude Code e este passo não é necessário.
+                    </p>
+                  )}
+                </div>
+                <Button
+                  type="button"
+                  variant="outlined"
+                  color="inherit"
+                  size="small"
+                  onClick={() => void copySnippet()}
+                >
+                  {state === 'copied' ? 'Copiado' : 'Copiar'}
+                </Button>
+              </div>
+              <pre className={styles.snippet} aria-label={`Configuração para ${setup.name}`}>
+                {setup.snippet}
+              </pre>
+              <span role="status" className={styles.status}>
+                {state === 'failed' ? 'Não foi possível copiar. Selecione o texto acima e copie com Ctrl+C.' : ''}
+              </span>
             </div>
-            <pre className={styles.snippet} aria-label={`Configuração para ${setup.name}`}>
-              {setup.snippet}
-            </pre>
-            <span role="status" className={styles.status}>
-              {state === 'failed' ? 'Não foi possível copiar. Selecione o texto acima e copie com Ctrl+C.' : ''}
-            </span>
           </SurfaceCard>
         </section>
 
-        <section className={styles.block} aria-labelledby="ide-restart-title">
-          <h3 id="ide-restart-title" className={styles.blockTitle}>
-            3. Reinicie e confirme
-          </h3>
+        <section id="ide-step-restart" className={styles.block} aria-labelledby="ide-restart-title">
+          <div className={styles.blockHead}>
+            <h3 id="ide-restart-title" className={styles.blockTitle}>
+              3. Reinicie e confirme
+            </h3>
+            <LinkButton icon={<ArrowBackIcon fontSize="inherit" />} onClick={() => goToStep('copy')}>
+              Voltar à configuração
+            </LinkButton>
+          </div>
           <p className={styles.how}>
             Depois, reinicie {setup.name}. Ela passa a mostrar o servidor “{serverName}” com estas ferramentas, que só
             enxergam {project.displayName}:
@@ -239,22 +289,26 @@ function Setup({
               </li>
             ))}
           </ol>
-          <SurfaceCard className={styles.verifyCard}>
-            <p className={styles.verifyLabel}>Pedido de teste</p>
-            <p className={styles.verifyPrompt}>{setup.verifyPrompt}</p>
-            <div className={styles.snippetHead}>
-              <Button
-                type="button"
-                variant="outlined"
-                color="inherit"
-                size="small"
-                onClick={() => void copyVerify(setup.verifyPrompt)}
-              >
-                {verifyState === 'copied' ? 'Pedido copiado' : 'Copiar pedido'}
-              </Button>
+          <SurfaceCard className={styles.panel}>
+            <div className={styles.part}>
+              <div className={styles.partHead}>
+                <div className={styles.partText}>
+                  <p className={styles.partTitle}>Pedido de teste</p>
+                  <p className={styles.how}>{setup.verifyPrompt}</p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outlined"
+                  color="inherit"
+                  size="small"
+                  onClick={() => void copyVerify(setup.verifyPrompt)}
+                >
+                  {verifyState === 'copied' ? 'Pedido copiado' : 'Copiar pedido'}
+                </Button>
+              </div>
             </div>
           </SurfaceCard>
-          <div>
+          <div className={styles.footer}>
             <DetailsDrawer
               trigger="Ver as ferramentas e o que cada uma faz"
               title="Ferramentas que a IDE passa a enxergar"
@@ -268,6 +322,11 @@ function Setup({
                 ))}
               </ul>
             </DetailsDrawer>
+            {returnTo ? (
+              <Button type="button" variant="contained" size="small" onClick={returnTo.go}>
+                Voltar para {returnTo.label}
+              </Button>
+            ) : null}
           </div>
         </section>
       </div>

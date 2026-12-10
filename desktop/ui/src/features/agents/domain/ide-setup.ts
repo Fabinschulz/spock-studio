@@ -2,6 +2,14 @@ import type { IdeSetupOutcome } from '@/shared/schema';
 
 export const SERVER_NAME = 'spock';
 
+/** Como cada ferramenta aparece para a pessoa; a chave é o id que o motor usa. */
+export const IDE_NAMES: Readonly<Record<string, string>> = {
+  'claude-code': 'Claude Code',
+  codex: 'Codex CLI',
+  cursor: 'Cursor',
+  gemini: 'Gemini CLI'
+};
+
 export interface IdeSetup {
   id: string;
   name: string;
@@ -45,7 +53,7 @@ export function ideSetups(command: string, args: readonly string[], serverName: 
   return [
     {
       id: 'claude-code',
-      name: 'Claude Code',
+      name: IDE_NAMES['claude-code']!,
       blurb: 'CLI, registro no usuário',
       how: 'Rode no terminal. Fica registrado no seu usuário e o servidor lê só este projeto.',
       auto: 'O Spock roda claude mcp add no seu usuário e troca o registro deste projeto, se já existir. Nenhum outro servidor seu é alterado.',
@@ -54,7 +62,7 @@ export function ideSetups(command: string, args: readonly string[], serverName: 
     },
     {
       id: 'codex',
-      name: 'Codex CLI',
+      name: IDE_NAMES['codex']!,
       blurb: 'CLI, registro no usuário',
       how: 'Rode no terminal. Fica registrado no seu usuário e o servidor lê só este projeto.',
       auto: 'O Spock roda codex mcp add no seu usuário e troca o registro deste projeto, se já existir. Nenhum outro servidor seu é alterado.',
@@ -63,7 +71,7 @@ export function ideSetups(command: string, args: readonly string[], serverName: 
     },
     {
       id: 'cursor',
-      name: 'Cursor',
+      name: IDE_NAMES['cursor']!,
       blurb: 'Arquivo mcp.json do usuário',
       how: 'Junte ao arquivo mcp.json da pasta.cursor do seu usuário (crie o arquivo se ele não existir).',
       auto: 'O Spock junta este servidor ao arquivo ~/.cursor/mcp.json, guardando uma cópia do original, e não mexe no resto dele.',
@@ -72,7 +80,7 @@ export function ideSetups(command: string, args: readonly string[], serverName: 
     },
     {
       id: 'gemini',
-      name: 'Gemini CLI',
+      name: IDE_NAMES['gemini']!,
       blurb: 'CLI, registro no usuário',
       how: 'Rode no terminal. Fica registrado no seu usuário e o servidor lê só este projeto.',
       auto: 'O Spock junta este servidor ao arquivo ~/.gemini/settings.json, guardando uma cópia do original, e não mexe no resto dele.',

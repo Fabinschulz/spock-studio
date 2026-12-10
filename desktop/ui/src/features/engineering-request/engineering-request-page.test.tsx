@@ -3,14 +3,15 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { useEffect, type ReactNode } from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
 import { EngineError, type EngineClient } from '@/shared/api';
 import { AppProviders } from '@/shared/components';
 import { ProjectSelectionProvider, useProjectSelectionContext } from '@/features/project-selection';
-import { handoffState } from '@/shared/routing';
+import { handoffState, readReturnTarget } from '@/shared/routing';
 import { workflowStartParamsSchema, workflowStartResultSchema } from '@/shared/schema';
 import { expectNoA11yViolations } from '@/test/a11y';
+import { diagnosticsFixture, ideFixture } from '@/test/ide-diagnostics-fixture';
 
 import { EngineeringRequestPage } from './engineering-request-page';
 
@@ -26,10 +27,20 @@ function AutoPick({ children }: { children: ReactNode }) {
 
 type Model = { configured: boolean } | 'erro';
 
+/** Nenhuma ferramenta de IA ligada ao Spock neste projeto: o motor respondeu e não há nada. */
+const NO_TOOL = diagnosticsFixture({
+  ides: [
+    ideFixture({ id: 'claude-code', name: 'Claude Code', configured: false }),
+    ideFixture({ id: 'cursor', name: 'Cursor', configured: false }),
+    ideFixture({ id: 'codex', name: 'Codex CLI', configured: false })
+  ]
+});
+
 function clientFor(
   runId: string,
   model: Model = { configured: false },
-  review: object | Error = reviewFixture
+  review: object | Error = reviewFixture,
+  diagnostics: object | 'erro' = NO_TOOL
 ): EngineClient & { calls: Array<{ method: string; params: unknown }> } {
   const calls: Array<{ method: string; params: unknown }> = [];
   return {
@@ -39,6 +50,10 @@ function clientFor(
       if (method === 'model.status') {
         if (model === 'erro') throw new Error('motor fora do ar');
         return schema.parse({ configured: model.configured, provider: model.configured ? 'openai' : '' });
+      }
+      if (method === 'ide.diagnostics') {
+        if (diagnostics === 'erro') throw new Error('motor fora do ar');
+        return schema.parse({ diagnostics });
       }
       if (method === 'context.review') {
         if (review instanceof Error) throw review;
@@ -56,6 +71,17 @@ function clientFor(
   };
 }
 
+/** O destino do atalho "Configurar MCP": mostra de onde a pessoa veio e devolve o que a tela de origem entregou. */
+function IdeStub() {
+  const { state } = useLocation();
+  const target = readReturnTarget(state);
+  return (
+    <div data-testid="ide">
+      <span>{target ? `origem: ${target.to} | ${target.label} | ${target.requestText ?? ''}` : 'sem origem'}</span>
+    </div>
+  );
+}
+
 function renderPage(client: EngineClient, handoff?: string) {
   const entry = handoff ? { pathname: '/pedido', state: handoffState(handoff) } : '/pedido';
   return render(
@@ -66,6 +92,7 @@ function renderPage(client: EngineClient, handoff?: string) {
             <Routes>
               <Route path="/pedido" element={<EngineeringRequestPage client={client} />} />
               <Route path="/execucao/:runId" element={<div data-testid="exec">Execução</div>} />
+              <Route path="/agentes/ide" element={<IdeStub />} />
             </Routes>
           </AutoPick>
         </MemoryRouter>
@@ -112,10 +139,12 @@ describe('Pedido de engenharia', () => {
     renderPage(client);
 
     const option = await screen.findByRole('checkbox', { name: /Usar o modelo de IA/ });
-    expect(await screen.findByText('Sem modelo de IA configurado')).toBeInTheDocument();
+    const model = await screen.findByRole('region', { name: 'Modelo de IA do motor' });
+    expect(within(model).getByText('Falta configurar · opcional')).toBeInTheDocument();
+    expect(within(model).getByText(/nada é enviado ao provedor/)).toBeInTheDocument();
     expect(option).toBeDisabled();
     expect(option).not.toBeChecked();
-    expect(screen.getByRole('button', { name: 'Configurar modelo' })).toBeInTheDocument();
+    expect(within(model).getByRole('button', { name: 'Configurar modelo' })).toBeInTheDocument();
     expect(screen.getByText('O que sai do computador ao usar o modelo')).toBeInTheDocument();
   });
 
@@ -124,7 +153,8 @@ describe('Pedido de engenharia', () => {
     renderPage(client);
 
     const option = await screen.findByRole('checkbox', { name: /Usar o modelo de IA/ });
-    expect(await screen.findByText('Sem modelo de IA configurado')).toBeInTheDocument();
+    const model = await screen.findByRole('region', { name: 'Modelo de IA do motor' });
+    expect(within(model).getByText('Falta configurar · opcional')).toBeInTheDocument();
     expect(option).toBeDisabled();
   });
 
@@ -137,7 +167,9 @@ describe('Pedido de engenharia', () => {
     expect(option).not.toBeChecked();
     expect(option).toHaveAccessibleDescription(/Opcional\. Exige modelo em Conexões › Modelos de IA/);
     expect(screen.getByText('O que sai do computador ao usar o modelo')).toBeInTheDocument();
-    expect(screen.queryByText('Sem modelo de IA configurado')).not.toBeInTheDocument();
+    const model = screen.getByRole('region', { name: 'Modelo de IA do motor' });
+    expect(within(model).getByText('Configurado')).toBeInTheDocument();
+    expect(within(model).getByRole('button', { name: 'Gerenciar modelos' })).toBeInTheDocument();
 
     await userEvent.type(screen.getByPlaceholderText(/descrever impacto/i), 'avaliar o módulo de cobrança');
     await userEvent.click(option);
@@ -149,6 +181,51 @@ describe('Pedido de engenharia', () => {
       projectId: 'p-aaaaaaaaaaaa',
       input: { goal: 'avaliar o módulo de cobrança', impact: true, useModel: true }
     });
+  });
+
+  it('separa a ferramenta de IA ligada por MCP do modelo do motor, cada uma com o seu estado', async () => {
+    renderPage(clientFor('run-eng-8', { configured: true }, reviewFixture, NO_TOOL));
+
+    const connections = await screen.findByRole('list', { name: 'Conexões de IA' });
+    const tool = within(connections).getByRole('region', { name: 'Sua ferramenta de IA (MCP)' });
+    const model = within(connections).getByRole('region', { name: 'Modelo de IA do motor' });
+
+    expect(await within(tool).findByText('Falta configurar · opcional')).toBeInTheDocument();
+    expect(within(tool).getByText('A ferramenta consulta o Spock')).toBeInTheDocument();
+    expect(within(tool).getByText('Em Agentes de IA › Usar na IDE')).toBeInTheDocument();
+    expect(within(model).getByText('O Spock consulta o provedor')).toBeInTheDocument();
+    expect(within(model).getByText('Em Conexões › Modelos de IA')).toBeInTheDocument();
+    expect(await within(model).findByText('Configurado')).toBeInTheDocument();
+  });
+
+  it('quem já configurou o MCP vê a ferramenta como configurada, mesmo sem modelo', async () => {
+    renderPage(clientFor('run-eng-9', { configured: false }, reviewFixture, diagnosticsFixture()));
+
+    const tool = await screen.findByRole('region', { name: 'Sua ferramenta de IA (MCP)' });
+    expect(await within(tool).findByText('Configurado: Claude Code, Cursor')).toBeInTheDocument();
+    expect(within(tool).getByText(/Última consulta ao Spock em/)).toBeInTheDocument();
+    expect(within(tool).getByRole('button', { name: 'Ver configuração do MCP' })).toBeInTheDocument();
+    const model = screen.getByRole('region', { name: 'Modelo de IA do motor' });
+    expect(await within(model).findByText('Falta configurar · opcional')).toBeInTheDocument();
+  });
+
+  it('se o motor não diz o estado do MCP, não afirma que falta configurar', async () => {
+    renderPage(clientFor('run-eng-10', { configured: true }, reviewFixture, 'erro'));
+
+    const tool = await screen.findByRole('region', { name: 'Sua ferramenta de IA (MCP)' });
+    expect(await within(tool).findByText('Não foi possível conferir agora')).toBeInTheDocument();
+    expect(within(tool).queryByText(/Falta configurar/)).not.toBeInTheDocument();
+  });
+
+  it('Configurar MCP leva à aba da IDE dizendo de onde a pessoa veio e levando o objetivo já escrito', async () => {
+    renderPage(clientFor('run-eng-11'));
+
+    await userEvent.type(await screen.findByPlaceholderText(/descrever impacto/i), 'ajustar o frete');
+    await userEvent.click(screen.getByRole('button', { name: 'Configurar MCP' }));
+
+    expect(await screen.findByTestId('ide')).toHaveTextContent(
+      'origem: engineeringRequest | o pedido de engenharia | ajustar o frete'
+    );
   });
 
   it('revisa o contexto antes de iniciar: tokens por etapa, orçamento e o que ficou de fora', async () => {

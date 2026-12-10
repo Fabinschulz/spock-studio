@@ -149,38 +149,6 @@ button.example {
   gap: var(--space-2);
 }
 
-// Informação, não erro: ícone de informação, texto pleno e a ação como secundária.
-.modelStatus {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  align-self: stretch;
-  padding: var(--space-3) var(--space-4);
-  background: var(--tone-info-bg);
-  border-radius: var(--radius-md);
-
-  p {
-    display: flex;
-    flex: 1 1 18rem;
-    flex-direction: column;
-    gap: 2px;
-    margin: 0;
-    font-size: var(--font-size-sm);
-    line-height: var(--line-height-normal);
-  }
-
-  span {
-    color: var(--color-text-muted);
-  }
-}
-
-svg.modelStatusIcon {
-  flex: none;
-  color: var(--tone-info-fg);
-  font-size: 1.25rem;
-}
-
 .options {
   display: flex;
   flex-direction: column;

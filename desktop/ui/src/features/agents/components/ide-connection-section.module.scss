@@ -19,6 +19,12 @@
   background: var(--color-surface);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
+
+  // Acompanha a rolagem: a etapa atual fica à vista enquanto a pessoa lê os blocos ao lado.
+  @media (min-width: 56rem) {
+    position: sticky;
+    top: var(--space-4);
+  }
 }
 
 .guideTitle {
@@ -78,28 +84,59 @@
   color: var(--color-text-muted);
 }
 
-.snippetCard,
-.autoCard {
-  gap: var(--space-2);
+.blockHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
 }
 
-.manualLabel {
-  margin: var(--space-2) 0 0;
+// Um painel por bloco, com as partes separadas por um filete: o que antes eram três caixas uma dentro da outra.
+.panel {
+  gap: 0;
+  padding: 0;
+}
+
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+
+  & + & {
+    border-top: var(--border-width) solid var(--color-border);
+  }
+}
+
+.partHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.partText {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.partTitle {
+  margin: 0;
   font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
 }
 
-.snippetHead {
+.footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.snippetLabel {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
+  gap: var(--space-3);
 }
 
 .snippet {
@@ -119,6 +156,12 @@
   min-height: 1.25rem;
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
+
+  // A região fica no lugar para o leitor de tela anunciar o resultado, mas sem espaço enquanto está vazia.
+  &:empty {
+    min-height: 0;
+    margin-top: calc(var(--space-3) * -1);
+  }
 }
 
 .checks {
@@ -147,22 +190,6 @@
     color: var(--color-text);
     font-weight: var(--font-weight-semibold);
   }
-}
-
-.verifyCard {
-  gap: var(--space-2);
-}
-
-.verifyLabel {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-}
-
-.verifyPrompt {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
 }
 
 .tools {
