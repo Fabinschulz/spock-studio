@@ -63,6 +63,26 @@ public sealed class ExecutableLocatorTests : IDisposable
     }
 
     [Fact]
+    public void O_Claude_Code_do_app_do_Claude_entra_na_busca_com_a_versao_mais_nova_primeiro()
+    {
+        var older = Directory.CreateDirectory(Path.Combine(_first, "Claude-Data", "claude_pkg", "claude-code", "2.1.9", "aaa")).FullName;
+        var newer = Directory.CreateDirectory(Path.Combine(_first, "Claude-Data", "claude_pkg", "claude-code", "2.1.341", "bbb")).FullName;
+        Touch(older, "claude.exe");
+        var expected = Touch(newer, "claude.exe");
+
+        var directories = ExecutableLocator.BundledClaudeCodeDirectories(_first);
+
+        Assert.Equal([newer, older], directories);
+        Assert.Equal(expected, new ExecutableLocator(directories, [".exe"]).Find("claude"));
+    }
+
+    [Fact]
+    public void Sem_o_app_do_Claude_nao_ha_pasta_embutida()
+    {
+        Assert.Empty(ExecutableLocator.BundledClaudeCodeDirectories(_second));
+    }
+
+    [Fact]
     public void Fora_do_Windows_o_nome_puro_basta()
     {
         var expected = Touch(_first, "codex");
