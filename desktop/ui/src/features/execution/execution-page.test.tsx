@@ -672,7 +672,7 @@ describe('Execução', () => {
 
       await user.click(card.getByRole('button', { name: 'Copiar pedido ao agente' }));
       const copied = await navigator.clipboard.readText();
-      expect(copied).toContain('TAREFA: APP-123 — Corrigir o timeout');
+      expect(copied).toContain('TAREFA: APP-123 - Corrigir o timeout');
       expect(copied).toContain('spock_work_item_context (key: APP-123)');
       expect(copied).toContain('Áreas afetadas:');
 
@@ -818,6 +818,102 @@ describe('Execução', () => {
       expect(await screen.findByText(/Não consegui procurar o PR agora/)).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Entregue ao agente: falta conferir a entrega' })).toBeInTheDocument();
       window.localStorage.clear();
+    });
+
+    describe('ambiente isolado da tarefa', () => {
+      const WORKTREE = 'C:/dados/task-environments/p-aaaaaaaaaaaa/app-123-corrigir-o-timeout/worktree';
+      const environment = (state: 'ready' | 'absent') => ({
+        environment: {
+          projectId: 'p-aaaaaaaaaaaa',
+          branch: 'spock/app-123-corrigir-o-timeout',
+          state,
+          base: state === 'ready' ? 'main' : null,
+          worktreePath: state === 'ready' ? WORKTREE : null,
+          briefPath: state === 'ready' ? `${WORKTREE}/../pedido-ao-agente.md` : null,
+          created: false,
+          preparedAt: null
+        }
+      });
+
+      it('só cria depois de a pessoa ver o que será criado e confirmar; cancelar não cria nada', async () => {
+        const prepared: unknown[] = [];
+        open([claude], {
+          'taskenv.status': environment('absent'),
+          'taskenv.prepare': (params: unknown) => {
+            prepared.push(params);
+            return environment('ready');
+          }
+        });
+        const user = userEvent.setup();
+        await user.click(
+          within(await screen.findByRole('region', { name: 'Onde estamos' })).getByRole('button', {
+            name: 'Implementar com o agente'
+          })
+        );
+        const card = within(await screen.findByTestId('agent-handoff'));
+
+        await user.click(await card.findByRole('button', { name: 'Preparar ambiente' }));
+        expect(card.getByText(/vai criar a branch spock\/app-123-corrigir-o-timeout/)).toBeInTheDocument();
+        expect(card.getByText(/os hooks do projeto não rodam/)).toBeInTheDocument();
+        await user.click(card.getByRole('button', { name: 'Cancelar' }));
+        expect(prepared).toEqual([]);
+        expect(card.getByRole('button', { name: 'Preparar ambiente' })).toBeInTheDocument();
+
+        await user.click(card.getByRole('button', { name: 'Preparar ambiente' }));
+        await user.click(card.getByRole('button', { name: 'Criar ambiente' }));
+
+        expect(await card.findByText('Ambiente pronto')).toBeInTheDocument();
+        expect(card.getByText(WORKTREE)).toBeInTheDocument();
+        expect(prepared).toHaveLength(1);
+        const [asked] = prepared as { projectId: string; branch: string; brief: string }[];
+        expect(asked).toMatchObject({ projectId: 'p-aaaaaaaaaaaa', branch: 'spock/app-123-corrigir-o-timeout' });
+        // O pedido guardado é o mesmo de antes de existir a pasta; o caminho só entra no que a pessoa copia.
+        expect(asked!.brief).toContain('TAREFA: APP-123');
+        expect(asked!.brief).not.toContain(WORKTREE);
+
+        await user.click(card.getByRole('button', { name: 'Copiar pedido ao agente' }));
+        const copied = await navigator.clipboard.readText();
+        expect(copied).toContain(WORKTREE);
+        expect(copied).not.toContain('Crie a branch');
+        window.localStorage.clear();
+      });
+
+      it('ambiente que já existe aparece pronto sem a pessoa pedir de novo', async () => {
+        open([claude], { 'taskenv.status': environment('ready') });
+        const user = userEvent.setup();
+        await user.click(
+          within(await screen.findByRole('region', { name: 'Onde estamos' })).getByRole('button', {
+            name: 'Implementar com o agente'
+          })
+        );
+        const card = within(await screen.findByTestId('agent-handoff'));
+
+        expect(await card.findByText('Ambiente pronto')).toBeInTheDocument();
+        expect(card.queryByRole('button', { name: 'Preparar ambiente' })).not.toBeInTheDocument();
+        window.localStorage.clear();
+      });
+
+      it('se o motor recusa, diz o motivo e deixa tentar de novo', async () => {
+        open([claude], {
+          'taskenv.status': environment('absent'),
+          'taskenv.prepare': () => {
+            throw new Error('recusado');
+          }
+        });
+        const user = userEvent.setup();
+        await user.click(
+          within(await screen.findByRole('region', { name: 'Onde estamos' })).getByRole('button', {
+            name: 'Implementar com o agente'
+          })
+        );
+        const card = within(await screen.findByTestId('agent-handoff'));
+        await user.click(await card.findByRole('button', { name: 'Preparar ambiente' }));
+        await user.click(card.getByRole('button', { name: 'Criar ambiente' }));
+
+        expect(await card.findByRole('alert')).toHaveTextContent('Não foi possível preparar o ambiente.');
+        expect(card.getByRole('button', { name: 'Preparar ambiente' })).toBeInTheDocument();
+        window.localStorage.clear();
+      });
     });
   });
 

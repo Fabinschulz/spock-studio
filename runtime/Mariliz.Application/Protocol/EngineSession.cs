@@ -114,7 +114,8 @@ public sealed class EngineSession
         Mariliz.Application.Quality.Assessment.AssessmentSurfaceService? qualitySurface = null,
         Mariliz.Application.Quality.Assessment.AssessmentPlanProposalService? qualityProposals = null,
         Mariliz.Application.Quality.Assessment.Data.TestDataService? qualityData = null,
-        Mariliz.Application.Quality.Assessment.AssessmentRegressionService? qualityRegression = null)
+        Mariliz.Application.Quality.Assessment.AssessmentRegressionService? qualityRegression = null,
+        Mariliz.Application.TaskEnvironments.TaskEnvironmentService? taskEnvironments = null)
     {
         _engineVersion = engineVersion;
         _errors = errors ?? NullErrorReporter.Instance;
@@ -143,6 +144,7 @@ public sealed class EngineSession
             audit is null ? null : new AuditRequestHandler(audit),
             aiTools is null ? null : new AiToolRequestHandler(aiTools),
             agents is null ? null : new AgentRequestHandler(agents),
+            taskEnvironments is null ? null : new TaskEnvironmentRequestHandler(taskEnvironments),
             ide is null ? null : new IdeRequestHandler(ide),
             ideDiagnostics is null ? null : new IdeDiagnosticsRequestHandler(ideDiagnostics),
             ideSetup is null ? null : new IdeSetupRequestHandler(ideSetup),

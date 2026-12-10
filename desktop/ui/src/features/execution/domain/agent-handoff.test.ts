@@ -57,7 +57,7 @@ describe('pedido ao agente', () => {
       summary: '4 etapa(s). Stacks detectadas: 1. Trechos: 5.',
       impact
     });
-    expect(text).toContain('TAREFA: APP-123 — Corrigir o timeout');
+    expect(text).toContain('TAREFA: APP-123 - Corrigir o timeout');
     expect(text).toContain('spock_work_item_context (key: APP-123)');
     expect(text).toContain('execução run-9');
     expect(text).toContain('- Serviço de pedidos');
@@ -65,6 +65,28 @@ describe('pedido ao agente', () => {
     expect(text).toContain('Crie a branch spock/app-123-corrigir-o-timeout');
     expect(text).toContain('spock_review_changes e depois spock_delivery_check');
     expect(text).toContain('Não faça merge');
+  });
+
+  it('com o ambiente preparado, manda trabalhar só na pasta dele e não pede para criar a branch', () => {
+    const task = taskOf('Atuar na tarefa APP-123: Corrigir o timeout');
+    const input = {
+      runId: 'run-9',
+      goal: 'Atuar na tarefa APP-123: Corrigir o timeout',
+      task,
+      branch: 'spock/app-123-corrigir-o-timeout',
+      summary: null,
+      impact
+    };
+    const text = buildAgentPrompt({ ...input, workspacePath: 'C:/dados/task-environments/p-1/app-123/worktree' });
+
+    expect(text).toContain('C:/dados/task-environments/p-1/app-123/worktree');
+    expect(text).toContain('Trabalhe só nela, sem criar outra branch');
+    expect(text).not.toContain('Crie a branch');
+    expect(text).toContain('não está versionado');
+    // Sem a pasta, o pedido é o mesmo de antes.
+    expect(buildAgentPrompt({ ...input, workspacePath: null })).toContain(
+      'Crie a branch spock/app-123-corrigir-o-timeout'
+    );
   });
 
   it('pedido sem chave não cita a ferramenta de tarefa e repete o texto original só quando ele difere do título', () => {

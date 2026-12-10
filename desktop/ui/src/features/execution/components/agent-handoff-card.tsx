@@ -2,8 +2,9 @@ import { StatusChip, SurfaceCard } from '@/shared/components/ui';
 import { useCopyToClipboard } from '@/shared/hooks';
 import type { AiTool } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
-import { useEffect, useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 
+import type { TaskEnvironmentState } from '../hooks/use-task-environment';
 import styles from './agent-handoff-card.module.scss';
 
 interface AgentHandoffCardProps {
@@ -13,6 +14,9 @@ interface AgentHandoffCardProps {
   branch: string;
   /** Os agentes que o Spock liga ao projeto e que estão instalados; `null` enquanto o motor não respondeu. */
   agents: readonly AiTool[] | null;
+  /** O ambiente isolado da tarefa (a worktree que o Spock prepara a pedido da pessoa). */
+  environment: TaskEnvironmentState;
+  onPrepareEnvironment: () => void;
   /** A pessoa copiou o pedido: a entrega aconteceu. */
   onHandedOff: () => void;
   onConnectAgent: () => void;
@@ -20,14 +24,16 @@ interface AgentHandoffCardProps {
 }
 
 /**
- * A entrega da tarefa ao agente em três gestos: copiar o pedido, abrir o agente na pasta do projeto e voltar para
- * conferir. O agente cria a branch e o PR; o Spock não escreve código nesta execução, e o cartão diz isso em vez de
- * deixar a pessoa supor.
+ * A entrega da tarefa ao agente em gestos pequenos: preparar o ambiente isolado (opcional), copiar o pedido, abrir o agente
+ * na pasta certa e voltar para conferir. O agente implementa e abre o PR; o Spock não escreve código nesta execução. O único
+ * que ele grava é a worktree, e só depois de a pessoa confirmar o que será criado.
  */
 export function AgentHandoffCard({
   prompt,
   branch,
   agents,
+  environment,
+  onPrepareEnvironment,
   onHandedOff,
   onConnectAgent,
   onCheckDelivery
@@ -35,6 +41,9 @@ export function AgentHandoffCard({
   const titleId = useId();
   const clipboard = useCopyToClipboard({ resetAfterMs: 4000 });
   const branchCopy = useCopyToClipboard({ resetAfterMs: 2000 });
+  const pathCopy = useCopyToClipboard({ resetAfterMs: 2000 });
+  const [confirming, setConfirming] = useState(false);
+  const worktree = environment.status === 'ready' ? environment.environment.worktreePath : null;
 
   useEffect(() => {
     if (clipboard.state === 'copied') onHandedOff();
@@ -54,6 +63,62 @@ export function AgentHandoffCard({
       </h2>
 
       <ol className={styles.steps}>
+        <li className={styles.step} data-testid="task-environment">
+          <p className={styles.stepTitle}>Prepare um ambiente isolado (opcional)</p>
+          {worktree ? (
+            <>
+              <div className={styles.row}>
+                <StatusChip tone="success">Ambiente pronto</StatusChip>
+                <Button type="button" size="small" variant="text" onClick={() => void pathCopy.copy(worktree)}>
+                  {pathCopy.state === 'copied' ? 'Caminho copiado' : 'Copiar caminho da pasta'}
+                </Button>
+              </div>
+              <p className={styles.hint}>{worktree}</p>
+              <p className={styles.hint}>Abra o agente nessa pasta, não na pasta principal do projeto.</p>
+            </>
+          ) : environment.status === 'preparing' ? (
+            <p className={styles.hint} role="status">
+              Preparando o ambiente…
+            </p>
+          ) : confirming ? (
+            <>
+              <p className={styles.hint}>
+                O Spock vai criar a branch {branch}, a partir da branch principal, e uma pasta de trabalho separada na
+                pasta de dados dele. Sua pasta, a branch aberta e as alterações em andamento não mudam, e os hooks do
+                projeto não rodam.
+              </p>
+              <div className={styles.row}>
+                <Button
+                  type="button"
+                  size="small"
+                  variant="contained"
+                  onClick={() => {
+                    setConfirming(false);
+                    onPrepareEnvironment();
+                  }}
+                >
+                  Criar ambiente
+                </Button>
+                <Button type="button" size="small" variant="text" onClick={() => setConfirming(false)}>
+                  Cancelar
+                </Button>
+              </div>
+            </>
+          ) : (
+            <div className={styles.row}>
+              <Button type="button" size="small" variant="outlined" onClick={() => setConfirming(true)}>
+                Preparar ambiente
+              </Button>
+              <p className={styles.hint}>Sem isso, o agente cria a branch na pasta do projeto.</p>
+            </div>
+          )}
+          {environment.status === 'failed' ? (
+            <p role="alert" className={styles.warning}>
+              {environment.message}
+            </p>
+          ) : null}
+        </li>
+
         <li className={styles.step}>
           <p className={styles.stepTitle}>Copie o pedido</p>
           <div className={styles.row}>
@@ -77,13 +142,15 @@ export function AgentHandoffCard({
         </li>
 
         <li className={styles.step}>
-          <p className={styles.stepTitle}>Abra o agente na pasta do projeto e cole</p>
+          <p className={styles.stepTitle}>
+            {worktree ? 'Abra o agente na pasta do ambiente e cole' : 'Abra o agente na pasta do projeto e cole'}
+          </p>
           {agents === null ? (
             <p className={styles.hint}>Conferindo os agentes instalados…</p>
           ) : agents.length > 0 ? (
             <p className={styles.hint}>
-              Pronto para usar: {agents.map((agent) => agent.name).join(', ')}. Ele cria a branch, implementa e abre o
-              PR.
+              Pronto para usar: {agents.map((agent) => agent.name).join(', ')}.{' '}
+              {worktree ? 'Ele implementa e abre o PR.' : 'Ele cria a branch, implementa e abre o PR.'}
             </p>
           ) : (
             <div className={styles.row}>

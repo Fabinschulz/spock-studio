@@ -1,0 +1,12 @@
+{
+  "environment": {
+    "projectId": "p-000000000001",
+    "branch": "spock/app-123-corrigir-timeout",
+    "state": "ready",
+    "base": "main",
+    "worktreePath": "<dados>/task-environments/p-000000000001/app-123-corrigir-timeout/worktree",
+    "briefPath": "<dados>/task-environments/p-000000000001/app-123-corrigir-timeout/pedido-ao-agente.md",
+    "created": true,
+    "preparedAt": "2026-11-10T12:00:00+00:00"
+  }
+}

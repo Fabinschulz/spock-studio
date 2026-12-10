@@ -113,6 +113,8 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "engineering.policy",
     "aitool.list",
     "agent.run",
+    "taskenv.status",
+    "taskenv.prepare",
     "ide.connection",
     "ide.diagnostics",
     "ide.configure",
