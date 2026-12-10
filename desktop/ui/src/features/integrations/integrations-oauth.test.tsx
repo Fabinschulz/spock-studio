@@ -99,6 +99,48 @@ describe('Integrações · login com a conta do provedor', () => {
     expect(screen.queryByRole('form', { name: 'Nova conexão com Jira Cloud' })).not.toBeInTheDocument();
   });
 
+  it('o andamento do login fica no topo do formulário, acima das escolhas, com o botão de cancelar dentro dele', async () => {
+    render(page(fakeIntegrationEngine().client));
+
+    const form = await fillSiteAndSignIn();
+    const waiting = (await within(form).findByText(/Aguardando você no navegador…/)).closest('[role="status"]')!;
+    const choices = within(form).getByRole('group', { name: 'Como conectar' });
+
+    expect(waiting.compareDocumentPosition(choices) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(waiting as HTMLElement).getByRole('button', { name: 'Cancelar o login' })).toBeInTheDocument();
+    expect(within(form).getAllByRole('button', { name: 'Cancelar o login' })).toHaveLength(1);
+  });
+
+  it('a recusa do login também sobe para o topo do formulário', async () => {
+    const engine = fakeIntegrationEngine({
+      oauthBeginFailure: {
+        code: 'INTEGRATION_OAUTH_REGISTRATION',
+        message: 'A Atlassian não aceitou registrar o aplicativo.'
+      }
+    });
+    render(page(engine.client));
+
+    const form = await fillSiteAndSignIn();
+    const alert = await within(form).findByRole('alert');
+
+    expect(
+      alert.compareDocumentPosition(within(form).getByRole('group', { name: 'Como conectar' })) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it('a mensagem de uma ação no cartão aparece no topo dele, antes dos blocos de conta e vínculos', async () => {
+    const engine = fakeIntegrationEngine({ connections: [oauthConnection] });
+    render(page(engine.client));
+
+    const row = (await screen.findByText(oauthConnection.name)).closest('li')!;
+    await userEvent.click(within(row).getByRole('button', { name: 'Testar conexão' }));
+    const message = await within(row).findByText(/o provedor aceitou a credencial/);
+    const account = within(row).getByRole('region', { name: 'Conta' });
+
+    expect(message.compareDocumentPosition(account) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('Cancelar o login solta a espera no motor e não cria conexão', async () => {
     const engine = fakeIntegrationEngine();
     render(page(engine.client));
@@ -127,7 +169,10 @@ describe('Integrações · login com a conta do provedor', () => {
 
   it('a recusa do motor em abrir o login aparece no formulário, com a mensagem dele', async () => {
     const engine = fakeIntegrationEngine({
-      oauthBeginFailure: { code: 'INTEGRATION_OAUTH_REGISTRATION', message: 'A Atlassian não aceitou registrar o aplicativo.' }
+      oauthBeginFailure: {
+        code: 'INTEGRATION_OAUTH_REGISTRATION',
+        message: 'A Atlassian não aceitou registrar o aplicativo.'
+      }
     });
     render(page(engine.client));
 
@@ -143,7 +188,9 @@ describe('Integrações · login com a conta do provedor', () => {
 
     const form = await fillSiteAndSignIn();
     await within(form).findByText(/Aguardando você no navegador…/);
-    act(() => engine.finishOAuth({ code: 'INTEGRATION_OAUTH_DENIED', message: 'Você recusou o acesso na página da Atlassian.' }));
+    act(() =>
+      engine.finishOAuth({ code: 'INTEGRATION_OAUTH_DENIED', message: 'Você recusou o acesso na página da Atlassian.' })
+    );
 
     expect(await within(form).findByRole('alert')).toHaveTextContent('Você recusou o acesso na página da Atlassian.');
     expect(screen.queryByText('Conta Atlassian em acme.atlassian.net', { exact: false })).not.toBeInTheDocument();
@@ -155,7 +202,9 @@ describe('Integrações · login com a conta do provedor', () => {
 
     const row = (await screen.findByText(lostLogin.name)).closest('li')!;
     expect(within(row).getByText(/A autorização expirou ou foi revogada\./)).toBeInTheDocument();
-    expect(within(row).getByText(/Os vínculos dos projetos e o que já foi sincronizado continuam aqui/)).toBeInTheDocument();
+    expect(
+      within(row).getByText(/Os vínculos dos projetos e o que já foi sincronizado continuam aqui/)
+    ).toBeInTheDocument();
     expect(within(row).queryByText('Atualizar credencial', { exact: false })).not.toBeInTheDocument();
 
     await userEvent.click(within(row).getByRole('button', { name: 'Entrar de novo' }));
@@ -192,11 +241,32 @@ describe('Integrações · login com a conta do provedor', () => {
     const row = (await screen.findByText(oauthConnection.name)).closest('li')!;
     expect(within(row).getByText(/Autorização renovável da sua conta/)).toBeInTheDocument();
     await userEvent.click(within(row).getByRole('button', { name: 'Desconectar' }));
-    expect(within(row).getByText(/A autorização será revogada no provedor e apagada deste computador/)).toBeInTheDocument();
+    expect(
+      within(row).getByText(/A autorização será revogada no provedor e apagada deste computador/)
+    ).toBeInTheDocument();
     await userEvent.click(within(row).getByRole('button', { name: 'Desconectar' }));
 
-    expect(await within(row).findByText(/a autorização foi revogada no provedor e apagada deste computador\./)).toBeInTheDocument();
+    expect(
+      await within(row).findByText(/a autorização foi revogada no provedor e apagada deste computador\./)
+    ).toBeInTheDocument();
     expect(within(row).getByRole('button', { name: 'Entrar de novo' })).toBeInTheDocument();
+  });
+
+  it('entrar de novo depois de desconectar troca a mensagem antiga pela nova, no mesmo cartão', async () => {
+    const engine = fakeIntegrationEngine({ connections: [oauthConnection] });
+    render(page(engine.client));
+
+    const row = (await screen.findByText(oauthConnection.name)).closest('li')!;
+    await userEvent.click(within(row).getByRole('button', { name: 'Desconectar' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Desconectar' }));
+    expect(await within(row).findByText(/foi revogada no provedor/)).toBeInTheDocument();
+
+    await userEvent.click(within(row).getByRole('button', { name: 'Entrar de novo' }));
+    await within(row).findByText(/Aguardando você no navegador…/);
+    act(() => engine.finishOAuth('connected'));
+
+    expect(await within(row).findByText(/entrou de novo como/)).toBeInTheDocument();
+    expect(within(row).queryByText(/foi revogada no provedor/)).not.toBeInTheDocument();
   });
 
   it('remover uma conexão pela conta diz que a autorização é revogada', async () => {
@@ -205,7 +275,9 @@ describe('Integrações · login com a conta do provedor', () => {
 
     const row = (await screen.findByText(oauthConnection.name)).closest('li')!;
     await userEvent.click(within(row).getByRole('button', { name: 'Remover' }));
-    expect(within(row).getByText(/a autorização é revogada no provedor e apagada deste computador/)).toBeInTheDocument();
+    expect(
+      within(row).getByText(/a autorização é revogada no provedor e apagada deste computador/)
+    ).toBeInTheDocument();
     await userEvent.click(within(row).getByRole('button', { name: 'Remover conexão' }));
 
     expect(await screen.findByText(/removida: a autorização foi revogada no provedor/)).toBeInTheDocument();

@@ -25,16 +25,28 @@ export function GuidePanel({ connector, guide, viaCli, viaOAuth = false }: Guide
   const oauth = connector.oauth;
   const oauthMode = viaOAuth && oauth !== null && !viaCli;
   const cliMode = viaCli && cli !== null;
-  const steps = oauthMode ? oauthStepsFor(connector.provider) : cliMode ? cliStepsFor(connector.provider) : (guide?.steps ?? []);
+  const steps = oauthMode
+    ? oauthStepsFor(connector.provider)
+    : cliMode
+      ? cliStepsFor(connector.provider)
+      : (guide?.steps ?? []);
   if (steps.length === 0) return null;
-  const title = oauthMode ? `Como entrar com a conta` : cliMode ? `Como conectar pelo ${cli.label}` : (guide?.title ?? 'Como conectar');
+  const title = oauthMode
+    ? `Como entrar com a conta`
+    : cliMode
+      ? `Como conectar pelo ${cli.label}`
+      : (guide?.title ?? 'Como conectar');
 
   return (
     <aside className={styles.panel} aria-label="Ajuda para conectar">
       <Disclosure
         key={oauthMode ? 'oauth' : cliMode ? 'cli' : (guide?.title ?? 'token')}
         defaultOpen={openByDefault()}
-        summary={<span className={styles.summary}>{oauthMode ? 'Como funciona o login?' : 'Como obter suas credenciais?'}</span>}
+        summary={
+          <span className={styles.summary}>
+            {oauthMode ? 'Como funciona o login?' : 'Como obter suas credenciais?'}
+          </span>
+        }
       >
         <section className={styles.body} aria-label={title}>
           <h3 className={styles.title}>{title}</h3>

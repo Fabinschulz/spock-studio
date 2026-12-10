@@ -151,7 +151,8 @@ export function fakeIntegrationEngine(
       return { connection };
     },
     'connection.oauth.begin': (params) => {
-      if (initial.oauthBeginFailure) throw new EngineError(initial.oauthBeginFailure.code, initial.oauthBeginFailure.message);
+      if (initial.oauthBeginFailure)
+        throw new EngineError(initial.oauthBeginFailure.code, initial.oauthBeginFailure.message);
       const loginId = nextId('login');
       pendingLogin = { loginId, params };
       return {

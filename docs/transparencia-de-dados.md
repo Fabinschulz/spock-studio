@@ -53,6 +53,23 @@ que ela conecta com as suas credenciais** (modelo de IA, repositório, gerenciad
 pessoa pede para a IA analisar podem ir ao provedor de IA escolhido, e valem as regras desse provedor, não as do fornecedor do
 Spock Studio. As chaves ficam no cofre do sistema operacional do computador.
 
+### Jira: entrar com a conta Atlassian
+
+É uma das formas de conectar o Jira Cloud, ao lado do token. Quem escolhe **Entrar com a conta Atlassian** autoriza o Spock Studio
+na página da própria Atlassian, aberta no navegador do sistema. O que acontece com os dados:
+
+- **Para onde o aplicativo fala:** `auth.atlassian.com` (login, renovação e revogação) e `mcp.atlassian.com` (leitura dos itens).
+  Nenhum endereço do fornecedor do Spock Studio entra nesse caminho.
+- **Cadastro na Atlassian:** na primeira vez, o aplicativo registra nela um cliente público deste computador (sem segredo
+  embutido no código). A Atlassian passa a listar o acesso nos aplicativos conectados da conta, onde ele também pode ser revogado.
+- **Permissão:** só de leitura (`read:jira-agent-interface`, `search:jira-agent-interface`, `read:me`) e `offline_access`, para
+  renovar o acesso sem pedir o login de novo. O Spock Studio não escreve no Jira.
+- **O que fica no computador:** a autorização (acesso e renovação) fica no cofre do sistema, nunca em arquivo comum, na trilha ou
+  em relatório de erro. Os itens lidos dos projetos vinculados são gravados na pasta de dados do aplicativo, como nas outras
+  integrações. **Desconectar** e **Remover** revogam a autorização na Atlassian e a apagam do computador; se a Atlassian estiver
+  fora do ar, ela é apagada do computador do mesmo jeito e a trilha registra que a revogação não foi confirmada.
+- **Limite:** o prazo (data de vencimento) dos itens não chega por este acesso, e a data de conclusão é aproximada.
+
 ### Revisão de código com modelo: conformidade com as regras do projeto
 
 Quando a pessoa marca, à parte, **"Conferir se a alteração seguiu as regras do Harness"** (opção `checkConformance`), o Spock Studio faz

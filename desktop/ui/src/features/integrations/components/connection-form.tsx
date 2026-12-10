@@ -8,6 +8,7 @@ import { fieldProblem, guideFor, normalizeJiraSite } from '../domain/connector-g
 import type { OAuthState } from '../hooks/use-oauth-login';
 import type { NewConnection, NewOAuthLogin } from '../service/integration-api';
 import styles from './connection-form.module.scss';
+import { revealAtEyeLevel } from './feedback';
 import { GuidePanel } from './guide-panel';
 
 interface ConnectionFormProps {
@@ -56,6 +57,8 @@ export function ConnectionForm({
   // O botão que abriu o formulário saiu da tela: o foco vai ao primeiro campo em vez de cair no <body>.
   const firstField = useRef<HTMLInputElement>(null);
   useEffect(() => firstField.current?.focus(), []);
+  // O botão de enviar fica no fim de um formulário longo: o aviso do que acontece sobe até o olhar de quem clicou.
+  const banner = useRef<HTMLDivElement>(null);
 
   // Enquanto o login espera o navegador, nada do formulário muda: o que a pessoa preencheu é o que o motor está usando.
   // Um login de uma conexão que já existe (no cartão dela) não é deste formulário, mas também não deixa começar outro.
@@ -70,14 +73,18 @@ export function ConnectionForm({
 
   const fieldsValid = fields.every((field) => valid(field.name, settings[field.name] ?? ''));
   const complete =
-    name.trim().length > 0 && (viaCli || (viaOAuth ? fieldsValid : valid(connector.secret.name, secret) && fieldsValid));
+    name.trim().length > 0 &&
+    (viaCli || (viaOAuth ? fieldsValid : valid(connector.secret.name, secret) && fieldsValid));
   const dirty = name !== connector.name || secret !== '' || Object.values(settings).some((value) => value !== '');
 
   const normalizedSettings = () =>
     Object.fromEntries(
       fields.map((field) => {
         const value = settings[field.name] ?? '';
-        return [field.name, connector.provider === 'jira' && field.name === 'site' ? normalizeJiraSite(value) : value.trim()];
+        return [
+          field.name,
+          connector.provider === 'jira' && field.name === 'site' ? normalizeJiraSite(value) : value.trim()
+        ];
       })
     );
 
@@ -106,6 +113,10 @@ export function ConnectionForm({
   const failure = viaOAuth ? (oauth.connectionId === null ? oauth.error : null) : attempted && error ? error : null;
   const submitLabel = viaOAuth ? oauthOffer.label : busy ? 'Salvando…' : 'Salvar conexão';
   const accountStep = viaCli ? null : 2;
+  const progress = loggingIn ? oauth.phase : busy ? 'busy' : failure;
+  useEffect(() => {
+    if (progress) revealAtEyeLevel(banner.current);
+  }, [progress]);
 
   return (
     <form className={styles.form} aria-label={`Nova conexão com ${connector.name}`} onSubmit={submit}>
@@ -123,6 +134,40 @@ export function ConnectionForm({
             </span>
           </StatusChip>
         </header>
+
+        {loggingIn || busy || failure ? (
+          <div
+            ref={banner}
+            className={`${styles.banner} ${failure && !loggingIn && !busy ? styles.bannerDanger : ''}`}
+            role={failure && !loggingIn && !busy ? 'alert' : 'status'}
+          >
+            {loggingIn && oauth.phase === 'waiting' ? (
+              <>
+                <div className={styles.bannerText}>
+                  <span className={styles.bannerTitle}>Aguardando você no navegador…</span>
+                  <p className={styles.hint}>
+                    Termine o login na página que abriu. O Spock espera até{' '}
+                    {oauth.expiresAt ? formatEngineDate(oauth.expiresAt) : 'alguns minutos'}.
+                  </p>
+                </div>
+                <Button type="button" variant="outlined" color="inherit" onClick={onOAuthCancel}>
+                  Cancelar o login
+                </Button>
+              </>
+            ) : loggingIn ? (
+              <>
+                <LoadingState>Abrindo o navegador…</LoadingState>
+                <Button type="button" variant="outlined" color="inherit" onClick={onOAuthCancel}>
+                  Cancelar o login
+                </Button>
+              </>
+            ) : busy ? (
+              <LoadingState>{`Conferindo com ${connector.name}…`}</LoadingState>
+            ) : (
+              <p className={styles.failure}>{failure}</p>
+            )}
+          </div>
+        ) : null}
 
         {cli || oauthOffer ? (
           <fieldset className={styles.choices}>
@@ -257,8 +302,8 @@ export function ConnectionForm({
                   helperText={secretProblem ?? connector.secret.hint}
                 />
                 <p className={styles.secure}>
-                  <SecureLockIcon sx={{ fontSize: 14 }} aria-hidden="true" />O token fica guardado de forma protegida, no
-                  cofre deste computador.
+                  <SecureLockIcon sx={{ fontSize: 14 }} aria-hidden="true" />O token fica guardado de forma protegida,
+                  no cofre deste computador.
                 </p>
                 <p className={styles.hint}>{scoped ? scopedOffer.hint : connector.scopesNote}</p>
               </>
@@ -272,19 +317,8 @@ export function ConnectionForm({
           title="Verificação da conexão"
           description={`Ao conectar, o Spock confere a credencial com ${connector.name} antes de guardar qualquer coisa.`}
         >
-          {loggingIn && oauth.phase === 'waiting' ? (
-            <p className={styles.hint} role="status">
-              Aguardando você no navegador… Termine o login na página que abriu. O Spock espera até{' '}
-              {oauth.expiresAt ? formatEngineDate(oauth.expiresAt) : 'alguns minutos'}.
-            </p>
-          ) : loggingIn ? (
-            <LoadingState>Abrindo o navegador…</LoadingState>
-          ) : busy ? (
-            <LoadingState>{`Conferindo com ${connector.name}…`}</LoadingState>
-          ) : failure ? (
-            <p className={styles.failure} role="alert">
-              {failure}
-            </p>
+          {loggingIn || busy || failure ? (
+            <p className={styles.hint}>O andamento aparece no topo deste formulário.</p>
           ) : complete ? (
             <p className={styles.hint}>
               {viaOAuth
@@ -308,13 +342,7 @@ export function ConnectionForm({
           >
             O que foi preenchido não foi salvo e será perdido.
           </ConfirmAction>
-        ) : loggingIn ? (
-          <div className={styles.actions}>
-            <Button type="button" variant="outlined" color="inherit" onClick={onOAuthCancel}>
-              Cancelar o login
-            </Button>
-          </div>
-        ) : (
+        ) : loggingIn ? null : (
           <div className={styles.actions}>
             <Button type="button" variant="text" color="inherit" disabled={busy} onClick={cancel}>
               Cancelar
