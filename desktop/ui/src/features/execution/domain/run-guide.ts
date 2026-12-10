@@ -1,4 +1,10 @@
-import { isTerminalState, type TimelineEvent, type WorkflowSnapshot } from '@/shared/schema';
+import {
+  isTerminalState,
+  type ProjectTaskDelivery,
+  type TaskPullRequest,
+  type TimelineEvent,
+  type WorkflowSnapshot
+} from '@/shared/schema';
 import { plural, type RememberedRequest } from '@/shared/utils';
 
 /**
@@ -23,6 +29,8 @@ export type GuideActionId =
   | 'implement'
   | 'show-handoff'
   | 'check-delivery'
+  | 'find-pr'
+  | 'open-pr'
   | 'configure-model'
   | 'retry-with-model'
   | 'retry'
@@ -132,7 +140,24 @@ function activeStep(facts: Facts, steps: readonly StepId[]): AnalysisStep {
   return 'context';
 }
 
-function journeyOf(facts: Facts, steps: readonly StepId[], weak: boolean, handedOff: boolean): JourneyStep[] {
+/** O que se sabe da entrega: se a pessoa levou a análise ao agente e o PR que o Spock achou para a tarefa. */
+type Delivery = { handedOff: boolean; pr: TaskPullRequest | null };
+
+const PR_STATE_LABEL: Record<string, string> = {
+  draft: 'em rascunho',
+  open: 'aberto',
+  merged: 'mesclado',
+  closed: 'fechado sem merge'
+};
+
+function afterAnalysisState(id: StepId, delivery: Delivery): JourneyState {
+  const { pr, handedOff } = delivery;
+  if (id === 'implement') return pr ? 'done' : handedOff ? 'current' : 'upcoming';
+  if (!pr) return 'upcoming';
+  return pr.state === 'merged' ? 'done' : pr.state === 'closed' ? 'attention' : 'current';
+}
+
+function journeyOf(facts: Facts, steps: readonly StepId[], weak: boolean, delivery: Delivery): JourneyStep[] {
   const at = steps.indexOf(activeStep(facts, steps));
   const finished = FINISHED.includes(facts.state);
 
@@ -142,9 +167,7 @@ function journeyOf(facts: Facts, steps: readonly StepId[], weak: boolean, handed
     if (!facts.terminal) {
       return { id, label, state: index < at ? 'done' : index === at ? 'current' : 'upcoming' };
     }
-    if (finished && AFTER_ANALYSIS.includes(id)) {
-      return { id, label, state: id === 'implement' && handedOff ? 'current' : 'upcoming' };
-    }
+    if (finished && AFTER_ANALYSIS.includes(id)) return { id, label, state: afterAnalysisState(id, delivery) };
     if (finished) return { id, label, state: id === 'result' && weak ? 'attention' : 'done' };
     if (index < at) return { id, label, state: 'done' };
     const stopped: JourneyState =
@@ -156,11 +179,19 @@ function journeyOf(facts: Facts, steps: readonly StepId[], weak: boolean, handed
 
 type Narrative = Pick<RunGuide, 'tone' | 'headline' | 'detail' | 'live' | 'next'>;
 
-function actionsOf(facts: Facts, result: Result, modelConfigured: boolean | null, handedOff: boolean): GuideActionId[] {
+function deliveryActions({ handedOff, pr }: Delivery): GuideActionId[] {
+  if (pr) {
+    if (pr.state === 'merged') return ['open-pr'];
+    return pr.state === 'closed' ? ['open-pr', 'show-handoff'] : ['check-delivery', 'open-pr'];
+  }
+  return handedOff ? ['find-pr', 'check-delivery', 'show-handoff'] : ['implement'];
+}
+
+function actionsOf(facts: Facts, result: Result, modelConfigured: boolean | null, delivery: Delivery): GuideActionId[] {
   if (!facts.terminal) return facts.awaiting ? ['jump-approval'] : [];
   if (!FINISHED.includes(facts.state)) return ['retry', 'new-request'];
-  // O gesto principal depois da análise é levar a tarefa ao agente; depois de levada, é conferir o que ele entregou.
-  const actions: GuideActionId[] = handedOff ? ['check-delivery', 'show-handoff'] : ['implement'];
+  // O gesto principal depois da análise é levar a tarefa ao agente; depois de levada, é achar o PR e conferir a entrega.
+  const actions = deliveryActions(delivery);
   if (result?.impact) actions.push('see-result');
   if (!facts.modelSeen && modelConfigured !== null)
     actions.push(modelConfigured ? 'retry-with-model' : 'configure-model');
@@ -168,15 +199,46 @@ function actionsOf(facts: Facts, result: Result, modelConfigured: boolean | null
   return actions;
 }
 
-function chipsOf(facts: Facts, result: Result, handedOff: boolean): GuideChip[] {
+function pullRequestChips(pr: TaskPullRequest): GuideChip[] {
+  const state = PR_STATE_LABEL[pr.state] ?? pr.state;
+  const chips: GuideChip[] = [
+    {
+      id: 'pr',
+      label: `PR #${pr.number} ${state}`,
+      tone: pr.state === 'merged' ? 'success' : pr.state === 'closed' ? 'warning' : 'neutral'
+    }
+  ];
+  const checks = pr.checks;
+  if (checks?.read && checks.total > 0) {
+    chips.push(
+      checks.failed > 0
+        ? { id: 'checks', label: `${plural(checks.failed, 'check falhou', 'checks falharam')}`, tone: 'warning' }
+        : checks.running > 0
+          ? { id: 'checks', label: `${plural(checks.running, 'check rodando', 'checks rodando')}`, tone: 'neutral' }
+          : { id: 'checks', label: 'Checks passaram', tone: 'success' }
+    );
+  }
+  const reviews = pr.reviews;
+  if (reviews) {
+    if (reviews.changesRequested > 0) chips.push({ id: 'reviews', label: 'Mudanças pedidas', tone: 'warning' });
+    else if (reviews.approved > 0)
+      chips.push({ id: 'reviews', label: plural(reviews.approved, 'aprovação', 'aprovações'), tone: 'success' });
+    else if (pr.state !== 'merged') chips.push({ id: 'reviews', label: 'Sem revisão ainda', tone: 'neutral' });
+  }
+  return chips;
+}
+
+function chipsOf(facts: Facts, result: Result, delivery: Delivery): GuideChip[] {
   if (!facts.terminal || !result) return [];
   const chips: GuideChip[] = [
     facts.modelSeen
       ? { id: 'model', label: 'Com modelo', tone: 'success' }
       : { id: 'model', label: 'Sem modelo', tone: 'neutral' }
   ];
-  if (handedOff && FINISHED.includes(facts.state))
-    chips.push({ id: 'handoff', label: 'Entregue ao agente', tone: 'success' });
+  if (FINISHED.includes(facts.state)) {
+    if (delivery.pr) chips.push(...pullRequestChips(delivery.pr));
+    else if (delivery.handedOff) chips.push({ id: 'handoff', label: 'Entregue ao agente', tone: 'success' });
+  }
   const executed = (result.actions ?? []).filter((action) => action.status === 'executed').length;
   chips.push(
     executed > 0
@@ -370,16 +432,59 @@ export type GuideInput = {
   modelConfigured?: boolean | null;
   /** A pessoa já levou esta análise a um agente para implementar (lembrado só neste computador). */
   handedOff?: boolean;
+  /** O que o Spock achou do PR da tarefa no que já sincronizou; `null` enquanto não procurou. */
+  delivery?: ProjectTaskDelivery | null;
 };
 
+type DeliveryNarrative = Pick<Narrative, 'tone' | 'headline' | 'detail' | 'next'>;
+
 /** Depois da entrega ao agente, a frase do momento deixa de ser "análise concluída" e passa a ser "falta conferir". */
-const HANDED_OFF: Pick<Narrative, 'tone' | 'headline' | 'detail' | 'next'> = {
-  tone: 'info',
-  headline: 'Entregue ao agente: falta conferir a entrega',
-  detail:
-    'A análise terminou e o pedido foi levado ao agente. O Spock não acompanha o que o agente faz no editor ou no terminal: quando ele avisar que terminou, confira a entrega aqui.',
-  next: 'Quando o agente terminar, clique em “Conferir a entrega”. O Spock revisa as alterações da branch antes de você aprovar o PR. O merge é sempre seu.'
-};
+function handedOffNarrative(delivery: ProjectTaskDelivery | null): DeliveryNarrative {
+  const missed =
+    delivery && delivery.pullRequests.length === 0
+      ? ` O Spock ainda não achou o PR da tarefa. ${delivery.limitations.join(' ')}`.trimEnd()
+      : '';
+  return {
+    tone: 'info',
+    headline: 'Entregue ao agente: falta conferir a entrega',
+    detail: `A análise terminou e o pedido foi levado ao agente. O Spock não vê o que o agente faz no editor ou no terminal: ele só reconhece o PR depois que o GitHub o sincroniza.${missed}`,
+    next: 'Quando o agente avisar que terminou, clique em “Procurar o PR”. Com o PR achado, confira a entrega: o Spock revisa as alterações da branch antes de você aprovar. O merge é sempre seu.'
+  };
+}
+
+function pullRequestNarrative(pr: TaskPullRequest): DeliveryNarrative {
+  const next = 'Confira a entrega antes de aprovar o PR no GitHub. O merge é sempre seu.';
+  switch (pr.state) {
+    case 'merged':
+      return {
+        tone: 'success',
+        headline: `PR #${pr.number} mesclado: tarefa entregue`,
+        detail: 'O agente abriu o PR e ele já foi mesclado. O Spock só lê o que o GitHub sincronizou.',
+        next: 'Nada a fazer aqui. Abra o PR se quiser ver o que entrou.'
+      };
+    case 'closed':
+      return {
+        tone: 'warning',
+        headline: `PR #${pr.number} foi fechado sem merge`,
+        detail: 'O PR da tarefa foi fechado sem ser mesclado. O trabalho do agente não entrou no projeto.',
+        next: 'Abra o PR para ver o motivo, ou entregue a tarefa ao agente de novo.'
+      };
+    case 'draft':
+      return {
+        tone: 'info',
+        headline: `PR #${pr.number} em rascunho: o agente ainda não terminou`,
+        detail: 'O agente abriu o PR como rascunho. Quando ele o marcar como pronto, confira a entrega.',
+        next
+      };
+    default:
+      return {
+        tone: 'info',
+        headline: `PR #${pr.number} aberto: falta conferir e mesclar`,
+        detail: 'O agente abriu o PR da tarefa. O Spock mostra o que o GitHub sincronizou: checks e revisões.',
+        next
+      };
+  }
+}
 
 export function deriveGuide({
   events,
@@ -388,22 +493,26 @@ export function deriveGuide({
   request,
   pendingActions,
   modelConfigured = null,
-  handedOff = false
+  handedOff = false,
+  delivery = null
 }: GuideInput): RunGuide {
   const facts = factsOf(events, state, result);
   const steps = stepsOf(facts, result, request);
   const weakMessages = weakLimitations(result?.limitations ?? []).map((item) => item.message);
   const step = activeStep(facts, steps);
-  const delivered = handedOff && FINISHED.includes(facts.state);
+  const finished = FINISHED.includes(facts.state);
+  // Um PR achado vale como entrega mesmo que a pessoa não tenha copiado o pedido por aqui (o agente pode ter sido aberto antes).
+  const pr = finished ? (delivery?.pullRequests[0] ?? null) : null;
+  const known: Delivery = { handedOff: finished && (handedOff || pr !== null), pr };
 
   return {
     ...narrativeOf(facts, result, step, pendingActions, weakMessages),
-    ...(delivered ? HANDED_OFF : {}),
-    actions: actionsOf(facts, result, modelConfigured, delivered),
-    chips: chipsOf(facts, result, delivered),
+    ...(pr ? pullRequestNarrative(pr) : known.handedOff ? handedOffNarrative(delivery) : {}),
+    actions: actionsOf(facts, result, modelConfigured, known),
+    chips: chipsOf(facts, result, known),
     nature: NATURE,
     changes: changesOf(result),
-    journey: journeyOf(facts, steps, weakMessages.length > 0, delivered),
+    journey: journeyOf(facts, steps, weakMessages.length > 0, known),
     checks: checksOf(facts, result, request)
   };
 }

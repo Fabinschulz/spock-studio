@@ -1,5 +1,44 @@
+import { createIntegrationApi } from '@/features/integrations';
 import { runUntilDone, type EngineClient } from '@/shared/api';
-import { permissionRuleAddResultSchema, runDetailSchema, runStartedSchema } from '@/shared/schema';
+import {
+  permissionRuleAddResultSchema,
+  projectTaskDeliverySchema,
+  runDetailSchema,
+  runStartedSchema,
+  type ProjectTaskDelivery
+} from '@/shared/schema';
+
+/** O pull request da tarefa, procurado no que o Spock já sincronizou do GitHub. A chave só vale no formato do Jira (APP-123). */
+export function readTaskDelivery(
+  client: EngineClient,
+  projectId: string,
+  task: { key: string | null; branch: string }
+): Promise<ProjectTaskDelivery> {
+  return client.request(
+    'management.taskdelivery',
+    { projectId, branch: task.branch, ...(task.key ? { key: task.key } : {}) },
+    projectTaskDeliverySchema
+  );
+}
+
+/**
+ * Sincroniza as fontes com pull requests do projeto e lê de novo. O PR que o agente acabou de abrir só aparece depois da
+ * sincronização; uma fonte que falha não impede a leitura do que já estava guardado.
+ */
+export async function syncAndReadTaskDelivery(
+  client: EngineClient,
+  projectId: string,
+  task: { key: string | null; branch: string }
+): Promise<ProjectTaskDelivery> {
+  const integrations = createIntegrationApi(client);
+  const links = await integrations.integrations(projectId).catch(() => []);
+  await Promise.allSettled(
+    links
+      .filter((link) => link.scope.dataKinds.includes('pullRequests'))
+      .map((link) => integrations.sync(projectId, link.id))
+  );
+  return readTaskDelivery(client, projectId, task);
+}
 
 export type ResumeDecision = { approvalId: string; actionIds: string[] };
 

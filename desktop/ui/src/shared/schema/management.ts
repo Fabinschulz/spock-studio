@@ -209,6 +209,47 @@ export const projectOpenItemsSchema = z.object({
   limitations: z.array(z.string())
 });
 
+/** Os checks do pull request, contados. `read` falso: a credencial não alcança os checks, o que não é "nenhum check". */
+const deliveryChecksSchema = z.object({
+  read: z.boolean(),
+  total: z.number(),
+  passed: z.number(),
+  failed: z.number(),
+  running: z.number(),
+  combinedStatus: z.string().nullable()
+});
+
+/** O pull request que o agente abriu para a tarefa. `state`: draft, open, merged ou closed. `matchedBy`: branch ou key. */
+export const taskPullRequestSchema = z.object({
+  source: z.string(),
+  number: z.string(),
+  title: z.string(),
+  state: z.string(),
+  url: z.string(),
+  headBranch: z.string().nullable(),
+  baseBranch: z.string().nullable(),
+  updatedAt: z.string(),
+  matchedBy: z.string(),
+  mergeableState: z.string().nullable(),
+  changedFiles: z.number().nullable(),
+  /** Nulo quando o Spock não leu o detalhe deste pull request (só os abertos mais recentes têm). */
+  checks: deliveryChecksSchema.nullable(),
+  reviews: z.object({ approved: z.number(), changesRequested: z.number(), pending: z.number() }).nullable()
+});
+
+export const projectTaskDeliverySchema = z.object({
+  projectId: z.string(),
+  generatedAt: z.string(),
+  /** Falso quando alguma fonte não terminou a última sincronização: o pull request pode existir e ainda não ter chegado. */
+  complete: z.boolean(),
+  /** Sem fonte com pull requests ligada ao projeto, não achar nada não quer dizer que o agente não abriu o PR. */
+  hasPullRequestSource: z.boolean(),
+  pullRequests: z.array(taskPullRequestSchema),
+  limitations: z.array(z.string())
+});
+
+export type TaskPullRequest = z.infer<typeof taskPullRequestSchema>;
+export type ProjectTaskDelivery = z.infer<typeof projectTaskDeliverySchema>;
 export type OpenWorkItem = z.infer<typeof openWorkItemSchema>;
 export type ProjectOpenItems = z.infer<typeof projectOpenItemsSchema>;
 

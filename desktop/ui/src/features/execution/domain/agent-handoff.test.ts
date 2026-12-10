@@ -57,7 +57,7 @@ describe('pedido ao agente', () => {
       summary: '4 etapa(s). Stacks detectadas: 1. Trechos: 5.',
       impact
     });
-    expect(text).toContain('TAREFA: APP-123 — Corrigir o timeout');
+    expect(text).toContain('TAREFA: APP-123 - Corrigir o timeout');
     expect(text).toContain('spock_work_item_context (key: APP-123)');
     expect(text).toContain('execução run-9');
     expect(text).toContain('- Serviço de pedidos');

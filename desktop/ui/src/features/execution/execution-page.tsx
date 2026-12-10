@@ -1,5 +1,5 @@
 import { usableAgents, useAiToolList } from '@/features/agents';
-import type { EngineClient } from '@/shared/api';
+import { openExternalLink, type EngineClient } from '@/shared/api';
 import { ErrorState, LoadingState, Page, PageSection, StatusChip, SurfaceCard } from '@/shared/components/ui';
 import { executionPath, handoffState, pathTo, returnState } from '@/shared/routing';
 import { isTerminalState } from '@/shared/schema';
@@ -23,7 +23,7 @@ import {
 import { AgentLedger, type LedgerPhase } from './components/agent-ledger';
 import { RunGuide } from './components/run-guide';
 import { UndoActions } from './components/undo-actions';
-import { branchFor, buildAgentPrompt, taskOf } from './domain/agent-handoff';
+import { branchFor, buildAgentPrompt, searchKey, taskOf } from './domain/agent-handoff';
 import { STATE_TONE } from './domain/labels';
 import { deriveGuide, type GuideActionId } from './domain/run-guide';
 import { describeEvent, pendingApproval } from './domain/run-timeline';
@@ -31,6 +31,7 @@ import { deriveEvidence, deriveStages } from './domain/run-workspace';
 import { useApproval } from './hooks/use-approval';
 import { useModelConfigured } from './hooks/use-model-configured';
 import { useRunFollow } from './hooks/use-run-follow';
+import { useTaskDelivery } from './hooks/use-task-delivery';
 import { useUndo } from './hooks/use-undo';
 import styles from './execution-page.module.scss';
 
@@ -74,6 +75,25 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
     if (handoffOpen) goToSection(HANDOFF_ANCHOR);
   }, [handoffOpen]);
 
+  const request = recallRunRequest(runId);
+  const goal = request?.goal ?? NO_GOAL;
+  const task = taskOf(goal);
+  const branch = branchFor(task, runId);
+  // O PR só é procurado quando a análise terminou e a tarefa foi levada ao agente (ou quando a pessoa pede).
+  const analysisFinished =
+    view !== null && (view.snapshot.state === 'completed' || view.snapshot.state === 'completed_with_limitations');
+  const {
+    delivery,
+    searching,
+    failed: searchFailed,
+    search
+  } = useTaskDelivery(
+    client,
+    view?.snapshot.projectId ?? null,
+    { key: searchKey(task), branch },
+    analysisFinished && handedOff
+  );
+
   if (error && !view) {
     return (
       <Page title="Execução">
@@ -111,7 +131,6 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
       : snapshot.state === 'running'
         ? ('working' as const)
         : null;
-  const request = recallRunRequest(runId);
   const guide = deriveGuide({
     events: view.events,
     state: snapshot.state,
@@ -119,12 +138,11 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
     request,
     pendingActions: pending?.actions.length ?? 0,
     modelConfigured,
-    handedOff
+    handedOff,
+    delivery
   });
 
-  const goal = request?.goal ?? NO_GOAL;
-  const task = taskOf(goal);
-  const branch = branchFor(task, runId);
+  const pullRequest = delivery?.pullRequests[0] ?? null;
   const canHandoff = guide.actions.includes('implement') || guide.actions.includes('show-handoff');
   // Quem sai para configurar ou conferir volta a esta execução pela barra de retorno.
   const leaveAndReturn = (to: string) =>
@@ -137,6 +155,10 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
         return handoffOpen ? goToSection(HANDOFF_ANCHOR) : setHandoffOpen(true);
       case 'check-delivery':
         return leaveAndReturn(pathTo('quality'));
+      case 'find-pr':
+        return void search();
+      case 'open-pr':
+        return pullRequest ? void openExternalLink(pullRequest.url) : undefined;
       case 'jump-approval':
         return goToSection(APPROVAL_ANCHOR);
       case 'see-result':
@@ -164,7 +186,19 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
       <p role="status">
         Estado: <StatusChip tone={STATE_TONE[snapshot.state] ?? 'neutral'}>{stateLabel}</StatusChip>
       </p>
-      <RunGuide guide={guide} request={request} onAction={onGuideAction} />
+      <RunGuide guide={guide} request={request} onAction={onGuideAction} busyAction={searching ? 'find-pr' : null} />
+      {handedOff && delivery && !pullRequest && delivery.limitations.length > 0 ? (
+        <ul className={styles.deliveryNote} aria-label="Por que o PR não apareceu">
+          {delivery.limitations.map((limitation) => (
+            <li key={limitation}>{limitation}</li>
+          ))}
+        </ul>
+      ) : null}
+      {searchFailed ? (
+        <ErrorState onRetry={() => void search()}>
+          Não consegui procurar o PR agora. O que o Spock já tinha guardado continua valendo.
+        </ErrorState>
+      ) : null}
       {handoffOpen && canHandoff ? (
         <AgentHandoffCard
           prompt={buildAgentPrompt({
