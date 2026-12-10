@@ -26,6 +26,7 @@ de parecer.
 | R-15 | BAIXO | D | OpenTofu: LICENSE descartado na extração | P2 |
 | R-16 | BAIXO | T | Divergência de licença em `crossbeam-channel` | P1 |
 | R-17 | ALTO | J (custo) | `JsonSchema.Net` 9.5.0, `Json.More.Net` 3.0.1, `JsonPointer.Net` 7.0.3 (testes) | P1 |
+| R-18 | MÉDIO | J/D | `Microsoft.Data.SqlClient.SNI.runtime` 6.0.3 (licença da Microsoft com "Distributable Code") | P0 |
 
 ---
 
@@ -219,6 +220,28 @@ de parecer.
 - **Ação.** D-11: pagar a taxa, compilar do fonte MIT ou trocar por um validador de JSON Schema sem taxa. Até a decisão, não
   adotar novas bibliotecas do json-everything.
 - **Prioridade.** P1. Não bloqueia a distribuição.
+
+### R-18: `Microsoft.Data.SqlClient.SNI.runtime` 6.0.3: MÉDIO, jurídico/distribuição
+
+- **Evidência.** O nuspec declara `<license type="file">LICENSE.txt</license>`, e o arquivo é "MICROSOFT SOFTWARE LICENSE
+  TERMS" com a cláusula 3 "Distributable Code". Entra pelo driver do Banco (`Microsoft.Data.SqlClient`) e traz a biblioteca
+  nativa `runtimes/win-x64/native`. O inventário a classifica como distribuída (ativo nativo no pacote e
+  `IncludeNativeLibrariesForSelfExtract` no sidecar); a presença no binário publicado não foi conferida nesta rodada.
+- **Motivo.** O texto só permite distribuir o código dentro de uma aplicação, e exige que o Spock:
+  - use o código na aplicação e não como oferta separada;
+  - faça distribuidores e usuários finais concordarem com termos que o protejam pelo menos tanto quanto a licença;
+  - indenize a Microsoft por reclamações ligadas à distribuição ou ao uso da aplicação;
+  - não use marcas da Microsoft no nome da aplicação;
+  - não permita que o código passe a ficar sob uma licença que exija abrir o fonte ou permitir modificação.
+
+  Proíbe ainda engenharia reversa e a remoção de avisos da Microsoft. É a mesma família de cláusulas do .NET (R-05) e do
+  Visual C++ (R-06).
+- **Impacto comercial.** Sem um EULA com essas cláusulas, o Spock descumpre a licença ao distribuir o driver de SQL Server no
+  Windows.
+- **Ação.** Incluir o SNI.runtime na redação do EULA (D-09). O texto da licença já está nos avisos de terceiros. Antes, o
+  inventário o marcava como BAIXO, porque o gerador não reconhecia a licença em arquivo; agora ele a reconhece e a classifica
+  como MÉDIO.
+- **Prioridade.** P0, junto com a D-09.
 
 ## Componentes avaliados como BAIXO que merecem nota
 

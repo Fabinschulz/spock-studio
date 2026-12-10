@@ -547,7 +547,7 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | Microsoft .NET Runtime para win-x64 (self-contained) | 10.0.x | nuget | direta | x |  | MIT AND LicenseRef-DotNet-Library-License | CONFERIDO MANUALMENTE | MÉDIO |
 | Microsoft.Bcl.AsyncInterfaces | 10.0.3 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | Microsoft.Data.SqlClient | 6.1.8 | nuget | direta | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
-| Microsoft.Data.SqlClient.SNI.runtime | 6.0.3 | nuget | transitiva | x | x | LicenseRef-file-LICENSE.txt | TEXTO NÃO RECONHECIDO | BAIXO |
+| Microsoft.Data.SqlClient.SNI.runtime | 6.0.3 | nuget | transitiva | x | x | LicenseRef-Microsoft-Distributable-Code | TEXTO NÃO RECONHECIDO | MÉDIO |
 | Microsoft.Data.Sqlite.Core | 10.0.16 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | Microsoft.Extensions.AI.Abstractions | 10.11.0 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | Microsoft.Extensions.Caching.Abstractions | 9.0.21 | nuget | transitiva | x | x | MIT | CONFERE | BAIXO |

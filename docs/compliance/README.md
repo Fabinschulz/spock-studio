@@ -8,6 +8,7 @@ auditoria técnica, não um parecer jurídico.
 | --- | --- |
 | [LICENSE_AUDIT.md](LICENSE_AUDIT.md) | Resultado geral: resumo executivo, critérios, arquitetura, Terraform/OpenTofu, limitações, plano de ação e fontes |
 | [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) | Matriz das decisões, estado no código, evidências e testes da implementação |
+| [RODADA_2026-12-10.md](RODADA_2026-12-10.md) | Conferência de 2026-12-10: não há parecer jurídico no repositório, estado técnico atual e o que ainda depende de advogado |
 | [DEPENDENCY_INVENTORY.md](DEPENDENCY_INVENTORY.md) | Inventário consolidado; a tabela completa fica em [data/](data/) |
 | [LICENSE_RISK_REGISTER.md](LICENSE_RISK_REGISTER.md) | Riscos classificados com evidência, impacto, ação e prioridade |
 | [DISTRIBUTION_AUDIT.md](DISTRIBUTION_AUDIT.md) | O que cada instalador leva e o que o Spock pode fazer com cada componente |

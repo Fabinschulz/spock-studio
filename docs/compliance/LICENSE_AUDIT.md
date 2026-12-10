@@ -21,6 +21,9 @@ Documentos desta auditoria:
 
 ## 1. Resumo executivo
 
+> Os números desta seção são de 2026-11-15/16. A conferência de 2026-12-10, com os totais atuais (1110 componentes, 628
+> distribuídos) e o que mudou desde então, está em [RODADA_2026-12-10.md](RODADA_2026-12-10.md).
+
 | Indicador | Valor |
 | --- | --- |
 | Componentes identificados | **955** (npm 445, Cargo 377, NuGet 66, PyPI 43 e 24 fora de gerenciador: binários, sistema, ferramentas, serviços, ativos) |
@@ -30,7 +33,7 @@ Documentos desta auditoria:
 | Externos (instalação ou conta do usuário) | 8: Git, Node/npx, Claude Code, Codex CLI, Cursor Agent, Gemini CLI, APIs de modelo e APIs de nuvem/integrações |
 | Só desenvolvimento ou build | 460 (inclui 104 crates de build/proc-macro). 1 pacote do lock não é instalado (`httpx2-jsfetch`, só emscripten) |
 | Licenças efetivas dos distribuídos | MIT 397, Apache-2.0 27, BSD-3-Clause 15, Unicode-3.0 15, MPL-2.0 5 (+1 em `orjson`), ISC 3, BSD-2-Clause 3, Python/PSF 3, Zlib, 0BSD, MIT-0, .NET Library License 1, Visual C++ Redistributable 1, NSIS (Zlib+bzip2+CPL) 1 |
-| Risco (todos / distribuídos) | CRÍTICO 0/0 · ALTO 4/0 · MÉDIO 13/11 · PENDENTE 3/1 · BAIXO 938/472 (atualizado em 2026-11-16, após D-06 e D-07) |
+| Risco (todos / distribuídos) | CRÍTICO 0/0 · ALTO 4/0 · MÉDIO 13/11 · PENDENTE 3/1 · BAIXO 1090/616 (atualizado em 2026-12-10; ver [RODADA_2026-12-10.md](RODADA_2026-12-10.md)) |
 | Licença conferida no arquivo do pacote (distribuídos) | 426 conferem com o declarado; 34 NuGet só declaram a expressão SPDX; 12 conferidos manualmente; 8 sem arquivo de licença no pacote; 1 texto não reconhecido; 1 divergência (`crossbeam-channel` traz também BSD-3-Clause, de código derivado do Go) |
 | Sem licença confirmada | Nenhum componente distribuído está sem licença declarada. 9 não trazem o texto no pacote (lista em THIRD_PARTY_NOTICES.md, "Lacunas") |
 | SBOM | 6 arquivos, todos **válidos** contra os schemas oficiais SPDX 2.3 e CycloneDX 1.6, sem referência quebrada |

@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:f547cf39-c548-4e0c-b1d7-264a98cb2ab3",
+  "serialNumber": "urn:uuid:c621973b-274f-4f14-8c55-07e2f0e52c2a",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-08T21:08:20Z",
+    "timestamp": "2026-12-10T01:47:10Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -28935,7 +28935,7 @@
       "licenses": [
         {
           "license": {
-            "name": "file-LICENSE.txt"
+            "name": "Microsoft-Distributable-Code"
           }
         }
       ],
@@ -28968,11 +28968,11 @@
         },
         {
           "name": "spock:risk",
-          "value": "BAIXO"
+          "value": "MÉDIO"
         },
         {
           "name": "spock:obligations",
-          "value": "verificar termos de LicenseRef-file-LICENSE.txt"
+          "value": "distribuir só dentro do app; EULA com termos que protejam o código pelo menos tanto quanto a Microsoft; indenização à Microsoft; sem engenharia reversa; sem marcas da Microsoft; texto da licença nos avisos"
         },
         {
           "name": "spock:evidence",
@@ -30593,7 +30593,7 @@
         },
         {
           "name": "spock:obligations",
-          "value": "verificar termos de PostgreSQL"
+          "value": "aviso de copyright e texto da licença nos avisos de terceiros"
         },
         {
           "name": "spock:evidence",

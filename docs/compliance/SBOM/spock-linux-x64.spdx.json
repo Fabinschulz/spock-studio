@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Spock Studio 0.1.0 - Spock Studio para Linux x64 (.deb)",
-  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-linux-x64--.deb--035925d8-929f-443c-a102-9e711db7df85",
+  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-linux-x64--.deb--205ed598-92b6-455c-873b-212411f798da",
   "creationInfo": {
-    "created": "2026-12-08T21:08:20Z",
+    "created": "2026-12-10T01:47:10Z",
     "creators": [
       "Tool: spock-compliance-generator-1.0.0"
     ],
@@ -12935,11 +12935,11 @@
       "versionInfo": "6.0.3",
       "downloadLocation": "https://aka.ms/sqlclientproject",
       "filesAnalyzed": false,
-      "licenseDeclared": "LicenseRef-file-LICENSE.txt",
+      "licenseDeclared": "LicenseRef-Microsoft-Distributable-Code",
       "licenseConcluded": "NOASSERTION",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de Microsoft.Data.SqlClient. Ambiente: execução. Distribuição: incorporado (sidecar .NET single-file). Conferência do arquivo de licença: TEXTO NÃO RECONHECIDO. Risco: BAIXO. Evidência: runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlclient.sni.runtime/6.0.3.",
+      "comment": "Uso: transitiva de Microsoft.Data.SqlClient. Ambiente: execução. Distribuição: incorporado (sidecar .NET single-file). Conferência do arquivo de licença: TEXTO NÃO RECONHECIDO. Risco: MÉDIO. Evidência: runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlclient.sni.runtime/6.0.3.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -22563,6 +22563,11 @@
   ],
   "hasExtractedLicensingInfos": [
     {
+      "licenseId": "LicenseRef-Microsoft-Distributable-Code",
+      "name": "Microsoft-Distributable-Code",
+      "extractedText": "Licença não-SPDX ou proprietária; ver docs/compliance/DEPENDENCY_INVENTORY.md e LICENSE_RISK_REGISTER.md."
+    },
+    {
       "licenseId": "LicenseRef-Proprietary",
       "name": "Proprietary",
       "extractedText": "Licença não-SPDX ou proprietária; ver docs/compliance/DEPENDENCY_INVENTORY.md e LICENSE_RISK_REGISTER.md."
@@ -22570,11 +22575,6 @@
     {
       "licenseId": "LicenseRef-Proprietary-Spock",
       "name": "Proprietary-Spock",
-      "extractedText": "Licença não-SPDX ou proprietária; ver docs/compliance/DEPENDENCY_INVENTORY.md e LICENSE_RISK_REGISTER.md."
-    },
-    {
-      "licenseId": "LicenseRef-file-LICENSE.txt",
-      "name": "file-LICENSE.txt",
       "extractedText": "Licença não-SPDX ou proprietária; ver docs/compliance/DEPENDENCY_INVENTORY.md e LICENSE_RISK_REGISTER.md."
     }
   ]

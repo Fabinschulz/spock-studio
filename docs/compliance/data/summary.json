@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-12-08",
+  "gerado_em": "2026-12-10",
   "total": 1110,
   "por_ecossistema": {
     "GitHub Actions": 1,
@@ -30,15 +30,15 @@
   "desenvolvimento_build": 469,
   "nao_instalados": 1,
   "risco": {
-    "BAIXO": 1091,
+    "BAIXO": 1090,
     "PENDENTE": 3,
-    "MÉDIO": 12,
+    "MÉDIO": 13,
     "ALTO": 4
   },
   "risco_distribuidos": {
-    "BAIXO": 617,
+    "BAIXO": 616,
     "PENDENTE": 1,
-    "MÉDIO": 10
+    "MÉDIO": 11
   },
   "licencas_distribuidos": {
     "MIT": 515,
@@ -63,7 +63,7 @@
     "MIT AND ISC": 1,
     "0BSD": 1,
     "MIT AND LicenseRef-DotNet-Library-License": 1,
-    "LicenseRef-file-LICENSE.txt": 1,
+    "LicenseRef-Microsoft-Distributable-Code": 1,
     "PostgreSQL": 1,
     "MPL-2.0 AND MIT": 1,
     "PSF-2.0": 1
@@ -103,7 +103,7 @@
     "Python-2.0": 1,
     "CC-BY-4.0": 1,
     "0BSD": 1,
-    "LicenseRef-file-LICENSE.txt": 1,
+    "LicenseRef-Microsoft-Distributable-Code": 1,
     "LicenseRef-file-LICENSE": 1,
     "PostgreSQL": 1,
     "DESCONHECIDA": 1,
@@ -134,7 +134,7 @@
   ],
   "sem_arquivo_distribuidos": [
     "@mui/x-charts-vendor@9.19.0 (MIT AND ISC)",
-    "Microsoft.Data.SqlClient.SNI.runtime@6.0.3 (LicenseRef-file-LICENSE.txt)",
+    "Microsoft.Data.SqlClient.SNI.runtime@6.0.3 (LicenseRef-Microsoft-Distributable-Code)",
     "alloc-stdlib@0.3.0 (BSD-3-Clause)",
     "dlopen2@0.8.2 (MIT)",
     "hoist-non-react-statics@3.3.2 (BSD-3-Clause)",

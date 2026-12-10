@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Spock Studio 0.1.0 - Spock Studio para Windows x64 (instalador NSIS)",
-  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-windows-x64--instalador-nsis--6c336f56-2871-4dcb-867b-8f070fce8661",
+  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-windows-x64--instalador-nsis--3fdb2f2c-f56a-407b-83cf-5c13b5270477",
   "creationInfo": {
-    "created": "2026-12-08T21:08:20Z",
+    "created": "2026-12-10T01:47:10Z",
     "creators": [
       "Tool: spock-compliance-generator-1.0.0"
     ],
@@ -11461,11 +11461,11 @@
       "versionInfo": "6.0.3",
       "downloadLocation": "https://aka.ms/sqlclientproject",
       "filesAnalyzed": false,
-      "licenseDeclared": "LicenseRef-file-LICENSE.txt",
+      "licenseDeclared": "LicenseRef-Microsoft-Distributable-Code",
       "licenseConcluded": "NOASSERTION",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de Microsoft.Data.SqlClient. Ambiente: execução. Distribuição: incorporado (sidecar .NET single-file). Conferência do arquivo de licença: TEXTO NÃO RECONHECIDO. Risco: BAIXO. Evidência: runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlclient.sni.runtime/6.0.3.",
+      "comment": "Uso: transitiva de Microsoft.Data.SqlClient. Ambiente: execução. Distribuição: incorporado (sidecar .NET single-file). Conferência do arquivo de licença: TEXTO NÃO RECONHECIDO. Risco: MÉDIO. Evidência: runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/microsoft.data.sqlclient.sni.runtime/6.0.3.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
@@ -19713,6 +19713,11 @@
       "extractedText": "Licença não-SPDX ou proprietária; ver docs/compliance/DEPENDENCY_INVENTORY.md e LICENSE_RISK_REGISTER.md."
     },
     {
+      "licenseId": "LicenseRef-Microsoft-Distributable-Code",
+      "name": "Microsoft-Distributable-Code",
+      "extractedText": "Licença não-SPDX ou proprietária; ver docs/compliance/DEPENDENCY_INVENTORY.md e LICENSE_RISK_REGISTER.md."
+    },
+    {
       "licenseId": "LicenseRef-Microsoft-Visual-Cpp-Redistributable",
       "name": "Microsoft-Visual-Cpp-Redistributable",
       "extractedText": "Licença não-SPDX ou proprietária; ver docs/compliance/DEPENDENCY_INVENTORY.md e LICENSE_RISK_REGISTER.md."
@@ -19730,11 +19735,6 @@
     {
       "licenseId": "LicenseRef-Proprietary-Spock",
       "name": "Proprietary-Spock",
-      "extractedText": "Licença não-SPDX ou proprietária; ver docs/compliance/DEPENDENCY_INVENTORY.md e LICENSE_RISK_REGISTER.md."
-    },
-    {
-      "licenseId": "LicenseRef-file-LICENSE.txt",
-      "name": "file-LICENSE.txt",
       "extractedText": "Licença não-SPDX ou proprietária; ver docs/compliance/DEPENDENCY_INVENTORY.md e LICENSE_RISK_REGISTER.md."
     }
   ]
