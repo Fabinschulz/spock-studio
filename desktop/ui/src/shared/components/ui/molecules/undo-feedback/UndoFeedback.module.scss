@@ -1,0 +1,44 @@
+@use '@/shared/styles/abstracts' as *;
+
+// Fixa no pé da janela, acima do conteúdo e sem tirar nada do lugar; a região em si não ocupa espaço nem recebe cliques.
+.region {
+  position: fixed;
+  inset: auto 0 var(--space-5);
+  z-index: 1300;
+  display: flex;
+  justify-content: center;
+  padding-inline: var(--space-4);
+  pointer-events: none;
+}
+
+.notice {
+  @include overlay-surface;
+
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: min(100%, 32rem);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-raised);
+  font-size: var(--font-size-sm);
+  pointer-events: auto;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: enter var(--duration-base) var(--ease) backwards;
+  }
+}
+
+.message {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}

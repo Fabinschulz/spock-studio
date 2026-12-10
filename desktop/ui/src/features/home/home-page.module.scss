@@ -1,9 +1,10 @@
+// Largura de trabalho: o bastante para a atividade e os projetos lado a lado, sem esticar o pedido pela tela toda.
 .page {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
   width: 100%;
-  max-width: 52rem;
+  max-width: 68rem;
   margin-inline: auto;
   padding-bottom: var(--space-6);
 }
@@ -20,23 +21,6 @@
   flex-direction: column;
   gap: var(--space-4);
   width: 100%;
-}
-
-// Retomar o trabalho vem logo depois do pedido: projetos recentes e atividade lado a lado quando há largura.
-.secondary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-  align-items: start;
-  gap: var(--space-5) var(--space-6);
-
-  > * {
-    min-width: 0;
-  }
-}
-
-.wide,
-.restore {
-  grid-column: 1 / -1;
 }
 
 .restore {

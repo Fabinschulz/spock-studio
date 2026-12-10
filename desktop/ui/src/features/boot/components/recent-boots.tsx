@@ -1,7 +1,7 @@
-import { InlineNotice, SkeletonList, StatusChip } from '@/shared/components';
-import { useAsyncResource } from '@/shared/hooks';
+import { InlineNotice, RecentListItem, RemoveFromListAction, SkeletonList, StatusChip } from '@/shared/components';
+import { useAsyncResource, useHiddenItems, type UndoNotice } from '@/shared/hooks';
 import { formatEngineDate } from '@/shared/utils';
-import { Button } from '@mariliz/ui-kit';
+import { Button, ListViewRectangleIcon } from '@mariliz/ui-kit';
 import { useCallback, useEffect, useId, useRef } from 'react';
 
 import { canResume, listedLabel, listedTone, type BootListItem } from '../domain/boot-labels';
@@ -9,6 +9,7 @@ import type { BootApi } from '../service/boot-api';
 import styles from './recent-boots.module.scss';
 
 const MAX_ROWS = 5;
+const HIDDEN_KEY = 'spock.home.hidden.boots';
 
 interface RecentBootsProps {
   api: BootApi;
@@ -19,6 +20,8 @@ interface RecentBootsProps {
   refreshKey: string | null;
   onResume: (bootId: string) => Promise<unknown>;
   onOpen: (bootId: string) => Promise<unknown>;
+  /** Avisa a Home de que a pessoa tirou uma linha, com o caminho de volta. */
+  onRemoved: (notice: UndoNotice) => void;
 }
 
 const time = (item: BootListItem) => Date.parse(item.createdAt) || 0;
@@ -31,12 +34,16 @@ function visible(boots: readonly BootListItem[]): BootListItem[] {
 /**
  * Os últimos pedidos preparados neste projeto. Um que a queda do aplicativo deixou no meio tem o botão Retomar; os que
  * têm resultado abrem no mesmo cartão da Home. Sem nenhum Boot o bloco não aparece.
+ *
+ * A lixeira só esconde a linha desta lista; o pedido continua registrado no motor. O que ainda dá para retomar não tem
+ * lixeira, para não sumir da vista um trabalho interrompido.
  */
-export function RecentBoots({ api, projectId, busy, refreshKey, onResume, onOpen }: RecentBootsProps) {
+export function RecentBoots({ api, projectId, busy, refreshKey, onResume, onOpen, onRemoved }: RecentBootsProps) {
   const titleId = useId();
   const load = useCallback(() => api.list(projectId), [api, projectId]);
   const feed = useAsyncResource(load, { keepPrevious: true });
   const { reload } = feed;
+  const { hidden, hide, restore, restoreAll } = useHiddenItems(HIDDEN_KEY);
 
   const seenKey = useRef(refreshKey);
   useEffect(() => {
@@ -50,7 +57,21 @@ export function RecentBoots({ api, projectId, busy, refreshKey, onResume, onOpen
     if ((await onResume(bootId)) === null) reload();
   };
 
-  if (feed.status === 'ready' && feed.value.boots.length === 0) return null;
+  const remove = (item: BootListItem) => {
+    const saved = hide(item.id);
+    onRemoved({
+      message: saved
+        ? 'Pedido removido da lista. Ele continua registrado no Spock.'
+        : 'Pedido removido da lista até fechar o aplicativo: não foi possível guardar a escolha.',
+      undo: () => restore(item.id)
+    });
+  };
+
+  const listed = feed.status === 'ready' ? feed.value.boots : [];
+  const boots = listed.filter((item) => !hidden.has(item.id));
+  // Só os removidos que esta lista ainda traz: o que o motor já não devolve não há o que mostrar de volta.
+  const removed = new Set(listed.filter((item) => hidden.has(item.id)).map((item) => item.id));
+  if (feed.status === 'ready' && listed.length === 0) return null;
 
   return (
     <section className={styles.section} aria-labelledby={titleId} aria-busy={feed.status === 'loading'}>
@@ -68,7 +89,7 @@ export function RecentBoots({ api, projectId, busy, refreshKey, onResume, onOpen
       ) : null}
       {feed.status === 'ready' ? (
         <ul className={styles.list} role="list" aria-label="Últimos pedidos do projeto">
-          {visible(feed.value.boots).map((item) => {
+          {visible(boots).map((item) => {
             const title = item.headline ?? item.objective ?? 'Pedido sem resumo';
             const meta = [
               formatEngineDate(item.createdAt),
@@ -77,46 +98,49 @@ export function RecentBoots({ api, projectId, busy, refreshKey, onResume, onOpen
             ]
               .filter(Boolean)
               .join(' · ');
-            const content = (
-              <>
-                <span className={styles.rowText}>
-                  <span className={styles.rowTitle}>{title}</span> <span className={styles.rowMeta}>{meta}</span>
-                </span>{' '}
-                <StatusChip tone={listedTone(item)}>{listedLabel(item)}</StatusChip>
-              </>
-            );
+            const resumable = canResume(item);
             return (
-              <li key={item.id} className={styles.item}>
-                {item.headline === null ? (
-                  <div className={styles.row}>{content}</div>
-                ) : (
-                  <button
-                    type="button"
-                    className={styles.row}
-                    disabled={busy}
-                    aria-label={`Abrir: ${title} ${meta} ${listedLabel(item)}`}
-                    onClick={() => void onOpen(item.id)}
-                  >
-                    {content}
-                  </button>
-                )}
-                {canResume(item) ? (
-                  <span className={styles.resume}>
-                    <Button
-                      variant="outlined"
-                      size="small"
-                      disabled={busy}
-                      aria-label={`Retomar: ${title.replace(/\.$/, '')}`}
-                      onClick={() => void resume(item.id)}
-                    >
-                      Retomar
-                    </Button>
-                  </span>
-                ) : null}
-              </li>
+              <RecentListItem
+                key={item.id}
+                icon={<ListViewRectangleIcon />}
+                title={title}
+                meta={meta}
+                status={<StatusChip tone={listedTone(item)}>{listedLabel(item)}</StatusChip>}
+                disabled={busy}
+                openLabel={`Abrir: ${title} ${meta} ${listedLabel(item)}`}
+                onOpen={item.headline === null ? undefined : () => void onOpen(item.id)}
+                actions={
+                  <>
+                    {resumable ? (
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        disabled={busy}
+                        aria-label={`Retomar: ${title.replace(/\.$/, '')}`}
+                        onClick={() => void resume(item.id)}
+                      >
+                        Retomar
+                      </Button>
+                    ) : (
+                      <RemoveFromListAction itemLabel={title} onRemove={() => remove(item)} />
+                    )}
+                  </>
+                }
+              />
             );
           })}
         </ul>
+      ) : null}
+      {removed.size > 0 ? (
+        <Button
+          variant="text"
+          color="inherit"
+          size="small"
+          className={styles.showRemoved}
+          onClick={() => restoreAll((id) => removed.has(id))}
+        >
+          Mostrar {removed.size === 1 ? '1 pedido removido' : `${removed.size} pedidos removidos`}
+        </Button>
       ) : null}
     </section>
   );

@@ -1,0 +1,19 @@
+// Duas colunas quando há largura: retomar o trabalho (atividade e pedidos) de um lado, os projetos do outro. Uma coluna sem
+// conteúdo não deixa buraco, e em tela estreita tudo empilha na mesma ordem.
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+  gap: var(--space-5) var(--space-6);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+
+  &:empty {
+    display: none;
+  }
+}

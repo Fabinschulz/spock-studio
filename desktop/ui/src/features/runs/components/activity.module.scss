@@ -66,52 +66,9 @@
 .list {
   display: flex;
   flex-direction: column;
-  margin: 0 calc(var(--space-2) * -1);
+  margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  width: 100%;
-  padding: var(--space-2);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease);
-
-  @include hover {
-    background-color: var(--color-menu-hover);
-  }
-
-  &:focus-visible {
-    @include focus-ring(-2px);
-  }
-}
-
-.rowText {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.rowTitle {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-}
-
-.rowMeta {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-  overflow-wrap: anywhere;
 }
 
 .footer {

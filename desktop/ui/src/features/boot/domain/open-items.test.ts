@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { bootResponseSchema, type BootRecord } from '@/shared/schema';
 
-import { offersOpenItems, taskGoal } from './open-items';
+import { groupOpenItems, hiddenTaskId, offersOpenItems, taskGoal } from './open-items';
 
 const base = bootResponseSchema.parse(bootHandoff).boot;
 
@@ -39,6 +39,50 @@ describe('offersOpenItems', () => {
 
   it('não mostra sem resultado', () => {
     expect(offersOpenItems({ ...base, result: null })).toBe(false);
+  });
+});
+
+describe('groupOpenItems', () => {
+  const item = (key: string, statusCategory: string, source = 'jira') => ({
+    source,
+    key,
+    title: key,
+    type: 'Story',
+    status: statusCategory,
+    statusCategory,
+    priority: null,
+    url: '',
+    updatedAt: '2026-12-08T10:00:00Z',
+    assignees: []
+  });
+
+  it('põe o que já anda antes do que falta fazer, e o que o provedor chama de outra coisa por último', () => {
+    const groups = groupOpenItems([
+      item('A-1', 'todo'),
+      item('A-2', 'review'),
+      item('A-3', 'inProgress'),
+      item('A-4', 'todo')
+    ]);
+
+    expect(groups.map((group) => [group.label, group.items.map((entry) => entry.key)])).toEqual([
+      ['Em andamento', ['A-3']],
+      ['A fazer', ['A-1', 'A-4']],
+      ['Outras', ['A-2']]
+    ]);
+  });
+
+  it('não devolve grupo vazio', () => {
+    expect(groupOpenItems([item('A-1', 'todo')]).map((group) => group.id)).toEqual(['todo']);
+    expect(groupOpenItems([])).toEqual([]);
+  });
+});
+
+describe('hiddenTaskId', () => {
+  it('separa a mesma chave em projetos e fontes diferentes', () => {
+    const jira = { source: 'jira', key: 'APP-1' };
+
+    expect(hiddenTaskId('p-1', jira)).not.toBe(hiddenTaskId('p-2', jira));
+    expect(hiddenTaskId('p-1', jira)).not.toBe(hiddenTaskId('p-1', { source: 'github', key: 'APP-1' }));
   });
 });
 

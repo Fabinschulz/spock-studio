@@ -1,0 +1,62 @@
+// "Atuar" é o convite da linha, não um segundo botão: a linha inteira é o botão e o nome acessível dela já diz o que faz.
+.act {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--color-primary-text);
+}
+
+// O bug leva uma marca fina na borda: ícone e texto já dizem o tipo, a marca só ajuda o olho a varrer a lista.
+.bug {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block: var(--space-2);
+    inset-inline-start: 0;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--tone-danger-fg);
+  }
+}
+
+// O que pede atenção pinta o texto: a cor reforça o que a frase já diz.
+.highPriority,
+.stale {
+  color: var(--tone-warning-fg);
+}
+
+// Os detalhes se alinham ao texto da linha, não ao ícone.
+$indent: calc(var(--space-3) + 1.75rem + var(--space-3));
+
+.details {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-2) $indent;
+  font-size: var(--font-size-sm);
+
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  dt {
+    min-width: 6rem;
+    color: var(--color-text-muted);
+  }
+
+  dd {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.link {
+  padding: 0 var(--space-3) var(--space-2) $indent;
+}

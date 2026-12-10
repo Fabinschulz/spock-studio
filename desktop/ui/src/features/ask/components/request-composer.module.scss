@@ -1,46 +1,42 @@
 @use '@/shared/styles/abstracts' as *;
 
+// O campo de pedido é o ponto de partida da tela: uma superfície só, sem sombra pesada, que acende na cor da marca ao
+// receber o foco para a pessoa ver onde está escrevendo.
 .composer {
   display: flex;
   flex-direction: column;
-  gap: var(--space-stack);
-  padding: var(--space-5);
+  gap: var(--space-3);
+  padding: var(--space-4);
   border: var(--border-width) solid var(--color-border-field);
   border-radius: calc(var(--radius-md) + 4px);
   background-color: var(--color-surface);
-  box-shadow: var(--shadow-raised);
   transition:
     border-color var(--duration-base) var(--ease),
     box-shadow var(--duration-base) var(--ease);
 
-  // O foco acende o campo na cor da marca: é o ponto de partida da tela, e a pessoa vê onde está escrevendo.
   &:focus-within {
     border-color: var(--color-primary);
-    box-shadow:
-      0 0 0 3px var(--color-primary-subtle),
-      var(--shadow-raised);
+    box-shadow: 0 0 0 3px var(--color-primary-subtle);
   }
 }
 
-.kinds {
+// O tipo de atividade e o envio na mesma linha; em tela estreita o envio desce, sem espremer as opções.
+.toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.kinds {
+  flex: 1;
   min-width: 0;
-  margin: 0;
-  padding: var(--space-3);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-raised);
 }
 
 .notice {
   // Aviso é um bloco próprio: não cola no campo nem nas opções.
   margin: 0;
-}
-
-.legend {
-  @include visually-hidden;
 }
 
 .preview {
@@ -56,21 +52,11 @@
   color: var(--color-text-muted);
 }
 
-.footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
 .hint {
-  flex: 1;
-  min-width: min(100%, 18rem);
   margin: 0;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-caption);
   line-height: var(--line-height-normal);
-  color: var(--color-text-muted);
+  color: var(--color-text-subtle);
 }
 
 .shortcuts {

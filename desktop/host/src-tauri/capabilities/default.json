@@ -10,6 +10,8 @@
     "allow-restart-engine",
     "allow-list-recent-projects",
     "allow-open-recent-project",
+    "allow-forget-recent-project",
+    "allow-restore-recent-project",
     "allow-open-external-link",
     "allow-diagnostic-log",
     "allow-set-error-reporting",

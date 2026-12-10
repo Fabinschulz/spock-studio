@@ -71,6 +71,18 @@ pub fn list_recent_projects(recents: State<'_, Recents>) -> Vec<RecentProject> {
     recents.list()
 }
 
+/// Tira o projeto da lista de recentes, e só dela: a pasta, o que o motor guarda do projeto e o histórico dele ficam.
+#[tauri::command]
+pub fn forget_recent_project(id: String, recents: State<'_, Recents>) -> Result<(), HostError> {
+    recents.forget(&id)
+}
+
+/// Desfaz `forget_recent_project` enquanto o aplicativo segue aberto; a UI manda só o id, como em `open_recent_project`.
+#[tauri::command]
+pub fn restore_recent_project(id: String, recents: State<'_, Recents>) -> Result<(), HostError> {
+    recents.restore(&id)
+}
+
 /// A UI não envia caminho: só o que já passou pelo diálogo nativo pode voltar, e o motor o autoriza de novo com as
 /// mesmas regras de uma escolha nova.
 #[tauri::command]

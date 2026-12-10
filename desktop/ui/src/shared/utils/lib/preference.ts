@@ -9,10 +9,17 @@ export function readPreference(key: string): string | null {
   }
 }
 
-export function writePreference(key: string, value: string): void {
+/** Diz se o valor foi guardado; quem precisa avisar a pessoa de que a escolha não vai durar olha o retorno. */
+export function savePreference(key: string, value: string): boolean {
   try {
     window.localStorage.setItem(key, value);
+    return true;
   } catch {
     // Sem armazenamento a preferência fica só na memória.
+    return false;
   }
+}
+
+export function writePreference(key: string, value: string): void {
+  savePreference(key, value);
 }

@@ -18,22 +18,22 @@ import {
   useBoot
 } from '@/features/boot';
 import { ErrorReportingNotice } from '@/features/error-reporting';
-import { RecentShortcuts, useProjectSelectionContext } from '@/features/project-selection';
+import { RecentProjectsList, useProjectSelectionContext } from '@/features/project-selection';
 import { isTauriRuntime, type EngineClient } from '@/shared/api';
 import { handoffState, pathTo, paths } from '@/shared/routing';
-import { InlineNotice, LoadingState } from '@/shared/components';
-import { useEngineStatus } from '@/shared/hooks';
+import { InlineNotice, LoadingState, UndoFeedback } from '@/shared/components';
+import { useEngineStatus, useUndoFeedback } from '@/shared/hooks';
 import { Button } from '@mariliz/ui-kit';
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { HomeExplore, type HomeArea } from './explore';
-import { Hero } from './hero';
+import { HomeHeader } from './home-header';
 import styles from './home-page.module.scss';
 import { journeysFor, type Journey } from './journey-grid';
 import { capabilitiesFor, type SpockCapability } from './spock-capabilities/capabilities';
 import { SpockCapabilitiesGrid } from './spock-capabilities/spock-capabilities-grid';
-import { RecentActivity } from './recent-activity';
+import { HomeOverview } from './overview';
 import {
   countDone,
   NextStepCard,
@@ -64,7 +64,7 @@ interface HomePageProps {
 
 export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
   const navigate = useNavigate();
-  const { selected, recents, pick, error } = useProjectSelectionContext();
+  const { selected, recents, pick, error, setSwitcherOpen } = useProjectSelectionContext();
   const engine = useEngineStatus();
   const engineReady = isTauriRuntime() && engine.status === 'ready';
   const setup = useSetupStatus(client, selected?.projectId ?? null, engineReady);
@@ -77,6 +77,8 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
   const [prefill, setPrefill] = useState<ComposerPrefill | null>(null);
   // A lista completa só abre sob pedido: o cartão do próximo passo já basta na maioria das visitas.
   const [checklistOpen, setChecklistOpen] = useState(false);
+  // Um aviso só para as listas da tela: tirar um item de qualquer uma delas fala por aqui e oferece o "Desfazer".
+  const feedback = useUndoFeedback();
 
   // O cartão só preenche a entrada: enviar continua sendo uma ação da pessoa, na própria entrada.
   const pickStarter = (starter: AskStarter) =>
@@ -178,13 +180,28 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
   // Lista completa: sob pedido explícito, ou quando a pessoa pediu o guia pelo Ajuda.
   const showFullChecklist = setupVisible && (checklistOpen || setupGuide === 'shown');
 
-  const heroMeta =
+  const headerMeta =
     setupVisible && setupPending ? `${countDone(guide)} de ${SETUP_STEPS.length} primeiros passos` : null;
 
   return (
     <div className={styles.page}>
       <div className={styles.canvas}>
-        <Hero projectName={selected?.displayName ?? null} meta={heroMeta} />
+        <HomeHeader
+          projectName={selected?.displayName ?? null}
+          projectPath={selected?.displayPath ?? null}
+          meta={headerMeta}
+          actions={
+            selected ? (
+              <Button variant="outlined" size="small" onClick={() => setSwitcherOpen(true)}>
+                Trocar projeto
+              </Button>
+            ) : (
+              <Button variant="outlined" size="small" onClick={() => void pickAndConfigure()}>
+                Abrir projeto
+              </Button>
+            )
+          }
+        />
 
         <ErrorReportingNotice />
         {error ? (
@@ -224,59 +241,60 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
                   api={bootApi}
                   projectId={selected.projectId}
                   onPick={(item) => navigate(pathTo('engineeringRequest'), { state: handoffState(taskGoal(item)) })}
+                  onRemoved={feedback.announce}
                 />
               ) : null}
             </BootResultCard>
           ) : null}
         </div>
 
-        <div className={styles.secondary}>
-          {nextStep && !showFullChecklist ? (
-            <div className={styles.wide}>
-              {nextStep.id === 'model' ? (
-                // As duas vias lado a lado, no lugar do cartão de um botão só: é a escolha que destrava o pedido.
-                <AiWaysCard
-                  modelConfigured={setup.model}
-                  tools={aiTools}
-                  keyTo={paths.connectionsModels}
-                  agentTo={paths.agentsIde}
-                  footer={
-                    <>
-                      <Button variant="text" color="inherit" size="small" onClick={() => setChecklistOpen(true)}>
-                        Ver todos os primeiros passos
-                      </Button>
-                      <Button variant="text" color="inherit" size="small" onClick={dismissSetup}>
-                        Ocultar
-                      </Button>
-                    </>
-                  }
-                />
-              ) : (
-                <NextStepCard
-                  step={nextStep}
-                  onPickProject={() => void pickAndConfigure()}
-                  onDismiss={dismissSetup}
-                  onShowAll={() => setChecklistOpen(true)}
-                />
-              )}
-            </div>
-          ) : null}
-          {showFullChecklist ? (
-            <div className={styles.wide}>
-              <SetupChecklist status={guide} onPickProject={() => void pickAndConfigure()} onDismiss={dismissSetup} />
-            </div>
-          ) : null}
-          {setupPending && setupGuide === 'hidden' ? (
-            <p className={styles.restore}>
-              <Button variant="text" color="inherit" size="small" onClick={showSetup}>
-                Mostrar os primeiros passos
-              </Button>
-            </p>
-          ) : null}
-          <RecentShortcuts />
-          {engineReady ? <RecentActivity client={client} /> : null}
-          {bootApi && selected ? (
-            <div className={styles.wide}>
+        {nextStep && !showFullChecklist ? (
+          nextStep.id === 'model' ? (
+            // As duas vias lado a lado, no lugar do cartão de um botão só: é a escolha que destrava o pedido.
+            <AiWaysCard
+              modelConfigured={setup.model}
+              tools={aiTools}
+              keyTo={paths.connectionsModels}
+              agentTo={paths.agentsIde}
+              footer={
+                <>
+                  <Button variant="text" color="inherit" size="small" onClick={() => setChecklistOpen(true)}>
+                    Ver todos os primeiros passos
+                  </Button>
+                  <Button variant="text" color="inherit" size="small" onClick={dismissSetup}>
+                    Ocultar
+                  </Button>
+                </>
+              }
+            />
+          ) : (
+            <NextStepCard
+              step={nextStep}
+              onPickProject={() => void pickAndConfigure()}
+              onDismiss={dismissSetup}
+              onShowAll={() => setChecklistOpen(true)}
+            />
+          )
+        ) : null}
+        {showFullChecklist ? (
+          <SetupChecklist status={guide} onPickProject={() => void pickAndConfigure()} onDismiss={dismissSetup} />
+        ) : null}
+        {setupPending && setupGuide === 'hidden' ? (
+          <p className={styles.restore}>
+            <Button variant="text" color="inherit" size="small" onClick={showSetup}>
+              Mostrar os primeiros passos
+            </Button>
+          </p>
+        ) : null}
+
+        <HomeOverview
+          client={client}
+          engineReady={engineReady}
+          recentProjects={recents.length}
+          onRemoved={feedback.announce}
+          projects={<RecentProjectsList onRemoved={feedback.announce} />}
+          requests={
+            bootApi && selected ? (
               <RecentBoots
                 api={bootApi}
                 projectId={selected.projectId}
@@ -284,10 +302,11 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
                 refreshKey={boot.state.status === 'ready' ? boot.state.record.id : null}
                 onResume={resumeBoot}
                 onOpen={openBoot}
+                onRemoved={feedback.announce}
               />
-            </div>
-          ) : null}
-        </div>
+            ) : null
+          }
+        />
 
         <SpockCapabilitiesGrid
           capabilities={capabilitiesFor(capabilityContext)}
@@ -296,6 +315,7 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
 
         <HomeExplore areas={areas} hasProject={selected !== null} />
       </div>
+      <UndoFeedback feedback={feedback} />
     </div>
   );
 }

@@ -1,8 +1,16 @@
 import { useProjectSelectionContext } from '@/features/project-selection';
-import { InlineNotice, Radio } from '@/shared/components';
+import { InlineNotice, SegmentedControl, type SegmentedOption } from '@/shared/components';
 import { handoffState } from '@/shared/routing';
-import { ArrowRightIcon, Button, TextField } from '@mariliz/ui-kit';
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import {
+  ArrowRightIcon,
+  Button,
+  ChatIcon,
+  CodeIcon,
+  IdeaIcon,
+  ListViewRectangleIcon,
+  TextField
+} from '@mariliz/ui-kit';
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import {
@@ -18,6 +26,20 @@ import styles from './request-composer.module.scss';
 
 const MIN_TEXT = 3;
 const MAX_SHORTCUTS = 3;
+
+const KIND_ICONS: Record<AskKind, ReactNode> = {
+  request: <ListViewRectangleIcon />,
+  agent: <CodeIcon />,
+  assistant: <ChatIcon />,
+  idea: <IdeaIcon />
+};
+
+const KIND_OPTIONS: readonly SegmentedOption<AskKind>[] = ASK_KINDS.map((entry) => ({
+  value: entry,
+  label: ASK_OPTIONS[entry].label,
+  hint: ASK_OPTIONS[entry].description,
+  icon: KIND_ICONS[entry]
+}));
 
 /** Uma tela que combina com o que a pessoa escreveu: às vezes ela procurava um lugar, não queria abrir um pedido. */
 export interface ComposerShortcut {
@@ -137,20 +159,6 @@ export function RequestComposer({
         slotProps={{ htmlInput: { 'aria-describedby': notice ? `${hintId} ${noticeId}` : hintId } }}
       />
 
-      <fieldset className={styles.kinds}>
-        <legend className={styles.legend}>Tipo de atividade</legend>
-        {ASK_KINDS.map((entry) => (
-          <Radio
-            key={entry}
-            name="tipo-de-atividade"
-            value={entry}
-            label={ASK_OPTIONS[entry].label}
-            checked={entry === kind}
-            onChange={() => setChosen(entry)}
-          />
-        ))}
-      </fieldset>
-
       {notice ? (
         <div id={noticeId} className={styles.notice}>
           <InlineNotice tone="warning">
@@ -172,18 +180,27 @@ export function RequestComposer({
         </p>
       ) : null}
 
-      <div className={styles.footer}>
-        <p id={hintId} className={styles.hint} aria-live="polite">
-          {/* Com texto, a prévia já diz o que acontece; a descrição do tipo só repetiria o assunto. */}
-          {hasText ? null : `${option.description} `}
-          {unavailableReason ??
-            (selected ? `Projeto: ${selected.displayName}.` : 'Ao continuar, você escolhe a pasta do projeto.')}{' '}
-          Enter continua; Shift+Enter quebra a linha.
-        </p>
+      <div className={styles.toolbar}>
+        {/* O que cada caminho faz fica na dica da opção e, abaixo, na descrição do escolhido: sem texto corrido na tela. */}
+        <SegmentedControl
+          label="Tipo de atividade"
+          value={kind}
+          options={KIND_OPTIONS}
+          onChange={setChosen}
+          className={styles.kinds}
+        />
         <Button type="submit" variant="contained" disabled={!ready} endIcon={<ArrowRightIcon fontSize="small" />}>
           Continuar
         </Button>
       </div>
+
+      <p id={hintId} className={styles.hint} aria-live="polite">
+        {/* Com texto, a prévia já diz o que acontece; a descrição do tipo só repetiria o assunto. */}
+        {hasText ? null : `${option.description} `}
+        {unavailableReason ??
+          (selected ? `Projeto: ${selected.displayName}.` : 'Ao continuar, você escolhe a pasta do projeto.')}{' '}
+        Enter continua; Shift+Enter quebra a linha.
+      </p>
 
       {shortcuts.length > 0 ? (
         <nav aria-label="Telas relacionadas ao que você escreveu" className={styles.shortcuts}>

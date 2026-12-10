@@ -111,6 +111,28 @@ impl RecentStore {
         self.entries.iter().find(|e| e.id == id)
     }
 
+    /// Só tira o item da lista: a pasta do projeto e o que o motor guarda dele não passam por aqui.
+    pub fn remove(&mut self, id: &str) -> Option<StoredProject> {
+        let index = self.entries.iter().position(|e| e.id == id)?;
+        Some(self.entries.remove(index))
+    }
+
+    /// Devolve o item ao lugar que a data da última abertura lhe dá. Diz se ele está na lista depois da chamada: já estar
+    /// (a pessoa o reabriu nesse meio tempo) conta como estar; ficar de fora porque a lista cheia só tem itens mais novos, não.
+    pub fn restore(&mut self, entry: StoredProject) -> bool {
+        let id = entry.id.clone();
+        if self.find(&id).is_none() {
+            let position = self
+                .entries
+                .iter()
+                .position(|kept| kept.last_opened_ms < entry.last_opened_ms)
+                .unwrap_or(self.entries.len());
+            self.entries.insert(position, entry);
+            self.entries.truncate(MAX_RECENTS);
+        }
+        self.find(&id).is_some()
+    }
+
     /// O caminho completo só é entregue a `exists`.
     pub fn list(&self, exists: impl Fn(&str) -> bool) -> Vec<RecentProject> {
         self.entries
@@ -154,17 +176,83 @@ impl AuthorizedProject {
 #[derive(Clone)]
 pub struct Recents {
     store: Arc<Mutex<RecentStore>>,
+    /// Os últimos itens tirados da lista, só em memória: é o que deixa a UI desfazer sem nunca receber o caminho.
+    forgotten: Arc<Mutex<Vec<StoredProject>>>,
     file: PathBuf,
     diagnostics: Diagnostics,
 }
+
+/// Quantos itens tirados ficam à espera de um "desfazer"; o aplicativo só desfaz o último, o resto é folga.
+const MAX_FORGOTTEN: usize = MAX_RECENTS;
 
 impl Recents {
     pub fn load(file: PathBuf, diagnostics: Diagnostics) -> Self {
         Self {
             store: Arc::new(Mutex::new(RecentStore::load(&file))),
+            forgotten: Arc::new(Mutex::new(Vec::new())),
             file,
             diagnostics,
         }
+    }
+
+    /// Tira o projeto da lista de recentes e grava a lista. Só a lista muda: a pasta e os dados do projeto ficam como
+    /// estão. Se a gravação falha, o item volta à lista na memória, para a tela e o arquivo não divergirem.
+    pub fn forget(&self, id: &str) -> Result<(), HostError> {
+        let mut store = lock(&self.store);
+        let entry = store.remove(id).ok_or_else(|| {
+            HostError::new(
+                error_code::RECENT_NOT_FOUND,
+                "Este projeto não está mais na lista de recentes.",
+            )
+        })?;
+        if let Err(error) = store.save(&self.file) {
+            store.restore(entry);
+            self.diagnostics.host(&format!(
+                "não foi possível gravar os projetos recentes: {error}"
+            ));
+            return Err(HostError::new(
+                error_code::RECENT_SAVE_FAILED,
+                "Não foi possível atualizar a lista de projetos recentes.",
+            ));
+        }
+        drop(store);
+
+        let mut forgotten = lock(&self.forgotten);
+        forgotten.retain(|kept| kept.id != entry.id);
+        forgotten.push(entry);
+        if forgotten.len() > MAX_FORGOTTEN {
+            forgotten.remove(0);
+        }
+        Ok(())
+    }
+
+    /// Desfaz `forget`: o projeto volta ao lugar de antes. Só volta o que saiu da lista nesta sessão do aplicativo.
+    pub fn restore(&self, id: &str) -> Result<(), HostError> {
+        let entry = {
+            let mut forgotten = lock(&self.forgotten);
+            let index = forgotten.iter().position(|kept| kept.id == id);
+            index.map(|index| forgotten.remove(index))
+        }
+        .ok_or_else(|| {
+            HostError::new(
+                error_code::RECENT_NOT_FOUND,
+                "Não há mais o que desfazer para este projeto.",
+            )
+        })?;
+
+        let mut store = lock(&self.store);
+        if !store.restore(entry) {
+            return Err(HostError::new(
+                error_code::RECENT_NOT_FOUND,
+                "A lista já está cheia de projetos mais recentes.",
+            ));
+        }
+        if let Err(error) = store.save(&self.file) {
+            self.diagnostics.host(&format!(
+                "não foi possível gravar os projetos recentes: {error}"
+            ));
+        }
+        Ok(())
     }
 
     /// Devolve o id do recente para a UI saber qual item da lista é o projeto atual sem receber o caminho.
@@ -441,6 +529,129 @@ mod tests {
         assert!(store.find(&project_id("C:\\a")).is_some());
         assert!(store.find(&project_id("C:\\Windows")).is_none());
         assert!(store.find("r-0000000000000000").is_none());
+    }
+
+    fn stored(path: &str, name: &str, opened: u64) -> StoredProject {
+        StoredProject {
+            id: project_id(path),
+            path: path.into(),
+            display_name: name.into(),
+            display_path: "~".into(),
+            last_opened_ms: opened,
+        }
+    }
+
+    #[test]
+    fn remover_so_tira_da_lista_e_restaurar_devolve_ao_lugar_de_antes() {
+        let mut store = RecentStore::default();
+        store.record("C:\\a", "a", "~", 1);
+        store.record("C:\\b", "b", "~", 2);
+        store.record("C:\\c", "c", "~", 3);
+
+        let removed = store.remove(&project_id("C:\\b")).unwrap();
+        assert!(store.find(&removed.id).is_none());
+        assert!(store.remove(&removed.id).is_none());
+
+        assert!(store.restore(removed));
+        let names: Vec<_> = store
+            .list(|_| true)
+            .into_iter()
+            .map(|p| p.display_name)
+            .collect();
+        assert_eq!(names, ["c", "b", "a"]);
+    }
+
+    #[test]
+    fn restaurar_um_projeto_reaberto_nesse_meio_tempo_nao_duplica() {
+        let mut store = RecentStore::default();
+        store.record("C:\\a", "a", "~", 1);
+        let removed = store.remove(&project_id("C:\\a")).unwrap();
+        store.record("C:\\a", "a", "~", 9);
+
+        assert!(store.restore(removed));
+        assert_eq!(store.list(|_| true).len(), 1);
+        assert_eq!(store.list(|_| true)[0].last_opened_ms, 9);
+    }
+
+    #[test]
+    fn restaurar_nao_expulsa_um_item_mais_novo_quando_a_lista_esta_cheia() {
+        let mut store = RecentStore::default();
+        store.record("C:\\velho", "velho", "~", 1);
+        let removed = store.remove(&project_id("C:\\velho")).unwrap();
+        for i in 0..MAX_RECENTS {
+            store.record(&format!("C:\\p{i}"), &format!("p{i}"), "~", 10 + i as u64);
+        }
+
+        assert!(!store.restore(removed));
+        assert_eq!(store.list(|_| true).len(), MAX_RECENTS);
+    }
+
+    #[test]
+    fn esquecer_grava_a_lista_e_desfazer_a_restaura_sem_a_ui_ver_o_caminho() {
+        let file = temp_file("esquecer");
+        let recents = Recents::load(file.clone(), Diagnostics::default());
+        let project = AuthorizedProject {
+            display_name: "a".into(),
+            display_path: "~".into(),
+        };
+        let id = recents.record("C:\\a", &project);
+        recents.record("C:\\b", &project);
+
+        recents.forget(&id).unwrap();
+
+        assert_eq!(recents.list_with(|_| true).len(), 1);
+        assert_eq!(RecentStore::load(&file).list(|_| true).len(), 1);
+        assert!(recents.path_of(&id).is_none());
+
+        recents.restore(&id).unwrap();
+
+        assert_eq!(recents.list_with(|_| true).len(), 2);
+        assert_eq!(RecentStore::load(&file).list(|_| true).len(), 2);
+        assert_eq!(recents.path_of(&id).as_deref(), Some("C:\\a"));
+        let _ = fs::remove_dir_all(file.parent().unwrap());
+    }
+
+    #[test]
+    fn esquecer_o_que_nao_esta_na_lista_e_desfazer_o_que_nao_foi_esquecido_dizem_por_que() {
+        let file = temp_file("desconhecido");
+        let recents = Recents::load(file.clone(), Diagnostics::default());
+
+        let forget = recents.forget("r-0000000000000000").unwrap_err();
+        let restore = recents.restore("r-0000000000000000").unwrap_err();
+
+        assert_eq!(forget.code, error_code::RECENT_NOT_FOUND);
+        assert_eq!(restore.code, error_code::RECENT_NOT_FOUND);
+        let _ = fs::remove_dir_all(file.parent().unwrap());
+    }
+
+    #[test]
+    fn se_a_lista_nao_grava_o_projeto_continua_nela() {
+        // A pasta de dados é um arquivo: gravar a lista dentro dela falha.
+        let blocker = temp_file("esquecer-bloqueado");
+        fs::create_dir_all(blocker.parent().unwrap()).unwrap();
+        fs::write(&blocker, "").unwrap();
+        let diagnostics = Diagnostics::default();
+        let recents = Recents::load(blocker.join(FILE_NAME), diagnostics.clone());
+        let id = {
+            let mut store = lock(&recents.store);
+            store.entries.push(stored("C:\\a", "a", 1));
+            project_id("C:\\a")
+        };
+
+        let error = recents.forget(&id).unwrap_err();
+
+        assert_eq!(error.code, error_code::RECENT_SAVE_FAILED);
+        assert_eq!(recents.list_with(|_| true).len(), 1);
+        assert!(
+            recents.restore(&id).is_err(),
+            "nada ficou à espera de desfazer"
+        );
+        let folder = blocker.parent().unwrap().to_string_lossy().into_owned();
+        assert!(diagnostics
+            .snapshot()
+            .iter()
+            .all(|e| !e.message.contains(&folder)));
+        let _ = fs::remove_dir_all(blocker.parent().unwrap());
     }
 
     #[test]

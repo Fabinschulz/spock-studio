@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ProjectPickError, type ProjectPickerPort, type RecentProject, type SelectedProject } from '../domain/types';
+import {
+  ProjectPickError,
+  type ProjectPickerPort,
+  type RecentChange,
+  type RecentProject,
+  type SelectedProject
+} from '../domain/types';
 
 export interface ProjectSelectionOptions {
   /**
@@ -103,5 +109,39 @@ export function useProjectSelection(port: ProjectPickerPort, { restoreLast = fal
     [port, refreshRecents]
   );
 
-  return { selected, restoring, busy, error, cancelled, recents, pick, openRecent };
+  // A lista muda na hora e o host confirma depois: se ele recusa, o projeto volta à lista e quem chamou recebe o motivo
+  // para avisar a pessoa, sem a tela mostrar uma lista diferente da que está gravada.
+  const changeRecent = useCallback(
+    async (
+      change: ((id: string) => Promise<void>) | undefined,
+      id: string,
+      fallback: string
+    ): Promise<RecentChange> => {
+      if (!change) return { ok: false, message: 'Isto só funciona no aplicativo desktop.' };
+      try {
+        await change(id);
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, message: e instanceof ProjectPickError ? e.message : fallback };
+      } finally {
+        void refreshRecents();
+      }
+    },
+    [refreshRecents]
+  );
+
+  const forgetRecent = useCallback(
+    (id: string) => {
+      if (port.forgetRecent) setRecents((list) => list.filter((project) => project.id !== id));
+      return changeRecent(port.forgetRecent?.bind(port), id, 'Não foi possível tirar o projeto da lista.');
+    },
+    [port, changeRecent]
+  );
+
+  const restoreRecent = useCallback(
+    (id: string) => changeRecent(port.restoreRecent?.bind(port), id, 'Não foi possível desfazer.'),
+    [port, changeRecent]
+  );
+
+  return { selected, restoring, busy, error, cancelled, recents, pick, openRecent, forgetRecent, restoreRecent };
 }

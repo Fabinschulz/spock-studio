@@ -1,0 +1,21 @@
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+}
+
+.icon {
+  display: inline-flex;
+  font-size: 0.95em;
+}
+
+// Só o bug e a funcionalidade ganham cor: o resto fica neutro para o olho achar o que muda a decisão.
+.bug {
+  color: var(--tone-danger-fg);
+}
+
+.feature {
+  color: var(--tone-info-fg);
+}

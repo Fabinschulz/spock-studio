@@ -80,6 +80,8 @@ pub fn run() {
             commands::projects::pick_project_folder,
             commands::projects::list_recent_projects,
             commands::projects::open_recent_project,
+            commands::projects::forget_recent_project,
+            commands::projects::restore_recent_project,
             commands::links::open_external_link,
             commands::about::diagnostic_log,
             commands::error_reporting::set_error_reporting,
