@@ -52,7 +52,8 @@ describe('DiscoveryDetails', () => {
     render(<DiscoveryDetails discovery={discovery} />);
 
     expect(screen.getByRole('heading', { name: 'Stack' })).toBeTruthy();
-    expect(screen.getByText('.NET')).toBeTruthy();
+    // O ícone da stack é decorativo e desenha ".NET" num <text> do SVG: o nome é o do <span>.
+    expect(screen.getByText('.NET', { selector: 'span' })).toBeTruthy();
     expect(screen.getByText(/em raiz do projeto/)).toBeTruthy();
     expect(screen.getByText('dotnet test')).toBeTruthy();
     expect(screen.getByText('Nada é executado por ter sido detectado.')).toBeTruthy();
