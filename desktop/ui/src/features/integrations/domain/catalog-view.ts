@@ -1,5 +1,7 @@
 import type { Connection, Connector } from '@/shared/schema';
 
+import { categoryFor } from './connector-guide';
+
 export type CatalogFilter = 'todas' | 'conectadas' | 'disponiveis' | 'atencao';
 
 /** Uma conexão que já foi feita e funciona. Sem credencial, o serviço volta a ser oferecido para conectar. */
@@ -10,6 +12,27 @@ export function isActive(connection: Connection): boolean {
 /** Com erro ou sem credencial: o que pede uma ação de quem usa. */
 export function needsAttention(connection: Connection): boolean {
   return connection.status !== 'connected';
+}
+
+export interface ConnectionsSummary {
+  active: number;
+  /** O provedor recusou a credencial ou não respondeu. */
+  failing: number;
+  /** Conexão que perdeu a credencial. */
+  withoutCredential: number;
+  /** Conexão pronta que nenhum projeto lê ainda. */
+  withoutLink: number;
+}
+
+/** As contagens do painel de indicadores, todas tiradas das conexões que o motor devolve. */
+export function summarizeConnections(connections: readonly Connection[]): ConnectionsSummary {
+  return {
+    active: connections.filter((connection) => connection.status === 'connected').length,
+    failing: connections.filter((connection) => connection.status === 'error').length,
+    withoutCredential: connections.filter((connection) => connection.status === 'disconnected').length,
+    withoutLink: connections.filter((connection) => connection.status === 'connected' && connection.projects === 0)
+      .length
+  };
 }
 
 export interface CatalogView {
@@ -26,7 +49,9 @@ export function viewCatalog(
   connectors: readonly Connector[],
   connections: readonly Connection[],
   search: string,
-  filter: CatalogFilter
+  filter: CatalogFilter,
+  /** Só esta categoria; nulo mostra todas. */
+  category: string | null = null
 ): CatalogView {
   const connectedProviders = new Set(connections.filter(isActive).map((connection) => connection.provider));
   const everyAvailable = connectors.filter((connector) => !connectedProviders.has(connector.provider));
@@ -42,15 +67,21 @@ export function viewCatalog(
   const matchesConnector = (connector: Connector) =>
     needle.length === 0 || connector.name.toLowerCase().includes(needle) || connector.provider.includes(needle);
 
+  const inCategory = (provider: string) => category === null || categoryFor(provider) === category;
   const showConnected = filter !== 'disponiveis';
   const showAvailable = filter === 'todas' || filter === 'disponiveis';
   return {
     connected: showConnected
       ? connections.filter(
-          (connection) => matchesConnection(connection) && (filter !== 'atencao' || needsAttention(connection))
+          (connection) =>
+            matchesConnection(connection) &&
+            inCategory(connection.provider) &&
+            (filter !== 'atencao' || needsAttention(connection))
         )
       : [],
-    available: showAvailable ? everyAvailable.filter(matchesConnector) : [],
+    available: showAvailable
+      ? everyAvailable.filter((connector) => matchesConnector(connector) && inCategory(connector.provider))
+      : [],
     counts: {
       todas: connections.length + everyAvailable.length,
       conectadas: connections.length,

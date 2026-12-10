@@ -76,6 +76,21 @@ export function guideFor(provider: string, scoped = false): ConnectorGuide | und
   return (scoped ? SCOPED_GUIDES[provider] : undefined) ?? GUIDES[provider];
 }
 
+/**
+ * A família do serviço, para agrupar e filtrar a lista. O contrato do conector não traz categoria: este é um rótulo só de
+ * apresentação, e um provedor que a tela ainda não conhece cai em «Outros» em vez de ficar sem grupo.
+ */
+const CATEGORIES: Readonly<Record<string, string>> = {
+  github: 'Código e revisão',
+  jira: 'Gestão de tarefas'
+};
+
+export const OTHER_CATEGORY = 'Outros';
+
+export function categoryFor(provider: string): string {
+  return CATEGORIES[provider] ?? OTHER_CATEGORY;
+}
+
 /** O que fazer antes de conectar pelo login da ferramenta de linha de comando, por provedor. */
 const CLI_STEPS: Readonly<Record<string, readonly string[]>> = {
   github: [
