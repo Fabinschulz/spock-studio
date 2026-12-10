@@ -1,7 +1,7 @@
 import { canOpenInTerminal } from '@/features/terminal';
 import { StatusChip, SurfaceCard } from '@/shared/components/ui';
 import { useCopyToClipboard } from '@/shared/hooks';
-import type { AiTool } from '@/shared/schema';
+import type { AiTool, ProjectHarness } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import { useEffect, useId, useState } from 'react';
 
@@ -24,6 +24,10 @@ interface AgentHandoffCardProps {
   onHandedOff: () => void;
   onConnectAgent: () => void;
   onCheckDelivery: () => void;
+  /** O harness que o projeto já tem; nulo enquanto o motor não respondeu ou se a leitura falhou. */
+  harness?: ProjectHarness | null;
+  /** Leva à tela de Configurar, onde a pessoa vê a proposta e aprova antes de qualquer arquivo ser gravado. */
+  onConfigureHarness?: () => void;
 }
 
 /**
@@ -40,7 +44,9 @@ export function AgentHandoffCard({
   onOpenAgent,
   onHandedOff,
   onConnectAgent,
-  onCheckDelivery
+  onCheckDelivery,
+  harness = null,
+  onConfigureHarness
 }: AgentHandoffCardProps) {
   const titleId = useId();
   const clipboard = useCopyToClipboard({ resetAfterMs: 4000 });
@@ -67,6 +73,41 @@ export function AgentHandoffCard({
       <h2 id={titleId} className={styles.title}>
         Implementar com o agente
       </h2>
+
+      {harness ? (
+        <div className={styles.step} data-testid="project-harness">
+          {harness.state === 'configured' ? (
+            <div className={styles.row}>
+              <StatusChip tone="info">Harness do projeto achado</StatusChip>
+              <p className={styles.hint}>
+                O pedido manda o agente ler as instruções do projeto, seguir o ciclo dele e rodar os gates. O Spock não
+                mede isso: a Qualidade mostra o que foi lido da entrega.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className={styles.row}>
+                <StatusChip tone="warning">
+                  {harness.state === 'absent' ? 'Projeto sem harness' : 'Harness do projeto incompleto'}
+                </StatusChip>
+              </div>
+              <p className={styles.hint}>
+                {harness.state === 'absent'
+                  ? 'Sem instruções, skills e gates no projeto, o agente trabalha só com o que a análise diz, e a qualidade da entrega depende mais da sorte.'
+                  : 'O projeto tem só parte do harness (instruções, skills, agentes, regras e gates). O que falta o agente não segue.'}{' '}
+                O Spock monta uma proposta; você revisa e aprova antes de qualquer arquivo ser gravado.
+              </p>
+              {onConfigureHarness ? (
+                <div className={styles.row}>
+                  <Button type="button" size="small" variant="outlined" onClick={onConfigureHarness}>
+                    Configurar o harness do projeto
+                  </Button>
+                </div>
+              ) : null}
+            </>
+          )}
+        </div>
+      ) : null}
 
       <ol className={styles.steps}>
         <li className={styles.step} data-testid="task-environment">

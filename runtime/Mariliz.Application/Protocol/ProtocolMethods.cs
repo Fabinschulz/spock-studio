@@ -113,6 +113,7 @@ public static class ProtocolMethods
     public const string AgentRun = "agent.run";
     public const string TaskEnvironmentStatus = "taskenv.status";
     public const string TaskEnvironmentPrepare = "taskenv.prepare";
+    public const string TaskEnvironmentHarness = "taskenv.harness";
     public const string IdeConnection = "ide.connection";
     public const string IdeDiagnostics = "ide.diagnostics";
     public const string IdeConfigure = "ide.configure";
@@ -347,7 +348,7 @@ public static class ProtocolMethods
 
     // Só a interface chama: criar a worktree de uma tarefa é decisão da pessoa na tela, e nenhum destes entra no catálogo do Boot nem no MCP,
     // para que agente nenhum crie branch e pasta por conta própria.
-    public static readonly IReadOnlyList<string> TaskEnvironment = [TaskEnvironmentStatus, TaskEnvironmentPrepare];
+    public static readonly IReadOnlyList<string> TaskEnvironment = [TaskEnvironmentStatus, TaskEnvironmentPrepare, TaskEnvironmentHarness];
 
     public static readonly IReadOnlyList<string> Ide = [IdeConnection];
 

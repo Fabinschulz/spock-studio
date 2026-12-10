@@ -2,10 +2,12 @@ import { createIntegrationApi } from '@/features/integrations';
 import { runUntilDone, type EngineClient } from '@/shared/api';
 import {
   permissionRuleAddResultSchema,
+  projectHarnessResultSchema,
   projectTaskDeliverySchema,
   runDetailSchema,
   runStartedSchema,
   taskEnvironmentResultSchema,
+  type ProjectHarness,
   type ProjectTaskDelivery,
   type TaskEnvironment
 } from '@/shared/schema';
@@ -17,6 +19,11 @@ export async function readTaskEnvironment(
   branch: string
 ): Promise<TaskEnvironment> {
   return (await client.request('taskenv.status', { projectId, branch }, taskEnvironmentResultSchema)).environment;
+}
+
+/** O harness que o projeto já tem (instruções, skills, agentes, gates). Só lê a pasta do projeto. */
+export async function readProjectHarness(client: EngineClient, projectId: string): Promise<ProjectHarness> {
+  return (await client.request('taskenv.harness', { projectId }, projectHarnessResultSchema)).harness;
 }
 
 /** Cria a worktree da tarefa na pasta de dados do Spock; repetir devolve a mesma. `brief` é o pedido guardado ao lado dela. */

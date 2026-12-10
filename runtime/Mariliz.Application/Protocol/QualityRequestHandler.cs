@@ -63,7 +63,8 @@ internal sealed class QualityRequestHandler(CodeReviewService service, ReviewDec
         ["decisions"] = IntegrationJson.Node(view.Decisions),
         ["status"] = IntegrationJson.Node(view.Status),
         // O texto da linha de conformidade vem do motor: a tela, o MCP e a conferência da entrega dizem a mesma coisa.
-        ["conformanceLine"] = IntegrationJson.Node(ConformanceLine.Of(view.Review))
+        ["conformanceLine"] = IntegrationJson.Node(ConformanceLine.Of(view.Review)),
+        ["harnessFollow"] = IntegrationJson.Node(HarnessFollowLine.Of(view.Review))
     };
 
     private static JsonNode? Summary(ReviewRecord record) => IntegrationJson.Node(new

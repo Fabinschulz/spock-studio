@@ -17,6 +17,7 @@ import { Button, TextField } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState, type FormEvent } from 'react';
 
 import { ConformanceRow } from './components/conformance-row';
+import { HarnessFollowRow } from './components/harness-follow-row';
 import { DeliveryPanel } from './components/delivery-panel';
 import { DimensionCards } from './components/dimension-cards';
 import { RecommendationsCenter } from './components/recommendations-center';
@@ -390,6 +391,7 @@ function ReviewReport({
                 </li>
               ))}
               <ConformanceRow view={view} />
+              <HarnessFollowRow view={view} />
             </ul>
           </PageSection>
 

@@ -21,7 +21,7 @@ public sealed class TaskEnvironmentTests : IDisposable
     {
         _workspace = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(_project.DataDir));
         _projectId = _workspace.Authorize(_project.Root).Project!.ProjectId;
-        _service = new TaskEnvironmentService(_workspace, new SystemProcessRunner(), _project.DataDir, new FakeClock());
+        _service = new TaskEnvironmentService(_workspace, new SystemProcessRunner(), new LocalProjectFilesFactory(), _project.DataDir, new FakeClock());
     }
 
     public void Dispose() => _project.Dispose();
