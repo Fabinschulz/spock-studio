@@ -189,6 +189,74 @@ describe('Integrações · conexões', () => {
     expect(screen.getByText(/Todos os serviços que o Spock conhece já estão conectados/)).toBeInTheDocument();
   });
 
+  it('os indicadores contam o que o motor devolve: ativas, disponíveis, com problema e pendências', async () => {
+    const jira = {
+      ...githubConnection,
+      id: 'conn-jira',
+      name: 'Jira da equipe',
+      provider: 'jira',
+      status: 'error' as const
+    };
+    const unlinked = { ...githubConnection, projects: 0 };
+    render(page(fakeIntegrationEngine({ connections: [unlinked, jira] }).client, null));
+
+    const summary = within(await screen.findByRole('list', { name: 'Resumo das integrações' }));
+    const item = (label: string) => summary.getByText(label).closest('li')!;
+    expect(within(item('Conexões ativas')).getByText('1/2')).toBeInTheDocument();
+    expect(within(item('Serviços disponíveis')).getByText('0')).toBeInTheDocument();
+    expect(within(item('Com problemas')).getByText('1')).toBeInTheDocument();
+    expect(within(item('Pendências')).getByText(/sem vínculo com projeto/)).toBeInTheDocument();
+  });
+
+  it('«Adicionar integração» no cabeçalho limpa a busca e leva o foco aos serviços disponíveis', async () => {
+    render(page(fakeIntegrationEngine({ connections: [githubConnection] }).client, null));
+    await screen.findByText('GitHub da equipe');
+
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar integração' }), 'github');
+    await userEvent.click(screen.getByRole('button', { name: 'Adicionar integração' }));
+
+    expect(screen.getByRole('searchbox', { name: 'Buscar integração' })).toHaveValue('');
+    const available = screen.getByRole('heading', { name: 'Serviços disponíveis' }).closest('[tabindex="-1"]');
+    expect(available).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Conectar Jira Cloud' })).toBeInTheDocument();
+  });
+
+  it('filtra por categoria, anuncia o total e oferece limpar quando nada sobra', async () => {
+    render(page(fakeIntegrationEngine({ connections: [githubConnection] }).client, null));
+    await screen.findByText('GitHub da equipe');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Gestão de tarefas' }));
+    expect(screen.queryByText('GitHub da equipe')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Conectar Jira Cloud' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('1 resultado');
+
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar integração' }), 'zzz');
+    expect(screen.getByRole('status')).toHaveTextContent('Nenhum resultado');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Limpar busca e filtros' })[0]!);
+
+    expect(screen.getByText('GitHub da equipe')).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Buscar integração' })).toHaveValue('');
+  });
+
+  it('o serviço que perdeu a credencial volta como «Sem credencial» e diz que é reconectar', async () => {
+    const off = { ...githubConnection, status: 'disconnected' as const };
+    render(page(fakeIntegrationEngine({ connections: [off] }).client, null));
+
+    expect(await screen.findByText(/perdeu a credencial: conecte de novo/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Conectar GitHub' })).toBeEnabled();
+  });
+
+  it('o resumo do projeto mostra pasta, identificador, fontes e a situação lida dos vínculos', async () => {
+    const engine = fakeIntegrationEngine({ connections: [githubConnection] });
+    render(page(engine.client, loja));
+
+    const summary = within(await screen.findByRole('article', { name: 'Resumo do projeto' }));
+    expect(summary.getByText('~\\Loja')).toBeInTheDocument();
+    expect(summary.getByText(loja.projectId)).toBeInTheDocument();
+    expect(summary.getByText('Sem vínculos')).toBeInTheDocument();
+    expect(summary.getByText('Ainda não sincronizado')).toBeInTheDocument();
+  });
+
   it('mostra o repositório vinculado e marca o que é do projeto aberto', async () => {
     const reach: ConnectionReach[] = [
       {

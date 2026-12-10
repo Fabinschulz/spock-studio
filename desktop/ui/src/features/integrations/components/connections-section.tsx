@@ -1,10 +1,12 @@
 import { runningOn, useAction, useReturnFocus } from '@/shared/hooks';
 import { useOAuthLogin } from '../hooks/use-oauth-login';
 import type { Connection, ConnectionReach, IntegrationCatalog } from '@/shared/schema';
-import { useMemo, useState } from 'react';
+import { Button } from '@mariliz/ui-kit';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { EmptyState, FilterChip, FilterChipRow, FilterToolbar, PageSection, SearchField } from '@/shared/components';
-import { viewCatalog, type CatalogFilter } from '../domain/catalog-view';
+import { isActive, viewCatalog, type CatalogFilter } from '../domain/catalog-view';
+import { categoryFor } from '../domain/connector-guide';
 import styles from '../integrations-page.module.scss';
 import type { IntegrationApi } from '../service/integration-api';
 import { AvailableServiceCard } from './available-service-card';
@@ -23,6 +25,8 @@ interface ConnectionsSectionProps {
   /** Pede à seção do projeto que leve a pessoa ao vínculo desta conexão. */
   onManageLinks: (connectionId: string) => void;
   onChanged: () => void;
+  /** Cada clique em «Adicionar integração» do cabeçalho vale de novo: o número muda e a seção leva a pessoa aos serviços. */
+  addRequest: number;
 }
 
 const FILTERS: readonly { id: CatalogFilter; label: string }[] = [
@@ -32,6 +36,10 @@ const FILTERS: readonly { id: CatalogFilter; label: string }[] = [
   { id: 'atencao', label: 'Requer atenção' }
 ];
 
+function resultsText(count: number): string {
+  return count === 0 ? 'Nenhum resultado' : count === 1 ? '1 resultado' : `${count} resultados`;
+}
+
 export function ConnectionsSection({
   api,
   catalog,
@@ -39,7 +47,8 @@ export function ConnectionsSection({
   reach,
   projectId,
   onManageLinks,
-  onChanged
+  onChanged,
+  addRequest
 }: ConnectionsSectionProps) {
   const action = useAction(onChanged);
   const { busy, error, notice, running } = action;
@@ -69,24 +78,62 @@ export function ConnectionsSection({
       : null;
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<CatalogFilter>('todas');
+  const [category, setCategory] = useState<string | null>(null);
+  const categories = useMemo(
+    () => [...new Set(catalog.connectors.map((connector) => categoryFor(connector.provider)))].sort(),
+    [catalog.connectors]
+  );
   const triggerRef = useReturnFocus(adding);
+
+  // «Adicionar integração» leva aos serviços que faltam: limpa o que esconderia a lista e põe o foco nela, como o
+  // «Gerenciar vínculo» faz com a seção do projeto. O clique já atendido não se repete a cada render.
+  const [handledAdd, setHandledAdd] = useState(addRequest);
+  const [reveal, setReveal] = useState(0);
+  const availableArea = useRef<HTMLDivElement>(null);
+  if (addRequest !== handledAdd) {
+    setHandledAdd(addRequest);
+    setSearch('');
+    setFilter('todas');
+    setCategory(null);
+    setAdding(null);
+    setReveal((current) => current + 1);
+  }
+  useEffect(() => {
+    if (reveal === 0 || !availableArea.current) return;
+    const target = availableArea.current;
+    if (typeof target.scrollIntoView === 'function') target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    target.focus({ preventScroll: true });
+  }, [reveal]);
   const addingConnector = catalog.connectors.find((connector) => connector.provider === adding);
   // A mensagem vai para o cartão da conexão que agiu; se o cartão já não existe (removida) ou a ação não é de um cartão
   // (conectar), fica na seção.
   const rowOwnsNotice = notice?.target !== undefined && connections.some((entry) => entry.id === notice.target);
 
   const view = useMemo(
-    () => viewCatalog(catalog.connectors, connections, search, filter),
-    [catalog.connectors, connections, search, filter]
+    () => viewCatalog(catalog.connectors, connections, search, filter, category),
+    [catalog.connectors, connections, search, filter, category]
   );
   const showConnected = filter !== 'disponiveis';
   const showAvailable = filter === 'todas' || filter === 'disponiveis';
   const searching = search.trim().length > 0;
+  const narrowed = searching || filter !== 'todas' || category !== null;
+  const clearFilters = () => {
+    setSearch('');
+    setFilter('todas');
+    setCategory(null);
+  };
+  const clearButton = narrowed ? (
+    <Button type="button" variant="outlined" onClick={clearFilters}>
+      Limpar busca e filtros
+    </Button>
+  ) : null;
 
   return (
     <>
       <FilterToolbar
         layout="inline"
+        // Quem filtra ou busca ouve quantas opções sobraram, sem perder o foco no campo.
+        count={narrowed ? resultsText(view.connected.length + view.available.length) : undefined}
         search={
           <SearchField
             density="compact"
@@ -107,6 +154,18 @@ export function ConnectionsSection({
             />
           ))}
         </FilterChipRow>
+        {categories.length > 1 ? (
+          <FilterChipRow aria-label="Filtrar por categoria">
+            {categories.map((name) => (
+              <FilterChip
+                key={name}
+                label={name}
+                selected={category === name}
+                onClick={() => setCategory((current) => (current === name ? null : name))}
+              />
+            ))}
+          </FilterChipRow>
+        ) : null}
       </FilterToolbar>
 
       {notice && !rowOwnsNotice ? <Feedback kind="success">{notice.text}</Feedback> : null}
@@ -124,6 +183,7 @@ export function ConnectionsSection({
                 : searching
                   ? 'Nenhuma integração conectada corresponde à busca.'
                   : 'Nenhuma integração conectada corresponde ao filtro.'}
+              {connections.length > 0 ? clearButton : null}
             </EmptyState>
           ) : (
             <ul className={styles.connectedGrid} aria-label="Integrações conectadas">
@@ -209,34 +269,40 @@ export function ConnectionsSection({
           }
         />
       ) : showAvailable ? (
-        <PageSection
-          title="Serviços disponíveis"
-          description="Ferramentas que o Spock sabe conectar e que ainda não estão conectadas."
-        >
-          {view.available.length === 0 ? (
-            <EmptyState>
-              {searching
-                ? 'Nenhum serviço disponível corresponde à busca.'
-                : view.counts.disponiveis === 0
-                  ? 'Todos os serviços que o Spock conhece já estão conectados.'
-                  : 'Nenhum serviço disponível corresponde ao filtro.'}
-            </EmptyState>
-          ) : (
-            <ul className={styles.cards} aria-label="Ferramentas que você pode conectar">
-              {view.available.map((connector) => (
-                <li key={connector.provider}>
-                  <AvailableServiceCard
-                    connector={connector}
-                    vaultAvailable={catalog.vaultAvailable}
-                    busy={busy}
-                    buttonRef={triggerRef(connector.provider)}
-                    onConnect={() => setAdding(connector.provider)}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </PageSection>
+        <div ref={availableArea} tabIndex={-1} className={styles.area}>
+          <PageSection
+            title="Serviços disponíveis"
+            description="Ferramentas que o Spock sabe conectar e que ainda não estão conectadas."
+          >
+            {view.available.length === 0 ? (
+              <EmptyState>
+                {searching
+                  ? 'Nenhum serviço disponível corresponde à busca.'
+                  : view.counts.disponiveis === 0
+                    ? 'Todos os serviços que o Spock conhece já estão conectados.'
+                    : 'Nenhum serviço disponível corresponde ao filtro.'}
+                {view.counts.disponiveis > 0 ? clearButton : null}
+              </EmptyState>
+            ) : (
+              <ul className={styles.cards} aria-label="Ferramentas que você pode conectar">
+                {view.available.map((connector) => (
+                  <li key={connector.provider}>
+                    <AvailableServiceCard
+                      connector={connector}
+                      previous={connections.find(
+                        (connection) => connection.provider === connector.provider && !isActive(connection)
+                      )}
+                      vaultAvailable={catalog.vaultAvailable}
+                      busy={busy}
+                      buttonRef={triggerRef(connector.provider)}
+                      onConnect={() => setAdding(connector.provider)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </PageSection>
+        </div>
       ) : null}
     </>
   );

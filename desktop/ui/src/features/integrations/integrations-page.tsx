@@ -2,12 +2,13 @@ import { useReloadable } from '@/shared/hooks';
 import type { SelectedProject } from '@/features/project-selection';
 import { errorMessage, type EngineClient } from '@/shared/api';
 import { ErrorState, InlineNotice, Page, SkeletonCards, StatusLabel } from '@/shared/components';
+import { AddIcon, Button } from '@mariliz/ui-kit';
 import { useCallback, useMemo, useState } from 'react';
 
 import { ConnectionsSection } from './components/connections-section';
 import { IntegrationsOverview } from './components/integrations-overview';
 import { ProjectIntegrationsSection, type ManageRequest } from './components/project-integrations-section';
-import { needsAttention } from './domain/catalog-view';
+import { needsAttention, viewCatalog } from './domain/catalog-view';
 import { formatConnectionsMeta } from './domain/labels';
 import styles from './integrations-page.module.scss';
 import { createIntegrationApi } from './service/integration-api';
@@ -29,6 +30,8 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
   const manageLinks = useCallback((connectionId: string) => {
     setManage((previous) => ({ connectionId, nonce: (previous?.nonce ?? 0) + 1 }));
   }, []);
+  // «Adicionar integração» leva aos serviços que faltam; cada clique vale de novo, como o de gerenciar vínculo.
+  const [addRequest, setAddRequest] = useState(0);
 
   const projectSection = hub.value ? (
     <ProjectIntegrationsSection
@@ -63,6 +66,18 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
         ) : undefined
       }
       description="Gerencie as conexões e os serviços externos vinculados ao seu projeto."
+      actions={
+        hub.value ? (
+          <Button
+            type="button"
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => setAddRequest((current) => current + 1)}
+          >
+            Adicionar integração
+          </Button>
+        ) : undefined
+      }
       details="As credenciais ficam só neste computador, no cofre do sistema, e não aparecem em nenhuma tela."
     >
       {!hub.settled ? <SkeletonCards label="Lendo as integrações…" cards={6} /> : null}
@@ -85,9 +100,10 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
             <p className={styles.hint}>Cofre das credenciais: {hub.value.catalog.vaultName}.</p>
           )}
           <IntegrationsOverview
-            project={project}
             connections={hub.value.connections}
-            catalogSize={hub.value.catalog.connectors.length}
+            availableCount={
+              viewCatalog(hub.value.catalog.connectors, hub.value.connections, '', 'todas').counts.disponiveis
+            }
           />
           <ConnectionsSection
             api={api}
@@ -97,6 +113,7 @@ export function IntegrationsPage({ client, project }: { client: EngineClient; pr
             projectId={project?.projectId ?? null}
             onManageLinks={manageLinks}
             onChanged={hub.reload}
+            addRequest={addRequest}
           />
           {project ? null : projectSection}
         </>

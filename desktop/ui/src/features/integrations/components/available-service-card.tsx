@@ -1,12 +1,15 @@
 import { CatalogCard, ProviderLogo, StatusLabel } from '@/shared/components';
-import type { Connector } from '@/shared/schema';
+import type { Connection, Connector } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
 import type { Ref } from 'react';
 
-import { guideFor } from '../domain/connector-guide';
+import { categoryFor, guideFor } from '../domain/connector-guide';
+import styles from './available-service-card.module.scss';
 
 interface AvailableServiceCardProps {
   connector: Connector;
+  /** Uma conexão antiga deste serviço que perdeu a credencial: o card diz que é reconectar, não conectar pela primeira vez. */
+  previous?: Connection;
   /** Sem cofre do sistema só se conecta pelo login de uma ferramenta, que não grava nada. */
   vaultAvailable: boolean;
   busy: boolean;
@@ -17,6 +20,7 @@ interface AvailableServiceCardProps {
 /** Um serviço que o Spock sabe conectar e que ainda não está conectado. */
 export function AvailableServiceCard({
   connector,
+  previous,
   vaultAvailable,
   busy,
   onConnect,
@@ -29,8 +33,8 @@ export function AvailableServiceCard({
       title={connector.name}
       description={guideFor(connector.provider)?.summary ?? 'Conecte esta ferramenta.'}
       badge={
-        <StatusLabel tone={blocked ? 'warning' : 'neutral'}>
-          {blocked ? 'Precisa do cofre do sistema' : 'Não conectado'}
+        <StatusLabel tone={blocked ? 'warning' : previous ? 'warning' : 'neutral'}>
+          {blocked ? 'Precisa do cofre do sistema' : previous ? 'Sem credencial' : 'Não conectado'}
         </StatusLabel>
       }
       action={
@@ -38,6 +42,15 @@ export function AvailableServiceCard({
           Conectar {connector.name}
         </Button>
       }
-    />
+    >
+      <p className={styles.meta}>
+        <span className={styles.category}>{categoryFor(connector.provider)}</span>
+      </p>
+      {previous ? (
+        <p className={styles.meta}>
+          A conexão «{previous.name}» perdeu a credencial: conecte de novo para voltar a ler.
+        </p>
+      ) : null}
+    </CatalogCard>
   );
 }

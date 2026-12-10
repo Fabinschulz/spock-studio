@@ -60,7 +60,9 @@ mod tests {
         assert!(is_allowed(
             "https://auth.atlassian.com/authorize?response_type=code&client_id=x&redirect_uri=http%3A%2F%2F127.0.0.1%3A5000%2Fcallback&state=s"
         ));
-        assert!(!is_allowed("https://auth.atlassian.com.evil.example/authorize"));
+        assert!(!is_allowed(
+            "https://auth.atlassian.com.evil.example/authorize"
+        ));
         assert!(!is_allowed("http://auth.atlassian.com/authorize"));
     }
 
