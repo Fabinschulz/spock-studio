@@ -155,6 +155,8 @@ def detect_text(raw: str) -> set[str]:
     return found
 
 
+MICROSOFT_DISTRIBUTABLE = re.compile(r"MICROSOFT SOFTWARE LICENSE TERMS.*?DISTRIBUTABLE CODE", re.S)
+
 LICENSE_FILE = re.compile(r"^(LICEN[CS]E|COPYING|COPYRIGHT|UNLICENSE|NOTICE)([-_.].*)?$", re.I)
 
 
@@ -488,8 +490,13 @@ def collect_nuget(inv: Inventory) -> None:
                     # Open Source Maintenance Fee: fonte MIT, mas o binário publicado vem com EULA de taxa para uso com receita.
                     declared = "MIT AND LicenseRef-OSMF-EULA"
                 elif m and not declared:
-                    found = detect_text((folder / m.group(1)).read_text(encoding="utf-8", errors="replace")) if (folder / m.group(1)).is_file() else set()
-                    declared = " AND ".join(sorted(found)) or f"LicenseRef-file-{m.group(1)}"
+                    license_text = (folder / m.group(1)).read_text(encoding="utf-8", errors="replace") if (folder / m.group(1)).is_file() else ""
+                    found = detect_text(license_text)
+                    if not found and MICROSOFT_DISTRIBUTABLE.search(license_text):
+                        # Termos de software da Microsoft com "Distributable Code": só dentro de aplicação, termos protetivos ao usuário final.
+                        declared = "LicenseRef-Microsoft-Distributable-Code"
+                    else:
+                        declared = " AND ".join(sorted(found)) or f"LicenseRef-file-{m.group(1)}"
                 m = re.search(r'<repository [^>]*url="([^"]+)"', text) or re.search(r"<projectUrl>([^<]+)</projectUrl>", text)
                 origin = m.group(1) if m else None
             status, detected, notice = check(declared, license_files(folder))
@@ -799,6 +806,8 @@ def classify(c: Component) -> None:
         c.risk, c.risk_reason = "ALTO", "Licença source-available com restrições comerciais"
     elif any(t in WEAK_COPYLEFT for t in eff):
         c.risk, c.risk_reason = "MÉDIO", "Copyleft fraco (por arquivo/biblioteca): informar onde obter o código-fonte e manter a licença"
+    elif any(t.startswith("LicenseRef-") for t in eff):
+        c.risk, c.risk_reason = "MÉDIO", "Licença própria ou de terceiro fora do SPDX em componente distribuído: ler o texto e cumprir as condições"
     else:
         c.risk, c.risk_reason = "BAIXO", "Permissiva: manter aviso de copyright e texto da licença"
     if c.status == "DIVERGE":
@@ -831,7 +840,7 @@ MANUAL_OBLIGATIONS = {
 def obligations_for(eff: list[str], c: Component) -> str:
     out = []
     for lic in eff:
-        if lic in {"MIT", "MIT-0", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Zlib", "Unicode-3.0", "Unicode-DFS-2016", "BSL-1.0", "BlueOak-1.0.0"}:
+        if lic in {"MIT", "MIT-0", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Zlib", "Unicode-3.0", "Unicode-DFS-2016", "BSL-1.0", "BlueOak-1.0.0", "PostgreSQL"}:
             out.append({"MIT-0": "nenhuma", "Zlib": "não deturpar a origem; em binário o aviso é recomendado",
                         "BSL-1.0": "aviso só em distribuição de fonte"}.get(lic, "aviso de copyright e texto da licença nos avisos de terceiros"))
             if lic == "BSD-3-Clause":
@@ -848,6 +857,9 @@ def obligations_for(eff: list[str], c: Component) -> str:
             out.append("nenhuma")
         elif lic == "BUSL-1.1":
             out.append("respeitar o Additional Use Grant; uso fora dele exige licença comercial do titular")
+        elif lic == "LicenseRef-Microsoft-Distributable-Code":
+            out.append("distribuir só dentro do app; EULA com termos que protejam o código pelo menos tanto quanto a Microsoft; indenização à "
+                       "Microsoft; sem engenharia reversa; sem marcas da Microsoft; texto da licença nos avisos")
         else:
             out.append(f"verificar termos de {lic}")
     if c.notice_file:

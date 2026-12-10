@@ -121,8 +121,9 @@ Comparação detalhada em [LINUX_DISTRIBUTION_REPORT.md](LINUX_DISTRIBUTION_REPO
 ### D-09: EULA do Spock
 
 - **Cláusulas exigidas por terceiros:**
-  - Proteção ao código da Microsoft, pela .NET Library License e pelo Visual C++/CPython: sem engenharia reversa do código da
-    Microsoft, exceto onde a lei permite; uso só com o app; indenização; sem uso de marcas da Microsoft.
+  - Proteção ao código da Microsoft, pela .NET Library License, pelo Visual C++/CPython e pelo
+    `Microsoft.Data.SqlClient.SNI.runtime` (R-18): sem engenharia reversa do código da Microsoft, exceto onde a lei permite;
+    uso só com o app; indenização; sem uso de marcas da Microsoft.
   - Isenção de garantia de terceiros.
   - Se o AppImage voltar (D-06): nada que impeça modificar ou depurar as bibliotecas LGPL.
 - **Exibição:** no NSIS (`bundle.windows.nsis.license`) e no pacote Linux.

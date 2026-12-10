@@ -73,6 +73,28 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual("via app > meio", evaluate(root, middle, leaf)["folha"]["origem"])
 
 
+class ClassificationTests(unittest.TestCase):
+    def test_licenca_da_microsoft_com_distributable_code_e_reconhecida(self):
+        text = "MICROSOFT SOFTWARE LICENSE TERMS\n\nMICROSOFT.DATA.SQLCLIENT.SNI LIBRARY\n3. a. DISTRIBUTABLE CODE. The software is comprised of Distributable Code."
+        self.assertIsNotNone(g.MICROSOFT_DISTRIBUTABLE.search(text))
+        self.assertIsNone(g.MICROSOFT_DISTRIBUTABLE.search("Permission is hereby granted, free of charge"))
+
+    def test_licenca_fora_do_spdx_em_distribuido_pede_revisao_e_cita_o_eula(self):
+        c = component("nuget:Microsoft.Data.SqlClient.SNI.runtime@6.0.3", "LicenseRef-Microsoft-Distributable-Code")
+        g.classify(c)
+        self.assertEqual("MÉDIO", c.risk)
+        self.assertIn("EULA", c.obligations)
+
+    def test_licenca_fora_do_spdx_nao_distribuida_continua_baixa(self):
+        c = component("nuget:Ferramenta.Teste@1.0.0", "LicenseRef-Microsoft-Distributable-Code",
+                      distribution="não distribuído", environment="desenvolvimento")
+        g.classify(c)
+        self.assertEqual("BAIXO", c.risk)
+
+    def test_postgresql_license_e_permitida_em_distribuido(self):
+        self.assertEqual("OK", evaluate(component("nuget:Npgsql@10.0.0", "PostgreSQL"))["Npgsql"]["status"])
+
+
 class DetectionTests(unittest.TestCase):
     def test_texto_mpl_nao_vira_gpl(self):
         text = "Mozilla Public License Version 2.0 ... Secondary License means GNU General Public License, Version 2.0"

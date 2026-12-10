@@ -2,7 +2,7 @@
   "status": "PROPOSTA — aguarda aprovação do dono (LICENSE_DECISIONS.md, D-10). Enquanto não for aprovada, o CI só relata; não é regra comercial.",
   "scopes": {
     "distribuido": {
-      "allowed": ["MIT", "MIT-0", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "0BSD", "Zlib", "Unicode-3.0", "Unicode-DFS-2016", "Unlicense", "CC0-1.0", "BSL-1.0", "PSF-2.0", "Python-2.0", "bzip2-1.0.6", "X11", "BlueOak-1.0.0", "Apache-2.0 WITH LLVM-exception"],
+      "allowed": ["MIT", "MIT-0", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "0BSD", "Zlib", "Unicode-3.0", "Unicode-DFS-2016", "Unlicense", "CC0-1.0", "BSL-1.0", "PSF-2.0", "Python-2.0", "bzip2-1.0.6", "X11", "BlueOak-1.0.0", "PostgreSQL", "Apache-2.0 WITH LLVM-exception"],
       "review": ["MPL-2.0", "LGPL-2.0-only", "LGPL-2.0-or-later", "LGPL-2.1-only", "LGPL-2.1-or-later", "LGPL-3.0-only", "LGPL-3.0-or-later", "EPL-1.0", "EPL-2.0", "CDDL-1.0", "CDDL-1.1", "CPL-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "Sleepycat", "TCL", "LicenseRef-*"],
       "forbidden": ["GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later", "AGPL-3.0-only", "AGPL-3.0-or-later", "SSPL-1.0", "BUSL-1.1", "Elastic-2.0", "Commons-Clause"]
     },
@@ -33,6 +33,7 @@
     "cargo:webpki-root-certs": "ADR-0012 (dependência opcional do ureq, que o sentry lista mas o host não compila; dados de certificados raiz)",
     "pypi:certifi": "R-07",
     "pypi:orjson": "R-07",
+    "nuget:Microsoft.Data.SqlClient.SNI.runtime": "R-18 / D-09",
     "nuget:JsonSchema.Net": "R-17 / D-11",
     "nuget:Json.More.Net": "R-17 / D-11",
     "nuget:JsonPointer.Net": "R-17 / D-11",
