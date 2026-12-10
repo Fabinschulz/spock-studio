@@ -1,4 +1,5 @@
 import { cn } from '@/shared/utils';
+import { Tooltip } from '@mariliz/ui-kit';
 import type { ReactNode } from 'react';
 
 import styles from './MetricGrid.module.scss';
@@ -38,6 +39,8 @@ export interface MetricItemProps {
   onSelect?: () => void;
   selected?: boolean;
   actionLabel?: string;
+  /** O que o número mede, na dica ao passar o mouse ou focar. Só vale num item com `onSelect`, o único que recebe foco. */
+  help?: string;
 }
 
 export function MetricItem({
@@ -49,7 +52,8 @@ export function MetricItem({
   iconTone,
   onSelect,
   selected,
-  actionLabel
+  actionLabel,
+  help
 }: MetricItemProps) {
   const resolvedIconTone = iconTone ?? tone;
   const content = (
@@ -72,16 +76,18 @@ export function MetricItem({
   return (
     <li className={cn(styles.item, onSelect && styles.interactive, selected && styles.selected)}>
       {onSelect ? (
-        <button
-          type="button"
-          className={styles.button}
-          aria-pressed={selected ?? false}
-          aria-label={actionLabel}
-          title={actionLabel}
-          onClick={onSelect}
-        >
-          {content}
-        </button>
+        <Tooltip title={help ?? ''} disabled={!help}>
+          <button
+            type="button"
+            className={styles.button}
+            aria-pressed={selected ?? false}
+            aria-label={actionLabel}
+            title={help ? undefined : actionLabel}
+            onClick={onSelect}
+          >
+            {content}
+          </button>
+        </Tooltip>
       ) : (
         content
       )}
