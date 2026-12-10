@@ -94,6 +94,17 @@ public static class ProjectHarnessDetector
         return names;
     }
 
+    // Os que rodam sem argumento. check_commit pede a mensagem, validate_* pedem a funcionalidade: o Spock não inventa o argumento.
+    private static readonly HashSet<string> LintGateNames = new(StringComparer.OrdinalIgnoreCase) { "harness_lint", "lint_harness", "check_harness" };
+
+    private static readonly string[] LintGateExtensions = [".py", ".js", ".mjs", ".cjs"];
+
+    /// <summary>O script é um lint do harness que roda sem argumento e que o Spock pode oferecer como verificação (a pessoa autoriza antes de rodar).</summary>
+    public static bool IsRunnableHarnessLint(string path) =>
+        !path.StartsWith(".claude/worktrees/", StringComparison.Ordinal)
+        && LintGateNames.Contains(Path.GetFileNameWithoutExtension(path).Replace('-', '_'))
+        && LintGateExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
+
     internal static bool IsGate(string path)
     {
         var name = Path.GetFileNameWithoutExtension(path).Replace('-', '_');

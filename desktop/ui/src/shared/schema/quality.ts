@@ -157,7 +157,7 @@ export const reviewOriginSchema = z.object({
   syncedAsOf: z.string().nullable()
 });
 
-/** O que a revisão leu do harness do projeto e do diff: só fatos; o Spock não roda os gates do projeto. */
+/** O que a revisão leu do harness do projeto e do diff, mais o lint do harness quando a pessoa autorizou rodá-lo: só fatos. */
 export const projectHarnessReportSchema = z.object({
   detected: z.enum(['configured', 'minimal', 'absent']),
   instructions: z.number(),
@@ -240,7 +240,7 @@ export const conformanceLineSchema = z.object({
 
 /** Nunca diz "seguido": o Spock só mede o que leu do disco e do diff. */
 export const harnessFollowLineSchema = z.object({
-  state: z.enum(['no_harness', 'not_measured', 'not_followed']),
+  state: z.enum(['no_harness', 'not_measured', 'not_followed', 'gates_passed']),
   headline: z.string(),
   details: z.array(z.string()),
   notice: z.string()

@@ -170,6 +170,28 @@ describe('Revisão de código', () => {
       expect(within(judges.getByLabelText('Harness do projeto')).getByText('Não seguido')).toBeInTheDocument();
     });
 
+    it('o lint do harness que passou aparece com o que foi medido e sem dizer que o harness foi seguido', async () => {
+      const judges = await open({
+        ...reviewFixture,
+        harnessFollow: {
+          state: 'gates_passed',
+          headline: 'Harness do projeto: o gate de lint do harness passou. O resto não foi medido.',
+          details: [
+            'O gate do harness `python scripts/harness_lint.py` rodou com a sua autorização e passou (Terminou sem erro em 0,8 s).',
+            'O Spock não rodou 1 gate do projeto (scripts/check_commit.py): não sabe se passaram.'
+          ],
+          notice: 'Passar pelos juízes do Spock não quer dizer que o harness do projeto foi seguido.'
+        }
+      });
+
+      const row = judges.getByLabelText('Harness do projeto');
+      expect(within(row).getByText('Lint do harness passou')).toBeInTheDocument();
+      expect(row).toHaveTextContent(/rodou com a sua autorização e passou/);
+      expect(row).toHaveTextContent(/O resto não foi medido/);
+      expect(row).toHaveTextContent(/não rodou 1 gate do projeto/);
+      expect(within(row).queryByText('Seguido')).not.toBeInTheDocument();
+    });
+
     it('sem a conferência pedida diz que não foi verificada, em vez de calar', async () => {
       const judges = await open(reviewFixture);
 

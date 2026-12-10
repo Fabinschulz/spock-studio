@@ -88,7 +88,7 @@ internal sealed class DeliveryLists(IReadOnlyList<DeliveryEntry> pending, IReadO
             Judge(judge, pending, verified, unverifiable);
 
         Conformity(review, verified, unverifiable);
-        ProjectHarness(review, pending, unverifiable);
+        ProjectHarness(review, pending, verified, unverifiable);
 
         var skipped = SkippedFiles(review);
         if (skipped is not null) unverifiable.Add(skipped);
@@ -194,12 +194,13 @@ internal sealed class DeliveryLists(IReadOnlyList<DeliveryEntry> pending, IReadO
         unverifiable.Add(new DeliveryEntry(DeliveryEntryKinds.Conformance, "conformance-notice", "O que a conformidade com o Harness mede", Clip(line.Notice, MaxDetail)));
     }
 
-    // O harness do projeto nunca entra em "conferido": o Spock não roda os gates dele. Apagar parte dele é pendência; o resto é o que não se provou.
-    private static void ProjectHarness(ReviewRecord review, List<DeliveryEntry> pending, List<DeliveryEntry> unverifiable)
+    // O harness do projeto só entra em "conferido" pelo gate de lint que a pessoa autorizou e que passou. Apagar parte dele ou falhar o gate é pendência; o resto é o que não se provou.
+    private static void ProjectHarness(ReviewRecord review, List<DeliveryEntry> pending, List<DeliveryEntry> verified, List<DeliveryEntry> unverifiable)
     {
         var line = HarnessFollowLine.Of(review);
         var entry = new DeliveryEntry(DeliveryEntryKinds.Harness, "project-harness", Clip(line.Headline, MaxTitle), Clip(string.Join(' ', line.Details), MaxDetail));
-        (line.State == HarnessFollowStates.NotFollowed ? pending : unverifiable).Add(entry);
+        // Conferido só o que o gate de lint mediu: a linha continua dizendo, no aviso logo abaixo, tudo o que ficou sem medida.
+        (line.State switch { HarnessFollowStates.NotFollowed => pending, HarnessFollowStates.GatesPassed => verified, _ => unverifiable }).Add(entry);
         // O aviso é longo e cortá-lo esconderia que passar pelos juízes do Spock não é seguir o harness do projeto: vai como entrada própria.
         unverifiable.Add(new DeliveryEntry(DeliveryEntryKinds.Harness, "project-harness-notice", "O que a linha do harness do projeto mede", Clip(line.Notice, MaxDetail)));
     }

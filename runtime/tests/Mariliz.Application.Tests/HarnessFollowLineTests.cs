@@ -4,7 +4,7 @@ using Mariliz.Application.TaskEnvironments;
 
 namespace Mariliz.Application.Tests;
 
-// BP-23, fatia 5b: a linha do harness do projeto. "Seguido" não existe aqui: o Spock não roda os gates do projeto.
+// BP-23, fatias 5b e 5b2: a linha do harness do projeto. Só o lint do harness, rodado com autorização, mede alguma coisa; "seguido" não existe.
 public sealed class HarnessFollowLineTests
 {
     private static readonly DateTimeOffset At = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
@@ -108,6 +108,82 @@ public sealed class HarnessFollowLineTests
         Assert.Equal(HarnessFollowStates.NotMeasured, line.State);
         Assert.Contains("não leu o harness do projeto", All(line));
         AssertNeverFollowed(line);
+    }
+
+    private static GateResult HarnessGate(string state, string script = "scripts/harness_lint.py") =>
+        new($"harness:{script}", GateKinds.Harness, "python", $"python {script}", ".", "gate de lint do harness do projeto", state,
+            state == GateStates.Passed ? 0 : state == GateStates.Failed ? 1 : null, 800, state switch
+            {
+                GateStates.Passed => "Terminou sem erro em 0,8 s.",
+                GateStates.Failed => "Terminou com código 1 em 0,8 s.",
+                _ => "Não rodou: faltou a sua autorização para executar o comando do projeto."
+            }, null);
+
+    private static ReviewRecord WithGates(ProjectHarnessReport report, params GateResult[] gates) => Record(report) with { Gates = gates };
+
+    [Fact]
+    public void Gate_do_harness_que_rodou_e_passou_e_o_unico_que_aparece_como_conferido_e_diz_o_que_ficou_sem_medir()
+    {
+        var report = ProjectHarnessReport.Measure(Harness(gates: ["scripts/harness_lint.py", "scripts/check_commit.py"]), [File("src/A.cs")]);
+
+        var line = HarnessFollowLine.Of(WithGates(report, HarnessGate(GateStates.Passed)));
+
+        Assert.Equal(HarnessFollowStates.GatesPassed, line.State);
+        Assert.Contains("o gate de lint do harness passou", line.Headline);
+        Assert.Contains("O resto não foi medido", line.Headline);
+        var text = All(line);
+        Assert.Contains("`python scripts/harness_lint.py` rodou com a sua autorização e passou", text);
+        Assert.Contains("não rodou 1 gate do projeto (scripts/check_commit.py)", text);
+        Assert.DoesNotContain("não rodou 2 gates", text);
+        Assert.Contains("não quer dizer que o harness do projeto foi seguido", line.Notice);
+        Assert.DoesNotContain(text, c => c is (char)0x2014 or (char)0x2013);
+    }
+
+    [Fact]
+    public void Gate_do_harness_que_falhou_e_nao_seguido_com_o_motivo()
+    {
+        var report = ProjectHarnessReport.Measure(Harness(gates: ["scripts/harness_lint.py"]), [File("src/A.cs")]);
+
+        var line = HarnessFollowLine.Of(WithGates(report, HarnessGate(GateStates.Failed)));
+
+        Assert.Equal(HarnessFollowStates.NotFollowed, line.State);
+        Assert.Contains("o gate de lint do harness falhou", line.Headline);
+        Assert.Contains("falhou: Terminou com código 1", All(line));
+        Assert.DoesNotContain("não rodou 1 gate do projeto", All(line));
+    }
+
+    [Theory]
+    [InlineData(GateStates.NotRun)]
+    [InlineData(GateStates.Blocked)]
+    [InlineData(GateStates.Cancelled)]
+    public void Gate_do_harness_que_nao_rodou_nao_e_aprovacao(string state)
+    {
+        var report = ProjectHarnessReport.Measure(Harness(gates: ["scripts/harness_lint.py"]), [File("src/A.cs")]);
+
+        var line = HarnessFollowLine.Of(WithGates(report, HarnessGate(state)));
+
+        Assert.Equal(HarnessFollowStates.NotMeasured, line.State);
+        Assert.Contains("não rodou: Não rodou", All(line));
+    }
+
+    [Fact]
+    public void Apagar_parte_do_harness_vale_mais_que_o_gate_ter_passado()
+    {
+        var report = ProjectHarnessReport.Measure(Harness(gates: ["scripts/harness_lint.py"]), [File(".claude/rules/dotnet.md", FileStatuses.Deleted)]);
+
+        var line = HarnessFollowLine.Of(WithGates(report, HarnessGate(GateStates.Passed)));
+
+        Assert.Equal(HarnessFollowStates.NotFollowed, line.State);
+        Assert.Contains("a entrega apagou parte dele", line.Headline);
+    }
+
+    [Fact]
+    public void Gate_que_nao_e_do_harness_nao_muda_a_linha()
+    {
+        var report = ProjectHarnessReport.Measure(Harness(), [File("src/A.cs")]);
+        var test = new GateResult("test:.:dotnet", GateKinds.Test, "dotnet", "dotnet test", ".", "solução", GateStates.Passed, 0, 10, "ok", null);
+
+        Assert.Equal(HarnessFollowStates.NotMeasured, HarnessFollowLine.Of(WithGates(report, test)).State);
     }
 
     [Theory]
