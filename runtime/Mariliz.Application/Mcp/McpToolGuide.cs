@@ -1,0 +1,97 @@
+using System.Text;
+
+namespace Mariliz.Application.Mcp;
+
+public enum McpGuideTier
+{
+    /// <summary>Entra no bloco de instruções dos arquivos da equipe e no texto do servidor MCP: o agente deve chamar sem ser mandado.</summary>
+    Core,
+
+    /// <summary>Só no texto do servidor MCP: o agente chama quando a tarefa pede aquele assunto.</summary>
+    Situational,
+
+    /// <summary>Só no texto do servidor MCP: fazem parte de uma jornada que o aplicativo conduz (desenho, plano, avaliação, infraestrutura).</summary>
+    Journey
+}
+
+public sealed record McpToolGuideEntry(string Name, McpGuideTier Tier, string When);
+
+/// <summary>
+/// A fonte única do que se diz ao agente sobre cada ferramenta do catálogo: quando chamar. O texto do servidor MCP (instructions) e o
+/// bloco de CLAUDE.md, AGENTS.md e da regra do Cursor saem daqui, então uma ferramenta nova sem entrada reprova o teste em vez de
+/// ficar invisível para o agente.
+/// </summary>
+public static class McpToolGuide
+{
+    public static IReadOnlyList<McpToolGuideEntry> Entries { get; } =
+    [
+        new("spock_context_bootstrap", McpGuideTier.Core,
+            "o contexto de abertura do projeto. Passe `focus` com o assunto da tarefa; ao implementar, `intent` `development` (há também `delivery`, `investigation`, `architecture`, `management` e `infrastructure`). Numa sessão longa, chame de novo antes de planejar uma mudança."),
+        new("project_briefing", McpGuideTier.Core, "antes de planejar uma mudança: o que o projeto é e por onde começar."),
+        new("search_project", McpGuideTier.Core, "para achar código, documentos e decisões de um assunto."),
+        new("decisions", McpGuideTier.Core, "as decisões registradas do projeto, antes de mudar algo que elas cobrem."),
+        new("spock_boot", McpGuideTier.Core,
+            "para perguntar ao Spock o que ele sabe fazer ou o estado do projeto. Só lê: o que alteraria algo volta como a tela do aplicativo onde a pessoa aprova."),
+        new("spock_version_check", McpGuideTier.Core,
+            "antes de concluir uma tarefa que mexeu em código ou configuração: aponta versão trocada sem pedido e combinação incompatível."),
+        new("spock_review_changes", McpGuideTier.Core,
+            "antes de encerrar um turno em que você alterou arquivo: revisa as alterações locais com os juízes determinísticos, sem modelo e sem mudar o projeto. Se o veredito for `rejected`, corrija e chame de novo."),
+        new("spock_git_changes", McpGuideTier.Core, "antes de dar a tarefa por pronta: o que mudou no git (branch, commits, arquivos, worktrees; nunca o conteúdo)."),
+        new("spock_delivery_check", McpGuideTier.Core,
+            "se a tarefa veio de um item de trabalho, confira a entrega (informe `item`). Só lê uma revisão já feita e diz qual usou."),
+        new("spock_pull_request_status", McpGuideTier.Core, "se há pull request: o estado dele que o Spock já sincronizou (arquivos, revisões, checks)."),
+        new("spock_knowledge_propose", McpGuideTier.Core,
+            "quando você descobrir algo do projeto que vale guardar: sugere um conhecimento, que fica como candidato até a pessoa aprovar na tela do Spock e não entra em contexto nenhum antes disso. É a única escrita do servidor."),
+
+        new("list_projects", McpGuideTier.Situational, "quais projetos o Spock tem abertos e o id de cada um, para usar em `project`."),
+        new("spock_prompt_brief", McpGuideTier.Situational, "pedido vago: organiza evidências do índice sem alterar o texto original."),
+        new("spock_architecture_reference", McpGuideTier.Situational, "padrões de engenharia da Organização (quando usar e quando evitar), por id REF-, por tecnologia ou pelas stacks do projeto."),
+        new("spock_context_deliveries", McpGuideTier.Situational, "com base em quê o Spock respondeu: as últimas entregas de contexto, sem o texto entregue."),
+        new("spock_work_item_context", McpGuideTier.Situational,
+            "a descrição e os metadados de uma tarefa do Jira ou do GitHub pelo id (só o que a política do projeto libera para a IDE)."),
+        new("spock_design_theme_read", McpGuideTier.Situational, "a identidade visual de um projeto de referência já autorizado, como theme.css."),
+        new("cloud_connections", McpGuideTier.Situational,
+            "quando o projeto liberou conexões cloud para agentes: quais existem. Depois delas, as ferramentas aws_*, azure_* e gcp_* leem a infraestrutura, também só leitura."),
+        new("iac_status", McpGuideTier.Situational, "se o OpenTofu ou o Terraform está disponível e o que os arquivos .tf exigem."),
+        new("iac_plan_summary", McpGuideTier.Situational, "o último plano de infraestrutura que a pessoa gerou: o que seria criado, alterado ou destruído."),
+        new("iac_history", McpGuideTier.Situational, "as operações de infraestrutura do projeto, da mais recente para a mais antiga."),
+        new("iac_drift_summary", McpGuideTier.Situational, "a última verificação de drift que a pessoa rodou."),
+        new("iac_state", McpGuideTier.Situational, "onde vive o state de cada raiz e os riscos dele; não abre o state."),
+        new("iac_blueprint_check", McpGuideTier.Situational, "confere um desenho de infraestrutura com as checagens da tela Infraestrutura; não grava nada."),
+        new("iac_validate", McpGuideTier.Situational, "roda fmt -check e validate sobre uma cópia da configuração; deixa uma operação no histórico e não toca a nuvem."),
+
+        new("spock_architecture_assessment_prepare", McpGuideTier.Journey, "avaliação de arquitetura: a análise do código e o formato para você gravar a avaliação."),
+        new("spock_architecture_assessment_check", McpGuideTier.Journey, "avaliação de arquitetura: confere o que você gravou."),
+        new("spock_assessment_plan_prepare", McpGuideTier.Journey, "plano de testes de ponta a ponta: o vocabulário de passos e onde gravar."),
+        new("spock_assessment_plan_check", McpGuideTier.Journey, "plano de testes de ponta a ponta: confere o que você gravou; a pessoa aprova no Spock."),
+        new("spock_modernization_plan_prepare", McpGuideTier.Journey, "plano de modernização: divergências, versões desatualizadas e o formato do plano."),
+        new("spock_modernization_plan_check", McpGuideTier.Journey, "plano de modernização: confere o plano e diz quais passos a pessoa aprovou."),
+        new("spock_project_design_prepare", McpGuideTier.Journey, "da ideia ao projeto: o formato de especificação, arquitetura e backlog."),
+        new("spock_project_design_check", McpGuideTier.Journey, "da ideia ao projeto: confere o que você gravou."),
+        new("spock_project_scaffold_prepare", McpGuideTier.Journey, "criação do projeto: versões escolhidas, comandos oficiais e a verificação."),
+        new("spock_project_scaffold_check", McpGuideTier.Journey, "criação do projeto: confere o que você criou contra o plano."),
+        new("iac_architecture_prepare", McpGuideTier.Journey, "desenho de infraestrutura: regras e formato para você propor, conferir e gravar a proposta.")
+    ];
+
+    private static IEnumerable<McpToolGuideEntry> Of(McpGuideTier tier) => Entries.Where(entry => entry.Tier == tier);
+
+    /// <summary>As ferramentas que o agente chama sem ser mandado, uma por linha, para o bloco dos arquivos da equipe.</summary>
+    public static string CoreBullets() => string.Join("\n", Of(McpGuideTier.Core).Select(entry => $"- `{entry.Name}`: {entry.When}"));
+
+    /// <summary>O texto que o servidor MCP entrega a toda IDE no initialize.</summary>
+    public static string ServerInstructions()
+    {
+        var text = new StringBuilder();
+        text.Append("Contexto do Spock Studio sobre os projetos que a pessoa abriu nele: tecnologias, comandos, estado do Harness, decisões registradas ")
+            .Append("e busca no índice de conhecimento. Só leitura, com uma exceção: spock_knowledge_propose sugere um conhecimento do projeto, ")
+            .Append("que fica como candidato até a pessoa aprovar na tela do Spock. Numa sessão nova, comece por spock_context_bootstrap ou pelo resource ")
+            .Append("spock://project/<projectId>/context (resources/list); a IDE deve reler quando chegar notifications/resources/list_changed. ")
+            .Append("Sem 'project', vale o projeto da pasta atual.\n\nO que chamar, e quando:\n");
+        foreach (var entry in Of(McpGuideTier.Core)) text.Append("- ").Append(entry.Name).Append(": ").Append(entry.When).Append('\n');
+        text.Append("\nQuando a tarefa pedir o assunto:\n");
+        foreach (var entry in Of(McpGuideTier.Situational)) text.Append("- ").Append(entry.Name).Append(": ").Append(entry.When).Append('\n');
+        text.Append("\nNas jornadas que o aplicativo conduz, cada passo tem um par: *_prepare entrega o formato e *_check confere o que você gravou. Só leitura.\n");
+        foreach (var entry in Of(McpGuideTier.Journey)) text.Append("- ").Append(entry.Name).Append(": ").Append(entry.When).Append('\n');
+        return text.ToString().TrimEnd();
+    }
+}
