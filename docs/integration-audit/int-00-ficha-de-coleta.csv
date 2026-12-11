@@ -1,0 +1,1 @@
+data,cenario,agente,versao_agente,modelo,condicao,repeticao,launcher_no_path,mcp_configurado,hooks_de_contexto,inicio,fim,minutos,testes_passam,oraculo_passa,arquivos_alterados,leituras_de_arquivo,chamadas_spock,usou_sem_ser_mandado,revisao_no_fim,revisao_fresca,problemas_encontrados_s8,falsos_positivos_s8,intervencoes,observacoes
