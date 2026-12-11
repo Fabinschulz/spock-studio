@@ -141,25 +141,42 @@ public sealed class FileAuditLogRotationTests : IDisposable
     }
 
     [Fact]
-    public async Task Dois_escritores_no_mesmo_arquivo_nao_perdem_nem_repetem_linha_durante_as_rotacoes()
+    public async Task Varios_escritores_no_mesmo_arquivo_nao_perdem_nem_repetem_linha_durante_as_rotacoes()
     {
-        // Duas instâncias, como dois processos `spock mcp` de IDEs diferentes: cada uma com a própria trava interna.
-        var a = Log();
-        var b = Log();
-        const int each = 150;
+        // Instâncias separadas, como processos `spock mcp` de IDEs diferentes: cada uma com a própria trava interna. No Linux e no
+        // macOS, sem a trava de arquivo, o .NET anexa com deslocamento próprio e as gravações se sobrescrevem.
+        const int writers = 4;
+        const int each = 100;
+        var logs = Enumerable.Range(0, writers).Select(_ => Log()).ToList();
 
-        var tasks = new[]
+        await Task.WhenAll(logs.Select((log, w) => Task.Run(() =>
         {
-            Task.Run(() => { for (var i = 0; i < each; i++) a.Record("test.event", Detail(i)); }),
-            Task.Run(() => { for (var i = 0; i < each; i++) b.Record("test.event", Detail(1_000 + i)); })
-        };
-        await Task.WhenAll(tasks);
+            for (var i = 0; i < each; i++) log.Record("test.event", Detail(w * 1_000 + i));
+        })));
 
-        var seen = a.ReadAll().Select(N).ToList();
-        Assert.Equal(2 * each, seen.Count);
-        Assert.Equal(2 * each, seen.Distinct().Count());
-        Assert.Equal(Enumerable.Range(0, each).Concat(Enumerable.Range(1_000, each)).Order(), seen.Order());
+        var seen = logs[0].ReadAll().Select(N).ToList();
+        var expected = Enumerable.Range(0, writers).SelectMany(w => Enumerable.Range(w * 1_000, each)).Order().ToList();
+        Assert.Equal(expected.Count, seen.Count);
+        Assert.Equal(expected, seen.Order().ToList());
         Assert.NotEmpty(Segments());
+        // Cada linha gravada continua inteira e legível: nada foi cortado no meio por outra gravação.
+        Assert.All(Directory.GetFiles(_project.DataDir, "audit*.ndjson"), path =>
+            Assert.All(File.ReadAllLines(path), text => Assert.NotNull(JsonNode.Parse(text))));
+    }
+
+    [Fact]
+    public async Task Escritores_sem_rotacao_tambem_nao_se_sobrescrevem()
+    {
+        var logs = Enumerable.Range(0, 4).Select(_ => Log(new AuditRotationPolicy(MaxBytes: 100_000_000, KeepFiles: 5))).ToList();
+
+        await Task.WhenAll(logs.Select((log, w) => Task.Run(() =>
+        {
+            for (var i = 0; i < 200; i++) log.Record("test.event", Detail(w * 1_000 + i));
+        })));
+
+        Assert.Empty(Segments());
+        Assert.Equal(800, File.ReadAllLines(Active).Length);
+        Assert.Equal(800, logs[0].ReadAll().Select(N).Distinct().Count());
     }
 
     [Fact]
