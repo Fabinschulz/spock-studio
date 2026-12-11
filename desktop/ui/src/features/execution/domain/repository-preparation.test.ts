@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { repositoryPrepareResultSchema, repositoryResolveResultSchema } from '@/shared/schema';
 
-import { applyDecision, viewOfOutcome, viewOfResolution } from './repository-preparation';
+import { applyDecision, keepOptionalSteps, viewOfOutcome, viewOfResolution } from './repository-preparation';
 
 const BRANCH = 'spock/app-1-tarefa';
 const resolution = repositoryResolveResultSchema.parse(resolveFixture).resolution;
@@ -125,5 +125,36 @@ describe('o que o cartão de preparação diz', () => {
       url: 'https://github.com/acme/loja',
       baseBranch: 'main'
     });
+  });
+});
+
+describe('os passos de submódulos e LFS ao retomar o ambiente', () => {
+  const asked = [
+    { id: 'submodules', label: 'Submódulos', status: 'done' as const, detail: '2 baixados' },
+    { id: 'lfs', label: 'LFS', status: 'warning' as const, detail: 'git-lfs não instalado' }
+  ];
+
+  it('a resposta que retoma não traz esses passos: eles continuam, vindos da primeira', () => {
+    const first = { ...ready, steps: [...ready.steps, ...asked] };
+
+    const merged = keepOptionalSteps(first, ready);
+
+    expect(merged.steps).toEqual([...ready.steps, ...asked]);
+  });
+
+  it('se a segunda resposta já traz o passo, vale o resultado do pedido original', () => {
+    const resumed = {
+      ...ready,
+      steps: [{ id: 'submodules', label: 'Submódulos', status: 'skipped' as const, detail: null }, ...ready.steps]
+    };
+
+    const merged = keepOptionalSteps({ ...ready, steps: asked }, resumed);
+
+    expect(merged.steps.filter((step) => step.id === 'submodules')).toEqual([asked[0]]);
+    expect(merged.steps.map((step) => step.id)).toEqual(['submodules', ...ready.steps.map((step) => step.id), 'lfs']);
+  });
+
+  it('sem pedido de download, a segunda resposta fica como está', () => {
+    expect(keepOptionalSteps(ready, ready)).toBe(ready);
   });
 });

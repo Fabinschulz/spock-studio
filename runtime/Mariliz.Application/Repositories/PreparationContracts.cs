@@ -58,7 +58,10 @@ public static class BaseSourceChoices
 /// <param name="BaseBranch">Opcional: uma branch existente a usar como base no lugar de develop/master/main.</param>
 /// <param name="BaseSource"><c>remote</c> ou <c>local</c>, para resolver o caso em que a base local tem commits que o servidor não tem.</param>
 /// <param name="Fetch">Falso: não consulta o servidor (trabalha com o que já está no computador).</param>
-public sealed record PrepareRequest(RepositoryRequest Target, string WorkBranch, string Brief, string? BaseBranch, string? BaseSource, bool Fetch);
+/// <param name="Submodules">Verdadeiro: baixa os submódulos (só de github.com) na pasta da tarefa, depois de criá-la. Padrão: não baixa.</param>
+/// <param name="Lfs">Verdadeiro: baixa os arquivos do Git LFS (até o limite de tamanho) na pasta da tarefa. Padrão: não baixa.</param>
+public sealed record PrepareRequest(
+    RepositoryRequest Target, string WorkBranch, string Brief, string? BaseBranch, string? BaseSource, bool Fetch, bool Submodules = false, bool Lfs = false);
 
 /// <summary>O texto que o Spock escreve no começo do pedido ao agente: o contrato em linguagem que o agente segue.</summary>
 public static class WorkspaceContract

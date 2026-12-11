@@ -53,7 +53,7 @@ código, nunca repete o texto cru).
    negada, com a seguinte (RW-14). Falha de rede não troca de credencial. Testes em `ManagedCloneTests` e `ManagedCloneCredentialTests` (token ausente de argumentos, auditoria, config).
 4. **Clone sem execução de código de terceiros**: hooks desligados (`core.hooksPath`), `--no-recurse-submodules`,
    `GIT_LFS_SKIP_SMUDGE=1` com filtro lfs desativado, `protocol.ext.allow=never`, `protocol.file.allow=never` em produção.
-   Submódulos e LFS detectados viram **aviso** no resultado, não download.
+   Submódulos e LFS detectados viram **aviso** no resultado, não download, a menos que a pessoa os peça.
 5. **Clone atômico**: vai para `repo.partial-<guid>` e só então é renomeado; clone interrompido deixa um `.partial` que a
    próxima chamada limpa, nunca um clone pela metade com cara de pronto. Pasta ocupada por terceiros nunca é apagada.
 6. **Endereços**: só `https://host/dono/repo`, `git@host:dono/repo` e `dono/repo`. Rejeita `file:`, `ext::`, `ssh://`, `git://`, `http://`,
@@ -95,7 +95,7 @@ O contrato com o agente é entregue de duas formas, ambas geradas pelo motor (n�
 - Só HTTPS. SSH e credenciais do gerenciador do sistema não foram tratados.
 - O clone é parcial (`--filter=blob:none`, RW-13) e os arquivos da base são baixados antes da worktree; isso não foi medido num
   repositório grande, e comandos de histórico (`log -p`, `blame`) buscam arquivos antigos sob demanda e precisam de rede.
-- Submódulos e LFS nunca são baixados; a resposta diz isso e como baixar à mão. O "sob pedido" é a pendência RW-13b.
+- Submódulos e LFS só são baixados se a pessoa pedir (`submodules`, `lfs` em `repo.prepare`), dentro da worktree da tarefa e com os limites do RW-13b; sem o pedido a resposta diz como baixar à mão.
 - `GitChangeReader` e `GitRepositoryReader` continuam com seus executores privados de git (a duplicação foi reduzida, não zerada).
 - Só testado no Windows.
 

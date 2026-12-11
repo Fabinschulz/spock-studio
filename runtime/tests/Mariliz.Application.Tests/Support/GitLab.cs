@@ -143,8 +143,9 @@ internal sealed class RepositoryRig : IDisposable
         return ProjectId;
     }
 
-    public Task<PreparationOutcome> PrepareAsync(string branch = "spock/app-1-tarefa", string? baseBranch = null, string? baseSource = null, bool fetch = true, RepositoryRequest? target = null) =>
-        Services.Preparation.PrepareAsync(new PrepareRequest(target ?? new RepositoryRequest(ProjectId, null, null), branch, "TAREFA: APP-1\n", baseBranch, baseSource, fetch), CancellationToken.None);
+    public Task<PreparationOutcome> PrepareAsync(string branch = "spock/app-1-tarefa", string? baseBranch = null, string? baseSource = null, bool fetch = true, RepositoryRequest? target = null,
+        bool submodules = false, bool lfs = false) =>
+        Services.Preparation.PrepareAsync(new PrepareRequest(target ?? new RepositoryRequest(ProjectId, null, null), branch, "TAREFA: APP-1\n", baseBranch, baseSource, fetch, submodules, lfs), CancellationToken.None);
 
     public void Dispose()
     {

@@ -34,6 +34,18 @@ describe('contrato do preparo de repositório (fixtures do motor)', () => {
     expect(outcome.steps.length).toBeGreaterThan(0);
   });
 
+  it('aceita os passos de submódulos e de LFS, com o aviso que o motor der quando não conseguiu baixar', () => {
+    const steps = [
+      { id: 'submodules', label: 'Baixar os submódulos', status: 'done', detail: '2 submódulos' },
+      { id: 'lfs', label: 'Baixar os arquivos do LFS', status: 'warning', detail: 'O git-lfs não está instalado.' }
+    ];
+    const { outcome } = repositoryPrepareResultSchema.parse({
+      outcome: { ...readyFixture.outcome, steps: [...readyFixture.outcome.steps, ...steps] }
+    });
+
+    expect(outcome.steps.slice(-2)).toEqual(steps);
+  });
+
   it('sem base conhecida o motor pede a decisão em vez de escolher', () => {
     const { outcome } = repositoryPrepareResultSchema.parse(decisionFixture);
 
