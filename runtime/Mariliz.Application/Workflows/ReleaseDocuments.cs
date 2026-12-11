@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Ports;
-using Mariliz.Application.Quality.Git;
+using Mariliz.Application.Repositories;
 using Mariliz.Core.Policy;
 using Mariliz.Core.Text;
 
@@ -19,6 +19,8 @@ public sealed partial class ReleaseDocuments(IProcessRunner runner)
     public const int MaxCommits = 200;
     private const char FieldMark = '\u001f';
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
+
+    private readonly GitExecutor _git = GitExecutor.ForReading(runner);
 
     // Lido pelo mesmo caminho da lista de fontes, que a IDE aciona a cada busca: a mesma lista de tags não refaz os git log.
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (string Refs, IReadOnlyList<WorkDocument> Documents)> Cache = new(StringComparer.Ordinal);
@@ -77,7 +79,7 @@ public sealed partial class ReleaseDocuments(IProcessRunner runner)
 
     private async Task<string?> RunAsync(string root, IReadOnlyList<string> arguments, CancellationToken ct)
     {
-        var result = await runner.RunAsync(new ProcessSpec("git", [.. GitChangeReader.Prefix, .. arguments], root, Timeout, Environment: GitChangeReader.Env), ct);
+        var result = await _git.RunAsync(arguments, root, ct, Timeout);
         return result.NotFound || result.TimedOut || result.ExitCode != 0 ? null : result.StandardOutput;
     }
 
