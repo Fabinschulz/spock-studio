@@ -11,6 +11,7 @@ from support_files import TemporaryDirectory
 
 from contracts.engineering import forbidden
 from knowledge.index import KnowledgeError
+from memory import execution
 from workflows.engineering import graph, nodes
 
 RUN = "run-aaaaaaaaaaaa"
@@ -213,6 +214,22 @@ class GraphTests(unittest.TestCase):
 
     def test_aprovacao_sem_memoria_de_execucao_falha_sem_pausar(self) -> None:
         _, ack = _run(graph.run_start(_start(requiresApproval=True)))
+        self.assertEqual(ack["status"], "failed")
+        self.assertEqual(ack["errors"][0]["code"], "CHECKPOINT_UNAVAILABLE")
+
+    def test_memoria_de_execucao_que_nao_abre_nao_derruba_o_pedido_sem_pausa(self) -> None:
+        with TemporaryDirectory() as tmp, mock.patch.object(
+            execution, "checkpoint_file", side_effect=execution.ExecutionError("memória inválida")
+        ):
+            _, ack = _run(graph.run_start(_start(tmp)))
+        self.assertEqual(ack["status"], "completed")
+        self.assertNotIn("CHECKPOINT_UNAVAILABLE", _codes(ack))
+
+    def test_memoria_de_execucao_que_nao_abre_continua_falhando_quando_o_pedido_pausa(self) -> None:
+        with TemporaryDirectory() as tmp, mock.patch.object(
+            execution, "checkpoint_file", side_effect=execution.ExecutionError("memória inválida")
+        ):
+            _, ack = _run(graph.run_start(_start(tmp, requiresApproval=True)))
         self.assertEqual(ack["status"], "failed")
         self.assertEqual(ack["errors"][0]["code"], "CHECKPOINT_UNAVAILABLE")
 

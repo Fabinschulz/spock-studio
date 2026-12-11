@@ -34,6 +34,16 @@ def checkpoint_file(root: str, project_id: str) -> Path:
     return checkpoint
 
 
+def usable(root: str, project_id: str, run_id: str) -> bool:
+    """Se o SQLite de pausa pode ser aberto com estes parâmetros, sem criar nada em disco."""
+    try:
+        _check_run(run_id)
+        checkpoint_file(root, project_id)
+    except ExecutionError:
+        return False
+    return True
+
+
 @contextmanager
 def saver(root: str, project_id: str, run_id: str) -> Iterator[SqliteSaver]:
     """Uma conexão por uso: fecha antes de devolver, para o arquivo poder ser apagado (Windows)."""
