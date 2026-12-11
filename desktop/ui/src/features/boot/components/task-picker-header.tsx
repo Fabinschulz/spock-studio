@@ -1,7 +1,9 @@
 import { StatusLabel } from '@/shared/components';
 import type { ProjectOpenItems } from '@/shared/schema';
 import { formatEngineDate } from '@/shared/utils';
+import { Button } from '@mariliz/ui-kit';
 
+import type { TaskRefresh } from '../hooks/use-task-refresh';
 import styles from './task-picker-header.module.scss';
 
 interface TaskPickerHeaderProps {
@@ -10,9 +12,32 @@ interface TaskPickerHeaderProps {
   feed: ProjectOpenItems | null;
   /** Quantas tarefas a lista mostra, já sem as que a pessoa removeu dela. */
   shown: number;
+  /** A idade real dos dados e o estado da sincronização com a fonte. */
+  refresh: TaskRefresh;
 }
 
-export function TaskPickerHeader({ titleId, feed, shown }: TaskPickerHeaderProps) {
+/**
+ * `feed.generatedAt` é a hora em que o motor montou a resposta, não a de quando o Jira foi lido: dizer "atualizado" com ela
+ * mostrava "agora" para uma lista de semanas. A data que vale é a da última sincronização das fontes.
+ */
+function freshness(feed: ProjectOpenItems, { phase, syncedAt, sourceLabel }: TaskRefresh) {
+  const when = syncedAt ? formatEngineDate(syncedAt) : null;
+  if (phase === 'syncing') return { tone: 'info' as const, text: `Atualizando com ${sourceLabel || 'a fonte'}…` };
+  if (phase === 'failed')
+    return {
+      tone: 'warning' as const,
+      text: `Não foi possível atualizar com ${sourceLabel || 'a fonte'}${when ? `; a lista mostra a leitura de ${when}` : ''}`
+    };
+  if (!feed.complete)
+    return {
+      tone: 'warning' as const,
+      text: `Sincronização incompleta, a lista pode estar atrasada${when ? ` (${when})` : ''}`
+    };
+  return when ? { tone: 'success' as const, text: `Sincronizado ${when}` } : null;
+}
+
+export function TaskPickerHeader({ titleId, feed, shown, refresh }: TaskPickerHeaderProps) {
+  const state = feed ? freshness(feed, refresh) : null;
   return (
     <header className={styles.header}>
       <div className={styles.text}>
@@ -24,15 +49,20 @@ export function TaskPickerHeader({ titleId, feed, shown }: TaskPickerHeaderProps
       {feed ? (
         <div className={styles.status}>
           <span>{shown === 1 ? '1 tarefa aberta' : `${shown} tarefas abertas`}</span>
-          <StatusLabel tone={feed.complete ? 'success' : 'warning'}>
-            {feed.complete
-              ? `Atualizado ${formatEngineDate(feed.generatedAt)}`
-              : `Sincronização incompleta, a lista pode estar atrasada (${formatEngineDate(feed.generatedAt)})`}
-          </StatusLabel>
+          {state ? (
+            <span role="status">
+              <StatusLabel tone={state.tone}>{state.text}</StatusLabel>
+            </span>
+          ) : null}
           {feed.total > feed.items.length ? (
             <span>
               Mostrando as {feed.items.length} mais recentes de {feed.total}
             </span>
+          ) : null}
+          {refresh.sourceLabel ? (
+            <Button variant="text" size="small" disabled={refresh.phase === 'syncing'} onClick={refresh.refresh}>
+              Atualizar
+            </Button>
           ) : null}
         </div>
       ) : null}

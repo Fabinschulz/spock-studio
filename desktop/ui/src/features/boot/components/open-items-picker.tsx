@@ -6,6 +6,7 @@ import { useCallback, useId, useState } from 'react';
 
 import { providerLabel } from '../domain/boot-labels';
 import { hiddenTaskId } from '../domain/open-items';
+import { useTaskRefresh } from '../hooks/use-task-refresh';
 import type { BootApi } from '../service/boot-api';
 import styles from './open-items-picker.module.scss';
 import { NoOpenTasks } from './task-empty-states';
@@ -25,14 +26,17 @@ interface OpenItemsPickerProps {
 
 /**
  * As tarefas abertas que o Spock já sincronizou, agrupadas pelo estado. Escolher uma mostra a prévia dela e, de lá, abre o
- * pedido de engenharia; o Spock não escolhe a tarefa pela pessoa nem chama o Jira para isso.
+ * pedido de engenharia; o Spock não escolhe a tarefa pela pessoa. A lista em si só lê o que está guardado; manter o guardado
+ * perto do Jira é da sincronização que a abertura da lista pede quando a última leitura está velha (e do botão Atualizar).
  *
  * A lixeira só esconde a tarefa desta lista, por projeto: o item no Jira ou no GitHub e os dados recebidos não mudam.
  */
 export function OpenItemsPicker({ api, projectId, onPick, onRemoved }: OpenItemsPickerProps) {
   const titleId = useId();
   const load = useCallback(() => api.openItems(projectId), [api, projectId]);
-  const feed = useAsyncResource(load);
+  // Recarregar depois de sincronizar não pode piscar o esqueleto: a lista antiga fica até a nova chegar.
+  const feed = useAsyncResource(load, { keepPrevious: true });
+  const refresh = useTaskRefresh(api, projectId, feed.reload);
   const { hidden, hide, restore, restoreAll } = useHiddenItems(HIDDEN_KEY);
   // Um só instante por abertura da lista: a idade das tarefas não muda de uma linha para outra.
   const [now] = useState(() => new Date());
@@ -56,7 +60,7 @@ export function OpenItemsPicker({ api, projectId, onPick, onRemoved }: OpenItems
 
   return (
     <section className={styles.section} aria-labelledby={titleId} aria-busy={feed.status === 'loading'}>
-      <TaskPickerHeader titleId={titleId} feed={ready} shown={visible.length} />
+      <TaskPickerHeader titleId={titleId} feed={ready} shown={visible.length} refresh={refresh} />
       {feed.status === 'loading' ? <SkeletonList label="Buscando as tarefas abertas…" rows={3} /> : null}
       {feed.status === 'error' ? (
         <InlineNotice tone="danger">
