@@ -115,6 +115,33 @@ public sealed class ClaudeCodeAdapterTests : IDisposable
         Assert.DoesNotContain((await journey.PlanAsync()).Changes, c => c.Path == Catalog.PathClaudeMd && c.Action != ChangeAction.Preserve);
     }
 
+    // INT-04: o texto do bloco mudou de versão. Um projeto preparado com o texto antigo recebe a atualização no próximo plano, e isso
+    // não é confundido com edição à mão (o hash do lock bate com o texto antigo que está no arquivo).
+    [Fact]
+    public async Task Bloco_de_versao_anterior_vira_atualizacao_e_nao_edicao_a_mao()
+    {
+        _project.Write(Catalog.PathClaudeMd, TeamClaude);
+        var journey = JourneyWith(launcher: true);
+        await journey.ApplyAsync(await journey.PlanAsync());
+
+        const string oldBlock = "## Spock Studio\n\nTexto de uma versão anterior do bloco.\n\n- Chame `spock_context_bootstrap`.";
+        _project.Write(Catalog.PathClaudeMd, ManagedRegion.Upsert(ManagedRegion.Block, "spock.bootstrap", _project.Read(Catalog.PathClaudeMd)!, oldBlock));
+        var lockFile = ManagedLockFile.Read(new LocalProjectFiles(_project.Root))!;
+        lockFile.ManagedFiles.Single(f => f.Path == Catalog.PathClaudeMd).Sha256 = ManagedRegion.Hash(oldBlock);
+        _project.Write(HarnessNaming.Spock.Lock, lockFile.ToYaml());
+
+        var plan = await journey.PlanAsync();
+
+        Assert.Equal(ChangeAction.Update, plan.Changes.Single(c => c.Path == Catalog.PathClaudeMd).Action);
+        Assert.DoesNotContain(plan.Limitations, l => l.Code == LimitationCodes.IdeRegionBlocked);
+        await journey.ApplyAsync(plan);
+        var after = _project.Read(Catalog.PathClaudeMd)!;
+        Assert.Contains("`spock_boot`", after);
+        Assert.DoesNotContain("versão anterior do bloco", after);
+        Assert.StartsWith("# Regras da equipe", after);
+        Assert.DoesNotContain((await journey.PlanAsync()).Changes, c => c.Path == Catalog.PathClaudeMd && c.Action != ChangeAction.Preserve);
+    }
+
     // Quem acha o aviso por prompt demais dispensa só ele: o hook de sessão e o de política ficam.
     [Fact]
     public async Task Dispensar_o_hook_por_prompt_tira_so_o_registro_dele()

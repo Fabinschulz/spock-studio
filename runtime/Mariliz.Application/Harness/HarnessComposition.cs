@@ -1,3 +1,4 @@
+using Mariliz.Application.Mcp;
 using Mariliz.Application.Analysis;
 using Mariliz.Application.Workflows;
 using Mariliz.Application.Discovery;
@@ -675,26 +676,26 @@ internal sealed class HarnessComposition(
 
     private const string CursorMcpServer = """{"type":"stdio","command":"spock","args":["mcp","--project-dir","${workspaceFolder}"]}""";
 
-    private const string CursorRule = """
-        ---
-        description: Como chegar ao contexto do Spock Studio neste projeto
-        alwaysApply: true
-        ---
-
-        ## Spock Studio
-
-        Este projeto é acompanhado pelo Spock Studio, que guarda fora do repositório o contexto dele: perfil, decisões, gestão e conexões.
-
-        - No começo da sessão, o contexto de abertura chega pelo hook `spock context session`. Se não chegou, chame a ferramenta `spock_context_bootstrap` do servidor MCP `spock`.
-        - O Cursor não avisa a cada prompt quando o contexto muda no Spock: numa sessão longa, chame `spock_context_bootstrap` de novo antes de planejar uma mudança.
-        - Para achar código, documentos e decisões, use `search_project` e `decisions`; antes de planejar uma mudança, `project_briefing`.
-        - A busca casa palavras e não traduz: se `project_briefing` ou `search_project` disserem em que idioma está o código do projeto, pergunte nesse idioma, com os termos dos arquivos.
-        - Antes de concluir uma tarefa que mexeu em código ou configuração, chame `spock_version_check`: ele aponta versão trocada sem pedido e combinação incompatível.
-        - Antes de encerrar um turno em que você alterou arquivo, chame `spock_review_changes`. Ele revisa as alterações locais com os juízes determinísticos e não muda o projeto. Se o veredito for `rejected`, corrija e chame de novo.
-        - Antes de dar a tarefa por pronta, veja o que mudou com `spock_git_changes`; se ela veio de um item de trabalho, confira a entrega com `spock_delivery_check` (informe `item`) e, se há pull request, o estado dele com `spock_pull_request_status`. `spock_delivery_check` só lê uma revisão já feita.
-        - O Spock só lê. Este arquivo é do Spock e muda por plano aprovado no aplicativo.
-
-        """;
+    private static readonly string CursorRule = string.Join("\n",
+        "---",
+        "description: Como chegar ao contexto do Spock Studio neste projeto",
+        "alwaysApply: true",
+        "---",
+        "",
+        "## Spock Studio",
+        "",
+        "Este projeto é acompanhado pelo Spock Studio, que guarda fora do repositório o contexto dele: perfil, decisões, gestão e conexões.",
+        "",
+        "- No começo da sessão, o contexto de abertura chega pelo hook `spock context session`. Se não chegou, chame `spock_context_bootstrap` (abaixo), do servidor MCP `spock`.",
+        "- O Cursor não avisa a cada prompt quando o contexto muda no Spock: numa sessão longa, chame `spock_context_bootstrap` de novo antes de planejar uma mudança.",
+        "- A busca casa palavras e não traduz: se `project_briefing` ou `search_project` disserem em que idioma está o código do projeto, pergunte nesse idioma, com os termos dos arquivos.",
+        "",
+        "Ferramentas do servidor MCP `spock`, para chamar sem esperar que mandem:",
+        McpToolGuide.CoreBullets(),
+        "",
+        "- As demais (projetos, referências, infraestrutura, desenho, plano e avaliação) estão descritas nas instruções do servidor MCP `spock`: chame quando a tarefa ou o aplicativo pedir.",
+        "- O Spock só lê. A única escrita é `spock_knowledge_propose`, e só deixa um candidato. Este arquivo é do Spock e muda por plano aprovado no aplicativo.",
+        "");
 
     private const string CodexMcpTable = "mcp_servers.spock";
     private const string CodexMcpServer = "[mcp_servers.spock]\ncommand = \"spock\"\nargs = [\"mcp\", \"--project-dir\", \".\"]";
@@ -703,19 +704,20 @@ internal sealed class HarnessComposition(
     private const string McpServerKey = "mcpServers.spock";
     private const string McpServer = """{"type":"stdio","command":"spock","args":["mcp","--project-dir","."]}""";
 
-    private const string ClaudeBlock = """
-        ## Spock Studio
-
-        Este projeto é acompanhado pelo Spock Studio, que guarda fora do repositório o contexto dele: perfil, decisões, gestão e conexões.
-
-        - No começo da sessão, o contexto de abertura chega pelo hook `spock context session`. Se não chegou, chame a ferramenta `spock_context_bootstrap` do servidor MCP `spock`.
-        - Para achar código, documentos e decisões, use `search_project` e `decisions`; antes de planejar uma mudança, `project_briefing`.
-        - A busca casa palavras e não traduz: se `project_briefing` ou `search_project` disserem em que idioma está o código do projeto, pergunte nesse idioma, com os termos dos arquivos.
-        - Antes de concluir uma tarefa que mexeu em código ou configuração, chame `spock_version_check`: ele aponta versão trocada sem pedido e combinação incompatível.
-        - Antes de encerrar um turno em que você alterou arquivo, chame `spock_review_changes`. Ele revisa as alterações locais com os juízes determinísticos e não muda o projeto. Se o veredito for `rejected`, corrija e chame de novo.
-        - Antes de dar a tarefa por pronta, veja o que mudou com `spock_git_changes`; se ela veio de um item de trabalho, confira a entrega com `spock_delivery_check` (informe `item`) e, se há pull request, o estado dele com `spock_pull_request_status`. `spock_delivery_check` só lê uma revisão já feita.
-        - O Spock só lê. As regras e os arquivos que ele gerencia mudam por plano aprovado no aplicativo; o que está fora deste bloco é da equipe.
-        """;
+    // Os bullets de ferramentas saem do McpToolGuide, a mesma fonte do texto do servidor MCP; o restante é a moldura que só o bloco tem.
+    private static readonly string ClaudeBlock = string.Join("\n",
+        "## Spock Studio",
+        "",
+        "Este projeto é acompanhado pelo Spock Studio, que guarda fora do repositório o contexto dele: perfil, decisões, gestão e conexões.",
+        "",
+        "- No começo da sessão, o contexto de abertura chega pelo hook `spock context session`. Se não chegou, chame `spock_context_bootstrap` (abaixo), do servidor MCP `spock`.",
+        "- A busca casa palavras e não traduz: se `project_briefing` ou `search_project` disserem em que idioma está o código do projeto, pergunte nesse idioma, com os termos dos arquivos.",
+        "",
+        "Ferramentas do servidor MCP `spock`, para chamar sem esperar que mandem:",
+        McpToolGuide.CoreBullets(),
+        "",
+        "- As demais (projetos, referências, infraestrutura, desenho, plano e avaliação) estão descritas nas instruções do servidor MCP `spock`: chame quando a tarefa ou o aplicativo pedir.",
+        "- O Spock só lê. A única escrita é `spock_knowledge_propose`, e só deixa um candidato. As regras e os arquivos que ele gerencia mudam por plano aprovado no aplicativo; o que está fora deste bloco é da equipe.");
 
     private void AddRegion(ComponentSelector components, string id, bool applicable, string baselineReason, string? notApplicableReason, ComponentKind kind, string path, string mode,
         string region, string content, string reason, bool releaseWhenInapplicable = false)
