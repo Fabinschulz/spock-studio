@@ -15,6 +15,25 @@ public sealed class McpProjectResolver(WorkspaceAuthorizer workspace, string wor
 
     public AuthorizedProject? Current() => Containing(Projects());
 
+    // O hook da IDE roda na pasta da conversa, e a pasta de uma tarefa (um worktree) fica fora da raiz da cópia aberta. Como no MCP com
+    // --project-dir, quando a pasta não está dentro de uma cópia aberta, o id estável do spock.yaml dela escolhe a cópia. Sem id, com id
+    // de projeto que não está aberto ou com mais de uma cópia aberta, não há projeto: o hook nunca adivinha.
+    public static AuthorizedProject? ForDirectory(WorkspaceAuthorizer workspace, string directory, Func<string, string?> readDeclaration)
+    {
+        var full = Path.GetFullPath(directory);
+        var all = workspace.Projects().Select(project => project.ProjectId).ToHashSet(StringComparer.Ordinal);
+        if (new McpProjectResolver(workspace, full, all).Current() is { } inside) return inside;
+        try
+        {
+            var scoped = new McpOptions(new HashSet<string>(StringComparer.Ordinal), full).WithDirectoryResolved(readDeclaration);
+            return new McpProjectResolver(workspace, full, scoped.Scope).Resolve(null);
+        }
+        catch (Exception ex) when (ex is McpOptionsException or McpToolException)
+        {
+            return null;
+        }
+    }
+
     // Um cliente sem pasta de projeto (o Claude Desktop) com escopo de um projeto só não tem o que escolher. Numa pasta de
     // outro projeto do Spock a resposta continua sendo erro, para a IDE nunca receber o contexto de um projeto por engano.
     private AuthorizedProject? Default()
