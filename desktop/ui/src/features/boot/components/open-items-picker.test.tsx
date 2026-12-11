@@ -350,6 +350,10 @@ function renderWithJira({
   return api;
 }
 
+// O status vem também no cabeçalho do grupo e no chip: o que importa aqui é o que o cartão da tarefa mostra.
+const task186 = () => screen.getByRole('button', { name: /Selecionar a tarefa ESM0036-186/ });
+const statusOf186 = () => within(task186()).getByText(/^(A fazer|Fazendo)$/).textContent;
+
 describe('OpenItemsPicker · idade dos dados e atualização com o Jira', () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -358,10 +362,8 @@ describe('OpenItemsPicker · idade dos dados e atualização com o Jira', () => 
   it('abre sincronizando quando a última leitura está velha, e a tarefa passa a mostrar o status do Jira', async () => {
     const api = renderWithJira({ syncedAt: minutesAgo(60 * 24 * 8) });
 
-    expect(await screen.findByRole('button', { name: /Selecionar a tarefa ESM0036-186/ })).toBeInTheDocument();
     await waitFor(() => expect(api.taskSources.sync).toHaveBeenCalledWith('p-1', 'i-1'));
-    await waitFor(() => expect(screen.getByText('Fazendo')).toBeInTheDocument());
-    expect(screen.queryByText('A fazer')).not.toBeInTheDocument();
+    await waitFor(() => expect(statusOf186()).toBe('Fazendo'));
     expect(api.openItems).toHaveBeenCalledTimes(2);
   });
 
@@ -376,7 +378,7 @@ describe('OpenItemsPicker · idade dos dados e atualização com o Jira', () => 
 
     expect(await screen.findByRole('button', { name: /Selecionar a tarefa ESM0036-186/ })).toBeInTheDocument();
     expect(api.taskSources.sync).not.toHaveBeenCalled();
-    expect(screen.getByText('A fazer')).toBeInTheDocument();
+    expect(statusOf186()).toBe('A fazer');
   });
 
   it('o selo mostra quando o Jira foi lido, não a hora em que a lista foi montada', async () => {
@@ -394,7 +396,7 @@ describe('OpenItemsPicker · idade dos dados e atualização com o Jira', () => 
     await userEvent.click(screen.getByRole('button', { name: 'Atualizar' }));
 
     await waitFor(() => expect(api.taskSources.sync).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByText('Fazendo')).toBeInTheDocument());
+    await waitFor(() => expect(statusOf186()).toBe('Fazendo'));
   });
 
   it('enquanto sincroniza, diz com quem e bloqueia um segundo pedido', async () => {
@@ -419,7 +421,7 @@ describe('OpenItemsPicker · idade dos dados e atualização com o Jira', () => 
     expect(
       await screen.findByText(/Não foi possível atualizar com Jira; a lista mostra a leitura de/)
     ).toBeInTheDocument();
-    expect(screen.getByText('A fazer')).toBeInTheDocument();
+    expect(statusOf186()).toBe('A fazer');
     expect(api.taskSources.sync).toHaveBeenCalledTimes(1);
   });
 

@@ -50,9 +50,28 @@ export function readTaskDelivery(
   );
 }
 
+const SYNC_POLL_MS = 1500;
+const SYNC_MAX_WAIT_MS = 60_000;
+const RECENT_READ_MS = 2 * 60_000;
+
+/** Espera as sincronizações pedidas terminarem, até um limite: o que não terminou a tempo fica para a próxima leitura. */
+async function waitForSyncs(
+  integrations: ReturnType<typeof createIntegrationApi>,
+  projectId: string,
+  ids: ReadonlySet<string>
+): Promise<void> {
+  const deadline = Date.now() + SYNC_MAX_WAIT_MS;
+  while (Date.now() < deadline) {
+    const links = await integrations.integrations(projectId).catch(() => []);
+    if (!links.some((link) => ids.has(link.id) && link.syncing)) return;
+    await new Promise((resolve) => setTimeout(resolve, SYNC_POLL_MS));
+  }
+}
+
 /**
- * Sincroniza as fontes com pull requests do projeto e lê de novo. O PR que o agente acabou de abrir só aparece depois da
- * sincronização; uma fonte que falha não impede a leitura do que já estava guardado.
+ * Sincroniza as fontes com pull requests do projeto, espera terminar e lê de novo. O PR que o agente acabou de abrir só
+ * aparece depois da sincronização, que o motor roda em segundo plano: ler logo após pedir perderia o PR recém-aberto. Uma
+ * fonte que falha não impede a leitura do que já estava guardado.
  */
 export async function syncAndReadTaskDelivery(
   client: EngineClient,
@@ -61,12 +80,31 @@ export async function syncAndReadTaskDelivery(
 ): Promise<ProjectTaskDelivery> {
   const integrations = createIntegrationApi(client);
   const links = await integrations.integrations(projectId).catch(() => []);
-  await Promise.allSettled(
-    links
-      .filter((link) => link.scope.dataKinds.includes('pullRequests'))
-      .map((link) => integrations.sync(projectId, link.id))
-  );
+  const sources = links.filter((link) => link.scope.dataKinds.includes('pullRequests'));
+  await Promise.allSettled(sources.map((link) => integrations.sync(projectId, link.id)));
+  await waitForSyncs(integrations, projectId, new Set(sources.map((link) => link.id)));
   return readTaskDelivery(client, projectId, task);
+}
+
+/**
+ * Depois da entrega (a tarefa feita e o PR aberto) o Jira costuma ter mudado de estado; sincronizar as fontes de tarefas faz
+ * a lista do Início já abrir atual. Só pede e não espera: quem abrir a lista no meio encontra a sincronização em curso e a
+ * aguarda. Qualquer falha é engolida, porque a lista se atualiza sozinha ao abrir quando a leitura está velha.
+ */
+export async function refreshTaskSources(client: EngineClient, projectId: string): Promise<void> {
+  const integrations = createIntegrationApi(client);
+  const links = await integrations.integrations(projectId).catch(() => []);
+  const now = Date.now();
+  // Uma fonte lida há instantes (a do próprio pedido de "Procurar o PR", por exemplo) já traz o estado novo.
+  const justRead = (at: string | null) => at !== null && now - Date.parse(at) < RECENT_READ_MS;
+  const sources = links.filter(
+    (link) =>
+      link.scope.dataKinds.includes('issues') &&
+      link.connectionStatus === 'connected' &&
+      !link.syncing &&
+      !justRead(link.items.lastSyncedAt)
+  );
+  await Promise.allSettled(sources.map((link) => integrations.sync(projectId, link.id)));
 }
 
 export type ResumeDecision = { approvalId: string; actionIds: string[] };
