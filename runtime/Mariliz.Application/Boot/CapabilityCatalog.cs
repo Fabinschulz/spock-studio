@@ -29,7 +29,7 @@ public static class CapabilityCatalog
             BootDomains.Engineering, ProtocolMethods.EngineeringRevisions, "/projeto/harness", OperationClass.Read, CapabilityNeeds.Project,
             "A lista de revisões do Harness, da mais nova para a mais antiga.", ["Saber o que mudou no Harness e quando"],
             [T("revisoes do harness", 7), T("historico do harness", 7), T("o que mudou no harness", 7), T("aplicacoes do harness", 7), T("versoes do harness", 6), T("revisoes", 3)]),
-        Direct("engineering.harness_evals", "Evals do Harness", "O resultado dos evals da última aplicação ou validação do Harness: quais passaram, falharam, ficaram bloqueados ou não rodaram.",
+        Direct("engineering.harness_evals", "Evals do Harness", "Resultado dos evals. Diz, da última aplicação ou validação do Harness, quais passaram, falharam, ficaram bloqueados ou não rodaram.",
             BootDomains.Engineering, ProtocolMethods.EngineeringHarnessEvals, "/projeto/harness", OperationClass.Read, CapabilityNeeds.Project,
             "O resultado de cada eval da última execução do Harness.", ["Saber se o Harness do projeto passou nas verificações"],
             [T("evals do harness", 7), T("eval do harness", 7), T("evals", 5), T("validacao do harness", 6), T("validar o harness", 5), T("verificacoes do harness", 6), T("o harness passou", 6)]),

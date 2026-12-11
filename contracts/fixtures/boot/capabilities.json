@@ -114,7 +114,7 @@
     {
       "id": "engineering.harness_evals",
       "name": "Evals do Harness",
-      "description": "O resultado dos evals da última aplicação ou validação do Harness: quais passaram, falharam, ficaram bloqueados ou não rodaram.",
+      "description": "Resultado dos evals. Diz, da última aplicação ou validação do Harness, quais passaram, falharam, ficaram bloqueados ou não rodaram.",
       "domain": "engineering",
       "goals": [
         "Saber se o Harness do projeto passou nas verificações"
