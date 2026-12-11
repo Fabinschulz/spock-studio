@@ -1,0 +1,30 @@
+{
+  "resolution": {
+    "state": "ready",
+    "source": "selected",
+    "projectId": "p-000000000000",
+    "displayName": "projeto",
+    "remote": null,
+    "remoteUrl": null,
+    "local": {
+      "state": "ok",
+      "reason": null,
+      "remote": null,
+      "branch": "develop",
+      "detached": false,
+      "head": "0000000000000000000000000000000000000000",
+      "tree": {
+        "staged": 0,
+        "modified": 0,
+        "untracked": 0,
+        "conflicted": 0,
+        "clean": true
+      },
+      "upstreamAhead": null,
+      "upstreamBehind": null
+    },
+    "candidates": [],
+    "code": null,
+    "reason": null
+  }
+}

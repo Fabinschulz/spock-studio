@@ -201,6 +201,11 @@ var assessmentExecution = new Mariliz.Application.Quality.Assessment.AssessmentE
     engine.Tracker, engine.Store, assessmentSecrets, engine.Clock, integrations.Audit, assessmentData);
 var assessmentSurface = new Mariliz.Application.Quality.Assessment.AssessmentSurfaceService(assessmentService, engine.Workspace, engine.Files, aiRuntime,
     assessmentStore, engine.Clock, integrations.Audit, assessmentExecutor);
+var taskEnvironments = new Mariliz.Application.TaskEnvironments.TaskEnvironmentService(engine.Workspace, engine.Runner, engine.Files, engine.DataRoot, engine.Clock);
+var cliCredentials = new Mariliz.Application.Integrations.CliCredentialReader(engine.Runner);
+var repositories = Mariliz.Application.Repositories.RepositoryServices.Create(engine.Workspace, engine.Runner, engine.Files, engine.DataRoot, engine.Clock, taskEnvironments,
+    new Mariliz.Application.Repositories.GitHubAccessSource(integrations.Connections, cliCredentials),
+    new Mariliz.Application.Integrations.ConnectorClient(connectorTransport, engine.Clock), cliCredentials, integrations.Audit);
 var ideConnection = new IdeConnection(Environment.ProcessPath, () => LauncherLocator.IsInstalled(Environment.ProcessPath));
 var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, configure: engine.Configure, relay: relay,
     tracker: engine.Tracker, workflows: workflows, models: models, localModels: localModels, runs: runs, integrations: integrations,
@@ -223,7 +228,8 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     mcp: new McpInventoryService(engine.Workspace, engine.Files), timeline: timeline, audit: audit, investigation: investigation, portfolioAssistant: portfolioAssistant,
     aiTools: new AiToolService(ExecutableLocator.FromEnvironment(), engine.Runner),
     agents: new AgentRunService(ExecutableLocator.FromEnvironment(), engine.Runner, engine.Workspace, engine.Tracker, engine.Store, engine.Clock),
-    taskEnvironments: new Mariliz.Application.TaskEnvironments.TaskEnvironmentService(engine.Workspace, engine.Runner, engine.Files, engine.DataRoot, engine.Clock),
+    taskEnvironments: taskEnvironments,
+    repositories: repositories,
     ide: ideConnection,
     ideSetup: new IdeSetupService(engine.Workspace, ideConnection, ExecutableLocator.FromEnvironment(), engine.Runner, integrations.Audit,
         () => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),

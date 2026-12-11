@@ -34,6 +34,9 @@ public static class ProtocolDeadlines
     // prazo de chat do motor. Com os 120 s padrão do host, uma Arquitetura lenta dava ENGINE_TIMEOUT com o motor ainda trabalhando.
     public static TimeSpan IdeaDraft => ModelTimeouts.Chat * IdeaArchitectService.MaxAttempts + InvestigationMargin;
 
+    // Clone (até 20 min), busca da base (2 min) e a worktree (3 min), com folga.
+    public static readonly TimeSpan RepositoryPrepare = TimeSpan.FromMinutes(30);
+
     public static readonly IReadOnlyDictionary<string, TimeSpan> ByMethod = Build();
 
     private static Dictionary<string, TimeSpan> Build()
@@ -49,7 +52,8 @@ public static class ProtocolDeadlines
             [ProtocolMethods.BootProject] = Boot,
             [ProtocolMethods.BootResume] = Boot,
             [ProtocolMethods.QualityReviewStart] = QualityReview,
-            [ProtocolMethods.EngineeringKnowledgeRefresh] = KnowledgeRefresh
+            [ProtocolMethods.EngineeringKnowledgeRefresh] = KnowledgeRefresh,
+            [ProtocolMethods.RepositoryPrepare] = RepositoryPrepare
         };
         foreach (var (method, total) in IacTimeouts.ByMethod) waits[method] = total + IacTimeouts.HostMargin;
         return waits;

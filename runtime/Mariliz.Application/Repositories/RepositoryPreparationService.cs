@@ -1,0 +1,276 @@
+using System.Collections.Concurrent;
+using System.Text.Json.Nodes;
+using Mariliz.Application.Audit;
+using Mariliz.Application.Execution;
+using Mariliz.Application.Integrations;
+using Mariliz.Application.Ports;
+using Mariliz.Application.Protocol;
+using Mariliz.Application.TaskEnvironments;
+using Mariliz.Application.Workspace;
+
+namespace Mariliz.Application.Repositories;
+
+/// <summary>
+/// Orquestra, em passos pequenos e nomeados, o que antes a pessoa fazia à mão: achar o repositório, clonar se não houver cópia,
+/// escolher e atualizar a base, e entregar uma worktree isolada com o contrato para o agente. Cada passo é de outra classe; esta só
+/// decide a ordem, devolve o que falta decidir e registra o que fez. Quem cria a worktree é o <see cref="TaskEnvironmentService"/>:
+/// não há um segundo mecanismo de execução.
+///
+/// <para>Garantias: a pasta original da pessoa nunca é escrita (a tarefa parte de um commit buscado e roda noutra pasta; um
+/// retrato da pasta antes e depois prova); nada é descartado, redefinido ou forçado; sem decisão da pessoa, nenhuma base ambígua é
+/// escolhida; repetir a preparação devolve o mesmo ambiente.</para>
+/// </summary>
+public sealed class RepositoryPreparationService(
+    WorkspaceAuthorizer workspace, RepositoryDiscovery discovery, LocalRepositoryInspector inspector, ManagedCloneService clones,
+    BaseBranchLister lister, BaseFreshness freshness, TaskEnvironmentService tasks, IProjectFilesFactory files, GitExecutor git,
+    string dataRoot, IAuditLog? audit = null)
+{
+    // O contrato escrito no começo do pedido ocupa até 1.500 caracteres; o resto fica para a pessoa.
+    public const int MaxBriefChars = TaskEnvironmentService.MaxBriefChars - 1_500;
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> RepositoryGates = new(StringComparer.OrdinalIgnoreCase);
+
+    public async Task<PreparationOutcome> PrepareAsync(PrepareRequest request, CancellationToken ct)
+    {
+        if (!TaskEnvironmentService.IsTaskBranch(request.WorkBranch))
+            throw new ParamException("A branch da tarefa precisa começar com 'spock/' e ter só letras minúsculas, números, '.', '_' e '-'.");
+        var brief = request.Brief.Replace("\r\n", "\n").Trim();
+        if (brief.Length is 0 or > MaxBriefChars)
+            throw new ParamException($"O pedido ao agente precisa ter entre 1 e {MaxBriefChars} caracteres.");
+
+        var steps = new List<PreparationStep>();
+        var resolution = await discovery.ResolveAsync(request.Target, ct);
+
+        switch (resolution.State)
+        {
+            case ResolutionStates.Unavailable:
+                steps.Add(new("locate", "Localizar o projeto", StepStatuses.Failed, resolution.Reason));
+                return Stopped(PreparationStates.Blocked, resolution, resolution.Code, resolution.Reason, steps);
+            case ResolutionStates.NeedsChoice:
+                steps.Add(new("locate", "Localizar o projeto", StepStatuses.Warning, "Há mais de uma possibilidade."));
+                return new PreparationOutcome(PreparationStates.NeedsDecision, null, resolution,
+                    new PreparationDecision("REPO_CHOOSE_PROJECT", "Qual destes é o projeto da tarefa?",
+                        [.. resolution.Candidates.Select(c => new PreparationOption(c.ProjectId, c.Remote is null ? c.DisplayName : $"{c.DisplayName} ({c.Remote})"))]),
+                    null, resolution.Reason, steps);
+            case ResolutionStates.NeedsRepository:
+                steps.Add(new("locate", "Localizar o projeto", StepStatuses.Warning, resolution.Reason));
+                return Stopped(PreparationStates.NeedsRepository, resolution, null, resolution.Reason, steps);
+        }
+
+        string projectId;
+        var kind = resolution.Source == ResolutionSources.Clone ? WorkspaceKinds.Clone : WorkspaceKinds.Local;
+        if (resolution.State == ResolutionStates.ToClone)
+        {
+            var remote = RepositoryRemoteParser.Parse(resolution.RemoteUrl);
+            ManagedClone clone;
+            try
+            {
+                clone = await clones.EnsureAsync(remote, ct);
+            }
+            catch (EngineException error)
+            {
+                steps.Add(new("clone", "Baixar o repositório", StepStatuses.Failed, error.Message));
+                return Stopped(PreparationStates.Blocked, resolution, error.Code, error.Message, steps);
+            }
+
+            if (workspace.Authorize(clone.Root).Project is not { } authorized)
+            {
+                steps.Add(new("clone", "Baixar o repositório", StepStatuses.Failed, "O clone não pôde ser aberto como projeto."));
+                return Stopped(PreparationStates.Blocked, resolution, RepositoryErrorCodes.CloneFailed, "O clone foi feito, mas a pasta não pôde ser aberta como projeto.", steps);
+            }
+            projectId = authorized.ProjectId;
+            kind = WorkspaceKinds.Clone;
+            steps.Add(new("clone", "Baixar o repositório", StepStatuses.Done, clone.Created ? $"Clonado {remote.FullName}." : $"Cópia de {remote.FullName} já existia; reaproveitada."));
+            if (clone.Created) Record(AuditActions.RepositoryCloned, new JsonObject { ["repository"] = remote.CloneUrl, ["authenticated"] = clone.Authenticated });
+            if (clone.HasSubmodules) steps.Add(new("submodules", "Submódulos", StepStatuses.Warning, "O repositório usa submódulos; o Spock não os baixa (decisão de segurança)."));
+            if (clone.UsesLfs) steps.Add(new("lfs", "Arquivos grandes (LFS)", StepStatuses.Warning, "O repositório usa Git LFS; o Spock baixa só os ponteiros, não os arquivos."));
+        }
+        else
+        {
+            projectId = resolution.ProjectId!;
+            steps.Add(new("locate", "Localizar o projeto", StepStatuses.Done, resolution.RemoteUrl is null ? resolution.DisplayName : $"{resolution.DisplayName} ({resolution.Remote})"));
+        }
+
+        var root = workspace.RequireRoot(projectId);
+
+        // Retomada: um ambiente que já existe volta como está (e com o pedido atualizado). Retomar nunca troca a base de um trabalho em andamento.
+        var existing = await tasks.StatusAsync(projectId, request.WorkBranch, ct);
+        var warnings = new List<string>();
+        if (existing.State == "ready" && tasks.RecordOf(projectId, request.WorkBranch) is { } record)
+        {
+            steps.Add(new("resume", "Retomar o ambiente", StepStatuses.Done, "O ambiente desta tarefa já existia; foi reaproveitado."));
+            var resumed = Describe(projectId, kind, record, existing.WorktreePath!,
+                existing.BriefPath ?? Path.Combine(TaskEnvironmentService.EnvironmentFolder(dataRoot, projectId, request.WorkBranch), "pedido-ao-agente.md"), request.WorkBranch, created: false, null, BaseFreshnessKinds.Resumed, warnings);
+            var env = await tasks.PrepareAsync(projectId, request.WorkBranch, WorkspaceContract.Render(resumed, workspace.DisplayNameOf(projectId)) + brief, null, ct);
+            return Ready(resumed with { Created = false, BriefPath = env.BriefPath ?? resumed.BriefPath }, resolution, steps);
+        }
+
+        // A pasta original: o que ela é agora, e o retrato que prova que nada mudou ao final.
+        var originalState = await inspector.InspectAsync(root, ct);
+        var protection = kind == WorkspaceKinds.Local ? await ProtectionAsync(root, ct) : null;
+        var originalTree = originalState.Tree is { } tree ? new OriginalTreeState(originalState.Branch, tree.Clean, tree.Staged + tree.Modified + tree.Conflicted, tree.Untracked) : null;
+        if (originalTree is { Clean: false } && kind == WorkspaceKinds.Local)
+            warnings.Add($"A pasta original tem alterações ainda não commitadas ({originalTree.Changed + originalTree.Untracked} arquivo(s)). Elas continuam intactas e não fazem parte da tarefa, que parte do commit da base.");
+
+        // Base.
+        var available = await lister.ListAsync(root, ct);
+        var choice = BaseBranchPolicy.Choose(available, request.BaseBranch);
+        if (choice.State != BaseChoiceStates.Chosen)
+        {
+            if (available.Count == 0)
+            {
+                steps.Add(new("base", "Escolher a branch-base", StepStatuses.Failed, "O repositório não tem nenhuma branch com commits."));
+                return Stopped(PreparationStates.Blocked, resolution, RepositoryErrorCodes.BaseUnknown, "O repositório não tem nenhuma branch com commits para servir de base.", steps);
+            }
+            var invalid = choice.State == BaseChoiceStates.Invalid;
+            var message = invalid ? $"A branch '{choice.Name}' não existe neste repositório." : "Não encontrei develop, master nem main. Escolha qual branch é a base da tarefa.";
+            steps.Add(new("base", "Escolher a branch-base", StepStatuses.Warning, message));
+            return new PreparationOutcome(PreparationStates.NeedsDecision, null, resolution,
+                new PreparationDecision(invalid ? RepositoryErrorCodes.BaseInvalid : RepositoryErrorCodes.BaseUnknown, "Qual branch deve ser a base da tarefa?",
+                    [.. choice.Available.Select(name => new PreparationOption(name, name))]),
+                null, message, steps);
+        }
+        var baseBranch = choice.Name!;
+        steps.Add(new("base", "Escolher a branch-base", StepStatuses.Done,
+            choice.Source == BaseSources.Explicit ? $"{baseBranch} (escolhida por você)." : $"{baseBranch} (develop, depois master, depois main)."));
+
+        // Atualização: só referências remotas mudam; nenhuma branch local nem árvore de trabalho é tocada.
+        var gate = RepositoryGates.GetOrAdd(root, _ => new SemaphoreSlim(1, 1));
+        BaseState state;
+        string baseFreshness;
+        await gate.WaitAsync(ct);
+        try
+        {
+            var fetch = request.Fetch
+                ? await freshness.FetchAsync(root, baseBranch, ct)
+                : new FetchOutcome(FetchStates.Skipped, null, "A consulta ao servidor não foi pedida.");
+            baseFreshness = fetch.State switch { FetchStates.Fetched => BaseFreshnessKinds.Fetched, FetchStates.Failed => BaseFreshnessKinds.Offline, _ => BaseFreshnessKinds.Skipped };
+            steps.Add(new("fetch", "Atualizar a base", fetch.State == FetchStates.Failed ? StepStatuses.Warning : fetch.State == FetchStates.Skipped ? StepStatuses.Skipped : StepStatuses.Done,
+                fetch.State == FetchStates.Fetched ? $"Versão mais recente de {baseBranch} buscada do servidor." : fetch.Reason));
+            if (fetch.State == FetchStates.Failed)
+                warnings.Add($"Não consegui atualizar a base ({fetch.Reason}). A tarefa parte da última versão de {baseBranch} que este computador conhece.");
+            state = await freshness.ReadAsync(root, baseBranch, ct);
+        }
+        finally
+        {
+            gate.Release();
+        }
+
+        var source = SourceOf(state, request.BaseSource);
+        if (source is null)
+        {
+            var detail = $"A branch {baseBranch} deste computador tem {state.Ahead} commit(s) que o servidor não tem" + (state.Behind > 0 ? $" e está {state.Behind} commit(s) atrás dele." : ".");
+            steps.Add(new("base-source", "Conferir a base", StepStatuses.Warning, detail));
+            return new PreparationOutcome(PreparationStates.NeedsDecision, null, resolution,
+                new PreparationDecision(RepositoryErrorCodes.BaseLocalAhead, "De qual versão da base a tarefa deve partir?",
+                    [new PreparationOption(BaseSourceChoices.Remote, $"A do servidor (origin/{baseBranch}); seus commits locais ficam fora da tarefa"),
+                     new PreparationOption(BaseSourceChoices.Local, $"A deste computador ({baseBranch}), com os commits que ainda não foram enviados")]),
+                RepositoryErrorCodes.BaseLocalAhead, detail, steps);
+        }
+
+        var useRemote = source == BaseSourceChoices.Remote;
+        if (!useRemote && state.Relation is BaseRelations.Ahead or BaseRelations.Diverged)
+            warnings.Add($"A tarefa parte da {baseBranch} deste computador, que tem {state.Ahead} commit(s) ainda não enviados ao servidor.");
+        if (useRemote && state.Relation is BaseRelations.Ahead or BaseRelations.Diverged)
+            warnings.Add($"A tarefa parte de origin/{baseBranch}; os {state.Ahead} commit(s) locais de {baseBranch} não fazem parte dela.");
+        if (useRemote && state.Relation == BaseRelations.Behind)
+            steps.Add(new("freshness", "Conferir a base", StepStatuses.Done, $"Sua {baseBranch} local está {state.Behind} commit(s) atrás do servidor; ela não foi alterada e a tarefa parte da versão do servidor."));
+
+        var baseRef = useRemote ? $"refs/remotes/origin/{baseBranch}" : $"refs/heads/{baseBranch}";
+        var baseCommit = useRemote ? state.RemoteCommit : state.LocalCommit;
+        var taskBase = new TaskBase(baseRef, baseBranch, kind, resolution.RemoteUrl);
+
+        // A worktree, com o contrato no começo do pedido.
+        var folder = TaskEnvironmentService.EnvironmentFolder(dataRoot, projectId, request.WorkBranch);
+        var predicted = Describe(projectId, kind, new TaskEnvironmentRecord(request.WorkBranch, baseRef, DateTimeOffset.UtcNow, projectId, baseBranch, baseCommit, kind, resolution.RemoteUrl),
+            Path.Combine(folder, "worktree"), Path.Combine(folder, "pedido-ao-agente.md"), request.WorkBranch, created: true, originalTree, baseFreshness, warnings, detectHarness: false);
+        TaskEnvironment created;
+        try
+        {
+            created = await tasks.PrepareAsync(projectId, request.WorkBranch, WorkspaceContract.Render(predicted, workspace.DisplayNameOf(projectId)) + brief, taskBase, ct);
+        }
+        catch (EngineException error)
+        {
+            steps.Add(new("workspace", "Preparar o ambiente isolado", StepStatuses.Failed, error.Message));
+            return Stopped(PreparationStates.Blocked, resolution, error.Code, error.Message, steps);
+        }
+        steps.Add(new("workspace", "Preparar o ambiente isolado", StepStatuses.Done,
+            created.Created ? $"Branch {request.WorkBranch} criada a partir de {baseBranch}, numa pasta separada." : "O ambiente já existia; foi reaproveitado."));
+
+        // A prova de que o original não mudou.
+        if (protection is not null)
+        {
+            var after = await ProtectionAsync(root, ct);
+            var intact = after == protection;
+            steps.Add(new("protect", "Conferir a pasta original", intact ? StepStatuses.Done : StepStatuses.Failed,
+                intact ? "A pasta original não foi alterada." : "A pasta original mudou durante a preparação. Confira o que mudou antes de continuar."));
+            if (!intact) warnings.Add("A pasta original mudou durante a preparação (por você ou por outro programa). O Spock não escreve nela.");
+        }
+
+        var finalRecord = tasks.RecordOf(projectId, request.WorkBranch)
+            ?? new TaskEnvironmentRecord(request.WorkBranch, baseRef, DateTimeOffset.UtcNow, projectId, baseBranch, baseCommit, kind, resolution.RemoteUrl);
+        var workspaceInfo = Describe(projectId, kind, finalRecord, created.WorktreePath!, created.BriefPath!, request.WorkBranch, created.Created, originalTree, baseFreshness, warnings);
+        Record(AuditActions.RepositoryPrepared, new JsonObject
+        {
+            ["projectId"] = projectId, ["kind"] = kind, ["repository"] = resolution.RemoteUrl, ["baseBranch"] = baseBranch, ["baseCommit"] = workspaceInfo.BaseCommit,
+            ["workBranch"] = request.WorkBranch, ["workspaceId"] = workspaceInfo.WorkspaceId, ["fetch"] = baseFreshness, ["created"] = created.Created
+        });
+        return Ready(workspaceInfo, resolution, steps);
+    }
+
+    private PreparedWorkspace Describe(
+        string projectId, string kind, TaskEnvironmentRecord record, string worktree, string brief, string workBranch, bool created,
+        OriginalTreeState? tree, string freshnessKind, IReadOnlyList<string> warnings, bool detectHarness = true)
+    {
+        var baseRef = record.Base;
+        var shortRef = baseRef.StartsWith("refs/remotes/", StringComparison.Ordinal) ? baseRef["refs/remotes/".Length..] : baseRef.StartsWith("refs/heads/", StringComparison.Ordinal) ? baseRef["refs/heads/".Length..] : baseRef;
+        return new PreparedWorkspace(
+            Path.GetFileName(TaskEnvironmentService.EnvironmentFolder(dataRoot, projectId, workBranch)), record.Kind ?? kind, projectId, record.RepositoryUrl,
+            record.BaseBranch ?? shortRef, shortRef, record.BaseCommit, workBranch, worktree, brief, created, tree, freshnessKind,
+            // A pasta prevista ainda não existe (o contrato é escrito antes da criação): o Harness só é lido da pasta real.
+            detectHarness ? ProjectHarnessDetector.Detect(projectId, files.Open(worktree)) : new ProjectHarness(projectId, "absent", [], [], [], [], [], false, false, false),
+            [.. warnings]);
+    }
+
+    private static string? SourceOf(BaseState state, string? requested) => state.Relation switch
+    {
+        BaseRelations.Same or BaseRelations.Behind or BaseRelations.RemoteOnly => BaseSourceChoices.Remote,
+        BaseRelations.LocalOnly => BaseSourceChoices.Local,
+        BaseRelations.Ahead or BaseRelations.Diverged => requested is BaseSourceChoices.Remote or BaseSourceChoices.Local ? requested : null,
+        _ => null
+    };
+
+    // HEAD, branch aberta e o que está alterado: se qualquer um mudar entre o começo e o fim, a pasta original foi tocada.
+    private async Task<string> ProtectionAsync(string root, CancellationToken ct)
+    {
+        var head = await git.TextAsync(["rev-parse", "HEAD"], root, ct) ?? "";
+        var branch = await git.TextAsync(["symbolic-ref", "--quiet", "HEAD"], root, ct) ?? "";
+        var status = (await git.RunAsync(["status", "--porcelain", "--untracked-files=all", "--ignore-submodules=dirty"], root, ct)).StandardOutput;
+        return $"{head}\n{branch}\n{status}";
+    }
+
+    private PreparationOutcome Ready(PreparedWorkspace workspaceInfo, RepositoryResolution resolution, List<PreparationStep> steps) =>
+        new(PreparationStates.Ready, workspaceInfo, resolution, null, null, null, steps);
+
+    private static PreparationOutcome Stopped(string state, RepositoryResolution resolution, string? code, string? message, List<PreparationStep> steps) =>
+        new(state, null, resolution, null, code, message, steps);
+
+    private void Record(string action, JsonObject detail)
+    {
+        try
+        {
+            audit?.Record(action, detail);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Registrar não pode derrubar a preparação: o ambiente já existe e a trilha do git continua.
+        }
+    }
+}
+
+public static class BaseFreshnessKinds
+{
+    public const string Fetched = "fetched";
+    public const string Offline = "offline";
+    public const string Skipped = "skipped";
+    public const string Resumed = "resumed";
+}

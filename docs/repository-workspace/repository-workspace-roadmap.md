@@ -1,0 +1,34 @@
+# Roadmap: repositório e ambiente isolado
+
+> Parte 4 da série. Estado em 2026-12-11, branch `feat/preparacao-de-repositorio`, **sem commit nem PR**.
+
+## Feito (motor e contrato)
+
+| Incremento | Conteúdo | Prova |
+| --- | --- | --- |
+| RW-1 | Base por `develop → master → main` (sem cair na branch aberta), commit-base e registro enriquecido na worktree existente | `TaskEnvironmentTests`, `ProjectHarnessTests` (32) continuam verdes |
+| RW-2 | Descoberta: projeto selecionado, registrado por dica, URL; validação de endereço | `RepositoryPreparationTests`, `RepositoryRemoteParserTests` |
+| RW-3 | `fetch` seguro da base e decisão quando a base local está à frente/divergente | `RepositoryPreparationTests` (16, 17) |
+| RW-4 | Clone gerenciado seguro e token só por ambiente | `ManagedCloneTests` |
+| RW-5 | Catálogo de repositórios do GitHub (somente leitura) | `GitHubRepositoryCatalogTests` (HTTP simulado) |
+| RW-6 | Ciclo de vida: listar, avaliar, retomar, descartar com evidência | `WorkspaceLifecycleTests` |
+| RW-7 | Métodos `repo.*`, allowlists (host e UI), Zod e fixtures de contrato | `RepositoryContractTests`, `repository-workspace.test.ts` |
+
+## Pendente, em ordem sugerida
+
+| # | Incremento | Por quê / critério de aceite |
+| --- | --- | --- |
+| RW-8 | **Cartão "Preparação do projeto"** na tela de execução (projeto, repositório, ambiente, base, branch de trabalho, estado) + escolhas das decisões + mensagens da seção 3 do fluxo. Em arquivos novos, sem mexer em `execution-api.ts` | A pessoa vê e decide; teste de componente com as fixtures |
+| RW-9 | Fazer o host chamar `repo.prepare` no lugar de `taskenv.prepare` ao iniciar a tarefa (o contrato antigo permanece até lá) | Fluxo único; remover `briefFor` do front quando o contrato do motor bastar |
+| RW-10 | **Boot e índice**: chamar `repo.resolve` no Universal Boot; comparar o `baseCommit` com o commit indexado do Project Brain e avisar índice velho | Não reutilizar contexto de outro repositório/commit |
+| RW-11 | Política de retenção: listar ambientes abandonados por idade (`repo.workspaces` já devolve `preparedAt`), oferecer limpeza em lote **só dos seguros**; retenção do clone gerenciado | Nenhuma limpeza automática de trabalho não entregue |
+| RW-12 | Absorver os executores privados de git de `GitChangeReader`/`GitRepositoryReader` em `GitExecutor` | Fim da duplicação apontada na auditoria (D-§4) |
+| RW-13 | Clone parcial (`--filter=blob:none`), política explícita de submódulos/LFS sob pedido | Repositórios grandes |
+| RW-14 | Usar a conexão do GitHub guardada em Serviços também no `git clone` (hoje só o login do `gh`); SSH e gerenciador de credenciais do sistema, se pedido | Hoje só HTTPS com `gh` |
+| RW-15 | Validação real: repositório privado de teste do dono, macOS/Linux, ponta a ponta com a interface | Nada disso foi feito; sem credencial de teste nesta máquina |
+
+## Decisões que continuam com o dono
+
+1. Convenção de nome da branch de trabalho (hoje a interface/host a define; o motor só valida).
+2. Se `repo.prepare` passa a ser o único caminho (RW-9) ou convive com `taskenv.prepare`.
+3. Política de limpeza automática de ambientes seguros (RW-11).

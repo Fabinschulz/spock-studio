@@ -27,6 +27,7 @@ export * from './quality';
 export * from './quality-assessment';
 export * from './security';
 export * from './task-environment';
+export * from './repository-workspace';
 export * from './timeline';
 export * from './usage';
 export * from './workflow';
