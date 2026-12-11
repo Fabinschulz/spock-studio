@@ -19,7 +19,13 @@ describe('contrato do preparo de repositório (fixtures do motor)', () => {
     const { outcome } = repositoryPrepareResultSchema.parse(readyFixture);
 
     expect(outcome.state).toBe('ready');
-    expect(outcome.workspace).toMatchObject({ kind: 'local', baseBranch: 'develop', baseRef: 'origin/develop', workBranch: 'spock/app-1-tarefa', created: true });
+    expect(outcome.workspace).toMatchObject({
+      kind: 'local',
+      baseBranch: 'develop',
+      baseRef: 'origin/develop',
+      workBranch: 'spock/app-1-tarefa',
+      created: true
+    });
     expect(outcome.workspace?.originalTree).toMatchObject({ clean: true });
     expect(outcome.steps.length).toBeGreaterThan(0);
   });
@@ -34,12 +40,17 @@ describe('contrato do preparo de repositório (fixtures do motor)', () => {
 
   it('a resolução do projeto selecionado, o catálogo, a lista e o descarte seguem o formato', () => {
     expect(repositoryResolveResultSchema.parse(resolveFixture).resolution.state).toBe('ready');
-    expect(repositoryCatalogResultSchema.parse(catalogFixture).catalog.repositories[0]).toMatchObject({ fullName: 'acme/loja', private: true });
+    expect(repositoryCatalogResultSchema.parse(catalogFixture).catalog.repositories[0]).toMatchObject({
+      fullName: 'acme/loja',
+      private: true
+    });
     expect(repositoryWorkspacesResultSchema.parse(workspacesFixture).workspaces[0]?.assessment.safe).toBe(true);
     expect(repositoryDiscardResultSchema.parse(discardFixture).result.discarded).toBe(true);
   });
 
   it('um estado que o motor não conhece é recusado, não aceito em silêncio', () => {
-    expect(() => repositoryPrepareResultSchema.parse({ outcome: { ...readyFixture.outcome, state: 'quase_pronto' } })).toThrow();
+    expect(() =>
+      repositoryPrepareResultSchema.parse({ outcome: { ...readyFixture.outcome, state: 'quase_pronto' } })
+    ).toThrow();
   });
 });
