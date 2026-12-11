@@ -208,6 +208,10 @@ public sealed class LoopbackAiRuntime : IAiRuntime, IInvestigationRuntime, ICont
 
             throw EngineErrors.AiRuntimeInvalidResponse();
         }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw EngineErrors.AiRuntimeUnavailable("O runtime de IA não respondeu a tempo.");
+        }
         catch (Exception ex) when (IsTransportFault(ex))
         {
             throw TransportFault(ex);
@@ -380,6 +384,11 @@ public sealed class LoopbackAiRuntime : IAiRuntime, IInvestigationRuntime, ICont
             if (!response.IsSuccessStatusCode || JsonNode.Parse(text) is not JsonObject ack)
                 throw EngineErrors.AiRuntimeInvalidResponse();
             return ack;
+        }
+        // O tempo do HttpClient estourando chega como cancelamento; o chamador vê um código do contrato, não a exceção.
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw EngineErrors.AiRuntimeUnavailable("O runtime de IA não respondeu a tempo.");
         }
         catch (Exception ex) when (IsTransportFault(ex))
         {

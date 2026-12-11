@@ -8,7 +8,7 @@ internal static class BootBriefing
 {
     private const int MaxChars = 7000;
 
-    public static string Render(BootRecord record)
+    public static string Render(BootRecord record, TaskBrief? brief = null)
     {
         var result = record.Result;
         var blocks = new List<string>
@@ -27,7 +27,10 @@ internal static class BootBriefing
         if (result.Alternatives.Count > 0)
             blocks.Add("## Opções\n" + string.Join("\n", result.Alternatives.Select(item => $"- {item.CapabilityId}: {item.Name}. {item.Reason}"))
                        + "\nChame spock_boot de novo com capabilityId para escolher uma.");
-        if (result.NextStep is not null || result.Route is not null) blocks.Add("## Próximo passo\n" + Next(result));
+        // O brief vem antes: é o que o agente faz agora. A tela continua sendo o caminho quando a mudança exige a aprovação da pessoa.
+        if (brief is not null) blocks.Insert(2, TaskBriefJson.Text(brief));
+        if (result.NextStep is not null || result.Route is not null)
+            blocks.Add((brief is null ? "## Próximo passo\n" : "## Alternativa: aprovação na tela\n") + Next(result));
         if (record.Mode == BootMode.Project && result.Pending.Any(item => item.Contains("ainda não foi analisado", StringComparison.Ordinal)))
             blocks.Add("O perfil do projeto falta. O Boot por MCP não analisa nem grava: abra o projeto no Spock Studio e use Analisar o projeto.");
         return McpText.Fit(blocks, MaxChars, "O registro inteiro vem em structuredContent.");

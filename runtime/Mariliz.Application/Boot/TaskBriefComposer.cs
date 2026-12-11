@@ -1,0 +1,160 @@
+namespace Mariliz.Application.Boot;
+
+/// <summary>
+/// Junta o que o pedido diz (<see cref="TaskSignalReader"/>) com o que o projeto sabe (<see cref="TaskBriefSources"/>) e monta o brief pela tabela
+/// de plano mínimo adaptativo (docs/integration-audit/spock-target-architecture.md §5.3). Puro e determinístico: sem modelo, sem disco, sem
+/// relógio. O que não se sabe entra em <see cref="TaskBrief.Limitations"/>, nunca é inventado.
+/// </summary>
+public static class TaskBriefComposer
+{
+    public const int MaxSignals = 14;
+    public const int MaxEvidence = 5;
+
+    public static TaskBrief Compose(string? request, TaskBriefSources sources)
+    {
+        var read = TaskSignalReader.Read(request);
+        var limitations = new List<string>(sources.Limitations);
+
+        var existing = read.CitedPaths.Where(sources.ExistingPaths.Contains).ToList();
+        var missing = read.CitedPaths.Count - existing.Count;
+        if (missing > 0) limitations.Add($"{missing} caminho(s) citado(s) no pedido não existem no projeto e foram ignorados.");
+        if (read.IgnoredPaths.Count > 0) limitations.Add("Caminho absoluto ou fora do projeto no pedido foi ignorado: só caminhos relativos à raiz entram.");
+
+        var signals = new List<string>(read.Signals);
+        var modules = Modules(existing, sources.Evidence);
+        foreach (var module in modules.Take(4)) signals.Add($"touches:{module}");
+        foreach (var layer in Layers(existing.Concat(sources.Evidence?.Select(item => item.Path) ?? [])).Take(3)) signals.Add($"layer:{layer}");
+        var multi = read.Broad || modules.Count >= 2;
+        if (modules.Count >= 2) signals.Add("scope:multi_module");
+
+        var kind = read.Kind;
+        var risk = TaskSignalReader.RiskOf(kind, read.Sensitive, read.PublicContract, read.Manifest, read.Broad, existing.Count, modules.Count);
+
+        var focus = existing.Count > 0 ? existing[0] : sources.Evidence is { Count: > 0 } evidence ? ModuleOf(evidence[0].Path) : null;
+        var intent = kind == TaskKinds.Investigation ? "investigation" : "development";
+        var context = new TaskBriefContext("spock_context_bootstrap", intent, focus, [.. (sources.Evidence ?? []).Take(MaxEvidence)]);
+
+        var plan = Plan(kind, read, multi, existing, focus, intent);
+        var constraints = new List<string>(sources.Constraints);
+        constraints.AddRange(RuleConstraints(kind, read));
+
+        limitations.Insert(0, "Brief determinístico, sem modelo: tipo e risco saem das palavras do pedido, dos caminhos citados e do índice; não é leitura do código.");
+        if (modules.Count == 0 && sources.Evidence is null) limitations.Add("Módulos tocados não estimados: sem evidência do índice. Confirme com spock_impact antes de editar.");
+        if (kind == TaskKinds.Investigation) limitations.Add("Investigação sem alteração: o plano não tem passos de verificação. Se a tarefa virar mudança, peça um novo brief.");
+
+        return new TaskBrief(kind, risk, [.. signals.Distinct(StringComparer.Ordinal).Take(MaxSignals)], context, constraints, plan, Approvals(kind, read), limitations);
+    }
+
+    private static TaskBriefPlan Plan(string kind, TaskSignals read, bool multi, IReadOnlyList<string> existing, string? focus, string intent)
+    {
+        var steps = new List<TaskBriefStep>();
+        var required = new List<string>();
+        var optional = new List<string>();
+
+        void Add(TaskBriefStep step, bool mandatory)
+        {
+            if (steps.Any(item => item.Id == step.Id)) return;
+            steps.Add(step);
+            (mandatory ? required : optional).Add(step.Id);
+        }
+
+        var contextArgs = new Dictionary<string, string> { ["intent"] = intent };
+        if (focus is not null) contextArgs["focus"] = focus;
+        Add(new("context", "spock_context_bootstrap", TaskBriefWhen.Start,
+            kind == TaskKinds.Investigation ? "O pacote de investigação: o que mudou, achados, decisões e riscos sobre o assunto." : "O pacote de desenvolvimento sobre o foco: evidências, testes do foco e conhecimento aprovado.",
+            contextArgs), kind == TaskKinds.Investigation);
+
+        // Investigar sem alterar não verifica nada: não há o que revisar nem o que conferir na entrega.
+        if (kind == TaskKinds.Investigation) return new TaskBriefPlan(steps, required, optional);
+
+        var target = existing.Count > 0 ? existing[0] : focus;
+        var impactArgs = target is null ? null : new Dictionary<string, string> { ["target"] = target };
+
+        if (kind == TaskKinds.Refactor)
+            Add(new("architecture_reference", "spock_architecture_reference", TaskBriefWhen.BeforeEdit, "Os padrões da Organização para o que será reorganizado: quando usar e quando evitar."), false);
+        if (kind == TaskKinds.Feature && !multi)
+            Add(new("decisions", "decisions", TaskBriefWhen.BeforeEdit, "As decisões registradas que cobrem a área, antes de criar algo que as contradiga."), false);
+
+        if (multi || read.PublicContract || kind == TaskKinds.Refactor || kind == TaskKinds.Security)
+        {
+            var why = read.PublicContract ? "Contrato público: quem depende dele, com a linha, antes de mudar."
+                : kind == TaskKinds.Security ? "Área sensível: quem depende do código que será corrigido, para a correção não quebrar quem o usa."
+                : "Mais de um módulo: quem depende do que será mudado, com a linha e os testes.";
+            if (target is null) why += " Informe `target` com o arquivo assim que souber qual é.";
+            Add(new("impact", "spock_impact", TaskBriefWhen.BeforeEdit, why, impactArgs),
+                multi || read.PublicContract || kind == TaskKinds.Security && target is not null);
+        }
+
+        if (multi || kind == TaskKinds.Refactor)
+            Add(new("architecture_assessment", "spock_architecture_assessment_prepare", TaskBriefWhen.BeforeDone,
+                kind == TaskKinds.Refactor ? "Avaliação de arquitetura antes e depois: a refatoração não pode piorar camadas e dependências." : "Camadas ou módulos diferentes: confira a arquitetura depois de mudar."), false);
+
+        Add(new("tests", null, TaskBriefWhen.BeforeDone, "Rode os testes que cobrem o que mudou (os comandos estão em project_briefing). O Spock não os roda pelo MCP."), false);
+
+        if (read.Manifest)
+            Add(new("version_check", "spock_version_check", TaskBriefWhen.BeforeDone, "Manifesto ou dependência no caminho: confere versão trocada sem pedido e combinação incompatível."), true);
+
+        Add(new("review", "spock_review_changes", TaskBriefWhen.BeforeDone,
+            kind == TaskKinds.Security || read.Sensitive
+                ? "Obrigatória: área sensível. Qualquer achado QR-SEC reprova a entrega; corrija e chame de novo."
+                : "Revisa as alterações locais com os juízes determinísticos antes de encerrar o turno."), true);
+
+        Add(new("delivery", "spock_delivery_check", TaskBriefWhen.BeforeDone,
+            read.PublicContract ? "Contrato público: confira a entrega contra os critérios do item (informe `item`)." : "Se a tarefa veio de um item de trabalho, confira a entrega (informe `item`)."), false);
+
+        return new TaskBriefPlan(steps, required, optional);
+    }
+
+    private static IReadOnlyList<string> Approvals(string kind, TaskSignals read)
+    {
+        var approvals = new List<string> { "O que altera o projeto continua por plano aprovado na tela do Spock; o brief não executa nem grava nada." };
+        if (kind == TaskKinds.Security || read.Sensitive && kind != TaskKinds.Investigation)
+            approvals.Add("A varredura de segurança roda na tela (/seguranca), por decisão da pessoa; o MCP não a executa.");
+        if (kind != TaskKinds.Investigation)
+            approvals.Add("Se a mudança precisar do fluxo de engenharia do Spock (pedido com aprovação), é a pessoa quem abre /pedido no aplicativo.");
+        return approvals;
+    }
+
+    // As regras de revisão que valem para este tipo de tarefa: ids estáveis do motor, não texto escrito por modelo.
+    private static IEnumerable<string> RuleConstraints(string kind, TaskSignals read)
+    {
+        if (kind == TaskKinds.Investigation) yield break;
+        yield return "A revisão reprova teste apagado, pulado ou removido (QR-REG-001, QR-REG-002, QR-REG-003): não enfraqueça verificação para passar.";
+        if (kind == TaskKinds.Security || read.Sensitive)
+            yield return "Segredo no código, SQL por concatenação, execução dinâmica e TLS desligado reprovam a revisão (QR-SEC-001 a QR-SEC-006).";
+        if (read.Manifest) yield return "Manifesto alterado sem o arquivo de lock reprova a revisão (QR-CMP-001).";
+    }
+
+    // O módulo é a pasta de nível mais alto que não seja só um contêiner (src, runtime...): dois níveis quando o primeiro é um contêiner.
+    private static readonly HashSet<string> Containers = new(StringComparer.OrdinalIgnoreCase) { "src", "source", "runtime", "app", "apps", "packages", "libs", "lib", "services", "modules", "tests", "test" };
+
+    private static string ModuleOf(string path)
+    {
+        var parts = path.Split('/');
+        if (parts.Length <= 1) return ".";
+        return Containers.Contains(parts[0]) && parts.Length > 2 ? $"{parts[0]}/{parts[1]}" : parts[0];
+    }
+
+    private static List<string> Modules(IEnumerable<string> existing, IReadOnlyList<TaskBriefEvidence>? evidence) =>
+        [.. existing.Concat(evidence?.Select(item => item.Path) ?? []).Select(ModuleOf).Where(module => module != ".").Distinct(StringComparer.Ordinal)];
+
+    private static IEnumerable<string> Layers(IEnumerable<string> paths)
+    {
+        var found = new List<string>();
+        foreach (var path in paths)
+            foreach (var part in path.ToLowerInvariant().Split('/', '.'))
+            {
+                var layer = part switch
+                {
+                    "domain" or "core" => "domain",
+                    "application" or "services" => "application",
+                    "infrastructure" or "infra" or "data" => "infrastructure",
+                    "ui" or "desktop" or "frontend" or "web" or "components" or "pages" => "ui",
+                    "tests" or "test" => "tests",
+                    _ => null
+                };
+                if (layer is not null && !found.Contains(layer)) found.Add(layer);
+            }
+        return found;
+    }
+}

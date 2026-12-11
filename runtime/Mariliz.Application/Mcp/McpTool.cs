@@ -52,6 +52,8 @@ public static class McpErrorCodes
     public const string Unavailable = "UNAVAILABLE";
     public const string ItemNotFound = "ITEM_NOT_FOUND";
     public const string Internal = "INTERNAL_ERROR";
+    /// <summary>Um tempo estourou dentro da leitura (runtime de IA, índice) sem a IDE ter cancelado.</summary>
+    public const string Timeout = "TIMEOUT";
     /// <summary>Aviso (não erro): sync incompleta ou asOf acima do frescor. Vai em _meta spock/warningCode.</summary>
     public const string SourceStale = "SOURCE_STALE";
 

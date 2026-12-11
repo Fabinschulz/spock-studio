@@ -31,7 +31,7 @@ public static class McpToolGuide
         new("search_project", McpGuideTier.Core, "para achar código, documentos e decisões de um assunto."),
         new("decisions", McpGuideTier.Core, "as decisões registradas do projeto, antes de mudar algo que elas cobrem."),
         new("spock_boot", McpGuideTier.Core,
-            "para perguntar ao Spock o que ele sabe fazer ou o estado do projeto. Só lê: o que alteraria algo volta como a tela do aplicativo onde a pessoa aprova."),
+            "no início de uma tarefa de mudança, correção ou investigação: passe o pedido em `request` e siga o `brief` (tipo, risco, restrições e o plano mínimo). Serve também para perguntar o que o Spock sabe fazer ou o estado do projeto. Só lê: o que alteraria algo continua sendo a tela do aplicativo onde a pessoa aprova."),
         new("spock_version_check", McpGuideTier.Core,
             "antes de concluir uma tarefa que mexeu em código ou configuração: aponta versão trocada sem pedido e combinação incompatível."),
         new("spock_review_changes", McpGuideTier.Core,

@@ -270,6 +270,12 @@ public sealed partial class McpServer(string version, IReadOnlyList<McpTool> too
         {
             (text, errorCode) = (ex.Message, ex.Code);
         }
+        // Um tempo que estourou dentro de uma leitura (o cliente HTTP do runtime de IA, por exemplo) chega como cancelamento sem que a IDE tenha
+        // cancelado nada: sem este caso o SDK devolvia "An error occurred invoking", sem código. Cancelamento pedido pela IDE segue como estava.
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            (text, errorCode) = ("A leitura demorou mais do que o Spock espera e foi interrompida. Chame de novo; se repetir, use search_project ou um foco menor.", McpErrorCodes.Timeout);
+        }
         // Uma falha de leitura não pode derrubar o servidor: a IDE perderia o Spock até reiniciar.
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
