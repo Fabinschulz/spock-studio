@@ -139,4 +139,7 @@ export type RepositoryResolution = z.infer<typeof repositoryResolutionSchema>;
 export type PreparationOutcome = z.infer<typeof preparationOutcomeSchema>;
 export type PreparedWorkspace = z.infer<typeof preparedWorkspaceSchema>;
 export type GitHubRepository = z.infer<typeof gitHubRepositorySchema>;
+export type GitHubCatalog = z.infer<typeof gitHubCatalogSchema>;
+export type PreparationStep = z.infer<typeof preparationStepSchema>;
+export type PreparationDecision = z.infer<typeof preparationDecisionSchema>;
 export type WorkspaceEntry = z.infer<typeof workspaceEntrySchema>;

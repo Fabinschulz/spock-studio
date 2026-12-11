@@ -21,8 +21,14 @@ export function useTaskEnvironment(
   projectId: string | null,
   branch: string,
   enabled: boolean
-): { state: TaskEnvironmentState; prepare: (briefFor: (workspacePath: string | null) => string) => Promise<void> } {
+): {
+  state: TaskEnvironmentState;
+  prepare: (briefFor: (workspacePath: string | null) => string) => Promise<void>;
+  /** Relê o ambiente: usado quando outro caminho (a preparação do projeto) o criou. */
+  reload: () => void;
+} {
   const [state, setState] = useState<TaskEnvironmentState>({ status: 'unknown' });
+  const [reads, setReads] = useState(0);
 
   useEffect(() => {
     if (!enabled || projectId === null) return;
@@ -38,7 +44,7 @@ export function useTaskEnvironment(
     return () => {
       active = false;
     };
-  }, [client, projectId, branch, enabled]);
+  }, [client, projectId, branch, enabled, reads]);
 
   const prepare = useCallback(
     async (briefFor: (workspacePath: string | null) => string) => {
@@ -64,5 +70,7 @@ export function useTaskEnvironment(
     [client, projectId, branch]
   );
 
-  return { state, prepare };
+  const reload = useCallback(() => setReads((count) => count + 1), []);
+
+  return { state, prepare, reload };
 }

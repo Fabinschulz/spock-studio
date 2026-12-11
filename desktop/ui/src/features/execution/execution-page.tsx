@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { AgentHandoffCard } from './components/agent-handoff-card';
+import { RepositoryPreparation } from './components/repository-preparation';
 import { ApproveButton } from './components/approve-button';
 import { EvaluationSection } from './components/evaluation-section';
 import { EvidenceList } from './components/evidence-list';
@@ -83,12 +84,11 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const goal = request?.goal ?? NO_GOAL;
   const task = taskOf(goal);
   const branch = branchFor(task, runId);
-  const { state: environment, prepare } = useTaskEnvironment(
-    client,
-    view?.snapshot.projectId ?? null,
-    branch,
-    handoffOpen
-  );
+  const {
+    state: environment,
+    prepare,
+    reload: reloadEnvironment
+  } = useTaskEnvironment(client, view?.snapshot.projectId ?? null, branch, handoffOpen);
   const harness = useProjectHarness(client, view?.snapshot.projectId ?? null, handoffOpen);
   const workspacePath = environment.status === 'ready' ? environment.environment.worktreePath : null;
   // O PR só é procurado quando a análise terminou e a tarefa foi levada ao agente (ou quando a pessoa pede).
@@ -219,6 +219,16 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
         <ErrorState onRetry={() => void search()}>
           Não consegui procurar o PR agora. O que o Spock já tinha guardado continua valendo.
         </ErrorState>
+      ) : null}
+      {handoffOpen && canHandoff ? (
+        <RepositoryPreparation
+          client={client}
+          projectId={snapshot.projectId}
+          hint={goal}
+          branch={branch}
+          briefFor={(path) => buildAgentPrompt({ ...handoffInput, workspacePath: path })}
+          onReady={reloadEnvironment}
+        />
       ) : null}
       {handoffOpen && canHandoff ? (
         <AgentHandoffCard

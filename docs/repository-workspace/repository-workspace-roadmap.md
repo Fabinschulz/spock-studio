@@ -13,13 +13,13 @@
 | RW-5 | Catálogo de repositórios do GitHub (somente leitura) | `GitHubRepositoryCatalogTests` (HTTP simulado) |
 | RW-6 | Ciclo de vida: listar, avaliar, retomar, descartar com evidência | `WorkspaceLifecycleTests` |
 | RW-7 | Métodos `repo.*`, allowlists (host e UI), Zod e fixtures de contrato | `RepositoryContractTests`, `repository-workspace.test.ts` |
+| RW-8 | Cartão "Preparação do projeto" na entrega da tarefa (`RepositoryPreparation`): lê o projeto sem criar nada, prepara por gesto, pergunta base/projeto, escolhe repositório por endereço ou pela conta do GitHub, mostra o que foi feito e o motivo de cada bloqueio. Montado antes do cartão "Implementar com o agente"; o ambiente criado por ele é relido pelo passo existente (`reload`) | `repository-preparation.test.ts`, `repository-preparation.test.tsx` (cliente simulado com as fixtures do motor), `use-task-environment.test.ts`. **Não visto no aplicativo real** |
 
 ## Pendente, em ordem sugerida
 
 | # | Incremento | Por quê / critério de aceite |
 | --- | --- | --- |
-| RW-8 | **Cartão "Preparação do projeto"** na tela de execução (projeto, repositório, ambiente, base, branch de trabalho, estado) + escolhas das decisões + mensagens da seção 3 do fluxo. Em arquivos novos, sem mexer em `execution-api.ts` | A pessoa vê e decide; teste de componente com as fixtures |
-| RW-9 | Fazer o host chamar `repo.prepare` no lugar de `taskenv.prepare` ao iniciar a tarefa (o contrato antigo permanece até lá) | Fluxo único; remover `briefFor` do front quando o contrato do motor bastar |
+| RW-9 | Unificar com o passo antigo "Prepare um ambiente isolado (opcional)" do cartão de entrega, que ainda chama `taskenv.prepare` e convive com o cartão novo (dois botões para o mesmo ambiente); o host/terminal passa a usar `repo.prepare` (o contrato antigo permanece até lá) | Um só caminho; remover `briefFor` do front quando o contrato do motor bastar |
 | RW-10 | **Boot e índice**: chamar `repo.resolve` no Universal Boot; comparar o `baseCommit` com o commit indexado do Project Brain e avisar índice velho | Não reutilizar contexto de outro repositório/commit |
 | RW-11 | Política de retenção: listar ambientes abandonados por idade (`repo.workspaces` já devolve `preparedAt`), oferecer limpeza em lote **só dos seguros**; retenção do clone gerenciado | Nenhuma limpeza automática de trabalho não entregue |
 | RW-12 | Absorver os executores privados de git de `GitChangeReader`/`GitRepositoryReader` em `GitExecutor` | Fim da duplicação apontada na auditoria (D-§4) |

@@ -1,0 +1,241 @@
+import catalogFixture from '@contracts/fixtures/golden/repo-catalog.json';
+import decisionFixture from '@contracts/fixtures/golden/repo-prepare-decision.json';
+import readyFixture from '@contracts/fixtures/golden/repo-prepare-ready.json';
+import resolveFixture from '@contracts/fixtures/golden/repo-resolve.json';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import type { EngineClient } from '@/shared/api';
+import { AppProviders } from '@/shared/components';
+import { expectNoA11yViolations } from '@/test/a11y';
+
+import { RepositoryPreparation } from './repository-preparation';
+
+type Handler = (params: Record<string, unknown>) => unknown;
+const BRANCH = 'spock/app-1-tarefa';
+
+// Responde com o que o motor respondeu de verdade (fixtures geradas pelo motor), não com formatos inventados.
+function fakeEngine(handlers: Record<string, Handler>) {
+  const calls: { method: string; params: Record<string, unknown> }[] = [];
+  const client = {
+    async request(method: string, params: Record<string, unknown>, schema: { parse: (value: unknown) => unknown }) {
+      calls.push({ method, params });
+      const handler = handlers[method];
+      if (!handler) throw new Error(`sem resposta para ${method}`);
+      return schema.parse(handler(params));
+    },
+    async onEvent() {
+      return () => undefined;
+    }
+  } as unknown as EngineClient;
+  return { client, calls, of: (method: string) => calls.filter((call) => call.method === method) };
+}
+
+function setup(handlers: Record<string, Handler>, onReady = vi.fn()) {
+  const engine = fakeEngine({ 'repo.resolve': () => resolveFixture, ...handlers });
+  const briefFor = vi.fn((path: string | null) => `PEDIDO ${path ?? 'sem pasta'}`);
+  const view = render(
+    <AppProviders>
+      <RepositoryPreparation
+        client={engine.client}
+        projectId="p-000000000000"
+        hint="Atuar na tarefa APP-1: corrigir o frete"
+        branch={BRANCH}
+        briefFor={briefFor}
+        onReady={onReady}
+      />
+    </AppProviders>
+  );
+  return { ...engine, briefFor, onReady, view, user: userEvent.setup() };
+}
+
+const card = async () => within(await screen.findByTestId('repository-preparation'));
+
+afterEach(cleanup);
+
+describe('Preparação do projeto', () => {
+  it('antes de qualquer gesto só lê: mostra o projeto e não cria nada', async () => {
+    const { of } = setup({});
+
+    const section = await card();
+    expect(await section.findByText('Pronto para preparar')).toBeInTheDocument();
+    expect(section.getByText('Ainda não preparado')).toBeInTheDocument();
+    expect(section.getByText(BRANCH)).toBeInTheDocument();
+    expect(of('repo.resolve')[0]?.params).toMatchObject({
+      projectId: 'p-000000000000',
+      hint: expect.stringContaining('APP-1')
+    });
+    expect(of('repo.prepare')).toHaveLength(0);
+  });
+
+  it('preparar cria o ambiente e repete com o caminho para o pedido mandar trabalhar nele', async () => {
+    const onReady = vi.fn();
+    const { user, of, briefFor } = setup({ 'repo.prepare': () => readyFixture }, onReady);
+    const section = await card();
+
+    await user.click(await section.findByRole('button', { name: 'Preparar o ambiente' }));
+
+    expect(await section.findByText('Ambiente pronto')).toBeInTheDocument();
+    expect(section.getByText(/Criado em/)).toBeInTheDocument();
+    expect(section.getByText(/não foi tocada/)).toBeInTheDocument();
+    expect(of('repo.prepare')).toHaveLength(2);
+    expect(of('repo.prepare')[0]?.params).toMatchObject({ branch: BRANCH, brief: 'PEDIDO sem pasta' });
+    expect(briefFor).toHaveBeenLastCalledWith(readyFixture.outcome.workspace.workingDirectory);
+    expect(of('repo.prepare')[1]?.params).toMatchObject({
+      brief: `PEDIDO ${readyFixture.outcome.workspace.workingDirectory}`
+    });
+    expect(onReady).toHaveBeenCalledTimes(1);
+    expect(onReady).toHaveBeenCalledWith(expect.objectContaining({ workBranch: BRANCH, baseBranch: 'develop' }));
+    expect(section.queryByRole('button', { name: 'Preparar o ambiente' })).not.toBeInTheDocument();
+  });
+
+  it('sem base conhecida pergunta, e a escolha vai na chamada seguinte', async () => {
+    const answers = [decisionFixture, readyFixture];
+    const { user, of } = setup({ 'repo.prepare': () => answers.shift() });
+    const section = await card();
+    await user.click(await section.findByRole('button', { name: 'Preparar o ambiente' }));
+
+    const question = await section.findByRole('group', { name: 'Qual branch deve ser a base da tarefa?' });
+    expect(section.getByText('Falta uma decisão')).toBeInTheDocument();
+    await user.click(within(question).getByRole('button', { name: 'trunk' }));
+
+    expect(await section.findByText('Ambiente pronto')).toBeInTheDocument();
+    expect(of('repo.prepare')[1]?.params).toMatchObject({ baseBranch: 'trunk', projectId: 'p-000000000000' });
+  });
+
+  it('bloqueado mostra o motivo como alerta e deixa tentar de novo', async () => {
+    const blocked = {
+      outcome: {
+        ...decisionFixture.outcome,
+        state: 'blocked',
+        decision: null,
+        code: 'REPO_NOT_GIT',
+        message: 'A pasta do projeto não é um repositório git.'
+      }
+    };
+    const { user } = setup({ 'repo.prepare': () => blocked });
+    const section = await card();
+
+    await user.click(await section.findByRole('button', { name: 'Preparar o ambiente' }));
+
+    expect(await section.findByRole('alert')).toHaveTextContent('não é um repositório git');
+    expect(section.getByRole('button', { name: 'Tentar de novo' })).toBeEnabled();
+  });
+
+  it('falha de comunicação com o motor aparece como alerta, sem ambiente', async () => {
+    const { user } = setup({
+      'repo.prepare': () => {
+        throw new Error('motor indisponível');
+      }
+    });
+    const section = await card();
+
+    await user.click(await section.findByRole('button', { name: 'Preparar o ambiente' }));
+
+    expect(await section.findByRole('alert')).toBeInTheDocument();
+  });
+
+  describe('quando falta o repositório', () => {
+    const missing = {
+      resolution: {
+        ...resolveFixture.resolution,
+        state: 'unavailable',
+        local: null,
+        reason: 'A pasta do projeto não existe mais neste computador.'
+      }
+    };
+    const toClone = {
+      resolution: {
+        ...resolveFixture.resolution,
+        state: 'to_clone',
+        source: 'url',
+        projectId: null,
+        displayName: null,
+        remote: 'acme/loja',
+        remoteUrl: 'https://github.com/acme/loja',
+        local: null
+      }
+    };
+
+    it('oferece o endereço e a lista do GitHub, e nenhum campo pede token', async () => {
+      setup({ 'repo.resolve': () => missing });
+      const section = await card();
+
+      expect(await section.findByText(/não existe mais/)).toBeInTheDocument();
+      expect(section.getByLabelText('Endereço do repositório')).toBeInTheDocument();
+      expect(section.getByLabelText('Buscar na minha conta do GitHub')).toBeInTheDocument();
+      expect(section.queryByLabelText(/token|senha|password/i)).not.toBeInTheDocument();
+      expect(section.queryByRole('button', { name: 'Preparar o ambiente' })).not.toBeInTheDocument();
+    });
+
+    it('um endereço troca o alvo (sem o projeto antigo) e só então deixa preparar', async () => {
+      const answers = [missing, toClone];
+      const { user, of } = setup({
+        'repo.resolve': () => answers.shift() ?? toClone,
+        'repo.prepare': () => readyFixture
+      });
+      const section = await card();
+
+      await user.type(await section.findByLabelText('Endereço do repositório'), 'https://github.com/acme/loja');
+      await user.click(section.getByRole('button', { name: 'Usar este endereço' }));
+
+      expect(await section.findByText('Será baixado')).toBeInTheDocument();
+      expect(of('repo.resolve')[1]?.params).toMatchObject({ url: 'https://github.com/acme/loja' });
+      expect(of('repo.resolve')[1]?.params).not.toHaveProperty('projectId');
+      expect(of('repo.prepare')).toHaveLength(0);
+
+      await user.click(section.getByRole('button', { name: 'Preparar o ambiente' }));
+      expect(await section.findByText('Ambiente pronto')).toBeInTheDocument();
+      expect(of('repo.prepare')[0]?.params).toMatchObject({ url: 'https://github.com/acme/loja' });
+      expect(of('repo.prepare')[0]?.params).not.toHaveProperty('projectId');
+    });
+
+    it('escolher um repositório da conta do GitHub usa o endereço dele', async () => {
+      const answers = [missing, toClone];
+      const { user, of } = setup({
+        'repo.resolve': () => answers.shift() ?? toClone,
+        'repo.catalog': () => catalogFixture
+      });
+      const section = await card();
+
+      await user.type(await section.findByLabelText('Buscar na minha conta do GitHub'), 'loja');
+      await user.click(section.getByRole('button', { name: 'Buscar' }));
+      expect(of('repo.catalog')[0]?.params).toEqual({ query: 'loja' });
+      const list = await section.findByRole('list', { name: 'Repositórios do GitHub' });
+      expect(within(list).getByText('Privado')).toBeInTheDocument();
+      await user.click(within(list).getByRole('button', { name: 'acme/loja' }));
+
+      expect(await section.findByText('Será baixado')).toBeInTheDocument();
+      expect(of('repo.resolve')[1]?.params).toMatchObject({ url: 'https://github.com/acme/loja' });
+    });
+
+    it('GitHub não conectado diz o que fazer em vez de mostrar uma lista vazia', async () => {
+      const notConnected = {
+        catalog: {
+          state: 'not_connected',
+          source: 'none',
+          repositories: [],
+          truncated: false,
+          reason: 'O GitHub não está conectado. Informe o endereço do repositório.'
+        }
+      };
+      const { user } = setup({ 'repo.resolve': () => missing, 'repo.catalog': () => notConnected });
+      const section = await card();
+
+      await user.click(await section.findByRole('button', { name: 'Buscar' }));
+
+      expect(await section.findByText(/não está conectado/)).toBeInTheDocument();
+      expect(section.queryByRole('list', { name: 'Repositórios do GitHub' })).not.toBeInTheDocument();
+    });
+  });
+
+  it('não tem violações de acessibilidade, nem com a pergunta aberta', async () => {
+    const { user, view } = setup({ 'repo.prepare': () => decisionFixture });
+    const section = await card();
+    await user.click(await section.findByRole('button', { name: 'Preparar o ambiente' }));
+    await section.findByRole('group', { name: 'Qual branch deve ser a base da tarefa?' });
+
+    await expectNoA11yViolations(view.container);
+  });
+});
