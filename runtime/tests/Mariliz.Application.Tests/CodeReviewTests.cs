@@ -145,6 +145,34 @@ public sealed class CodeReviewTests : IDisposable
         Assert.Equal(FileStatuses.Untracked, Assert.Single(review.Files, file => file.Path.EndsWith("Service.cs", StringComparison.Ordinal)).Status);
     }
 
+    // INT-06: com git de verdade, a identidade gravada na revisão é a mesma que a leitura seguinte da pasta de trabalho calcula, e muda com a edição.
+    [Fact]
+    public async Task Revisao_da_pasta_de_trabalho_grava_a_identidade_da_arvore_e_ela_muda_quando_o_arquivo_muda()
+    {
+        _project.Write("backend/src/App/Service.cs", "namespace App;\n\npublic class Service\n{\n}\n");
+
+        var review = await _service.ReviewWorkingTreeAsync(_projectId, CancellationToken.None);
+        var same = TreeIdentity.Of(await _git.ReadWorkingTreeAsync(_project.Root, CancellationToken.None));
+
+        Assert.Matches("^tree-[0-9a-f]{16}$", review.TreeId!);
+        Assert.Equal(review.TreeId, same);
+
+        _project.Write("backend/src/App/Service.cs", "namespace App;\n\npublic class Service\n{\n    public int X => 1;\n}\n");
+        Assert.NotEqual(review.TreeId, TreeIdentity.Of(await _git.ReadWorkingTreeAsync(_project.Root, CancellationToken.None)));
+    }
+
+    [Fact]
+    public async Task Revisao_de_ramo_nao_grava_identidade_da_pasta_de_trabalho()
+    {
+        _project.Git("checkout", "-b", "feat/x");
+        _project.Write("backend/src/App/Other.cs", "namespace App;\n\npublic class Other\n{\n}\n");
+        Commit("muda");
+
+        var review = await _service.ReviewBranchAsync(_projectId, "main", null, CancellationToken.None);
+
+        Assert.Null(review.TreeId);
+    }
+
     [Fact]
     public async Task Segredo_confirmado_reprova_e_o_valor_nunca_aparece_no_registro()
     {

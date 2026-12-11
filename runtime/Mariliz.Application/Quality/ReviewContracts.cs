@@ -184,7 +184,9 @@ public sealed record ReviewRecord(
     // Só na revisão por modelo (que é quando as regras do Harness vão ao fornecedor); nulo na revisão simples e nas revisões antigas.
     Conformance.ConformanceReport? Conformance = null,
     // O que a revisão mediu do harness que o projeto já tinha (ver HarnessFollowLine); nulo nas revisões antigas.
-    Conformance.ProjectHarnessReport? ProjectHarness = null);
+    Conformance.ProjectHarnessReport? ProjectHarness = null,
+    // Identidade da pasta de trabalho que a revisão leu (ver TreeIdentity); nula nas revisões de ramo ou commit e nas revisões antigas.
+    string? TreeId = null);
 
 public static class DependencyScanStates
 {

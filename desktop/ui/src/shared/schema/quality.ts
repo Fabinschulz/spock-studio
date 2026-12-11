@@ -203,7 +203,9 @@ export const reviewSchema = z.object({
   /** Só existe quando a pessoa partiu de um item sincronizado (Jira, GitHub). */
   origin: reviewOriginSchema.nullish(),
   /** O que a revisão mediu do harness que o projeto já tinha; o texto chega pronto em `harnessFollow` da resposta. */
-  projectHarness: projectHarnessReportSchema.nullish()
+  projectHarness: projectHarnessReportSchema.nullish(),
+  /** Identidade (hash) da pasta de trabalho que a revisão leu; só nas revisões da pasta de trabalho feitas depois do INT-06. */
+  treeId: z.string().nullish()
 });
 
 export const findingDecisionSchema = z.object({
