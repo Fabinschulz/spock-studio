@@ -146,6 +146,37 @@ public sealed class McpBootProcessTests : IAsyncLifetime
         Assert.All(client.StdoutLines, line => Assert.NotNull(JsonNode.Parse(line)));
     }
 
+    // INT-01 com o processo real: cada `spock mcp` é uma sessão de IDE, e toda linha que ele grava na auditoria leva o id da conexão.
+    [Fact]
+    public async Task Cada_processo_real_carimba_o_proprio_id_de_conexao_em_toda_linha_que_grava()
+    {
+        OpenProject();
+        foreach (var name in new[] { "cliente-a", "cliente-b" })
+        {
+            var client = McpClient.Start(_data, "--project-dir", _project);
+            _clients.Add(client);
+            await client.InitializeAsync(name);
+            await client.ToolAsync("spock_boot", new JsonObject { ["mode"] = "project" });
+            await client.ToolAsync("spock_boot", new JsonObject { ["request"] = "Qual é a política dos agentes?" });
+            Assert.Equal(0, await client.CloseAsync());
+        }
+
+        var lines = File.ReadAllLines(Path.Combine(_data, "audit.ndjson")).Select(line => JsonNode.Parse(line)!["detail"]!.AsObject()).ToList();
+
+        Assert.NotEmpty(lines);
+        Assert.All(lines, detail =>
+        {
+            Assert.Matches("^cx-[0-9a-f]{12}$", detail["connectionId"]!.GetValue<string>());
+            Assert.Equal("mcp", detail["origin"]!.GetValue<string>());
+        });
+        var byConnection = lines.GroupBy(detail => detail["connectionId"]!.GetValue<string>()).ToList();
+        Assert.Equal(2, byConnection.Count);
+        // O cliente de cada conexão é o que a IDE disse de si naquele processo, nunca o do outro.
+        Assert.Equal(["cliente-a", "cliente-b"], byConnection
+            .Select(group => group.Select(detail => detail["client"]?.GetValue<string>()).OfType<string>().Distinct().Single()).Order());
+        Assert.DoesNotContain(_project, File.ReadAllText(Path.Combine(_data, "audit.ndjson")));
+    }
+
     private static int CountOf(string text, string value)
     {
         var count = 0;

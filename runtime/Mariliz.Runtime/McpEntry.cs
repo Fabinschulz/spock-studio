@@ -46,7 +46,9 @@ internal static class McpEntry
         // Um Python só deste processo, subido na primeira busca: o do aplicativo tem token próprio e pode nem estar aberto.
         var runtime = new LoopbackAiRuntime();
         Func<WorkspaceAuthorizer> workspaces = () => new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(dataRoot));
-        var audit = new FileAuditLog(dataRoot, clock);
+        // Cada processo é uma sessão de IDE: toda linha que ele grava na auditoria leva o id desta conexão.
+        var connection = new McpConnection();
+        var audit = new ConnectionAuditLog(new FileAuditLog(dataRoot, clock), connection);
         using var composition = new EngineComposition(dataRoot, clock, audit, new SystemProcessRunner(), BuildEdition.IacPolicy());
         // A gestão só lê o que o aplicativo já sincronizou; o transporte existe porque o hub de integrações o exige, e aqui nunca é usado.
         using var connectorTransport = new HttpsConnectorTransport();
@@ -134,7 +136,8 @@ internal static class McpEntry
                 () => new McpProjectResolver(workspaces(), workingDirectory, options.Scope).Current()?.ProjectId,
                 // As leituras de nuvem dependem do que o projeto liberou: a lista é relida a cada tools/list e a IDE é avisada da mudança.
                 liveTools: cloud.Tools,
-                resources: contextResources)
+                resources: contextResources,
+                connection: connection)
                 .RunStdioAsync(ct);
         }
         catch (OperationCanceledException)
