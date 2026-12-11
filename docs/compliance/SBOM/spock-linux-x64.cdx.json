@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:8ac127cd-8d50-4916-b74b-f4149e496532",
+  "serialNumber": "urn:uuid:96ed6bf8-e0bb-4042-8506-6a5b8083cd4e",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-10T01:47:10Z",
+    "timestamp": "2026-12-11T17:59:41Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -34802,15 +34802,15 @@
     },
     {
       "type": "library",
-      "bom-ref": "nuget-System.Formats.Cbor-11.0.0",
+      "bom-ref": "nuget-System.Formats.Cbor-11.0.1",
       "name": "System.Formats.Cbor",
-      "version": "11.0.0",
-      "purl": "pkg:nuget/System.Formats.Cbor@11.0.0",
+      "version": "11.0.1",
+      "purl": "pkg:nuget/System.Formats.Cbor@11.0.1",
       "scope": "required",
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "d942c43d4ebb2d1b78615c019c29353a18ec26ca480738352650e4376867666f629b77c2f5b49b550a2b2eb68e21c2cc940ebff1e5901b57e34e9bab1e420567"
+          "content": "f2dacb1779066a7e07eb9a38f918a6d6744a67b1bc6acaee8e58736891ed3c1b1b358860647f7473e52f8a663b72da0c717c6773f0233f3734441eeaa2bb647c"
         }
       ],
       "licenses": [
@@ -34839,7 +34839,7 @@
         },
         {
           "name": "spock:dependency",
-          "value": "transitiva"
+          "value": "direta"
         },
         {
           "name": "spock:license-file-check",
@@ -34855,7 +34855,7 @@
         },
         {
           "name": "spock:evidence",
-          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.formats.cbor/11.0.0"
+          "value": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.formats.cbor/11.0.1"
         }
       ]
     },
@@ -37907,6 +37907,7 @@
         "nuget-MySqlConnector-2.6.2",
         "nuget-Npgsql-10.0.0",
         "nuget-Sentry-6.13.0",
+        "nuget-System.Formats.Cbor-11.0.1",
         "nuget-System.Security.Cryptography.ProtectedData-10.0.15",
         "nuget-YamlDotNet-18.1.0",
         "pypi-langgraph-1.2.19",
@@ -41521,7 +41522,7 @@
       "ref": "nuget-AWSSDK.Extensions.CborProtocol-4.1.0",
       "dependsOn": [
         "nuget-AWSSDK.Core-4.1.0.1",
-        "nuget-System.Formats.Cbor-11.0.0"
+        "nuget-System.Formats.Cbor-11.0.1"
       ]
     },
     {
@@ -41888,7 +41889,7 @@
       "dependsOn": []
     },
     {
-      "ref": "nuget-System.Formats.Cbor-11.0.0",
+      "ref": "nuget-System.Formats.Cbor-11.0.1",
       "dependsOn": []
     },
     {

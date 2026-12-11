@@ -1,6 +1,7 @@
 using System.Globalization;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Repositories;
 using Mariliz.Core.Policy;
 
 namespace Mariliz.Application.Quality.Git;
@@ -24,6 +25,8 @@ public sealed class GitRepositoryReader(IProcessRunner runner)
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
     private static readonly string[] DefaultBranches = ["main", "master"];
 
+    private readonly GitExecutor _git = GitExecutor.ForReading(runner);
+
     private sealed record StatusEntry(string Path, string? OldPath, char X, char Y, bool Untracked, bool Conflicted);
 
     private sealed record StatusInfo(string? Oid, string? Head, string? Upstream, int? Ahead, int? Behind, IReadOnlyList<StatusEntry> Entries);
@@ -33,7 +36,7 @@ public sealed class GitRepositoryReader(IProcessRunner runner)
         if (baseRef is not null && !GitChangeReader.IsSafeRef(baseRef))
             throw new EngineException(GitErrorCodes.InvalidRef, "'base' precisa ser uma branch, tag ou commit (sem opções do git, como --algo).");
 
-        var probe = new GitCli(runner, root, GitChangeReader.Env, ct);
+        var probe = new GitCli(_git, root, null, ct);
         var version = await probe.RunAsync(["--version"]);
         if (version.NotFound) return Without(GitStates.GitUnavailable, "O git não está instalado neste computador.", null);
         var gitVersion = version.StandardOutput.Trim();
@@ -52,8 +55,8 @@ public sealed class GitRepositoryReader(IProcessRunner runner)
         var index = await IndexCopyAsync(probe, root);
         try
         {
-            var env = new Dictionary<string, string>(GitChangeReader.Env) { ["GIT_INDEX_FILE"] = index };
-            return await SnapshotAsync(new GitCli(runner, root, env, ct), gitVersion, baseRef);
+            var env = new Dictionary<string, string> { ["GIT_INDEX_FILE"] = index };
+            return await SnapshotAsync(new GitCli(_git, root, env, ct), gitVersion, baseRef);
         }
         finally
         {
@@ -430,17 +433,11 @@ public sealed class GitRepositoryReader(IProcessRunner runner)
     private static string Clip(string text, int max) => text.Length <= max ? text : text[..(max - 1)].TrimEnd() + "…";
 
     // Uma sessão de leitura: a pasta, o ambiente e o cancelamento, para os comandos não repetirem os três.
-    private sealed class GitCli(IProcessRunner runner, string root, IReadOnlyDictionary<string, string> env, CancellationToken ct)
+    private sealed class GitCli(GitExecutor git, string root, IReadOnlyDictionary<string, string>? env, CancellationToken ct)
     {
         public string Root => root;
 
-        // O executor devolve a saída linha a linha com o fim de linha do sistema (CRLF no Windows), inclusive depois de listas
-        // separadas por NUL: aqui tudo volta a ser LF, que é o que o git escreve.
-        public async Task<ProcessResult> RunAsync(IReadOnlyList<string> arguments)
-        {
-            var result = await runner.RunAsync(new ProcessSpec("git", [.. GitChangeReader.Prefix, .. arguments], root, Timeout, Environment: env), ct);
-            return result with { StandardOutput = result.StandardOutput.Replace("\r\n", "\n") };
-        }
+        public Task<ProcessResult> RunAsync(IReadOnlyList<string> arguments) => git.RunAsync(arguments, root, ct, Timeout, env);
 
         public async Task<string> ReadOrThrowAsync(IReadOnlyList<string> arguments)
         {

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Repositories;
 
 namespace Mariliz.Application.Quality.Git;
 
@@ -28,6 +29,8 @@ public sealed class GitHistoryReader(IProcessRunner runner)
     private const char RecordMark = '\u001e';
     private const char FieldMark = '\u001f';
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+
+    private readonly GitExecutor _git = GitExecutor.ForReading(runner);
 
     /// <summary>Verdadeiro quando <paramref name="ancestor"/> está no histórico de <paramref name="head"/>. Nulo quando o git não sabe responder.</summary>
     public async Task<bool?> IsAncestorAsync(string root, string ancestor, string head, CancellationToken ct)
@@ -93,7 +96,7 @@ public sealed class GitHistoryReader(IProcessRunner runner)
 
     private async Task<ProcessResult?> RunAsync(string root, IReadOnlyList<string> arguments, CancellationToken ct)
     {
-        var result = await runner.RunAsync(new ProcessSpec("git", [.. GitChangeReader.Prefix, .. arguments], root, Timeout, Environment: GitChangeReader.Env), ct);
+        var result = await _git.RunAsync(arguments, root, ct, Timeout);
         return result.NotFound || result.TimedOut ? null : result;
     }
 }

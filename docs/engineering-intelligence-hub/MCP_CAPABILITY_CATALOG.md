@@ -84,6 +84,7 @@
 | `project_briefing` | Contexto + gestão | `project?`, `max_chars` (1.000–20.000) | Perfil, estado do Harness, comandos, integrações e última sincronização, fluxo, riscos (5), marcos, decisões (5) | Nenhum | Sim |
 | `decisions` | Conhecimento | `project?`, `query?`, `limit` | `DecisionMemory` | Nenhum | Só com resultado |
 | `search_project` | Conhecimento | `query`, `project?`, `limit` (1–10) | Índice FTS5 pelo Python; marca arquivo mudado depois da indexação. Antes de buscar, o processo da IDE confere o índice (primeira busca da sessão e depois a cada 10 minutos) | Só o índice de busca, na pasta de dados (`ide.index_refreshed`) | Sim, com caminhos |
+| `spock_impact` | Conhecimento | `target` (arquivo ou nome de código), `project?`, `limit` (1–30, padrão 15) | Quem depende do alvo pelo mapa estrutural do índice, com a linha lida do arquivo no disco, os testes, as menções por texto e o que a análise não cobre (INT-08); resposta de até 8.000 caracteres com saída estruturada | Nenhum | Sim (`ide.context_read`, com os arquivos entregues) |
 | `cloud_connections` | Infra | `project?` | Vínculos cloud com `agentAccess` | Nenhum | — |
 | `aws_*`, `azure_*`, `gcp_*` | Infra | `project?`, `connection?`, `limit`, `region?` | Leitura do provedor | Chamada externa de leitura | Sim (`cloud.read`) |
 | `iac_status` | Infra | `project?` | Ferramenta e versão | Nenhum | — |

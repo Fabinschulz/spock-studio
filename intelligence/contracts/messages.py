@@ -102,7 +102,9 @@ class SearchRequest:
 
 RELEASE_MAX_COMMITS = 10
 RELEASE_MATCH = re.compile(r"^[A-Za-z0-9._+-]{0,40}$")
-GRAPH_OPS = ("neighbors", "depends", "summary", "snapshot", "series", "language")
+GRAPH_OPS = ("neighbors", "depends", "summary", "snapshot", "series", "language", "definitions", "dependents")
+# Em ``definitions``, ``paths`` são nomes de código (``Tabela``, ``Loja.Frete.Tabela``), não caminhos.
+SYMBOL_NAME = re.compile(r"^[^\W\d][\w.]{0,199}$")
 # Sem caminhos, ``summary``, ``snapshot`` e ``series`` perguntam pelo projeto inteiro; ``snapshot`` aceita um só (o módulo de que quer os
 # arquivos) e ``series`` e ``language`` nenhum.
 GRAPH_WHOLE_PROJECT_OPS = ("summary", "snapshot", "series", "language")
@@ -275,6 +277,8 @@ def _graph(value: object) -> tuple[str, tuple[str, ...]]:
         raise ContractError("graph.paths")
     for path in paths:
         if not isinstance(path, str) or not path or len(path) > 500 or "\\" in path or ".." in path.split("/"):
+            raise ContractError("graph.paths")
+        if op == "definitions" and SYMBOL_NAME.match(path) is None:
             raise ContractError("graph.paths")
     return op, tuple(dict.fromkeys(paths))
 

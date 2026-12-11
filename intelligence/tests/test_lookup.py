@@ -42,6 +42,14 @@ class LookupTests(unittest.TestCase):
         self.assertEqual(result["hits"][0]["indexedAt"], stamp["src/Frete.cs"])
         self.assertRegex(result["hits"][0]["indexedAt"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$")
 
+    def test_cada_trecho_diz_a_nota_e_o_canal_que_o_achou(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            index.sync(root, PROJECT, [{"path": "src/Frete.cs", "hash": "a" * 64, "text": "public class Frete\n{\n    // calculo de frete do carrinho\n}\n"}])
+            hit = lookup(parse_search(_payload(root)))["hits"][0]
+
+        self.assertGreater(hit["score"], 0)
+        self.assertIn(hit["channel"], {"lexical", "symbol", "fused", "relation"})
+
     def test_sem_indice_responde_vazio_e_nao_cria_nada_no_disco(self) -> None:
         with tempfile.TemporaryDirectory() as root:
             result = lookup(parse_search(_payload(root)))
