@@ -5,9 +5,11 @@
     {"at": "2026-11-15", "retrieval": "BM25 + símbolos com RRF, 20 candidatos, sem peso por tipo de arquivo", "recallAt5": 0.0833, "mrr": 0.0833, "testShareAt5": 0.6833},
     {"at": "2026-11-15", "retrieval": "teste com peso 0,5 (fora quando a pergunta fala de teste), até 2 trechos por arquivo, 50 candidatos, plural como prefixo do singular", "recallAt5": 0.3333, "mrr": 0.225, "testShareAt5": 0.0},
     {"at": "2026-12-04", "retrieval": "baseline: stopwords PT + FTS híbrido, sem glossário (teto 2.000 arquivos)", "recallAt5": 0.25, "mrr": 0.0972, "testShareAt5": 0.0333},
-    {"at": "2026-12-04", "retrieval": "glossário pt↔en + stems de símbolo ≥6 + stopwords; mesmo índice de 2.000 arquivos", "recallAt5": 0.75, "mrr": 0.4653, "testShareAt5": 0.0, "deltaRecallAt5": 0.5, "deltaMrr": 0.3681}
+    {"at": "2026-12-04", "retrieval": "glossário pt↔en + stems de símbolo ≥6 + stopwords; mesmo índice de 2.000 arquivos", "recallAt5": 0.75, "mrr": 0.4653, "testShareAt5": 0.0, "deltaRecallAt5": 0.5, "deltaMrr": 0.3681},
+    {"at": "2026-12-11", "retrieval": "baseline: sem glossário, projeto inteiro (3.694 arquivos)", "recallAt5": 0.1667, "mrr": 0.0486, "testShareAt5": 0.0833},
+    {"at": "2026-12-11", "retrieval": "glossário pt↔en + stems de símbolo ≥6, projeto inteiro (3.694 arquivos); o 0,75 de 2026-12-04 não voltou", "recallAt5": 0.6667, "mrr": 0.3222, "testShareAt5": 0.0833, "deltaRecallAt5": 0.5, "deltaMrr": 0.2736}
   ],
-  "limits": "Com glossário, Recall@5 passou a 0,75 (meta 0,6). Ainda falham perguntas cujo arquivo fica fora do teto de 2.000 (ex.: .rs do host) ou com vocabulário pouco coberto (chunking puro, sync Jira). Embeddings só se um novo dataset mostrar ganho além deste lexical.",
+  "limits": "Medido de novo em 2026-12-11 no repositório maior: 0,667 com o glossário (meta 0,6), contra 0,75 em 2026-12-04. O glossário tem frases escritas para estas 12 perguntas, então este número mede o glossário nelas; as perguntas novas de spock-questions-heldout.json não têm essa ajuda. Ainda falham perguntas com vocabulário pouco coberto (chunking puro, sync Jira) e a do host em Rust, mesmo com o teto de 10.000 arquivos. Embeddings só se um novo dataset mostrar ganho além deste lexical.",
   "cases": [
     {
       "id": "motor-conversa-com-o-runtime-python",

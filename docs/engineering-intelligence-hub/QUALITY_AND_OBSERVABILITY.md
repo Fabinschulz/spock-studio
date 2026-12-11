@@ -62,6 +62,6 @@ Cada um vira teste automatizado do motor ou do servidor MCP, antes da entrega co
 | Métrica | Linha de base | Meta P1 |
 | --- | --- | --- |
 | Sessões novas em que a IDE chamou `spock_context_bootstrap` ou recebeu o hook | Não medido | 100% nas IDEs com hook; medido nas demais |
-| Recall@5 no projeto do SPOCK | 0,25 | ≥ 0,6 |
+| Recall@5 no projeto do SPOCK | 0,25 (2026-11-15; 0,167 sem glossário em 2026-12-11) | ≥ 0,6 (0,667 com o glossário em 2026-12-11, nas 12 perguntas que o glossário conhece) |
 | Perguntas de gestão respondidas na IDE com fonte e data | 0 (briefing só em texto) | 100% das ferramentas de gestão devolvem `syncedAt` |
 | Testes negativos acima | 0 | Todos verdes |

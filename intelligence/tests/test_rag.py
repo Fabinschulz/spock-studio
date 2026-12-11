@@ -377,8 +377,8 @@ class RagTests(unittest.TestCase):
                 found = retrieval.search(root, PROJECT_A, "cobranca do cliente", limit=5)
 
         self.assertEqual(len(found), 5)
-        # lexical + simbolos + os corpos de todos os candidatos de uma vez; nunca uma sessao por candidato
-        self.assertLessEqual(len(opened), 3)
+        # lexical + simbolos + os corpos de todos os candidatos de uma vez + o vocabulario da ponte do idioma; nunca uma sessao por candidato
+        self.assertLessEqual(len(opened), 4)
 
     def test_chunk_bodies_devolve_o_corpo_de_cada_id_pedido_e_ignora_o_que_nao_existe(self) -> None:
         with tempfile.TemporaryDirectory() as root:

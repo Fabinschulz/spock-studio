@@ -5,7 +5,7 @@ import time
 
 from knowledge import graph, index
 from knowledge.chunking import is_test_path, language_of
-from knowledge.query_expand import expand
+from knowledge.query_expand import MAX_BRIDGED, bridge_entries, expand
 
 RRF_K = 60
 _CANDIDATES = 50
@@ -36,6 +36,10 @@ _BELOW = 0.999
 # Menor que um degrau do RRF: só desempata.
 COVERAGE_WEIGHT = 0.0002
 _ASKS_FOR_TESTS = ("teste", "test", "fixture", "spec")
+# A ponte do idioma (``_bridged_terms``): termos por radical e quantos o vocabulário do índice oferece para escolher entre eles.
+BRIDGE_PER_STEM = 3
+BRIDGE_CANDIDATES = 12
+_ENDINGS = frozenset({"", "s", "es", "ed", "er", "ers", "or", "ing", "ion", "ions", "e", "y", "ly"})
 _WORD = re.compile(r"[A-Za-z_$][\w$.\-]*[\w$]|[A-Za-z]")
 _REQUIREMENT = re.compile(r"^[A-Z]{2,5}-\d{1,4}$")
 
@@ -95,15 +99,18 @@ def search_traced(
     """
     started = time.perf_counter()
     options = (technologies, expand_query, path_prefixes, relations, neighbor_boost)
-    names = _mention_names(query) if mention and path_prefixes is None else []
+    scoped_off = path_prefixes is None
+    names = _mention_names(query) if mention and scoped_off else []
+    bridged = _bridged_terms(index_root, project_id, query) if expand_query and scoped_off else []
+    second = [*names, *(term for term in bridged if term not in names)]
     merge = None
-    if not names:
+    if not second:
         hits, run = _rank(index_root, project_id, query, limit, *options)
         rounds, ranked = [("whole", run, limit, hits)], run["ranked"]
     else:
         depth = max(limit, _CANDIDATES)
         whole, run = _rank(index_root, project_id, query, depth, *options)
-        mentioned_query = " ".join(names)
+        mentioned_query = " ".join(second)
         if mentioned_query == query.strip():
             hits = whole[:limit]
             rounds, ranked = [("whole", run, limit, hits)], run["ranked"]
@@ -141,6 +148,64 @@ def search_traced(
     }
     trace["timingsMs"] = {"total": _elapsed(started)}
     return hits, trace
+
+
+def _bridged_terms(index_root: str, project_id: str, query: str) -> list[str]:
+    """
+    A ponte do idioma: os termos em inglês que o código do projeto tem para as palavras em português da pergunta. A busca é lexical
+    e não traduz; "o pedido é cancelado" casava com o comentário e o log em português e perdia para a mesma pergunta em inglês,
+    que casa com ``OrderCancellation``. Os termos só entram se o índice os tem nos nomes (``index.vocabulary``), então num projeto
+    em português a lista sai vazia. Entram na segunda rodada, a dos nomes: nenhuma pergunta ganha termo solto na rodada da
+    pergunta inteira.
+
+    Só a forma simples do radical (``schedule``, ``scheduler``, ``scheduled``; não ``scheduleintervalinvalid``, que o nome composto
+    já cobre pelas partes), no máximo ``BRIDGE_PER_STEM`` por radical e um de cada radical por vez: a consulta tem teto de termos, e o
+    primeiro radical não pode ocupá-lo sozinho (medido: 6 termos por radical em sequência deixava "routine" tomar a consulta e o
+    "scheduler" ficar de fora). Termo composto também deixava a ponte inventar a pergunta num projeto em português: "cancel" achava
+    "cancelarcliente", "cancelarpedido", e o que ficava no topo era o primeiro em ordem alfabética.
+    """
+    entries = bridge_entries(query)
+    if not entries:
+        return []
+    candidates = list(dict.fromkeys(stem for _, stems in entries for stem in stems))
+    roots = [_portuguese_root(word) for word, _ in entries]
+    try:
+        # Uma sessão só para os dois pedidos: o português que o projeto já tem e o inglês que a ponte pode usar.
+        vocabulary = index.vocabulary(index_root, project_id, [*roots, *candidates], BRIDGE_CANDIDATES)
+    except index.KnowledgeError:
+        return []
+    entries = [(word, stems) for (word, stems), root in zip(entries, roots, strict=True) if not _named_in_portuguese(word, stems, vocabulary[root])]
+    stems = list(dict.fromkeys(stem for _, found in entries for stem in found))[:MAX_BRIDGED]
+    found = {stem: vocabulary[stem] for stem in stems}
+    columns = [[term for term in found.get(stem, []) if _simple_form(term, stem)][:BRIDGE_PER_STEM] for stem in stems]
+    chosen: list[str] = []
+    for position in range(BRIDGE_PER_STEM):
+        for column in columns:
+            if position < len(column) and column[position] not in chosen:
+                chosen.append(column[position])
+    return chosen
+
+
+def _portuguese_root(word: str) -> str:
+    """A palavra sem a flexão final (``agendadas`` vira ``agenda``): o que o nome do projeto compartilha com ela."""
+    return word[:-3] if len(word) >= 8 else word[:-2] if len(word) >= 6 else word
+
+
+def _named_in_portuguese(word: str, stems: tuple[str, ...], terms: list[str]) -> bool:
+    """
+    O projeto já tem a palavra da pergunta nos nomes (``pedido`` em ``PedidoService`` ou num título): ali o português casa e a ponte
+    tiraria do topo o arquivo que a pergunta pede (medido no conjunto de perguntas da IDE: sem este corte, 13 perguntas pioraram, e as
+    de decisão, convenção e biblioteca, cuja resposta é um documento em português, perdiam o topo para o código). O próprio radical em
+    inglês (``cancel`` ao lado de ``cancelado``) não é prova de português, mas ``cliente`` e ``testes`` são: só o radical puro e o
+    plural dele ficam de fora.
+    """
+    english = {form for stem in stems for form in (stem, stem + "s")}
+    return any(len(term) <= len(word) + 2 and term not in english for term in terms)
+
+
+def _simple_form(term: str, stem: str) -> bool:
+    """O próprio radical ou o radical com uma terminação comum de palavra (``scheduler`` sim, ``scheduleintervalinvalid`` não)."""
+    return term.removeprefix(stem) in _ENDINGS
 
 
 def _mention_names(query: str) -> list[str]:

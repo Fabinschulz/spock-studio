@@ -305,6 +305,41 @@ def symbols(
         return [_hit(conn, chunk_id, _SYMBOL_SCORES[exact], None) for chunk_id, exact in ordered]
 
 
+# Um termo que está em mais que esta parte dos trechos não separa nada; abaixo de ``VOCABULARY_FLOOR`` trechos o índice é pequeno demais para o corte.
+VOCABULARY_SHARE = 0.1
+VOCABULARY_FLOOR = 8
+VOCABULARY_PER_STEM = 6
+
+
+def vocabulary(
+    index_root: str, project_id: str, stems: list[str] | tuple[str, ...], per_stem: int = VOCABULARY_PER_STEM
+) -> dict[str, list[str]]:
+    """
+    Para cada radical, os termos que o projeto tem nos nomes (símbolos e títulos, a coluna ``terms``) e que começam por ele, os mais
+    frequentes primeiro: ``cancel`` acha ``cancellation`` e ``ordercancellation``. É a ponte do glossário genérico com o código de
+    um projeto: o radical que o projeto não usa volta vazio, e o corpo dos trechos, onde o português dos comentários e dos logs
+    mora, nunca entra. Termo em mais de ``VOCABULARY_SHARE`` dos trechos fica de fora.
+    """
+    found: dict[str, list[str]] = {stem: [] for stem in stems}
+    path = _index_file(index_root, project_id)
+    if not stems or not path.exists():
+        return found
+    with _session(path) as conn:
+        total = conn.execute("SELECT count(*) FROM chunks").fetchone()[0]
+        ceiling = max(VOCABULARY_FLOOR, int(total * VOCABULARY_SHARE))
+        conn.execute("CREATE VIRTUAL TABLE IF NOT EXISTS temp.terms_vocabulary USING fts5vocab(main, chunks_fts, col)")
+        for stem in stems:
+            lowered = stem.lower()
+            if not lowered.isalnum():
+                continue
+            rows = conn.execute(
+                "SELECT term FROM temp.terms_vocabulary WHERE col = 'terms' AND term >= ? AND term < ? AND doc <= ? ORDER BY doc DESC, term LIMIT ?",
+                (lowered, lowered + "\U0010ffff", ceiling, per_stem),
+            ).fetchall()
+            found[stem] = [term for (term,) in rows]
+    return found
+
+
 def symbol_tier(score: float) -> str:
     """O nível em que o canal de símbolos achou o trecho, a partir do ``score`` que ``symbols`` põe nele."""
     return SYMBOL_TIERS[_SYMBOL_SCORES.index(score)]
