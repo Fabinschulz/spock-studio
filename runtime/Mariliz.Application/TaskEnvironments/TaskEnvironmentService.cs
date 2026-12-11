@@ -39,11 +39,12 @@ public static class WorkspaceKinds
 /// <summary>O que o Spock guarda ao lado de cada worktree. Registros antigos não têm os campos novos (nulos).</summary>
 public sealed record TaskEnvironmentRecord(
     string Branch, string Base, DateTimeOffset PreparedAt,
-    string? ProjectId = null, string? BaseBranch = null, string? BaseCommit = null, string? Kind = null, string? RepositoryUrl = null);
+    string? ProjectId = null, string? BaseBranch = null, string? BaseCommit = null, string? Kind = null, string? RepositoryUrl = null,
+    bool? BranchCreated = null);
 
 /// <summary>
 /// Prepara, a pedido da pessoa, o ambiente isolado de uma tarefa: uma worktree do repositório do projeto, numa branch
-/// <c>spock/…</c>, guardada na pasta de dados do Spock e não dentro do projeto. A pasta do projeto, a árvore de trabalho e a
+/// <c>spock/tipo/CHAVE-N-slug</c> (ou a antiga <c>spock/slug</c>), guardada na pasta de dados do Spock e não dentro do projeto. A pasta do projeto, a árvore de trabalho e a
 /// branch em uso não mudam; o que o git grava no repositório é a branch nova e o registro da worktree, e nada além disso. Os
 /// hooks do projeto não rodam (o checkout sai com os hooks desligados) e nada vai à rede. O pedido ao agente fica ao lado da
 /// worktree, nunca dentro dela, para não virar arquivo solto no que o agente pode commitar. Repetir o preparo não cria outra
@@ -57,17 +58,22 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
     public const string Folder = "tasks";
     private const string WorktreeFolder = "worktree";
     private const int MaxSlug = 20;
-    private const string BranchPrefix = "spock/";
+    /// <summary>O que prova que a branch foi pedida pelo Spock: o nome do time (<c>tipo/CHAVE-N-slug</c>) vai depois dele.</summary>
+    public const string BranchPrefix = "spock/";
     private const string RecordFile = "environment.json";
     private static readonly TimeSpan GitTimeout = TimeSpan.FromMinutes(3);
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    [GeneratedRegex(@"^spock/[a-z0-9][a-z0-9._-]{0,78}$")]
+    // spock/feat/ABC-123-corrigir-timeout: o padrão do time com o prefixo do Spock na frente. O tipo é opcional e de uma lista fechada
+    // (as branches antigas, spock/abc-123-x, não têm); o nome é só ASCII sem espaço.
+    [GeneratedRegex(@"^spock/(?:(?:feat|fix|docs|refactor|chore|ci|test|perf|build|style)/)?[A-Za-z0-9][A-Za-z0-9._-]{0,78}$")]
     private static partial Regex BranchPattern();
 
     [GeneratedRegex(@"^[A-Za-z0-9._-]{1,64}$")]
     private static partial Regex ProjectIdPattern();
+
+    public const string BranchFormat = "spock/tipo/nome (o tipo, opcional, é feat, fix, docs, refactor, chore, ci, test, perf, build ou style), com o nome só de letras, números, '.', '_' e '-'";
 
     public static bool IsTaskBranch(string? branch) =>
         branch is not null && BranchPattern().IsMatch(branch) && !branch.Contains("..", StringComparison.Ordinal)
@@ -134,7 +140,7 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
             WriteBrief(paths.Brief, text);
             var baseCommit = (await git.RunAsync(["rev-parse", "HEAD"], paths.Worktree)).StandardOutput.Trim();
             var record = new TaskEnvironmentRecord(branch, branchExists ? $"refs/heads/{branch}" : origin.Ref, clock.UtcNow,
-                projectId, origin.Branch, baseCommit.Length > 0 ? baseCommit : null, origin.Kind, origin.RepositoryUrl);
+                projectId, origin.Branch, baseCommit.Length > 0 ? baseCommit : null, origin.Kind, origin.RepositoryUrl, BranchCreated: !branchExists);
             File.WriteAllText(paths.Record, JsonSerializer.Serialize(record, Json), new UTF8Encoding(false));
             return new TaskEnvironment(projectId, branch, "ready", record.Base, paths.Worktree, paths.Brief, Created: true, record.PreparedAt);
         }
@@ -176,7 +182,7 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
     /// </summary>
     public static string EnvironmentFolder(string dataRoot, string projectId, string branch)
     {
-        var slug = branch[BranchPrefix.Length..];
+        var slug = branch[(branch.LastIndexOf('/') + 1)..].ToLowerInvariant();
         if (slug.Length > MaxSlug) slug = slug[..MaxSlug];
         slug = slug.TrimEnd('.', '-', '_');
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{projectId}\n{branch}")))[..6].ToLowerInvariant();
@@ -184,7 +190,7 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
     }
 
     private static string Require(string branch) =>
-        IsTaskBranch(branch) ? branch : throw new ParamException("A branch da tarefa precisa começar com 'spock/' e ter só letras minúsculas, números, '.', '_' e '-'.");
+        IsTaskBranch(branch) ? branch : throw new ParamException($"A branch da tarefa precisa ter o formato {BranchFormat}.");
 
     private static TaskEnvironment Absent(string projectId, string branch) => new(projectId, branch, "absent", null, null, null, false, null);
 

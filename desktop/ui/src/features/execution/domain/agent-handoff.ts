@@ -50,13 +50,39 @@ function slug(text: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-/** `spock/app-123-corrigir-timeout`: curta, só ASCII, sem espaço, e reconhecível como obra do Spock. */
+export type BranchType = 'feat' | 'fix' | 'docs' | 'refactor' | 'test' | 'ci' | 'chore';
+
+// O tipo sai das primeiras palavras do título que o time costuma usar; sem nenhuma delas, é uma funcionalidade. A ordem decide quando
+// o título tem mais de uma ("corrigir o teste do pipeline" é fix).
+const TYPE_WORDS: readonly (readonly [BranchType, RegExp])[] = [
+  ['fix', /^(corrig|conserta|bug|erro|falha|defeito|hotfix|fix|regress|quebr)/],
+  ['docs', /^(document|readme|runbook|docs?$)/],
+  ['refactor', /^(refator|refactor|reorganiz|simplific|renome|extrair|extrai)/],
+  ['test', /^(teste|testes|test|tests|cobertura)$/],
+  ['ci', /^(pipeline|workflow|ci$|cd$|deploy)/],
+  ['chore', /^(atualiz.*(dependenc|pacote|versao)|bump|upgrade|dependenc)/]
+];
+
+/** O tipo da branch (feat, fix, docs...) deduzido do título da tarefa. */
+export function branchTypeOf(title: string): BranchType {
+  const words = slug(title).split('-').filter(Boolean);
+  for (const [type, pattern] of TYPE_WORDS) if (words.some((word) => pattern.test(word))) return type;
+  return 'feat';
+}
+
+const JIRA_BRANCH_KEY = /^[A-Za-z][A-Za-z0-9]*-\d+$/;
+
+/**
+ * `spock/fix/APP-123-corrigir-timeout`: o padrão de branch do time (tipo, chave do item em maiúsculas, resumo) com `spock/` na
+ * frente, que prova que a branch foi pedida pelo Spock. Curta, só ASCII e sem espaço; o resumo usa as palavras do título.
+ */
 export function branchFor(task: HandoffTask, runId: string): string {
-  const key = task.key ? slug(task.key) : '';
+  const key = task.key ? (JIRA_BRANCH_KEY.test(task.key) ? task.key.toUpperCase() : slug(task.key)) : '';
   const title = slug(task.title).split('-').slice(0, 6).join('-');
   const fallback = slug(runId).slice(-8) || 'tarefa';
   const name = [key, title].filter(Boolean).join('-') || fallback;
-  return `spock/${name}`.slice(0, MAX_BRANCH).replace(/-+$/g, '');
+  const prefix = `spock/${branchTypeOf(task.title)}/`;
+  return prefix + name.slice(0, MAX_BRANCH - prefix.length).replace(/-+$/g, '');
 }
 
 function clip(text: string): string {

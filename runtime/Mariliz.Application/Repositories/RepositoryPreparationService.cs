@@ -32,7 +32,7 @@ public sealed class RepositoryPreparationService(
     public async Task<PreparationOutcome> PrepareAsync(PrepareRequest request, CancellationToken ct)
     {
         if (!TaskEnvironmentService.IsTaskBranch(request.WorkBranch))
-            throw new ParamException("A branch da tarefa precisa começar com 'spock/' e ter só letras minúsculas, números, '.', '_' e '-'.");
+            throw new ParamException($"A branch da tarefa precisa ter o formato {TaskEnvironmentService.BranchFormat}.");
         var brief = request.Brief.Replace("\r\n", "\n").Trim();
         if (brief.Length is 0 or > MaxBriefChars)
             throw new ParamException($"O pedido ao agente precisa ter entre 1 e {MaxBriefChars} caracteres.");

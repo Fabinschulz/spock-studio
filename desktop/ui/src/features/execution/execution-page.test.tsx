@@ -587,7 +587,7 @@ describe('Execução', () => {
       title: 'APP-123 Corrigir o timeout',
       state: 'open',
       url: 'https://example.test/pull/11',
-      headBranch: 'spock/app-123-corrigir-o-timeout',
+      headBranch: 'spock/fix/APP-123-corrigir-o-timeout',
       baseBranch: 'master',
       updatedAt: '2026-12-10T12:00:00+00:00',
       matchedBy: 'branch',
@@ -678,7 +678,7 @@ describe('Execução', () => {
       await user.click(guide.getByRole('button', { name: 'Implementar com o agente' }));
       const card = within(await screen.findByTestId('agent-handoff'));
       expect(await card.findByText(/Pronto para usar: Claude Code/)).toBeInTheDocument();
-      expect(card.getByText('Branch: spock/app-123-corrigir-o-timeout')).toBeInTheDocument();
+      expect(card.getByText('Branch: spock/fix/APP-123-corrigir-o-timeout')).toBeInTheDocument();
 
       await user.click(card.getByRole('button', { name: 'Copiar pedido ao agente' }));
       const copied = await navigator.clipboard.readText();
@@ -855,7 +855,7 @@ describe('Execução', () => {
       expect(asked[0]).toEqual({
         projectId: 'p-aaaaaaaaaaaa',
         key: 'APP-123',
-        branch: 'spock/app-123-corrigir-o-timeout'
+        branch: 'spock/fix/APP-123-corrigir-o-timeout'
       });
       expect(guide.getByText('PR #11 aberto')).toBeInTheDocument();
       expect(guide.getByText('Checks passaram')).toBeInTheDocument();
@@ -963,7 +963,7 @@ describe('Execução', () => {
       const environment = (state: 'ready' | 'absent') => ({
         environment: {
           projectId: 'p-aaaaaaaaaaaa',
-          branch: 'spock/app-123-corrigir-o-timeout',
+          branch: 'spock/fix/APP-123-corrigir-o-timeout',
           state,
           base: state === 'ready' ? 'main' : null,
           worktreePath: state === 'ready' ? WORKTREE : null,
@@ -1051,7 +1051,7 @@ describe('Execução', () => {
         // A tela manda a tarefa e o agente; a pasta quem descobre é o host, com o motor.
         expect(launch).toHaveBeenCalledExactlyOnceWith({
           projectId: 'p-aaaaaaaaaaaa',
-          branch: 'spock/app-123-corrigir-o-timeout',
+          branch: 'spock/fix/APP-123-corrigir-o-timeout',
           agentId: 'claude-code'
         });
         // Abrir o agente com o pedido é levar a tarefa a ele: a execução passa a esperar a entrega.
