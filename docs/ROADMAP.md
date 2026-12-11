@@ -288,6 +288,18 @@ limite de gasto, ou uma pessoa na frente da tela:
   (abre o seletor do menu lateral, não conferido) e o resto da Home em tablet e celular. Fora desta entrega: lixeira na
   página Atividade completa (só a Home tem), e o tipo e a prioridade do Jira são agrupados por palavras conhecidas em português
   e inglês (nome fora da lista aparece como "Outro tipo" ou sem destaque; vale conferir com os tipos do Jira real).
+- **Lista de tarefas do Início sempre atualizada** (commit d3b08bcc, que entrou no `master` pelo merge do #607, e #608, mergeado
+  em 2026-12-11): a lista só lê o que está sincronizado e a sincronização só rodava no botão de Serviços, então uma tarefa
+  em "Fazendo" no Jira aparecia como "A fazer". Agora a lista sincroniza as fontes de tarefas ao abrir quando a leitura mais
+  antiga passou de 10 minutos (ou nunca houve), tem o botão "Atualizar", e o selo mostra a hora da última sincronização
+  (antes mostrava a hora em que o motor montou a resposta, o que dizia "atualizado" para uma lista velha). Na Execução, com o
+  PR da tarefa à vista, as fontes de tarefas são sincronizadas em segundo plano, e "Procurar o PR" passou a esperar o fim da
+  sincronização (limite de 60 s). Coberto por testes da tela, do domínio e da Execução; **nunca visto no aplicativo aberto
+  com o Jira real**: falta conferir a ESM0036-186 indo para "Em andamento", o selo, o "Atualizar" e a falha de sincronização
+  (conexão revogada). Limites conhecidos: a sincronização depois da entrega só dispara com a tela da Execução aberta (fora
+  dela, vale a regra dos 10 minutos ao abrir o Início); o motor ainda devolve só `generatedAt` em `management.workitems`, sem
+  a data da sincronização, e a interface a deduz de `integration.list`; não foi conferido se outras telas (Gestão) usam o
+  rótulo "Atualizado" com a hora da consulta em vez da hora da sincronização.
 - **Jira com token com escopos** (terceiro formato de conexão, `accessMode` `scoped`, padrão na tela): o motor chama o gateway
   `api.atlassian.com/ex/jira/{cloudId}` com e-mail e token em Basic, e acha o `cloudId` em `/_edge/tenant_info` do site (conferido
   no site público ecosystem.atlassian.net). Coberto por testes do motor e da tela; **nunca rodou contra o Jira real com um token com
