@@ -1,0 +1,101 @@
+{
+  "outcome": {
+    "state": "ready",
+    "workspace": {
+      "workspaceId": "app-1-tarefa-0a1b2c",
+      "kind": "local",
+      "projectId": "p-000000000000",
+      "repositoryUrl": null,
+      "baseBranch": "develop",
+      "baseRef": "origin/develop",
+      "baseCommit": "0000000000000000000000000000000000000000",
+      "workBranch": "spock/app-1-tarefa",
+      "workingDirectory": "<dados>/tasks/app-1-tarefa-0a1b2c/worktree",
+      "briefPath": "<dados>/tasks/app-1-tarefa-0a1b2c/pedido-ao-agente.md",
+      "created": true,
+      "originalTree": {
+        "branch": "develop",
+        "clean": true,
+        "changed": 0,
+        "untracked": 0
+      },
+      "baseFreshness": "fetched",
+      "harness": {
+        "projectId": "p-000000000000",
+        "state": "absent",
+        "instructions": [],
+        "skills": [],
+        "agents": [],
+        "rules": [],
+        "gates": [],
+        "hooks": false,
+        "specCycle": false,
+        "managedBySpock": false
+      },
+      "warnings": []
+    },
+    "resolution": {
+      "state": "ready",
+      "source": "selected",
+      "projectId": "p-000000000000",
+      "displayName": "projeto",
+      "remote": null,
+      "remoteUrl": null,
+      "local": {
+        "state": "ok",
+        "reason": null,
+        "remote": null,
+        "branch": "develop",
+        "detached": false,
+        "head": "0000000000000000000000000000000000000000",
+        "tree": {
+          "staged": 0,
+          "modified": 0,
+          "untracked": 0,
+          "conflicted": 0,
+          "clean": true
+        },
+        "upstreamAhead": null,
+        "upstreamBehind": null
+      },
+      "candidates": [],
+      "code": null,
+      "reason": null
+    },
+    "decision": null,
+    "code": null,
+    "message": null,
+    "steps": [
+      {
+        "id": "locate",
+        "label": "Localizar o projeto",
+        "status": "done",
+        "detail": "projeto"
+      },
+      {
+        "id": "base",
+        "label": "Escolher a branch-base",
+        "status": "done",
+        "detail": "develop (develop, depois master, depois main)."
+      },
+      {
+        "id": "fetch",
+        "label": "Atualizar a base",
+        "status": "done",
+        "detail": "Versão mais recente de develop buscada do servidor."
+      },
+      {
+        "id": "workspace",
+        "label": "Preparar o ambiente isolado",
+        "status": "done",
+        "detail": "Branch spock/app-1-tarefa criada a partir de develop, numa pasta separada."
+      },
+      {
+        "id": "protect",
+        "label": "Conferir a pasta original",
+        "status": "done",
+        "detail": "A pasta original não foi alterada."
+      }
+    ]
+  }
+}

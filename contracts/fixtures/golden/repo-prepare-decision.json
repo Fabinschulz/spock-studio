@@ -1,0 +1,60 @@
+{
+  "outcome": {
+    "state": "needs_decision",
+    "workspace": null,
+    "resolution": {
+      "state": "ready",
+      "source": "selected",
+      "projectId": "p-000000000000",
+      "displayName": "projeto",
+      "remote": null,
+      "remoteUrl": null,
+      "local": {
+        "state": "ok",
+        "reason": null,
+        "remote": null,
+        "branch": "trunk",
+        "detached": false,
+        "head": "0000000000000000000000000000000000000000",
+        "tree": {
+          "staged": 0,
+          "modified": 0,
+          "untracked": 0,
+          "conflicted": 0,
+          "clean": true
+        },
+        "upstreamAhead": null,
+        "upstreamBehind": null
+      },
+      "candidates": [],
+      "code": null,
+      "reason": null
+    },
+    "decision": {
+      "code": "REPO_BASE_UNKNOWN",
+      "question": "Qual branch deve ser a base da tarefa?",
+      "options": [
+        {
+          "value": "trunk",
+          "label": "trunk"
+        }
+      ]
+    },
+    "code": null,
+    "message": "Não encontrei develop, master nem main. Escolha qual branch é a base da tarefa.",
+    "steps": [
+      {
+        "id": "locate",
+        "label": "Localizar o projeto",
+        "status": "done",
+        "detail": "projeto"
+      },
+      {
+        "id": "base",
+        "label": "Escolher a branch-base",
+        "status": "warning",
+        "detail": "Não encontrei develop, master nem main. Escolha qual branch é a base da tarefa."
+      }
+    ]
+  }
+}

@@ -6,6 +6,7 @@ using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Quality.Git;
+using Mariliz.Application.Repositories;
 using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.TaskEnvironments;
@@ -23,6 +24,23 @@ public sealed record TaskEnvironment(
     bool Created,
     DateTimeOffset? PreparedAt);
 
+/// <summary>O que a worktree precisa saber da base: a referência do git de onde ela parte e de onde essa referência veio.</summary>
+/// <param name="Ref">Referência do git (<c>develop</c>, <c>origin/develop</c>, um commit); é de onde a branch da tarefa é cortada.</param>
+/// <param name="Branch">O nome lógico da branch-base (<c>develop</c>), para o registro e para o contrato com o agente.</param>
+/// <param name="Kind"><c>local</c> (pasta do projeto da pessoa) ou <c>clone</c> (clone gerenciado pelo Spock).</param>
+public sealed record TaskBase(string Ref, string Branch, string Kind, string? RepositoryUrl);
+
+public static class WorkspaceKinds
+{
+    public const string Local = "local";
+    public const string Clone = "clone";
+}
+
+/// <summary>O que o Spock guarda ao lado de cada worktree. Registros antigos não têm os campos novos (nulos).</summary>
+public sealed record TaskEnvironmentRecord(
+    string Branch, string Base, DateTimeOffset PreparedAt,
+    string? ProjectId = null, string? BaseBranch = null, string? BaseCommit = null, string? Kind = null, string? RepositoryUrl = null);
+
 /// <summary>
 /// Prepara, a pedido da pessoa, o ambiente isolado de uma tarefa: uma worktree do repositório do projeto, numa branch
 /// <c>spock/…</c>, guardada na pasta de dados do Spock e não dentro do projeto. A pasta do projeto, a árvore de trabalho e a
@@ -33,6 +51,8 @@ public sealed record TaskEnvironment(
 /// </summary>
 public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace, IProcessRunner runner, IProjectFilesFactory files, string dataRoot, IClock clock)
 {
+    private readonly GitExecutor _executor = new(runner, Path.Combine(dataRoot, "sem-hooks"));
+
     public const int MaxBriefChars = 30_000;
     public const string Folder = "tasks";
     private const string WorktreeFolder = "worktree";
@@ -49,8 +69,6 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
     [GeneratedRegex(@"^[A-Za-z0-9._-]{1,64}$")]
     private static partial Regex ProjectIdPattern();
 
-    private sealed record Record(string Branch, string Base, DateTimeOffset PreparedAt);
-
     public static bool IsTaskBranch(string? branch) =>
         branch is not null && BranchPattern().IsMatch(branch) && !branch.Contains("..", StringComparison.Ordinal)
         && !branch.EndsWith('.') && !branch.EndsWith(".lock", StringComparison.Ordinal);
@@ -62,18 +80,25 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
     {
         var root = workspace.RequireRoot(projectId);
         var paths = PathsFor(projectId, Require(branch));
-        var git = new Git(runner, root, ct);
+        var git = new Git(_executor, root, ct);
         return await ReadAsync(git, projectId, branch, paths, created: false) ?? Absent(projectId, branch);
     }
 
-    public async Task<TaskEnvironment> PrepareAsync(string projectId, string branch, string brief, CancellationToken ct)
+    public Task<TaskEnvironment> PrepareAsync(string projectId, string branch, string brief, CancellationToken ct) =>
+        PrepareAsync(projectId, branch, brief, null, ct);
+
+    /// <param name="taskBase">
+    /// De onde a branch da tarefa é cortada. Nulo: a regra <c>develop</c> → <c>master</c> → <c>main</c> sobre o que o repositório já
+    /// tem (sem rede). Ignorado quando a worktree já existe: retomar nunca troca a base de um trabalho em andamento.
+    /// </param>
+    public async Task<TaskEnvironment> PrepareAsync(string projectId, string branch, string brief, TaskBase? taskBase, CancellationToken ct)
     {
         var root = workspace.RequireRoot(projectId);
         var text = brief.Replace("\r\n", "\n").Trim();
         if (text.Length is 0 or > MaxBriefChars)
             throw new ParamException($"O pedido ao agente precisa ter entre 1 e {MaxBriefChars} caracteres.");
         var paths = PathsFor(projectId, Require(branch));
-        var git = new Git(runner, root, ct);
+        var git = new Git(_executor, root, ct);
 
         await Gate.WaitAsync(ct);
         try
@@ -90,27 +115,47 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
             if (Directory.Exists(paths.Worktree) || File.Exists(paths.Worktree))
                 throw new EngineException("TASKENV_PATH_TAKEN", "Já existe uma pasta no lugar da worktree desta tarefa e ela não é uma worktree deste projeto. O Spock não a apaga: remova-a ou escolha outra branch.");
 
-            var baseRef = await BaseRefAsync(git, root);
+            var origin = taskBase ?? await DefaultBaseAsync(git, root, ct);
+            if (!GitChangeReader.IsSafeRef(origin.Ref) || (await git.RunAsync(["rev-parse", "--verify", "--quiet", "--end-of-options", origin.Ref], root)).ExitCode != 0)
+                throw new EngineException(RepositoryErrorCodes.BaseInvalid, "A base da tarefa não existe neste repositório.");
             var branchExists = (await git.RunAsync(["rev-parse", "--verify", "--quiet", "--end-of-options", $"refs/heads/{branch}"], root)).ExitCode == 0;
             Directory.CreateDirectory(paths.Folder);
 
-            // Hooks desligados: o motor não executa código do projeto. A worktree entra na pasta de dados, fora do projeto.
-            List<string> add = ["-c", "core.longpaths=true", "-c", $"core.hooksPath={Path.Combine(paths.Folder, "sem-hooks")}", "worktree", "add"];
+            // Hooks desligados (o executor já os desliga): o motor não executa código do projeto. A worktree entra na pasta de dados, fora do projeto.
+            List<string> add = ["-c", "core.longpaths=true", "worktree", "add"];
             if (branchExists) add.AddRange([paths.Worktree, branch]);
-            else add.AddRange(["-b", branch, paths.Worktree, baseRef]);
+            // --no-track: cortada de uma referência remota, a branch ganharia a base como upstream, e um "git push" do agente iria para ela.
+            else add.AddRange(["--no-track", "-b", branch, paths.Worktree, origin.Ref]);
 
             var added = await git.RunAsync(add, root, GitTimeout);
             if (added.TimedOut) throw new EngineException("TASKENV_GIT_TIMEOUT", "O git demorou demais para criar a worktree.");
             if (added.ExitCode != 0) throw Failure(added.StandardError);
 
             WriteBrief(paths.Brief, text);
-            var record = new Record(branch, branchExists ? $"refs/heads/{branch}" : baseRef, clock.UtcNow);
+            var baseCommit = (await git.RunAsync(["rev-parse", "HEAD"], paths.Worktree)).StandardOutput.Trim();
+            var record = new TaskEnvironmentRecord(branch, branchExists ? $"refs/heads/{branch}" : origin.Ref, clock.UtcNow,
+                projectId, origin.Branch, baseCommit.Length > 0 ? baseCommit : null, origin.Kind, origin.RepositoryUrl);
             File.WriteAllText(paths.Record, JsonSerializer.Serialize(record, Json), new UTF8Encoding(false));
             return new TaskEnvironment(projectId, branch, "ready", record.Base, paths.Worktree, paths.Brief, Created: true, record.PreparedAt);
         }
         finally
         {
             Gate.Release();
+        }
+    }
+
+    /// <summary>O registro da tarefa, ou nulo se nunca foi preparada (ou se o arquivo se perdeu).</summary>
+    public TaskEnvironmentRecord? RecordOf(string projectId, string branch) => ReadRecord(PathsFor(projectId, Require(branch)).Record);
+
+    public static TaskEnvironmentRecord? ReadRecord(string recordPath)
+    {
+        try
+        {
+            return File.Exists(recordPath) ? JsonSerializer.Deserialize<TaskEnvironmentRecord>(File.ReadAllText(recordPath), Json) : null;
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 
@@ -149,14 +194,7 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
         if (!Directory.Exists(paths.Worktree)) return null;
         var listed = await git.RunAsync(["worktree", "list", "--porcelain"], git.Root);
         if (listed.ExitCode != 0 || !RegisteredFor(listed.StandardOutput, paths.Worktree, branch)) return null;
-        Record? record = null;
-        try
-        {
-            record = File.Exists(paths.Record) ? JsonSerializer.Deserialize<Record>(File.ReadAllText(paths.Record), Json) : null;
-        }
-        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
-        {
-        }
+        var record = ReadRecord(paths.Record);
         return new TaskEnvironment(projectId, branch, "ready", record?.Base, paths.Worktree, File.Exists(paths.Brief) ? paths.Brief : null, created, record?.PreparedAt);
     }
 
@@ -177,16 +215,16 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
         return string.Equals(Normal(left), Normal(right), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
     }
 
-    // A base da tarefa é a branch padrão do repositório, não o que estiver aberto no momento: o PR é contra ela. Sem rede, sem fetch.
-    private static async Task<string> BaseRefAsync(Git git, string root)
+    // Sem a base explícita: develop, master, main, nessa ordem, sobre o que o repositório já tem (sem rede, sem fetch). A branch aberta
+    // no momento não é presumida como base. A versão com rede e com a decisão da pessoa é a do RepositoryPreparationService.
+    private async Task<TaskBase> DefaultBaseAsync(Git git, string root, CancellationToken ct)
     {
-        var remote = await git.RunAsync(["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"], root);
-        if (remote.ExitCode == 0 && remote.StandardOutput.Trim() is { Length: > 0 } symbolic && symbolic.StartsWith("refs/remotes/", StringComparison.Ordinal)
-            && GitChangeReader.IsSafeRef(symbolic) && (await git.RunAsync(["rev-parse", "--verify", "--quiet", "--end-of-options", symbolic], root)).ExitCode == 0)
-            return symbolic["refs/remotes/".Length..];
-        foreach (var name in new[] { "main", "master" })
-            if ((await git.RunAsync(["rev-parse", "--verify", "--quiet", "--end-of-options", $"refs/heads/{name}"], root)).ExitCode == 0) return name;
-        return "HEAD";
+        var available = await new BaseBranchLister(_executor).ListAsync(root, ct);
+        if (BaseBranchPolicy.Choose(available, null).Name is not { } name)
+            throw new EngineException(RepositoryErrorCodes.BaseUnknown,
+                "Não encontrei develop, master nem main neste repositório. Informe qual branch deve ser a base da tarefa.");
+        var local = (await git.RunAsync(["rev-parse", "--verify", "--quiet", "--end-of-options", $"refs/heads/{name}"], root)).ExitCode == 0;
+        return new TaskBase(local ? name : $"origin/{name}", name, WorkspaceKinds.Local, null);
     }
 
     private static void WriteBrief(string path, string text)
@@ -206,16 +244,12 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
             : new EngineException("TASKENV_GIT_FAILED", $"O git não conseguiu criar a worktree: {line}");
     }
 
-    // Só o necessário e sem shell, hooks nem prompts. A pasta de trabalho é sempre a do projeto autorizado.
-    private sealed class Git(IProcessRunner runner, string root, CancellationToken ct)
+    // A pasta de trabalho é sempre a do projeto autorizado (ou a worktree que o próprio Spock criou).
+    private sealed class Git(GitExecutor executor, string root, CancellationToken ct)
     {
         public string Root => root;
 
-        public async Task<ProcessResult> RunAsync(IReadOnlyList<string> arguments, string workingDirectory, TimeSpan? timeout = null)
-        {
-            var result = await runner.RunAsync(
-                new ProcessSpec("git", [.. GitChangeReader.Prefix, .. arguments], workingDirectory, timeout ?? TimeSpan.FromSeconds(30), Environment: GitChangeReader.Env), ct);
-            return result with { StandardOutput = result.StandardOutput.Replace("\r\n", "\n") };
-        }
+        public Task<ProcessResult> RunAsync(IReadOnlyList<string> arguments, string workingDirectory, TimeSpan? timeout = null) =>
+            executor.RunAsync(arguments, workingDirectory, ct, timeout);
     }
 }

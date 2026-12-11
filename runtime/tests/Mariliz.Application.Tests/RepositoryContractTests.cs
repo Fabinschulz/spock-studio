@@ -1,0 +1,82 @@
+using System.Text.Json.Nodes;
+using Mariliz.Application.Protocol;
+using Mariliz.Application.Tests.Support;
+
+namespace Mariliz.Application.Tests;
+
+// O que o motor responde de verdade em repo.* (git real, GitHub simulado). A interface confere o Zod contra estas fixtures.
+public sealed class RepositoryContractTests : IDisposable
+{
+    private readonly RepositoryRig _rig = new("ghp_TokenDeTeste0123456789");
+    private readonly RepositoryRequestHandler _handler;
+
+    public RepositoryContractTests() => _handler = new RepositoryRequestHandler(_rig.Services);
+
+    public void Dispose() => _rig.Dispose();
+
+    private async Task<JsonNode> CallAsync(string method, JsonObject args) =>
+        (await _handler.HandleAsync(method, new RequestParams(args), CancellationToken.None));
+
+    private JsonNode Normalized(JsonNode node)
+    {
+        var json = GoldenFixtures.Normalize(node, _rig.ProjectId, _rig.Project.Root).ToJsonString();
+        json = json.Replace(_rig.Project.DataDir.Replace("\\", "\\\\"), "<dados>").Replace("\\\\", "/");
+        json = json.Replace(Path.GetFileName(_rig.Project.Root), "projeto");
+        json = System.Text.RegularExpressions.Regex.Replace(json, "[0-9a-f]{40}", "0000000000000000000000000000000000000000");
+        json = System.Text.RegularExpressions.Regex.Replace(json, "app-1-tarefa-[0-9a-f]{6}", "app-1-tarefa-0a1b2c");
+        json = System.Text.RegularExpressions.Regex.Replace(json, "\\d{4}-\\d\\d-\\d\\dT[0-9:.]+\\+00:00", "2026-01-01T00:00:00+00:00");
+        return JsonNode.Parse(json)!;
+    }
+
+    [Fact]
+    public async Task Fixtures_de_contrato_do_preparo_do_repositorio()
+    {
+        _rig.Lab.InitWithOrigin(_rig.Project.Root, "develop");
+        _rig.Authorize();
+
+        var resolve = await CallAsync(ProtocolMethods.RepositoryResolve, new JsonObject { ["projectId"] = _rig.ProjectId });
+        var prepare = await CallAsync(ProtocolMethods.RepositoryPrepare,
+            new JsonObject { ["projectId"] = _rig.ProjectId, ["branch"] = "spock/app-1-tarefa", ["brief"] = "TAREFA: APP-1\n" });
+        var workspaces = await CallAsync(ProtocolMethods.RepositoryWorkspaces, new JsonObject { ["projectId"] = _rig.ProjectId });
+        var discard = await CallAsync(ProtocolMethods.RepositoryDiscard, new JsonObject { ["projectId"] = _rig.ProjectId, ["branch"] = "spock/app-1-tarefa" });
+        _rig.Transport.Handler = _ => FakeConnectorTransport.Json(new JsonArray(new JsonObject
+        {
+            ["full_name"] = "acme/loja", ["private"] = true, ["default_branch"] = "develop", ["description"] = "Loja",
+            ["pushed_at"] = "2026-12-01T10:00:00Z", ["html_url"] = "https://github.com/acme/loja", ["disabled"] = false
+        }));
+        var catalog = await CallAsync(ProtocolMethods.RepositoryCatalog, new JsonObject { ["query"] = "loja" });
+
+        Assert.Equal("ready", prepare["outcome"]!["state"]!.GetValue<string>());
+        GoldenFixtures.Check("repo-resolve", Normalized(resolve));
+        GoldenFixtures.Check("repo-prepare-ready", Normalized(prepare));
+        GoldenFixtures.Check("repo-workspaces", Normalized(workspaces));
+        GoldenFixtures.Check("repo-discard", Normalized(discard));
+        GoldenFixtures.Check("repo-catalog", Normalized(catalog));
+    }
+
+    [Fact]
+    public async Task Fixture_de_contrato_da_decisao_quando_nao_ha_base_conhecida()
+    {
+        _rig.Lab.InitWithOrigin(_rig.Project.Root, "trunk");
+        _rig.Authorize();
+
+        var prepare = await CallAsync(ProtocolMethods.RepositoryPrepare,
+            new JsonObject { ["projectId"] = _rig.ProjectId, ["branch"] = "spock/app-1-tarefa", ["brief"] = "TAREFA: APP-1\n" });
+
+        Assert.Equal("needs_decision", prepare["outcome"]!["state"]!.GetValue<string>());
+        Assert.NotNull(prepare["outcome"]!["decision"]);
+        GoldenFixtures.Check("repo-prepare-decision", Normalized(prepare));
+    }
+
+    [Theory]
+    [InlineData("baseSource", "banana")]
+    public async Task Parametro_invalido_e_recusado_sem_preparar_nada(string name, string value)
+    {
+        _rig.Lab.InitWithOrigin(_rig.Project.Root, "develop");
+        _rig.Authorize();
+
+        await Assert.ThrowsAsync<ParamException>(() => CallAsync(ProtocolMethods.RepositoryPrepare,
+            new JsonObject { ["projectId"] = _rig.ProjectId, ["branch"] = "spock/app-1-tarefa", ["brief"] = "x", [name] = value }));
+        Assert.Empty(await _rig.Services.Lifecycle.ListAsync(_rig.ProjectId, CancellationToken.None));
+    }
+}

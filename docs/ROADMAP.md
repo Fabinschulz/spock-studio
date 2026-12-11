@@ -261,6 +261,15 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **Não feito, de propósito:** as interfaces de "Store" ao lado do registro que persistem (`IBootStore` em `BootRecord.cs` e
   cerca de 30 outras) seguem a convenção do motor e ficaram.
 
+### Preparação de repositório e ambiente isolado (2026-12-11)
+
+- **Feito na branch `feat/preparacao-de-repositorio` (sem commit nem PR):** descoberta de repositório, base `develop → master → main`,
+  `fetch` seguro, clone gerenciado, catálogo do GitHub, ciclo de vida do ambiente e métodos `repo.*` com Zod e fixtures.
+  Detalhe e provas em [repository-workspace/](repository-workspace/repository-workspace-architecture.md).
+- **Falta:** o cartão "Preparação do projeto" na tela, o host chamar `repo.prepare`, o Boot e a conferência do índice pelo
+  commit-base, retenção de ambientes abandonados, e a validação com GitHub real, repositório privado, macOS/Linux
+  (RW-8 a RW-15 em [repository-workspace-roadmap.md](repository-workspace/repository-workspace-roadmap.md)).
+
 ### Licenças
 
 - Pacotes NuGet com aviso de vulnerabilidade no build, resolvidos em 2026-12-08 (#538, #540): `Microsoft.Data.Sqlite` 10.0.16

@@ -1,0 +1,19 @@
+{
+  "workspaces": [
+    {
+      "workspaceId": "app-1-tarefa-0a1b2c",
+      "projectId": "p-000000000000",
+      "branch": "spock/app-1-tarefa",
+      "baseBranch": "develop",
+      "baseCommit": "0000000000000000000000000000000000000000",
+      "kind": "local",
+      "repositoryUrl": null,
+      "preparedAt": "2026-11-10T12:00:00+00:00",
+      "state": "ready",
+      "assessment": {
+        "safe": true,
+        "reasons": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+import { z } from 'zod';
+import { projectHarnessSchema } from './task-environment';
+
+/**
+ * A preparação do repositório de uma tarefa (métodos `repo.*` do motor): qual repositório, de onde a branch parte, o ambiente
+ * isolado em que o agente trabalha. O motor nunca altera a pasta original; o que precisa da pessoa vem como `decision`.
+ */
+
+const gitTreeSchema = z.object({
+  staged: z.number(),
+  modified: z.number(),
+  untracked: z.number(),
+  conflicted: z.number(),
+  clean: z.boolean()
+});
+
+export const localRepositoryStateSchema = z.object({
+  state: z.enum(['ok', 'directory_missing', 'not_repository', 'git_unavailable']),
+  reason: z.string().nullable(),
+  remote: z.string().nullable(),
+  branch: z.string().nullable(),
+  detached: z.boolean(),
+  head: z.string().nullable(),
+  tree: gitTreeSchema.nullable(),
+  upstreamAhead: z.number().nullable(),
+  upstreamBehind: z.number().nullable()
+});
+
+export const repositoryCandidateSchema = z.object({
+  projectId: z.string(),
+  displayName: z.string(),
+  remote: z.string().nullable(),
+  source: z.string(),
+  reason: z.string()
+});
+
+/** `ready`: projeto local pronto; `to_clone`: só há o endereço, o Spock clona; `needs_choice`: a pessoa escolhe entre candidatos. */
+export const repositoryResolutionSchema = z.object({
+  state: z.enum(['ready', 'to_clone', 'needs_choice', 'needs_repository', 'unavailable']),
+  source: z.string().nullable(),
+  projectId: z.string().nullable(),
+  displayName: z.string().nullable(),
+  remote: z.string().nullable(),
+  remoteUrl: z.string().nullable(),
+  local: localRepositoryStateSchema.nullable(),
+  candidates: z.array(repositoryCandidateSchema),
+  code: z.string().nullable(),
+  reason: z.string().nullable()
+});
+
+export const preparationStepSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  status: z.enum(['done', 'skipped', 'warning', 'failed']),
+  detail: z.string().nullable()
+});
+
+export const preparationDecisionSchema = z.object({
+  code: z.string(),
+  question: z.string(),
+  options: z.array(z.object({ value: z.string(), label: z.string() }))
+});
+
+export const preparedWorkspaceSchema = z.object({
+  workspaceId: z.string(),
+  kind: z.enum(['local', 'clone']),
+  projectId: z.string(),
+  repositoryUrl: z.string().nullable(),
+  baseBranch: z.string(),
+  baseRef: z.string(),
+  baseCommit: z.string().nullable(),
+  workBranch: z.string(),
+  workingDirectory: z.string(),
+  briefPath: z.string(),
+  created: z.boolean(),
+  originalTree: z
+    .object({ branch: z.string().nullable(), clean: z.boolean(), changed: z.number(), untracked: z.number() })
+    .nullable(),
+  /** `fetched`: buscada agora; `offline`: a busca falhou, vale a última versão conhecida; `skipped`; `resumed`. */
+  baseFreshness: z.enum(['fetched', 'offline', 'skipped', 'resumed']),
+  harness: projectHarnessSchema,
+  warnings: z.array(z.string())
+});
+
+export const preparationOutcomeSchema = z.object({
+  state: z.enum(['ready', 'needs_decision', 'needs_repository', 'blocked']),
+  workspace: preparedWorkspaceSchema.nullable(),
+  resolution: repositoryResolutionSchema.nullable(),
+  decision: preparationDecisionSchema.nullable(),
+  code: z.string().nullable(),
+  message: z.string().nullable(),
+  steps: z.array(preparationStepSchema)
+});
+
+export const repositoryResolveResultSchema = z.object({ resolution: repositoryResolutionSchema });
+export const repositoryPrepareResultSchema = z.object({ outcome: preparationOutcomeSchema });
+
+export const gitHubRepositorySchema = z.object({
+  fullName: z.string(),
+  private: z.boolean(),
+  defaultBranch: z.string().nullable(),
+  description: z.string().nullable(),
+  pushedAt: z.string().nullable(),
+  url: z.string()
+});
+
+export const gitHubCatalogSchema = z.object({
+  state: z.enum(['ok', 'not_connected', 'unauthorized']),
+  source: z.string(),
+  repositories: z.array(gitHubRepositorySchema),
+  truncated: z.boolean(),
+  reason: z.string().nullable()
+});
+
+export const repositoryCatalogResultSchema = z.object({ catalog: gitHubCatalogSchema });
+
+export const discardAssessmentSchema = z.object({ safe: z.boolean(), reasons: z.array(z.string()) });
+
+export const workspaceEntrySchema = z.object({
+  workspaceId: z.string(),
+  projectId: z.string().nullable(),
+  branch: z.string(),
+  baseBranch: z.string().nullable(),
+  baseCommit: z.string().nullable(),
+  kind: z.string().nullable(),
+  repositoryUrl: z.string().nullable(),
+  preparedAt: z.string().nullable(),
+  state: z.enum(['ready', 'gone', 'legacy']),
+  assessment: discardAssessmentSchema
+});
+
+export const repositoryWorkspacesResultSchema = z.object({ workspaces: z.array(workspaceEntrySchema) });
+
+export const repositoryDiscardResultSchema = z.object({
+  result: z.object({ workspaceId: z.string(), branch: z.string(), discarded: z.boolean(), evidenceFolder: z.string() })
+});
+
+export type RepositoryResolution = z.infer<typeof repositoryResolutionSchema>;
+export type PreparationOutcome = z.infer<typeof preparationOutcomeSchema>;
+export type PreparedWorkspace = z.infer<typeof preparedWorkspaceSchema>;
+export type GitHubRepository = z.infer<typeof gitHubRepositorySchema>;
+export type WorkspaceEntry = z.infer<typeof workspaceEntrySchema>;

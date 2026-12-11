@@ -314,6 +314,14 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
             case AuditActions.IntegrationSyncBookkeepingFailed:
                 yield return Entry("", AuditCategories.Read, "O registro do fim de uma sincronização falhou", "Os itens lidos ficaram gravados; o erro ficou no tipo registrado.");
                 break;
+            case AuditActions.RepositoryPrepared:
+                yield return Entry("", AuditCategories.Change, $"Ambiente isolado preparado para a branch {Clean(Text(d, "workBranch"))}",
+                    $"Partiu de {Clean(Text(d, "baseBranch"))} ({(JsonRead.Flag(d, "created") ? "ambiente novo" : "ambiente já existente retomado")}; base: {Clean(Text(d, "fetch"))}). A pasta original do projeto não foi alterada.");
+                break;
+            case AuditActions.WorkspaceDiscarded:
+                yield return Entry("", AuditCategories.Change, $"Ambiente isolado descartado: {Clean(Text(d, "branch"))}",
+                    "Só depois de conferir que não havia alteração nem commit sem envio. O pedido e o registro ficaram como evidência.");
+                break;
             case AuditActions.RunLinked:
                 yield return Entry("", AuditCategories.Change, $"Execução ligada a {ItemText(d)}", $"Execução {Clean(Text(d, "runId"))}. O vínculo fica só neste computador.");
                 break;

@@ -86,6 +86,11 @@ public static class AuditActions
     public const string PermissionRuleSkipped = "permission_rule.skipped";
     public const string PermissionRuleFileQuarantined = "permission_rule.file_quarantined";
 
+    // Preparação do ambiente isolado de uma tarefa. O clone vale para o computador (é compartilhado entre tarefas e projetos).
+    public const string RepositoryPrepared = "repository.prepared";
+    public const string RepositoryCloned = "repository.cloned";
+    public const string WorkspaceDiscarded = "workspace.discarded";
+
     public const string IacValidate = "iac.validate";
     public const string IacPlan = "iac.plan";
     public const string IacDrift = "iac.drift";
@@ -111,7 +116,7 @@ public static class AuditActions
     // Valem para o computador inteiro, não para um projeto: não carregam projectId e não entram na trilha de um projeto.
     public static readonly IReadOnlySet<string> MachineWide = new HashSet<string>(StringComparer.Ordinal)
     {
-        PortfolioAnswered,
+        PortfolioAnswered, RepositoryCloned,
         IacRuntimeInstalled, IacRuntimeInstallFailed, IacRuntimeInstallBlocked, IacRuntimeDeclined,
         IacRuntimeRemoved, IacRuntimeAdopted, IacRuntimeAdoptBlocked
     };

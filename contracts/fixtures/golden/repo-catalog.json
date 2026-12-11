@@ -1,0 +1,18 @@
+{
+  "catalog": {
+    "state": "ok",
+    "source": "cli",
+    "repositories": [
+      {
+        "fullName": "acme/loja",
+        "private": true,
+        "defaultBranch": "develop",
+        "description": "Loja",
+        "pushedAt": "2026-12-01T10:00:00+00:00",
+        "url": "https://github.com/acme/loja"
+      }
+    ],
+    "truncated": false,
+    "reason": null
+  }
+}
