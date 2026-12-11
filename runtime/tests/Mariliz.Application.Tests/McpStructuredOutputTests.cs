@@ -52,9 +52,13 @@ public sealed class McpStructuredOutputTests
         AssertClosed(schema, name);
     }
 
-    // Campos acrescentados a um contrato que já existia (INT-08): declarados, sempre enviados e fora do required, para o JSON do contrato
-    // antigo seguir válido. Um campo novo só entra aqui de propósito.
-    private static readonly Dictionary<string, string[]> AddedLater = new() { ["search_project"] = ["endLine", "score", "channel"] };
+    // Campos acrescentados a um contrato que já existia (INT-08, INT-07): declarados e fora do required, para o JSON do contrato
+    // antigo seguir válido. Um campo novo só entra aqui de propósito. O brief de spock_boot só vem em pedido de mudança ou investigação.
+    private static readonly Dictionary<string, string[]> AddedLater = new()
+    {
+        ["search_project"] = ["endLine", "score", "channel"],
+        ["spock_boot"] = ["brief"]
+    };
 
     // Um campo que falta ou um campo a mais no JSON é erro de contrato, não detalhe: nenhum objeto aceita chave desconhecida, e
     // toda chave declarada é obrigatória (o que não se aplica vai como nulo), salvo as de AddedLater.
