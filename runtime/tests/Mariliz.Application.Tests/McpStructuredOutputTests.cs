@@ -52,8 +52,12 @@ public sealed class McpStructuredOutputTests
         AssertClosed(schema, name);
     }
 
+    // Campos acrescentados a um contrato que já existia (INT-08): declarados, sempre enviados e fora do required, para o JSON do contrato
+    // antigo seguir válido. Um campo novo só entra aqui de propósito.
+    private static readonly Dictionary<string, string[]> AddedLater = new() { ["search_project"] = ["endLine", "score", "channel"] };
+
     // Um campo que falta ou um campo a mais no JSON é erro de contrato, não detalhe: nenhum objeto aceita chave desconhecida, e
-    // toda chave declarada é obrigatória (o que não se aplica vai como nulo).
+    // toda chave declarada é obrigatória (o que não se aplica vai como nulo), salvo as de AddedLater.
     private static void AssertClosed(JsonNode? node, string where)
     {
         switch (node)
@@ -63,7 +67,9 @@ public sealed class McpStructuredOutputTests
                 {
                     Assert.True(obj["additionalProperties"]?.GetValue<bool>() == false, $"{where}: objeto aberto");
                     var required = obj["required"]!.AsArray().Select(item => item!.GetValue<string>()).ToHashSet();
-                    Assert.True(properties.Select(pair => pair.Key).ToHashSet().SetEquals(required), $"{where}: required difere de properties");
+                    var declared = properties.Select(pair => pair.Key).ToHashSet();
+                    var optional = AddedLater.GetValueOrDefault(where.Split('.')[0]) ?? [];
+                    Assert.True(required.IsSubsetOf(declared) && declared.Except(required).All(optional.Contains), $"{where}: required difere de properties");
                 }
                 foreach (var (key, value) in obj) AssertClosed(value, $"{where}.{key}");
                 break;

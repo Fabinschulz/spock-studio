@@ -106,15 +106,61 @@ class MapQueryTests(_MapIndex):
 
         self.assertEqual({"web/src/pedido/tela.ts": [{"path": "web/src/servico/frete.ts", "kind": "imports", "hash": "4" * 64}]}, found)
 
+    def test_definitions_diz_onde_o_nome_e_declarado_com_a_linha(self) -> None:
+        found = self._ask("definitions", "Tabela", "fechamento", "NaoExiste")["definitions"]
+
+        self.assertEqual(
+            [("src/Loja/Frete/Tabela.cs", 3), ("src/Loja/Pedidos/Fechamento.cs", 5)],
+            sorted((item["path"], item["line"]) for item in found),
+        )
+        self.assertTrue(all(item["indexedAt"] for item in found))
+
+    def test_definitions_nao_acha_documentos_do_motor_nem_commits(self) -> None:
+        rag.sync(self.root, PROJECT, [_source("@activity/abc.md", "# Commit abc: ajusta Tabela\nData: 2026-01-02\n", "c")], scope="activity")
+
+        self.assertEqual(["src/Loja/Frete/Tabela.cs"], [item["path"] for item in self._ask("definitions", "Tabela")["definitions"]])
+
+    def test_definitions_poe_o_teste_depois_do_codigo_de_producao(self) -> None:
+        rag.sync(self.root, PROJECT, [*self.SOURCES, _source("tests/TabelaTests.cs", "namespace Loja.Tests;\n\npublic class Tabela\n{\n}\n", "d")])
+
+        self.assertEqual(
+            ["src/Loja/Frete/Tabela.cs", "tests/TabelaTests.cs"], [item["path"] for item in self._ask("definitions", "Tabela")["definitions"]]
+        )
+
+    def test_dependents_traz_so_quem_depende_com_o_tipo_e_o_corte(self) -> None:
+        found = self._ask("dependents", "src/Loja/Pedidos/Fechamento.cs", "src/Loja/Frete/Tabela.cs", "scripts/limpa.sh")["dependents"]
+
+        self.assertEqual(
+            {"dependents": [{"path": "tests/Loja.Tests/FechamentoTests.cs", "kind": "tests"}], "cut": False},
+            found["src/Loja/Pedidos/Fechamento.cs"],
+        )
+        self.assertEqual([{"path": "src/Loja/Pedidos/Fechamento.cs", "kind": "uses"}], found["src/Loja/Frete/Tabela.cs"]["dependents"])
+        self.assertEqual({"dependents": [], "cut": False}, found["scripts/limpa.sh"])
+
+    def test_dependents_diz_quando_o_indice_cortou_os_dependentes(self) -> None:
+        many = [_source(f"web/src/p{n}.ts", "import { frete } from './servico/frete';\n") for n in range(graph.MAX_INCOMING + 5)]
+        for n, item in enumerate(many):
+            item["hash"] = f"{n:064x}"
+        rag.sync(self.root, PROJECT, [*self.SOURCES, *many])
+
+        found = self._ask("dependents", "web/src/servico/frete.ts")["dependents"]["web/src/servico/frete.ts"]
+
+        self.assertTrue(found["cut"])
+        self.assertLessEqual(len(found["dependents"]), graph.MAX_INCOMING)
+
     def test_projeto_sem_indice_responde_vazio(self) -> None:
         with tempfile.TemporaryDirectory() as empty:
             self.assertEqual(0, graph.summary(empty, PROJECT)["files"])
             self.assertEqual({}, graph.depends(empty, PROJECT, ["a.ts"]))
+            self.assertEqual([], graph.definitions(empty, PROJECT, ["Tabela"]))
+            self.assertEqual({}, graph.users(empty, PROJECT, ["a.ts"]))
 
     def test_o_pedido_ao_mapa_e_recusado_quando_mal_formado(self) -> None:
         base = {"schema": "ai.knowledge.search.v1", "projectId": PROJECT, "query": "mapa", "knowledgeRoot": self.root, "limit": 1}
         for graph_field in ({"op": "tudo"}, {"op": "neighbors"}, {"op": "neighbors", "paths": ["../fora"]},
-                            {"op": "depends", "paths": ["a\\b"]}, {"op": "depends", "paths": [f"a{n}" for n in range(101)]}, "neighbors"):
+                            {"op": "depends", "paths": ["a\\b"]}, {"op": "depends", "paths": [f"a{n}" for n in range(101)]}, "neighbors",
+                            {"op": "definitions", "paths": ["Tabela; DROP"]}, {"op": "definitions", "paths": ["1Tabela"]},
+                            {"op": "definitions", "paths": ["a/b"]}, {"op": "dependents"}):
             with self.assertRaises(ContractError, msg=str(graph_field)):
                 parse_search({**base, "graph": graph_field})
 

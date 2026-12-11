@@ -78,6 +78,10 @@ def _graph(request: SearchRequest) -> dict:
         return index.code_language(root, project) or {}
     if request.graph_op == "depends":
         return {"depends": graph.depends(root, project, list(request.graph_paths))}
+    if request.graph_op == "definitions":
+        return {"definitions": graph.definitions(root, project, list(request.graph_paths))}
+    if request.graph_op == "dependents":
+        return {"dependents": graph.users(root, project, list(request.graph_paths))}
     return {"neighbors": {path: graph.neighbors(root, project, path, NEIGHBORS_PER_PATH) for path in request.graph_paths}}
 
 
@@ -90,4 +94,7 @@ def _hit(hit: dict, body: str, indexed_at: str | None) -> dict:
         "kind": hit["kind"],
         "body": body,
         "indexedAt": indexed_at,
+        # Só a busca por texto tem nota e canal: a nota só se compara com as outras da mesma resposta.
+        "score": hit.get("score"),
+        "channel": hit.get("retriever"),
     }

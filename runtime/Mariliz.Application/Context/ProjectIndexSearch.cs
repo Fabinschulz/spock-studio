@@ -30,7 +30,14 @@ public enum IndexedHitKind
 /// <param name="Stale">O arquivo mudou depois da indexação.</param>
 /// <param name="IndexedAt">Quando o Spock indexou o arquivo; nulo se o índice não disse.</param>
 /// <param name="StaleVia">Arquivos de que este depende (pelo mapa do índice) e que mudaram depois da indexação: o trecho em si não mudou, mas o que ele descreve pode ter mudado. Nada é reindexado por isso.</param>
-public sealed record IndexedHit(IndexedHitKind Kind, string Path, int StartLine, string Heading, bool Stale, string Body, DateTimeOffset? IndexedAt, IReadOnlyList<string>? StaleVia = null);
+/// <param name="Score">A nota que a busca deu ao trecho; só se compara com as outras da mesma resposta. Nulo quando o índice não disse.</param>
+/// <param name="Channel">O que achou o trecho: <c>lexical</c> (palavras), <c>symbol</c> (declara o nome), <c>fused</c> (os dois) ou <c>relation</c> (puxado pelo mapa). Nulo quando o índice não disse.</param>
+public sealed record IndexedHit(IndexedHitKind Kind, string Path, int StartLine, string Heading, bool Stale, string Body, DateTimeOffset? IndexedAt,
+    IReadOnlyList<string>? StaleVia = null, double? Score = null, string? Channel = null)
+{
+    /// <summary>Última linha do trecho no arquivo, contada pelo texto entregue. Nulo nos documentos virtuais (decisão, referência, análise), que não têm linhas de arquivo.</summary>
+    public int? EndLine => Kind == IndexedHitKind.File ? StartLine + Body.TrimEnd().Count(letter => letter == '\n') : null;
+}
 
 /// <param name="Found">Quantos trechos casaram, antes de conferir cada um contra as regras de agora.</param>
 /// <param name="Withheld">Casaram e ficaram de fora: o arquivo saiu das regras de conhecimento, não existe mais ou vem de fonte externa.</param>
@@ -174,7 +181,7 @@ public sealed class ProjectIndexSearch(
                 results.Add(new SearchExecutionResult(hit.Position, KindOf(hit.Path), false, null, null, null, false, 0));
                 continue;
             }
-            delivered.Add(new IndexedHit(KindOf(hit.Path), hit.Path, hit.StartLine, hit.Heading, hash != hit.Hash, hit.Body, hit.IndexedAt));
+            delivered.Add(new IndexedHit(KindOf(hit.Path), hit.Path, hit.StartLine, hit.Heading, hash != hit.Hash, hit.Body, hit.IndexedAt, Score: hit.Score, Channel: hit.Channel));
             positions.Add(hit.Position);
         }
         // Cada conhecimento compartilhado que chega a quem perguntou fica na trilha do projeto que perguntou.
@@ -293,7 +300,7 @@ public sealed class ProjectIndexSearch(
         : SpockWorkMemory.IsWork(path) ? IndexedHitKind.Work
         : IndexedHitKind.File;
 
-    private sealed record Hit(string Path, string Hash, string Heading, int StartLine, string Body, DateTimeOffset? IndexedAt, int Position)
+    private sealed record Hit(string Path, string Hash, string Heading, int StartLine, string Body, DateTimeOffset? IndexedAt, int Position, double? Score = null, string? Channel = null)
     {
         public static Hit? From(JsonObject item, int position = 0)
         {
@@ -303,7 +310,8 @@ public sealed class ProjectIndexSearch(
             var line = item["startLine"] is JsonValue value && value.TryGetValue<int>(out var number) ? number : 1;
             var stamp = item.Text("indexedAt");
             DateTimeOffset? indexedAt = stamp.Length > 0 && DateTimeOffset.TryParse(stamp, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) ? at : null;
-            return new Hit(path, item.Text("hash"), item.Text("heading"), line, body, indexedAt, position);
+            var score = item["score"] is JsonValue found && found.TryGetValue<double>(out var rated) && double.IsFinite(rated) ? rated : (double?)null;
+            return new Hit(path, item.Text("hash"), item.Text("heading"), line, body, indexedAt, position, score, item.Text("channel") is { Length: > 0 } channel ? channel : null);
         }
     }
 }

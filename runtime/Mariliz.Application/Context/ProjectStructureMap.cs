@@ -21,6 +21,14 @@ public sealed record MapDependency(string Path, string Kind, string Hash);
 
 public sealed record MapLanguage(string Language, int Files);
 
+/// <param name="Line">A primeira linha do trecho que declara o nome.</param>
+/// <param name="Heading">O título do trecho (o nome do tipo ou do membro); vazio quando o índice não guardou.</param>
+public sealed record MapDefinition(string Path, int Line, string Heading, DateTimeOffset? IndexedAt);
+
+/// <param name="Items">Quem depende do arquivo (<see cref="MapNeighbor.Direction"/> sempre <c>in</c>), com o tipo da relação.</param>
+/// <param name="Cut">O índice guarda só os primeiros <see cref="ProjectStructureMap.MaxDependents"/>: há mais do que a lista mostra.</param>
+public sealed record MapDependents(IReadOnlyList<MapNeighbor> Items, bool Cut);
+
 /// <param name="DependentsCut">Arquivos com dependentes demais: o índice mostra só os primeiros (<see cref="ProjectStructureMap.MaxDependents"/>).</param>
 /// <param name="Links">As arestas dos documentos do motor, por tipo: <c>changes</c> (pull request), <c>violates</c> (análise), <c>anchors</c> (execução ou revisão) e <c>includes</c> (versão).</param>
 public sealed record MapSummary(
@@ -96,6 +104,27 @@ public sealed class ProjectStructureMap(IKnowledgeSearchRuntime runtime, string 
         foreach (var (path, node) in byPath)
             if (node is JsonArray items)
                 found[path] = [.. items.OfType<JsonObject>().Select(item => new MapDependency(item.Text("path"), item.Text("kind"), item.Text("hash"))).Where(item => item.Path.Length > 0 && item.Hash.Length > 0)];
+        return found;
+    }
+
+    /// <summary>Onde cada nome de código é declarado (arquivo e linha). Nulo sem índice, sem runtime ou fora do ar.</summary>
+    public async Task<IReadOnlyList<MapDefinition>?> DefinitionsAsync(string projectId, IEnumerable<string> names, CancellationToken ct)
+    {
+        if (await AskAsync(projectId, "definitions", names, ct) is not { } graph || graph["definitions"] is not JsonArray items) return null;
+        return [.. items.OfType<JsonObject>().Select(item => new MapDefinition(item.Text("path"), Math.Max(1, Count(item, "line")), item.Text("heading"), Date(item)))
+            .Where(item => item.Path.Length > 0)];
+    }
+
+    /// <summary>Só quem depende de cada arquivo, sem o que o arquivo usa, e se o índice cortou a lista. Nulo sem índice, sem runtime ou fora do ar.</summary>
+    public async Task<IReadOnlyDictionary<string, MapDependents>?> DependentsAsync(string projectId, IEnumerable<string> paths, CancellationToken ct)
+    {
+        if (await AskAsync(projectId, "dependents", paths, ct) is not { } graph || graph["dependents"] is not JsonObject byPath) return null;
+        var found = new Dictionary<string, MapDependents>(StringComparer.Ordinal);
+        foreach (var (path, node) in byPath)
+            if (node is JsonObject entry && entry["dependents"] is JsonArray items)
+                found[path] = new MapDependents(
+                    [.. items.OfType<JsonObject>().Select(item => new MapNeighbor(item.Text("path"), item.Text("kind"), "in")).Where(item => item.Path.Length > 0)],
+                    Flag(entry, "cut"));
         return found;
     }
 
