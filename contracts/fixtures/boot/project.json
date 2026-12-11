@@ -1,7 +1,7 @@
 {
   "boot": {
     "id": "boot-000000000001",
-    "version": 11,
+    "version": 12,
     "mode": "project",
     "origin": "ui",
     "source": null,
@@ -80,13 +80,32 @@
         "errorCode": null
       },
       {
+        "id": "index",
+        "kind": "index",
+        "title": "Conferir se o índice está atual",
+        "capabilityId": null,
+        "method": null,
+        "dependsOn": [
+          "context"
+        ],
+        "operation": "read",
+        "status": "skipped",
+        "startedAt": "2026-11-26T12:01:00+00:00",
+        "finishedAt": "2026-11-26T12:01:00+00:00",
+        "summary": "A conferência do índice não está disponível agora.",
+        "arguments": {},
+        "argumentNotes": [],
+        "evidence": [],
+        "errorCode": null
+      },
+      {
         "id": "capability:engineering.analyze_project",
         "kind": "capability",
         "title": "Analisar o projeto pela primeira vez",
         "capabilityId": "engineering.analyze_project",
         "method": "engineering.analyze",
         "dependsOn": [
-          "context"
+          "index"
         ],
         "operation": "preparation",
         "status": "completed",
@@ -213,7 +232,7 @@
         "at": "2026-11-26T12:01:00+00:00",
         "state": "planned",
         "stepId": null,
-        "note": "Plano com 8 passos."
+        "note": "Plano com 9 passos."
       },
       {
         "at": "2026-11-26T12:01:00+00:00",
@@ -226,6 +245,12 @@
         "state": "executing",
         "stepId": "context",
         "note": "Reunir o contexto do projeto: completed."
+      },
+      {
+        "at": "2026-11-26T12:01:00+00:00",
+        "state": "executing",
+        "stepId": "index",
+        "note": "Conferir se o índice está atual: skipped."
       },
       {
         "at": "2026-11-26T12:01:00+00:00",

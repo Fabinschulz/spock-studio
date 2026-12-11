@@ -32,7 +32,15 @@
         "specCycle": false,
         "managedBySpock": false
       },
-      "warnings": []
+      "warnings": [],
+      "index": {
+        "state": "unknown",
+        "indexedCommit": null,
+        "baseCommit": "0000000000000000000000000000000000000000",
+        "commitsBehind": null,
+        "message": "O índice do projeto ainda não registrou de qual commit leu; não dá para saber se está atual.",
+        "trustworthy": false
+      }
     },
     "resolution": {
       "state": "ready",
@@ -83,6 +91,12 @@
         "label": "Atualizar a base",
         "status": "done",
         "detail": "Versão mais recente de develop buscada do servidor."
+      },
+      {
+        "id": "index",
+        "label": "Conferir o índice do projeto",
+        "status": "skipped",
+        "detail": "O índice do projeto ainda não registrou de qual commit leu; não dá para saber se está atual."
       },
       {
         "id": "workspace",

@@ -98,7 +98,7 @@ public static class BootResults
                 : "O contexto do projeto mudou desde a interrupção (vínculos, políticas ou Harness): o que já estava feito foi mantido e o resto foi refeito sobre o contexto novo.");
         foreach (var step in record.Steps.Where(step => step.Status == StepStatuses.Failed))
             result.Problems.Add($"{step.Title}: {step.Summary}");
-        foreach (var step in record.Steps.Where(step => step.Kind == StepKinds.Context && step.Status == StepStatuses.Completed))
+        foreach (var step in record.Steps.Where(step => step.Kind is StepKinds.Context or StepKinds.Index && step.Status == StepStatuses.Completed))
             result.Problems.AddRange(step.Evidence);
         return result;
     }

@@ -72,6 +72,7 @@ public static class StepKinds
 {
     public const string Check = "check";
     public const string Context = "context";
+    public const string Index = "index";
     public const string Capability = "capability";
     public const string Handoff = "handoff";
 }

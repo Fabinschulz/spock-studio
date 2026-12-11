@@ -9,6 +9,7 @@ using Mariliz.Application.Harness;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Management;
 using Mariliz.Application.Mcp;
+using Mariliz.Application.Repositories;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
 using Mariliz.Core.Discovery;
@@ -34,6 +35,8 @@ public sealed class McpBootTests : IDisposable
 
     private string Authorize() => Workspace().Authorize(_project.Root).Project!.ProjectId;
 
+    private bool _checkIndex;
+
     private BootService Compose(WorkspaceAuthorizer workspace, string projectId)
     {
         var files = new TestFilesFactory();
@@ -43,7 +46,8 @@ public sealed class McpBootTests : IDisposable
         var harness = new HarnessStatusService(workspace, files, _clock);
         return McpBootComposer.Create(projectId, workspace, _clock, _audit, new FileBootStore(_project.DataDir),
             new ContextEngine(workspace, harness, profiles, Tokenizers, _clock, hub), files, profiles, new FileRunStore(_project.DataDir), hub,
-            LocalCloudHub.Create(_project.DataDir, workspace, _clock, _audit), new ManagementService(workspace, hub, _clock));
+            LocalCloudHub.Create(_project.DataDir, workspace, _clock, _audit), new ManagementService(workspace, hub, _clock),
+            _checkIndex ? RepositoryServices.CreateIndexCheck(workspace, new SystemProcessRunner(), _project.DataDir, new FileKnowledgeRefreshStore(_project.DataDir)) : null);
     }
 
     private McpServer Server(IReadOnlySet<string>? scope = null) =>
@@ -132,6 +136,32 @@ public sealed class McpBootTests : IDisposable
         var node = JsonNode.Parse(File.ReadAllText(ContractFiles.Path_("fixtures", "boot", fixture)));
 
         Assert.True(ContractFiles.IsValid(ContractFiles.Schema("mcp", "spock_boot.output.schema.json"), node), fixture);
+    }
+
+    // RW-10: o índice leu um commit anterior ao aberto no projeto; o Boot diz isso entre as limitações e não reindexa nada.
+    [Fact]
+    public void Project_Boot_avisa_quando_o_indice_leu_um_commit_anterior_ao_aberto()
+    {
+        using var lab = new GitLab();
+        lab.Run(_project.Root, "init", "-b", "main");
+        lab.Commit(_project.Root, "README.md", "um\n", "um");
+        var projectId = Authorize();
+        var read = lab.Run(_project.Root, "rev-parse", "HEAD");
+        var folder = Path.Combine(_project.DataDir, "projects", projectId, "knowledge");
+        Directory.CreateDirectory(folder);
+        File.WriteAllBytes(Path.Combine(folder, "index.sqlite"), []);
+        new FileKnowledgeRefreshStore(_project.DataDir).WriteScan(projectId,
+            new KnowledgeScan("regras", "digest", Now, read, [], new Dictionary<string, string>(), []));
+        lab.Commit(_project.Root, "dois.txt", "dois\n", "dois");
+        _checkIndex = true;
+
+        var boot = Boot(Call(Server(), Args(mode: "project")));
+
+        var step = boot["steps"]!.AsArray().Single(item => item!["id"]!.GetValue<string>() == "index")!;
+        Assert.Equal("completed", step["status"]!.GetValue<string>());
+        Assert.Contains("1 commit atrás", step["summary"]!.GetValue<string>());
+        var problems = string.Join("\n", boot["result"]!["problems"]!.AsArray().Select(item => item!.GetValue<string>()));
+        Assert.Contains("O índice está 1 commit atrás", problems);
     }
 
     [Fact]

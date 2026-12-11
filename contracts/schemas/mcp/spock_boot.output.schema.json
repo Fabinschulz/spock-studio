@@ -346,6 +346,7 @@
                 "enum": [
                   "check",
                   "context",
+                  "index",
                   "capability",
                   "handoff"
                 ]

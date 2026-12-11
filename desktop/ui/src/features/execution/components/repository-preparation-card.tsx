@@ -137,7 +137,7 @@ export function RepositoryPreparationCard({
                 {view.steps.map((step) => (
                   <li key={step.id}>
                     <strong>{STEP_MARK[step.status]}:</strong> {step.label}
-                    {step.detail ? ` — ${step.detail}` : ''}
+                    {step.detail ? `: ${step.detail}` : ''}
                   </li>
                 ))}
               </ol>

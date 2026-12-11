@@ -61,6 +61,20 @@ export const preparationDecisionSchema = z.object({
   options: z.array(z.object({ value: z.string(), label: z.string() }))
 });
 
+/**
+ * O índice do Spock para este projeto leu o commit-base? `current`: sim; `behind`: leu um commit anterior; `ahead`: leu um que a base
+ * ainda não tem; `diverged`: caminhos diferentes; `unrelated`: o commit não existe neste repositório (outro repositório ou histórico
+ * reescrito: não usar o contexto dele); `unknown`: o índice não registrou o commit.
+ */
+export const indexFreshnessSchema = z.object({
+  state: z.enum(['current', 'behind', 'ahead', 'diverged', 'unrelated', 'unknown']),
+  indexedCommit: z.string().nullable(),
+  baseCommit: z.string().nullable(),
+  commitsBehind: z.number().nullable(),
+  message: z.string(),
+  trustworthy: z.boolean()
+});
+
 export const preparedWorkspaceSchema = z.object({
   workspaceId: z.string(),
   kind: z.enum(['local', 'clone']),
@@ -79,7 +93,8 @@ export const preparedWorkspaceSchema = z.object({
   /** `fetched`: buscada agora; `offline`: a busca falhou, vale a última versão conhecida; `skipped`; `resumed`. */
   baseFreshness: z.enum(['fetched', 'offline', 'skipped', 'resumed']),
   harness: projectHarnessSchema,
-  warnings: z.array(z.string())
+  warnings: z.array(z.string()),
+  index: indexFreshnessSchema.nullable()
 });
 
 export const preparationOutcomeSchema = z.object({
@@ -137,6 +152,7 @@ export const repositoryDiscardResultSchema = z.object({
 
 export type RepositoryResolution = z.infer<typeof repositoryResolutionSchema>;
 export type PreparationOutcome = z.infer<typeof preparationOutcomeSchema>;
+export type IndexFreshness = z.infer<typeof indexFreshnessSchema>;
 export type PreparedWorkspace = z.infer<typeof preparedWorkspaceSchema>;
 export type GitHubRepository = z.infer<typeof gitHubRepositorySchema>;
 export type GitHubCatalog = z.infer<typeof gitHubCatalogSchema>;

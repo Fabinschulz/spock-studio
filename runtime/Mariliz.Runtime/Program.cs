@@ -165,7 +165,8 @@ var boot = new BootService(engine.Workspace, bootRegistry, new IntentRecognizer(
     new BootFactsProbe(engine.Workspace, models, integrations, cloud, harnessStatus, profileStore, executables: ExecutableLocator.FromEnvironment()),
     new BootPlanner(bootRegistry), bootStore, engine.Clock,
     integrations.Audit, contextEngine,
-    new ModelIntentStage(models, bootRegistry));
+    new ModelIntentStage(models, bootRegistry),
+    Mariliz.Application.Repositories.RepositoryServices.CreateIndexCheck(engine.Workspace, engine.Runner, engine.DataRoot, knowledgeRefreshStore));
 var routineStore = new FileRoutineStore(engine.DataRoot);
 var routines = new RoutineService(
     engine.Workspace,
@@ -205,7 +206,8 @@ var taskEnvironments = new Mariliz.Application.TaskEnvironments.TaskEnvironmentS
 var cliCredentials = new Mariliz.Application.Integrations.CliCredentialReader(engine.Runner);
 var repositories = Mariliz.Application.Repositories.RepositoryServices.Create(engine.Workspace, engine.Runner, engine.Files, engine.DataRoot, engine.Clock, taskEnvironments,
     new Mariliz.Application.Repositories.GitHubAccessSource(integrations.Connections, cliCredentials),
-    new Mariliz.Application.Integrations.ConnectorClient(connectorTransport, engine.Clock), cliCredentials, integrations.Audit);
+    new Mariliz.Application.Integrations.ConnectorClient(connectorTransport, engine.Clock), cliCredentials, integrations.Audit,
+    scans: knowledgeRefreshStore);
 var ideConnection = new IdeConnection(Environment.ProcessPath, () => LauncherLocator.IsInstalled(Environment.ProcessPath));
 var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, configure: engine.Configure, relay: relay,
     tracker: engine.Tracker, workflows: workflows, models: models, localModels: localModels, runs: runs, integrations: integrations,

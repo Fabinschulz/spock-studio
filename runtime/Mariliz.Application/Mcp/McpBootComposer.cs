@@ -6,6 +6,7 @@ using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Management;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Repositories;
 using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Mcp;
@@ -15,12 +16,14 @@ namespace Mariliz.Application.Mcp;
 public static class McpBootComposer
 {
     public static BootService Create(string projectId, WorkspaceAuthorizer workspace, IClock clock, IAuditLog audit, IBootStore store, ContextEngine context,
-        IProjectFilesFactory files, ITechnologyProfileStore profiles, IRunStore runs, IntegrationHub integrations, CloudHub cloud, ManagementService management)
+        IProjectFilesFactory files, ITechnologyProfileStore profiles, IRunStore runs, IntegrationHub integrations, CloudHub cloud, ManagementService management,
+        ProjectIndexCheck? indexCheck = null)
     {
         var dispatcher = new McpBootDispatcher(projectId, workspace, files, clock, profiles, runs, integrations, management);
         var registry = new CapabilityRegistry();
         var probe = new BootFactsProbe(workspace, models: null, integrations, cloud, new HarnessStatusService(workspace, files, clock), profiles, modelDecidedByScreen: true);
-        var boot = new BootService(workspace, registry, new IntentRecognizer(registry), probe, new BootPlanner(registry), store, clock, audit, context);
+        var boot = new BootService(workspace, registry, new IntentRecognizer(registry), probe, new BootPlanner(registry), store, clock, audit, context,
+            indexCheck: indexCheck);
         boot.BindEngine(dispatcher.RoutedMethods, dispatcher.DispatchAsync);
         return boot;
     }

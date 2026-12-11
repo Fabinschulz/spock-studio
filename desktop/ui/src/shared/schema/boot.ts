@@ -6,7 +6,7 @@ import { z } from 'zod';
  */
 export const bootStepSchema = z.object({
   id: z.string(),
-  kind: z.enum(['check', 'context', 'capability', 'handoff']),
+  kind: z.enum(['check', 'context', 'index', 'capability', 'handoff']),
   title: z.string(),
   capabilityId: z.string().nullable(),
   method: z.string().nullable(),
