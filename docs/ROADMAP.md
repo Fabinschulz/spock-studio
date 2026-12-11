@@ -388,6 +388,7 @@ registrados; a seção 7.1 lista cada pendência com o que ela exige e como prov
 Decisões do dono: BD-1 (modelo no reconhecimento), BD-2 (texto do pedido guardado com a linha de segredo omitida) e BD-3
 (`spock_boot` no MCP) foram tomadas em 2026-11-27 e estão implementadas; a do escopo da auditoria também (só o Boot de
 projeto é auditado). Aberta: BD-4 (identidade e retenção da auditoria, BP-01), em [universal-boot §6](universal-boot/README.md).
+A auditoria (`audit.ndjson`) gira por tamanho desde 2026-12-11 (INT-17; política em [retencao-da-auditoria.md](architecture/retencao-da-auditoria.md)): 8 MB por arquivo, 10 rodados; a parte de BD-4 que continua aberta é guardar a pessoa.
 
 ### 7.1 O que falta validar, e do que cada item depende
 
