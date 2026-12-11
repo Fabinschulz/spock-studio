@@ -23,7 +23,7 @@ namespace Mariliz.Application.Repositories;
 public sealed class RepositoryPreparationService(
     WorkspaceAuthorizer workspace, RepositoryDiscovery discovery, LocalRepositoryInspector inspector, ManagedCloneService clones,
     BaseBranchLister lister, BaseFreshness freshness, TaskEnvironmentService tasks, IProjectFilesFactory files, GitExecutor git,
-    string dataRoot, IAuditLog? audit = null, IndexFreshnessChecker? indexFreshness = null)
+    string dataRoot, IAuditLog? audit = null, IndexFreshnessChecker? indexFreshness = null, WorktreeExtras? extras = null)
 {
     // O contrato escrito no começo do pedido ocupa até 1.500 caracteres; o resto fica para a pessoa.
     public const int MaxBriefChars = TaskEnvironmentService.MaxBriefChars - 1_500;
@@ -82,10 +82,10 @@ public sealed class RepositoryPreparationService(
             var mode = clone.Partial ? " em modo parcial (o histórico inteiro, sem o conteúdo dos arquivos antigos; os que a tarefa usar são baixados na hora)" : "";
             steps.Add(new("clone", "Baixar o repositório", StepStatuses.Done, clone.Created ? $"Clonado {remote.FullName}{mode}." : $"Cópia de {remote.FullName} já existia; reaproveitada."));
             if (clone.Created) Record(AuditActions.RepositoryCloned, new JsonObject { ["repository"] = remote.CloneUrl, ["authenticated"] = clone.Authenticated, ["credentialSource"] = clone.CredentialSource, ["partial"] = clone.Partial });
-            if (clone.HasSubmodules)
+            if (clone.HasSubmodules && !request.Submodules)
                 steps.Add(new("submodules", "Submódulos", StepStatuses.Warning,
                     "O repositório declara submódulos e o Spock não os baixa, por segurança: eles podem vir de outro servidor e ninguém os pediu. A tarefa os vê vazios; se precisar deles, baixe-os você mesmo na pasta da tarefa depois de conferir de onde vêm."));
-            if (clone.UsesLfs)
+            if (clone.UsesLfs && !request.Lfs)
                 steps.Add(new("lfs", "Arquivos grandes (LFS)", StepStatuses.Warning,
                     "O repositório usa Git LFS e o Spock baixa só os ponteiros, não os arquivos grandes: na tarefa eles aparecem como textos curtos. Se precisar do conteúdo, rode git lfs pull na pasta da tarefa."));
         }
@@ -103,6 +103,11 @@ public sealed class RepositoryPreparationService(
         if (existing.State == "ready" && tasks.RecordOf(projectId, request.WorkBranch) is { } record)
         {
             steps.Add(new("resume", "Retomar o ambiente", StepStatuses.Done, "O ambiente desta tarefa já existia; foi reaproveitado."));
+            // Baixar de novo mexeria no que a tarefa já fez (um submódulo volta ao commit fixado), então numa retomada não se baixa nada.
+            if (request.Submodules)
+                steps.Add(new("submodules", "Baixar os submódulos", StepStatuses.Skipped, "O ambiente já existia: os submódulos não são baixados numa retomada, para não mexer no que a tarefa já fez."));
+            if (request.Lfs)
+                steps.Add(new("lfs", "Baixar os arquivos grandes (LFS)", StepStatuses.Skipped, "O ambiente já existia: os arquivos grandes não são baixados numa retomada. Rode git lfs pull na pasta da tarefa se precisar."));
             var resumed = Describe(projectId, kind, record, existing.WorktreePath!,
                 existing.BriefPath ?? Path.Combine(TaskEnvironmentService.EnvironmentFolder(dataRoot, projectId, request.WorkBranch), "pedido-ao-agente.md"), request.WorkBranch, created: false, null, BaseFreshnessKinds.Resumed, warnings);
             var env = await tasks.PrepareAsync(projectId, request.WorkBranch, WorkspaceContract.Render(resumed, workspace.DisplayNameOf(projectId)) + brief, null, ct);
@@ -217,6 +222,13 @@ public sealed class RepositoryPreparationService(
         steps.Add(new("workspace", "Preparar o ambiente isolado", StepStatuses.Done,
             created.Created ? $"Branch {request.WorkBranch} criada a partir de {baseBranch}, numa pasta separada." : "O ambiente já existia; foi reaproveitado."));
 
+        // Só o que a pessoa pediu, e só na pasta da tarefa (que acabou de ser criada): a original não é tocada.
+        if (created.Created && extras is not null)
+        {
+            if (request.Submodules) steps.Add(await extras.SubmodulesAsync(created.WorktreePath!, ct));
+            if (request.Lfs) steps.Add(await extras.LfsAsync(created.WorktreePath!, ct));
+        }
+
         // A prova de que o original não mudou.
         if (protection is not null)
         {
@@ -233,7 +245,8 @@ public sealed class RepositoryPreparationService(
         Record(AuditActions.RepositoryPrepared, new JsonObject
         {
             ["projectId"] = projectId, ["kind"] = kind, ["repository"] = resolution.RemoteUrl, ["baseBranch"] = baseBranch, ["baseCommit"] = workspaceInfo.BaseCommit,
-            ["workBranch"] = request.WorkBranch, ["workspaceId"] = workspaceInfo.WorkspaceId, ["fetch"] = baseFreshness, ["created"] = created.Created
+            ["workBranch"] = request.WorkBranch, ["workspaceId"] = workspaceInfo.WorkspaceId, ["fetch"] = baseFreshness, ["created"] = created.Created,
+            ["submodules"] = request.Submodules, ["lfs"] = request.Lfs
         });
         return Ready(workspaceInfo, resolution, steps);
     }

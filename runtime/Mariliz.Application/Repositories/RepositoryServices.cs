@@ -33,7 +33,7 @@ public sealed record RepositoryServices(
         var indexFreshness = new IndexFreshnessChecker(scans, git);
         var preparation = new RepositoryPreparationService(
             workspace, discovery, inspector, new ManagedCloneService(git, gitAuth, dataRoot, allowLocalSources), new BaseBranchLister(git),
-            new BaseFreshness(git, gitAuth), tasks, files, git, dataRoot, audit, indexFreshness);
+            new BaseFreshness(git, gitAuth), tasks, files, git, dataRoot, audit, indexFreshness, new WorktreeExtras(git, gitAuth, allowLocalSources));
         var lifecycle = new WorkspaceLifecycleService(workspace, git, dataRoot, clock, audit);
         var retention = new WorkspaceRetention(lifecycle, new ManagedCloneRetention(workspace, git, lifecycle, dataRoot, clock, audit), workspace, clock);
         return new RepositoryServices(discovery, preparation, new GitHubRepositoryCatalog(githubAccess, connectorClient), lifecycle, indexFreshness, retention);

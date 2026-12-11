@@ -12,7 +12,8 @@ internal sealed class RepositoryRequestHandler(RepositoryServices services) : IR
     {
         ProtocolMethods.RepositoryResolve => new JsonObject { ["resolution"] = IntegrationJson.Node(await services.Discovery.ResolveAsync(Target(p), ct)) },
         ProtocolMethods.RepositoryPrepare => new JsonObject { ["outcome"] = IntegrationJson.Node(await services.Preparation.PrepareAsync(
-            new PrepareRequest(Target(p), p.Str("branch"), p.Str("brief"), p.OptionalStr("baseBranch"), BaseSource(p), p.Has("fetch") ? p.Flag("fetch") : true), ct)) },
+            new PrepareRequest(Target(p), p.Str("branch"), p.Str("brief"), p.OptionalStr("baseBranch"), BaseSource(p), p.Has("fetch") ? p.Flag("fetch") : true,
+                p.Has("submodules") && p.Flag("submodules"), p.Has("lfs") && p.Flag("lfs")), ct)) },
         ProtocolMethods.RepositoryCatalog => new JsonObject { ["catalog"] = IntegrationJson.Node(await services.Catalog.ListAsync(p.OptionalStr("query"), ct)) },
         ProtocolMethods.RepositoryWorkspaces => new JsonObject { ["workspaces"] = IntegrationJson.Node(await services.Lifecycle.ListAsync(p.OptionalStr("projectId"), ct)) },
         ProtocolMethods.RepositoryDiscard => new JsonObject { ["result"] = IntegrationJson.Node(await services.Lifecycle.DiscardAsync(p.Str("projectId"), p.Str("branch"), ct)) },

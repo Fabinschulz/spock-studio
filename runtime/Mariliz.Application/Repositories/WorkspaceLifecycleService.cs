@@ -87,6 +87,15 @@ public sealed class WorkspaceLifecycleService(WorkspaceAuthorizer workspace, Git
 
         if (Directory.Exists(worktree))
         {
+            // O git não remove, sem --force, uma worktree com submódulos baixados (nem depois do deinit: sobra a pasta dos repositórios deles
+            // dentro da área do próprio git). A avaliação já provou que não há nada a perder neles; aqui sai o registro e essa pasta.
+            if (!await ReleaseSubmodulesAsync(worktree, ct))
+            {
+                File.Delete(evidence);
+                throw new EngineException(RepositoryErrorCodes.DiscardFailed,
+                    "Não consegui soltar os submódulos deste ambiente, então nada foi apagado. Feche o que usa a pasta e tente de novo.");
+            }
+
             // Sem --force: o git recusa sozinho se a pasta tiver algo que a avaliação não viu.
             var removed = await git.RunAsync(["worktree", "remove", worktree], root, ct, TimeSpan.FromMinutes(2));
             if (removed.ExitCode != 0 || Directory.Exists(worktree))
@@ -114,6 +123,26 @@ public sealed class WorkspaceLifecycleService(WorkspaceAuthorizer workspace, Git
         {
         }
         return new DiscardResult(Path.GetFileName(folder), branch, true, folder);
+    }
+
+    // A pasta onde o git guarda os repositórios dos submódulos desta worktree, se algum foi baixado.
+    private async Task<string?> SubmodulesDirectoryAsync(string worktree, CancellationToken ct)
+    {
+        if (await git.TextAsync(["rev-parse", "--absolute-git-dir"], worktree, ct) is not { } gitDir) return null;
+        // Só a área de uma worktree adicional (<repo>/.git/worktrees/<id>): nunca a de outro lugar.
+        if (!string.Equals(Path.GetFileName(Path.GetDirectoryName(Path.GetFullPath(gitDir))), "worktrees", StringComparison.Ordinal)) return null;
+        var modules = Path.Combine(gitDir, "modules");
+        return Directory.Exists(modules) ? modules : null;
+    }
+
+    private async Task<bool> ReleaseSubmodulesAsync(string worktree, CancellationToken ct)
+    {
+        if (await SubmodulesDirectoryAsync(worktree, ct) is not { } modules) return true;
+        // Sem --force: o git recusa se algum submódulo tiver alteração.
+        var deinit = await git.RunAsync(["submodule", "deinit", "--all"], worktree, ct, TimeSpan.FromMinutes(2));
+        if (deinit.ExitCode != 0) return false;
+        DirectoryCleaner.TryDelete(modules);
+        return !Directory.Exists(modules);
     }
 
     private (string Folder, TaskEnvironmentRecord Record) Find(string projectId, string branch)
@@ -144,6 +173,15 @@ public sealed class WorkspaceLifecycleService(WorkspaceAuthorizer workspace, Git
             var changed = status.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length;
             if (status.ExitCode != 0) reasons.Add("não consegui ler o estado da pasta de trabalho");
             else if (changed > 0) reasons.Add($"{changed} arquivo(s) com alterações não commitadas");
+
+            // O status acima já mostra submódulo mexido ou em outro commit; falta o que só existe dentro deles: commits que ninguém enviou.
+            if (await SubmodulesDirectoryAsync(worktree, ct) is not null)
+            {
+                var inside = await git.RunAsync(["submodule", "foreach", "--quiet", "--recursive", "git rev-list --count HEAD --branches --not --remotes"], worktree, ct, TimeSpan.FromMinutes(2));
+                var counts = inside.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => int.TryParse(line.Trim(), out var n) ? n : -1).ToList();
+                if (inside.ExitCode != 0 || counts.Contains(-1)) reasons.Add("não consegui conferir os submódulos");
+                else if (counts.Sum() is var lost and > 0) reasons.Add($"{lost} commit(s) em submódulo(s) que ainda não foram enviados ao servidor");
+            }
         }
 
         // Commits que existem só neste computador: alcançáveis pela branch e por nenhuma referência remota. O que já era da base quando a

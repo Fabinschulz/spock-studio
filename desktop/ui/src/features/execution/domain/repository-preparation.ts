@@ -183,3 +183,19 @@ export function applyDecision(
     return { ...current, baseSource: value === 'local' ? 'local' : 'remote' };
   return { ...current, baseBranch: value };
 }
+
+/** Os passos que só existem quando a pessoa pediu o download (`submodules` e `lfs`). */
+const OPTIONAL_STEP_IDS = new Set(['submodules', 'lfs']);
+
+/**
+ * Repetir o preparo para retomar o ambiente (agora com o caminho no pedido) não baixa nada de novo, então a segunda resposta
+ * não traz o resultado dos submódulos e do LFS. Eles continuam na lista, vindos da primeira.
+ */
+export function keepOptionalSteps(first: PreparationOutcome, second: PreparationOutcome): PreparationOutcome {
+  const earlier = first.steps.filter((step) => OPTIONAL_STEP_IDS.has(step.id));
+  if (earlier.length === 0) return second;
+  const byId = new Map(earlier.map((step) => [step.id, step]));
+  const steps = second.steps.map((step) => byId.get(step.id) ?? step);
+  const present = new Set(steps.map((step) => step.id));
+  return { ...second, steps: [...steps, ...earlier.filter((step) => !present.has(step.id))] };
+}

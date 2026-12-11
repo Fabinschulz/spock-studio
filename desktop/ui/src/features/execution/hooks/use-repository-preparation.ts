@@ -8,11 +8,12 @@ import type {
 } from '@/shared/schema';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { applyDecision } from '../domain/repository-preparation';
+import { applyDecision, keepOptionalSteps } from '../domain/repository-preparation';
 import {
   listGitHubRepositories,
   prepareRepository,
   resolveRepository,
+  type PrepareOptions,
   type RepositoryChoices
 } from '../service/repository-api';
 
@@ -45,7 +46,8 @@ interface Options {
 
 /**
  * A preparação do repositório da tarefa. Ler é automático (`repo.resolve` não cria nada); criar é sempre um gesto da
- * pessoa (`prepare`). As escolhas dela (outro endereço, a base, o projeto) ficam aqui e vão em cada chamada seguinte.
+ * pessoa (`prepare`). As escolhas dela (outro endereço, a base, o projeto) ficam aqui e vão em cada chamada seguinte. Baixar
+ * submódulos e LFS (`PrepareOptions`) vale só para a chamada em que a pessoa pediu: o cartão é quem lembra e repassa.
  */
 export function useRepositoryPreparation(client: EngineClient, options: Options) {
   const { projectId, hint, branch, enabled, briefFor, onReady } = options;
@@ -91,17 +93,22 @@ export function useRepositoryPreparation(client: EngineClient, options: Options)
   }, [client, enabled, readKey]);
 
   const prepare = useCallback(
-    async (extra: RepositoryChoices = {}) => {
+    async (extra: RepositoryChoices = {}, options: PrepareOptions = {}) => {
       const next = target(extra);
       setChoices((previous) => ({ ...previous, ...extra }));
       setState({ status: 'preparing' });
       try {
-        let outcome = await prepareRepository(client, branch, latest.current.briefFor(null), next);
+        let outcome = await prepareRepository(client, branch, latest.current.briefFor(null), next, options);
         if (outcome.state === 'ready' && outcome.workspace) {
           // O caminho só existe depois de criar: o pedido guardado passa a mandar trabalhar nele. Repetir o preparo
           // retoma o mesmo ambiente; se esta segunda chamada falhar, o ambiente continua pronto.
           const path = outcome.workspace.workingDirectory;
-          outcome = await prepareRepository(client, branch, latest.current.briefFor(path), next).catch(() => outcome);
+          // Sem `options`: retomar não baixa nada novo, e o resultado do que foi pedido vem da primeira chamada.
+          const created = outcome;
+          outcome = await prepareRepository(client, branch, latest.current.briefFor(path), next).then(
+            (resumed) => keepOptionalSteps(created, resumed),
+            () => created
+          );
           if (outcome.workspace) latest.current.onReady?.(outcome.workspace);
         }
         setState({ status: 'done', outcome });
@@ -114,7 +121,8 @@ export function useRepositoryPreparation(client: EngineClient, options: Options)
 
   /** A pessoa respondeu a uma pergunta do motor (qual projeto, qual base): vale na hora e repete o preparo. */
   const decide = useCallback(
-    (decision: PreparationDecision, value: string) => prepare(applyDecision(decision, value, {})),
+    (decision: PreparationDecision, value: string, options: PrepareOptions = {}) =>
+      prepare(applyDecision(decision, value, {}), options),
     [prepare]
   );
 

@@ -1,9 +1,10 @@
 import { StatusChip, SurfaceCard } from '@/shared/components/ui';
 import type { PreparationDecision } from '@/shared/schema';
-import { Button } from '@mariliz/ui-kit';
+import { Button, Checkbox } from '@mariliz/ui-kit';
 import { useId, useState } from 'react';
 
 import { viewOfOutcome, viewOfResolution, type PreparationView } from '../domain/repository-preparation';
+import type { PrepareOptions } from '../service/repository-api';
 import type { CatalogState, RepositoryPreparationState } from '../hooks/use-repository-preparation';
 import styles from './repository-preparation-card.module.scss';
 import { RepositoryPicker } from './repository-picker';
@@ -13,8 +14,11 @@ interface RepositoryPreparationCardProps {
   catalog: CatalogState;
   /** A branch em que o agente vai trabalhar; aparece mesmo antes de o ambiente existir. */
   workBranch: string;
-  onPrepare: () => void;
-  onDecide: (decision: PreparationDecision, value: string) => void;
+  /** O ambiente da tarefa já existe: retomar não baixa nada novo, então as caixas de download não aparecem. */
+  environmentExists?: boolean;
+  /** `options` só tem as chaves que a pessoa marcou. */
+  onPrepare: (options: PrepareOptions) => void;
+  onDecide: (decision: PreparationDecision, value: string, options: PrepareOptions) => void;
   onChooseRepository: (url: string) => void;
   onSearchGitHub: (query: string) => void;
 }
@@ -41,6 +45,7 @@ export function RepositoryPreparationCard({
   state,
   catalog,
   workBranch,
+  environmentExists = false,
   onPrepare,
   onDecide,
   onChooseRepository,
@@ -48,6 +53,10 @@ export function RepositoryPreparationCard({
 }: RepositoryPreparationCardProps) {
   const titleId = useId();
   const [confirming, setConfirming] = useState(false);
+  // Só vale para esta preparação: nada é guardado fora do cartão, e começa sempre desmarcado.
+  const [submodules, setSubmodules] = useState(false);
+  const [lfs, setLfs] = useState(false);
+  const options: PrepareOptions = { ...(submodules ? { submodules: true } : {}), ...(lfs ? { lfs: true } : {}) };
   const view = viewOf(state, workBranch);
   const busy = state.status === 'resolving' || state.status === 'preparing';
   const ready = state.status === 'done' && state.outcome.state === 'ready';
@@ -73,7 +82,7 @@ export function RepositoryPreparationCard({
             {state.message}
           </p>
           <div className={styles.row}>
-            <Button type="button" size="small" variant="outlined" onClick={onPrepare}>
+            <Button type="button" size="small" variant="outlined" onClick={() => onPrepare(options)}>
               Tentar de novo
             </Button>
           </div>
@@ -117,7 +126,7 @@ export function RepositoryPreparationCard({
                     type="button"
                     size="small"
                     variant="outlined"
-                    onClick={() => onDecide(view.decision!, option.value)}
+                    onClick={() => onDecide(view.decision!, option.value, options)}
                   >
                     {option.label}
                   </Button>
@@ -148,6 +157,22 @@ export function RepositoryPreparationCard({
             state.status === 'resolved' && confirming ? (
               <>
                 <p className={styles.hint}>{createsText(state.resolution.state, workBranch)}</p>
+                {environmentExists ? null : (
+                  <div className={styles.downloads}>
+                    <Checkbox
+                      label="Baixar os submódulos"
+                      description="Só os de github.com. Os de outros servidores o Spock não baixa. Os arquivos ficam na pasta da tarefa."
+                      checked={submodules}
+                      onChange={(_, checked) => setSubmodules(checked)}
+                    />
+                    <Checkbox
+                      label="Baixar os arquivos grandes (Git LFS)"
+                      description="Precisa do git-lfs instalado neste computador. O Spock recusa se passar de 500 MB."
+                      checked={lfs}
+                      onChange={(_, checked) => setLfs(checked)}
+                    />
+                  </div>
+                )}
                 <div className={styles.row}>
                   <Button
                     type="button"
@@ -155,7 +180,7 @@ export function RepositoryPreparationCard({
                     variant="contained"
                     onClick={() => {
                       setConfirming(false);
-                      onPrepare();
+                      onPrepare(options);
                     }}
                   >
                     Criar ambiente
@@ -172,7 +197,7 @@ export function RepositoryPreparationCard({
                   size="small"
                   variant="contained"
                   disabled={busy}
-                  onClick={state.status === 'done' ? onPrepare : () => setConfirming(true)}
+                  onClick={state.status === 'done' ? () => onPrepare(options) : () => setConfirming(true)}
                 >
                   {state.status === 'done' ? 'Tentar de novo' : 'Preparar o ambiente'}
                 </Button>
@@ -201,7 +226,7 @@ function createsText(
   const folder =
     'uma pasta de trabalho separada na pasta de dados do Spock. Sua pasta, a branch aberta e as alterações em andamento não mudam, e os hooks do projeto não rodam.';
   if (resolution === 'to_clone') {
-    return `O Spock vai baixar uma cópia do repositório para a pasta de dados dele (sem submódulos nem arquivos LFS, sem rodar hooks) e criar nela a branch ${workBranch}, a partir da base, numa pasta de trabalho separada. Nada é gravado nas suas pastas.`;
+    return `O Spock vai baixar uma cópia do repositório para a pasta de dados dele (sem rodar hooks; submódulos e arquivos LFS só se você marcar abaixo) e criar nela a branch ${workBranch}, a partir da base, numa pasta de trabalho separada. Nada é gravado nas suas pastas.`;
   }
   return `O Spock vai criar a branch ${workBranch}, a partir da base (develop, depois master, depois main, atualizada do servidor quando ele responder), e ${folder}`;
 }

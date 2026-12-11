@@ -34,8 +34,8 @@ public static class ProtocolDeadlines
     // prazo de chat do motor. Com os 120 s padrão do host, uma Arquitetura lenta dava ENGINE_TIMEOUT com o motor ainda trabalhando.
     public static TimeSpan IdeaDraft => ModelTimeouts.Chat * IdeaArchitectService.MaxAttempts + InvestigationMargin;
 
-    // Clone (até 20 min), busca da base (2 min) e a worktree (3 min), com folga.
-    public static readonly TimeSpan RepositoryPrepare = TimeSpan.FromMinutes(30);
+    // Clone (até 20 min), busca da base (2 min) e a worktree (3 min); se pedidos, todos os submódulos juntos (até 30 min) e o LFS (até 20 min).
+    public static readonly TimeSpan RepositoryPrepare = TimeSpan.FromMinutes(90);
 
     // Até 50 itens por limpeza, cada um com a leitura do git e a remoção da pasta (até 2 min).
     public static readonly TimeSpan RepositoryCleanup = TimeSpan.FromMinutes(30);

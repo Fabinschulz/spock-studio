@@ -293,6 +293,174 @@ describe('Preparação do projeto', () => {
     });
   });
 
+  describe('baixar submódulos e arquivos LFS', () => {
+    const SUBMODULES = 'Baixar os submódulos';
+    const LFS = 'Baixar os arquivos grandes (Git LFS)';
+    const downloadSteps = [
+      { id: 'submodules', label: 'Baixar os submódulos', status: 'done', detail: '2 submódulos baixados' },
+      { id: 'lfs', label: 'Baixar os arquivos do LFS', status: 'warning', detail: 'O git-lfs não está instalado.' }
+    ];
+    const withSteps = {
+      outcome: { ...readyFixture.outcome, steps: [...readyFixture.outcome.steps, ...downloadSteps] }
+    };
+
+    async function openConfirmation(user: ReturnType<typeof userEvent.setup>, section: ReturnType<typeof within>) {
+      await user.click(await section.findByRole('button', { name: 'Preparar o ambiente' }));
+    }
+
+    it('as duas caixas começam desmarcadas e a chamada vai sem as chaves', async () => {
+      const { user, of } = setup({ 'repo.prepare': () => readyFixture });
+      const section = await card();
+
+      await openConfirmation(user, section);
+      expect(section.getByRole('checkbox', { name: SUBMODULES })).not.toBeChecked();
+      expect(section.getByRole('checkbox', { name: LFS })).not.toBeChecked();
+      await user.click(section.getByRole('button', { name: 'Criar ambiente' }));
+
+      expect(await section.findByText('Ambiente pronto')).toBeInTheDocument();
+      for (const call of of('repo.prepare')) {
+        expect(call.params).not.toHaveProperty('submodules');
+        expect(call.params).not.toHaveProperty('lfs');
+      }
+    });
+
+    it('marcar só os submódulos manda só submodules, e só na chamada que cria', async () => {
+      const { user, of } = setup({ 'repo.prepare': () => withSteps });
+      const section = await card();
+
+      await openConfirmation(user, section);
+      await user.click(section.getByRole('checkbox', { name: SUBMODULES }));
+      await user.click(section.getByRole('button', { name: 'Criar ambiente' }));
+
+      expect(await section.findByText('Ambiente pronto')).toBeInTheDocument();
+      expect(of('repo.prepare')[0]?.params).toMatchObject({ submodules: true });
+      expect(of('repo.prepare')[0]?.params).not.toHaveProperty('lfs');
+      // A segunda chamada só retoma o ambiente com o caminho no pedido: não baixa nada.
+      expect(of('repo.prepare')[1]?.params).not.toHaveProperty('submodules');
+    });
+
+    it('marcar só o LFS manda só lfs', async () => {
+      const { user, of } = setup({ 'repo.prepare': () => readyFixture });
+      const section = await card();
+
+      await openConfirmation(user, section);
+      await user.click(section.getByRole('checkbox', { name: LFS }));
+      await user.click(section.getByRole('button', { name: 'Criar ambiente' }));
+
+      expect(await section.findByText('Ambiente pronto')).toBeInTheDocument();
+      expect(of('repo.prepare')[0]?.params).toMatchObject({ lfs: true });
+      expect(of('repo.prepare')[0]?.params).not.toHaveProperty('submodules');
+    });
+
+    it('marcar as duas manda exatamente os dois parâmetros', async () => {
+      const { user, of } = setup({ 'repo.prepare': () => readyFixture });
+      const section = await card();
+
+      await openConfirmation(user, section);
+      await user.click(section.getByRole('checkbox', { name: SUBMODULES }));
+      await user.click(section.getByRole('checkbox', { name: LFS }));
+      await user.click(section.getByRole('button', { name: 'Criar ambiente' }));
+
+      expect(await section.findByText('Ambiente pronto')).toBeInTheDocument();
+      expect(of('repo.prepare')[0]?.params).toEqual({
+        projectId: 'p-000000000000',
+        hint: expect.stringContaining('APP-1'),
+        branch: BRANCH,
+        brief: 'PEDIDO sem pasta',
+        submodules: true,
+        lfs: true
+      });
+    });
+
+    it('o resultado mostra os passos de submódulos e LFS que o motor devolveu, com o detalhe, mesmo depois de retomar', async () => {
+      const resumed = readyFixture;
+      const answers = [withSteps, resumed];
+      const { user } = setup({ 'repo.prepare': () => answers.shift() ?? resumed });
+      const section = await card();
+
+      await openConfirmation(user, section);
+      await user.click(section.getByRole('checkbox', { name: SUBMODULES }));
+      await user.click(section.getByRole('checkbox', { name: LFS }));
+      await user.click(section.getByRole('button', { name: 'Criar ambiente' }));
+
+      expect(await section.findByText('Ambiente pronto')).toBeInTheDocument();
+      await user.click(section.getByText('Ver o que o Spock fez'));
+      expect(section.getByText(/Baixar os submódulos: 2 submódulos baixados/)).toBeInTheDocument();
+      expect(section.getByText(/Atenção:/)).toBeInTheDocument();
+      expect(section.getByText(/Baixar os arquivos do LFS: O git-lfs não está instalado\./)).toBeInTheDocument();
+    });
+
+    it('a escolha vale também quando o motor pede uma decisão antes de criar', async () => {
+      const answers = [decisionFixture, readyFixture];
+      const { user, of } = setup({ 'repo.prepare': () => answers.shift() ?? readyFixture });
+      const section = await card();
+
+      await openConfirmation(user, section);
+      await user.click(section.getByRole('checkbox', { name: LFS }));
+      await user.click(section.getByRole('button', { name: 'Criar ambiente' }));
+      const question = await section.findByRole('group', { name: 'Qual branch deve ser a base da tarefa?' });
+      await user.click(within(question).getByRole('button', { name: 'trunk' }));
+
+      expect(await section.findByText('Ambiente pronto')).toBeInTheDocument();
+      expect(of('repo.prepare')[1]?.params).toMatchObject({ baseBranch: 'trunk', lfs: true });
+      expect(of('repo.prepare')[1]?.params).not.toHaveProperty('submodules');
+    });
+
+    it('marcar e cancelar não chama o motor nem grava a escolha no navegador', async () => {
+      const { user, of } = setup({ 'repo.prepare': () => readyFixture });
+      const section = await card();
+
+      await openConfirmation(user, section);
+      await user.click(section.getByRole('checkbox', { name: LFS }));
+      await user.click(section.getByRole('button', { name: 'Cancelar' }));
+
+      expect(of('repo.prepare')).toHaveLength(0);
+      expect(window.localStorage.length).toBe(0);
+    });
+
+    it('com o ambiente já existente, as caixas não aparecem', async () => {
+      const engine = fakeEngine({ 'repo.resolve': () => resolveFixture });
+      const user = userEvent.setup();
+      render(
+        <AppProviders>
+          <RepositoryPreparation
+            client={engine.client}
+            projectId="p-000000000000"
+            hint="Atuar na tarefa APP-1"
+            branch={BRANCH}
+            briefFor={() => 'PEDIDO'}
+            environmentExists
+          />
+        </AppProviders>
+      );
+      const section = await card();
+
+      await user.click(await section.findByRole('button', { name: 'Preparar o ambiente' }));
+
+      expect(section.getByRole('button', { name: 'Criar ambiente' })).toBeInTheDocument();
+      expect(section.queryByRole('checkbox')).not.toBeInTheDocument();
+    });
+
+    it('as caixas têm rótulo, a dica ligada por aria-describedby e nenhuma violação de acessibilidade', async () => {
+      const { user, view } = setup({ 'repo.prepare': () => readyFixture });
+      const section = await card();
+      await openConfirmation(user, section);
+
+      const submodules = section.getByRole('checkbox', { name: SUBMODULES });
+      const lfs = section.getByRole('checkbox', { name: LFS });
+      expect(submodules).toHaveAccessibleDescription(
+        /Só os de github\.com\. Os de outros servidores o Spock não baixa/
+      );
+      expect(submodules).toHaveAccessibleDescription(/Os arquivos ficam na pasta da tarefa\./);
+      expect(lfs).toHaveAccessibleDescription(/Precisa do git-lfs instalado neste computador/);
+      expect(lfs).toHaveAccessibleDescription(/recusa se passar de 500 MB/);
+      expect(submodules.getAttribute('aria-describedby')).toBeTruthy();
+      expect(lfs.getAttribute('aria-describedby')).toBeTruthy();
+
+      await expectNoA11yViolations(view.container);
+    });
+  });
+
   it('não tem violações de acessibilidade, nem com a pergunta aberta', async () => {
     const { user, view } = setup({ 'repo.prepare': () => decisionFixture });
     const section = await card();

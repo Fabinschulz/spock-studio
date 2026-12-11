@@ -11,6 +11,8 @@ interface RepositoryPreparationProps {
   hint: string;
   branch: string;
   briefFor: (workspacePath: string | null) => string;
+  /** O ambiente da tarefa já existe: o cartão não oferece baixar submódulos nem LFS, porque retomar não baixa nada novo. */
+  environmentExists?: boolean;
   onReady?: (workspace: PreparedWorkspace) => void;
 }
 
@@ -21,6 +23,7 @@ export function RepositoryPreparation({
   hint,
   branch,
   briefFor,
+  environmentExists,
   onReady
 }: RepositoryPreparationProps) {
   const preparation = useRepositoryPreparation(client, { projectId, hint, branch, enabled: true, briefFor, onReady });
@@ -30,8 +33,9 @@ export function RepositoryPreparation({
       state={preparation.state}
       catalog={preparation.catalog}
       workBranch={branch}
-      onPrepare={() => void preparation.prepare()}
-      onDecide={(decision, value) => void preparation.decide(decision, value)}
+      environmentExists={environmentExists}
+      onPrepare={(options) => void preparation.prepare({}, options)}
+      onDecide={(decision, value, options) => void preparation.decide(decision, value, options)}
       onChooseRepository={preparation.chooseRepository}
       onSearchGitHub={(query) => void preparation.searchGitHub(query)}
     />
