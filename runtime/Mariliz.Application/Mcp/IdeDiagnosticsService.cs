@@ -38,6 +38,7 @@ public static class IdeDivergenceCodes
     public const string NeverSeen = "never-seen";
     public const string RecentDenials = "recent-denials";
     public const string NoPromptHook = "no-prompt-hook";
+    public const string NoConnection = "no-connection";
 }
 
 public sealed record IdeDenialCount(string Code, int Count);
@@ -82,15 +83,15 @@ public sealed class IdeDiagnosticsService(
     public static readonly TimeSpan Window = TimeSpan.FromDays(14);
     public const int MaxEvents = 500;
 
-    private sealed record IdeKind(string Id, string Name, string[] Components, string[] Hooks);
+    private sealed record IdeKind(string Id, string Name, string McpServer, string[] Components, string[] Hooks);
 
     // Os componentes do Harness que ligam cada IDE ao Spock (arquivo de regra, servidor MCP e hooks); os de banco não contam.
     private static readonly IdeKind[] Kinds =
     [
-        new(IdeIds.ClaudeCode, "Claude Code", [Catalog.IdeClaudeBootstrap, Catalog.IdeMcpServer, Catalog.HookSession, Catalog.HookPrompt],
+        new(IdeIds.ClaudeCode, "Claude Code", Catalog.IdeMcpServer, [Catalog.IdeClaudeBootstrap, Catalog.IdeMcpServer, Catalog.HookSession, Catalog.HookPrompt],
             [Catalog.HookSession, Catalog.HookPrompt]),
-        new(IdeIds.Cursor, "Cursor", [Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession], [Catalog.HookCursorSession]),
-        new(IdeIds.Codex, "Codex", [Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt],
+        new(IdeIds.Cursor, "Cursor", Catalog.IdeCursorMcp, [Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession], [Catalog.HookCursorSession]),
+        new(IdeIds.Codex, "Codex", Catalog.IdeCodexMcp, [Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt],
             [Catalog.HookCodexSession, Catalog.HookCodexPrompt])
     ];
 
@@ -162,7 +163,15 @@ public sealed class IdeDiagnosticsService(
         if (state == IdeContextStates.Stale)
             divergences.Add(new(IdeDivergenceCodes.ContextStale,
                 $"A última sessão do {kind.Name} recebeu a versão {lastVersion} do contexto, e a atual é {current}. Reinicie a sessão para a IDE receber o contexto novo."));
-        if (configured && last is null)
+        // Sem o comando spock na máquina que preparou o Harness, o plano grava só as instruções (o servidor e os hooks ficam de fora).
+        // A IDE parece preparada, mas não tem como chamar o Spock; só uma chamada MCP vista prova que alguém a conectou por outro caminho.
+        var noConnection = configured && !states.ContainsKey(kind.McpServer)
+            && !events.Any(item => item is { Activity: IdeActivities.McpTool or IdeActivities.Boot, DenialCode: null });
+        if (noConnection)
+            divergences.Add(new(IdeDivergenceCodes.NoConnection,
+                $"O {kind.Name} tem só as instruções do Spock neste projeto: o servidor MCP não foi gravado, porque o comando spock não foi encontrado onde o Harness foi planejado. " +
+                "Instale ou atualize o Spock Studio e reaplique o Harness na tela Configurar, ou conecte a IDE pela tela Agentes."));
+        else if (configured && last is null)
             divergences.Add(new(IdeDivergenceCodes.NeverSeen,
                 $"O {kind.Name} está preparado, mas o Spock não registrou nenhuma atividade dele nos últimos {Window.Days} dias. Abra uma sessão nesta pasta e confira se o servidor MCP e os hooks estão ativos na IDE."));
         if (denied.Count > 0)

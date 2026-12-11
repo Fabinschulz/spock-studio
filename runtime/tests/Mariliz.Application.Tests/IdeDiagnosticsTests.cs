@@ -236,6 +236,52 @@ public sealed class IdeDiagnosticsTests : IDisposable
         Assert.Contains(unknown.Limitations, text => text.Contains("versão atual do contexto", StringComparison.Ordinal));
     }
 
+    // INT-03: sem o comando spock no PATH o plano grava só as instruções. A IDE parece preparada, mas não tem como chamar o Spock.
+    [Theory]
+    [InlineData("claude-code", "Claude Code")]
+    [InlineData("cursor", "Cursor")]
+    [InlineData("codex", "Codex")]
+    public void IDE_com_so_as_instrucoes_e_sem_o_servidor_MCP_diz_no_connection_em_vez_de_never_seen(string ide, string name)
+    {
+        var projectId = Authorize();
+        Prepare(ide switch { "cursor" => Catalog.IdeCursorRule, "codex" => Catalog.IdeCodexBootstrap, _ => Catalog.IdeClaudeBootstrap });
+
+        var diagnostic = Of(Service().Read(projectId), ide);
+
+        Assert.Contains("no-connection", Codes(diagnostic));
+        Assert.DoesNotContain("never-seen", Codes(diagnostic));
+        var message = diagnostic.Divergences.Single(item => item.Code == "no-connection").Message;
+        Assert.Contains(name, message);
+        Assert.Contains("servidor MCP", message);
+        Assert.Contains("tela Agentes", message);
+    }
+
+    [Fact]
+    public void Servidor_MCP_gravado_ou_atividade_MCP_vista_nao_acusam_falta_de_conexao()
+    {
+        var projectId = Authorize();
+        Prepare(Catalog.IdeClaudeBootstrap, Catalog.IdeMcpServer);
+        Prepare(Catalog.IdeCodexBootstrap);
+        Prepare(Catalog.IdeCursorRule);
+
+        // O servidor veio de fora do Harness (conectado pela tela Agentes): a IDE chamou o Spock, então a conexão existe.
+        Read(projectId, "project_briefing", "codex-cli");
+
+        var report = Service().Read(projectId);
+
+        Assert.DoesNotContain("no-connection", Codes(Of(report, "claude-code")));
+        Assert.DoesNotContain("no-connection", Codes(Of(report, "codex")));
+        Assert.Contains("no-connection", Codes(Of(report, "cursor")));
+    }
+
+    [Fact]
+    public void Quem_nunca_foi_preparado_continua_dizendo_so_not_configured()
+    {
+        var projectId = Authorize();
+
+        Assert.Equal(["not-configured"], Codes(Of(Service().Read(projectId), "codex")));
+    }
+
     [Fact]
     public void A_ultima_sessao_vale_e_chamada_MCP_nao_muda_a_versao_recebida()
     {

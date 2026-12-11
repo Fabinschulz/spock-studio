@@ -54,7 +54,7 @@ export const ideDiagnosticSchema = z.object({
     lastCode: z.string().nullable(),
     byCode: z.array(z.object({ code: z.string(), count: z.number().int() }))
   }),
-  /** `code` é o motivo estável (not-configured, files-outdated, context-stale, never-seen, recent-denials, no-prompt-hook); `message` é o texto do motor. */
+  /** `code` é o motivo estável (not-configured, files-outdated, context-stale, never-seen, recent-denials, no-prompt-hook, no-connection); `message` é o texto do motor. */
   divergences: z.array(z.object({ code: z.string(), message: z.string() }))
 });
 
