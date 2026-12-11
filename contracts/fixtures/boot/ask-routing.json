@@ -1,0 +1,24 @@
+{
+  "about": "INT-14: a mesma frase passada aos dois reconhecedores de intenção. 'ask' é o que suggestAskKind (interface) sugere; 'boot' é o que o IntentRecognizer do Boot resolve com a dica 'ask' e projeto aberto ('?' pergunta, '-' sem capacidade). O Boot tem 53 fichas e a interface só quatro caminhos, então divergir é normal; o que não pode é divergir sem 'reason'. Os dois testes (C# e vitest) leem este arquivo.",
+  "cases": [
+    { "text": "Quero criar uma nova funcionalidade de login", "ask": "request", "boot": "engineering.request" },
+    { "text": "trocar a cor do botão", "ask": "request", "boot": "-", "reason": "O Boot não acha termo de nenhuma ficha; a interface cai no pedido de engenharia por padrão." },
+    { "text": "Corrigir o bug do cálculo de frete", "ask": "request", "boot": "engineering.request" },
+    { "text": "Implementar o cadastro de clientes", "ask": "request", "boot": "engineering.request" },
+    { "text": "Refatorar o módulo de pedidos", "ask": "request", "boot": "engineering.request" },
+    { "text": "Verifique os problemas de arquitetura", "ask": "request", "boot": "standards.architecture", "reason": "A interface só tem quatro caminhos e manda para o pedido; o Boot tem a ficha própria de arquitetura." },
+    { "text": "Como funciona a autenticação?", "ask": "agent", "boot": "engineering.code_question" },
+    { "text": "Explique o módulo de pagamentos", "ask": "agent", "boot": "engineering.code_question" },
+    { "text": "Qual é o padrão de pastas deste projeto?", "ask": "agent", "boot": "-", "reason": "O '?' final faz a interface escolher a pergunta sobre o código; o Boot não tem termo para 'padrão de pastas'." },
+    { "text": "ONDE ESTÁ a configuração do banco", "ask": "agent", "boot": "-", "reason": "A interface acha 'onde esta'; o Boot só tem 'onde fica' e 'qual arquivo'." },
+    { "text": "Mostre os riscos dos meus projetos", "ask": "assistant", "boot": "management.risks", "reason": "A interface vê 'risco' e manda para o assistente; o Boot tem a ficha de riscos, que responde direto sem modelo." },
+    { "text": "Avalie a qualidade da última entrega", "ask": "assistant", "boot": "-", "reason": "A interface acha 'entrega'; o Boot só reconhece 'avaliar a entrega' em ordem." },
+    { "text": "Quando terminamos este marco?", "ask": "assistant", "boot": "management.milestones", "reason": "A interface vê 'marco' e manda para o assistente; o Boot tem a ficha de marcos." },
+    { "text": "Quando provavelmente concluiremos este projeto?", "ask": "assistant", "boot": "-", "reason": "A interface acha 'conclui'; o Boot não tem termo para 'concluiremos'." },
+    { "text": "PREVISÃO de conclusão", "ask": "assistant", "boot": "management.forecast", "reason": "A interface vê 'previs' e manda para o assistente; o Boot tem a ficha de previsão." },
+    { "text": "Pergunta sobre o andamento: por que atrasou a sprint?", "ask": "assistant", "boot": "management.assistant" },
+    { "text": "Tenho uma ideia de aplicativo para agendar consultas", "ask": "idea", "boot": "ideas.idea_to_project" },
+    { "text": "Nova ideia: um marketplace de serviços", "ask": "idea", "boot": "ideas.idea_to_project" },
+    { "text": "Quero começar um novo projeto do zero", "ask": "idea", "boot": "ideas.idea_to_project" }
+  ]
+}
