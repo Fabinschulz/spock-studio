@@ -1,7 +1,7 @@
 import { StatusChip, SurfaceCard } from '@/shared/components/ui';
 import type { PreparationDecision } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 
 import { viewOfOutcome, viewOfResolution, type PreparationView } from '../domain/repository-preparation';
 import type { CatalogState, RepositoryPreparationState } from '../hooks/use-repository-preparation';
@@ -47,6 +47,7 @@ export function RepositoryPreparationCard({
   onSearchGitHub
 }: RepositoryPreparationCardProps) {
   const titleId = useId();
+  const [confirming, setConfirming] = useState(false);
   const view = viewOf(state, workBranch);
   const busy = state.status === 'resolving' || state.status === 'preparing';
   const ready = state.status === 'done' && state.outcome.state === 'ready';
@@ -67,9 +68,16 @@ export function RepositoryPreparationCard({
         </p>
       ) : null}
       {state.status === 'failed' ? (
-        <p role="alert" className={styles.warning}>
-          {state.message}
-        </p>
+        <>
+          <p role="alert" className={styles.warning}>
+            {state.message}
+          </p>
+          <div className={styles.row}>
+            <Button type="button" size="small" variant="outlined" onClick={onPrepare}>
+              Tentar de novo
+            </Button>
+          </div>
+        </>
       ) : null}
 
       {view ? (
@@ -137,14 +145,42 @@ export function RepositoryPreparationCard({
           ) : null}
 
           {view.canPrepare && !view.decision ? (
-            <div className={styles.row}>
-              <Button type="button" size="small" variant="contained" disabled={busy} onClick={onPrepare}>
-                {state.status === 'done' ? 'Tentar de novo' : 'Preparar o ambiente'}
-              </Button>
-              <p className={styles.hint}>
-                Cria uma pasta separada, numa branch só desta tarefa. Sua pasta do projeto não é alterada.
-              </p>
-            </div>
+            state.status === 'resolved' && confirming ? (
+              <>
+                <p className={styles.hint}>{createsText(state.resolution.state, workBranch)}</p>
+                <div className={styles.row}>
+                  <Button
+                    type="button"
+                    size="small"
+                    variant="contained"
+                    onClick={() => {
+                      setConfirming(false);
+                      onPrepare();
+                    }}
+                  >
+                    Criar ambiente
+                  </Button>
+                  <Button type="button" size="small" variant="text" onClick={() => setConfirming(false)}>
+                    Cancelar
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <div className={styles.row}>
+                <Button
+                  type="button"
+                  size="small"
+                  variant="contained"
+                  disabled={busy}
+                  onClick={state.status === 'done' ? onPrepare : () => setConfirming(true)}
+                >
+                  {state.status === 'done' ? 'Tentar de novo' : 'Preparar o ambiente'}
+                </Button>
+                <p className={styles.hint}>
+                  Sem isso, o agente cria a branch na pasta do projeto. Com isso, ele trabalha numa pasta separada.
+                </p>
+              </div>
+            )
           ) : null}
           {ready ? (
             <p className={styles.hint}>
@@ -155,4 +191,17 @@ export function RepositoryPreparationCard({
       ) : null}
     </SurfaceCard>
   );
+}
+
+/** O que será gravado, dito antes de a pessoa confirmar. A pasta dela e a branch aberta nunca entram. */
+function createsText(
+  resolution: 'ready' | 'to_clone' | 'needs_choice' | 'needs_repository' | 'unavailable',
+  workBranch: string
+): string {
+  const folder =
+    'uma pasta de trabalho separada na pasta de dados do Spock. Sua pasta, a branch aberta e as alterações em andamento não mudam, e os hooks do projeto não rodam.';
+  if (resolution === 'to_clone') {
+    return `O Spock vai baixar uma cópia do repositório para a pasta de dados dele (sem submódulos nem arquivos LFS, sem rodar hooks) e criar nela a branch ${workBranch}, a partir da base, numa pasta de trabalho separada. Nada é gravado nas suas pastas.`;
+  }
+  return `O Spock vai criar a branch ${workBranch}, a partir da base (develop, depois master, depois main, atualizada do servidor quando ele responder), e ${folder}`;
 }

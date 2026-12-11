@@ -12,7 +12,7 @@ import {
   type TaskEnvironment
 } from '@/shared/schema';
 
-/** O ambiente da tarefa, se já foi preparado. Só lê: quem cria é `prepareTaskEnvironment`, a pedido da pessoa. */
+/** O ambiente da tarefa, se já foi preparado. Só lê: quem cria é a preparação do projeto (`repo.prepare`), a pedido da pessoa. */
 export async function readTaskEnvironment(
   client: EngineClient,
   projectId: string,
@@ -24,17 +24,6 @@ export async function readTaskEnvironment(
 /** O harness que o projeto já tem (instruções, skills, agentes, gates). Só lê a pasta do projeto. */
 export async function readProjectHarness(client: EngineClient, projectId: string): Promise<ProjectHarness> {
   return (await client.request('taskenv.harness', { projectId }, projectHarnessResultSchema)).harness;
-}
-
-/** Cria a worktree da tarefa na pasta de dados do Spock; repetir devolve a mesma. `brief` é o pedido guardado ao lado dela. */
-export async function prepareTaskEnvironment(
-  client: EngineClient,
-  projectId: string,
-  branch: string,
-  brief: string
-): Promise<TaskEnvironment> {
-  return (await client.request('taskenv.prepare', { projectId, branch, brief }, taskEnvironmentResultSchema))
-    .environment;
 }
 
 /** O pull request da tarefa, procurado no que o Spock já sincronizou do GitHub. A chave só vale no formato do Jira (APP-123). */

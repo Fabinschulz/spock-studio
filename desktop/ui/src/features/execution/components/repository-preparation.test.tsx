@@ -52,6 +52,12 @@ function setup(handlers: Record<string, Handler>, onReady = vi.fn()) {
 
 const card = async () => within(await screen.findByTestId('repository-preparation'));
 
+// Criar é sempre em dois gestos: pedir e confirmar o que será criado.
+async function createEnvironment(user: ReturnType<typeof userEvent.setup>, section: ReturnType<typeof within>) {
+  await user.click(await section.findByRole('button', { name: 'Preparar o ambiente' }));
+  await user.click(await section.findByRole('button', { name: 'Criar ambiente' }));
+}
+
 afterEach(cleanup);
 
 describe('Preparação do projeto', () => {
@@ -69,12 +75,68 @@ describe('Preparação do projeto', () => {
     expect(of('repo.prepare')).toHaveLength(0);
   });
 
+  it('só cria depois de a pessoa ver o que será criado e confirmar; cancelar não cria nada', async () => {
+    const { user, of } = setup({ 'repo.prepare': () => readyFixture });
+    const section = await card();
+
+    await user.click(await section.findByRole('button', { name: 'Preparar o ambiente' }));
+    expect(section.getByText(new RegExp(`vai criar a branch ${BRANCH}`))).toBeInTheDocument();
+    expect(section.getByText(/os hooks do projeto não rodam/)).toBeInTheDocument();
+    expect(section.getByText(/Sua pasta, a branch aberta e as alterações em andamento não mudam/)).toBeInTheDocument();
+    await user.click(section.getByRole('button', { name: 'Cancelar' }));
+
+    expect(of('repo.prepare')).toHaveLength(0);
+    expect(section.getByRole('button', { name: 'Preparar o ambiente' })).toBeInTheDocument();
+  });
+
+  it('um repositório que será baixado diz que a cópia fica na pasta de dados do Spock, não nas suas pastas', async () => {
+    const toClone = {
+      resolution: {
+        ...resolveFixture.resolution,
+        state: 'to_clone',
+        local: null,
+        remote: 'acme/loja',
+        remoteUrl: 'https://github.com/acme/loja'
+      }
+    };
+    const { user } = setup({ 'repo.resolve': () => toClone });
+    const section = await card();
+
+    await user.click(await section.findByRole('button', { name: 'Preparar o ambiente' }));
+
+    expect(section.getByText(/vai baixar uma cópia do repositório para a pasta de dados dele/)).toBeInTheDocument();
+    expect(section.getByText(/Nada é gravado nas suas pastas/)).toBeInTheDocument();
+  });
+
+  it('se só a segunda chamada (com o caminho) falha, o ambiente continua pronto e o cartão não mostra erro', async () => {
+    let calls = 0;
+    const onReady = vi.fn();
+    const { user } = setup(
+      {
+        'repo.prepare': () => {
+          calls += 1;
+          if (calls > 1) throw new Error('disco cheio');
+          return readyFixture;
+        }
+      },
+      onReady
+    );
+    const section = await card();
+
+    await createEnvironment(user, section);
+
+    expect(await section.findByText('Ambiente pronto')).toBeInTheDocument();
+    expect(section.queryByRole('alert')).not.toBeInTheDocument();
+    expect(calls).toBe(2);
+    expect(onReady).toHaveBeenCalledTimes(1);
+  });
+
   it('preparar cria o ambiente e repete com o caminho para o pedido mandar trabalhar nele', async () => {
     const onReady = vi.fn();
     const { user, of, briefFor } = setup({ 'repo.prepare': () => readyFixture }, onReady);
     const section = await card();
 
-    await user.click(await section.findByRole('button', { name: 'Preparar o ambiente' }));
+    await createEnvironment(user, section);
 
     expect(await section.findByText('Ambiente pronto')).toBeInTheDocument();
     expect(section.getByText(/Criado em/)).toBeInTheDocument();
@@ -94,7 +156,7 @@ describe('Preparação do projeto', () => {
     const answers = [decisionFixture, readyFixture];
     const { user, of } = setup({ 'repo.prepare': () => answers.shift() });
     const section = await card();
-    await user.click(await section.findByRole('button', { name: 'Preparar o ambiente' }));
+    await createEnvironment(user, section);
 
     const question = await section.findByRole('group', { name: 'Qual branch deve ser a base da tarefa?' });
     expect(section.getByText('Falta uma decisão')).toBeInTheDocument();
@@ -117,7 +179,7 @@ describe('Preparação do projeto', () => {
     const { user } = setup({ 'repo.prepare': () => blocked });
     const section = await card();
 
-    await user.click(await section.findByRole('button', { name: 'Preparar o ambiente' }));
+    await createEnvironment(user, section);
 
     expect(await section.findByRole('alert')).toHaveTextContent('não é um repositório git');
     expect(section.getByRole('button', { name: 'Tentar de novo' })).toBeEnabled();
@@ -131,9 +193,10 @@ describe('Preparação do projeto', () => {
     });
     const section = await card();
 
-    await user.click(await section.findByRole('button', { name: 'Preparar o ambiente' }));
+    await createEnvironment(user, section);
 
     expect(await section.findByRole('alert')).toBeInTheDocument();
+    expect(section.getByRole('button', { name: 'Tentar de novo' })).toBeEnabled();
   });
 
   describe('quando falta o repositório', () => {
@@ -185,7 +248,7 @@ describe('Preparação do projeto', () => {
       expect(of('repo.resolve')[1]?.params).not.toHaveProperty('projectId');
       expect(of('repo.prepare')).toHaveLength(0);
 
-      await user.click(section.getByRole('button', { name: 'Preparar o ambiente' }));
+      await createEnvironment(user, section);
       expect(await section.findByText('Ambiente pronto')).toBeInTheDocument();
       expect(of('repo.prepare')[0]?.params).toMatchObject({ url: 'https://github.com/acme/loja' });
       expect(of('repo.prepare')[0]?.params).not.toHaveProperty('projectId');
@@ -233,7 +296,7 @@ describe('Preparação do projeto', () => {
   it('não tem violações de acessibilidade, nem com a pergunta aberta', async () => {
     const { user, view } = setup({ 'repo.prepare': () => decisionFixture });
     const section = await card();
-    await user.click(await section.findByRole('button', { name: 'Preparar o ambiente' }));
+    await createEnvironment(user, section);
     await section.findByRole('group', { name: 'Qual branch deve ser a base da tarefa?' });
 
     await expectNoA11yViolations(view.container);
