@@ -52,6 +52,51 @@ def dependents(index_root: str, project_id: str, path: str, kind: str | None = N
             if item["direction"] == IN and (kind is None or item["kind"] == kind)]
 
 
+MAX_DEFINITIONS = 20
+
+
+def definitions(index_root: str, project_id: str, names: list[str], limit: int = MAX_DEFINITIONS) -> list[dict]:
+    """
+    Onde cada nome é declarado: o arquivo e a linha do trecho que o declara. Vale o nome inteiro ou o último segmento de um nome
+    qualificado (``Charge`` em ``X.Charge``), sem distinguir maiúsculas, como a busca por símbolo. Documentos do motor (``@...``)
+    não declaram nada; o código de produção vem antes do teste.
+    """
+    wanted = [name.lower() for name in dict.fromkeys(names) if name]
+    file = index._index_file(index_root, project_id)
+    if not wanted or not file.exists():
+        return []
+    marks = ",".join("?" * len(wanted))
+    with index._session(file) as conn:
+        rows = conn.execute(
+            f"""
+            SELECT s.path, c.start_line, c.heading, d.indexed_at, MIN(CASE WHEN s.name IN ({marks}) THEN 0 ELSE 1 END)
+            FROM symbols s JOIN chunks c ON c.chunk_id = s.chunk_id JOIN documents d ON d.path = s.path
+            WHERE (s.name IN ({marks}) OR s.tail IN ({marks})) AND s.path NOT LIKE '@%'
+            GROUP BY s.path, c.start_line, c.heading, d.indexed_at
+            """,
+            (*wanted, *wanted, *wanted),
+        ).fetchall()
+    ordered = sorted(rows, key=lambda row: (row[4], is_test_path(row[0]), row[0], row[1]))
+    return [{"path": path, "line": line, "heading": heading, "indexedAt": at} for path, line, heading, at, _ in ordered[: max(1, limit)]]
+
+
+def users(index_root: str, project_id: str, paths: list[str]) -> dict[str, dict]:
+    """
+    Quem depende de cada arquivo, com o tipo da relação, e se o índice cortou a lista (``MAX_INCOMING``): um arquivo usado pelo
+    projeto inteiro mostra só os primeiros. Um teste que depende de um arquivo de produção sai como ``tests``.
+    """
+    wanted = list(dict.fromkeys(paths))
+    file = index._index_file(index_root, project_id)
+    if not wanted or not file.exists():
+        return {}
+    found: dict[str, dict] = {}
+    with index._session(file) as conn:
+        for path in wanted:
+            items = [_neighbor(source, path, kind, IN) for source, kind in sorted(_incoming(conn, path).items())]
+            found[path] = {"dependents": [{"path": item["path"], "kind": item["kind"]} for item in items], "cut": _incoming_cut(conn, path)}
+    return found
+
+
 def pairs(index_root: str, project_id: str, path: str) -> list[str]:
     """Os testes que levam o nome do arquivo e dependem dele: o par de um para um, não todo teste que o importa."""
     file = index._index_file(index_root, project_id)
@@ -436,6 +481,15 @@ def _neighbor(source: str, target: str, kind: str, direction: str) -> dict:
     return {"path": target if direction == OUT else source, "kind": TESTS if tested else kind, "direction": direction}
 
 
+def _incoming_cut(conn: sqlite3.Connection, path: str) -> bool:
+    """Se há tantos candidatos a dependente quanto o corte de ``_incoming``: dali em diante o índice não mostra os demais."""
+    keys = [row[0] for row in conn.execute("SELECT DISTINCT key FROM provides WHERE path = ?", (path,))]
+    if not keys:
+        return False
+    marks = ",".join("?" * len(keys))
+    return conn.execute(f"SELECT COUNT(DISTINCT source) FROM edges WHERE target IN ({marks}) AND source <> ?", (*keys, path)).fetchone()[0] >= MAX_INCOMING
+
+
 def _incoming(conn: sqlite3.Connection, path: str) -> dict[str, str]:
     keys = [row[0] for row in conn.execute("SELECT DISTINCT key FROM provides WHERE path = ?", (path,))]
     if not keys:
@@ -530,4 +584,6 @@ def _python(source: str, module: str, candidates: list[str]) -> list[str]:
     return candidates if size > 1 and len(candidates) == 1 else []
 
 
-__all__ = ["IMPORTS", "IN", "OUT", "TESTS", "USES", "dependents", "depends", "neighbors", "pairs", "related", "stats", "summary"]
+__all__ = [
+    "IMPORTS", "IN", "OUT", "TESTS", "USES", "definitions", "dependents", "depends", "neighbors", "pairs", "related", "stats", "summary", "users",
+]

@@ -93,6 +93,28 @@
               "description": "Arquivo do projeto."
             },
             "description": "Arquivos de que este depende (pelo mapa do índice) e que mudaram depois da indexação: o trecho pode estar defasado mesmo com stale falso. Vazio quando nenhum."
+          },
+          "endLine": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Última linha do trecho no arquivo, contada pelo texto entregue; nulo nos documentos virtuais (decisão, referência, análise). Campo opcional: contratos anteriores não o têm."
+          },
+          "score": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Nota que a busca deu ao trecho; só se compara com as outras da mesma resposta, não entre buscas. Nulo quando o índice não disse. Campo opcional: contratos anteriores não o têm."
+          },
+          "channel": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O que achou o trecho: lexical (as palavras da pergunta), symbol (o trecho declara um nome da pergunta), fused (os dois) ou relation (puxado pelo mapa estrutural). Nulo quando o índice não disse. Campo opcional: contratos anteriores não o têm."
           }
         },
         "additionalProperties": false

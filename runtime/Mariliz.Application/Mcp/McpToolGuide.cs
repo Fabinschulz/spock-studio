@@ -44,6 +44,8 @@ public static class McpToolGuide
             "quando você descobrir algo do projeto que vale guardar: sugere um conhecimento, que fica como candidato até a pessoa aprovar na tela do Spock e não entra em contexto nenhum antes disso. É a única escrita do servidor."),
 
         new("list_projects", McpGuideTier.Situational, "quais projetos o Spock tem abertos e o id de cada um, para usar em `project`."),
+        new("spock_impact", McpGuideTier.Situational,
+            "antes de mudar ou apagar um arquivo ou um nome de código (`target`): quem depende dele, com a linha, os testes e onde ele é declarado. Diz o que o mapa não cobre."),
         new("spock_prompt_brief", McpGuideTier.Situational, "pedido vago: organiza evidências do índice sem alterar o texto original."),
         new("spock_architecture_reference", McpGuideTier.Situational, "padrões de engenharia da Organização (quando usar e quando evitar), por id REF-, por tecnologia ou pelas stacks do projeto."),
         new("spock_context_deliveries", McpGuideTier.Situational, "com base em quê o Spock respondeu: as últimas entregas de contexto, sem o texto entregue."),

@@ -129,7 +129,7 @@ public sealed partial class ProjectContextTools(
         OutputSchema: ProjectContextSchemas.Search());
 
     public static IReadOnlyList<McpToolInfo> Catalog { get; } =
-        [ContextBootstrapTool.Info, ListProjects, Briefing, Decisions, Search, PromptBriefTool.Info, ArchitectureReferenceTool.Info, VersionCheckTool.Info, BootTool.Info];
+        [ContextBootstrapTool.Info, ListProjects, Briefing, Decisions, Search, ImpactTool.Info, PromptBriefTool.Info, ArchitectureReferenceTool.Info, VersionCheckTool.Info, BootTool.Info];
 
     // O bootstrap só existe com o Context Engine montado (o modo mcp do motor sempre monta).
     public IReadOnlyList<McpTool> Tools() =>
@@ -139,6 +139,7 @@ public sealed partial class ProjectContextTools(
         McpTool.Structured(Briefing, RenderBriefingAsync),
         McpTool.Structured(Decisions, call => Task.FromResult(RenderDecisions(call))),
         McpTool.Structured(Search, RenderSearchAsync),
+        McpTool.Structured(ImpactTool.Info, RenderImpactAsync),
         McpTool.Structured(PromptBriefTool.Info, RenderPromptBriefAsync),
         McpTool.Structured(ArchitectureReferenceTool.Info, call => Task.FromResult(RenderReference(call))),
         McpTool.Structured(VersionCheckTool.Info, call => Task.FromResult(RenderVersionCheck(call)))
@@ -341,7 +342,8 @@ public sealed partial class ProjectContextTools(
             {
                 ["path"] = hit.Path, ["startLine"] = hit.StartLine, ["heading"] = hit.Heading.Length > 0 ? hit.Heading : null, ["stale"] = hit.Stale,
                 ["indexedAt"] = hit.IndexedAt?.ToString("O"), ["classification"] = Classification(hit.Kind), ["body"] = hit.Body.TrimEnd(),
-                ["staleVia"] = new JsonArray([.. (hit.StaleVia ?? []).Select(path => (JsonNode)JsonValue.Create(path)!)])
+                ["staleVia"] = new JsonArray([.. (hit.StaleVia ?? []).Select(path => (JsonNode)JsonValue.Create(path)!)]),
+                ["endLine"] = hit.EndLine, ["score"] = hit.Score, ["channel"] = hit.Channel
             });
         }
 
@@ -358,6 +360,26 @@ public sealed partial class ProjectContextTools(
         var (kept, truncated) = McpText.Split(blocks.Prepend(header), MaxChars);
         return new McpReply(McpText.Fit(blocks.Prepend(header), MaxChars, "Peça um 'limit' menor ou uma busca mais específica."),
             Structured(results.Take(Math.Max(0, kept.Count - 1)).ToList(), found.Withheld, truncated));
+    }
+
+    // "Quem usa X?": o mapa estrutural do índice, com a linha confirmada no arquivo. Só lê; não entra no histórico de buscas.
+    private async Task<McpReply> RenderImpactAsync(McpCall call)
+    {
+        var target = McpArguments.Text(call.Arguments, "target", ProjectImpact.MaxTarget);
+        if (ProjectImpact.Check(target) is { } problem) throw new McpToolException(problem);
+        var limit = McpArguments.Number(call.Arguments, "limit", ProjectImpact.DefaultLimit, 1, ProjectImpact.MaxLimit);
+        var workspace = workspaces();
+        var project = Resolve(workspace, call.Arguments);
+        if (search is null || indexRoot is null) throw new McpToolException("O mapa do índice não está disponível nesta instalação do Spock.", McpErrorCodes.Unavailable);
+
+        var mentions = new ProjectIndexSearch(files, decisions, search, indexRoot, registry, shared);
+        var report = await new ProjectImpact(files, search, indexRoot, mentions).AnalyzeAsync(workspace, project.ProjectId, target!, limit, call.Ct);
+        if (IndexNote(upkeep?.State(project.ProjectId) ?? IdeIndexState.NotChecked).Trim() is { Length: > 0 } stale)
+            report = report with { Limitations = [.. report.Limitations, stale] };
+        // A trilha guarda os arquivos entregues, não o alvo pedido.
+        Audit(project.ProjectId, ImpactTool.Name, call.Client, report.Dependents.Count,
+            [.. report.Definitions.Select(item => item.Path), .. report.Dependents.Select(item => item.Path)]);
+        return ImpactTool.Reply(project.ProjectId, project.DisplayName, target!, report);
     }
 
     // O que cada trecho tem de velho já sai no próprio trecho; isto é o que a busca não tem como mostrar: o que ainda não entrou no índice.
