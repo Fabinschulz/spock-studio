@@ -93,7 +93,9 @@ O contrato com o agente é entregue de duas formas, ambas geradas pelo motor (n�
 - Nada foi validado contra o GitHub real nem repositório privado real. A rede é coberta por git real sobre repositório **local**
   e por HTTP simulado (teste de contrato).
 - Só HTTPS. SSH e credenciais do gerenciador do sistema não foram tratados.
-- Clone completo (sem `--filter=blob:none`); repositórios grandes demoram.
+- O clone é parcial (`--filter=blob:none`, RW-13) e os arquivos da base são baixados antes da worktree; isso não foi medido num
+  repositório grande, e comandos de histórico (`log -p`, `blame`) buscam arquivos antigos sob demanda e precisam de rede.
+- Submódulos e LFS nunca são baixados; a resposta diz isso e como baixar à mão. O "sob pedido" é a pendência RW-13b.
 - `GitChangeReader` e `GitRepositoryReader` continuam com seus executores privados de git (a duplicação foi reduzida, não zerada).
 - Só testado no Windows.
 

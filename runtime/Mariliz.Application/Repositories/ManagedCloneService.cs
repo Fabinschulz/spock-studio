@@ -10,7 +10,12 @@ namespace Mariliz.Application.Repositories;
 /// <param name="Created">Verdadeiro só na chamada que clonou; repetir devolve o mesmo clone com falso.</param>
 /// <param name="HasSubmodules">O repositório declara submódulos; o Spock não os baixa (ver <see cref="ManagedCloneService"/>).</param>
 /// <param name="UsesLfs">O repositório usa Git LFS; o Spock não baixa os arquivos grandes, só os ponteiros.</param>
-public sealed record ManagedClone(string Id, string Url, string Root, bool Created, bool HasSubmodules, bool UsesLfs, bool Authenticated);
+/// <param name="Partial">
+/// O clone é parcial (<c>--filter=blob:none</c>): tem todo o histórico e as árvores, mas só os arquivos da versão aberta. O resto vem do
+/// servidor quando alguém precisa (<see cref="ManagedCloneService.HydrateAsync"/>). Falso num clone completo, inclusive nos feitos
+/// antes de existir o modo parcial.
+/// </param>
+public sealed record ManagedClone(string Id, string Url, string Root, bool Created, bool HasSubmodules, bool UsesLfs, bool Authenticated, bool Partial = false);
 
 /// <summary>
 /// O clone que o Spock mantém, na pasta de dados dele, para os repositórios que a pessoa não tem no computador: um por repositório
@@ -21,8 +26,13 @@ public sealed record ManagedClone(string Id, string Url, string Root, bool Creat
 /// baixados: são código de outro repositório que ninguém pediu, e podem apontar para qualquer host); LFS sem baixar os arquivos
 /// (<c>GIT_LFS_SKIP_SMUDGE</c>), só os ponteiros; protocolos <c>ext</c> e <c>file</c> recusados. O clone é feito numa pasta
 /// <c>.partial</c> e só ganha o nome final quando termina: uma interrupção nunca deixa um clone pela metade com cara de pronto.</para>
+///
+/// <para>Clone parcial (<c>--filter=blob:none</c>, ligado por padrão): repositórios grandes baixam o histórico sem o conteúdo de cada
+/// arquivo antigo. Em troca, criar a worktree de uma base cujos arquivos ainda não vieram precisa de rede; por isso quem prepara a
+/// tarefa chama <see cref="HydrateAsync"/> antes, com as credenciais certas, e uma falha aparece ali, antes de qualquer branch ou
+/// pasta ser criada. Um clone completo antigo segue valendo como está.</para>
 /// </summary>
-public sealed class ManagedCloneService(GitExecutor git, GitHubGitAuth auth, string dataRoot, bool allowLocalSources = false)
+public sealed partial class ManagedCloneService(GitExecutor git, GitHubGitAuth auth, string dataRoot, bool allowLocalSources = false, bool partialClone = true)
 {
     public const string Folder = "repos";
     public const string RepositoryFolder = "repo";
@@ -32,7 +42,7 @@ public sealed class ManagedCloneService(GitExecutor git, GitHubGitAuth auth, str
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Gates = new(StringComparer.Ordinal);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    private sealed record Record(string Url, DateTimeOffset ClonedAt, bool HasSubmodules, bool UsesLfs, bool Authenticated);
+    private sealed record Record(string Url, DateTimeOffset ClonedAt, bool HasSubmodules, bool UsesLfs, bool Authenticated, bool Partial = false);
 
     public static string IdOf(RepositoryRemote remote) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(remote.Key)))[..12].ToLowerInvariant();
@@ -88,9 +98,11 @@ public sealed class ManagedCloneService(GitExecutor git, GitHubGitAuth auth, str
 
                 var hasSubmodules = File.Exists(Path.Combine(partial, ".gitmodules"));
                 var usesLfs = UsesLfs(partial);
-                WriteRecord(folder, new Record(remote.CloneUrl, DateTimeOffset.UtcNow, hasSubmodules, usesLfs, authenticated));
+                // O que vale é o que o git gravou no clone (promisor), não o que o Spock pediu.
+                var isPartial = await IsPartialAsync(partial, ct);
+                WriteRecord(folder, new Record(remote.CloneUrl, DateTimeOffset.UtcNow, hasSubmodules, usesLfs, authenticated, isPartial));
                 Directory.Move(partial, final);
-                return new ManagedClone(id, remote.CloneUrl, final, true, hasSubmodules, usesLfs, authenticated);
+                return new ManagedClone(id, remote.CloneUrl, final, true, hasSubmodules, usesLfs, authenticated, isPartial);
             }
             finally
             {
@@ -107,11 +119,13 @@ public sealed class ManagedCloneService(GitExecutor git, GitHubGitAuth auth, str
     private async Task<ProcessResult> CloneAsync(RepositoryRemote remote, string target, string workingDirectory, IReadOnlyDictionary<string, string>? credentials, CancellationToken ct)
     {
         var env = new Dictionary<string, string>(credentials ?? new Dictionary<string, string>()) { ["GIT_LFS_SKIP_SMUDGE"] = "1" };
+        List<string> options = ["--no-recurse-submodules", "--origin", "origin"];
+        if (partialClone) options.Add("--filter=blob:none");
         return await git.RunAsync(
             [
                 "-c", "protocol.ext.allow=never", "-c", $"protocol.file.allow={(allowLocalSources ? "always" : "never")}",
                 "-c", "core.longpaths=true", "-c", "filter.lfs.smudge=", "-c", "filter.lfs.process=", "-c", "filter.lfs.required=false",
-                "clone", "--no-recurse-submodules", "--origin", "origin", "--", remote.CloneUrl, target
+                "clone", .. options, "--", remote.CloneUrl, target
             ],
             workingDirectory, ct, CloneTimeout, env);
     }
@@ -142,7 +156,7 @@ public sealed class ManagedCloneService(GitExecutor git, GitHubGitAuth auth, str
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
         }
-        return new ManagedClone(IdOf(remote), remote.CloneUrl, root, created, record?.HasSubmodules ?? false, record?.UsesLfs ?? false, record?.Authenticated ?? false);
+        return new ManagedClone(IdOf(remote), remote.CloneUrl, root, created, record?.HasSubmodules ?? false, record?.UsesLfs ?? false, record?.Authenticated ?? false, record?.Partial ?? false);
     }
 
     private static bool IsAccessDenied(string stderr) =>
