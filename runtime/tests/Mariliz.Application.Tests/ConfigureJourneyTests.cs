@@ -98,6 +98,32 @@ public class ConfigureJourneyTests
     }
 
     [Fact]
+    public async Task Idempotencia_bloqueada_so_pelo_comando_de_rede_nao_aprovado_e_passa_quando_ele_e_aprovado()
+    {
+        var project = TempProject.Dotnet();
+        using var _ = project;
+        var journey = new Journey(project, Journey.FakeInstaller(project));
+        var plan = await journey.PlanAsync();
+        var command = Assert.Single(plan.Commands);
+
+        // Tudo aprovado, menos o comando de rede (o cenário da avaliação R5 da auditoria de integração).
+        var partial = await journey.ApplyAsync(plan, Journey.ApproveAll(plan) with { CommandIds = [] });
+
+        Assert.Equal("blocked", Journey.Status(partial, "EV-SPEC-001"));
+        var idempotence = partial["validation"]!["results"]!.AsArray().First(r => r!["id"]!.GetValue<string>() == "EV-IDEMP-001")!;
+        Assert.Equal("blocked", idempotence["status"]!.GetValue<string>());
+        var reason = idempotence["reason"]!.GetValue<string>();
+        // As únicas pendências são o comando e o lock que registra a instalação dele: nenhum outro arquivo falta, então o bloqueio não
+        // esconde defeito de repetição (isso seria "fail", não "blocked").
+        Assert.StartsWith($"Falta aprovar 2 itens: spock.lock (atualizar), o comando \"{command.Description}\".", reason);
+
+        // Aprovado o comando e instalada a especificação, o mesmo eval passa.
+        var installed = await journey.ApplyAsync(await journey.PlanAsync());
+        Assert.Equal("passed", Journey.Status(installed, "EV-SPEC-001"));
+        Assert.Equal("passed", Journey.Status(installed, "EV-IDEMP-001"));
+    }
+
+    [Fact]
     public async Task Proposta_que_mantem_componentes_ja_aplicados_nao_os_tira_do_lock_e_o_plano_seguinte_fica_idempotente()
     {
         var (project, journey, _, first) = await Configured();
