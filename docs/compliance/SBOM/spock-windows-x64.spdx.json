@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Spock Studio 0.1.0 - Spock Studio para Windows x64 (instalador NSIS)",
-  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-windows-x64--instalador-nsis--3fdb2f2c-f56a-407b-83cf-5c13b5270477",
+  "documentNamespace": "https://spdx.org/spdxdocs/spock-studio-spock-studio-para-windows-x64--instalador-nsis--c1f5956a-a4e5-4862-ab59-4cd6dc02d90b",
   "creationInfo": {
-    "created": "2026-12-10T01:47:10Z",
+    "created": "2026-12-11T17:59:41Z",
     "creators": [
       "Tool: spock-compliance-generator-1.0.0"
     ],
@@ -12381,27 +12381,27 @@
       ]
     },
     {
-      "SPDXID": "SPDXRef-Package-nuget-System.Formats.Cbor-11.0.0",
+      "SPDXID": "SPDXRef-Package-nuget-System.Formats.Cbor-11.0.1",
       "name": "System.Formats.Cbor",
-      "versionInfo": "11.0.0",
+      "versionInfo": "11.0.1",
       "downloadLocation": "https://github.com/dotnet/dotnet",
       "filesAnalyzed": false,
       "licenseDeclared": "MIT",
       "licenseConcluded": "MIT",
       "copyrightText": "NOASSERTION",
       "primaryPackagePurpose": "LIBRARY",
-      "comment": "Uso: transitiva de AWSSDK.Extensions.CborProtocol. Ambiente: execução. Distribuição: incorporado (sidecar .NET single-file). Conferência do arquivo de licença: SÓ EXPRESSÃO. Risco: BAIXO. Evidência: runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.formats.cbor/11.0.0.",
+      "comment": "Uso: transitiva de AWSSDK.Extensions.CborProtocol. Ambiente: execução. Distribuição: incorporado (sidecar .NET single-file). Conferência do arquivo de licença: SÓ EXPRESSÃO. Risco: BAIXO. Evidência: runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.formats.cbor/11.0.1.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:nuget/System.Formats.Cbor@11.0.0"
+          "referenceLocator": "pkg:nuget/System.Formats.Cbor@11.0.1"
         }
       ],
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "d942c43d4ebb2d1b78615c019c29353a18ec26ca480738352650e4376867666f629b77c2f5b49b550a2b2eb68e21c2cc940ebff1e5901b57e34e9bab1e420567"
+          "checksumValue": "f2dacb1779066a7e07eb9a38f918a6d6744a67b1bc6acaee8e58736891ed3c1b1b358860647f7473e52f8a663b72da0c717c6773f0233f3734441eeaa2bb647c"
         }
       ]
     },
@@ -18773,7 +18773,7 @@
     {
       "spdxElementId": "SPDXRef-Package-nuget-AWSSDK.Extensions.CborProtocol-4.1.0",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-Package-nuget-System.Formats.Cbor-11.0.0"
+      "relatedSpdxElement": "SPDXRef-Package-nuget-System.Formats.Cbor-11.0.1"
     },
     {
       "spdxElementId": "SPDXRef-Package-spock-studio",
@@ -19309,6 +19309,11 @@
       "spdxElementId": "SPDXRef-Package-nuget-System.Configuration.ConfigurationManager-9.0.21",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-Package-nuget-System.Security.Cryptography.ProtectedData-10.0.15"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-spock-studio",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-Package-nuget-System.Formats.Cbor-11.0.1"
     },
     {
       "spdxElementId": "SPDXRef-Package-nuget-System.IdentityModel.Tokens.Jwt-7.7.1",

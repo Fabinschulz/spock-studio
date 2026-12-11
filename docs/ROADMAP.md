@@ -278,6 +278,8 @@ limite de gasto, ou uma pessoa na frente da tela:
 - Pacotes NuGet com aviso de vulnerabilidade no build, resolvidos em 2026-12-08 (#538, #540): `Microsoft.Data.Sqlite` 10.0.16
   (traz `SQLitePCLRaw` 2.1.14, que corrige o SQLite embarcado, CVE-2025-6965) e `MySqlConnector` 2.6.2 (GHSA-473q-m89c-ghf8).
   O build do motor agora fecha com 0 avisos e `dotnet list package --vulnerable --include-transitive` não aponta nenhum.
+  Em 2026-12-11, o mesmo aviso voltou para `System.Formats.Cbor` 11.0.0 (GHSA-jhxf-6qff-p2jg, via `AWSSDK.CloudWatch`): fixado na 11.0.1 em
+  `Mariliz.Infrastructure.Cloud` (INT-15 da auditoria de integração). O runtime embutido no motor autocontido (10.0.15) ainda consta como afetado pelo mesmo aviso.
   Ao trocar pacote, regenerar o inventário **depois** do `dotnet restore runtime/Mariliz.sln` e com `node_modules` de verdade
   (uma junção grava o caminho do usuário nas evidências); o CI confere com `generate_sbom.py --check`.
 - Riscos abertos: R-01 (P0), R-05, R-06 (EULA e repasse do VC++), R-07 (link para o fonte dos componentes MPL), R-10,
