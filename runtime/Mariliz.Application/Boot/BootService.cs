@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Mariliz.Application.Audit;
 using Mariliz.Application.Context;
+using Mariliz.Application.Repositories;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Ports;
@@ -29,7 +30,8 @@ public sealed class BootService(
     IClock clock,
     IAuditLog audit,
     ContextEngine? context = null,
-    ModelIntentStage? modelStage = null)
+    ModelIntentStage? modelStage = null,
+    ProjectIndexCheck? indexCheck = null)
 {
     public const int MaxText = 2000;
     private static readonly string[] Hints = ["request", "agent", "assistant", "idea"];
@@ -292,6 +294,9 @@ public sealed class BootService(
                 case StepKinds.Context:
                     RunContext(record, step);
                     break;
+                case StepKinds.Index:
+                    await RunIndexAsync(record, step, ct);
+                    break;
                 case StepKinds.Capability:
                     await RunCapabilityAsync(record, step, facts, ct);
                     break;
@@ -332,6 +337,21 @@ public sealed class BootService(
         step.Status = StepStatuses.Completed;
         step.Summary = $"Contexto do projeto reunido: {package.Items.Count} itens.";
         step.Evidence = [.. package.Limitations, .. package.Omitted.Select(omission => $"Ficou de fora ({omission.Section}): {omission.Ref}.")];
+    }
+
+    // Só lê e só avisa: índice atrás do commit aberto não reindexa nada nem derruba o Boot; vira limitação no resultado.
+    private async Task RunIndexAsync(BootRecord record, BootStep step, CancellationToken ct)
+    {
+        if (indexCheck is null || record.ProjectId is null)
+        {
+            step.Status = StepStatuses.Skipped;
+            step.Summary = "A conferência do índice não está disponível agora.";
+            return;
+        }
+        var freshness = await indexCheck.CheckAsync(record.ProjectId, ct);
+        step.Status = StepStatuses.Completed;
+        step.Summary = freshness.Message;
+        step.Evidence = freshness.State is IndexStates.Current or IndexStates.Unknown ? [] : [freshness.Message];
     }
 
     private async Task RunCapabilityAsync(BootRecord record, BootStep step, BootFacts facts, CancellationToken ct)

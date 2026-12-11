@@ -107,6 +107,7 @@ internal sealed class RepositoryRig : IDisposable
     public FakeConnectorTransport Transport { get; } = new();
     public TaskEnvironmentService Tasks { get; }
     public RepositoryServices Services { get; }
+    public Mariliz.Infrastructure.Engineering.FileKnowledgeRefreshStore Scans { get; }
     public string ProjectId { get; private set; } = "";
 
     public RepositoryRig(string? githubToken = null, bool allowLocalSources = true)
@@ -116,8 +117,9 @@ internal sealed class RepositoryRig : IDisposable
         var files = new LocalProjectFilesFactory();
         var clock = new FakeClock();
         Tasks = new TaskEnvironmentService(Workspace, Runner, files, Project.DataDir, clock);
+        Scans = new Mariliz.Infrastructure.Engineering.FileKnowledgeRefreshStore(Project.DataDir);
         Services = RepositoryServices.Create(Workspace, Runner, files, Project.DataDir, clock, Tasks, new FakeAccessSource(githubToken),
-            new Mariliz.Application.Integrations.ConnectorClient(Transport, clock), new FakeCli(githubToken), Audit, allowLocalSources);
+            new Mariliz.Application.Integrations.ConnectorClient(Transport, clock), new FakeCli(githubToken), Audit, allowLocalSources, Scans);
     }
 
     public string Authorize()

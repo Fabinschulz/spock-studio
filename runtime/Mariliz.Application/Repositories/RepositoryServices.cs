@@ -1,3 +1,4 @@
+using Mariliz.Application.Engineering;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Quality.Git;
@@ -8,21 +9,32 @@ namespace Mariliz.Application.Repositories;
 
 /// <summary>O conjunto de peças que o protocolo expõe: um só ponto de montagem, sem que o resto do motor conheça cada classe.</summary>
 public sealed record RepositoryServices(
-    RepositoryDiscovery Discovery, RepositoryPreparationService Preparation, GitHubRepositoryCatalog Catalog, WorkspaceLifecycleService Lifecycle)
+    RepositoryDiscovery Discovery, RepositoryPreparationService Preparation, GitHubRepositoryCatalog Catalog, WorkspaceLifecycleService Lifecycle,
+    IndexFreshnessChecker IndexFreshness)
 {
+    /// <summary>A conferência do índice sozinha, para o Boot: só lê, sem montar o resto do preparo de repositórios.</summary>
+    public static ProjectIndexCheck CreateIndexCheck(WorkspaceAuthorizer workspace, IProcessRunner runner, string dataRoot, IKnowledgeScanStore scans)
+    {
+        var git = new GitExecutor(runner, Path.Combine(dataRoot, "sem-hooks"));
+        var inspector = new LocalRepositoryInspector(new GitRepositoryReader(runner), git);
+        return new ProjectIndexCheck(workspace, new RepositoryDiscovery(workspace, inspector, dataRoot), new IndexFreshnessChecker(scans, git));
+    }
+
     /// <param name="allowLocalSources">Só os testes: aceita clonar de uma pasta local. No motor de verdade é sempre falso.</param>
     public static RepositoryServices Create(
         WorkspaceAuthorizer workspace, IProcessRunner runner, IProjectFilesFactory files, string dataRoot, IClock clock, TaskEnvironmentService tasks,
-        IGitHubAccessSource githubAccess, ConnectorClient connectorClient, ICliCredentialReader? cli, IAuditLog? audit, bool allowLocalSources = false)
+        IGitHubAccessSource githubAccess, ConnectorClient connectorClient, ICliCredentialReader? cli, IAuditLog? audit, bool allowLocalSources = false,
+        IKnowledgeScanStore? scans = null)
     {
         var git = new GitExecutor(runner, Path.Combine(dataRoot, "sem-hooks"));
         var gitAuth = new GitHubGitAuth(cli);
         var inspector = new LocalRepositoryInspector(new GitRepositoryReader(runner), git);
         var discovery = new RepositoryDiscovery(workspace, inspector, dataRoot);
+        var indexFreshness = new IndexFreshnessChecker(scans, git);
         var preparation = new RepositoryPreparationService(
             workspace, discovery, inspector, new ManagedCloneService(git, gitAuth, dataRoot, allowLocalSources), new BaseBranchLister(git),
-            new BaseFreshness(git, gitAuth), tasks, files, git, dataRoot, audit);
+            new BaseFreshness(git, gitAuth), tasks, files, git, dataRoot, audit, indexFreshness);
         return new RepositoryServices(discovery, preparation, new GitHubRepositoryCatalog(githubAccess, connectorClient),
-            new WorkspaceLifecycleService(workspace, git, dataRoot, clock, audit));
+            new WorkspaceLifecycleService(workspace, git, dataRoot, clock, audit), indexFreshness);
     }
 }

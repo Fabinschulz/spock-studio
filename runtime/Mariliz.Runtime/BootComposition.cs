@@ -4,6 +4,7 @@ using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Repositories;
 using Mariliz.Application.Workspace;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Cloud;
@@ -23,6 +24,7 @@ internal static class BootComposition
         return McpBootComposer.Create(projectId, workspace, clock, audit, new FileBootStore(dataRoot),
             ContextComposition.Engine(workspace, dataRoot, clock, audit, transport, tokenizers), new LocalProjectFilesFactory(),
             new FileTechnologyProfileStore(dataRoot), new FileRunStore(dataRoot), integrations, LocalCloudHub.Create(dataRoot, workspace, clock, audit),
-            composition.Management(workspace, integrations, forIde: true));
+            composition.Management(workspace, integrations, forIde: true),
+            RepositoryServices.CreateIndexCheck(workspace, new SystemProcessRunner(), dataRoot, new FileKnowledgeRefreshStore(dataRoot)));
     }
 }

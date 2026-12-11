@@ -9,6 +9,7 @@ public sealed record PlannedBoot(BootPlan Plan, List<BootStep> Steps);
 public sealed class BootPlanner(CapabilityRegistry registry)
 {
     public const string ContextStepId = "context";
+    public const string IndexStepId = "index";
 
     // O Project Boot lê estas, nesta ordem. A análise do projeto só entra quando falta perfil e o nível permite preparar.
     public static readonly IReadOnlyList<string> ProjectReads =
@@ -93,6 +94,7 @@ public sealed class BootPlanner(CapabilityRegistry registry)
         if (!facts.ProjectAuthorized) return new PlannedBoot(plan, steps);
 
         previous = Add(steps, Step(ContextStepId, StepKinds.Context, "Reunir o contexto do projeto", null, null, OperationClass.Read, previous));
+        previous = Add(steps, Step(IndexStepId, StepKinds.Index, "Conferir se o índice está atual", null, null, OperationClass.Read, previous));
         // Projeto que já tem perfil não é reanalisado: o Boot de um projeto existente não refaz o que está feito nem apaga histórico.
         var firstTime = facts.ProfileAnalyzedAt is null;
         if (firstTime && autonomy >= AutonomyLevel.Preparation)

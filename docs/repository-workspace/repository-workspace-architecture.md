@@ -96,3 +96,7 @@ O contrato com o agente é entregue de duas formas, ambas geradas pelo motor (n�
 - Clone completo (sem `--filter=blob:none`); repositórios grandes demoram.
 - `GitChangeReader` e `GitRepositoryReader` continuam com seus executores privados de git (a duplicação foi reduzida, não zerada).
 - Só testado no Windows.
+
+## Índice do projeto e commit-base (RW-10)
+
+O índice de busca do Spock guarda o commit que leu por último (`KnowledgeScan.Head`). `IndexFreshnessChecker` o compara com o commit-base do ambiente, só lendo (`cat-file`, `merge-base --is-ancestor`, `rev-list --count`): `current`, `behind` (com a contagem), `ahead`, `diverged`, `unrelated` (o commit não existe neste repositório) e `unknown`. Só `current` deixa o agente confiar no índice sem conferir o arquivo. O `repo.prepare` devolve o resultado em `index`, acrescenta um passo e, fora de `current` e `unknown`, um aviso e uma linha no contrato do pedido. O Project Boot (tela e MCP) faz a mesma conferência do commit aberto na pasta do projeto, por `ProjectIndexCheck`, e a lista entre as limitações. Nada reindexa: a conferência só informa. O valor lido do arquivo de registro só chega ao git se for um identificador de commit (40 ou 64 hexadecimais).

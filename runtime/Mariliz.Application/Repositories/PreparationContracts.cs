@@ -38,11 +38,12 @@ public sealed record OriginalTreeState(string? Branch, bool Clean, int Changed, 
 /// <param name="WorkspaceId">Identifica o ambiente (a pasta dele na área de dados do Spock); estável entre repetições do preparo.</param>
 /// <param name="Kind"><c>local</c> (worktree de um projeto da pessoa) ou <c>clone</c> (clone gerenciado pelo Spock).</param>
 /// <param name="BaseRef">De onde a branch foi cortada: <c>origin/develop</c> (versão do servidor) ou <c>develop</c> (a local).</param>
+/// <param name="Index">Se o índice do Spock para este projeto leu o commit-base; nulo quando a conferência não rodou.</param>
 /// <param name="BaseFreshness"><c>fetched</c> (buscada agora), <c>offline</c> (a busca falhou: última versão conhecida), <c>skipped</c> (sem remoto ou sem busca pedida), <c>resumed</c> (ambiente já existente).</param>
 public sealed record PreparedWorkspace(
     string WorkspaceId, string Kind, string ProjectId, string? RepositoryUrl, string BaseBranch, string BaseRef, string? BaseCommit,
     string WorkBranch, string WorkingDirectory, string BriefPath, bool Created, OriginalTreeState? OriginalTree, string BaseFreshness,
-    ProjectHarness Harness, IReadOnlyList<string> Warnings);
+    ProjectHarness Harness, IReadOnlyList<string> Warnings, IndexFreshness? Index = null);
 
 public sealed record PreparationOutcome(
     string State, PreparedWorkspace? Workspace, RepositoryResolution? Resolution, PreparationDecision? Decision, string? Code, string? Message,
@@ -63,23 +64,32 @@ public sealed record PrepareRequest(RepositoryRequest Target, string WorkBranch,
 public static class WorkspaceContract
 {
     public static string Render(PreparedWorkspace workspace, string projectName) =>
-        string.Join('\n',
-            "# Ambiente desta tarefa (gerado pelo Spock; não edite)",
-            "",
-            $"- Projeto: {projectName} ({workspace.ProjectId})",
-            workspace.RepositoryUrl is null ? "- Repositório: local, sem remoto" : $"- Repositório: {workspace.RepositoryUrl}",
-            $"- Pasta de trabalho: {workspace.WorkingDirectory}",
-            $"- Branch de trabalho: {workspace.WorkBranch}",
-            $"- Branch-base: {workspace.BaseBranch} ({workspace.BaseRef}, commit {Short(workspace.BaseCommit)})",
-            $"- Identificador do ambiente: {workspace.WorkspaceId}",
-            "",
-            "Regras deste ambiente:",
-            "- Trabalhe somente na pasta de trabalho acima. Não abra nem altere a pasta original do projeto nem outro projeto.",
-            "- Faça commits só na branch de trabalho. Não altere a branch-base e não use push --force.",
-            "- Não apague este ambiente; o Spock o limpa depois que a entrega estiver publicada.",
-            "",
-            "---",
-            "");
+        string.Join('\n', Lines(workspace, projectName));
+
+    private static IEnumerable<string> Lines(PreparedWorkspace workspace, string projectName)
+    {
+        yield return "# Ambiente desta tarefa (gerado pelo Spock; não edite)";
+        yield return "";
+        yield return $"- Projeto: {projectName} ({workspace.ProjectId})";
+        yield return workspace.RepositoryUrl is null ? "- Repositório: local, sem remoto" : $"- Repositório: {workspace.RepositoryUrl}";
+        yield return $"- Pasta de trabalho: {workspace.WorkingDirectory}";
+        yield return $"- Branch de trabalho: {workspace.WorkBranch}";
+        yield return $"- Branch-base: {workspace.BaseBranch} ({workspace.BaseRef}, commit {Short(workspace.BaseCommit)})";
+        yield return $"- Identificador do ambiente: {workspace.WorkspaceId}";
+        foreach (var line in IndexLine(workspace.Index)) yield return line;
+        yield return "";
+        yield return "Regras deste ambiente:";
+        yield return "- Trabalhe somente na pasta de trabalho acima. Não abra nem altere a pasta original do projeto nem outro projeto.";
+        yield return "- Faça commits só na branch de trabalho. Não altere a branch-base e não use push --force.";
+        yield return "- Não apague este ambiente; o Spock o limpa depois que a entrega estiver publicada.";
+        yield return "";
+        yield return "---";
+        yield return "";
+    }
+
+    // Só entra quando o índice não é de confiança: dizer "atual" em todo pedido seria ruído.
+    private static IEnumerable<string> IndexLine(IndexFreshness? index) =>
+        index is null or { State: IndexStates.Current } ? [] : [$"- Índice do Spock: {index.Message}"];
 
     private static string Short(string? commit) => commit is { Length: > 10 } ? commit[..10] : commit ?? "desconhecido";
 }

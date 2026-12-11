@@ -267,10 +267,10 @@ limite de gasto, ou uma pessoa na frente da tela:
   `fetch` seguro, clone gerenciado, catálogo do GitHub, ciclo de vida do ambiente e métodos `repo.*` com Zod e fixtures.
   Detalhe e provas em [repository-workspace/](repository-workspace/repository-workspace-architecture.md).
 - **RW-8 (cartão "Preparação do projeto" na entrega da tarefa):** mergeado (#614, 2026-12-11); testado com cliente simulado, ainda não visto no aplicativo real.
-- **RW-9 (um só caminho para criar o ambiente):** feito na branch `feat/unificar-preparacao-do-ambiente`; o passo antigo da entrega só mostra o estado e a confirmação passou para o cartão; o host não precisou mudar (só lê `taskenv.status`). Não visto no aplicativo real.
-- **Falta:** o Boot e a conferência do índice pelo
-  commit-base, retenção de ambientes abandonados, e a validação com GitHub real, repositório privado, macOS/Linux
-  (RW-10 a RW-15 em [repository-workspace-roadmap.md](repository-workspace/repository-workspace-roadmap.md)).
+- **RW-9 (um só caminho para criar o ambiente):** mergeado (#616); o passo antigo da entrega só mostra o estado e a confirmação passou para o cartão; o host não precisou mudar (só lê `taskenv.status`). Não visto no aplicativo real.
+- **RW-10 (Boot e índice por commit-base):** feito na branch `feat/boot-e-indice-por-commit-base`; o `repo.prepare` e o Project Boot dizem quando o índice leu outro commit ou outro repositório; só leitura, nada reindexa. Não visto no aplicativo real.
+- **Falta:** retenção de ambientes abandonados, e a validação com GitHub real, repositório privado, macOS/Linux
+  (RW-11 a RW-15 em [repository-workspace-roadmap.md](repository-workspace/repository-workspace-roadmap.md)).
 
 ### Licenças
 

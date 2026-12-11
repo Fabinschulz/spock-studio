@@ -23,7 +23,7 @@ namespace Mariliz.Application.Repositories;
 public sealed class RepositoryPreparationService(
     WorkspaceAuthorizer workspace, RepositoryDiscovery discovery, LocalRepositoryInspector inspector, ManagedCloneService clones,
     BaseBranchLister lister, BaseFreshness freshness, TaskEnvironmentService tasks, IProjectFilesFactory files, GitExecutor git,
-    string dataRoot, IAuditLog? audit = null)
+    string dataRoot, IAuditLog? audit = null, IndexFreshnessChecker? indexFreshness = null)
 {
     // O contrato escrito no começo do pedido ocupa até 1.500 caracteres; o resto fica para a pessoa.
     public const int MaxBriefChars = TaskEnvironmentService.MaxBriefChars - 1_500;
@@ -178,11 +178,12 @@ public sealed class RepositoryPreparationService(
         var baseRef = useRemote ? $"refs/remotes/origin/{baseBranch}" : $"refs/heads/{baseBranch}";
         var baseCommit = useRemote ? state.RemoteCommit : state.LocalCommit;
         var taskBase = new TaskBase(baseRef, baseBranch, kind, resolution.RemoteUrl);
+        var index = await CheckIndexAsync(projectId, root, baseCommit, steps, warnings, ct);
 
         // A worktree, com o contrato no começo do pedido.
         var folder = TaskEnvironmentService.EnvironmentFolder(dataRoot, projectId, request.WorkBranch);
         var predicted = Describe(projectId, kind, new TaskEnvironmentRecord(request.WorkBranch, baseRef, DateTimeOffset.UtcNow, projectId, baseBranch, baseCommit, kind, resolution.RemoteUrl),
-            Path.Combine(folder, "worktree"), Path.Combine(folder, "pedido-ao-agente.md"), request.WorkBranch, created: true, originalTree, baseFreshness, warnings, detectHarness: false);
+            Path.Combine(folder, "worktree"), Path.Combine(folder, "pedido-ao-agente.md"), request.WorkBranch, created: true, originalTree, baseFreshness, warnings, detectHarness: false) with { Index = index };
         TaskEnvironment created;
         try
         {
@@ -208,13 +209,29 @@ public sealed class RepositoryPreparationService(
 
         var finalRecord = tasks.RecordOf(projectId, request.WorkBranch)
             ?? new TaskEnvironmentRecord(request.WorkBranch, baseRef, DateTimeOffset.UtcNow, projectId, baseBranch, baseCommit, kind, resolution.RemoteUrl);
-        var workspaceInfo = Describe(projectId, kind, finalRecord, created.WorktreePath!, created.BriefPath!, request.WorkBranch, created.Created, originalTree, baseFreshness, warnings);
+        var workspaceInfo = Describe(projectId, kind, finalRecord, created.WorktreePath!, created.BriefPath!, request.WorkBranch, created.Created, originalTree, baseFreshness, warnings) with { Index = index };
         Record(AuditActions.RepositoryPrepared, new JsonObject
         {
             ["projectId"] = projectId, ["kind"] = kind, ["repository"] = resolution.RemoteUrl, ["baseBranch"] = baseBranch, ["baseCommit"] = workspaceInfo.BaseCommit,
             ["workBranch"] = request.WorkBranch, ["workspaceId"] = workspaceInfo.WorkspaceId, ["fetch"] = baseFreshness, ["created"] = created.Created
         });
         return Ready(workspaceInfo, resolution, steps);
+    }
+
+    // Só lê. Índice de outro commit não é erro da tarefa: vira aviso para o agente conferir o arquivo, sem reindexar nada.
+    private async Task<IndexFreshness?> CheckIndexAsync(
+        string projectId, string root, string? baseCommit, List<PreparationStep> steps, List<string> warnings, CancellationToken ct)
+    {
+        if (indexFreshness is null) return null;
+        var index = await indexFreshness.CheckAsync(projectId, root, baseCommit, ct);
+        steps.Add(new("index", "Conferir o índice do projeto", index.State switch
+        {
+            IndexStates.Current => StepStatuses.Done,
+            IndexStates.Unknown => StepStatuses.Skipped,
+            _ => StepStatuses.Warning
+        }, index.Message));
+        if (index.State is not (IndexStates.Current or IndexStates.Unknown)) warnings.Add(index.Message);
+        return index;
     }
 
     private PreparedWorkspace Describe(

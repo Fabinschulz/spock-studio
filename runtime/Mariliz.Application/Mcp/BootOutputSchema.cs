@@ -84,7 +84,7 @@ public static class BootOutputSchema
             new JsonObject
             {
                 ["id"] = Text(),
-                ["kind"] = Enum(StepKinds.Check, StepKinds.Context, StepKinds.Capability, StepKinds.Handoff),
+                ["kind"] = Enum(StepKinds.Check, StepKinds.Context, StepKinds.Index, StepKinds.Capability, StepKinds.Handoff),
                 ["title"] = Text(),
                 ["capabilityId"] = NullableText(),
                 ["method"] = NullableText(),
