@@ -225,10 +225,12 @@ public sealed partial class TaskEnvironmentService(WorkspaceAuthorizer workspace
     // no momento não é presumida como base. A versão com rede e com a decisão da pessoa é a do RepositoryPreparationService.
     private async Task<TaskBase> DefaultBaseAsync(Git git, string root, CancellationToken ct)
     {
-        var available = await new BaseBranchLister(_executor).ListAsync(root, ct);
-        if (BaseBranchPolicy.Choose(available, null).Name is not { } name)
+        var lister = new BaseBranchLister(_executor);
+        var available = await lister.ListAsync(root, ct);
+        if (BaseBranchPolicy.Choose(available, null).Name is not { } first)
             throw new EngineException(RepositoryErrorCodes.BaseUnknown,
                 "Não encontrei develop, master nem main neste repositório. Informe qual branch deve ser a base da tarefa.");
+        var name = await lister.PreferContainingAsync(root, first, ct);
         var local = (await git.RunAsync(["rev-parse", "--verify", "--quiet", "--end-of-options", $"refs/heads/{name}"], root)).ExitCode == 0;
         return new TaskBase(local ? name : $"origin/{name}", name, WorkspaceKinds.Local, null);
     }

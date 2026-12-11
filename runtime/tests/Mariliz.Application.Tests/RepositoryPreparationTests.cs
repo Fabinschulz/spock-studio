@@ -90,6 +90,62 @@ public sealed class RepositoryPreparationTests : IDisposable
     }
 
     [Fact]
+    public async Task Develop_parado_dentro_do_master_nao_serve_de_base()
+    {
+        var bare = _rig.Lab.InitWithOrigin(_rig.Project.Root, "develop", "master");
+        _rig.Lab.Advance(bare, "master", "novo.txt", "só o master andou\n");
+        _rig.Project.Git("fetch", "-q", "origin");
+        _rig.Authorize();
+
+        var outcome = await _rig.PrepareAsync();
+        var workspace = Ready(outcome);
+
+        Assert.Equal("master", workspace.BaseBranch);
+        Assert.Equal(_rig.Project.GitOutput("rev-parse", "origin/master"), workspace.BaseCommit);
+        Assert.Contains(outcome.Steps, step => step.Id == "base" && step.Detail!.Contains("develop está parada dentro de master"));
+    }
+
+    [Fact]
+    public async Task Develop_a_frente_do_master_continua_sendo_a_base()
+    {
+        var bare = _rig.Lab.InitWithOrigin(_rig.Project.Root, "develop", "master");
+        _rig.Lab.Advance(bare, "develop", "novo.txt", "o develop andou\n");
+        _rig.Project.Git("fetch", "-q", "origin");
+        _rig.Authorize();
+
+        var workspace = Ready(await _rig.PrepareAsync());
+
+        Assert.Equal("develop", workspace.BaseBranch);
+    }
+
+    [Fact]
+    public async Task Develop_e_master_divergentes_mantem_a_regra_e_fica_no_develop()
+    {
+        var bare = _rig.Lab.InitWithOrigin(_rig.Project.Root, "develop", "master");
+        _rig.Lab.Advance(bare, "develop", "a.txt", "do develop\n");
+        _rig.Lab.Advance(bare, "master", "b.txt", "do master\n");
+        _rig.Project.Git("fetch", "-q", "origin");
+        _rig.Authorize();
+
+        var workspace = Ready(await _rig.PrepareAsync());
+
+        Assert.Equal("develop", workspace.BaseBranch);
+    }
+
+    [Fact]
+    public async Task Base_pedida_pela_pessoa_vale_mesmo_com_develop_parado()
+    {
+        var bare = _rig.Lab.InitWithOrigin(_rig.Project.Root, "develop", "master");
+        _rig.Lab.Advance(bare, "master", "novo.txt", "só o master andou\n");
+        _rig.Project.Git("fetch", "-q", "origin");
+        _rig.Authorize();
+
+        var workspace = Ready(await _rig.PrepareAsync(baseBranch: "develop"));
+
+        Assert.Equal("develop", workspace.BaseBranch);
+    }
+
+    [Fact]
     public async Task Sem_develop_master_nem_main_pede_a_escolha_e_nao_presume_a_branch_aberta()
     {
         _rig.Lab.InitWithOrigin(_rig.Project.Root, "trunk", "release");
