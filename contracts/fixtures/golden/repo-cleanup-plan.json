@@ -1,0 +1,30 @@
+{
+  "plan": {
+    "minIdleDays": 14,
+    "workspaces": [
+      {
+        "workspaceId": "app-1-segura-55aabb",
+        "projectId": "p-000000000000",
+        "projectName": "projeto",
+        "branch": "spock/app-1-segura",
+        "idleDays": 20,
+        "state": "ready"
+      }
+    ],
+    "workspacesKept": [
+      {
+        "workspaceId": "app-2-em-andamento-c5ddec",
+        "projectId": "p-000000000000",
+        "branch": "spock/app-2-em-andamento",
+        "idleDays": 20,
+        "reasons": [
+          "1 arquivo(s) com alterações não commitadas"
+        ]
+      }
+    ],
+    "recent": 0,
+    "cloneMinIdleDays": 30,
+    "clones": [],
+    "clonesKept": []
+  }
+}

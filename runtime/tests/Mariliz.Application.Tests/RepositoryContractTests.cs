@@ -55,6 +55,39 @@ public sealed class RepositoryContractTests : IDisposable
     }
 
     [Fact]
+    public async Task Fixtures_de_contrato_da_limpeza_de_ambientes_abandonados()
+    {
+        _rig.Lab.InitWithOrigin(_rig.Project.Root, "develop");
+        _rig.Authorize();
+        await CallAsync(ProtocolMethods.RepositoryPrepare, new JsonObject { ["projectId"] = _rig.ProjectId, ["branch"] = "spock/app-1-segura", ["brief"] = "TAREFA: APP-1\n" });
+        var busy = await CallAsync(ProtocolMethods.RepositoryPrepare, new JsonObject { ["projectId"] = _rig.ProjectId, ["branch"] = "spock/app-2-em-andamento", ["brief"] = "TAREFA: APP-2\n" });
+        File.WriteAllText(Path.Combine(busy["outcome"]!["workspace"]!["workingDirectory"]!.GetValue<string>(), "meio.txt"), "pela metade\n");
+        _rig.Clock.UtcNow = _rig.Clock.UtcNow.AddDays(20);
+
+        var plan = await CallAsync(ProtocolMethods.RepositoryCleanup, new JsonObject());
+        var safe = plan["plan"]!["workspaces"]![0]!["workspaceId"]!.GetValue<string>();
+        var outcome = await CallAsync(ProtocolMethods.RepositoryCleanup,
+            new JsonObject { ["apply"] = true, ["workspaces"] = new JsonArray(JsonValue.Create(safe)) });
+
+        Assert.Single(plan["plan"]!["workspaces"]!.AsArray());
+        Assert.Single(plan["plan"]!["workspacesKept"]!.AsArray());
+        Assert.True(outcome["outcome"]!["results"]![0]!["removed"]!.GetValue<bool>());
+        GoldenFixtures.Check("repo-cleanup-plan", Normalized(plan));
+        GoldenFixtures.Check("repo-cleanup-outcome", Normalized(outcome));
+    }
+
+    [Fact]
+    public async Task Limpeza_com_parametro_invalido_e_recusada_sem_apagar_nada()
+    {
+        _rig.Lab.InitWithOrigin(_rig.Project.Root, "develop");
+        _rig.Authorize();
+
+        await Assert.ThrowsAsync<ParamException>(() => CallAsync(ProtocolMethods.RepositoryCleanup, new JsonObject { ["minIdleDays"] = 0 }));
+        await Assert.ThrowsAsync<ParamException>(() => CallAsync(ProtocolMethods.RepositoryCleanup, new JsonObject { ["apply"] = true }));
+        await Assert.ThrowsAsync<ParamException>(() => CallAsync(ProtocolMethods.RepositoryCleanup, new JsonObject { ["apply"] = true, ["workspaces"] = "nao-e-lista" }));
+    }
+
+    [Fact]
     public async Task Fixture_de_contrato_da_decisao_quando_nao_ha_base_conhecida()
     {
         _rig.Lab.InitWithOrigin(_rig.Project.Root, "trunk");

@@ -81,7 +81,7 @@ public static class WorkspaceContract
         yield return "Regras deste ambiente:";
         yield return "- Trabalhe somente na pasta de trabalho acima. Não abra nem altere a pasta original do projeto nem outro projeto.";
         yield return "- Faça commits só na branch de trabalho. Não altere a branch-base e não use push --force.";
-        yield return "- Não apague este ambiente; o Spock o limpa depois que a entrega estiver publicada.";
+        yield return "- Não apague este ambiente; quando a entrega estiver publicada, a pessoa pede ao Spock que o limpe.";
         yield return "";
         yield return "---";
         yield return "";

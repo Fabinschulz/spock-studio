@@ -89,6 +89,7 @@ public static class AuditActions
     // Preparação do ambiente isolado de uma tarefa. O clone vale para o computador (é compartilhado entre tarefas e projetos).
     public const string RepositoryPrepared = "repository.prepared";
     public const string RepositoryCloned = "repository.cloned";
+    public const string RepositoryCloneRemoved = "repository.clone_removed";
     public const string WorkspaceDiscarded = "workspace.discarded";
 
     public const string IacValidate = "iac.validate";
@@ -116,7 +117,7 @@ public static class AuditActions
     // Valem para o computador inteiro, não para um projeto: não carregam projectId e não entram na trilha de um projeto.
     public static readonly IReadOnlySet<string> MachineWide = new HashSet<string>(StringComparer.Ordinal)
     {
-        PortfolioAnswered, RepositoryCloned,
+        PortfolioAnswered, RepositoryCloned, RepositoryCloneRemoved,
         IacRuntimeInstalled, IacRuntimeInstallFailed, IacRuntimeInstallBlocked, IacRuntimeDeclined,
         IacRuntimeRemoved, IacRuntimeAdopted, IacRuntimeAdoptBlocked
     };

@@ -37,6 +37,9 @@ public static class ProtocolDeadlines
     // Clone (até 20 min), busca da base (2 min) e a worktree (3 min), com folga.
     public static readonly TimeSpan RepositoryPrepare = TimeSpan.FromMinutes(30);
 
+    // Até 50 itens por limpeza, cada um com a leitura do git e a remoção da pasta (até 2 min).
+    public static readonly TimeSpan RepositoryCleanup = TimeSpan.FromMinutes(30);
+
     public static readonly IReadOnlyDictionary<string, TimeSpan> ByMethod = Build();
 
     private static Dictionary<string, TimeSpan> Build()
@@ -53,7 +56,8 @@ public static class ProtocolDeadlines
             [ProtocolMethods.BootResume] = Boot,
             [ProtocolMethods.QualityReviewStart] = QualityReview,
             [ProtocolMethods.EngineeringKnowledgeRefresh] = KnowledgeRefresh,
-            [ProtocolMethods.RepositoryPrepare] = RepositoryPrepare
+            [ProtocolMethods.RepositoryPrepare] = RepositoryPrepare,
+            [ProtocolMethods.RepositoryCleanup] = RepositoryCleanup
         };
         foreach (var (method, total) in IacTimeouts.ByMethod) waits[method] = total + IacTimeouts.HostMargin;
         return waits;

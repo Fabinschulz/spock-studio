@@ -141,13 +141,74 @@ export const workspaceEntrySchema = z.object({
   repositoryUrl: z.string().nullable(),
   preparedAt: z.string().nullable(),
   state: z.enum(['ready', 'gone', 'legacy']),
-  assessment: discardAssessmentSchema
+  assessment: discardAssessmentSchema,
+  /** A última mexida: o preparo ou o último commit da própria tarefa, o que for mais recente. */
+  lastActivityAt: z.string().nullable()
 });
 
 export const repositoryWorkspacesResultSchema = z.object({ workspaces: z.array(workspaceEntrySchema) });
 
 export const repositoryDiscardResultSchema = z.object({
   result: z.object({ workspaceId: z.string(), branch: z.string(), discarded: z.boolean(), evidenceFolder: z.string() })
+});
+
+export const cleanupCandidateSchema = z.object({
+  workspaceId: z.string(),
+  projectId: z.string(),
+  projectName: z.string(),
+  branch: z.string(),
+  idleDays: z.number(),
+  state: z.enum(['ready', 'gone', 'legacy'])
+});
+
+export const cleanupKeptSchema = z.object({
+  workspaceId: z.string(),
+  projectId: z.string().nullable(),
+  branch: z.string(),
+  idleDays: z.number(),
+  reasons: z.array(z.string())
+});
+
+export const cloneCandidateSchema = z.object({
+  cloneId: z.string(),
+  projectId: z.string(),
+  repository: z.string(),
+  idleDays: z.number()
+});
+
+export const cloneKeptSchema = z.object({
+  cloneId: z.string(),
+  repository: z.string().nullable(),
+  reasons: z.array(z.string())
+});
+
+/**
+ * O que a limpeza em lote oferece. `workspaces` e `clones` são os abandonados e seguros; `workspacesKept` e `clonesKept` são os que
+ * passaram da idade mas têm o que perder (ou não são do Spock apagar), com o motivo. `recent` não passou da idade.
+ */
+export const cleanupPlanSchema = z.object({
+  minIdleDays: z.number(),
+  workspaces: z.array(cleanupCandidateSchema),
+  workspacesKept: z.array(cleanupKeptSchema),
+  recent: z.number(),
+  cloneMinIdleDays: z.number(),
+  clones: z.array(cloneCandidateSchema),
+  clonesKept: z.array(cloneKeptSchema)
+});
+
+export const repositoryCleanupPlanResultSchema = z.object({ plan: cleanupPlanSchema });
+
+export const repositoryCleanupOutcomeResultSchema = z.object({
+  outcome: z.object({
+    results: z.array(
+      z.object({
+        id: z.string(),
+        kind: z.enum(['workspace', 'clone']),
+        removed: z.boolean(),
+        reason: z.string().nullable()
+      })
+    )
+  })
 });
 
 export type RepositoryResolution = z.infer<typeof repositoryResolutionSchema>;
@@ -159,3 +220,5 @@ export type GitHubCatalog = z.infer<typeof gitHubCatalogSchema>;
 export type PreparationStep = z.infer<typeof preparationStepSchema>;
 export type PreparationDecision = z.infer<typeof preparationDecisionSchema>;
 export type WorkspaceEntry = z.infer<typeof workspaceEntrySchema>;
+export type CleanupPlan = z.infer<typeof cleanupPlanSchema>;
+export type CleanupOutcome = z.infer<typeof repositoryCleanupOutcomeResultSchema>['outcome'];

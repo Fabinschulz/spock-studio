@@ -1,0 +1,111 @@
+.root {
+  gap: var(--space-3);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.groupTitle {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.items,
+.keptList,
+.reasons,
+.resultRows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+// O contador fica entre "Marcar todos" e o botão principal, que vai para a ponta quando há largura.
+.count {
+  flex: 1;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.keptList {
+  margin-top: var(--space-2);
+  gap: var(--space-3);
+}
+
+.keptTitle {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.reasons {
+  gap: var(--space-1);
+  padding-inline-start: var(--space-4);
+  color: var(--tone-warning-fg, var(--color-text));
+  font-size: var(--font-size-sm);
+  list-style: disc;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.resultSummary {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.resultRows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+}
+
+.resultLabel {
+  overflow-wrap: anywhere;
+}

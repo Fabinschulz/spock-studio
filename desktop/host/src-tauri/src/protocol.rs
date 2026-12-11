@@ -121,6 +121,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "repo.catalog",
     "repo.workspaces",
     "repo.discard",
+    "repo.cleanup",
     "ide.connection",
     "ide.diagnostics",
     "ide.configure",
