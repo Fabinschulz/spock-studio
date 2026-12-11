@@ -8,7 +8,8 @@ const DIVERGENCE_LABEL: Record<string, string> = {
   'context-stale': 'Contexto desatualizado',
   'never-seen': 'Nunca consultou o Spock',
   'recent-denials': 'Recusas recentes',
-  'no-prompt-hook': 'Sem a checagem a cada pedido'
+  'no-prompt-hook': 'Sem a checagem a cada pedido',
+  'no-connection': 'Sem conexão com o Spock'
 };
 
 /** Motivos de recusa do acesso ao projeto. */

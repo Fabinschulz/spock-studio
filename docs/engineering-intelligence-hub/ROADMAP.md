@@ -615,7 +615,7 @@ tarefa e não entrou. Nenhuma IDE real. A metade GitHub do D1 (`pull_request_sta
   eventos) com o estado dos arquivos de IDE do Harness e a versão atual do contexto, e devolve para Claude Code, Cursor e
   Codex: se está configurada, a última atividade, a versão do contexto que recebeu (atual, desatualizada ou não conferida), as
   recusas e as divergências (`not-configured`, `files-outdated`, `context-stale`, `never-seen`, `recent-denials`,
-  `no-prompt-hook`). Fixture `contracts/fixtures/golden/ide-diagnostics.json`, conferida pela tela.
+  `no-prompt-hook`, `no-connection`: só as instruções foram gravadas e o servidor MCP não, por falta do comando `spock`). Fixture `contracts/fixtures/golden/ide-diagnostics.json`, conferida pela tela.
 - **Tela.** Seção "Diagnóstico por IDE" em Agentes, só leitura, com "Ler de novo". Sem rota nova.
 - **Evals.** `EV-CTX-001` (blocos de CLAUDE.md, AGENTS.md e da regra do Cursor íntegros contra o lock), `EV-CTX-002` (as
   configurações MCP chamam `spock mcp --project-dir` para a pasta do projeto, e o bootstrap em processo devolve o projeto certo,

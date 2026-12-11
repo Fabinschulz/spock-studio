@@ -290,7 +290,7 @@ Em investigação ou conversa, o plano é vazio e o fluxo para na linha 3: **nen
   Retomar é chamar `bootstrap(intent=delivery|investigation)`, que já traz a última revisão e as pendências; o brief lista
   o que falta (`gaps`). Não se cria máquina de estados de tarefa: o `state` do trace é derivado.
 - **Falhas.** Servidor MCP ausente ou parado passa a aparecer como diagnóstico acionável na primeira sessão (hoje só como
-  `never-seen` após 14 dias); a falta do launcher é aviso no próprio bloco, não só na tela.
+  `never-seen` após 14 dias); a falta do launcher aparece na tela Agentes como `no-connection`, com o conserto (o bloco da equipe não muda).
 
 ## 10. Atualização do conhecimento do projeto
 
