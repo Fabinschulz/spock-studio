@@ -58,6 +58,13 @@ public sealed class WorkspaceAuthorizer
 
     public bool IsAuthorized(string projectId) => _authorized.ContainsKey(projectId);
 
+    /// <summary>Tira o projeto desta sessão (a pasta dele foi apagada pelo Spock). O registro em disco é ignorado no próximo início, quando a pasta já não existe.</summary>
+    public void Forget(string projectId)
+    {
+        _authorized.TryRemove(projectId, out _);
+        _names.TryRemove(projectId, out _);
+    }
+
     // O caminho completo continua só no motor.
     public IReadOnlyList<AuthorizedProject> Projects() =>
         _authorized

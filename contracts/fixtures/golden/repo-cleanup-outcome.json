@@ -1,0 +1,12 @@
+{
+  "outcome": {
+    "results": [
+      {
+        "id": "app-1-segura-55aabb",
+        "kind": "workspace",
+        "removed": true,
+        "reason": null
+      }
+    ]
+  }
+}

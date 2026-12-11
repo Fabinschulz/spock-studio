@@ -27,7 +27,14 @@ public sealed record DiscardAssessment(bool Safe, IReadOnlyList<string> Reasons)
 
 public sealed record WorkspaceEntry(
     string WorkspaceId, string? ProjectId, string Branch, string? BaseBranch, string? BaseCommit, string? Kind, string? RepositoryUrl,
-    DateTimeOffset? PreparedAt, string State, DiscardAssessment Assessment);
+    DateTimeOffset? PreparedAt, string State, DiscardAssessment Assessment, DateTimeOffset? LastActivityAt = null);
+
+public static class DiscardReasons
+{
+    public const string Manual = "manual";
+    /// <summary>Limpeza em lote pedida pela pessoa, só do que passou da idade e é seguro.</summary>
+    public const string Retention = "retention";
+}
 
 public sealed record DiscardResult(string WorkspaceId, string Branch, bool Discarded, string EvidenceFolder);
 
@@ -62,7 +69,7 @@ public sealed class WorkspaceLifecycleService(WorkspaceAuthorizer workspace, Git
         return (await EntryAsync(folder, record, ct)).Assessment;
     }
 
-    public async Task<DiscardResult> DiscardAsync(string projectId, string branch, CancellationToken ct)
+    public async Task<DiscardResult> DiscardAsync(string projectId, string branch, CancellationToken ct, string reason = DiscardReasons.Manual)
     {
         var (folder, record) = Find(projectId, branch);
         var entry = await EntryAsync(folder, record, ct);
@@ -76,7 +83,7 @@ public sealed class WorkspaceLifecycleService(WorkspaceAuthorizer workspace, Git
         var evidence = Path.Combine(folder, EvidenceFile);
 
         // A evidência vem antes: se a remoção falhar no meio, o que existia está descrito.
-        File.WriteAllText(evidence, JsonSerializer.Serialize(new { record.Branch, record.BaseBranch, record.BaseCommit, head, DiscardedAt = clock.UtcNow, Reason = "manual" }, Json), new UTF8Encoding(false));
+        File.WriteAllText(evidence, JsonSerializer.Serialize(new { record.Branch, record.BaseBranch, record.BaseCommit, head, DiscardedAt = clock.UtcNow, Reason = reason }, Json), new UTF8Encoding(false));
 
         if (Directory.Exists(worktree))
         {
@@ -146,9 +153,16 @@ public sealed class WorkspaceLifecycleService(WorkspaceAuthorizer workspace, Git
         var unpublished = await git.TextAsync(counting, root, ct);
         if (int.TryParse(unpublished, out var count) && count > 0) reasons.Add($"{count} commit(s) que ainda não foram enviados ao servidor");
 
-        return Entry(id, record, exists ? WorkspaceStates.Ready : WorkspaceStates.Gone, new DiscardAssessment(reasons.Count == 0, reasons));
+        // O trabalho mais recente: um ambiente preparado há meses e mexido ontem não está abandonado.
+        // Só commits da própria tarefa: o que veio da base não é mexida nela.
+        var lastCommit = record.BaseCommit is { } started && System.Text.RegularExpressions.Regex.IsMatch(started, "^[0-9a-f]{40,64}$")
+            ? await git.TextAsync(["log", "-1", "--format=%cI", $"refs/heads/{record.Branch}", "--not", started], root, ct)
+            : null;
+        DateTimeOffset? prepared = record.PreparedAt == default ? null : record.PreparedAt;
+        var activity = DateTimeOffset.TryParse(lastCommit, out var committed) && (prepared is null || committed > prepared) ? committed : prepared;
+        return Entry(id, record, exists ? WorkspaceStates.Ready : WorkspaceStates.Gone, new DiscardAssessment(reasons.Count == 0, reasons), activity);
     }
 
-    private static WorkspaceEntry Entry(string id, TaskEnvironmentRecord record, string state, DiscardAssessment assessment) =>
-        new(id, record.ProjectId, record.Branch, record.BaseBranch, record.BaseCommit, record.Kind, record.RepositoryUrl, record.PreparedAt, state, assessment);
+    private static WorkspaceEntry Entry(string id, TaskEnvironmentRecord record, string state, DiscardAssessment assessment, DateTimeOffset? lastActivity = null) =>
+        new(id, record.ProjectId, record.Branch, record.BaseBranch, record.BaseCommit, record.Kind, record.RepositoryUrl, record.PreparedAt, state, assessment, lastActivity);
 }

@@ -10,7 +10,7 @@ namespace Mariliz.Application.Repositories;
 /// <summary>O conjunto de peças que o protocolo expõe: um só ponto de montagem, sem que o resto do motor conheça cada classe.</summary>
 public sealed record RepositoryServices(
     RepositoryDiscovery Discovery, RepositoryPreparationService Preparation, GitHubRepositoryCatalog Catalog, WorkspaceLifecycleService Lifecycle,
-    IndexFreshnessChecker IndexFreshness)
+    IndexFreshnessChecker IndexFreshness, WorkspaceRetention Retention)
 {
     /// <summary>A conferência do índice sozinha, para o Boot: só lê, sem montar o resto do preparo de repositórios.</summary>
     public static ProjectIndexCheck CreateIndexCheck(WorkspaceAuthorizer workspace, IProcessRunner runner, string dataRoot, IKnowledgeScanStore scans)
@@ -34,7 +34,8 @@ public sealed record RepositoryServices(
         var preparation = new RepositoryPreparationService(
             workspace, discovery, inspector, new ManagedCloneService(git, gitAuth, dataRoot, allowLocalSources), new BaseBranchLister(git),
             new BaseFreshness(git, gitAuth), tasks, files, git, dataRoot, audit, indexFreshness);
-        return new RepositoryServices(discovery, preparation, new GitHubRepositoryCatalog(githubAccess, connectorClient),
-            new WorkspaceLifecycleService(workspace, git, dataRoot, clock, audit), indexFreshness);
+        var lifecycle = new WorkspaceLifecycleService(workspace, git, dataRoot, clock, audit);
+        var retention = new WorkspaceRetention(lifecycle, new ManagedCloneRetention(workspace, git, lifecycle, dataRoot, clock, audit), workspace, clock);
+        return new RepositoryServices(discovery, preparation, new GitHubRepositoryCatalog(githubAccess, connectorClient), lifecycle, indexFreshness, retention);
     }
 }

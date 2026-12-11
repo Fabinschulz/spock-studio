@@ -131,6 +131,7 @@ export const ENGINE_METHODS = [
   'repo.catalog',
   'repo.workspaces',
   'repo.discard',
+  'repo.cleanup',
   'ide.connection',
   'ide.diagnostics',
   'ide.configure',

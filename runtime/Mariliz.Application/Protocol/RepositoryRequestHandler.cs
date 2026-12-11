@@ -16,8 +16,18 @@ internal sealed class RepositoryRequestHandler(RepositoryServices services) : IR
         ProtocolMethods.RepositoryCatalog => new JsonObject { ["catalog"] = IntegrationJson.Node(await services.Catalog.ListAsync(p.OptionalStr("query"), ct)) },
         ProtocolMethods.RepositoryWorkspaces => new JsonObject { ["workspaces"] = IntegrationJson.Node(await services.Lifecycle.ListAsync(p.OptionalStr("projectId"), ct)) },
         ProtocolMethods.RepositoryDiscard => new JsonObject { ["result"] = IntegrationJson.Node(await services.Lifecycle.DiscardAsync(p.Str("projectId"), p.Str("branch"), ct)) },
+        ProtocolMethods.RepositoryCleanup => await CleanupAsync(p, ct),
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
+
+    // Sem `apply` é só o plano (nada muda). Com `apply`, só o que a pessoa listou e que ainda é abandonado e seguro.
+    private async Task<JsonObject> CleanupAsync(RequestParams p, CancellationToken ct)
+    {
+        var minIdleDays = p.OptionalInt("minIdleDays");
+        if (p.Has("apply") && p.Flag("apply"))
+            return new JsonObject { ["outcome"] = IntegrationJson.Node(await services.Retention.ApplyAsync(p.StringList("workspaces"), p.StringList("clones"), minIdleDays, ct)) };
+        return new JsonObject { ["plan"] = IntegrationJson.Node(await services.Retention.PlanAsync(p.OptionalStr("projectId"), minIdleDays, ct)) };
+    }
 
     private static RepositoryRequest Target(RequestParams p) => new(p.OptionalStr("projectId"), p.OptionalStr("url"), p.OptionalStr("hint"));
 

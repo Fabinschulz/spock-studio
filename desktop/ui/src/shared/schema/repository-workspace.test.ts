@@ -1,4 +1,6 @@
 import catalogFixture from '@contracts/fixtures/golden/repo-catalog.json';
+import cleanupOutcomeFixture from '@contracts/fixtures/golden/repo-cleanup-outcome.json';
+import cleanupPlanFixture from '@contracts/fixtures/golden/repo-cleanup-plan.json';
 import decisionFixture from '@contracts/fixtures/golden/repo-prepare-decision.json';
 import discardFixture from '@contracts/fixtures/golden/repo-discard.json';
 import readyFixture from '@contracts/fixtures/golden/repo-prepare-ready.json';
@@ -7,6 +9,8 @@ import workspacesFixture from '@contracts/fixtures/golden/repo-workspaces.json';
 import { describe, expect, it } from 'vitest';
 import {
   repositoryCatalogResultSchema,
+  repositoryCleanupOutcomeResultSchema,
+  repositoryCleanupPlanResultSchema,
   repositoryDiscardResultSchema,
   repositoryPrepareResultSchema,
   repositoryResolveResultSchema,
@@ -52,5 +56,34 @@ describe('contrato do preparo de repositório (fixtures do motor)', () => {
     expect(() =>
       repositoryPrepareResultSchema.parse({ outcome: { ...readyFixture.outcome, state: 'quase_pronto' } })
     ).toThrow();
+  });
+
+  it('o plano de limpeza separa o que sai do que fica, com o motivo', () => {
+    const { plan } = repositoryCleanupPlanResultSchema.parse(cleanupPlanFixture);
+
+    expect(plan.minIdleDays).toBe(14);
+    expect(plan.workspaces).toHaveLength(1);
+    expect(plan.workspaces[0]).toMatchObject({ idleDays: 20, state: 'ready' });
+    expect(plan.workspacesKept[0]?.reasons.join(' ')).toContain('não commitadas');
+    expect(plan.clones).toEqual([]);
+  });
+
+  it('o resultado da limpeza diz item a item o que saiu e o que ficou', () => {
+    const { outcome } = repositoryCleanupOutcomeResultSchema.parse(cleanupOutcomeFixture);
+
+    expect(outcome.results).toEqual([expect.objectContaining({ kind: 'workspace', removed: true, reason: null })]);
+  });
+
+  it('o plano aceita clones, que a fixture do motor não traz', () => {
+    const { plan } = repositoryCleanupPlanResultSchema.parse({
+      plan: {
+        ...cleanupPlanFixture.plan,
+        clones: [{ cloneId: 'abc123def456', projectId: 'p-aaaaaaaaaaaa', repository: 'acme/loja', idleDays: 45 }],
+        clonesKept: [{ cloneId: 'fff', repository: null, reasons: ['não está aberto como projeto no Spock'] }]
+      }
+    });
+
+    expect(plan.clones[0]?.repository).toBe('acme/loja');
+    expect(plan.clonesKept[0]?.repository).toBeNull();
   });
 });
