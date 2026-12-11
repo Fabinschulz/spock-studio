@@ -86,7 +86,7 @@ O contrato com o agente é entregue de duas formas, ambas geradas pelo motor (n�
 | Project Brain / Context Engine / RAG | Não alterados. Como cada ambiente tem `projectId` e `baseCommit`, a conferência de índice por commit-base é possível, **mas não foi feita**. |
 | MCP / agentes | Sem mudança; o agente continua lendo `pedido-ao-agente.md`. |
 | Auditoria | `repository.prepared`, `repository.cloned`, `workspace.discarded`; sem segredo. |
-| Interface | Contrato (allowlist, Zod, fixtures) e o cartão "Preparação do projeto" na entrega da tarefa (RW-8; não visto no aplicativo real). |
+| Interface | Contrato (allowlist, Zod, fixtures) e o cartão "Preparação do projeto" na entrega da tarefa (RW-8) como único caminho para criar o ambiente (RW-9); não visto no aplicativo real. O host abre o agente lendo `taskenv.status`, que enxerga o ambiente criado por `repo.prepare`. |
 
 ## 6. Limitações conhecidas (honestas)
 

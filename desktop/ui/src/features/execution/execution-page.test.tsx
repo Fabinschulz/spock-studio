@@ -1,3 +1,5 @@
+import readyFixture from '@contracts/fixtures/golden/repo-prepare-ready.json';
+import resolveFixture from '@contracts/fixtures/golden/repo-resolve.json';
 import runDetailFixture from '@contracts/fixtures/runs/run-detail.json';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -971,74 +973,39 @@ describe('Execução', () => {
         }
       });
 
-      it('só cria depois de a pessoa ver o que será criado e confirmar; cancelar não cria nada', async () => {
-        const prepared: unknown[] = [];
+      it('o cartão Preparação do projeto cria o ambiente e o passo de entrega passa a mostrá-lo; o pedido copiado manda trabalhar na pasta', async () => {
+        const prepared: { brief: string }[] = [];
+        let created = false;
         open([claude], {
-          'taskenv.status': environment('absent'),
-          'taskenv.prepare': (params: unknown) => {
-            prepared.push(params);
-            return environment('ready');
-          }
+          'repo.resolve': resolveFixture,
+          'repo.prepare': (params: unknown) => {
+            prepared.push(params as { brief: string });
+            created = true;
+            return readyFixture;
+          },
+          'taskenv.status': () => environment(created ? 'ready' : 'absent')
         });
-        const user = userEvent.setup();
-        await user.click(
-          within(await screen.findByRole('region', { name: 'Onde estamos' })).getByRole('button', {
-            name: 'Implementar com o agente'
-          })
-        );
-        const card = within(await screen.findByTestId('agent-handoff'));
+        const { user, card } = await openHandoff();
+        const preparation = within(await screen.findByTestId('repository-preparation'));
 
-        await user.click(await card.findByRole('button', { name: 'Preparar ambiente' }));
-        expect(card.getByText(/vai criar a branch spock\/app-123-corrigir-o-timeout/)).toBeInTheDocument();
-        expect(card.getByText(/os hooks do projeto não rodam/)).toBeInTheDocument();
-        await user.click(card.getByRole('button', { name: 'Cancelar' }));
-        expect(prepared).toEqual([]);
-        expect(card.getByRole('button', { name: 'Preparar ambiente' })).toBeInTheDocument();
-
-        await user.click(card.getByRole('button', { name: 'Preparar ambiente' }));
-        await user.click(card.getByRole('button', { name: 'Criar ambiente' }));
+        expect(await card.findByText(/prepare o ambiente no cartão Preparação do projeto/)).toBeInTheDocument();
+        expect(card.queryByRole('button', { name: /Preparar ambiente|Criar ambiente/ })).not.toBeInTheDocument();
+        await user.click(await preparation.findByRole('button', { name: 'Preparar o ambiente' }));
+        await user.click(preparation.getByRole('button', { name: 'Criar ambiente' }));
 
         expect(await card.findByText('Ambiente pronto')).toBeInTheDocument();
         expect(card.getByText(WORKTREE)).toBeInTheDocument();
         // O motor só devolve o caminho depois de criar; por isso o pedido é gravado duas vezes, a segunda já com a pasta.
         expect(prepared).toHaveLength(2);
-        const [asked, rewritten] = prepared as { projectId: string; branch: string; brief: string }[];
-        expect(asked).toMatchObject({ projectId: 'p-aaaaaaaaaaaa', branch: 'spock/app-123-corrigir-o-timeout' });
-        expect(asked!.brief).toContain('TAREFA: APP-123');
-        expect(asked!.brief).toContain('Crie a branch');
-        expect(rewritten!.brief).toContain(WORKTREE);
-        expect(rewritten!.brief).not.toContain('Crie a branch');
+        expect(prepared[0]!.brief).toContain('TAREFA: APP-123');
+        expect(prepared[0]!.brief).toContain('Crie a branch');
+        expect(prepared[1]!.brief).toContain(readyFixture.outcome.workspace.workingDirectory);
+        expect(prepared[1]!.brief).not.toContain('Crie a branch');
 
         await user.click(card.getByRole('button', { name: 'Copiar pedido ao agente' }));
         const copied = await navigator.clipboard.readText();
         expect(copied).toContain(WORKTREE);
         expect(copied).not.toContain('Crie a branch');
-        window.localStorage.clear();
-      });
-
-      it('se só a regravação do pedido falha, o ambiente continua pronto', async () => {
-        let calls = 0;
-        open([claude], {
-          'taskenv.status': environment('absent'),
-          'taskenv.prepare': () => {
-            calls += 1;
-            if (calls > 1) throw new Error('disco cheio');
-            return environment('ready');
-          }
-        });
-        const user = userEvent.setup();
-        await user.click(
-          within(await screen.findByRole('region', { name: 'Onde estamos' })).getByRole('button', {
-            name: 'Implementar com o agente'
-          })
-        );
-        const card = within(await screen.findByTestId('agent-handoff'));
-        await user.click(await card.findByRole('button', { name: 'Preparar ambiente' }));
-        await user.click(card.getByRole('button', { name: 'Criar ambiente' }));
-
-        expect(await card.findByText('Ambiente pronto')).toBeInTheDocument();
-        expect(card.queryByRole('alert')).not.toBeInTheDocument();
-        expect(calls).toBe(2);
         window.localStorage.clear();
       });
 
@@ -1116,25 +1083,22 @@ describe('Execução', () => {
         window.localStorage.clear();
       });
 
-      it('se o motor recusa, diz o motivo e deixa tentar de novo', async () => {
+      it('se o motor recusa, o cartão diz o motivo e deixa tentar de novo, sem mudar o passo de entrega', async () => {
         open([claude], {
-          'taskenv.status': environment('absent'),
-          'taskenv.prepare': () => {
+          'repo.resolve': resolveFixture,
+          'repo.prepare': () => {
             throw new Error('recusado');
-          }
+          },
+          'taskenv.status': environment('absent')
         });
-        const user = userEvent.setup();
-        await user.click(
-          within(await screen.findByRole('region', { name: 'Onde estamos' })).getByRole('button', {
-            name: 'Implementar com o agente'
-          })
-        );
-        const card = within(await screen.findByTestId('agent-handoff'));
-        await user.click(await card.findByRole('button', { name: 'Preparar ambiente' }));
-        await user.click(card.getByRole('button', { name: 'Criar ambiente' }));
+        const { user, card } = await openHandoff();
+        const preparation = within(await screen.findByTestId('repository-preparation'));
+        await user.click(await preparation.findByRole('button', { name: 'Preparar o ambiente' }));
+        await user.click(preparation.getByRole('button', { name: 'Criar ambiente' }));
 
-        expect(await card.findByRole('alert')).toHaveTextContent('Não foi possível preparar o ambiente.');
-        expect(card.getByRole('button', { name: 'Preparar ambiente' })).toBeInTheDocument();
+        expect(await preparation.findByRole('alert')).toHaveTextContent('Não foi possível preparar o ambiente.');
+        expect(preparation.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
+        expect(card.queryByText('Ambiente pronto')).not.toBeInTheDocument();
         window.localStorage.clear();
       });
     });

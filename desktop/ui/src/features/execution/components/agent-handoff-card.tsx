@@ -15,9 +15,8 @@ interface AgentHandoffCardProps {
   branch: string;
   /** Os agentes que o Spock liga ao projeto e que estão instalados; `null` enquanto o motor não respondeu. */
   agents: readonly AiTool[] | null;
-  /** O ambiente isolado da tarefa (a worktree que o Spock prepara a pedido da pessoa). */
+  /** O ambiente isolado da tarefa, criado pelo cartão Preparação do projeto. */
   environment: TaskEnvironmentState;
-  onPrepareEnvironment: () => void;
   /** Abre o agente no terminal integrado, na pasta do ambiente. Ausente fora do aplicativo desktop. */
   onOpenAgent?: (agentId: string) => void;
   /** A pessoa copiou o pedido: a entrega aconteceu. */
@@ -31,16 +30,15 @@ interface AgentHandoffCardProps {
 }
 
 /**
- * A entrega da tarefa ao agente em gestos pequenos: preparar o ambiente isolado (opcional), copiar o pedido, abrir o agente
- * na pasta certa e voltar para conferir. O agente implementa e abre o PR; o Spock não escreve código nesta execução. O único
- * que ele grava é a worktree, e só depois de a pessoa confirmar o que será criado.
+ * A entrega da tarefa ao agente em gestos pequenos: conferir o ambiente isolado (opcional, criado no cartão Preparação do
+ * projeto), copiar o pedido, abrir o agente na pasta certa e voltar para conferir. O agente implementa e abre o PR; o Spock não
+ * escreve código nesta execução e este cartão não grava nada.
  */
 export function AgentHandoffCard({
   prompt,
   branch,
   agents,
   environment,
-  onPrepareEnvironment,
   onOpenAgent,
   onHandedOff,
   onConnectAgent,
@@ -52,7 +50,6 @@ export function AgentHandoffCard({
   const clipboard = useCopyToClipboard({ resetAfterMs: 4000 });
   const branchCopy = useCopyToClipboard({ resetAfterMs: 2000 });
   const pathCopy = useCopyToClipboard({ resetAfterMs: 2000 });
-  const [confirming, setConfirming] = useState(false);
   const [opening, setOpening] = useState<AiTool | null>(null);
   const worktree = environment.status === 'ready' ? environment.environment.worktreePath : null;
   const openable = worktree && onOpenAgent && agents ? agents.filter((agent) => canOpenInTerminal(agent.id)) : [];
@@ -112,7 +109,7 @@ export function AgentHandoffCard({
 
       <ol className={styles.steps}>
         <li className={styles.step} data-testid="task-environment">
-          <p className={styles.stepTitle}>Prepare um ambiente isolado (opcional)</p>
+          <p className={styles.stepTitle}>Ambiente isolado (opcional)</p>
           {worktree ? (
             <>
               <div className={styles.row}>
@@ -124,47 +121,12 @@ export function AgentHandoffCard({
               <p className={styles.hint}>{worktree}</p>
               <p className={styles.hint}>Abra o agente nessa pasta, não na pasta principal do projeto.</p>
             </>
-          ) : environment.status === 'preparing' ? (
-            <p className={styles.hint} role="status">
-              Preparando o ambiente…
-            </p>
-          ) : confirming ? (
-            <>
-              <p className={styles.hint}>
-                O Spock vai criar a branch {branch}, a partir da branch principal, e uma pasta de trabalho separada na
-                pasta de dados dele. Sua pasta, a branch aberta e as alterações em andamento não mudam, e os hooks do
-                projeto não rodam.
-              </p>
-              <div className={styles.row}>
-                <Button
-                  type="button"
-                  size="small"
-                  variant="contained"
-                  onClick={() => {
-                    setConfirming(false);
-                    onPrepareEnvironment();
-                  }}
-                >
-                  Criar ambiente
-                </Button>
-                <Button type="button" size="small" variant="text" onClick={() => setConfirming(false)}>
-                  Cancelar
-                </Button>
-              </div>
-            </>
           ) : (
-            <div className={styles.row}>
-              <Button type="button" size="small" variant="outlined" onClick={() => setConfirming(true)}>
-                Preparar ambiente
-              </Button>
-              <p className={styles.hint}>Sem isso, o agente cria a branch na pasta do projeto.</p>
-            </div>
-          )}
-          {environment.status === 'failed' ? (
-            <p role="alert" className={styles.warning}>
-              {environment.message}
+            <p className={styles.hint}>
+              Sem ambiente, o agente cria a branch na pasta do projeto. Para isolar o trabalho, prepare o ambiente no
+              cartão Preparação do projeto, acima.
             </p>
-          ) : null}
+          )}
         </li>
 
         <li className={styles.step}>

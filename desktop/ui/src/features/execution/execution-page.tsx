@@ -84,11 +84,12 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const goal = request?.goal ?? NO_GOAL;
   const task = taskOf(goal);
   const branch = branchFor(task, runId);
-  const {
-    state: environment,
-    prepare,
-    reload: reloadEnvironment
-  } = useTaskEnvironment(client, view?.snapshot.projectId ?? null, branch, handoffOpen);
+  const { state: environment, reload: reloadEnvironment } = useTaskEnvironment(
+    client,
+    view?.snapshot.projectId ?? null,
+    branch,
+    handoffOpen
+  );
   const harness = useProjectHarness(client, view?.snapshot.projectId ?? null, handoffOpen);
   const workspacePath = environment.status === 'ready' ? environment.environment.worktreePath : null;
   // O PR só é procurado quando a análise terminou e a tarefa foi levada ao agente (ou quando a pessoa pede).
@@ -236,9 +237,6 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           branch={branch}
           agents={agents}
           environment={environment}
-          onPrepareEnvironment={() =>
-            void prepare((path) => buildAgentPrompt({ ...handoffInput, workspacePath: path }))
-          }
           onOpenAgent={
             launcher
               ? (agentId) => {

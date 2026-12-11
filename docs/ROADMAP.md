@@ -263,13 +263,14 @@ limite de gasto, ou uma pessoa na frente da tela:
 
 ### Preparação de repositório e ambiente isolado (2026-12-11)
 
-- **Feito na branch `feat/preparacao-de-repositorio` (sem commit nem PR):** descoberta de repositório, base `develop → master → main`,
+- **Feito e mergeado (#612, 2026-12-11):** descoberta de repositório, base `develop → master → main`,
   `fetch` seguro, clone gerenciado, catálogo do GitHub, ciclo de vida do ambiente e métodos `repo.*` com Zod e fixtures.
   Detalhe e provas em [repository-workspace/](repository-workspace/repository-workspace-architecture.md).
-- **RW-8 (cartão "Preparação do projeto" na entrega da tarefa):** feito na branch `feat/cartao-preparacao-do-projeto`; testado com cliente simulado, ainda não visto no aplicativo real.
-- **Falta:** unificar o passo antigo de ambiente com o cartão novo e o host chamar `repo.prepare`, o Boot e a conferência do índice pelo
+- **RW-8 (cartão "Preparação do projeto" na entrega da tarefa):** mergeado (#614, 2026-12-11); testado com cliente simulado, ainda não visto no aplicativo real.
+- **RW-9 (um só caminho para criar o ambiente):** feito na branch `feat/unificar-preparacao-do-ambiente`; o passo antigo da entrega só mostra o estado e a confirmação passou para o cartão; o host não precisou mudar (só lê `taskenv.status`). Não visto no aplicativo real.
+- **Falta:** o Boot e a conferência do índice pelo
   commit-base, retenção de ambientes abandonados, e a validação com GitHub real, repositório privado, macOS/Linux
-  (RW-8 a RW-15 em [repository-workspace-roadmap.md](repository-workspace/repository-workspace-roadmap.md)).
+  (RW-10 a RW-15 em [repository-workspace-roadmap.md](repository-workspace/repository-workspace-roadmap.md)).
 
 ### Licenças
 
