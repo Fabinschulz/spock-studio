@@ -81,8 +81,8 @@ export function AgentHandoffCard({
               <StatusChip tone="info">Harness do projeto achado</StatusChip>
               <p className={styles.hint}>
                 O pedido manda o agente ler as instruções do projeto, seguir o ciclo dele e rodar os gates. O Spock só
-                mede o lint do harness, e só se você autorizar na Qualidade: lá também aparece o que foi lido da
-                entrega.
+                mede o lint do harness e a validação da especificação, e só se você autorizar na Qualidade: lá também
+                aparece o que foi lido da entrega.
               </p>
             </div>
           ) : (

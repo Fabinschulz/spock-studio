@@ -17,6 +17,9 @@ public static class GateKinds
 
     /// <summary>O gate de lint do harness do projeto (um script <c>harness_lint</c>), não uma verificação do código do produto.</summary>
     public const string Harness = "harness";
+
+    /// <summary>A validação da especificação de uma funcionalidade (<c>validate_spec.py</c> da skill de especificação do projeto).</summary>
+    public const string Spec = "spec";
 }
 
 /// <summary>Uma verificação que o próprio projeto define. O comando é montado pelo motor a partir do que achou no projeto, nunca de um texto livre.</summary>
@@ -117,6 +120,39 @@ public sealed partial class QualityGateCatalog(IProjectFilesFactory filesFactory
             var manager = ManagerOf(files, directory);
             found.Add(new GateCandidate($"{GateKinds.Harness}:{directory}:{manager}", GateKinds.Harness, manager, $"{manager} run {name}", directory,
                 $"script \"{name}\" do package.json{InFolder(directory)}, o lint do harness do projeto", manager, ["run", name]));
+        }
+        found.AddRange(SpecGates(root, files));
+        return found;
+    }
+
+    public const int MaxSpecGates = 5;
+
+    private static readonly string SpecValidator = $"{ManagedScope.SpecificationDirectory}/scripts/validate_spec.py";
+
+    private static readonly Regex SafeFeatureName = new(@"^[A-Za-z0-9][A-Za-z0-9._-]*$", RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// <c>validate_spec.py</c> da skill de especificação instalada no projeto, uma verificação por funcionalidade que tem <c>spec.md</c> em
+    /// <c>.specs/features/</c> (a pessoa marca a da tarefa). Só lê o <c>spec.md</c> e não escreve nada. O <c>check_proofs</c> não entra: ele
+    /// roda todos os testes da funcionalidade e grava <c>proofs.md</c> no projeto. A skill de outro projeto, com outra linha de comando, também não.
+    /// </summary>
+    private static List<GateCandidate> SpecGates(string root, IProjectFiles files)
+    {
+        var found = new List<GateCandidate>();
+        if (!files.FileExists(SpecValidator)) return found;
+        var features = files.EnumerateFiles(".specs/features", 1)
+            .Select(path => path.Split('/'))
+            .Where(parts => parts.Length == 4 && parts[3] == "spec.md" && SafeFeatureName.IsMatch(parts[2]))
+            .Select(parts => parts[2])
+            .Distinct(StringComparer.Ordinal)
+            .Take(MaxSpecGates);
+        foreach (var feature in features)
+        {
+            var target = $".specs/features/{feature}";
+            var tool = PythonInterpreter(root, files, out var venv);
+            found.Add(new GateCandidate($"{GateKinds.Spec}:{feature}", GateKinds.Spec, tool, $"{tool} {SpecValidator} {target}", ".",
+                $"validação da especificação da funcionalidade \"{feature}\" (validate_spec da skill do projeto), {(venv is null ? "do PATH" : "do ambiente virtual do projeto")}",
+                venv ?? tool, [SpecValidator, target, "--root", "."]));
         }
         return found;
     }
