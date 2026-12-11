@@ -1,5 +1,5 @@
 import runDetailFixture from '@contracts/fixtures/runs/run-detail.json';
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -887,8 +887,57 @@ describe('Execução', () => {
       expect(
         await screen.findByRole('heading', { name: 'PR #11 aberto: falta conferir e mesclar' })
       ).toBeInTheDocument();
-      // Só a fonte que traz pull requests é sincronizada.
-      expect(syncs).toEqual([{ projectId: 'p-aaaaaaaaaaaa', integrationId: 'int-1' }]);
+      // A busca sincroniza a fonte que traz pull requests; com o PR achado, a das tarefas também (a lista do Início).
+      await waitFor(() => expect(syncs).toContainEqual({ projectId: 'p-aaaaaaaaaaaa', integrationId: 'int-2' }));
+      expect(syncs[0]).toEqual({ projectId: 'p-aaaaaaaaaaaa', integrationId: 'int-1' });
+      window.localStorage.clear();
+    });
+
+    it('com o PR da tarefa já à vista, sincroniza as fontes de tarefas uma vez, sem esperar clique', async () => {
+      const issuesOnly = { ...syncedLink, id: 'int-2', scope: { ...syncedLink.scope, dataKinds: ['issues'] } };
+      const syncs: unknown[] = [];
+      open(
+        [claude],
+        {
+          'management.taskdelivery': delivery([pullRequest]),
+          'integration.list': { integrations: [syncedLink, issuesOnly] },
+          'integration.sync': (params: unknown) => {
+            syncs.push(params);
+            return SYNCED;
+          }
+        },
+        true
+      );
+      await screen.findByRole('heading', { name: 'PR #11 aberto: falta conferir e mesclar' });
+
+      // A fonte `int-1` traz tarefas e PRs; as duas entram, cada uma uma vez.
+      await waitFor(() =>
+        expect(syncs).toEqual([
+          { projectId: 'p-aaaaaaaaaaaa', integrationId: 'int-1' },
+          { projectId: 'p-aaaaaaaaaaaa', integrationId: 'int-2' }
+        ])
+      );
+      window.localStorage.clear();
+    });
+
+    it('sem PR achado, a lista de tarefas não é sincronizada', async () => {
+      const issuesOnly = { ...syncedLink, id: 'int-2', scope: { ...syncedLink.scope, dataKinds: ['issues'] } };
+      const syncs: unknown[] = [];
+      open(
+        [claude],
+        {
+          'management.taskdelivery': NOT_FOUND,
+          'integration.list': { integrations: [issuesOnly] },
+          'integration.sync': (params: unknown) => {
+            syncs.push(params);
+            return SYNCED;
+          }
+        },
+        true
+      );
+      expect(await screen.findByText(/Nenhuma fonte com pull requests/)).toBeInTheDocument();
+
+      expect(syncs).toEqual([]);
       window.localStorage.clear();
     });
 
