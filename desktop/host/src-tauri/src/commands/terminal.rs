@@ -15,9 +15,9 @@ use crate::terminal::{
 /// Como em `open_recent_project`, a UI manda o id do recente e o host resolve a pasta: o terminal só abre num projeto
 /// que passou pelo diálogo nativo. Com `agent`, o terminal abre na pasta do ambiente isolado da tarefa (o motor diz qual)
 /// e o Spock digita o comando do agente; o projeto precisa continuar sendo um recente.
-#[tauri::command(async)]
+#[tauri::command]
 #[allow(clippy::too_many_arguments)]
-pub fn terminal_open(
+pub async fn terminal_open(
     recent_id: String,
     cols: u16,
     rows: u16,
@@ -35,10 +35,13 @@ pub fn terminal_open(
         return terminals.open(&project_dir, cols, rows, sink);
     };
 
-    let environment = tauri::async_runtime::block_on(engine.request(
-        method::TASK_ENVIRONMENT_STATUS,
-        serde_json::json!({ "projectId": agent.project_id, "branch": agent.branch }),
-    ))?;
+    // Comando `async`: bloquear aqui com `block_on` derruba o host ("Cannot start a runtime from within a runtime").
+    let environment = engine
+        .request(
+            method::TASK_ENVIRONMENT_STATUS,
+            serde_json::json!({ "projectId": agent.project_id, "branch": agent.branch }),
+        )
+        .await?;
     let start = plan_agent(&environment, &agent.agent_id, |path| path.exists())?;
     let agent_dir = missing_from_path(
         start.binary,
