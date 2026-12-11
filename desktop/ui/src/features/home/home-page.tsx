@@ -238,6 +238,7 @@ export function HomePage({ client, findShortcuts, areas = [] }: HomePageProps) {
             >
               {bootApi && selected && offersOpenItems(boot.state.record) ? (
                 <OpenItemsPicker
+                  key={selected.projectId}
                   api={bootApi}
                   projectId={selected.projectId}
                   onPick={(item) => navigate(pathTo('engineeringRequest'), { state: handoffState(taskGoal(item)) })}

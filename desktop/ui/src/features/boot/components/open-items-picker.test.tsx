@@ -1,9 +1,9 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AppProviders } from '@/shared/components';
-import type { OpenWorkItem, ProjectOpenItems } from '@/shared/schema';
+import type { OpenWorkItem, ProjectIntegration, ProjectOpenItems } from '@/shared/schema';
 import { expectNoA11yViolations } from '@/test/a11y';
 
 import type { BootApi } from '../service/boot-api';
@@ -38,8 +38,34 @@ const ITEMS: OpenWorkItem[] = [
   item({ key: 'APP-4', title: 'Tela de login quebra', type: 'Bug', priority: 'Low' })
 ];
 
+const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+
+const jiraSource = (over: Partial<ProjectIntegration> & { syncedAt?: string | null } = {}): ProjectIntegration => {
+  const { syncedAt = minutesAgo(1), ...rest } = over;
+  return {
+    id: 'i-1',
+    projectId: 'p-1',
+    connectionId: 'c-1',
+    provider: 'jira',
+    scope: { resource: 'ESM0036', resourceName: 'ESM0036', dataKinds: ['issues'] },
+    policy: { feedsKnowledge: false, ide: 'none' },
+    linkedAt: minutesAgo(100_000),
+    connectionName: 'Jira',
+    connectionStatus: 'connected',
+    checkpoint: null,
+    syncing: false,
+    lastSync: null,
+    items: { total: 1, byKind: {}, byStatusCategory: {}, lastSyncedAt: syncedAt },
+    ...rest
+  } as ProjectIntegration;
+};
+
 function renderPicker(items: OpenWorkItem[] = ITEMS, feed: Partial<ProjectOpenItems> = {}) {
   const api = {
+    taskSources: {
+      list: vi.fn().mockResolvedValue([jiraSource()]),
+      sync: vi.fn().mockResolvedValue({})
+    },
     openItems: vi.fn().mockResolvedValue({
       projectId: 'p-1',
       generatedAt: new Date().toISOString(),
@@ -237,7 +263,10 @@ describe('OpenItemsPicker · tipo e métricas das tarefas', () => {
   });
 
   it('a consulta que falha orienta e deixa tentar de novo', async () => {
-    const api = { openItems: vi.fn().mockRejectedValue(new Error('falhou')) } as unknown as BootApi;
+    const api = {
+      taskSources: { list: vi.fn().mockResolvedValue([jiraSource()]), sync: vi.fn() },
+      openItems: vi.fn().mockRejectedValue(new Error('falhou'))
+    } as unknown as BootApi;
     render(
       <AppProviders>
         <OpenItemsPicker api={api} projectId="p-1" onPick={vi.fn()} onRemoved={vi.fn()} />
@@ -267,5 +296,160 @@ describe('OpenItemsPicker · tipo e métricas das tarefas', () => {
     const { container } = renderPicker();
     await summary();
     await expectNoA11yViolations(container);
+  });
+});
+
+/** Um Jira de mentira que muda de estado quando sincroniza, como o do usuário: no Jira a tarefa já está em andamento. */
+function renderWithJira({
+  syncedAt,
+  sync,
+  list
+}: {
+  syncedAt: string | null;
+  sync?: () => Promise<unknown>;
+  list?: () => Promise<ProjectIntegration[]>;
+}) {
+  const world = { synced: false, syncedAt };
+  const stale = item({
+    key: 'ESM0036-186',
+    title: 'Isolar o atraso entre empresas',
+    status: 'A fazer',
+    statusCategory: 'todo'
+  });
+  const live = item({
+    key: 'ESM0036-186',
+    title: 'Isolar o atraso entre empresas',
+    status: 'Fazendo',
+    statusCategory: 'inProgress'
+  });
+  const api = {
+    taskSources: {
+      list: vi.fn(list ?? (async () => [jiraSource({ syncedAt: world.synced ? minutesAgo(0) : world.syncedAt })])),
+      sync: vi.fn(
+        sync ??
+          (async () => {
+            world.synced = true;
+            return {};
+          })
+      )
+    },
+    openItems: vi.fn(async () => ({
+      projectId: 'p-1',
+      generatedAt: new Date().toISOString(),
+      complete: true,
+      total: 1,
+      items: [world.synced ? live : stale],
+      limitations: []
+    }))
+  };
+  render(
+    <AppProviders>
+      <OpenItemsPicker api={api as unknown as BootApi} projectId="p-1" onPick={vi.fn()} onRemoved={vi.fn()} />
+    </AppProviders>
+  );
+  return api;
+}
+
+describe('OpenItemsPicker · idade dos dados e atualização com o Jira', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('abre sincronizando quando a última leitura está velha, e a tarefa passa a mostrar o status do Jira', async () => {
+    const api = renderWithJira({ syncedAt: minutesAgo(60 * 24 * 8) });
+
+    expect(await screen.findByRole('button', { name: /Selecionar a tarefa ESM0036-186/ })).toBeInTheDocument();
+    await waitFor(() => expect(api.taskSources.sync).toHaveBeenCalledWith('p-1', 'i-1'));
+    await waitFor(() => expect(screen.getByText('Fazendo')).toBeInTheDocument());
+    expect(screen.queryByText('A fazer')).not.toBeInTheDocument();
+    expect(api.openItems).toHaveBeenCalledTimes(2);
+  });
+
+  it('abre sincronizando quando a fonte nunca sincronizou', async () => {
+    const api = renderWithJira({ syncedAt: null });
+
+    await waitFor(() => expect(api.taskSources.sync).toHaveBeenCalledTimes(1));
+  });
+
+  it('leitura recente não chama o Jira de novo ao abrir', async () => {
+    const api = renderWithJira({ syncedAt: minutesAgo(2) });
+
+    expect(await screen.findByRole('button', { name: /Selecionar a tarefa ESM0036-186/ })).toBeInTheDocument();
+    expect(api.taskSources.sync).not.toHaveBeenCalled();
+    expect(screen.getByText('A fazer')).toBeInTheDocument();
+  });
+
+  it('o selo mostra quando o Jira foi lido, não a hora em que a lista foi montada', async () => {
+    renderWithJira({ syncedAt: minutesAgo(5) });
+
+    const label = await screen.findByText(/^Sincronizado /);
+    expect(label).toHaveTextContent(/às \d{2}:\d{2}/);
+    expect(screen.queryByText(/^Atualizado/)).not.toBeInTheDocument();
+  });
+
+  it('o botão Atualizar sincroniza na hora, mesmo com a leitura recente', async () => {
+    const api = renderWithJira({ syncedAt: minutesAgo(2) });
+    await screen.findByRole('button', { name: /Selecionar a tarefa ESM0036-186/ });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Atualizar' }));
+
+    await waitFor(() => expect(api.taskSources.sync).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByText('Fazendo')).toBeInTheDocument());
+  });
+
+  it('enquanto sincroniza, diz com quem e bloqueia um segundo pedido', async () => {
+    let finish: () => void = () => undefined;
+    renderWithJira({
+      syncedAt: minutesAgo(60 * 24),
+      sync: () => new Promise((resolve) => (finish = () => resolve({})))
+    });
+
+    expect(await screen.findByText('Atualizando com Jira…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Atualizar' })).toBeDisabled();
+    finish();
+  });
+
+  it('se o Jira não sincroniza, a lista continua e o selo diz que não atualizou, com a data da leitura que vale', async () => {
+    const api = renderWithJira({
+      syncedAt: minutesAgo(60 * 24 * 8),
+      sync: () => Promise.reject(new Error('sem acesso')),
+      list: async () => [jiraSource({ syncedAt: minutesAgo(60 * 24 * 8) })]
+    });
+
+    expect(
+      await screen.findByText(/Não foi possível atualizar com Jira; a lista mostra a leitura de/)
+    ).toBeInTheDocument();
+    expect(screen.getByText('A fazer')).toBeInTheDocument();
+    expect(api.taskSources.sync).toHaveBeenCalledTimes(1);
+  });
+
+  it('uma sincronização que terminou como falha também avisa', async () => {
+    const failed = jiraSource({
+      syncedAt: minutesAgo(60 * 24 * 8),
+      lastSync: {
+        id: 's-1',
+        startedAt: minutesAgo(0),
+        finishedAt: minutesAgo(0),
+        status: 'failed',
+        incremental: true,
+        pages: 0,
+        fetched: 0,
+        created: 0,
+        updated: 0,
+        unchanged: 0,
+        error: { code: 'INTEGRATION_AUTH_FAILED', message: 'x', at: minutesAgo(0) }
+      }
+    });
+    renderWithJira({ syncedAt: minutesAgo(60 * 24 * 8), list: async () => [failed] });
+
+    expect(await screen.findByText(/Não foi possível atualizar com Jira/)).toBeInTheDocument();
+  });
+
+  it('sem conseguir ler as fontes, a lista aparece como antes e sem selo de "atualizado"', async () => {
+    renderWithJira({ syncedAt: null, list: () => Promise.reject(new Error('motor fora')) });
+
+    expect(await screen.findByRole('button', { name: /Selecionar a tarefa ESM0036-186/ })).toBeInTheDocument();
+    expect(screen.queryByText(/Sincronizado|Atualizado/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Atualizar' })).not.toBeInTheDocument();
   });
 });

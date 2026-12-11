@@ -1,3 +1,4 @@
+import { createIntegrationApi } from '@/features/integrations';
 import type { EngineClient } from '@/shared/api';
 import { bootCapabilitiesSchema, bootListSchema, bootResponseSchema, projectOpenItemsSchema } from '@/shared/schema';
 
@@ -16,7 +17,16 @@ const SOURCE = 'home';
 
 /** O Boot do motor: a interface só pede e mostra; interpretar, conferir permissão e executar é do motor. */
 export function createBootApi(client: EngineClient) {
+  const integrations = createIntegrationApi(client);
   return {
+    /**
+     * As fontes do projeto e o pedido de sincronização delas. A lista de tarefas só lê o que já foi sincronizado, e
+     * a sincronização só roda quando alguém pede: sem isto, a lista ficava com o status do último clique em Serviços.
+     */
+    taskSources: {
+      list: (projectId: string) => integrations.integrations(projectId),
+      sync: (projectId: string, integrationId: string) => integrations.sync(projectId, integrationId)
+    },
     start: async (input: BootRequestInput) =>
       (await client.request('boot.start', { ...input, source: SOURCE }, bootResponseSchema)).boot,
     project: async (projectId: string) =>
