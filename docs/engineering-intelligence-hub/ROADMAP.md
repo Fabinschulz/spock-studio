@@ -633,9 +633,12 @@ tarefa e não entrou. Nenhuma IDE real. A metade GitHub do D1 (`pull_request_sta
 **Estado do D3 (2026-12-01):** dois pedaços, feitos em paralelo e entregues juntos.
 
 - **`spock_delivery_check`** (`Mcp/DeliveryCheckTool.cs`; contrato `spock_delivery_check.output.schema.json`). Só leitura:
-  nunca roda git, revisão, modelo, verificações do projeto nem consulta de dependências, e não grava nada. Lê a revisão que a
-  pessoa já rodou na tela Qualidade e as decisões dela. Argumentos `project?`, `item?`, `review?`; vale `review`, depois `item`
-  (a revisão mais recente cuja origem bate), depois a mais recente do projeto. Devolve `deliveryState` (`no_review`,
+  nunca roda revisão, modelo, verificações do projeto nem consulta de dependências, e não grava nada. Lê a revisão que a
+  pessoa já rodou na tela Qualidade e as decisões dela; do git lê só a pasta de trabalho, com comandos de leitura, para dizer se
+  ela mudou depois da revisão (`freshness`: `fresh`, `stale`, `unknown`, `not_applicable`, comparando a identidade `tree-` que a
+  revisão da pasta de trabalho grava com a de agora; INT-06). Argumentos `project?`, `item?`, `review?`; vale `review`, depois
+  `item` (a revisão mais recente cuja origem bate; sem ela, a mais recente sem item de origem, `selection=latest_unlinked`),
+  depois a mais recente do projeto. Devolve `deliveryState` (`no_review`,
   `signed_approved`, `signed_rejected`, `blocked`, `pending_signature`), `pending[]` (bloqueios abertos, verificações que não
   passaram, critério não atendido, em parte, ou "atendido" sem linha de evidência, juízes que pedem decisão), `verified[]`,
   `unverifiable[]` (o que o Spock não pôde provar, dito em voz alta), as decisões e a assinatura. Mostra sempre a data da revisão:

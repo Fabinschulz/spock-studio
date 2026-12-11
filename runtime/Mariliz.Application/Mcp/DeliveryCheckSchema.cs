@@ -63,7 +63,7 @@ internal static class DeliveryCheckSchema
     {
         ["type"] = "object",
         ["required"] = new JsonArray("projectId", "selection", "review", "origin", "originNote", "deliveryState", "status", "pending", "verified", "unverifiable",
-            "totals", "decisions", "limitations"),
+            "totals", "decisions", "freshness", "limitations"),
         ["properties"] = new JsonObject
         {
             ["projectId"] = Text("Id da cópia de trabalho (p-)."),
@@ -189,6 +189,19 @@ internal static class DeliveryCheckSchema
                 },
                 ["additionalProperties"] = false
             },
+            ["freshness"] = Nullable(new JsonObject
+            {
+                ["required"] = new JsonArray("state", "reviewedTree", "currentTree", "message"),
+                ["properties"] = new JsonObject
+                {
+                    ["state"] = Enum("fresh: a pasta de trabalho é a que a revisão leu. stale: mudou depois da revisão (renove com spock_review_changes). unknown: não deu para comparar. not_applicable: a revisão é de ramo ou de commit.",
+                        DeliveryFreshnessStates.Fresh, DeliveryFreshnessStates.Stale, DeliveryFreshnessStates.Unknown, DeliveryFreshnessStates.NotApplicable),
+                    ["reviewedTree"] = NullableText("Identidade da pasta de trabalho que a revisão leu (tree-, só um hash); nulo quando a revisão não a guardou."),
+                    ["currentTree"] = NullableText("Identidade da pasta de trabalho de agora; nulo quando não foi lida."),
+                    ["message"] = Text("O que isso quer dizer e o que fazer.")
+                },
+                ["additionalProperties"] = false
+            }, "Se a pasta de trabalho ainda é a que a revisão leu; nulo quando não há revisão."),
             ["limitations"] = Strings("O que esta resposta não cobre.")
         },
         ["additionalProperties"] = false

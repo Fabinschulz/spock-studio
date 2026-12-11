@@ -128,7 +128,8 @@ public sealed partial class CodeReviewService(
             final.Verdict, Summary(final, findings, analyzed), Counts(changes, findings, analyzed), FileList(changes), findings, judges,
             [.. ReviewRules.All.Where(rule => RuleRan(rule, extras)).Select(rule => rule.Id)], consulted, [.. limitations.Distinct(StringComparer.Ordinal)], NextActions(findings, gatesRan: extras.Gates is not null),
             extras.ModelRuns, extras.Requirements, extras.Gates, extras.DependencyScan, options.Origin, extras.Conformance,
-            MeasureHarness(projectId, files, changes));
+            MeasureHarness(projectId, files, changes),
+            changes.Mode == ReviewModes.WorkingTree ? TreeIdentity.Of(changes) : null);
 
         store.Save(record);
         Prune(projectId);

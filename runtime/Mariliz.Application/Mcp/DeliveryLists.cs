@@ -20,6 +20,16 @@ internal static class DeliveryEntryKinds
     public const string Limitation = "limitation";
 }
 
+internal static class DeliveryFreshnessStates
+{
+    public const string Fresh = "fresh";
+    public const string Stale = "stale";
+    public const string Unknown = "unknown";
+    public const string NotApplicable = "not_applicable";
+}
+
+internal sealed record DeliveryFreshness(string State, string? ReviewedTree, string? CurrentTree, string Message);
+
 internal static class DeliverySelections
 {
     public const string Review = "review";

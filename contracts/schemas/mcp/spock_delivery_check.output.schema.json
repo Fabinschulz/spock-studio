@@ -15,6 +15,7 @@
     "unverifiable",
     "totals",
     "decisions",
+    "freshness",
     "limitations"
   ],
   "properties": {
@@ -565,6 +566,50 @@
         }
       },
       "additionalProperties": false
+    },
+    "freshness": {
+      "required": [
+        "state",
+        "reviewedTree",
+        "currentTree",
+        "message"
+      ],
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "fresh",
+            "stale",
+            "unknown",
+            "not_applicable"
+          ],
+          "description": "fresh: a pasta de trabalho é a que a revisão leu. stale: mudou depois da revisão (renove com spock_review_changes). unknown: não deu para comparar. not_applicable: a revisão é de ramo ou de commit."
+        },
+        "reviewedTree": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Identidade da pasta de trabalho que a revisão leu (tree-, só um hash); nulo quando a revisão não a guardou."
+        },
+        "currentTree": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Identidade da pasta de trabalho de agora; nulo quando não foi lida."
+        },
+        "message": {
+          "type": "string",
+          "description": "O que isso quer dizer e o que fazer."
+        }
+      },
+      "additionalProperties": false,
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Se a pasta de trabalho ainda é a que a revisão leu; nulo quando não há revisão."
     },
     "limitations": {
       "type": "array",

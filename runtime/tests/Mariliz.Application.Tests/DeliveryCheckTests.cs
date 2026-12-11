@@ -6,6 +6,7 @@ using Mariliz.Application.Integrations;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Quality.Conformance;
+using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Quality.Rules;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Infrastructure;
@@ -30,8 +31,10 @@ public sealed class DeliveryCheckTests : IDisposable
 
     public void Dispose() => _h.Dispose();
 
+    private Func<string, CancellationToken, Task<ChangeSet>>? _tree;
+
     private McpServer Server() => new("1.2.3", new DeliveryCheckTool(() => _h.Workspace, _ => _h.Hub, _store,
-        workspace => new ReviewDecisionService(workspace, _store, _h.Clock, _h.Audit), _h.Project.Root, McpScope.For(_h.Project.Root), _h.Audit).Tools(), _h.Audit);
+        workspace => new ReviewDecisionService(workspace, _store, _h.Clock, _h.Audit), _h.Project.Root, McpScope.For(_h.Project.Root), _h.Audit, _tree).Tools(), _h.Audit);
 
     private static JsonObject Call(McpServer server, JsonObject? arguments = null) =>
         McpWire.Exchange(server, McpWire.Initialize(client: "claude-code"), McpWire.Initialized,
@@ -234,6 +237,114 @@ public sealed class DeliveryCheckTests : IDisposable
 
         Assert.Equal(TextOf(missing).Replace("APP-999", "X"), TextOf(closed).Replace("APP-123", "X"));
         Assert.Equal("rev-00000000000b", Structured(closed)["review"]!["id"]!.GetValue<string>());
+    }
+
+    // INT-06 (L7): a revisão é um retrato; a conferência diz se a pasta de trabalho de agora ainda é a que ela leu.
+
+    private static ChangeSet Tree(string commit, params (string Path, string Added)[] files) => new(ReviewModes.WorkingTree, "feat/frete", commit, null, null,
+        [.. files.Select(file => new ChangedFile(file.Path, null, FileStatuses.Modified, 1, 0,
+            [new DiffHunk(1, null, [new DiffLine('+', null, 1, file.Added)])], null))], [], 0, false, [], "git version 2.45");
+
+    private ReviewRecord SaveWorkingTree(ChangeSet reviewed, int minutesAgo = 10)
+    {
+        var record = Save(minutesAgo: minutesAgo) with { Mode = ReviewModes.WorkingTree, TreeId = TreeIdentity.Of(reviewed) };
+        _store.Save(record);
+        return record;
+    }
+
+    private static string FreshnessState(JsonNode structured) => structured["freshness"]!["state"]!.GetValue<string>();
+
+    [Fact]
+    public void Arvore_igual_a_da_revisao_e_fresca()
+    {
+        var reviewed = Tree("aaaa", ("src/Pay.cs", "total += frete;"));
+        SaveWorkingTree(reviewed);
+        _tree = (_, _) => Task.FromResult(Tree("aaaa", ("src/Pay.cs", "total += frete;")));
+
+        var result = Call();
+        var structured = Structured(result);
+
+        Assert.Equal("fresh", FreshnessState(structured));
+        Assert.Equal(structured["freshness"]!["reviewedTree"]!.GetValue<string>(), structured["freshness"]!["currentTree"]!.GetValue<string>());
+        Assert.Contains("mesma que a revisão leu", TextOf(result));
+    }
+
+    [Fact]
+    public void Editar_depois_da_revisao_faz_a_conferencia_dizer_que_esta_velha_e_o_que_fazer()
+    {
+        SaveWorkingTree(Tree("aaaa", ("src/Pay.cs", "total += frete;")));
+        _tree = (_, _) => Task.FromResult(Tree("aaaa", ("src/Pay.cs", "total += frete * 2;")));
+
+        var result = Call();
+        var structured = Structured(result);
+
+        Assert.Equal("stale", FreshnessState(structured));
+        Assert.NotEqual(structured["freshness"]!["reviewedTree"]!.GetValue<string>(), structured["freshness"]!["currentTree"]!.GetValue<string>());
+        Assert.Contains("spock_review_changes", structured["freshness"]!["message"]!.GetValue<string>());
+        Assert.Contains("mudou depois desta revisão", TextOf(result));
+    }
+
+    [Theory]
+    [InlineData("commit")]
+    [InlineData("arquivo novo")]
+    public void Commit_novo_ou_arquivo_novo_tambem_deixam_a_revisao_velha(string kind)
+    {
+        SaveWorkingTree(Tree("aaaa", ("src/Pay.cs", "total += frete;")));
+        _tree = (_, _) => Task.FromResult(kind == "commit"
+            ? Tree("bbbb", ("src/Pay.cs", "total += frete;"))
+            : Tree("aaaa", ("src/Pay.cs", "total += frete;"), ("src/Novo.cs", "x();")));
+
+        Assert.Equal("stale", FreshnessState(Structured(Call())));
+    }
+
+    [Fact]
+    public void Revisao_sem_identidade_da_arvore_fica_desconhecida_e_nunca_fresca()
+    {
+        var record = Save() with { Mode = ReviewModes.WorkingTree, TreeId = null };
+        _store.Save(record);
+        _tree = (_, _) => Task.FromResult(Tree("aaaa"));
+
+        var structured = Structured(Call());
+
+        Assert.Equal("unknown", FreshnessState(structured));
+        Assert.Null(structured["freshness"]!["reviewedTree"]);
+        Assert.Contains("spock_review_changes", structured["freshness"]!["message"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void Git_que_falha_deixa_desconhecida_com_o_motivo_e_sem_derrubar_a_conferencia()
+    {
+        SaveWorkingTree(Tree("aaaa", ("src/Pay.cs", "total += frete;")));
+        _tree = (_, _) => throw new Mariliz.Application.Execution.EngineException("GIT_FAILED", "O git não respondeu.");
+
+        var result = Call();
+        var structured = Structured(result);
+
+        Assert.Equal("unknown", FreshnessState(structured));
+        Assert.Contains("O git não respondeu.", structured["freshness"]!["message"]!.GetValue<string>());
+        Assert.Contains("Estado da entrega", TextOf(result));
+    }
+
+    [Fact]
+    public void Sem_leitor_de_git_ou_com_revisao_de_ramo_a_freshness_diz_por_que_nao_compara()
+    {
+        SaveWorkingTree(Tree("aaaa"));
+        Assert.Equal("unknown", FreshnessState(Structured(Call())));
+
+        Save("rev-0000000000bb", minutesAgo: 1);
+        _tree = (_, _) => throw new InvalidOperationException("não devia ler o git para revisão de ramo");
+
+        Assert.Equal("not_applicable", FreshnessState(Structured(Call())));
+    }
+
+    [Fact]
+    public void A_identidade_da_arvore_nao_guarda_texto_de_codigo_nem_caminho_absoluto()
+    {
+        var id = TreeIdentity.Of(Tree("aaaa", ("src/Pay.cs", "var chave = \"segredo-de-teste\";")));
+
+        Assert.Matches("^tree-[0-9a-f]{16}$", id);
+        Assert.DoesNotContain("segredo", id);
+        Assert.Equal(id, TreeIdentity.Of(Tree("aaaa", ("src/Pay.cs", "var chave = \"segredo-de-teste\";"))));
     }
 
     // Conteúdo
