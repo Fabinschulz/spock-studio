@@ -1,3 +1,4 @@
+import askRouting from '@contracts/fixtures/boot/ask-routing.json';
 import { describe, expect, it } from 'vitest';
 
 import { askNextStep, askNotice, looksLikeRequest, rankAskOptions, suggestAskKind } from './intent';
@@ -47,6 +48,13 @@ describe('entrada de pedidos · para onde o texto vai', () => {
       'assistant',
       'idea'
     ]);
+  });
+});
+
+// A mesma fixture é lida pelo teste do Boot (CapabilityCatalogsConsistencyTests): o que a interface sugere aqui é o que o Boot compara lá.
+describe('entrada de pedidos · fixture compartilhada com o reconhecedor do Boot', () => {
+  it.each(askRouting.cases.map((item) => [item.text, item.ask] as const))('"%s" sugere %s', (text, ask) => {
+    expect(suggestAskKind(text)).toBe(ask);
   });
 });
 
