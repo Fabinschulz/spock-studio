@@ -22,7 +22,7 @@ namespace Mariliz.Application.Mcp;
 /// <param name="watchInterval">De quanto em quanto tempo o servidor confere se a lista viva ou os resources mudaram; só vale com liveTools ou resources.</param>
 /// <param name="resources">Pacotes de contexto anexáveis (spock://…/context); a IDE é avisada (notifications/resources/list_changed) quando o contextVersion muda.</param>
 public sealed partial class McpServer(string version, IReadOnlyList<McpTool> tools, IAuditLog? audit = null, Func<string?>? currentProject = null,
-    Func<IReadOnlyList<McpTool>>? liveTools = null, TimeSpan? watchInterval = null, IMcpResources? resources = null)
+    Func<IReadOnlyList<McpTool>>? liveTools = null, TimeSpan? watchInterval = null, IMcpResources? resources = null, McpConnection? connection = null)
 {
     public const string ServerName = "spock-studio";
     public static readonly TimeSpan DefaultWatchInterval = TimeSpan.FromSeconds(5);
@@ -164,6 +164,7 @@ public sealed partial class McpServer(string version, IReadOnlyList<McpTool> too
 
     private async ValueTask<ReadResourceResult> ReadResourceAsync(string? uri, string? client, CancellationToken ct)
     {
+        connection?.Remember(client);
         var clock = Stopwatch.StartNew();
         string? projectId = null;
         string? errorCode = null;
@@ -249,6 +250,7 @@ public sealed partial class McpServer(string version, IReadOnlyList<McpTool> too
 
     private async ValueTask<CallToolResult> CallAsync(CallToolRequestParams? parameters, string? client, CancellationToken ct)
     {
+        connection?.Remember(client);
         var tool = Find(parameters?.Name)
             ?? throw new McpProtocolException($"Ferramenta desconhecida: {parameters?.Name}.", McpErrorCode.InvalidParams);
 
