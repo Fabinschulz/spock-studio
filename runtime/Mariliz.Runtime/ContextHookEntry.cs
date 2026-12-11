@@ -4,6 +4,8 @@ using Mariliz.Application.Audit;
 using Mariliz.Application.Context;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Quality;
+using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Workspace;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Integrations;
@@ -13,25 +15,31 @@ namespace Mariliz.Runtime;
 
 // C2: o que os hooks da IDE chamam. "spock context session" no começo da sessão e "spock context prompt" a cada prompt. A saída
 // padrão vira contexto da sessão, então só sai por ali o que é para a IDE. Nunca falha a sessão nem o prompt: o código é sempre 0.
+// INT-05: "spock context stop" no fim de cada turno do Claude Code. Só diz algo (um JSON de reabertura) quando há alteração sem revisão
+// atual; no resto, nenhuma saída. O código de saída 2 reabriria o agente com o stderr, então aqui qualquer problema sai em 0 e sem texto.
 internal static class ContextHookEntry
 {
     public const string Command = "context";
     public const string AuditAction = AuditActions.IdeBootstrap;
     public const string PromptAuditAction = AuditActions.IdePrompt;
+    public const string StopAuditAction = AuditActions.IdeStop;
 
     public const string Usage = """
         Uso: spock context session [--project-dir <pasta>] [--budget <tokens>] [--ide cursor]
              spock context prompt [--project-dir <pasta>]
+             spock context stop [--project-dir <pasta>]
 
         session escreve na saída padrão o contexto de abertura do projeto da pasta (padrão: CLAUDE_PROJECT_DIR, o cwd que a IDE
         manda na entrada ou a pasta atual). prompt escreve um aviso curto só quando o contexto mudou desde o começo da sessão, uma
         fonte ficou velha ou o assunto pede uma ferramenta do Spock; no resto, nada. Os dois só leem o que o Spock Studio gravou.
         Com --ide cursor, a sessão sai no JSON que o Cursor lê ({"additional_context": ...}).
+        stop roda no fim do turno do Claude Code: sem alteração na pasta de trabalho, nada; com alteração sem revisão atual, escreve
+        {"decision":"block","reason":...} uma vez por pendência. Só lê o git e o que o Spock gravou; qualquer falha termina em silêncio.
         """;
 
     public static int Run(string[] args)
     {
-        if (args is not [("session" or "prompt") and var mode, .. var options]) return UsageError("Use 'context session' ou 'context prompt'.");
+        if (args is not [("session" or "prompt" or "stop") and var mode, .. var options]) return UsageError("Use 'context session', 'context prompt' ou 'context stop'.");
         string? directory = null;
         int? budget = null;
         var cursor = false;
@@ -50,13 +58,15 @@ internal static class ContextHookEntry
                     cursor = true;
                     break;
                 default:
-                    return UsageError($"Argumento desconhecido ou sem valor: {options[index]}.");
+                    // Saída 2 num hook de fim de turno reabre o agente com este texto: aqui um erro de uso só falha em silêncio para a IDE.
+                    return UsageError($"Argumento desconhecido ou sem valor: {options[index]}.", mode == "stop" ? 1 : 2);
             }
             index++;
         }
 
         var input = HookInput.Read();
         directory ??= Environment.GetEnvironmentVariable("CLAUDE_PROJECT_DIR") ?? input.Cwd ?? Environment.CurrentDirectory;
+        if (mode == "stop") return Stop(directory, input);
         string text;
         try
         {
@@ -75,6 +85,46 @@ internal static class ContextHookEntry
         Console.Out.Write(cursor ? new JsonObject { ["additional_context"] = text }.ToJsonString() + "\n" : text);
         return 0;
     }
+
+    // O hook roda a cada resposta do agente: o prazo próprio faz o motor desistir antes da IDE e o teto de uma falha é o silêncio.
+    private static readonly TimeSpan StopDeadline = TimeSpan.FromSeconds(15);
+
+    private static int Stop(string directory, HookInput input)
+    {
+        try
+        {
+            using var deadline = new CancellationTokenSource(StopDeadline);
+            var reply = Task.Run(() => EndOfTurn(directory, input, deadline.Token), deadline.Token).GetAwaiter().GetResult();
+            if (reply is not null) Console.Out.Write(reply + "\n");
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Fim de turno nunca trava o agente: sem projeto, sem git, sem permissão, estourou o prazo, é tudo silêncio.
+        }
+        return 0;
+    }
+
+    private static async Task<string?> EndOfTurn(string directory, HookInput input, CancellationToken ct)
+    {
+        var scope = Scope.Of(directory);
+        if (scope.Project is not { } project || !scope.Workspace.TryGetRoot(project.ProjectId, out var root)) return null;
+
+        var git = new GitChangeReader(new SystemProcessRunner(), new LocalProjectFilesFactory());
+        var guard = new EndOfTurnGuard(git.HasWorkingTreeChangesAsync, git.ReadWorkingTreeAsync, new FileReviewStore(scope.DataRoot), new FileEndOfTurnStore(scope.DataRoot));
+        var result = await guard.EvaluateAsync(project.ProjectId, root, input.StopHookActive, ct);
+        if (result.Reason is not { } reason) return null;
+
+        // Só códigos e o id da cópia: nunca a pasta, o texto do lembrete nem trecho de código.
+        scope.Audit.Record(StopAuditAction, new JsonObject
+        {
+            ["projectId"] = project.ProjectId,
+            ["signals"] = new JsonArray([.. result.Signals.Select(signal => (JsonNode)signal)])
+        });
+        return new JsonObject { ["decision"] = "block", ["reason"] = reason }.ToJsonString(StopJson);
+    }
+
+    // Acento e aspas sem escape: o texto vai para o agente, e o Claude Code lê o JSON em UTF-8.
+    private static readonly JsonSerializerOptions StopJson = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     // "ide" no evento marca quem chamou o hook: só o Cursor tem comando próprio; o Claude Code e o Codex chamam o mesmo, sem marca.
     private static string Session(string directory, int? budget, HookInput input, string? ide)
@@ -173,7 +223,7 @@ internal static class ContextHookEntry
 
     // O JSON que a IDE manda na entrada do hook (Claude Code e Codex usam os mesmos nomes; o Cursor manda workspace_roots no lugar
     // de cwd). Rodado à mão, sem entrada, fica vazio.
-    private sealed record HookInput(string? SessionId, string? Prompt, string? Cwd)
+    private sealed record HookInput(string? SessionId, string? Prompt, string? Cwd, bool StopHookActive = false)
     {
         private const int MaxSessionId = 200;
         private const int MaxPrompt = 20_000;
@@ -195,7 +245,8 @@ internal static class ContextHookEntry
                     prompt is { Length: > MaxPrompt } ? prompt[..MaxPrompt] : prompt,
                     Text(root, "cwd") is { Length: > 0 } cwd ? cwd
                         : root["workspace_roots"] is JsonArray roots && roots.FirstOrDefault() is JsonValue first && first.TryGetValue<string>(out var folder) && folder.Length > 0 ? folder
-                        : null);
+                        : null,
+                    root["stop_hook_active"] is JsonValue active && active.TryGetValue<bool>(out var continued) && continued);
             }
             catch (JsonException)
             {
@@ -204,10 +255,10 @@ internal static class ContextHookEntry
         }
     }
 
-    private static int UsageError(string message)
+    private static int UsageError(string message, int code = 2)
     {
         Console.Error.WriteLine(message);
         Console.Error.WriteLine(Usage);
-        return 2;
+        return code;
     }
 }

@@ -1,7 +1,7 @@
 ---
 name: {{agents}}verifier
 description: Independent post-feature verifier. Checks a finished feature against the acceptance criteria of its spec with evidence for every claim. With the Spock specification structure installed it writes .specs/features/<feature>/validation.md; otherwise it returns the report without writing. Use after the last task of a feature, as the validation step of the project's process. Do not use to write code, to review a diff outside the cycle, or to diagnose a bug.
-tools: Read, Grep, Glob, Bash, Write
+tools: Read, Grep, Glob, Bash, Write, mcp__spock__spock_delivery_check, mcp__spock__spock_review_changes, mcp__spock__spock_version_check, mcp__spock__spock_git_changes, mcp__spock__search_project, mcp__spock__decisions
 model: inherit
 ---
 
@@ -31,6 +31,13 @@ reasoning: it re-derives coverage from the spec and the code, and it trusts only
   method in `references/validate.md` and `scripts/` is fixed: follow it as written there. Otherwise it is the spec
   the project's own process names (`AGENTS.md`, `CLAUDE.md`).
 - The `{{agents}}harness-contract` skill for evidence and confidence.
+
+## Spock tools
+
+When the `spock` MCP server is connected, `spock_delivery_check` reads the last review and says whether the working
+tree is still the one it read (`freshness`); if it is not `fresh`, run `spock_review_changes` first.
+`spock_version_check` reports versions changed without request. They are evidence for the report, not a substitute
+for running the project's gates.
 
 ## Process
 

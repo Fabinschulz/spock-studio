@@ -47,6 +47,27 @@ async function card(name: string) {
 }
 
 describe('Diagnóstico por IDE', () => {
+  it('diz "imposta" para a ferramenta com o hook de fim de turno gravado e "apenas sugerida" onde não há hook', async () => {
+    renderSection(fakeEngine(diagnosticsFixture()).client);
+
+    const claude = await card('Claude Code');
+    expect(claude.getByText('Revisão ao encerrar')).toBeInTheDocument();
+    expect(claude.getByText(/^Imposta: o Spock reabre o agente uma vez/)).toBeInTheDocument();
+    for (const name of ['Cursor', 'Codex CLI']) {
+      const other = await card(name);
+      expect(other.getByText(/^Apenas sugerida: só o texto de instruções pede a revisão/)).toBeInTheDocument();
+      expect(other.queryByText(/^Imposta/)).not.toBeInTheDocument();
+    }
+  });
+
+  it('não mostra a linha da revisão ao encerrar quando o motor é anterior a ela', async () => {
+    const value = diagnosticsFixture() as { ides: Record<string, unknown>[] };
+    renderSection(fakeEngine({ ...value, ides: value.ides.map(({ endOfTurn: _omitted, ...ide }) => ide) }).client);
+
+    const claude = await card('Claude Code');
+    expect(claude.queryByText('Revisão ao encerrar')).not.toBeInTheDocument();
+  });
+
   it('mostra as três ferramentas, na ordem do motor, e pede o diagnóstico do projeto aberto', async () => {
     const engine = fakeEngine(diagnosticsFixture());
     renderSection(engine.client);

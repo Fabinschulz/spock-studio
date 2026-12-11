@@ -42,6 +42,8 @@ public sealed class HarnessStatusService(WorkspaceAuthorizer workspace, IProject
             {
                 var componentFiles = filesByComponent.GetValueOrDefault(component.Id) ?? [];
                 var state = componentFiles.Count == 0 ? "intact" : componentFiles.MaxBy(file => Array.IndexOf(Severity, file.State))!.State;
+                // O hook de fim de turno divide o settings.json com os outros: a pessoa pode tirar só o registro dele, e o diagnóstico não pode seguir dizendo "imposto".
+                if (component.Id == Catalog.HookStop && !SettingsMerger.HasStop(project.ReadText(Catalog.PathSettings))) state = "missing";
                 return new HarnessComponentStatus(component.Id, HarnessLabels.Of(component.Id), component.Kind, component.Version, state,
                     ComponentRequest.IsManageable(component.Id), componentFiles,
                     component.Reference is null ? [] : ReferenceProvenances.Staleness(component.Reference.ToProvenance()));

@@ -1,7 +1,7 @@
 ---
 name: {{agents}}code-reviewer
 description: Senior reviewer. Analyzes a diff for correctness defects, security failures and architecture-boundary violations, and returns prioritized findings with a concrete fix, without changing code. Do not use to write the code, to diagnose a runtime bug, or to check a feature against its spec.
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob, Bash, mcp__spock__spock_review_changes, mcp__spock__spock_git_changes, mcp__spock__search_project, mcp__spock__decisions, mcp__spock__project_briefing
 model: inherit
 ---
 
@@ -33,6 +33,13 @@ kept to read (`git diff`, `grep`) and to build throwaway reproductions outside t
 - The rules in `.claude/rules/` (general, stack and repository) and the project's own instructions (`AGENTS.md`,
   `CLAUDE.md`).
 - The `{{agents}}harness-contract` skill: how to label evidence and confidence.
+
+## Spock tools
+
+When the `spock` MCP server is connected, `spock_review_changes` runs the deterministic judges over the working tree
+(it writes nothing to the project) and `spock_git_changes` lists what changed; `decisions` and `search_project`
+give the project's recorded decisions and where a symbol lives. Treat their output as evidence, not as a verdict:
+the review still has to point at concrete lines.
 
 ## Process
 

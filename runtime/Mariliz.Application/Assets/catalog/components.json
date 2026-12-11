@@ -13,15 +13,15 @@
       "id": "mariliz.agent.code-reviewer",
       "whatItDoes": "Revisa uma mudança de código e devolve achados com arquivo, linha, impacto e a correção sugerida, separando o que bloqueia a integração do que é só sugestão.",
       "whenItActs": "Quando você pede uma revisão antes de integrar uma mudança.",
-      "reads": ["A mudança a revisar", "As regras em .claude/rules/ e o CLAUDE.md do projeto", "A skill do contrato de evidência"],
-      "canChange": ["Nada. Só lê o projeto e roda comandos de leitura; a correção é descrita, não aplicada."],
+      "reads": ["A mudança a revisar", "As regras em .claude/rules/ e o CLAUDE.md do projeto", "A skill do contrato de evidência", "O que o Spock sabe do projeto, pelas ferramentas dele"],
+      "canChange": ["Nada no projeto. Só lê o projeto e roda comandos de leitura; a correção é descrita, não aplicada. A revisão que pede ao Spock fica na pasta de dados do Spock, fora do repositório."],
       "origin": "Adaptado do exemplo de referência de github.com/Fabinschulz/harness-engineering (licença MIT)."
     },
     {
       "id": "mariliz.agent.verifier",
       "whatItDoes": "Confere, de forma independente, se uma funcionalidade pronta cumpre os critérios de aceite da especificação, com evidência para cada afirmação, e registra o resultado.",
       "whenItActs": "Depois da última tarefa de uma funcionalidade, na validação do processo do projeto (ou na fase Validar do ciclo de especificação).",
-      "reads": ["A especificação da funcionalidade", "O código da funcionalidade", "A saída dos comandos que ele mesmo roda"],
+      "reads": ["A especificação da funcionalidade", "O código da funcionalidade", "A saída dos comandos que ele mesmo roda", "O estado da entrega e a revisão que o Spock já apurou, pelas ferramentas dele"],
       "canChange": ["Escreve um único arquivo, e só com a estrutura de especificação instalada: .specs/features/<funcionalidade>/validation.md, com o resultado. Sem ela, só devolve o relatório. Não altera código."],
       "origin": "Escrito pelo Spock Studio."
     },
@@ -211,6 +211,14 @@
       "whenItActs": "Quando a pessoa envia um prompt no Claude Code. Sem modelo e sem busca: cada aviso sai uma vez por sessão.",
       "reads": ["O que o Spock Studio já gravou sobre o projeto (versão do contexto e datas de sincronização) e o texto do prompt, que não é gravado"],
       "canChange": ["Nada no projeto. Guarda, fora do repositório, o que já avisou a cada sessão; é registrado em .claude/settings.json e chama o comando spock."],
+      "origin": "Escrito pelo Spock Studio; chama o lançador spock que o instalador põe no PATH."
+    },
+    {
+      "id": "mariliz.hook.stop",
+      "whatItDoes": "Quando o Claude Code termina de responder, confere se a pasta de trabalho tem alteração que a revisão do Spock ainda não viu e, se tiver, reabre o agente uma vez com o lembrete de chamar spock_review_changes. Com revisão rejeitada e atual, devolve os achados bloqueantes. Sem alteração, não diz nada.",
+      "whenItActs": "No fim de cada turno do Claude Code, menos quando a pessoa interrompe. No máximo uma reabertura por pendência, sem modelo e sem rede.",
+      "reads": ["A lista de arquivos alterados e o diff do git, só em modo leitura, e as revisões que o Spock já gravou. Nada disso sai do computador"],
+      "canChange": ["Nada no projeto. Guarda, fora do repositório, só a identidade (hash) das alterações já lembradas; é registrado em .claude/settings.json e chama o comando spock."],
       "origin": "Escrito pelo Spock Studio; chama o lançador spock que o instalador põe no PATH."
     },
     {

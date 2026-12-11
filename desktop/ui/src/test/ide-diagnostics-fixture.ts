@@ -14,6 +14,7 @@ export function ideFixture(overrides: Partial<IdeDiagnostic> & Pick<IdeDiagnosti
     lastTool: null,
     lastContextVersion: null,
     contextState: 'unknown',
+    endOfTurn: 'suggested',
     denials: NO_DENIALS,
     divergences: [],
     ...overrides
@@ -34,7 +35,8 @@ export function diagnosticsFixture(overrides: Record<string, unknown> = {}) {
         lastActivity: 'mcp-tool',
         lastTool: 'spock_project_briefing',
         lastContextVersion: 'ctx-9',
-        contextState: 'current'
+        contextState: 'current',
+        endOfTurn: 'enforced'
       }),
       ideFixture({
         id: 'cursor',

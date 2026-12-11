@@ -33,7 +33,8 @@ internal sealed class AgentsCheck : IEvalCheck
             var tools = FrontmatterReader.Read(text)!["tools"].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             if (AgentTools.TryGetValue(entry.Component, out var allowed))
             {
-                var extra = tools.Except(allowed, StringComparer.Ordinal).ToList();
+                var spock = Catalog.SpockToolsOf(entry.Component).Select(name => Catalog.SpockToolPrefix + name);
+                var extra = tools.Except(allowed.Concat(spock), StringComparer.Ordinal).ToList();
                 if (extra.Count > 0) problems.Add($"{entry.Path}: ferramentas fora do conjunto permitido ({string.Join(", ", extra)}).");
             }
             if (entry.Component == Catalog.AgentCodeReviewer && tools.Any(t => WriteTools.Contains(t)))

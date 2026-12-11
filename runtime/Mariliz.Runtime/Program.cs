@@ -53,7 +53,7 @@ if (args is [DatabaseEntry.Command, ..]) return await DatabaseEntry.RunAsync(arg
 // sidecar parado esperando o protocolo na entrada.
 if (args.Length > 0)
 {
-    Console.Error.WriteLine($"Argumento desconhecido: {args[0]}. Use: spock mcp --project-dir <pasta> | spock db --project-dir <pasta> | spock context session | spock context prompt | spock version");
+    Console.Error.WriteLine($"Argumento desconhecido: {args[0]}. Use: spock mcp --project-dir <pasta> | spock db --project-dir <pasta> | spock context session | spock context prompt | spock context stop | spock version");
     return 2;
 }
 

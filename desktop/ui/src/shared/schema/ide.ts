@@ -39,6 +39,9 @@ export const ideActivityKindSchema = z.enum(['session-hook', 'prompt-hook', 'mcp
 
 export const ideContextStateSchema = z.enum(['current', 'stale', 'unknown']);
 
+/** INT-05: `enforced` quando há um hook de fim de turno gravado e íntegro; `suggested` quando só o texto de instruções pede a revisão. */
+export const ideEndOfTurnSchema = z.enum(['enforced', 'suggested']);
+
 export const ideDiagnosticSchema = z.object({
   id: ideIdSchema,
   name: z.string(),
@@ -48,6 +51,8 @@ export const ideDiagnosticSchema = z.object({
   lastTool: z.string().nullable(),
   lastContextVersion: z.string().nullable(),
   contextState: ideContextStateSchema,
+  /** Ausente em motor anterior ao INT-05. */
+  endOfTurn: ideEndOfTurnSchema.optional(),
   denials: z.object({
     total: z.number().int(),
     lastAt: z.string().nullable(),

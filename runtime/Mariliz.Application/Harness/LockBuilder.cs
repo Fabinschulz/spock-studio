@@ -36,10 +36,10 @@ public static class LockBuilder
     private static Dictionary<string, DesiredFile> Desired(ComposeResult composed) =>
         composed.Files.Where(f => f.Mode != "release").ToDictionary(f => f.Path, StringComparer.Ordinal);
 
-    private static readonly (string Path, string Session, string Prompt)[] LauncherHookFiles =
+    private static readonly (string Path, string Session, string Prompt, string? Stop)[] LauncherHookFiles =
     [
-        (Catalog.PathSettings, Catalog.HookSession, Catalog.HookPrompt),
-        (Catalog.PathCodexHooks, Catalog.HookCodexSession, Catalog.HookCodexPrompt)
+        (Catalog.PathSettings, Catalog.HookSession, Catalog.HookPrompt, Catalog.HookStop),
+        (Catalog.PathCodexHooks, Catalog.HookCodexSession, Catalog.HookCodexPrompt, null)
     ];
 
     private static string Write(ComposeResult composed, IEnumerable<ManagedLockFile.ManagedFileEntry> entries, SpecificationStatus specification)
@@ -60,11 +60,12 @@ public static class LockBuilder
 
         var components = lockFile.ManagedFiles.Select(f => f.Component).ToList();
         // Num arquivo de hooks mesclado, o dono registrado é um só; os outros hooks do Spock nele entram pelo conteúdo.
-        foreach (var (path, session, prompt) in LauncherHookFiles)
+        foreach (var (path, session, prompt, stop) in LauncherHookFiles)
         {
             if (composed.Files.FirstOrDefault(f => f.Path == path && f.Mode == "merge") is not { } merged) continue;
             if (SettingsMerger.HasSession(merged.Content)) components.Add(session);
             if (SettingsMerger.HasPrompt(merged.Content)) components.Add(prompt);
+            if (stop is not null && SettingsMerger.HasStop(merged.Content)) components.Add(stop);
         }
         if (composed.Files.Any(f => f.Path == Catalog.PathCursorHooks && f.Mode == "merge" && CursorHooksMerger.HasSession(f.Content)))
             components.Add(Catalog.HookCursorSession);

@@ -23,6 +23,13 @@ public static class IdeActivities
     public const string Boot = "boot";
 }
 
+// INT-05: o que garante a revisão ao encerrar. Imposto só onde há um hook de fim de turno gravado e íntegro; o resto é texto que o agente pode ignorar.
+public static class IdeEndOfTurnModes
+{
+    public const string Enforced = "enforced";
+    public const string Suggested = "suggested";
+}
+
 public static class IdeContextStates
 {
     public const string Current = "current";
@@ -49,6 +56,7 @@ public sealed record IdeDivergence(string Code, string Message);
 
 /// <param name="Configured">Há arquivos do Spock para esta IDE no projeto e todos íntegros segundo o Harness.</param>
 /// <param name="LastContextVersion">A versão que a IDE recebeu na última abertura de sessão (hook).</param>
+/// <param name="EndOfTurn"><see cref="IdeEndOfTurnModes"/>: se o lembrete da revisão ao fim do turno é imposto por um hook gravado ou só sugerido pelo texto. Nulo em motor anterior.</param>
 public sealed record IdeDiagnostic(
     string Id,
     string Name,
@@ -59,7 +67,8 @@ public sealed record IdeDiagnostic(
     string? LastContextVersion,
     string ContextState,
     IdeDenials Denials,
-    IReadOnlyList<IdeDivergence> Divergences);
+    IReadOnlyList<IdeDivergence> Divergences,
+    string? EndOfTurn = null);
 
 public sealed record IdeOtherClients(int Activity, int Denials);
 
@@ -83,13 +92,13 @@ public sealed class IdeDiagnosticsService(
     public static readonly TimeSpan Window = TimeSpan.FromDays(14);
     public const int MaxEvents = 500;
 
-    private sealed record IdeKind(string Id, string Name, string McpServer, string[] Components, string[] Hooks);
+    private sealed record IdeKind(string Id, string Name, string McpServer, string[] Components, string[] Hooks, string? StopHook = null);
 
     // Os componentes do Harness que ligam cada IDE ao Spock (arquivo de regra, servidor MCP e hooks); os de banco não contam.
     private static readonly IdeKind[] Kinds =
     [
-        new(IdeIds.ClaudeCode, "Claude Code", Catalog.IdeMcpServer, [Catalog.IdeClaudeBootstrap, Catalog.IdeMcpServer, Catalog.HookSession, Catalog.HookPrompt],
-            [Catalog.HookSession, Catalog.HookPrompt]),
+        new(IdeIds.ClaudeCode, "Claude Code", Catalog.IdeMcpServer, [Catalog.IdeClaudeBootstrap, Catalog.IdeMcpServer, Catalog.HookSession, Catalog.HookPrompt, Catalog.HookStop],
+            [Catalog.HookSession, Catalog.HookPrompt, Catalog.HookStop], Catalog.HookStop),
         new(IdeIds.Cursor, "Cursor", Catalog.IdeCursorMcp, [Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession], [Catalog.HookCursorSession]),
         new(IdeIds.Codex, "Codex", Catalog.IdeCodexMcp, [Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession, Catalog.HookCodexPrompt],
             [Catalog.HookCodexSession, Catalog.HookCodexPrompt])
@@ -181,7 +190,10 @@ public sealed class IdeDiagnosticsService(
             divergences.Add(new(IdeDivergenceCodes.NoPromptHook,
                 "O Cursor não tem hook por prompt: se o contexto mudar no meio da sessão, o aviso só chega ao abrir uma nova sessão."));
 
-        return new IdeDiagnostic(kind.Id, kind.Name, configured, last?.At, last?.Activity, lastTool, lastVersion, state, denials, divergences);
+        // Imposto só com o hook de fim de turno gravado e íntegro; sem ele (inclusive Cursor e Codex, que ainda não o têm), a revisão é só pedida no texto.
+        var endOfTurn = kind.StopHook is { } stopHook && states.TryGetValue(stopHook, out var stopState) && !Broken.Contains(stopState)
+            ? IdeEndOfTurnModes.Enforced : IdeEndOfTurnModes.Suggested;
+        return new IdeDiagnostic(kind.Id, kind.Name, configured, last?.At, last?.Activity, lastTool, lastVersion, state, denials, divergences, endOfTurn);
     }
 
     private IReadOnlyList<IdeEvent> ReadEvents(string projectId, DateTimeOffset now, string unmarkedHookIde, out bool truncated)

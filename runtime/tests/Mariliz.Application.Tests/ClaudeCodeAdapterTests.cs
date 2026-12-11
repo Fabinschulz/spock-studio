@@ -39,7 +39,7 @@ public sealed class ClaudeCodeAdapterTests : IDisposable
         Assert.Equal(ChangeAction.Update, plan.Changes.Single(c => c.Path == Catalog.PathClaudeMd).Action);
         Assert.Equal(ChangeAction.Create, plan.Changes.Single(c => c.Path == Catalog.PathMcpJson).Action);
         Assert.DoesNotContain(plan.Limitations, l => l.Code == LimitationCodes.LauncherMissing);
-        foreach (var id in new[] { Catalog.IdeClaudeBootstrap, Catalog.IdeMcpServer, Catalog.HookSession, Catalog.HookPrompt })
+        foreach (var id in new[] { Catalog.IdeClaudeBootstrap, Catalog.IdeMcpServer, Catalog.HookSession, Catalog.HookPrompt, Catalog.HookStop })
             Assert.Equal(ComponentDecisions.Enable, plan.Decisions.Single(d => d.ComponentId == id).Decision);
 
         await journey.ApplyAsync(plan);
@@ -52,10 +52,12 @@ public sealed class ClaudeCodeAdapterTests : IDisposable
         var settings = Settings(_project);
         Assert.Equal(SettingsMerger.SessionCommand, settings["hooks"]!["SessionStart"]![0]!["hooks"]![0]!["command"]!.GetValue<string>());
         Assert.Equal(SettingsMerger.PromptCommand, settings["hooks"]!["UserPromptSubmit"]![0]!["hooks"]![0]!["command"]!.GetValue<string>());
+        Assert.Equal(SettingsMerger.StopCommand, settings["hooks"]!["Stop"]![0]!["hooks"]![0]!["command"]!.GetValue<string>());
         Assert.NotNull(settings["hooks"]!["PreToolUse"]);
         var lockFile = ManagedLockFile.Read(new LocalProjectFiles(_project.Root))!;
         Assert.Contains(lockFile.Components, c => c.Id == Catalog.HookSession);
         Assert.Contains(lockFile.Components, c => c.Id == Catalog.HookPrompt);
+        Assert.Contains(lockFile.Components, c => c.Id == Catalog.HookStop);
 
         var again = await journey.PlanAsync();
         Assert.All(again.Changes.Where(c => c.Path is Catalog.PathClaudeMd or Catalog.PathMcpJson or Catalog.PathSettings || c.Path == HarnessNaming.Spock.Lock),
@@ -76,10 +78,12 @@ public sealed class ClaudeCodeAdapterTests : IDisposable
         Assert.Equal(ComponentDecisions.Skip, plan.Decisions.Single(d => d.ComponentId == Catalog.IdeMcpServer).Decision);
         Assert.Equal(ComponentDecisions.Skip, plan.Decisions.Single(d => d.ComponentId == Catalog.HookSession).Decision);
         Assert.Equal(ComponentDecisions.Skip, plan.Decisions.Single(d => d.ComponentId == Catalog.HookPrompt).Decision);
+        Assert.Equal(ComponentDecisions.Skip, plan.Decisions.Single(d => d.ComponentId == Catalog.HookStop).Decision);
         Assert.Contains("<!-- spock:begin spock.bootstrap", _project.Read(Catalog.PathClaudeMd));
         Assert.False(_project.Exists(Catalog.PathMcpJson));
         Assert.Null(Settings(_project)["hooks"]!["SessionStart"]);
         Assert.Null(Settings(_project)["hooks"]!["UserPromptSubmit"]);
+        Assert.Null(Settings(_project)["hooks"]!["Stop"]);
     }
 
     // Numa máquina sem o lançador, o plano não apaga o que a equipe versionou para quem tem o Spock.
@@ -162,6 +166,46 @@ public sealed class ClaudeCodeAdapterTests : IDisposable
             c => c.Path == Catalog.PathSettings && c.Action != ChangeAction.Preserve);
     }
 
+    // INT-05: o lembrete de fim de turno se dispensa sozinho, como o aviso por prompt, e o plano seguinte não o traz de volta.
+    [Fact]
+    public async Task Dispensar_o_hook_de_fim_de_turno_tira_so_o_registro_dele_e_o_plano_seguinte_nao_o_repoe()
+    {
+        var journey = JourneyWith(launcher: true);
+        await journey.ApplyAsync(await journey.PlanAsync());
+        Assert.True(SettingsMerger.HasStop(_project.Read(Catalog.PathSettings)));
+
+        var plan = await journey.Service.PlanAsync(journey.ProjectId,
+            new PlanOptions("claude-code", ExcludeComponents: [Catalog.HookStop]), CancellationToken.None);
+        await journey.ApplyAsync(plan);
+
+        var settings = _project.Read(Catalog.PathSettings);
+        Assert.False(SettingsMerger.HasStop(settings));
+        Assert.True(SettingsMerger.HasSession(settings));
+        Assert.True(SettingsMerger.HasPrompt(settings));
+        Assert.NotNull(Settings(_project)["hooks"]!["PreToolUse"]);
+        Assert.DoesNotContain(ManagedLockFile.Read(new LocalProjectFiles(_project.Root))!.Components, c => c.Id == Catalog.HookStop);
+        Assert.Equal(ComponentDecisions.Skip, plan.Decisions.Single(d => d.ComponentId == Catalog.HookStop).Decision);
+        Assert.DoesNotContain((await journey.Service.PlanAsync(journey.ProjectId, new PlanOptions("claude-code", ExcludeComponents: [Catalog.HookStop]), CancellationToken.None)).Changes,
+            c => c.Path == Catalog.PathSettings && c.Action != ChangeAction.Preserve);
+    }
+
+    // Projeto preparado antes do INT-05: o próximo plano acrescenta só o hook de fim de turno, sem tocar no que a pessoa já tinha.
+    [Fact]
+    public async Task Projeto_ja_preparado_ganha_o_hook_de_fim_de_turno_sem_mexer_nos_outros()
+    {
+        var journey = JourneyWith(launcher: true);
+        await journey.ApplyAsync(await journey.PlanAsync());
+        _project.Write(Catalog.PathSettings, SettingsMerger.ReleaseStop(_project.Read(Catalog.PathSettings))!);
+        var before = Settings(_project)["hooks"]!["SessionStart"]!.ToJsonString();
+
+        var plan = await journey.PlanAsync();
+        await journey.ApplyAsync(plan);
+
+        Assert.True(SettingsMerger.HasStop(_project.Read(Catalog.PathSettings)));
+        Assert.Equal(before, Settings(_project)["hooks"]!["SessionStart"]!.ToJsonString());
+        Assert.All((await journey.PlanAsync()).Changes.Where(c => c.Path == Catalog.PathSettings), change => Assert.Equal(ChangeAction.Preserve, change.Action));
+    }
+
     [Fact]
     public async Task Bloco_editado_a_mao_nao_sai_na_dispensa_sem_decisao()
     {
@@ -217,6 +261,29 @@ public sealed class ClaudeCodeAdapterTests : IDisposable
         Assert.False(SettingsMerger.HasPrompt(released));
         Assert.Equal("meu-filtro", JsonNode.Parse(released)!["hooks"]!["UserPromptSubmit"]![0]!["hooks"]![0]!["command"]!.GetValue<string>());
         Assert.Null(SettingsMerger.ReleasePrompt(released));
+    }
+
+    [Fact]
+    public void Hook_de_fim_de_turno_entra_ao_lado_do_da_equipe_sem_matcher_e_sai_sozinho()
+    {
+        const string current = """{ "hooks": { "Stop": [ { "hooks": [ { "type": "command", "command": "meu-aviso" } ] } ] } }""";
+
+        var (merged, error) = SettingsMerger.MergeStop(current);
+        Assert.Null(error);
+        Assert.True(SettingsMerger.HasStop(merged));
+        Assert.False(SettingsMerger.HasPrompt(merged));
+        Assert.Equal(merged, SettingsMerger.MergeStop(merged).Content);
+        var groups = JsonNode.Parse(merged!)!["hooks"]!["Stop"]!.AsArray();
+        Assert.Equal("meu-aviso", groups[0]!["hooks"]![0]!["command"]!.GetValue<string>());
+        Assert.Equal("spock context stop", groups[1]!["hooks"]![0]!["command"]!.GetValue<string>());
+        Assert.Null(groups[1]!["matcher"]);
+        Assert.Equal(20, groups[1]!["hooks"]![0]!["timeout"]!.GetValue<int>());
+
+        var released = SettingsMerger.ReleaseStop(merged)!;
+        Assert.False(SettingsMerger.HasStop(released));
+        Assert.Equal("meu-aviso", JsonNode.Parse(released)!["hooks"]!["Stop"]![0]!["hooks"]![0]!["command"]!.GetValue<string>());
+        Assert.Null(SettingsMerger.ReleaseStop(released));
+        Assert.Null(SettingsMerger.MergeStop("{ quebrado").Content);
     }
 
     [Fact]

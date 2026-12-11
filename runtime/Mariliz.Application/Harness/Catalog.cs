@@ -34,6 +34,8 @@ public static class Catalog
     // C2: o que liga o Claude Code ao Spock. Ficam nos arquivos da equipe, só o trecho do Spock (ManagedRegion).
     public const string HookSession = "mariliz.hook.session";
     public const string HookPrompt = "mariliz.hook.prompt";
+    // INT-05: só o Claude Code. Ao fim de cada turno, lembra a revisão se houve alteração; fora disso não diz nada.
+    public const string HookStop = "mariliz.hook.stop";
     public const string IdeClaudeBootstrap = "mariliz.ide.claude-bootstrap";
     public const string IdeMcpServer = "mariliz.ide.mcp";
     // C3: o mesmo para o Codex, no AGENTS.md, no .codex/config.toml e no .codex/hooks.json.
@@ -59,8 +61,8 @@ public static class Catalog
     public static readonly IReadOnlyList<CatalogComponent> Components =
     [
         new(AgentHarnessEngineer, ComponentKind.Agent, "0.1.1", "Harness Engineer"),
-        new(AgentCodeReviewer, ComponentKind.Agent, ComponentVersion, "Code Reviewer"),
-        new(AgentVerifier, ComponentKind.Agent, ComponentVersion, "Verifier"),
+        new(AgentCodeReviewer, ComponentKind.Agent, "0.1.1", "Code Reviewer"),
+        new(AgentVerifier, ComponentKind.Agent, "0.1.1", "Verifier"),
         new(SkillHarnessContract, ComponentKind.Skill, ComponentVersion, "Contrato de evidência"),
         new(RuleGeneral, ComponentKind.Rule, ComponentVersion, "Regras gerais de engenharia"),
         new(RuleStackDotnet, ComponentKind.Rule, ComponentVersion, "Regras .NET"),
@@ -78,6 +80,7 @@ public static class Catalog
         new(HookPolicy, ComponentKind.Hook, "0.1.1", "Hook de política"),
         new(HookSession, ComponentKind.Hook, ComponentVersion, "Hook de início de sessão"),
         new(HookPrompt, ComponentKind.Hook, ComponentVersion, "Hook por prompt"),
+        new(HookStop, ComponentKind.Hook, ComponentVersion, "Hook de fim de turno"),
         new(IdeClaudeBootstrap, ComponentKind.Rule, ComponentVersion, "Bloco do Spock no CLAUDE.md"),
         new(IdeMcpServer, ComponentKind.Tool, ComponentVersion, "Servidor MCP do Spock"),
         new(IdeCodexBootstrap, ComponentKind.Rule, ComponentVersion, "Bloco do Spock no AGENTS.md"),
@@ -110,6 +113,17 @@ public static class Catalog
         HookPolicy => "hooks/mariliz-policy.py",
         _ => StackRuleProfiles.All.FirstOrDefault(profile => profile.Component == componentId)?.Asset
              ?? throw new InvalidOperationException($"O componente {componentId} não grava um ativo único.")
+    };
+
+    // INT-05: o que os subagentes do Claude Code podem chamar do servidor MCP do Spock (chave "spock" no .mcp.json). Uma lista fechada por agente,
+    // e só leitura do projeto: spock_review_changes grava o relatório na pasta de dados do Spock, nunca no repositório.
+    public const string SpockToolPrefix = "mcp__spock__";
+
+    public static IReadOnlyList<string> SpockToolsOf(string agentComponentId) => agentComponentId switch
+    {
+        AgentCodeReviewer => ["spock_review_changes", "spock_git_changes", "search_project", "decisions", "project_briefing"],
+        AgentVerifier => ["spock_delivery_check", "spock_review_changes", "spock_version_check", "spock_git_changes", "search_project", "decisions"],
+        _ => []
     };
 
     public static readonly IReadOnlyList<string> Proposable =
@@ -148,7 +162,7 @@ public static class Catalog
         RulePatternsReact or RulePatternsAngular or RulePatternsDotnet or RulePatternsFullstack =>
             [naming.PatternRule(PatternRuleProfiles.All.Single(profile => profile.Component == componentId).Stack)],
         HookPolicy => [naming.HookScript, PathSettings],
-        HookSession or HookPrompt => [PathSettings],
+        HookSession or HookPrompt or HookStop => [PathSettings],
         IdeClaudeBootstrap => [PathClaudeMd],
         IdeMcpServer => [PathMcpJson],
         IdeCodexBootstrap => [PathAgentsMd],

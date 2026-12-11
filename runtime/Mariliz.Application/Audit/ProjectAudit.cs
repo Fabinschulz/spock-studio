@@ -191,6 +191,9 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
             case AuditActions.IdePrompt:
                 yield return Entry("", AuditCategories.Context, "Aviso entregue à IDE pelo hook por prompt", PromptSignalsDetail(d));
                 break;
+            case AuditActions.IdeStop:
+                yield return Entry("", AuditCategories.Context, "Lembrete de fim de turno entregue à IDE pelo hook de encerramento", StopSignalsDetail(d));
+                break;
             case AuditActions.IdeBoot:
                 yield return Entry("", AuditCategories.Context, "Boot pedido pela IDE", IdeBootDetail(d));
                 break;
@@ -553,6 +556,22 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
         }).Where(text => text.Length > 0).Distinct().ToList();
         var version = Clean(Text(d, "contextVersion"));
         return what.Count == 0 ? $"Versão {version}." : $"Versão {version}: {string.Join("; ", what)}.";
+    }
+
+    // Só os códigos do que motivou o lembrete; o texto do lembrete e as alterações nunca são gravados.
+    private static string StopSignalsDetail(JsonObject d)
+    {
+        var signals = d["signals"] is JsonArray list ? list.OfType<JsonValue>().Select(item => item.TryGetValue<string>(out var s) ? s : "").ToList() : [];
+        var what = signals.Select(signal => signal switch
+        {
+            "review-missing" => "havia alteração sem revisão",
+            "review-stale" => "a pasta mudou depois da última revisão",
+            "blocking-findings" => "a revisão atual tem achado bloqueante em aberto",
+            "version-check" => "arquivo de versão alterado",
+            "knowledge-propose" => "alteração grande, convite para propor conhecimento",
+            _ => ""
+        }).Where(text => text.Length > 0).Distinct().ToList();
+        return what.Count == 0 ? "O agente foi reaberto uma vez." : $"O agente foi reaberto uma vez: {string.Join("; ", what)}.";
     }
 
     // O texto do pedido nunca é gravado: só o modo, o que foi usado e como terminou.
