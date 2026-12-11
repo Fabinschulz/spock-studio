@@ -1,4 +1,5 @@
 using Mariliz.Application;
+using Mariliz.Application.Boot;
 using Mariliz.Application.Context;
 using Mariliz.Application.Registry;
 using Mariliz.Application.Engineering;
@@ -102,7 +103,16 @@ internal static class McpEntry
         // O Boot da IDE: só leitura e nível 0, montado por chamada (BootComposition).
         var bootTool = new BootTool(workspaces,
             (workspace, projectId) => BootComposition.Create(projectId, workspace, dataRoot, clock, audit, connectorTransport, tokenizers, composition),
-            workingDirectory, options.Scope, audit);
+            workingDirectory, options.Scope, audit,
+            // O brief da tarefa lê o mesmo índice da busca, sem registrar o pedido no histórico de buscas, e o perfil e o Harness do projeto.
+            briefs: workspace =>
+            {
+                var files = new LocalProjectFilesFactory();
+                var profiles = new FileTechnologyProfileStore(dataRoot);
+                return new TaskBriefReader(
+                    new PromptBriefService(workspace, files, new FileDecisionStore(dataRoot), indexed, dataRoot, registry: new FileKnowledgeStore(dataRoot), shared: sharedAccess),
+                    profiles, new HarnessStatusService(workspace, files, clock));
+            });
         try
         {
             // A única ferramenta que grava: cria um candidato na pasta de dados, fora de qualquer contexto, até a pessoa aprovar na tela.

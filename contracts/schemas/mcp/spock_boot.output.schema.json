@@ -632,6 +632,208 @@
         }
       },
       "additionalProperties": false
+    },
+    "brief": {
+      "type": "object",
+      "description": "O brief da tarefa (ficha agent.task_brief): só existe quando o pedido é de mudança ou de investigação. Leitura: nada aqui executa.",
+      "required": [
+        "capability",
+        "outcome",
+        "kind",
+        "risk",
+        "signals",
+        "context",
+        "constraints",
+        "plan",
+        "approvals",
+        "limitations"
+      ],
+      "properties": {
+        "capability": {
+          "type": "string",
+          "enum": [
+            "agent.task_brief"
+          ]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "prepared"
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "bugfix",
+            "feature",
+            "refactor",
+            "investigation",
+            "security"
+          ]
+        },
+        "risk": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "context": {
+          "type": "object",
+          "description": "O contexto por onde começar.",
+          "required": [
+            "tool",
+            "intent",
+            "focus",
+            "evidence"
+          ],
+          "properties": {
+            "tool": {
+              "type": "string",
+              "description": "A ferramenta que traz o pacote completo."
+            },
+            "intent": {
+              "type": "string",
+              "enum": [
+                "development",
+                "investigation"
+              ]
+            },
+            "focus": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Caminho relativo ao projeto para passar em focus; nulo quando o pedido não aponta um."
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Onde olhar; o texto do trecho é do projeto e não vem aqui.",
+                "required": [
+                  "path",
+                  "startLine",
+                  "heading"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "Arquivo do projeto."
+                  },
+                  "startLine": {
+                    "type": "integer"
+                  },
+                  "heading": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "plan": {
+          "type": "object",
+          "description": "O plano mínimo adaptativo: sai de uma tabela determinística pelos sinais da tarefa.",
+          "required": [
+            "steps",
+            "required",
+            "optional"
+          ],
+          "properties": {
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Um passo do plano.",
+                "required": [
+                  "id",
+                  "tool",
+                  "when",
+                  "why",
+                  "args"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Estável: context, impact, tests, review, delivery, version_check, architecture_reference, architecture_assessment, decisions."
+                  },
+                  "tool": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Ferramenta do servidor MCP; nulo quando o passo é do agente ou da pessoa."
+                  },
+                  "when": {
+                    "type": "string",
+                    "enum": [
+                      "start",
+                      "before_edit",
+                      "before_done"
+                    ]
+                  },
+                  "why": {
+                    "type": "string",
+                    "description": "Por que o passo está no plano."
+                  },
+                  "args": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "required": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "optional": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "approvals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

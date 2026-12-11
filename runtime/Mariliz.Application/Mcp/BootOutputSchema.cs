@@ -165,6 +165,7 @@ public static class BootOutputSchema
                 ["errorCode"] = NullableText()
             });
 
-        return Object(["boot"], new JsonObject { ["boot"] = boot });
+        // O brief é opcional: o contrato de antes continua valendo, e quem não conhece o campo ignora.
+        return Object(["boot"], new JsonObject { ["boot"] = boot, ["brief"] = TaskBriefJson.Schema() });
     }
 }
