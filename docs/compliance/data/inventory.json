@@ -21925,12 +21925,12 @@
  },
  {
   "nome": "System.Formats.Cbor",
-  "versao": "11.0.0",
+  "versao": "11.0.1",
   "tipo": "library",
   "ecossistema": "nuget",
   "origem": "https://github.com/dotnet/dotnet",
   "uso": "transitiva de AWSSDK.Extensions.CborProtocol",
-  "dependencia": "transitiva",
+  "dependencia": "direta",
   "ambiente": "execução",
   "artefatos": "linux-x64,windows-x64",
   "licenca_declarada": "MIT",
@@ -21940,8 +21940,8 @@
   "obrigacoes": "aviso de copyright e texto da licença nos avisos de terceiros",
   "risco": "BAIXO",
   "motivo": "Permissiva: manter aviso de copyright e texto da licença",
-  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.formats.cbor/11.0.0",
-  "hashes": "SHA-512:d942c43d4ebb2d1b78615c019c29353a18ec26ca480738352650e4376867666f629b77c2f5b49b550a2b2eb68e21c2cc940ebff1e5901b57e34e9bab1e420567",
+  "evidencias": "runtime/Mariliz.Runtime/obj/project.assets.json | ~/.nuget/packages/system.formats.cbor/11.0.1",
+  "hashes": "SHA-512:f2dacb1779066a7e07eb9a38f918a6d6744a67b1bc6acaee8e58736891ed3c1b1b358860647f7473e52f8a663b72da0c717c6773f0233f3734441eeaa2bb647c",
   "nota": ""
  },
  {

@@ -639,7 +639,7 @@
     "nuget:System.CodeDom@7.0.0",
     "nuget:System.Configuration.ConfigurationManager@9.0.21",
     "nuget:System.Diagnostics.EventLog@9.0.21",
-    "nuget:System.Formats.Cbor@11.0.0",
+    "nuget:System.Formats.Cbor@11.0.1",
     "nuget:System.IO.Hashing@11.0.0",
     "nuget:System.IdentityModel.Tokens.Jwt@7.7.1",
     "nuget:System.Management@7.0.2",

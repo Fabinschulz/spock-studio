@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-12-10",
+  "gerado_em": "2026-12-11",
   "total": 1110,
   "por_ecossistema": {
     "GitHub Actions": 1,
@@ -14,8 +14,8 @@
     "serviço": 2,
     "sistema operacional": 2
   },
-  "diretas": 121,
-  "transitivas": 989,
+  "diretas": 122,
+  "transitivas": 988,
   "distribuidos": 628,
   "distribuidos_por_ecossistema": {
     "asset": 3,

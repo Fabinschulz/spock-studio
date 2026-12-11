@@ -584,7 +584,7 @@ hashes) em `inventory.csv` / `inventory.json`. W = Windows x64, L = Linux x64.
 | System.CodeDom | 7.0.0 | nuget | transitiva | x | x | MIT | CONFERE | BAIXO |
 | System.Configuration.ConfigurationManager | 9.0.21 | nuget | transitiva | x | x | MIT | CONFERE | BAIXO |
 | System.Diagnostics.EventLog | 9.0.21 | nuget | transitiva | x | x | MIT | CONFERE | BAIXO |
-| System.Formats.Cbor | 11.0.0 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
+| System.Formats.Cbor | 11.0.1 | nuget | direta | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | System.IdentityModel.Tokens.Jwt | 7.7.1 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | System.IO.Hashing | 11.0.0 | nuget | transitiva | x | x | MIT | SÓ EXPRESSÃO | BAIXO |
 | System.Management | 7.0.2 | nuget | transitiva | x | x | MIT | CONFERE | BAIXO |
