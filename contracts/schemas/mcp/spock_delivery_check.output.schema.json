@@ -28,9 +28,10 @@
         "review",
         "item",
         "latest",
+        "latest_unlinked",
         "none"
       ],
-      "description": "Como a revisão foi escolhida: pelo id, pelo item, a mais recente do projeto, ou nenhuma (o projeto ainda não tem revisão)."
+      "description": "Como a revisão foi escolhida: pelo id, pelo item, a mais recente do projeto, a mais recente sem item de origem (o item pedido não casou com nenhuma revisão), ou nenhuma (o projeto ainda não tem revisão)."
     },
     "review": {
       "required": [

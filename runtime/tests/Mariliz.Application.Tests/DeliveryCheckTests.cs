@@ -188,6 +188,54 @@ public sealed class DeliveryCheckTests : IDisposable
         Assert.Equal("INVALID_ARGUMENT", ErrorCode(Call(item: "#")));
     }
 
+    // INT-06 (L8): a revisão que a IDE dispara não parte de item nenhum, então pedir `item` não pode terminar em ITEM_NOT_FOUND.
+    [Fact]
+    public async Task Item_sem_revisao_cai_na_mais_recente_sem_item_de_origem_e_diz_qual_foi_usada()
+    {
+        var integration = await Link(IdeLevel.Full);
+        Save("rev-00000000000a", minutesAgo: 90, origin: Origin(integration, "APP-123"));
+        Save("rev-00000000000b", minutesAgo: 30);
+        Save("rev-00000000000c", minutesAgo: 5);
+
+        var result = Call(item: "ABC-1");
+        var structured = Structured(result);
+
+        Assert.Equal("rev-00000000000c", structured["review"]!["id"]!.GetValue<string>());
+        Assert.Equal("latest_unlinked", structured["selection"]!.GetValue<string>());
+        var first = structured["limitations"]![0]!.GetValue<string>();
+        Assert.Contains("ABC-1", first);
+        Assert.Contains("rev-00000000000c", first);
+        Assert.Contains("sem item de origem", first);
+        Assert.Contains("ABC-1", TextOf(result));
+    }
+
+    [Fact]
+    public async Task Item_que_casa_continua_valendo_sobre_a_revisao_sem_item()
+    {
+        var integration = await Link(IdeLevel.Full);
+        Save("rev-00000000000a", minutesAgo: 90, origin: Origin(integration, "APP-123"));
+        Save("rev-00000000000b", minutesAgo: 5);
+
+        var structured = Structured(Call(item: "APP-123"));
+
+        Assert.Equal("rev-00000000000a", structured["review"]!["id"]!.GetValue<string>());
+        Assert.Equal("item", structured["selection"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Com_o_vinculo_fechado_item_e_item_inexistente_seguem_respondendo_igual_mesmo_com_revisao_sem_item()
+    {
+        var integration = await Link(IdeLevel.Summary);
+        Save("rev-00000000000a", minutesAgo: 90, origin: Origin(integration, "APP-123"));
+        Save("rev-00000000000b", minutesAgo: 5);
+
+        var closed = Call(item: "APP-123");
+        var missing = Call(item: "APP-999");
+
+        Assert.Equal(TextOf(missing).Replace("APP-999", "X"), TextOf(closed).Replace("APP-123", "X"));
+        Assert.Equal("rev-00000000000b", Structured(closed)["review"]!["id"]!.GetValue<string>());
+    }
+
     // Conteúdo
 
     [Fact]
