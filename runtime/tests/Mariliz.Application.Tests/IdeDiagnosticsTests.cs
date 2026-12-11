@@ -71,6 +71,35 @@ public sealed class IdeDiagnosticsTests : IDisposable
 
     private static IReadOnlyList<string> Codes(IdeDiagnostic ide) => ide.Divergences.Select(item => item.Code).ToList();
 
+    // INT-05: "imposto" só para quem tem o hook de fim de turno gravado e íntegro; o resto é texto que o agente pode ignorar.
+    [Fact]
+    public void Revisao_ao_encerrar_e_imposta_so_no_Claude_Code_com_o_hook_gravado()
+    {
+        var projectId = Authorize();
+        Prepare(Catalog.IdeClaudeBootstrap, Catalog.IdeMcpServer, Catalog.HookSession, Catalog.HookPrompt, Catalog.HookStop,
+            Catalog.IdeCursorRule, Catalog.IdeCursorMcp, Catalog.HookCursorSession, Catalog.IdeCodexBootstrap, Catalog.IdeCodexMcp, Catalog.HookCodexSession);
+
+        var report = Service().Read(projectId);
+
+        Assert.Equal(IdeEndOfTurnModes.Enforced, Of(report, "claude-code").EndOfTurn);
+        Assert.Equal(IdeEndOfTurnModes.Suggested, Of(report, "cursor").EndOfTurn);
+        Assert.Equal(IdeEndOfTurnModes.Suggested, Of(report, "codex").EndOfTurn);
+    }
+
+    [Fact]
+    public void Revisao_ao_encerrar_e_so_sugerida_sem_o_hook_ou_com_ele_apagado_a_mao()
+    {
+        var projectId = Authorize();
+        Prepare(Catalog.IdeClaudeBootstrap, Catalog.IdeMcpServer, Catalog.HookSession, Catalog.HookPrompt);
+        Assert.Equal(IdeEndOfTurnModes.Suggested, Of(Service().Read(projectId), "claude-code").EndOfTurn);
+
+        _components[Catalog.HookStop] = "missing";
+        var report = Service().Read(projectId);
+
+        Assert.Equal(IdeEndOfTurnModes.Suggested, Of(report, "claude-code").EndOfTurn);
+        Assert.Contains("files-outdated", Codes(Of(report, "claude-code")));
+    }
+
     [Fact]
     public void Projeto_sem_nenhuma_atividade_mostra_as_tres_IDEs_na_ordem_e_sem_inventar_nada()
     {
@@ -461,7 +490,7 @@ public sealed class IdeDiagnosticsTests : IDisposable
         Assert.Equal(projectId, diagnostics["projectId"]!.GetValue<string>());
         Assert.Equal(["claude-code", "cursor", "codex"], diagnostics["ides"]!.AsArray().Select(ide => ide!["id"]!.GetValue<string>()));
         var claude = diagnostics["ides"]![0]!;
-        Assert.Equal(["id", "name", "configured", "lastActivityAt", "lastActivity", "lastTool", "lastContextVersion", "contextState", "denials", "divergences"],
+        Assert.Equal(["id", "name", "configured", "lastActivityAt", "lastActivity", "lastTool", "lastContextVersion", "contextState", "denials", "divergences", "endOfTurn"],
             claude.AsObject().Select(pair => pair.Key));
         Assert.Equal(["total", "lastAt", "lastCode", "byCode"], claude["denials"]!.AsObject().Select(pair => pair.Key));
         Assert.Equal(["projectId", "contextVersion", "generatedAt", "ides", "other", "limitations"], diagnostics.AsObject().Select(pair => pair.Key));

@@ -44,7 +44,14 @@ public sealed class HarnessCatalogService(HarnessStatusService? status)
         ["Write"] = "gravar arquivos",
         ["Edit"] = "editar arquivos",
         ["MultiEdit"] = "editar arquivos",
-        ["NotebookEdit"] = "editar cadernos de notebook"
+        ["NotebookEdit"] = "editar cadernos de notebook",
+        [Catalog.SpockToolPrefix + "spock_review_changes"] = "pedir ao Spock a revisão das alterações locais (o relatório fica na pasta de dados do Spock, não no projeto)",
+        [Catalog.SpockToolPrefix + "spock_git_changes"] = "ver o que mudou no git, sem o conteúdo dos arquivos",
+        [Catalog.SpockToolPrefix + "spock_delivery_check"] = "ler o estado da entrega que a revisão já apurou",
+        [Catalog.SpockToolPrefix + "spock_version_check"] = "conferir versões trocadas sem pedido",
+        [Catalog.SpockToolPrefix + "search_project"] = "buscar no índice do projeto que o Spock mantém",
+        [Catalog.SpockToolPrefix + "decisions"] = "ler as decisões registradas do projeto",
+        [Catalog.SpockToolPrefix + "project_briefing"] = "ler o resumo do projeto no Spock"
     };
 
     private const string UnknownTool = "uma ferramenta que o Spock Studio ainda não descreve";

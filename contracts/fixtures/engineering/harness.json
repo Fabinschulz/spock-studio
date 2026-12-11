@@ -11,7 +11,7 @@
       "id": "mariliz.agent.code-reviewer",
       "label": "Agente revisor de código",
       "kind": "agent",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "state": "modified",
       "manageable": true,
       "files": [
@@ -48,7 +48,7 @@
       "id": "mariliz.agent.verifier",
       "label": "Agente verificador",
       "kind": "agent",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "state": "intact",
       "manageable": true,
       "files": [

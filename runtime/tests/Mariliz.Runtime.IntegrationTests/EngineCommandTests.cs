@@ -17,9 +17,14 @@ public sealed class EngineCommandTests : IDisposable
 
     public void Dispose()
     {
-        Directory.Delete(_data, recursive: true);
-        Directory.Delete(_project, recursive: true);
-        Directory.Delete(_task, recursive: true);
+        foreach (var folder in new[] { _data, _project, _task }) DeleteTree(folder);
+    }
+
+    // Os objetos do git são somente leitura, e no Windows isso impede apagar a pasta.
+    private static void DeleteTree(string folder)
+    {
+        foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)) File.SetAttributes(file, FileAttributes.Normal);
+        Directory.Delete(folder, recursive: true);
     }
 
     private Task<(int Code, string Out, string Err)> Run(params string[] arguments) => RunWith(null, arguments);
@@ -249,7 +254,118 @@ public sealed class EngineCommandTests : IDisposable
         Assert.Equal([null, "cursor", null], denied.Select(entry => entry["detail"]!["ide"]?.GetValue<string>()));
     }
 
+    // INT-05: o hook de fim de turno do Claude Code. Cada teste roda o executável de verdade, num repositório git descartável.
+
+    private static void Git(string folder, params string[] arguments)
+    {
+        var psi = new ProcessStartInfo("git") { WorkingDirectory = folder, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        foreach (var argument in new[] { "-c", "user.email=teste@exemplo.test", "-c", "user.name=Teste", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false" }.Concat(arguments))
+            psi.ArgumentList.Add(argument);
+        using var process = Process.Start(psi)!;
+        process.StandardOutput.ReadToEnd();
+        process.StandardError.ReadToEnd();
+        process.WaitForExit();
+        Assert.Equal(0, process.ExitCode);
+    }
+
+    private string OpenRepository(string aiEnvironment = "claude-code")
+    {
+        File.WriteAllText(Path.Combine(_project, "spock.yaml"), Declaration.Replace("claude-code", aiEnvironment));
+        File.WriteAllText(Path.Combine(_project, "Pay.cs"), "class Pay { }\n");
+        Git(_project, "init", "-q");
+        Git(_project, "add", ".");
+        Git(_project, "commit", "-q", "-m", "inicio");
+        return new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(_data)).Authorize(_project).Project!.ProjectId;
+    }
+
+    private static string StopInput(string cwd, bool active = false) =>
+        $$"""{"session_id":"s-1","hook_event_name":"Stop","cwd":{{System.Text.Json.JsonSerializer.Serialize(cwd)}},"stop_hook_active":{{(active ? "true" : "false")}},"last_assistant_message":"pronto"}""";
+
+    [Fact]
+    public async Task Hook_de_fim_de_turno_sem_alteracao_nao_diz_nada_e_nao_grava_nada()
+    {
+        OpenRepository();
+
+        var (code, stdout, stderr) = await RunWith(StopInput(_project), "context", "stop");
+
+        Assert.Equal((0, "", ""), (code, stdout, stderr));
+        Assert.Empty(AuditEvents("ide.stop"));
+        Assert.False(Directory.Exists(Path.Combine(_data, "ide-stop")));
+    }
+
+    [Fact]
+    public async Task Hook_de_fim_de_turno_com_alteracao_sem_revisao_reabre_o_agente_uma_vez()
+    {
+        var projectId = OpenRepository();
+        File.WriteAllText(Path.Combine(_project, "Pay.cs"), "class Pay { int Total() => 1; }\n");
+
+        var first = await RunWith(StopInput(_project), "context", "stop");
+        var second = await RunWith(StopInput(_project), "context", "stop");
+
+        Assert.Equal(0, first.Code);
+        var reply = System.Text.Json.Nodes.JsonNode.Parse(first.Out)!.AsObject();
+        Assert.Equal("block", reply["decision"]!.GetValue<string>());
+        var reason = reply["reason"]!.GetValue<string>();
+        Assert.Contains("spock_review_changes", reason);
+        Assert.DoesNotContain(_project, reason);
+        Assert.DoesNotContain("class Pay", reason);
+        Assert.Equal((0, ""), (second.Code, second.Out));
+        var detail = AuditEvents("ide.stop").Single()["detail"]!.AsObject();
+        Assert.Equal(projectId, detail["projectId"]!.GetValue<string>());
+        Assert.Equal("review-missing", detail["signals"]![0]!.GetValue<string>());
+        Assert.DoesNotContain(_project, detail.ToJsonString(), StringComparison.Ordinal);
+        Assert.DoesNotContain(_project, File.ReadAllText(Directory.EnumerateFiles(Path.Combine(_data, "ide-stop")).Single()), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Hook_de_fim_de_turno_com_stop_hook_active_nao_reabre_de_novo()
+    {
+        OpenRepository();
+        File.WriteAllText(Path.Combine(_project, "Pay.cs"), "class Pay { int Total() => 1; }\n");
+
+        var continued = await RunWith(StopInput(_project, active: true), "context", "stop");
+        var normal = await RunWith(StopInput(_project), "context", "stop");
+
+        Assert.Equal((0, ""), (continued.Code, continued.Out));
+        Assert.StartsWith("{\"decision\":\"block\"", normal.Out);
+    }
+
+    [Fact]
+    public async Task Hook_de_fim_de_turno_numa_pasta_de_tarefa_resolve_pelo_id_estavel()
+    {
+        OpenRepository();
+        File.WriteAllText(Path.Combine(_task, "spock.yaml"), Declaration);
+        File.WriteAllText(Path.Combine(_project, "Pay.cs"), "class Pay { int Total() => 1; }\n");
+
+        var (code, stdout, _) = await RunWith(StopInput(_task), "context", "stop");
+
+        Assert.Equal(0, code);
+        Assert.StartsWith("{\"decision\":\"block\"", stdout);
+    }
+
+    [Fact]
+    public async Task Hook_de_fim_de_turno_sem_projeto_sem_git_ou_com_argumento_errado_nunca_trava_o_agente()
+    {
+        var outside = await RunWith(StopInput(_task), "context", "stop");
+
+        File.WriteAllText(Path.Combine(_project, "spock.yaml"), Declaration);
+        new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(_data)).Authorize(_project);
+        File.WriteAllText(Path.Combine(_project, "Pay.cs"), "class Pay { }\n");
+        var noGit = await RunWith(StopInput(_project), "context", "stop");
+        var noInput = await RunWith(null, "context", "stop", "--project-dir", _project);
+        var garbage = await RunWith("isto não é json", "context", "stop", "--project-dir", _project);
+        var wrong = await RunWith(StopInput(_project), "context", "stop", "--budget", "500");
+
+        Assert.Equal((0, ""), (outside.Code, outside.Out));
+        Assert.Equal((0, ""), (noGit.Code, noGit.Out));
+        Assert.Equal((0, ""), (noInput.Code, noInput.Out));
+        Assert.Equal((0, ""), (garbage.Code, garbage.Out));
+        // Saída 2 reabriria o agente com este texto: um uso errado do comando falha em 1, sem nada na saída padrão.
+        Assert.Equal((1, ""), (wrong.Code, wrong.Out));
+    }
+
     private List<System.Text.Json.Nodes.JsonObject> AuditEvents(string action) =>
+        !File.Exists(Path.Combine(_data, "audit.ndjson")) ? [] :
         File.ReadAllLines(Path.Combine(_data, "audit.ndjson"))
             .Select(line => System.Text.Json.Nodes.JsonNode.Parse(line)!.AsObject())
             .Where(entry => entry["action"]!.GetValue<string>() == action)

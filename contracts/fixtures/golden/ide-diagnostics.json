@@ -37,7 +37,8 @@
             "code": "recent-denials",
             "message": "O Spock recusou 2 pedidos do Claude Code nos últimos 14 dias; o motivo mais frequente foi POLICY_DENIED: a política do projeto não libera esta leitura para agentes. Ajuste o que a conexão libera na tela do projeto."
           }
-        ]
+        ],
+        "endOfTurn": "suggested"
       },
       {
         "id": "cursor",
@@ -59,7 +60,8 @@
             "code": "no-prompt-hook",
             "message": "O Cursor não tem hook por prompt: se o contexto mudar no meio da sessão, o aviso só chega ao abrir uma nova sessão."
           }
-        ]
+        ],
+        "endOfTurn": "suggested"
       },
       {
         "id": "codex",
@@ -81,7 +83,8 @@
             "code": "not-configured",
             "message": "O Spock ainda não preparou os arquivos do Codex neste projeto. Aplique o Harness com esta IDE na tela Configurar."
           }
-        ]
+        ],
+        "endOfTurn": "suggested"
       }
     ],
     "other": {

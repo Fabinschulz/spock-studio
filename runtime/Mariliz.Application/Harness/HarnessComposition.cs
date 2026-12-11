@@ -509,6 +509,7 @@ internal sealed class HarnessComposition(
         }
 
         MergeLauncherHooks(components, Catalog.PathSettings, Catalog.HookSession, Catalog.HookPrompt, ref text, ref owner, reasons);
+        MergeStopHook(components, ref text, ref owner, reasons);
 
         if (owner is not null)
             _desired.Add(new(Catalog.PathSettings, ComponentKind.Hook, owner, DecisionOrigins.Baseline, string.Join(" ", reasons), text!, "merge"));
@@ -557,6 +558,30 @@ internal sealed class HarnessComposition(
         {
             text = releasedPrompt;
             reasons.Add("O hook por prompt foi dispensado: sai só o registro dele.");
+        }
+    }
+
+    // INT-05: só o Claude Code tem o fim de turno gravado. Mesmas regras do hook por prompt: precisa do lançador e a dispensa tira só o registro.
+    private void MergeStopHook(ComponentSelector components, ref string? text, ref string? owner, List<string> reasons)
+    {
+        var launcher = report.Tools.Spock is not null;
+        if (components.Wants(Catalog.HookStop, launcher,
+                "Ao fim de cada turno, lembra a revisão das alterações antes de o trabalho ser dado como pronto; sem alteração, não diz nada (spock context stop).", [], LauncherMissing))
+        {
+            var (merged, error) = SettingsMerger.MergeStop(text);
+            if (merged is null)
+                BlockComponent(Catalog.HookStop, LimitationCodes.HookBlocked, error ?? $"{Catalog.PathSettings} não pôde ser mesclado.");
+            else
+            {
+                if (merged != text) reasons.Add("Registra o hook de fim de turno (spock context stop).");
+                text = merged;
+                owner ??= Catalog.HookStop;
+            }
+        }
+        else if (components.Releasing(Catalog.HookStop) && SettingsMerger.ReleaseStop(text) is { } released)
+        {
+            text = released;
+            reasons.Add("O hook de fim de turno foi dispensado: sai só o registro dele.");
         }
     }
 

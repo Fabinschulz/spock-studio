@@ -41,6 +41,13 @@ export function activityLabel(diagnostic: Pick<IdeDiagnostic, 'lastActivity' | '
   }
 }
 
+/** A revisão ao encerrar o turno: o que garante que ela acontece, dito sem prometer o que a ferramenta não executa. */
+export function endOfTurnText(mode: NonNullable<IdeDiagnostic['endOfTurn']>): string {
+  return mode === 'enforced'
+    ? 'Imposta: o Spock reabre o agente uma vez se ele encerrar com alteração sem revisão atual.'
+    : 'Apenas sugerida: só o texto de instruções pede a revisão, e nada impede o agente de encerrar sem ela.';
+}
+
 export function contextChip(state: IdeDiagnostic['contextState']): { label: string; tone: Tone } {
   switch (state) {
     case 'current':

@@ -56,6 +56,18 @@ public sealed partial class GitChangeReader(IProcessRunner runner, IProjectFiles
         return new ChangeSet(ReviewModes.WorkingTree, info.Branch, info.HeadCommit, null, null, all, conflicts, outside, truncated, limitations, info.Version);
     }
 
+    /// <summary>
+    /// Se a pasta de trabalho tem alguma alteração, com uma só leitura de status (rastreados e novos). Existe para o hook de fim de turno,
+    /// que roda a cada resposta e não pode pagar o diff inteiro quando nada mudou. Nulo quando não há git ou a pasta não é um repositório.
+    /// É só uma triagem: quem decide o que conta como alteração é <see cref="ReadWorkingTreeAsync"/>.
+    /// </summary>
+    public async Task<bool?> HasWorkingTreeChangesAsync(string root, CancellationToken ct)
+    {
+        var status = await RunAsync(root, ct, ["status", "--porcelain=v1", "-z", "--untracked-files=normal"]);
+        if (status.NotFound || status.TimedOut || status.ExitCode != 0) return null;
+        return status.StandardOutput.Length > 0;
+    }
+
     /// <summary>A base é sempre explícita: o motor não adivinha contra qual branch comparar.</summary>
     public async Task<ChangeSet> ReadBranchAsync(string root, string baseRef, string? headRef, CancellationToken ct)
     {

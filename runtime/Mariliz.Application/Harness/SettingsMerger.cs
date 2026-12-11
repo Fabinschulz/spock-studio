@@ -121,8 +121,12 @@ public static class SettingsMerger
     public const string SessionCommand = "spock context session";
     public const string PromptCommand = "spock context prompt";
 
+    // INT-05: o fim de turno do Claude Code. O prazo cobre a leitura do git de um repositório grande; o caminho comum (nada alterado) é uma leitura de status.
+    public const string StopCommand = "spock context stop";
+
     private const string SessionEvent = "SessionStart";
     private const string PromptEvent = "UserPromptSubmit";
+    private const string StopEvent = "Stop";
 
     public static (string? Content, string? Error) MergeSession(string? current, string path = Catalog.PathSettings) =>
         MergeEvent(current, path, SessionEvent, SessionCommand, 15);
@@ -131,7 +135,14 @@ public static class SettingsMerger
     public static (string? Content, string? Error) MergePrompt(string? current, string path = Catalog.PathSettings) =>
         MergeEvent(current, path, PromptEvent, PromptCommand, 5);
 
+    public static (string? Content, string? Error) MergeStop(string? current, string path = Catalog.PathSettings) =>
+        MergeEvent(current, path, StopEvent, StopCommand, 20);
+
     public static string? ReleaseSession(string? current) => ReleaseEvent(current, SessionEvent);
+
+    public static string? ReleaseStop(string? current) => ReleaseEvent(current, StopEvent);
+
+    public static bool HasStop(string? content) => HasEvent(content, StopEvent);
 
     public static string? ReleasePrompt(string? current) => ReleaseEvent(current, PromptEvent);
 

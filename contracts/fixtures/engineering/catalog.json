@@ -51,16 +51,17 @@
         "id": "mariliz.agent.code-reviewer",
         "kind": "agent",
         "title": "Agente revisor de código",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "whatItDoes": "Revisa uma mudança de código e devolve achados com arquivo, linha, impacto e a correção sugerida, separando o que bloqueia a integração do que é só sugestão.",
         "whenItActs": "Quando você pede uma revisão antes de integrar uma mudança.",
         "reads": [
           "A mudança a revisar",
           "As regras em .claude/rules/ e o CLAUDE.md do projeto",
-          "A skill do contrato de evidência"
+          "A skill do contrato de evidência",
+          "O que o Spock sabe do projeto, pelas ferramentas dele"
         ],
         "canChange": [
-          "Nada. Só lê o projeto e roda comandos de leitura; a correção é descrita, não aplicada."
+          "Nada no projeto. Só lê o projeto e roda comandos de leitura; a correção é descrita, não aplicada. A revisão que pede ao Spock fica na pasta de dados do Spock, fora do repositório."
         ],
         "tools": [
           {
@@ -78,6 +79,26 @@
           {
             "name": "Bash",
             "plain": "rodar comandos no terminal"
+          },
+          {
+            "name": "mcp__spock__spock_review_changes",
+            "plain": "pedir ao Spock a revisão das alterações locais (o relatório fica na pasta de dados do Spock, não no projeto)"
+          },
+          {
+            "name": "mcp__spock__spock_git_changes",
+            "plain": "ver o que mudou no git, sem o conteúdo dos arquivos"
+          },
+          {
+            "name": "mcp__spock__search_project",
+            "plain": "buscar no índice do projeto que o Spock mantém"
+          },
+          {
+            "name": "mcp__spock__decisions",
+            "plain": "ler as decisões registradas do projeto"
+          },
+          {
+            "name": "mcp__spock__project_briefing",
+            "plain": "ler o resumo do projeto no Spock"
           }
         ],
         "origin": "Adaptado do exemplo de referência de github.com/Fabinschulz/harness-engineering (licença MIT).",
@@ -95,13 +116,14 @@
         "id": "mariliz.agent.verifier",
         "kind": "agent",
         "title": "Agente verificador",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "whatItDoes": "Confere, de forma independente, se uma funcionalidade pronta cumpre os critérios de aceite da especificação, com evidência para cada afirmação, e registra o resultado.",
         "whenItActs": "Depois da última tarefa de uma funcionalidade, na validação do processo do projeto (ou na fase Validar do ciclo de especificação).",
         "reads": [
           "A especificação da funcionalidade",
           "O código da funcionalidade",
-          "A saída dos comandos que ele mesmo roda"
+          "A saída dos comandos que ele mesmo roda",
+          "O estado da entrega e a revisão que o Spock já apurou, pelas ferramentas dele"
         ],
         "canChange": [
           "Escreve um único arquivo, e só com a estrutura de especificação instalada: .specs/features/<funcionalidade>/validation.md, com o resultado. Sem ela, só devolve o relatório. Não altera código."
@@ -126,6 +148,30 @@
           {
             "name": "Write",
             "plain": "gravar arquivos"
+          },
+          {
+            "name": "mcp__spock__spock_delivery_check",
+            "plain": "ler o estado da entrega que a revisão já apurou"
+          },
+          {
+            "name": "mcp__spock__spock_review_changes",
+            "plain": "pedir ao Spock a revisão das alterações locais (o relatório fica na pasta de dados do Spock, não no projeto)"
+          },
+          {
+            "name": "mcp__spock__spock_version_check",
+            "plain": "conferir versões trocadas sem pedido"
+          },
+          {
+            "name": "mcp__spock__spock_git_changes",
+            "plain": "ver o que mudou no git, sem o conteúdo dos arquivos"
+          },
+          {
+            "name": "mcp__spock__search_project",
+            "plain": "buscar no índice do projeto que o Spock mantém"
+          },
+          {
+            "name": "mcp__spock__decisions",
+            "plain": "ler as decisões registradas do projeto"
           }
         ],
         "origin": "Escrito pelo Spock Studio.",
@@ -570,6 +616,31 @@
         ],
         "canChange": [
           "Nada no projeto. Guarda, fora do repositório, o que já avisou a cada sessão; é registrado em .claude/settings.json e chama o comando spock."
+        ],
+        "tools": [],
+        "origin": "Escrito pelo Spock Studio; chama o lançador spock que o instalador põe no PATH.",
+        "files": [
+          ".claude/settings.json"
+        ],
+        "manageable": true,
+        "stacks": []
+      },
+      "presence": "not_applied",
+      "state": null
+    },
+    {
+      "sheet": {
+        "id": "mariliz.hook.stop",
+        "kind": "hook",
+        "title": "Hook de fim de turno",
+        "version": "0.1.0",
+        "whatItDoes": "Quando o Claude Code termina de responder, confere se a pasta de trabalho tem alteração que a revisão do Spock ainda não viu e, se tiver, reabre o agente uma vez com o lembrete de chamar spock_review_changes. Com revisão rejeitada e atual, devolve os achados bloqueantes. Sem alteração, não diz nada.",
+        "whenItActs": "No fim de cada turno do Claude Code, menos quando a pessoa interrompe. No máximo uma reabertura por pendência, sem modelo e sem rede.",
+        "reads": [
+          "A lista de arquivos alterados e o diff do git, só em modo leitura, e as revisões que o Spock já gravou. Nada disso sai do computador"
+        ],
+        "canChange": [
+          "Nada no projeto. Guarda, fora do repositório, só a identidade (hash) das alterações já lembradas; é registrado em .claude/settings.json e chama o comando spock."
         ],
         "tools": [],
         "origin": "Escrito pelo Spock Studio; chama o lançador spock que o instalador põe no PATH.",

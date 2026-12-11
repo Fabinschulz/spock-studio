@@ -42,6 +42,7 @@ public static class AuditActions
     public const string IdeContextRead = "ide.context_read";
     public const string IdeBootstrap = "ide.bootstrap";
     public const string IdePrompt = "ide.prompt";
+    public const string IdeStop = "ide.stop";
     public const string IdeBoot = "ide.boot";
     public const string IdeDenied = "ide.denied";
     public const string IdeIndexRefreshed = "ide.index_refreshed";

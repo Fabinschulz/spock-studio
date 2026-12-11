@@ -26,6 +26,7 @@ public static class HarnessLabels
         [Catalog.HookPolicy] = "Hook de política",
         [Catalog.HookSession] = "Hook de início de sessão",
         [Catalog.HookPrompt] = "Hook por prompt",
+        [Catalog.HookStop] = "Hook de fim de turno",
         [Catalog.IdeCodexBootstrap] = "Bloco do Spock no AGENTS.md",
         [Catalog.IdeCodexMcp] = "Servidor MCP do Spock (.codex/config.toml)",
         [Catalog.HookCodexSession] = "Hook de início de sessão do Codex",

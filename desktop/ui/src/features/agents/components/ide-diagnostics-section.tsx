@@ -11,6 +11,7 @@ import {
   contextChip,
   denialLabel,
   divergenceLabel,
+  endOfTurnText,
   mostFrequentDenial
 } from '../domain/ide-diagnostics';
 import type { AgentApi } from '../service/agent-api';
@@ -125,6 +126,12 @@ function IdeCard({ ide, currentVersion }: { ide: IdeDiagnostic; currentVersion: 
           <dt>Versão do contexto recebida</dt>
           <dd>{versionText(ide, currentVersion)}</dd>
         </div>
+        {ide.endOfTurn ? (
+          <div>
+            <dt>Revisão ao encerrar</dt>
+            <dd>{endOfTurnText(ide.endOfTurn)}</dd>
+          </div>
+        ) : null}
         <div>
           <dt>Recusas</dt>
           <dd>

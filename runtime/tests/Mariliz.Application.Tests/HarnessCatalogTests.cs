@@ -70,9 +70,12 @@ public class HarnessCatalogTests
     {
         var reviewer = HarnessCatalogService.AllSheets.Single(sheet => sheet.Id == Catalog.AgentCodeReviewer);
 
-        Assert.Equal(["Read", "Grep", "Glob", "Bash"], reviewer.Tools.Select(tool => tool.Name));
+        Assert.Equal(["Read", "Grep", "Glob", "Bash", .. Catalog.SpockToolsOf(Catalog.AgentCodeReviewer).Select(name => Catalog.SpockToolPrefix + name)],
+            reviewer.Tools.Select(tool => tool.Name));
         Assert.Equal("ler arquivos", reviewer.Tools[0].Plain);
         Assert.Equal("rodar comandos no terminal", reviewer.Tools[3].Plain);
+        // Nenhuma ferramenta do agente aparece na tela como "ainda não descrita".
+        Assert.All(HarnessCatalogService.AllSheets.SelectMany(sheet => sheet.Tools), tool => Assert.NotEqual(HarnessCatalogService.PlainOf("desconhecida"), tool.Plain));
         Assert.All(HarnessCatalogService.AllSheets.Where(sheet => sheet.Kind != "agent"), sheet => Assert.Empty(sheet.Tools));
     }
 
