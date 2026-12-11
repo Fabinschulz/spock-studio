@@ -30,6 +30,7 @@ from knowledge.chunking import is_test_path  # noqa: E402
 
 _DATASET = Path(__file__).resolve().parent / "datasets" / "spock-questions.json"
 _HELDOUT = Path(__file__).resolve().parent / "datasets" / "spock-questions-heldout.json"
+_DATASETS_DIR = "intelligence/evaluations/datasets/"
 _PROJECT = "p-5b0c4a7e1d2f"
 _LIMIT = 5
 _MAX_FILES = 10_000
@@ -44,9 +45,9 @@ _BLOCKED_NAMES = {".gitignore", "package-lock.json", "pnpm-lock.yaml", "yarn.loc
 _BLOCKED_DIRS = {"node_modules", "bin", "obj", "dist", "build", "target", ".git", ".venv", "venv", "__pycache__", ".next"}
 
 
-def project_sources(root: Path, max_files: int = _MAX_FILES) -> list[dict]:
+def project_sources(root: Path, max_files: int = _MAX_FILES, leave_out: tuple[str, ...] = ()) -> list[dict]:
     listed = subprocess.run(["git", "-C", str(root), "ls-files"], capture_output=True, text=True, check=True).stdout.split("\n")
-    paths = [path for path in listed if path and _allowed(path)]
+    paths = [path for path in listed if path and _allowed(path) and not path.startswith(leave_out)]
     paths.sort(key=lambda path: (_rank(path), path))
     sources = []
     for path in paths:
@@ -109,7 +110,10 @@ def run_heldout(root: Path, dataset: Path = _HELDOUT, *, expand_query: bool = Tr
     repetem (``overlapAt5``): a mesma pergunta nos dois idiomas tem de dar a mesma evidência.
     """
     document = json.loads(dataset.read_text(encoding="utf-8"))
-    sources = project_sources(root)
+    # Os gabaritos ficam fora do índice: a pergunta escrita num JSON do repositório casa com ela mesma e vira o primeiro resultado em
+    # qualquer idioma, o que mede o gabarito e não a busca. (Os conjuntos antigos, ``spock-questions.json`` e ``ide-questions.json``,
+    # continuam indexados como sempre foram, para os números documentados seguirem comparáveis.)
+    sources = project_sources(root, leave_out=(_DATASETS_DIR,))
     cases = []
     with tempfile.TemporaryDirectory() as index_root:
         rag.sync(index_root, _PROJECT, sources)
