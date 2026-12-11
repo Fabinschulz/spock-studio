@@ -228,6 +228,7 @@ public sealed class McpBootTests : IDisposable
     [InlineData("engineering.catalog")]
     [InlineData("engineering.mcp_inventory")]
     [InlineData("engineering.harness_revisions")]
+    [InlineData("engineering.harness_evals")]
     public void As_leituras_montadas_respondem_pelo_capabilityId_sem_alterar_o_projeto(string capabilityId)
     {
         Authorize();
@@ -463,7 +464,7 @@ public sealed class McpBootTests : IDisposable
     {
         var mounted = McpBootDispatcher.Capabilities.Select(id => CapabilityCatalog.Find(id)!).ToList();
 
-        Assert.Equal(13, mounted.Count);
+        Assert.Equal(14, mounted.Count);
         Assert.All(mounted, capability =>
         {
             Assert.Equal(ExecutionMode.Direct, capability.Mode);
@@ -490,10 +491,10 @@ public sealed class McpBootTests : IDisposable
         var harness = new HarnessStatusService(workspace, files, _clock);
         var session = new Mariliz.Application.Protocol.EngineSession("t", workspace: workspace, configure: configure,
             profiles: new TechnologyProfileService(configure, hub, workspace, profileStore, _clock), harness: harness,
-            revisions: new HarnessRevisionService(workspace, files, store), mcp: new McpInventoryService(workspace, files));
+            revisions: new HarnessRevisionService(workspace, files, store), harnessEvals: new HarnessEvalService(workspace, store), mcp: new McpInventoryService(workspace, files));
         var dispatcher = new McpBootDispatcher(projectId, workspace, files, _clock, profileStore, store, hub, new ManagementService(workspace, hub, _clock));
 
-        foreach (var method in new[] { "engineering.profile", "engineering.harness", "engineering.catalog", "engineering.policy", "engineering.mcp", "engineering.revisions", "project.architecture" })
+        foreach (var method in new[] { "engineering.profile", "engineering.harness", "engineering.catalog", "engineering.policy", "engineering.mcp", "engineering.revisions", "engineering.harness_evals", "project.architecture" })
         {
             var parameters = new JsonObject { ["projectId"] = projectId };
             var expected = session.Handle(new JsonObject { ["v"] = 1, ["kind"] = "request", ["id"] = "t", ["method"] = method, ["params"] = parameters.DeepClone() }.ToJsonString())

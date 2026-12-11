@@ -50,6 +50,7 @@ tela" quer dizer que ele só prepara.
 | Analisar o projeto de novo | `engineering.analyze_project` | preparação | executa | `/projeto` |
 | Estado do Harness | `engineering.harness_status` | leitura | executa | `/projeto/harness` |
 | Revisões do Harness | `engineering.harness_revisions` | leitura | executa | `/projeto/harness` |
+| Evals do Harness | `engineering.harness_evals` | leitura | executa | `/projeto/harness` |
 | Catálogo do Harness | `engineering.catalog` | leitura | executa | `/projeto/catalogo` |
 | Conhecimento do projeto | `engineering.knowledge` | leitura | executa | `/projeto/conhecimento` |
 | Atualizar o índice do projeto | `engineering.knowledge_refresh` | preparação | executa | `/projeto/conhecimento` |

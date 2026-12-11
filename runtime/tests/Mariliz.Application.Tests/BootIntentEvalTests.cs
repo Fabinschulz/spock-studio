@@ -34,6 +34,8 @@ public class BootIntentEvalTests(ITestOutputHelper output)
         new("Quero ver o catálogo de skills", "engineering.catalog"),
         new("Mostre as revisões do Harness", "engineering.harness_revisions"),
         new("Quero ver o histórico do Harness neste projeto", "engineering.harness_revisions"),
+        new("Quais evals do Harness passaram?", "engineering.harness_evals"),
+        new("O Harness passou na validação?", "engineering.harness_evals"),
         new("O que a IA consegue ler do meu projeto?", "engineering.knowledge"),
         new("Quais servidores MCP estão configurados?", "engineering.mcp_inventory"),
         new("Configurar meu ambiente", "engineering.configure"),

@@ -11,6 +11,7 @@ internal sealed class EngineeringRequestHandler(
     KnowledgeRefreshService? knowledgeRefresh,
     HarnessStatusService? harness,
     HarnessRevisionService? revisions,
+    HarnessEvalService? harnessEvals,
     McpInventoryService? mcp,
     ProjectMapService? map = null,
     ProjectContentSearchService? contentSearch = null) : IRequestHandler
@@ -38,6 +39,7 @@ internal sealed class EngineeringRequestHandler(
         ProtocolMethods.EngineeringPolicy => IntegrationJson.Node(AgentPolicyService.Read())!.AsObject(),
         ProtocolMethods.EngineeringMcp => IntegrationJson.Node(Mcp().Read(p.Str("projectId")))!.AsObject(),
         ProtocolMethods.EngineeringRevisions => IntegrationJson.Node(Revisions().Read(p.Str("projectId")))!.AsObject(),
+        ProtocolMethods.EngineeringHarnessEvals => IntegrationJson.Node(HarnessEvals().Read(p.Str("projectId")))!.AsObject(),
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
 
@@ -64,6 +66,9 @@ internal sealed class EngineeringRequestHandler(
 
     private McpInventoryService Mcp() =>
         mcp ?? throw new EngineException("MCP_INVENTORY_UNAVAILABLE", "O inventário de MCP não está disponível nesta sessão do motor.");
+
+    private HarnessEvalService HarnessEvals() =>
+        harnessEvals ?? throw new EngineException("HARNESS_EVALS_UNAVAILABLE", "Os resultados dos evals do Harness não estão disponíveis nesta sessão do motor.");
 
     private HarnessRevisionService Revisions() =>
         revisions ?? throw new EngineException("HARNESS_REVISIONS_UNAVAILABLE", "As revisões do Harness não estão disponíveis nesta sessão do motor.");

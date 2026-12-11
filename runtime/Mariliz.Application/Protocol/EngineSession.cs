@@ -64,6 +64,7 @@ public sealed class EngineSession
         KnowledgeRefreshService? knowledgeRefresh = null,
         HarnessStatusService? harness = null,
         HarnessRevisionService? revisions = null,
+        HarnessEvalService? harnessEvals = null,
         McpInventoryService? mcp = null,
         DecisionService? decisions = null,
         Registry.KnowledgeRegistryService? knowledgeRegistry = null,
@@ -158,7 +159,7 @@ public sealed class EngineSession
             cloud is null ? null : new CloudRequestHandler(cloud),
             terraform is null || iacOperations is null || iacState is null || iacGeneration is null ? null
                 : new IacRequestHandler(terraform, iacOperations, iacState, iacGeneration, iacCosts, iacSchedules),
-            profiles is null ? null : new EngineeringRequestHandler(profiles, knowledge, knowledgeRefresh, harness, revisions, mcp, knowledgeMap, knowledgeSearch),
+            profiles is null ? null : new EngineeringRequestHandler(profiles, knowledge, knowledgeRefresh, harness, revisions, harnessEvals, mcp, knowledgeMap, knowledgeSearch),
             boot is null ? null : new BootRequestHandler(boot),
             quality is null || qualityDecisions is null ? null : new QualityRequestHandler(quality, qualityDecisions, integrations is null || workspace is null ? null : new ReviewItemService(workspace, integrations)),
             qualityAssessment is null || qualityExecution is null ? null : new QualityAssessmentRequestHandler(qualityAssessment, qualityExecution, qualitySurface, qualityProposals, qualityRegression),
