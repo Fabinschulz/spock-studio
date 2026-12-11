@@ -25,6 +25,7 @@ internal static class DeliverySelections
     public const string Review = "review";
     public const string Item = "item";
     public const string Latest = "latest";
+    public const string LatestUnlinked = "latest_unlinked";
     public const string None = "none";
 }
 

@@ -35,7 +35,7 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
                 ["item"] = new JsonObject
                 {
                     ["type"] = "string", ["maxLength"] = DeliveryCheckSchema.MaxKey,
-                    ["description"] = "O id do item (APP-123, 45 ou #45): a revisão mais recente que partiu dele. Sem 'review' nem 'item', vale a mais recente do projeto."
+                    ["description"] = "O id do item (APP-123, 45 ou #45): a revisão mais recente que partiu dele; se nenhuma partiu, vale a mais recente sem item de origem, e a resposta diz isso. Sem 'review' nem 'item', vale a mais recente do projeto."
                 },
                 ["project"] = new JsonObject { ["type"] = "string", ["description"] = "Nome ou id do projeto, como em list_projects. Sem ele, vale o projeto da pasta atual." }
             },
@@ -68,6 +68,8 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
         var release = DeliveryRelease.Of(review, links);
         var lists = DeliveryLists.Build(view, release.CriteriaText);
         var limitations = Limitations(review, release, lists);
+        if (selection == DeliverySelections.LatestUnlinked && item is not null)
+            limitations.Insert(0, $"Nenhuma revisão partiu do item '{item}'. Esta é a mais recente sem item de origem ({review.Id}, de {At(review.CreatedAt)}): confira que ela é da sua tarefa; se não for, rode spock_review_changes.");
         var structured = Structure(project.ProjectId, view, selection, release, lists, limitations);
         Audit(project.ProjectId, Math.Min(lists.Pending.Count, DeliveryLists.MaxListed) + Math.Min(lists.Verified.Count, DeliveryLists.MaxListed)
             + Math.Min(lists.Unverifiable.Count, DeliveryLists.MaxListed), call.Client);
@@ -90,6 +92,11 @@ public sealed class DeliveryCheckTool(Func<WorkspaceAuthorizer> workspaces, Func
         var match = all.FirstOrDefault(review => review.Origin is { } origin
             && string.Equals(origin.Key.TrimStart('#'), item, StringComparison.OrdinalIgnoreCase) && DeliveryRelease.Of(review, links).Origin is not null);
         if (match is not null) return (match, DeliverySelections.Item);
+
+        // A revisão que a IDE dispara (spock_review_changes) não parte de item nenhum; sem este caminho, pedir `item` nunca a acharia.
+        // Só entram revisões sem origem: uma que partiu de outro item não é a desta tarefa. Item de vínculo fechado cai aqui igual ao inexistente.
+        var unlinked = all.FirstOrDefault(review => review.Origin is null);
+        if (unlinked is not null) return (unlinked, DeliverySelections.LatestUnlinked);
 
         Audit(projectId, 0, client);
         throw new McpToolException(

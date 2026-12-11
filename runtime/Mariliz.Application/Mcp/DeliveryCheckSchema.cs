@@ -67,8 +67,8 @@ internal static class DeliveryCheckSchema
         ["properties"] = new JsonObject
         {
             ["projectId"] = Text("Id da cópia de trabalho (p-)."),
-            ["selection"] = Enum("Como a revisão foi escolhida: pelo id, pelo item, a mais recente do projeto, ou nenhuma (o projeto ainda não tem revisão).",
-                DeliverySelections.Review, DeliverySelections.Item, DeliverySelections.Latest, DeliverySelections.None),
+            ["selection"] = Enum("Como a revisão foi escolhida: pelo id, pelo item, a mais recente do projeto, a mais recente sem item de origem (o item pedido não casou com nenhuma revisão), ou nenhuma (o projeto ainda não tem revisão).",
+                DeliverySelections.Review, DeliverySelections.Item, DeliverySelections.Latest, DeliverySelections.LatestUnlinked, DeliverySelections.None),
             ["review"] = Nullable(new JsonObject
             {
                 ["required"] = new JsonArray("id", "mode", "branch", "base", "head", "headCommit", "createdAt", "finishedAt", "verdict", "summary", "counts"),
