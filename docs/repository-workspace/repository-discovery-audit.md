@@ -29,7 +29,7 @@ worktree (limpar, retomar, provar que o original não mudou) ou não existe ou �
 
 Comprovado por `TaskEnvironmentTests` (git real, não dublê) e por leitura.
 
-1. **`TaskEnvironmentService`**: cria `git worktree add -b spock/<slug> <dados>/tasks/<slug>-<hash>/worktree <base>` com hooks
+1. **`TaskEnvironmentService`**: cria `git worktree add -b spock/<tipo>/<CHAVE-N>-<slug> <dados>/tasks/<slug>-<hash>/worktree <base>` com hooks
    desligados, pasta curta (limite de 259 caracteres no Windows), idempotente (repetir devolve a mesma e só regrava o pedido),
    recusa pasta ocupada por terceiros sem apagar, recusa branch já aberta em outra pasta. Fingerprint da pasta do projeto
    igual antes e depois (teste `Prepara_a_worktree_fora_do_projeto…`).

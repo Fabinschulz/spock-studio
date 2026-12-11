@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { branchFor, buildAgentPrompt, taskOf } from './agent-handoff';
+import { branchFor, branchTypeOf, buildAgentPrompt, taskOf } from './agent-handoff';
 
 describe('tarefa do pedido', () => {
   it('lê a chave e o título do pedido aberto pela lista de tarefas', () => {
@@ -20,22 +20,52 @@ describe('tarefa do pedido', () => {
 });
 
 describe('nome da branch', () => {
-  it('junta a chave e as primeiras palavras do título, sem acento nem espaço', () => {
+  it('segue o padrão do time (tipo, chave em maiúsculas, resumo) com spock/ na frente', () => {
     expect(branchFor({ key: 'APP-123', title: 'Corrigir o timeout da integração com o ERP' }, 'run-1')).toBe(
-      'spock/app-123-corrigir-o-timeout-da-integracao-com'
+      'spock/fix/APP-123-corrigir-o-timeout-da-integracao-com'
+    );
+    expect(branchFor({ key: 'app-7', title: 'Adicionar filtro de data' }, 'run-1')).toBe(
+      'spock/feat/APP-7-adicionar-filtro-de-data'
     );
   });
 
+  it('chave só com número (issue do GitHub) fica como número', () => {
+    expect(branchFor({ key: '42', title: 'Adicionar cache' }, 'run-1')).toBe('spock/feat/42-adicionar-cache');
+  });
+
   it('sem chave usa só o título; sem título usa o fim do número da execução', () => {
-    expect(branchFor({ key: null, title: 'Adicionar cache' }, 'run-1')).toBe('spock/adicionar-cache');
-    expect(branchFor({ key: null, title: '???' }, 'run-ab12cd34ef')).toBe('spock/12cd34ef');
+    expect(branchFor({ key: null, title: 'Adicionar cache' }, 'run-1')).toBe('spock/feat/adicionar-cache');
+    expect(branchFor({ key: null, title: '???' }, 'run-ab12cd34ef')).toBe('spock/feat/12cd34ef');
   });
 
   it('nunca passa de 60 caracteres nem termina em hífen', () => {
     const name = branchFor({ key: 'PROJETO-123456', title: 'a'.repeat(200) }, 'run-1');
     expect(name.length).toBeLessThanOrEqual(60);
     expect(name.endsWith('-')).toBe(false);
-    expect(name).toMatch(/^spock\/[a-z0-9-]+$/);
+    expect(name).toMatch(/^spock\/feat\/PROJETO-123456-a+$/);
+  });
+
+  it('o nome gerado é aceito pelo formato do motor', () => {
+    const accepted =
+      /^spock\/(?:(?:feat|fix|docs|refactor|chore|ci|test|perf|build|style)\/)?[A-Za-z0-9][A-Za-z0-9._-]{0,78}$/;
+    for (const title of ['Corrigir o timeout', 'Documentar o contrato', '???', 'Ação com acento e ç', 'x'.repeat(300)])
+      expect(branchFor({ key: 'APP-1', title }, 'run-1')).toMatch(accepted);
+  });
+});
+
+describe('tipo da branch', () => {
+  it.each([
+    ['Corrigir o timeout da integração', 'fix'],
+    ['Erro ao salvar o pedido', 'fix'],
+    ['Documentar o contrato da API', 'docs'],
+    ['Refatorar o serviço de pedidos', 'refactor'],
+    ['Cobertura de testes do cálculo', 'test'],
+    ['Ajustar o pipeline de deploy', 'ci'],
+    ['Atualizar dependências do projeto', 'chore'],
+    ['Adicionar filtro por data', 'feat'],
+    ['Corrigir o teste do pipeline', 'fix']
+  ])('%s é %s', (title, type) => {
+    expect(branchTypeOf(title)).toBe(type);
   });
 });
 

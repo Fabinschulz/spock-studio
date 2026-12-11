@@ -108,7 +108,10 @@ public sealed class WorkspaceLifecycleService(WorkspaceAuthorizer workspace, Git
         await git.RunAsync(["worktree", "prune"], root, ct);
 
         // A avaliação garantiu que os commits da branch já estão no servidor (ou que não há nenhum); apagar a referência local não perde nada.
-        if (await git.SucceedsAsync(["rev-parse", "--verify", "--quiet", "--end-of-options", $"refs/heads/{branch}"], root, ct))
+        // Só a branch que o Spock criou: uma que a pessoa já tinha (o ambiente a reaproveitou) continua sendo dela. Registros antigos não
+        // dizem quem criou; neles só o prefixo spock/ prova que foi o Spock.
+        var createdBySpock = record.BranchCreated ?? record.Branch.StartsWith(TaskEnvironmentService.BranchPrefix, StringComparison.Ordinal);
+        if (createdBySpock && await git.SucceedsAsync(["rev-parse", "--verify", "--quiet", "--end-of-options", $"refs/heads/{branch}"], root, ct))
         {
             var deleted = await git.RunAsync(["branch", "-D", "--", branch], root, ct);
             if (deleted.ExitCode != 0)
@@ -147,7 +150,7 @@ public sealed class WorkspaceLifecycleService(WorkspaceAuthorizer workspace, Git
 
     private (string Folder, TaskEnvironmentRecord Record) Find(string projectId, string branch)
     {
-        if (!TaskEnvironmentService.IsTaskBranch(branch)) throw new ParamException("A branch da tarefa precisa começar com 'spock/'.");
+        if (!TaskEnvironmentService.IsTaskBranch(branch)) throw new ParamException($"A branch da tarefa precisa ter o formato {TaskEnvironmentService.BranchFormat}.");
         workspace.RequireRoot(projectId);
         var folder = TaskEnvironmentService.EnvironmentFolder(dataRoot, projectId, branch);
         return TaskEnvironmentService.ReadRecord(Path.Combine(folder, "environment.json")) is { } record && record.ProjectId == projectId

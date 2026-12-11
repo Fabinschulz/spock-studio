@@ -333,7 +333,6 @@ public sealed class RepositoryPreparationTests : IDisposable
     }
 
     [Theory]
-    [InlineData("spock/Maiuscula")]
     [InlineData("main")]
     [InlineData("spock/../fuga")]
     public async Task Nome_de_branch_de_trabalho_invalido_e_recusado_antes_de_qualquer_coisa(string branch)

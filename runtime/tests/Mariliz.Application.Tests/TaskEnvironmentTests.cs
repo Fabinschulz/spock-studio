@@ -186,7 +186,6 @@ public sealed class TaskEnvironmentTests : IDisposable
     [InlineData("main")]
     [InlineData("spock/")]
     [InlineData("spock/../fuga")]
-    [InlineData("spock/Maiuscula")]
     [InlineData("spock/com espaco")]
     [InlineData("spock/termina.lock")]
     [InlineData("-c")]

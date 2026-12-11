@@ -32,6 +32,6 @@
 
 ## Decisões que continuam com o dono
 
-1. Convenção de nome da branch de trabalho (hoje a interface/host a define; o motor só valida).
+1. ~~Convenção de nome da branch de trabalho~~ **decidida pelo dono em 2026-12-11:** o padrão do time, `tipo/CHAVE-N-slug` (feat, fix, docs, refactor, test, ci, chore; chave do item em maiúsculas; resumo curto em ASCII), **com `spock/` na frente** para provar que o Spock criou a branch: `spock/fix/ABC-123-corrigir-timeout`. A interface gera o nome (`branchFor`), deduzindo o tipo das primeiras palavras do título (sem pista, `feat`); o motor só aceita `spock/` com ou sem tipo (as antigas `spock/abc-123-x` seguem válidas e com a mesma pasta). O registro do ambiente passa a guardar `branchCreated`: no descarte só se apaga a branch que o Spock criou (uma que a pessoa já tinha, e o ambiente reaproveitou, continua dela; registros antigos sem o campo valem como criados pelo Spock). Limite: o resumo usa as palavras do título como a pessoa as escreveu, sem tradução.
 2. Aposentar o método `taskenv.prepare` do motor (nenhuma tela o chama mais; segue no motor, na allowlist e na fixture `taskenv/prepare.json`). Antes, conferir se algum outro cliente (MCP, CLI) o usa.
 3. Limpeza **automática** de ambientes seguros (RW-11 entregou só a limpeza em lote pedida pela pessoa): se um dia o Spock deve limpar sozinho, com qual idade e avisando como.
