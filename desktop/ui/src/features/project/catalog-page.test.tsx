@@ -137,7 +137,7 @@ describe('Catálogo do Harness', () => {
     expect(within(detail).getByText('Quando age').nextElementSibling).toHaveTextContent('Quando você pede uma revisão');
     expect(within(detail).getByText('O que lê').nextElementSibling).toHaveTextContent('A mudança a revisar');
     expect(within(detail).getByText('O que pode alterar').nextElementSibling).toHaveTextContent(
-      'Nada. Só lê o projeto'
+      'Nada no projeto. Só lê o projeto'
     );
     expect(within(detail).getByText('De onde veio').nextElementSibling).toHaveTextContent(
       'Adaptado do exemplo de referência'

@@ -12,8 +12,8 @@ public class BootSummariesTests
 
     private static readonly Golden[] Goldens =
     [
-        new("engineering.catalog", "engineering", "catalog.json", "36 componentes na biblioteca de capacidades, 11 aplicados neste projeto.",
-            ["3 agentes (2 aplicados).", "5 skills (2 aplicados).", "13 regras (6 aplicados).", "6 hooks (1 aplicado).", "6 ferramentas (0 aplicados).",
+        new("engineering.catalog", "engineering", "catalog.json", "37 componentes na biblioteca de capacidades, 11 aplicados neste projeto.",
+            ["3 agentes (2 aplicados).", "5 skills (2 aplicados).", "13 regras (6 aplicados).", "7 hooks (1 aplicado).", "6 ferramentas (0 aplicados).",
              "1 especificação (0 aplicados).", "2 configurações (0 aplicados).", "1 componente excluído pela declaração do projeto."]),
         new("engineering.knowledge", "engineering", "knowledge.json", "3 arquivos que a IA pode ler no projeto.",
             ["1 indexado, 1 desatualizado, 1 pendente, 0 órfãos.", "7 arquivos ficam de fora da leitura da IA, 1 por possível segredo."]),
