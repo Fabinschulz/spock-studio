@@ -8,7 +8,7 @@ using Mariliz.Application.Ports;
 
 namespace Mariliz.Infrastructure.Integrations;
 
-// Só acrescenta. Ao passar do tamanho da política, o arquivo ativo (audit.ndjson) é renomeado para audit.<primeira linha>.ndjson e um novo
+// Só acrescenta. Toda gravação (e o giro) passa pela trava audit.write.lock. Ao passar do tamanho da política, o arquivo ativo (audit.ndjson) é renomeado para audit.<primeira linha>.ndjson e um novo
 // começa: o nome carrega o número da primeira linha para que a linha citada em outros registros nunca mude de lugar. Sai o rodado mais
 // antigo quando passa do limite; o mais novo fica sempre, porque é dele que a numeração continua.
 public sealed partial class FileAuditLog(string dataRoot, IClock clock, AuditRotationPolicy? policy = null) : IAuditLog, IAuditReader
@@ -17,11 +17,12 @@ public sealed partial class FileAuditLog(string dataRoot, IClock clock, AuditRot
     public const int MaxLines = 100_000;
     private const int WriteAttempts = 5;
     private const int ReadAttempts = 4;
+    private const int GateAttempts = 150;
 
     private readonly object _gate = new();
     private readonly AuditRotationPolicy _policy = policy ?? AuditRotationPolicy.FromEnvironment(Environment.GetEnvironmentVariable);
     private string FilePath => Path.Combine(dataRoot, "audit.ndjson");
-    private string LockPath => Path.Combine(dataRoot, "audit.rotate.lock");
+    private string LockPath => Path.Combine(dataRoot, "audit.write.lock");
 
     [GeneratedRegex(@"^audit\.(\d{1,9})\.ndjson$", RegexOptions.CultureInvariant)]
     private static partial Regex SegmentName();
@@ -47,12 +48,24 @@ public sealed partial class FileAuditLog(string dataRoot, IClock clock, AuditRot
         var line = new JsonObject { ["at"] = EventStamp.Format(clock.UtcNow), ["action"] = action, ["detail"] = detail.DeepClone() };
         lock (_gate)
         {
-            // O servidor MCP de cada IDE grava no mesmo arquivo que o aplicativo: quem encontra o arquivo aberto por outro processo tenta de novo.
+            try
+            {
+                Directory.CreateDirectory(dataRoot);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                ReportLost(ex);
+                return;
+            }
+
+            // O servidor MCP de cada IDE grava no mesmo arquivo que o aplicativo. No Linux e no macOS o .NET anexa com um deslocamento
+            // próprio e sem trava, então dois processos gravando ao mesmo tempo se sobrescrevem; por isso toda gravação passa pela trava
+            // de arquivo, que também deixa o giro sem escritor no meio. No Windows o arquivo aberto já se serializa, e a trava é redundante.
+            using var write = AcquireWriteGate();
             for (var attempt = 1; ; attempt++)
             {
                 try
                 {
-                    Directory.CreateDirectory(dataRoot);
                     File.AppendAllText(FilePath, line.ToJsonString() + "\n", new UTF8Encoding(false));
                     break;
                 }
@@ -62,26 +75,45 @@ public sealed partial class FileAuditLog(string dataRoot, IClock clock, AuditRot
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    // A trilha não pode derrubar a operação que ela registra; quem hospeda o motor fica sabendo pelo stderr.
-                    Console.Error.WriteLine($"Não foi possível gravar a auditoria ({ex.GetType().Name}).");
+                    ReportLost(ex);
                     return;
                 }
             }
-            RotateIfNeeded();
+            if (write is not null) RotateIfNeeded();
         }
     }
 
-    // A linha já foi gravada: girar é um favor. Arquivo aberto por outro processo (o Windows não deixa renomear) ou trava de outro
-    // processo girando agora só adiam para a próxima gravação, sem perder nada.
+    // A trilha não pode derrubar a operação que ela registra; quem hospeda o motor fica sabendo pelo stderr.
+    private static void ReportLost(Exception ex) => Console.Error.WriteLine($"Não foi possível gravar a auditoria ({ex.GetType().Name}).");
+
+    // Cada gravação dura microssegundos, então esperar a vez é rápido. Sem conseguir a trava (outro processo preso, pasta sem permissão),
+    // grava mesmo assim: perder o isolamento é melhor do que perder a linha, e o giro fica para quando a trava vier.
+    private FileStream? AcquireWriteGate()
+    {
+        for (var attempt = 0; attempt < GateAttempts; attempt++)
+        {
+            try
+            {
+                return new FileStream(LockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            }
+            catch (IOException)
+            {
+                Thread.Sleep(Math.Min(20, 1 + attempt));
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    // A linha já foi gravada: girar é um favor. Arquivo aberto por quem lê sem permitir renomear (o Windows) só adia para a próxima gravação.
     private void RotateIfNeeded()
     {
         try
         {
             var active = new FileInfo(FilePath);
-            if (!active.Exists || active.Length < _policy.MaxBytes) return;
-
-            using var gate = new FileStream(LockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-            active.Refresh();
             if (!active.Exists || active.Length < _policy.MaxBytes) return;
 
             var segments = Segments();

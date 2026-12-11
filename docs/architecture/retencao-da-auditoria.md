@@ -17,15 +17,15 @@ fica, como ela gira e o que pode entrar nela. O código é `FileAuditLog` e `Aud
 
 - **A linha citada não muda de lugar.** `auditLine` e o id `audit:<linha>` do `audit.read` contam as linhas do conjunto de arquivos,
   não só do ativo. O nome do rodado leva o número da primeira linha dele, então apagar rodados antigos não renumera os que ficam.
-- **Escrita primeiro, giro depois.** A linha é gravada e só então se vê o tamanho. Girar é um favor: se outro processo está com o
-  arquivo aberto (o Windows não deixa renomear) ou está girando agora, fica para a próxima gravação.
-- **Um giro por vez.** Quem gira toma uma trava de arquivo (`audit.rotate.lock`) e confere o tamanho de novo antes de renomear. A
-  escrita comum não toma a trava, então processos `spock mcp` diferentes não esperam uns pelos outros.
+- **Escrita primeiro, giro depois.** A linha é gravada e só então se vê o tamanho. Girar é um favor: se o arquivo está aberto por
+  quem lê sem permitir renomear (o Windows), fica para a próxima gravação.
+- **Uma gravação por vez, no sistema inteiro.** Toda gravação e todo giro passam pela trava de arquivo `audit.write.lock`, que dura
+  microssegundos. É necessária no Linux e no macOS: lá o .NET anexa com deslocamento próprio e sem trava, e dois processos
+  `spock mcp` gravando juntos se sobrescreviam (linhas perdidas). Sem conseguir a trava em cerca de 2 s, a linha é gravada mesmo assim
+  e o giro fica para depois: perder o isolamento é melhor do que perder a linha.
 - **A leitura atravessa os arquivos.** `ReadAll` lê do mais novo para o mais antigo, até as últimas 100.000 linhas, sem pedir
   exclusividade (quem lê não segura quem grava nem quem gira). Se o conjunto de arquivos mudou no meio da leitura, lê de novo.
   Linha ilegível em qualquer arquivo é pulada sem mudar a numeração das outras.
-- **Limite conhecido.** Em Linux e macOS, o renome vale mesmo com o arquivo aberto por outro processo; uma linha gravada na janela
-  de microssegundos entre abrir e renomear cai no rodado e desloca em um a numeração das linhas seguintes. Não perde linha.
 
 ## O que pode entrar na trilha
 
