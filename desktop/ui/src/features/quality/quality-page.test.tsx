@@ -185,7 +185,7 @@ describe('Revisão de código', () => {
       });
 
       const row = judges.getByLabelText('Harness do projeto');
-      expect(within(row).getByText('Lint do harness passou')).toBeInTheDocument();
+      expect(within(row).getByText('Gates do harness passaram')).toBeInTheDocument();
       expect(row).toHaveTextContent(/rodou com a sua autorização e passou/);
       expect(row).toHaveTextContent(/O resto não foi medido/);
       expect(row).toHaveTextContent(/não rodou 1 gate do projeto/);

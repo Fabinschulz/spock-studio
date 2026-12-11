@@ -139,6 +139,63 @@ public sealed class HarnessFollowLineTests
         Assert.DoesNotContain(text, c => c is (char)0x2014 or (char)0x2013);
     }
 
+    private const string Validator = ".claude/skills/tlc-spec-driven/scripts/validate_spec.py";
+
+    private static GateResult SpecGate(string state) =>
+        new("spec:pagamento", GateKinds.Spec, "python", $"python {Validator} .specs/features/pagamento", ".", "validação da especificação", state,
+            state == GateStates.Passed ? 0 : state == GateStates.Failed ? 1 : null,
+            800, state == GateStates.Passed ? "Terminou sem erro em 0,8 s." : state == GateStates.Failed ? "Terminou com código 1 em 0,8 s." : "Não rodou: faltou a sua autorização para executar o comando do projeto.", null);
+
+    [Fact]
+    public void Validacao_da_especificacao_que_passou_conta_como_gate_e_tira_o_validador_da_lista_de_nao_rodados()
+    {
+        var report = ProjectHarnessReport.Measure(Harness(gates: [Validator, "scripts/check_commit.py"]), [File("src/A.cs")]);
+
+        var line = HarnessFollowLine.Of(WithGates(report, SpecGate(GateStates.Passed)));
+
+        Assert.Equal(HarnessFollowStates.GatesPassed, line.State);
+        Assert.Contains("a validação da especificação (validate_spec) passou", line.Headline);
+        Assert.DoesNotContain("o gate de lint", line.Headline);
+        var text = All(line);
+        Assert.Contains("A validação da especificação `python", text);
+        Assert.Contains("não rodou 1 gate do projeto (scripts/check_commit.py)", text);
+        Assert.DoesNotContain(Validator + ")", text.Replace("`python " + Validator, ""));
+        Assert.DoesNotContain(text, c => c is (char)0x2014 or (char)0x2013);
+    }
+
+    [Fact]
+    public void Lint_e_especificacao_que_passaram_aparecem_juntos()
+    {
+        var report = ProjectHarnessReport.Measure(Harness(gates: ["scripts/harness_lint.py", Validator]), [File("src/A.cs")]);
+
+        var line = HarnessFollowLine.Of(WithGates(report, HarnessGate(GateStates.Passed), SpecGate(GateStates.Passed)));
+
+        Assert.Equal(HarnessFollowStates.GatesPassed, line.State);
+        Assert.Contains("o gate de lint do harness e a validação da especificação (validate_spec) passaram", line.Headline);
+    }
+
+    [Fact]
+    public void Especificacao_que_falhou_e_nao_seguido_mesmo_com_o_lint_passando()
+    {
+        var report = ProjectHarnessReport.Measure(Harness(gates: ["scripts/harness_lint.py", Validator]), [File("src/A.cs")]);
+
+        var line = HarnessFollowLine.Of(WithGates(report, HarnessGate(GateStates.Passed), SpecGate(GateStates.Failed)));
+
+        Assert.Equal(HarnessFollowStates.NotFollowed, line.State);
+        Assert.Contains("a especificação não passou no validate_spec", line.Headline);
+        Assert.Contains("falhou: Terminou com código 1", All(line));
+    }
+
+    [Fact]
+    public void Especificacao_que_nao_rodou_nao_e_aprovacao()
+    {
+        var report = ProjectHarnessReport.Measure(Harness(gates: [Validator]), [File("src/A.cs")]);
+
+        var line = HarnessFollowLine.Of(WithGates(report, SpecGate(GateStates.NotRun)));
+
+        Assert.Equal(HarnessFollowStates.NotMeasured, line.State);
+    }
+
     [Fact]
     public void Gate_do_harness_que_falhou_e_nao_seguido_com_o_motivo()
     {

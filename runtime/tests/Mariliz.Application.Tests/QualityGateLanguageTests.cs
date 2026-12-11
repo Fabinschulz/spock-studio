@@ -198,6 +198,74 @@ public sealed class QualityGateLanguageTests : IDisposable
         Assert.Equal(HarnessFollowStates.NotFollowed, HarnessFollowLine.Of(failed).State);
     }
 
+    private const string Validator = ".claude/skills/tlc-spec-driven/scripts/validate_spec.py";
+
+    [Fact]
+    public void Validacao_da_especificacao_e_oferecida_por_funcionalidade_com_o_comando_montado_pelo_motor()
+    {
+        _project.Write(Validator, "print('ok')\n");
+        _project.Write(".specs/features/pagamento/spec.md", "# Pagamento\n");
+        _project.Write(".specs/features/entrega/spec.md", "# Entrega\n");
+        _project.Write(".specs/features/sem-spec/design.md", "# Sem spec\n");
+
+        var gates = Discover().Where(gate => gate.Kind == GateKinds.Spec).ToList();
+
+        Assert.Equal(["spec:entrega", "spec:pagamento"], gates.Select(gate => gate.Id));
+        var entrega = gates[0];
+        Assert.Equal([Validator, ".specs/features/entrega", "--root", "."], entrega.Arguments);
+        Assert.Equal(".", entrega.Directory);
+        Assert.Equal($"{entrega.Tool} {Validator} .specs/features/entrega", entrega.Command);
+        Assert.Contains("especificação da funcionalidade \"entrega\"", entrega.Origin, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Validacao_da_especificacao_so_existe_com_o_validador_da_skill_instalado_e_nunca_passa_de_cinco()
+    {
+        _project.Write(".specs/features/a/spec.md", "# A\n");
+        Assert.DoesNotContain(Discover(), gate => gate.Kind == GateKinds.Spec);
+
+        _project.Write(Validator, "print('ok')\n");
+        foreach (var name in new[] { "b", "c", "d", "e", "f" }) _project.Write($".specs/features/{name}/spec.md", "# x\n");
+        _project.Write(".specs/features/com espaco/spec.md", "# x\n");
+
+        var ids = Discover().Where(gate => gate.Kind == GateKinds.Spec).Select(gate => gate.Id).ToList();
+
+        Assert.Equal(["spec:a", "spec:b", "spec:c", "spec:d", "spec:e"], ids);
+    }
+
+    [Fact]
+    public void Check_proofs_nao_e_oferecido_porque_roda_os_testes_e_grava_no_projeto()
+    {
+        _project.Write(Validator, "print('ok')\n");
+        _project.Write(".claude/skills/tlc-spec-driven/scripts/check_proofs.py", "print('ok')\n");
+        _project.Write(".specs/features/a/spec.md", "# A\n");
+
+        Assert.DoesNotContain(Discover(), gate => gate.Command.Contains("check_proofs", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Validacao_da_especificacao_so_roda_com_autorizacao_e_entra_na_linha_do_harness()
+    {
+        _project.Write(Validator, "print('ok')\n");
+        _project.Write(".specs/features/pagamento/spec.md", "# Pagamento\n");
+        var id = Repo();
+        var processes = new FakeProcesses();
+        var service = Service(processes);
+
+        var denied = await service.ReviewWorkingTreeAsync(id, new ReviewOptions(GateIds: ["spec:pagamento"]), CancellationToken.None);
+        Assert.Empty(processes.Gates);
+        Assert.Equal(HarnessFollowStates.NotMeasured, HarnessFollowLine.Of(denied).State);
+
+        var approved = await service.ReviewWorkingTreeAsync(id, new ReviewOptions(GateIds: ["spec:pagamento"], GatesApproved: true), CancellationToken.None);
+        var spec = Assert.Single(processes.Gates);
+        Assert.Equal([Validator, ".specs/features/pagamento", "--root", "."], spec.Arguments);
+        Assert.Equal(HarnessFollowStates.GatesPassed, HarnessFollowLine.Of(approved).State);
+
+        processes.Reply = _ => new ProcessResult(1, "ERROR: AC sem SHALL", "", false, false);
+        var failed = await service.ReviewWorkingTreeAsync(id, new ReviewOptions(GateIds: ["spec:pagamento"], GatesApproved: true), CancellationToken.None);
+        Assert.Equal(HarnessFollowStates.NotFollowed, HarnessFollowLine.Of(failed).State);
+    }
+
     [Fact]
     public void Go_oferece_build_e_teste_do_modulo_e_so_com_go_mod()
     {

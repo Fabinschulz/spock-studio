@@ -74,11 +74,11 @@ public sealed record HarnessFollowLine(string State, string Headline, IReadOnlyL
     public const string MeasuresNotice =
         "Passar pelos juízes do Spock (regras QR-*, arquitetura, critérios de aceite, verificações) não quer dizer que o harness do projeto foi " +
         "seguido: eles são do Spock, não do projeto. Esta linha diz o que o Spock leu do disco e do diff e, quando você autoriza, o resultado do lint " +
-        "do harness do projeto; ele não roda os demais gates nem lê a conversa do agente, então não sabe se o ciclo e esses gates foram cumpridos. " +
+        "do harness e da validação da especificação (validate_spec) do projeto; ele não roda os demais gates nem lê a conversa do agente, então não sabe se o ciclo e esses gates foram cumpridos. " +
         "Quem o confirma é quem rodou os gates, e o PR deve dizer quais rodou.";
 
     public static HarnessFollowLine Of(ReviewRecord review) =>
-        review.ProjectHarness is { } report ? Of(report, [.. (review.Gates ?? []).Where(gate => gate.Kind == GateKinds.Harness)]) : Unread();
+        review.ProjectHarness is { } report ? Of(report, [.. (review.Gates ?? []).Where(gate => gate.Kind is GateKinds.Harness or GateKinds.Spec)]) : Unread();
 
     private static HarnessFollowLine Unread() =>
         new(HarnessFollowStates.NotMeasured, "Harness do projeto: não medido.",
@@ -99,8 +99,9 @@ public sealed record HarnessFollowLine(string State, string Headline, IReadOnlyL
         else if (report.Removed.Count == 0)
             details.Add("O diff não alterou nenhuma peça do harness.");
         details.AddRange(ran.Select(GateDetail));
-        // O que rodou tem o nome do script em Id ("harness:scripts/harness_lint.py"); o resto dos gates o Spock só leu do disco.
-        var notRun = report.Gates.Where(path => ran.All(gate => gate.Id != $"{GateKinds.Harness}:{path}")).ToList();
+        // O lint tem o nome do script em Id ("harness:scripts/harness_lint.py") e a validação da especificação o traz no comando; o resto dos gates o Spock só leu do disco.
+        var notRun = report.Gates.Where(path => ran.All(gate => gate.Id != $"{GateKinds.Harness}:{path}"
+            && !(gate.Kind == GateKinds.Spec && gate.Command.Contains(path, StringComparison.Ordinal)))).ToList();
         if (notRun.Count > 0)
             details.Add($"O Spock não rodou {Count(notRun.Count, "gate do projeto", "gates do projeto")} ({string.Join(", ", notRun)}): não sabe se passaram.");
         else if (report.Gates.Count == 0)
@@ -110,24 +111,36 @@ public sealed record HarnessFollowLine(string State, string Headline, IReadOnlyL
                 ? "O diff deixou rastro em .specs/ (o ciclo de especificação do projeto), mas o Spock não confere o conteúdo."
                 : "O projeto tem .specs/ e o diff não a alterou: não há rastro do ciclo de especificação nesta entrega.");
 
-        var failed = ran.Any(gate => gate.State is GateStates.Failed or GateStates.TimedOut);
+        var lint = ran.Where(gate => gate.Kind == GateKinds.Harness).ToList();
+        var spec = ran.Where(gate => gate.Kind == GateKinds.Spec).ToList();
         if (report.Removed.Count > 0)
             return new(HarnessFollowStates.NotFollowed, "Harness do projeto: não seguido, a entrega apagou parte dele.", details, MeasuresNotice);
-        if (failed)
+        if (Failed(lint))
             return new(HarnessFollowStates.NotFollowed, "Harness do projeto: não seguido, o gate de lint do harness falhou.", details, MeasuresNotice);
-        if (ran.Any(gate => gate.State == GateStates.Passed))
-            return new(HarnessFollowStates.GatesPassed, "Harness do projeto: o gate de lint do harness passou. O resto não foi medido.", details, MeasuresNotice);
+        if (Failed(spec))
+            return new(HarnessFollowStates.NotFollowed, "Harness do projeto: não seguido, a especificação não passou no validate_spec.", details, MeasuresNotice);
+        var passed = new[] { Passed(lint) ? "o gate de lint do harness" : null, Passed(spec) ? "a validação da especificação (validate_spec)" : null }.Where(name => name is not null).ToList();
+        if (passed.Count > 0)
+            return new(HarnessFollowStates.GatesPassed, $"Harness do projeto: {string.Join(" e ", passed)} {(passed.Count == 1 ? "passou" : "passaram")}. O resto não foi medido.", details, MeasuresNotice);
         return new(HarnessFollowStates.NotMeasured, "Harness do projeto: seguimento não medido.", details, MeasuresNotice);
     }
 
+    private static bool Failed(IReadOnlyList<GateResult> gates) => gates.Any(gate => gate.State is GateStates.Failed or GateStates.TimedOut);
+
+    private static bool Passed(IReadOnlyList<GateResult> gates) => gates.Any(gate => gate.State == GateStates.Passed);
+
     // Quem rodou e o que deu, sem inventar: "não rodou" (falta de ferramenta, de autorização ou prazo) nunca é aprovação.
-    private static string GateDetail(GateResult gate) => gate.State switch
+    private static string GateDetail(GateResult gate)
     {
-        GateStates.Passed => $"O gate do harness `{gate.Command}` rodou com a sua autorização e passou ({gate.Summary.TrimEnd('.')}).",
-        GateStates.Failed => $"O gate do harness `{gate.Command}` falhou: {gate.Summary}",
-        GateStates.TimedOut => $"O gate do harness `{gate.Command}` não terminou no prazo: {gate.Summary}",
-        _ => $"O gate do harness `{gate.Command}` não rodou: {gate.Summary}"
-    };
+        var what = gate.Kind == GateKinds.Spec ? "A validação da especificação" : "O gate do harness";
+        return gate.State switch
+        {
+            GateStates.Passed => $"{what} `{gate.Command}` rodou com a sua autorização e passou ({gate.Summary.TrimEnd('.')}).",
+            GateStates.Failed => $"{what} `{gate.Command}` falhou: {gate.Summary}",
+            GateStates.TimedOut => $"{what} `{gate.Command}` não terminou no prazo: {gate.Summary}",
+            _ => $"{what} `{gate.Command}` não rodou: {gate.Summary}"
+        };
+    }
 
     private static string Inventory(ProjectHarnessReport report)
     {
