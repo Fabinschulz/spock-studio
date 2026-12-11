@@ -45,13 +45,11 @@ public sealed class BaseFreshness(GitExecutor git, GitHubGitAuth? auth = null)
             return new FetchOutcome(FetchStates.Skipped, null, "O repositório não tem um remoto chamado origin: a base é o que já está neste computador.");
 
         // Primeiro com o que a máquina já tem (credencial do git, chave ssh). Só se o servidor negar e o remoto for o GitHub é que o
-        // login do gh entra, por variável de ambiente, para esta única chamada.
+        // a conexão do GitHub (ou o login do gh) entra, por variável de ambiente, para esta única chamada.
         var result = await FetchOnceAsync(root, branch, null, ct);
-        if (result.ExitCode != 0 && GitFailure.ToException(result.StandardError, RepositoryErrorCodes.GitFailed, "").Code == RepositoryErrorCodes.AccessDenied
-            && auth is not null
-            && RepositoryRemoteParser.KeyOf(await git.TextAsync(["remote", "get-url", "origin"], root, ct)) is { } key
-            && await auth.EnvironmentAsync(key.Split('/')[0], ct) is { } credentials)
-            result = await FetchOnceAsync(root, branch, credentials, ct);
+        if (result.ExitCode != 0 && auth is not null && GitHubGitAuth.IsAccessDenied(result.StandardError)
+            && RepositoryRemoteParser.KeyOf(await git.TextAsync(["remote", "get-url", "origin"], root, ct)) is { } key)
+            result = (await auth.RetryDeniedAsync(key.Split('/')[0], result, credentials => FetchOnceAsync(root, branch, credentials, ct), ct)).Result;
         if (result.NotFound) return new FetchOutcome(FetchStates.Failed, RepositoryErrorCodes.GitUnavailable, "O git não está instalado neste computador.");
         if (result.TimedOut) return new FetchOutcome(FetchStates.Failed, RepositoryErrorCodes.Timeout, "O servidor demorou demais para responder.");
         if (result.ExitCode == 0) return new FetchOutcome(FetchStates.Fetched, null, null);

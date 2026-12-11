@@ -24,6 +24,9 @@ public sealed record GitHubCatalogResult(string State, string Source, IReadOnlyL
 public interface IGitHubAccessSource
 {
     Task<(ConnectorAccess Access, string Source)?> AcquireAsync(CancellationToken ct);
+
+    /// <summary>Todas as credenciais disponíveis, na ordem de preferência, sem repetir o mesmo token. Para quem pode precisar de outra se a primeira for negada.</summary>
+    Task<IReadOnlyList<(ConnectorAccess Access, string Source)>> AcquireAllAsync(CancellationToken ct);
 }
 
 /// <summary>
@@ -55,6 +58,36 @@ public sealed class GitHubAccessSource(ConnectionService connections, ICliCreden
         {
             return null;
         }
+    }
+
+    public async Task<IReadOnlyList<(ConnectorAccess Access, string Source)>> AcquireAllAsync(CancellationToken ct)
+    {
+        var granted = new List<(ConnectorAccess Access, string Source)>();
+        foreach (var connection in connections.List().Where(item => item.Provider == IntegrationProviders.GitHub && item.Status == Integrations.ConnectionStatus.Connected))
+        {
+            try
+            {
+                granted.Add((await connections.AccessForAsync(connection, ct), "connection"));
+            }
+            catch (EngineException)
+            {
+                // Esta conexão não entrega credencial agora (cofre bloqueado, gh sem login): as outras fontes seguem valendo.
+            }
+        }
+
+        if (cli?.Supports(IntegrationProviders.GitHub) == true)
+        {
+            try
+            {
+                granted.Add((new ConnectorAccess(new Dictionary<string, string>(), await cli.ReadAsync(IntegrationProviders.GitHub, ct)), "cli"));
+            }
+            catch (EngineException)
+            {
+            }
+        }
+
+        // Uma conexão feita a partir do gh entrega o mesmo token do próprio gh: repetir a mesma credencial não ajuda.
+        return [.. granted.DistinctBy(item => item.Access.Secret)];
     }
 }
 

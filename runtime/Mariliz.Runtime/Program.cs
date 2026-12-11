@@ -206,7 +206,7 @@ var taskEnvironments = new Mariliz.Application.TaskEnvironments.TaskEnvironmentS
 var cliCredentials = new Mariliz.Application.Integrations.CliCredentialReader(engine.Runner);
 var repositories = Mariliz.Application.Repositories.RepositoryServices.Create(engine.Workspace, engine.Runner, engine.Files, engine.DataRoot, engine.Clock, taskEnvironments,
     new Mariliz.Application.Repositories.GitHubAccessSource(integrations.Connections, cliCredentials),
-    new Mariliz.Application.Integrations.ConnectorClient(connectorTransport, engine.Clock), cliCredentials, integrations.Audit,
+    new Mariliz.Application.Integrations.ConnectorClient(connectorTransport, engine.Clock), integrations.Audit,
     scans: knowledgeRefreshStore);
 var ideConnection = new IdeConnection(Environment.ProcessPath, () => LauncherLocator.IsInstalled(Environment.ProcessPath));
 var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, configure: engine.Configure, relay: relay,

@@ -89,11 +89,25 @@ internal sealed class FakeCli(string? token) : Mariliz.Application.Integrations.
         token is null ? throw Mariliz.Application.Integrations.IntegrationErrors.CliNotSignedIn() : Task.FromResult(token);
 }
 
-internal sealed class FakeAccessSource(string? token) : IGitHubAccessSource
+// As credenciais do GitHub na ordem de preferência. Com um token só, é o login do gh (o que os testes antigos simulavam).
+internal sealed class FakeAccessSource(params (string Token, string Source)[] sources) : IGitHubAccessSource
 {
+    public FakeAccessSource(string? token) : this(token is null ? [] : [(token, "cli")])
+    {
+    }
+
+    public int Reads { get; private set; }
+
     public Task<(Mariliz.Application.Integrations.ConnectorAccess Access, string Source)?> AcquireAsync(CancellationToken ct) =>
         Task.FromResult<(Mariliz.Application.Integrations.ConnectorAccess, string)?>(
-            token is null ? null : (new Mariliz.Application.Integrations.ConnectorAccess(new Dictionary<string, string>(), token), "cli"));
+            sources.Length == 0 ? null : (new Mariliz.Application.Integrations.ConnectorAccess(new Dictionary<string, string>(), sources[0].Token), sources[0].Source));
+
+    public Task<IReadOnlyList<(Mariliz.Application.Integrations.ConnectorAccess Access, string Source)>> AcquireAllAsync(CancellationToken ct)
+    {
+        Reads++;
+        return Task.FromResult<IReadOnlyList<(Mariliz.Application.Integrations.ConnectorAccess, string)>>(
+            [.. sources.Select(item => (new Mariliz.Application.Integrations.ConnectorAccess(new Dictionary<string, string>(), item.Token), item.Source))]);
+    }
 }
 
 // O motor completo de preparação sobre uma pasta de dados e um projeto temporários.
@@ -111,7 +125,7 @@ internal sealed class RepositoryRig : IDisposable
     public FakeClock Clock { get; } = new();
     public string ProjectId { get; private set; } = "";
 
-    public RepositoryRig(string? githubToken = null, bool allowLocalSources = true)
+    public RepositoryRig(string? githubToken = null, bool allowLocalSources = true, IGitHubAccessSource? access = null)
     {
         Workspace = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(Project.DataDir));
         Runner = new ScriptedRunner(new SystemProcessRunner());
@@ -119,8 +133,8 @@ internal sealed class RepositoryRig : IDisposable
         var clock = Clock;
         Tasks = new TaskEnvironmentService(Workspace, Runner, files, Project.DataDir, clock);
         Scans = new Mariliz.Infrastructure.Engineering.FileKnowledgeRefreshStore(Project.DataDir);
-        Services = RepositoryServices.Create(Workspace, Runner, files, Project.DataDir, clock, Tasks, new FakeAccessSource(githubToken),
-            new Mariliz.Application.Integrations.ConnectorClient(Transport, clock), new FakeCli(githubToken), Audit, allowLocalSources, Scans);
+        Services = RepositoryServices.Create(Workspace, Runner, files, Project.DataDir, clock, Tasks, access ?? new FakeAccessSource(githubToken),
+            new Mariliz.Application.Integrations.ConnectorClient(Transport, clock), Audit, allowLocalSources, Scans);
     }
 
     public string Authorize()

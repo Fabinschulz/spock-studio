@@ -40,17 +40,17 @@ public sealed partial class ManagedCloneService
         foreach (var chunk in missing.Chunk(BlobsPerFetch))
         {
             var result = await FetchBlobsAsync(chunk, root, credentials, ct);
-            if (result.ExitCode != 0 && credentials is null && IsAccessDenied(result.StandardError)
-                && await auth.EnvironmentAsync(remote.Host, ct) is { } granted)
+            if (credentials is null)
             {
-                credentials = granted;
-                result = await FetchBlobsAsync(chunk, root, credentials, ct);
+                var credentialed = await auth.RetryDeniedAsync(remote.Host, result, found => FetchBlobsAsync(chunk, root, found, ct), ct);
+                result = credentialed.Result;
+                credentials = credentialed.Environment;
             }
             if (result.ExitCode == 0) continue;
 
             if (result.NotFound) throw new EngineException(RepositoryErrorCodes.GitUnavailable, "O git não está instalado neste computador.");
             if (result.TimedOut) throw new EngineException(RepositoryErrorCodes.Timeout, "Baixar os arquivos do repositório demorou demais e foi interrompido. Nada foi criado; tente de novo.");
-            if (IsAccessDenied(result.StandardError)) throw GitFailure.ToException(result.StandardError, RepositoryErrorCodes.CloneFailed, "");
+            if (GitHubGitAuth.IsAccessDenied(result.StandardError)) throw GitFailure.ToException(result.StandardError, RepositoryErrorCodes.CloneFailed, "");
             throw new EngineException(RepositoryErrorCodes.Unreachable,
                 "A cópia do repositório no Spock é parcial: ela busca no servidor os arquivos que ainda não baixou, e não consegui falar com o servidor. " +
                 "Confira a conexão com a internet e tente de novo. A cópia continua íntegra e nenhuma tarefa foi criada.");

@@ -81,7 +81,7 @@ public sealed class RepositoryPreparationService(
             kind = WorkspaceKinds.Clone;
             var mode = clone.Partial ? " em modo parcial (o histórico inteiro, sem o conteúdo dos arquivos antigos; os que a tarefa usar são baixados na hora)" : "";
             steps.Add(new("clone", "Baixar o repositório", StepStatuses.Done, clone.Created ? $"Clonado {remote.FullName}{mode}." : $"Cópia de {remote.FullName} já existia; reaproveitada."));
-            if (clone.Created) Record(AuditActions.RepositoryCloned, new JsonObject { ["repository"] = remote.CloneUrl, ["authenticated"] = clone.Authenticated, ["partial"] = clone.Partial });
+            if (clone.Created) Record(AuditActions.RepositoryCloned, new JsonObject { ["repository"] = remote.CloneUrl, ["authenticated"] = clone.Authenticated, ["credentialSource"] = clone.CredentialSource, ["partial"] = clone.Partial });
             if (clone.HasSubmodules)
                 steps.Add(new("submodules", "Submódulos", StepStatuses.Warning,
                     "O repositório declara submódulos e o Spock não os baixa, por segurança: eles podem vir de outro servidor e ninguém os pediu. A tarefa os vê vazios; se precisar deles, baixe-os você mesmo na pasta da tarefa depois de conferir de onde vêm."));

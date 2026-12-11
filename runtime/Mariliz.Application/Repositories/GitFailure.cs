@@ -39,7 +39,7 @@ public static partial class GitFailure
         if (Has(text, "could not resolve host", "could not resolve hostname", "connection timed out", "failed to connect", "network is unreachable", "connection refused", "connection reset", "unable to access") && !Has(text, "403", "401", "authentication failed", "not found"))
             return new EngineException(RepositoryErrorCodes.Unreachable, "Não consegui falar com o servidor do repositório. Confira a conexão com a internet e tente de novo; nada foi alterado no seu computador.");
         if (Has(text, "authentication failed", "could not read username", "could not read password", "terminal prompts disabled", "permission denied", "repository not found", "returned error: 403", "returned error: 401", "invalid credentials", "access denied", "not found"))
-            return new EngineException(RepositoryErrorCodes.AccessDenied, "O repositório não existe ou você não tem permissão para acessá-lo. Se for privado, entre no GitHub CLI (gh auth login) com uma conta que tenha acesso e tente de novo.");
+            return new EngineException(RepositoryErrorCodes.AccessDenied, "O repositório não existe ou você não tem permissão para acessá-lo. Se for privado, conecte o GitHub em Serviços ou entre no GitHub CLI (gh auth login) com uma conta que tenha acesso, e tente de novo.");
         if (Has(text, "dubious ownership"))
             return new EngineException(RepositoryErrorCodes.GitFailed, "O git recusou a pasta por ela ser de outro usuário (safe.directory); o Spock não altera essa configuração.");
         return new EngineException(fallbackCode, fallbackMessage);
