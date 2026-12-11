@@ -142,6 +142,7 @@ var knowledgeRepository = new KnowledgeRepositoryService(engine.Workspace, knowl
 var sharedKnowledge = new SharedKnowledgeService(engine.Workspace, sharedStore, knowledgeStore, profileStore, identityReader, integrations.Audit, engine.Clock);
 var profiles = new TechnologyProfileService(engine.Configure, integrations, engine.Workspace, profileStore, engine.Clock);
 var harnessRevisions = new HarnessRevisionService(engine.Workspace, engine.Files, engine.Store);
+var harnessEvals = new HarnessEvalService(engine.Workspace, engine.Store);
 var timeline = new ProjectTimelineService(engine.Workspace, engine.Clock, engine.Store, harnessRevisions, profiles, decisions, management, integrations);
 var audit = new ProjectAuditService(engine.Workspace, engine.Clock, engine.Store, integrations.AuditReader, integrations);
 // A investigação busca no índice do projeto; o índice que ela mantinha à parte é reconstruível e deixou de ser lido.
@@ -227,6 +228,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
     knowledgeRefresh: knowledgeRefresh,
     harness: harnessStatus,
     revisions: harnessRevisions,
+    harnessEvals: harnessEvals,
     mcp: new McpInventoryService(engine.Workspace, engine.Files), timeline: timeline, audit: audit, investigation: investigation, portfolioAssistant: portfolioAssistant,
     aiTools: new AiToolService(ExecutableLocator.FromEnvironment(), engine.Runner),
     agents: new AgentRunService(ExecutableLocator.FromEnvironment(), engine.Runner, engine.Workspace, engine.Tracker, engine.Store, engine.Clock),

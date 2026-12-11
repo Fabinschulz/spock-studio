@@ -116,6 +116,7 @@ export const ENGINE_METHODS = [
   'engineering.knowledge.search',
   'engineering.harness',
   'engineering.revisions',
+  'engineering.harness_evals',
   'engineering.catalog',
   'engineering.mcp',
   'engineering.policy',

@@ -104,6 +104,7 @@ public static class ProtocolMethods
     public const string EngineeringKnowledgeSearch = "engineering.knowledge.search";
     public const string EngineeringHarness = "engineering.harness";
     public const string EngineeringRevisions = "engineering.revisions";
+    public const string EngineeringHarnessEvals = "engineering.harness_evals";
     public const string EngineeringMcp = "engineering.mcp";
     public const string EngineeringPolicy = "engineering.policy";
     public const string EngineeringCatalog = "engineering.catalog";
@@ -428,5 +429,5 @@ public static class ProtocolMethods
         SettingsUpdatesGet, SettingsUpdatesSet, SettingsUpdatesCheck
     ];
 
-    public static readonly IReadOnlyList<string> Engineering = [EngineeringProfile, EngineeringAnalyze, EngineeringKnowledge, EngineeringKnowledgeRefresh, EngineeringKnowledgeRefreshStatus, EngineeringKnowledgeMap, EngineeringKnowledgeGraph, EngineeringKnowledgeSeries, EngineeringKnowledgeSearch, EngineeringHarness, EngineeringRevisions, EngineeringCatalog, EngineeringMcp, EngineeringPolicy];
+    public static readonly IReadOnlyList<string> Engineering = [EngineeringProfile, EngineeringAnalyze, EngineeringKnowledge, EngineeringKnowledgeRefresh, EngineeringKnowledgeRefreshStatus, EngineeringKnowledgeMap, EngineeringKnowledgeGraph, EngineeringKnowledgeSeries, EngineeringKnowledgeSearch, EngineeringHarness, EngineeringRevisions, EngineeringHarnessEvals, EngineeringCatalog, EngineeringMcp, EngineeringPolicy];
 }
