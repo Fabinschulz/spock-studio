@@ -154,6 +154,33 @@ public class GitTrackedReaderTests
         Assert.Null(reader.ReadAsync(project.Root, CancellationToken.None).GetAwaiter().GetResult());
     }
 
+    // Os leitores passam pelo executor único: o prefixo e o ambiente seguros de sempre, o tempo limite próprio e nenhum hooksPath.
+    [Fact]
+    public async Task O_leitor_usa_o_executor_unico_com_a_linha_de_comando_de_leitura()
+    {
+        using var project = new TempProject();
+        var seen = new List<ProcessSpec>();
+        var reader = new GitTrackedReader(new InterceptingRunner((spec, _) =>
+        {
+            seen.Add(spec);
+            return Task.FromResult<ProcessResult?>(new(0, "", "", false, false));
+        }));
+
+        await reader.ReadAsync(project.Root, CancellationToken.None);
+
+        Assert.NotEmpty(seen);
+        Assert.All(seen, spec =>
+        {
+            Assert.Equal("git", spec.Executable);
+            Assert.Equal(["--no-pager", "-c", "core.fsmonitor=false", "-c", "core.quotepath=false"], spec.Arguments.Take(5));
+            Assert.DoesNotContain(spec.Arguments, argument => argument.StartsWith("core.hooksPath=", StringComparison.Ordinal));
+            Assert.Equal(TimeSpan.FromSeconds(15), spec.Timeout);
+            Assert.Equal("0", spec.Environment!["GIT_TERMINAL_PROMPT"]);
+            Assert.Equal("0", spec.Environment["GIT_OPTIONAL_LOCKS"]);
+            Assert.Equal("cat", spec.Environment["GIT_PAGER"]);
+        });
+    }
+
     // O executor limita o tamanho da saída: uma lista que não termina em NUL veio pela metade.
     [Fact]
     public void Lista_cortada_no_meio_nao_serve_para_decidir()

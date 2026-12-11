@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Repositories;
 using Mariliz.Core.Policy;
 
 namespace Mariliz.Application.Quality.Git;
@@ -20,15 +21,7 @@ public sealed partial class GitChangeReader(IProcessRunner runner, IProjectFiles
     private const int PatchLimitChars = 990_000;
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
 
-    // O que o motor define para o filho: nada de pergunta no terminal, de paginador nem de bloqueio do índice.
-    internal static readonly IReadOnlyDictionary<string, string> Env = new Dictionary<string, string>
-    {
-        ["GIT_OPTIONAL_LOCKS"] = "0",
-        ["GIT_TERMINAL_PROMPT"] = "0",
-        ["GIT_PAGER"] = "cat"
-    };
-
-    internal static readonly string[] Prefix = ["--no-pager", "-c", "core.fsmonitor=false", "-c", "core.quotepath=false"];
+    private readonly GitExecutor _git = GitExecutor.ForReading(runner);
 
     // Só alterações de conteúdo; o conflito é lido à parte, e o modo/tipo de arquivo não é revisão de código.
     private const string DiffFilter = "--diff-filter=ACDMRT";
@@ -222,13 +215,8 @@ public sealed partial class GitChangeReader(IProcessRunner runner, IProjectFiles
         return reason is null ? file : file with { SkippedReason = reason, Hunks = file.Status == FileStatuses.Deleted ? file.Hunks : [] };
     }
 
-    // O executor de processos devolve a saída linha a linha com o fim de linha do sistema (CRLF no Windows), inclusive depois
-    // de listas separadas por NUL: aqui tudo volta a ser LF, que é o que o git escreve.
-    private async Task<ProcessResult> RunAsync(string root, CancellationToken ct, IReadOnlyList<string> arguments)
-    {
-        var result = await runner.RunAsync(new ProcessSpec("git", [.. Prefix, .. arguments], root, Timeout, Environment: Env), ct);
-        return result with { StandardOutput = result.StandardOutput.Replace("\r\n", "\n") };
-    }
+    private Task<ProcessResult> RunAsync(string root, CancellationToken ct, IReadOnlyList<string> arguments) =>
+        _git.RunAsync(arguments, root, ct, Timeout);
 
     private static void RequireSuccess(ProcessResult result)
     {

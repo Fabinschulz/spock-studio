@@ -1,4 +1,5 @@
 using Mariliz.Application.Ports;
+using Mariliz.Application.Repositories;
 
 namespace Mariliz.Application.Quality.Git;
 
@@ -17,6 +18,8 @@ public sealed class GitTrackedReader(IProcessRunner runner)
 {
     // Isto é um atalho: se o git demora, ler os arquivos resolve.
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
+
+    private readonly GitExecutor _git = GitExecutor.ForReading(runner);
 
     public async Task<GitTrackedState?> ReadAsync(string root, CancellationToken ct)
     {
@@ -91,9 +94,9 @@ public sealed class GitTrackedReader(IProcessRunner runner)
     // O executor devolve a saída em linhas com o fim de linha do sistema e acrescenta um no fim: aqui volta ao que o git escreveu.
     private async Task<string?> RunAsync(string root, IReadOnlyList<string> arguments, CancellationToken ct)
     {
-        var result = await runner.RunAsync(new ProcessSpec("git", [.. GitChangeReader.Prefix, .. arguments], root, Timeout, Environment: GitChangeReader.Env), ct);
+        var result = await _git.RunAsync(arguments, root, ct, Timeout);
         if (result.NotFound || result.TimedOut || result.ExitCode != 0) return null;
-        var output = result.StandardOutput.Replace("\r\n", "\n");
+        var output = result.StandardOutput;
         return output.EndsWith('\n') ? output[..^1] : output;
     }
 }
