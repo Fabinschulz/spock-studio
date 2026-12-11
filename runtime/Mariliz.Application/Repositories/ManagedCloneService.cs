@@ -9,13 +9,14 @@ namespace Mariliz.Application.Repositories;
 
 /// <param name="Created">Verdadeiro só na chamada que clonou; repetir devolve o mesmo clone com falso.</param>
 /// <param name="HasSubmodules">O repositório declara submódulos; o Spock não os baixa (ver <see cref="ManagedCloneService"/>).</param>
+/// <param name="CredentialSource">De onde veio a credencial que fez o clone funcionar (<c>connection</c> ou <c>cli</c>); nulo sem credencial, e nulo ao reabrir um clone já feito.</param>
 /// <param name="UsesLfs">O repositório usa Git LFS; o Spock não baixa os arquivos grandes, só os ponteiros.</param>
 /// <param name="Partial">
 /// O clone é parcial (<c>--filter=blob:none</c>): tem todo o histórico e as árvores, mas só os arquivos da versão aberta. O resto vem do
 /// servidor quando alguém precisa (<see cref="ManagedCloneService.HydrateAsync"/>). Falso num clone completo, inclusive nos feitos
 /// antes de existir o modo parcial.
 /// </param>
-public sealed record ManagedClone(string Id, string Url, string Root, bool Created, bool HasSubmodules, bool UsesLfs, bool Authenticated, bool Partial = false);
+public sealed record ManagedClone(string Id, string Url, string Root, bool Created, bool HasSubmodules, bool UsesLfs, bool Authenticated, bool Partial = false, string? CredentialSource = null);
 
 /// <summary>
 /// O clone que o Spock mantém, na pasta de dados dele, para os repositórios que a pessoa não tem no computador: um por repositório
@@ -79,17 +80,17 @@ public sealed partial class ManagedCloneService(GitExecutor git, GitHubGitAuth a
             foreach (var stale in Directory.EnumerateDirectories(folder, PartialPrefix + "*")) DirectoryCleaner.TryDelete(stale);
 
             var partial = Path.Combine(folder, PartialPrefix + Guid.NewGuid().ToString("N")[..8]);
-            var authenticated = false;
             try
             {
                 var result = await CloneAsync(remote, partial, folder, null, ct);
-                if (result.ExitCode != 0 && IsAccessDenied(result.StandardError)
-                    && await auth.EnvironmentAsync(remote.Host, ct) is { } credentials)
+                var credentialed = await auth.RetryDeniedAsync(remote.Host, result, credentials =>
                 {
                     DirectoryCleaner.TryDelete(partial);
-                    result = await CloneAsync(remote, partial, folder, credentials, ct);
-                    authenticated = result.ExitCode == 0;
-                }
+                    return CloneAsync(remote, partial, folder, credentials, ct);
+                }, ct);
+                result = credentialed.Result;
+                var authenticated = credentialed.Source is not null;
+                var credentialSource = credentialed.Source;
 
                 if (result.NotFound) throw new EngineException(RepositoryErrorCodes.GitUnavailable, "O git não está instalado neste computador.");
                 if (result.TimedOut) throw new EngineException(RepositoryErrorCodes.Timeout, "O clone demorou demais e foi interrompido. Nada ficou pela metade; tente de novo.");
@@ -102,7 +103,7 @@ public sealed partial class ManagedCloneService(GitExecutor git, GitHubGitAuth a
                 var isPartial = await IsPartialAsync(partial, ct);
                 WriteRecord(folder, new Record(remote.CloneUrl, DateTimeOffset.UtcNow, hasSubmodules, usesLfs, authenticated, isPartial));
                 Directory.Move(partial, final);
-                return new ManagedClone(id, remote.CloneUrl, final, true, hasSubmodules, usesLfs, authenticated, isPartial);
+                return new ManagedClone(id, remote.CloneUrl, final, true, hasSubmodules, usesLfs, authenticated, isPartial, credentialSource);
             }
             finally
             {
@@ -158,9 +159,6 @@ public sealed partial class ManagedCloneService(GitExecutor git, GitHubGitAuth a
         }
         return new ManagedClone(IdOf(remote), remote.CloneUrl, root, created, record?.HasSubmodules ?? false, record?.UsesLfs ?? false, record?.Authenticated ?? false, record?.Partial ?? false);
     }
-
-    private static bool IsAccessDenied(string stderr) =>
-        GitFailure.ToException(stderr, RepositoryErrorCodes.CloneFailed, "").Code == RepositoryErrorCodes.AccessDenied;
 
     private static bool UsesLfs(string root)
     {

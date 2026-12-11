@@ -272,9 +272,10 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **RW-11 (retenção):** mergeado (#620); `repo.cleanup` planeja e limpa em lote só o abandonado e seguro, a pedido da pessoa, e o clone gerenciado sem uso. Nada automático. Não visto no aplicativo real.
 - **RW-12 (executor único de git):** mergeado (#623), só refatoração; os leitores de alterações, repositório, histórico, rastreados e versões
   passam por `GitExecutor.ForReading`, e o executor não depende mais de `Quality.Git`. Sobram `SystemProbe` e `IacStateService`, com chamada própria.
-- **RW-13 (clone parcial):** feito (PR aberto). O clone gerenciado passa a ser parcial por padrão (`--filter=blob:none`) e, antes de criar a worktree, o Spock baixa do servidor só os arquivos da base que faltam (com o login do `gh` se o repositório for privado); sem rede, a preparação para antes de criar branch ou pasta. Submódulos e LFS continuam desligados, agora com o motivo e o que fazer escritos na resposta; o "sob pedido" ficou como pendência (RW-13b). Provado com git real sobre servidor local; não testado no GitHub real nem num repositório grande. Não visto no aplicativo real.
+- **RW-13 (clone parcial):** mergeado (#625). O clone gerenciado passa a ser parcial por padrão (`--filter=blob:none`) e, antes de criar a worktree, o Spock baixa do servidor só os arquivos da base que faltam (com o login do `gh` se o repositório for privado); sem rede, a preparação para antes de criar branch ou pasta. Submódulos e LFS continuam desligados, agora com o motivo e o que fazer escritos na resposta; o "sob pedido" ficou como pendência (RW-13b). Provado com git real sobre servidor local; não testado no GitHub real nem num repositório grande. Não visto no aplicativo real.
+- **RW-14 (conexão do GitHub no `git clone`):** feito (HTTPS): o clone, a busca dos arquivos e a busca da base usam a conexão do GitHub de Serviços e, se o servidor negar, o login do `gh`. SSH e gerenciador de credenciais do sistema não foram feitos. Provado com git real e servidor local; negação simulada, não testado no GitHub real. Não visto no aplicativo real.
 - **Falta:** o "sob pedido" de submódulos e LFS (RW-13b), e a validação com GitHub real, repositório privado, macOS/Linux
-  (RW-13b, RW-14 e RW-15 em [repository-workspace-roadmap.md](repository-workspace/repository-workspace-roadmap.md)).
+  (RW-13b e RW-15 em [repository-workspace-roadmap.md](repository-workspace/repository-workspace-roadmap.md)).
 
 ### Licenças
 

@@ -48,9 +48,9 @@ código, nunca repete o texto cru).
 2. **A worktree é criada com `--no-track`**, para um `git push` do agente não apontar para a base.
 3. **Token do GitHub só por variável de ambiente do processo** (`GIT_CONFIG_COUNT/KEY_0/VALUE_0` com `http.https://github.com/.extraheader`),
    nunca em argumento, arquivo, URL do `origin`, log, auditoria ou `clone.json`; só para `github.com`. O token vem do
-   `ICliCredentialReader` (login do `gh`); o catálogo também aceita a conexão do GitHub guardada em Serviços, mas o `git clone`
-   **ainda não** usa essa conexão (ver roadmap). **Nenhum campo de texto pede token**. Primeiro tenta sem
-   credencial; só repete com token se o servidor negar. Testes em `ManagedCloneTests` (token ausente de argumentos, auditoria, config).
+   `IGitHubAccessSource`, o mesmo do catálogo: a conexão do GitHub guardada em Serviços e, depois, o login do `gh`. **Nenhum campo de
+   texto pede token**. Primeiro tenta sem credencial; só se o servidor negar o acesso repete com a primeira e, se ela também for
+   negada, com a seguinte (RW-14). Falha de rede não troca de credencial. Testes em `ManagedCloneTests` e `ManagedCloneCredentialTests` (token ausente de argumentos, auditoria, config).
 4. **Clone sem execução de código de terceiros**: hooks desligados (`core.hooksPath`), `--no-recurse-submodules`,
    `GIT_LFS_SKIP_SMUDGE=1` com filtro lfs desativado, `protocol.ext.allow=never`, `protocol.file.allow=never` em produção.
    Submódulos e LFS detectados viram **aviso** no resultado, não download.

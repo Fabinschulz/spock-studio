@@ -23,11 +23,11 @@ public sealed record RepositoryServices(
     /// <param name="allowLocalSources">Só os testes: aceita clonar de uma pasta local. No motor de verdade é sempre falso.</param>
     public static RepositoryServices Create(
         WorkspaceAuthorizer workspace, IProcessRunner runner, IProjectFilesFactory files, string dataRoot, IClock clock, TaskEnvironmentService tasks,
-        IGitHubAccessSource githubAccess, ConnectorClient connectorClient, ICliCredentialReader? cli, IAuditLog? audit, bool allowLocalSources = false,
+        IGitHubAccessSource githubAccess, ConnectorClient connectorClient, IAuditLog? audit, bool allowLocalSources = false,
         IKnowledgeScanStore? scans = null)
     {
         var git = new GitExecutor(runner, Path.Combine(dataRoot, "sem-hooks"));
-        var gitAuth = new GitHubGitAuth(cli);
+        var gitAuth = new GitHubGitAuth(githubAccess);
         var inspector = new LocalRepositoryInspector(new GitRepositoryReader(runner), git);
         var discovery = new RepositoryDiscovery(workspace, inspector, dataRoot);
         var indexFreshness = new IndexFreshnessChecker(scans, git);
