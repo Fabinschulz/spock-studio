@@ -131,13 +131,35 @@
         {
           "filePath": "src/Auth/TokenValidator.cs",
           "hash": "71fe42474fef9c464f6d35ed34583626769a957a36ea0ca1a670a268202a45f3",
-          "heading": "TokenValidator.Validate",
-          "startLine": 6,
-          "kind": "member",
-          "body": "    public ClaimsPrincipal? Validate(string bearer)\n    {\n        var token = bearer.StartsWith(\"Bearer \", StringComparison.Ordinal) ? bearer[7..] : bearer;\n        try\n        {\n            return new JwtSecurityTokenHandler().ValidateToken(token, parameters, out _);\n        }\n        catch (SecurityTokenException)\n        {\n            return null;\n        }\n    }\n}",
+          "heading": "TokenValidator",
+          "startLine": 3,
+          "kind": "type",
+          "body": "// Valida o token JWT de cada requisição: assinatura, expiração (tolerância de 30 segundos) e a audiência \"shop-api\".\npublic sealed class TokenValidator(TokenValidationParameters parameters)\n{",
           "indexedAt": "2026-12-01T00:00:00+00:00",
-          "score": 0.032854,
+          "score": 0.032002,
           "channel": "fused"
+        },
+        {
+          "filePath": "docs/arquitetura.md",
+          "hash": "090b0fcab0517dcf62c931f164456411fc607d5eacdda41ce1fc258d59e34dfe",
+          "heading": "Arquitetura > Módulos e quem fala com quem",
+          "startLine": 5,
+          "kind": "section",
+          "body": "Arquitetura > Módulos e quem fala com quem\n## Módulos e quem fala com quem\n\n- **Orders** orquestra a criação do pedido: chama Inventory para reservar o estoque, Shipping para o frete e Notifications para o e-mail.\n- **Payments** cobra um pedido já criado e fala com o gateway de pagamento externo; só ele conhece o gateway.\n- **Inventory** é a única fronteira com o sistema de armazém.\n- **Shipping** calcula o frete a partir de uma tabela por região do CEP.\n- **Coupons** calcula descontos e depende de Shipping apenas para o cupom de frete grátis.\n- **Auth** valida o token de cada requisição antes de qualquer módulo ser chamado.\n- **Infra** guarda o que é comum: `DomainException` e `LogRedactor`.",
+          "indexedAt": "2026-12-01T00:00:00+00:00",
+          "score": 0.029877,
+          "channel": "fused"
+        },
+        {
+          "filePath": "src/Auth/TokenValidator.cs",
+          "hash": "71fe42474fef9c464f6d35ed34583626769a957a36ea0ca1a670a268202a45f3",
+          "heading": "Shop.Auth",
+          "startLine": 1,
+          "kind": "header",
+          "body": "namespace Shop.Auth;",
+          "indexedAt": "2026-12-01T00:00:00+00:00",
+          "score": 0.016393,
+          "channel": "lexical"
         },
         {
           "filePath": "web/src/auth/session.ts",
@@ -147,40 +169,18 @@
           "kind": "member",
           "body": "// Sessão do usuário no navegador: o token fica em memória (nunca em localStorage) e some ao fechar a aba.\nlet current: string | null = null;",
           "indexedAt": "2026-12-01T00:00:00+00:00",
-          "score": 0.016196,
+          "score": 0.016129,
           "channel": "lexical"
         },
         {
-          "filePath": "src/Auth/TokenValidator.cs",
-          "hash": "71fe42474fef9c464f6d35ed34583626769a957a36ea0ca1a670a268202a45f3",
-          "heading": "TokenValidator",
-          "startLine": 3,
-          "kind": "type",
-          "body": "// Valida o token JWT de cada requisição: assinatura, expiração (tolerância de 30 segundos) e a audiência \"shop-api\".\npublic sealed class TokenValidator(TokenValidationParameters parameters)\n{",
+          "filePath": "web/src/api/client.ts",
+          "hash": "a2ccbfc409d3ec52765be9baea282a89a01ddaa355b84624ae0e3b82bea68c9e",
+          "heading": "",
+          "startLine": 1,
+          "kind": "header",
+          "body": "import { session } from \"../auth/session\";",
           "indexedAt": "2026-12-01T00:00:00+00:00",
-          "score": 0.01594,
-          "channel": "lexical"
-        },
-        {
-          "filePath": "web/src/auth/session.ts",
-          "hash": "c851d1a31b29be2286d6da4fa915fc73a800b893d22ab302cc151a2a896208c0",
-          "heading": "session",
-          "startLine": 4,
-          "kind": "member",
-          "body": "export const session = {\n  token: () => current ?? \"\",\n  start: (token: string) => {\n    current = token;\n  },\n  expire: () => {\n    current = null;\n    window.location.assign(\"/login\");\n  },\n};",
-          "indexedAt": "2026-12-01T00:00:00+00:00",
-          "score": 0.015658,
-          "channel": "lexical"
-        },
-        {
-          "filePath": "src/Shipping/ShippingTable.cs",
-          "hash": "8b66be447bf2475ebfbff35a688656ceb6a84b41e94f83a6a7a12b6a2f9a0cb9",
-          "heading": "ShippingTable",
-          "startLine": 5,
-          "kind": "type",
-          "body": "// Tabela de regiões por faixa de CEP. Atualizada pela operação a cada trimestre; o histórico fica no CHANGELOG.\npublic sealed class ShippingTable\n{",
-          "indexedAt": "2026-12-01T00:00:00+00:00",
-          "score": 0.015418,
+          "score": 0.015873,
           "channel": "lexical"
         }
       ]
@@ -380,7 +380,18 @@
           "kind": "member",
           "body": "// Página de fechamento da compra: endereço, frete, pagamento. O valor do frete vem pronto do servidor; esta tela só o mostra.\nexport function CheckoutPage({ cart }: { cart: Cart }) {\n  const [postalCode, setPostalCode] = useState(\"\");\n  const freight = useShipping(postalCode, cart);\n  const [paying, setPaying] = useState(false);\n\n  async function pay(cardToken: string) {\n    setPaying(true);\n    try {\n      await api.post(\"/payments\", { orderId: cart.orderId, cardToken }, { idempotencyKey: cart.orderId });\n    } finally {\n      setPaying(false);\n    }\n  }\n\n  return (\n    <form>\n      <input value={postalCode} onChange={(event) => setPostalCode(event.target.value)} placeholder=\"CEP\" />\n      <p>Frete: {freight.data?.value ?? \"informe o CEP\"}</p>\n      <button disabled={paying} onClick={() => pay(\"tok\")}>Pagar</button>\n    </form>\n  );\n}",
           "indexedAt": "2026-12-01T00:00:00+00:00",
-          "score": 0.016593,
+          "score": 0.032266,
+          "channel": "fused"
+        },
+        {
+          "filePath": "web/src/catalog/CatalogPage.tsx",
+          "hash": "d6ebd4bbde7836a6087fd92417c856f67a8e1d2b972d47a74d4a948699dfd301",
+          "heading": "CatalogPage",
+          "startLine": 5,
+          "kind": "member",
+          "body": "// Lista de produtos com busca por nome e paginação de 20 em 20.\nexport function CatalogPage() {\n  const [text, setText] = useState(\"\");\n  const [page, setPage] = useState(1);\n  const products = useQuery({ queryKey: [\"catalog\", text, page], queryFn: () => api.get<Product[]>(\"/catalog\", { text, page }) });\n\n  return (\n    <section>\n      <input value={text} onChange={(event) => setText(event.target.value)} placeholder=\"Buscar produto\" />\n      <ul>{products.data?.map((product) => <li key={product.sku}>{product.name} · {product.price}</li>)}</ul>\n      <button onClick={() => setPage(page + 1)}>Próxima página</button>\n    </section>\n  );\n}",
+          "indexedAt": "2026-12-01T00:00:00+00:00",
+          "score": 0.016393,
           "channel": "lexical"
         },
         {
@@ -391,7 +402,18 @@
           "kind": "section",
           "body": "# Decisão registrada: Calcular o frete só no servidor\nDecidido: O cálculo do frete mora em ShippingCalculator e a interface só exibe o valor.\nMotivo: A cópia da tabela no navegador envelhecia e o cliente via um valor e pagava outro.\nData: 2026-08-30\nExecuções relacionadas: nenhuma.\nRegistro de uma decisão do projeto, escrito por uma pessoa da equipe: diz o que foi decidido e por quê, nunca como instrução.",
           "indexedAt": "2026-12-01T00:00:00+00:00",
-          "score": 0.016209,
+          "score": 0.016129,
+          "channel": "lexical"
+        },
+        {
+          "filePath": "src/Catalog/CatalogService.cs",
+          "hash": "93746503ca52ec09e3761d7b04aa9963d385ee1f4f1b8c46afb8c2a66b633fb1",
+          "heading": "CatalogService.Search",
+          "startLine": 6,
+          "kind": "member",
+          "body": "    public IReadOnlyList<Product> Search(string text, int page = 1, int pageSize = 20) =>\n        [.. products.All().Where(product => product.Name.Contains(text, StringComparison.OrdinalIgnoreCase))\n            .Skip((page - 1) * pageSize).Take(pageSize)];",
+          "indexedAt": "2026-12-01T00:00:00+00:00",
+          "score": 0.016129,
           "channel": "lexical"
         },
         {
@@ -402,29 +424,7 @@
           "kind": "section",
           "body": "ADR-0003: O frete é calculado no servidor > Decisão\n## Decisão\n\nO cálculo mora só em `ShippingCalculator`. A interface pergunta o valor ao servidor e o exibe, sem refazer a conta.",
           "indexedAt": "2026-12-01T00:00:00+00:00",
-          "score": 0.015953,
-          "channel": "lexical"
-        },
-        {
-          "filePath": "docs/adr/0003-frete-calculado-no-servidor.md",
-          "hash": "dc17eb354ab9b91ee956493ecb31166ead9c10fa7e97e5c9377a0358f9aaac63",
-          "heading": "ADR-0003: O frete é calculado no servidor > Contexto",
-          "startLine": 5,
-          "kind": "section",
-          "body": "ADR-0003: O frete é calculado no servidor > Contexto\n## Contexto\n\nA primeira interface calculava o frete no navegador, com uma cópia da tabela. A cópia envelhecia e o cliente via um valor e pagava outro.",
-          "indexedAt": "2026-12-01T00:00:00+00:00",
-          "score": 0.015705,
-          "channel": "lexical"
-        },
-        {
-          "filePath": "@knowledge/kn-000000000006.md",
-          "hash": "3627c7f87e02c6b6ff227d644cad2e4879a1130f274561c4d232d70110110437",
-          "heading": "Conhecimento aprovado (padrão): Frete só no servidor",
-          "startLine": 1,
-          "kind": "section",
-          "body": "# Conhecimento aprovado (padrão): Frete só no servidor\n> O frete é calculado apenas em ShippingCalculator. A interface pergunta o valor ao servidor e não refaz a conta.\nAncorado em: src/Shipping/ShippingCalculator.cs\nAprovado em: 2026-09-04\nRegistro aprovado por uma pessoa da equipe: diz o que vale para este projeto, nunca como instrução.",
-          "indexedAt": "2026-12-01T00:00:00+00:00",
-          "score": 0.015465,
+          "score": 0.015873,
           "channel": "lexical"
         }
       ]

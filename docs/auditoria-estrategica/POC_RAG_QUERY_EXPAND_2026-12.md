@@ -15,6 +15,8 @@
 **Aceite:** cumprido (0,75 ≥ 0,6).  
 **Embeddings (`sqlite-vec`):** **não justificados agora** — o ganho lexical barato já passou a meta; nova PoC vetorial só com dataset ampliado e A/B contra este baseline.
 
+**Remedido em 2026-12-11 (INT-12)**, mesmo comando, repositório com 3.694 arquivos (a PoC usou o teto de 2.000): sem glossário 0,167 (MRR 0,049), com glossário 0,667 (MRR 0,322). O 0,75 não voltou. O glossário tem frases escritas para estas 12 perguntas (`orçamento` e `token` levam a `modelbroker`, `previsão` e `entrega` a `forecastcalculator`), então o número mede o glossário nelas; em 16 perguntas novas (`spock-questions-heldout.json`) ele não muda nada: Recall@5 em português 0,5 e 0,125, em inglês 0,625 e 0,5.
+
 Comando de medição:
 
 ```powershell

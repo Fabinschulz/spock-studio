@@ -7,7 +7,8 @@ mesmas extensões e pastas bloqueadas, o arquivo inteiro até 400.000 caracteres
 
 Uso: ``python intelligence/evaluations/project_recall.py [raiz do repositório]``. Com ``--compare``, mede com e sem o glossário;
 com ``--compare-relations``, sem o mapa, com o par teste e arquivo testado (o padrão) e com o reforço de vizinhos em dois pesos
-(``--max-files=N`` repete um teto antigo).
+(``--max-files=N`` repete um teto antigo). Com ``--heldout``, mede as perguntas de ``spock-questions-heldout.json`` (cada uma em português e em
+inglês, separadas em ajuste e validação) e o quanto a mesma pergunta nos dois idiomas dá a mesma evidência no topo.
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from knowledge import index as rag  # noqa: E402
 from knowledge.chunking import is_test_path  # noqa: E402
 
 _DATASET = Path(__file__).resolve().parent / "datasets" / "spock-questions.json"
+_HELDOUT = Path(__file__).resolve().parent / "datasets" / "spock-questions-heldout.json"
 _PROJECT = "p-5b0c4a7e1d2f"
 _LIMIT = 5
 _MAX_FILES = 10_000
@@ -100,6 +102,41 @@ def run(
     }
 
 
+def run_heldout(root: Path, dataset: Path = _HELDOUT, *, expand_query: bool = True) -> dict[str, Any]:
+    """Cada pergunta em português e em inglês contra o mesmo índice, por conjunto (``tune`` e ``validate``).
+
+    Além do Recall@5 e do MRR de cada idioma, diz se o primeiro arquivo é o mesmo (``top1Same``) e quantos arquivos dos 5 primeiros
+    repetem (``overlapAt5``): a mesma pergunta nos dois idiomas tem de dar a mesma evidência.
+    """
+    document = json.loads(dataset.read_text(encoding="utf-8"))
+    sources = project_sources(root)
+    cases = []
+    with tempfile.TemporaryDirectory() as index_root:
+        rag.sync(index_root, _PROJECT, sources)
+        for case in document["cases"]:
+            row: dict[str, Any] = {"id": case["id"], "split": case["split"]}
+            for language, key in (("pt", "query"), ("en", "queryEn")):
+                hits = retrieval.search(index_root, _PROJECT, case[key], _LIMIT, expand_query=expand_query)
+                paths = list(dict.fromkeys(hit["filePath"] for hit in hits))
+                row[language] = {"rank": next((at for at, path in enumerate(paths, start=1) if path in case["expect"]), 0), "top": paths}
+            row["top1Same"] = bool(row["pt"]["top"]) and row["pt"]["top"][:1] == row["en"]["top"][:1]
+            row["overlapAt5"] = len(set(row["pt"]["top"]) & set(row["en"]["top"]))
+            cases.append(row)
+    return {"files": len(sources), "expandQuery": expand_query, "cases": cases, "bySplit": {name: _heldout_summary([c for c in cases if c["split"] == name]) for name in ("tune", "validate")}}
+
+
+def _heldout_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    count = max(len(rows), 1)
+    summary: dict[str, Any] = {"questions": len(rows)}
+    for language in ("pt", "en"):
+        ranks = [row[language]["rank"] for row in rows]
+        summary[f"{language}RecallAt5"] = round(sum(1 for rank in ranks if rank) / count, 4)
+        summary[f"{language}Mrr"] = round(sum(1 / rank for rank in ranks if rank) / count, 4)
+    summary["top1Same"] = round(sum(row["top1Same"] for row in rows) / count, 4)
+    summary["overlapAt5"] = round(sum(row["overlapAt5"] for row in rows) / count, 2)
+    return summary
+
+
 def _allowed(path: str) -> bool:
     parts = PurePosixPath(path).parts
     name = parts[-1]
@@ -132,12 +169,24 @@ def _print_report(label: str, report: dict[str, Any]) -> None:
     print(json.dumps(summary, ensure_ascii=False))
 
 
+def _print_heldout(label: str, report: dict[str, Any]) -> None:
+    print(f"== {label} ==")
+    for case in report["cases"]:
+        pt, en = case["pt"]["rank"], case["en"]["rank"]
+        print(f"{case['split']:>8}  pt {('#' + str(pt)) if pt else 'fora':>5}  en {('#' + str(en)) if en else 'fora':>5}  mesmo 1º: {'sim' if case['top1Same'] else 'não'}  em comum: {case['overlapAt5']}  {case['id']}")
+    for name, summary in report["bySplit"].items():
+        print(f"{name:>8}  " + json.dumps(summary, ensure_ascii=False))
+
+
 if __name__ == "__main__":
     args = [arg for arg in sys.argv[1:] if not arg.startswith("-")]
     flags = {arg for arg in sys.argv[1:] if arg.startswith("-")}
     repo = Path(args[0]) if args else Path(__file__).resolve().parents[2]
     limit = next((int(flag.split("=", 1)[1]) for flag in flags if flag.startswith("--max-files=")), _MAX_FILES)
-    if "--compare-relations" in flags:
+    if "--heldout" in flags:
+        _print_heldout("sem glossário", run_heldout(repo, expand_query=False))
+        _print_heldout("com glossário pt↔en", run_heldout(repo))
+    elif "--compare-relations" in flags:
         plain = run(repo, relations=False, max_files=limit)
         _print_report("sem o mapa", plain)
         for label, boost in (("com o par teste e arquivo testado (padrão)", None), ("reforço de vizinhos 0,1", 0.1), ("reforço de vizinhos 0,25", 0.25)):

@@ -269,7 +269,7 @@ Ordenadas por impacto sobre a pergunta "o Spock amplifica o agente?". Todas são
 | L7 | **Revisão via MCP tem pontos cegos.** Reprovou segredo, SQL concatenado e `eval`, mas aprovou "Qualidade do código" num arquivo com `except Exception: pass` (R9). Sem critérios, os "Requisitos" ficam não verificáveis. Não confere frescor: `delivery_check` mostra "retrato da revisão" sem comparar com a árvore atual. | R9 | Médio. |
 | L8 | **`delivery_check --item` não acha revisão feita pelo MCP.** O texto de instrução manda informar `item`; a ferramenta respondeu `ITEM_NOT_FOUND` (R10). A explicação (revisão do MCP sem origem) é inferência do código. | R10; `DeliveryCheckTool.cs:87` | Médio. |
 | L9 | **Impacto e dependências sem ferramenta**, com recall baixo: Recall@5 de 0,458 e hit@1 de 0,0 no tipo "impacto"; a busca "quem usa o BootService" devolveu a definição e um dataset de avaliação, sem chamadores (R8). | R8; `ide_questions.py` | Médio. |
-| L10 | **Busca lexical sensível a idioma.** Recall@5 de 0,093 em português contra 0,648 em inglês num projeto .NET real (só doc, não reverificado). Medido hoje no repo do Spock: 0,667 com glossário e 0,25 sem; a doc cita 0,75. | agente de conhecimento; `search-intelligence/README.md:103-108` | Médio. |
+| L10 | **Busca lexical sensível a idioma.** Recall@5 de 0,093 em português contra 0,648 em inglês num projeto .NET real (só doc, não reverificado). Medido hoje no repo do Spock: 0,667 com glossário e 0,25 sem; a doc cita 0,75. **Atualização (INT-12, 2026-12-11):** remedido na mesma base: 0,667 e 0,167; os textos citam o número medido e a ponte do idioma cobre o caso de código em inglês com comentário e log em português (ver o roadmap, INT-12). | agente de conhecimento; `search-intelligence/README.md:103-108` | Médio. |
 | L11 | **Frescor sem watcher.** Edição do agente fica fora do índice por até 10 min; o trecho `stale` volta com o corpo antigo. | `IdeIndexRefresh.cs` | Baixo a médio. |
 | L12 | **Mecanismos duplicados** (4 catálogos, 2 reconhecedores de intenção, 3 sentidos de "agente", 6 stores). | seção 6 | Médio: cada função nova precisa ser registrada em 3-4 lugares. |
 | L13 | **Primeira chamada de contexto com foco falhou** com "An error occurred invoking" (sem código `[CODE]` do contrato) e a segunda levou 20,7 s (R7). Uma única observação; não reproduzida de propósito. | R7 | Médio (latência ao iniciar tarefa). |
@@ -293,7 +293,7 @@ Ordenadas por impacto sobre a pergunta "o Spock amplifica o agente?". Todas são
 - **Violação de camada detectada pelo próprio Spock no Spock:** `Mariliz.Application` referencia `ModelContextProtocol.Core`
   (`infrastructure-in-application`) (R13).
 - **Documentação de números desatualizada:** Recall@5 documentado 0,75 contra 0,667 medido hoje no mesmo script, com o
-  repositório maior (3.618 arquivos).
+  repositório maior (3.618 arquivos). Corrigido no INT-12 (2026-12-11): o número medido (0,667) passou aos textos.
 - **Ruído no encerramento:** o Python do servidor MCP imprime `ConnectionAbortedError` no `stderr` ao fechar a conexão (R7).
 
 ## 9. Registros das execuções reais

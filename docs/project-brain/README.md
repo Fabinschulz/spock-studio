@@ -63,7 +63,7 @@ O que cada ideia vira no Spock. "Já é" significa que o pedido descreve o que o
 | Reconciliação periódica | Adotar | A varredura por hash de hoje vira a reconciliação; o caminho rápido novo usa o git |
 | Camada de engenharia de contexto | Já é | `ContextEngine`, com orçamento por canal, estratégia por tipo de pergunta, registro das fontes e cache por versão (seção 4.7). A estratégia foi medida num dataset em 2026-12-05 e não mostrou ganho consistente (ver "Dataset de perguntas da IDE") |
 | Recuperação híbrida: semântica, lexical, metadados, relações, memória | Adaptar | Lexical, símbolo, metadado e memória existem. Entram relações e atividade. O canal semântico continua condicionado à medição (D3 da ADR-0001) |
-| RAG e busca vetorial | Não construir agora | O glossário pt↔en levou o Recall@5 de 0,25 para 0,75 sem embedding ([PoC](../auditoria-estrategica/POC_RAG_QUERY_EXPAND_2026-12.md)). A PB-8 mediu o vetor em 62 perguntas e, depois do canal de menção, o ganho é pequeno e não se separa do acaso, com custo grande (ver "PoC do canal vetorial"). Só volta com ganho medido sobre o lexical de então |
+| RAG e busca vetorial | Não construir agora | O glossário pt↔en levou o Recall@5 de 0,25 para 0,75 sem embedding em 2026-12-04 ([PoC](../auditoria-estrategica/POC_RAG_QUERY_EXPAND_2026-12.md); remedido em 2026-12-11 no repositório maior, de 0,167 para 0,667). A PB-8 mediu o vetor em 62 perguntas e, depois do canal de menção, o ganho é pequeno e não se separa do acaso, com custo grande (ver "PoC do canal vetorial"). Só volta com ganho medido sobre o lexical de então |
 | Metadados de ciclo de vida por conhecimento | Adotar | Envelope único sobre o que existe (seção 4.3) |
 | Nível de confiança | Adaptar | A classificação de origem mais o estado de validação. Sem nota numérica: um número sem método é estimativa apresentada como fato |
 | Compartilhar padrões, soluções e boas práticas entre projetos | Adotar, fechado por padrão | Seção 4.9. Depende de decisão do dono (DD-PB-3) |
@@ -1354,7 +1354,7 @@ O que este plano absorve de outros roadmaps, para não haver dois itens para o m
 | Fila de candidatos que ninguém revisa | Ruído na tela, valor zero | Teto por origem, expiração e deduplicação antes de mostrar |
 | Histórico do git expor segredo antigo | Segredo no índice | Detector de segredos na mensagem; o diff não é indexado |
 | Atualização pesada em projeto grande | Aplicativo lento ao abrir | Segundo plano, orçamento próprio, caminho rápido pelo git, tempo medido na PB-2 |
-| Canal novo piorar a recuperação | Mais contexto, menos acerto | Toda etapa mede contra a linha de base (0,75 de Recall@5 no dataset atual) |
+| Canal novo piorar a recuperação | Mais contexto, menos acerto | Toda etapa mede contra a linha de base (Recall@5 de 0,667 no `project_recall.py` e de 0,603 no `ide_questions.py`, medidos em 2026-12-11; o 0,75 era de 2026-12-05) |
 | Ampliar antes de validar | Mais código sem prova | PB-1 e PB-2 primeiro; as pendências de validação real do [ROADMAP](../ROADMAP.md) continuam na frente do que usa modelo |
 
 ## 10. O que continua fora
