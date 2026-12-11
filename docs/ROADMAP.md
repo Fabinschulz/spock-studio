@@ -266,7 +266,8 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **Feito na branch `feat/preparacao-de-repositorio` (sem commit nem PR):** descoberta de repositório, base `develop → master → main`,
   `fetch` seguro, clone gerenciado, catálogo do GitHub, ciclo de vida do ambiente e métodos `repo.*` com Zod e fixtures.
   Detalhe e provas em [repository-workspace/](repository-workspace/repository-workspace-architecture.md).
-- **Falta:** o cartão "Preparação do projeto" na tela, o host chamar `repo.prepare`, o Boot e a conferência do índice pelo
+- **RW-8 (cartão "Preparação do projeto" na entrega da tarefa):** feito na branch `feat/cartao-preparacao-do-projeto`; testado com cliente simulado, ainda não visto no aplicativo real.
+- **Falta:** unificar o passo antigo de ambiente com o cartão novo e o host chamar `repo.prepare`, o Boot e a conferência do índice pelo
   commit-base, retenção de ambientes abandonados, e a validação com GitHub real, repositório privado, macOS/Linux
   (RW-8 a RW-15 em [repository-workspace-roadmap.md](repository-workspace/repository-workspace-roadmap.md)).
 
