@@ -11,11 +11,15 @@ public sealed class EngineCommandTests : IDisposable
 {
     private readonly string _data = Directory.CreateTempSubdirectory("spock-dados-").FullName;
     private readonly string _project = Directory.CreateTempSubdirectory("spock-projeto-").FullName;
+    private readonly string _task = Directory.CreateTempSubdirectory("spock-tarefa-").FullName;
+
+    private const string Declaration = "schema: 1\nproject:\n  id: spk-01M7GTEK00ABCDEFGHJKMNPQRS\n  name: loja\nimplementationModel: mariliz\naiEnvironment: claude-code\n";
 
     public void Dispose()
     {
         Directory.Delete(_data, recursive: true);
         Directory.Delete(_project, recursive: true);
+        Directory.Delete(_task, recursive: true);
     }
 
     private Task<(int Code, string Out, string Err)> Run(params string[] arguments) => RunWith(null, arguments);
@@ -57,6 +61,60 @@ public sealed class EngineCommandTests : IDisposable
         Assert.Equal(2, unknown.Code);
         Assert.Equal(string.Empty, unknown.Out);
         Assert.Contains("spock mcp --project-dir", unknown.Err);
+    }
+
+    // INT-02: o Spock cria a pasta da tarefa (um worktree) fora da pasta do projeto aberto. Ela é do mesmo projeto, e o spock.yaml
+    // versionado diz qual; o MCP já resolvia assim, e o hook tem de resolver igual.
+    [Fact]
+    public async Task Hook_de_sessao_numa_pasta_de_tarefa_fora_do_projeto_resolve_pelo_id_estavel()
+    {
+        File.WriteAllText(Path.Combine(_project, "spock.yaml"), Declaration);
+        File.WriteAllText(Path.Combine(_task, "spock.yaml"), Declaration);
+        Directory.CreateDirectory(Path.Combine(_task, "src"));
+        var projectId = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(_data)).Authorize(_project).Project!.ProjectId;
+
+        var (code, stdout, _) = await Run("context", "session", "--project-dir", Path.Combine(_task, "src"));
+
+        Assert.Equal(0, code);
+        Assert.StartsWith("# Contexto do projeto", stdout);
+        Assert.Contains(projectId, File.ReadAllText(Path.Combine(_data, "audit.ndjson")));
+    }
+
+    [Fact]
+    public async Task Hook_numa_pasta_de_outro_projeto_ou_sem_id_continua_recusando()
+    {
+        File.WriteAllText(Path.Combine(_project, "spock.yaml"), Declaration);
+        new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(_data)).Authorize(_project);
+
+        File.WriteAllText(Path.Combine(_task, "spock.yaml"), Declaration.Replace("spk-01M7GTEK00ABCDEFGHJKMNPQRS", "spk-01M7GTEK00ZZZZZZZZZZZZZZZZ"));
+        var other = await Run("context", "session", "--project-dir", _task);
+        File.WriteAllText(Path.Combine(_task, "spock.yaml"), "schema: 1\nproject:\n  name: sem-id\n");
+        var withoutId = await Run("context", "session", "--project-dir", _task);
+
+        Assert.Contains("não está aberta no Spock Studio", other.Out);
+        Assert.Contains("não está aberta no Spock Studio", withoutId.Out);
+    }
+
+    [Fact]
+    public async Task Hook_com_duas_copias_abertas_do_mesmo_projeto_nao_escolhe_por_conta_propria()
+    {
+        var second = Directory.CreateTempSubdirectory("spock-copia-").FullName;
+        try
+        {
+            foreach (var folder in new[] { _project, second }) File.WriteAllText(Path.Combine(folder, "spock.yaml"), Declaration);
+            File.WriteAllText(Path.Combine(_task, "spock.yaml"), Declaration);
+            var workspace = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(_data));
+            workspace.Authorize(_project);
+            workspace.Authorize(second);
+
+            var (_, stdout, _) = await Run("context", "session", "--project-dir", _task);
+
+            Assert.Contains("não está aberta no Spock Studio", stdout);
+        }
+        finally
+        {
+            Directory.Delete(second, recursive: true);
+        }
     }
 
     [Fact]
