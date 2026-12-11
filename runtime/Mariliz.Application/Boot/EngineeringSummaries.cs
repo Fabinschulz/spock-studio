@@ -105,6 +105,30 @@ internal static class EngineeringSummaries
         ]);
     }
 
+    public static CapabilitySummary HarnessEvals(JsonObject result)
+    {
+        if (!HasList(result, "evals")) return NoData("dos evals do Harness");
+        var evals = Array(result, "evals");
+        var run = Object(result, "run");
+        if (run is null || evals.Count == 0)
+            return new CapabilitySummary("Nenhum eval do Harness foi executado neste projeto.", ["Os evals rodam quando o Harness é aplicado ou validado pela tela."]);
+
+        var kind = Label(Text(run, "kind"), new Dictionary<string, string> { ["apply"] = "aplicação", ["validate"] = "validação" });
+        var when = Day(run, "at") is { } day ? $" em {day}" : "";
+        int Of(string status) => evals.Count(eval => Text(eval, "status") == status);
+        var headline = $"{Plural(evals.Count, "eval do Harness", "evals do Harness")} na última {kind}{when}: passaram {Of("passed")}, falharam {Of("failed")}, bloqueados {Of("blocked")}, não rodaram {Of("notRun")}.";
+        var evidence = new List<string>();
+        foreach (var (status, label) in new[] { ("failed", "Falharam"), ("blocked", "Bloqueados"), ("notRun", "Não rodaram") })
+        {
+            var names = evals.Where(eval => Text(eval, "status") == status).Select(eval => $"{Text(eval, "id")} ({Text(eval, "name")})").ToList();
+            if (names.Count > 0) evidence.Add($"{label}: {string.Join(", ", names)}.");
+        }
+        var pendingRequired = evals.Count(eval => Flag(eval, "required") == true && Text(eval, "status") != "passed");
+        if (pendingRequired > 0) evidence.Add($"{Plural(pendingRequired, "eval exigido não passou", "evals exigidos não passaram")}.");
+        evidence.Add("É o resultado gravado da última execução; o Boot não roda os evals de novo.");
+        return new CapabilitySummary(headline, evidence);
+    }
+
     public static CapabilitySummary Revisions(JsonObject result)
     {
         if (!HasList(result, "revisions")) return NoData("das revisões do Harness");

@@ -21,7 +21,7 @@ public sealed class McpBootDispatcher
     // (decisões, relatório, linha do tempo, execuções): aparecem como indisponíveis, nunca como prontos.
     private static readonly string[] Mounted =
     [
-        "engineering.project_overview", "engineering.harness_status", "engineering.harness_revisions", "engineering.catalog", "engineering.mcp_inventory",
+        "engineering.project_overview", "engineering.harness_status", "engineering.harness_revisions", "engineering.harness_evals", "engineering.catalog", "engineering.mcp_inventory",
         "standards.architecture", "standards.agent_policy",
         "management.tracking", "management.risks", "management.risk_history", "management.forecast", "management.milestones",
         "platform.audit"
@@ -37,7 +37,7 @@ public sealed class McpBootDispatcher
         IRequestHandler[] handlers =
         [
             new EngineeringReadHandler(workspace, files, clock, profiles, new HarnessStatusService(workspace, files, clock),
-                new HarnessRevisionService(workspace, files, runs), new McpInventoryService(workspace, files)),
+                new HarnessRevisionService(workspace, files, runs), new HarnessEvalService(workspace, runs), new McpInventoryService(workspace, files)),
             new ManagementRequestHandler(management, assistant: null),
             new AuditRequestHandler(new ProjectAuditService(workspace, clock, runs, integrations.AuditReader, integrations))
         ];

@@ -112,6 +112,33 @@
       "requiredLevel": 0
     },
     {
+      "id": "engineering.harness_evals",
+      "name": "Evals do Harness",
+      "description": "O resultado dos evals da última aplicação ou validação do Harness: quais passaram, falharam, ficaram bloqueados ou não rodaram.",
+      "domain": "engineering",
+      "goals": [
+        "Saber se o Harness do projeto passou nas verificações"
+      ],
+      "operation": "read",
+      "mode": "direct",
+      "route": "/projeto/harness",
+      "agents": [],
+      "skills": [],
+      "workflows": [],
+      "composes": [],
+      "expectedResult": "O resultado de cada eval da última execução do Harness.",
+      "preconditions": [],
+      "parameters": [],
+      "needs": [
+        "Project"
+      ],
+      "availability": "available",
+      "reason": null,
+      "verdict": "allowed",
+      "needsApproval": false,
+      "requiredLevel": 0
+    },
+    {
       "id": "engineering.catalog",
       "name": "Biblioteca de capacidades",
       "description": "Agentes, skills, regras e hooks que o Harness oferece, e quais estão aplicados.",
