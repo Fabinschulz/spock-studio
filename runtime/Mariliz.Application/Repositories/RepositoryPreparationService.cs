@@ -79,10 +79,15 @@ public sealed class RepositoryPreparationService(
             }
             projectId = authorized.ProjectId;
             kind = WorkspaceKinds.Clone;
-            steps.Add(new("clone", "Baixar o repositório", StepStatuses.Done, clone.Created ? $"Clonado {remote.FullName}." : $"Cópia de {remote.FullName} já existia; reaproveitada."));
-            if (clone.Created) Record(AuditActions.RepositoryCloned, new JsonObject { ["repository"] = remote.CloneUrl, ["authenticated"] = clone.Authenticated });
-            if (clone.HasSubmodules) steps.Add(new("submodules", "Submódulos", StepStatuses.Warning, "O repositório usa submódulos; o Spock não os baixa (decisão de segurança)."));
-            if (clone.UsesLfs) steps.Add(new("lfs", "Arquivos grandes (LFS)", StepStatuses.Warning, "O repositório usa Git LFS; o Spock baixa só os ponteiros, não os arquivos."));
+            var mode = clone.Partial ? " em modo parcial (o histórico inteiro, sem o conteúdo dos arquivos antigos; os que a tarefa usar são baixados na hora)" : "";
+            steps.Add(new("clone", "Baixar o repositório", StepStatuses.Done, clone.Created ? $"Clonado {remote.FullName}{mode}." : $"Cópia de {remote.FullName} já existia; reaproveitada."));
+            if (clone.Created) Record(AuditActions.RepositoryCloned, new JsonObject { ["repository"] = remote.CloneUrl, ["authenticated"] = clone.Authenticated, ["partial"] = clone.Partial });
+            if (clone.HasSubmodules)
+                steps.Add(new("submodules", "Submódulos", StepStatuses.Warning,
+                    "O repositório declara submódulos e o Spock não os baixa, por segurança: eles podem vir de outro servidor e ninguém os pediu. A tarefa os vê vazios; se precisar deles, baixe-os você mesmo na pasta da tarefa depois de conferir de onde vêm."));
+            if (clone.UsesLfs)
+                steps.Add(new("lfs", "Arquivos grandes (LFS)", StepStatuses.Warning,
+                    "O repositório usa Git LFS e o Spock baixa só os ponteiros, não os arquivos grandes: na tarefa eles aparecem como textos curtos. Se precisar do conteúdo, rode git lfs pull na pasta da tarefa."));
         }
         else
         {
@@ -178,6 +183,21 @@ public sealed class RepositoryPreparationService(
         var baseRef = useRemote ? $"refs/remotes/origin/{baseBranch}" : $"refs/heads/{baseBranch}";
         var baseCommit = useRemote ? state.RemoteCommit : state.LocalCommit;
         var taskBase = new TaskBase(baseRef, baseBranch, kind, resolution.RemoteUrl);
+
+        // Clone parcial: os arquivos da base chegam agora, antes de qualquer branch ou pasta. Sem rede, a preparação para aqui e nada é criado.
+        if (kind == WorkspaceKinds.Clone && baseCommit is not null && RepositoryRemoteParser.TryParse(resolution.RemoteUrl, out var cloneRemote, out _))
+        {
+            try
+            {
+                await clones.HydrateAsync(cloneRemote!, root, baseCommit, ct);
+            }
+            catch (EngineException error)
+            {
+                steps.Add(new("files", "Baixar os arquivos da base", StepStatuses.Failed, error.Message));
+                return Stopped(PreparationStates.Blocked, resolution, error.Code, error.Message, steps);
+            }
+        }
+
         var index = await CheckIndexAsync(projectId, root, baseCommit, steps, warnings, ct);
 
         // A worktree, com o contrato no começo do pedido.

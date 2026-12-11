@@ -269,11 +269,12 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **RW-8 (cartão "Preparação do projeto" na entrega da tarefa):** mergeado (#614, 2026-12-11); testado com cliente simulado, ainda não visto no aplicativo real.
 - **RW-9 (um só caminho para criar o ambiente):** mergeado (#616); o passo antigo da entrega só mostra o estado e a confirmação passou para o cartão; o host não precisou mudar (só lê `taskenv.status`). Não visto no aplicativo real.
 - **RW-10 (Boot e índice por commit-base):** mergeado (#619); o `repo.prepare` e o Project Boot dizem quando o índice leu outro commit ou outro repositório; só leitura, nada reindexa. Não visto no aplicativo real.
-- **RW-11 (retenção):** feito na branch `feat/retencao-de-ambientes`; `repo.cleanup` planeja e limpa em lote só o abandonado e seguro, a pedido da pessoa, e o clone gerenciado sem uso. Nada automático. Não visto no aplicativo real.
-- **RW-12 (executor único de git):** feito, só refatoração; os leitores de alterações, repositório, histórico, rastreados e versões
+- **RW-11 (retenção):** mergeado (#620); `repo.cleanup` planeja e limpa em lote só o abandonado e seguro, a pedido da pessoa, e o clone gerenciado sem uso. Nada automático. Não visto no aplicativo real.
+- **RW-12 (executor único de git):** mergeado (#623), só refatoração; os leitores de alterações, repositório, histórico, rastreados e versões
   passam por `GitExecutor.ForReading`, e o executor não depende mais de `Quality.Git`. Sobram `SystemProbe` e `IacStateService`, com chamada própria.
-- **Falta:** a validação com GitHub real, repositório privado, macOS/Linux
-  (RW-13 a RW-15 em [repository-workspace-roadmap.md](repository-workspace/repository-workspace-roadmap.md)).
+- **RW-13 (clone parcial):** feito (PR aberto). O clone gerenciado passa a ser parcial por padrão (`--filter=blob:none`) e, antes de criar a worktree, o Spock baixa do servidor só os arquivos da base que faltam (com o login do `gh` se o repositório for privado); sem rede, a preparação para antes de criar branch ou pasta. Submódulos e LFS continuam desligados, agora com o motivo e o que fazer escritos na resposta; o "sob pedido" ficou como pendência (RW-13b). Provado com git real sobre servidor local; não testado no GitHub real nem num repositório grande. Não visto no aplicativo real.
+- **Falta:** o "sob pedido" de submódulos e LFS (RW-13b), e a validação com GitHub real, repositório privado, macOS/Linux
+  (RW-13b, RW-14 e RW-15 em [repository-workspace-roadmap.md](repository-workspace/repository-workspace-roadmap.md)).
 
 ### Licenças
 
