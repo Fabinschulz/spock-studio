@@ -298,8 +298,9 @@ limite de gasto, ou uma pessoa na frente da tela:
   com o Jira real**: falta conferir a ESM0036-186 indo para "Em andamento", o selo, o "Atualizar" e a falha de sincronização
   (conexão revogada). Limites conhecidos: a sincronização depois da entrega só dispara com a tela da Execução aberta (fora
   dela, vale a regra dos 10 minutos ao abrir o Início); o motor ainda devolve só `generatedAt` em `management.workitems`, sem
-  a data da sincronização, e a interface a deduz de `integration.list`; não foi conferido se outras telas (Gestão) usam o
-  rótulo "Atualizado" com a hora da consulta em vez da hora da sincronização.
+  a data da sincronização, e a interface a deduz de `integration.list`. Conferido no código em 2026-12-11: a Gestão não tem o
+  rótulo "Atualizado" e mostra a hora da leitura das fontes (`items.lastSyncedAt`); `generatedAt` só aparece como "Lido" no
+  diagnóstico da IDE, em Agentes, onde é a hora em que ele foi gerado. A tela da Gestão não foi aberta.
 - **Jira com token com escopos** (terceiro formato de conexão, `accessMode` `scoped`, padrão na tela): o motor chama o gateway
   `api.atlassian.com/ex/jira/{cloudId}` com e-mail e token em Basic, e acha o `cloudId` em `/_edge/tenant_info` do site (conferido
   no site público ecosystem.atlassian.net). Coberto por testes do motor e da tela; **nunca rodou contra o Jira real com um token com
