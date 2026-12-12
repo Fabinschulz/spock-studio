@@ -89,11 +89,10 @@ function renderPicker(items: OpenWorkItem[] = ITEMS, feed: Partial<ProjectOpenIt
 const summary = () => screen.findByRole('list', { name: 'Resumo das tarefas abertas' });
 const rowKeys = () =>
   screen
-    .getAllByRole('button', { name: /^Selecionar a tarefa/ })
+    .getAllByRole('button', { name: /^Ver a tarefa/ })
     .map((button) => /APP-\d/.exec(button.getAttribute('aria-label') ?? '')?.[0]);
 
-const rowOf = (key: string, title: string) =>
-  screen.getByRole('button', { name: `Selecionar a tarefa ${key}: ${title}` });
+const rowOf = (key: string, title: string) => screen.getByRole('button', { name: `Ver a tarefa ${key}: ${title}` });
 
 describe('OpenItemsPicker · tipo e métricas das tarefas', () => {
   beforeEach(() => {
@@ -351,7 +350,7 @@ function renderWithJira({
 }
 
 // O status vem também no cabeçalho do grupo e no chip: o que importa aqui é o que o cartão da tarefa mostra.
-const task186 = () => screen.getByRole('button', { name: /Selecionar a tarefa ESM0036-186/ });
+const task186 = () => screen.getByRole('button', { name: /Ver a tarefa ESM0036-186/ });
 const statusOf186 = () => within(task186()).getByText(/^(A fazer|Fazendo)$/).textContent;
 
 describe('OpenItemsPicker · idade dos dados e atualização com o Jira', () => {
@@ -376,7 +375,7 @@ describe('OpenItemsPicker · idade dos dados e atualização com o Jira', () => 
   it('leitura recente não chama o Jira de novo ao abrir', async () => {
     const api = renderWithJira({ syncedAt: minutesAgo(2) });
 
-    expect(await screen.findByRole('button', { name: /Selecionar a tarefa ESM0036-186/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Ver a tarefa ESM0036-186/ })).toBeInTheDocument();
     expect(api.taskSources.sync).not.toHaveBeenCalled();
     expect(statusOf186()).toBe('A fazer');
   });
@@ -391,7 +390,7 @@ describe('OpenItemsPicker · idade dos dados e atualização com o Jira', () => 
 
   it('o botão Atualizar sincroniza na hora, mesmo com a leitura recente', async () => {
     const api = renderWithJira({ syncedAt: minutesAgo(2) });
-    await screen.findByRole('button', { name: /Selecionar a tarefa ESM0036-186/ });
+    await screen.findByRole('button', { name: /Ver a tarefa ESM0036-186/ });
 
     await userEvent.click(screen.getByRole('button', { name: 'Atualizar' }));
 
@@ -450,7 +449,7 @@ describe('OpenItemsPicker · idade dos dados e atualização com o Jira', () => 
   it('sem conseguir ler as fontes, a lista aparece como antes e sem selo de "atualizado"', async () => {
     renderWithJira({ syncedAt: null, list: () => Promise.reject(new Error('motor fora')) });
 
-    expect(await screen.findByRole('button', { name: /Selecionar a tarefa ESM0036-186/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Ver a tarefa ESM0036-186/ })).toBeInTheDocument();
     expect(screen.queryByText(/Sincronizado|Atualizado/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Atualizar' })).not.toBeInTheDocument();
   });

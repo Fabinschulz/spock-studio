@@ -1,6 +1,6 @@
 # Planejamento multi-tarefa (EP-3): arquitetura
 
-Status: motor entregue, sem interface. O que existe hoje são os métodos `planning.*` do motor .NET, o plano versionado em disco e os testes. Nenhuma tela lê o plano ainda, nenhum agente é iniciado por ele e nenhuma worktree é criada (isso é o EP-7).
+Status: motor entregue (EP-3) e tela de seleção e plano entregue (EP-2). A tela lê e ajusta o plano e aprova a versão; nenhum agente é iniciado por ele e nenhuma worktree é criada (isso é o EP-7).
 
 ## O que o planejamento faz
 
@@ -105,6 +105,24 @@ Cada versão é um arquivo imutável de conteúdo em `projects/<projectId>/plann
 
 O contrato está nas fixtures `contracts/fixtures/golden/planning-*.json`, geradas pelo motor de verdade, e no schema `desktop/ui/src/shared/schema/planning.ts`, conferido contra elas. Os métodos estão registrados nos três lugares que os testes mantêm em paridade (`ProtocolMethods.cs`, `protocol.rs` do host e `engine-client.ts`).
 
+## Tela: seleção e plano (EP-2)
+
+A tela de tarefas em aberto (Boot) deixa marcar tarefas e planejar a seleção. O plano aparece num painel próprio, em cima da lista.
+
+**Seleção.** Cada linha tem uma caixa de marcação com nome acessível ("Marcar a tarefa KEY: título para o plano"). A barra de seleção anuncia a contagem (região `status`) e oferece: marcar todas as visíveis, desmarcar todas e limpar. "Marcar todas" respeita o filtro ativo; a barra diz quantas marcadas ficaram fora do filtro. A seleção é guardada por chave, então sobrevive a abrir o detalhe, a filtrar e a ordenar. Com uma só tarefa marcada continua valendo o fluxo de "Abrir pedido com esta tarefa"; com várias, só há "Planejar", nunca execução.
+
+**Linha e detalhe.** A linha mostra chave, título, tipo, prioridade, status, responsável e origem. O detalhe mostra também pai, componentes, rótulos, subtarefas, vínculos, descrição e a PR, quando há.
+
+**Sinais.** "Ambiente de tarefa criado", "Em execução no Spock" e "PR #N aberto/mesclado" vêm só de dado que o Spock já tem: workspaces `spock/<tipo>/<CHAVE>-slug` (`repo.workspaces`), execuções ligadas ao item (`run.linked`) e PR casada por chave no título ou na branch (lado do motor). Chave só casa com fronteira (`APP-12` não casa com `APP-123`). Sem dado, sem selo; falha ao ler uma fonte some com o selo daquela fonte, não inventa estado.
+
+**Filtros e limite.** "Só minhas" só aparece quando o motor devolve `viewers` (conta da conexão por token Jira ou login do GitHub); a conta Atlassian por OAuth não é identidade e o filtro some. Status e tipo continuam. O motor devolve até 30 itens por leitura (`limit` opcional, de 1 a 100); a tela mostra o total real, avisa quando o corte aconteceu e oferece "Carregar mais" (pede 100).
+
+**Contrato de `management.workitems` (aditivo).** `OpenWorkItem` ganhou, todos opcionais: `description`, `criteria`, `parentKey`, `labels`, `components`, `subtasks`, `blockedBy` (nulo = não lido), `links` (`type`, `direction`, `relation`, `key`, `title`, `status`) e `pullRequest`; `ProjectOpenItems` ganhou `viewers`. O parâmetro `limit` é novo. Nada foi renomeado nem removido; a fixture `contracts/fixtures/management/workitems.json` foi regenerada pelo motor.
+
+**Painel do plano.** `planning.analyze` recebe as tarefas marcadas (campos cortados nos limites do motor; `blockedBy` vira vínculo de entrada quando o tracker não o declara). O painel mostra, por tarefa, a classificação (dependente, relacionada, independente, em conflito, bloqueada) com motivo e evidência, cada evidência com a base declarada, observada ou palpite; as fases; a estratégia de paralelismo; os riscos; e a estimativa, que sai como "sem estimativa" quando não há histórico. "Tirar do plano" chama `planning.adjust` com a versão-base e gera a versão seguinte. "Aprovar a versão N" chama `planning.approve` com o hash. Se a seleção da tela já não é a do plano, o painel avisa e a aprovação fica desligada até replanejar. Erros do motor (`PLAN_VERSION_CONFLICT`, `PLAN_HAS_CYCLE` e os demais) aparecem em texto, com "Tentar de novo" ou "Voltar ao plano anterior"; um plano antigo continua visível enquanto o ajuste falha.
+
+**Limites desta parte.** O sinal de PR só vale para chave no formato do Jira e só depois da sincronização. Itens de issue do GitHub (`#45`) não entram no plano nem casam PR. O sinal de execução depende de `run.linked`. O painel não foi visto contra um motor e um tracker reais, só com respostas simuladas a partir das fixtures de ouro do EP-3.
+
 ## Limites conhecidos
 
 - **Palpite é palpite.** Módulo em comum, palavras de migração/contrato e menção em texto livre são heurísticas; podem apontar conflito que não existe ou perder um que existe. Elas só tornam o plano mais conservador, nunca o liberam para paralelo.
@@ -116,11 +134,12 @@ O contrato está nas fixtures `contracts/fixtures/golden/planning-*.json`, gerad
 - **Sem trilha de auditoria.** O plano guarda os próprios eventos, mas ainda não escreve no registro de auditoria do projeto (decisão de não mexer em arquivos compartilhados nesta entrega).
 - **Sem acompanhamento.** O plano não se atualiza sozinho quando o tracker muda; quem chama manda a seleção de novo.
 - **Estimativa** exige histórico informado; o Spock ainda não o coleta do tracker.
-- **Sem interface e sem execução.** Nada aqui cria ambiente, inicia agente ou escreve no Jira ou no Git.
+- **Sem execução.** Nada aqui cria ambiente, inicia agente ou escreve no Jira ou no Git. Aprovar o plano só registra a aprovação.
 
 ## Onde está o código
 
 - `runtime/Mariliz.Application/Planning/`: contratos (`PlanningContracts.cs`), texto (`PlanningText.cs`), sinais de código (`PlanningCodeSignals.cs`), grafo (`PlanGraph.cs`), fases e cronograma (`PlanScheduler.cs`), análise (`PlanAnalyzer.cs`), entrada (`PlanInputParser.cs`), hash e porta do store (`PlanStore.cs`), serviço (`PlanningService.cs`).
 - `runtime/Mariliz.Infrastructure/Planning/FilePlanStore.cs`: persistência.
 - `runtime/Mariliz.Application/Protocol/PlanningRequestHandler.cs`: protocolo.
+- Tela (EP-2): `desktop/ui/src/features/task-planning/` (painel, hook, entrada do plano, rótulos) e, em `features/boot/`, `task-selection-bar`, `use-task-selection`, `use-task-signals`, `task-signals` e os testes `task-selection.test.tsx`.
 - Testes: `PlanningAnalyzerTests` (regras puras), `PlanningServiceTests` (git e arquivos reais, versões, aprovação, quarentena) e `PlanningContractTests` (parâmetros e fixtures).

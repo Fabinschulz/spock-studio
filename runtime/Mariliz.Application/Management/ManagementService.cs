@@ -97,14 +97,16 @@ public sealed class ManagementService(WorkspaceAuthorizer workspace, Integration
 
     /// <summary>
     /// As tarefas abertas que o Spock já sincronizou, para a pessoa escolher em qual trabalhar. Só issues e itens de trabalho: pull
-    /// request não é tarefa a começar. Lê o que está guardado, sem chamar o provedor.
+    /// request não é tarefa a começar. Lê o que está guardado, sem chamar o provedor. <paramref name="limit"/> pede mais que as
+    /// <see cref="ProjectOpenItems.MaxItems"/> mais recentes, até <see cref="ProjectOpenItems.MaxRequested"/>.
     /// </summary>
-    public ProjectOpenItems OpenItems(string projectId)
+    public ProjectOpenItems OpenItems(string projectId, int? limit = null)
     {
+        var take = Math.Clamp(limit ?? ProjectOpenItems.MaxItems, 1, ProjectOpenItems.MaxRequested);
         var sources = Sources(projectId);
         // Chave e título só saem de fonte que o consumidor pode ver; a tela da pessoa vê todas.
-        var open = sources
-            .Where(source => revealItems is null || revealItems(source.Integration))
+        var visible = sources.Where(source => revealItems is null || revealItems(source.Integration)).ToList();
+        var open = visible
             .SelectMany(source => source.Data.Items.Values.Select(stored => (source.Integration, Item: stored.Item)))
             .Where(entry => entry.Item.Kind == DataKinds.Issues && DeliveryRules.IsOpen(entry.Item))
             .OrderByDescending(entry => entry.Item.UpdatedAt)
@@ -114,11 +116,49 @@ public sealed class ManagementService(WorkspaceAuthorizer workspace, Integration
         var limitations = new List<string>();
         var complete = Complete(sources);
         if (sources.Count > 0 && !complete) limitations.Add("A última sincronização de alguma fonte não terminou: a lista pode estar desatualizada.");
-        if (open.Count > ProjectOpenItems.MaxItems) limitations.Add($"Só as {ProjectOpenItems.MaxItems} mais recentes de {open.Count} aparecem.");
+        if (open.Count > take) limitations.Add($"Só as {take} mais recentes de {open.Count} aparecem.");
 
-        var items = open.Take(ProjectOpenItems.MaxItems).Select(entry => new OpenWorkItem(entry.Integration.Provider, entry.Item.ExternalId, entry.Item.Title,
-            entry.Item.Type, entry.Item.Status, entry.Item.StatusCategory, entry.Item.Priority, entry.Item.Url, entry.Item.UpdatedAt, entry.Item.Assignees)).ToList();
-        return new ProjectOpenItems(projectId, clock.UtcNow, complete, open.Count, items, limitations);
+        var pullRequests = visible
+            .Where(source => source.Integration.Scope.DataKinds.Contains(DataKinds.PullRequests))
+            .SelectMany(source => source.Data.Items.Values.Select(stored => (source.Integration, Item: stored.Item)))
+            .Where(entry => entry.Item.Kind == DataKinds.PullRequests)
+            .ToList();
+        var items = open.Take(take).Select(entry => OpenItem(entry.Integration, entry.Item, pullRequests)).ToList();
+        return new ProjectOpenItems(projectId, clock.UtcNow, complete, open.Count, items, limitations, Viewers(visible.Select(source => source.Integration)));
+    }
+
+    private static OpenWorkItem OpenItem(ProjectIntegration integration, WorkItem item, IReadOnlyList<(ProjectIntegration Integration, WorkItem Item)> pullRequests)
+    {
+        var detail = item.Detail;
+        return new OpenWorkItem(integration.Provider, item.ExternalId, item.Title, item.Type, item.Status, item.StatusCategory, item.Priority, item.Url, item.UpdatedAt, item.Assignees,
+            item.Description, detail?.AcceptanceCriteriaField?.Text, item.Parent, item.Labels, detail?.Components ?? [], detail?.Subtasks?.Select(subtask => subtask.Key).ToList() ?? [],
+            item.BlockedBy, detail?.Links?.Select(link => new OpenItemLink(link.Type, link.Direction, link.Relation, link.Key, link.Title, link.Status)).ToList() ?? [],
+            PullRequestOf(item.ExternalId, pullRequests));
+    }
+
+    // Só chave no formato do Jira é procurada: o número solto de uma issue do GitHub aparece em qualquer título.
+    private static OpenItemPullRequest? PullRequestOf(string key, IReadOnlyList<(ProjectIntegration Integration, WorkItem Item)> pullRequests)
+    {
+        if (pullRequests.Count == 0 || !TaskDeliveryMatcher.IsKey(key)) return null;
+        var pattern = TaskDeliveryMatcher.KeyPattern(key);
+        var found = pullRequests
+            .Where(entry => TaskDeliveryMatcher.MatchedByKey(entry.Item, pattern))
+            .OrderByDescending(entry => entry.Item.UpdatedAt)
+            .ThenBy(entry => entry.Item.ExternalId, StringComparer.Ordinal)
+            .FirstOrDefault();
+        return found.Item is null ? null : new OpenItemPullRequest(found.Integration.Provider, found.Item.ExternalId, found.Item.Title, TaskDeliveryMatcher.State(found.Item), found.Item.Url);
+    }
+
+    // A conta de um login Atlassian (OAuth) não é o nome que aparece como responsável: sem identidade confiável, a lista não afirma "só minhas".
+    private IReadOnlyList<string> Viewers(IEnumerable<ProjectIntegration> integrations)
+    {
+        var wanted = integrations.Select(integration => integration.ConnectionId).ToHashSet(StringComparer.Ordinal);
+        return hub.Connections.List()
+            .Where(connection => wanted.Contains(connection.Id) && connection.CredentialSource != CredentialSources.OAuth && connection.Account.Length > 0)
+            .Select(connection => connection.Account)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToList();
     }
 
     /// <summary>

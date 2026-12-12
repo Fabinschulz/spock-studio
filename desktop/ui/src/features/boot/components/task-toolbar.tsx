@@ -22,6 +22,8 @@ interface TaskToolbarProps {
   facets: TaskFacets;
   shown: number;
   total: number;
+  /** Quantas tarefas são da pessoa conectada; nulo quando a fonte não diz quem ela é (então o filtro não se oferece). */
+  mineCount: number | null;
   onFilter: (patch: Partial<TaskFilters>) => void;
   onClear: () => void;
 }
@@ -54,6 +56,7 @@ function activeFiltersOf(filters: TaskFilters, onFilter: TaskToolbarProps['onFil
   const query = filters.query.trim();
   return [
     query ? { key: 'query', label: `Busca: ${query}`, onRemove: () => onFilter({ query: '' }) } : null,
+    filters.mine ? { key: 'mine', label: 'Só minhas', onRemove: () => onFilter({ mine: false }) } : null,
     filters.status
       ? {
           key: 'status',
@@ -85,7 +88,17 @@ function activeFiltersOf(filters: TaskFilters, onFilter: TaskToolbarProps['onFil
 }
 
 /** Busca e situação à mão; tipo, prioridade e responsável atrás de "Mais filtros"; embaixo, o que está valendo. */
-export function TaskToolbar({ filters, statuses, kinds, facets, shown, total, onFilter, onClear }: TaskToolbarProps) {
+export function TaskToolbar({
+  filters,
+  statuses,
+  kinds,
+  facets,
+  shown,
+  total,
+  mineCount,
+  onFilter,
+  onClear
+}: TaskToolbarProps) {
   const assigneeOptions = [
     ...(facets.hasUnassigned ? [{ value: NO_ASSIGNEE, label: 'Sem responsável' }] : []),
     ...facets.assignees.map((name) => ({ value: name, label: name }))
@@ -118,6 +131,15 @@ export function TaskToolbar({ filters, statuses, kinds, facets, shown, total, on
               onClick={() => onFilter({ status: id })}
             />
           ))}
+        </FilterChipRow>
+      ) : null}
+      {mineCount !== null ? (
+        <FilterChipRow aria-label="Filtrar tarefas por responsável">
+          <FilterChip
+            label={`Só minhas (${mineCount})`}
+            selected={filters.mine}
+            onClick={() => onFilter({ mine: !filters.mine })}
+          />
         </FilterChipRow>
       ) : null}
       <Disclosure summary="Mais filtros" className={styles.moreFilters}>

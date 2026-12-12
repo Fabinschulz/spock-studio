@@ -769,6 +769,34 @@ describe('contrato das tarefas abertas (fixture do motor)', () => {
     });
     expect(parsed.items[1]!.priority).toBeNull();
   });
+
+  it('o ticket que o planejamento lê vem no item aberto, e o item sem ticket lido não inventa nada', () => {
+    const parsed = projectOpenItemsSchema.parse(managementWorkItems);
+    const [withTicket, plain] = parsed.items;
+
+    expect(withTicket).toMatchObject({
+      parentKey: 'APP-1',
+      labels: ['billing'],
+      components: ['faturamento'],
+      subtasks: ['APP-20'],
+      blockedBy: ['APP-3'],
+      criteria: '- a nota sai com o total certo'
+    });
+    expect(withTicket!.description).toContain('src/Billing/Invoice.cs');
+    expect(withTicket!.links).toEqual([
+      {
+        type: 'Blocks',
+        direction: 'inward',
+        relation: 'is blocked by',
+        key: 'APP-3',
+        title: 'Migrar tabela',
+        status: 'In Progress'
+      }
+    ]);
+    expect(plain!.blockedBy).toBeNull();
+    expect(plain!.links).toEqual([]);
+    expect(parsed.viewers?.length).toBeGreaterThan(0);
+  });
 });
 
 describe('contrato do ambiente da tarefa (fixture do motor)', () => {

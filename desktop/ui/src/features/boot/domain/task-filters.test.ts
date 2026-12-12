@@ -108,3 +108,18 @@ describe('facetsOf', () => {
     expect(facetsOf([item({ assignees: [] })]).hasUnassigned).toBe(true);
   });
 });
+
+describe('só minhas', () => {
+  it('só vale com a identidade que a fonte deu e casa pelo nome do responsável', () => {
+    const mine = item({ assignees: ['Ana Souza'] });
+    const other = item({ assignees: ['Bia Lima'] });
+    const nobody = item({ assignees: [] });
+    const on: TaskFilters = { ...DEFAULT_FILTERS, mine: true };
+
+    expect(matchesFilters(mine, on, NOW, ['Ana Souza'])).toBe(true);
+    expect(matchesFilters(other, on, NOW, ['Ana Souza'])).toBe(false);
+    expect(matchesFilters(nobody, on, NOW, ['Ana Souza'])).toBe(false);
+    // Sem identidade, o filtro ligado não esconde tudo: ele não se oferece, e sem a oferta nada o liga.
+    expect(matchesFilters(mine, DEFAULT_FILTERS, NOW, [])).toBe(true);
+  });
+});
