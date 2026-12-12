@@ -139,14 +139,19 @@ export function buildAgentPrompt({
     '',
     ...harnessBrief(harness),
     '',
+    'LEITURA OBRIGATÓRIA, ANTES DE QUALQUER EDIÇÃO:',
+    'Leia o ticket inteiro: descrição, solução definida, critérios de aceite, anexos e imagens, links para outros itens, comentários e subtarefas. O título acima não basta e a análise do Spock não o substitui.',
+    'Se algo não puder ser lido (item não encontrado, ferramenta de outro projeto respondendo, anexo que não abre), não edite nada: diga exatamente o que faltou e espere a pessoa trazer o conteúdo.',
+    'Confira que as ferramentas do Spock respondem pelo projeto desta pasta; se o retorno citar outro projeto, o servidor MCP é o errado.',
+    '',
     'AUTONOMIA:',
     'Conduza todas as etapas abaixo até o fim. Não peça autorização para começar a implementar nem para passar de uma etapa à seguinte.',
-    'Pare e pergunte só diante de um bloqueio real: algo que você não obtém nem decide com o contexto do projeto (uma credencial, um requisito ambíguo que muda o resultado) ou uma ação destrutiva ou fora do escopo da tarefa. Nesse caso, diga o que falta e conclua o que for possível.',
+    'Pare e pergunte só diante de um bloqueio real: algo que você não obtém nem decide com o contexto do projeto (uma credencial, um requisito ambíguo que muda o resultado, o ticket que você não conseguiu ler por inteiro) ou uma ação destrutiva ou fora do escopo da tarefa. Nesse caso, diga o que falta e conclua o que for possível.',
     'A tarefa só está concluída quando as etapas 7 e 8 passaram. Código implementado não basta.',
     '',
     'COMO TRABALHAR:',
     task.key
-      ? `1. Leia a tarefa completa com a ferramenta spock_work_item_context (key: ${task.key}) e o contexto com spock_context_bootstrap (intent: development).`
+      ? `1. Leia a tarefa completa, sem pular campo, com a ferramenta spock_work_item_context (key: ${task.key}) e o contexto com spock_context_bootstrap (intent: development).`
       : '1. Leia o contexto do projeto com a ferramenta spock_context_bootstrap (intent: development).',
     workspacePath
       ? `2. O Spock já preparou uma pasta de trabalho isolada para esta tarefa, na branch ${branch}: ${workspacePath}. Trabalhe só nela, sem criar outra branch nem mexer na pasta principal do projeto. Se as ferramentas do Spock não aparecerem aí, o arquivo de MCP do projeto não está versionado: use a análise abaixo e siga.`

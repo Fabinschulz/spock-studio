@@ -97,6 +97,28 @@ describe('pedido ao agente', () => {
     expect(text).toContain('Não faça merge');
   });
 
+  it('exige ler o ticket inteiro antes de editar e parar quando algo não puder ser lido', () => {
+    const text = buildAgentPrompt({
+      runId: 'run-9',
+      goal: 'Atuar na tarefa APP-123: Corrigir o timeout',
+      task: taskOf('Atuar na tarefa APP-123: Corrigir o timeout'),
+      branch: 'spock/app-123-corrigir-o-timeout',
+      summary: null,
+      impact: null
+    });
+    const lines = text.split('\n');
+    const mandatory = lines.findIndex((line) => line.startsWith('LEITURA OBRIGATÓRIA'));
+
+    expect(mandatory).toBeGreaterThan(-1);
+    // A leitura vem antes da autonomia e das etapas, que é onde o agente começa a editar.
+    expect(mandatory).toBeLessThan(lines.findIndex((line) => line.startsWith('AUTONOMIA')));
+    expect(mandatory).toBeLessThan(lines.findIndex((line) => line.startsWith('COMO TRABALHAR')));
+    expect(text).toContain('descrição, solução definida, critérios de aceite, anexos e imagens');
+    expect(text).toContain('não edite nada: diga exatamente o que faltou');
+    expect(text).toContain('o servidor MCP é o errado');
+    expect(text).toContain('o ticket que você não conseguiu ler por inteiro');
+  });
+
   it('manda conduzir o ciclo inteiro sem pedir autorização e só concluir depois dos juízes', () => {
     const text = buildAgentPrompt({
       runId: 'run-9',
