@@ -66,12 +66,16 @@ public sealed record TaskBrief(
 public sealed record TaskSignals(string Kind, string Risk, IReadOnlyList<string> Signals, IReadOnlyList<string> CitedPaths, bool ReadOnly, bool Manifest,
     bool PublicContract, bool Sensitive, bool Broad, IReadOnlyList<string> IgnoredPaths);
 
-/// <summary>Os sinais que só o projeto sabe: os arquivos citados que existem e os módulos que o índice liga ao assunto.</summary>
+/// <summary>
+/// Os sinais que só o projeto sabe: os arquivos citados que existem e os módulos que o índice liga ao assunto.
+/// <paramref name="PendingAgentProposals"/> é quantos candidatos de conhecimento sugeridos por agentes esperam a pessoa (nulo quando não se leu a fila).
+/// </summary>
 public sealed record TaskBriefSources(
     IReadOnlyList<string> ExistingPaths,
     IReadOnlyList<TaskBriefEvidence>? Evidence,
     IReadOnlyList<string> Constraints,
-    IReadOnlyList<string> Limitations);
+    IReadOnlyList<string> Limitations,
+    int? PendingAgentProposals = null);
 
 /// <summary>
 /// A leitura determinística do pedido: palavras (sem acento, com o mesmo léxico de prefixo do reconhecedor de intenção), caminhos citados,

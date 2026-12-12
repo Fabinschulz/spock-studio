@@ -1,7 +1,9 @@
 using Mariliz.Application.Context;
 using Mariliz.Application.Engineering;
 using Mariliz.Application.Execution;
+using Mariliz.Application.Mcp;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Registry;
 using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Boot;
@@ -11,7 +13,8 @@ namespace Mariliz.Application.Boot;
 /// versões do perfil e a política do Harness. Só lê. A leitura do índice tem orçamento de tempo: um índice lento ou fora do ar vira uma
 /// limitação com código <c>[CODE]</c> e o brief sai com o que se tem, em vez de segurar ou derrubar o <c>spock_boot</c>.
 /// </summary>
-public sealed class TaskBriefReader(PromptBriefService? prompts, ITechnologyProfileStore? profiles, HarnessStatusService? harness, TimeSpan? budget = null)
+public sealed class TaskBriefReader(PromptBriefService? prompts, ITechnologyProfileStore? profiles, HarnessStatusService? harness, TimeSpan? budget = null,
+    IKnowledgeStore? knowledge = null)
 {
     public static readonly TimeSpan DefaultBudget = TimeSpan.FromSeconds(8);
     private const int MaxPolicyLines = 4;
@@ -26,7 +29,21 @@ public sealed class TaskBriefReader(PromptBriefService? prompts, ITechnologyProf
 
         var evidence = await EvidenceAsync(projectId, request, limitations, ct);
         var constraints = Constraints(projectId, limitations);
-        return TaskBriefComposer.Compose(request, new TaskBriefSources(existing, evidence, constraints, limitations));
+        return TaskBriefComposer.Compose(request, new TaskBriefSources(existing, evidence, constraints, limitations, PendingProposals(projectId)));
+    }
+
+    // A fila que a ferramenta de proposta respeita: o lembrete do brief diz o que existe de verdade, e não promete o que a ferramenta vai recusar.
+    private int? PendingProposals(string projectId)
+    {
+        if (knowledge is null) return null;
+        try
+        {
+            return knowledge.List(projectId).Count(entry => entry.State == KnowledgeStates.Candidate && entry.Origin.Source == KnowledgeProposeTool.IdeSource);
+        }
+        catch (Exception ex) when (ex is EngineException or IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     private async Task<IReadOnlyList<TaskBriefEvidence>?> EvidenceAsync(string projectId, string request, List<string> limitations, CancellationToken ct)

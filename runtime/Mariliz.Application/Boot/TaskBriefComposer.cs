@@ -1,3 +1,5 @@
+using Mariliz.Application.Mcp;
+
 namespace Mariliz.Application.Boot;
 
 /// <summary>
@@ -34,7 +36,7 @@ public static class TaskBriefComposer
         var intent = kind == TaskKinds.Investigation ? "investigation" : "development";
         var context = new TaskBriefContext("spock_context_bootstrap", intent, focus, [.. (sources.Evidence ?? []).Take(MaxEvidence)]);
 
-        var plan = Plan(kind, read, multi, existing, focus, intent);
+        var plan = Plan(kind, read, multi, existing, focus, intent, sources.PendingAgentProposals);
         var constraints = new List<string>(sources.Constraints);
         constraints.AddRange(RuleConstraints(kind, read));
 
@@ -45,7 +47,7 @@ public static class TaskBriefComposer
         return new TaskBrief(kind, risk, [.. signals.Distinct(StringComparer.Ordinal).Take(MaxSignals)], context, constraints, plan, Approvals(kind, read), limitations);
     }
 
-    private static TaskBriefPlan Plan(string kind, TaskSignals read, bool multi, IReadOnlyList<string> existing, string? focus, string intent)
+    private static TaskBriefPlan Plan(string kind, TaskSignals read, bool multi, IReadOnlyList<string> existing, string? focus, string intent, int? pendingProposals)
     {
         var steps = new List<TaskBriefStep>();
         var required = new List<string>();
@@ -102,7 +104,25 @@ public static class TaskBriefComposer
         Add(new("delivery", "spock_delivery_check", TaskBriefWhen.BeforeDone,
             read.PublicContract ? "Contrato público: confira a entrega contra os critérios do item (informe `item`)." : "Se a tarefa veio de um item de trabalho, confira a entrega (informe `item`)."), false);
 
+        Add(new(KnowledgeStepId, KnowledgeProposeTool.Name, TaskBriefWhen.BeforeDone, KnowledgeReminder(kind, pendingProposals)), false);
+
         return new TaskBriefPlan(steps, required, optional);
+    }
+
+    public const string KnowledgeStepId = "knowledge";
+
+    // INT-13: o lembrete sai do tipo da tarefa (correção acha causa raiz; mudança e refatoração tomam decisões) e da fila de candidatos que existe de verdade.
+    // Nunca é obrigatório: o agente só propõe o que aprendeu, e quem aprova é a pessoa, na tela Conhecimento.
+    private static string KnowledgeReminder(string kind, int? pending)
+    {
+        var what = kind is TaskKinds.Bugfix or TaskKinds.Security
+            ? "Se achou a causa raiz do defeito, proponha-a como problema conhecido, ancorada nos arquivos onde ela mora."
+            : "Se tomou uma decisão que a próxima tarefa precisa saber (padrão, regra ou convenção do projeto), proponha-a, ancorada nos arquivos a que vale.";
+        var rest = " Só vira candidato: a pessoa aprova ou recusa na tela Conhecimento. Não proponha o que o código já diz.";
+        if (pending is { } waiting && waiting >= KnowledgeProposeTool.MaxPendingFromIde)
+            return $"A fila de candidatos de agentes está cheia ({waiting} de {KnowledgeProposeTool.MaxPendingFromIde}): a ferramenta recusa até a pessoa revisar na tela Conhecimento. " +
+                   "Se aprendeu algo que vale guardar, diga isso na resposta final em vez de insistir.";
+        return what + rest + (pending is { } open and > 0 ? $" Já esperam a pessoa {open} de {KnowledgeProposeTool.MaxPendingFromIde} candidatos." : "");
     }
 
     private static IReadOnlyList<string> Approvals(string kind, TaskSignals read)

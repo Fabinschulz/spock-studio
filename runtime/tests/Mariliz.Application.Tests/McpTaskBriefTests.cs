@@ -8,6 +8,7 @@ using Mariliz.Application.Integrations;
 using Mariliz.Application.Management;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Ports;
+using Mariliz.Application.Registry;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
 using Mariliz.Core.Text;
@@ -182,7 +183,7 @@ public sealed class McpTaskBriefTests : IDisposable
     {
         var brief = Plain(Bug);
 
-        Assert.Equal(["context", "tests", "review", "delivery"], StepIds(brief));
+        Assert.Equal(["context", "tests", "review", "delivery", "knowledge"], StepIds(brief));
         Assert.Equal(["review"], brief.Plan.Required);
         Assert.DoesNotContain("impact", brief.Plan.Steps.Select(step => step.Id));
         Assert.Equal(TaskRisks.Low, brief.Risk);
@@ -432,6 +433,63 @@ public sealed class McpTaskBriefTests : IDisposable
         Assert.Contains(Strings(brief["limitations"]), item => item.Contains("1 caminho(s) citado(s)", StringComparison.Ordinal));
         var context = brief["plan"]!["steps"]!.AsArray().Single(step => step!["id"]!.GetValue<string>() == "context")!;
         Assert.Equal("src/Pedidos/Frete.cs", context["args"]!["focus"]!.GetValue<string>());
+    }
+
+    // INT-13: o lembrete de propor conhecimento vem do tipo da tarefa e da fila que existe de verdade, nunca é obrigatório e nunca decide por quem aprova.
+    private static TaskBriefStep KnowledgeStep(TaskBrief brief) => Assert.Single(brief.Plan.Steps, step => step.Id == "knowledge");
+
+    [Fact]
+    public void Correcao_e_mudanca_lembram_de_propor_conhecimento_sem_tornar_o_passo_obrigatorio()
+    {
+        foreach (var request in new[] { Bug, Security, Feature, Refactor })
+        {
+            var brief = Plain(request);
+            var step = KnowledgeStep(brief);
+            Assert.Equal(KnowledgeProposeTool.Name, step.Tool);
+            Assert.Equal(TaskBriefWhen.BeforeDone, step.When);
+            Assert.Contains("knowledge", brief.Plan.Optional);
+            Assert.DoesNotContain("knowledge", brief.Plan.Required);
+            Assert.Contains("a pessoa aprova ou recusa", step.Why, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("causa raiz", KnowledgeStep(Plain(Bug)).Why, StringComparison.Ordinal);
+        Assert.Contains("causa raiz", KnowledgeStep(Plain(Security)).Why, StringComparison.Ordinal);
+        Assert.Contains("decisão", KnowledgeStep(Plain(Feature)).Why, StringComparison.Ordinal);
+        Assert.DoesNotContain("knowledge", StepIds(Plain(Investigation)));
+    }
+
+    [Fact]
+    public void O_lembrete_diz_a_fila_real_e_com_a_fila_cheia_manda_avisar_a_pessoa_em_vez_de_insistir()
+    {
+        TaskBrief WithQueue(int? waiting) => TaskBriefComposer.Compose(Bug, new TaskBriefSources([], [], [], [], waiting));
+
+        Assert.DoesNotContain("Já esperam", KnowledgeStep(WithQueue(null)).Why, StringComparison.Ordinal);
+        Assert.Contains("Já esperam a pessoa 3 de 20", KnowledgeStep(WithQueue(3)).Why, StringComparison.Ordinal);
+        var full = KnowledgeStep(WithQueue(KnowledgeProposeTool.MaxPendingFromIde)).Why;
+        Assert.Contains("cheia", full, StringComparison.Ordinal);
+        Assert.DoesNotContain("proponha-a", full, StringComparison.Ordinal);
+        Assert.Contains("diga isso na resposta final", full, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task O_leitor_conta_so_os_candidatos_dos_agentes_que_esperam_a_pessoa()
+    {
+        var workspace = Workspace();
+        var projectId = workspace.Authorize(_project.Root).Project!.ProjectId;
+        var store = new FileKnowledgeStore(_project.DataDir);
+        KnowledgeEntry Entry(string id, string source, string state) => new(id, projectId, KnowledgeKinds.KnownProblem, "Titulo", "Texto", state, ContextClassifications.Inferred,
+            [], null, null, [], new KnowledgeOrigin(source, null, "claude-code"), Now, Now, null, null, false);
+        for (var i = 0; i < KnowledgeProposeTool.MaxPendingFromIde; i++) store.Save(Entry($"kn-{i:x12}", KnowledgeProposeTool.IdeSource, KnowledgeStates.Candidate));
+        store.Save(Entry("kn-aaaaaaaaaaaa", KnowledgeRegistryService.PersonSource, KnowledgeStates.Candidate));
+        store.Save(Entry("kn-bbbbbbbbbbbb", KnowledgeProposeTool.IdeSource, KnowledgeStates.Valid));
+        var files = new TestFilesFactory();
+        var reader = new TaskBriefReader(null, new FileTechnologyProfileStore(_project.DataDir), new HarnessStatusService(workspace, files, _clock), _budget, store);
+
+        var brief = await reader.ComposeAsync(workspace, projectId, Bug, CancellationToken.None);
+
+        Assert.Contains("cheia", KnowledgeStep(brief).Why, StringComparison.Ordinal);
+        var withoutStore = await new TaskBriefReader(null, null, null).ComposeAsync(workspace, projectId, Bug, CancellationToken.None);
+        Assert.DoesNotContain("cheia", KnowledgeStep(withoutStore).Why, StringComparison.Ordinal);
     }
 
     private sealed class Search(params JsonObject[] hits) : IKnowledgeSearchRuntime

@@ -8,6 +8,7 @@ using Mariliz.Application.Integrations;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Quality;
+using Mariliz.Application.Registry;
 using Mariliz.Application.Workspace;
 
 namespace Mariliz.Application.Trace;
@@ -18,23 +19,28 @@ public static class TraceSources
     public const string Boot = "boot";
     public const string Context = "context";
     public const string Review = "review";
+    public const string Knowledge = "knowledge";
 }
 
 /// <summary>
 /// O Execution Trace é uma leitura: junta a auditoria (inclusive os arquivos que a rotação deixou), os registros do Boot, as entregas de contexto e as
 /// revisões de um projeto por sessão de IDE (<c>connectionId</c>) e calcula o estado e as lacunas. Não grava nada e nunca copia texto de pedido,
 /// código, achado, caminho nem segredo: só ids, contagens, tempos e vocabulário fechado, e tudo o que não casa com o formato esperado é descartado.
-/// A retenção é a dos registros de origem. O <c>traceId</c> que o modelo repassaria nunca foi implementado (INT-01 só carimba a conexão): enquanto
+/// INT-13: com o registro de conhecimento, devolve também a métrica das sugestões de agentes (quantas a pessoa aprovou e quantas voltaram como
+/// evidência em outra sessão), sem título nem texto. A retenção é a dos registros de origem. O <c>traceId</c> que o modelo repassaria nunca foi implementado (INT-01 só carimba a conexão): enquanto
 /// ele não existe, a sessão é a unidade do trace.
 /// </summary>
 public sealed partial class ExecutionTraceService(
-    WorkspaceAuthorizer workspace, IClock clock, IAuditReader? audit, IBootStore? boots = null, IContextDeliveryStore? deliveries = null, IReviewReader? reviews = null)
+    WorkspaceAuthorizer workspace, IClock clock, IAuditReader? audit, IBootStore? boots = null, IContextDeliveryStore? deliveries = null, IReviewReader? reviews = null,
+    IKnowledgeStore? knowledge = null)
 {
     public const int DefaultLimit = 20;
     public const int MaxLimit = 50;
 
     // O hook de sessão roda antes de o servidor MCP ser chamado, e o de encerramento depois: a janela alarga a da sessão por esse tanto.
     public static readonly TimeSpan HookMargin = TimeSpan.FromMinutes(2);
+
+    public const int MaxLessonEntries = 20;
 
     private const int MaxDeliveriesRead = 300;
 
@@ -54,6 +60,7 @@ public sealed partial class ExecutionTraceService(
         var deliveryList = deliveries is null ? null : Collect(TraceSources.Context, "Entregas de contexto", () => deliveries.List(projectId, MaxDeliveriesRead), sources);
         var reviewList = reviews is null ? null : Collect(TraceSources.Review, "Revisões", () => reviews.List(projectId), sources);
         var bootsAvailable = boots is not null && Probe(TraceSources.Boot, "Registros do Boot", () => boots.Count(projectId), sources);
+        var knowledgeList = knowledge is null ? null : Collect(TraceSources.Knowledge, "Registro de conhecimento", () => knowledge.List(projectId), sources);
 
         var groups = inProject
             .Where(record => Text(record.Detail, ConnectionAuditLog.ConnectionIdKey) is { } id && ConnectionIdPattern().IsMatch(id))
@@ -69,7 +76,50 @@ public sealed partial class ExecutionTraceService(
             .ThenBy(trace => trace.ConnectionId, StringComparer.Ordinal)
             .Take(page)
             .ToList();
-        return new ExecutionTraces(TraceSchema.Current, projectId, now, traces, sources, TraceNotCovered.All);
+        return new ExecutionTraces(TraceSchema.Current, projectId, now, traces, sources, TraceNotCovered.All, Lessons(knowledgeList, deliveryList, inProject, spans));
+    }
+
+    // O candidato nasce na sessão que o propôs (o servidor MCP carimba a conexão em knowledge.proposed); uma entrega a IDE depois da aprovação e fora da
+    // janela dessa sessão é o conhecimento voltando como evidência em outra tarefa. Sem a sessão (auditoria rodada), só vale estar depois da aprovação.
+    private static TraceLessons? Lessons(
+        IReadOnlyList<KnowledgeEntry>? entries, IReadOnlyList<ContextDeliveryRecord>? deliveryList, IReadOnlyList<AuditRecord> project,
+        IReadOnlyDictionary<string, (DateTimeOffset First, DateTimeOffset Last)> spans)
+    {
+        if (entries is null) return null;
+        var proposers = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var record in project.Where(record => record.Action == AuditActions.KnowledgeProposed))
+            if (Safe(Text(record.Detail, "entryId")) is { } entryId && Text(record.Detail, ConnectionAuditLog.ConnectionIdKey) is { } cx && ConnectionIdPattern().IsMatch(cx))
+                proposers[entryId] = cx;
+
+        var mine = entries.Where(entry => entry.Origin.Source == KnowledgeProposeTool.IdeSource).ToList();
+        var approved = mine
+            .Where(entry => entry.Classification == ContextClassifications.Approved && entry.DecidedAt is not null && Safe(entry.Id) is not null && Safe(entry.Kind) is not null)
+            .OrderByDescending(entry => entry.DecidedAt).ThenBy(entry => entry.Id, StringComparer.Ordinal)
+            .Select(entry => Lesson(entry, deliveryList, proposers, spans))
+            .ToList();
+        return new TraceLessons(
+            KnowledgeProposeTool.MaxPendingFromIde, mine.Count, mine.Count(entry => entry.State == KnowledgeStates.Candidate), approved.Count,
+            mine.Count(entry => entry.State == KnowledgeStates.Invalidated && entry.Classification != ContextClassifications.Approved),
+            deliveryList is null ? null : approved.Count(entry => entry.Reappeared > 0), [.. approved.Take(MaxLessonEntries)]);
+    }
+
+    private static TraceLessonEntry Lesson(
+        KnowledgeEntry entry, IReadOnlyList<ContextDeliveryRecord>? deliveryList, IReadOnlyDictionary<string, string> proposers,
+        IReadOnlyDictionary<string, (DateTimeOffset First, DateTimeOffset Last)> spans)
+    {
+        var approvedAt = entry.DecidedAt!.Value;
+        if (deliveryList is null) return new TraceLessonEntry(entry.Id, entry.Kind, entry.State, approvedAt, null, null);
+        (DateTimeOffset From, DateTimeOffset To)? own = proposers.TryGetValue(entry.Id, out var cx) && spans.TryGetValue(cx, out var span)
+            ? (span.First - HookMargin, span.Last + HookMargin)
+            : null;
+        var later = deliveryList
+            .Where(delivery => delivery.DeliveredAt >= approvedAt
+                && delivery.Destination.Channel is ContextChannels.McpTool or ContextChannels.McpResource or ContextChannels.SessionHook
+                && (own is not { } window || delivery.DeliveredAt < window.From || delivery.DeliveredAt > window.To)
+                && delivery.Sources.Any(source => source is { Section: "knowledge", Source: "knowledge" } && source.Ref == entry.Id))
+            .Select(delivery => delivery.DeliveredAt)
+            .ToList();
+        return new TraceLessonEntry(entry.Id, entry.Kind, entry.State, approvedAt, later.Count, later.Count == 0 ? null : later.Max());
     }
 
     // Uma fonte que falha aparece como indisponível sem derrubar as outras.
@@ -113,6 +163,7 @@ public sealed partial class ExecutionTraceService(
         var origin = "";
         var bootRecordGone = false;
         var reviewIds = new HashSet<string>(StringComparer.Ordinal);
+        var proposed = new HashSet<string>(StringComparer.Ordinal);
         var reviewsById = (reviewList ?? []).ToDictionary(review => review.Id, StringComparer.Ordinal);
 
         foreach (var record in own)
@@ -146,6 +197,10 @@ public sealed partial class ExecutionTraceService(
                         Items: IntOf(d, "items"), Version: Safe(Text(d, "contextVersion"))));
                     break;
                 }
+                case AuditActions.KnowledgeProposed:
+                    // A chamada da ferramenta já é um passo; aqui só se conta o candidato que de fato nasceu.
+                    if (Safe(Text(d, "entryId")) is { } entryId) proposed.Add(entryId);
+                    break;
                 case AuditActions.IdeDenied:
                     steps.Add(new TraceStep(id, record.At, TraceStepKinds.Denied, Text(d, "resource") is not null ? "resource" : Safe(Text(d, "tool")) ?? "unknown",
                         Safe(Text(d, "code")) ?? "", Long(d, "durationMs"), null, TraceLinks.Exact));
@@ -175,8 +230,11 @@ public sealed partial class ExecutionTraceService(
         var lastActivity = steps.Count == 0 ? last : steps.Max(step => step.At);
         if (last > lastActivity) lastActivity = last;
         return new ExecutionTrace(connectionId, client, origin.Length == 0 ? "mcp" : origin, first, lastActivity,
-            brief is null ? null : new TraceTask(brief.Kind, brief.Risk), plan, steps, state, gaps);
+            brief is null ? null : new TraceTask(brief.Kind, brief.Risk), plan, steps, state, gaps, new TraceLesson(LessonSignal(brief, steps), proposed.Count));
     }
+
+    private static string LessonSignal(TraceBrief? brief, IReadOnlyList<TraceStep> steps) =>
+        brief?.Kind is TaskKinds.Bugfix or TaskKinds.Security && steps.Any(step => step.Kind == TraceStepKinds.Review) ? TraceLessonSignals.RootCauseFix : TraceLessonSignals.None;
 
     // As decisões da pessoa sobre revisões desta sessão: não levam o id da conexão (vêm da tela), mas levam o da revisão.
     private static List<TraceDecision> DecisionsOf(IReadOnlyList<AuditRecord> project, HashSet<string> reviewIds, List<TraceStep> steps)
