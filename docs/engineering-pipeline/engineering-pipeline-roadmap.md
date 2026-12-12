@@ -1,0 +1,76 @@
+# Roadmap do ciclo de engenharia (EP-*)
+
+> Backlog que fecha as lacunas de [engineering-pipeline-audit.md](engineering-pipeline-audit.md). Cada item é uma entrega
+> pequena, testável e reversível, com PR próprio. Reaproveita o backlog `INT-*` de
+> [integration-audit](../integration-audit/spock-integration-roadmap.md) quando o item já existe lá.
+> Itens marcados **(decisão do dono)** precisam de escolha dela antes de começar.
+
+## 1. Princípios
+
+- **Reutilizar, não duplicar.** O Boot coordena, o Harness governa, o LangGraph só entra onde há estado, ramificação,
+  paralelismo ou recuperação, juízes avaliam, Evals validam. Nenhuma abstração nova onde já existe uma.
+- **Determinístico primeiro, modelo depois.** Todo cálculo novo roda sem modelo e diz o método; o modelo só acrescenta, e
+  nunca vira nota sem método reproduzível.
+- **Só leitura antes de escrita.** Operações que escrevem no Jira ou no provedor Git (criar PR, comentar, aprovar) exigem
+  decisão do dono, permissão verificada e confirmação explícita por ação. **Merge nunca é automático.**
+- **Nada de segredo em log, trilha ou relatório.**
+- **Prova real separada de teste com dublê.** Cada item diz o que foi provado com git, SQLite ou navegador reais e o que
+  ficou só com dublê.
+
+## 2. Backlog
+
+| ID | Entrega | Lacuna | Tam. | Depende de | Aceitação resumida |
+| --- | --- | --- | --- | --- | --- |
+| **EP-1** | **Ticket completo.** Conector Jira lê comentários, subtarefas, components, todos os links (com tipo), remote links e **metadados de anexos**; baixa anexos permitidos para a pasta do ambiente (fora do git) com limite de tamanho/tipo; `spock_work_item_context` devolve tudo com origem rastreável. | 2 | M–G | — | Item de teste com comentários, anexos e subtarefas chega íntegro; anexo acima do limite ou tipo proibido é recusado com motivo; nenhum segredo na trilha |
+| **EP-2** | **Seleção múltipla de tarefas na UI.** Um, vários, todas, remover; detalhe sem perder a seleção; marca de "já executada/em andamento no Spock"; dependências visíveis; filtro "só minhas". | 4 | M | EP-1 (parcial) | Teste de UI cobre as seis ações; a lista não perde seleção ao expandir |
+| **EP-3** | **Planejamento multi-tarefa (motor).** Grafo de dependências, classificação (dependente, relacionada, independente, conflitante, bloqueada), fases derivadas do contexto, estratégia de paralelismo (só com isolamento), plano versionado com histórico. | 4 | G | — | Cenários 8–14 da lista de testes passam; sem fases fixas; conflito sempre vira sequência |
+| **EP-4** | **Contexto por tarefa no pedido ao agente.** `focus` = chave do ticket, evidências recuperadas, dependentes e testes (`spock_impact`) e brief do Boot dentro do pedido; `runId` e ticket na entrega de contexto, com **motivo por item omitido**; contexto por papel (planejador, implementador, revisor). | 3 | M | — | O pedido contém o recorte do ticket, não só o resumo; a entrega de contexto lista fontes usadas e omitidas com motivo |
+| **EP-5** | **Inteligência de PR (leitura) e guarda de merge.** Commits, diff (patch), checks e comentários de revisão do PR dentro do Spock; guarda real contra `gh pr merge`/push forçado no hook de política. Escrita no provedor **fica fora** até decisão do dono. | 5 | M–G | — | PR de teste mostra diff, checks e comentários; hook bloqueia merge pelo agente |
+| **EP-6** | **Métricas e avaliação final reproduzíveis.** Cobertura de requisitos, aderência ao plano, qualidade dos testes, risco residual, confiança: cada uma com valor, método, fonte, evidências e limitações; gates duros configuráveis. | 6 | G | EP-7 (parcial) | Mesmos insumos dão mesmos números; cada indicador cita método e limite; sem nota única |
+| **EP-7** | **Estado da tarefa e contrato dos 16 passos.** Entidade de tarefa no motor (id único ligando Boot, run, worktree, revisão, PR e trace), estados persistidos, bloqueio de transição sem a saída exigida, `traceId`, idempotência por ticket. | 1 | G | — | Reiniciar o app retoma a tarefa; passo sem saída não avança; branch/worktree/PR duplicados são recusados |
+| **EP-8** | **Pré-checagem de integrações e permissões.** Antes de rodar: Jira (ler, comentários, anexos), Git (acesso, branch, PR), modelo, MCP. Mostra o que falta; não exige o que não é relevante. | 8 | M | — | Cada permissão é testada por chamada real quando houver credencial; sem credencial, "não verificado" |
+| **EP-9** | **Handoff para QA.** Detecta frontend alterado **na worktree da tarefa**, sugere telas e jornadas, descobre variáveis de ambiente (só os nomes), prepara ambiente local isolado, reusa plano e contexto da implementação. | 7 | G | EP-7 | Tarefa com mudança de tela abre o QA já preenchido; evidência fica ligada à tarefa |
+| **EP-10** | **Interpretação de anexos.** Texto de PDF/documento e leitura de imagem por modelo com visão (OCR quando necessário), sempre associados ao ticket de origem. | 2 | G | EP-1 | Imagem de tela vira lista de componentes e estados com referência ao anexo |
+| **EP-11** | **Rejeição, iteração e aprendizado governado.** Motivo da rejeição, replanejamento só das etapas afetadas, histórico preservado; lição proposta → Eval de regressão → versão → promoção controlada. | 9 | G | EP-6, EP-7 | Rejeitar não reinicia tudo; nenhuma regra de produção muda sem Eval |
+| **EP-12** | **Operações de PR no provedor.** Criar/atualizar PR, aprovar, pedir mudanças; merge só como ação separada com confirmação. **(decisão do dono)** | 5 | G | EP-5, EP-8 | Cada ação é distinta; aprovar o relatório do Spock nunca aprova o PR |
+| **EP-13** | **Tela única do ciclo.** Demandas, Planejamento, Engenharia, Qualidade, PR, QA, Entrega em uma linha do tempo, com o Execution Trace e painéis técnicos recolhíveis. Validar com estudo de UX. | todas | G | EP-2, EP-3, EP-7 | A tela responde às 10 perguntas da visão geral |
+| **EP-14** | **Prova real.** Rodada com agente, Jira e GitHub reais em ambiente controlado (INT-00, RW-15, H0-7). | 10 | M | os demais | Relatório com números; classificações rebaixadas ou promovidas com evidência |
+
+## 3. Ondas e isolamento por arquivos
+
+Paralelismo só quando os conjuntos de arquivos não se tocam. Cada sessão trabalha em **worktree própria**, parte do
+`master` e abre PR próprio.
+
+| Onda | Itens | Áreas que cada um toca (e que os outros não tocam) |
+| --- | --- | --- |
+| **1** (em paralelo) | EP-1, EP-3, EP-4, EP-5, EP-6 | EP-1: `Integrations/*`, `WorkItem*`, `Mcp/WorkItemContextTool`. EP-3: pasta nova `Planning/` e contrato próprio. EP-4: `execution/domain/agent-handoff.ts`, `Context/*`, `ContextDeliveryRecord`. EP-5: `GitHubConnector.PullRequests*`, hook de política, UI de PR. EP-6: pasta nova `Quality/Delivery/` |
+| **2** | EP-7, EP-8, EP-2, EP-10 | EP-7 é o contrato que as demais consomem; EP-2 precisa do que EP-1 expõe |
+| **3** | EP-9, EP-11, EP-12 | Dependem do estado da tarefa e das métricas |
+| **4** | EP-13, EP-14 | Consolidação e prova |
+
+Pontos de contato conhecidos entre a onda 1 (resolver no merge, não em paralelo): `ProtocolMethods.cs` (registro de
+métodos novos) e `desktop/ui/src/shared/api/engine-client.ts`. Cada sessão acrescenta **só linhas novas** nesses arquivos.
+
+## 4. Documentos entregues por item
+
+| Documento | Dono |
+| --- | --- |
+| `engineering-pipeline-audit.md` | esta auditoria |
+| `task-context-extraction.md` | EP-1 (e EP-10 para anexos) |
+| `multi-task-planning-architecture.md` | EP-3 |
+| `pull-request-intelligence.md` | EP-5 (e EP-12) |
+| `engineering-quality-gates.md`, `judge-evaluation-strategy.md` | EP-6 |
+| `harness-orchestration-architecture.md` | EP-7 (com EP-4 para contexto por papel) |
+| `qa-handoff-architecture.md` | EP-9 |
+| `controlled-agent-learning.md` | EP-11 |
+| `engineering-pipeline-roadmap.md` | este arquivo, atualizado a cada onda |
+
+## 5. Decisões do dono
+
+| # | Decisão | Impacto |
+| --- | --- | --- |
+| DD-EP-1 | O Spock pode **escrever** no provedor Git (criar PR, aprovar, comentar)? Com qual nível de confirmação? | Libera EP-12 |
+| DD-EP-2 | O Spock pode baixar anexos do Jira para disco local? Limite de tamanho e tipos? | EP-1 grava só dentro do limite padrão proposto (10 MB, imagem/PDF/texto) até decidir |
+| DD-EP-3 | Imagens de ticket podem ir a um modelo com visão de provedor externo? | Libera EP-10 |
+| DD-EP-4 | Estimativa de esforço: só quando houver histórico suficiente, ou nunca? | EP-3 não estima sem dado |
+| DD-EP-5 | Modelo independente para o juiz: exigir outro provedor, ou aceitar regra determinística como independência? | EP-6 |
