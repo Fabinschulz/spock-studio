@@ -43,6 +43,8 @@ interface Fake {
   /** A pessoa pausou a execução em curso. */
   paused?: boolean;
   credentials?: boolean;
+  /** As versões que o motor já guardou do plano aprovado; sem isso, nenhuma. */
+  versions?: unknown[];
 }
 
 const withWrites = (): StoredPlan => ({
@@ -116,7 +118,8 @@ function clientFor({
   frame = null,
   frames,
   paused = false,
-  credentials = false
+  credentials = false,
+  versions = []
 }: Fake = {}) {
   const calls: Call[] = [];
   const state = { stored, ran: false, version: 0, paused };
@@ -134,7 +137,7 @@ function clientFor({
         case 'quality.assessment.map.get':
           return schema.parse({ map: null });
         case 'quality.assessment.plan.get':
-          return schema.parse({ plan: state.stored });
+          return schema.parse({ plan: state.stored, versions });
         case 'quality.assessment.plan.proposal':
           return schema.parse({ proposal });
         case 'quality.assessment.plan.set': {
@@ -461,6 +464,75 @@ describe('Qualidade · Plano de testes', () => {
       expect.stringContaining('A execução terminou.')
     ]);
     await expectNoA11yViolations(document.body);
+  });
+
+  it('a aprovação não some quando a pessoa troca de aba e volta, e a faixa no alto diz em que pé está', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ stored: planFixture.plan });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    const strip = within(panel).getByRole('region', { name: 'Aprovação do plano' });
+    expect(within(strip).getByText('Sem aprovação')).toBeVisible();
+    await user.click(within(panel).getByRole('checkbox', { name: /Li o plano acima e aprovo/ }));
+    expect(within(strip).getByText('Aprovado nesta tela')).toBeVisible();
+
+    await user.click(screen.getByRole('tab', { name: 'Resumo' }));
+    const back = await openPlanTab(user);
+
+    expect(within(back).getByRole('checkbox', { name: /Li o plano acima e aprovo/ })).toBeChecked();
+    expect(within(back).getByText('Aprovado nesta tela')).toBeVisible();
+    expect(within(back).getByRole('button', { name: 'Executar o plano aprovado' })).toBeEnabled();
+  });
+
+  it('lista as versões já aprovadas, da mais nova para a mais antiga, com o que mudou, e a faixa diz a versão do plano salvo', async () => {
+    const user = userEvent.setup();
+    const hash = planFixture.plan.hash;
+    const versions = [
+      {
+        number: 1,
+        hash: 'a'.repeat(64),
+        approvedAt: '2026-11-10T12:00:00+00:00',
+        scenarios: [{ id: 'home', title: 'Abrir o painel', hash: 'aaaaaaaaaaaa' }],
+        changes: null
+      },
+      {
+        number: 2,
+        hash,
+        approvedAt: '2026-11-11T12:00:00+00:00',
+        scenarios: [
+          { id: 'home', title: 'Abrir o painel inicial', hash: 'bbbbbbbbbbbb' },
+          { id: 'sobre', title: 'Abrir a página sobre', hash: 'cccccccccccc' }
+        ],
+        changes: { added: ['sobre'], removed: [], changed: ['home'] }
+      }
+    ];
+    const { client } = clientFor({ stored: planFixture.plan, versions });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+
+    const list = await within(panel).findByRole('list', { name: 'Versões aprovadas do plano' });
+    const items = within(list).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent('Versão 2');
+    expect(items[0]).toHaveTextContent(
+      'Mudou em relação à versão 1: 1 cenário novo (Abrir a página sobre); 1 cenário alterado (Abrir o painel inicial).'
+    );
+    expect(items[1]).toHaveTextContent('Primeira versão aprovada.');
+    expect(within(panel).getByText(/versão 2 já aprovada antes/)).toBeVisible();
+    await expectNoA11yViolations(document.body);
+  });
+
+  it('sem nenhuma versão aprovada, diz como ela nasce e que a faixa ainda não tem versão', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ stored: planFixture.plan });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+
+    expect(await within(panel).findByText(/Nenhuma versão aprovada ainda/)).toBeVisible();
+    expect(within(panel).getByText(/ainda sem versão aprovada/)).toBeVisible();
   });
 
   it('mudar o plano depois de aprovar tira a aprovação: é preciso salvar e aprovar de novo', async () => {

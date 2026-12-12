@@ -7,6 +7,7 @@ import mapFixture from '@contracts/fixtures/golden/quality-assessment-map.json';
 import proposalRejectedFixture from '@contracts/fixtures/golden/quality-assessment-plan-proposal-rejected.json';
 import proposalFixture from '@contracts/fixtures/golden/quality-assessment-plan-proposal.json';
 import planRejectedFixture from '@contracts/fixtures/golden/quality-assessment-plan-rejected.json';
+import planGetFixture from '@contracts/fixtures/golden/quality-assessment-plan-get.json';
 import planFixture from '@contracts/fixtures/golden/quality-assessment-plan.json';
 import reportFixture from '@contracts/fixtures/golden/quality-assessment-report.json';
 import { describe, expect, it } from 'vitest';
@@ -14,6 +15,7 @@ import { describe, expect, it } from 'vitest';
 import {
   assessmentListSchema,
   assessmentViewSchema,
+  planResultSchema,
   executionResultSchema,
   frameResultSchema,
   historyResultSchema,
@@ -73,6 +75,13 @@ describe('contrato do motor · avaliação do sistema (fixtures golden)', () => 
     expect(invalid).toMatchObject({ valid: false, plan: null, hash: null });
     expect(invalid?.problems[0]).toMatchObject({ code: 'SCENARIO_WITHOUT_EXPECTATION', where: 'scenarios[0]' });
     expect(planProposalResultSchema.parse({ proposal: null }).proposal).toBeNull();
+  });
+
+  it('a leitura do plano traz as versões aprovadas, e um motor sem elas vale como nenhuma', () => {
+    const read = planResultSchema.parse(planGetFixture);
+    expect(read.versions[0]).toMatchObject({ number: 1, changes: null });
+    expect(read.versions[0]?.scenarios[0]?.hash).toMatch(/^[0-9a-f]{12}$/);
+    expect(planResultSchema.parse({ plan: null }).versions).toEqual([]);
   });
 
   it('a execução diz o estado de cada cenário e passo, e um passo feito não leva código de erro', () => {

@@ -40,7 +40,9 @@ de planos antigos):
 Cenário **crítico** não executado ou bloqueado impede o relatório de dizer "aprovado" (regra do relatório, seção 5 do
 documento de execução).
 
-## 4. Aprovação e versões
+## 4. Aprovação e versões (versões feitas na fase 4; ações de ajuste e comentário à IDE não)
+
+O que existe em 2026-12-12 (AVALIACAO_DO_SISTEMA §8.16): a versão nasce quando a pessoa aprova e **manda executar** um plano diferente do da última versão; ela guarda número, impressão, momento, cenários (id, título, impressão curta) e o que mudou por id de cenário. Não guarda "quem": o Spock é local e de uma pessoa só, e o motor não tem identidade. "Pedir ajuste", "rascunho" separado e "refazer análise" continuam propostas.
 
 - Aprovação continua presa ao hash. Nova: cada aprovação grava uma **versão imutável** (`planVersion`, hash, data, pessoa,
   resumo do que mudou em relação à anterior, lista de cenários).

@@ -78,6 +78,12 @@ public sealed class AssessmentExecutionService(
         return artifacts.FindPlan(projectId, view.Assessment.Id);
     }
 
+    public IReadOnlyList<PlanVersion> GetPlanVersions(string projectId, string assessmentId)
+    {
+        var view = assessments.Detail(projectId, assessmentId);
+        return artifacts.FindPlanVersions(projectId, view.Assessment.Id);
+    }
+
     public ExecutionRecord? GetExecution(string projectId, string assessmentId)
     {
         var view = assessments.Detail(projectId, assessmentId);
@@ -146,6 +152,16 @@ public sealed class AssessmentExecutionService(
             runs.SaveJournal(journal);
             run.Recorder = evt => runs.AppendEvent(run.ProjectId, run.RunId, evt);
             recorder = new RunJournalRecorder(run, journal, runs);
+            // Mandar executar o plano é a aprovação dele: a versão aprovada fica guardada como foi, antes de qualquer passo rodar.
+            var (versions, approved, created) = PlanVersions.Approve(artifacts.FindPlanVersions(projectId, record.Id), plan, clock.UtcNow);
+            if (created)
+            {
+                artifacts.SavePlanVersions(projectId, record.Id, versions);
+                audit.Record(AuditActions.QualityAssessmentPlanApproved, new JsonObject
+                {
+                    ["projectId"] = projectId, ["assessmentId"] = record.Id, ["planHash"] = approved.Hash, ["version"] = approved.Number, ["scenarios"] = approved.Scenarios.Count
+                });
+            }
         }
         catch (Exception)
         {
@@ -357,7 +373,7 @@ public sealed class AssessmentExecutionService(
         try
         {
             if (assessments.Find(projectId, assessmentId) is not { } record) return;
-            artifacts.SaveReport(projectId, assessmentId, AssessmentReportRenderer.Render(record, finished, artifacts.FindPlan(projectId, assessmentId), InventoryOf(projectId, assessmentId, finished)));
+            artifacts.SaveReport(projectId, assessmentId, AssessmentReportRenderer.Render(record, finished, artifacts.FindPlan(projectId, assessmentId), InventoryOf(projectId, assessmentId, finished), artifacts.FindPlanVersions(projectId, assessmentId)));
             assessments.SetStage(projectId, assessmentId, StageNames.Report, StageStates.Done, null);
         }
         catch (InvalidOperationException)
