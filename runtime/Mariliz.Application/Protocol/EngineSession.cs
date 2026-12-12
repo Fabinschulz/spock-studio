@@ -138,6 +138,7 @@ public sealed class EngineSession
             localModels is null ? null : new LocalModelRequestHandler(localModels),
             _integrations,
             management is null ? null : new ManagementRequestHandler(management, assistant, reports, investigation, portfolioAssistant),
+            integrations is null ? null : new PullRequestRequestHandler(integrations.PullRequests),
             decisions is null ? null : new DecisionRequestHandler(decisions),
             knowledgeRegistry is null ? null : new KnowledgeRegistryRequestHandler(knowledgeRegistry, knowledgeRepository),
             sharedKnowledge is null ? null : new SharedKnowledgeRequestHandler(sharedKnowledge),

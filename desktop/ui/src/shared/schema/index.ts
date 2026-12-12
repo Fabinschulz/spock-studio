@@ -18,6 +18,7 @@ export * from './local-model';
 export * from './management';
 export * from './model';
 export * from './permission';
+export * from './pull-request';
 export * from './run';
 export * from './run-catalog';
 export * from './routine';

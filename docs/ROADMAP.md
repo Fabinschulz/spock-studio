@@ -192,6 +192,17 @@ limite de gasto, ou uma pessoa na frente da tela:
 
 - **Ajuste na biblioteca para limpar o app (2026-12-09):** a UI ganhou skeleton na carga e tinta seletiva nos ícones de conteúdo (métricas com `iconTone`, tile por tipo na biblioteca de capacidades, categorias de Rotinas, tile teal no `ActionCard`), sem mexer nos ícones do menu. Parte disso ficou no Spock (`MetricItem.iconTone`, `CatalogCard.iconTone`, SCSS por `data-kind`) porque a ui-kit ainda não oferece o vocabulário canônico. **Pendente na lib:** ícone com tom (`Tone`) e tile opcional; `EmptyState` com slot de ícone; alinhar `LoadingState` vs skeleton de carga inicial (REF-R10); rever a cor da ajuda do `TextField` (já citada em Configurações). Depois disso, o app só consome a API da lib e remove o SCSS/props locais equivalentes. Fonte: [workspace-unificado.md §10](redesign/workspace-unificado.md).
 
+### Ciclo de engenharia tarefa → PR: inteligência de PR e guarda de merge (EP-5, 2026-12-12)
+
+- **Feito (PR aberto, sem merge):** `management.pullrequest.detail` lê o PR no GitHub (só `GET`: commits, diff com limite,
+  checks, revisões, comentários, tarefa ligada só com prova), com lacunas e limites ditos em vez de silêncio; painel "Ver o PR no
+  Spock" na execução; hook `mariliz-policy.py` recusa `gh pr merge`, merge pela API, push para branch protegido e push forçado
+  para ele (Bash e PowerShell). Detalhe e limites em [pull-request-intelligence.md](engineering-pipeline/pull-request-intelligence.md).
+- **Provado com o script real:** o hook (mais de 70 variações). **Só com dublê:** o conector (GitHub simulado) e a tela.
+- **Falta:** ver o painel no aplicativo real; ler um PR do GitHub real (privado, token sem permissão nos checks); a lista de
+  branches protegidos é fixa; Cursor e Codex não têm o hook, só o texto "não faça merge" no pedido; escrita no provedor
+  (criar/comentar/aprovar/mesclar) é a EP-12 e depende da decisão DD-EP-1.
+
 ### Nuvem
 
 - Login por código de dispositivo; `tools/list` dinâmico.

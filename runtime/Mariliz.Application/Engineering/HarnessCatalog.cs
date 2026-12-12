@@ -41,6 +41,7 @@ public sealed class HarnessCatalogService(HarnessStatusService? status)
         ["Grep"] = "buscar texto nos arquivos",
         ["Glob"] = "listar arquivos pelo nome",
         ["Bash"] = "rodar comandos no terminal",
+        ["PowerShell"] = "rodar comandos no PowerShell",
         ["Write"] = "gravar arquivos",
         ["Edit"] = "editar arquivos",
         ["MultiEdit"] = "editar arquivos",
