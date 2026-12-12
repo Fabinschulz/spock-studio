@@ -1,4 +1,5 @@
 import { usableAgents, useAiToolList } from '@/features/agents';
+import { DeliveryDecisionPanel } from '@/features/delivery-decision';
 import { PreflightCard } from '@/features/preflight';
 import { QaHandoffCard, qaPrefillState } from '@/features/qa-handoff';
 import { PullRequestPanel } from '@/features/pull-request';
@@ -251,6 +252,11 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           Não consegui procurar o PR agora. O que o Spock já tinha guardado continua valendo.
         </ErrorState>
       ) : null}
+      <DeliveryDecisionPanel
+        client={client}
+        projectId={snapshot.projectId}
+        taskKey={handedOff ? searchKey(task) : null}
+      />
       {handoffOpen && canHandoff ? (
         <PreflightCard
           client={client}
