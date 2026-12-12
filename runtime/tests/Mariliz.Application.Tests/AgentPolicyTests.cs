@@ -64,7 +64,11 @@ public class AgentPolicyTests : IDisposable
         ["writing directly to a device"] = ("command", "dd if=/dev/zero of=/dev/sda"),
         ["recursive world-writable permissions on /"] = ("command", "chmod -R 777 /"),
         ["fork bomb"] = ("command", ":(){ :|:& };:"),
-        ["force push to main or master"] = ("command", "git push --force origin main"),
+        ["force push to a protected branch. Rewriting shared history is the person's call: ask them to do it themselves"] = ("command", "git push --force origin main"),
+        ["push to a protected branch (main, master, develop, release/* and similar) or to every branch at once. Push a working branch and let the person review and merge the pull request"] = ("command", "git push origin main"),
+        ["merging a pull request with gh. Merging is the person's decision: ask them to merge in GitHub after reviewing"] = ("command", "gh pr merge 12 --squash --auto"),
+        ["merging a pull request through the GitHub API. Merging is the person's decision: ask them to merge in GitHub after reviewing"] = ("command", "gh api -X PUT repos/acme/app/pulls/12/merge"),
+        ["merging or auto-merging a pull request through the GitHub GraphQL API. Merging is the person's decision: ask them to merge in GitHub after reviewing"] = ("command", "gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: \"x\"}) { clientMutationId } }'"),
         ["force push"] = ("command", "git push --force origin feature/x"),
         ["git reset --hard discards local work"] = ("command", "git reset --hard HEAD~3"),
         ["git clean deletes untracked files"] = ("command", "git clean -fdx"),
@@ -96,10 +100,11 @@ public class AgentPolicyTests : IDisposable
 
         Assert.Equal(3, rules.Count(rule => rule.Scope == "write" && rule.Decision != "allow"));
         Assert.Equal(3, rules.Count(rule => rule.Decision == "allow"));
-        Assert.Equal(8, rules.Count(rule => rule is { Scope: "command", Decision: "deny" }));
+        Assert.Equal(12, rules.Count(rule => rule is { Scope: "command", Decision: "deny" }));
         Assert.Equal(4, rules.Count(rule => rule is { Scope: "command", Decision: "ask" }));
         Assert.Contains(rules, rule => rule is { Decision: "deny", Source: "fork bomb" });
         Assert.Contains(rules, rule => rule is { Decision: "ask", Source: "force push" });
+        Assert.Contains(rules, rule => rule.Decision == "deny" && rule.Source.StartsWith("merging a pull request with gh", StringComparison.Ordinal));
     }
 
     [Fact]

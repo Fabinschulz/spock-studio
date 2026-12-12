@@ -1,4 +1,5 @@
 import { usableAgents, useAiToolList } from '@/features/agents';
+import { PullRequestPanel } from '@/features/pull-request';
 import { useAgentLauncher } from '@/features/terminal';
 import { openExternalLink, type EngineClient } from '@/shared/api';
 import { ErrorState, LoadingState, Page, PageSection, StatusChip, SurfaceCard } from '@/shared/components/ui';
@@ -33,6 +34,7 @@ import { deriveEvidence, deriveStages } from './domain/run-workspace';
 import { useApproval } from './hooks/use-approval';
 import { useModelConfigured } from './hooks/use-model-configured';
 import { useProjectHarness } from './hooks/use-project-harness';
+import { useTaskContext } from './hooks/use-task-context';
 import { useRunFollow } from './hooks/use-run-follow';
 import { useTaskDelivery } from './hooks/use-task-delivery';
 import { useTaskEnvironment } from './hooks/use-task-environment';
@@ -67,6 +69,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const navigate = useNavigate();
   const modelConfigured = useModelConfigured(client, view !== null && isTerminalState(view.snapshot.state));
   const [handoffOpen, setHandoffOpen] = useState(false);
+  const [pullRequestOpen, setPullRequestOpen] = useState(false);
   const [handedNow, setHandedNow] = useState<string | null>(null);
   const handedOff = useMemo(() => handedNow === runId || wasRunHandedOff(runId), [handedNow, runId]);
   // Só pergunta quais agentes existem quando a pessoa abre a entrega.
@@ -91,6 +94,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
     handoffOpen
   );
   const harness = useProjectHarness(client, view?.snapshot.projectId ?? null, handoffOpen);
+  const taskContext = useTaskContext(client, view?.snapshot.projectId ?? null, runId, goal, task, handoffOpen);
   const workspacePath = environment.status === 'ready' ? environment.environment.worktreePath : null;
   // O PR só é procurado quando a análise terminou e a tarefa foi levada ao agente (ou quando a pessoa pede).
   const analysisFinished =
@@ -163,7 +167,8 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
     branch,
     summary: result?.summary ?? null,
     impact: result?.impact ?? null,
-    harness
+    harness,
+    taskContext
   };
   const canHandoff = guide.actions.includes('implement') || guide.actions.includes('show-handoff');
   // Quem sai para configurar ou conferir volta a esta execução pela barra de retorno.
@@ -181,6 +186,8 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
         return void search();
       case 'open-pr':
         return pullRequest ? void openExternalLink(pullRequest.url) : undefined;
+      case 'see-pr':
+        return setPullRequestOpen(true);
       case 'jump-approval':
         return goToSection(APPROVAL_ANCHOR);
       case 'see-result':
@@ -209,6 +216,16 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
         Estado: <StatusChip tone={STATE_TONE[snapshot.state] ?? 'neutral'}>{stateLabel}</StatusChip>
       </p>
       <RunGuide guide={guide} request={request} onAction={onGuideAction} busyAction={searching ? 'find-pr' : null} />
+      {pullRequestOpen && pullRequest ? (
+        <PullRequestPanel
+          client={client}
+          projectId={snapshot.projectId}
+          number={String(pullRequest.number)}
+          taskKey={searchKey(task)}
+          branch={branch}
+          onClose={() => setPullRequestOpen(false)}
+        />
+      ) : null}
       {handedOff && delivery && !pullRequest && delivery.limitations.length > 0 ? (
         <ul className={styles.deliveryNote} aria-label="Por que o PR não apareceu">
           {delivery.limitations.map((limitation) => (

@@ -373,7 +373,7 @@ describe('deriveGuide · da análise ao PR', () => {
     it('fecha a implementação e põe a entrega em andamento', () => {
       expect(states(open)).toMatchObject({ result: 'done', implement: 'done', deliver: 'current' });
       expect(open.headline).toBe('PR #11 aberto: falta conferir e mesclar');
-      expect(open.actions.slice(0, 2)).toEqual(['check-delivery', 'open-pr']);
+      expect(open.actions.slice(0, 3)).toEqual(['check-delivery', 'open-pr', 'see-pr']);
     });
 
     it('resume estado, checks e revisões em chips, e não repete "Entregue ao agente"', () => {
@@ -426,14 +426,18 @@ describe('deriveGuide · da análise ao PR', () => {
       const guide = deriveGuide(finished({ delivery: deliveryOf([pr({ state: 'merged' })]) }));
       expect(states(guide)).toMatchObject({ implement: 'done', deliver: 'done' });
       expect(guide.tone).toBe('success');
-      expect(guide.actions[0]).toBe('open-pr');
+      expect(guide.actions.slice(0, 2)).toEqual(['open-pr', 'see-pr']);
       expect(guide.actions).not.toContain('check-delivery');
     });
 
     it('fechado sem merge pede atenção e deixa entregar de novo', () => {
       const guide = deriveGuide(finished({ delivery: deliveryOf([pr({ state: 'closed' })]) }));
       expect(states(guide)).toMatchObject({ implement: 'done', deliver: 'attention' });
-      expect(guide.actions.slice(0, 2)).toEqual(['open-pr', 'show-handoff']);
+      expect(guide.actions.slice(0, 3)).toEqual(['open-pr', 'show-handoff', 'see-pr']);
+    });
+
+    it('só oferece ver o PR no Spock quando há PR', () => {
+      expect(deriveGuide(finished({ handedOff: true, delivery: deliveryOf([]) })).actions).not.toContain('see-pr');
     });
 
     it('análise que não terminou ignora o PR', () => {

@@ -57,7 +57,8 @@ public sealed class McpStructuredOutputTests
     private static readonly Dictionary<string, string[]> AddedLater = new()
     {
         ["search_project"] = ["endLine", "score", "channel"],
-        ["spock_boot"] = ["brief"]
+        ["spock_boot"] = ["brief"],
+        ["spock_delivery_check"] = ["evaluation"]
     };
 
     // Um campo que falta ou um campo a mais no JSON é erro de contrato, não detalhe: nenhum objeto aceita chave desconhecida, e

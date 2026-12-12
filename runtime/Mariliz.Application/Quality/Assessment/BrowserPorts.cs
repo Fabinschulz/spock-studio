@@ -5,9 +5,28 @@ namespace Mariliz.Application.Quality.Assessment;
 /// <param name="Address">O IP que o motor conferiu para o nome: o navegador resolve o nome para este endereço e para nenhum outro.</param>
 public sealed record BrowserHostRule(string Host, string Address);
 
+/// <summary>O tamanho da janela do navegador, em pixels do CSS. Só os tamanhos de <see cref="BrowserViewports"/> são aceitos.</summary>
+public sealed record BrowserViewport(string Id, int Width, int Height);
+
+public static class BrowserViewports
+{
+    public const string Laptop = "laptop";
+
+    // Um conjunto fechado, e não largura e altura livres: um tamanho absurdo pesaria na memória do navegador e no quadro que sobe para a tela.
+    public static readonly IReadOnlyList<BrowserViewport> All =
+    [
+        new("desktop", 1440, 900), new(Laptop, 1280, 720), new("tablet", 768, 1024), new("mobile", 390, 844)
+    ];
+
+    public static BrowserViewport Default => All.Single(item => item.Id == Laptop);
+
+    public static BrowserViewport? Find(string? id) => id is null ? null : All.FirstOrDefault(item => string.Equals(item.Id, id, StringComparison.Ordinal));
+}
+
 /// <param name="Scope">As regras de origem e de escrita que o adaptador aplica a cada requisição.</param>
 /// <param name="HostRules">Todo nome que não está aqui não resolve no navegador.</param>
-public sealed record BrowserLaunch(string BaseUrl, NetworkScope Scope, IReadOnlyList<BrowserHostRule> HostRules, TimeSpan StepTimeout);
+/// <param name="Viewport">Nulo vale o tamanho padrão (<see cref="BrowserViewports.Default"/>).</param>
+public sealed record BrowserLaunch(string BaseUrl, NetworkScope Scope, IReadOnlyList<BrowserHostRule> HostRules, TimeSpan StepTimeout, BrowserViewport? Viewport = null);
 
 public sealed record BrowserAvailability(bool Available, string? Reason);
 
@@ -97,6 +116,10 @@ public interface IBrowserScenario : IAsyncDisposable
     // Um quadro da página para a visualização ao vivo: JPEG, com todo campo de texto coberto antes de a imagem sair do navegador.
     // Nulo quando o quadro não pôde ser tirado: a visualização perde um quadro e o passo não muda. O quadro nunca vira evidência.
     Task<byte[]?> CaptureFrameAsync(CancellationToken ct);
+
+    // O endereço da página no último quadro tirado: só esquema, nome, porta e caminho, sem consulta, fragmento nem credencial (uma
+    // consulta carrega token com frequência). Nulo quando o adaptador não o informa.
+    string? LastFrameUrl => null;
 
     // As requisições que o adaptador barrou desde a última chamada.
     IReadOnlyList<RequestViolation> TakeViolations();

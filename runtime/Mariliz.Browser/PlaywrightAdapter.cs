@@ -91,6 +91,14 @@ public sealed class PlaywrightAdapter : IAsyncDisposable
     // Todo campo de texto sai coberto da imagem, tenha ou não passado pela credencial: a imagem não passa pelo redator do motor.
     private const string TextFields = "input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=hidden]):not([type=image]), textarea";
 
+    // O endereço que vai ao quadro leva só esquema, nome, porta e caminho: a consulta e o fragmento carregam token com frequência.
+    private static string? PublicUrl(string address)
+    {
+        if (!Uri.TryCreate(address, UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https")) return null;
+        var text = $"{url.Scheme}://{url.Authority}{url.AbsolutePath}";
+        return text.Length <= 300 ? text : text[..300];
+    }
+
     private async Task<WireResponse> FrameAsync(WireRequest request)
     {
         if (_page is null) return new WireResponse(request.Id, false, Error: ExecutionCodes.StepError);
@@ -98,10 +106,12 @@ public sealed class PlaywrightAdapter : IAsyncDisposable
         {
             var image = await _page.ScreenshotAsync(new PageScreenshotOptions
             {
-                Type = ScreenshotType.Jpeg, Quality = 55, Timeout = 3000, Caret = ScreenshotCaret.Hide,
+                // Qualidade alta: o quadro é o que a pessoa lê para entender a página, e um JPEG muito comprimido borra o texto pequeno.
+                // A única cobertura é a tarja lisa sobre os campos de texto, que é proteção de segredo e não enfeite.
+                Type = ScreenshotType.Jpeg, Quality = 82, Timeout = 3000, Caret = ScreenshotCaret.Hide,
                 Mask = [_page.Locator(TextFields)], MaskColor = "#334155"
             });
-            return new WireResponse(request.Id, true, Image: Convert.ToBase64String(image));
+            return new WireResponse(request.Id, true, Url: PublicUrl(_page.Url), Image: Convert.ToBase64String(image));
         }
         catch (PlaywrightException)
         {
@@ -116,7 +126,12 @@ public sealed class PlaywrightAdapter : IAsyncDisposable
         lock (_violations) _violations.Clear();
         _responses.Clear();
         _consoleErrors = 0;
-        _context = await _browser!.NewContextAsync(new BrowserNewContextOptions { ServiceWorkers = ServiceWorkerPolicy.Block, AcceptDownloads = false });
+        var viewport = _launch is { ViewportWidth: > 0, ViewportHeight: > 0 } sized ? new ViewportSize { Width = sized.ViewportWidth!.Value, Height = sized.ViewportHeight!.Value } : null;
+        _context = await _browser!.NewContextAsync(new BrowserNewContextOptions
+        {
+            ServiceWorkers = ServiceWorkerPolicy.Block, AcceptDownloads = false,
+            ViewportSize = viewport ?? new ViewportSize { Width = BrowserViewports.Default.Width, Height = BrowserViewports.Default.Height }
+        });
         await _context.RouteAsync("**/*", FilterAsync);
         await _context.RouteWebSocketAsync("**/*", FilterSocket);
         _page = await _context.NewPageAsync();

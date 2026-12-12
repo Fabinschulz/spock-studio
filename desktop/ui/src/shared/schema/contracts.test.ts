@@ -962,7 +962,7 @@ describe('contrato da política dos agentes (fixture do motor)', () => {
     expect(parsed.watches).toContain('rodar comandos no terminal');
     expect(parsed.limits.length).toBeGreaterThan(0);
     const count = (decision: string) => parsed.rules.filter((rule) => rule.decision === decision).length;
-    expect([count('deny'), count('ask'), count('allow')]).toEqual([10, 5, 3]);
+    expect([count('deny'), count('ask'), count('allow')]).toEqual([14, 5, 3]);
     expect(parsed.rules.every((rule) => ['command', 'write'].includes(rule.scope))).toBe(true);
   });
 

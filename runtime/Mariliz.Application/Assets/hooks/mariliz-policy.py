@@ -12,16 +12,27 @@ What it enforces:
   - writes to the harness files (.claude/, spock.yaml, spock.lock, .mcp.json, and mariliz.yaml and mariliz.lock in
     projects configured before the rename) ask for confirmation, except the proposal file (.spock/proposal.json or
     .mariliz/proposal.json) and specification feature files under .specs/;
-  - catastrophic shell commands are denied; risky ones (force push, hard reset, reading .env) ask.
+  - catastrophic shell commands are denied; risky ones (force push, hard reset, reading .env) ask;
+  - merging is never the agent's call: `gh pr merge` (with any flags, `--auto` included), the merge endpoint of the
+    GitHub API and its GraphQL mutations, a push to a protected branch (main, master, develop, development, trunk,
+    production, prod, release/*, releases/*, from an explicit target or from the current branch) and a force push to
+    one are denied, with a message that sends the agent back to the person.
 
-This is a guard rail, not a security boundary: it matches command text. If this script fails internally it exits
-non-zero without blocking (documented hook behavior), and the Spock validation reports missing protection.
+This is a guard rail, not a security boundary: it matches command text. The merge rules read the command with its
+quotes and extra spaces removed, and ignore quoted text with spaces in it (a commit message or a pull request body
+that mentions a merge is not a merge) unless it is the argument of `bash -c`, `pwsh -Command` and the like. It only
+sees what goes through Claude Code's Bash and PowerShell tools: a command typed in a terminal, a script that runs the
+merge from inside, an obfuscated command or another agent (Cursor, Codex) is out of its reach. If this script fails
+internally it exits non-zero without blocking (documented hook behavior), and the Spock validation reports missing
+protection.
 """
 
 import json
 import os
 import re
+import shlex
 import sys
+from pathlib import Path
 
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 PROTECTED_PREFIXES = (".claude/", ".agents/")
@@ -35,6 +46,30 @@ SECRET_FILES = [
     re.compile(r"(^|/)(credentials|secrets?)\.(json|ya?ml|toml)$", re.IGNORECASE),
 ]
 
+# Branches nobody pushes to directly. The names are fixed on purpose: the hook does not ask the host which branch is
+# protected, so a project that protects another name is not covered.
+PROTECTED = r"(?<![\w./-])(?:refs/heads/)?(?:main|master|develop|development|trunk|production|prod|releases?/[\w./-]+)(?![\w./-])"
+GIT_PUSH = r"(?<![\w.-])git(?:\.exe)?(?:\s+(?:-[Cc]\s+(?:'[^']*'|\S+)|--[\w-]+(?:=\S+)?))*\s+push\b"
+FORCE = r"(?:\s(?:--force(?:-with-lease|-if-includes)?(?:=\S*)?|-[a-zA-Z]*f[a-zA-Z]*)(?=\s|$)|\s\+\S)"
+GH = r"(?<![\w.-])gh(?:\.exe)?"
+GH_REPO = r"(?:\s+(?:-R|--repo|--hostname)(?:\s+\S+|=\S+))*"
+PUT = r"(?:\bPUT\b|(?<=-X)PUT\b)"
+FORCE_TO_PROTECTED = GIT_PUSH + r"(?=[^;&|]*" + FORCE + r")[^;&|]*" + PROTECTED
+PUSH_TO_PROTECTED = GIT_PUSH + r"[^;&|]*(?:" + PROTECTED + r"|\s--(?:all|mirror)\b)"
+GH_PR_MERGE = GH + GH_REPO + r"\s+pr" + GH_REPO + r"\s+merge\b"
+API_MERGE = r"/pulls/[^/\s;&|]+/merge\b[^;&|]*" + PUT + r"|" + PUT + r"[^;&|]*/pulls/[^/\s;&|]+/merge\b"
+GRAPHQL_MERGE = r"\b(?:mergePullRequest|enablePullRequestAutoMerge|enqueuePullRequest)\b"
+
+# Rules made with words() read the command as words (see normalize); the others read the text as it was written.
+WORD_RULES = set()
+
+
+def words(pattern):
+    compiled = re.compile(pattern, re.IGNORECASE)
+    WORD_RULES.add(compiled)
+    return compiled
+
+
 DENY_COMMANDS = [
     (re.compile(r"\brm\s+(-[a-z]*r[a-z]*\s+-[a-z]*f|-[a-z]*f[a-z]*\s+-[a-z]*r|-[a-z]*(rf|fr)[a-z]*)\s+(--no-preserve-root\s+)?(/|~|\$HOME|\*|\.)(\s|$|;|&|\|)", re.IGNORECASE),
      "recursive delete of a root, home or working directory"),
@@ -44,11 +79,21 @@ DENY_COMMANDS = [
     (re.compile(r"\bdd\b[^;&|]*\bof=/dev/", re.IGNORECASE), "writing directly to a device"),
     (re.compile(r"\bchmod\s+-R\s+0?777\s+/", re.IGNORECASE), "recursive world-writable permissions on /"),
     (re.compile(r":\s*\(\s*\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:"), "fork bomb"),
-    (re.compile(r"\bgit\s+push\b[^;&|]*(--force\b|--force-with-lease\b|\s-f\b)[^;&|]*\b(main|master)\b", re.IGNORECASE), "force push to main or master"),
+    (words(FORCE_TO_PROTECTED),
+     "force push to a protected branch. Rewriting shared history is the person's call: ask them to do it themselves"),
+    (words(PUSH_TO_PROTECTED),
+     "push to a protected branch (main, master, develop, release/* and similar) or to every branch at once. Push a working branch and let the person review and merge the pull request"),
+    (words(GH_PR_MERGE),
+     "merging a pull request with gh. Merging is the person's decision: ask them to merge in GitHub after reviewing"),
+    (words(API_MERGE),
+     "merging a pull request through the GitHub API. Merging is the person's decision: ask them to merge in GitHub after reviewing"),
+    (re.compile(GRAPHQL_MERGE),
+     "merging or auto-merging a pull request through the GitHub GraphQL API. Merging is the person's decision: ask them to merge in GitHub after reviewing"),
 ]
 
 ASK_COMMANDS = [
-    (re.compile(r"\bgit\s+push\b[^;&|]*(--force\b|--force-with-lease\b|\s-f\b)", re.IGNORECASE), "force push"),
+    (words(GIT_PUSH + r"[^;&|]*" + FORCE),
+     "force push"),
     (re.compile(r"\bgit\s+reset\s+--hard\b", re.IGNORECASE), "git reset --hard discards local work"),
     (re.compile(r"\bgit\s+clean\b[^;&|]*-[a-z]*f", re.IGNORECASE), "git clean deletes untracked files"),
     (re.compile(r"\b(cat|type|more|less|head|tail|grep|rg|sed|awk)\b[^;&|]*\.env(\.(?!example\b|sample\b|template\b)\w+)?(\s|$|\"|')", re.IGNORECASE), "reading an environment file that may hold secrets"),
@@ -97,12 +142,93 @@ def check_write(payload):
 
 def check_bash(payload):
     command = (payload.get("tool_input") or {}).get("command") or ""
-    for pattern, reason in DENY_COMMANDS:
-        if pattern.search(command):
-            answer("deny", reason + ".")
-    for pattern, reason in ASK_COMMANDS:
-        if pattern.search(command):
-            answer("ask", reason + ".")
+    as_words = expand_implicit_push(normalize(command), current_branch(payload.get("cwd") or os.getcwd()))
+    for rules, decision in ((DENY_COMMANDS, "deny"), (ASK_COMMANDS, "ask")):
+        for pattern, reason in rules:
+            if pattern.search(as_words if pattern in WORD_RULES else command):
+                answer(decision, reason + ".")
+
+
+SHELLS = {"bash", "sh", "zsh", "dash", "ksh", "fish", "pwsh", "powershell", "cmd"}
+INLINE_FLAGS = {"-c", "-lc", "-cl", "-ic", "-command", "/c", "/k"}
+
+
+def basename(token):
+    return re.sub(r"\.exe$", "", re.split(r"[\\/]", token)[-1].lower())
+
+
+def tokenize(command, depth=0):
+    # Quotes and escapes are removed; ; && | ( ) stay apart so a rule never reads across two commands.
+    text = command.replace("\r\n", "\n")
+    text = re.sub(r"[\\`]\n", " ", text).replace("\n", " ; ")
+    try:
+        lexer = shlex.shlex(text, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        lexer.commenters = ""
+        tokens = list(lexer)
+    except ValueError:
+        return text.split()
+    out = []
+    for index, token in enumerate(tokens):
+        if not re.search(r"\s", token):
+            out.append(token)
+            continue
+        flag = tokens[index - 1].lower() if index else ""
+        shell_before = any(basename(t) in SHELLS for t in tokens[max(0, index - 4):index - 1])
+        runs_it = flag == "eval" or flag in ("-command", "/c", "/k") or (flag in INLINE_FLAGS and shell_before)
+        if runs_it and depth < 3:
+            out += [";"] + tokenize(token, depth + 1) + [";"]
+        else:
+            out.append("_")  # text with spaces is data (a message, a body, a query), not a command
+    return out
+
+
+def normalize(command):
+    return " ".join(tokenize(command))
+
+
+def current_branch(cwd):
+    # Reads .git/HEAD as text: no git process, so nothing here can change the repository.
+    try:
+        folder = Path(cwd).resolve()
+        for candidate in (folder, *folder.parents):
+            git = candidate / ".git"
+            if git.is_file():
+                text = git.read_text(encoding="utf-8", errors="replace").strip()
+                if not text.startswith("gitdir:"):
+                    return None
+                git = (candidate / text[len("gitdir:"):].strip()).resolve()
+            if git.is_dir():
+                head = (git / "HEAD").read_text(encoding="utf-8", errors="replace").strip()
+                return head[len("ref: refs/heads/"):] if head.startswith("ref: refs/heads/") else None
+    except OSError:
+        return None
+    return None
+
+
+PUSH_SEGMENT = re.compile("(" + GIT_PUSH + r")([^;&|]*)", re.IGNORECASE)
+PUSH_OPTIONS_WITH_VALUE = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
+
+
+def expand_implicit_push(text, branch):
+    # `git push` and `git push origin` push the current branch, and HEAD is the current branch: say its name, so the
+    # rules for protected branches see where the push really goes.
+    if branch is None or not re.fullmatch(PROTECTED, branch):
+        return text
+
+    def fill(match):
+        positional, skip = [], False
+        for arg in match.group(2).split():
+            if skip:
+                skip = False
+            elif arg in PUSH_OPTIONS_WITH_VALUE:
+                skip = True
+            elif not arg.startswith("-"):
+                positional.append(arg)
+        rest = re.sub(r"(?<![\w./-])HEAD(?![\w./-])", branch, match.group(2))
+        return match.group(1) + rest + (" " + branch if len(positional) < 2 else "")
+
+    return PUSH_SEGMENT.sub(fill, text)
 
 
 def main():
@@ -115,7 +241,7 @@ def main():
     tool = payload.get("tool_name")
     if tool in WRITE_TOOLS:
         check_write(payload)
-    elif tool == "Bash":
+    elif tool in ("Bash", "PowerShell"):
         check_bash(payload)
 
 

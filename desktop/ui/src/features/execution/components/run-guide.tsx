@@ -38,6 +38,7 @@ const ACTION_LABEL: Record<GuideActionId, string> = {
   'check-delivery': 'Conferir a entrega',
   'find-pr': 'Procurar o PR',
   'open-pr': 'Abrir o PR',
+  'see-pr': 'Ver o PR no Spock',
   'configure-model': 'Configurar modelo de IA',
   'retry-with-model': 'Refazer com modelo',
   retry: 'Tentar de novo',

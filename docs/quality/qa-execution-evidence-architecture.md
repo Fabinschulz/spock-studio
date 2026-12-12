@@ -1,0 +1,76 @@
+# QA Intelligence: execução, evidências, relatório e publicação
+
+> Parte 4 de 5. Seções 1 e 2 descrevem o que **existe** (com a mudança desta sessão); da seção 3 em diante é **proposta**, não
+> implementada.
+
+## 1. Execução hoje
+
+- O motor executa um plano **fechado** (vocabulário de passos); não há modelo no laço. Navegador por Playwright em processo
+  separado (`ProcessBrowserDriver` → `PlaywrightAdapter`), Edge no Windows.
+- Juiz determinístico por cenário: `passed`, `failed`, `blocked`, `inconclusive`, `not_run`.
+- Guarda de rede: sem produção, checagem de SSRF/IP. Credencial só na memória (4 h) e redator por valor.
+- **Novo (2026-12-12):**
+  - **Pausa entre passos** (`quality.assessment.pause`): o passo corrente termina; o próximo espera. Prazos do cenário e da
+    execução suspensos durante a pausa e rearmados com o tempo restante; só cancelar interrompe a espera. Estado
+    `ExecutionPauseStore` em memória, limpo ao fim da execução e não herdado pela próxima.
+  - **Tamanho da janela** por execução (desktop 1440×900, notebook 1280×720 padrão, tablet 768×1024, celular 390×844); fora do
+    padrão, vira limite no relatório.
+  - **Quadros**: anel de 12 por avaliação no motor, JPEG qualidade 82, URL só origem+caminho passando pelo redator.
+
+## 2. Evidência hoje
+
+Só texto: snapshot de acessibilidade por passo, gravado por hash, sem valor de credencial. **Quadros nunca vão para o disco**
+(teste varre a pasta de dados atrás dos bytes). Isto é uma decisão de privacidade, não um esquecimento: persistir imagem exige
+retenção, descarte e revisão do que a imagem mostra (ver 3).
+
+## 3. Central de evidências (proposta)
+
+| Tipo | Estado | Condição para existir |
+| --- | --- | --- |
+| Snapshot de acessibilidade | existe | já gravado |
+| Screenshot por passo | não existe | decisão do dono sobre persistir imagem; só com tarja de campo + aviso de que texto da página não é mascarado; retenção curta e apagável por avaliação |
+| Vídeo / trace | não existe | mesma decisão, mais forte: trace do Playwright contém corpo de requisição e cabeçalhos; só com redação própria ou desligado em ambiente não local |
+| Log do passo | parcial (tempo e resultado) | expor na tela |
+| Comentário | não existe | texto livre local, passa pelo redator |
+| Pacote exportável | não existe | zip com relatório + evidências permitidas + manifesto de hashes |
+
+Regras fixas: nada com segredo em captura, vídeo, trace, relatório ou log; descarte pela retenção ou fim da sessão; credencial
+de teste nunca confundida com a de produção. Cada evidência liga a **cenário → passo → hash**.
+
+## 4. Falha classificada e linha do tempo (proposta)
+
+Causa da falha por regra determinística a partir dos passos e do juiz:
+
+| Classe | Sinal |
+| --- | --- |
+| Funcional | esperado ≠ observado com a aplicação respondendo |
+| Infraestrutura | aplicação não abriu, erro de rede, página de erro do navegador |
+| Timeout | passo ou cenário estourou prazo (tempo parado por pausa **não** conta) |
+| Autenticação | falha no passo de login ou 401/403 no fluxo |
+| Bloqueado por dados | precondição de dados não satisfeita (cenário `blocked`) |
+
+Linha do tempo: eventos reais com hora (início, passo, pausa, retomada, falha, parada, limpeza de dados), lida do diário já
+gravado; a pausa precisa passar a ter evento próprio (hoje não tem; limite conhecido).
+
+## 5. Relatório (proposta; hoje: Resultado, Cenários, Limites)
+
+15 seções: 1 resumo executivo · 2 contexto e versão do plano · 3 escopo e o que ficou de fora · 4 ambiente · 5 análise de
+impacto · 6 cenários e resultado · 7 esperado × observado · 8 falhas classificadas · 9 evidências · 10 dados de teste e limpeza ·
+11 métricas (com fórmula) · 12 riscos e lacunas de cobertura · 13 limites da execução · 14 recomendações · 15 histórico e
+próximos passos. Cada afirmação marcada **fato**, **inferência** ou **recomendação**.
+
+Veredito: nunca "aprovado" com cenário **crítico** `blocked`/`not_run`/`inconclusive`; o texto fica "aprovado com ressalvas" ou
+"não conclusivo", dito por regra, não por modelo. PDF só se a infraestrutura de impressão do desktop servir; Markdown é a
+fonte.
+
+## 6. Painel e fórmulas (proposta)
+
+`taxa de aprovação = passed / (passed + failed + inconclusive)` por execução; `blocked` e `not_run` entram numa coluna própria e
+**nunca** no numerador. Cobertura = cenários que cobrem itens do impacto ÷ itens do impacto (do **plano**, jamais "do sistema").
+Sem gráfico abaixo de amostra mínima (a definir na QD-13). Hoje o painel só mostra contagens, de propósito.
+
+## 7. Publicação (Jira ou outro) (proposta)
+
+Fluxo: escolher destino → **prévia** do que irá (texto e anexos, já redigidos) → confirmação explícita → envio → registro no
+histórico (destino, hora, itens). Nunca automático, nunca com credencial, nunca com evidência que não passou pela redação.
+Pré-requisito: caminho de escrita nas integrações, que **não existe hoje** (ver auditoria §2).

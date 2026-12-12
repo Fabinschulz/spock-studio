@@ -36,6 +36,7 @@ public sealed class IntegrationHub
         ExternalKnowledge = new ExternalKnowledge(store, data, connectors, workspace);
         Sync = new SyncService(Projects, Connections, connectors, data, activity, clock, audit, emit);
         Tickets = new WorkItemTicketService(Projects, Connections, connectors, data, activity, clock, audit, attachments, attachmentLimits);
+        PullRequests = new PullRequestInspector(Projects, Connections, connectors, clock, audit);
     }
 
     /// <summary>O ticket inteiro de um item e o download dos anexos permitidos.</summary>
@@ -51,6 +52,9 @@ public sealed class IntegrationHub
 
     public ExternalKnowledge ExternalKnowledge { get; }
     public SyncService Sync { get; }
+
+    /// <summary>Lê um pull request ao vivo, só para a pessoa ver (commits, diff, checks, comentários). Não grava nada do pull request.</summary>
+    public PullRequestInspector PullRequests { get; }
     public SyncActivity Activity { get; }
     public bool VaultAvailable { get; }
 

@@ -1,3 +1,4 @@
+import pullRequestDetail from '@contracts/fixtures/golden/pullrequest-detail.json';
 import readyFixture from '@contracts/fixtures/golden/repo-prepare-ready.json';
 import resolveFixture from '@contracts/fixtures/golden/repo-resolve.json';
 import runDetailFixture from '@contracts/fixtures/runs/run-detail.json';
@@ -861,6 +862,35 @@ describe('Execução', () => {
       expect(guide.getByText('Checks passaram')).toBeInTheDocument();
       expect(guide.getByRole('button', { name: 'Abrir o PR' })).toBeInTheDocument();
       expect(guide.queryByRole('button', { name: 'Procurar o PR' })).not.toBeInTheDocument();
+      window.localStorage.clear();
+    });
+
+    it('Ver o PR no Spock lê o pull request ao vivo, com a chave e a branch da tarefa, e fecha o painel', async () => {
+      const asked: unknown[] = [];
+      open(
+        [claude],
+        {
+          'management.taskdelivery': delivery([pullRequest]),
+          'management.pullrequest.detail': (params: unknown) => {
+            asked.push(params);
+            return pullRequestDetail;
+          }
+        },
+        true
+      );
+      const guide = within(await screen.findByRole('region', { name: 'Onde estamos' }));
+      expect(screen.queryByRole('region', { name: /Pull request #11 no Spock/ })).not.toBeInTheDocument();
+
+      await userEvent.click(await guide.findByRole('button', { name: 'Ver o PR no Spock' }));
+
+      const panel = within(await screen.findByRole('region', { name: /Pull request #11 no Spock/ }));
+      expect(await panel.findByRole('heading', { name: 'Commits' })).toBeInTheDocument();
+      expect(asked).toEqual([
+        { projectId: 'p-aaaaaaaaaaaa', number: '11', key: 'APP-123', branch: 'spock/fix/APP-123-corrigir-o-timeout' }
+      ]);
+
+      await userEvent.click(panel.getByRole('button', { name: 'Fechar' }));
+      expect(screen.queryByRole('region', { name: /Pull request #11 no Spock/ })).not.toBeInTheDocument();
       window.localStorage.clear();
     });
 

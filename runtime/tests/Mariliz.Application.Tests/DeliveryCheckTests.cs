@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -6,6 +6,7 @@ using Mariliz.Application.Integrations;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Quality.Conformance;
+using Mariliz.Application.Quality.Delivery;
 using Mariliz.Application.Quality.Git;
 using Mariliz.Application.Quality.Rules;
 using Mariliz.Application.Tests.Support;
@@ -911,6 +912,79 @@ public sealed class DeliveryCheckTests : IDisposable
 
         Assert.True(pretty == File.ReadAllText(path).ReplaceLineEndings("\n").TrimEnd(),
             "spock_delivery_check: o schema de saída mudou. Se foi deliberado, regenere com MARILIZ_UPDATE_GOLDEN=1.");
+    }
+
+    // EP-6: a avaliação final entra como campo novo e opcional; o resto do contrato continua como estava.
+
+    private ReviewRecord SaveFreshWithCriteria()
+    {
+        var reviewed = Tree("aaaa", ("src/Pay.cs", "total += frete;"));
+        var record = Save(requirements: Criteria) with { Mode = ReviewModes.WorkingTree, TreeId = TreeIdentity.Of(reviewed) };
+        _store.Save(record);
+        _tree = (_, _) => Task.FromResult(Tree("aaaa", ("src/Pay.cs", "total += frete;")));
+        return record;
+    }
+
+    private static JsonNode Gate(JsonNode evaluation, string id) =>
+        evaluation["gates"]!["results"]!.AsArray().Single(node => node!["id"]!.GetValue<string>() == id)!;
+
+    [Fact]
+    public void A_avaliacao_final_vem_resumida_com_gates_indicadores_e_o_porque_e_o_campo_e_opcional_no_contrato()
+    {
+        SaveFreshWithCriteria();
+
+        var result = Call();
+        var structured = Structured(result);
+        var evaluation = structured["evaluation"]!;
+
+        Assert.Equal(DeliveryContract.Version, evaluation["contract"]!.GetValue<string>());
+        Assert.Equal(DeliveryContract.MethodVersion, evaluation["methodVersion"]!.GetValue<string>());
+        Assert.Equal(7, evaluation["indicators"]!.AsArray().Count);
+        Assert.Contains(evaluation["indicators"]!.AsArray(), node => node!["id"]!.GetValue<string>() == IndicatorIds.Similarity && node["state"]!.GetValue<string>() == IndicatorStates.NotImplemented);
+        Assert.Equal(DeliveryGateStatuses.Passed, Gate(evaluation, DeliveryGateIds.ReviewFresh)["status"]!.GetValue<string>());
+        Assert.Equal(DeliveryGateStatuses.NeedsInput, Gate(evaluation, DeliveryGateIds.TestsObserved)["status"]!.GetValue<string>());
+        Assert.False(string.IsNullOrWhiteSpace(Gate(evaluation, DeliveryGateIds.TestsObserved)["why"]!.GetValue<string>()));
+        Assert.Contains("Avaliação final", TextOf(result));
+
+        var schema = JsonNode.Parse(File.ReadAllText(ContractFiles.Path_("schemas", "mcp", "spock_delivery_check.output.schema.json")))!;
+        Assert.NotNull(schema["properties"]!["evaluation"]);
+        Assert.DoesNotContain(schema["required"]!.AsArray(), node => node!.GetValue<string>() == "evaluation");
+    }
+
+    [Fact]
+    public void O_resumo_da_avaliacao_nao_leva_o_texto_dos_criterios()
+    {
+        SaveFreshWithCriteria();
+
+        var evaluation = Structured(Call())["evaluation"]!.ToJsonString();
+
+        Assert.DoesNotContain(Criterion, evaluation, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Revisao_velha_bloqueia_a_conclusao_automatica_e_o_texto_diz_que_nao_bloqueia_o_pr()
+    {
+        SaveFreshWithCriteria();
+        _tree = (_, _) => Task.FromResult(Tree("aaaa", ("src/Pay.cs", "total += frete * 2;")));
+
+        var result = Call();
+        var evaluation = Structured(result)["evaluation"]!;
+
+        Assert.Equal(DeliveryGateStatuses.Blocked, evaluation["gates"]!["outcome"]!.GetValue<string>());
+        Assert.True(evaluation["gates"]!["blocksAutomaticCompletion"]!.GetValue<bool>());
+        Assert.Equal(DeliveryGateStatuses.Blocked, Gate(evaluation, DeliveryGateIds.ReviewFresh)["status"]!.GetValue<string>());
+        Assert.Contains("não bloqueia PR nem merge", TextOf(result));
+    }
+
+    [Fact]
+    public void A_avaliacao_e_a_mesma_chamada_apos_chamada()
+    {
+        SaveFreshWithCriteria();
+
+        var first = Structured(Call())["evaluation"]!["inputsHash"]!.GetValue<string>();
+        var second = Structured(Call())["evaluation"]!["inputsHash"]!.GetValue<string>();
+
+        Assert.Equal(first, second);
     }
 
     [Fact]

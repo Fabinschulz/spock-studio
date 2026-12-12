@@ -84,6 +84,7 @@ public sealed class EngineSession
         ContextReviewService? contextReview = null,
         PromptBriefService? promptBrief = null,
         Context.ContextDeliveryReader? contextDeliveries = null,
+        Context.TaskContextService? taskContext = null,
         Context.SearchExecutionReader? searchExecutions = null,
         Context.SearchEvalService? searchEvals = null,
         SecurityService? security = null,
@@ -117,6 +118,7 @@ public sealed class EngineSession
         Mariliz.Application.Quality.Assessment.AssessmentPlanProposalService? qualityProposals = null,
         Mariliz.Application.Quality.Assessment.Data.TestDataService? qualityData = null,
         Mariliz.Application.Quality.Assessment.AssessmentRegressionService? qualityRegression = null,
+        Mariliz.Application.Quality.Delivery.DeliveryEvaluationService? qualityDelivery = null,
         Mariliz.Application.TaskEnvironments.TaskEnvironmentService? taskEnvironments = null,
         Mariliz.Application.Repositories.RepositoryServices? repositories = null)
     {
@@ -138,6 +140,7 @@ public sealed class EngineSession
             localModels is null ? null : new LocalModelRequestHandler(localModels),
             _integrations,
             management is null ? null : new ManagementRequestHandler(management, assistant, reports, investigation, portfolioAssistant),
+            integrations is null ? null : new PullRequestRequestHandler(integrations.PullRequests),
             decisions is null ? null : new DecisionRequestHandler(decisions),
             knowledgeRegistry is null ? null : new KnowledgeRegistryRequestHandler(knowledgeRegistry, knowledgeRepository),
             sharedKnowledge is null ? null : new SharedKnowledgeRequestHandler(sharedKnowledge),
@@ -153,7 +156,9 @@ public sealed class EngineSession
             ide is null ? null : new IdeRequestHandler(ide),
             ideDiagnostics is null ? null : new IdeDiagnosticsRequestHandler(ideDiagnostics),
             ideSetup is null ? null : new IdeSetupRequestHandler(ideSetup),
-            contextReview is null && promptBrief is null && contextDeliveries is null ? null : new ContextRequestHandler(contextReview, promptBrief, contextDeliveries),
+            contextReview is null && promptBrief is null && contextDeliveries is null && taskContext is null
+                ? null
+                : new ContextRequestHandler(contextReview, promptBrief, contextDeliveries, taskContext),
             searchExecutions is null ? null : new SearchRequestHandler(searchExecutions),
             searchEvals is null ? null : new SearchEvalRequestHandler(searchEvals),
             security is null ? null : new SecurityRequestHandler(security),
@@ -164,6 +169,7 @@ public sealed class EngineSession
             profiles is null ? null : new EngineeringRequestHandler(profiles, knowledge, knowledgeRefresh, harness, revisions, harnessEvals, mcp, knowledgeMap, knowledgeSearch),
             boot is null ? null : new BootRequestHandler(boot),
             quality is null || qualityDecisions is null ? null : new QualityRequestHandler(quality, qualityDecisions, integrations is null || workspace is null ? null : new ReviewItemService(workspace, integrations)),
+            qualityDelivery is null ? null : new DeliveryEvaluationRequestHandler(qualityDelivery),
             qualityAssessment is null || qualityExecution is null ? null : new QualityAssessmentRequestHandler(qualityAssessment, qualityExecution, qualitySurface, qualityProposals, qualityRegression),
             qualityData is null || qualityExecution is null ? null : new QualityDataRequestHandler(qualityData, qualityExecution),
             databases is null ? null : new DatabaseRequestHandler(databases),

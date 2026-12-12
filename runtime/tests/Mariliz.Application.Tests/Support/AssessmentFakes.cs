@@ -136,6 +136,8 @@ internal sealed class FakeBrowserPage(FakeBrowserDriver driver, IReadOnlyList<De
     // Nulo simula um quadro que o adaptador não conseguiu tirar; uma exceção, o canal que caiu.
     public Func<byte[]?> Frame { get; set; } = () => [0xFF, 0xD8, 0xFF, 0xD9];
 
+    public string? LastFrameUrl { get; set; } = "http://localhost:3000/entrar";
+
     public Task<byte[]?> CaptureFrameAsync(CancellationToken ct)
     {
         FramesTaken++;

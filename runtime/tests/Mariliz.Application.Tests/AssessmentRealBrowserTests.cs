@@ -125,6 +125,51 @@ public sealed class AssessmentRealBrowserTests : IDisposable
         Assert.Equal(1, frame.StepIndex);
     }
 
+    // O tamanho da janela e o endereço do quadro, medidos no navegador de verdade: o JPEG sai do tamanho escolhido e o endereço não
+    // leva a consulta nem o fragmento do link que a página seguiu (`/sobre?origem=menu#topo`).
+    [Fact]
+    public async Task O_quadro_sai_do_tamanho_da_janela_escolhida_e_com_o_endereco_sem_consulta()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Medido só no Windows com o Edge; os outros sistemas ainda não foram rodados.");
+        Assert.SkipUnless(AdapterPath() != "", "O executável Mariliz.Browser não foi construído.");
+        const string plan = """
+            { "contract": "quality.plan.v1", "scenarios": [
+              { "id": "sobre", "title": "Seguir o link Sobre", "steps": [
+                  { "kind": "open", "path": "/pedidos" },
+                  { "kind": "click", "target": { "by": "role", "role": "link", "value": "Sobre" } },
+                  { "kind": "wait_url", "path": "/sobre" } ] } ] }
+            """;
+        var id = (await _service.CreateAsync(_projectId, new EnvironmentInput(EnvironmentKinds.Local, _app.BaseUrl, [], [], false), CancellationToken.None)).Assessment.Id;
+        var submission = _execution.SetPlan(_projectId, id, JsonNode.Parse(plan));
+        Assert.True(submission.Accepted);
+
+        var run = _execution.Start(_projectId, id, submission.Stored!.Hash, [], liveView: true, viewport: "mobile");
+        await run.Completion!.WaitAsync(TimeSpan.FromMinutes(3));
+        var execution = _execution.GetExecution(_projectId, id)!;
+
+        if (execution.Code == "BROWSER_LAUNCH_FAILED") Assert.Skip("Nem o Edge nem o Chrome estão instalados neste computador.");
+        Assert.Equal(ScenarioStates.Passed, execution.Scenarios.Single().State);
+        var frame = _execution.GetFrame(_projectId, id, null)!;
+        Assert.Equal((390, 844), JpegSize(frame.Jpeg));
+        Assert.Equal($"{_app.BaseUrl}/sobre", frame.Url);
+        Assert.Contains(execution.Limitations, limit => limit.Contains("390×844", StringComparison.Ordinal));
+    }
+
+    // Lê a largura e a altura do cabeçalho do JPEG (marcador SOF), sem depender de biblioteca de imagem.
+    private static (int Width, int Height) JpegSize(byte[] jpeg)
+    {
+        var at = 2;
+        while (at + 9 < jpeg.Length)
+        {
+            if (jpeg[at] != 0xFF) { at++; continue; }
+            var marker = jpeg[at + 1];
+            if (marker is >= 0xC0 and <= 0xCF and not 0xC4 and not 0xC8 and not 0xCC)
+                return ((jpeg[at + 7] << 8) | jpeg[at + 8], (jpeg[at + 5] << 8) | jpeg[at + 6]);
+            at += 2 + ((jpeg[at + 2] << 8) | jpeg[at + 3]);
+        }
+        throw new InvalidDataException("JPEG sem cabeçalho de tamanho.");
+    }
+
     // A medição da acessibilidade com o retrato de verdade do navegador: o gabarito está escrito no HTML das duas páginas de exemplo.
     [Fact]
     public async Task A_conferencia_de_acessibilidade_decide_as_regras_sobre_o_retrato_de_verdade_do_navegador()

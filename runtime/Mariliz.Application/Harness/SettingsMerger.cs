@@ -8,7 +8,7 @@ namespace Mariliz.Application.Harness;
 // Todo o resto do arquivo é preservado como está. Formato conforme a documentação oficial do Claude Code (hooks e permissions).
 public static class SettingsMerger
 {
-    public const string HookMatcher = "Bash|Write|Edit|MultiEdit|NotebookEdit";
+    public const string HookMatcher = "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit";
     public static string HookScriptReference(HarnessNaming naming) => "${CLAUDE_PROJECT_DIR}/" + naming.HookScript;
 
     public static readonly IReadOnlyList<string> DenyRules =

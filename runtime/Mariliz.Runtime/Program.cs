@@ -202,7 +202,7 @@ var assessmentData = new Mariliz.Application.Quality.Assessment.Data.TestDataSer
     new Mariliz.Infrastructure.Databases.TestDataDatabase(), assessmentDataStore, assessmentSecrets,
     new Mariliz.Application.Quality.Assessment.AssessmentSecrets(engine.Clock), engine.Clock, integrations.Audit).Protect();
 var assessmentExecution = new Mariliz.Application.Quality.Assessment.AssessmentExecutionService(assessmentService, assessmentStore, assessmentExecutor,
-    engine.Tracker, engine.Store, assessmentSecrets, engine.Clock, integrations.Audit, assessmentData, new Mariliz.Application.Quality.Assessment.LiveFrameStore(engine.Clock));
+    engine.Tracker, engine.Store, assessmentSecrets, engine.Clock, integrations.Audit, assessmentData, new Mariliz.Application.Quality.Assessment.LiveFrameStore(engine.Clock), new Mariliz.Application.Quality.Assessment.ExecutionPauseStore());
 var assessmentSurface = new Mariliz.Application.Quality.Assessment.AssessmentSurfaceService(assessmentService, engine.Workspace, engine.Files, aiRuntime,
     assessmentStore, engine.Clock, integrations.Audit, assessmentExecutor);
 var taskEnvironments = new Mariliz.Application.TaskEnvironments.TaskEnvironmentService(engine.Workspace, engine.Runner, engine.Files, engine.DataRoot, engine.Clock);
@@ -241,6 +241,10 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
         () => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),
     contextReview: new ContextReviewService(engine.Workspace, workflowContext, aiRuntime, tokenizers, models, knowledge),
     contextDeliveries: new ContextDeliveryReader(engine.Workspace, contextDeliveries),
+    // O recorte da tarefa para o pedido ao agente: o mesmo pacote que a IDE recebe, com o mapa de dependentes de spock_impact. As buscas do mapa não entram
+    // no histórico de buscas (ProjectIndexSearch sem o registro), como na medição do gabarito.
+    taskContext: new TaskContextService(engine.Workspace, contextEngine,
+        new ProjectImpact(engine.Files, aiRuntime, engine.DataRoot, new ProjectIndexSearch(engine.Files, decisionStore, aiRuntime, engine.DataRoot, knowledgeStore, sharedAccess))),
     searchExecutions: new SearchExecutionReader(engine.Workspace, searchExecutions),
     // A medição do gabarito usa a mesma busca da IDE, sem gravar no histórico de buscas: por isso o ProjectIndexSearch daqui não leva o registro.
     searchEvals: new SearchEvalService(engine.Workspace, engine.Files,
@@ -265,6 +269,8 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
         new QualityGateRunner(engine.Runner, new QualityGateCatalog(new LocalProjectFilesFactory())), new DependencyScanner(osv),
         new ReviewRepeatProposer(reviewStore, knowledgeStore, knowledgeRegistry), new ProjectStructureMap(aiRuntime, engine.DataRoot)),
     qualityDecisions: new ReviewDecisionService(engine.Workspace, reviewStore, engine.Clock, integrations.Audit),
+    qualityDelivery: new Mariliz.Application.Quality.Delivery.DeliveryEvaluationService(engine.Workspace, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()),
+        reviewStore, new ReviewDecisionService(engine.Workspace, reviewStore, engine.Clock, integrations.Audit), new LocalProjectFilesFactory(), new ReviewItemService(engine.Workspace, integrations)),
     qualityAssessment: assessmentService,
     qualityExecution: assessmentExecution,
     qualitySurface: assessmentSurface,

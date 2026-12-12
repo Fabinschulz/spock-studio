@@ -33,10 +33,16 @@ internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService s
         {
             // A aprovação do plano de dados de teste (se há um) vem separada: outra impressão, outra decisão da pessoa.
             ["runId"] = execution.Start(p.Str("projectId"), p.Str("assessmentId"), p.Str("planHash"), p.StringList("confirmedScenarios"),
-                p.OptionalStr("dataPlanHash") is { } dataHash ? new Quality.Assessment.Data.DataApproval(dataHash, p.Flag("acceptSharedData")) : null, p.Flag("liveView")).RunId
+                p.OptionalStr("dataPlanHash") is { } dataHash ? new Quality.Assessment.Data.DataApproval(dataHash, p.Flag("acceptSharedData")) : null, p.Flag("liveView"), p.OptionalStr("viewport")).RunId
         },
         ProtocolMethods.QualityAssessmentFrame => new JsonObject { ["frame"] = Frame(execution.GetFrame(p.Str("projectId"), p.Str("assessmentId"), p.OptionalInt("afterSeq"))) },
-        ProtocolMethods.QualityAssessmentExecution => new JsonObject { ["execution"] = IntegrationJson.Node(execution.GetExecution(p.Str("projectId"), p.Str("assessmentId"))) },
+        // Pausar não muda o que se executa nem o que se decide: só segura o passo seguinte. O estado volta junto com a leitura da execução.
+        ProtocolMethods.QualityAssessmentPause => new JsonObject { ["paused"] = execution.SetPaused(p.Str("projectId"), p.Str("assessmentId"), p.Flag("paused")) },
+        ProtocolMethods.QualityAssessmentExecution => new JsonObject
+        {
+            ["execution"] = IntegrationJson.Node(execution.GetExecution(p.Str("projectId"), p.Str("assessmentId"))),
+            ["paused"] = execution.IsPaused(p.Str("projectId"), p.Str("assessmentId"))
+        },
         ProtocolMethods.QualityAssessmentReport => new JsonObject { ["report"] = IntegrationJson.Node(execution.GetReport(p.Str("projectId"), p.Str("assessmentId"))) },
         ProtocolMethods.QualityAssessmentHistory => new JsonObject { ["history"] = IntegrationJson.Node(execution.History(p.Str("projectId"))) },
         ProtocolMethods.QualityAssessmentMapScan => new JsonObject { ["map"] = IntegrationJson.Node(await Surface().ScanAsync(p.Str("projectId"), p.Str("assessmentId"), ct)) },
@@ -53,7 +59,7 @@ internal sealed class QualityAssessmentRequestHandler(QualityAssessmentService s
     private static JsonNode? Frame(LiveFrame? frame) => frame is null ? null : new JsonObject
     {
         ["seq"] = frame.Seq, ["scenarioId"] = frame.ScenarioId, ["scenarioIndex"] = frame.ScenarioIndex, ["stepIndex"] = frame.StepIndex,
-        ["stepKind"] = frame.StepKind, ["at"] = frame.At, ["mime"] = "image/jpeg", ["data"] = Convert.ToBase64String(frame.Jpeg)
+        ["stepKind"] = frame.StepKind, ["at"] = frame.At, ["url"] = frame.Url, ["mime"] = "image/jpeg", ["data"] = Convert.ToBase64String(frame.Jpeg)
     };
 
     private AssessmentSurfaceService Surface() =>

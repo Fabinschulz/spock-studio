@@ -2,6 +2,7 @@
   "script": ".claude/hooks/spock-policy.py",
   "watches": [
     "rodar comandos no terminal",
+    "rodar comandos no PowerShell",
     "gravar arquivos",
     "editar arquivos",
     "editar cadernos de notebook"
@@ -75,7 +76,27 @@
     {
       "decision": "deny",
       "scope": "command",
-      "plain": "Forçar o envio (git push --force) para main ou master."
+      "plain": "Forçar o envio (git push --force, --force-with-lease ou um refspec com +) para um branch protegido: main, master, develop, development, trunk, production, prod, release/* e releases/*. Vale também sem dizer o branch, quando o branch atual é um deles. A mensagem manda o agente pedir à pessoa."
+    },
+    {
+      "decision": "deny",
+      "scope": "command",
+      "plain": "Enviar commits direto para um branch protegido (main, master, develop, development, trunk, production, prod, release/* e releases/*) ou para todos os branches de uma vez (--all, --mirror). Vale também para git push sem destino quando o branch atual é um deles. O agente deve enviar um branch de trabalho e deixar a pessoa revisar e mesclar o pull request."
+    },
+    {
+      "decision": "deny",
+      "scope": "command",
+      "plain": "Mesclar um pull request com gh pr merge, com qualquer opção, inclusive --auto. Quem mescla é a pessoa, depois de revisar."
+    },
+    {
+      "decision": "deny",
+      "scope": "command",
+      "plain": "Mesclar um pull request pela API REST do GitHub (PUT em .../pulls/N/merge), com gh api, curl ou Invoke-RestMethod. Ler esse endereço sem PUT continua liberado."
+    },
+    {
+      "decision": "deny",
+      "scope": "command",
+      "plain": "Mesclar ou ligar a mesclagem automática de um pull request pela API GraphQL do GitHub (mergePullRequest, enablePullRequestAutoMerge, enqueuePullRequest)."
     },
     {
       "decision": "ask",
@@ -101,6 +122,9 @@
   "limits": [
     "É uma proteção, não uma barreira de segurança: o hook compara o texto do comando, então uma forma de escrever o mesmo comando que ele não conhece passa.",
     "Só vê o que passa pelas ferramentas do Claude Code listadas acima. Um comando que você mesmo digita no seu terminal não passa pelo hook.",
+    "Quanto a mesclar: o hook só protege agentes que passam por ele (o Claude Code). O Cursor e o Codex não têm esse hook: para eles o pedido do Spock só diz, em texto, que o agente não mescla, e isso não impede nada. A proteção real nesses casos é a regra do repositório no GitHub (branch protegido, revisão obrigatória).",
+    "Os branches protegidos são nomes fixos (main, master, develop, development, trunk, production, prod, release/* e releases/*): o hook não pergunta ao GitHub qual branch o repositório protege. O branch atual é lido de .git/HEAD, na pasta em que o comando roda; um cd dentro do próprio comando não é seguido.",
+    "Texto com espaços entre aspas (mensagem de commit, corpo de pull request) é tratado como dado e não como comando, a não ser que seja o argumento de bash -c, pwsh -Command e parecidos. Um comando escondido de outro jeito (script, base64, variável) passa.",
     "Só vale onde o hook está aplicado e registrado em .claude/settings.json: veja o estado dele no grupo Hooks.",
     "Se o script falhar por dentro, ele não bloqueia nada. A validação do Spock Studio avisa quando a proteção está ausente."
   ]
