@@ -1,0 +1,30 @@
+{
+  "tasks": [
+    {
+      "taskId": "tsk-000000000000",
+      "key": "ABC-2",
+      "kind": "bugfix",
+      "risk": "low",
+      "status": "open",
+      "currentStep": "intake",
+      "branch": null,
+      "pullRequest": null,
+      "requiredDone": 0,
+      "requiredTotal": 9,
+      "updatedAt": "2026-11-10T12:05:00+00:00"
+    },
+    {
+      "taskId": "tsk-000000000000",
+      "key": "ABC-1",
+      "kind": "bugfix",
+      "risk": "low",
+      "status": "open",
+      "currentStep": "intake",
+      "branch": null,
+      "pullRequest": null,
+      "requiredDone": 0,
+      "requiredTotal": 9,
+      "updatedAt": "2026-11-10T12:00:00+00:00"
+    }
+  ]
+}

@@ -43,6 +43,9 @@ public static class ProtocolDeadlines
     // Até 100 itens, cada um com uma busca no índice e até três consultas ao mapa de dependências.
     public static readonly TimeSpan Planning = TimeSpan.FromMinutes(5);
 
+    // A avaliação da entrega e o ambiente da tarefa leem o git do projeto.
+    public static readonly TimeSpan PipelineRegister = TimeSpan.FromMinutes(3);
+
     public static readonly IReadOnlyDictionary<string, TimeSpan> ByMethod = Build();
 
     private static Dictionary<string, TimeSpan> Build()
@@ -62,7 +65,8 @@ public static class ProtocolDeadlines
             [ProtocolMethods.RepositoryPrepare] = RepositoryPrepare,
             [ProtocolMethods.RepositoryCleanup] = RepositoryCleanup,
             [ProtocolMethods.PlanningAnalyze] = Planning,
-            [ProtocolMethods.PlanningAdjust] = Planning
+            [ProtocolMethods.PlanningAdjust] = Planning,
+            [ProtocolMethods.PipelineTaskRegister] = PipelineRegister
         };
         foreach (var (method, total) in IacTimeouts.ByMethod) waits[method] = total + IacTimeouts.HostMargin;
         return waits;

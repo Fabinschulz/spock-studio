@@ -293,6 +293,15 @@ limite de gasto, ou uma pessoa na frente da tela:
 
 ### Ciclo de engenharia tarefa → PR (EP-*; roadmap em `docs/engineering-pipeline/`)
 
+- **EP-7 (estado da tarefa e contrato dos 16 passos), feito no motor, PR aberto, sem tela (2026-12-12):** métodos `pipeline.task.*` (create, get, list, advance, register, skip, reopen).
+  A tarefa tem `taskId` estável, é idempotente por (projeto, chave) e recusa branch, worktree ou PR já
+  ligados a outra (`TASK_*_DUPLICATE`). Os 16 passos são dado versionado (dono, entrada, saída, critério, aplicabilidade por tipo e
+  risco, sempre com motivo na dispensa); a guarda só deixa um passo ir a `done` com a saída registrada (tipo e hash), as entradas
+  dos passos obrigatórios e o critério atendido, e diz o que falta. Artefatos **observados** (contexto, revisão, avaliação da
+  entrega, ambiente, plano) × **declarados** (o resto). Persistência atômica com trava entre processos, histórico preservado.
+  **Falta:** carimbar `taskId` como `traceId` na auditoria e no Execution Trace; autenticar o `actor`; conferir o PR no provedor;
+  expor ao agente via MCP (decisão à parte); tela (EP-2/EP-8); rodar um agente de verdade pelo ciclo. Detalhe e limites em
+  [harness-orchestration-architecture.md](engineering-pipeline/harness-orchestration-architecture.md#estado-da-tarefa-e-contrato-dos-16-passos).
 - **EP-4 (contexto por tarefa no pedido ao agente), feito no código, a conferir (2026-12-12):** o pedido ao agente leva o foco (chave do
   ticket), a evidência do índice, quem usa os arquivos e os testes (`context.taskContext`, sem modelo) e manda chamar `spock_boot` e
   `spock_impact` antes de editar; o registro de entregas ganhou `runId`, `taskKey`, `role` e o motivo de cada item que ficou de fora

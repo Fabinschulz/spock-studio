@@ -273,6 +273,13 @@ public static class ProtocolMethods
     public const string PlanningGet = "planning.get";
     public const string PlanningVersions = "planning.versions";
     public const string PlanningApprove = "planning.approve";
+    public const string PipelineTaskCreate = "pipeline.task.create";
+    public const string PipelineTaskGet = "pipeline.task.get";
+    public const string PipelineTaskList = "pipeline.task.list";
+    public const string PipelineTaskAdvance = "pipeline.task.advance";
+    public const string PipelineTaskRegister = "pipeline.task.register";
+    public const string PipelineTaskSkip = "pipeline.task.skip";
+    public const string PipelineTaskReopen = "pipeline.task.reopen";
 
     public static readonly IReadOnlyList<string> Configure =
         [Discover, ProjectArchitecture, Plan, Apply, Validate, Revert, Runs];
@@ -353,7 +360,9 @@ public static class ProtocolMethods
         // Sete leituras na API do GitHub, em sequência.
         ManagementPullRequestDetail,
         // Consultam o índice do projeto (uma busca por item) e o mapa de dependências antes de calcular o plano.
-        PlanningAnalyze, PlanningAdjust
+        PlanningAnalyze, PlanningAdjust,
+        // Os adaptadores de leitura do registrar leem o git (a avaliação da entrega e o ambiente da tarefa).
+        PipelineTaskRegister
     };
 
     public static readonly IReadOnlyList<string> Decision = [DecisionRecord, DecisionList, DecisionGet];
@@ -460,6 +469,10 @@ public static class ProtocolMethods
 
     // Só a interface chama: aprovar o plano de várias tarefas é decisão da pessoa na tela, e nenhum destes entra no catálogo do Boot nem no MCP.
     public static readonly IReadOnlyList<string> Planning = [PlanningAnalyze, PlanningAdjust, PlanningGet, PlanningVersions, PlanningApprove];
+
+    // Só a interface chama por enquanto: expor o registro de artefatos ao agente (MCP) é decisão à parte, porque é por aqui que a tarefa vira "feita".
+    public static readonly IReadOnlyList<string> Pipeline =
+        [PipelineTaskCreate, PipelineTaskGet, PipelineTaskList, PipelineTaskAdvance, PipelineTaskRegister, PipelineTaskSkip, PipelineTaskReopen];
 
     public static readonly IReadOnlyList<string> Engineering = [EngineeringProfile, EngineeringAnalyze, EngineeringKnowledge, EngineeringKnowledgeRefresh, EngineeringKnowledgeRefreshStatus, EngineeringKnowledgeMap, EngineeringKnowledgeGraph, EngineeringKnowledgeSeries, EngineeringKnowledgeSearch, EngineeringHarness, EngineeringRevisions, EngineeringHarnessEvals, EngineeringCatalog, EngineeringMcp, EngineeringPolicy];
 }
