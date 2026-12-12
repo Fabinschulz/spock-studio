@@ -86,6 +86,7 @@ Atualizado em 2026-12-12. Tudo abaixo está no `master`, mas nada foi provado co
 | EP-4 contexto por tarefa | #657 | Mergeado | O papel revisor não tem chamador; não visto com agente real |
 | EP-5 PR (leitura) e guarda de merge | #656 | Mergeado | Hook provado com o script real; conector e tela só com dublê; Cursor e Codex não têm o hook |
 | EP-6 métricas e avaliação final | #658 | Mergeado | Sem tela; não calibrado com tarefas reais; juiz por modelo só como ponto de extensão |
+| EP-11 rejeição, iteração e aprendizado governado | PR aberta | Aguardando revisão | Motor e tela provados com disco e git reais e os evals reais do Harness; sem agente real; o motor não autentica `actor`; causa por regra, não calibrada; `engineering_lesson` sem eval nunca é promovida; histórico próprio, fora do log de auditoria global; tela só vista em Vitest. Detalhe em [controlled-agent-learning.md](controlled-agent-learning.md) |
 
 Pendência de CI no `master`: `ProtocolSweepTests` expira em `context.review` de forma intermitente e o instalador windows-x64
 falhou uma vez; investigação em curso.
