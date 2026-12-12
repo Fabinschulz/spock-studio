@@ -6,9 +6,11 @@ import {
   projectTaskDeliverySchema,
   runDetailSchema,
   runStartedSchema,
+  taskContextSchema,
   taskEnvironmentResultSchema,
   type ProjectHarness,
   type ProjectTaskDelivery,
+  type TaskContext,
   type TaskEnvironment
 } from '@/shared/schema';
 
@@ -24,6 +26,22 @@ export async function readTaskEnvironment(
 /** O harness que o projeto já tem (instruções, skills, agentes, gates). Só lê a pasta do projeto. */
 export async function readProjectHarness(client: EngineClient, projectId: string): Promise<ProjectHarness> {
   return (await client.request('taskenv.harness', { projectId }, projectHarnessResultSchema)).harness;
+}
+
+/**
+ * O recorte do projeto para a tarefa (evidências do índice, quem usa e testa os arquivos delas), que vai dentro do pedido ao agente. O motor o registra
+ * como entrega de contexto, com a execução e a chave da tarefa. Sem modelo.
+ */
+export function readTaskContext(
+  client: EngineClient,
+  params: { projectId: string; runId: string; taskKey: string | null; goal: string }
+): Promise<TaskContext> {
+  const { projectId, runId, taskKey, goal } = params;
+  return client.request(
+    'context.taskContext',
+    { projectId, runId, goal, ...(taskKey ? { taskKey } : {}) },
+    taskContextSchema
+  );
 }
 
 /** O pull request da tarefa, procurado no que o Spock já sincronizou do GitHub. A chave só vale no formato do Jira (APP-123). */

@@ -63,7 +63,18 @@ public sealed class ContextDeliveryReader(WorkspaceAuthorizer workspace, IContex
             ["freshness"] = source.Freshness,
             ["observedAt"] = source.ObservedAt is { } observed ? Stamp(observed) : null
         }).ToArray()),
-        ["omitted"] = record.Omitted
+        ["omitted"] = record.Omitted,
+        // Registros anteriores ao papel e ao motivo: valem como implementer e só sabem a contagem.
+        ["runId"] = record.RunId,
+        ["taskKey"] = record.TaskKey,
+        ["role"] = record.Role ?? ContextRoles.ImplementerName,
+        ["omittedItems"] = new JsonArray((record.OmittedItems ?? []).Select(item => (JsonNode)new JsonObject
+        {
+            ["section"] = item.Section,
+            ["ref"] = item.Ref,
+            ["code"] = item.Code,
+            ["reason"] = item.Reason
+        }).ToArray())
     };
 
     private static string Stamp(DateTimeOffset value) => value.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
@@ -100,6 +111,18 @@ public sealed class ContextDeliveryReader(WorkspaceAuthorizer workspace, IContex
             ["freshness"] = Text("fresh, stale ou unknown."),
             ["observedAt"] = NullableText("Quando a origem foi observada.")
         }), "Os itens que entraram, na ordem do pacote."),
-        ["omitted"] = Count("Quantos itens ficaram de fora pelo orçamento.")
+        ["omitted"] = Count("Quantos itens ficaram de fora pelo orçamento."),
+        ["runId"] = NullableText("A execução do Spock a que a entrega serve; nula quando a IDE pediu por conta própria e nos registros antigos."),
+        ["taskKey"] = NullableText("A chave da tarefa (ABC-123) que a entrega atende; nula sem tarefa."),
+        ["role"] = Enum("Quem usa o pacote: o implementador (pacote inteiro), o planejador ou o revisor, que não levam algumas seções.", ContextRoles.ImplementerName,
+            ContextRoles.PlannerName, ContextRoles.ReviewerName),
+        ["omittedItems"] = Mcp.McpSchema.List(Object("Um item que ficou de fora.", new JsonObject
+        {
+            ["section"] = Text("A seção de onde seria."),
+            ["ref"] = Text("O que identifica o item na origem."),
+            ["code"] = Enum("Por que não entrou.", OmissionCodes.Budget, OmissionCodes.Limit, OmissionCodes.Duplicate, OmissionCodes.IdeClosed,
+                OmissionCodes.OutsideRole, OmissionCodes.Withheld),
+            ["reason"] = Text("O motivo em português.")
+        }), "Cada item que ficou de fora, com o motivo. Vazio nos registros anteriores, que só sabem a contagem de 'omitted'.")
     });
 }

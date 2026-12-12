@@ -84,6 +84,7 @@ public sealed class EngineSession
         ContextReviewService? contextReview = null,
         PromptBriefService? promptBrief = null,
         Context.ContextDeliveryReader? contextDeliveries = null,
+        Context.TaskContextService? taskContext = null,
         Context.SearchExecutionReader? searchExecutions = null,
         Context.SearchEvalService? searchEvals = null,
         SecurityService? security = null,
@@ -153,7 +154,9 @@ public sealed class EngineSession
             ide is null ? null : new IdeRequestHandler(ide),
             ideDiagnostics is null ? null : new IdeDiagnosticsRequestHandler(ideDiagnostics),
             ideSetup is null ? null : new IdeSetupRequestHandler(ideSetup),
-            contextReview is null && promptBrief is null && contextDeliveries is null ? null : new ContextRequestHandler(contextReview, promptBrief, contextDeliveries),
+            contextReview is null && promptBrief is null && contextDeliveries is null && taskContext is null
+                ? null
+                : new ContextRequestHandler(contextReview, promptBrief, contextDeliveries, taskContext),
             searchExecutions is null ? null : new SearchRequestHandler(searchExecutions),
             searchEvals is null ? null : new SearchEvalRequestHandler(searchEvals),
             security is null ? null : new SecurityRequestHandler(security),

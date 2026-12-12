@@ -17,6 +17,9 @@ public static class ContextChannels
 
     public const string Cli = "cli";
 
+    /// <summary>O pedido que a pessoa leva ao agente de código (a entrega da tarefa): o recorte sai do motor e chega ao agente pelo texto.</summary>
+    public const string Handoff = "handoff";
+
     /// <summary>Um fluxo do próprio motor (o Boot, por exemplo): o pacote não sai para uma IDE nem para a pessoa.</summary>
     public const string Internal = "internal";
 
@@ -50,6 +53,9 @@ public sealed record ContextDeliverySource(
     string Freshness,
     DateTimeOffset? ObservedAt);
 
+/// <summary>Um item que ficou de fora, sem o texto: de onde seria, por que não entrou e o código estável do motivo (<see cref="OmissionCodes"/>).</summary>
+public sealed record ContextDeliveryOmission(string Section, string Ref, string Code, string Reason);
+
 /// <summary>
 /// O que foi entregue num pacote de contexto (docs/project-brain/README.md §4.7): responde "com base em quê" sem guardar o texto.
 /// O foco e as referências podem trazer caminhos do projeto e chaves de item; por isso o registro fica na pasta de dados, nunca no repositório.
@@ -59,6 +65,11 @@ public sealed record ContextDeliverySource(
 /// <param name="PackageHash">Os 16 primeiros hex do SHA-256 do texto entregue: dois registros com o mesmo valor entregaram o mesmo pacote.</param>
 /// <param name="Sources">Os itens que entraram, na ordem do pacote.</param>
 /// <param name="Omitted">Quantos itens ficaram de fora pelo orçamento.</param>
+/// <param name="RunId">A execução do Spock a que a entrega serve; nulo quando não houve (a IDE pediu por conta própria). Registros antigos não têm.</param>
+/// <param name="TaskKey">A chave da tarefa (ABC-123) que a entrega atende; nulo sem tarefa.</param>
+/// <param name="Role">O papel de quem recebeu (<see cref="ContextRoles"/>); nulo nos registros anteriores ao papel, que valem como implementer.</param>
+/// <param name="OmittedItems">Cada item que ficou de fora, com o código e o motivo: o orçamento e também o limite do foco, o duplicado, a fonte fechada à IDE
+/// e a seção que o papel não leva. Nulo nos registros anteriores, que só sabem a contagem de <paramref name="Omitted"/>.</param>
 public sealed record ContextDeliveryRecord(
     string Id,
     DateTimeOffset DeliveredAt,
@@ -76,15 +87,20 @@ public sealed record ContextDeliveryRecord(
     bool Reused,
     string PackageHash,
     IReadOnlyList<ContextDeliverySource> Sources,
-    int Omitted)
+    int Omitted,
+    string? RunId = null,
+    string? TaskKey = null,
+    string? Role = null,
+    IReadOnlyList<ContextDeliveryOmission>? OmittedItems = null)
 {
     public static ContextDeliveryRecord Of(ContextPackage package, ContextDestination destination, ContextConsumer consumer, string? indexGeneration,
-        DateTimeOffset deliveredAt, bool reused) => new(
+        DateTimeOffset deliveredAt, bool reused, ContextRole role = ContextRole.Implementer, ContextTaskRef? task = null) => new(
         ContextDeliveryIds.New(deliveredAt), deliveredAt, package.ProjectId, package.Intent, package.Focus, destination, consumer, package.ContextVersion,
         indexGeneration, package.BudgetTokens, package.UsedTokens, package.TokenMethod, package.ComposedAt, reused, Fingerprint(package.Text),
         [.. package.Items.Select(item => new ContextDeliverySource(item.Section, item.Source, item.Ref, Fingerprint(item.Text), item.Classification,
             item.Freshness, item.ObservedAt))],
-        package.Omitted.Count);
+        package.Omitted.Count, task?.RunId, task?.TaskKey, ContextRoles.NameOf(role),
+        [.. package.Omitted.Concat(package.Skipped ?? []).Select(omission => new ContextDeliveryOmission(omission.Section, omission.Ref, omission.Code, omission.Reason))]);
 
     private static string Fingerprint(string text) => Hashing.Sha256(text)[..16];
 }

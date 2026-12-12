@@ -131,6 +131,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "context.promptBrief",
     "context.deliveries.list",
     "context.deliveries.get",
+    "context.taskContext",
     "search.executions.list",
     "search.executions.get",
     "search.executions.summary",

@@ -11,8 +11,11 @@ public sealed partial class ContextEngine
     /// <param name="Focus">Já normalizado; nulo sem foco.</param>
     /// <param name="Question">O texto da pergunta já conferido (<see cref="ContextQuestions.Normalize"/>); nulo sem pergunta.</param>
     /// <param name="BudgetNote">Por que o orçamento pedido foi reduzido ao teto do canal; nulo quando valeu o pedido.</param>
+    /// <param name="Role">Quem usa o pacote; só as intenções compostas (development, investigation...) filtram por ele.</param>
+    /// <param name="Task">A execução e a tarefa a que a entrega serve; só vai para o registro.</param>
     private sealed record PackageRequest(string ProjectId, string Intent, int Budget, ContextConsumer Consumer, ContextDestination Destination,
-        ContextFocusInput.Parsed? Focus, string? Question = null, string? BudgetNote = null)
+        ContextFocusInput.Parsed? Focus, string? Question = null, string? BudgetNote = null, ContextRole Role = ContextRole.Implementer,
+        ContextTaskRef? Task = null)
     {
         public string Kind => ContextQuestions.Classify(Question);
     }
@@ -33,7 +36,7 @@ public sealed partial class ContextEngine
         : "idx-" + Hashing.Sha256($"{state.Digest}|{state.Last.Documents}|{state.Last.Chunks}|{state.Last.Pending}")[..12];
 
     private static ContextPackageCache.Key KeyOf(PackageRequest request) =>
-        new(request.ProjectId, request.Intent, request.Budget, request.Consumer, request.Focus is null ? null : FocusKey(request.Focus), request.Question);
+        new(request.ProjectId, request.Intent, request.Budget, request.Consumer, request.Focus is null ? null : FocusKey(request.Focus), request.Question, request.Role);
 
     private ContextPackage? Reused(Reading reading)
     {
@@ -57,7 +60,8 @@ public sealed partial class ContextEngine
         if (deliveries is null || request.Destination.Channel == ContextChannels.None) return;
         try
         {
-            deliveries.Append(ContextDeliveryRecord.Of(package, request.Destination, request.Consumer, IndexGeneration(reading.Index), reading.Now, reused));
+            deliveries.Append(ContextDeliveryRecord.Of(package, request.Destination, request.Consumer, IndexGeneration(reading.Index), reading.Now, reused,
+                request.Role, request.Task));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

@@ -69,12 +69,14 @@ public sealed partial class ContextEngine(
     ];
 
     /// <param name="destination">Para quem o pacote vai; fica no registro da entrega. Com <see cref="ContextDestination.None"/> a composição não é registrada.</param>
+    /// <param name="role">Quem usa o pacote; muda as seções das intenções compostas (<see cref="ContextRoles"/>), e o padrão é o pacote inteiro.</param>
+    /// <param name="task">A execução e a tarefa a que a entrega serve; só entra no registro.</param>
     public ContextPackage Compose(string projectId, string intent, int? budgetTokens = null, ContextConsumer consumer = ContextConsumer.Ide,
-        ContextDestination? destination = null)
+        ContextDestination? destination = null, ContextRole role = ContextRole.Implementer, ContextTaskRef? task = null)
     {
         var destinationOrDefault = destination ?? ContextDestination.Unspecified;
         var (budget, note) = Check(projectId, intent, budgetTokens, destinationOrDefault);
-        var reading = Read(new PackageRequest(projectId, intent, budget, consumer, destinationOrDefault, null, null, note));
+        var reading = Read(new PackageRequest(projectId, intent, budget, consumer, destinationOrDefault, null, null, note, role, task));
         return Reused(reading) ?? Delivered(reading, null);
     }
 
@@ -115,7 +117,9 @@ public sealed partial class ContextEngine(
         bool KnowledgeFailed = false);
 
     /// <param name="Complete">Falso quando uma leitura falhou no meio (arquivo travado, índice fora do ar): o pacote sai, mas não é reaproveitado.</param>
-    private sealed record PackageDraft((string Id, string Title)[] Sections, IReadOnlyList<ContextItem> Candidates, IReadOnlyList<string> Limitations, bool Complete);
+    /// <param name="Skipped">O que ficou de fora antes do orçamento, por um motivo que não é ele (<see cref="OmissionCodes"/>).</param>
+    private sealed record PackageDraft((string Id, string Title)[] Sections, IReadOnlyList<ContextItem> Candidates, IReadOnlyList<string> Limitations, bool Complete,
+        IReadOnlyList<ContextOmission>? Skipped = null);
 
     private Reading Read(PackageRequest request)
     {
@@ -165,6 +169,7 @@ public sealed partial class ContextEngine(
     private static IEnumerable<string> IntentVersionParts(PackageRequest request, IReadOnlyList<DecisionEntry>? decisions, IReadOnlyList<KnowledgeEntry>? knowledge)
     {
         if (request.Focus is not null) yield return FocusKey(request.Focus);
+        if (request.Role != ContextRole.Implementer) yield return "r|" + ContextRoles.NameOf(request.Role);
         if (request.Question is not null) yield return "q|" + Hashing.Sha256(request.Question)[..12];
         if (decisions is { Count: > 0 })
             yield return "d|" + string.Join(",", decisions.Select(entry => entry.Decision.Id).Order(StringComparer.Ordinal));
@@ -206,7 +211,7 @@ public sealed partial class ContextEngine(
             candidates.AddRange(r.Versions);
             candidates.AddRange(ArchitectureWarnings(r.Profile, r.Now));
             candidates.AddRange(References(ArchitecturePatterns(stacks)));
-            return new PackageDraft(ArchitectureSections, candidates, limitations, true);
+            return new PackageDraft(ArchitectureSections, candidates, limitations, true, ClosedLinks(r));
         }
         if (intent is not ContextIntents.Bootstrap)
         {
@@ -222,9 +227,18 @@ public sealed partial class ContextEngine(
             };
             candidates.AddRange(composed.Items);
             limitations.AddRange(composed.Limitations);
+            // O papel tira seções inteiras antes do orçamento: o que ele não leva não disputa tokens, e o registro diz por quê.
+            var skipped = ClosedLinks(r).Concat(focus?.Skipped ?? []).ToList();
+            if (r.Request.Role != ContextRole.Implementer)
+            {
+                var role = ContextRoles.NameOf(r.Request.Role);
+                skipped.AddRange(candidates.Where(item => !ContextRoles.Receives(r.Request.Role, item.Section)).Select(item =>
+                    new ContextOmission(item.Section, item.Ref, $"A seção '{item.Section}' não vai ao papel {role}.", OmissionCodes.OutsideRole)));
+                candidates.RemoveAll(item => !ContextRoles.Receives(r.Request.Role, item.Section));
+            }
             // O tipo da pergunta só reordena: o que é cortado primeiro no orçamento muda, o texto de cada item não.
             return new PackageDraft(composed.Sections, QuestionStrategy ? ContextStrategy.Prioritize(candidates, r.Request.Kind) : candidates, limitations,
-                !scope.Failures.Any && (focus?.Complete ?? true));
+                !scope.Failures.Any && (focus?.Complete ?? true), skipped);
         }
 
         if (integrations is null) limitations.Add("As integrações não estão disponíveis nesta sessão do motor: o pacote não fala de Jira, GitHub e afins.");
@@ -235,8 +249,12 @@ public sealed partial class ContextEngine(
         candidates.AddRange(KnowledgeIndex(r.Index, r.Now));
         candidates.AddRange(Harness(r.Status, r.Naming));
         candidates.AddRange(Warnings(r.StableId, r.Profile, r.Now, r.Naming));
-        return new PackageDraft(BootstrapSections, candidates, limitations, true);
+        return new PackageDraft(BootstrapSections, candidates, limitations, true, ClosedLinks(r));
     }
+
+    // A política fecha a fonte à IDE: o pacote só conta quantas (nem o nome aparece), e o registro guarda o id do vínculo para a pessoa achar a regra.
+    private static List<ContextOmission> ClosedLinks(Reading r) => [.. r.AllLinks.Where(link => r.Links.All(open => open.Id != link.Id)).Select(link =>
+        new ContextOmission("policies", link.Id, "A política do vínculo fecha esta fonte para a IDE.", OmissionCodes.IdeClosed))];
 
     private ContextPackage Fit(Reading r, PackageDraft draft, ContextFocusInfo? focus)
     {
@@ -265,7 +283,7 @@ public sealed partial class ContextEngine(
         }
 
         return new ContextPackage(r.Request.ProjectId, r.StableId, r.Request.Intent, budget, counter.Count(text), counter.Method,
-            r.Version, r.Now, kept, omitted, limitations, text, focus);
+            r.Version, r.Now, kept, omitted, limitations, text, focus, draft.Skipped is { Count: > 0 } ? draft.Skipped : null);
     }
 
     private static IEnumerable<ContextItem> Identity(AuthorizedProject project, string? stableId, DateTimeOffset now, HarnessNaming naming)

@@ -241,6 +241,10 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
         () => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),
     contextReview: new ContextReviewService(engine.Workspace, workflowContext, aiRuntime, tokenizers, models, knowledge),
     contextDeliveries: new ContextDeliveryReader(engine.Workspace, contextDeliveries),
+    // O recorte da tarefa para o pedido ao agente: o mesmo pacote que a IDE recebe, com o mapa de dependentes de spock_impact. As buscas do mapa não entram
+    // no histórico de buscas (ProjectIndexSearch sem o registro), como na medição do gabarito.
+    taskContext: new TaskContextService(engine.Workspace, contextEngine,
+        new ProjectImpact(engine.Files, aiRuntime, engine.DataRoot, new ProjectIndexSearch(engine.Files, decisionStore, aiRuntime, engine.DataRoot, knowledgeStore, sharedAccess))),
     searchExecutions: new SearchExecutionReader(engine.Workspace, searchExecutions),
     // A medição do gabarito usa a mesma busca da IDE, sem gravar no histórico de buscas: por isso o ProjectIndexSearch daqui não leva o registro.
     searchEvals: new SearchEvalService(engine.Workspace, engine.Files,

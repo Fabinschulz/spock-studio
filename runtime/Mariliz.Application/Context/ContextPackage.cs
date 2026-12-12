@@ -61,12 +61,37 @@ public sealed record ContextItem(
     DateTimeOffset? ObservedAt,
     string Freshness);
 
-public sealed record ContextOmission(string Section, string Ref, string Reason);
+/// <summary>Por que um item não entrou no pacote. O código é estável (a tela e a trilha agrupam por ele); o texto é o motivo em português.</summary>
+public static class OmissionCodes
+{
+    /// <summary>Entrou na ordem de prioridade, mas o orçamento de tokens acabou antes dele.</summary>
+    public const string Budget = "budget";
+
+    /// <summary>A busca achou mais trechos do que o limite do foco traz.</summary>
+    public const string Limit = "limit";
+
+    /// <summary>O mesmo trecho já estava no pacote.</summary>
+    public const string Duplicate = "duplicate";
+
+    /// <summary>A política do vínculo fecha a fonte para a IDE: nem o nome dela aparece.</summary>
+    public const string IdeClosed = "ide_closed";
+
+    /// <summary>O papel de quem recebe o pacote (<see cref="ContextRole"/>) não leva a seção.</summary>
+    public const string OutsideRole = "outside_role";
+
+    /// <summary>Saiu das regras de conhecimento do projeto, não existe mais ou vem de uma fonte externa.</summary>
+    public const string Withheld = "withheld";
+}
+
+/// <param name="Code">Um de <see cref="OmissionCodes"/>.</param>
+public sealed record ContextOmission(string Section, string Ref, string Reason, string Code = OmissionCodes.Budget);
 
 /// <param name="ContextVersion">Hash das partes persistentes (identidade, políticas, nomes das conexões, declaração do Harness):
 /// muda quando algo declarado ou aprovado muda, não a cada sincronização.</param>
 /// <param name="UsedTokens">Tokens do texto renderizado, que é o que a IDE recebe.</param>
 /// <param name="Focus">O foco pedido (development e investigation), já normalizado; nulo sem foco.</param>
+/// <param name="Skipped">O que ficou de fora por outro motivo que não o orçamento (limite do foco, duplicado, fonte fechada à IDE, fora do papel). Não entra na
+/// contagem do texto ("N itens ficaram de fora pelo orçamento"); vai para o registro da entrega.</param>
 public sealed record ContextPackage(
     string ProjectId,
     string? StableId,
@@ -80,4 +105,5 @@ public sealed record ContextPackage(
     IReadOnlyList<ContextOmission> Omitted,
     IReadOnlyList<string> Limitations,
     string Text,
-    ContextFocusInfo? Focus = null);
+    ContextFocusInfo? Focus = null,
+    IReadOnlyList<ContextOmission>? Skipped = null);

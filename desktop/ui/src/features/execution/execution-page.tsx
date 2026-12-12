@@ -33,6 +33,7 @@ import { deriveEvidence, deriveStages } from './domain/run-workspace';
 import { useApproval } from './hooks/use-approval';
 import { useModelConfigured } from './hooks/use-model-configured';
 import { useProjectHarness } from './hooks/use-project-harness';
+import { useTaskContext } from './hooks/use-task-context';
 import { useRunFollow } from './hooks/use-run-follow';
 import { useTaskDelivery } from './hooks/use-task-delivery';
 import { useTaskEnvironment } from './hooks/use-task-environment';
@@ -91,6 +92,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
     handoffOpen
   );
   const harness = useProjectHarness(client, view?.snapshot.projectId ?? null, handoffOpen);
+  const taskContext = useTaskContext(client, view?.snapshot.projectId ?? null, runId, goal, task, handoffOpen);
   const workspacePath = environment.status === 'ready' ? environment.environment.worktreePath : null;
   // O PR só é procurado quando a análise terminou e a tarefa foi levada ao agente (ou quando a pessoa pede).
   const analysisFinished =
@@ -163,7 +165,8 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
     branch,
     summary: result?.summary ?? null,
     impact: result?.impact ?? null,
-    harness
+    harness,
+    taskContext
   };
   const canHandoff = guide.actions.includes('implement') || guide.actions.includes('show-handoff');
   // Quem sai para configurar ou conferir volta a esta execução pela barra de retorno.
