@@ -147,7 +147,7 @@ function clientFor({ data, stored = null, submit, cleanupLeaves = false, runFail
           if (runFails) throw new EngineError(runFails.code, runFails.message);
           return schema.parse({ runId: 'run-1' });
         case 'quality.assessment.execution':
-          return schema.parse({ execution: null });
+          return schema.parse({ execution: null, paused: false });
         case 'run.snapshot':
           return schema.parse({
             runId: 'run-1',

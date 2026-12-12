@@ -26,7 +26,7 @@ public sealed class ProcessBrowserDriver(string adapterPath) : IBrowserDriver
         var channel = Channel.Start(adapterPath);
         try
         {
-            var wire = new WireLaunch(launch.BaseUrl, launch.Scope.Origins, launch.Scope.ReadOnlyOrigins, launch.HostRules, (int)launch.StepTimeout.TotalMilliseconds);
+            var wire = new WireLaunch(launch.BaseUrl, launch.Scope.Origins, launch.Scope.ReadOnlyOrigins, launch.HostRules, (int)launch.StepTimeout.TotalMilliseconds, launch.Viewport?.Width, launch.Viewport?.Height);
             var response = await channel.CallAsync(new WireRequest(channel.NextId(), BrowserCommands.Open, Launch: wire), ct);
             if (!response.Ok) throw new BrowserDriverException(ClosedCode(response.Error));
             return new Session(channel);
@@ -89,9 +89,12 @@ public sealed class ProcessBrowserDriver(string adapterPath) : IBrowserDriver
                 : throw new BrowserDriverException(ExecutionCodes.StepError);
         }
 
+        public string? LastFrameUrl { get; private set; }
+
         public async Task<byte[]?> CaptureFrameAsync(CancellationToken ct)
         {
             var response = await channel.CallAsync(new WireRequest(channel.NextId(), BrowserCommands.Frame), ct);
+            LastFrameUrl = response.Ok ? response.Url : null;
             return response.Ok && response.Image is { Length: > 0 } image ? Convert.FromBase64String(image) : null;
         }
 

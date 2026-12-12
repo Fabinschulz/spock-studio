@@ -15,14 +15,14 @@ public static class BrowserCommands
     public const string Close = "close";
 }
 
-public sealed record WireLaunch(string BaseUrl, IReadOnlyList<string> Origins, IReadOnlyList<string> ReadOnlyOrigins, IReadOnlyList<BrowserHostRule> HostRules, int StepTimeoutMs);
+public sealed record WireLaunch(string BaseUrl, IReadOnlyList<string> Origins, IReadOnlyList<string> ReadOnlyOrigins, IReadOnlyList<BrowserHostRule> HostRules, int StepTimeoutMs, int? ViewportWidth = null, int? ViewportHeight = null);
 
 public sealed record WireStep(string Kind, StepLocator? Target, string? Text, string? Url, string? Path, string? Method, int? Status, bool Sensitive, int TimeoutMs);
 
 public sealed record WireRequest(int Id, string Cmd, WireLaunch? Launch = null, IReadOnlyList<DeclaredWrite>? Writes = null, WireStep? Step = null, int? MaxChars = null, int? MaxLinks = null);
 
 /// <param name="Error">Só um código fechado; o texto de uma falha do navegador pode trazer o que estava na tela.</param>
-/// <param name="Image">Só na resposta de <see cref="BrowserCommands.Frame"/>: JPEG em base64, com os campos de texto cobertos.</param>
+/// <param name="Image">Só na resposta de <see cref="BrowserCommands.Frame"/>: JPEG em base64, com os campos de texto cobertos. O endereço da página volta em <c>Url</c>, já sem consulta nem fragmento.</param>
 public sealed record WireResponse(
     int Id, bool Ok, string? State = null, string? Code = null, string? Detail = null, string? Text = null,
     IReadOnlyList<RequestViolation>? Violations = null, string? Error = null, string? Url = null, string? Title = null, IReadOnlyList<string>? Links = null,

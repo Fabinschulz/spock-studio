@@ -1133,6 +1133,35 @@ app real (2026-12-12): um plano de sete passos sobre a tela de login de uma apli
 página com os dois campos cobertos e as métricas bateram com a tabela de passos. Um plano tão curto termina antes de a pessoa
 acompanhar passo a passo; o valor aparece nos planos longos e nos que falham.
 
+### 8.12 Navegador ao vivo, segunda fatia: palco, histórico de quadros, pausa e tamanho da janela (2026-12-12)
+
+Resposta ao redesenho pedido em [qa-intelligence-audit.md](qa-intelligence-audit.md): o navegador era a parte que mais pesava e
+a que menos ocupava a tela. Esta fatia mexe só em como se **vê** e em como se **controla** a execução; o que o executor decide e
+o que grava continuam como em 8.11.
+
+- **Palco.** O painel ocupa a largura inteira da aba (antes tinha teto de 64 rem), com a imagem em `object-fit: contain`, sem
+  filtro, sem desfoque e sem máscara decorativa. Botões Expandir/Recolher e Tela cheia (API de tela cheia do navegador; fica
+  desligado onde ela não existe). A única tarja que continua é a de campo de texto, da seção 8.11.
+- **Histórico.** O motor guarda os 12 quadros mais novos por avaliação (anel em memória, cada um com o limite de 1,5 MB); a tela
+  puxa os novos a cada segundo e guarda até 40. "Quadro anterior", "Próximo quadro", "N de M" e "Voltar ao vivo", também pelas
+  setas, Home e End. Os botões desabilitados usam `aria-disabled`, para o foco do teclado não se perder.
+- **Endereço.** O quadro traz a URL de onde saiu: só origem e caminho (sem consulta nem fragmento, que costumam levar token),
+  e ainda passa pelo redator de segredos do motor.
+- **Pausa.** `quality.assessment.pause` (`{assessmentId, paused}`). A pausa vale **entre passos**: o passo em andamento termina, o
+  seguinte espera. Os prazos do cenário e da execução ficam suspensos enquanto está pausada e voltam com o tempo que restava;
+  só cancelar a execução interrompe a espera. A leitura da execução passou a devolver `{execution, paused}`. Pausar sem execução
+  no projeto dá `ASSESSMENT_NOT_RUNNING`. A pausa **não tem ação própria na auditoria** (limite conhecido).
+- **Tamanho da janela.** Quatro opções fechadas na aba Plano: desktop 1440×900, notebook 1280×720 (o padrão, o tamanho de antes),
+  tablet 768×1024 e celular 390×844. Vale para a execução inteira; não muda no meio. Fora do padrão, o relatório registra o limite
+  "Janela do navegador: L×A". Opção desconhecida dá `ASSESSMENT_VIEWPORT_UNKNOWN`.
+- **Fidelidade.** Qualidade do JPEG de 55 para 82.
+
+**Medido.** Motor: 13 testes novos em `AssessmentLiveViewTests` (ordem dos quadros, redação da URL, teto do anel, pausa que segura o
+passo seguinte e retoma, tempo parado que não conta no prazo (conferido por mutação), cancelar pausado, tamanho até o
+adaptador, protocolo) e um com o Edge de verdade (celular dá JPEG 390×844 e a URL sai sem consulta). Tela: 6 testes novos mais os
+dados de quadro. O painel foi visto só num ambiente temporário com o motor simulado; **não foi visto no app com o motor real**, e a
+tela cheia não foi acionada num navegador de verdade (no jsdom ela fica desligada).
+
 ## 9. Decisões do dono
 
 Continuam a numeração da ADR-0011 (QD-1 a QD-3). **Respondidas em 2026-12-08: o dono aprovou a recomendação de todas, de QD-4 a

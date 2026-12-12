@@ -282,7 +282,10 @@ export const executionSchema = z.object({
   limitations: z.array(z.string())
 });
 
-export const executionResultSchema = z.object({ execution: executionSchema.nullable() });
+/** `paused` é a pausa pedida pela pessoa para a execução em curso: o passo que roda termina e o seguinte espera. */
+export const executionResultSchema = z.object({ execution: executionSchema.nullable(), paused: z.boolean() });
+
+export const pauseResultSchema = z.object({ paused: z.boolean() });
 
 export const assessmentRunStartedSchema = z.object({ runId: z.string() });
 
@@ -297,6 +300,8 @@ export const liveFrameSchema = z.object({
   stepIndex: z.number(),
   stepKind: z.string(),
   at: z.string(),
+  /** O endereço da página, sem consulta nem fragmento. Nulo quando o adaptador não o informou. */
+  url: z.string().nullable(),
   mime: z.string(),
   /** A imagem em base64. */
   data: z.string()

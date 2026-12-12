@@ -184,19 +184,140 @@
   border-radius: var(--radius-md);
 }
 
+// O navegador ao vivo: largura toda da área, altura que a janela do navegador pede (limitada pela janela do app), sem filtro nem tarja
+// sobre a imagem. A única cobertura é a que o motor aplica nos campos de texto antes de a imagem sair do navegador.
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+// Expandido: o navegador usa a altura da janela e rola junto, em vez de caber numa caixa pequena.
+.stageExpanded {
+  .frame {
+    max-height: calc(100vh - 12rem);
+  }
+}
+
+.stageFullscreen {
+  height: 100%;
+  padding: var(--space-3);
+  border-radius: 0;
+  background: var(--color-background);
+
+  .frameFigure {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .frame {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+}
+
+.stageBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.stageUrl {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow: hidden;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inertButton {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.stageMeta {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.stageSpacer {
+  flex: 1 1 0;
+}
+
+.stageCaption {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.stageEmpty,
+.stageNote {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.stageEmpty {
+  padding: var(--space-6) 0;
+  text-align: center;
+}
+
 .frameFigure {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   margin: 0;
+  border-radius: var(--radius-sm);
 }
 
 .frame {
   display: block;
   width: 100%;
-  max-width: 64rem;
   height: auto;
+  max-height: 80vh;
+  object-fit: contain;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+}
+
+.scenarioDetails {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
+}
+
+.scenarioSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3);
+  cursor: pointer;
+}
+
+.scenarioTitle {
+  min-width: 0;
+  flex: 1 1 12rem;
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.scenarioBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--space-3) var(--space-3);
 }

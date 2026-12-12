@@ -21,9 +21,11 @@ public interface IExecutionProgress
 
 /// <param name="Frames">Só quando a pessoa pediu a visualização ao vivo: recebe um quadro da página depois de cada passo do navegador.</param>
 /// <param name="ReleaseCredentials">Chamado assim que o último passo termina, antes de fechar o navegador: a credencial não espera o navegador fechar.</param>
+/// <param name="Pause">Quando a pessoa pode pausar: antes de cada passo o executor espera aqui, e o tempo parado não conta nos prazos.</param>
+/// <param name="Viewport">O tamanho da janela do navegador nesta execução; nulo vale o padrão.</param>
 public sealed record ExecutionRequest(
     AssessmentRecord Assessment, StoredPlan Plan, string RunId, IReadOnlySet<string> ConfirmedScenarios, IExecutionProgress? Progress, Action? ReleaseCredentials = null,
-    ILiveFrameSink? Frames = null);
+    ILiveFrameSink? Frames = null, IExecutionPause? Pause = null, BrowserViewport? Viewport = null);
 
 /// <summary>
 /// Executa o plano aprovado, um cenário por vez, cada um num contexto de navegador novo. O motor dirige: nenhum modelo participa,
@@ -67,7 +69,7 @@ public sealed class ScenarioExecutor(
         var results = new List<ScenarioResult>();
         ExecutionRecord Record(string state, DateTimeOffset? finished, string? code, IReadOnlyList<ScenarioResult>? scenarios = null) => new(
             ExecutionContract.Version, assessment.Id, request.RunId, request.Plan.Hash, state, started, finished, code, scenarios ?? results,
-            ExecutionTotals.Of(scenarios ?? results), Limitations(assessment, plan, request.Frames is not null));
+            ExecutionTotals.Of(scenarios ?? results), Limitations(assessment, plan, request.Frames is not null, request.Viewport));
         void Save(ExecutionRecord record) => artifacts.SaveExecution(assessment.ProjectId, assessment.Id, record);
 
         ExecutionRecord Close(string state, string? code, string? notRunCode)
@@ -83,7 +85,7 @@ public sealed class ScenarioExecutor(
         IBrowserSession? session = null;
         try
         {
-            var launch = await LaunchAsync(assessment, ct);
+            var launch = await LaunchAsync(assessment, request.Viewport, ct);
             if (launch.Denial is { } denial) return Close(ExecutionStates.Failed, denial.Code, denial.Code);
             if (NeedsBrowser(plan))
             {
@@ -99,6 +101,8 @@ public sealed class ScenarioExecutor(
 
             using var total = CancellationTokenSource.CreateLinkedTokenSource(ct);
             total.CancelAfter(_limits.Total);
+            // O relógio do prazo total para enquanto a execução está pausada: o tempo parado não é tempo de teste.
+            var totalClock = Stopwatch.StartNew();
             string? stop = null;
             var evidenceBytes = 0L;
             for (var index = 0; index < plan.Scenarios.Count; index++)
@@ -110,7 +114,7 @@ public sealed class ScenarioExecutor(
                 }
                 var scenario = plan.Scenarios[index];
                 request.Progress?.ScenarioStarted(index, plan.Scenarios.Count, scenario);
-                var result = await RunScenarioAsync(request, session, scenario, index, Redact, total, ct, evidenceBytes);
+                var result = await RunScenarioAsync(request, session, scenario, index, Redact, total, totalClock, ct, evidenceBytes);
                 evidenceBytes += result.Evidence.Sum(item => (long)item.Bytes);
                 results.Add(result);
                 request.Progress?.ScenarioFinished(result);
@@ -140,7 +144,7 @@ public sealed class ScenarioExecutor(
     /// </summary>
     public async Task<OpenedBrowser> OpenBrowserAsync(AssessmentRecord assessment, CancellationToken ct)
     {
-        var launch = await LaunchAsync(assessment, ct);
+        var launch = await LaunchAsync(assessment, null, ct);
         if (launch.Denial is { } denial) return new OpenedBrowser(null, denial.Code);
         try
         {
@@ -176,7 +180,7 @@ public sealed class ScenarioExecutor(
 
     // A conferência de rede é refeita aqui, com os IPs de agora: um nome que passou a apontar para outro lugar desde a criação
     // da avaliação é barrado antes de abrir o navegador. Os IPs conferidos são os que o navegador recebe.
-    private async Task<Launched> LaunchAsync(AssessmentRecord assessment, CancellationToken ct)
+    private async Task<Launched> LaunchAsync(AssessmentRecord assessment, BrowserViewport? viewport, CancellationToken ct)
     {
         var scope = assessment.Environment.Scope();
         var rules = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -192,7 +196,7 @@ public sealed class ScenarioExecutor(
                 rules[host] = AddressGuard.Canonical(address);
             }
         }
-        return new Launched(new BrowserLaunch(assessment.Environment.BaseUrl, scope, [.. rules.Select(rule => new BrowserHostRule(rule.Key, rule.Value))], _limits.Step), null);
+        return new Launched(new BrowserLaunch(assessment.Environment.BaseUrl, scope, [.. rules.Select(rule => new BrowserHostRule(rule.Key, rule.Value))], _limits.Step, viewport), null);
     }
 
     private async Task<ScenarioResult> RunScenarioAsync(
@@ -202,6 +206,7 @@ public sealed class ScenarioExecutor(
         int scenarioIndex,
         Func<string, string> redact,
         CancellationTokenSource total,
+        Stopwatch totalClock,
         CancellationToken ct,
         long evidenceBytes)
     {
@@ -221,12 +226,14 @@ public sealed class ScenarioExecutor(
 
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(total.Token);
         budget.CancelAfter(_limits.Scenario);
+        var scenarioClock = Stopwatch.StartNew();
         string? interruption = null;
         IBrowserScenario? browser = null;
         try
         {
             for (var index = 0; index < scenario.Steps.Count; index++)
             {
+                await HoldWhilePausedAsync(request.Pause, total, totalClock, budget, scenarioClock, ct);
                 var plan = scenario.Steps[index];
                 var timer = Stopwatch.StartNew();
                 BrowserStepResult outcome;
@@ -256,7 +263,7 @@ public sealed class ScenarioExecutor(
                 }
                 steps.Add(new StepResult(index, plan.Kind, outcome.State, CodeOf(outcome.State, outcome.Code), outcome.Detail is { } detail ? Trim(redact(detail)) : null, timer.ElapsedMilliseconds, accessibility));
                 if (request.Frames is { } frames && browser is not null && plan.Kind != StepKinds.Request)
-                    await PublishFrameAsync(frames, browser, scenario, scenarioIndex, index, plan.Kind, budget.Token);
+                    await PublishFrameAsync(frames, browser, scenario, scenarioIndex, index, plan.Kind, redact, budget.Token);
 
                 // Só as expectativas deixam evidência. Um passo do navegador que usa a credencial nunca deixa: é onde a senha está na
                 // tela. A evidência de uma requisição de API é o resumo dela (status, tipo e forma), sem o corpo da resposta; a de
@@ -298,13 +305,38 @@ public sealed class ScenarioExecutor(
         return ScenarioJudge.Judge(scenario, steps, evidence, notes, interruption, item => artifacts.VerifyEvidence(assessment.ProjectId, assessment.Id, item));
     }
 
+    // Pausar é parar antes do próximo passo, nunca no meio de um: o passo em curso termina. Os dois prazos (do cenário e da execução)
+    // param junto e voltam com o que restava, para uma pausa longa não virar tempo esgotado. Só o cancelamento da execução (ct) interrompe
+    // a espera, de modo que parar uma execução pausada funciona.
+    private async Task HoldWhilePausedAsync(IExecutionPause? pause, CancellationTokenSource total, Stopwatch totalClock, CancellationTokenSource budget, Stopwatch scenarioClock, CancellationToken ct)
+    {
+        if (pause is not { IsPaused: true }) return;
+        totalClock.Stop();
+        scenarioClock.Stop();
+        total.CancelAfter(Timeout.InfiniteTimeSpan);
+        budget.CancelAfter(Timeout.InfiniteTimeSpan);
+        try
+        {
+            await pause.WaitUntilResumedAsync(ct);
+        }
+        finally
+        {
+            totalClock.Start();
+            scenarioClock.Start();
+            total.CancelAfter(Remaining(_limits.Total, totalClock));
+            budget.CancelAfter(Remaining(_limits.Scenario, scenarioClock));
+        }
+    }
+
+    private static TimeSpan Remaining(TimeSpan limit, Stopwatch clock) => limit - clock.Elapsed is { } left && left > TimeSpan.Zero ? left : TimeSpan.FromMilliseconds(1);
+
     // O quadro é só para quem acompanha: se não saiu, a visualização perde um quadro e o passo fica como está. O prazo do quadro é do
     // adaptador; um cancelamento daqui derrubaria o navegador inteiro.
-    private static async Task PublishFrameAsync(ILiveFrameSink frames, IBrowserScenario browser, PlanScenario scenario, int scenarioIndex, int stepIndex, string kind, CancellationToken ct)
+    private static async Task PublishFrameAsync(ILiveFrameSink frames, IBrowserScenario browser, PlanScenario scenario, int scenarioIndex, int stepIndex, string kind, Func<string, string> redact, CancellationToken ct)
     {
         try
         {
-            if (await browser.CaptureFrameAsync(ct) is { Length: > 0 } jpeg) frames.Publish(scenario.Id, scenarioIndex, stepIndex, kind, jpeg);
+            if (await browser.CaptureFrameAsync(ct) is { Length: > 0 } jpeg) frames.Publish(scenario.Id, scenarioIndex, stepIndex, kind, jpeg, browser.LastFrameUrl is { } address ? redact(address) : null);
         }
         catch (Exception) when (!ct.IsCancellationRequested)
         {
@@ -467,13 +499,16 @@ public sealed class ScenarioExecutor(
 
     private static string Trim(string text) => text.Length <= MaxDetail ? text : text[..MaxDetail];
 
-    private static IReadOnlyList<string> Limitations(AssessmentRecord assessment, AssessmentPlan plan, bool liveView)
+    private static IReadOnlyList<string> Limitations(AssessmentRecord assessment, AssessmentPlan plan, bool liveView, BrowserViewport? viewport)
     {
         var list = new List<string>
         {
             "O navegador é um processo do computador com perfil temporário. Não há isolamento de rede nem de sistema além da guarda de origens.",
             "As evidências desta fase são retratos de acessibilidade em texto, com a senha de teste trocada por um marcador. Não há captura de tela nem vídeo."
         };
+        // O tamanho padrão não precisa de aviso; um tamanho escolhido muda o que a página mostra, e o relatório diz qual foi.
+        if (viewport is not null && viewport.Id != BrowserViewports.Default.Id)
+            list.Add($"Janela do navegador: {viewport.Width}×{viewport.Height}. Um layout que muda com a largura só foi visto neste tamanho.");
         if (liveView)
             list.Add("A visualização ao vivo mostrou quadros da página, só na memória do motor e com os campos de texto cobertos. Nenhum quadro foi gravado nem entra no relatório.");
         // O relatório corta cada limite em uma frase curta: dois limites curtos dizem mais que um comprido cortado.
