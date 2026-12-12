@@ -1,6 +1,7 @@
 import assessmentFixture from '@contracts/fixtures/golden/quality-assessment.json';
 import listFixture from '@contracts/fixtures/golden/quality-assessment-list.json';
 import accessibilityFixture from '@contracts/fixtures/golden/quality-assessment-accessibility.json';
+import frameFixture from '@contracts/fixtures/golden/quality-assessment-frame.json';
 import executionFixture from '@contracts/fixtures/golden/quality-assessment-execution.json';
 import proposalRejectedFixture from '@contracts/fixtures/golden/quality-assessment-plan-proposal-rejected.json';
 import proposalFixture from '@contracts/fixtures/golden/quality-assessment-plan-proposal.json';
@@ -35,6 +36,8 @@ interface Fake {
   regressionFails?: { code: string; message: string };
   /** A execução que a aba Execução lê; sem isso, a gravada pelo teste de execução. */
   execution?: unknown;
+  /** O quadro que o motor tem na memória; sem isso, nenhum. */
+  frame?: unknown;
   credentials?: boolean;
 }
 
@@ -106,6 +109,7 @@ function clientFor({
   runFails,
   regressionFails,
   execution,
+  frame = null,
   credentials = false
 }: Fake = {}) {
   const calls: Call[] = [];
@@ -146,6 +150,8 @@ function clientFor({
           return schema.parse({ runId: 'run-1' });
         case 'quality.assessment.execution':
           return schema.parse({ execution: execution ?? (state.ran ? executionFixture.execution : null) });
+        case 'quality.assessment.frame':
+          return schema.parse({ frame });
         case 'run.snapshot':
           return schema.parse({
             runId: 'run-1',
@@ -195,6 +201,75 @@ describe('Qualidade · Plano de testes', () => {
     expect(within(panel).getAllByText('spock_assessment_plan_prepare').length).toBeGreaterThan(0);
     expect(within(panel).getByText(/Gravar o plano não executa nada/)).toBeVisible();
     expect(within(panel).queryByRole('region', { name: 'Aprovar e executar' })).not.toBeInTheDocument();
+  });
+
+  it('o acompanhamento ao vivo vem marcado no ambiente local e sai do pedido quando a pessoa desmarca', async () => {
+    const user = userEvent.setup();
+    const { client, calls } = clientFor({ stored: planFixture.plan });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    const approval = await within(panel).findByRole('region', { name: 'Aprovar e executar' });
+    const live = within(approval).getByRole('checkbox', { name: /Acompanhar a página ao vivo/ });
+    expect(live).toBeChecked();
+    expect(within(approval).getByText(/ficam só na memória/)).toBeVisible();
+
+    await user.click(live);
+    await user.click(within(approval).getByRole('checkbox', { name: /Li o plano acima e aprovo/ }));
+    await user.click(within(approval).getByRole('button', { name: 'Executar o plano aprovado' }));
+
+    await screen.findByRole('region', { name: 'Resultado' });
+    expect(calls.find((call) => call.method === 'quality.assessment.run')?.params).not.toHaveProperty('liveView');
+  });
+
+  it('na execução ao vivo mostra o quadro da página e, na falta dele, que está esperando o primeiro', async () => {
+    const user = userEvent.setup();
+    const running = { ...executionFixture.execution, state: 'running', finishedAt: null };
+    const { client } = clientFor({ stored: planFixture.plan, execution: running });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    const approval = await within(panel).findByRole('region', { name: 'Aprovar e executar' });
+    await user.click(within(approval).getByRole('checkbox', { name: /Li o plano acima e aprovo/ }));
+    await user.click(within(approval).getByRole('button', { name: 'Executar o plano aprovado' }));
+
+    const live = await screen.findByRole('region', { name: 'Navegador ao vivo' });
+    expect(within(live).getByText('Aguardando o primeiro quadro da página…')).toBeVisible();
+    expect(within(live).getByText('Ao vivo')).toBeVisible();
+  });
+
+  it('mostra o último quadro depois que a execução terminou, com o passo e a garantia de que não é gravado', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ stored: planFixture.plan, frame: frameFixture.frame });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    const approval = await within(panel).findByRole('region', { name: 'Aprovar e executar' });
+    await user.click(within(approval).getByRole('checkbox', { name: /Li o plano acima e aprovo/ }));
+    await user.click(within(approval).getByRole('button', { name: 'Executar o plano aprovado' }));
+
+    const live = await screen.findByRole('region', { name: 'Navegador ao vivo' });
+    const image = await within(live).findByRole('img', { name: /depois do passo 3 do cenário home/ });
+    expect(image).toHaveAttribute('src', expect.stringMatching(/^data:image\/jpeg;base64,/));
+    expect(within(live).getByText('Último quadro')).toBeVisible();
+    expect(within(live).getByText(/nada disso é gravado nem entra no relatório/)).toBeVisible();
+    await expectNoA11yViolations(document.body);
+  });
+
+  it('a execução mostra as métricas medidas pelo motor, por cenário', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor({ stored: planFixture.plan });
+    renderPage(client);
+
+    const panel = await openPlanTab(user);
+    const approval = await within(panel).findByRole('region', { name: 'Aprovar e executar' });
+    await user.click(within(approval).getByRole('checkbox', { name: /Li o plano acima e aprovo/ }));
+    await user.click(within(approval).getByRole('button', { name: 'Executar o plano aprovado' }));
+
+    const metrics = await screen.findByRole('region', { name: 'Métricas' });
+    expect(within(metrics).getByText('2 passos')).toBeVisible();
+    expect(within(metrics).getByRole('columnheader', { name: 'Tempo' })).toBeVisible();
+    expect(within(metrics).getByRole('cell', { name: 'Abrir o painel' })).toBeVisible();
   });
 
   it('um plano do agente que o motor recusa mostra cada problema e não oferece usá-lo', async () => {
@@ -316,7 +391,8 @@ describe('Qualidade · Plano de testes', () => {
       projectId: project.projectId,
       assessmentId: ID,
       planHash: HASH,
-      confirmedScenarios: []
+      confirmedScenarios: [],
+      liveView: true
     });
     await expectNoA11yViolations(document.body);
   });

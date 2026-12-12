@@ -19,9 +19,11 @@ public interface IExecutionProgress
     void ScenarioFinished(ScenarioResult result);
 }
 
+/// <param name="Frames">Só quando a pessoa pediu a visualização ao vivo: recebe um quadro da página depois de cada passo do navegador.</param>
 /// <param name="ReleaseCredentials">Chamado assim que o último passo termina, antes de fechar o navegador: a credencial não espera o navegador fechar.</param>
 public sealed record ExecutionRequest(
-    AssessmentRecord Assessment, StoredPlan Plan, string RunId, IReadOnlySet<string> ConfirmedScenarios, IExecutionProgress? Progress, Action? ReleaseCredentials = null);
+    AssessmentRecord Assessment, StoredPlan Plan, string RunId, IReadOnlySet<string> ConfirmedScenarios, IExecutionProgress? Progress, Action? ReleaseCredentials = null,
+    ILiveFrameSink? Frames = null);
 
 /// <summary>
 /// Executa o plano aprovado, um cenário por vez, cada um num contexto de navegador novo. O motor dirige: nenhum modelo participa,
@@ -65,7 +67,7 @@ public sealed class ScenarioExecutor(
         var results = new List<ScenarioResult>();
         ExecutionRecord Record(string state, DateTimeOffset? finished, string? code, IReadOnlyList<ScenarioResult>? scenarios = null) => new(
             ExecutionContract.Version, assessment.Id, request.RunId, request.Plan.Hash, state, started, finished, code, scenarios ?? results,
-            ExecutionTotals.Of(scenarios ?? results), Limitations(assessment, plan));
+            ExecutionTotals.Of(scenarios ?? results), Limitations(assessment, plan, request.Frames is not null));
         void Save(ExecutionRecord record) => artifacts.SaveExecution(assessment.ProjectId, assessment.Id, record);
 
         ExecutionRecord Close(string state, string? code, string? notRunCode)
@@ -108,7 +110,7 @@ public sealed class ScenarioExecutor(
                 }
                 var scenario = plan.Scenarios[index];
                 request.Progress?.ScenarioStarted(index, plan.Scenarios.Count, scenario);
-                var result = await RunScenarioAsync(request, session, scenario, Redact, total, ct, evidenceBytes);
+                var result = await RunScenarioAsync(request, session, scenario, index, Redact, total, ct, evidenceBytes);
                 evidenceBytes += result.Evidence.Sum(item => (long)item.Bytes);
                 results.Add(result);
                 request.Progress?.ScenarioFinished(result);
@@ -197,6 +199,7 @@ public sealed class ScenarioExecutor(
         ExecutionRequest request,
         IBrowserSession? session,
         PlanScenario scenario,
+        int scenarioIndex,
         Func<string, string> redact,
         CancellationTokenSource total,
         CancellationToken ct,
@@ -252,6 +255,8 @@ public sealed class ScenarioExecutor(
                     outcome = Settle(outcome, browser.TakeViolations(), notes, redact);
                 }
                 steps.Add(new StepResult(index, plan.Kind, outcome.State, CodeOf(outcome.State, outcome.Code), outcome.Detail is { } detail ? Trim(redact(detail)) : null, timer.ElapsedMilliseconds, accessibility));
+                if (request.Frames is { } frames && browser is not null && plan.Kind != StepKinds.Request)
+                    await PublishFrameAsync(frames, browser, scenario, scenarioIndex, index, plan.Kind, budget.Token);
 
                 // Só as expectativas deixam evidência. Um passo do navegador que usa a credencial nunca deixa: é onde a senha está na
                 // tela. A evidência de uma requisição de API é o resumo dela (status, tipo e forma), sem o corpo da resposta; a de
@@ -291,6 +296,19 @@ public sealed class ScenarioExecutor(
 
         for (var index = steps.Count; index < scenario.Steps.Count; index++) steps.Add(Skipped(index, scenario.Steps[index]));
         return ScenarioJudge.Judge(scenario, steps, evidence, notes, interruption, item => artifacts.VerifyEvidence(assessment.ProjectId, assessment.Id, item));
+    }
+
+    // O quadro é só para quem acompanha: se não saiu, a visualização perde um quadro e o passo fica como está. O prazo do quadro é do
+    // adaptador; um cancelamento daqui derrubaria o navegador inteiro.
+    private static async Task PublishFrameAsync(ILiveFrameSink frames, IBrowserScenario browser, PlanScenario scenario, int scenarioIndex, int stepIndex, string kind, CancellationToken ct)
+    {
+        try
+        {
+            if (await browser.CaptureFrameAsync(ct) is { Length: > 0 } jpeg) frames.Publish(scenario.Id, scenarioIndex, stepIndex, kind, jpeg);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+        }
     }
 
     // O corpo e a autenticação trazem a credencial só por marcador: o valor sai da memória aqui, no instante do passo.
@@ -449,13 +467,15 @@ public sealed class ScenarioExecutor(
 
     private static string Trim(string text) => text.Length <= MaxDetail ? text : text[..MaxDetail];
 
-    private static IReadOnlyList<string> Limitations(AssessmentRecord assessment, AssessmentPlan plan)
+    private static IReadOnlyList<string> Limitations(AssessmentRecord assessment, AssessmentPlan plan, bool liveView)
     {
         var list = new List<string>
         {
             "O navegador é um processo do computador com perfil temporário. Não há isolamento de rede nem de sistema além da guarda de origens.",
             "As evidências desta fase são retratos de acessibilidade em texto, com a senha de teste trocada por um marcador. Não há captura de tela nem vídeo."
         };
+        if (liveView)
+            list.Add("A visualização ao vivo mostrou quadros da página, só na memória do motor e com os campos de texto cobertos. Nenhum quadro foi gravado nem entra no relatório.");
         // O relatório corta cada limite em uma frase curta: dois limites curtos dizem mais que um comprido cortado.
         if (plan.Scenarios.Any(scenario => scenario.Steps.Any(step => step.Kind == StepKinds.A11y)))
         {

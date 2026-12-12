@@ -17,8 +17,11 @@ import {
 } from '../domain/labels';
 import { STEP_KIND_LABELS, a11yRuleLabel } from '../domain/plan-draft';
 import { useExecution } from '../hooks/use-assessments';
+import { useLiveFrame } from '../hooks/use-live-frame';
 import { stopRun } from '../service/assessment-api';
 import styles from './assessment.module.scss';
+import { ExecutionMetrics } from './execution-metrics';
+import { LiveBrowser } from './live-browser';
 
 interface ExecutionPanelProps {
   client: EngineClient;
@@ -26,6 +29,8 @@ interface ExecutionPanelProps {
   assessmentId: string;
   /** O id da execução que esta tela começou; sem ele (a avaliação foi reaberta), só dá para ler o resultado gravado. */
   runId: string | null;
+  /** A pessoa pediu para acompanhar a página ao vivo nesta execução. */
+  liveView?: boolean;
   /** A execução terminou: a avaliação também precisa ler as etapas de novo. */
   onFinished: () => void;
 }
@@ -37,11 +42,19 @@ const POLL_MS = 3000;
  * O resultado da execução: cada cenário com o estado que o motor decidiu por regra (e não por palavra de modelo), o motivo
  * e os passos. Enquanto roda, a tela relê a cada evento e, na falta dele, a cada poucos segundos.
  */
-export function ExecutionPanel({ client, projectId, assessmentId, runId, onFinished }: ExecutionPanelProps) {
+export function ExecutionPanel({
+  client,
+  projectId,
+  assessmentId,
+  runId,
+  liveView = false,
+  onFinished
+}: ExecutionPanelProps) {
   const resource = useExecution(client, projectId, assessmentId);
   const stopping = useAction(resource.reload);
   const reload = resource.reload;
   const running = resource.status === 'ready' && resource.value?.state === 'running';
+  const frame = useLiveFrame(client, projectId, assessmentId, runId, running);
 
   useEffect(() => {
     if (!runId) return;
@@ -90,6 +103,7 @@ export function ExecutionPanel({ client, projectId, assessmentId, runId, onFinis
                   {stopping.error ? <InlineNotice tone="danger">{stopping.error}</InlineNotice> : null}
                 </div>
               ) : null}
+              <LiveBrowser frame={frame} requested={liveView} running={running} />
               <ExecutionView execution={execution} />
             </>
           ) : (
@@ -139,6 +153,8 @@ function ExecutionView({ execution }: { execution: AssessmentExecution }) {
           <InlineNotice tone="danger">{`A execução não chegou a rodar cenário (${execution.code}).`}</InlineNotice>
         ) : null}
       </SectionCard>
+
+      <ExecutionMetrics execution={execution} />
 
       {execution.scenarios.map((scenario) => (
         <SectionCard

@@ -131,6 +131,17 @@ internal sealed class FakeBrowserPage(FakeBrowserDriver driver, IReadOnlyList<De
 
     public Func<string> Snapshot { get; set; } = () => "";
 
+    public int FramesTaken { get; private set; }
+
+    // Nulo simula um quadro que o adaptador não conseguiu tirar; uma exceção, o canal que caiu.
+    public Func<byte[]?> Frame { get; set; } = () => [0xFF, 0xD8, 0xFF, 0xD9];
+
+    public Task<byte[]?> CaptureFrameAsync(CancellationToken ct)
+    {
+        FramesTaken++;
+        return Task.FromResult(Frame());
+    }
+
     public void Violate(RequestViolation violation)
     {
         lock (_violations) _violations.Add(violation);

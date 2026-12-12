@@ -39,7 +39,7 @@ interface PlanPanelProps {
   projectId: string;
   view: AssessmentView;
   /** A execução começou: a tela passa a acompanhá-la. */
-  onStarted: (runId: string) => void;
+  onStarted: (runId: string, liveView: boolean) => void;
   onChanged: () => void;
 }
 
@@ -58,6 +58,9 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged }: Pla
   // A impressão que a pessoa aprovou. Trocar o plano troca a impressão e a aprovação deixa de valer sozinha.
   const [approvedHash, setApprovedHash] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState<string[]>([]);
+  // Acompanhar a página ao vivo vem ligado no ambiente local e desligado nos demais: lá a página pode mostrar dados de gente de verdade.
+  const [liveChoice, setLiveChoice] = useState<boolean | null>(null);
+  const liveView = liveChoice ?? view.assessment.environment.kind === 'local';
   // O plano de dados de teste tem aprovação própria, presa à impressão dele. Se a leitura falha, a execução segue como sempre:
   // o motor recusa sozinho uma execução com plano de dados que não foi aprovado.
   const testData = useTestData(client, projectId, assessmentId);
@@ -113,14 +116,15 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged }: Pla
         assessmentId,
         plan.hash,
         confirmed,
-        dataRunApproval(dataView, dataApproval)
+        dataRunApproval(dataView, dataApproval),
+        liveView
       );
     }, 'Não foi possível executar o plano.');
     // O motor recusou: o plano guardado pode não ser mais o que a pessoa viu, então relê.
     if (!ok) {
       stored.reload();
       testData.reload();
-    } else if (outcome.runId) onStarted(outcome.runId);
+    } else if (outcome.runId) onStarted(outcome.runId, liveView);
   };
 
   return (
@@ -225,6 +229,8 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged }: Pla
               environmentReady={environmentReady}
               approved={approved}
               confirmed={confirmed}
+              liveView={liveView}
+              onLiveView={setLiveChoice}
               busy={running.busy}
               error={running.error}
               dataView={dataView}
@@ -315,6 +321,8 @@ interface ApprovalProps {
   environmentReady: boolean;
   approved: boolean;
   confirmed: string[];
+  liveView: boolean;
+  onLiveView: (value: boolean) => void;
   busy: boolean;
   error: string | null;
   dataView: TestDataView | null;
@@ -332,6 +340,8 @@ function Approval({
   environmentReady,
   approved,
   confirmed,
+  liveView,
+  onLiveView,
   busy,
   error,
   dataView,
@@ -387,6 +397,13 @@ function Approval({
         checked={approved}
         disabled={blocked}
         onChange={(_, checked) => onApprove(checked)}
+      />
+      <Checkbox
+        label="Acompanhar a página ao vivo durante a execução"
+        description="O Spock mostra um quadro da página depois de cada passo, com os campos de texto cobertos. Os quadros ficam só na memória: não são gravados nem entram no relatório."
+        checked={liveView}
+        disabled={blocked}
+        onChange={(_, checked) => onLiveView(checked)}
       />
       {dataView ? (
         <DataApproval data={dataView} approval={dataApproval} disabled={blocked} onChange={onDataApproval} />

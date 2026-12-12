@@ -587,7 +587,8 @@ credencial sai da memória no fim.
 - Só foi medido no **Windows com o Edge**. Linux, macOS e o caso do Chrome não foram rodados.
 - O Edge ou o Chrome usado é o instalado no computador, com perfil temporário apagado ao fechar. Não há isolamento de rede nem
   de sistema além do filtro de origens e da fixação de nomes.
-- Evidência é só o retrato de acessibilidade em texto. Sem captura de tela, vídeo, trace ou HAR (o trace guardaria a senha).
+- Evidência é só o retrato de acessibilidade em texto. Sem captura de tela, vídeo, trace ou HAR (o trace guardaria a senha). A única
+  imagem que existe é o quadro da visualização ao vivo (seção 8.11), que não é evidência: fica na memória e nunca é gravada.
 - O campo de senha não é mascarado no retrato pelo adaptador; a defesa é a redação por valor e não gerar evidência em passo
   que usa a credencial.
 - O corte duro do motor é matar o processo, e o cenário seguinte de uma execução cancelada não roda. O prazo de cada passo é
@@ -1087,6 +1088,48 @@ recomendação é fixar duas definições curtas antes de qualquer código:
 - O que a pessoa lê traz a data do mapa e diz que um item fora do mapa (rota por convenção, montada em execução) não entra no cálculo.
 
 Se o dono aprovar, vira a decisão QD-13 e a fase seguinte da T7; se preferir outra definição, o cálculo muda, mas o desenho de tela não.
+
+### 8.11 Navegador ao vivo na execução (2026-12-11)
+
+Pedido: acompanhar, dentro do Spock, a página que o plano está testando, com o relatório e as métricas ao lado. Primeira fatia,
+que só **mostra** o que o executor fechado já faz; não muda o que ele decide nem o que grava.
+
+**O que a pessoa vê.** Na aba Plano, uma caixa "Acompanhar a página ao vivo", marcada por padrão só no ambiente local (nos demais a
+página pode mostrar dados de gente de verdade, então a pessoa liga se quiser). Na aba Execução, o painel "Navegador ao vivo"
+mostra o quadro mais novo, com o cenário e o passo de onde ele saiu, e o painel "Métricas" soma o tempo que o motor mediu em cada
+passo por cenário, com a média e o passo mais lento. Depois da execução, o último quadro continua na tela até a próxima execução.
+Um quadro também mostra o que um texto não mostra: a página de erro do navegador quando a aplicação não abriu.
+
+**Como funciona.** O executor pede ao adaptador um quadro (`frame`, JPEG em base64) depois de cada passo do navegador, inclusive o
+que falhou, e entrega à memória do motor (`LiveFrameStore`, um quadro por avaliação). A tela lê por `quality.assessment.frame`,
+a cada segundo enquanto a execução roda, pedindo só um quadro mais novo que o que já tem. Um quadro que não saiu, deu erro ou passa
+de 1,5 MB é descartado sem mudar o resultado do passo: a visualização perde um quadro, o plano não.
+
+**Privacidade, a decisão que pesa.** A imagem não passa pelo redator por valor do motor, então a garantia é outra:
+
+- todo campo de texto (`input` que não seja caixa de marcar, opção, botão ou oculto, e `textarea`) sai coberto por uma tarja
+  antes de a imagem sair do navegador, tenha passado pela credencial ou não;
+- o quadro vive só na memória: não vai para o disco, para o diário da execução, para o relatório nem para as evidências (um teste
+  varre toda a pasta de dados atrás dos bytes do quadro), e sai quando a avaliação é apagada ou outra execução começa;
+- quem lê o quadro tem de ser do projeto da avaliação;
+- o pedido consta da auditoria (`liveView`) e a execução registra o limite: "A visualização ao vivo mostrou quadros da página [...]".
+
+O que ela **não** garante: texto que a própria página mostra fora de um campo (um nome, um número de pedido, um token impresso na
+tela) aparece na imagem. Por isso o padrão é ligado só no local.
+
+**Fora desta fatia, de propósito.**
+
+- Um navegador **interativo** dentro do Spock (a pessoa clicar na página): o que a pessoa vê é o quadro do executor, não um
+  navegador dela. Seria outra superfície de ataque e outro desenho de segurança.
+- Vídeo, trace e comparação visual entre execuções (a regressão visual segue pedindo a decisão da seção 10).
+- Métricas de resposta da aplicação (status e tempo por requisição): o adaptador já registra as respostas do cenário, mas não as
+  devolve; fica para a próxima fatia, junto com a geração do plano E2E a partir do que a tarefa alterou.
+- Quadros em tempo real entre passos (hoje é um por passo).
+
+**Medido.** Motor: 10 testes novos (um quadro por passo, só com o pedido, falha que não muda o resultado, descarte do grande, nada
+no disco, protocolo, projeto errado), mais um com o Edge de verdade que devolve um JPEG. Tela: 9 testes novos. A cobertura dos campos de
+texto foi conferida com o Edge de verdade: um campo com valor digitado saiu como uma tarja lisa, sem o valor. O painel **não foi
+visto ao vivo no app**.
 
 ## 9. Decisões do dono
 
