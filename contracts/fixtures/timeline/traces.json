@@ -1,0 +1,242 @@
+{
+  "schema": "spock.trace.v1",
+  "projectId": "p-000000000001",
+  "generatedAt": "2026-12-11T12:30:00+00:00",
+  "traces": [
+    {
+      "connectionId": "cx-0123456789ab",
+      "client": "claude-code",
+      "origin": "mcp",
+      "openedAt": "2026-12-11T12:01:00+00:00",
+      "lastActivityAt": "2026-12-11T12:17:00+00:00",
+      "task": {
+        "kind": "bugfix",
+        "risk": "medium"
+      },
+      "plan": {
+        "planned": [
+          "context",
+          "tests",
+          "review",
+          "delivery"
+        ],
+        "required": [
+          "review"
+        ],
+        "done": [
+          "context",
+          "review",
+          "delivery"
+        ]
+      },
+      "steps": [
+        {
+          "id": "audit:1",
+          "at": "2026-12-11T12:00:00+00:00",
+          "kind": "hook",
+          "name": "session",
+          "outcome": "delivered",
+          "ms": null,
+          "ref": null,
+          "link": "window",
+          "items": null,
+          "tokens": null,
+          "version": "ctx-abc",
+          "tree": null
+        },
+        {
+          "id": "audit:2",
+          "at": "2026-12-11T12:01:00+00:00",
+          "kind": "boot",
+          "name": "request",
+          "outcome": "handoff",
+          "ms": 310,
+          "ref": "boot-0123456789ab",
+          "link": "exact",
+          "items": null,
+          "tokens": null,
+          "version": null,
+          "tree": null
+        },
+        {
+          "id": "ctxd-20261211T120130000Z-00000000",
+          "at": "2026-12-11T12:01:30+00:00",
+          "kind": "context",
+          "name": "ide.mcp",
+          "outcome": "composed",
+          "ms": null,
+          "ref": "ctxd-20261211T120130000Z-00000000",
+          "link": "window",
+          "items": 1,
+          "tokens": 1490,
+          "version": "ctx-abc",
+          "tree": null
+        },
+        {
+          "id": "audit:3",
+          "at": "2026-12-11T12:02:00+00:00",
+          "kind": "tool",
+          "name": "spock_context_bootstrap",
+          "outcome": "",
+          "ms": 120,
+          "ref": null,
+          "link": "exact",
+          "items": 3,
+          "tokens": null,
+          "version": null,
+          "tree": null
+        },
+        {
+          "id": "audit:4",
+          "at": "2026-12-11T12:03:00+00:00",
+          "kind": "tool",
+          "name": "spock_git_changes",
+          "outcome": "",
+          "ms": 30,
+          "ref": null,
+          "link": "exact",
+          "items": 3,
+          "tokens": null,
+          "version": null,
+          "tree": null
+        },
+        {
+          "id": "audit:5",
+          "at": "2026-12-11T12:10:00+00:00",
+          "kind": "review",
+          "name": "working_tree",
+          "outcome": "rejected",
+          "ms": 2000,
+          "ref": "rev-000000000001",
+          "link": "exact",
+          "items": 0,
+          "tokens": null,
+          "version": null,
+          "tree": "0123456789abcdef"
+        },
+        {
+          "id": "audit:6",
+          "at": "2026-12-11T12:11:00+00:00",
+          "kind": "decision",
+          "name": "fix_requested",
+          "outcome": "",
+          "ms": null,
+          "ref": "rev-000000000001",
+          "link": "exact",
+          "items": null,
+          "tokens": null,
+          "version": null,
+          "tree": null
+        },
+        {
+          "id": "audit:7",
+          "at": "2026-12-11T12:15:00+00:00",
+          "kind": "review",
+          "name": "working_tree",
+          "outcome": "approved",
+          "ms": 2000,
+          "ref": "rev-000000000002",
+          "link": "exact",
+          "items": 0,
+          "tokens": null,
+          "version": null,
+          "tree": "0123456789abcdef"
+        },
+        {
+          "id": "audit:8",
+          "at": "2026-12-11T12:16:00+00:00",
+          "kind": "tool",
+          "name": "spock_delivery_check",
+          "outcome": "",
+          "ms": 30,
+          "ref": null,
+          "link": "exact",
+          "items": 3,
+          "tokens": null,
+          "version": null,
+          "tree": null
+        },
+        {
+          "id": "audit:9",
+          "at": "2026-12-11T12:17:00+00:00",
+          "kind": "decision",
+          "name": "delivery_approved",
+          "outcome": "",
+          "ms": null,
+          "ref": "rev-000000000002",
+          "link": "exact",
+          "items": null,
+          "tokens": null,
+          "version": null,
+          "tree": null
+        }
+      ],
+      "state": "delivered",
+      "gaps": [
+        "overlapping_connections"
+      ]
+    },
+    {
+      "connectionId": "cx-ba9876543210",
+      "client": "claude-code",
+      "origin": "mcp",
+      "openedAt": "2026-12-11T12:05:00+00:00",
+      "lastActivityAt": "2026-12-11T12:05:00+00:00",
+      "task": null,
+      "plan": null,
+      "steps": [
+        {
+          "id": "audit:10",
+          "at": "2026-12-11T12:05:00+00:00",
+          "kind": "tool",
+          "name": "spock_context_bootstrap",
+          "outcome": "",
+          "ms": 20,
+          "ref": null,
+          "link": "exact",
+          "items": 3,
+          "tokens": null,
+          "version": null,
+          "tree": null
+        }
+      ],
+      "state": "open",
+      "gaps": [
+        "overlapping_connections"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "kind": "audit",
+      "label": "Arquivo de auditoria",
+      "count": 10,
+      "available": true
+    },
+    {
+      "kind": "context",
+      "label": "Entregas de contexto",
+      "count": 1,
+      "available": true
+    },
+    {
+      "kind": "review",
+      "label": "Revisões",
+      "count": 2,
+      "available": true
+    },
+    {
+      "kind": "boot",
+      "label": "Registros do Boot",
+      "count": 1,
+      "available": true
+    }
+  ],
+  "notCovered": [
+    "trace_id_not_recorded",
+    "handoff_not_recorded",
+    "code_authorship_not_recorded",
+    "tests_not_observed",
+    "end_of_turn_only_when_reminded"
+  ]
+}

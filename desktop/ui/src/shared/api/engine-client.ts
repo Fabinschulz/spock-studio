@@ -121,6 +121,7 @@ export const ENGINE_METHODS = [
   'engineering.mcp',
   'engineering.policy',
   'timeline.read',
+  'timeline.traces',
   'audit.read',
   'aitool.list',
   'agent.run',
