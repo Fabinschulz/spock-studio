@@ -229,7 +229,13 @@ describe('recorte da tarefa no pedido ao agente', () => {
     usedTokens: 900,
     ticketFound: true,
     evidence: [
-      { path: 'src/Pedidos/Fechamento.cs', line: 42, heading: 'Fechamento', excerpt: 'public Romaneio Consolida()', stale: false },
+      {
+        path: 'src/Pedidos/Fechamento.cs',
+        line: 42,
+        heading: 'Fechamento',
+        excerpt: 'public Romaneio Consolida()',
+        stale: false
+      },
       { path: 'src/Http/Cliente.cs', line: 7, heading: null, excerpt: 'Timeout = 5s', stale: true }
     ],
     dependents: [
@@ -300,7 +306,12 @@ describe('recorte da tarefa no pedido ao agente', () => {
         line: i + 1,
         of: 'src/Arquivo0.cs'
       })),
-      tests: Array.from({ length: 12 }, (_, i) => ({ path: `tests/T${i}.cs`, kind: 'tests', line: null, of: 'src/Arquivo0.cs' }))
+      tests: Array.from({ length: 12 }, (_, i) => ({
+        path: `tests/T${i}.cs`,
+        kind: 'tests',
+        line: null,
+        of: 'src/Arquivo0.cs'
+      }))
     };
     const text = buildAgentPrompt({ ...base, taskContext: many });
     const slice = text.slice(text.indexOf('RECORTE DO SPOCK'), text.indexOf('LEITURA OBRIGATÓRIA'));
@@ -337,7 +348,10 @@ describe('recorte da tarefa no pedido ao agente', () => {
   });
 
   it('sem evidência manda procurar, e sem mapa manda chamar o impacto', () => {
-    const empty = buildAgentPrompt({ ...base, taskContext: { ...sliceContext, evidence: [], impactChecked: false, omittedCount: 0, omitted: [] } });
+    const empty = buildAgentPrompt({
+      ...base,
+      taskContext: { ...sliceContext, evidence: [], impactChecked: false, omittedCount: 0, omitted: [] }
+    });
     expect(empty).toContain('o índice não trouxe trechos');
     const noMap = buildAgentPrompt({ ...base, taskContext: { ...sliceContext, impactChecked: false } });
     expect(noMap).toContain('o mapa não respondeu');

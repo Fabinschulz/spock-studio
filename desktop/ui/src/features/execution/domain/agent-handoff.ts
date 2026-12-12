@@ -156,7 +156,9 @@ function taskSlice(context: TaskContext | null): string[] {
   } else {
     const dependents = context.dependents.slice(0, MAX_DEPENDENTS);
     lines.push(
-      dependents.length > 0 ? 'Quem usa os arquivos acima (spock_impact):' : 'Quem usa os arquivos acima: nenhum achado no mapa.'
+      dependents.length > 0
+        ? 'Quem usa os arquivos acima (spock_impact):'
+        : 'Quem usa os arquivos acima: nenhum achado no mapa.'
     );
     for (const item of dependents) {
       lines.push(`- ${place(item.path, item.line)} [${KIND_LABEL[item.kind] ?? item.kind}] ${clip(item.of)}`);
@@ -190,7 +192,12 @@ function fit(lines: readonly string[], maxChars: number): string[] {
     used += line.length + 1;
   }
   const cut = lines.length - kept.length;
-  return cut === 0 ? kept : [...kept, `(recorte cortado pelo limite de tamanho: ${cut} linha(s) a menos; busque o resto pelas ferramentas do Spock.)`];
+  return cut === 0
+    ? kept
+    : [
+        ...kept,
+        `(recorte cortado pelo limite de tamanho: ${cut} linha(s) a menos; busque o resto pelas ferramentas do Spock.)`
+      ];
 }
 
 export type HandoffInput = {
