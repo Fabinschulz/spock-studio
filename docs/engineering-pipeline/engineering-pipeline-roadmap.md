@@ -74,3 +74,20 @@ métodos novos) e `desktop/ui/src/shared/api/engine-client.ts`. Cada sessão acr
 | DD-EP-3 | Imagens de ticket podem ir a um modelo com visão de provedor externo? | Libera EP-10 |
 | DD-EP-4 | Estimativa de esforço: só quando houver histórico suficiente, ou nunca? | EP-3 não estima sem dado |
 | DD-EP-5 | Modelo independente para o juiz: exigir outro provedor, ou aceitar regra determinística como independência? | EP-6 |
+
+## 6. Andamento
+
+Atualizado em 2026-12-12. Tudo abaixo está no `master`, mas nada foi provado com Jira, GitHub ou agente reais.
+
+| Item | PR | Estado | Limite declarado |
+| --- | --- | --- | --- |
+| EP-1 ticket completo | #659 | Mergeado | Só transporte falso e disco real; login pela conta Atlassian (MCP) não lê links externos nem baixa anexos; ninguém chama a preparação ainda |
+| EP-3 planejamento (motor) | #660 | Mergeado | Índice só simulado nos testes; sem tela; módulo em comum e palavras de migração são palpite marcado como tal |
+| EP-4 contexto por tarefa | #657 | Mergeado | O papel revisor não tem chamador; não visto com agente real |
+| EP-5 PR (leitura) e guarda de merge | #656 | Mergeado | Hook provado com o script real; conector e tela só com dublê; Cursor e Codex não têm o hook |
+| EP-6 métricas e avaliação final | #658 | Mergeado | Sem tela; não calibrado com tarefas reais; juiz por modelo só como ponto de extensão |
+
+Pendência de CI no `master`: `ProtocolSweepTests` expira em `context.review` de forma intermitente e o instalador windows-x64
+falhou uma vez; investigação em curso.
+
+Onda 2: EP-7, EP-8 e EP-2. EP-10 espera a decisão DD-EP-3 (imagem de ticket a um modelo com visão).
