@@ -305,18 +305,6 @@
         "evidence": [],
         "reason": "Não há execução anterior para comparar.",
         "limitations": []
-      },
-      {
-        "id": "EV-JUDGE-001",
-        "name": "Juiz por modelo",
-        "property": "Qualidade semântica do Harness",
-        "kind": "model",
-        "required": false,
-        "status": "not_run",
-        "criteria": "Avaliação por modelo com critérios explícitos; nunca aprova sozinha.",
-        "evidence": [],
-        "reason": "Nenhum modelo está configurado: esta fase não chama modelos de IA. O juiz semântico fica para uma fase futura.",
-        "limitations": []
       }
     ]
   },

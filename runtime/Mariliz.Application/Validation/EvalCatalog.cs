@@ -41,8 +41,6 @@ internal static class EvalCatalog
         new(EvalIds.Idempotence, "Idempotência", "Repetir o fluxo não altera nada", EvalKind.Deterministic, true,
             "Um novo plano não contém criação, atualização, remoção, conflito nem comando."),
         new(EvalIds.Regression, "Regressão", "Nenhuma verificação que passava passou a falhar", EvalKind.Deterministic, false,
-            "Todo Eval aprovado na execução anterior continua aprovado."),
-        new(EvalIds.Judge, "Juiz por modelo", "Qualidade semântica do Harness", EvalKind.Model, false,
-            "Avaliação por modelo com critérios explícitos; nunca aprova sozinha.")
+            "Todo Eval aprovado na execução anterior continua aprovado.")
     ];
 }

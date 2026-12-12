@@ -24,7 +24,7 @@ public class BootSummariesTests
         new("engineering.harness_evals", "engineering", "harness-evals.json",
             "4 evals do Harness na última validação em 2026-12-10: passaram 1, falharam 1, bloqueados 1, não rodaram 1.",
             ["Falharam: EV-SKILL-002 (Tamanho das skills).", "Bloqueados: EV-SPEC-001 (Estrutura de especificação operacional).",
-             "Não rodaram: EV-JUDGE-001 (Juiz por modelo).", "1 eval exigido não passou.",
+             "Não rodaram: EV-REGR-001 (Regressão).", "1 eval exigido não passou.",
              "É o resultado gravado da última execução; o Boot não roda os evals de novo."]),
         new("standards.architecture", "engineering", "architecture.json", "4 projetos .NET e 0 módulos de frontend analisados.",
             ["1 achado que fere a direção das camadas e 1 fato para ponderar.", "4 projetos .NET sem teste.",

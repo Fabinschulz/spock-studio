@@ -187,9 +187,6 @@ public class SafetyTests
         Assert.Equal("blocked", Journey.Status(blocked, "EV-CONFIG-001"));
         Assert.Equal("blocked", Journey.Status(blocked, "EV-LOCK-001"));
         Assert.Equal("completed_with_limitations", blocked["outcome"]!.GetValue<string>());
-
-        // Não executado: o juiz por modelo nunca roda nesta fase.
-        Assert.Equal("not_run", Journey.Status(blocked, "EV-JUDGE-001"));
     }
 
     [Fact]

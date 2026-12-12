@@ -150,7 +150,7 @@ public class CliTests
         Assert.True(cli.Project.Exists(".claude/agents/spock-harness-engineer.md"));
         Assert.Contains("concluído; todas as verificações obrigatórias passaram", cli.Out);
         Assert.Contains("passed   EV-CONFIG-001", cli.Out);
-        Assert.Contains("not_run  EV-JUDGE-001", cli.Out);
+        Assert.DoesNotContain("EV-JUDGE-001", cli.Out);
         Assert.Contains("Você está aprovando", cli.Out);
     }
 

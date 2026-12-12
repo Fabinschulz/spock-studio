@@ -20,5 +20,4 @@ public static class EvalIds
     public const string Requirements = "EV-REQ-001";
     public const string Idempotence = "EV-IDEMP-001";
     public const string Regression = "EV-REGR-001";
-    public const string Judge = "EV-JUDGE-001";
 }
