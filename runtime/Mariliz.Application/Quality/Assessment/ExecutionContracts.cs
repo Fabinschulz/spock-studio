@@ -69,6 +69,8 @@ public static class ExecutionErrors
     public const string PlanHasSecret = "ASSESSMENT_PLAN_HAS_SECRET";
     public const string EnvironmentNotReady = "ASSESSMENT_ENVIRONMENT_NOT_READY";
     public const string BrowserUnavailable = "ASSESSMENT_BROWSER_UNAVAILABLE";
+    public const string ViewportUnknown = "ASSESSMENT_VIEWPORT_UNKNOWN";
+    public const string NotRunning = "ASSESSMENT_NOT_RUNNING";
 }
 
 /// <param name="File">Caminho relativo à pasta da avaliação.</param>

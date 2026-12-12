@@ -10,11 +10,12 @@ import type {
   TestDataView
 } from '@/shared/schema';
 import { formatEngineDate, plural } from '@/shared/utils';
-import { Button, Checkbox } from '@mariliz/ui-kit';
+import { Button, Checkbox, SelectField } from '@mariliz/ui-kit';
 import { useState } from 'react';
 
 import { dataReady, dataRunApproval, NO_DATA_APPROVAL, type DataApprovalState } from '../domain/data-approval';
 import { shortHash } from '../domain/labels';
+import { BROWSER_VIEWPORTS, DEFAULT_VIEWPORT, viewportLabel } from '../domain/viewports';
 import {
   addStep,
   moveStep,
@@ -60,6 +61,7 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged }: Pla
   const [confirmed, setConfirmed] = useState<string[]>([]);
   // Acompanhar a página ao vivo vem ligado no ambiente local e desligado nos demais: lá a página pode mostrar dados de gente de verdade.
   const [liveChoice, setLiveChoice] = useState<boolean | null>(null);
+  const [viewport, setViewport] = useState(DEFAULT_VIEWPORT);
   const liveView = liveChoice ?? view.assessment.environment.kind === 'local';
   // O plano de dados de teste tem aprovação própria, presa à impressão dele. Se a leitura falha, a execução segue como sempre:
   // o motor recusa sozinho uma execução com plano de dados que não foi aprovado.
@@ -117,7 +119,8 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged }: Pla
         plan.hash,
         confirmed,
         dataRunApproval(dataView, dataApproval),
-        liveView
+        liveView,
+        viewport === DEFAULT_VIEWPORT ? null : viewport
       );
     }, 'Não foi possível executar o plano.');
     // O motor recusou: o plano guardado pode não ser mais o que a pessoa viu, então relê.
@@ -231,6 +234,8 @@ export function PlanPanel({ client, projectId, view, onStarted, onChanged }: Pla
               confirmed={confirmed}
               liveView={liveView}
               onLiveView={setLiveChoice}
+              viewport={viewport}
+              onViewport={setViewport}
               busy={running.busy}
               error={running.error}
               dataView={dataView}
@@ -323,6 +328,8 @@ interface ApprovalProps {
   confirmed: string[];
   liveView: boolean;
   onLiveView: (value: boolean) => void;
+  viewport: string;
+  onViewport: (value: string) => void;
   busy: boolean;
   error: string | null;
   dataView: TestDataView | null;
@@ -342,6 +349,8 @@ function Approval({
   confirmed,
   liveView,
   onLiveView,
+  viewport,
+  onViewport,
   busy,
   error,
   dataView,
@@ -405,6 +414,17 @@ function Approval({
         disabled={blocked}
         onChange={(_, checked) => onLiveView(checked)}
       />
+      <SelectField
+        label="Tamanho da janela do navegador"
+        value={viewport}
+        disabled={blocked}
+        onChange={(event) => onViewport(String(event.target.value))}
+        options={BROWSER_VIEWPORTS.map((item) => ({ label: viewportLabel(item), value: item.id }))}
+      />
+      <p className={styles.muted}>
+        Vale para esta execução toda. Um layout que muda com a largura só é visto neste tamanho, e o relatório diz qual
+        foi.
+      </p>
       {dataView ? (
         <DataApproval data={dataView} approval={dataApproval} disabled={blocked} onChange={onDataApproval} />
       ) : null}

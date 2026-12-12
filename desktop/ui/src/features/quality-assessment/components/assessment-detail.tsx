@@ -3,6 +3,7 @@ import { ResourceView, StatusChip, TabStrip, tabId, tabPanelId } from '@/shared/
 import { useCallback, useState } from 'react';
 
 import { assessmentStateLabel, kindLabel } from '../domain/labels';
+import type { AssessmentTab } from '../domain/stages';
 import { useAssessment } from '../hooks/use-assessments';
 import styles from './assessment.module.scss';
 import { DataPanel } from './data-panel';
@@ -10,9 +11,10 @@ import { ExecutionPanel } from './execution-panel';
 import { MapPanel } from './map-panel';
 import { PlanPanel } from './plan-panel';
 import { ReportPanel } from './report-panel';
+import { StageRail } from './stage-rail';
 import { SummaryPanel } from './summary-panel';
 
-type TabId = 'summary' | 'map' | 'plan' | 'data' | 'execution' | 'report';
+type TabId = AssessmentTab;
 
 const TABS = [
   { id: 'summary', label: 'Resumo' },
@@ -61,6 +63,7 @@ export function AssessmentDetail({ client, projectId, assessmentId, onChanged, o
                 {assessmentStateLabel(view.assessment.state)}
               </StatusChip>
             </div>
+            <StageRail stages={view.assessment.stages} cancelled={view.assessment.state !== 'open'} onGo={setTab} />
             <TabStrip<TabId> id={STRIP_ID} aria-label="Partes da avaliação" tabs={TABS} value={tab} onChange={setTab} />
           </div>
           <div role="tabpanel" id={tabPanelId(STRIP_ID, tab)} aria-labelledby={tabId(STRIP_ID, tab)}>

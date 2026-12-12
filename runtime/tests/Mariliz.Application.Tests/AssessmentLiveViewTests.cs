@@ -35,6 +35,7 @@ public sealed class AssessmentLiveViewTests : IDisposable
     private readonly QualityAssessmentService _service;
     private readonly AssessmentExecutionService _execution;
     private readonly RunTracker _tracker = new();
+    private readonly ExecutionPauseStore _pauses = new();
     private readonly string _projectId;
 
     public AssessmentLiveViewTests()
@@ -47,7 +48,7 @@ public sealed class AssessmentLiveViewTests : IDisposable
         _service = new QualityAssessmentService(Workspace(), new GitRepositoryReader(new InterceptingRunner()), _store, new EnvironmentPolicy(_resolver),
             new EnvironmentChecker(new NetworkScopeGuard(_resolver), new FakeProbe(), _clock), _secrets, _clock, _audit);
         _execution = new AssessmentExecutionService(_service, _store, new ScenarioExecutor(_driver, new NetworkScopeGuard(_resolver), _store, _secrets, _clock),
-            _tracker, _runs, _secrets, _clock, _audit, frames: new LiveFrameStore(_clock));
+            _tracker, _runs, _secrets, _clock, _audit, frames: new LiveFrameStore(_clock), pauses: _pauses);
         _driver.PageFactory = page => page.Frame = () => Marker;
     }
 
@@ -63,9 +64,9 @@ public sealed class AssessmentLiveViewTests : IDisposable
         return (id, submission.Stored!);
     }
 
-    private async Task<ExecutionRecord> Run(string id, StoredPlan plan, bool liveView)
+    private async Task<ExecutionRecord> Run(string id, StoredPlan plan, bool liveView, string? viewport = null)
     {
-        var run = _execution.Start(_projectId, id, plan.Hash, [], liveView: liveView);
+        var run = _execution.Start(_projectId, id, plan.Hash, [], liveView: liveView, viewport: viewport);
         await run.Completion!.WaitAsync(TimeSpan.FromSeconds(20));
         return _execution.GetExecution(_projectId, id)!;
     }
@@ -217,6 +218,242 @@ public sealed class AssessmentLiveViewTests : IDisposable
 
         Assert.NotNull(other["error"]);
         Assert.Null(other["result"]);
+    }
+
+    [Fact]
+    public async Task Os_quadros_saem_na_ordem_sem_pular_um_e_trazem_o_endereco_da_pagina()
+    {
+        var (id, plan) = await Prepare();
+        await Run(id, plan, liveView: true);
+
+        var first = _execution.GetFrame(_projectId, id, 0)!;
+        var second = _execution.GetFrame(_projectId, id, first.Seq)!;
+        var third = _execution.GetFrame(_projectId, id, second.Seq)!;
+
+        Assert.Equal([0, 1, 2], [first.StepIndex, second.StepIndex, third.StepIndex]);
+        Assert.Null(_execution.GetFrame(_projectId, id, third.Seq));
+        Assert.Equal("http://localhost:3000/entrar", third.Url);
+        Assert.Equal(third.Seq, _execution.GetFrame(_projectId, id, null)!.Seq);
+    }
+
+    [Fact]
+    public async Task O_endereco_do_quadro_passa_pelo_redator_da_senha_de_teste()
+    {
+        var (id, plan) = await Prepare();
+        _service.SetCredentials(_projectId, id, "tester", "s3nha-Segura-91");
+        _driver.PageFactory = page =>
+        {
+            page.Frame = () => Marker;
+            page.LastFrameUrl = "http://localhost:3000/reset/s3nha-Segura-91";
+        };
+
+        await Run(id, plan, liveView: true);
+
+        var frame = _execution.GetFrame(_projectId, id, null)!;
+        Assert.DoesNotContain("s3nha-Segura-91", frame.Url, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void O_armazenamento_guarda_so_os_ultimos_quadros_e_entrega_o_mais_antigo_que_ainda_esta_la()
+    {
+        var store = new LiveFrameStore(_clock);
+        var sink = store.Begin("asm-1");
+        for (var step = 0; step < LiveFrameStore.KeptFrames + 3; step++) sink.Publish("home", 0, step, StepKinds.Open, [0xFF, 0xD8, (byte)step]);
+
+        var oldest = store.Next("asm-1", 0)!;
+
+        Assert.Equal(3, oldest.StepIndex);
+        Assert.Equal(LiveFrameStore.KeptFrames + 2, store.Next("asm-1", null)!.StepIndex);
+        Assert.Null(store.Next("asm-1", store.Latest("asm-1")!.Seq));
+        Assert.Null(store.Next("outra", 0));
+    }
+
+    // Bloqueia o primeiro passo até a pessoa soltar, para dar tempo de pausar num ponto conhecido.
+    private (Task Started, TaskCompletionSource Release) HoldFirstStep()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _driver.OnStep = async (_, step, ct) =>
+        {
+            ct.ThrowIfCancellationRequested();
+            if (step.Kind != StepKinds.Open) return new BrowserStepResult(StepStates.Done);
+            started.TrySetResult();
+            await release.Task.WaitAsync(ct);
+            return new BrowserStepResult(StepStates.Done);
+        };
+        return (started.Task, release);
+    }
+
+    [Fact]
+    public async Task Pausar_deixa_o_passo_em_curso_terminar_e_segura_o_seguinte_ate_retomar()
+    {
+        var (id, plan) = await Prepare();
+        var (started, release) = HoldFirstStep();
+        var run = _execution.Start(_projectId, id, plan.Hash, [], liveView: true);
+        await started.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.True(_execution.SetPaused(_projectId, id, true));
+        release.SetResult();
+        await Task.Delay(300);
+
+        Assert.True(_execution.IsPaused(_projectId, id));
+        Assert.False(run.Completion!.IsCompleted);
+        Assert.Single(_driver.Pages.Single().Steps);
+
+        Assert.False(_execution.SetPaused(_projectId, id, false));
+        await run.Completion!.WaitAsync(TimeSpan.FromSeconds(20));
+        var execution = _execution.GetExecution(_projectId, id)!;
+        Assert.Equal(ScenarioStates.Passed, execution.Scenarios.Single().State);
+        Assert.Equal(3, _driver.Pages.Single().Steps.Count);
+        Assert.False(_execution.IsPaused(_projectId, id));
+    }
+
+    [Fact]
+    public async Task O_tempo_parado_nao_conta_no_prazo_do_cenario()
+    {
+        var (id, plan) = await Prepare();
+        var limits = new ExecutionLimits(TimeSpan.FromSeconds(5), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(30), 20 * 1024 * 1024, 200_000);
+        var execution = new AssessmentExecutionService(_service, _store, new ScenarioExecutor(_driver, new NetworkScopeGuard(_resolver), _store, _secrets, _clock, limits),
+            _tracker, _runs, _secrets, _clock, _audit, frames: new LiveFrameStore(_clock), pauses: _pauses);
+        var (started, release) = HoldFirstStep();
+        var run = execution.Start(_projectId, id, plan.Hash, [], liveView: true);
+        await started.WaitAsync(TimeSpan.FromSeconds(10));
+        execution.SetPaused(_projectId, id, true);
+        release.SetResult();
+
+        // Bem mais que o prazo do cenário (500 ms): se o relógio não parasse, o cenário acabaria sem conclusão.
+        await Task.Delay(1500);
+        execution.SetPaused(_projectId, id, false);
+        await run.Completion!.WaitAsync(TimeSpan.FromSeconds(20));
+
+        Assert.Equal(ScenarioStates.Passed, execution.GetExecution(_projectId, id)!.Scenarios.Single().State);
+    }
+
+    [Fact]
+    public async Task Parar_uma_execucao_pausada_cancela_sem_esperar_a_retomada()
+    {
+        var (id, plan) = await Prepare();
+        var (started, release) = HoldFirstStep();
+        var run = _execution.Start(_projectId, id, plan.Hash, [], liveView: true);
+        await started.WaitAsync(TimeSpan.FromSeconds(10));
+        _execution.SetPaused(_projectId, id, true);
+        release.SetResult();
+        await Task.Delay(200);
+
+        _tracker.Cancel(run.RunId);
+        await run.Completion!.WaitAsync(TimeSpan.FromSeconds(10));
+
+        var execution = _execution.GetExecution(_projectId, id)!;
+        Assert.Equal(ExecutionStates.Cancelled, execution.State);
+        Assert.NotEqual(ScenarioStates.Passed, execution.Scenarios.Single().State);
+        Assert.False(_execution.IsPaused(_projectId, id));
+    }
+
+    [Fact]
+    public async Task Sem_execucao_em_andamento_nao_ha_o_que_pausar()
+    {
+        var (id, _) = await Prepare();
+
+        var failure = Assert.Throws<EngineException>(() => _execution.SetPaused(_projectId, id, true));
+
+        Assert.Equal(ExecutionErrors.NotRunning, failure.Code);
+        Assert.False(_execution.IsPaused(_projectId, id));
+    }
+
+    [Fact]
+    public async Task A_pausa_de_uma_execucao_nao_passa_para_a_seguinte()
+    {
+        var (id, plan) = await Prepare();
+        var (started, release) = HoldFirstStep();
+        var run = _execution.Start(_projectId, id, plan.Hash, [], liveView: true);
+        await started.WaitAsync(TimeSpan.FromSeconds(10));
+        _execution.SetPaused(_projectId, id, true);
+        release.SetResult();
+        await Task.Delay(100);
+        _tracker.Cancel(run.RunId);
+        await run.Completion!.WaitAsync(TimeSpan.FromSeconds(10));
+        _driver.OnStep = (_, _, _) => Task.FromResult(new BrowserStepResult(StepStates.Done));
+
+        var execution = await Run(id, plan, liveView: true);
+
+        Assert.Equal(ScenarioStates.Passed, execution.Scenarios.Single().State);
+    }
+
+    [Fact]
+    public async Task O_tamanho_de_janela_escolhido_chega_ao_navegador_e_o_relatorio_diz_qual_foi()
+    {
+        var (id, plan) = await Prepare();
+
+        var execution = await Run(id, plan, liveView: false, viewport: "mobile");
+
+        Assert.Equal(("mobile", 390, 844), (_driver.Launch!.Viewport!.Id, _driver.Launch.Viewport.Width, _driver.Launch.Viewport.Height));
+        Assert.Contains(execution.Limitations, limit => limit.Contains("390×844", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Sem_escolher_o_tamanho_vale_o_padrao_e_nada_e_dito_a_mais()
+    {
+        var (id, plan) = await Prepare();
+
+        var execution = await Run(id, plan, liveView: false);
+
+        Assert.Null(_driver.Launch!.Viewport);
+        Assert.DoesNotContain(execution.Limitations, limit => limit.Contains("Janela do navegador", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Um_tamanho_desconhecido_e_recusado_antes_de_qualquer_execucao()
+    {
+        var (id, plan) = await Prepare();
+
+        var failure = Assert.Throws<EngineException>(() => _execution.Start(_projectId, id, plan.Hash, [], viewport: "8000x8000"));
+
+        Assert.Equal(ExecutionErrors.ViewportUnknown, failure.Code);
+        Assert.Equal(0, _driver.Opened);
+        Assert.Null(_execution.GetExecution(_projectId, id));
+    }
+
+    [Fact]
+    public async Task Pelo_protocolo_pausa_e_retoma_e_a_leitura_da_execucao_diz_se_esta_pausada()
+    {
+        var session = Session();
+        var (id, plan) = await Prepare();
+        var (started, release) = HoldFirstStep();
+        var target = () => new JsonObject { ["projectId"] = _projectId, ["assessmentId"] = id };
+        var runStarted = Call(session, ProtocolMethods.QualityAssessmentRun, new JsonObject
+        {
+            ["projectId"] = _projectId, ["assessmentId"] = id, ["planHash"] = plan.Hash, ["liveView"] = true, ["viewport"] = "tablet"
+        });
+        await started.WaitAsync(TimeSpan.FromSeconds(10));
+
+        var paused = target();
+        paused["paused"] = true;
+        var response = Call(session, ProtocolMethods.QualityAssessmentPause, paused);
+        release.SetResult();
+        await Task.Delay(200);
+        var reading = Call(session, ProtocolMethods.QualityAssessmentExecution, target());
+
+        Assert.True(response["result"]!["paused"]!.GetValue<bool>());
+        Assert.True(reading["result"]!["paused"]!.GetValue<bool>());
+        Assert.Equal(("tablet", 768, 1024), (_driver.Launch!.Viewport!.Id, _driver.Launch.Viewport.Width, _driver.Launch.Viewport.Height));
+
+        var resumed = target();
+        resumed["paused"] = false;
+        Assert.False(Call(session, ProtocolMethods.QualityAssessmentPause, resumed)["result"]!["paused"]!.GetValue<bool>());
+        await _tracker.Find(runStarted["result"]!["runId"]!.GetValue<string>())!.Completion!.WaitAsync(TimeSpan.FromSeconds(20));
+        Assert.False(Call(session, ProtocolMethods.QualityAssessmentExecution, target())["result"]!["paused"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public async Task Pelo_protocolo_pausar_sem_execucao_em_andamento_e_erro_com_codigo_fechado()
+    {
+        var session = Session();
+        var (id, _) = await Prepare();
+
+        var response = Call(session, ProtocolMethods.QualityAssessmentPause, new JsonObject { ["projectId"] = _projectId, ["assessmentId"] = id, ["paused"] = true });
+
+        Assert.Null(response["result"]);
+        Assert.Equal(ExecutionErrors.NotRunning, response["error"]!["code"]!.GetValue<string>());
     }
 
     private static bool Contains(byte[] haystack, byte[] needle) => haystack.AsSpan().IndexOf(needle) >= 0;

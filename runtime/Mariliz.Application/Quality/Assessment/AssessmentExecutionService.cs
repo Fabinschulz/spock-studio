@@ -30,7 +30,8 @@ public sealed class AssessmentExecutionService(
     IClock clock,
     IAuditLog audit,
     TestDataService? data = null,
-    LiveFrameStore? frames = null)
+    LiveFrameStore? frames = null,
+    ExecutionPauseStore? pauses = null)
 {
     private ConcurrentDictionary<string, (string ProjectId, string RunId)> _running => assessments.Running;
 
@@ -106,10 +107,13 @@ public sealed class AssessmentExecutionService(
     }
 
     /// <param name="dataApproval">A aprovação do plano de dados de teste. Havendo plano de dados na avaliação, sem ela a execução não roda.</param>
-    /// <param name="liveView">A pessoa pediu para acompanhar a página: o motor guarda o último quadro na memória, e só lá.</param>
-    public RunHandle Start(string projectId, string assessmentId, string planHash, IReadOnlyList<string> confirmedScenarios, DataApproval? dataApproval = null, bool liveView = false)
+    /// <param name="liveView">A pessoa pediu para acompanhar a página: o motor guarda os últimos quadros na memória, e só lá.</param>
+    /// <param name="viewport">Um dos tamanhos de <see cref="BrowserViewports"/>; nulo vale o padrão. Qualquer outro valor é recusado antes de a execução começar.</param>
+    public RunHandle Start(string projectId, string assessmentId, string planHash, IReadOnlyList<string> confirmedScenarios, DataApproval? dataApproval = null, bool liveView = false, string? viewport = null)
     {
         var record = assessments.RequireOpen(projectId, assessmentId);
+        var size = viewport is null ? null : BrowserViewports.Find(viewport)
+            ?? throw new EngineException(ExecutionErrors.ViewportUnknown, "Tamanho de janela desconhecido. Use desktop, laptop, tablet ou mobile.");
         var plan = artifacts.FindPlan(projectId, record.Id)
             ?? throw new EngineException(ExecutionErrors.PlanMissing, "Esta avaliação não tem um plano de testes. Registre o plano antes de executar.");
         // A aprovação vale para um plano só: se ele mudou depois que a pessoa o viu, não roda.
@@ -220,7 +224,8 @@ public sealed class AssessmentExecutionService(
                 }
                 // O quadro de uma execução anterior sai em toda execução nova, peça ou não a visualização.
                 var sink = frames?.Begin(record.Id);
-                var finished = await executor.RunAsync(new ExecutionRequest(record, plan, run.RunId, confirmed, new JournalProgress(recorder), ReleaseCredentials, liveView ? sink : null), run.Cancellation.Token);
+                var pause = pauses?.Begin(record.Id);
+                var finished = await executor.RunAsync(new ExecutionRequest(record, plan, run.RunId, confirmed, new JournalProgress(recorder), ReleaseCredentials, liveView ? sink : null, pause, size), run.Cancellation.Token);
                 await End(finished, RunStateOf(finished), finished.State == ExecutionStates.Failed ? finished.Code : null);
             }
             catch (OperationCanceledException)
@@ -239,6 +244,8 @@ public sealed class AssessmentExecutionService(
             }
             finally
             {
+                // Terminou, de qualquer jeito: a pausa não pode sobrar para a execução seguinte.
+                pauses?.Clear(record.Id);
                 _running.TryRemove(record.Id, out _);
             }
         });
@@ -259,11 +266,29 @@ public sealed class AssessmentExecutionService(
         frames?.Clear(assessmentId);
     }
 
-    // O quadro mais novo da execução em curso, lido da memória. Quem lê precisa ser do projeto da avaliação.
+    // O quadro mais novo da execução em curso, ou, com afterSeq, o próximo que quem lê ainda não tem. Vem da memória, e quem lê precisa
+    // ser do projeto da avaliação.
     public LiveFrame? GetFrame(string projectId, string assessmentId, long? afterSeq)
     {
         var view = assessments.Detail(projectId, assessmentId);
-        return frames?.Latest(view.Assessment.Id, afterSeq);
+        return frames?.Next(view.Assessment.Id, afterSeq);
+    }
+
+    /// <summary>Pausa ou retoma a execução em curso desta avaliação. O passo que roda agora termina; o seguinte espera.</summary>
+    public bool SetPaused(string projectId, string assessmentId, bool paused)
+    {
+        var view = assessments.Detail(projectId, assessmentId);
+        // O projeto precisa ser o da execução: o id sozinho não dá a ninguém o direito de pausar a de outro projeto.
+        if (!_running.TryGetValue(view.Assessment.Id, out var running) || running.ProjectId != projectId)
+            throw new EngineException(ExecutionErrors.NotRunning, "Esta avaliação não tem uma execução em andamento.");
+        pauses?.Set(view.Assessment.Id, paused);
+        return pauses?.IsPaused(view.Assessment.Id) ?? false;
+    }
+
+    public bool IsPaused(string projectId, string assessmentId)
+    {
+        var view = assessments.Detail(projectId, assessmentId);
+        return pauses?.IsPaused(view.Assessment.Id) ?? false;
     }
 
     private void CancelRun(string projectId, string assessmentId)
