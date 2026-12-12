@@ -1159,8 +1159,7 @@ o que grava continuam como em 8.11.
 **Medido.** Motor: 13 testes novos em `AssessmentLiveViewTests` (ordem dos quadros, redação da URL, teto do anel, pausa que segura o
 passo seguinte e retoma, tempo parado que não conta no prazo (conferido por mutação), cancelar pausado, tamanho até o
 adaptador, protocolo) e um com o Edge de verdade (celular dá JPEG 390×844 e a URL sai sem consulta). Tela: 6 testes novos mais os
-dados de quadro. O painel foi visto só num ambiente temporário com o motor simulado; **não foi visto no app com o motor real**, e a
-tela cheia não foi acionada num navegador de verdade (no jsdom ela fica desligada).
+dados de quadro. Esta seção foi escrita antes da rodada no app real; o que a rodada viu e corrigiu está na 8.14.
 
 ### 8.13 Andamento da avaliação no alto de todas as abas (2026-12-12)
 
@@ -1187,6 +1186,41 @@ repetiria uma contagem.
 **Medido.** `stages.test.ts` (8 testes: cada caminho do próximo passo, cancelada, mapa etapa para aba) e um teste de página
 (oito itens, estado em texto, a etapa atual marcada, o botão leva ao Plano, sem violação de acessibilidade). Não visto no app
 real nem em preview.
+
+### 8.14 Rodada no app real (2026-12-12)
+
+Primeira vez que a área Qualidade foi vista com o app de verdade (Tauri e WebView2, motor publicado, Edge de verdade) e não com
+motor simulado. Aplicação avaliada: um servidor local pequeno, de uma loja de exemplo, com resposta atrasada de 0,9 s por página,
+três páginas e um formulário (um campo de texto). Projeto de teste fora do repositório, aberto pelos "recentes" do app.
+
+**O que funcionou, visto na tela.**
+- Criar a avaliação em `http://localhost:3100` (ambiente "Neste computador"), conferência do ambiente (respondeu 200), andamento
+  das oito etapas no alto, com o próximo passo levando à aba certa a cada etapa (Planejar, Aprovar, Executar).
+- Plano gravado pelo agente em `.spock/assessment-plan.json` (quatro cenários, onze passos): "Usar este plano", salvar, aprovar
+  pela impressão e executar. Resultado: três cenários passaram e o cenário feito para falhar falhou; relatório gerado com a
+  janela do navegador e as evidências por passo.
+- Navegador ao vivo com o Edge de verdade: quadros por passo com o endereço (sem consulta), tamanho natural (1280×720 e, com
+  "Celular", 390×844 em retrato, centralizado e sem distorção), histórico de quadros ("N de M", Quadro anterior).
+- **Pausa de verdade:** pausada com a execução em andamento, a contagem de quadros ficou parada durante cinco segundos, a faixa
+  "Execução pausada" apareceu, e ao retomar a execução seguiu até o fim (3 passaram, 1 falhou).
+- **Máscara:** o quadro depois de "Digitar" mostra o campo de texto como uma tarja lisa, sem o valor digitado.
+- A guarda de rede barrou, na página, um script que o antivírus da máquina injeta (`NETWORK_ORIGIN_DENIED`), e o relatório o
+  registra como deve.
+
+**O que a rodada achou e está corrigido.** O botão **Tela cheia não fazia nada** no app: o WebView2 recusa a API de tela cheia do
+navegador (`TypeError: not granted`, mesmo com gesto da pessoa) e o código engolia a recusa em silêncio. Agora, se a API não
+existe ou é recusada, o palco cobre a janela do app (com os controles, o endereço e Pausar/Parar à vista); o mesmo botão e o Esc
+saem. Visto no app depois da correção. Teste novo cobre o caminho sem a API.
+
+**O que a rodada mostrou e não é defeito desta entrega.**
+- A aprovação do plano vive no estado da aba Plano: trocar de aba e voltar a desfaz o "Li o plano e aprovo" e a pessoa aprova de
+  novo (a execução só aceita o plano aprovado, então é seguro, mas incômodo). A faixa de aprovação fixa, da fase 4, resolve.
+- O "Aprovar e executar" fica no fim de uma página longa, depois de todos os cenários.
+- Uma execução que a pessoa pausa com um passo de espera em andamento termina esse passo antes de segurar o seguinte; o quadro
+  que sai nesse intervalo chega com a execução ainda marcada como pausada. É o desenho (pausa entre passos), mas surpreende.
+
+**Não coberto pela rodada.** Linux e macOS; uma aplicação com login e credenciais; os cenários que escrevem; dados de teste em
+banco; o botão Parar; um projeto real e a QD-11. O navegador era o Edge da máquina, em Windows.
 
 ## 9. Decisões do dono
 
