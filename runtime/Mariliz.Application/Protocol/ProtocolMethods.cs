@@ -281,6 +281,18 @@ public static class ProtocolMethods
     public const string PipelineTaskRegister = "pipeline.task.register";
     public const string PipelineTaskSkip = "pipeline.task.skip";
     public const string PipelineTaskReopen = "pipeline.task.reopen";
+    public const string PipelineDecisionApprove = "pipeline.decision.approve";
+    public const string PipelineDecisionRequestChanges = "pipeline.decision.requestChanges";
+    public const string PipelineDecisionReject = "pipeline.decision.reject";
+    public const string PipelineDecisionAnalyze = "pipeline.decision.analyze";
+    public const string PipelineDecisionGet = "pipeline.decision.get";
+    public const string LearningLessonPropose = "learning.lesson.propose";
+    public const string LearningLessonEvaluate = "learning.lesson.evaluate";
+    public const string LearningLessonVersion = "learning.lesson.version";
+    public const string LearningLessonPromote = "learning.lesson.promote";
+    public const string LearningLessonReject = "learning.lesson.reject";
+    public const string LearningLessonGet = "learning.lesson.get";
+    public const string LearningLessonList = "learning.lesson.list";
 
     public static readonly IReadOnlyList<string> Configure =
         [Discover, ProjectArchitecture, Plan, Apply, Validate, Revert, Runs];
@@ -367,6 +379,10 @@ public static class ProtocolMethods
         PlanningAnalyze, PlanningAdjust,
         // Os adaptadores de leitura do registrar leem o git (a avaliação da entrega e o ambiente da tarefa).
         PipelineTaskRegister,
+        // A análise crítica e a decisão leem o git (a avaliação da entrega); a decisão ainda pode criar a versão do plano e reabrir passos.
+        PipelineDecisionAnalyze, PipelineDecisionApprove, PipelineDecisionRequestChanges, PipelineDecisionReject,
+        // A avaliação da lição roda o eval existente da camada (a busca do projeto lê o índice e o gabarito).
+        LearningLessonEvaluate,
         // Lê o Jira e o GitHub (até dez chamadas, cada uma com teto) e o disco, dentro de um orçamento total.
         IntegrationPreflight
     };
@@ -479,6 +495,14 @@ public static class ProtocolMethods
     // Só a interface chama por enquanto: expor o registro de artefatos ao agente (MCP) é decisão à parte, porque é por aqui que a tarefa vira "feita".
     public static readonly IReadOnlyList<string> Pipeline =
         [PipelineTaskCreate, PipelineTaskGet, PipelineTaskList, PipelineTaskAdvance, PipelineTaskRegister, PipelineTaskSkip, PipelineTaskReopen];
+
+    // Só a interface chama: decidir sobre a entrega é da pessoa. Aprovar a avaliação do Spock não aprova o pull request nem faz o merge (EP-12).
+    public static readonly IReadOnlyList<string> PipelineDecision =
+        [PipelineDecisionApprove, PipelineDecisionRequestChanges, PipelineDecisionReject, PipelineDecisionAnalyze, PipelineDecisionGet];
+
+    // Só a interface chama, e de propósito: promover uma lição muda o que os agentes seguem, então não há ferramenta do MCP que a promova.
+    public static readonly IReadOnlyList<string> Learning =
+        [LearningLessonPropose, LearningLessonEvaluate, LearningLessonVersion, LearningLessonPromote, LearningLessonReject, LearningLessonGet, LearningLessonList];
 
     public static readonly IReadOnlyList<string> Engineering = [EngineeringProfile, EngineeringAnalyze, EngineeringKnowledge, EngineeringKnowledgeRefresh, EngineeringKnowledgeRefreshStatus, EngineeringKnowledgeMap, EngineeringKnowledgeGraph, EngineeringKnowledgeSeries, EngineeringKnowledgeSearch, EngineeringHarness, EngineeringRevisions, EngineeringHarnessEvals, EngineeringCatalog, EngineeringMcp, EngineeringPolicy];
 }

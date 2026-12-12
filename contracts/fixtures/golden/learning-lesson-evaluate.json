@@ -1,0 +1,82 @@
+{
+  "lesson": {
+    "lesson": {
+      "contract": "learning.lesson.v1",
+      "id": "les-000000000000",
+      "projectId": "p-000000000000",
+      "layer": "engineering_lesson",
+      "state": "evaluated",
+      "createdBy": "person",
+      "createdAt": "2026-11-10T12:00:00+00:00",
+      "updatedAt": "2026-11-10T12:00:00+00:00",
+      "origin": {
+        "kind": "manual",
+        "taskId": null,
+        "decisionId": null,
+        "iteration": null,
+        "evidence": []
+      },
+      "content": {
+        "title": "Registrar a decisão",
+        "problem": "A decisão se perde.",
+        "improvement": "Registrar a decisão no PR.",
+        "targets": [],
+        "knowledge": null
+      },
+      "contentHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "impact": {
+        "layer": "engineering_lesson",
+        "scope": "project",
+        "artifacts": [],
+        "affectsAllAgents": false,
+        "requiresHarnessApply": false,
+        "note": "Vira conhecimento do projeto: entra no contexto de tarefas futuras depois de promovida e aprovada no registro."
+      },
+      "evidences": [
+        {
+          "id": "e1",
+          "phase": "baseline",
+          "at": "2026-11-10T12:00:00+00:00",
+          "verdict": "no_eval_available",
+          "method": "lesson-eval/1",
+          "reading": null,
+          "referenceId": null,
+          "comparisons": [],
+          "note": "Nenhum eval cobre esta camada: a lição não pode ser promovida até existir um."
+        }
+      ],
+      "versions": [],
+      "promotion": null,
+      "rejectionNote": null,
+      "history": [
+        {
+          "at": "2026-11-10T12:00:00+00:00",
+          "actor": "person",
+          "from": null,
+          "to": "proposed",
+          "note": "Lição proposta na camada engineering_lesson (manual)."
+        },
+        {
+          "at": "2026-11-10T12:00:00+00:00",
+          "actor": "person",
+          "from": "proposed",
+          "to": "evaluated",
+          "note": "no_eval_available: Nenhum eval cobre esta camada: a lição não pode ser promovida até existir um."
+        }
+      ]
+    },
+    "info": {
+      "id": "engineering_lesson",
+      "scope": "project",
+      "evalRunner": null,
+      "promotable": true,
+      "affectsAllAgents": false,
+      "promotionTarget": "decision_record",
+      "description": "Lição de engenharia do time. Nenhum eval cobre esta camada hoje: a lição não passa de 'avaliada' até existir um.",
+      "evalNotRequired": false
+    },
+    "verdict": "no_eval_available",
+    "eligible": false,
+    "blocker": "Sem eval de regressão: Nenhum eval cobre esta camada: a lição não pode ser promovida até existir um."
+  }
+}

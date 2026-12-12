@@ -1,0 +1,77 @@
+{
+  "lessons": [
+    {
+      "id": "les-000000000000",
+      "layer": "agent_learning",
+      "state": "proposed",
+      "title": "Pedir os testes antes",
+      "taskId": null,
+      "verdict": null,
+      "version": 0,
+      "eligible": false,
+      "updatedAt": "2026-11-10T12:00:00+00:00"
+    }
+  ],
+  "layers": [
+    {
+      "id": "task_memory",
+      "scope": "task",
+      "evalRunner": null,
+      "promotable": false,
+      "affectsAllAgents": false,
+      "promotionTarget": "none",
+      "description": "Vale só para esta tarefa: o que se descobriu nela. Não precisa de eval porque não muda nada fora dela, e não se promove.",
+      "evalNotRequired": true
+    },
+    {
+      "id": "project_memory",
+      "scope": "project",
+      "evalRunner": "search_evals",
+      "promotable": true,
+      "affectsAllAgents": false,
+      "promotionTarget": "knowledge_registry",
+      "description": "Conhecimento do projeto (padrão, problema conhecido, regra, convenção). A promoção usa o registro de conhecimento, com a aprovação de sempre.",
+      "evalNotRequired": false
+    },
+    {
+      "id": "engineering_lesson",
+      "scope": "project",
+      "evalRunner": null,
+      "promotable": true,
+      "affectsAllAgents": false,
+      "promotionTarget": "decision_record",
+      "description": "Lição de engenharia do time. Nenhum eval cobre esta camada hoje: a lição não passa de 'avaliada' até existir um.",
+      "evalNotRequired": false
+    },
+    {
+      "id": "agent_learning",
+      "scope": "agent",
+      "evalRunner": "harness_validation",
+      "promotable": true,
+      "affectsAllAgents": false,
+      "promotionTarget": "decision_record",
+      "description": "Aprendizado sobre como um agente trabalha. Muda arquivos do Harness só pelo fluxo próprio dele, depois de promovido.",
+      "evalNotRequired": false
+    },
+    {
+      "id": "configuration_change",
+      "scope": "configuration",
+      "evalRunner": "harness_validation",
+      "promotable": true,
+      "affectsAllAgents": false,
+      "promotionTarget": "decision_record",
+      "description": "Mudança de configuração do projeto ou do Harness, aplicada pelo fluxo de plano e aplicação.",
+      "evalNotRequired": false
+    },
+    {
+      "id": "harness_policy",
+      "scope": "harness",
+      "evalRunner": "harness_validation",
+      "promotable": true,
+      "affectsAllAgents": true,
+      "promotionTarget": "decision_record",
+      "description": "Política do Harness: afeta o comportamento de todos os agentes do projeto, por isso é a camada de maior alcance.",
+      "evalNotRequired": false
+    }
+  ]
+}
