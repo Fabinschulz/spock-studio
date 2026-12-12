@@ -27,6 +27,7 @@ export * from './search-evals';
 export * from './search-executions';
 export * from './quality';
 export * from './quality-assessment';
+export * from './quality-delivery';
 export * from './security';
 export * from './task-environment';
 export * from './repository-workspace';

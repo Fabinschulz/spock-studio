@@ -206,6 +206,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "quality.delivery.decide",
     "quality.item.list",
     "quality.item.criteria",
+    "quality.delivery.evaluate",
     "quality.assessment.create",
     "quality.assessment.check",
     "quality.assessment.list",

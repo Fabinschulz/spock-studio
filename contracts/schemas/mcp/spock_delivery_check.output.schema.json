@@ -617,6 +617,253 @@
         "type": "string"
       },
       "description": "O que esta resposta não cobre."
+    },
+    "evaluation": {
+      "type": "object",
+      "description": "A avaliação final da entrega, só com números, estados e o porquê de cada gate: indicadores separados, sem nota única, estimados por regras escritas (cada uma com versão). A avaliação completa, com métodos, fontes e evidências, está em quality.delivery.evaluate na interface.",
+      "required": [
+        "contract",
+        "methodVersion",
+        "inputsHash",
+        "gates",
+        "indicators",
+        "confidence",
+        "residualRisk",
+        "limitations"
+      ],
+      "properties": {
+        "contract": {
+          "type": "string",
+          "description": "Versão do contrato da avaliação."
+        },
+        "methodVersion": {
+          "type": "string",
+          "description": "Versão dos métodos: resultados só se comparam com a mesma versão."
+        },
+        "inputsHash": {
+          "type": "string",
+          "description": "Identifica os insumos: os mesmos insumos e a mesma versão dão o mesmo resultado."
+        },
+        "gates": {
+          "type": "object",
+          "description": "Os gates da política (padrão do motor, ajustado pelo projeto em deliveryGates). blocked impede a conclusão automática da tarefa; não bloqueia PR nem merge no provedor.",
+          "required": [
+            "outcome",
+            "blocksAutomaticCompletion",
+            "results",
+            "policyIssues"
+          ],
+          "properties": {
+            "outcome": {
+              "type": "string",
+              "enum": [
+                "passed",
+                "needs_input",
+                "blocked"
+              ],
+              "description": "blocked se algum gate bloqueou; needs_input se algum pede uma pessoa ou falta insumo; passed se todos passaram."
+            },
+            "blocksAutomaticCompletion": {
+              "type": "boolean",
+              "description": "A conclusão automática da tarefa pelo Spock está impedida."
+            },
+            "results": {
+              "type": "array",
+              "description": "Um por gate.",
+              "items": {
+                "type": "object",
+                "description": "Um gate.",
+                "required": [
+                  "id",
+                  "status",
+                  "mode",
+                  "mandatory",
+                  "why"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "DG-..."
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "passed",
+                      "needs_input",
+                      "blocked"
+                    ],
+                    "description": "Resultado."
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "informative",
+                      "warning",
+                      "blocking"
+                    ],
+                    "description": "O que a falha faz."
+                  },
+                  "mandatory": {
+                    "type": "boolean",
+                    "description": "Gate do piso: o projeto não o afrouxa."
+                  },
+                  "why": {
+                    "type": "string",
+                    "description": "O porquê: o indicador, o que foi observado, o limite e o efeito."
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "policyIssues": {
+              "type": "array",
+              "description": "O que da política do projeto não pôde valer.",
+              "items": {
+                "type": "object",
+                "description": "Um aviso.",
+                "required": [
+                  "gateId",
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "gateId": {
+                    "type": "string",
+                    "description": "O gate, ou vazio."
+                  },
+                  "code": {
+                    "type": "string",
+                    "description": "Código do aviso."
+                  },
+                  "message": {
+                    "type": "string",
+                    "description": "O que foi ignorado e por quê."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "indicators": {
+          "type": "array",
+          "description": "Os indicadores, separados.",
+          "items": {
+            "type": "object",
+            "description": "Um indicador.",
+            "required": [
+              "id",
+              "state",
+              "summary",
+              "method"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "requirements-coverage, plan-adherence, test-quality, code-quality, residual-risk, evaluation-confidence ou semantic-similarity."
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "measured",
+                  "not_measurable",
+                  "not_implemented"
+                ],
+                "description": "Mensurado, não mensurável (faltou insumo; não é zero) ou não implementado."
+              },
+              "summary": {
+                "type": "string",
+                "description": "O valor em uma linha, ou o motivo de não haver."
+              },
+              "method": {
+                "type": "string",
+                "description": "Versão do método (a fórmula completa está na avaliação completa)."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "confidence": {
+          "type": "object",
+          "description": "Quanto esta avaliação merece ser levada a sério (não é a chance de a entrega estar certa).",
+          "required": [
+            "level",
+            "measurable",
+            "ofIndicators"
+          ],
+          "properties": {
+            "level": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ],
+              "description": "Nível."
+            },
+            "measurable": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Indicadores mensuráveis."
+            },
+            "ofIndicators": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "De quantos."
+            }
+          },
+          "additionalProperties": false
+        },
+        "residualRisk": {
+          "type": "object",
+          "description": "Quantas pendências a lista de risco residual tem, por tipo.",
+          "required": [
+            "total",
+            "byKind"
+          ],
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Entradas."
+            },
+            "byKind": {
+              "type": "array",
+              "description": "Por tipo.",
+              "items": {
+                "type": "object",
+                "description": "Um tipo.",
+                "required": [
+                  "kind",
+                  "count"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "description": "Tipo."
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Entradas."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "O que esta avaliação não cobre."
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false
