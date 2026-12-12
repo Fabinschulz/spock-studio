@@ -15,6 +15,7 @@ public sealed partial class FileAssessmentStore(string dataRoot) : IAssessmentSt
 {
     private const string RecordFile = "assessment.json";
     private const string PlanFile = "plan.json";
+    private const string PlanVersionsFile = "plan-versions.json";
     private const string ExecutionFile = "execution.json";
     private const string SurfaceFile = "surface.json";
     private const string ReportFile = "report.md";
@@ -71,6 +72,19 @@ public sealed partial class FileAssessmentStore(string dataRoot) : IAssessmentSt
         lock (_gate)
             return AtomicFile.ReadJson<StoredPlan>(Path.Combine(FolderOf(projectId, assessmentId), PlanFile), IntegrationJson.Options,
                 stored => stored.Plan is { Scenarios: not null } && PlanHash.Of(stored.Plan) == stored.Hash);
+    }
+
+    public IReadOnlyList<PlanVersion> FindPlanVersions(string projectId, string assessmentId)
+    {
+        if (!AssessmentIds.IsValid(assessmentId)) return [];
+        lock (_gate)
+            return AtomicFile.ReadJson<List<PlanVersion>>(Path.Combine(FolderOf(projectId, assessmentId), PlanVersionsFile), IntegrationJson.Options,
+                versions => versions.All(version => version.Scenarios is not null)) ?? [];
+    }
+
+    public void SavePlanVersions(string projectId, string assessmentId, IReadOnlyList<PlanVersion> versions)
+    {
+        lock (_gate) AtomicFile.Write(Path.Combine(ExistingFolder(projectId, assessmentId), PlanVersionsFile), JsonSerializer.Serialize(versions, IntegrationJson.Options));
     }
 
     public void SaveExecution(string projectId, string assessmentId, ExecutionRecord execution)

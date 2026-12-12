@@ -1,0 +1,55 @@
+{
+  "plan": {
+    "hash": "c45ff356a1545cd7f4de737d1d52a58198cac08a4db867dede40685d5b52fede",
+    "at": "2026-11-10T12:00:00+00:00",
+    "plan": {
+      "contract": "quality.plan.v1",
+      "scenarios": [
+        {
+          "id": "home",
+          "title": "Abrir o painel",
+          "steps": [
+            {
+              "kind": "open",
+              "target": null,
+              "text": null,
+              "secret": null,
+              "path": "/",
+              "method": null,
+              "status": null
+            },
+            {
+              "kind": "wait_visible",
+              "target": {
+                "by": "role",
+                "role": "heading",
+                "value": "Painel"
+              },
+              "text": null,
+              "secret": null,
+              "path": null,
+              "method": null,
+              "status": null
+            }
+          ],
+          "writes": []
+        }
+      ]
+    }
+  },
+  "versions": [
+    {
+      "number": 1,
+      "hash": "c45ff356a1545cd7f4de737d1d52a58198cac08a4db867dede40685d5b52fede",
+      "approvedAt": "2026-11-10T12:00:00+00:00",
+      "scenarios": [
+        {
+          "id": "home",
+          "title": "Abrir o painel",
+          "hash": "92fe7656c44f"
+        }
+      ],
+      "changes": null
+    }
+  ]
+}

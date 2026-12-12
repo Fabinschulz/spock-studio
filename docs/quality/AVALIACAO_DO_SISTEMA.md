@@ -1267,6 +1267,39 @@ ms com a JIT quente e 10 ms com ela fria).
 da resposta para classificar. A limpeza de dados de teste não entra na linha do tempo (está no inventário de dados). A linha do
 tempo é do que o Spock viu: a hora de uma pausa é a do pedido, e o passo que estava rodando termina depois dela.
 
+### 8.16 Versões do plano aprovado e faixa de aprovação (2026-12-12)
+
+Fase 4, primeira fatia (qa-implementation-roadmap.md). Motor e tela; **não foi vista no app real**. A tela de impacto, os campos do
+cenário (criticidade, risco, critério de aceite) e as ações de ajuste continuam não iniciados.
+
+**Versão do plano.** Mandar executar é a aprovação: o motor grava, antes de qualquer passo rodar, uma versão em
+`plan-versions.json` na pasta da avaliação, com número, impressão do plano, momento, os cenários (id, título e uma impressão curta de
+cada um) e o que mudou em relação à versão anterior (cenários novos, alterados e removidos, por id). A primeira versão não tem "o que
+mudou". Regras:
+- Só nasce versão quando a impressão é diferente da da **última** versão. Aprovar e executar de novo o mesmo plano não cria outra.
+- Voltar a um plano antigo cria uma versão nova (é uma aprovação nova), com o que mudou em relação à última.
+- Salvar um plano não cria versão; só executar. Uma execução recusada (hash errado, ambiente, run em andamento) não deixa versão.
+- A lista só cresce: uma versão gravada não é reescrita. Apagar a avaliação apaga o arquivo junto.
+- O relatório diz "Plano: versão N, impressão", pela versão mais nova com a impressão que rodou. Resultado de antes das versões só traz
+  a impressão.
+- A auditoria ganhou `quality.assessment_plan_approved` (versão, impressão, número de cenários).
+- `quality.assessment.plan.get` passou a devolver também `versions`; o golden `quality-assessment-plan-get.json` é novo.
+
+**Sem "quem aprovou".** O motor não tem identidade de pessoa (o Spock é local e de uma pessoa só), então a versão não registra quem.
+Se o produto passar a ter usuários, o campo entra aqui.
+
+**Tela.** A aprovação (impressão aprovada, cenários com escrita confirmados, aprovação do plano de dados) passou do estado da aba
+Plano para o da avaliação: trocar de aba e voltar não desfaz mais o "Li o plano e aprovo", problema visto na rodada real (§8.14). Uma
+faixa no alto do plano, que acompanha a rolagem, diz se há alterações sem salvar, se está aprovado ou não, a impressão e se aquele plano
+já tem versão aprovada, com um botão que leva à aprovação. Abaixo da aprovação, "Versões aprovadas": da mais nova para a mais antiga,
+com a data e a frase do que mudou. A aprovação continua só na tela: quem recusa um plano que não é o aprovado é o motor.
+
+**Medido.** Motor: 100 testes de execução passam, com os cinco novos (versão uma vez, versões seguintes com o que mudou e a anterior
+intacta, voltar a um plano antigo, execução recusada sem versão, leitura pelo protocolo). Tela: 276 testes de qualidade e esquema.
+
+**Limites.** O que a faixa mostra é o estado desta tela: reabrir o app volta a pedir a aprovação (a versão guardada diz que o plano já
+foi aprovado antes, mas não substitui a aprovação nova). O texto de um cenário só aparece na lista pelo título guardado na versão.
+
 ## 9. Decisões do dono
 
 Continuam a numeração da ADR-0011 (QD-1 a QD-3). **Respondidas em 2026-12-08: o dono aprovou a recomendação de todas, de QD-4 a

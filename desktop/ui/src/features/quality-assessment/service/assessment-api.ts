@@ -25,6 +25,7 @@ import {
   type PlanProposal,
   type PlanSubmission,
   type RegressionSuggestion,
+  type AssessmentPlanVersion,
   type StoredPlan,
   type SurfaceMap
 } from '@/shared/schema';
@@ -141,13 +142,13 @@ export async function readRegression(
 
 // ---- o plano e a execução ----
 
-/** O plano que o motor guardou, com a impressão que a aprovação vale; nulo quando a avaliação ainda não tem plano. */
+/** O plano que o motor guardou, com a impressão que a aprovação vale (nulo quando ainda não há plano), e as versões já aprovadas. */
 export async function readPlan(
   client: EngineClient,
   projectId: string,
   assessmentId: string
-): Promise<StoredPlan | null> {
-  return (await client.request('quality.assessment.plan.get', { projectId, assessmentId }, planResultSchema)).plan;
+): Promise<{ plan: StoredPlan | null; versions: AssessmentPlanVersion[] }> {
+  return client.request('quality.assessment.plan.get', { projectId, assessmentId }, planResultSchema);
 }
 
 /** O plano que o agente da sessão gravou no projeto. Só leitura: nada é guardado nem executado. */

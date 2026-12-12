@@ -137,6 +137,11 @@ public interface IAssessmentArtifacts
     // Só devolve um plano cujo hash confere com o conteúdo.
     StoredPlan? FindPlan(string projectId, string assessmentId);
 
+    // As aprovações do plano, da mais antiga à mais nova. Só cresce: uma versão gravada não é reescrita.
+    IReadOnlyList<PlanVersion> FindPlanVersions(string projectId, string assessmentId);
+
+    void SavePlanVersions(string projectId, string assessmentId, IReadOnlyList<PlanVersion> versions);
+
     void SaveExecution(string projectId, string assessmentId, ExecutionRecord execution);
 
     ExecutionRecord? FindExecution(string projectId, string assessmentId);
