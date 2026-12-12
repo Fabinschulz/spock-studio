@@ -6,6 +6,7 @@ using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
 using Mariliz.Core.Plan;
 using Mariliz.Core.Text;
+using Mariliz.Infrastructure.Mcp;
 using Mariliz.Infrastructure;
 
 namespace Mariliz.Application.Tests;

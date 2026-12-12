@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
+using Mariliz.Infrastructure.Mcp;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Engineering;
 using Mariliz.Infrastructure.Integrations;
@@ -36,7 +37,7 @@ public sealed class McpErrorsAndAuditTests : IDisposable
 
         Assert.True(result["isError"]!.GetValue<bool>());
         Assert.StartsWith("[PROJECT_NOT_FOUND] ", result["content"]![0]!["text"]!.GetValue<string>());
-        Assert.Equal("PROJECT_NOT_FOUND", result["_meta"]![McpServer.ErrorCodeMeta]!.GetValue<string>());
+        Assert.Equal("PROJECT_NOT_FOUND", result["_meta"]![McpDispatcher.ErrorCodeMeta]!.GetValue<string>());
         Assert.Null(result["structuredContent"]);
     }
 
@@ -48,9 +49,9 @@ public sealed class McpErrorsAndAuditTests : IDisposable
         var invalid = Call(Server(), "decisions", new JsonObject { ["limit"] = 999 });
         var unavailable = Call(Server(), "search_project", new JsonObject { ["query"] = "carrinho" });
 
-        Assert.Equal("INVALID_ARGUMENT", invalid["_meta"]![McpServer.ErrorCodeMeta]!.GetValue<string>());
+        Assert.Equal("INVALID_ARGUMENT", invalid["_meta"]![McpDispatcher.ErrorCodeMeta]!.GetValue<string>());
         // Sem índice montado, a busca recusa dizendo que não está disponível, não que o pedido está errado.
-        Assert.Equal("UNAVAILABLE", unavailable["_meta"]![McpServer.ErrorCodeMeta]!.GetValue<string>());
+        Assert.Equal("UNAVAILABLE", unavailable["_meta"]![McpDispatcher.ErrorCodeMeta]!.GetValue<string>());
     }
 
     [Fact]

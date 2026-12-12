@@ -4,6 +4,7 @@ using Mariliz.Application.Mcp;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Infrastructure.Engineering;
 using Mariliz.Infrastructure.Integrations;
+using Mariliz.Infrastructure.Mcp;
 
 namespace Mariliz.Application.Tests;
 

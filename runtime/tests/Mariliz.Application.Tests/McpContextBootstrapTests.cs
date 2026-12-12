@@ -6,6 +6,7 @@ using Mariliz.Application.Mcp;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
+using Mariliz.Infrastructure.Mcp;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Engineering;
 using Mariliz.Infrastructure.Integrations;
@@ -235,7 +236,7 @@ public sealed class McpContextBootstrapTests : IDisposable
         var reply = Call(ServerWithIndex(index), new JsonObject { ["intent"] = intent, ["focus"] = focus });
 
         Assert.True(reply["result"]!["isError"]!.GetValue<bool>());
-        Assert.Equal("INVALID_ARGUMENT", reply["result"]!["_meta"]![McpServer.ErrorCodeMeta]!.GetValue<string>());
+        Assert.Equal("INVALID_ARGUMENT", reply["result"]!["_meta"]![McpDispatcher.ErrorCodeMeta]!.GetValue<string>());
         Assert.Null(reply["result"]!["structuredContent"]);
         Assert.Equal(0, index.Calls);
         Assert.Empty(_audit.Entries);

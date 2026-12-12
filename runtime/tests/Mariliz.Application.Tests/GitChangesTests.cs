@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
+using Mariliz.Infrastructure.Mcp;
 using Mariliz.Infrastructure;
 
 namespace Mariliz.Application.Tests;
@@ -55,7 +56,7 @@ public sealed class GitChangesTests : IDisposable
 
     private static string TextOf(JsonObject result) => result["content"]![0]!["text"]!.GetValue<string>();
 
-    private static string ErrorCode(JsonObject result) => result["_meta"]![McpServer.ErrorCodeMeta]!.GetValue<string>();
+    private static string ErrorCode(JsonObject result) => result["_meta"]![McpDispatcher.ErrorCodeMeta]!.GetValue<string>();
 
     private static JsonNode Structured(JsonObject result)
     {

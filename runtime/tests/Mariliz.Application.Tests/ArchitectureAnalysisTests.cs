@@ -4,6 +4,7 @@ using Mariliz.Application.Mcp;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workflows;
 using Mariliz.Application.Workspace;
+using Mariliz.Infrastructure.Mcp;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Engineering;
 using Mariliz.Infrastructure.Integrations;
@@ -77,6 +78,17 @@ public sealed class ArchitectureAnalysisTests : IDisposable
         var application = Finding(report, ArchitectureFindingCodes.InfrastructureInApplication);
         Assert.Equal("Jobs.Application (aplicação) usa SDK do MCP", application.Title);
         Assert.Equal(["fluentvalidation", "mcp-sdk", "mediatr"], report.DotnetProjects.Single(node => node.Name == "Jobs.Application").Frameworks);
+    }
+
+    // INT-16: o Spock avaliado por si mesmo não pode voltar a ter o SDK do protocolo (nem outra infraestrutura) na camada de aplicação.
+    [Fact]
+    public void O_runtime_do_Spock_nao_tem_infraestrutura_na_aplicacao()
+    {
+        var report = ArchitectureAnalyzer.Analyze("spock", new TestFilesFactory().Open(Path.Combine(ContractFiles.Root, "runtime")), DateTimeOffset.UnixEpoch);
+
+        Assert.Contains(report.DotnetProjects, node => node.Name == "Mariliz.Application" && node.Layer == ArchitectureLayers.Application);
+        Assert.DoesNotContain(report.Findings, finding => finding.Code is ArchitectureFindingCodes.InfrastructureInApplication or ArchitectureFindingCodes.FrameworkInDomain);
+        Assert.Contains("mcp-sdk", report.DotnetProjects.Single(node => node.Name == "Mariliz.Infrastructure").Frameworks);
     }
 
     [Fact]

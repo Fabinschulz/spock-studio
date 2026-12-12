@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Tests.Support;
+using Mariliz.Infrastructure.Mcp;
 
 namespace Mariliz.Application.Tests;
 

@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
+using Mariliz.Infrastructure.Mcp;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Engineering;
 using Mariliz.Infrastructure.Integrations;

@@ -7,10 +7,10 @@ using Mariliz.Application.Mcp;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
+using Mariliz.Infrastructure.Mcp;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Engineering;
 using Mariliz.Infrastructure.Integrations;
-using ModelContextProtocol.Protocol;
 
 namespace Mariliz.Application.Tests;
 
@@ -115,11 +115,7 @@ public sealed class McpContextResourcesTests : IDisposable
         {
             Items =
             [
-                new Resource
-                {
-                    Uri = "spock://project/p-a/context", Name = "context", MimeType = "text/plain",
-                    Meta = new JsonObject { ["contextVersion"] = "ctx-1" }
-                }
+                FakeResources.Entry("ctx-1")
             ],
             Sign = "spock://project/p-a/context@ctx-1"
         };
@@ -134,11 +130,7 @@ public sealed class McpContextResourcesTests : IDisposable
         live.Sign = "spock://project/p-a/context@ctx-2";
         live.Items =
         [
-            new Resource
-            {
-                Uri = "spock://project/p-a/context", Name = "context", MimeType = "text/plain",
-                Meta = new JsonObject { ["contextVersion"] = "ctx-2" }
-            }
+            FakeResources.Entry("ctx-2")
         ];
         var notice = await session.NextAsync(TimeSpan.FromSeconds(8));
         Assert.Equal("notifications/resources/list_changed", notice?["method"]?.GetValue<string>());
@@ -147,16 +139,16 @@ public sealed class McpContextResourcesTests : IDisposable
 
     private sealed class FakeResources : IMcpResources
     {
-        public IReadOnlyList<Resource> Items { get; set; } = [];
+        public IReadOnlyList<McpResourceEntry> Items { get; set; } = [];
         public string Sign { get; set; } = "";
 
-        public IReadOnlyList<Resource> List() => Items;
+        public IReadOnlyList<McpResourceEntry> List() => Items;
         public string Signature() => Sign;
         public Task<McpResourceRead> ReadAsync(string? uri, CancellationToken ct) =>
-            Task.FromResult(new McpResourceRead("p-a", "ctx-1", new ReadResourceResult
-            {
-                Contents = [new TextResourceContents { Uri = uri ?? "", MimeType = "text/plain", Text = "ok" }]
-            }));
+            Task.FromResult(new McpResourceRead("p-a", "ctx-1", new McpResourceContent(uri ?? "", "text/plain", "ok", null)));
+
+        public static McpResourceEntry Entry(string contextVersion) => new("spock://project/p-a/context", "context", "Contexto", "Contexto de teste.",
+            "text/plain", new JsonObject { ["contextVersion"] = contextVersion });
     }
 
     private sealed class ResourceSession : IAsyncDisposable

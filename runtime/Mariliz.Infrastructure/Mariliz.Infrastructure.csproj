@@ -9,6 +9,8 @@
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.8" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
     <PackageReference Include="MySqlConnector" Version="2.6.2" />
+    <!-- Protocolo do modo mcp (ADR-0009): o adaptador fica aqui para a camada de aplicação não depender do SDK. -->
+    <PackageReference Include="ModelContextProtocol.Core" Version="2.4.0" />
     <PackageReference Include="Npgsql" Version="10.0.0" />
     <PackageReference Include="Microsoft.ML.Tokenizers" Version="3.0.0" />
     <PackageReference Include="Microsoft.ML.Tokenizers.Data.O200kBase" Version="3.0.0" />

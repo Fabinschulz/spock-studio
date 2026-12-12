@@ -9,6 +9,7 @@ using Mariliz.Application.Mcp;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Workspace;
+using Mariliz.Infrastructure.Mcp;
 using Mariliz.Infrastructure;
 using Mariliz.Infrastructure.Engineering;
 using Mariliz.Infrastructure.Integrations;
@@ -70,7 +71,7 @@ public sealed class McpTimeoutTests : IDisposable
         var result = reply["result"]!;
         Assert.True(result["isError"]!.GetValue<bool>());
         Assert.StartsWith("[TIMEOUT]", result["content"]![0]!["text"]!.GetValue<string>());
-        Assert.Equal("TIMEOUT", result["_meta"]![McpServer.ErrorCodeMeta]!.GetValue<string>());
+        Assert.Equal("TIMEOUT", result["_meta"]![McpDispatcher.ErrorCodeMeta]!.GetValue<string>());
     }
 
     [Fact]

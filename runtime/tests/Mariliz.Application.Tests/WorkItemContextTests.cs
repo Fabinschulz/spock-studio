@@ -5,6 +5,7 @@ using Mariliz.Application.Integrations;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Infrastructure.Integrations;
+using Mariliz.Infrastructure.Mcp;
 
 namespace Mariliz.Application.Tests;
 
@@ -121,7 +122,7 @@ public sealed class WorkItemContextTests : IDisposable
         var missing = Call(Server(), "APP-999");
 
         Assert.True(closed["isError"]!.GetValue<bool>());
-        Assert.Equal("ITEM_NOT_FOUND", closed["_meta"]![McpServer.ErrorCodeMeta]!.GetValue<string>());
+        Assert.Equal("ITEM_NOT_FOUND", closed["_meta"]![McpDispatcher.ErrorCodeMeta]!.GetValue<string>());
         Assert.Equal(TextOf(missing).Replace("APP-999", "X"), TextOf(closed).Replace("APP-123", "X"));
         Assert.DoesNotContain("Cobrar frete", closed.ToJsonString());
     }
@@ -131,7 +132,7 @@ public sealed class WorkItemContextTests : IDisposable
     {
         await Seed(IdeLevel.None);
 
-        Assert.Equal("ITEM_NOT_FOUND", Call(Server(), "APP-123")["_meta"]![McpServer.ErrorCodeMeta]!.GetValue<string>());
+        Assert.Equal("ITEM_NOT_FOUND", Call(Server(), "APP-123")["_meta"]![McpDispatcher.ErrorCodeMeta]!.GetValue<string>());
     }
 
     [Fact]
@@ -169,7 +170,7 @@ public sealed class WorkItemContextTests : IDisposable
         Assert.Equal(_h.Clock.UtcNow.AddDays(-1), item["asOf"]!.GetValue<DateTimeOffset>());
         Assert.Contains("a última sincronização não terminou", TextOf(result));
         Assert.False(result["isError"]!.GetValue<bool>());
-        Assert.Equal(McpErrorCodes.SourceStale, result["_meta"]![McpServer.WarningCodeMeta]!.GetValue<string>());
+        Assert.Equal(McpErrorCodes.SourceStale, result["_meta"]![McpDispatcher.WarningCodeMeta]!.GetValue<string>());
         Assert.Contains("SOURCE_STALE", result["structuredContent"]!["limitations"]!.AsArray().Last()!.GetValue<string>());
     }
 
@@ -187,7 +188,7 @@ public sealed class WorkItemContextTests : IDisposable
         var result = Call(Server(), "APP-123");
 
         Assert.False(result["isError"]!.GetValue<bool>());
-        Assert.True(result["_meta"] is null || result["_meta"]![McpServer.WarningCodeMeta] is null);
+        Assert.True(result["_meta"] is null || result["_meta"]![McpDispatcher.WarningCodeMeta] is null);
         Assert.DoesNotContain(result["structuredContent"]!["limitations"]!.AsArray(),
             item => item!.GetValue<string>().Contains("SOURCE_STALE", StringComparison.Ordinal));
     }
