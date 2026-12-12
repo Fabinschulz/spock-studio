@@ -264,6 +264,11 @@ public static class ProtocolMethods
     public const string SettingsUpdatesGet = "settings.updates.get";
     public const string SettingsUpdatesSet = "settings.updates.set";
     public const string SettingsUpdatesCheck = "settings.updates.check";
+    public const string PlanningAnalyze = "planning.analyze";
+    public const string PlanningAdjust = "planning.adjust";
+    public const string PlanningGet = "planning.get";
+    public const string PlanningVersions = "planning.versions";
+    public const string PlanningApprove = "planning.approve";
 
     public static readonly IReadOnlyList<string> Configure =
         [Discover, ProjectArchitecture, Plan, Apply, Validate, Revert, Runs];
@@ -332,7 +337,9 @@ public static class ProtocolMethods
         // Rodam o git no projeto (leitura), e o preparo ainda consulta o servidor, clona (até 20 min) e cria a worktree.
         RepositoryResolve, RepositoryPrepare, RepositoryWorkspaces, RepositoryDiscard, RepositoryCleanup,
         // Consulta a API do GitHub (até três páginas).
-        RepositoryCatalog
+        RepositoryCatalog,
+        // Consultam o índice do projeto (uma busca por item) e o mapa de dependências antes de calcular o plano.
+        PlanningAnalyze, PlanningAdjust
     };
 
     public static readonly IReadOnlyList<string> Decision = [DecisionRecord, DecisionList, DecisionGet];
@@ -433,6 +440,9 @@ public static class ProtocolMethods
         SettingsNotificationsGet, SettingsNotificationsSet, SettingsLocaleGet, SettingsLocaleSet,
         SettingsUpdatesGet, SettingsUpdatesSet, SettingsUpdatesCheck
     ];
+
+    // Só a interface chama: aprovar o plano de várias tarefas é decisão da pessoa na tela, e nenhum destes entra no catálogo do Boot nem no MCP.
+    public static readonly IReadOnlyList<string> Planning = [PlanningAnalyze, PlanningAdjust, PlanningGet, PlanningVersions, PlanningApprove];
 
     public static readonly IReadOnlyList<string> Engineering = [EngineeringProfile, EngineeringAnalyze, EngineeringKnowledge, EngineeringKnowledgeRefresh, EngineeringKnowledgeRefreshStatus, EngineeringKnowledgeMap, EngineeringKnowledgeGraph, EngineeringKnowledgeSeries, EngineeringKnowledgeSearch, EngineeringHarness, EngineeringRevisions, EngineeringHarnessEvals, EngineeringCatalog, EngineeringMcp, EngineeringPolicy];
 }
