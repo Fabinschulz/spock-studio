@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mariliz.dev/schemas/mcp/spock_task_register.output.schema.json",
+  "type": "object",
+  "required": [
+    "projectId",
+    "taskId",
+    "step",
+    "basis",
+    "changed",
+    "stepState",
+    "advanced",
+    "missing",
+    "taskStatus",
+    "currentStep"
+  ],
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Id da cópia de trabalho (p-)."
+    },
+    "taskId": {
+      "type": "string",
+      "description": "O id da tarefa do ciclo (tsk-)."
+    },
+    "step": {
+      "type": "string",
+      "description": "O passo registrado."
+    },
+    "basis": {
+      "type": "string",
+      "enum": [
+        "declared"
+      ],
+      "description": "Sempre declared: o registro é uma afirmação sua, não uma leitura do Spock."
+    },
+    "changed": {
+      "type": "boolean",
+      "description": "Falso quando o mesmo artefato já estava registrado."
+    },
+    "stepState": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "running",
+        "done",
+        "blocked",
+        "failed",
+        "skipped"
+      ],
+      "description": "O estado do passo depois do registro."
+    },
+    "advanced": {
+      "type": "boolean",
+      "description": "O passo foi concluído por este registro."
+    },
+    "missing": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "O que falta.",
+        "required": [
+          "kind",
+          "ref",
+          "detail"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "order",
+              "input",
+              "output",
+              "criterion",
+              "owner",
+              "state"
+            ],
+            "description": "A categoria do que falta."
+          },
+          "ref": {
+            "type": "string",
+            "description": "O passo ou o tipo de artefato a que se refere."
+          },
+          "detail": {
+            "type": "string",
+            "description": "O que fazer."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "O que ainda impede o passo de terminar (vazio quando concluiu)."
+    },
+    "taskStatus": {
+      "type": "string",
+      "enum": [
+        "open",
+        "blocked",
+        "done"
+      ],
+      "description": "O estado da tarefa depois do registro."
+    },
+    "currentStep": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "O primeiro passo obrigatório que ainda não terminou."
+    }
+  },
+  "additionalProperties": false
+}

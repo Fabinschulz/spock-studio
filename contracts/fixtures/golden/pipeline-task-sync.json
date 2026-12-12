@@ -1,0 +1,1230 @@
+{
+  "task": {
+    "contract": "pipeline.task.v1",
+    "catalogVersion": "pipeline.steps.v1",
+    "taskId": "tsk-000000000000",
+    "projectId": "p-000000000000",
+    "key": "ABC-1",
+    "keys": [
+      "ABC-1"
+    ],
+    "classification": {
+      "kind": "other",
+      "risk": "medium",
+      "basis": "default"
+    },
+    "plan": null,
+    "branch": null,
+    "worktreePath": null,
+    "pullRequest": null,
+    "createdAt": "2026-11-10T12:00:00+00:00",
+    "updatedAt": "2026-11-10T12:00:00+00:00",
+    "steps": [
+      {
+        "id": "intake",
+        "order": 1,
+        "name": "Entrada da tarefa",
+        "owner": "engine",
+        "inputs": [],
+        "output": "ticket_snapshot",
+        "criterion": "O item foi lido por inteiro (descrição, anexos e campos) e o retrato dele tem hash.",
+        "applicability": "required",
+        "applicabilityReason": "Passo obrigatório do ciclo.",
+        "state": "pending",
+        "stateReason": null,
+        "stateBasis": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "updatedAt": "2026-11-10T12:00:00+00:00"
+      },
+      {
+        "id": "context",
+        "order": 2,
+        "name": "Contexto do projeto",
+        "owner": "engine",
+        "inputs": [
+          "ticket_snapshot"
+        ],
+        "output": "context_package",
+        "criterion": "Um pacote de contexto foi entregue para esta tarefa, com o que entrou e o que ficou de fora.",
+        "applicability": "required",
+        "applicabilityReason": "Passo obrigatório do ciclo.",
+        "state": "pending",
+        "stateReason": null,
+        "stateBasis": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "updatedAt": "2026-11-10T12:00:00+00:00"
+      },
+      {
+        "id": "feasibility",
+        "order": 3,
+        "name": "Viabilidade",
+        "owner": "agent",
+        "inputs": [
+          "context_package"
+        ],
+        "output": "feasibility_assessment",
+        "criterion": "O agente disse se a tarefa é viável com o que o projeto já tem, e o que falta se não for.",
+        "applicability": "required",
+        "applicabilityReason": "Passo obrigatório do ciclo.",
+        "state": "pending",
+        "stateReason": null,
+        "stateBasis": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "updatedAt": "2026-11-10T12:00:00+00:00"
+      },
+      {
+        "id": "knowledge",
+        "order": 4,
+        "name": "Conhecimento aprovado",
+        "owner": "engine",
+        "inputs": [
+          "context_package"
+        ],
+        "output": "knowledge_refs",
+        "criterion": "As decisões e o conhecimento aprovado que cobrem a área foram consultados e ficaram referenciados.",
+        "applicability": "required",
+        "applicabilityReason": "Passo obrigatório do ciclo.",
+        "state": "pending",
+        "stateReason": null,
+        "stateBasis": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "updatedAt": "2026-11-10T12:00:00+00:00"
+      },
+      {
+        "id": "impact",
+        "order": 5,
+        "name": "Impacto",
+        "owner": "engine",
+        "inputs": [
+          "context_package"
+        ],
+        "output": "impact_map",
+        "criterion": "O mapa do que a mudança toca (arquivos, módulos, contratos) foi calculado.",
+        "applicability": "required",
+        "applicabilityReason": "Passo obrigatório do ciclo.",
+        "state": "pending",
+        "stateReason": null,
+        "stateBasis": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "updatedAt": "2026-11-10T12:00:00+00:00"
+      },
+      {
+        "id": "risk",
+        "order": 6,
+        "name": "Risco",
+        "owner": "engine",
+        "inputs": [
+          "ticket_snapshot",
+          "impact_map"
+        ],
+        "output": "risk_assessment",
+        "criterion": "O tipo e o risco da tarefa foram avaliados (o brief do Boot) e o risco ficou registrado.",
+        "applicability": "required",
+        "applicabilityReason": "Passo obrigatório do ciclo.",
+        "state": "pending",
+        "stateReason": null,
+        "stateBasis": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "updatedAt": "2026-11-10T12:00:00+00:00"
+      },
+      {
+        "id": "tech_plan",
+        "order": 7,
+        "name": "Plano técnico",
+        "owner": "agent",
+        "inputs": [
+          "context_package",
+          "impact_map",
+          "risk_assessment"
+        ],
+        "output": "technical_plan",
+        "criterion": "O plano técnico existe, com os passos e os arquivos que cada um toca, e tem hash.",
+        "applicability": "required",
+        "applicabilityReason": "Passo obrigatório do ciclo.",
+        "state": "pending",
+        "stateReason": null,
+        "stateBasis": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "updatedAt": "2026-11-10T12:00:00+00:00"
+      },
+      {
+        "id": "plan_validation",
+        "order": 8,
+        "name": "Validação do plano",
+        "owner": "person",
+        "inputs": [
+          "technical_plan"
+        ],
+        "output": "plan_approval",
+        "criterion": "Uma pessoa aprovou o plano, ligado ao hash do que ela viu.",
+        "applicability": "optional",
+        "applicabilityReason": "Risco médio: a validação do plano é opcional.",
+        "state": "pending",
+        "stateReason": null,
+        "stateBasis": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "updatedAt": "2026-11-10T12:00:00+00:00"
+      },
+      {
+        "id": "workspace",
+        "order": 9,
+        "name": "Ambiente da tarefa",
+        "owner": "engine",
+        "inputs": [
+          "technical_plan",
+          "plan_approval"
+        ],
+        "output": "task_environment",
+        "criterion": "A branch e a worktree isoladas da tarefa existem e estão ligadas só a ela.",
+        "applicability": "required",
+        "applicabilityReason": "Passo obrigatório do ciclo.",
+        "state": "pending",
+        "stateReason": null,
+        "stateBasis": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "updatedAt": "2026-11-10T12:00:00+00:00"
+      },
+      {
+        "id": "implementation",
+        "order": 10,
+        "name": "Implementação",
+        "owner": "agent",
+        "inputs": [
+          "task_environment"
+        ],
+        "output": "change_set",
+        "criterion": "A mudança foi feita na worktree da tarefa e o commit (ou o diff) tem hash.",
+        "applicability": "required",
+        "applicabilityReason": "Passo obrigatório do ciclo.",
+        "state": "pending",
+        "stateReason": null,
+        "stateBasis": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "updatedAt": "2026-11-10T12:00:00+00:00"
+      },
+      {
+        "id": "tests",
+        "order": 11,
+        "name": "Testes",
+        "owner": "agent",
+        "inputs": [
+          "change_set"
+        ],
+        "output": "test_report",
+        "criterion": "Os testes rodaram sobre a mudança e passaram.",
+        "applicability": "required",
+        "applicabilityReason": "Passo obrigatório do ciclo.",
+        "state": "pending",
+        "stateReason": null,
+        "stateBasis": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "updatedAt": "2026-11-10T12:00:00+00:00"
+      },
+      {
+        "id": "code_review",
+        "order": 12,
+        "name": "Revisão de código",
+        "owner": "engine",
+        "inputs": [
+          "change_set"
+        ],
+        "output": "review_report",
+        "criterion": "Uma revisão da Qualidade leu a mudança desta tarefa e ficou gravada.",
+        "applicability": "required",
+        "applicabilityReason": "Passo obrigatório do ciclo.",
+        "state": "pending",
+        "stateReason": null,
+        "stateBasis": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "updatedAt": "2026-11-10T12:00:00+00:00"
+      },
+      {
+        "id": "judges",
+        "order": 13,
+        "name": "Juízes",
+        "owner": "engine",
+        "inputs": [
+          "review_report"
+        ],
+        "output": "judge_verdict",
+        "criterion": "Os juízes independentes da revisão opinaram e o parecer ficou registrado.",
+        "applicability": "optional",
+        "applicabilityReason": "Risco médio: os juízes são opcionais.",
+        "state": "pending",
+        "stateReason": null,
+        "stateBasis": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "updatedAt": "2026-11-10T12:00:00+00:00"
+      },
+      {
+        "id": "evals",
+        "order": 14,
+        "name": "Evals",
+        "owner": "engine",
+        "inputs": [
+          "change_set"
+        ],
+        "output": "eval_report",
+        "criterion": "Os evals do projeto rodaram sobre a mudança e passaram.",
+        "applicability": "optional",
+        "applicabilityReason": "Risco médio: os evals são opcionais.",
+        "state": "pending",
+        "stateReason": null,
+        "stateBasis": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "updatedAt": "2026-11-10T12:00:00+00:00"
+      },
+      {
+        "id": "evidence_consolidation",
+        "order": 15,
+        "name": "Consolidação das evidências",
+        "owner": "engine",
+        "inputs": [
+          "review_report",
+          "test_report",
+          "judge_verdict",
+          "eval_report"
+        ],
+        "output": "delivery_evaluation",
+        "criterion": "A avaliação da entrega foi calculada e nenhum gate bloqueante reprovou.",
+        "applicability": "required",
+        "applicabilityReason": "Passo obrigatório do ciclo.",
+        "state": "pending",
+        "stateReason": null,
+        "stateBasis": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "updatedAt": "2026-11-10T12:00:00+00:00"
+      },
+      {
+        "id": "pr_prepare",
+        "order": 16,
+        "name": "Preparo do pull request",
+        "owner": "agent",
+        "inputs": [
+          "delivery_evaluation"
+        ],
+        "output": "pull_request",
+        "criterion": "O pull request existe, está ligado a esta tarefa e a nenhuma outra.",
+        "applicability": "required",
+        "applicabilityReason": "Passo obrigatório do ciclo.",
+        "state": "pending",
+        "stateReason": null,
+        "stateBasis": null,
+        "startedAt": null,
+        "finishedAt": null,
+        "updatedAt": "2026-11-10T12:00:00+00:00"
+      }
+    ],
+    "artifacts": [],
+    "history": [
+      {
+        "at": "2026-11-10T12:00:00+00:00",
+        "actor": "person",
+        "kind": "create",
+        "stepId": null,
+        "from": null,
+        "to": null,
+        "reason": "Tarefa criada: other, risco medium (default)."
+      }
+    ],
+    "status": "open",
+    "currentStep": "intake"
+  },
+  "readiness": [
+    {
+      "stepId": "intake",
+      "canStart": true,
+      "canComplete": false,
+      "missing": [
+        {
+          "kind": "output",
+          "ref": "ticket_snapshot",
+          "detail": "A saída 'ticket_snapshot' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
+        }
+      ]
+    },
+    {
+      "stepId": "context",
+      "canStart": false,
+      "canComplete": false,
+      "missing": [
+        {
+          "kind": "order",
+          "ref": "intake",
+          "detail": "O passo obrigatório 'Entrada da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "input",
+          "ref": "ticket_snapshot",
+          "detail": "Falta o artefato 'ticket_snapshot', que o passo 'Entrada da tarefa' entrega."
+        },
+        {
+          "kind": "output",
+          "ref": "context_package",
+          "detail": "A saída 'context_package' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
+        }
+      ]
+    },
+    {
+      "stepId": "feasibility",
+      "canStart": false,
+      "canComplete": false,
+      "missing": [
+        {
+          "kind": "order",
+          "ref": "intake",
+          "detail": "O passo obrigatório 'Entrada da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "context",
+          "detail": "O passo obrigatório 'Contexto do projeto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "input",
+          "ref": "context_package",
+          "detail": "Falta o artefato 'context_package', que o passo 'Contexto do projeto' entrega."
+        },
+        {
+          "kind": "output",
+          "ref": "feasibility_assessment",
+          "detail": "A saída 'feasibility_assessment' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
+        }
+      ]
+    },
+    {
+      "stepId": "knowledge",
+      "canStart": false,
+      "canComplete": false,
+      "missing": [
+        {
+          "kind": "order",
+          "ref": "intake",
+          "detail": "O passo obrigatório 'Entrada da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "context",
+          "detail": "O passo obrigatório 'Contexto do projeto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "feasibility",
+          "detail": "O passo obrigatório 'Viabilidade' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "input",
+          "ref": "context_package",
+          "detail": "Falta o artefato 'context_package', que o passo 'Contexto do projeto' entrega."
+        },
+        {
+          "kind": "output",
+          "ref": "knowledge_refs",
+          "detail": "A saída 'knowledge_refs' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
+        }
+      ]
+    },
+    {
+      "stepId": "impact",
+      "canStart": false,
+      "canComplete": false,
+      "missing": [
+        {
+          "kind": "order",
+          "ref": "intake",
+          "detail": "O passo obrigatório 'Entrada da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "context",
+          "detail": "O passo obrigatório 'Contexto do projeto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "feasibility",
+          "detail": "O passo obrigatório 'Viabilidade' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "knowledge",
+          "detail": "O passo obrigatório 'Conhecimento aprovado' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "input",
+          "ref": "context_package",
+          "detail": "Falta o artefato 'context_package', que o passo 'Contexto do projeto' entrega."
+        },
+        {
+          "kind": "output",
+          "ref": "impact_map",
+          "detail": "A saída 'impact_map' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
+        }
+      ]
+    },
+    {
+      "stepId": "risk",
+      "canStart": false,
+      "canComplete": false,
+      "missing": [
+        {
+          "kind": "order",
+          "ref": "intake",
+          "detail": "O passo obrigatório 'Entrada da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "context",
+          "detail": "O passo obrigatório 'Contexto do projeto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "feasibility",
+          "detail": "O passo obrigatório 'Viabilidade' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "knowledge",
+          "detail": "O passo obrigatório 'Conhecimento aprovado' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "impact",
+          "detail": "O passo obrigatório 'Impacto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "input",
+          "ref": "ticket_snapshot",
+          "detail": "Falta o artefato 'ticket_snapshot', que o passo 'Entrada da tarefa' entrega."
+        },
+        {
+          "kind": "input",
+          "ref": "impact_map",
+          "detail": "Falta o artefato 'impact_map', que o passo 'Impacto' entrega."
+        },
+        {
+          "kind": "output",
+          "ref": "risk_assessment",
+          "detail": "A saída 'risk_assessment' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
+        }
+      ]
+    },
+    {
+      "stepId": "tech_plan",
+      "canStart": false,
+      "canComplete": false,
+      "missing": [
+        {
+          "kind": "order",
+          "ref": "intake",
+          "detail": "O passo obrigatório 'Entrada da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "context",
+          "detail": "O passo obrigatório 'Contexto do projeto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "feasibility",
+          "detail": "O passo obrigatório 'Viabilidade' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "knowledge",
+          "detail": "O passo obrigatório 'Conhecimento aprovado' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "impact",
+          "detail": "O passo obrigatório 'Impacto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "risk",
+          "detail": "O passo obrigatório 'Risco' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "input",
+          "ref": "context_package",
+          "detail": "Falta o artefato 'context_package', que o passo 'Contexto do projeto' entrega."
+        },
+        {
+          "kind": "input",
+          "ref": "impact_map",
+          "detail": "Falta o artefato 'impact_map', que o passo 'Impacto' entrega."
+        },
+        {
+          "kind": "input",
+          "ref": "risk_assessment",
+          "detail": "Falta o artefato 'risk_assessment', que o passo 'Risco' entrega."
+        },
+        {
+          "kind": "output",
+          "ref": "technical_plan",
+          "detail": "A saída 'technical_plan' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
+        }
+      ]
+    },
+    {
+      "stepId": "plan_validation",
+      "canStart": false,
+      "canComplete": false,
+      "missing": [
+        {
+          "kind": "order",
+          "ref": "intake",
+          "detail": "O passo obrigatório 'Entrada da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "context",
+          "detail": "O passo obrigatório 'Contexto do projeto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "feasibility",
+          "detail": "O passo obrigatório 'Viabilidade' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "knowledge",
+          "detail": "O passo obrigatório 'Conhecimento aprovado' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "impact",
+          "detail": "O passo obrigatório 'Impacto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "risk",
+          "detail": "O passo obrigatório 'Risco' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "tech_plan",
+          "detail": "O passo obrigatório 'Plano técnico' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "input",
+          "ref": "technical_plan",
+          "detail": "Falta o artefato 'technical_plan', que o passo 'Plano técnico' entrega."
+        },
+        {
+          "kind": "output",
+          "ref": "plan_approval",
+          "detail": "A saída 'plan_approval' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
+        }
+      ]
+    },
+    {
+      "stepId": "workspace",
+      "canStart": false,
+      "canComplete": false,
+      "missing": [
+        {
+          "kind": "order",
+          "ref": "intake",
+          "detail": "O passo obrigatório 'Entrada da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "context",
+          "detail": "O passo obrigatório 'Contexto do projeto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "feasibility",
+          "detail": "O passo obrigatório 'Viabilidade' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "knowledge",
+          "detail": "O passo obrigatório 'Conhecimento aprovado' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "impact",
+          "detail": "O passo obrigatório 'Impacto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "risk",
+          "detail": "O passo obrigatório 'Risco' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "tech_plan",
+          "detail": "O passo obrigatório 'Plano técnico' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "input",
+          "ref": "technical_plan",
+          "detail": "Falta o artefato 'technical_plan', que o passo 'Plano técnico' entrega."
+        },
+        {
+          "kind": "output",
+          "ref": "task_environment",
+          "detail": "A saída 'task_environment' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
+        }
+      ]
+    },
+    {
+      "stepId": "implementation",
+      "canStart": false,
+      "canComplete": false,
+      "missing": [
+        {
+          "kind": "order",
+          "ref": "intake",
+          "detail": "O passo obrigatório 'Entrada da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "context",
+          "detail": "O passo obrigatório 'Contexto do projeto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "feasibility",
+          "detail": "O passo obrigatório 'Viabilidade' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "knowledge",
+          "detail": "O passo obrigatório 'Conhecimento aprovado' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "impact",
+          "detail": "O passo obrigatório 'Impacto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "risk",
+          "detail": "O passo obrigatório 'Risco' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "tech_plan",
+          "detail": "O passo obrigatório 'Plano técnico' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "workspace",
+          "detail": "O passo obrigatório 'Ambiente da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "input",
+          "ref": "task_environment",
+          "detail": "Falta o artefato 'task_environment', que o passo 'Ambiente da tarefa' entrega."
+        },
+        {
+          "kind": "output",
+          "ref": "change_set",
+          "detail": "A saída 'change_set' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
+        }
+      ]
+    },
+    {
+      "stepId": "tests",
+      "canStart": false,
+      "canComplete": false,
+      "missing": [
+        {
+          "kind": "order",
+          "ref": "intake",
+          "detail": "O passo obrigatório 'Entrada da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "context",
+          "detail": "O passo obrigatório 'Contexto do projeto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "feasibility",
+          "detail": "O passo obrigatório 'Viabilidade' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "knowledge",
+          "detail": "O passo obrigatório 'Conhecimento aprovado' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "impact",
+          "detail": "O passo obrigatório 'Impacto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "risk",
+          "detail": "O passo obrigatório 'Risco' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "tech_plan",
+          "detail": "O passo obrigatório 'Plano técnico' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "workspace",
+          "detail": "O passo obrigatório 'Ambiente da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "implementation",
+          "detail": "O passo obrigatório 'Implementação' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "input",
+          "ref": "change_set",
+          "detail": "Falta o artefato 'change_set', que o passo 'Implementação' entrega."
+        },
+        {
+          "kind": "output",
+          "ref": "test_report",
+          "detail": "A saída 'test_report' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
+        }
+      ]
+    },
+    {
+      "stepId": "code_review",
+      "canStart": false,
+      "canComplete": false,
+      "missing": [
+        {
+          "kind": "order",
+          "ref": "intake",
+          "detail": "O passo obrigatório 'Entrada da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "context",
+          "detail": "O passo obrigatório 'Contexto do projeto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "feasibility",
+          "detail": "O passo obrigatório 'Viabilidade' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "knowledge",
+          "detail": "O passo obrigatório 'Conhecimento aprovado' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "impact",
+          "detail": "O passo obrigatório 'Impacto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "risk",
+          "detail": "O passo obrigatório 'Risco' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "tech_plan",
+          "detail": "O passo obrigatório 'Plano técnico' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "workspace",
+          "detail": "O passo obrigatório 'Ambiente da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "implementation",
+          "detail": "O passo obrigatório 'Implementação' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "tests",
+          "detail": "O passo obrigatório 'Testes' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "input",
+          "ref": "change_set",
+          "detail": "Falta o artefato 'change_set', que o passo 'Implementação' entrega."
+        },
+        {
+          "kind": "output",
+          "ref": "review_report",
+          "detail": "A saída 'review_report' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
+        }
+      ]
+    },
+    {
+      "stepId": "judges",
+      "canStart": false,
+      "canComplete": false,
+      "missing": [
+        {
+          "kind": "order",
+          "ref": "intake",
+          "detail": "O passo obrigatório 'Entrada da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "context",
+          "detail": "O passo obrigatório 'Contexto do projeto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "feasibility",
+          "detail": "O passo obrigatório 'Viabilidade' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "knowledge",
+          "detail": "O passo obrigatório 'Conhecimento aprovado' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "impact",
+          "detail": "O passo obrigatório 'Impacto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "risk",
+          "detail": "O passo obrigatório 'Risco' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "tech_plan",
+          "detail": "O passo obrigatório 'Plano técnico' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "workspace",
+          "detail": "O passo obrigatório 'Ambiente da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "implementation",
+          "detail": "O passo obrigatório 'Implementação' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "tests",
+          "detail": "O passo obrigatório 'Testes' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "code_review",
+          "detail": "O passo obrigatório 'Revisão de código' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "input",
+          "ref": "review_report",
+          "detail": "Falta o artefato 'review_report', que o passo 'Revisão de código' entrega."
+        },
+        {
+          "kind": "output",
+          "ref": "judge_verdict",
+          "detail": "A saída 'judge_verdict' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
+        }
+      ]
+    },
+    {
+      "stepId": "evals",
+      "canStart": false,
+      "canComplete": false,
+      "missing": [
+        {
+          "kind": "order",
+          "ref": "intake",
+          "detail": "O passo obrigatório 'Entrada da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "context",
+          "detail": "O passo obrigatório 'Contexto do projeto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "feasibility",
+          "detail": "O passo obrigatório 'Viabilidade' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "knowledge",
+          "detail": "O passo obrigatório 'Conhecimento aprovado' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "impact",
+          "detail": "O passo obrigatório 'Impacto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "risk",
+          "detail": "O passo obrigatório 'Risco' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "tech_plan",
+          "detail": "O passo obrigatório 'Plano técnico' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "workspace",
+          "detail": "O passo obrigatório 'Ambiente da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "implementation",
+          "detail": "O passo obrigatório 'Implementação' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "tests",
+          "detail": "O passo obrigatório 'Testes' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "code_review",
+          "detail": "O passo obrigatório 'Revisão de código' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "input",
+          "ref": "change_set",
+          "detail": "Falta o artefato 'change_set', que o passo 'Implementação' entrega."
+        },
+        {
+          "kind": "output",
+          "ref": "eval_report",
+          "detail": "A saída 'eval_report' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
+        }
+      ]
+    },
+    {
+      "stepId": "evidence_consolidation",
+      "canStart": false,
+      "canComplete": false,
+      "missing": [
+        {
+          "kind": "order",
+          "ref": "intake",
+          "detail": "O passo obrigatório 'Entrada da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "context",
+          "detail": "O passo obrigatório 'Contexto do projeto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "feasibility",
+          "detail": "O passo obrigatório 'Viabilidade' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "knowledge",
+          "detail": "O passo obrigatório 'Conhecimento aprovado' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "impact",
+          "detail": "O passo obrigatório 'Impacto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "risk",
+          "detail": "O passo obrigatório 'Risco' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "tech_plan",
+          "detail": "O passo obrigatório 'Plano técnico' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "workspace",
+          "detail": "O passo obrigatório 'Ambiente da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "implementation",
+          "detail": "O passo obrigatório 'Implementação' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "tests",
+          "detail": "O passo obrigatório 'Testes' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "code_review",
+          "detail": "O passo obrigatório 'Revisão de código' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "input",
+          "ref": "review_report",
+          "detail": "Falta o artefato 'review_report', que o passo 'Revisão de código' entrega."
+        },
+        {
+          "kind": "input",
+          "ref": "test_report",
+          "detail": "Falta o artefato 'test_report', que o passo 'Testes' entrega."
+        },
+        {
+          "kind": "output",
+          "ref": "delivery_evaluation",
+          "detail": "A saída 'delivery_evaluation' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
+        }
+      ]
+    },
+    {
+      "stepId": "pr_prepare",
+      "canStart": false,
+      "canComplete": false,
+      "missing": [
+        {
+          "kind": "order",
+          "ref": "intake",
+          "detail": "O passo obrigatório 'Entrada da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "context",
+          "detail": "O passo obrigatório 'Contexto do projeto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "feasibility",
+          "detail": "O passo obrigatório 'Viabilidade' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "knowledge",
+          "detail": "O passo obrigatório 'Conhecimento aprovado' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "impact",
+          "detail": "O passo obrigatório 'Impacto' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "risk",
+          "detail": "O passo obrigatório 'Risco' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "tech_plan",
+          "detail": "O passo obrigatório 'Plano técnico' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "workspace",
+          "detail": "O passo obrigatório 'Ambiente da tarefa' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "implementation",
+          "detail": "O passo obrigatório 'Implementação' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "tests",
+          "detail": "O passo obrigatório 'Testes' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "code_review",
+          "detail": "O passo obrigatório 'Revisão de código' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "order",
+          "ref": "evidence_consolidation",
+          "detail": "O passo obrigatório 'Consolidação das evidências' ainda não terminou (está pending)."
+        },
+        {
+          "kind": "input",
+          "ref": "delivery_evaluation",
+          "detail": "Falta o artefato 'delivery_evaluation', que o passo 'Consolidação das evidências' entrega."
+        },
+        {
+          "kind": "output",
+          "ref": "pull_request",
+          "detail": "A saída 'pull_request' não foi registrada: registre o artefato (tipo e hash) antes de concluir o passo."
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "source": "ticket_snapshot",
+      "stepId": "intake",
+      "result": "pending",
+      "advanced": false,
+      "code": "TASK_SOURCE_UNAVAILABLE",
+      "detail": "Este motor não tem leitores de evidência ligados ao ciclo: registre o artefato pelo tipo e hash."
+    },
+    {
+      "source": "context_delivery",
+      "stepId": "context",
+      "result": "pending",
+      "advanced": false,
+      "code": "TASK_SOURCE_UNAVAILABLE",
+      "detail": "Este motor não tem leitores de evidência ligados ao ciclo: registre o artefato pelo tipo e hash."
+    },
+    {
+      "source": "plan",
+      "stepId": "plan_validation",
+      "result": "pending",
+      "advanced": false,
+      "code": "TASK_SOURCE_UNAVAILABLE",
+      "detail": "Este motor não tem leitores de evidência ligados ao ciclo: registre o artefato pelo tipo e hash."
+    },
+    {
+      "source": "task_environment",
+      "stepId": "workspace",
+      "result": "pending",
+      "advanced": false,
+      "code": "TASK_SOURCE_UNAVAILABLE",
+      "detail": "Este motor não tem leitores de evidência ligados ao ciclo: registre o artefato pelo tipo e hash."
+    },
+    {
+      "source": "review",
+      "stepId": "code_review",
+      "result": "pending",
+      "advanced": false,
+      "code": "TASK_SOURCE_UNAVAILABLE",
+      "detail": "Este motor não tem leitores de evidência ligados ao ciclo: registre o artefato pelo tipo e hash."
+    },
+    {
+      "source": "delivery_evaluation",
+      "stepId": "evidence_consolidation",
+      "result": "pending",
+      "advanced": false,
+      "code": null,
+      "detail": "Falta a revisão de código da tarefa."
+    },
+    {
+      "source": "pull_request",
+      "stepId": "pr_prepare",
+      "result": "pending",
+      "advanced": false,
+      "code": "TASK_SOURCE_UNAVAILABLE",
+      "detail": "Este motor não tem leitores de evidência ligados ao ciclo: registre o artefato pelo tipo e hash."
+    }
+  ]
+}

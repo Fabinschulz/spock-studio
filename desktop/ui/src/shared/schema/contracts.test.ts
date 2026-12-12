@@ -1489,7 +1489,9 @@ describe('contrato da ligação com a IDE (fixture do motor)', () => {
       'iac_blueprint_check',
       'iac_architecture_prepare',
       'spock_git_changes',
-      'spock_pull_request_status'
+      'spock_pull_request_status',
+      'spock_task_status',
+      'spock_task_register'
     ]);
   });
 });

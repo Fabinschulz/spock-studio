@@ -4,7 +4,7 @@ using Mariliz.Application.Planning;
 
 namespace Mariliz.Application.Protocol;
 
-internal sealed class PlanningRequestHandler(PlanningService service) : IRequestHandler
+internal sealed class PlanningRequestHandler(PlanningService service, Mariliz.Application.Pipeline.PipelineCycle? cycle = null) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.Planning;
 
@@ -14,9 +14,24 @@ internal sealed class PlanningRequestHandler(PlanningService service) : IRequest
         ProtocolMethods.PlanningAdjust => Outcome(await AdjustAsync(p, ct)),
         ProtocolMethods.PlanningGet => Plan(service.Get(p.Str("projectId"), p.Str("planId"), Version(p, "version"))),
         ProtocolMethods.PlanningVersions => new JsonObject { ["versions"] = IntegrationJson.Node(service.Versions(p.Str("projectId"), p.OptionalStr("planId"))) },
-        ProtocolMethods.PlanningApprove => Plan(service.Approve(p.Str("projectId"), p.Str("planId"), Version(p, "version") ?? throw new ParamException("'version' é obrigatório."), p.Str("contentHash"))),
+        ProtocolMethods.PlanningApprove => await ApproveAsync(p, ct),
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };
+
+    // Aprovar abre uma tarefa do ciclo por item selecionado (EP-15); o ciclo nunca derruba a aprovação, que já foi gravada.
+    private async Task<JsonObject> ApproveAsync(RequestParams p, CancellationToken ct)
+    {
+        var projectId = p.Str("projectId");
+        var planId = p.Str("planId");
+        var version = Version(p, "version") ?? throw new ParamException("'version' é obrigatório.");
+        var approved = Plan(service.Approve(projectId, planId, version, p.Str("contentHash")));
+        if (cycle is not null)
+        {
+            try { await cycle.OpenForPlanAsync(projectId, planId, version, ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { }
+        }
+        return approved;
+    }
 
     private async Task<PlanOutcome> AdjustAsync(RequestParams p, CancellationToken ct)
     {

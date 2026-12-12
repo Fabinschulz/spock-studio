@@ -97,12 +97,15 @@ public sealed record TraceLessonEntry(string EntryId, string Kind, string State,
 /// <param name="Entries">Os aprovados mais recentes (até <see cref="ExecutionTraceService.MaxLessonEntries"/>); sem título nem texto.</param>
 public sealed record TraceLessons(int Limit, int Proposed, int Waiting, int Approved, int Rejected, int? ReappearedApproved, IReadOnlyList<TraceLessonEntry> Entries);
 
+/// <param name="TraceId">O <c>taskId</c> da tarefa do ciclo que a sessão tocou (EP-15), carimbado pelas ferramentas <c>spock_task_*</c>; nulo quando a sessão não chamou nenhuma.</param>
+/// <param name="HandoffRecorded">A tarefa tem o artefato <c>agent_handoff</c> (a passagem ao agente); nulo quando não há <paramref name="TraceId"/> ou o registro não pôde ser lido.</param>
 /// <param name="Client">O nome que a IDE deu de si, sem conferência.</param>
 /// <param name="Gaps">O que faltou, calculado: <c>required_step_not_run:&lt;passo&gt;</c>, <c>review_not_run_after_changes</c>,
 /// <c>fix_requested_not_rechecked</c>, <c>last_review_rejected</c>, <c>boot_record_not_found</c>, <c>overlapping_connections</c>.</param>
 public sealed record ExecutionTrace(
     string ConnectionId, string? Client, string Origin, DateTimeOffset OpenedAt, DateTimeOffset LastActivityAt,
-    TraceTask? Task, TracePlan? Plan, IReadOnlyList<TraceStep> Steps, string State, IReadOnlyList<string> Gaps, TraceLesson Lesson);
+    TraceTask? Task, TracePlan? Plan, IReadOnlyList<TraceStep> Steps, string State, IReadOnlyList<string> Gaps, TraceLesson Lesson,
+    string? TraceId = null, bool? HandoffRecorded = null);
 
 // Available é falso quando a fonte falhou: as outras seguem.
 public sealed record TraceSource(string Kind, string Label, int Count, bool Available);

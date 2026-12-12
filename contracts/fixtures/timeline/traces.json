@@ -178,7 +178,9 @@
       "lesson": {
         "signal": "root_cause_fix",
         "proposed": 1
-      }
+      },
+      "traceId": null,
+      "handoffRecorded": null
     },
     {
       "connectionId": "cx-ba9876543210",
@@ -211,7 +213,9 @@
       "lesson": {
         "signal": "none",
         "proposed": 0
-      }
+      },
+      "traceId": null,
+      "handoffRecorded": null
     }
   ],
   "sources": [

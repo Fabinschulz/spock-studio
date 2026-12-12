@@ -233,8 +233,100 @@ estruturado, nunca `INTERNAL_ERROR`.
 - **Viabilidade, impacto, conhecimento, plano técnico, juízes, evals, mudança e testes são só declarados** (ver acima).
 - **Ordem estrita e linear.** Passos opcionais não bloqueiam, mas também não rodam em paralelo; um ciclo que quisesse paralelizar
   pareceres precisaria afrouxar a regra 1.
-- **`taskId` ainda não é carimbado como `traceId`** na auditoria nem no Execution Trace. Fica como próximo passo (aditivo: campo
-  opcional nos registros), para não mexer em dois formatos de outros módulos nesta entrega.
+- **`taskId` ainda não é carimbado como `traceId`** na auditoria nem no Execution Trace. *(Feito no EP-15, abaixo.)*
 - **Os métodos não estão no servidor MCP** (`spock_*`): expor ao agente é uma decisão separada, porque dá ao agente o poder de
-  mover o próprio estado.
-- Nenhuma tela. O vocabulário de `readiness` foi pensado para o EP-2/EP-8, mas não foi usado por eles.
+  mover o próprio estado. *(O EP-15 expõe só duas ferramentas de leitura e progresso, abaixo.)*
+- Nenhuma tela. O vocabulário de `readiness` foi pensado para o EP-2/EP-8, mas não foi usado por eles. *(O EP-15 traz um resumo
+  mínimo na tela de Execução.)*
+
+## Ligar o ciclo (EP-15)
+
+O EP-7 entregou a tarefa do ciclo, mas **nenhum fluxo a criava nem a alimentava**. O EP-15 liga a tarefa ao que o Spock já faz, sem
+reescrever os serviços existentes.
+
+### O que escrevia no `PipelineService` antes do EP-15 (verificado no código)
+
+| Quem chamava | O quê |
+| --- | --- |
+| `IterationService` (EP-11) | `Create` (na criação da tarefa a partir de uma decisão) e `Reopen` |
+| `QaHandoffService` (EP-9) | só `Get`/`List` e o `PipelineAttachments.Attach` (artefato auxiliar `qa_handoff`, **não** a saída de um passo) |
+| Tela | só `pipeline.task.list` (Início) e `pipeline.task.get` (Execução, painel de decisão) |
+| `RegisterAsync` | só o tratador do protocolo e os testes |
+| MCP | nada |
+
+Ou seja: numa execução normal nenhuma tarefa era criada, e a nota "QA (EP-9, já feito)" do roteiro valia para o artefato auxiliar, não
+para o passo.
+
+### Quem escreve cada passo hoje
+
+`observed` = o Spock leu o registro e calculou o hash (`PipelineCycle.SyncAsync`, ator `engine`). `declared` = o agente afirmou
+(`spock_task_register`, ator `agent`). O campo `basis` do artefato e a tela mostram a diferença.
+
+| Passo | Quem alimenta | Como |
+| --- | --- | --- |
+| `intake` | Spock observa | ticket já preparado pelo EP-1 (`integration.workitem.prepare`), lido da sincronização do projeto (`ticket_snapshot`); sem preparação, fica `pending` |
+| `context` | Spock observa | entrega de contexto da tarefa (EP-4), `context_delivery` |
+| `feasibility`, `knowledge`, `impact`, `tech_plan` | agente declara | sem produtor no Spock |
+| `risk` | **ninguém** | não há produtor; fica `pending` |
+| `plan_validation` | pessoa decide | o plano aprovado (EP-3) é lido do registro e o passo avança com ator `person` e a razão registrada: a decisão foi da pessoa, na tela |
+| `workspace` | Spock observa | ambiente `ready` da tarefa (EP-9), `task_environment`; precisa da branch (a tela a informa na sincronização) |
+| `implementation`, `tests` | agente declara | o Spock não vê a edição nem roda testes por ele |
+| `code_review` | Spock observa | revisão da Qualidade da chave ou da branch, `review` |
+| `judges`, `evals` | **ninguém** | os juízes por modelo e os evals só rodam na tela; ficam `pending` |
+| `evidence_consolidation` | Spock observa | avaliação da entrega (EP-6), só tentada depois de haver revisão |
+| `pr_prepare` | Spock observa / agente declara | PR sincronizado da branch (`pull_request`) ou declarado pelo agente com número e URL |
+
+### Como a tarefa nasce e é alimentada
+
+- **Abrir:** ao iniciar um pedido "Atuar na tarefa ABC-123", a tela chama `pipeline.task.open` (idempotente por projeto e chave). Falha
+  nunca bloqueia o pedido: o motor devolve `warning`, a tela segue.
+- **Plano:** aprovar uma versão do plano (`planning.approve`) abre uma tarefa por item selecionado, ligada à versão; só a versão mais
+  recente e aprovada vale.
+- **Sincronizar:** `pipeline.task.sync` lê os adaptadores sob demanda (ao abrir a Execução, ao voltar à janela e no botão
+  "Atualizar") e conclui, em ordem, os passos cuja saída já está registrada e que a guarda deixa. **Não há observação em segundo
+  plano**: nada muda enquanto ninguém lê.
+- **Handoff:** ao levar a tarefa ao agente, `pipeline.task.handoff` grava o artefato auxiliar `agent_handoff` (hash sobre taskId,
+  branch, worktree e hash do contexto; nunca o texto do pedido).
+- Passo sem produtor no Spock **continua `pending`**; nunca vira `done` sem artefato.
+
+### Ferramentas MCP (`spock_task_status` e `spock_task_register`)
+
+Só **leitura e progresso**. `spock_task_status` mostra os 16 passos, quem alimenta cada um, o que falta (lacunas da guarda do EP-7) e o
+que o agente pode registrar agora. `spock_task_register` registra tipo e hash (nunca conteúdo) de um passo **do agente** — viabilidade,
+conhecimento, impacto, plano técnico, mudança, testes e PR —, sempre `declared` e com ator `agent`. O agente **não** aprova a avaliação,
+não valida o plano, não rejeita, não reabre, não dispensa passo, não troca tipo/risco, não toca em `learning.*` nem em
+`pipeline.decision.*`; o registro recusa o que não está na lista com `TASK_AGENT_NOT_ALLOWED`. O teste do EP-11 (nenhum desses
+métodos chega ao MCP nem ao Boot) cobre as duas ferramentas.
+
+### `traceId`
+
+O `taskId` é carimbado como `traceId` (campo opcional, aditivo) nas linhas de auditoria do progresso (`pipeline.progress`) e nas
+leituras das ferramentas da tarefa; o agrupamento por `connectionId` continua. O Execution Trace devolve `traceId` e
+`handoffRecorded` por sessão, e a pendência `handoff_not_recorded` só some quando todas as sessões devolvidas têm o handoff gravado.
+
+### O que o EP-15 prova de verdade
+
+- **Serviços reais, disco e git reais** (`PipelineCycleTests`, `TaskCycleToolsTests`, `ExecutionTraceCycleTests`, `PipelineHubAdaptersTests`): abertura
+  idempotente, falha de abertura que vira aviso (e `PROJECT_NOT_AUTHORIZED` que continua erro), fan-out da aprovação do plano, nenhum passo
+  avança sem artefato, o contexto como `observed`, o ticket e o PR lidos do arquivo de sincronização, o handoff como artefato auxiliar sem
+  texto do pedido, o `traceId` na auditoria e no trace, e a releitura depois de reabrir o motor.
+- **O servidor MCP de verdade** (`McpServer` com a `IntegrationHarness`): as duas ferramentas, entradas hostis, nenhum segredo na resposta e
+  nenhuma delas alcança decisão, aprendizado, reabertura ou dispensa.
+- **O motor como processo** (`ProtocolSweepTests` e `McpToolSweepTests`, NDJSON real): as rotas novas entram na varredura com parâmetros
+  ausentes, de tipo errado e hostis, sem `INTERNAL_ERROR`.
+- **Contratos**: golden das três rotas e os schemas das duas ferramentas gerados pelo motor; Vitest valida os mesmos arquivos; a paridade com
+  `protocol.rs` e `HostProtocolTests` segue verde.
+
+### O que o EP-15 não prova
+
+- **Nenhum agente real foi executado.** As ferramentas MCP foram exercitadas por quem chama o servidor, não por Claude Code, Cursor ou
+  Codex de verdade; não se sabe se um agente as usa sozinho.
+- **`pull_request` e `ticket_snapshot` com Jira e GitHub reais**: os adaptadores leem o que o projeto já sincronizou; nos testes, com
+  dados do disco e transporte falso.
+- **`actor` continua declarado, não autenticado** (EP-7): quem fala com o motor poderia dizer `person`. A garantia do agente é que a
+  ferramenta MCP **fixa** o ator e o tipo.
+- **Juízes, evals e risco não têm produtor.** O ciclo não chega a `done` sem alguém registrá-los; isso é honesto, não um defeito
+  escondido.
+- **O Spock não vê a edição nem os testes do agente**: `implementation` e `tests` são só declarados.
+- **Sem observação em segundo plano**: o estado só atualiza quando a tela sincroniza ou o agente registra.
+- A tela é mínima (um cartão na Execução); a tela única do ciclo é o EP-13. Visto só em testes de componente, não no app real.

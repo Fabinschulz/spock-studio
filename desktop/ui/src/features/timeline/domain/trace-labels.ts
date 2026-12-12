@@ -134,8 +134,10 @@ export const LINK_TEXT = {
 
 /** O que a projeção não vê, em palavras. Um código novo aparece como veio. */
 const NOT_COVERED: Record<string, string> = {
-  trace_id_not_recorded: 'Não há um identificador da tarefa: a unidade é a sessão da IDE.',
-  handoff_not_recorded: 'A entrega da tarefa ao agente e a retomada não ficam gravadas.',
+  trace_id_not_recorded:
+    'Nem toda sessão toca a tarefa do ciclo: sem o identificador dela, a unidade é a sessão da IDE.',
+  handoff_not_recorded:
+    'A entrega da tarefa ao agente só fica gravada quando a pessoa a faz pelo Spock; a retomada não.',
   code_authorship_not_recorded: 'Quem escreveu o código não é registrado.',
   tests_not_observed: 'Os testes não são vistos: o Spock não os roda nem sabe quem rodou.',
   end_of_turn_only_when_reminded: 'O fim do turno só deixa registro quando o Spock lembra algo.',

@@ -85,6 +85,9 @@ public static class AuditActions
     public const string QualityDataPrepared = "quality.data_prepared";
     public const string QualityDataCleaned = "quality.data_cleaned";
 
+    // O que mexeu na tarefa do ciclo (EP-15): o detalhe leva o taskId como traceId, o passo e o tipo do artefato, nunca a chave do item nem conteúdo.
+    public const string PipelineProgress = "pipeline.progress";
+
     // A regra "sempre permitir" nunca nasce, vale ou deixa de valer sem um registro aqui. Só o motor grava estas.
     public const string PermissionRuleCreated = "permission_rule.created";
     public const string PermissionRuleRevoked = "permission_rule.revoked";

@@ -144,7 +144,13 @@ internal static class McpEntry
             var gitChanges = new GitChangesTool(workspaces, new SystemProcessRunner(), workingDirectory, options.Scope, audit);
             var pullRequests = new PullRequestStatusTool(workspaces, workspace => LocalIntegrationHub.Create(dataRoot, workspace, clock, connectorTransport),
                 workingDirectory, options.Scope, audit, clock);
-            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. knowledgePropose.Tools(), .. contextDeliveries.Tools(), .. assessment.Tools(), .. assessmentPlan.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. reviewChanges.Tools(), .. delivery.Tools(), .. iac.Tools(), .. gitChanges.Tools(), .. pullRequests.Tools()], audit,
+            // O ciclo tarefa → pull request: o agente lê o estado da tarefa e registra o progresso dos passos dele no mesmo arquivo que o aplicativo usa
+            // (a trava do store vale entre processos); nenhuma decisão passa por aqui.
+            var cycleStore = new Mariliz.Infrastructure.Pipeline.FilePipelineStore(dataRoot);
+            var cycle = new TaskCycleTools(workspaces,
+                workspace => new Mariliz.Application.Pipeline.PipelineAgentPort(new Mariliz.Application.Pipeline.PipelineService(workspace, cycleStore, clock), new Mariliz.Application.Pipeline.PipelineTrail(audit)),
+                workingDirectory, options.Scope, audit);
+            await new McpServer(BuildInfo.Version, [.. tools.Tools(), .. bootTool.Tools(), .. knowledgePropose.Tools(), .. contextDeliveries.Tools(), .. assessment.Tools(), .. assessmentPlan.Tools(), .. modernization.Tools(), .. design.Tools(), .. scaffold.Tools(), .. theme.Tools(), .. workItem.Tools(), .. reviewChanges.Tools(), .. delivery.Tools(), .. iac.Tools(), .. gitChanges.Tools(), .. pullRequests.Tools(), .. cycle.Tools()], audit,
                 () => new McpProjectResolver(workspaces(), workingDirectory, options.Scope).Current()?.ProjectId,
                 // As leituras de nuvem dependem do que o projeto liberou: a lista é relida a cada tools/list e a IDE é avisada da mudança.
                 liveTools: cloud.Tools,

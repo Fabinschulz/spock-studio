@@ -354,7 +354,22 @@ public sealed class IterationContractTests : IDisposable
 
         Assert.DoesNotContain(CapabilityCatalog.All, capability => capability.Methods.Any(mine.Contains) || (capability.Method is { } method && mine.Contains(method)));
         Assert.DoesNotContain(McpToolGuide.Entries, entry => Regex.IsMatch(entry.Name, "lesson|learning|iteration|promote|reject|approve", RegexOptions.IgnoreCase));
-        // A única escrita que o agente tem é o candidato do registro: ele propõe, a pessoa aprova na tela.
+        // As escritas do agente são duas: o candidato do registro (ele propõe, a pessoa aprova na tela) e o progresso declarado de um passo seu na tarefa do ciclo.
         Assert.Contains(McpToolGuide.Entries, entry => entry.Name == KnowledgeProposeTool.Name);
+        Assert.Contains(McpToolGuide.Entries, entry => entry.Name == TaskCycleTools.RegisterName);
+    }
+
+    // O EP-15 dá ao agente duas ferramentas na tarefa do ciclo: nenhuma delas leva a um método de decisão, e os métodos de abrir, sincronizar, registrar,
+    // dispensar e reabrir a tarefa (que a interface chama) continuam fora do Boot e do MCP.
+    [Fact]
+    public void As_ferramentas_da_tarefa_so_leem_e_registram_progresso_e_os_metodos_do_ciclo_nao_chegam_ao_boot()
+    {
+        var cycle = ProtocolMethods.Pipeline.ToHashSet(StringComparer.Ordinal);
+
+        Assert.DoesNotContain(CapabilityCatalog.All, capability => capability.Methods.Any(cycle.Contains) || (capability.Method is { } method && cycle.Contains(method)));
+        var taskTools = McpToolGuide.Entries.Where(entry => entry.Name.StartsWith("spock_task_", StringComparison.Ordinal)).Select(entry => entry.Name).Order(StringComparer.Ordinal);
+        Assert.Equal([TaskCycleTools.RegisterName, TaskCycleTools.StatusName], taskTools);
+        // "decision" fica de fora da busca: spock_decisions é o registro de decisões de arquitetura do projeto, que o agente só lê.
+        Assert.DoesNotContain(McpCatalog.Fixed, tool => Regex.IsMatch(tool.Name, "reopen|skip|approve|reject|promote|lesson|iteration", RegexOptions.IgnoreCase));
     }
 }

@@ -188,6 +188,28 @@ describe('pedido ao agente', () => {
     );
   });
 
+  it('com a tarefa do ciclo aberta, leva o taskId e manda só consultar e registrar progresso; sem ela, nada disso entra', () => {
+    const task = taskOf('Atuar na tarefa APP-123: Corrigir o timeout');
+    const base = {
+      runId: 'run-9',
+      goal: 'Atuar na tarefa APP-123: Corrigir o timeout',
+      task,
+      branch: 'spock/app-123-corrigir-o-timeout',
+      summary: null,
+      impact: null
+    };
+    const withTask = buildAgentPrompt({ ...base, taskId: 'tsk-0123456789ab' });
+    const withoutTask = buildAgentPrompt(base);
+
+    expect(withTask).toContain('TAREFA DO CICLO: tsk-0123456789ab.');
+    expect(withTask).toContain('spock_task_status (task: tsk-0123456789ab)');
+    expect(withTask).toContain('spock_task_register');
+    expect(withTask).toContain('aprovar, rejeitar ou pular passo é da pessoa');
+    expect(withoutTask).not.toContain('spock_task_status');
+    // O recorte não incha o pedido: o bloco novo é de poucas linhas.
+    expect(withTask.split('\n').length - withoutTask.split('\n').length).toBeLessThanOrEqual(4);
+  });
+
   it('pedido sem chave não cita a ferramenta de tarefa e repete o texto original só quando ele difere do título', () => {
     const task = taskOf('Adicionar timeout no cliente HTTP');
     const text = buildAgentPrompt({

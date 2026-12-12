@@ -1,5 +1,6 @@
 import { usableAgents, useAiToolList } from '@/features/agents';
 import { DeliveryDecisionPanel } from '@/features/delivery-decision';
+import { PipelineTaskSummary, recordCycleHandoff, usePipelineTask } from '@/features/pipeline-task';
 import { PreflightCard } from '@/features/preflight';
 import { QaHandoffCard, qaPrefillState } from '@/features/qa-handoff';
 import { PullRequestPanel } from '@/features/pull-request';
@@ -9,7 +10,7 @@ import { ErrorState, LoadingState, Page, PageSection, StatusChip, SurfaceCard } 
 import { executionPath, handoffState, pathTo, returnState } from '@/shared/routing';
 import { isTerminalState, type PreflightPurpose, type PreflightTarget } from '@/shared/schema';
 import { markRunHandedOff, recallRunRequest, runStateLabel, wasRunHandedOff } from '@/shared/utils';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { AgentHandoffCard } from './components/agent-handoff-card';
@@ -89,10 +90,6 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   // Só pergunta quais agentes existem quando a pessoa abre a entrega.
   const agents = usableAgents(useAiToolList(client, handoffOpen));
   const launcher = useAgentLauncher();
-  const onHandedOff = useCallback(() => {
-    markRunHandedOff(runId);
-    setHandedNow(runId);
-  }, [runId]);
   useEffect(() => {
     if (handoffOpen) goToSection(HANDOFF_ANCHOR);
   }, [handoffOpen]);
@@ -101,6 +98,15 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
   const goal = request?.goal ?? NO_GOAL;
   const task = taskOf(goal);
   const branch = branchFor(task, runId);
+  // O ciclo da tarefa (EP-15): lido ao abrir, ao voltar à janela e a pedido; o taskId segue no pedido ao agente.
+  const cycle = usePipelineTask(client, view?.snapshot.projectId ?? null, searchKey(task), branch);
+  const cycleProjectId = view?.snapshot.projectId ?? null;
+  const cycleKey = searchKey(task);
+  const onHandedOff = (agent?: string) => {
+    markRunHandedOff(runId);
+    setHandedNow(runId);
+    if (cycleProjectId && cycleKey) void recordCycleHandoff(client, cycleProjectId, cycleKey, agent ?? null);
+  };
   const { state: environment, reload: reloadEnvironment } = useTaskEnvironment(
     client,
     view?.snapshot.projectId ?? null,
@@ -182,7 +188,8 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
     summary: result?.summary ?? null,
     impact: result?.impact ?? null,
     harness,
-    taskContext
+    taskContext,
+    taskId: cycle.state.status === 'ready' ? cycle.state.result.task.taskId : null
   };
   const canHandoff = guide.actions.includes('implement') || guide.actions.includes('show-handoff');
   // Quem sai para configurar ou conferir volta a esta execução pela barra de retorno.
@@ -252,6 +259,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
           Não consegui procurar o PR agora. O que o Spock já tinha guardado continua valendo.
         </ErrorState>
       ) : null}
+      <PipelineTaskSummary state={cycle.state} refreshing={cycle.refreshing} onRefresh={() => void cycle.refresh()} />
       <DeliveryDecisionPanel
         client={client}
         projectId={snapshot.projectId}
@@ -289,7 +297,7 @@ export function ExecutionPage({ runId, client }: { runId: string; client: Engine
               ? (agentId) => {
                   launcher.launch({ projectId: snapshot.projectId, branch, agentId });
                   // Abrir o agente com o pedido é levar a tarefa a ele: o PR passa a ser procurado, como ao copiar o pedido.
-                  onHandedOff();
+                  onHandedOff(agentId);
                 }
               : undefined
           }

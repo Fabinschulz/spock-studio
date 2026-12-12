@@ -48,7 +48,11 @@ export const executionTraceSchema = z.object({
   steps: z.array(traceStepSchema),
   state: z.string(),
   gaps: z.array(z.string()),
-  lesson: traceLessonSchema
+  lesson: traceLessonSchema,
+  /** O id da tarefa do ciclo que a sessão tocou (EP-15); ausente quando ela não chamou as ferramentas da tarefa. */
+  traceId: z.string().nullable().optional(),
+  /** A tarefa tem o registro da passagem ao agente; ausente quando não há `traceId`. */
+  handoffRecorded: z.boolean().nullable().optional()
 });
 
 /** Só id, tipo, estado, data e contagem: nunca título nem texto. `reappeared` é nulo quando as entregas não puderam ser lidas. */

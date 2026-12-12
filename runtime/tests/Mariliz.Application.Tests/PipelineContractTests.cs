@@ -23,7 +23,10 @@ public sealed class PipelineContractTests : IDisposable
     {
         var workspace = new WorkspaceAuthorizer(new LocalWorkspaceFileSystem(), new FileWorkspaceRegistry(_project.DataDir));
         _projectId = workspace.Authorize(_project.Root).Project!.ProjectId;
-        _handler = new PipelineRequestHandler(new PipelineService(workspace, new FilePipelineStore(_project.DataDir), _clock));
+        var store = new FilePipelineStore(_project.DataDir);
+        var service = new PipelineService(workspace, store, _clock);
+        var cycle = new PipelineCycle(service, store, new PipelineAttachments(store, _clock), new PipelineTrail(null), _clock);
+        _handler = new PipelineRequestHandler(service, cycle);
     }
 
     private readonly FakeClock _clock = new();
@@ -205,10 +208,48 @@ public sealed class PipelineContractTests : IDisposable
     [Fact]
     public void Os_metodos_estao_na_lista_do_protocolo_e_o_registrar_tem_prazo_proprio()
     {
-        Assert.Equal(7, ProtocolMethods.Pipeline.Count);
+        Assert.Equal(10, ProtocolMethods.Pipeline.Count);
         Assert.All(ProtocolMethods.Pipeline, method => Assert.StartsWith("pipeline.task.", method));
         Assert.Contains(ProtocolMethods.PipelineTaskRegister, ProtocolMethods.Slow);
         Assert.True(ProtocolDeadlines.ByMethod.ContainsKey(ProtocolMethods.PipelineTaskRegister));
         Assert.DoesNotContain(ProtocolMethods.PipelineTaskAdvance, ProtocolMethods.Slow);
+        // Sincronizar lê git e o índice como o registrar: mesmo prazo, e é lento.
+        Assert.Contains(ProtocolMethods.PipelineTaskSync, ProtocolMethods.Slow);
+        Assert.Equal(ProtocolDeadlines.ByMethod[ProtocolMethods.PipelineTaskRegister], ProtocolDeadlines.ByMethod[ProtocolMethods.PipelineTaskSync]);
+    }
+
+    [Fact]
+    public async Task Abrir_nunca_vira_erro_de_criacao_e_sincronizar_e_o_handoff_devolvem_o_formato_que_a_tela_le()
+    {
+        var opened = await Call(ProtocolMethods.PipelineTaskOpen, new JsonObject { ["key"] = "ABC-1", ["runId"] = "run-1" });
+        Assert.True(opened["created"]!.GetValue<bool>());
+        Assert.Null(opened["warning"]);
+        Assert.StartsWith("tsk-", opened["taskId"]!.GetValue<string>());
+        var again = await Call(ProtocolMethods.PipelineTaskOpen, new JsonObject { ["key"] = "abc-1" });
+        Assert.False(again["created"]!.GetValue<bool>());
+        Assert.Equal(opened["taskId"]!.GetValue<string>(), again["taskId"]!.GetValue<string>());
+        GoldenFixtures.Check("pipeline-task-open", Normalized(opened));
+
+        var synced = await Call(ProtocolMethods.PipelineTaskSync, new JsonObject { ["key"] = "ABC-1" });
+        Assert.Equal(16, synced["task"]!["steps"]!.AsArray().Count);
+        Assert.Equal(PipelineCycle.Feeds.Count, synced["items"]!.AsArray().Count);
+        Assert.All(synced["items"]!.AsArray(), item => Assert.NotEqual("registered", item!["result"]!.GetValue<string>()));
+        GoldenFixtures.Check("pipeline-task-sync", Normalized(synced));
+
+        var handoff = await Call(ProtocolMethods.PipelineTaskHandoff, new JsonObject { ["key"] = "ABC-1", ["agent"] = "claude" });
+        Assert.True(handoff["registered"]!.GetValue<bool>());
+        Assert.True(handoff["changed"]!.GetValue<bool>());
+        GoldenFixtures.Check("pipeline-task-handoff", Normalized(handoff));
+        var task = await Call(ProtocolMethods.PipelineTaskGet, new JsonObject { ["key"] = "ABC-1" });
+        Assert.Contains(task["task"]!["artifacts"]!.AsArray(), artifact => artifact!["kind"]!.GetValue<string>() == "agent_handoff");
+    }
+
+    [Fact]
+    public async Task Abrir_com_chave_hostil_devolve_aviso_ou_erro_de_parametro_nunca_cria_nada()
+    {
+        var error = await Record.ExceptionAsync(() => Call(ProtocolMethods.PipelineTaskOpen, new JsonObject { ["key"] = "../../etc" }));
+        Assert.True(error is ParamException or EngineException);
+        var listed = await Call(ProtocolMethods.PipelineTaskList, new JsonObject());
+        Assert.Empty(listed["tasks"]!.AsArray());
     }
 }

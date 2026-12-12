@@ -22,6 +22,7 @@ public static class McpCatalog
         IacMcpTools.Status, IacMcpTools.Validate, IacMcpTools.PlanSummary, IacMcpTools.History, IacMcpTools.Drift, IacMcpTools.State,
         IacMcpTools.Blueprint, IacMcpTools.Prepare,
         GitChangesTool.Info,
-        PullRequestStatusTool.Info
+        PullRequestStatusTool.Info,
+        TaskCycleTools.Status, TaskCycleTools.Register
     ];
 }

@@ -6,6 +6,7 @@ using Mariliz.Application.Context;
 using Mariliz.Application.Execution;
 using Mariliz.Application.Integrations;
 using Mariliz.Application.Mcp;
+using Mariliz.Application.Pipeline;
 using Mariliz.Application.Ports;
 using Mariliz.Application.Quality;
 using Mariliz.Application.Registry;
@@ -27,12 +28,12 @@ public static class TraceSources
 /// revisões de um projeto por sessão de IDE (<c>connectionId</c>) e calcula o estado e as lacunas. Não grava nada e nunca copia texto de pedido,
 /// código, achado, caminho nem segredo: só ids, contagens, tempos e vocabulário fechado, e tudo o que não casa com o formato esperado é descartado.
 /// INT-13: com o registro de conhecimento, devolve também a métrica das sugestões de agentes (quantas a pessoa aprovou e quantas voltaram como
-/// evidência em outra sessão), sem título nem texto. A retenção é a dos registros de origem. O <c>traceId</c> que o modelo repassaria nunca foi implementado (INT-01 só carimba a conexão): enquanto
-/// ele não existe, a sessão é a unidade do trace.
+/// evidência em outra sessão), sem título nem texto. A retenção é a dos registros de origem. O <c>traceId</c> é opcional (EP-15): quando a sessão tocou a tarefa do ciclo, o id da tarefa agrupa os registros dela; sem ele, a conexão (INT-01)
+/// continua sendo a unidade do trace.
 /// </summary>
 public sealed partial class ExecutionTraceService(
     WorkspaceAuthorizer workspace, IClock clock, IAuditReader? audit, IBootStore? boots = null, IContextDeliveryStore? deliveries = null, IReviewReader? reviews = null,
-    IKnowledgeStore? knowledge = null)
+    IKnowledgeStore? knowledge = null, IPipelineStore? pipeline = null)
 {
     public const int DefaultLimit = 20;
     public const int MaxLimit = 50;
@@ -76,8 +77,16 @@ public sealed partial class ExecutionTraceService(
             .ThenBy(trace => trace.ConnectionId, StringComparer.Ordinal)
             .Take(page)
             .ToList();
-        return new ExecutionTraces(TraceSchema.Current, projectId, now, traces, sources, TraceNotCovered.All, Lessons(knowledgeList, deliveryList, inProject, spans));
+        return new ExecutionTraces(TraceSchema.Current, projectId, now, traces, sources, NotCovered(traces), Lessons(knowledgeList, deliveryList, inProject, spans));
     }
+
+    // Cada limite só some da lista quando todas as sessões devolvidas o cobrem: com uma sessão sem traceId (ou sem a passagem ao agente registrada), ele continua valendo.
+    private static IReadOnlyList<string> NotCovered(IReadOnlyList<ExecutionTrace> traces) =>
+        traces.Count == 0
+            ? TraceNotCovered.All
+            : [.. TraceNotCovered.All.Where(item =>
+                !(item == TraceNotCovered.TraceIdNotRecorded && traces.All(trace => trace.TraceId is not null))
+                && !(item == TraceNotCovered.HandoffNotRecorded && traces.All(trace => trace.HandoffRecorded == true)))];
 
     // O candidato nasce na sessão que o propôs (o servidor MCP carimba a conexão em knowledge.proposed); uma entrega a IDE depois da aprovação e fora da
     // janela dessa sessão é o conhecimento voltando como evidência em outra tarefa. Sem a sessão (auditoria rodada), só vale estar depois da aprovação.
@@ -229,8 +238,27 @@ public sealed partial class ExecutionTraceService(
         var (state, gaps) = TraceJudgement.Judge(steps, decisions, missing, bootRecordGone, overlapping, now);
         var lastActivity = steps.Count == 0 ? last : steps.Max(step => step.At);
         if (last > lastActivity) lastActivity = last;
+        var traceId = TraceIdOf(own);
         return new ExecutionTrace(connectionId, client, origin.Length == 0 ? "mcp" : origin, first, lastActivity,
-            brief is null ? null : new TraceTask(brief.Kind, brief.Risk), plan, steps, state, gaps, new TraceLesson(LessonSignal(brief, steps), proposed.Count));
+            brief is null ? null : new TraceTask(brief.Kind, brief.Risk), plan, steps, state, gaps, new TraceLesson(LessonSignal(brief, steps), proposed.Count),
+            traceId, traceId is null ? null : HandoffRecorded(projectId, traceId));
+    }
+
+    // O traceId é o taskId que a ferramenta carimbou; o último da sessão vale, e só o que tem o formato de id sai.
+    private static string? TraceIdOf(IReadOnlyList<AuditRecord> own) =>
+        own.Select(record => Text(record.Detail, PipelineTrail.TraceIdKey)).LastOrDefault(id => PipelineIds.IsValid(id));
+
+    private bool? HandoffRecorded(string projectId, string traceId)
+    {
+        if (pipeline is null) return null;
+        try
+        {
+            return pipeline.Find(projectId, traceId) is { } task ? PipelineGuard.Live(task, AuxiliaryArtifactKinds.AgentHandoff).Count > 0 : null;
+        }
+        catch (Exception ex) when (ex is EngineException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            return null;
+        }
     }
 
     private static string LessonSignal(TraceBrief? brief, IReadOnlyList<TraceStep> steps) =>

@@ -286,6 +286,9 @@ public static class ProtocolMethods
     public const string PipelineTaskRegister = "pipeline.task.register";
     public const string PipelineTaskSkip = "pipeline.task.skip";
     public const string PipelineTaskReopen = "pipeline.task.reopen";
+    public const string PipelineTaskOpen = "pipeline.task.open";
+    public const string PipelineTaskSync = "pipeline.task.sync";
+    public const string PipelineTaskHandoff = "pipeline.task.handoff";
     public const string PipelineDecisionApprove = "pipeline.decision.approve";
     public const string PipelineDecisionRequestChanges = "pipeline.decision.requestChanges";
     public const string PipelineDecisionReject = "pipeline.decision.reject";
@@ -386,6 +389,8 @@ public static class ProtocolMethods
         PlanningAnalyze, PlanningAdjust,
         // Os adaptadores de leitura do registrar leem o git (a avaliação da entrega e o ambiente da tarefa).
         PipelineTaskRegister,
+        // A sincronização lê os mesmos adaptadores do registrar (o git, o índice, o Jira e o GitHub já sincronizados).
+        PipelineTaskSync,
         // A análise crítica e a decisão leem o git (a avaliação da entrega); a decisão ainda pode criar a versão do plano e reabrir passos.
         PipelineDecisionAnalyze, PipelineDecisionApprove, PipelineDecisionRequestChanges, PipelineDecisionReject,
         // A avaliação da lição roda o eval existente da camada (a busca do projeto lê o índice e o gabarito).
@@ -504,7 +509,7 @@ public static class ProtocolMethods
 
     // Só a interface chama por enquanto: expor o registro de artefatos ao agente (MCP) é decisão à parte, porque é por aqui que a tarefa vira "feita".
     public static readonly IReadOnlyList<string> Pipeline =
-        [PipelineTaskCreate, PipelineTaskGet, PipelineTaskList, PipelineTaskAdvance, PipelineTaskRegister, PipelineTaskSkip, PipelineTaskReopen];
+        [PipelineTaskCreate, PipelineTaskGet, PipelineTaskList, PipelineTaskAdvance, PipelineTaskRegister, PipelineTaskSkip, PipelineTaskReopen, PipelineTaskOpen, PipelineTaskSync, PipelineTaskHandoff];
 
     // Só a interface chama: decidir sobre a entrega é da pessoa. Aprovar a avaliação do Spock não aprova o pull request nem faz o merge (EP-12).
     public static readonly IReadOnlyList<string> PipelineDecision =

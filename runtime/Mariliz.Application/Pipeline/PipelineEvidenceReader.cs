@@ -42,7 +42,8 @@ public sealed class PipelineEvidenceReader(
     IReviewStore? reviews = null,
     DeliveryEvaluationService? delivery = null,
     TaskEnvironmentService? environments = null,
-    IPlanStore? plans = null) : IPipelineEvidence
+    IPlanStore? plans = null,
+    IntegrationHub? hub = null) : IPipelineEvidence
 {
     public Task<PipelineEvidence> ReadAsync(PipelineTask task, string source, EvidenceQuery query, CancellationToken ct) => source switch
     {
@@ -51,6 +52,8 @@ public sealed class PipelineEvidenceReader(
         ArtifactSources.DeliveryEvaluation => ReadDeliveryAsync(task, query, ct),
         ArtifactSources.TaskEnvironment => ReadEnvironmentAsync(task, query, ct),
         ArtifactSources.Plan => Task.FromResult(ReadPlan(task, query)),
+        ArtifactSources.TicketSnapshot => Task.FromResult(ReadTicket(task)),
+        ArtifactSources.PullRequest => Task.FromResult(ReadPullRequest(task, query)),
         _ => throw new EngineException("INVALID_PARAMS", $"Fonte desconhecida: {source}.")
     };
 
@@ -153,6 +156,50 @@ public sealed class PipelineEvidenceReader(
         return new(StepIds.PlanValidation, ArtifactKinds.PlanApproval, record.ApprovedHash ?? record.ContentHash, $"{record.PlanId}@v{record.Version}",
             Facts((FactKeys.Decision, "approved")));
     }
+
+    // O retrato do ticket é o que a preparação do item (EP-1) gravou no item sincronizado: sem o detalhe, o item não foi lido por inteiro e nada se registra.
+    private PipelineEvidence ReadTicket(PipelineTask task)
+    {
+        if (hub is null) throw Unavailable("as fontes sincronizadas");
+        foreach (var integration in hub.Projects.List(task.ProjectId))
+        {
+            var item = hub.Projects.Data(integration).Items.Values.Select(stored => stored.Item)
+                .FirstOrDefault(candidate => candidate.Kind == DataKinds.Issues && HasKey(task, candidate.ExternalId.TrimStart('#')));
+            if (item is null) continue;
+            if (item.Detail is not { } detail)
+                throw NotFound("O item está sincronizado, mas não foi lido por inteiro (descrição, comentários, anexos): prepare o item antes.");
+            return new(StepIds.Intake, ArtifactKinds.TicketSnapshot, Digest(item), $"{integration.Id}:{item.ExternalId}",
+                Facts(("comments", detail.Comments?.Count ?? 0), ("attachments", detail.Attachments?.Count ?? 0), ("subtasks", detail.Subtasks?.Count ?? 0)));
+        }
+        throw NotFound("O item desta tarefa não está entre os sincronizados do projeto: sincronize a fonte na tela Integrações.");
+    }
+
+    // O pull request vem do que a sincronização já guardou (EP-5, só leitura) e só vale se a branch dele é a da tarefa: um PR de outra tarefa não entra.
+    private PipelineEvidence ReadPullRequest(PipelineTask task, EvidenceQuery query)
+    {
+        if (hub is null) throw Unavailable("as fontes sincronizadas");
+        var number = query.SourceId?.TrimStart('#');
+        foreach (var integration in hub.Projects.List(task.ProjectId))
+        {
+            foreach (var item in hub.Projects.Data(integration).Items.Values.Select(stored => stored.Item).Where(candidate => candidate.Kind == DataKinds.PullRequests))
+            {
+                if (number is not null ? item.ExternalId != number : item.PullRequest is null || task.Branch is null || item.PullRequest.HeadBranch != task.Branch) continue;
+                if (!int.TryParse(item.ExternalId, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) || parsed < 1)
+                    throw NotFound("O número do pull request não é válido.");
+                if (!BelongsToTask(task, item.PullRequest))
+                    throw new EngineException(PipelineErrors.SourceMismatch, "A branch deste pull request não é a da tarefa.");
+                return new(StepIds.PullRequest, ArtifactKinds.PullRequest, Digest(new { number = parsed, head = item.PullRequest?.HeadSha ?? "", state = item.Status }), $"#{parsed}",
+                    Facts(("state", Token(item.Status)), ("draft", item.PullRequest?.Draft == true ? "true" : "false")),
+                    PullRequestNumber: parsed, PullRequestUrl: Uri.TryCreate(item.Url, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps && url.UserInfo.Length == 0 ? item.Url : null);
+            }
+        }
+        throw NotFound("Nenhum pull request sincronizado partiu da branch desta tarefa: sincronize a fonte na tela Integrações depois de o agente abrir o PR.");
+    }
+
+    private static bool BelongsToTask(PipelineTask task, PullRequestDetail? detail) =>
+        detail is not null && (task.Branch is not null
+            ? detail.HeadBranch == task.Branch
+            : task.Keys.Any(key => detail.HeadBranch.Contains(key, StringComparison.OrdinalIgnoreCase)));
 
     private static bool HasKey(PipelineTask task, string key) => task.Keys.Contains(key, StringComparer.OrdinalIgnoreCase);
 
