@@ -154,8 +154,12 @@ public class PackagedEngineE2ETests
         }
 
         public JsonObject Event(string type, string runId, int seconds = 90) =>
-            Wait(m => IsEvent(m, type, runId), seconds,
-                m => type != "run.completed" && IsEvent(m, "run.completed", runId), $"o evento {type}");
+            Wait(m => IsEvent(m, type, runId), seconds, m => EndsWithoutIt(m, type, runId), $"o evento {type}");
+
+        // O run.completed de uma execução bem-sucedida vem antes do workflow.completed; só uma execução que não chegou ao fim, ou que já terminou sem pausar, não manda mais o evento.
+        private static bool EndsWithoutIt(JsonObject m, string type, string runId) =>
+            type != "run.completed" && IsEvent(m, "run.completed", runId)
+            && (type == "approval.required" || m["data"]?["state"]?.GetValue<string>()?.StartsWith("completed", StringComparison.Ordinal) != true);
 
         private static bool IsEvent(JsonObject m, string type, string runId) =>
             m["kind"]?.GetValue<string>() == "event" && m["type"]?.GetValue<string>() == type && m["runId"]?.GetValue<string>() == runId;

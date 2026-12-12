@@ -567,14 +567,7 @@ def _session(path: Path):
         raise KnowledgeError("índice indisponível") from ex
 
 
-def _ensure(conn: sqlite3.Connection) -> None:
-    version = conn.execute("PRAGMA user_version").fetchone()[0]
-    if version != SCHEMA_VERSION:
-        for table in ("documents", "chunks", "chunks_fts", "symbols", "provides", "edges", "scopes", "index_meta"):
-            conn.execute(f"DROP TABLE IF EXISTS {table}")
-        conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
-    conn.executescript(
-        """
+_SCHEMA = """
         CREATE TABLE IF NOT EXISTS documents (
             path TEXT PRIMARY KEY,
             content_hash TEXT NOT NULL,
@@ -634,7 +627,18 @@ def _ensure(conn: sqlite3.Connection) -> None:
             value TEXT NOT NULL
         );
         """
-    )
+
+
+def _ensure(conn: sqlite3.Connection) -> None:
+    version = conn.execute("PRAGMA user_version").fetchone()[0]
+    if version == SCHEMA_VERSION:
+        conn.executescript(_SCHEMA)
+        return
+    # Num índice novo cada instrução do esquema, fora de uma transação, grava e sincroniza o disco por conta própria: medido, 250 ms contra
+    # 20 ms numa máquina local, e segundos num runner de disco lento, tempo que a execução do fluxo gasta do seu limite. Numa transação só, o disco é
+    # sincronizado uma vez.
+    drops = "".join(f"DROP TABLE IF EXISTS {table};" for table in ("documents", "chunks", "chunks_fts", "symbols", "provides", "edges", "scopes", "index_meta"))
+    conn.executescript(f"BEGIN IMMEDIATE;{drops}PRAGMA user_version = {SCHEMA_VERSION};{_SCHEMA}COMMIT;")
 
 
 def _begin(conn: sqlite3.Connection) -> None:
