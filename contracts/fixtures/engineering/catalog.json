@@ -658,7 +658,7 @@
         "id": "mariliz.ide.claude-bootstrap",
         "kind": "rule",
         "title": "Bloco do Spock no CLAUDE.md",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "whatItDoes": "Um bloco curto no CLAUDE.md que diz ao Claude Code como chegar ao contexto do Spock: o hook de sessão, a ferramenta spock_context_bootstrap e a busca no projeto.",
         "whenItActs": "Sempre que o Claude Code lê o CLAUDE.md do projeto.",
         "reads": [
@@ -708,7 +708,7 @@
         "id": "mariliz.ide.codex-bootstrap",
         "kind": "rule",
         "title": "Bloco do Spock no AGENTS.md",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "whatItDoes": "Um bloco curto no AGENTS.md diz ao Codex que o projeto é acompanhado pelo Spock Studio e como chegar ao contexto dele: o hook de sessão, o servidor MCP spock e as ferramentas de busca.",
         "whenItActs": "Sempre que o Codex lê o AGENTS.md, no começo de cada sessão.",
         "reads": [
@@ -808,7 +808,7 @@
         "id": "mariliz.ide.cursor-rule",
         "kind": "rule",
         "title": "Regra do Spock no Cursor (.cursor/rules/spock.mdc)",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "whatItDoes": "Uma regra do Spock em .cursor/rules/spock.mdc, sempre aplicada, diz ao Cursor que o projeto é acompanhado pelo Spock Studio e como chegar ao contexto dele: o hook de sessão, o servidor MCP spock e as ferramentas de busca.",
         "whenItActs": "Em toda conversa do Cursor no projeto (alwaysApply).",
         "reads": [

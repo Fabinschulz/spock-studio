@@ -64,7 +64,7 @@
       "id": "mariliz.ide.claude-bootstrap",
       "label": "Bloco do Spock no CLAUDE.md",
       "kind": "rule",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "state": "intact",
       "manageable": true,
       "files": [
