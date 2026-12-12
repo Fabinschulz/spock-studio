@@ -31,6 +31,18 @@ export * from './quality-assessment';
 export * from './quality-delivery';
 export * from './security';
 export * from './task-environment';
+// Os nomes do plano de várias tarefas colidem com os da Qualidade (planStepSchema): só o que a interface usa é reexportado.
+export {
+  planningOutcomeResultSchema,
+  planningPlanResultSchema,
+  planningVersionsResultSchema,
+  type PlanContent,
+  type PlanItem,
+  type PlanVersion,
+  type PlanVersionSummary
+} from './planning';
+export { pipelineListResultSchema, pipelineTaskSummarySchema } from './pipeline';
+export type { PipelineTaskSummary } from './pipeline';
 export * from './repository-workspace';
 export * from './timeline';
 export * from './trace';

@@ -14,6 +14,8 @@ interface TaskPickerHeaderProps {
   shown: number;
   /** A idade real dos dados e o estado da sincronização com a fonte. */
   refresh: TaskRefresh;
+  /** Pede mais tarefas além das mais recentes; ausente quando o motor não entrega mais do que já veio. */
+  onLoadMore?: () => void;
 }
 
 /**
@@ -36,7 +38,7 @@ function freshness(feed: ProjectOpenItems, { phase, syncedAt, sourceLabel }: Tas
   return when ? { tone: 'success' as const, text: `Sincronizado ${when}` } : null;
 }
 
-export function TaskPickerHeader({ titleId, feed, shown, refresh }: TaskPickerHeaderProps) {
+export function TaskPickerHeader({ titleId, feed, shown, refresh, onLoadMore }: TaskPickerHeaderProps) {
   const state = feed ? freshness(feed, refresh) : null;
   return (
     <header className={styles.header}>
@@ -44,7 +46,9 @@ export function TaskPickerHeader({ titleId, feed, shown, refresh }: TaskPickerHe
         <h3 id={titleId} className={styles.title}>
           Tarefas do projeto
         </h3>
-        <p className={styles.description}>Escolha uma tarefa para o Spock preparar o pedido de engenharia.</p>
+        <p className={styles.description}>
+          Marque uma tarefa para o Spock preparar o pedido de engenharia, ou várias para planejar o conjunto.
+        </p>
       </div>
       {feed ? (
         <div className={styles.status}>
@@ -57,7 +61,13 @@ export function TaskPickerHeader({ titleId, feed, shown, refresh }: TaskPickerHe
           {feed.total > feed.items.length ? (
             <span>
               Mostrando as {feed.items.length} mais recentes de {feed.total}
+              {onLoadMore ? null : '; o Spock não traz mais que isso por vez, use os filtros ou o Jira para o resto'}
             </span>
+          ) : null}
+          {feed.total > feed.items.length && onLoadMore ? (
+            <Button variant="text" size="small" onClick={onLoadMore}>
+              Carregar mais
+            </Button>
           ) : null}
           {refresh.sourceLabel ? (
             <Button variant="text" size="small" disabled={refresh.phase === 'syncing'} onClick={refresh.refresh}>

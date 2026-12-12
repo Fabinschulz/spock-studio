@@ -1,6 +1,15 @@
 import { createIntegrationApi } from '@/features/integrations';
+import { createPlanningApi } from '@/features/task-planning';
 import type { EngineClient } from '@/shared/api';
-import { bootCapabilitiesSchema, bootListSchema, bootResponseSchema, projectOpenItemsSchema } from '@/shared/schema';
+import {
+  bootCapabilitiesSchema,
+  bootListSchema,
+  bootResponseSchema,
+  linkedItemsResultSchema,
+  pipelineListResultSchema,
+  projectOpenItemsSchema,
+  repositoryWorkspacesResultSchema
+} from '@/shared/schema';
 
 export type BootHint = 'request' | 'agent' | 'assistant' | 'idea';
 
@@ -19,6 +28,17 @@ const SOURCE = 'home';
 export function createBootApi(client: EngineClient) {
   const integrations = createIntegrationApi(client);
   return {
+    /** O planejamento das tarefas escolhidas na lista: o motor calcula, a tela mostra e a pessoa aprova. */
+    planning: createPlanningApi(client),
+    /** O que o Spock já tem de cada tarefa (ambiente criado, execuções), para a lista marcar o que já anda. Só leitura. */
+    signals: {
+      workspaces: async (projectId: string) =>
+        (await client.request('repo.workspaces', { projectId }, repositoryWorkspacesResultSchema)).workspaces,
+      runs: async (projectId: string) =>
+        (await client.request('run.linked', { projectId }, linkedItemsResultSchema)).items,
+      pipeline: async (projectId: string) =>
+        (await client.request('pipeline.task.list', { projectId }, pipelineListResultSchema)).tasks
+    },
     /**
      * As fontes do projeto e o pedido de sincronização delas. A lista de tarefas só lê o que já foi sincronizado, e
      * a sincronização só roda quando alguém pede: sem isto, a lista ficava com o status do último clique em Serviços.
@@ -39,7 +59,8 @@ export function createBootApi(client: EngineClient) {
     capabilities: (projectId?: string) =>
       client.request('boot.capabilities', projectId ? { projectId } : {}, bootCapabilitiesSchema),
     /** As tarefas abertas já sincronizadas, para a pessoa escolher em qual trabalhar; o motor não chama o provedor. */
-    openItems: (projectId: string) => client.request('management.workitems', { projectId }, projectOpenItemsSchema)
+    openItems: (projectId: string, limit?: number) =>
+      client.request('management.workitems', { projectId, ...(limit ? { limit } : {}) }, projectOpenItemsSchema)
   };
 }
 

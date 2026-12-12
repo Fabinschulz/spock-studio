@@ -118,6 +118,7 @@ export const pipelineTaskSummarySchema = z.object({
 
 export const pipelineListResultSchema = z.object({ tasks: z.array(pipelineTaskSummarySchema) });
 
+export type PipelineTaskSummary = z.infer<typeof pipelineTaskSummarySchema>;
 export type PipelineTask = z.infer<typeof pipelineTaskSchema>;
 export type PipelineStep = z.infer<typeof pipelineStepSchema>;
 export type PipelineArtifact = z.infer<typeof pipelineArtifactSchema>;

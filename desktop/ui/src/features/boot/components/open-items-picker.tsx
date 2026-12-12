@@ -2,11 +2,12 @@ import { InlineNotice, SkeletonList } from '@/shared/components';
 import { useAsyncResource, useHiddenItems, type UndoNotice } from '@/shared/hooks';
 import type { OpenWorkItem } from '@/shared/schema';
 import { Button } from '@mariliz/ui-kit';
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 
 import { providerLabel } from '../domain/boot-labels';
 import { hiddenTaskId } from '../domain/open-items';
 import { useTaskRefresh } from '../hooks/use-task-refresh';
+import { useTaskSignals } from '../hooks/use-task-signals';
 import type { BootApi } from '../service/boot-api';
 import styles from './open-items-picker.module.scss';
 import { NoOpenTasks } from './task-empty-states';
@@ -14,6 +15,8 @@ import { TaskBoard } from './task-board';
 import { TaskPickerHeader } from './task-picker-header';
 
 const HIDDEN_KEY = 'spock.home.hidden.tasks';
+/** O mais que o motor entrega por leitura. */
+const MAX_REQUESTED = 100;
 
 interface OpenItemsPickerProps {
   api: BootApi;
@@ -25,18 +28,25 @@ interface OpenItemsPickerProps {
 }
 
 /**
- * As tarefas abertas que o Spock já sincronizou, agrupadas pelo estado. Escolher uma mostra a prévia dela e, de lá, abre o
- * pedido de engenharia; o Spock não escolhe a tarefa pela pessoa. A lista em si só lê o que está guardado; manter o guardado
+ * As tarefas abertas que o Spock já sincronizou, agrupadas pelo estado. Abrir uma mostra a prévia dela; marcar uma abre o pedido de
+ * engenharia com ela e marcar várias as planeja em conjunto. O Spock não escolhe a tarefa pela pessoa. A lista em si só lê o que está guardado; manter o guardado
  * perto do Jira é da sincronização que a abertura da lista pede quando a última leitura está velha (e do botão Atualizar).
  *
  * A lixeira só esconde a tarefa desta lista, por projeto: o item no Jira ou no GitHub e os dados recebidos não mudam.
  */
 export function OpenItemsPicker({ api, projectId, onPick, onRemoved }: OpenItemsPickerProps) {
   const titleId = useId();
-  const load = useCallback(() => api.openItems(projectId), [api, projectId]);
+  // O teto pedido vai por ref para `load` continuar o mesmo: trocá-lo voltaria ao esqueleto e desmontaria a lista com a seleção dentro.
+  const requested = useRef<number | undefined>(undefined);
+  const load = useCallback(() => api.openItems(projectId, requested.current), [api, projectId]);
   // Recarregar depois de sincronizar não pode piscar o esqueleto: a lista antiga fica até a nova chegar.
   const feed = useAsyncResource(load, { keepPrevious: true });
   const refresh = useTaskRefresh(api, projectId, feed.reload);
+  const signals = useTaskSignals(api, projectId, feed.status === 'ready' ? feed.value : null);
+  const loadMore = () => {
+    requested.current = MAX_REQUESTED;
+    feed.reload();
+  };
   const { hidden, hide, restore, restoreAll } = useHiddenItems(HIDDEN_KEY);
   // Um só instante por abertura da lista: a idade das tarefas não muda de uma linha para outra.
   const [now] = useState(() => new Date());
@@ -60,7 +70,13 @@ export function OpenItemsPicker({ api, projectId, onPick, onRemoved }: OpenItems
 
   return (
     <section className={styles.section} aria-labelledby={titleId} aria-busy={feed.status === 'loading'}>
-      <TaskPickerHeader titleId={titleId} feed={ready} shown={visible.length} refresh={refresh} />
+      <TaskPickerHeader
+        titleId={titleId}
+        feed={ready}
+        shown={visible.length}
+        refresh={refresh}
+        onLoadMore={ready && ready.items.length < MAX_REQUESTED ? loadMore : undefined}
+      />
       {feed.status === 'loading' ? <SkeletonList label="Buscando as tarefas abertas…" rows={3} /> : null}
       {feed.status === 'error' ? (
         <InlineNotice tone="danger">
@@ -74,7 +90,17 @@ export function OpenItemsPicker({ api, projectId, onPick, onRemoved }: OpenItems
         </InlineNotice>
       ) : null}
       {ready && visible.length > 0 ? (
-        <TaskBoard items={visible} limitations={ready.limitations} now={now} onPick={onPick} onRemove={remove} />
+        <TaskBoard
+          api={api}
+          projectId={projectId}
+          items={visible}
+          viewers={ready.viewers ?? []}
+          signals={signals}
+          limitations={ready.limitations}
+          now={now}
+          onPick={onPick}
+          onRemove={remove}
+        />
       ) : null}
       {ready && visible.length === 0 ? <NoOpenTasks removed={removedCount > 0} /> : null}
       {removedCount > 0 ? (
