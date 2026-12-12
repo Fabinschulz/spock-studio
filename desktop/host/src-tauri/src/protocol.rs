@@ -58,6 +58,7 @@ pub const FRONTEND_METHODS: &[&str] = &[
     "integration.unlink",
     "integration.sync",
     "integration.history",
+    "integration.workitem.prepare",
     "management.portfolio",
     "management.metrics",
     "management.forecast",

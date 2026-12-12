@@ -10,7 +10,8 @@ namespace Mariliz.Application.Integrations;
 
 // O site precisa ser *.atlassian.net: a credencial nunca é enviada a outro domínio, só ao site ou, no token com escopos, ao gateway
 // api.atlassian.com. Jira Server e Data Center não são atendidos.
-public sealed partial class JiraConnector(ConnectorClient client, IClock clock, McpClient? mcp = null) : IOAuthConnector
+public sealed partial class JiraConnector(ConnectorClient client, IClock clock, McpClient? mcp = null, IAttachmentTransport? attachments = null)
+    : IOAuthConnector, IWorkItemDetailConnector, IAttachmentConnector
 {
     public const int PageSize = 100;
 
@@ -19,6 +20,9 @@ public sealed partial class JiraConnector(ConnectorClient client, IClock clock, 
     public const int OAuthPageSize = 50;
     public const string SiteSetting = "site";
     public const string EmailSetting = "email";
+
+    /// <summary>Opcional: o campo personalizado (customfield_NNNNN) onde o site escreve os critérios de aceite. Sem ele, valem os da descrição.</summary>
+    public const string AcceptanceFieldSetting = "acceptanceCriteriaField";
 
     /// <summary>
     /// Ausente (ou `classic`) é o token clássico, chamado no próprio site; `scoped` é o token com escopos, chamado pelo gateway;
@@ -35,7 +39,7 @@ public sealed partial class JiraConnector(ConnectorClient client, IClock clock, 
     private static readonly string[] OAuthFields =
     [
         "summary", "status", "issuetype", "assignee", "labels", "created", "updated", "statuscategorychangedate",
-        "parent", "issuelinks", "fixVersions", "description", "priority", "changelog"
+        "parent", "issuelinks", "fixVersions", "description", "priority", "changelog", "comment", "subtasks", "components", "attachment"
     ];
 
     public OAuthProfile OAuthProfile => AtlassianOAuth.Profile;
@@ -43,7 +47,7 @@ public sealed partial class JiraConnector(ConnectorClient client, IClock clock, 
     private const string GatewayRoot = "https://api.atlassian.com/ex/jira/";
     private readonly ConcurrentDictionary<string, string> _cloudIds = new(StringComparer.Ordinal);
 
-    private const string Fields = "summary,status,issuetype,assignee,labels,created,updated,resolutiondate,duedate,parent,issuelinks,fixVersions,description,priority";
+    private const string Fields = "summary,status,issuetype,assignee,labels,created,updated,resolutiondate,duedate,parent,issuelinks,fixVersions,description,priority," + JiraTicketReader.SearchFields;
 
     public ConnectorDescriptor Descriptor { get; } = new(
         IntegrationProviders.Jira,
@@ -92,6 +96,14 @@ public sealed partial class JiraConnector(ConnectorClient client, IClock clock, 
             case ScopedMode: normalized[AccessModeSetting] = ScopedMode; break;
             default: throw IntegrationErrors.SettingsInvalid("Escolha token com escopos ou token clássico.");
         }
+
+        var criteriaField = (settings.GetValueOrDefault(AcceptanceFieldSetting) ?? "").Trim();
+        if (criteriaField.Length > 0)
+        {
+            if (!CustomFieldPattern().IsMatch(criteriaField))
+                throw IntegrationErrors.SettingsInvalid("O campo dos critérios de aceite tem a forma customfield_10200.");
+            normalized[AcceptanceFieldSetting] = criteriaField;
+        }
         return normalized;
     }
 
@@ -132,14 +144,14 @@ public sealed partial class JiraConnector(ConnectorClient client, IClock clock, 
         if (!scope.DataKinds.Contains(DataKinds.Issues)) return new SyncPage([], null);
         if (IsOAuth(access.Settings)) return await FetchOAuthPageAsync(access, scope, cursor, ct);
 
-        var query = $"/rest/api/3/search/jql?jql={Uri.EscapeDataString(Jql(scope, cursor))}&fields={Fields}&expand=changelog&maxResults={PageSize}";
+        var query = $"/rest/api/3/search/jql?jql={Uri.EscapeDataString(Jql(scope, cursor))}&fields={FieldsFor(access)}&expand=changelog&maxResults={PageSize}";
         if (cursor.Page is not null) query += "&nextPageToken=" + Uri.EscapeDataString(cursor.Page);
 
         var result = await GetJsonAsync(access, query, ct);
         if (result["issues"] is not JsonArray issues) throw IntegrationErrors.InvalidResponse();
 
         var site = access.Settings[SiteSetting];
-        var items = issues.OfType<JsonObject>().Select(issue => ToWorkItem(issue, site)).ToList();
+        var items = issues.OfType<JsonObject>().Select(issue => ToWorkItem(issue, site, acceptanceField: AcceptanceField(access))).ToList();
         var next = ConnectorJson.Flag(result["isLast"]) ? null : ConnectorJson.Text(result["nextPageToken"]);
         return new SyncPage(items, next);
     }
@@ -200,7 +212,7 @@ public sealed partial class JiraConnector(ConnectorClient client, IClock clock, 
         if (data["issues"] is not JsonArray issues) throw IntegrationErrors.InvalidResponse();
 
         var site = access.Settings[SiteSetting];
-        var items = issues.OfType<JsonObject>().Select(issue => ToWorkItem(issue, site, oauth: true)).ToList();
+        var items = issues.OfType<JsonObject>().Select(issue => ToWorkItem(issue, site, oauth: true, acceptanceField: AcceptanceField(access))).ToList();
         var next = ConnectorJson.Flag(data["isLast"]) ? null : ConnectorJson.Text(data["nextPageToken"]);
         return new SyncPage(items, next);
     }
@@ -221,7 +233,7 @@ public sealed partial class JiraConnector(ConnectorClient client, IClock clock, 
             ["jql"] = jql,
             ["maxResults"] = maxResults,
             ["view"] = "full",
-            ["fields"] = new JsonArray(OAuthFields.Select(field => (JsonNode?)JsonValue.Create(field)).ToArray())
+            ["fields"] = new JsonArray(OAuthFields.Concat(AcceptanceField(access) is { } extra ? [extra] : []).Select(field => (JsonNode?)JsonValue.Create(field)).ToArray())
         };
         if (page is not null) arguments["nextPageToken"] = page;
         return arguments;
@@ -237,7 +249,7 @@ public sealed partial class JiraConnector(ConnectorClient client, IClock clock, 
     private static bool IsOAuth(IReadOnlyDictionary<string, string> settings) =>
         settings.GetValueOrDefault(AccessModeSetting) == OAuthMode;
 
-    private static WorkItem ToWorkItem(JsonObject issue, string site, bool oauth = false)
+    private static WorkItem ToWorkItem(JsonObject issue, string site, bool oauth = false, string? acceptanceField = null)
     {
         var key = ConnectorJson.RequiredText(issue["key"]);
         var fields = issue["fields"] as JsonObject ?? throw IntegrationErrors.InvalidResponse();
@@ -271,7 +283,8 @@ public sealed partial class JiraConnector(ConnectorClient client, IClock clock, 
             BlockedBy: BlockedBy(fields),
             Milestones: Milestones(fields),
             Description: WorkItemText.Clip(AtlassianDocument.ToText(fields["description"])),
-            Priority: ConnectorJson.Text(fields["priority"]?["name"]));
+            Priority: ConnectorJson.Text(fields["priority"]?["name"]),
+            Detail: JiraTicketReader.FromFields(fields, acceptanceField, oauth));
     }
 
     // resolutiondate não chega pelo MCP. statuscategorychangedate é a hora em que o item entrou na categoria atual e, num item concluído,
@@ -378,6 +391,9 @@ public sealed partial class JiraConnector(ConnectorClient client, IClock clock, 
 
     [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9-]{7,63}$")]
     private static partial Regex CloudIdPattern();
+
+    [GeneratedRegex(@"^customfield_[0-9]{3,9}$")]
+    private static partial Regex CustomFieldPattern();
 
     [GeneratedRegex(@"^https://[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.atlassian\.net$")]
     private static partial Regex SitePattern();
