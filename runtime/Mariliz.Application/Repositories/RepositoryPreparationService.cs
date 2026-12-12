@@ -124,6 +124,16 @@ public sealed class RepositoryPreparationService(
         // Base.
         var available = await lister.ListAsync(root, ct);
         var choice = BaseBranchPolicy.Choose(available, request.BaseBranch);
+        string? stale = null;
+        if (choice is { State: BaseChoiceStates.Chosen, Source: BaseSources.Default })
+        {
+            var preferred = await lister.PreferContainingAsync(root, choice.Name!, ct);
+            if (preferred != choice.Name)
+            {
+                stale = choice.Name;
+                choice = choice with { Name = preferred };
+            }
+        }
         if (choice.State != BaseChoiceStates.Chosen)
         {
             if (available.Count == 0)
@@ -141,7 +151,9 @@ public sealed class RepositoryPreparationService(
         }
         var baseBranch = choice.Name!;
         steps.Add(new("base", "Escolher a branch-base", StepStatuses.Done,
-            choice.Source == BaseSources.Explicit ? $"{baseBranch} (escolhida por você)." : $"{baseBranch} (develop, depois master, depois main)."));
+            choice.Source == BaseSources.Explicit ? $"{baseBranch} (escolhida por você)."
+            : stale is not null ? $"{baseBranch} ({stale} está parada dentro de {baseBranch}: a tarefa parte da mais recente)."
+            : $"{baseBranch} (develop, depois master, depois main)."));
 
         // Atualização: só referências remotas mudam; nenhuma branch local nem árvore de trabalho é tocada.
         var gate = RepositoryGates.GetOrAdd(root, _ => new SemaphoreSlim(1, 1));

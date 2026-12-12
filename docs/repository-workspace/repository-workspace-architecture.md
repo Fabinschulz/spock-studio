@@ -34,7 +34,7 @@ código, nunca repete o texto cru).
 | `RepositoryDiscovery` | Projeto selecionado → projeto registrado que combina com endereço/dica → endereço a clonar | Não varre disco, não usa rede, não escolhe entre candidatos |
 | `GitHubRepositoryCatalog` | `GET /user/repos` (até 3 páginas, 50 resultados), ordena por afinidade com o texto da tarefa | Não clona, não escreve, não guarda token |
 | `ManagedCloneService` | Clona HTTPS para pasta parcial e renomeia; reaproveita o clone do mesmo repositório | Não aceita `file:`, `ssh:`, `ext::`, usuário/senha na URL |
-| `BaseBranchPolicy` | `develop` → `master` → `main`; senão pergunta; aceita branch pedida se existir | Não presume a branch aberta |
+| `BaseBranchPolicy` | `develop` → `master` → `main`; senão pergunta; aceita branch pedida se existir. Se a escolhida está contida por inteiro numa candidata posterior com commits a mais (ex.: `develop` parado atrás do `master`), a base é a posterior (`BaseBranchLister.PreferContainingAsync`) | Não presume a branch aberta; a branch pedida pela pessoa nunca é trocada |
 | `BaseFreshness` | `fetch` da base (`+refs/heads/B:refs/remotes/origin/B`), relação local×remoto | Não altera branch nem árvore do usuário |
 | `RepositoryPreparationService` | Ordem dos passos, decisões, prova de que o original não mudou, auditoria | Não executa git diretamente além do snapshot de proteção |
 | `TaskEnvironmentService` | Cria a worktree, registra o ambiente | Não decide base nem repositório (recebe `TaskBase`) |

@@ -65,4 +65,33 @@ public sealed class BaseBranchLister(GitExecutor git)
         }
         return [.. names.Order(StringComparer.Ordinal)];
     }
+
+    /// <summary>
+    /// A regra manda na ordem, com uma exceção: se a escolhida está contida por inteiro numa candidata posterior que tem commits
+    /// a mais, a escolhida está parada (um <c>develop</c> esquecido atrás do <c>master</c>) e a tarefa partiria de código velho.
+    /// Com a escolhida à frente, igual ou divergente (git-flow normal), nada muda. Só olha as referências que o repositório já tem.
+    /// </summary>
+    public async Task<string> PreferContainingAsync(string root, string chosen, CancellationToken ct)
+    {
+        var chosenCommit = await CommitOfAsync(root, chosen, ct);
+        if (chosenCommit is null) return chosen;
+        foreach (var later in BaseBranchPolicy.Precedence.SkipWhile(name => name != chosen).Skip(1))
+        {
+            var laterCommit = await CommitOfAsync(root, later, ct);
+            if (laterCommit is null || laterCommit == chosenCommit) continue;
+            var contained = await git.RunAsync(["merge-base", "--is-ancestor", chosenCommit, laterCommit], root, ct);
+            if (contained.ExitCode == 0) return later;
+        }
+        return chosen;
+    }
+
+    private async Task<string?> CommitOfAsync(string root, string branch, CancellationToken ct)
+    {
+        foreach (var reference in new[] { $"refs/remotes/origin/{branch}", $"refs/heads/{branch}" })
+        {
+            var found = await git.RunAsync(["rev-parse", "--verify", "--quiet", "--end-of-options", $"{reference}^{{commit}}"], root, ct);
+            if (found.ExitCode == 0 && found.StandardOutput.Trim() is { Length: > 0 } commit) return commit;
+        }
+        return null;
+    }
 }
