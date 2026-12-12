@@ -174,7 +174,11 @@
       "state": "delivered",
       "gaps": [
         "overlapping_connections"
-      ]
+      ],
+      "lesson": {
+        "signal": "root_cause_fix",
+        "proposed": 1
+      }
     },
     {
       "connectionId": "cx-ba9876543210",
@@ -203,20 +207,24 @@
       "state": "open",
       "gaps": [
         "overlapping_connections"
-      ]
+      ],
+      "lesson": {
+        "signal": "none",
+        "proposed": 0
+      }
     }
   ],
   "sources": [
     {
       "kind": "audit",
       "label": "Arquivo de auditoria",
-      "count": 10,
+      "count": 11,
       "available": true
     },
     {
       "kind": "context",
       "label": "Entregas de contexto",
-      "count": 1,
+      "count": 2,
       "available": true
     },
     {
@@ -230,6 +238,12 @@
       "label": "Registros do Boot",
       "count": 1,
       "available": true
+    },
+    {
+      "kind": "knowledge",
+      "label": "Registro de conhecimento",
+      "count": 1,
+      "available": true
     }
   ],
   "notCovered": [
@@ -237,6 +251,26 @@
     "handoff_not_recorded",
     "code_authorship_not_recorded",
     "tests_not_observed",
-    "end_of_turn_only_when_reminded"
-  ]
+    "end_of_turn_only_when_reminded",
+    "design_decision_not_recorded",
+    "lesson_reuse_counts_deliveries_not_tasks"
+  ],
+  "lessons": {
+    "limit": 20,
+    "proposed": 1,
+    "waiting": 0,
+    "approved": 1,
+    "rejected": 0,
+    "reappearedApproved": 1,
+    "entries": [
+      {
+        "entryId": "kn-000000000001",
+        "kind": "known-problem",
+        "state": "valid",
+        "approvedAt": "2026-12-11T12:18:00+00:00",
+        "reappeared": 1,
+        "lastReappearedAt": "2026-12-11T12:25:00+00:00"
+      }
+    ]
+  }
 }

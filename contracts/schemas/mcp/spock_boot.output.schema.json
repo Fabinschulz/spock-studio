@@ -774,7 +774,7 @@
                 "properties": {
                   "id": {
                     "type": "string",
-                    "description": "Estável: context, impact, tests, review, delivery, version_check, architecture_reference, architecture_assessment, decisions."
+                    "description": "Estável: context, impact, tests, review, delivery, version_check, architecture_reference, architecture_assessment, decisions, knowledge."
                   },
                   "tool": {
                     "type": [

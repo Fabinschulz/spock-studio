@@ -39,6 +39,25 @@ não vira outra coisa com o tempo; uma revisão nova depois da aprovação volta
 Spock não viu), `review_not_run_after_changes`, `fix_requested_not_rechecked`, `last_review_rejected`, `boot_record_not_found` (registro
 já podado pela retenção) e `overlapping_connections`. Sem brief na sessão, nada é "obrigatório" e não há lacuna de passo.
 
+## Lições e conhecimento (INT-13)
+
+O brief (`agent.task_brief`) ganhou o passo opcional `knowledge` (`spock_knowledge_propose`, `before_done`) para correção, segurança, mudança e
+refatoração; investigação não o recebe. O texto muda com o tipo (correção e segurança falam em causa raiz; mudança e refatoração em decisão
+que a próxima tarefa precisa saber) e diz a fila real: com 20 candidatos de agentes esperando a pessoa, o passo manda avisar a pessoa na
+resposta final em vez de insistir, porque a ferramenta recusaria. Nunca é obrigatório e nunca vira lacuna. O que muda o estado do
+conhecimento continua igual: a ferramenta só cria candidato (teto de 20), e só a pessoa aprova na tela Conhecimento.
+
+O trace mostra por sessão `lesson`: `signal` (`root_cause_fix` quando o brief é de correção ou segurança **e** houve revisão; `none` nos
+demais) e `proposed` (candidatos que a sessão criou, contados em `knowledge.proposed`, que o servidor MCP carimba com a conexão). Uma chamada
+recusada pela fila cheia não conta. "Decisão de projeto" não tem registro no trace, então não vira sinal (`design_decision_not_recorded`).
+
+A resposta traz também `lessons`, do projeto (nulo, e a fonte `knowledge` indisponível, quando o registro não pôde ser lido): `proposed`,
+`waiting`, `approved`, `rejected` das sugestões de agentes, `limit` (20) e `reappearedApproved`. Uma aprovada **reaparece** quando uma entrega
+de contexto a IDE (`ide.mcp`, `ide.resource`, `ide.hook`) depois da aprovação traz o registro como conhecimento aprovado (seção `knowledge`;
+o "não vale mais" não conta) **fora da janela da sessão que o propôs**. Sem as entregas legíveis o número é nulo, nunca zero. `entries` lista
+até 20 aprovadas, só com id, tipo, estado, data e a contagem; nunca título nem texto. Limite assumido (`lesson_reuse_counts_deliveries_not_tasks`):
+a unidade é a entrega de contexto, não a tarefa, e a retenção das entregas (300 por projeto) limita a janela.
+
 ## O que a projeção não vê (`notCovered`, em toda resposta)
 
 - `trace_id_not_recorded`: ver acima.
@@ -48,6 +67,8 @@ já podado pela retenção) e `overlapping_connections`. Sem brief na sessão, n
   ferramenta, mas não quem escreveu o código.
 - `tests_not_observed`: o Spock não roda nem vê os testes pelo MCP.
 - `end_of_turn_only_when_reminded`: o hook de encerramento só grava `ide.stop` quando lembra algo; um fim de turno limpo não deixa linha.
+- `design_decision_not_recorded`: o motor não registra a decisão de projeto tomada na tarefa; só a correção revisada vira sinal de lição.
+- `lesson_reuse_counts_deliveries_not_tasks`: "voltou como evidência em outra tarefa" é "voltou numa entrega de contexto a IDE fora da sessão que propôs".
 
 ## O que nunca sai
 

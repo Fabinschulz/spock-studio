@@ -1,3 +1,4 @@
+using Mariliz.Application.Boot;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Quality;
 
@@ -24,7 +25,8 @@ internal static class TraceJudgement
         ["architecture_reference"] = ArchitectureReferenceTool.Name,
         ["delivery"] = DeliveryCheckTool.Name,
         ["decisions"] = "decisions",
-        ["architecture_assessment"] = "spock_architecture_assessment_prepare"
+        ["architecture_assessment"] = "spock_architecture_assessment_prepare",
+        [TaskBriefComposer.KnowledgeStepId] = KnowledgeProposeTool.Name
     };
 
     public static (TracePlan? Plan, IReadOnlyList<string> Missing) Plan(TraceBrief? brief, IReadOnlyList<TraceStep> steps)
@@ -33,6 +35,7 @@ internal static class TraceJudgement
         bool Seen(string id) => id switch
         {
             "review" => steps.Any(step => step.Kind == TraceStepKinds.Review),
+            TaskBriefComposer.KnowledgeStepId => steps.Any(step => step is { Kind: TraceStepKinds.Tool, Name: KnowledgeProposeTool.Name, Outcome: "ok" }),
             "context" => steps.Any(step => step.Kind == TraceStepKinds.Context || step is { Kind: TraceStepKinds.Tool, Name: ContextBootstrapTool.Name }),
             _ => StepTools.TryGetValue(id, out var tool) && steps.Any(step => step.Kind == TraceStepKinds.Tool && step.Name == tool)
         };

@@ -9,6 +9,7 @@ using Mariliz.Application.Integrations;
 using Mariliz.Application.Mcp;
 using Mariliz.Application.Protocol;
 using Mariliz.Application.Quality;
+using Mariliz.Application.Registry;
 using Mariliz.Application.Tests.Support;
 using Mariliz.Application.Trace;
 using Mariliz.Infrastructure;
@@ -30,12 +31,14 @@ public sealed class ExecutionTraceTests : IDisposable
     private readonly FileBootStore _boots;
     private readonly FileContextDeliveryStore _deliveries;
     private readonly FileReviewStore _reviews;
+    private readonly FileKnowledgeStore _knowledge;
 
     public ExecutionTraceTests()
     {
         _boots = new FileBootStore(_h.DataDir);
         _deliveries = new FileContextDeliveryStore(_h.DataDir);
         _reviews = new FileReviewStore(_h.DataDir);
+        _knowledge = new FileKnowledgeStore(_h.DataDir);
     }
 
     public void Dispose() => _h.Dispose();
@@ -97,7 +100,7 @@ public sealed class ExecutionTraceTests : IDisposable
         Other(minutes, AuditActions.QualityDeliveryDecided, new JsonObject { ["reviewId"] = id, ["decision"] = decision });
 
     private ExecutionTraceService Service(IAuditReader? audit = null, bool stores = true) =>
-        new(_h.Workspace, _h.Clock, audit ?? _h.Audit, stores ? _boots : null, stores ? _deliveries : null, stores ? _reviews : null);
+        new(_h.Workspace, _h.Clock, audit ?? _h.Audit, stores ? _boots : null, stores ? _deliveries : null, stores ? _reviews : null, stores ? _knowledge : null);
 
     private ExecutionTraces Read(double nowMinutes, string? connection = null, int? limit = null)
     {
@@ -447,6 +450,14 @@ public sealed class ExecutionTraceTests : IDisposable
         Tool(16, DeliveryCheckTool.Name, 30);
         Delivery(17, "approved", "rev-000000000002");
         Tool(5, ContextBootstrapTool.Name, 20, OtherCx);
+        // INT-13: uma sugestão da sessão Cx, aprovada pela pessoa no minuto 18, que voltou como evidência numa entrega depois da sessão.
+        Mcp(12, AuditActions.KnowledgeProposed, new JsonObject { ["entryId"] = "kn-000000000001", ["kind"] = "known-problem", ["source"] = "ide", ["conflicts"] = 0 });
+        _knowledge.Save(new KnowledgeEntry("kn-000000000001", _h.ProjectId, KnowledgeKinds.KnownProblem, "Titulo", "Texto", KnowledgeStates.Valid, ContextClassifications.Approved,
+            [], null, null, [], new KnowledgeOrigin(KnowledgeProposeTool.IdeSource, null, "claude-code"), Base.AddMinutes(12), Base.AddMinutes(18), Base.AddMinutes(18), null, false));
+        var later = Base.AddMinutes(25);
+        _deliveries.Append(new ContextDeliveryRecord(ContextDeliveryIds.New(later), later, _h.ProjectId, ContextIntents.Bootstrap, null, new ContextDestination(ContextChannels.McpTool, "claude-code"),
+            ContextConsumer.Ide, "ctx-abc", null, 4000, 1490, "tiktoken", later, false, "0123456789abcdef",
+            [new ContextDeliverySource("knowledge", "knowledge", "kn-000000000001", "0123456789abcdef", ContextClassifications.Approved, "fresh", null)], 0));
 
         var text = JsonSerializer.Serialize(Read(30), IntegrationJson.Options).Replace(_h.ProjectId, "p-000000000001");
         // O sufixo do id da entrega é aleatório; o resto do id é a hora.

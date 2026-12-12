@@ -131,7 +131,7 @@ internal static class TaskBriefJson
             {
                 ["steps"] = List(Object(["id", "tool", "when", "why", "args"], new JsonObject
                 {
-                    ["id"] = Text("Estável: context, impact, tests, review, delivery, version_check, architecture_reference, architecture_assessment, decisions."),
+                    ["id"] = Text("Estável: context, impact, tests, review, delivery, version_check, architecture_reference, architecture_assessment, decisions, knowledge."),
                     ["tool"] = new JsonObject { ["type"] = new JsonArray("string", "null"), ["description"] = "Ferramenta do servidor MCP; nulo quando o passo é do agente ou da pessoa." },
                     ["when"] = Enum([.. TaskBriefWhen.All]),
                     ["why"] = Text("Por que o passo está no plano."),

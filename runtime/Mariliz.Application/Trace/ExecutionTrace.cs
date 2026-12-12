@@ -48,10 +48,12 @@ public static class TraceNotCovered
     public const string CodeAuthorshipNotRecorded = "code_authorship_not_recorded";
     public const string TestsNotObserved = "tests_not_observed";
     public const string EndOfTurnOnlyWhenReminded = "end_of_turn_only_when_reminded";
+    public const string DesignDecisionNotRecorded = "design_decision_not_recorded";
+    public const string LessonReuseCountsDeliveries = "lesson_reuse_counts_deliveries_not_tasks";
 
     public static readonly IReadOnlyList<string> All =
     [
-        TraceIdNotRecorded, HandoffNotRecorded, CodeAuthorshipNotRecorded, TestsNotObserved, EndOfTurnOnlyWhenReminded
+        TraceIdNotRecorded, HandoffNotRecorded, CodeAuthorshipNotRecorded, TestsNotObserved, EndOfTurnOnlyWhenReminded, DesignDecisionNotRecorded, LessonReuseCountsDeliveries
     ];
 }
 
@@ -70,16 +72,42 @@ public sealed record TraceTask(string Kind, string Risk);
 /// <param name="Done">Os passos planejados que o Spock viu acontecer.</param>
 public sealed record TracePlan(IReadOnlyList<string> Planned, IReadOnlyList<string> Required, IReadOnlyList<string> Done);
 
+/// <summary>O que a sessão tem de lição a guardar (INT-13), só pelo que o trace viu.</summary>
+public static class TraceLessonSignals
+{
+    // O tipo do brief é correção ou segurança e houve revisão: algo foi corrigido e conferido, e a causa raiz vale um problema conhecido.
+    public const string RootCauseFix = "root_cause_fix";
+    public const string None = "none";
+}
+
+/// <param name="Signal">Um de <see cref="TraceLessonSignals"/>. Decisão de projeto não tem registro no trace, então não vira sinal.</param>
+/// <param name="Proposed">Quantos candidatos de conhecimento esta sessão propôs (ids distintos em <c>knowledge.proposed</c>, que a conexão carimba).</param>
+public sealed record TraceLesson(string Signal, int Proposed);
+
+/// <summary>Um conhecimento sugerido por agente e aprovado pela pessoa, e quantas vezes voltou como evidência depois, noutra sessão.</summary>
+/// <param name="Reappeared">Entregas de contexto a IDEs, depois da aprovação e fora da janela da sessão que o propôs; nulo quando as entregas não puderam ser lidas.</param>
+public sealed record TraceLessonEntry(string EntryId, string Kind, string State, DateTimeOffset ApprovedAt, int? Reappeared, DateTimeOffset? LastReappearedAt);
+
+/// <summary>
+/// A métrica do INT-13 do projeto: das sugestões de agentes, quantas esperam, quantas a pessoa aprovou e quantas dessas voltaram como evidência
+/// em outra sessão. <c>Approved</c> conta o que a pessoa já aprovou alguma vez (mesmo o que depois foi superado ou invalidado).
+/// </summary>
+/// <param name="Limit">O teto de candidatos de agentes que esperam a pessoa (a ferramenta recusa acima dele).</param>
+/// <param name="ReappearedApproved">Aprovados com ao menos uma reaparição; nulo quando as entregas não puderam ser lidas.</param>
+/// <param name="Entries">Os aprovados mais recentes (até <see cref="ExecutionTraceService.MaxLessonEntries"/>); sem título nem texto.</param>
+public sealed record TraceLessons(int Limit, int Proposed, int Waiting, int Approved, int Rejected, int? ReappearedApproved, IReadOnlyList<TraceLessonEntry> Entries);
+
 /// <param name="Client">O nome que a IDE deu de si, sem conferência.</param>
 /// <param name="Gaps">O que faltou, calculado: <c>required_step_not_run:&lt;passo&gt;</c>, <c>review_not_run_after_changes</c>,
 /// <c>fix_requested_not_rechecked</c>, <c>last_review_rejected</c>, <c>boot_record_not_found</c>, <c>overlapping_connections</c>.</param>
 public sealed record ExecutionTrace(
     string ConnectionId, string? Client, string Origin, DateTimeOffset OpenedAt, DateTimeOffset LastActivityAt,
-    TraceTask? Task, TracePlan? Plan, IReadOnlyList<TraceStep> Steps, string State, IReadOnlyList<string> Gaps);
+    TraceTask? Task, TracePlan? Plan, IReadOnlyList<TraceStep> Steps, string State, IReadOnlyList<string> Gaps, TraceLesson Lesson);
 
 // Available é falso quando a fonte falhou: as outras seguem.
 public sealed record TraceSource(string Kind, string Label, int Count, bool Available);
 
+/// <param name="Lessons">Nulo quando o registro de conhecimento não pôde ser lido (a fonte <c>knowledge</c> aparece como indisponível).</param>
 public sealed record ExecutionTraces(
     string Schema, string ProjectId, DateTimeOffset GeneratedAt, IReadOnlyList<ExecutionTrace> Traces, IReadOnlyList<TraceSource> Sources,
-    IReadOnlyList<string> NotCovered);
+    IReadOnlyList<string> NotCovered, TraceLessons? Lessons = null);
