@@ -41,6 +41,7 @@ import routineListFixture from '@contracts/fixtures/routines/list.json';
 import securityPlanFixture from '@contracts/fixtures/security/plan.json';
 import securityScanFixture from '@contracts/fixtures/security/scan.json';
 import timelineFixture from '@contracts/fixtures/timeline/timeline.json';
+import tracesFixture from '@contracts/fixtures/timeline/traces.json';
 import { describe, expect, it } from 'vitest';
 
 import applyFailure from '@contracts/fixtures/golden/apply-failure.json';
@@ -238,6 +239,7 @@ import {
   portfolioEvidenceSchema,
   projectAuditTrailSchema,
   projectInvestigationSchema,
+  executionTracesSchema,
   projectTimelineSchema,
   runDetailSchema,
   linkedItemsResultSchema,
@@ -1154,6 +1156,74 @@ describe('contrato da linha do tempo do projeto (fixture do motor)', () => {
 
   it('o texto não carrega identificador de item nem credencial', () => {
     expect(JSON.stringify(timelineFixture)).not.toMatch(/acme\/app#|ghp_/);
+  });
+});
+
+describe('contrato do Execution Trace (fixture do motor)', () => {
+  const parsed = () => executionTracesSchema.parse(tracesFixture);
+
+  it('traz as sessões da IDE com estado, lacunas, passos e lição, e diz o que não cobre', () => {
+    const traces = parsed();
+    expect(traces.schema).toBe('spock.trace.v1');
+    expect(traces.traces).toHaveLength(2);
+    expect(traces.traces.map((trace) => trace.state)).toEqual(['delivered', 'open']);
+    expect(traces.traces[0]!.gaps).toEqual(['overlapping_connections']);
+    expect(traces.traces[0]!.plan).toEqual({
+      planned: ['context', 'tests', 'review', 'delivery'],
+      required: ['review'],
+      done: ['context', 'review', 'delivery']
+    });
+    expect(traces.traces[0]!.lesson).toEqual({ signal: 'root_cause_fix', proposed: 1 });
+    expect(traces.notCovered).toContain('tests_not_observed');
+    expect(traces.sources.map((source) => source.kind)).toContain('knowledge');
+  });
+
+  it('uma sessão sem pedido de tarefa traz tarefa e plano nulos, nunca um plano vazio inventado', () => {
+    const [, open] = parsed().traces;
+    expect(open!.task).toBeNull();
+    expect(open!.plan).toBeNull();
+    expect(open!.steps).toHaveLength(1);
+  });
+
+  it('cada passo tem id único e diz como foi ligado à sessão', () => {
+    for (const trace of parsed().traces) {
+      expect(new Set(trace.steps.map((step) => step.id)).size).toBe(trace.steps.length);
+      for (const step of trace.steps) expect(['exact', 'window']).toContain(step.link);
+    }
+  });
+
+  it('as lições do projeto trazem as contagens e só id, tipo, estado e datas das aprovadas', () => {
+    const { lessons } = parsed();
+    expect(lessons).toMatchObject({
+      limit: 20,
+      proposed: 1,
+      waiting: 0,
+      approved: 1,
+      rejected: 0,
+      reappearedApproved: 1
+    });
+    expect(Object.keys(lessons!.entries[0]!).sort()).toEqual(
+      ['approvedAt', 'entryId', 'kind', 'lastReappearedAt', 'reappeared', 'state'].sort()
+    );
+  });
+
+  it('as lições nulas e o reaparecimento nulo ("sem dado") são aceitos, e não viram zero', () => {
+    expect(executionTracesSchema.parse({ ...tracesFixture, lessons: null }).lessons).toBeNull();
+    const semDado = executionTracesSchema.parse({
+      ...tracesFixture,
+      lessons: { ...tracesFixture.lessons, reappearedApproved: null }
+    });
+    expect(semDado.lessons!.reappearedApproved).toBeNull();
+  });
+
+  it('recusa uma resposta sem a lição da sessão', () => {
+    const [first, ...rest] = tracesFixture.traces;
+    const withoutLesson = Object.fromEntries(Object.entries(first!).filter(([key]) => key !== 'lesson'));
+    expect(executionTracesSchema.safeParse({ ...tracesFixture, traces: [withoutLesson, ...rest] }).success).toBe(false);
+  });
+
+  it('o texto não carrega caminho local nem credencial', () => {
+    expect(JSON.stringify(tracesFixture)).not.toMatch(/[A-Za-z]:\\|ghp_|sk-/);
   });
 });
 

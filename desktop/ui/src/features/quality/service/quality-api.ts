@@ -1,12 +1,14 @@
 import type { EngineClient } from '@/shared/api';
 import {
   correctionBriefSchema,
+  executionTracesSchema,
   gatesListSchema,
   reviewItemCriteriaSchema,
   reviewItemListSchema,
   reviewListSchema,
   reviewResponseSchema,
   type CorrectionBrief,
+  type TraceLessons,
   type ReviewSummary,
   type ReviewView
 } from '@/shared/schema';
@@ -63,6 +65,8 @@ export interface QualityApi {
   ): Promise<ReviewView>;
   decideDelivery(projectId: string, reviewId: string, decision: string, justification: string): Promise<ReviewView>;
   brief(projectId: string, reviewId: string): Promise<CorrectionBrief>;
+  /** A métrica de lições do projeto; nula quando o registro de conhecimento não pôde ser lido. */
+  lessons(projectId: string): Promise<TraceLessons | null>;
 }
 
 function options(request: ReviewRequest) {
@@ -119,6 +123,9 @@ export function createQualityApi(client: EngineClient): QualityApi {
     decideDelivery: (projectId, reviewId, decision, justification) =>
       client.request('quality.delivery.decide', { projectId, reviewId, decision, justification }, reviewResponseSchema),
     brief: async (projectId, reviewId) =>
-      (await client.request('quality.review.brief', { projectId, reviewId }, correctionBriefSchema)).brief
+      (await client.request('quality.review.brief', { projectId, reviewId }, correctionBriefSchema)).brief,
+    // As lições são do projeto, não de uma sessão: uma sessão basta, as outras só pesariam na resposta.
+    lessons: async (projectId) =>
+      (await client.request('timeline.traces', { projectId, limit: 1 }, executionTracesSchema)).lessons
   };
 }

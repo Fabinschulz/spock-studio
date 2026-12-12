@@ -1,12 +1,15 @@
 import type { SelectedProject } from '@/features/project-selection';
 import type { EngineClient } from '@/shared/api';
 import { NoProjectState } from '@/features/project-selection';
-import { EmptyState, ErrorState, Page, PageSection, SkeletonList } from '@/shared/components';
+import { EmptyState, ErrorState, Page, PageSection, ResourceView, SkeletonList } from '@/shared/components';
+import { useAsyncResource } from '@/shared/hooks';
 import { Button } from '@mariliz/ui-kit';
-import { Fragment, useState } from 'react';
+import { Fragment, useCallback, useState } from 'react';
 
+import { SessionTraces } from './components/session-traces';
 import { TimelineEvents } from './components/timeline-events';
 import { useTimeline } from './hooks/use-timeline';
+import { readTraces } from './service/timeline-api';
 import styles from './timeline-page.module.scss';
 
 /** Só leitura: cada área continua guardando o que é dela, e a linha do tempo só junta. */
@@ -25,6 +28,7 @@ export function TimelinePage({ client, project }: { client: EngineClient; projec
         title="Linha do tempo"
         description={`${project.displayName} · o que aconteceu no projeto, do mais recente ao mais antigo. Só leitura: cada área continua guardando o que é dela.`}
       >
+        <TracesView client={client} projectId={project.projectId} />
         <TimelineView client={client} projectId={project.projectId} />
       </Page>
     </Fragment>
@@ -97,6 +101,24 @@ function TimelineView({ client, projectId }: { client: EngineClient; projectId: 
           ) : null}
         </>
       ) : null}
+    </PageSection>
+  );
+}
+
+function TracesView({ client, projectId }: { client: EngineClient; projectId: string }) {
+  const traces = useAsyncResource(useCallback(() => readTraces(client, projectId), [client, projectId]));
+  return (
+    <PageSection
+      title="Sessões da IDE"
+      description="O que cada sessão da IDE fez neste projeto, em que ponto está e o que o Spock não viu. Só vale o que ficou gravado."
+    >
+      <ResourceView
+        resource={traces}
+        loading="Lendo as sessões da IDE…"
+        fallbackError="Não foi possível ler as sessões da IDE."
+      >
+        {(data) => <SessionTraces data={data} />}
+      </ResourceView>
     </PageSection>
   );
 }
