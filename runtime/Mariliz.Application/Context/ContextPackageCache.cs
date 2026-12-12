@@ -15,7 +15,9 @@ public sealed class ContextPackageCache(int capacity = ContextPackageCache.Defau
 
     /// <param name="Focus">O foco já normalizado, com o tipo (caminho ou item); nulo sem foco.</param>
     /// <param name="Question">O texto da pergunta já conferido: sem foco ele é a consulta da evidência, e com ele o tipo reordena o pacote. Só em memória.</param>
-    internal sealed record Key(string ProjectId, string Intent, int BudgetTokens, ContextConsumer Consumer, string? Focus, string? Question = null);
+    /// <param name="Role">Quem usa o pacote: dois papéis têm seções diferentes, então são dois pacotes.</param>
+    internal sealed record Key(string ProjectId, string Intent, int BudgetTokens, ContextConsumer Consumer, string? Focus, string? Question = null,
+        ContextRole Role = ContextRole.Implementer);
 
     private sealed record Entry(ContextPackage Package, string? IndexGeneration, long Order);
 

@@ -38,7 +38,11 @@
           "reused",
           "packageHash",
           "sources",
-          "omitted"
+          "omitted",
+          "runId",
+          "taskKey",
+          "role",
+          "omittedItems"
         ],
         "properties": {
           "id": {
@@ -186,6 +190,70 @@
             "type": "integer",
             "minimum": 0,
             "description": "Quantos itens ficaram de fora pelo orçamento."
+          },
+          "runId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A execução do Spock a que a entrega serve; nula quando a IDE pediu por conta própria e nos registros antigos."
+          },
+          "taskKey": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A chave da tarefa (ABC-123) que a entrega atende; nula sem tarefa."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "implementer",
+              "planner",
+              "reviewer"
+            ],
+            "description": "Quem usa o pacote: o implementador (pacote inteiro), o planejador ou o revisor, que não levam algumas seções."
+          },
+          "omittedItems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Um item que ficou de fora.",
+              "required": [
+                "section",
+                "ref",
+                "code",
+                "reason"
+              ],
+              "properties": {
+                "section": {
+                  "type": "string",
+                  "description": "A seção de onde seria."
+                },
+                "ref": {
+                  "type": "string",
+                  "description": "O que identifica o item na origem."
+                },
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "budget",
+                    "limit",
+                    "duplicate",
+                    "ide_closed",
+                    "outside_role",
+                    "withheld"
+                  ],
+                  "description": "Por que não entrou."
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "O motivo em português."
+                }
+              },
+              "additionalProperties": false
+            },
+            "description": "Cada item que ficou de fora, com o motivo. Vazio nos registros anteriores, que só sabem a contagem de 'omitted'."
           }
         },
         "additionalProperties": false

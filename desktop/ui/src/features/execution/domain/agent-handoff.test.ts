@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import type { TaskContext } from '@/shared/schema';
+
 import { branchFor, branchTypeOf, buildAgentPrompt, taskOf } from './agent-handoff';
 
 describe('tarefa do pedido', () => {
@@ -213,5 +215,152 @@ describe('pedido ao agente', () => {
     });
     expect(text).toContain('(mais 4)');
     expect(text).not.toContain('z'.repeat(300));
+  });
+});
+
+describe('recorte da tarefa no pedido ao agente', () => {
+  const sliceContext: TaskContext = {
+    projectId: 'p-1',
+    taskKey: 'APP-123',
+    runId: 'run-9',
+    role: 'implementer',
+    contextVersion: 'ctx-abc123',
+    budgetTokens: 3000,
+    usedTokens: 900,
+    ticketFound: true,
+    evidence: [
+      {
+        path: 'src/Pedidos/Fechamento.cs',
+        line: 42,
+        heading: 'Fechamento',
+        excerpt: 'public Romaneio Consolida()',
+        stale: false
+      },
+      { path: 'src/Http/Cliente.cs', line: 7, heading: null, excerpt: 'Timeout = 5s', stale: true }
+    ],
+    dependents: [
+      { path: 'src/Pedidos/Lote.cs', kind: 'uses', line: 18, of: 'src/Pedidos/Fechamento.cs' },
+      { path: 'src/Api/Controller.cs', kind: 'imports', line: null, of: 'src/Pedidos/Fechamento.cs' }
+    ],
+    tests: [{ path: 'tests/FechamentoTests.cs', kind: 'tests', line: null, of: 'src/Pedidos/Fechamento.cs' }],
+    impactChecked: true,
+    omittedCount: 3,
+    omitted: [
+      { section: 'evidence', ref: 'src/A.cs#L1', code: 'limit', reason: 'x' },
+      { section: 'policies', ref: 'il-1', code: 'ide_closed', reason: 'y' },
+      { section: 'evidence', ref: 'src/B.cs#L9', code: 'duplicate', reason: 'z' }
+    ],
+    limitations: ['O índice está defasado.']
+  };
+  const base = {
+    runId: 'run-9',
+    goal: 'Atuar na tarefa APP-123: Corrigir o timeout',
+    task: taskOf('Atuar na tarefa APP-123: Corrigir o timeout'),
+    branch: 'spock/fix/APP-123-corrigir-o-timeout',
+    summary: null,
+    impact: null
+  };
+
+  it('leva as evidências com caminho e linha, quem usa, os testes e o que ficou de fora com o motivo', () => {
+    const text = buildAgentPrompt({ ...base, taskContext: sliceContext });
+
+    expect(text).toContain('RECORTE DO SPOCK PARA A TAREFA (versão do contexto ctx-abc123');
+    expect(text).toContain('- src/Pedidos/Fechamento.cs:42 (Fechamento): public Romaneio Consolida()');
+    expect(text).toContain('src/Http/Cliente.cs:7: Timeout = 5s [mudou depois da indexação');
+    expect(text).toContain('- src/Pedidos/Lote.cs:18 [usa] src/Pedidos/Fechamento.cs');
+    expect(text).toContain('- src/Api/Controller.cs [importa]');
+    expect(text).toContain('Testes relacionados:');
+    expect(text).toContain('- tests/FechamentoTests.cs (de src/Pedidos/Fechamento.cs)');
+    expect(text).toContain('evidence/src/A.cs#L1 (acima do limite do foco)');
+    expect(text).toContain('policies/il-1 (fonte fechada à IDE)');
+    expect(text).toContain('Aviso: O índice está defasado.');
+  });
+
+  it('chama o contexto da tarefa com o foco na chave do ticket e manda usar o Boot e o impacto antes de editar', () => {
+    const text = buildAgentPrompt({ ...base, taskContext: sliceContext });
+
+    expect(text).toContain('spock_context_bootstrap (intent: development, focus: APP-123)');
+    expect(text).toContain('spock_boot com o pedido da tarefa (tipo, risco e plano mínimo)');
+    expect(text).toContain('spock_impact em cada arquivo que pretende mudar');
+  });
+
+  it('sem chave de ticket não põe foco na chamada do contexto', () => {
+    const text = buildAgentPrompt({ ...base, goal: 'Corrigir o timeout', task: taskOf('Corrigir o timeout') });
+    expect(text).toContain('spock_context_bootstrap (intent: development)');
+    expect(text).not.toContain('focus:');
+  });
+
+  it('respeita o orçamento: poucas evidências e dependentes, e o corte é dito', () => {
+    const many: TaskContext = {
+      ...sliceContext,
+      evidence: Array.from({ length: 12 }, (_, i) => ({
+        path: `src/Arquivo${i}.cs`,
+        line: i + 1,
+        heading: null,
+        excerpt: 'x'.repeat(400),
+        stale: false
+      })),
+      dependents: Array.from({ length: 30 }, (_, i) => ({
+        path: `src/Dep${i}.cs`,
+        kind: 'uses',
+        line: i + 1,
+        of: 'src/Arquivo0.cs'
+      })),
+      tests: Array.from({ length: 12 }, (_, i) => ({
+        path: `tests/T${i}.cs`,
+        kind: 'tests',
+        line: null,
+        of: 'src/Arquivo0.cs'
+      }))
+    };
+    const text = buildAgentPrompt({ ...base, taskContext: many });
+    const slice = text.slice(text.indexOf('RECORTE DO SPOCK'), text.indexOf('LEITURA OBRIGATÓRIA'));
+
+    expect(slice.match(/^- src\/Arquivo\d+\.cs:/gm)).toHaveLength(5);
+    expect(slice.match(/^- src\/Dep\d+\.cs/gm)?.length ?? 0).toBeLessThanOrEqual(8);
+    expect(slice.match(/^- tests\/T\d+\.cs/gm)?.length ?? 0).toBeLessThanOrEqual(5);
+    expect(slice).not.toContain('x'.repeat(200));
+    expect(slice.length).toBeLessThan(3200);
+  });
+
+  it('corta pelo tamanho total e avisa quando o recorte não cabe', () => {
+    const wide: TaskContext = {
+      ...sliceContext,
+      evidence: Array.from({ length: 5 }, (_, i) => ({
+        path: `src/${'d'.repeat(200)}/Arquivo${i}.cs`,
+        line: i + 1,
+        heading: 'h'.repeat(300),
+        excerpt: 'y'.repeat(200),
+        stale: false
+      })),
+      limitations: ['l'.repeat(400), 'm'.repeat(400)]
+    };
+    const text = buildAgentPrompt({ ...base, taskContext: wide });
+    expect(text).toContain('recorte cortado pelo limite de tamanho');
+    const slice = text.slice(text.indexOf('RECORTE DO SPOCK'), text.indexOf('LEITURA OBRIGATÓRIA'));
+    expect(slice.length).toBeLessThan(3000);
+  });
+
+  it('sem recorte, diz que não veio e manda o agente buscar pelas ferramentas', () => {
+    const text = buildAgentPrompt({ ...base, taskContext: null });
+    expect(text).toContain('não conseguiu montar o recorte');
+    expect(text).toContain('spock_context_bootstrap e spock_impact');
+  });
+
+  it('sem evidência manda procurar, e sem mapa manda chamar o impacto', () => {
+    const empty = buildAgentPrompt({
+      ...base,
+      taskContext: { ...sliceContext, evidence: [], impactChecked: false, omittedCount: 0, omitted: [] }
+    });
+    expect(empty).toContain('o índice não trouxe trechos');
+    const noMap = buildAgentPrompt({ ...base, taskContext: { ...sliceContext, impactChecked: false } });
+    expect(noMap).toContain('o mapa não respondeu');
+  });
+
+  it('mantém as regras de entrega do pedido: sem merge, juízes e leitura obrigatória do ticket', () => {
+    const text = buildAgentPrompt({ ...base, taskContext: sliceContext });
+    expect(text).toContain('Não faça merge');
+    expect(text).toContain('spock_review_changes e depois spock_delivery_check');
+    expect(text).toContain('LEITURA OBRIGATÓRIA, ANTES DE QUALQUER EDIÇÃO');
   });
 });

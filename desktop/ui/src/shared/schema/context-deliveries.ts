@@ -16,6 +16,14 @@ export const contextDeliverySourceSchema = z.object({
   observedAt: z.string().nullable()
 });
 
+/** Um item que ficou de fora do pacote: o código é estável (budget, limit, duplicate, ide_closed, outside_role, withheld); o motivo é o texto. */
+export const contextDeliveryOmissionSchema = z.object({
+  section: z.string(),
+  ref: z.string(),
+  code: z.string(),
+  reason: z.string()
+});
+
 export const contextDeliverySchema = z.object({
   id: z.string(),
   deliveredAt: z.string(),
@@ -33,11 +41,17 @@ export const contextDeliverySchema = z.object({
   reused: z.boolean(),
   packageHash: z.string(),
   sources: z.array(contextDeliverySourceSchema),
-  omitted: z.number().int()
+  omitted: z.number().int(),
+  // Os registros anteriores à tarefa e ao motivo não têm estes campos: valem como sem execução, implementer e sem a lista dos omitidos.
+  runId: z.string().nullable().default(null),
+  taskKey: z.string().nullable().default(null),
+  role: z.string().default('implementer'),
+  omittedItems: z.array(contextDeliveryOmissionSchema).default([])
 });
 
 export const contextDeliveryListSchema = z.object({ deliveries: z.array(contextDeliverySchema) });
 export const contextDeliveryResultSchema = z.object({ delivery: contextDeliverySchema });
 
 export type ContextDelivery = z.infer<typeof contextDeliverySchema>;
+export type ContextDeliveryOmission = z.infer<typeof contextDeliveryOmissionSchema>;
 export type ContextDeliverySource = z.infer<typeof contextDeliverySourceSchema>;

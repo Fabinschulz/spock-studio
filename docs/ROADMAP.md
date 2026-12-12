@@ -290,6 +290,19 @@ limite de gasto, ou uma pessoa na frente da tela:
 - **Falta:** a validação com GitHub real, repositório privado, macOS/Linux
   (RW-15 em [repository-workspace-roadmap.md](repository-workspace/repository-workspace-roadmap.md)).
 
+### Ciclo de engenharia tarefa → PR (EP-*; roadmap em `docs/engineering-pipeline/`)
+
+- **EP-4 (contexto por tarefa no pedido ao agente), feito no código, a conferir (2026-12-12):** o pedido ao agente leva o foco (chave do
+  ticket), a evidência do índice, quem usa os arquivos e os testes (`context.taskContext`, sem modelo) e manda chamar `spock_boot` e
+  `spock_impact` antes de editar; o registro de entregas ganhou `runId`, `taskKey`, `role` e o motivo de cada item que ficou de fora
+  (`omittedItems`), com registros antigos ainda legíveis; `ContextRole` (implementador, planejador, revisor) separa o que cada um
+  recebe, sem mexer em `ContextConsumer`. Detalhe e limites em
+  [harness-orchestration-architecture.md](engineering-pipeline/harness-orchestration-architecture.md).
+  Provado com índice e git de verdade no motor e com cliente simulado na tela.
+- **EP-4, falta provar (INT-00):** com um agente real, se o recorte melhora o trabalho e se o agente chama `spock_boot`/`spock_impact`; ver a tela
+  de Execução no aplicativo. **Falta ligar:** o papel `reviewer` não tem chamador (a revisão só lê a versão; `spock_context_bootstrap` não tem
+  `role`), o juiz em Python não tem papel próprio e a descrição/anexos do ticket ficam com o EP-1.
+
 ### Licenças
 
 - Pacotes NuGet com aviso de vulnerabilidade no build, resolvidos em 2026-12-08 (#538, #540): `Microsoft.Data.Sqlite` 10.0.16

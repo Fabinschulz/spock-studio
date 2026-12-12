@@ -6,6 +6,7 @@ export * from './cloud';
 export * from './iac';
 export * from './context';
 export * from './context-deliveries';
+export * from './context-task';
 export * from './database';
 export * from './decision';
 export * from './engineering';

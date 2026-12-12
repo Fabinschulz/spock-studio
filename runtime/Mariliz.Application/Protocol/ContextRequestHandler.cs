@@ -5,7 +5,7 @@ using Mariliz.Application.Integrations;
 namespace Mariliz.Application.Protocol;
 
 internal sealed class ContextRequestHandler(ContextReviewService? review = null, PromptBriefService? promptBrief = null,
-    ContextDeliveryReader? deliveries = null) : IRequestHandler
+    ContextDeliveryReader? deliveries = null, TaskContextService? taskContext = null) : IRequestHandler
 {
     public IReadOnlyList<string> Methods => ProtocolMethods.Context;
 
@@ -29,7 +29,15 @@ internal sealed class ContextRequestHandler(ContextReviewService? review = null,
         {
             ["delivery"] = ContextDeliveryReader.ToJson(deliveries.Get(p.Str("projectId"), p.Str("deliveryId")))
         },
-        ProtocolMethods.ContextReview or ProtocolMethods.ContextPromptBrief or ProtocolMethods.ContextDeliveriesList or ProtocolMethods.ContextDeliveriesGet =>
+        ProtocolMethods.ContextTaskContext when taskContext is not null => TaskContextService.ToJson(await taskContext.ComposeAsync(
+            p.Str("projectId"),
+            p.OptionalStr("runId"),
+            p.OptionalStr("taskKey"),
+            p.OptionalStr("goal") ?? "",
+            ContextRoles.Parse(p.OptionalStr("role")) ?? throw new ParamException($"'role' é um de: {string.Join(", ", ContextRoles.Names)}."),
+            ct)),
+        ProtocolMethods.ContextReview or ProtocolMethods.ContextPromptBrief or ProtocolMethods.ContextDeliveriesList or ProtocolMethods.ContextDeliveriesGet
+            or ProtocolMethods.ContextTaskContext =>
             throw new InvalidOperationException($"Método {method} sem serviço nesta sessão."),
         _ => throw new InvalidOperationException($"Método sem tratador: {method}.")
     };

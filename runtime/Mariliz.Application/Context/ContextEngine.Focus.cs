@@ -31,7 +31,8 @@ public sealed partial class ContextEngine
     /// <param name="Shared">Os conhecimentos de outros projetos da pessoa que a busca achou (só com o consumo ligado), como referência.</param>
     private sealed record FocusResolution(ContextFocusInfo? Info, IReadOnlyList<ContextItem> Focus, IReadOnlyList<ContextItem> Evidence,
         IReadOnlyList<string> Limitations, bool Complete = true, IReadOnlyList<ContextItem>? History = null,
-        IReadOnlyList<ContextItem>? Relations = null, IReadOnlyList<string>? KnowledgeIds = null, IReadOnlyList<ContextItem>? Shared = null);
+        IReadOnlyList<ContextItem>? Relations = null, IReadOnlyList<string>? KnowledgeIds = null, IReadOnlyList<ContextItem>? Shared = null,
+        IReadOnlyList<ContextOmission>? Skipped = null);
 
     // O pedido entra na versão: dois focos diferentes são dois pacotes diferentes, mesmo que o projeto não tenha mudado.
     private static string FocusKey(ContextFocusInput.Parsed focus) => focus.IsItem ? $"f|item|{focus.Value}" : $"f|path|{focus.Value}";
@@ -43,10 +44,11 @@ public sealed partial class ContextEngine
     /// recusado antes de qualquer leitura.
     /// </summary>
     public async Task<ContextPackage> ComposeAsync(string projectId, string intent, int? budgetTokens, string? focus, CancellationToken ct = default,
-        ContextConsumer consumer = ContextConsumer.Ide, ContextDestination? destination = null, string? question = null)
+        ContextConsumer consumer = ContextConsumer.Ide, ContextDestination? destination = null, string? question = null,
+        ContextRole role = ContextRole.Implementer, ContextTaskRef? task = null)
     {
         var asked = ContextQuestions.Normalize(question);
-        if (focus is null && asked is null) return Compose(projectId, intent, budgetTokens, consumer, destination);
+        if (focus is null && asked is null) return Compose(projectId, intent, budgetTokens, consumer, destination, role, task);
         var target = destination ?? ContextDestination.Unspecified;
         var (budget, note) = Check(projectId, intent, budgetTokens, target);
         if (intent is not (ContextIntents.Development or ContextIntents.Investigation))
@@ -55,7 +57,7 @@ public sealed partial class ContextEngine
 
         var parsed = focus is null ? null : ContextFocusInput.Parse(focus, workspace.RequireRoot(projectId));
         // A versão sai do pedido antes da busca: com o pacote em memória e nada mudado, o índice nem é consultado.
-        var reading = Read(new PackageRequest(projectId, intent, budget, consumer, target, parsed, asked, note));
+        var reading = Read(new PackageRequest(projectId, intent, budget, consumer, target, parsed, asked, note, role, task));
         return Reused(reading) ?? Delivered(reading, await ResolveFocusAsync(projectId, intent, parsed, asked, ct));
     }
 
@@ -66,7 +68,7 @@ public sealed partial class ContextEngine
         var stacks = Stacks(profiles.Read(projectId)).Select(item => item.Ref).ToList();
         if (focus is null) return await ResolveQuestionAsync(projectId, question!, limit, stacks, ct);
         return focus.IsItem
-            ? await ResolveItemAsync(projectId, focus.Value, limit, stacks, now, ct)
+            ? await ResolveItemAsync(projectId, focus.Value, question, limit, stacks, now, ct)
             : await ResolvePathAsync(projectId, focus.Value, limit, stacks, now, ct);
     }
 
@@ -78,7 +80,7 @@ public sealed partial class ContextEngine
         var (releases, releaseLimits, releasesComplete) = ContextQuestions.AsksAboutVersion(question) is { } ask
             ? await ReleasesAsync(projectId, question, ask, ct)
             : ([], [], true);
-        return new FocusResolution(null, [], found.Items, [.. found.Limitations, .. releaseLimits], found.Complete && releasesComplete, releases, null, found.KnowledgeIds, found.Shared);
+        return new FocusResolution(null, [], found.Items, [.. found.Limitations, .. releaseLimits], found.Complete && releasesComplete, releases, null, found.KnowledgeIds, found.Shared, found.Skipped);
     }
 
     // ---------- arquivo e pasta ----------
@@ -116,7 +118,7 @@ public sealed partial class ContextEngine
             ? await RelationsAsync(projectId, path, ct)
             : ([], [], true);
         return new FocusResolution(info, [statement], found.Items, [.. limitations, .. found.Limitations, .. historyLimits, .. relationLimits],
-            found.Complete && historyComplete && relationsComplete, history, relations, found.KnowledgeIds, found.Shared);
+            found.Complete && historyComplete && relationsComplete, history, relations, found.KnowledgeIds, found.Shared, found.Skipped);
     }
 
     // Os termos do nome do foco: o do arquivo sem extensão, e a pasta dele quando o nome sozinho não diz nada (index.ts, Program.cs).
@@ -134,7 +136,7 @@ public sealed partial class ContextEngine
 
     // ---------- item ----------
 
-    private async Task<FocusResolution> ResolveItemAsync(string projectId, string key, int limit, IReadOnlyList<string> stacks, DateTimeOffset now, CancellationToken ct)
+    private async Task<FocusResolution> ResolveItemAsync(string projectId, string key, string? question, int limit, IReadOnlyList<string> stacks, DateTimeOffset now, CancellationToken ct)
     {
         var limitations = new List<string>();
         var info = new ContextFocusInfo(ContextFocusKinds.Item, Cleaned(key, 60));
@@ -165,6 +167,8 @@ public sealed partial class ContextEngine
         var terms = new List<string>();
         if (key.Contains('-')) terms.Add(key);
         terms.AddRange(titles.Take(1));
+        // O item não está sincronizado, mas o pedido traz o que a tarefa quer: é a melhor consulta que há, e a chave segue como foco.
+        if (titles.Count == 0 && !string.IsNullOrWhiteSpace(question)) terms.Add(question);
         if (terms.Count == 0)
         {
             limitations.Add($"Sem o item sincronizado, {Quoted(key, 60)} não dá o que buscar no índice: não há evidência por busca.");
@@ -174,7 +178,7 @@ public sealed partial class ContextEngine
         var query = string.Join(' ', terms);
         var found = await EvidenceAsync(projectId, query.Length > ContextFocusInput.MaxLength ? query[..ContextFocusInput.MaxLength] : query, limit,
             stacks, null, ct);
-        return new FocusResolution(info, focus, found.Items, [.. limitations, .. found.Limitations], found.Complete, null, null, found.KnowledgeIds, found.Shared);
+        return new FocusResolution(info, focus, found.Items, [.. limitations, .. found.Limitations], found.Complete, null, null, found.KnowledgeIds, found.Shared, found.Skipped);
     }
 
     // Os metadados a partir do nível Items e a descrição só no Full, pela mesma regra da ferramenta. Tudo o que vem da fonte sai como dado.
@@ -230,7 +234,8 @@ public sealed partial class ContextEngine
 
     // ---------- evidência ----------
 
-    private sealed record EvidenceFound(List<ContextItem> Items, List<string> Limitations, bool Complete, List<string> KnowledgeIds, List<ContextItem> Shared);
+    private sealed record EvidenceFound(List<ContextItem> Items, List<string> Limitations, bool Complete, List<string> KnowledgeIds, List<ContextItem> Shared,
+        List<ContextOmission> Skipped);
 
     private async Task<EvidenceFound> EvidenceAsync(string projectId, string query, int limit, IReadOnlyList<string> stacks, string? focusPath, CancellationToken ct)
     {
@@ -238,10 +243,11 @@ public sealed partial class ContextEngine
         var limitations = new List<string>();
         var knowledgeIds = new List<string>();
         var shared = new List<ContextItem>();
+        var skipped = new List<ContextOmission>();
         if (sources?.Search is not { } search)
         {
             limitations.Add("A busca no índice não está disponível nesta montagem do motor: o foco não traz evidência.");
-            return new EvidenceFound(items, limitations, true, knowledgeIds, shared);
+            return new EvidenceFound(items, limitations, true, knowledgeIds, shared, skipped);
         }
 
         IndexSearchResult found;
@@ -252,7 +258,7 @@ public sealed partial class ContextEngine
         catch (Exception ex) when (ex is EngineException or IOException or HttpRequestException)
         {
             limitations.Add($"Não foi possível consultar o índice agora ({(ex is EngineException engine ? engine.Code : ex.GetType().Name)}): o foco não traz evidência.");
-            return new EvidenceFound(items, limitations, false, knowledgeIds, shared);
+            return new EvidenceFound(items, limitations, false, knowledgeIds, shared, skipped);
         }
 
         if (!found.Indexed)
@@ -261,8 +267,19 @@ public sealed partial class ContextEngine
             limitations.Add($"Nenhum trecho do índice casa com {Quoted(query, 100)}: a evidência vem de uma busca pelos termos do foco, e o que ela não acha pode existir. Refine com search_project.");
         else
         {
-            foreach (var hit in found.Delivered.Where(hit => hit.Kind == IndexedHitKind.File).Take(limit))
-                items.Add(EvidenceItem(hit, focusPath));
+            var files = found.Delivered.Where(hit => hit.Kind == IndexedHitKind.File).ToList();
+            foreach (var hit in files)
+            {
+                var item = EvidenceItem(hit, focusPath);
+                if (items.Any(taken => taken.Ref == item.Ref))
+                    skipped.Add(new ContextOmission("evidence", item.Ref, "O mesmo trecho já estava na evidência.", OmissionCodes.Duplicate));
+                else if (items.Count >= limit)
+                    skipped.Add(new ContextOmission("evidence", item.Ref, $"A evidência do foco traz até {limit} trechos.", OmissionCodes.Limit));
+                else items.Add(item);
+            }
+            if (found.Withheld > 0)
+                skipped.Add(new ContextOmission("evidence", "index", $"{found.Withheld} trecho(s) fora das regras de conhecimento, sem o arquivo ou de fonte externa.",
+                    OmissionCodes.Withheld));
             // O conhecimento aprovado e o de outros projetos saem da mesma busca, já conferidos contra o que vale hoje (superado, despromovido e
             // consumo desligado ficam de fora antes de chegar aqui).
             foreach (var hit in found.Delivered.Where(hit => hit.Kind == IndexedHitKind.Knowledge).Take(limit))
@@ -276,7 +293,7 @@ public sealed partial class ContextEngine
             if (found.Withheld > 0)
                 limitations.Add($"{found.Withheld} {(found.Withheld == 1 ? "trecho ficou" : "trechos ficaram")} de fora: o arquivo saiu das regras de conhecimento, não existe mais ou vem de uma fonte externa.");
         }
-        return new EvidenceFound(items, limitations, true, knowledgeIds, shared);
+        return new EvidenceFound(items, limitations, true, knowledgeIds, shared, skipped);
     }
 
     // "@knowledge/kn-….md" e "@shared/sk-….md": o id do registro, sem o prefixo e sem a extensão.
