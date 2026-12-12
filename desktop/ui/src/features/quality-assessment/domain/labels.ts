@@ -123,6 +123,29 @@ export function scenarioTone(state: string): Tone {
   return 'neutral';
 }
 
+const FAILURE_CLASS_LABELS: Record<string, string> = {
+  functional: 'Funcional',
+  infrastructure: 'Infraestrutura',
+  timeout: 'Tempo esgotado',
+  authentication: 'Autenticação',
+  data: 'Dados de teste',
+  plan: 'Plano'
+};
+
+const FAILURE_CLASS_HINTS: Record<string, string> = {
+  functional: 'A aplicação se comportou diferente do esperado: vale abrir um defeito.',
+  infrastructure:
+    'O problema foi do navegador, da rede, da API ou do Spock, e não da aplicação: confira o ambiente e rode de novo.',
+  timeout: 'Faltou tempo: a aplicação pode estar lenta ou o passo pede um prazo maior.',
+  authentication: 'Falta a credencial de teste: informe-a de novo e rode.',
+  data: 'Os dados de teste não foram criados: nenhum cenário que dependia deles rodou.',
+  plan: 'O plano precisa de ajuste ou de confirmação antes de rodar de novo.'
+};
+
+export const failureClassLabel = (failureClass: string): string => FAILURE_CLASS_LABELS[failureClass] ?? failureClass;
+
+export const failureClassHint = (failureClass: string): string => FAILURE_CLASS_HINTS[failureClass] ?? '';
+
 const STEP_STATE_LABELS: Record<string, string> = {
   done: 'Feito',
   unmet: 'Não se cumpriu',
@@ -159,3 +182,13 @@ export function executionTone(state: string): Tone {
 
 /** A impressão do plano é longa: o começo basta para a pessoa reconhecer de qual plano se fala. */
 export const shortHash = (hash: string): string => hash.slice(0, 12);
+
+/** Na ordem do motor: a tela mostra a contagem por tipo sempre na mesma ordem. */
+export const FAILURE_CLASS_ORDER = [
+  'functional',
+  'infrastructure',
+  'timeout',
+  'authentication',
+  'data',
+  'plan'
+] as const;

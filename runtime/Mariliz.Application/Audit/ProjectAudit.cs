@@ -410,6 +410,13 @@ public sealed class ProjectAuditService(WorkspaceAuthorizer workspace, IClock cl
                 yield return Entry("", AuditCategories.Read, "Execução de testes no navegador terminou",
                     $"Estado {Clean(Text(d, "state"))}: {Count(d, "passed")} aprovados, {Count(d, "failed")} reprovados, {Count(d, "blocked")} bloqueados, {Count(d, "inconclusive")} inconclusivos, {Count(d, "notRun")} não executados. As credenciais de teste foram descartadas.");
                 break;
+            case AuditActions.QualityAssessmentRunPaused:
+                yield return Entry("", AuditCategories.Change, "Execução de testes pausada pela pessoa",
+                    $"Execução {Clean(Text(d, "runId"))}. O passo que estava rodando termina e o seguinte espera; o tempo parado não conta nos prazos.");
+                break;
+            case AuditActions.QualityAssessmentRunResumed:
+                yield return Entry("", AuditCategories.Change, "Execução de testes retomada pela pessoa", $"Execução {Clean(Text(d, "runId"))}.");
+                break;
             case AuditActions.QualityAssessmentRemoved:
                 yield return Entry("", AuditCategories.Decision, "Avaliação do sistema apagada", "O registro e as evidências dela foram apagados deste computador.");
                 break;

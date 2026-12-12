@@ -257,9 +257,21 @@ export const executionScenarioSchema = z.object({
   state: z.string(),
   code: z.string().nullable(),
   reason: z.string().nullable(),
+  /** De onde veio o problema, pela regra do motor sobre o código: `functional`, `infrastructure`, `timeout`, `authentication`, `data` ou `plan`. O motor omite quando o cenário passou ou não foi falha. */
+  failureClass: z.string().nullish(),
   steps: z.array(executionStepSchema),
   evidence: z.array(executionEvidenceSchema),
   notes: z.array(z.string())
+});
+
+export const executionTimelineEventSchema = z.object({
+  at: z.string(),
+  /** `run_started`, `scenario_started`, `step_finished`, `scenario_finished`, `paused`, `resumed` ou `run_finished`. */
+  kind: z.string(),
+  scenarioId: z.string().nullish(),
+  stepIndex: z.number().nullish(),
+  state: z.string().nullish(),
+  code: z.string().nullish()
 });
 
 export const executionSchema = z.object({
@@ -279,7 +291,9 @@ export const executionSchema = z.object({
     inconclusive: z.number(),
     notRun: z.number()
   }),
-  limitations: z.array(z.string())
+  limitations: z.array(z.string()),
+  /** O que aconteceu, na ordem, com o horário de cada coisa. Resultados gravados antes desta versão não têm. */
+  timeline: z.array(executionTimelineEventSchema).nullish()
 });
 
 /** `paused` é a pausa pedida pela pessoa para a execução em curso: o passo que roda termina e o seguinte espera. */

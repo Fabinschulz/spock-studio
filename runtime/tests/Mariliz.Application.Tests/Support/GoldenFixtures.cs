@@ -21,6 +21,9 @@ internal static class GoldenFixtures
         var text = node.ToJsonString(Indented).Replace(projectId, "p-000000000000").Replace(projectFolder, "projeto");
         text = System.Text.RegularExpressions.Regex.Replace(text, "run-[0-9a-f]{12}", "run-000000000000");
         text = System.Text.RegularExpressions.Regex.Replace(text, "plan-[0-9a-f]{16}", "plan-0000000000000000");
+        // A duração de um passo é o relógio de verdade: 0 ms com a JIT quente e 10 ms com ela fria. O desenho é o que o golden guarda.
+        text = System.Text.RegularExpressions.Regex.Replace(text, "\"durationMs\": \\d+", "\"durationMs\": 0");
+        text = System.Text.RegularExpressions.Regex.Replace(text, "\\| \\d+ ms \\|", "| 0 ms |");
         return JsonNode.Parse(text)!;
     }
 
