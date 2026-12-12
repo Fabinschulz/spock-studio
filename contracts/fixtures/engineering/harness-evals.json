@@ -29,9 +29,9 @@
       "status": "failed"
     },
     {
-      "id": "EV-JUDGE-001",
-      "name": "Juiz por modelo",
-      "kind": "model",
+      "id": "EV-REGR-001",
+      "name": "Regressão",
+      "kind": "deterministic",
       "required": false,
       "status": "notRun"
     }

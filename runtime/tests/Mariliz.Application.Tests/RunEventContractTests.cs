@@ -108,8 +108,8 @@ public class RunEventContractTests
             Assert.Equal(results[i]!["status"]!.GetValue<string>(), completed.Data["status"]!.GetValue<string>());
         }
 
-        var judge = evalEvents.Single(e => e.Type == "eval.started" && e.Data["id"]!.GetValue<string>() == "EV-JUDGE-001");
-        Assert.Equal("model", judge.Data["kind"]!.GetValue<string>());
-        Assert.All(evalEvents.Where(e => e.Type == "eval.started" && e != judge), e => Assert.Equal("deterministic", e.Data["kind"]!.GetValue<string>()));
+        // Aplicar e validar só rodam verificações determinísticas; o juiz por modelo é do fluxo de engenharia.
+        Assert.All(evalEvents.Where(e => e.Type == "eval.started"), e => Assert.Equal("deterministic", e.Data["kind"]!.GetValue<string>()));
+        Assert.DoesNotContain(evalEvents, e => e.Data["id"]!.GetValue<string>() == "EV-JUDGE-001");
     }
 }

@@ -19,8 +19,12 @@ public sealed class HarnessEvalService(WorkspaceAuthorizer workspace, IRunStore 
         if (latest is null) return new HarnessEvals(projectId, null, []);
 
         var run = new HarnessEvalRun(latest.RunId, latest.Kind, latest.State, latest.FinishedAt ?? latest.StartedAt);
-        return new HarnessEvals(projectId, run, latest.Evals.Select(Item).ToList());
+        return new HarnessEvals(projectId, run, latest.Evals.Where(eval => eval.Id != RetiredJudgeId).Select(Item).ToList());
     }
+
+    // O juiz por modelo já foi um item do catálogo que só devolvia "não rodou". Diários antigos ainda o guardam: sem este filtro o
+    // relatório do agente listaria como não verificado algo que o Harness nunca checou. O juiz de verdade vive no fluxo de engenharia.
+    private const string RetiredJudgeId = JournalJudgment.EvalId;
 
     // O diário guarda só id, estado e se era exigido; o nome e o tipo vêm do catálogo. Um id que o catálogo atual já não tem fica pelo id.
     private static HarnessEvalItem Item(EvalSummary eval)

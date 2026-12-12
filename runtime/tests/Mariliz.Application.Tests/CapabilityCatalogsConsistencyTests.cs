@@ -23,8 +23,6 @@ public sealed partial class CapabilityCatalogsConsistencyTests
     // (AiEnvironments): a divergência é de propósito e fica escrita aqui.
     private static readonly string[] AgentCliWithoutEnvironment = [AiToolCatalog.Gemini];
 
-    private static readonly string[] KnownGuideIntentsTheToolRejects = [ContextIntents.Architecture];
-
     private static string Read(params string[] parts) => File.ReadAllText(Path.Combine([ContractFiles.Root, .. parts]));
 
     private static string StaticText(string field) =>
@@ -93,9 +91,9 @@ public sealed partial class CapabilityCatalogsConsistencyTests
         var cited = ContextIntents.Available.Where(intent => entry.Contains($"`{intent}`")).ToList();
 
         Assert.All(offered, intent => Assert.Contains($"`{intent}`", entry));
-        // Divergência conhecida: o guia cita `architecture`, que é intenção do motor mas que a ferramenta recusa (ContextIntents.ForMcp). Corrigir o texto
-        // muda o bloco que o Harness grava nos projetos, então fica para uma entrega com a versão do componente; este teste impede que apareça outra.
-        Assert.Equal(KnownGuideIntentsTheToolRejects, cited.Except(ContextIntents.ForMcp));
+        // O guia vira o bloco que o Harness grava nos projetos: citar uma intenção que a ferramenta recusa (como `architecture`, que é do motor mas
+        // não de ContextIntents.ForMcp) faria o agente chamar com um valor que dá erro.
+        Assert.Empty(cited.Except(ContextIntents.ForMcp));
     }
 
     // ---- Boot x CLIs de agentes ----

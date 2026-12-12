@@ -66,11 +66,11 @@ se sim, migrar com teste de equivalência; se não, documentar por quê.
 - o guia do `spock_context_bootstrap` cita toda intenção de contexto que o MCP oferece;
 - toda CLI de agente tem ambiente de IDE, exceto o Gemini (declarado), e a ficha `ai.agents_detect` cita todas.
 
-### Divergências conhecidas (listadas, não corrigidas aqui)
+### Divergências conhecidas (listadas; a do guia foi corrigida em 2026-12-12)
 
 | Divergência | Efeito | Por que não foi corrigida neste item |
 | --- | --- | --- |
-| O guia de `spock_context_bootstrap` cita `architecture` como `intent`, e a ferramenta recusa esse valor (`ContextIntents.ForMcp` não o inclui; a arquitetura é entregue por `spock_architecture_assessment_*`) | Um agente que siga o guia à letra recebe "'intent' é uma destas: ..." | Corrigir o texto muda o bloco que o Harness grava nos projetos (versão do componente e atualização proposta em cada um). Fica para uma entrega própria; o teste fixa a lista e reprova outra citação do mesmo tipo |
+| ~~O guia de `spock_context_bootstrap` cita `architecture` como `intent`, e a ferramenta recusa esse valor~~ **Corrigida em 2026-12-12.** O lado certo era a ferramenta: `ContextIntents.ForMcp` deixa `architecture` de fora de propósito (a arquitetura vai por `spock_architecture_assessment_*` e pela CLI). O guia deixou de citar o valor; os componentes `mariliz.ide.claude-bootstrap`, `mariliz.ide.codex-bootstrap` e `mariliz.ide.cursor-rule` subiram para 0.1.1, então cada projeto já configurado recebe a atualização proposta | O teste não aceita mais nenhuma exceção: o guia só pode citar valores de `intent` que `ForMcp` aceita |
 | O Gemini está em `AiToolCatalog` e não em `AiEnvironments` | Existe como CLI chamável, mas o Harness não projeta arquivos para ele | É de propósito: não há formato de projeção definido para ele |
 | 9 das 19 frases da fixture levam a caminhos diferentes na interface e no Boot | A interface sugere "assistente" para "riscos" e o Boot resolve a ficha de riscos | Propósitos diferentes (ver acima); a pessoa vê e troca o caminho sugerido pela interface |
 
