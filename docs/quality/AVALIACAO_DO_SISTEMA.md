@@ -1162,6 +1162,32 @@ adaptador, protocolo) e um com o Edge de verdade (celular dá JPEG 390×844 e a 
 dados de quadro. O painel foi visto só num ambiente temporário com o motor simulado; **não foi visto no app com o motor real**, e a
 tela cheia não foi acionada num navegador de verdade (no jsdom ela fica desligada).
 
+### 8.13 Andamento da avaliação no alto de todas as abas (2026-12-12)
+
+Primeira entrega da fase 2 do redesenho ([qa-implementation-roadmap.md](qa-implementation-roadmap.md)). Só tela: nenhum método do
+protocolo, nenhuma fixture e nenhum código do motor mudaram.
+
+- **O que a pessoa vê.** Acima das abas, em qualquer uma delas, as oito etapas que o motor já grava (Ambiente, Conhecer o
+  sistema, Planejar, Aprovar o plano, Dados de teste, Executar, Julgar, Relatar), cada uma com o estado em texto (Pendente,
+  Em execução, Concluída, Bloqueada, Falhou, Pulada), nunca só por cor. Abaixo, "Próximo passo: ..." e o botão "Ir para a
+  etapa", que abre a aba onde a etapa se resolve. A etapa a que o passo se refere leva `aria-current="step"` e o contorno mais
+  grosso.
+- **Como o próximo passo é escolhido** (`domain/stages.ts`, só leitura das etapas): ambiente não conferido, depois plano não
+  gravado, depois execução em andamento, depois aprovação pendente, depois execução que não terminou, depois relatório pronto.
+  Conhecer o sistema, dados de teste e julgamento não seguram o caminho. Avaliação cancelada não tem próximo passo. Quem decide
+  continua sendo o motor; a tela só aponta.
+- **A lista "Etapas" da aba Resumo continua**, com o motivo de cada uma; o andamento do alto é a versão compacta, sem motivo
+  (o motivo aparece como dica ao passar o mouse).
+
+**Fora desta entrega, de propósito.** A faixa de aprovação fixa (estado, impressão e "Aprovar" visíveis também na Execução)
+exige tirar a aprovação do estado local do Plano (hoje ela vive na tela, presa à impressão do plano salvo) e fica para a fase 4,
+junto das versões do plano. A aba Evidências vazia também fica para a fase 5: sem leitura de evidência no protocolo, ela só
+repetiria uma contagem.
+
+**Medido.** `stages.test.ts` (8 testes: cada caminho do próximo passo, cancelada, mapa etapa para aba) e um teste de página
+(oito itens, estado em texto, a etapa atual marcada, o botão leva ao Plano, sem violação de acessibilidade). Não visto no app
+real nem em preview.
+
 ## 9. Decisões do dono
 
 Continuam a numeração da ADR-0011 (QD-1 a QD-3). **Respondidas em 2026-12-08: o dono aprovou a recomendação de todas, de QD-4 a
