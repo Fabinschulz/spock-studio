@@ -163,6 +163,26 @@ describe('Qualidade · Avaliações do sistema', () => {
     await expectNoA11yViolations(document.body);
   });
 
+  it('mostra o andamento no alto, com o estado em texto e o próximo passo, e o botão leva à aba certa', async () => {
+    const user = userEvent.setup();
+    const { client } = clientFor();
+    renderPage(client);
+
+    const rail = await screen.findByRole('navigation', { name: 'Andamento da avaliação' });
+    const steps = within(rail).getAllByRole('listitem');
+    expect(steps).toHaveLength(8);
+    expect(within(steps[0]!).getByText('Concluída')).toBeVisible();
+    // Só o ambiente está conferido: o próximo passo é o plano, e a etapa dele é a marcada como atual.
+    expect(within(rail).getByText(/Gravar ou escolher o plano de testes/)).toBeVisible();
+    expect(steps.filter((step) => step.getAttribute('aria-current') === 'step')).toEqual([steps[2]]);
+
+    await user.click(within(rail).getByRole('button', { name: 'Ir para a etapa' }));
+
+    expect(await screen.findByRole('tab', { name: 'Plano', selected: true })).toBeVisible();
+    expect(screen.getByRole('navigation', { name: 'Andamento da avaliação' })).toBeVisible();
+    await expectNoA11yViolations(rail);
+  });
+
   it('manda as credenciais, limpa os campos e só mostra o estado: o usuário e a senha nunca voltam', async () => {
     const user = userEvent.setup();
     const { client, calls } = clientFor();

@@ -7,7 +7,7 @@
 | Fase | Entrega | Estado | Critério de aceite |
 | --- | --- | --- | --- |
 | 1. Auditoria | Mapa do que existe × pedido | **Feita** (2026-12-12) | [qa-intelligence-audit.md](qa-intelligence-audit.md) |
-| 2. Experiência | Indicador de etapa, faixa de aprovação, aba Evidências vazia com estado explicado | **Não iniciada** | Navegação por teclado completa; estados vazios; sem regressão nas 6 abas |
+| 2. Experiência | Indicador de etapa, faixa de aprovação, aba Evidências vazia com estado explicado | **Parcial:** indicador de etapa e próximo passo feitos (§8.13), sem ser visto no app real. A faixa de aprovação foi movida para a fase 4 (a aprovação vive no estado local do Plano) e a aba Evidências para a fase 5 | Navegação por teclado completa; estados vazios; sem regressão nas 6 abas |
 | 3. Navegador ao vivo | Palco, histórico, endereço, pausa, tamanho da janela | **Feita no motor e na tela; não vista no app real** | Visto no app com motor real e aplicação local; tela cheia testada em navegador de verdade |
 | 4. Impacto e plano | Tela de impacto (fato/inferência/confiança), campos de risco e critério, versões do plano, ações de ajuste | **Não iniciada** | Plano antigo continua lendo; versão imutável com hash; sem execução sem aprovação |
 | 5. Evidências | Central na tela (snapshots, logs), screenshot sob decisão do dono, pacote exportável | **Não iniciada** | Varredura da pasta de dados sem segredo; retenção e descarte testados |
