@@ -38,7 +38,7 @@ public class ConfigureJourneyTests
 
         var failed = result["validation"]!["results"]!.AsArray().Where(r => r!["required"]!.GetValue<bool>() && r["status"]!.GetValue<string>() != "passed").ToList();
         Assert.True(failed.Count == 0, string.Join("; ", failed.Select(f => $"{f!["id"]}={f["status"]}: {f["reason"]}")));
-        Assert.Equal("not_run", Journey.Status(result, "EV-JUDGE-001"));
+        Assert.DoesNotContain(result["validation"]!["results"]!.AsArray(), r => r!["id"]!.GetValue<string>() == "EV-JUDGE-001");
     }
 
     [Fact]

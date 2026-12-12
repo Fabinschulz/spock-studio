@@ -5,7 +5,7 @@ public sealed record ValidationReport(IReadOnlyList<EvalResult> Results)
     /// <summary>
     /// Sucesso exige todos os Evals obrigatórios aprovados. Um obrigatório reprovado é falha; obrigatório
     /// bloqueado ou não executado é "com limitações". Um opcional que falhou também limita; um opcional que
-    /// não rodou (como o juiz por modelo) aparece no relatório, mas não rebaixa o resultado.
+    /// não rodou aparece no relatório, mas não rebaixa o resultado.
     /// </summary>
     public ValidationOutcome Outcome
     {

@@ -119,7 +119,7 @@ redigidos em tudo que sai (`McpServer.cs:293-294`); `tools/list_changed` e `reso
 | Conferência de entrega | `Mcp/DeliveryCheckTool.cs` | Lê a última revisão gravada; não confere frescor. |
 | Juiz por modelo, conformidade com o Harness, requisitos | `Quality/CodeReviewExtras.cs`, `Conformance/*` | Só pela interface, com modelo configurado. |
 | Juízes do workflow (`judge.py`, `JudgmentVerifier.cs`) | `intelligence/agents/judge.py` | Julgam o plano que o próprio Spock gerou, não o código do agente. |
-| `ModelJudgeCheck` (eval do Harness) | `Validation/Checks/ModelJudgeCheck.cs` | **Stub**: devolve sempre `NotRun`. |
+| `ModelJudgeCheck` (eval do Harness) | removido em 2026-12-12 (INT-18) | Era um stub que devolvia sempre `NotRun`. O diagnóstico acima é o do dia da rodada. |
 | SCA/OSV, varredura de segurança | `Quality/DependencyScanner`, `Security*` | Só interface. Segredos, SQL concatenado e `eval` chegam ao agente pelas regras QR-SEC da revisão. |
 | Validação de arquitetura | `ArchitectureAnalyzer`, modo Sessão | Real; depende de alguém pedir a avaliação. |
 | Proveniência | `ReferenceProvenance`, `JudgmentVerifier` | Das regras geradas e do julgamento do workflow. **Do código que o agente escreve, não há.** |
@@ -182,7 +182,7 @@ Classes: **IC** integrado e comprovado (disparo mecânico e execução real do l
 | Juiz por modelo; conformidade com o Harness | `CodeReviewExtras.cs` | **Não** pelo MCP | — | Pessoa | Não rodou (sem modelo) | — | E5 | R9 | **DNU** | Decisão de produto |
 | Varredura de segurança, SCA/OSV | `Security*`, `DependencyScanner` | **Não** pelo MCP | — | Pessoa | Testes | — | E5 | `SecurityTests` | **DNU** | INT-09 |
 | Avaliação de arquitetura (modo Sessão) | `ArchitectureAssessmentTools.cs` | Sim | Descrição, sem "quando" | Só se a pessoa pedir | Sim: achou 1 violação real (R13) | Análise + arquivo a conferir | E3, E5 | R13 | **IP** | Citar no bloco, por tipo de tarefa |
-| Evals do Harness | `Validation/EvalCatalog.cs` | UI; o resultado da última execução também por `spock_boot` (`engineering.harness_evals`, INT-12, 2026-12-11) | — | Aplicar/validar | Sim: 16 passaram, 2 bloqueados, 1 não executado (R5) | Relatório do run | E5 | R5 | **IC** (UI) | Resolver `ModelJudgeCheck` stub |
+| Evals do Harness | `Validation/EvalCatalog.cs` | UI; o resultado da última execução também por `spock_boot` (`engineering.harness_evals`, INT-12, 2026-12-11) | — | Aplicar/validar | Sim: 16 passaram, 2 bloqueados, 1 não executado (R5) | Relatório do run | E5 | R5 | **IC** (UI) | `ModelJudgeCheck` removido (INT-18, 2026-12-12) |
 | Evals de produto (recall, review, SZZ) | `intelligence/evaluations/*` | Dev/CI | — | Dev | Sim: Recall@5 0,603 (42 perguntas) | — | NA | agente de conhecimento | **NA** | INT-12 |
 | Auditoria (`audit.ndjson`, Boot, entregas, revisões) | `FileAuditLog` etc. | Para a pessoa | Tela Auditoria | Automática | Sim: 24 linhas (R12) | — | E1–E6 | R12 | **IC** (sem correlação) | INT-01 |
 | Permissões e aprovações | `ApprovalBinding`, `PermissionEvaluator` | Spock | — | Automática | Testes + R4 (nível 0) | — | E1, E4 | `McpBootProcessTests` | **IC** | — |

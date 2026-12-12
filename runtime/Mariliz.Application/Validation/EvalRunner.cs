@@ -11,7 +11,7 @@ public static class EvalRunner
         new ConfigCheck(), new LockIntegrityCheck(), new AgentsCheck(), new SkillsCheck(), new SkillSizeCheck(), new HookCheck(),
         new ContextBlockCheck(), new ContextMcpCheck(), new ContextHookCheck(), new ContextSecretsCheck(),
         new RulesCheck(), new ReferencesCheck(), new SpecificationCheck(), new SecretsCheck(), new EnvironmentCheck(),
-        new RequirementsCheck(), new IdempotenceCheck(), new RegressionCheck(), new ModelJudgeCheck()
+        new RequirementsCheck(), new IdempotenceCheck(), new RegressionCheck()
     }.ToDictionary(check => check.Id, StringComparer.Ordinal);
 
     public static async Task<ValidationReport> RunAsync(ValidationContext ctx, CancellationToken ct, IEvalProgress? progress = null)
