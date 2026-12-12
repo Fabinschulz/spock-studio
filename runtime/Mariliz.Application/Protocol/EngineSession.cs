@@ -120,7 +120,8 @@ public sealed class EngineSession
         Mariliz.Application.Quality.Assessment.AssessmentRegressionService? qualityRegression = null,
         Mariliz.Application.Quality.Delivery.DeliveryEvaluationService? qualityDelivery = null,
         Mariliz.Application.TaskEnvironments.TaskEnvironmentService? taskEnvironments = null,
-        Mariliz.Application.Repositories.RepositoryServices? repositories = null)
+        Mariliz.Application.Repositories.RepositoryServices? repositories = null,
+        Mariliz.Application.Planning.PlanningService? planning = null)
     {
         _engineVersion = engineVersion;
         _errors = errors ?? NullErrorReporter.Instance;
@@ -153,6 +154,7 @@ public sealed class EngineSession
             agents is null ? null : new AgentRequestHandler(agents),
             taskEnvironments is null ? null : new TaskEnvironmentRequestHandler(taskEnvironments),
             repositories is null ? null : new RepositoryRequestHandler(repositories),
+            planning is null ? null : new PlanningRequestHandler(planning),
             ide is null ? null : new IdeRequestHandler(ide),
             ideDiagnostics is null ? null : new IdeDiagnosticsRequestHandler(ideDiagnostics),
             ideSetup is null ? null : new IdeSetupRequestHandler(ideSetup),
