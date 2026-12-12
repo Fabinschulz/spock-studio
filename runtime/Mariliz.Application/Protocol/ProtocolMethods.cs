@@ -228,6 +228,11 @@ public static class ProtocolMethods
     public const string QualityAssessmentMapGet = "quality.assessment.map.get";
     public const string QualityAssessmentMapObserve = "quality.assessment.map.observe";
     public const string QualityAssessmentRegression = "quality.assessment.regression";
+    // A passagem da tarefa implementada para o QA (EP-9): detecta na worktree, prepara o handoff, confere o ambiente e liga o relatório à tarefa.
+    public const string QualityHandoffPrepare = "quality.handoff.prepare";
+    public const string QualityHandoffGet = "quality.handoff.get";
+    public const string QualityHandoffEnvironment = "quality.handoff.environment";
+    public const string QualityHandoffReport = "quality.handoff.report";
     // Dados de teste (T6): marcar o banco de teste, o plano de dados, o inventário e a limpeza. Só a interface escreve; nada disto entra no Boot nem no MCP.
     public const string QualityDataGet = "quality.assessment.data.get";
     public const string QualityDataTargetSet = "quality.assessment.data.target.set";
@@ -333,6 +338,8 @@ public static class ProtocolMethods
         QualityAssessmentMapScan, QualityAssessmentMapObserve,
         // Roda o git (diff) no projeto.
         QualityAssessmentRegression,
+        // Leem o git da worktree e o mapa de rotas (texto ao runtime de IA), ou a rede do ambiente remoto.
+        QualityHandoffPrepare, QualityHandoffEnvironment,
         // Leem o schema do banco de teste (no máximo 30 s) ou apagam as linhas do inventário.
         QualityDataSchema, QualityDataPlanSet, QualityDataCleanup,
         // Os quatro falam com o provedor de cloud.
@@ -455,6 +462,9 @@ public static class ProtocolMethods
         QualityAssessmentMapScan, QualityAssessmentMapGet, QualityAssessmentMapObserve,
         QualityAssessmentRegression
     ];
+
+    // Só a interface chama: o ambiente remoto e a credencial de teste são decisão da pessoa, e nenhum destes entra no catálogo do Boot nem no MCP.
+    public static readonly IReadOnlyList<string> QualityHandoff = [QualityHandoffPrepare, QualityHandoffGet, QualityHandoffEnvironment, QualityHandoffReport];
 
     // Dados de teste da avaliação. Só a interface chama: marcar um banco como de teste e aprovar o que o Spock escreve nele é decisão
     // da pessoa, e nenhum destes entra no catálogo do Boot nem no MCP.

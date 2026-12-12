@@ -15,6 +15,7 @@
 | 7. Relatório e painel | 15 seções, veredito por regra, fórmula impressa, gráfico só com amostra | **Não iniciada** | Nunca "aprovado" com crítico bloqueado (teste); QD-13 decidida |
 | 8. Publicação | Caminho de escrita nas integrações, prévia, confirmação, histórico | **Não iniciada** | Nenhum envio sem confirmação; credencial e segredos fora do envio |
 | 9. Aceite real | Rodada num projeto autorizado (QD-11), sem etapa simulada | **Não iniciada, depende do dono** | Critérios 1 a 22 do pedido |
+| Extra. Handoff da tarefa (EP-9) | A implementação de uma tarefa abre o QA já preenchido: telas afetadas pela worktree, cenários com a origem, ambiente e variáveis (só nomes), rascunho de plano; relatório ligado à tarefa | **Feita no motor e na tela** (2026-12-12), rascunho executado no Edge de verdade na aplicação de exemplo; **não vista no app real**. Não sobe a aplicação nem coleta valores de variáveis | [qa-handoff-architecture.md](../engineering-pipeline/qa-handoff-architecture.md) |
 
 ## Decisões do dono que destravam
 

@@ -217,6 +217,18 @@ var preflightAiTools = new AiToolService(ExecutableLocator.FromEnvironment(), en
 var preflight = new Mariliz.Application.Preflight.PreflightService(engine.Workspace, integrations.Projects, integrations.Connections, integrations.Connectors,
     models.Connection, new IdeDiagnosticsService(engine.Workspace, integrations.AuditReader, engine.Clock, harnessStatus.Inspect, projectId => contextEngine.VersionOf(projectId)).Read,
     harnessStatus.Inspect, preflightAiTools.ListAsync, engine.Clock);
+// Handoff para o QA (EP-9): só lê a tarefa do ciclo (Get/List) e anexa o artefato; as travas do FilePipelineStore são por pasta, então outra instância é segura.
+var handoffPipelineStore = new Mariliz.Infrastructure.Pipeline.FilePipelineStore(engine.DataRoot);
+var qaHandoff = new Mariliz.Application.Quality.Handoff.QaHandoffService(engine.Workspace,
+    new Mariliz.Application.Pipeline.PipelineService(engine.Workspace, handoffPipelineStore, engine.Clock),
+    new Mariliz.Application.Pipeline.PipelineAttachments(handoffPipelineStore, engine.Clock),
+    taskEnvironments, new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()), new LocalProjectFilesFactory(),
+    new Mariliz.Application.Quality.Handoff.WorktreeRouteMapReader(new LocalProjectFilesFactory(), aiRuntime),
+    new Mariliz.Infrastructure.Pipeline.FileHandoffStore(engine.DataRoot), engine.Clock,
+    new Mariliz.Application.Quality.Assessment.EnvironmentPolicy(hostResolver),
+    new Mariliz.Application.Quality.Assessment.EnvironmentChecker(new Mariliz.Application.Network.NetworkScopeGuard(hostResolver), new HttpEnvironmentProbe(), engine.Clock),
+    assessmentExecution,
+    new Mariliz.Application.Quality.Handoff.SyncedItemCriteriaSource(new ReviewItemService(engine.Workspace, integrations)));
 var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, configure: engine.Configure, relay: relay,
     tracker: engine.Tracker, workflows: workflows, models: models, localModels: localModels, runs: runs, integrations: integrations,
     management: management, assistant: assistant,
@@ -295,6 +307,7 @@ var session = new EngineSession(BuildInfo.Version, workspace: engine.Workspace, 
         new GitChangeReader(engine.Runner, new LocalProjectFilesFactory()), engine.Clock),
     qualityProposals: new Mariliz.Application.Quality.Assessment.AssessmentPlanProposalService(engine.Workspace, engine.Files),
     qualityData: assessmentData,
+    qualityHandoff: qaHandoff,
     databases: databaseService,
     ideDiagnostics: new IdeDiagnosticsService(engine.Workspace, integrations.AuditReader, engine.Clock, harnessStatus.Inspect,
         projectId => contextEngine.VersionOf(projectId)),

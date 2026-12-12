@@ -725,3 +725,19 @@ Pendências da busca que o rastro mostrou, sem correção (mudam a ordem dos res
 | Login do agente (`gh`, `git`) | Não é lido; o agente abre branch e PR com o login dele, que pode ser outro | |
 | Contra Jira e GitHub reais | **Nunca feito.** Provado só com servidores falsos | |
 | Ver o cartão no app real | Não visto | |
+
+### EP-9 — Handoff da implementação para o QA
+
+> Feito em 2026-12-12 no motor e na tela. Fluxo, "detectado × sugerido × aprovado", segurança de variáveis e o que **não** está provado em
+> [qa-handoff-architecture.md](engineering-pipeline/qa-handoff-architecture.md).
+
+| Item | Situação | Onde |
+| --- | --- | --- |
+| `quality.handoff.prepare/get/environment/report`: lê a worktree da tarefa (git só leitura, arquivos de modelo, mapa de rotas, critérios do ticket e do pedido) e devolve telas afetadas, jornadas, cenários sugeridos (com a origem de cada um), ambiente recomendado, variáveis (só nomes), credencial e dados de teste, prontidão local e um rascunho de plano | **Feito.** Sem modelo. Provado com git, worktree e arquivos reais e com o leitor de rotas real; na varredura `ProtocolSweepTests` | `runtime/Mariliz.Application/Quality/Handoff/` |
+| Cartão "Implementação concluída…" na Execução e "Abrir no QA", que abre Avaliações com ambiente e rascunho já preenchidos | **Feito** em teste de componente (estados, acessibilidade) e visto num preview temporário do Vite com a resposta real do motor. **Não visto no app real**, e "Abrir no QA" não foi clicado de verdade | `desktop/ui/src/features/qa-handoff/` |
+| Artefatos `qa_handoff` e `qa_report` na tarefa do ciclo (tipo, hash, referência; sem conteúdo) | **Feito** como artefatos **auxiliares**: o catálogo de 16 passos não tem passo de QA. Quando ganhar um (catálogo v2), viram saída dele | `PipelineAttachments.cs` |
+| Rascunho do handoff executado no Edge de verdade, depois de aprovado pelo fluxo da avaliação, com o relatório ligado à tarefa | **Provado** na aplicação de exemplo (Windows, Edge). Nunca num projeto real | `QaHandoffTests` |
+| Subir a aplicação, instalar dependência e subir serviço local | **Não existe.** O checklist só lê; o QA atual só confere uma URL já no ar. Exigiria autorização explícita da pessoa (padrão do `QualityGates`) | |
+| Coletar valores de variáveis de ambiente | **Não existe de propósito.** O mecanismo de credenciais é um par usuário/senha por avaliação, em memória | |
+| Telas de frameworks por arquivo (Next.js, Remix) | Fora do mapa de rotas: o cartão diz "sem tela" | `intelligence/knowledge/surface.py` |
+| Publicar o relatório no PR ou comentar no ticket | **EP-12** | |
