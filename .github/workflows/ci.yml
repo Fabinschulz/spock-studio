@@ -217,11 +217,11 @@ jobs:
           MARILIZ_REQUIRE_PACKAGED: '1'
         run: |
           fails=0
-          for i in $(seq 1 12); do
+          for i in $(seq 1 25); do
             echo "=== rodada $i $(date -u +%T)"
             if ! dotnet test runtime/tests/Mariliz.Application.Tests --no-build --filter "FullyQualifiedName~PackagedEngineE2ETests" --nologo; then
               fails=$((fails+1))
-              [ $fails -ge 3 ] && break
+              [ $fails -ge 5 ] && break
             fi
           done
           echo "falhas: $fails"
