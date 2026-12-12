@@ -1128,8 +1128,10 @@ tela) aparece na imagem. Por isso o padrão é ligado só no local.
 
 **Medido.** Motor: 10 testes novos (um quadro por passo, só com o pedido, falha que não muda o resultado, descarte do grande, nada
 no disco, protocolo, projeto errado), mais um com o Edge de verdade que devolve um JPEG. Tela: 9 testes novos. A cobertura dos campos de
-texto foi conferida com o Edge de verdade: um campo com valor digitado saiu como uma tarja lisa, sem o valor. O painel **não foi
-visto ao vivo no app**.
+texto foi conferida com o Edge de verdade: um campo com valor digitado saiu como uma tarja lisa, sem o valor. O painel foi visto no
+app real (2026-12-12): um plano de sete passos sobre a tela de login de uma aplicação Angular local rodou em 1,5 s, o quadro mostrou a
+página com os dois campos cobertos e as métricas bateram com a tabela de passos. Um plano tão curto termina antes de a pessoa
+acompanhar passo a passo; o valor aparece nos planos longos e nos que falham.
 
 ## 9. Decisões do dono
 
